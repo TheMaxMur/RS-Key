@@ -535,7 +535,7 @@ where
     /// Take an already-initialized panel and touch controller, show the boot
     /// splash, restore the persisted display settings and raise the backlight.
     ///
-    /// Bringing the hardware *up* — the SPI/mipidsi init, the CST328 reset pulse —
+    /// Bringing the hardware *up* — the panel init, the CST328 reset pulse —
     /// is the caller's: it is the one part that differs between a board and a
     /// window, and it is done by the time the flow is handed them.
     pub fn new<S: rsk_fs::Storage, R: rsk_sdk::Rng>(

@@ -105,16 +105,15 @@ The [FIPS-style profile guide](guides/fips.md) covers its validation status.
 
 ### Dependency advisories
 
-The locked tree uses `heapless` 0.8.0 and 0.9.3. As of 2026-11-21,
-the fixes target 0.9.4, which is not published on crates.io. `cargo-deny`
-permits the following advisories after reviewing the affected APIs against
+The firmware uses `heapless` 0.9.3. `cargo-deny` permits the following
+advisories after reviewing the affected APIs against
 the root, emulator and fuzz workspaces, including the display build.
 These are applicability exceptions, not backported fixes.
 
 The direct users in `rsk-fs` and `rsk-store` use `Vec<u16, _>` and
 `Vec<Entry, _>`; `Entry` is `Copy`. Transitive consumers are the pinned
-Embassy USB, synchronization and timer queues, `usb-device`, `mipidsi`
-and the vendored `sequential-storage` codecs. They use vectors, strings,
+Embassy USB, synchronization and timer queues, and the vendored
+`sequential-storage` codecs. They use vectors, strings,
 and deques; they do not use the linked-list, index-map, SPSC or pool APIs
 below. Embassy creates its deques with `Deque::new()` and does not call
 `make_contiguous`. The `heapless/zeroize` feature is disabled.
@@ -133,7 +132,7 @@ below. Embassy creates its deques with `Deque::new()` and does not call
 
 Reassess these exceptions when changing `heapless`, its consumers or their
 features. Replace them with an upstream update when the dependency graph
-can resolve to fixed releases, including the transitive 0.8 users.
+can resolve to fixed releases.
 
 ## Backup & migration
 

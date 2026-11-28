@@ -3,7 +3,7 @@
 [advisories]
 # Unmaintained transitive crates pulled in by embassy/cortex-m; no fix upstream.
 # Security exceptions require a reachability review and docs/limitations.md entry.
-# The heapless exceptions below cover unused APIs in the locked 0.8.0/0.9.3 tree;
+# The heapless exceptions below cover unused APIs in the locked 0.9.3 tree;
 # recheck them when its consumers or features change.
 ignore = [
     "RUSTSEC-2024-0436", # paste — unmaintained, via pio-core

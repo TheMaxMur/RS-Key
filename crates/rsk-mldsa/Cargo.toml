@@ -23,9 +23,8 @@ workspace = true
 kani-soft = []
 
 [dependencies]
-# SHAKE128/256 XOF (the FIPS 204 H/G functions and the samplers). Already in the
-# dependency tree via ml-kem; pinned here to the same 0.10 line.
-sha3 = { version = "0.10", default-features = false }
+# SHAKE128/256 for FIPS 204 shares the ML-KEM backend.
+sha3 = { version = "0.11", default-features = false }
 # Wipe secret polynomials (s1/s2/y/z, the expanded key) on drop, through the
 # hand-written Drop impls in poly.rs and sign.rs.
 zeroize = { workspace = true }

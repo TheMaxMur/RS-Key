@@ -12,12 +12,12 @@
 
 use core::cell::RefCell;
 
+use display_panel::{ColorInversion, ColorOrder};
 use embassy_rp::gpio::{Input, Output};
 use embassy_rp::i2c::{Blocking as I2cBlocking, I2c};
 use embassy_rp::peripherals::I2C1;
 use embassy_rp::pwm::{Config as PwmConfig, Pwm};
 use embassy_time::{Duration, Instant, block_for};
-use mipidsi::options::{ColorInversion, ColorOrder};
 
 extern crate alloc;
 use alloc::boxed::Box;

@@ -31,7 +31,7 @@ disallowed_types = "deny"
 embassy-executor = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
 embassy-rp = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
 embassy-time = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
-embassy-usb = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
+embassy-usb = { git = "https://github.com/embassy-rs/embassy", branch = "main", default-features = false }
 embassy-futures = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
 embassy-embedded-hal = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
 embassy-sync = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
@@ -88,12 +88,9 @@ rsk-bench = { path = "crates/rsk-bench" }
 # Key-grade bytes in a type that wipes itself — the bottom of the crate graph, so
 # every crate that holds a secret, the algorithm crates included, can name it.
 rsk-secret = { path = "crates/rsk-secret" }
-# Trusted-display driver stack — compiled ONLY into the `display` firmware flavor
-# (and rsk-ui's host tests), never the standard key (all `dep:`-gated). embedded-
-# graphics: no_std 2D text/primitives + the `DrawTarget` trait the renderer is
-# generic over; mipidsi supplies the ST7789 color-order and inversion options.
+# The display flavor and rsk-ui's host tests share the no_std drawing traits;
+# the standard key never compiles the optional renderer.
 embedded-graphics = { version = "0.8", default-features = false }
-mipidsi = { version = "0.10" }
 # Keyed 128-bit damage tags stop untrusted display text from choosing a tile-hash
 # collision. SipHash is small, no_std, and already present in Cargo.lock.
 siphasher = { version = "1.0", default-features = false }
@@ -150,11 +147,9 @@ cfb-mode = { version = "0.8", default-features = false }
 aes-gcm = { version = "0.10", default-features = false, features = ["aes"] }
 chacha20poly1305 = { version = "0.10", default-features = false }
 zeroize = { version = "1", default-features = false }
-# The bignum `rsk-rsa` is arithmetic over. On-card RSA keygen drives
-# `prime::probably_prime` directly so the prime search can yield between
-# candidates (the CCID keepalive); `zeroize` because every key path here holds
-# secret limbs. Features are what the `rsa` crate selected before it was dropped.
-num-bigint-dig = { version = "0.8.6", default-features = false, features = ["i128", "prime", "zeroize"] }
+# RSA key assembly and the cancellable Lucas test use this arithmetic.
+# The library's prime tests are independent host-test oracles only.
+num-bigint-dig = { version = "0.8.6", default-features = false, features = ["i128", "zeroize"] }
 # `Integer::lcm` / `is_even` over that bignum: num-bigint-dig implements the
 # trait for `BigUint` but does not re-export it, so naming it needs the crate.
 # Already in the tree — it is num-bigint-dig's own dependency.

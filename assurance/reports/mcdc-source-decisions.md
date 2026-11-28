@@ -284,7 +284,7 @@ actual callers. A direct private-state overwrite is not a feasible producer.
 
 | Original source | Current boundary |
 |---|---|
-| `firmware/src/display_panel.rs:73` | The sole production constructor receives the configured clock/frequency ratio. No current caller supplies a different ratio. |
+| `firmware/src/display_panel.rs:83` | The sole production constructor receives the configured clock/frequency ratio. No current caller supplies a different ratio. |
 | `firmware/src/flash_storage/sha256.rs:76` | A typed &[u8; 64] has exactly sixteen four-byte chunks. |
 | `firmware/src/trustzone/mod.rs:20`, `firmware/src/trustzone/mod.rs:35`, `firmware/src/trustzone/mod.rs:56` | u32 and usize both have 32 bits on this target. |
 | `firmware/src/trustzone/mpu.rs:34`, `firmware/src/trustzone/mpu.rs:35` | All configure callers use fixed aligned regions, RamCode validation, or linker ranges aligned/rounded to 32 bytes. |

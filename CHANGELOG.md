@@ -38,6 +38,14 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+### Changed
+
+- Trim unused USB report serialization and allocator backends, keep the RSA
+  primality oracle in host tests, share SHAKE and fixed-capacity collections
+  across applets, and use local panel options instead of a second display
+  driver. Protocols, storage formats and capacities are unchanged
+  (bcdDevice `0x0BEF`, `rsk-tui` 0.3.21).
+
 ## [0.5.0] - 2026-11-21
 
 ### TL;DR

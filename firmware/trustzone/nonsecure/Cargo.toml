@@ -23,7 +23,7 @@ embassy-time = { git = "https://github.com/embassy-rs/embassy", branch = "main" 
 embassy-time-driver = { git = "https://github.com/embassy-rs/embassy", branch = "main", features = ["tick-hz-1_000_000"] }
 embassy-time-queue-utils = { git = "https://github.com/embassy-rs/embassy", branch = "main", features = ["generic-queue-16"] }
 embassy-sync = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
-embassy-usb = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
+embassy-usb = { git = "https://github.com/embassy-rs/embassy", branch = "main", default-features = false }
 critical-section = { version = "1.2", features = ["restore-state-bool"] }
 static_cell = "2"
 cortex-m = "0.7"

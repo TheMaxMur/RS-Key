@@ -23,7 +23,16 @@ use embedded_graphics::{
     pixelcolor::{IntoStorage, Rgb565},
     primitives::Rectangle,
 };
-use mipidsi::options::{ColorInversion, ColorOrder};
+
+pub(crate) enum ColorInversion {
+    Normal,
+    Inverted,
+}
+
+pub(crate) enum ColorOrder {
+    Rgb,
+    Bgr,
+}
 
 const DIRECT_CHUNK_BYTES: usize = rsk_ui::PANEL_W as usize * 2;
 const SOLID_CHUNK_BYTES: usize = DIRECT_CHUNK_BYTES * 2;
