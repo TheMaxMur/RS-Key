@@ -115,10 +115,10 @@ bp384 = { version = "=0.14.0-rc.15", default-features = false, features = ["ecds
 ecdsa = { version = "0.17", default-features = false, features = ["algorithm"] }
 elliptic-curve = { version = "0.14", default-features = false, features = ["ecdh", "arithmetic", "sec1"] }
 # EdDSA (Ed25519) — OKP key, deterministic 64-byte signature.
-ed25519-dalek = { version = "2", default-features = false, features = ["fast", "zeroize"] }
-# X25519 ECDH for OpenPGP Cv25519. Same curve25519-dalek 4 backend as
+ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize"] }
+# X25519 ECDH for OpenPGP Cv25519. Same curve25519-dalek 5 backend as
 # ed25519-dalek, so no version split. The bare `x25519()` needs no extra feature.
-x25519-dalek = { version = "2", default-features = false }
+x25519-dalek = { version = "3", default-features = false }
 
 # PQC. ml-kem = ML-KEM (FIPS 203) encapsulation, scaffolding for a future PQC
 # PIN/UV protocol. no_std, no alloc, pure Rust. (ML-DSA signatures are the

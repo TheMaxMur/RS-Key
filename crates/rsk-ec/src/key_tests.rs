@@ -3,6 +3,53 @@
 
 use super::*;
 
+fn hex_bytes<const N: usize>(value: &str) -> [u8; N] {
+    assert_eq!(value.len(), N * 2);
+    core::array::from_fn(|i| u8::from_str_radix(&value[2 * i..2 * i + 2], 16).unwrap())
+}
+
+#[test]
+fn ed25519_rfc8032_seed_keeps_its_public_key_and_signature() {
+    let seed = hex_bytes::<32>("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
+    let public =
+        hex_bytes::<32>("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+    let signature = hex_bytes::<64>(concat!(
+        "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155",
+        "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+    ));
+    let key = PrivKey::from_scalar(Curve::Ed25519, &seed).unwrap();
+    let mut point = [0; MAX_EC_POINT];
+    let n = key.public_point(&mut point).unwrap();
+    assert_eq!(&point[..n], public);
+    let mut output = [0; MAX_EC_SIG];
+    let n = key.sign(b"", &mut output).unwrap();
+    assert_eq!(&output[..n], signature);
+}
+
+#[test]
+fn x25519_rfc7748_keeps_mpi_byte_order_and_rejects_small_order_peers() {
+    let mut scalar =
+        hex_bytes::<32>("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a");
+    scalar.reverse();
+    let key = PrivKey::from_scalar(Curve::X25519, &scalar).unwrap();
+    let public =
+        hex_bytes::<32>("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a");
+    let peer = hex_bytes::<32>("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f");
+    let shared =
+        hex_bytes::<32>("4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742");
+    let mut point = [0; MAX_EC_POINT];
+    let n = key.public_point(&mut point).unwrap();
+    assert_eq!(&point[..n], public);
+    let mut output = [0x55; 32];
+    assert_eq!(key.ecdh(&peer, &mut output), Ok(32));
+    assert_eq!(output, shared);
+    for peer in [[0; 32], core::array::from_fn(|i| u8::from(i == 0))] {
+        output.fill(0x55);
+        assert_eq!(key.ecdh(&peer, &mut output), Err(EcError::RejectedPoint));
+        assert_eq!(output, [0x55; 32]);
+    }
+}
+
 std::thread_local! {
     static DROP_WIPED: core::cell::Cell<Option<bool>> = const { core::cell::Cell::new(None) };
 }

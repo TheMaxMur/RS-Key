@@ -40,3 +40,64 @@ of constant-time code generation for every target/compiler. The existing
 0.4.2 exemption remains an explicit unaudited base; no safety claim is made
 for deploying that vulnerable version. Integration/target checks are separate.
 """
+
+[[audits.curve25519-dalek]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-28)"
+criteria = "safe-to-deploy"
+delta = "4.1.3 -> 5.0.0"
+notes = """
+Reviewed the published delta in RS-Key's serial u32/u64 field/scalar backend,
+Edwards compression, Montgomery ladder, scalar encoding, backend selection and
+zeroization paths, with the enabled digest/precomputed-tables/zeroize features.
+Compression now delegates to affine coordinates with the same inversion and
+encoding; scalar subtraction uses subtle conditional selection instead of a
+local volatile barrier. Checked the retained clamping and all-zero shared-secret
+rejection at RS-Key's callers. New hash-to-curve, Lizard, batch inversion and
+SIMD APIs are not called by this firmware; this review does not cover their use.
+This automated, integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 4.1.3 exemption
+is the explicitly unaudited base; integration and target checks are separate.
+"""
+
+[[audits.ed25519]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-28)"
+criteria = "safe-to-deploy"
+delta = "2.2.3 -> 3.0.0"
+notes = """
+Reviewed the signature representation, byte/slice parsing and serialization
+delta used by RS-Key. The two 32-byte components and 64-byte wire encoding are
+unchanged; traits move to signature 3. Optional PKCS8, serde and zerocopy paths
+are disabled in the firmware and are outside this integration-scoped review.
+This is an automated delta review, not a full-crate or human audit. The existing
+2.2.3 exemption remains the explicitly unaudited base.
+"""
+
+[[audits.ed25519-dalek]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-28)"
+criteria = "safe-to-deploy"
+delta = "2.2.0 -> 3.0.0"
+notes = """
+Reviewed seed construction, expansion, signing, verification, signature parsing,
+secret Drop and the dependency/feature delta for RS-Key's fast/zeroize build.
+Signing and verification delegate to multipart operations over one unchanged
+message slice; expansion retains SHA-512 and moves to digest 0.11. Existing
+strict verification checks remain. Batch/STROBE, PKCS8, serde, digest-signing and
+RNG constructors are not enabled or used by this firmware and are not covered.
+This automated integration delta review is not a full-crate or human audit or
+a constant-time proof. The existing 2.2.0 exemption is the unaudited base;
+RFC vectors, independent verification and exact-target checks are separate.
+"""
+
+[[audits.x25519-dalek]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-28)"
+criteria = "safe-to-deploy"
+delta = "2.0.1 -> 3.0.0"
+notes = """
+Reviewed the published source delta and the raw x25519 entry point used by
+RS-Key. The byte-oriented clamped multiplication is unchanged; rand_core moves
+to 0.10. The typed secret API replaces explicit Zeroize with conditional Drop
+and ZeroizeOnDrop; RS-Key uses Secret-owned byte arrays, not those key types or
+the optional getrandom/static/reusable constructors. Their use is outside this
+integration-scoped review. This automated delta review is not a full-crate or
+human audit or a constant-time proof; 2.0.1 remains the unaudited exempted base.
+"""

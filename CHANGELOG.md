@@ -40,6 +40,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Changed
 
+- Move Ed25519 and X25519 to Dalek 3 with the shared Curve25519 5 backend
+  and signature 3 traits, preserving stored keys and credential formats
+  (bcdDevice `0x0BF0`).
 - Trim unused USB report serialization and allocator backends, keep the RSA
   primality oracle in host tests, share SHAKE and fixed-capacity collections
   across applets, and use local panel options instead of a second display
