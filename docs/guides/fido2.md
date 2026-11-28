@@ -1,5 +1,11 @@
 # FIDO2 / WebAuthn / U2F
 
+Build `0x0BEE` keeps a FIDO HID response while USB IN is temporarily blocked.
+After 500 ms without write progress, the transport also listens for a new
+request or the active CBOR channel's CANCEL, so an abandoned response cannot
+block the next transaction. CANCEL receives a terminal cancellation response.
+A USB session change discards the old response.
+
 Build `0x0BDF` discards partial CTAPHID requests when the USB session changes.
 An old continuation is ignored, and the new session can start on another
 channel immediately.

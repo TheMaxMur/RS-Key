@@ -193,7 +193,7 @@ The commands those steps run, as this gate reads them: `\` continuations joined,
 # 2. uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 # 3. uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
 # 4. uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-# 5. uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+# 5. uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 # 6. resolve tag
 case "$TAG" in
 v[0-9]*.[0-9]*.[0-9]*) ;;
@@ -360,7 +360,7 @@ The files that decide what a release is. A digest here covers the parts the tabl
 | File | sha256 |
 |---|---|
 | `.github/workflows/release.yml` | `9f4218cfb9869bc458be8076f2185af6bdb734598db9b49167557dca30324a05` |
-| `.github/workflows/release-build.yml` | `d30b5b069240543b39bebb7761d5a76fdf2c731920dcc3e3dd2bd8cd3d0430c6` |
+| `.github/workflows/release-build.yml` | `7c82b470b6bb06f9661ae37e71322978ac7f38ac77db2e41df9ab11b41b3819c` |
 | `nix/firmware.nix` | `6ed5dd9e6661587adbf306c6b75366dae40fc37768aa7729170ddbaafba58454` |
 | `scripts/build.sh` | `48059de27f8d63748ab2aeb23cca71e84e93d281330be219e7b7a7130f923db4` |
 
@@ -372,7 +372,7 @@ The CI code that runs them, pinned by commit:
 | `DeterminateSystems/nix-installer-action` | `3138316df39ed29be04236d7ffc686fa525866aa` | v23 |
 | `nix-community/cache-nix-action` | `7df957e333c1e5da7721f60227dbba6d06080569` | v7.0.2 |
 | `actions/cache` | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` | v6.1.0 |
-| `sigstore/cosign-installer` | `756fe2d284c7292c4e9b62c8a28f1e5629c59532` | v4.1.3 |
+| `sigstore/cosign-installer` | `881c63bd87e38389154debd8331404ce7ca8a3ab` | v4.1.4 |
 | `actions/attest-build-provenance` | `4d101475d8b20a2381f78447822ac1eab6504dd8` | v4.2.2 |
 
 The toolchain closure — `flake.lock`, `Cargo.lock` and the tools they pin — is the table above this section, and is deliberately not restated here: one copy, one place it can rot.

@@ -2189,14 +2189,15 @@ consecutive zero-gap batch**: `cont_wrong_cid_busy`, `wrong_seq_aborts` and
 **What it does NOT cover, stated.** A chunk is one bit of provenance, not 57/59
 payload bytes — the three properties never look at contents; a `CTAPHID_INIT`
 mid-transaction is a legal resync (a takeover, not a splice: B's fresh buffer
-holds B's chunks). The bounded IN-endpoint write that fixed the runtime
-interface wedge (0x075D, `TX_TIMEOUT_MS`) is a liveness property, and **no
-liveness proof is claimed from CTAPHID evidence**. It lives on `write_frames`
-(`crates/rsk-usb/src/ctaphid.rs:1038-1050`), the response path, where two host
-regressions pin the abandon and the drain
-(`crates/rsk-usb/src/ctaphid_tests.rs:479,501`) — not on the async `run` loop
-(`crates/rsk-usb/src/ctaphid.rs:683`), which neither of them enters. No mutation
-record stands behind either: `write_frames`, `FrameSink` and `TX_TIMEOUT` appear
+holds B's chunks). IN backpressure recovery is a liveness property, and **no
+liveness proof is claimed from CTAPHID evidence**. Keepalive writes remain
+bounded in `write_frames` (`crates/rsk-usb/src/ctaphid.rs:1037-1049`), with host
+tests for abandonment and draining (`crates/rsk-usb/src/ctaphid_tests.rs:479,501`).
+Terminal responses instead retain the blocked write; after the grace period,
+a replacement request, CBOR cancellation or a new USB epoch can release it.
+`crates/rsk-usb/src/ctaphid_tx_tests.rs` exercises this through the async `run`
+loop. No formal mutation record stands behind these timing checks:
+`write_frames`, `FrameSink` and `TX_TIMEOUT` appear
 in none of `formal/comutants.toml`, `formal/floors.txt` or `formal/runs.toml`,
 and `scripts/comutate.py` excludes liveness switches from the roster by design.
 CCID framing and the `secure_pin` codec are single-step, Kani-proved and

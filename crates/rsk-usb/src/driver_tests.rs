@@ -14,13 +14,16 @@ use embassy_usb::driver::{
 
 pub enum Read {
     Packet(Vec<u8>),
+    PacketThen(Vec<u8>, fn()),
     Error(EndpointError),
     Stall,
 }
 
 pub enum Write {
+    Ready,
     Error,
     Stall,
+    Delay(u64),
 }
 
 #[derive(Default)]
@@ -29,6 +32,7 @@ pub struct Wire {
     pub writes: VecDeque<Write>,
     pub packets: Vec<(EndpointAddress, Vec<u8>)>,
     pub allocated: Vec<EndpointInfo>,
+    pub write_attempts: usize,
 }
 
 pub type Trace = Rc<RefCell<Wire>>;
@@ -80,6 +84,14 @@ impl EndpointOut for TestEndpoint {
                 dst.copy_from_slice(&packet);
                 Ok(packet.len())
             }
+            Read::PacketThen(packet, after) => {
+                let dst = buf
+                    .get_mut(..packet.len())
+                    .ok_or(EndpointError::BufferOverflow)?;
+                dst.copy_from_slice(&packet);
+                after();
+                Ok(packet.len())
+            }
             Read::Error(error) => Err(error),
             Read::Stall => pending().await,
         }
@@ -88,11 +100,18 @@ impl EndpointOut for TestEndpoint {
 
 impl EndpointIn for TestEndpoint {
     async fn write(&mut self, buf: &[u8]) -> Result<(), EndpointError> {
-        let next = self.trace.borrow_mut().writes.pop_front();
+        let next = {
+            let mut wire = self.trace.borrow_mut();
+            wire.write_attempts += 1;
+            wire.writes.pop_front()
+        };
         match next {
             Some(Write::Error) => Err(EndpointError::Disabled),
             Some(Write::Stall) => pending().await,
-            None => {
+            next => {
+                if let Some(Write::Delay(ms)) = next {
+                    embassy_time::Timer::after_millis(ms).await;
+                }
                 self.trace
                     .borrow_mut()
                     .packets
