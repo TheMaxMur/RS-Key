@@ -40,6 +40,11 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Fixed
 
+- Keep complete FIDO HID responses through temporary USB IN backpressure instead
+  of silently dropping their remaining fragments after 500 ms. A fresh request,
+  the active CBOR channel's CANCEL or a USB session change still reclaims a
+  stalled response; cancellation retains its terminal error reply.
+  `bcdDevice` 0x0BED → 0x0BEE.
 - Repair CI coverage cache keys for combined profiles, use Nix's libclang for
   MC/DC, allow Nix to rename read-only directories in the mutation container,
   reserve swap for the heavy Kani solver, and allow the full condition-coverage

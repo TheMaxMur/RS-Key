@@ -20,6 +20,9 @@ use embassy_usb::class::hid::{Config, HidBootProtocol, HidReaderWriter, HidSubcl
 #[path = "ctaphid_epoch_independence_tests.rs"]
 mod epoch_independence;
 
+#[path = "ctaphid_tx_tests.rs"]
+mod tx;
+
 const OWNER: u32 = 0x1122_3344;
 const OTHER: u32 = 0x5566_7788;
 
@@ -52,6 +55,7 @@ struct Handler {
     wait_for_keepalive: Option<Trace>,
     wait_for_cancel: bool,
     reply_delay_ms: Option<u64>,
+    reply_len: usize,
 }
 
 impl Handler {
@@ -88,8 +92,10 @@ impl Handler {
             })
             .await;
         }
+        let n = self.reply_len.max(2);
+        out[..n].fill(0x42);
         out[..2].copy_from_slice(&[0x90, 0x00]);
-        2
+        n
     }
 }
 
@@ -543,6 +549,10 @@ fn a_new_sessions_packet_arriving_before_old_work_finishes_is_preserved() {
             trace
                 .borrow_mut()
                 .reads
+                .push_back(Read::Error(EndpointError::Disabled));
+            trace
+                .borrow_mut()
+                .reads
                 .extend(frames(OTHER, CTAPHID_CBOR, &[2]));
             Timer::after_millis(5 * KEEPALIVE_MS).await;
         };
@@ -738,19 +748,19 @@ fn a_slow_msg_or_vendor_call_has_no_processing_keepalive_after_presence_ends() {
 }
 
 #[test]
-fn a_stalled_response_is_abandoned_without_blocking_the_next_command() {
+fn a_new_request_reclaims_a_stalled_response_without_blocking_the_transport() {
     with_hid([], |hid, trace| {
         hid.asm
             .feed(&TxFrames::new(OWNER, CTAPHID_CBOR, &[1]).next().unwrap());
         trace.borrow_mut().writes.push_back(Write::Stall);
-        complete(hid.run_with_keepalive(OWNER, Call::Cbor));
-        assert!(responses(trace).is_empty());
-        assert!(hid.scratch.iter().all(|byte| *byte == 0));
-        assert!(hid.asm.msg.iter().all(|byte| *byte == 0));
         trace
             .borrow_mut()
             .reads
             .extend(frames(OTHER, CTAPHID_PING, &[3]));
+        complete(hid.run_with_keepalive(OWNER, Call::Cbor));
+        assert!(responses(trace).is_empty());
+        assert!(hid.scratch.iter().all(|byte| *byte == 0));
+        assert!(hid.asm.msg.iter().all(|byte| *byte == 0));
         drain_ready(hid.run());
         assert_eq!(responses(trace), [(OTHER, CTAPHID_PING, vec![3])]);
     });

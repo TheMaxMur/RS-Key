@@ -14,9 +14,8 @@ pub mod secure_pin;
 pub mod usb_abi;
 pub mod worker_abi;
 
-/// Abandon an IN-endpoint response when the host stops draining it for this
-/// long — an unbounded write blocks the transport task and wedges the whole
-/// interface; a live host drains within milliseconds.
+/// IN backpressure interval: CCID and keepalives expire; a terminal FIDO
+/// response instead starts listening for cancellation or a replacement request.
 pub(crate) const TX_TIMEOUT_MS: u64 = 500;
 
 #[cfg(test)]
