@@ -38,6 +38,13 @@ RS-Key is a USB composite device. Its default interface set is:
 | **CTAPHID** (FIDO HID, usage page `0xF1D0`) | CTAP1/U2F, CTAP2, and native HID DeviceInfo commands | `hidapi` |
 | **CCID** (PC/SC smart-card) | ISO-7816 applets selected by AID, including CTAP over CCID | `pyscard` / PC/SC |
 
+From `bcdDevice` `0x0BEE`, CTAPHID retains terminal responses through temporary
+USB IN backpressure. After a packet has waited 500 ms, a new request may
+supersede the stalled response; the first new frame is retained for dispatch.
+A valid CANCEL on the active CBOR channel replaces the stalled response with
+`CTAP2_ERR_KEEPALIVE_CANCEL`. A changed USB session discards the old response.
+Idle LED status means worker completion, not delivery.
+
 On the default build, keyboard HID also carries the ykman OTP-HID admin writes (SET_DEVICE_INFO `0x15`,
 DEVICE_CONFIG `0x11`, SCAN_MAP `0x12`, NDEF `0x08`/`0x09`).
 SET_DEVICE_INFO shares the DeviceInfo store with CCID WRITE CONFIG (§6).

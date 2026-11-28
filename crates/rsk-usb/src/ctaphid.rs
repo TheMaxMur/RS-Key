@@ -27,6 +27,10 @@ use embassy_usb::class::hid::{HidReader, HidWriter};
 use embassy_usb::driver::{Driver, EndpointError};
 use rsk_secret::{Secret, WipeGuard};
 
+#[path = "ctaphid_tx.rs"]
+mod tx;
+use tx::ResponseWriter;
+
 pub const HID_RPT_SIZE: usize = 64;
 const INIT_DATA: usize = HID_RPT_SIZE - 7; // 57
 const CONT_DATA: usize = HID_RPT_SIZE - 5; // 59
@@ -106,12 +110,8 @@ pub fn is_cancel_frame(frame: &[u8; HID_RPT_SIZE], n: usize, cid: u32) -> bool {
 /// because `tools/emu` bounds the read on its own socket with it: one deadline
 /// for both transports, or the emulator wedges where the device recovers.
 pub const RX_TIMEOUT_MS: u64 = 500;
-// Abandon a response if the host stops draining the IN endpoint for this long.
-// `HidWriter::write` only completes once the host reads the report, so a client
-// that walks away mid-response would otherwise block the transport task forever
-// (it then stops reading OUT → every further host write NAKs → the whole FIDO
-// interface wedges until a replug). The host polls FIDO HID every few ms, so a
-// gap this long means it is gone.
+// After this much IN backpressure, listen for a replacement request while
+// retaining the response. Keepalives can expire; terminal responses cannot.
 use crate::TX_TIMEOUT_MS;
 
 pub const CTAPHID_IF_VERSION: u8 = 2;
@@ -710,13 +710,13 @@ impl<'d, D: Driver<'d>, H: MsgHandler> CtapHid<'d, D, H> {
                         }
                         let cid = self.asm.current_cid();
                         self.asm.abort();
-                        write_message::<D, H>(
-                            &mut self.writer,
-                            cid,
-                            CTAPHID_ERROR,
-                            &[ERR_MSG_TIMEOUT],
-                            self.session_epoch,
-                        )
+                        ResponseWriter {
+                            reader: &mut self.reader,
+                            writer: &mut self.writer,
+                            pending_frame: &mut self.pending_frame,
+                            pending_bytes: &mut self.pending_bytes,
+                        }
+                        .write::<H>(cid, CTAPHID_ERROR, &[ERR_MSG_TIMEOUT], self.session_epoch)
                         .await;
                     }
                 }
@@ -757,25 +757,25 @@ impl<'d, D: Driver<'d>, H: MsgHandler> CtapHid<'d, D, H> {
         match self.asm.feed(f) {
             Outcome::None => {}
             Outcome::Error(cid, code) => {
-                write_message::<D, H>(
-                    &mut self.writer,
-                    cid,
-                    CTAPHID_ERROR,
-                    &[code],
-                    self.session_epoch,
-                )
+                ResponseWriter {
+                    reader: &mut self.reader,
+                    writer: &mut self.writer,
+                    pending_frame: &mut self.pending_frame,
+                    pending_bytes: &mut self.pending_bytes,
+                }
+                .write::<H>(cid, CTAPHID_ERROR, &[code], self.session_epoch)
                 .await;
             }
             Outcome::Message(cid, cmd)
                 if self.lock.refuses(cid, cmd, Instant::now().as_millis()) =>
             {
-                write_message::<D, H>(
-                    &mut self.writer,
-                    cid,
-                    CTAPHID_ERROR,
-                    &[ERR_CHANNEL_BUSY],
-                    self.session_epoch,
-                )
+                ResponseWriter {
+                    reader: &mut self.reader,
+                    writer: &mut self.writer,
+                    pending_frame: &mut self.pending_frame,
+                    pending_bytes: &mut self.pending_bytes,
+                }
+                .write::<H>(cid, CTAPHID_ERROR, &[ERR_CHANNEL_BUSY], self.session_epoch)
                 .await;
             }
             Outcome::Message(cid, cmd) => self.dispatch(cid, cmd).await,
@@ -843,7 +843,14 @@ impl<'d, D: Driver<'d>, H: MsgHandler> CtapHid<'d, D, H> {
         // Share the await sites so unoptimized poll frames do not duplicate futures.
         match action {
             Dispatch::Reply(cmd, body) => {
-                write_message::<D, H>(&mut self.writer, cid, cmd, body, self.session_epoch).await;
+                ResponseWriter {
+                    reader: &mut self.reader,
+                    writer: &mut self.writer,
+                    pending_frame: &mut self.pending_frame,
+                    pending_bytes: &mut self.pending_bytes,
+                }
+                .write::<H>(cid, cmd, body, self.session_epoch)
+                .await;
             }
             Dispatch::Call(call) => self.run_with_keepalive(cid, call).await,
             Dispatch::Ignore => {}
@@ -912,14 +919,7 @@ impl<'d, D: Driver<'d>, H: MsgHandler> CtapHid<'d, D, H> {
                             if epoch == H::session_epoch()
                                 && let Some(status) = keepalive_status(is_cbor, up_pending())
                             {
-                                write_message::<D, H>(
-                                    writer,
-                                    cid,
-                                    CTAPHID_KEEPALIVE,
-                                    &[status],
-                                    epoch,
-                                )
-                                .await;
+                                write_keepalive::<D, H>(writer, cid, status, epoch).await;
                             }
                         }
                         // A CTAPHID_CANCEL on the active channel aborts the worker's
@@ -934,7 +934,7 @@ impl<'d, D: Driver<'d>, H: MsgHandler> CtapHid<'d, D, H> {
                                 && monitor
                             {
                                 pending_bytes.expose_mut().copy_from_slice(watch.expose());
-                                *pending_frame = Some(H::session_epoch());
+                                *pending_frame = Some(epoch);
                             }
                         }
                     }
@@ -945,14 +945,7 @@ impl<'d, D: Driver<'d>, H: MsgHandler> CtapHid<'d, D, H> {
                             if epoch == H::session_epoch()
                                 && let Some(status) = keepalive_status(is_cbor, up_pending())
                             {
-                                write_message::<D, H>(
-                                    writer,
-                                    cid,
-                                    CTAPHID_KEEPALIVE,
-                                    &[status],
-                                    epoch,
-                                )
-                                .await;
+                                write_keepalive::<D, H>(writer, cid, status, epoch).await;
                             }
                         }
                     }
@@ -969,19 +962,28 @@ impl<'d, D: Driver<'d>, H: MsgHandler> CtapHid<'d, D, H> {
             Call::Msg => CTAPHID_MSG,
             Call::Vendor(cmd) => cmd,
         };
+        let mut response = ResponseWriter {
+            reader,
+            writer,
+            pending_frame,
+            pending_bytes,
+        };
         match n {
             _ if cancelled => {
                 let _response = WipeGuard::new(scratch);
-                write_message::<D, H>(writer, cid, CTAPHID_CBOR, &[CTAP_KEEPALIVE_CANCEL], epoch)
+                response
+                    .write::<H>(cid, CTAPHID_CBOR, &[CTAP_KEEPALIVE_CANCEL], epoch)
                     .await;
             }
             Some(n) => {
                 // Request and response both carried secrets (PINs, tokens, key blobs).
                 let resp = WipeGuard::new(scratch.get_mut(..n).unwrap_or_default());
-                write_message::<D, H>(writer, cid, cmd, &resp, epoch).await;
+                response.write::<H>(cid, cmd, &resp, epoch).await;
             }
             None => {
-                write_message::<D, H>(writer, cid, CTAPHID_ERROR, &[ERR_INVALID_CMD], epoch).await
+                response
+                    .write::<H>(cid, CTAPHID_ERROR, &[ERR_INVALID_CMD], epoch)
+                    .await
             }
         }
         asm.scrub();
@@ -1005,11 +1007,8 @@ enum Dispatch<'a> {
     Ignore,
 }
 
-/// One outgoing 64-byte HID report. The future completes only once the host
-/// drains the report from the IN endpoint — exactly where the FIDO interface can
-/// wedge (see [`write_frames`]). Splitting it behind a trait lets a host test
-/// substitute a sink that never completes, proving the timeout abandons a stalled
-/// write instead of blocking the transport task forever.
+/// A write can wait for the previous packet to leave the IN buffer. Keepalive
+/// tests substitute a sink that never completes to exercise that backpressure.
 #[allow(async_fn_in_trait)] // crate-internal, single-threaded executor — no Send bound needed
 trait FrameSink {
     async fn write_frame(&mut self, frame: &[u8; HID_RPT_SIZE]) -> Result<(), EndpointError>;
@@ -1049,17 +1048,15 @@ where
     }
 }
 
-/// [`write_frames`] with the production timeout: bound every frame to
-/// [`TX_TIMEOUT_MS`] of host-drain time.
-async fn write_message<'d, D: Driver<'d>, H: MsgHandler>(
+/// Keepalives may expire while the terminal response remains owed.
+async fn write_keepalive<'d, D: Driver<'d>, H: MsgHandler>(
     writer: &mut HidWriter<'d, D, HID_RPT_SIZE>,
     cid: u32,
-    cmd: u8,
-    data: &[u8],
+    status: u8,
     epoch: u32,
 ) {
     H::bind_response_epoch(epoch);
-    write_frames(writer, cid, cmd, data, || {
+    write_frames(writer, cid, CTAPHID_KEEPALIVE, &[status], || {
         Timer::after_millis(TX_TIMEOUT_MS)
     })
     .await;
