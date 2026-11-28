@@ -6,19 +6,18 @@
 //! management key is AES-192 — 3DES only appears when a host programs a TDES key.
 
 use des::TdesEde3;
-use des::cipher::generic_array::GenericArray;
-use des::cipher::{BlockDecrypt, BlockEncrypt, KeyInit};
+use des::cipher::{BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 
 /// 3DES-EDE3-ECB encrypt one 8-byte block in place.
 pub fn des3_encrypt_block(key: &[u8; 24], block: &mut [u8; 8]) {
-    let cipher = TdesEde3::new(GenericArray::from_slice(key));
-    cipher.encrypt_block(GenericArray::from_mut_slice(block));
+    let cipher = TdesEde3::new(key.into());
+    cipher.encrypt_block(block.into());
 }
 
 /// 3DES-EDE3-ECB decrypt one 8-byte block in place.
 pub fn des3_decrypt_block(key: &[u8; 24], block: &mut [u8; 8]) {
-    let cipher = TdesEde3::new(GenericArray::from_slice(key));
-    cipher.decrypt_block(GenericArray::from_mut_slice(block));
+    let cipher = TdesEde3::new(key.into());
+    cipher.decrypt_block(block.into());
 }
 
 #[cfg(test)]

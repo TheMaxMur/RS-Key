@@ -1,6 +1,134 @@
 
 # cargo-vet audits file
 
+[[audits.aead]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.5.2 -> 0.6.1"
+notes = """
+Reviewed the detached AeadInOut interface and its slice conversion used by
+RS-Key, including fixed nonce/tag widths and error propagation. The firmware
+does not use the alloc, RNG, prefixed-tag or legacy compatibility-trait APIs.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.5.2 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.aes]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.8.4 -> 0.9.4"
+notes = """
+Reviewed the portable backend selection, generic fixsliced key schedules,
+single-block/batch dispatch and the enabled zeroize Drop path used for
+AES-128/192/256. The new flat-type wipe covers the owned key schedule; borrowed
+block/key conversions preserve widths. Hardware SIMD, hazmat and compact AES
+configuration are outside this firmware integration review.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.8.4 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.aes-gcm]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.10.3 -> 0.11.1"
+notes = """
+Reviewed the AES-256/U12/U16 detached path: J0 construction, Ctr32BE,
+AAD/ciphertext padding, bit lengths, GHASH and ctutils tag comparison before
+decryption. Fixed 12-byte nonces and 16-byte tags preserve the stored format.
+Short tags, alternate nonce sizes, RNG and allocating APIs are not used.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.10.3 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.block-padding]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.3.3 -> 0.4.2"
+notes = """
+Reviewed NoPadding and its block/tail decomposition used by the CBC facade.
+A partial final block still fails before encryption/decryption. Other padding
+schemes and detached output APIs are outside this integration review.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.3.3 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.cbc]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.1.2 -> 0.2.1"
+notes = """
+Reviewed the in-place CBC chaining, first/parallel block decryption, IV
+initialization and cipher ownership/drop across the cipher 0.5 trait port.
+RS-Key keeps NoPadding and all three AES key widths; optional allocating and
+set-IV APIs are not used.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.1.2 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.cfb-mode]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.8.2 -> 0.9.1"
+notes = """
+Reviewed full-feedback CFB encryption/decryption, initial forward encryption
+of the IV, parallel-block feedback and partial-tail handling. RS-Key keeps
+CFB-128, including old OpenPGP record reads, and does not use the buffered or
+set-IV APIs. The underlying AES key still owns its enabled zeroizing Drop.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.8.2 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.chacha20]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.9.1 -> 0.10.2"
+notes = """
+Reviewed IETF initialization, portable quarter-round/block generation,
+32-bit counter/96-bit nonce handling, remaining-block checks and enabled
+zeroization. The AEAD still reserves block zero for its MAC key and starts
+payload encryption at block one. RNG, legacy, XChaCha and SIMD implementations
+are outside this firmware integration review.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.9.1 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.chacha20poly1305]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.10.1 -> 0.11.0"
+notes = """
+Reviewed the IETF detached path, AAD/ciphertext padding and little-endian
+length authentication, verification before decryption and the now-optional
+key/MAC-key wipe. RS-Key explicitly enables zeroize to retain the old
+unconditional wiping behavior. Nonces/tags remain 12/16 bytes; reduced rounds,
+XChaCha, allocating and RNG APIs are not used.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.10.1 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.cipher]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.4.4 -> 0.5.2"
+notes = """
+Reviewed the block cipher/mode trait port and in-place block dispatch,
+NoPadding length checks, stream partial-block handling and remaining-counter
+checks reached by AES/CBC/CFB/CTR and ChaCha20. The implementation delegates
+borrowed buffer splitting to inout/hybrid-array. Unused allocating, state
+serialization and alternative padding APIs are outside this review.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.4.4 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
 [[audits.crypto-bigint]]
 who = "OpenAI Codex (automated delta source review, 2026-10-24)"
 criteria = "safe-to-deploy"
@@ -23,6 +151,19 @@ results. The existing 0.7.5 exemption remains an explicit unaudited base; no
 safety claim is made for deploying that vulnerable version. Other packages in
 the crate's development lock or RS-Key's separately changed TUI graph are not
 audited by this entry. Integration and exact-target checks are separate.
+"""
+
+[[audits.ctr]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.9.2 -> 0.10.1"
+notes = """
+Reviewed CtrCore dispatch and Ctr32BE nonce/counter encoding, increment and
+remaining-block behavior reached by AES-GCM, including partial final blocks.
+RS-Key does not expose arbitrary seek, set-IV or other counter flavors.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.9.2 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
 """
 
 [[audits.ctutils]]
@@ -59,6 +200,21 @@ audit or a proof of constant-time code generation. The existing 4.1.3 exemption
 is the explicitly unaudited base; integration and target checks are separate.
 """
 
+[[audits.des]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.8.1 -> 0.9.0"
+notes = """
+Reviewed TdesEde3 key splitting, EDE/DED ordering and block encoding across
+the cipher 0.5 port. Permutations, key generation and existing table-based DES
+rounds moved into utils; enabled key wiping remains. This does not claim
+constant-time DES table accesses. New weak-key helpers and other DES/TDES
+variants are not called by this firmware.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.8.1 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
 [[audits.ed25519]]
 who = "OpenAI Codex (automated integration delta review, 2026-11-28)"
 criteria = "safe-to-deploy"
@@ -88,6 +244,65 @@ a constant-time proof. The existing 2.2.0 exemption is the unaudited base;
 RFC vectors, independent verification and exact-target checks are separate.
 """
 
+[[audits.ghash]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.5.1 -> 0.6.0"
+notes = """
+Reviewed the GHASH-to-POLYVAL key transformation (byte reversal and mulx),
+per-block and parallel-block reversal, update and final tag encoding used by
+AES-GCM. The removed nonzero initial-block API was not used by RS-Key.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.5.1 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.inout]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.1.4 -> 0.2.6"
+notes = """
+Reviewed the safe mutable-slice conversion and reborrow, input/output
+access, checked splitting and block/tail pointer casts used by the new
+in-place cipher/AEAD paths. Equal-pointer lifetimes remain bound to the
+original exclusive borrow; chunk casts use the hybrid-array layout contract.
+External raw-pointer construction and unused buffer-to-buffer APIs are outside
+this integration review.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.1.4 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.poly1305]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.8.0 -> 0.9.1"
+notes = """
+Reviewed the portable backend delta used on Cortex-M33: key clamping,
+block update and final carry/reduction arithmetic remain, while trait
+delegation, finalization ownership and backend cfg move to the new interfaces.
+UniversalHash still checks the full 16-byte tag before ChaCha decryption.
+SIMD, unpadded MAC and optional Poly1305 zeroize APIs are outside this review.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.8.0 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.polyval]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.6.2 -> 0.7.3"
+notes = """
+Reviewed the portable state/FieldElement split, byte encoding, GHASH mulx
+conversion and 32/64-bit carryless multiplication/reduction used by GCM.
+The new compact portable state retains key and accumulator with sequential
+block processing. Hardware intrinsic and unused hazmat APIs are outside this
+firmware integration review.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.6.2 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
 [[audits.sha1]]
 who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
 criteria = "safe-to-deploy"
@@ -107,6 +322,20 @@ review is not a full-crate or human audit or a constant-time proof. The existing
 old firmware-store upgrade checks are separate integration evidence.
 """
 
+[[audits.universal-hash]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.5.1 -> 0.6.1"
+notes = """
+Reviewed block/tail chunking, zero padding and fixed-width tag verification
+across the hybrid-array and ctutils port. GHASH/Poly1305 retain full-block
+updates and constant-time equality at the interface; this is not a target
+code-generation timing proof.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 0.5.1 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
 [[audits.x25519-dalek]]
 who = "OpenAI Codex (automated integration delta review, 2026-11-28)"
 criteria = "safe-to-deploy"
@@ -119,4 +348,24 @@ and ZeroizeOnDrop; RS-Key uses Secret-owned byte arrays, not those key types or
 the optional getrandom/static/reusable constructors. Their use is outside this
 integration-scoped review. This automated delta review is not a full-crate or
 human audit or a constant-time proof; 2.0.1 remains the unaudited exempted base.
+"""
+
+[[audits.zeroize]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "1.8.2 -> 1.9.2"
+notes = """
+Reviewed scalar/array/slice/Option/MaybeUninit erasure and the new bulk/flat
+type backend required by AES 0.9.4. Scalars retain volatile writes; bulk writes
+use an assembly memory-observation barrier on ARM and a volatile fallback on
+other targets. Reviewed exclusive-access, bounds, padding and zero-validity
+contracts at the AES key Drop caller. Allocating/serde/SIMD APIs are outside
+this firmware integration review; compiler output and proof-tool compatibility
+are separate integration checks.
+RS-Key's WipeGuard and dispatcher retain per-byte volatile stores through
+IterMut::zeroize on both device and proof paths, without substituting erasure
+in Kani for the new bulk assembly barrier.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 1.8.2 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
 """

@@ -497,7 +497,7 @@ impl Dispatcher {
                 clippy::disallowed_methods,
                 reason = "the dispatcher's held GET RESPONSE tail: dropping it is its wipe point"
             )]
-            held.zeroize();
+            held.iter_mut().zeroize();
         }
         self.pending_len = 0;
         self.pending_off = 0;
@@ -514,7 +514,7 @@ impl Dispatcher {
                 clippy::disallowed_methods,
                 reason = "the dispatcher's own chain buffer: dropping a chain is its wipe point"
             )]
-            held.zeroize();
+            held.iter_mut().zeroize();
         }
         self.chain_len = 0;
         self.chaining = false;

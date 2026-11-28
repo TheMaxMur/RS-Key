@@ -40,6 +40,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Changed
 
+- Share cipher 0.5, AEAD 0.6 and crypto-common 0.2 across firmware symmetric
+  crypto, preserving legacy CFB/3DES, sealed records, fixed nonce/tag widths
+  and ChaCha key wiping (bcdDevice `0x0BF2`, `rsk-tui` 0.3.23).
 - Share digest 0.11, SHA-1/SHA-2 0.11 and HMAC/HKDF 0.13 across firmware
   consumers, retaining the local SHA compression cores, PIN derivation and
   existing sealed records (bcdDevice `0x0BF1`, `rsk-tui` 0.3.22).

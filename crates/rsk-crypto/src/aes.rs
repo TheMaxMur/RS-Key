@@ -7,10 +7,9 @@
 //! length (CFB decryption uses the forward cipher; `cfb_mode` handles that).
 
 use aes::cipher::block_padding::NoPadding;
-use aes::cipher::{AsyncStreamCipher, BlockDecryptMut, BlockEncryptMut, KeyIvInit};
+use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit};
 use aes::{Aes128, Aes192, Aes256};
-use aes_gcm::aead::AeadInPlace;
-use aes_gcm::aead::generic_array::GenericArray;
+use aes_gcm::aead::AeadInOut;
 use aes_gcm::{Aes256Gcm, KeyInit};
 
 use crate::{Error, Result};
@@ -27,7 +26,7 @@ macro_rules! cbc_encrypt {
         let len = $data.len();
         cbc::Encryptor::<$aes>::new_from_slices($key, $iv)
             .map_err(|_| Error::BadLength)?
-            .encrypt_padded_mut::<NoPadding>($data, len)
+            .encrypt_padded::<NoPadding>($data, len)
             .map(|_| ())
             .map_err(|_| Error::BadLength)
     }};
@@ -37,7 +36,7 @@ macro_rules! cbc_decrypt {
     ($aes:ty, $key:expr, $iv:expr, $data:expr) => {{
         cbc::Decryptor::<$aes>::new_from_slices($key, $iv)
             .map_err(|_| Error::BadLength)?
-            .decrypt_padded_mut::<NoPadding>($data)
+            .decrypt_padded::<NoPadding>($data)
             .map(|_| ())
             .map_err(|_| Error::BadLength)
     }};
@@ -91,9 +90,9 @@ pub fn aes_decrypt(key: &[u8], iv: &[u8; 16], mode: Mode, data: &mut [u8]) -> Re
 /// token body and the Yubico-mode challenge-response are one ECB block each).
 /// Not a general ECB mode on purpose.
 pub fn aes128_encrypt_block(key: &[u8; 16], block: &mut [u8; 16]) {
-    use aes::cipher::BlockEncrypt;
-    let cipher = Aes128::new(GenericArray::from_slice(key));
-    cipher.encrypt_block(GenericArray::from_mut_slice(block));
+    use aes::cipher::BlockCipherEncrypt;
+    let cipher = Aes128::new(key.into());
+    cipher.encrypt_block(block.into());
 }
 
 /// AES-ECB single-block encrypt in place, AES-128/192/256 picked from the key
@@ -101,12 +100,18 @@ pub fn aes128_encrypt_block(key: &[u8; 16], block: &mut [u8; 16]) {
 /// challenge / response are one ECB block each). Not a general ECB mode on
 /// purpose.
 pub fn aes_ecb_encrypt_block(key: &[u8], block: &mut [u8; 16]) -> Result<()> {
-    use aes::cipher::BlockEncrypt;
-    let b = GenericArray::from_mut_slice(block);
+    use aes::cipher::BlockCipherEncrypt;
+    let b = block.into();
     match key.len() {
-        16 => Aes128::new(GenericArray::from_slice(key)).encrypt_block(b),
-        24 => Aes192::new(GenericArray::from_slice(key)).encrypt_block(b),
-        32 => Aes256::new(GenericArray::from_slice(key)).encrypt_block(b),
+        16 => Aes128::new_from_slice(key)
+            .map_err(|_| Error::BadLength)?
+            .encrypt_block(b),
+        24 => Aes192::new_from_slice(key)
+            .map_err(|_| Error::BadLength)?
+            .encrypt_block(b),
+        32 => Aes256::new_from_slice(key)
+            .map_err(|_| Error::BadLength)?
+            .encrypt_block(b),
         _ => return Err(Error::BadLength),
     }
     Ok(())
@@ -115,12 +120,18 @@ pub fn aes_ecb_encrypt_block(key: &[u8], block: &mut [u8; 16]) -> Result<()> {
 /// AES-ECB single-block decrypt in place — the inverse of
 /// [`aes_ecb_encrypt_block`], for the PIV mutual-auth response check.
 pub fn aes_ecb_decrypt_block(key: &[u8], block: &mut [u8; 16]) -> Result<()> {
-    use aes::cipher::BlockDecrypt;
-    let b = GenericArray::from_mut_slice(block);
+    use aes::cipher::BlockCipherDecrypt;
+    let b = block.into();
     match key.len() {
-        16 => Aes128::new(GenericArray::from_slice(key)).decrypt_block(b),
-        24 => Aes192::new(GenericArray::from_slice(key)).decrypt_block(b),
-        32 => Aes256::new(GenericArray::from_slice(key)).decrypt_block(b),
+        16 => Aes128::new_from_slice(key)
+            .map_err(|_| Error::BadLength)?
+            .decrypt_block(b),
+        24 => Aes192::new_from_slice(key)
+            .map_err(|_| Error::BadLength)?
+            .decrypt_block(b),
+        32 => Aes256::new_from_slice(key)
+            .map_err(|_| Error::BadLength)?
+            .decrypt_block(b),
         _ => return Err(Error::BadLength),
     }
     Ok(())
@@ -148,9 +159,9 @@ pub fn aes_decrypt_cfb_256(key: &[u8; 32], iv: &[u8; 16], data: &mut [u8]) -> Re
 /// AES-256-GCM encrypt in place; returns the 16-byte tag (detached). The raw
 /// primitive behind the PIN KDF's `encrypt_with_aad`.
 pub fn aes256gcm_encrypt(key: &[u8; 32], nonce: &[u8; 12], aad: &[u8], buf: &mut [u8]) -> [u8; 16] {
-    let cipher = Aes256Gcm::new(GenericArray::from_slice(key));
+    let cipher = Aes256Gcm::new(key.into());
     let tag = cipher
-        .encrypt_in_place_detached(GenericArray::from_slice(nonce), aad, buf)
+        .encrypt_inout_detached(nonce.into(), aad, buf.into())
         .expect("GCM in-place encryption is infallible for in-range lengths");
     let mut out = [0u8; 16];
     out.copy_from_slice(&tag);
@@ -165,14 +176,9 @@ pub fn aes256gcm_decrypt(
     buf: &mut [u8],
     tag: &[u8; 16],
 ) -> Result<()> {
-    let cipher = Aes256Gcm::new(GenericArray::from_slice(key));
+    let cipher = Aes256Gcm::new(key.into());
     cipher
-        .decrypt_in_place_detached(
-            GenericArray::from_slice(nonce),
-            aad,
-            buf,
-            GenericArray::from_slice(tag),
-        )
+        .decrypt_inout_detached(nonce.into(), aad, buf.into(), tag.into())
         .map_err(|_| Error::Decrypt)
 }
 

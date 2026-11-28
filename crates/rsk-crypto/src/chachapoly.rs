@@ -5,8 +5,7 @@
 //! ChaCha20-Poly1305 box: the rpId hash is the AAD and the 16-byte tag is stored
 //! detached, matching the detached-tag shape of [`crate::aes::aes256gcm_encrypt`].
 
-use chacha20poly1305::aead::AeadInPlace;
-use chacha20poly1305::aead::generic_array::GenericArray;
+use chacha20poly1305::aead::AeadInOut;
 use chacha20poly1305::{ChaCha20Poly1305, KeyInit};
 
 use crate::{Error, Result};
@@ -18,9 +17,9 @@ pub fn chacha20poly1305_encrypt(
     aad: &[u8],
     buf: &mut [u8],
 ) -> [u8; 16] {
-    let cipher = ChaCha20Poly1305::new(GenericArray::from_slice(key));
+    let cipher = ChaCha20Poly1305::new(key.into());
     let tag = cipher
-        .encrypt_in_place_detached(GenericArray::from_slice(nonce), aad, buf)
+        .encrypt_inout_detached(nonce.into(), aad, buf.into())
         .expect("ChaCha20-Poly1305 in-place encryption is infallible for in-range lengths");
     let mut out = [0u8; 16];
     out.copy_from_slice(&tag);
@@ -35,14 +34,9 @@ pub fn chacha20poly1305_decrypt(
     buf: &mut [u8],
     tag: &[u8; 16],
 ) -> Result<()> {
-    let cipher = ChaCha20Poly1305::new(GenericArray::from_slice(key));
+    let cipher = ChaCha20Poly1305::new(key.into());
     cipher
-        .decrypt_in_place_detached(
-            GenericArray::from_slice(nonce),
-            aad,
-            buf,
-            GenericArray::from_slice(tag),
-        )
+        .decrypt_inout_detached(nonce.into(), aad, buf.into(), tag.into())
         .map_err(|_| Error::Decrypt)
 }
 

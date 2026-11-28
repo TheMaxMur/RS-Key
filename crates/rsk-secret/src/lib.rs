@@ -123,7 +123,8 @@ impl Drop for WipeGuard<'_> {
         reason = "the one wipe every WipeGuard runs"
     )]
     fn drop(&mut self) {
-        self.0.zeroize();
+        // Retain volatile byte stores; the bulk backend's asm is not modelled by Kani.
+        self.0.iter_mut().zeroize();
     }
 }
 

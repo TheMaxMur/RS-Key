@@ -258,6 +258,31 @@ fn clear_chaining_drops_a_stale_incoming_chain() {
 }
 
 #[test]
+fn clearing_transport_buffers_wipes_the_held_bytes() {
+    let mut disp = Dispatcher::new();
+    for used in [0, 1, disp.pending.len()] {
+        disp.pending.fill(0xA5);
+        disp.pending_len = used;
+        disp.pending_off = used;
+        disp.clear_pending();
+        assert_eq!(disp.pending_len, 0);
+        assert_eq!(disp.pending_off, 0);
+        assert!(disp.pending[..used].iter().all(|&byte| byte == 0));
+        assert!(disp.pending[used..].iter().all(|&byte| byte == 0xA5));
+    }
+    for used in [0, 1, disp.chain.len()] {
+        disp.chain.fill(0xA5);
+        disp.chain_len = used;
+        disp.chaining = true;
+        disp.clear_chaining();
+        assert_eq!(disp.chain_len, 0);
+        assert!(!disp.chaining);
+        assert!(disp.chain[..used].iter().all(|&byte| byte == 0));
+        assert!(disp.chain[used..].iter().all(|&byte| byte == 0xA5));
+    }
+}
+
+#[test]
 fn select_unknown_aid() {
     let mut echo = Echo { selected: false };
     let mut applets: [&mut dyn Applet<()>; 1] = [&mut echo];

@@ -138,13 +138,13 @@ hmac = { version = "0.13", default-features = false }
 rfc6979 = { version = "0.6", default-features = false }
 hkdf = { version = "0.13", default-features = false }
 # `zeroize` wipes the expanded round keys when a cipher instance drops.
-aes = { version = "0.8", default-features = false, features = ["zeroize"] }
+aes = { version = "0.9.4", default-features = false, features = ["zeroize"] }
 # 3DES for the legacy PIV management-key algorithm only; default is AES-192.
-des = { version = "0.8", default-features = false, features = ["zeroize"] }
-cbc = { version = "0.1", default-features = false, features = ["block-padding"] }
-cfb-mode = { version = "0.8", default-features = false }
-aes-gcm = { version = "0.10", default-features = false, features = ["aes"] }
-chacha20poly1305 = { version = "0.10", default-features = false }
+des = { version = "0.9", default-features = false, features = ["zeroize"] }
+cbc = { version = "0.2.1", default-features = false, features = ["block-padding"] }
+cfb-mode = { version = "0.9.1", default-features = false }
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["zeroize"] }
 zeroize = { version = "1", default-features = false }
 # RSA key assembly and the cancellable Lucas test use this arithmetic.
 # The library's prime tests are independent host-test oracles only.

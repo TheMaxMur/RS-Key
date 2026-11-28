@@ -117,3 +117,88 @@ fn old_pin_verifiers_and_v1_v2_seals_still_open() {
         }
     }
 }
+
+#[test]
+fn symmetric_modes_keep_the_pre_migration_bytes_and_authentication() {
+    // Independent OpenSSL transcript, checked before the cipher/AEAD upgrade.
+    let lengths = [0usize, 1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 255, 256, 257];
+    let message = |length| -> Vec<u8> {
+        (0..length)
+            .map(|i| (i * 73usize + 19).to_le_bytes()[0])
+            .collect()
+    };
+    let mut transcript = Sha256State::new();
+    for key_length in [16usize, 24, 32] {
+        let key: Vec<u8> = (0..key_length)
+            .map(|i| (i * 37 + 11).to_le_bytes()[0])
+            .collect();
+        let iv = core::array::from_fn(|i| u8::try_from(i).unwrap());
+        for length in lengths {
+            let plain = message(length);
+            for mode in [Mode::Cfb, Mode::Cbc] {
+                if mode == Mode::Cbc && length % 16 != 0 {
+                    continue;
+                }
+                let mut encrypted = plain.clone();
+                aes_encrypt(&key, &iv, mode, &mut encrypted).unwrap();
+                transcript.update(&encrypted);
+                aes_decrypt(&key, &iv, mode, &mut encrypted).unwrap();
+                assert_eq!(encrypted, plain);
+            }
+        }
+    }
+    let key = core::array::from_fn(|i| u8::try_from(i).unwrap());
+    let nonce = core::array::from_fn(|i| u8::try_from(i).unwrap());
+    for length in lengths {
+        let plain = message(length);
+        for aad_length in [0usize, 1, 15, 16, 17, 63, 64, 65] {
+            let aad: Vec<u8> = (0..aad_length)
+                .map(|i| (i * 37 + 11).to_le_bytes()[0])
+                .collect();
+            for (encrypt, decrypt) in [
+                (
+                    aes256gcm_encrypt as fn(&[u8; 32], &[u8; 12], &[u8], &mut [u8]) -> [u8; 16],
+                    aes256gcm_decrypt
+                        as fn(&[u8; 32], &[u8; 12], &[u8], &mut [u8], &[u8; 16]) -> Result<()>,
+                ),
+                (chacha20poly1305_encrypt, chacha20poly1305_decrypt),
+            ] {
+                let mut encrypted = plain.clone();
+                let tag = encrypt(&key, &nonce, &aad, &mut encrypted);
+                transcript.update(&encrypted);
+                transcript.update(&tag);
+                let mut bad_tag = tag;
+                bad_tag[15] ^= 1;
+                let mut rejected = encrypted.clone();
+                assert_eq!(
+                    decrypt(&key, &nonce, &aad, &mut rejected, &bad_tag),
+                    Err(Error::Decrypt)
+                );
+                assert_eq!(
+                    rejected, encrypted,
+                    "authentication must precede decryption"
+                );
+                let mut bad_nonce = nonce;
+                bad_nonce[11] ^= 1;
+                assert_eq!(
+                    decrypt(&key, &bad_nonce, &aad, &mut rejected, &tag),
+                    Err(Error::Decrypt)
+                );
+                assert_eq!(rejected, encrypted);
+                let mut bad_aad = aad.clone();
+                bad_aad.push(0);
+                assert_eq!(
+                    decrypt(&key, &nonce, &bad_aad, &mut rejected, &tag),
+                    Err(Error::Decrypt)
+                );
+                assert_eq!(rejected, encrypted);
+                decrypt(&key, &nonce, &aad, &mut encrypted, &tag).unwrap();
+                assert_eq!(encrypted, plain);
+            }
+        }
+    }
+    assert_eq!(
+        transcript.finish(),
+        unhex("4399a5585ecdf32b84e95ade22d63a25bda24afbef30693db8ac3ecf831841c8")
+    );
+}

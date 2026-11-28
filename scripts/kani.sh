@@ -271,7 +271,7 @@ for c in $crates; do
   packages="$packages -p $c"
 done
 
-# Kani cannot model runtime CPU probes; force portable hashing for host proofs.
+# Kani cannot model runtime CPU probes; force portable crypto for host proofs.
 # Keep kani-soft on every selected crate because Cargo is re-invoked per package.
 missing=""
 for c in $crates; do
@@ -286,7 +286,7 @@ if [ -n "$missing" ]; then
   exit 2
 fi
 packages="$packages --features kani-soft"
-export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--cfg sha2_backend=\"soft\" --cfg sha2_backend_soft=\"compact\" --cfg poly1305_force_soft --cfg sha1_backend=\"soft\""
+export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--cfg sha2_backend=\"soft\" --cfg sha2_backend_soft=\"compact\" --cfg poly1305_backend=\"soft\" --cfg sha1_backend=\"soft\" --cfg aes_backend=\"soft\" --cfg chacha20_backend=\"soft\" --cfg polyval_backend=\"soft\""
 
 # FIDO's real HMAC proofs make CBMC build hundreds of automatic reachability
 # traces on successful runs. Assertions and the required cover witnesses
