@@ -127,17 +127,16 @@ ml-kem = { version = "0.3.2", default-features = false, features = ["zeroize"] }
 
 # RustCrypto (no_std). Pinned together; bump as a set.
 # SHA-1 is for the YKOATH HOTP/TOTP PRF only (RFC 4226 mandates HMAC-SHA1).
-sha1 = { version = "0.10", default-features = false }
-sha2 = { version = "0.10", default-features = false }
-# The digest 0.10 core_api surface `rsk-sha512` implements its Sha512/Sha384
-# cores on (same resolved 0.10.7 sha2/hmac/hkdf already pin — no new version).
-digest = { version = "0.10", default-features = false, features = ["core-api"] }
-hmac = { version = "0.12", default-features = false }
+sha1 = { version = "0.11", default-features = false }
+sha2 = { version = "0.11", default-features = false }
+# The block API shared by the local SHA cores and every RustCrypto hash/MAC.
+digest = { version = "0.11", default-features = false, features = ["block-api"] }
+hmac = { version = "0.13", default-features = false }
 # RFC 6979 deterministic ECDSA nonces — already in the tree transitively via
 # `ecdsa`; a direct dep so `ec.rs` can derive `k` itself and swap the crate's
 # generic `k·G` for the fixed-base comb while keeping byte-identical signatures.
 rfc6979 = { version = "0.6", default-features = false }
-hkdf = { version = "0.12", default-features = false }
+hkdf = { version = "0.13", default-features = false }
 # `zeroize` wipes the expanded round keys when a cipher instance drops.
 aes = { version = "0.8", default-features = false, features = ["zeroize"] }
 # 3DES for the legacy PIV management-key algorithm only; default is AES-192.

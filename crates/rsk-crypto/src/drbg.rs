@@ -7,7 +7,7 @@
 //! TRNG's autocorrelation health test stalls at longer chain settings. Per-draw
 //! cost is a few HMAC-SHA256 ops — microseconds, uniform.
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use rsk_secret::Secret;
 use rsk_sha256::Sha256;
 

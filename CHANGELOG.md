@@ -40,6 +40,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Changed
 
+- Share digest 0.11, SHA-1/SHA-2 0.11 and HMAC/HKDF 0.13 across firmware
+  consumers, retaining the local SHA compression cores, PIN derivation and
+  existing sealed records (bcdDevice `0x0BF1`, `rsk-tui` 0.3.22).
 - Move Ed25519 and X25519 to Dalek 3 with the shared Curve25519 5 backend
   and signature 3 traits, preserving stored keys and credential formats
   (bcdDevice `0x0BF0`).

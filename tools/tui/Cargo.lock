@@ -1759,8 +1759,8 @@ dependencies = [
  "cfb-mode",
  "chacha20poly1305",
  "des",
- "hkdf 0.12.4",
- "hmac 0.12.1",
+ "hkdf 0.13.0",
+ "hmac 0.13.0",
  "ml-kem",
  "p256",
  "rsk-mldsa",
@@ -1768,7 +1768,7 @@ dependencies = [
  "rsk-sha256",
  "rsk-sha512",
  "sha1",
- "sha2 0.10.9",
+ "sha2 0.11.0",
 ]
 
 [[package]]
@@ -1792,14 +1792,14 @@ name = "rsk-sha256"
 version = "0.1.0"
 dependencies = [
  "rsk-secret",
- "sha2 0.10.9",
+ "sha2 0.11.0",
 ]
 
 [[package]]
 name = "rsk-sha512"
 version = "0.1.0"
 dependencies = [
- "digest 0.10.7",
+ "digest 0.11.3",
 ]
 
 [[package]]
@@ -1812,7 +1812,7 @@ dependencies = [
 
 [[package]]
 name = "rsk-tui"
-version = "0.3.21"
+version = "0.3.22"
 dependencies = [
  "aes",
  "bip39",
@@ -1949,13 +1949,13 @@ dependencies = [
 
 [[package]]
 name = "sha1"
-version = "0.10.6"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3bf829a2d51ab4a5ddf1352d8470c140cadc8301b2ae1789db023f01cedd6ba"
+checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
 dependencies = [
  "cfg-if",
- "cpufeatures 0.2.17",
- "digest 0.10.7",
+ "cpufeatures 0.3.0",
+ "digest 0.11.3",
 ]
 
 [[package]]

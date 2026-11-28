@@ -63,3 +63,7 @@ pub type Result<T> = core::result::Result<T, Error>;
 #[cfg(test)]
 #[path = "wycheproof_tests.rs"]
 mod wycheproof_tests;
+
+#[cfg(test)]
+#[path = "compatibility_tests.rs"]
+mod compatibility_tests;

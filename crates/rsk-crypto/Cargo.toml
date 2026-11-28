@@ -34,12 +34,7 @@ ml-kem = { workspace = true }
 # re-exported below.
 rsk-mldsa = { workspace = true }
 
-[target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
-# Remaining sha2 consumers keep the rolled backend: its unrolled compressor
-# evicts the storage verifier from the XIP cache.
-sha2 = { workspace = true, features = ["force-soft-compact"] }
-
 [features]
 # Kani cannot model `cpufeatures` CPU-detection asm. scripts/kani.sh enables
-# software hashing for host proofs; firmware uses the compact backend above.
-kani-soft = ["sha2/force-soft", "sha1/force-soft"]
+# software hashing for host proofs; .cargo/config.toml keeps firmware compact.
+kani-soft = []

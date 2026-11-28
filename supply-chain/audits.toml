@@ -88,6 +88,25 @@ a constant-time proof. The existing 2.2.0 exemption is the unaudited base;
 RFC vectors, independent verification and exact-target checks are separate.
 """
 
+[[audits.sha1]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
+criteria = "safe-to-deploy"
+delta = "0.10.6 -> 0.11.0"
+notes = """
+Reviewed the portable compression, block buffering/finalization, reset, backend
+selection and manifest delta used by RS-Key on Cortex-M33. The round schedule
+and constants are retained; the software reader still loads sixteen big-endian
+words, and the core retains the 64-bit bit-length padding and 20-byte output.
+The public wrapper and arrays move to digest 0.11; host proofs now select
+sha1_backend=soft instead of the removed force-soft Cargo feature. SHA-1 remains
+limited to the existing OATH HMAC and X509 identifier uses. Hardware backends,
+state serialization and sha1's optional alloc/oid/zeroize features are outside
+this review; those feature flags stay disabled. This automated integration delta
+review is not a full-crate or human audit or a constant-time proof. The existing
+0.10.6 exemption remains the explicitly unaudited base; independent vectors and
+old firmware-store upgrade checks are separate integration evidence.
+"""
+
 [[audits.x25519-dalek]]
 who = "OpenAI Codex (automated integration delta review, 2026-11-28)"
 criteria = "safe-to-deploy"

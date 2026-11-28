@@ -271,26 +271,8 @@ for c in $crates; do
   packages="$packages -p $c"
 done
 
-# Kani has no model for inline assembly, and `cpufeatures`' runtime CPU probe is
-# written in it: on an x86_64 host any harness that hashes reaches
-# `core::arch::x86_64::__cpuid_count` and Kani fails it as an unsupported
-# construct — a tool limit wearing the shape of a property violation. Invisible on
-# aarch64, where that call does not exist, which is why the harness that hit this
-# was green on the maintainer's Mac and red the first time CI ran it.
-#
-# The soft backends remove the probe. Three take a `--cfg`; sha2 0.10 takes a
-# Cargo FEATURE, so the crates that verify carry an opt-in `kani-soft` and only
-# this script turns it on. It must never reach the firmware: forcing soft swaps
-# sha2's XIP-cache-sized compressor for its ~28 KB unrolled one, and the image
-# moves (measured, same size, different hash).
-#
-# Named bare, and every selected crate has to declare it. `cargo kani` compiles
-# the whole selection in one cargo pass and then re-invokes cargo ONCE PER
-# SELECTED PACKAGE — and there a feature the package does not have is a hard
-# error, whatever its siblings in the same run declare. So `rsk-crypto/kani-soft`
-# survives the first pass and dies on the second, at `rsk-fs`; a bare name dies
-# the same way. Asserted rather than assumed, because the roster is the thing
-# that drifts: add a crate to a tier and this says what it is missing.
+# Kani cannot model runtime CPU probes; force portable hashing for host proofs.
+# Keep kani-soft on every selected crate because Cargo is re-invoked per package.
 missing=""
 for c in $crates; do
   grep -q '^kani-soft = ' "crates/$c/Cargo.toml" 2>/dev/null || missing="$missing $c"
@@ -304,7 +286,7 @@ if [ -n "$missing" ]; then
   exit 2
 fi
 packages="$packages --features kani-soft"
-export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--cfg sha2_backend=\"soft\" --cfg poly1305_force_soft --cfg sha1_force_soft"
+export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--cfg sha2_backend=\"soft\" --cfg sha2_backend_soft=\"compact\" --cfg poly1305_force_soft --cfg sha1_backend=\"soft\""
 
 # FIDO's real HMAC proofs make CBMC build hundreds of automatic reachability
 # traces on successful runs. Assertions and the required cover witnesses

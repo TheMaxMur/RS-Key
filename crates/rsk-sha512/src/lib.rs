@@ -24,12 +24,12 @@ use core::fmt;
 
 use digest::{
     HashMarker, Output, Reset,
-    block_buffer::{BlockBuffer, Eager},
-    core_api::{
-        AlgorithmName, Block, BlockSizeUser, Buffer, BufferKindUser, CoreWrapper, FixedOutputCore,
+    array::Array,
+    block_api::{
+        AlgorithmName, Block, BlockSizeUser, Buffer, BufferKindUser, FixedOutputCore,
         OutputSizeUser, UpdateCore,
     },
-    generic_array::GenericArray,
+    block_buffer::{BlockBuffer, Eager},
     typenum::{U48, U64, U128},
 };
 
@@ -39,10 +39,8 @@ use block::{H512_384, H512_512};
 /// Fold each 128-byte big-endian message block of `blocks` into `state`. Kept a
 /// compact rolled loop (see [`block::compress`]) so the whole routine fits the
 /// RP2350 XIP cache — the reason it beats the unrolled `sha2` soft backend.
-fn sha512_compress(state: &mut [u64; 8], blocks: &[GenericArray<u8, U128>]) {
+fn sha512_compress(state: &mut [u64; 8], blocks: &[Array<u8, U128>]) {
     for b in blocks {
-        // GenericArray<u8, U128> has the layout of [u8; 128]; the conversion is
-        // a checked reborrow, so no unsafe is needed.
         let b: &[u8; 128] = b.as_slice().try_into().expect("SHA-512 block is 128 bytes");
         block::compress(state, b);
     }
@@ -54,7 +52,7 @@ fn sha512_compress(state: &mut [u64; 8], blocks: &[GenericArray<u8, U128>]) {
 type Sha512Buffer = BlockBuffer<U128, Eager>;
 
 #[inline]
-fn core_update(state: &mut [u64; 8], block_len: &mut u128, blocks: &[GenericArray<u8, U128>]) {
+fn core_update(state: &mut [u64; 8], block_len: &mut u128, blocks: &[Array<u8, U128>]) {
     *block_len += blocks.len() as u128;
     sha512_compress(state, blocks);
 }
@@ -187,10 +185,16 @@ impl fmt::Debug for Sha384Core {
     }
 }
 
-/// SHA-512 hasher — drop-in for `sha2::Sha512`.
-pub type Sha512 = CoreWrapper<Sha512Core>;
-/// SHA-384 hasher — drop-in for `sha2::Sha384`.
-pub type Sha384 = CoreWrapper<Sha384Core>;
+digest::buffer_fixed!(
+    /// SHA-512 hasher — drop-in for `sha2::Sha512`.
+    pub struct Sha512(Sha512Core);
+    impl: BaseFixedTraits AlgorithmName Default Clone HashMarker Reset FixedOutputReset;
+);
+digest::buffer_fixed!(
+    /// SHA-384 hasher — drop-in for `sha2::Sha384`.
+    pub struct Sha384(Sha384Core);
+    impl: BaseFixedTraits AlgorithmName Default Clone HashMarker Reset FixedOutputReset;
+);
 
 #[cfg(test)]
 #[path = "tests.rs"]

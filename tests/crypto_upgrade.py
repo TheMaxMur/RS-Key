@@ -19,6 +19,9 @@ from cryptography.hazmat.primitives.asymmetric import ec, ed25519, mldsa
 
 from ctaphid import ctaphid_init, decode, enc, find, hid, send_cbor
 
+NO_CREDENTIALS = 0x2E
+SILENT_TAG_LEN = 16
+
 
 def ctap(dev, cid, command, fields=None, status=0):
     payload = bytes([command]) + (enc(fields) if fields is not None else b"")
@@ -66,8 +69,14 @@ def check(dev, cid, fixture):
             else:
                 raise AssertionError("independent verifier accepted a damaged signature")
         fields[1] = "other-crypto-upgrade.invalid"
-        ctap(dev, cid, 2, fields, status=0x2E)
-        print(f"PASS: old credential alg={cose[3]}, signatures verified, wrong RP refused", flush=True)
+        ctap(dev, cid, 2, fields, status=NO_CREDENTIALS)
+        fields[1] = entry["rp"]
+        damaged = bytearray(credential)
+        # Full assertions authenticate the Poly1305 tag before the silent-tag trailer.
+        damaged[-SILENT_TAG_LEN - 1] ^= 1
+        fields[3] = [{"id": bytes(damaged), "type": "public-key"}]
+        ctap(dev, cid, 2, fields, status=NO_CREDENTIALS)
+        print(f"PASS: old credential alg={cose[3]}, signatures verified, wrong RP and damaged ID refused", flush=True)
 
 
 def main():

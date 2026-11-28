@@ -19,8 +19,7 @@ publish = false
 workspace = true
 
 [dependencies]
-# digest 0.10 core_api: the block-buffer + trait surface `hmac`/`hkdf` build on.
-# Same resolved 0.10.7 the shipping sha2/hmac/hkdf already pin — no new version.
+# Shared digest 0.11 block API for the local cores and RustCrypto HMAC/HKDF.
 digest = { workspace = true }
 
 # Host-only differential oracles: KAT this crate byte-for-byte against the

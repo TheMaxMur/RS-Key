@@ -5,6 +5,7 @@
 
 use rsk_sha256::Sha256;
 use sha2::Digest;
+use sha2::digest::block_api::CoreProxy;
 // SHA-384/512 use the Cortex-M33-fast core (byte-identical to sha2::Sha384/512).
 use rsk_sha512::{Sha384, Sha512};
 
@@ -17,7 +18,7 @@ pub struct Sha256Prefix(rsk_sha256::Sha256Core);
 
 impl Sha256Prefix {
     pub fn resume(self, tail: &[u8]) -> Sha256State {
-        let mut state = Sha256State(Sha256::from_core(self.0));
+        let mut state = Sha256State(Sha256::compose(self.0, Default::default()));
         state.update(tail);
         state
     }
