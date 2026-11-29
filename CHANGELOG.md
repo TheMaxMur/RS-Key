@@ -40,6 +40,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Fixed
 
+- Update `curve25519-dalek` to 5.1.0 for RUSTSEC-2026-0620, the AVX-512
+  scalar-multiplication defect. RP2350 uses the unaffected serial backend;
+  key and credential formats remain unchanged.
+
 - Keep silent FIDO assertions, U2F authentication and configuration writes from
   evicting audit history through interleaving or repeated reboots. Repeats reuse
   a matching live entry across boots; the next new host entry still records

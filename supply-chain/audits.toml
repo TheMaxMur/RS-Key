@@ -200,6 +200,24 @@ audit or a proof of constant-time code generation. The existing 4.1.3 exemption
 is the explicitly unaudited base; integration and target checks are separate.
 """
 
+[[audits.curve25519-dalek]]
+who = "OpenAI Codex (automated integration delta review, 2026-11-30)"
+criteria = "safe-to-deploy"
+delta = "5.0.0 -> 5.1.0"
+notes = """
+Reviewed backend selection, the AVX-512 negate_lazy bias change from 16p to
+32p for RUSTSEC-2026-0620, the serial u64 square extraction and equivalent
+16p constants, and the shared NAF addition helper used by verification.
+Existing point decoding, scalar clamping, Montgomery ladder and wiping paths
+are unchanged. The serial u32 arithmetic used on RP2350 is unchanged.
+New canonical-decoding, HalfWidthScalar and triple-scalar APIs are not called
+by RS-Key or its current Ed25519/X25519 wrappers and are outside this review.
+No runtime dependencies were added.
+This automated integration-scoped delta review is not a full-crate or human
+audit or a proof of constant-time code generation. The existing 4.1.3 exemption
+remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
 [[audits.des]]
 who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
 criteria = "safe-to-deploy"
