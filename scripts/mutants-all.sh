@@ -107,7 +107,7 @@ mkdir -p "$OUT"
 # summary so a failed run cannot pass as "none survived".
 run_summary() {
   local summary
-  summary="$(grep -E '^[0-9]+ mutants tested' "$tmp/log" | tail -1 || true)"
+  summary="$(grep -E '^[0-9]+ mutants? tested' "$tmp/log" | tail -1 || true)"
   if [ -z "$summary" ]; then
     echo "::error::$1 produced no summary line — the run did not finish" >&2
     exit 1

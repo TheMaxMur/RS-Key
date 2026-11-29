@@ -40,6 +40,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Fixed
 
+- Accept cargo-mutants' singular `1 mutant tested` summary in both mutation
+  runner modes instead of reporting a completed one-mutant run as unfinished.
+
 - Publish the retired presence scope before clearing cancellation, so a FIDO
   CANCEL arriving between the stores cannot cancel the next local panel prompt
   (bcdDevice `0x0BF6`).

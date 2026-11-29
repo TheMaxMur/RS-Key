@@ -26,6 +26,8 @@ Each rule, the arm that falls when it is deleted, and in which direction:
 * `--in-diff` reads the working tree AND the files git has never seen, exits 2
   on a survivor and 0 on none, and a list that failed is not "none" — the
   `in_diff` cases.
+* singular and plural summaries reach both script rows; missing and zero-test
+  summaries still fail — the `singular_summary` and summary-refusal cases.
 """
 
 import os
@@ -71,7 +73,7 @@ if [ -e "$FAKE/doc-only-mutant" ]; then
     kind=caught
   fi
   cp "$FAKE/doc-only-mutant" "$out/mutants.out/$kind.txt"
-  echo "1 mutants tested in 1s: 1 $kind"
+  echo "1 mutant tested in 1s: 1 $kind"
   exit 2
 fi
 cp "$FAKE"/out/*.txt "$out/mutants.out/"
@@ -206,12 +208,23 @@ def test_the_control_passes(tree):
 
 
 @pytest.mark.parametrize("in_diff", [False, True])
+def test_one_caught_mutant_has_a_singular_summary_through_both_rows(tree, in_diff):
+    tree.accept("# no accepted survivors\n")
+    tree.outcomes(caught=[H])
+    tree.summary("1 mutant tested in 1s: 1 caught")
+    (tree.fake / "diff-list").write_text(f"{H}\n")
+    code, out = tree.run(*(("--in-diff", "HEAD") if in_diff else ()))
+    assert code == 0, out
+    assert "1 mutant tested in 1s: 1 caught" in out
+
+
+@pytest.mark.parametrize("in_diff", [False, True])
 def test_generated_font_data_uses_the_generator_oracle_in_both_selections(tree, in_diff):
     args = ()
     if in_diff:
         (tree.fake / "diff-list").write_text(f"{F}\n")
         tree.outcomes(caught=[F])
-        tree.summary("1 mutants tested in 1s: 1 caught")
+        tree.summary("1 mutant tested in 1s: 1 caught")
         args = ("--in-diff", "HEAD")
     code, out = tree.run(*args)
     assert code == 0, out
@@ -542,7 +555,7 @@ def test_in_diff_reads_the_working_tree_and_the_files_git_has_not_seen(tree):
     (tree.root / "crates/rsk-a/src/new.rs").write_text("pub fn n() -> u8 { 7 }\n")
     (tree.fake / "diff-list").write_text(f"{F}\n")
     tree.outcomes(caught=[F])
-    tree.summary("1 mutants tested in 1s: 1 caught")
+    tree.summary("1 mutant tested in 1s: 1 caught")
     code, out = tree.run("--in-diff", "HEAD")
     assert code == 0, out
     seen = (tree.fake / "seen-diff").read_text()
@@ -566,7 +579,7 @@ def test_in_diff_exits_2_on_a_survivor_and_names_it(tree):
 def test_advisory_timeout_is_a_warning_after_a_complete_shard(tree):
     (tree.fake / "diff-list").write_text(f"{F}\n")
     tree.outcomes(timeout=[F])
-    tree.summary("1 mutants tested in 1s: 1 timeout")
+    tree.summary("1 mutant tested in 1s: 1 timeout")
     code, out = tree.run("--in-diff", "HEAD")
     assert code == 3, out
     code, out = tree.run("--in-diff", "HEAD", "--advisory")
@@ -578,7 +591,7 @@ def test_advisory_does_not_accept_a_tool_error_with_a_summary(tree):
     (tree.fake / "diff-list").write_text(f"{F}\n")
     (tree.fake / "run-fails").touch()
     tree.outcomes(caught=[F])
-    tree.summary("1 mutants tested in 1s: 1 caught")
+    tree.summary("1 mutant tested in 1s: 1 caught")
     code, out = tree.run("--in-diff", "HEAD", "--advisory")
     assert code == 1, out
     assert "failed with exit code 70" in out
@@ -587,7 +600,7 @@ def test_advisory_does_not_accept_a_tool_error_with_a_summary(tree):
 def test_in_diff_shards_both_listing_and_execution(tree):
     (tree.fake / "diff-list").write_text(f"{F}\n")
     tree.outcomes(caught=[F])
-    tree.summary("1 mutants tested in 1s: 1 caught")
+    tree.summary("1 mutant tested in 1s: 1 caught")
     code, out = tree.run("--in-diff", "HEAD", MUTANTS_SHARD="3/4")
     assert code == 0, out
     for file in ("argv", "list-argv"):
@@ -599,7 +612,7 @@ def test_in_diff_shards_both_listing_and_execution(tree):
 def test_in_diff_rejects_a_partial_shard_summary(tree):
     (tree.fake / "diff-list").write_text(f"{F}\n{H}\n")
     tree.outcomes(caught=[F])
-    tree.summary("1 mutants tested in 1s: 1 caught")
+    tree.summary("1 mutant tested in 1s: 1 caught")
     code, out = tree.run("--in-diff", "HEAD", "--advisory", MUTANTS_SHARD="1/2")
     assert code == 1, out
     assert "tested 1 of 2 listed mutants" in out
