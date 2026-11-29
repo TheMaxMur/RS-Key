@@ -30,6 +30,7 @@ CONFIG_WRITE, CONFIG_READ = 0x0C, 0x0D
 CONFIG_TARGET_DEV_CONF, CONFIG_TARGET_PHY, CONFIG_TARGET_LED = 0, 1, 2
 PERM_ACFG = 0x20
 ERR_OPERATION_DENIED, ERR_NOT_ALLOWED, ERR_PIN_REQUIRED = 0x27, 0x30, 0x36
+ERR_MISSING_PARAMETER = 0x14
 PINUV_PREFIX = b"\xff" * 32  # CTAP 2.1 pinUvAuthParam prefix; must match firmware (rsk-fido vendor.rs/config.rs)
 
 from cryptography.hazmat.primitives import hashes, hmac as chmac  # noqa: E402
@@ -111,7 +112,15 @@ def mse_handshake(dev, cid):
     if kem is not None:
         subpara[2] = kem.public_key().public_bytes_raw()  # 1184-byte ek
 
-    st, m = _vendor(dev, cid, {1: VENDOR_MSE, 2: subpara})
+    request = {1: VENDOR_MSE, 2: subpara}
+    st, m = _vendor(dev, cid, request)
+    if st == ERR_NOT_ALLOWED:
+        # A LOAD without a blob spends only the channel: it is refused before
+        # PIN, presence and storage changes (protocol section 9.1).
+        cleared, _ = _vendor(dev, cid, {1: LOAD})
+        if cleared != ERR_MISSING_PARAMETER:
+            die(f"MSE channel cleanup failed: status {cleared:#x}")
+        st, m = _vendor(dev, cid, request)
     if st == ERR_NOT_ALLOWED:
         die("MSE channel busy — finish the pending operation or reconnect the key")
     if st != 0:

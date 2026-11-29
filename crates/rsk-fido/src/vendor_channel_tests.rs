@@ -5,6 +5,35 @@ use super::*;
 use crate::test_pins::PIN;
 
 #[test]
+fn a_missing_load_blob_releases_mse_without_prompting_or_writing() {
+    for cid in [0, 1] {
+        let (mut fs, mut rng, mut state) = setup();
+        let owner = handshake(&mut fs, &mut rng, &mut state);
+        state.channel = cid;
+        let generation = fs.write_gen();
+        let mut presence = CountingPresence { calls: 0 };
+        let mut request = [0; 8];
+        let n = one_byte_req(&mut request, VENDOR_BACKUP_LOAD);
+        assert_eq!(
+            call(
+                &mut fs,
+                &mut rng,
+                &mut state,
+                &mut presence,
+                &request[..n],
+                &mut [0; 128]
+            ),
+            Err(CtapError::MissingParameter)
+        );
+        assert_eq!(presence.calls, 0);
+        assert_eq!(fs.write_gen(), generation);
+        assert!(!state.mse_live());
+        let replacement = handshake(&mut fs, &mut rng, &mut state);
+        assert_ne!(owner.aad, replacement.aad);
+    }
+}
+
+#[test]
 #[cfg(not(feature = "fips-profile"))]
 fn export_authorization_is_bound_to_its_handshake_even_after_a_consumed_slot() {
     let (mut fs, mut rng, mut state) = setup();

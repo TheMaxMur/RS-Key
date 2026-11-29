@@ -55,8 +55,10 @@ even if a host clientPIN is set. Use current `rsk` or `rsk-tui`: every export
 names its MSE public key, and a clientPIN authorization also authenticates it.
 Older clients are refused for a missing handshake reference or an invalid MAC;
 no automatic downgrade is attempted.
-If a previous tool stopped after MSE and left the channel busy, finish that
-operation or reconnect the key before retrying.
+If a previous tool stopped after MSE and left the channel busy, `rsk` clears
+that abandoned channel and retries once. Recovery changes no stored seed and
+asks for no PIN or touch. If the channel is busy again, close other tools using
+the key before retrying.
 
 ![Seed-backup export window — a device starts with No seed; first boot or a factory reset provisions a seed and Opens the export window, during which rsk backup export works given touch and the FIDO PIN/UV; rsk backup finalize moves it to Finalized, where export is refused; a factory reset regenerates a new seed and reopens a fresh window](../images/seed-backup-window.svg)
 

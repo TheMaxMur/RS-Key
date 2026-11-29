@@ -44,6 +44,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   CANCEL arriving between the stores cannot cancel the next local panel prompt
   (bcdDevice `0x0BF6`).
 
+- `rsk` 0.3.57 recovers an abandoned MSE channel and retries its handshake once
+  without a reconnect or any seed change.
+
 - Update `curve25519-dalek` to 5.1.0 for RUSTSEC-2026-0620, the AVX-512
   scalar-multiplication defect. RP2350 uses the unaffected serial backend;
   key and credential formats remain unchanged.

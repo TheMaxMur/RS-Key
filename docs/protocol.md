@@ -1510,6 +1510,10 @@ is a host-supplied routing value. Export token MACs also bind the device public
 key (§9.2), so consuming and replacing a slot cannot redirect an authorized
 export.
 
+To recover an abandoned slot, `rsk` sends `BACKUP_LOAD` without a blob after a
+busy MSE response, then retries MSE once. The recovery request spends the slot
+and returns `14 MISSING_PARAMETER` before PIN, presence or storage operations.
+
 ### 9.2 PIN gating
 
 With a host `clientPIN` configured, commands marked **PIN gate** require
