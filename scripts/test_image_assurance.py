@@ -66,6 +66,34 @@ def test_emulator_ports_are_distinct_when_the_kernel_reuses_freed_ports(laborato
     assert not bound
 
 
+def test_backup_image_export_names_its_original_handshake(laboratory, monkeypatch):
+    import image_backup
+    from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+
+    class ExportChecked(Exception):
+        pass
+
+    key, public, seed = bytes(range(32)), b"\x04" + bytes(range(64)), bytes(reversed(range(32)))
+    monkeypatch.setattr(image_backup.backup, "mse_handshake", lambda *args: (key, public))
+
+    def ctap(command, fields):
+        assert command == image_backup.backup.CTAP_VENDOR
+        assert fields == {1: image_backup.backup.EXPORT, 5: public}
+        nonce = bytes(12)
+        return {1: nonce + ChaCha20Poly1305(key).encrypt(nonce, seed, public)}
+
+    def run(label, action, secrets):
+        if label != "backup_export":
+            raise ExportChecked
+        assert action() == seed
+        assert secrets["backup_seed"] == seed
+        return seed
+
+    ops = SimpleNamespace(dev=SimpleNamespace(hid=None, cid=None, ctap=ctap), run=run)
+    with pytest.raises(ExportChecked):
+        image_backup.run(ops)
+
+
 @pytest.mark.parametrize("group, steps", [
     ("operations", ["fido", "backup", "piv", "piv_rsa", "openpgp", "openpgp_rsa", "otp"]),
     ("operations-core", ["fido", "backup", "piv", "piv_rsa", "openpgp", "otp"]),

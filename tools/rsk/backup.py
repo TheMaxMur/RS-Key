@@ -113,11 +113,7 @@ def mse_handshake(dev, cid):
 
     st, m = _vendor(dev, cid, {1: VENDOR_MSE, 2: subpara})
     if st == ERR_NOT_ALLOWED:
-        # The channel is one-shot and the device refuses to re-key a live one, so a
-        # run that died between its handshake and its gated command leaves one
-        # behind. The refusal drops it, so a single retry gets a fresh channel;
-        # anything past that is a squatter, not a stale channel.
-        st, m = _vendor(dev, cid, {1: VENDOR_MSE, 2: subpara})
+        die("MSE channel busy — finish the pending operation or reconnect the key")
     if st != 0:
         die(f"MSE failed: status {st:#x}")
     dx, dy = m[1][-2], m[1][-3]
@@ -150,14 +146,20 @@ def _acfg_token(dev, cid, pin):
     return proto.decrypt(ctaphid.decode(r[1:])[2])  # key 2 = pinUvAuthToken
 
 
-def _gated(subcmd, subpara, dev, cid, pin):
+def _gated(subcmd, subpara, dev, cid, pin, *, mse_pub=None):
     fields = {1: subcmd}
+    if subcmd == EXPORT:
+        if mse_pub is None or len(mse_pub) != 65:
+            die("seed export requires its MSE public key")
+        fields[5] = mse_pub
     if subpara is not None:
         fields[2] = subpara
     if pin is not None:
         token = _acfg_token(dev, cid, pin)
         raw = ctaphid.enc(subpara) if subpara is not None else b""
         vp = PINUV_PREFIX + bytes([CTAP_VENDOR, subcmd]) + raw
+        if subcmd == EXPORT:
+            vp += mse_pub
         h = chmac.HMAC(token, hashes.SHA256())
         h.update(vp)
         fields[3], fields[4] = 2, h.finalize()
@@ -167,7 +169,7 @@ def _gated(subcmd, subpara, dev, cid, pin):
 def read_seed(dev, cid, pin):
     """MSE handshake + EXPORT; returns the decrypted 32-byte seed."""
     key, aad = mse_handshake(dev, cid)
-    st, m = _vendor(dev, cid, _gated(EXPORT, None, dev, cid, pin))
+    st, m = _vendor(dev, cid, _gated(EXPORT, None, dev, cid, pin, mse_pub=aad))
     _die_pin_required(st)
     if st == ERR_NOT_ALLOWED:
         die("export refused — already sealed (run after a reset)")

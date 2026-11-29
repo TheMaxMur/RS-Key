@@ -50,10 +50,18 @@ class MatrixPeer(PinPeer):
             channel = self.mse_peer.channel
             if self.channel_defect != "retain-after-refusal":
                 self.mse_peer.channel = None
-            if channel is None:
+            if sub == 3 and len(parameters.get(1, b"")) != 60:
+                status = 0x14
+            elif channel is None:
                 status = 0x30
+            elif sub == 2 and 5 not in fields:
+                status = 0x14
+            elif sub == 2 and fields[5] != channel[1]:
+                status = 0x33
             elif sub != 6:
                 payload = b"\xff" * 32 + b"\x41" + bytes([sub]) + (codec.encode(parameters) if 2 in fields else b"")
+                if sub == 2:
+                    payload += channel[1]
                 if fields.get(3) not in (1, 2):
                     status = 0x14 if 3 not in fields else 0x02
                 elif fields.get(4) != self.mac(payload) or not self.permissions & 32:
@@ -66,7 +74,7 @@ class MatrixPeer(PinPeer):
                     status = 0x3D
                 else:
                     result = {}
-            if status and self.channel_defect == "failure-mutates-seed":
+            if status and channel is not None and self.channel_defect == "failure-mutates-seed":
                 self.mse_peer.seed = bytes(32)
         else:
             raise AssertionError(f"unexpected vendor command {sub}")

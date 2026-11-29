@@ -206,7 +206,7 @@ note = "THE VERDICT THIS ROW CARRIED WAS MEASURED IN THE MODEL AND WRITTEN ABOUT
 
 [comutant.BugSetPinKeepsPpuat]
 status = "unreachable"
-evidence = "MEASURED AT THE CODE LEVEL, after its sibling BugBackupSealedNotAGate was found carrying a model measurement written about the code. The model half stands: under eab4b5c the grant is swept in phase 1 and EF_PIN in phase 2, so `~pin.set /\\ gate.ppuat` is unreachable and the mutant explored 40M+ states without a counterexample (E171). The CODE half is different and is why this stays without a patch: there is no site whose removal reproduces `setPIN keeps the grant` ALONE. `set_pin`s own `clear_ppuat` (crates/rsk-fido/src/clientpin.rs:230) is REDUNDANT — deleting it leaves all 668 rsk-fido tests green, three runs — because `write_pin_verifier` (crates/rsk-fido/src/clientpin.rs:914-916) clears the grant before the EF_PIN write, which is where the ordering guarantee actually lives. Deleting THAT one is red at once (`every_ef_pin_verifier_write_revokes_the_persistent_token` and `local_pin_change_revokes_the_persistent_token`), but it is the site changePIN and the panel share, so it is BugChangePinKeepsPpuats twin as much as this ones. A shared chokepoint has no per-caller mutant, and saying so is the measurement."
+evidence = "MEASURED AT THE CODE LEVEL, after its sibling BugBackupSealedNotAGate was found carrying a model measurement written about the code. The model half stands: under eab4b5c the grant is swept in phase 1 and EF_PIN in phase 2, so `~pin.set /\\ gate.ppuat` is unreachable and the mutant explored 40M+ states without a counterexample (E171). The CODE half is different and is why this stays without a patch: there is no site whose removal reproduces `setPIN keeps the grant` ALONE. `set_pin`s own `clear_ppuat` (crates/rsk-fido/src/clientpin.rs:230) is REDUNDANT — deleting it leaves all 668 rsk-fido tests green, three runs — because `write_pin_verifier` (crates/rsk-fido/src/clientpin.rs:917-919) clears the grant before the EF_PIN write, which is where the ordering guarantee actually lives. Deleting THAT one is red at once (`every_ef_pin_verifier_write_revokes_the_persistent_token` and `local_pin_change_revokes_the_persistent_token`), but it is the site changePIN and the panel share, so it is BugChangePinKeepsPpuats twin as much as this ones. A shared chokepoint has no per-caller mutant, and saying so is the measurement."
 
 # ---- batch 2: the rest, floor now 0 ----------------------------------------
 
@@ -436,15 +436,15 @@ its device-wide sibling exercises the same order through factory_wipe."""
 status = "patch"
 file = "crates/rsk-device/src/presence.rs"
 find = """
-        arb.set_cancel_requested(false);
-        arb.set_up_pending(true);
+        self.cancel_requested.store(false, Ordering::Release);
+        self.wait_scope.store(scope, Ordering::Release);
 """
 replace = """
-        arb.set_up_pending(true);
+        self.wait_scope.store(scope, Ordering::Release);
 """
 slice = ["cargo", "test", "-p", "rsk-device"]
 expect = "killed"
-note = "the wait-entry cancel drop removed: a cancel latched by a dispatch that never entered wait is consumed by the next one."
+note = "the dispatch-scope cancellation clear removed: a stale cancel can reach the next request. The request boundary is shared by button and display builds."
 
 [comutant.BugTouchNotSpent]
 status = "patch"
@@ -505,11 +505,13 @@ status = "patch"
 file = "crates/rsk-device/src/presence.rs"
 find = """
     pub fn set_wait_scope(&self, scope: u8) {
+        self.cancel_requested.store(false, Ordering::Release);
         self.wait_scope.store(scope, Ordering::Release);
     }
 """
 replace = """
     pub fn set_wait_scope(&self, scope: u8) {
+        self.cancel_requested.store(false, Ordering::Release);
         let scope = if scope == SCOPE_NONE { SCOPE_FIDO } else { scope };
         self.wait_scope.store(scope, Ordering::Release);
     }
@@ -1010,7 +1012,7 @@ replace = """
 """
 slice = ["cargo", "test", "-p", "rsk-piv"]
 expect = "killed"
-note = "RESET RETRY COUNTER refills the PIN budget without proving the PUK — a budget raised out of nothing. OpenPGP's RC twin is crates/rsk-openpgp/src/pin.rs:954."
+note = "RESET RETRY COUNTER refills the PIN budget without proving the PUK — a budget raised out of nothing. OpenPGP's RC twin is crates/rsk-openpgp/src/pin.rs:957."
 
 # Administrative retry doors: the status guard and the arithmetic it admits.
 
@@ -1276,7 +1278,7 @@ replace2 = """
 """
 slice = ["cargo", "test", "-p", "rsk-otp"]
 expect = "killed"
-note = "a programmed slot is overwritten (find) or updated (find2) without its six-byte access code. Two anchors because the gate is written twice — the model has ONE OtpMutate switch, so patching one site would leave the other half of the switch unmeasured. The swap path states the same rule a THIRD time, at crates/rsk-otp/src/lib.rs:665-669, and is left unpatched: its gate is a swap's own move/delete rule rather than the configure/update pair OtpMutate models."
+note = "a programmed slot is overwritten (find) or updated (find2) without its six-byte access code. Two anchors because the gate is written twice — the model has ONE OtpMutate switch, so patching one site would leave the other half of the switch unmeasured. The swap path states the same rule a THIRD time, at crates/rsk-otp/src/lib.rs:673-677, and is left unpatched: its gate is a swap's own move/delete rule rather than the configure/update pair OtpMutate models."
 
 [comutant.BugOtpCounterRepeats]
 status = "patch"

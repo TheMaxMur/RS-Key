@@ -1444,8 +1444,11 @@ fn fetch_backup_seed(pin: Option<&str>) -> Result<Zeroizing<Vec<u8>>, String> {
     let token = pin.map(|p| acfg_token(&dev, cid, p)).transpose()?;
     let (key, aad) = mse(&dev, cid)?;
 
-    let mut req = vec![(iv(1), iv(VENDOR_BACKUP_EXPORT as i64))];
-    if let Some((_, v)) = gate_param(token.as_ref(), VENDOR_BACKUP_EXPORT, &[]) {
+    let mut req = vec![
+        (iv(1), iv(VENDOR_BACKUP_EXPORT as i64)),
+        (iv(5), Value::Bytes(aad.to_vec())),
+    ];
+    if let Some((_, v)) = gate_param(token.as_ref(), VENDOR_BACKUP_EXPORT, &aad) {
         req.push((iv(3), iv(2)));
         req.push((iv(4), v));
     }

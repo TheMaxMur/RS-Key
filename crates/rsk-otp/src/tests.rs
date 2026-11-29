@@ -2839,3 +2839,21 @@ mod recovery;
 
 #[path = "restart_tests.rs"]
 mod restarts;
+
+#[test]
+fn hid_swap_uses_the_six_byte_access_code_in_its_fixed_size_frame() {
+    let mut fs = Fs::new(RamStorage::new());
+    let rng = RefCell::new(CountRng(7));
+    let presence = RefCell::new(AlwaysConfirm);
+    let mut app = OtpApplet::new(SERIAL, SERIAL_HASH, None, &rng, &presence);
+    let mut output = [0; 128];
+    assert_eq!(
+        app.process_hid(
+            P1_SWAP,
+            &[0; hid::PAYLOAD_SIZE],
+            &mut fs,
+            &mut ResBuf::new(&mut output)
+        ),
+        Sw::OK
+    );
+}

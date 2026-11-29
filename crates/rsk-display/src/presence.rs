@@ -33,14 +33,11 @@ where
     T: TouchPad,
     H: Hooks,
 {
-    /// Common entry for a touch ceremony: switch the LED to the touch indicator,
-    /// drop any stale cancel left from an earlier wait, and arm the up-pending flag
-    /// so the CTAPHID keepalive reports `UPNEEDED`. Returns the LED status
-    /// [`Ui::ceremony_end`] restores.
+    /// Arm the presence indicator while retaining this request's cancellation.
+    /// The dispatch boundary already cleared older requests; exit restores the LED.
     fn ceremony_begin(&mut self) -> u8 {
         let saved = self.hooks.led_status();
         self.hooks.set_led_status(rsk_led::STATUS_TOUCH);
-        self.hooks.set_cancel_requested(false);
         self.hooks.set_up_pending(true);
         saved
     }
@@ -113,6 +110,9 @@ where
             let mut hold_start: Option<Instant> = None;
             let mut last_num: u16 = 0;
             loop {
+                if u.hooks.cancel_requested() {
+                    break Outcome::Cancelled;
+                }
                 // The power button sleeps (and auto-locks) from a host confirm prompt too;
                 // aborting the ceremony (→ Cancelled) is the safe outcome, like a decline —
                 // no signature is ever produced without the deliberate on-screen hold.
@@ -193,6 +193,9 @@ where
             // frame it is painted — too fast to read. See confirm_wait above.
             u.touch.wait_release_ceremony(start, timeout);
             loop {
+                if u.hooks.cancel_requested() {
+                    break Outcome::Cancelled;
+                }
                 // Save is a single tap, so the deadline must be tested BEFORE the read:
                 // an expired ceremony that still sees a finger on ALLOW_RECT would read
                 // the leftover press as a fresh approval (`confirm_wait`'s hold can't).

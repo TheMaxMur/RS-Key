@@ -310,3 +310,17 @@ fn ecdh_over_a_stored_scalar_the_curve_refuses_is_a_failure() {
         );
     }
 }
+
+#[test]
+fn empty_p521_and_brainpool_inputs_fail_without_changing_other_curves() {
+    for curve in [Curve::P521, Curve::Bp256, Curve::Bp384] {
+        let key = PrivKey::from_scalar(curve, &[1]).unwrap();
+        let mut output = [0xa5; MAX_EC_SIG];
+        assert_eq!(key.sign(&[], &mut output), Err(EcError::Failed));
+        assert_eq!(output, [0xa5; MAX_EC_SIG]);
+    }
+    for (curve, len) in [(Curve::P256, 64), (Curve::P384, 96), (Curve::K256, 64)] {
+        let key = PrivKey::from_scalar(curve, &[1]).unwrap();
+        assert_eq!(key.sign(&[], &mut [0; MAX_EC_SIG]), Ok(len));
+    }
+}

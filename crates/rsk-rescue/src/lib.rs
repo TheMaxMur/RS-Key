@@ -406,12 +406,12 @@ impl<'a> RescueApplet<'a> {
     /// INS 0x1B: the one-way OTP writes only secure firmware can perform, one
     /// per P1 (= the OTP row being targeted), each double-keyed by its own
     /// magic payload so a stray or fuzzed APDU can never burn a fuse.
-    fn otp_lock(&mut self, apdu: &Apdu) -> Sw {
+    fn otp_lock<S: Storage>(&mut self, apdu: &Apdu, fs: &mut Fs<S>) -> Sw {
         if apdu.p2 != 0x00 {
             return Sw::INCORRECT_P1P2;
         }
         match apdu.p1 {
-            0x58 => self.lock_page58(apdu),
+            0x58 => self.lock_page58(apdu, fs),
             0x48 => self.rollback_require(apdu),
             _ => Sw::INCORRECT_P1P2,
         }
@@ -426,7 +426,7 @@ impl<'a> RescueApplet<'a> {
     /// Idempotent: a row already holding the latch returns OK; a subset of it (an
     /// older build's lock, a torn burn) is attempted under the same guards; a bit
     /// outside it is refused rather than clobbered. See [`otp_lock`].
-    fn lock_page58(&mut self, apdu: &Apdu) -> Sw {
+    fn lock_page58<S: Storage>(&mut self, apdu: &Apdu, fs: &mut Fs<S>) -> Sw {
         if apdu.data != OTP_LOCK_MAGIC {
             return Sw::DATA_INVALID;
         }
@@ -458,12 +458,19 @@ impl<'a> RescueApplet<'a> {
                 if !self.require_presence(Confirm::titled("Lock OTP page 58?")) {
                     return Sw::CONDITIONS_NOT_SATISFIED;
                 }
+                if !seal::scrub_before_seal(fs) {
+                    return Sw::CONDITIONS_NOT_SATISFIED;
+                }
                 if !self.platform.borrow_mut().lock_page58() {
                     return Sw::EXEC_ERROR;
                 }
                 // Confirm the fuse took with a raw read-back.
-                match self.platform.borrow().read_page58_lock_raw() {
-                    Some(otp_lock::PAGE58_LATCH_VALUE) => Sw::OK,
+                let after = self.platform.borrow().read_page58_lock_raw();
+                match after {
+                    Some(otp_lock::PAGE58_LATCH_VALUE) => {
+                        self.platform.borrow_mut().request_reboot(false);
+                        Sw::OK
+                    }
                     _ => Sw::EXEC_ERROR,
                 }
             }
@@ -576,7 +583,7 @@ impl<S: Storage> Applet<Fs<S>> for RescueApplet<'_> {
                 }
             }
             INS_KEYDEV_SIGN => self.keydev_sign(apdu, fs, res),
-            INS_OTP_LOCK => self.otp_lock(apdu),
+            INS_OTP_LOCK => self.otp_lock(apdu, fs),
             INS_WRITE => self.write(apdu, fs),
             INS_READ => self.read(apdu, fs, res),
             INS_REBOOT_BOOTSEL => self.reboot(apdu),

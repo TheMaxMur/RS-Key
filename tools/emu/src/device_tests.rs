@@ -903,3 +903,26 @@ fn a_cancel_ends_a_config_lock_touch_on_its_own_channel() {
 
     shut_down(path, jobs, device);
 }
+
+#[test]
+fn the_panel_piv_signal_reaches_the_worker_once_and_preserves_the_fido_signal() {
+    let mut panel = crate::display::EmuDisplayHooks::new(
+        Rc::new(Cell::new(0)),
+        Rc::new(Cell::new(false)),
+        Queued::default(),
+        std::sync::Arc::new(crate::signals::Signals::default()),
+        Rc::new(|| {}),
+    );
+    let links = panel.links();
+    links.local_pin.set(true);
+    let mut worker = EmuHooks {
+        warm: false,
+        local_pin: links.local_pin,
+        local_piv: links.local_piv,
+    };
+    rsk_display::Hooks::note_local_piv_changed(&mut panel);
+    assert!(worker.local_piv_changed());
+    assert!(!worker.local_piv_changed());
+    assert!(worker.local_pin_changed());
+    assert!(!worker.local_pin_changed());
+}

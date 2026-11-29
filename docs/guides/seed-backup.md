@@ -43,11 +43,20 @@ rsk backup finalize        # seals the export window — typed confirmation
 rsk backup status
 ```
 
-After `finalize`, export is refused **forever** (until a factory reset makes
-a new seed). That's the anti-exfiltration gate: malware on a later host
-cannot quietly re-export your seed. Corollary: lost words cannot be
-re-exported either, so pick a SLIP-39 share count with margin (2-of-3 minimum,
-3-of-5 for the paranoid).
+After `finalize`, normal firmware commands refuse export until a factory reset
+creates a new seed. This blocks later host commands from re-exporting it. It
+is not a guarantee against raw-flash rewriting: the open
+[legacy-import downgrade](../limitations.md#flash-storage) can remove the
+finalized flag while preserving the existing seed. Lost words cannot be
+re-exported through the supported interface, so keep enough recovery shares.
+
+When a device PIN is configured, export also asks for it on the trusted display,
+even if a host clientPIN is set. Use current `rsk` or `rsk-tui`: every export
+names its MSE public key, and a clientPIN authorization also authenticates it.
+Older clients are refused for a missing handshake reference or an invalid MAC;
+no automatic downgrade is attempted.
+If a previous tool stopped after MSE and left the channel busy, finish that
+operation or reconnect the key before retrying.
 
 ![Seed-backup export window — a device starts with No seed; first boot or a factory reset provisions a seed and Opens the export window, during which rsk backup export works given touch and the FIDO PIN/UV; rsk backup finalize moves it to Finalized, where export is refused; a factory reset regenerates a new seed and reopens a fresh window](../images/seed-backup-window.svg)
 

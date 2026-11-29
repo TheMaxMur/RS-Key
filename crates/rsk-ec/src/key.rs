@@ -219,6 +219,9 @@ impl PrivKey {
     /// returns the length. Every curve here signs deterministically (RFC 6979;
     /// 0.14's p521 gained a deterministic signer), so this takes no randomness.
     pub fn sign(&self, prehash: &[u8], out: &mut [u8]) -> Result<usize, EcError> {
+        if prehash.is_empty() && matches!(self, Self::P521(_) | Self::Bp256(_) | Self::Bp384(_)) {
+            return Err(EcError::Failed);
+        }
         fn put(b: &[u8], out: &mut [u8]) -> usize {
             out[..b.len()].copy_from_slice(b);
             b.len()

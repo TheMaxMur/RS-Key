@@ -1907,7 +1907,7 @@ dependencies = [
 
 [[package]]
 name = "rsk-tui"
-version = "0.3.23"
+version = "0.3.24"
 dependencies = [
  "aes 0.8.4",
  "bip39",

@@ -198,13 +198,14 @@ fn a9_a10_the_timeout_floor() {
 // ---------------------------------------------------------------- W1, W8
 
 #[test]
-fn w1_a_cancel_left_from_an_earlier_request_is_dropped_at_entry() {
+fn w1_a_cancel_received_before_the_wait_refuses_even_a_pressed_button() {
     let arb = armed(SCOPE_FIDO, 2);
     arb.request_cancel();
     assert!(arb.cancel_requested());
-    let mut board = TestBoard::new(&arb, vec![false]);
-    // No cancel fires during the wait, so the stale one must not end it.
-    assert_eq!(ButtonWait::new().wait(&arb, &mut board), Outcome::Timeout);
+    let mut board = TestBoard::new(&arb, vec![true, false]);
+    assert_eq!(ButtonWait::new().wait(&arb, &mut board), Outcome::Cancelled);
+    arb.set_wait_scope(SCOPE_FIDO);
+    assert!(!arb.cancel_requested());
 }
 
 #[test]
@@ -252,13 +253,13 @@ fn w4a_a_press_on_the_first_sample_confirms() {
 }
 
 #[test]
-fn w4a_a_press_beats_a_cancel_and_a_deadline_in_the_same_iteration() {
+fn w4a_a_cancel_beats_a_press_and_a_deadline_in_the_same_iteration() {
     let arb = armed(SCOPE_FIDO, 1);
     // The cancel fires in the only delay, so iteration 2 has both a press and a
     // live cancel, and the deadline has passed.
     let mut board =
         TestBoard::new(&arb, vec![false, true, false]).with_events(vec![Ev::FidoCancel]);
-    assert_eq!(ButtonWait::new().wait(&arb, &mut board), Outcome::Confirmed);
+    assert_eq!(ButtonWait::new().wait(&arb, &mut board), Outcome::Cancelled);
 }
 
 #[test]
@@ -486,4 +487,15 @@ fn a_default_arbiter_has_no_pending_ceremony_or_cancel() {
     }
     assert!(!arb.cancel_requested());
     assert_eq!(arb.timeout_ms(), 30_000);
+}
+
+#[test]
+fn a_new_dispatch_clears_a_cancel_from_a_command_that_never_waited() {
+    let arb = armed(SCOPE_FIDO, 2);
+    arb.request_cancel();
+    assert!(arb.cancel_requested());
+    arb.set_wait_scope(SCOPE_CCID);
+    assert!(!arb.cancel_requested());
+    let mut board = TestBoard::new(&arb, vec![true, false]);
+    assert_eq!(ButtonWait::new().wait(&arb, &mut board), Outcome::Confirmed);
 }

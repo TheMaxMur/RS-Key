@@ -77,6 +77,7 @@ pub struct EmuHooks {
     warm: bool,
     /// Set by `EmuDisplayHooks` when the panel re-keyed or refused the clientPIN.
     local_pin: Rc<Cell<bool>>,
+    local_piv: Rc<Cell<bool>>,
 }
 
 impl Hooks<EmuStore> for EmuHooks {
@@ -84,6 +85,10 @@ impl Hooks<EmuStore> for EmuHooks {
     /// token dies before either transport's next FIDO command, not every later one.
     fn local_pin_changed(&mut self) -> bool {
         self.local_pin.replace(false)
+    }
+
+    fn local_piv_changed(&mut self) -> bool {
+        self.local_piv.replace(false)
     }
 
     /// The phy record was rewritten. A real key re-enumerates under its new USB
@@ -265,6 +270,7 @@ impl Queued {
 #[derive(Clone)]
 pub struct PanelLinks {
     pub local_pin: Rc<Cell<bool>>,
+    pub local_piv: Rc<Cell<bool>>,
     pub attach: Rc<Cell<Instant>>,
     /// A reboot the panel queued for the worker; `Some(true)` asks for BOOTSEL.
     pub reboot: Rc<Cell<Option<bool>>>,
@@ -274,6 +280,7 @@ impl Default for PanelLinks {
     fn default() -> Self {
         Self {
             local_pin: Rc::new(Cell::new(false)),
+            local_piv: Rc::new(Cell::new(false)),
             attach: Rc::new(Cell::new(Instant::now())),
             reboot: Rc::new(Cell::new(None)),
         }
@@ -528,6 +535,7 @@ async fn serve<PR: rsk_sdk::UserPresence + 'static>(
     let hooks = RefCell::new(EmuHooks {
         warm: false,
         local_pin: links.local_pin,
+        local_piv: links.local_piv,
     });
     let vendor_platform = EmuVendorPlatform::default();
     let reboot_requested = vendor_platform.reboot.clone();

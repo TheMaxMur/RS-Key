@@ -118,6 +118,8 @@ pub trait Hooks {
     /// A device PIN was re-keyed from the panel: the host side must end every
     /// session credential the old PIN authorized (CTAP 2.1 §6.5.5.6).
     fn note_local_pin_changed(&mut self) {}
+    /// A panel operation replaced a PIV PIN, PUK or management key.
+    fn note_local_piv_changed(&mut self) {}
     /// A clientPIN comparison *failed* at the panel's pad. Same consequence — the
     /// host's outstanding `pinUvAuthToken` ends — for the other reason: the pad's
     /// current-PIN prompt is `changePIN`'s old-PIN check, and over USB that check

@@ -130,35 +130,27 @@ fn armed(scope: u8) -> Arbiter {
 /// `NoCrossTransportTouchConsumption`, cancel clause — the code-level instance of
 /// the TLA+ `TouchCancel` action, whose violation is `cancelBy != scope`.
 ///
-/// Over a symbolic interleaving of button samples and host cancels, a wait that
-/// ends `Cancelled` must have been cancelled by the transport that owns it. A
-/// `SCOPE_CCID` or `SCOPE_NONE` wait therefore cannot be cancelled at all: no API
-/// can originate a cancel from either, so `attempted` at that index stays false
-/// and the assertion admits no `Cancelled`. The stale cancel armed before the
-/// wait is part of the clause — one raised before this ceremony started owns no
-/// ceremony either, whoever raised it. It also carries the invariant's
-/// advertisement half: the wait is pending for its owner and for nobody else,
-/// and stops being pending when it ends.
-///
-/// What this does **not** prove: the scope is set by the worker around a
-/// dispatch, and that sequencing is `firmware/src/worker.rs`'s, not modelled
-/// here; the button samples are independent, so a physically impossible flicker
-/// is admitted (an over-approximation, sound for a safety property); the
-/// advertisement half is only asserted on paths that reach a poll delay, so a
-/// wait that confirms on its first sample is `w2_w7_…`'s to cover; and of the
-/// two stale-cancel drops only the one at entry is pinned here — the one at exit
-/// needs a second wait to observe, which is the unit test `w8_…`.
+/// A cancellation can precede the touch wait, but must belong to its dispatch.
+/// Setting a new dispatch scope clears the prior dispatch's cancellation.
 #[kani::proof]
 #[kani::unwind(6)]
 fn no_cross_transport_touch_consumption_cancel() {
     let scope = any_scope();
-    let arb = armed(scope);
-    // A cancel left over from an earlier, already-finished request.
-    if kani::any() {
-        arb.set_cancel_requested(true);
-    }
-
+    let arb = Arbiter::new();
+    arb.set_cancel_requested(kani::any());
+    arb.set_wait_scope(scope);
+    arb.set_timeout_ms(2 * POLL_MS as u32);
+    assert!(!arb.cancel_requested());
     let mut board = SymBoard::new(&arb, scope);
+    if kani::any() {
+        if scope == SCOPE_FIDO {
+            arb.request_cancel();
+            board.attempted[scope as usize] = true;
+        } else if scope == SCOPE_OTP {
+            arb.cancel_otp_wait();
+            board.attempted[scope as usize] = true;
+        }
+    }
     let mut latch = ButtonWait { spent: kani::any() };
     let outcome = latch.wait(&arb, &mut board);
 

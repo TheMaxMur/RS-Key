@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from . import codec
 from .binding import require_pair
-from .fido import info
+from .fido import info, pin_token, token_mac
 from .fido_fixtures import credential
 from .hid_sequences import allocate, hooks
 from .runner import CtapRoute
@@ -64,7 +64,7 @@ def consumers(session):
                         if foreign:
                             session.hid.cid = other
                         with session.route(caller):
-                            result = config(session, 255, {1: AUT_ENABLE, 2: bad_blob}) if sub == AUT_ENABLE else vendor(session, sub, params, authenticated=True)
+                            result = config(session, 255, {1: AUT_ENABLE, 2: bad_blob}) if sub == AUT_ENABLE else vendor(session, sub, params, authenticated=True, mse_pub=aad if sub == 2 else None)
                     finally:
                         session.hid.cid = original_cid
                     same_owner = owner == caller and not foreign
@@ -81,7 +81,7 @@ def consumers(session):
 
 
 def parse_boundary(session):
-    for sub, defect in product((1, 2, 3, 6, 9, 10), ("subcommand-type", "params-type", "outer-protocol-type", "outer-auth-type", "trailing-item", "truncated-map")):
+    for sub, defect in product((1, 2, 3, 6, 9, 10), ("subcommand-type", "params-type", "outer-protocol-type", "outer-auth-type", "outer-export-pub-type", "trailing-item", "truncated-map")):
         with session.case(f"rsk.MSE.parser-boundary.consumer-{sub}.{defect}", ("V01", "V02", "V03", "V05", "V06", "G02", "G05", "G11", "G13", "G14"),
                 effects=("read_encrypted_seed",), touch=True):
             exportable(session)
@@ -97,12 +97,14 @@ def parse_boundary(session):
                 fields[3] = b"protocol"
             elif defect == "outer-auth-type":
                 fields[4] = 0
+            elif defect == "outer-export-pub-type":
+                fields[5] = 0
             raw = codec.encode(fields) + (b"\x00" if defect == "trailing-item" else b"")
             if defect == "truncated-map":
                 raw = b"\xa2\x01" + codec.encode(sub) + b"\x02"
             result = session.ctap(0x41, raw=raw)
             session.check("parser refusal happens before the MSE consumer boundary", result.status, 0x12 if defect in ("trailing-item", "truncated-map") else 0x11)
-            exported = session.ctap_value(vendor(session, 2, authenticated=True))[1]
+            exported = session.ctap_value(vendor(session, 2, authenticated=True, mse_pub=aad))[1]
             session.check("unparsed consumer retains the original usable channel", ChaCha20Poly1305(key).decrypt(exported[:12], exported[12:], aad), seed)
             consumed(session)
 
@@ -135,7 +137,7 @@ def metadata(session):
                 peer = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), aad)
                 shared = ec.derive_private_key(1, ec.SECP256R1()).exchange(ec.ECDH(), peer)
                 key = HKDF(hashes.SHA256(), 32, b"", aad).derive(shared)
-                blob = session.ctap_value(vendor(session, 2, authenticated=True))[1]
+                blob = session.ctap_value(vendor(session, 2, authenticated=True, mse_pub=aad))[1]
                 session.check("ignored COSE metadata still uses the actual supplied P-256 coordinates", ChaCha20Poly1305(key).decrypt(blob[:12], blob[12:], aad), original)
                 consumed(session)
 
@@ -146,7 +148,7 @@ def live_semantic_refusals(session):
             exportable(session)
             vacant(session)
             seed = export_seed(session)
-            handshake(session)
+            key, aad = handshake(session)
             params = {1: point()}
             if defect == "missing-point":
                 params = {}
@@ -158,9 +160,47 @@ def live_semantic_refusals(session):
                 params[1][-2], params[1][-3] = bytes(32), bytes(32)
             else:
                 params[2] = b"invalid KEM"
-            session.check("a live channel is vacated before semantic MSE validation", vendor(session, 1, params).status, 0x30)
+            session.check("a live channel is retained before semantic MSE validation", vendor(session, 1, params).status, 0x30)
+            blob = session.ctap_value(vendor(session, 2, authenticated=True, mse_pub=aad))[1]
+            session.check("semantic MSE refusal retains the exact prior recipient", ChaCha20Poly1305(key).decrypt(blob[:12], blob[12:], aad), seed)
             consumed(session)
             session.check("semantic MSE refusal can recover with the exact prior seed", export_seed(session), seed)
+
+
+def export_binding(session):
+    for defect in ("missing-reference", "wrong-reference", "legacy-MAC", "replaced-channel-MAC"):
+        with session.case("rsk.MSE.export-binding." + defect, ("V01", "V02", "G10", "G11", "G14"),
+                effects=("read_encrypted_seed",), touch=True):
+            exportable(session)
+            has_pin = bool(info(session).get(4, {}).get("clientPin"))
+            session.require(not has_pin or session.options.pin, "export binding needs the configured host PIN")
+            session.require(has_pin or defect not in ("legacy-MAC", "replaced-channel-MAC"),
+                "MAC replay controls require a configured host PIN", "excluded_by_mode")
+            vacant(session)
+            seed = export_seed(session)
+            _, original = handshake(session)
+            fields = {1: 2, 5: original}
+            if defect == "replaced-channel-MAC":
+                vacant(session)
+                _, replacement = handshake(session)
+                session.check("replacement handshake has a different public key", replacement != original)
+                fields[5] = replacement
+            if has_pin:
+                version, token = pin_token(session, 32)
+                message = b"\xff" * 32 + b"\x41\x02"
+                if defect != "legacy-MAC":
+                    message += original
+                fields.update({3: version, 4: token_mac(version, token, message)})
+            if defect == "missing-reference":
+                fields.pop(5)
+            elif defect == "wrong-reference":
+                fields[5] = original[:-1] + bytes([original[-1] ^ 1])
+            result = session.ctap(0x41, fields)
+            session.check("export binding refuses the exact recipient or MAC defect", result.status,
+                0x14 if defect == "missing-reference" else 0x33)
+            session.check("refused export binding discloses no encrypted seed", result.data[1:], b"")
+            consumed(session)
+            session.check("fresh bound export retains the original seed", export_seed(session), seed)
 
 
 def run(session):
@@ -168,3 +208,4 @@ def run(session):
     parse_boundary(session)
     metadata(session)
     live_semantic_refusals(session)
+    export_binding(session)

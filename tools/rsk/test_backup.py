@@ -62,6 +62,7 @@ def _simulated_device(seed):
             chan["aad"] = dev_pub
             return 0, resp
         if sub == backup.EXPORT:
+            assert fields[5] == chan["aad"]
             nonce = os.urandom(12)
             sealed = ChaCha20Poly1305(chan["key"]).encrypt(nonce, seed, chan["aad"])
             return 0, {1: nonce + sealed}
@@ -85,3 +86,31 @@ def test_classical_fallback_when_host_has_no_mlkem(monkeypatch):
     monkeypatch.setattr(backup, "_MLKEM_OK", False)
     monkeypatch.setattr(backup, "_vendor", _simulated_device(seed))
     assert backup.read_seed(None, None, pin=None) == seed
+
+
+def test_live_channel_refusal_is_not_retried(monkeypatch, capsys):
+    requests = []
+
+    def busy(dev, cid, fields):
+        requests.append(fields)
+        return backup.ERR_NOT_ALLOWED, {}
+
+    monkeypatch.setattr(backup, "_vendor", busy)
+    with pytest.raises(SystemExit) as stopped:
+        backup.mse_handshake(None, None)
+    assert stopped.value.code == 1
+    assert "MSE channel busy" in capsys.readouterr().err
+    assert len(requests) == 1
+
+
+def test_export_token_authenticates_the_mse_public_key(monkeypatch):
+    from cryptography.hazmat.primitives import hmac
+    token = bytes(range(32))
+    monkeypatch.setattr(backup, "_acfg_token", lambda *args: token)
+    aad = b"\x04" + bytes(range(64))
+    fields = backup._gated(backup.EXPORT, None, None, None, "987654", mse_pub=aad)
+    verifier = hmac.HMAC(token, hashes.SHA256())
+    verifier.update(backup.PINUV_PREFIX + bytes([backup.CTAP_VENDOR, backup.EXPORT]) + aad)
+    verifier.verify(fields[4])
+    changed = backup._gated(backup.EXPORT, None, None, None, "987654", mse_pub=aad[:-1] + b"x")
+    assert fields[4] != changed[4]

@@ -456,10 +456,18 @@ impl<'a> OtpApplet<'a> {
         res: &mut ResBuf,
     ) -> Sw {
         let mut raw = Secret::<[u8; 5 + hid::PAYLOAD_SIZE]>::zeroed();
-        let lc = u8::try_from(hid::PAYLOAD_SIZE).unwrap_or(u8::MAX);
+        let data_len = if slot_id == P1_SWAP {
+            ACC_CODE_SIZE
+        } else {
+            hid::PAYLOAD_SIZE
+        };
+        let lc = u8::try_from(data_len).unwrap_or(u8::MAX);
         raw.expose_mut()[..5].copy_from_slice(&[0x00, INS_OTP, slot_id, 0x00, lc]);
         raw.expose_mut()[5..].copy_from_slice(payload);
-        match Apdu::parse(raw.expose()) {
+        let Some(command) = raw.expose().get(..5 + data_len) else {
+            return Sw::WRONG_LENGTH;
+        };
+        match Apdu::parse(command) {
             Ok(apdu) => self.process(&apdu, fs, res),
             Err(_) => Sw::WRONG_LENGTH,
         }

@@ -55,7 +55,7 @@ CONSTANTS
     BugWrongDoesNotSpend,
     \* The recovery reference verified BEFORE the target is refilled:
     \* crates/rsk-piv/src/lib.rs:1521 (`check_ref(EF_PUK, ..)` opens
-    \* unblock_pin_with_puk) and crates/rsk-openpgp/src/pin.rs:951 (`check_pin(EF_RC,
+    \* unblock_pin_with_puk) and crates/rsk-openpgp/src/pin.rs:954 (`check_pin(EF_RC,
     \* ..)` opens reset_retry's P1=0 branch). Removing it refills the target on a
     \* WRONG recovery secret.
     BugRecoveryWithoutSecret,
@@ -91,7 +91,7 @@ Refs == {"pivPin", "pivPuk", "pw1", "pw3", "rc"}
 
 \* The references a host VERIFY targets directly. `pivPuk` and `rc` are absent:
 \* neither is verified on its own, only PRESENTED as the recovery secret inside a
-\* RESET RETRY (crates/rsk-piv/src/lib.rs:598-605, crates/rsk-openpgp/src/pin.rs:928-979),
+\* RESET RETRY (crates/rsk-piv/src/lib.rs:598-605, crates/rsk-openpgp/src/pin.rs:931-982),
 \* where a wrong one still spends its counter.
 VerifyTargets == {"pivPin", "pw1", "pw3"}
 
@@ -146,7 +146,7 @@ Init ==
 (* wrong value drops it (clear_access_status,                              *)
 (* crates/rsk-openpgp/src/pin.rs:208-218). A card reset, a SELECT elsewhere  *)
 (* and the RESET RETRY that drops all three                                 *)
-(* (crates/rsk-openpgp/src/pin.rs:959-961) end it too; those are the seam    *)
+(* (crates/rsk-openpgp/src/pin.rs:962-964) end it too; those are the seam    *)
 (* module's, and leaving them out here only keeps a status up LONGER.       *)
 (***************************************************************************)
 \* Always enabled: a blocked card still ANSWERS every VERIFY -- it returns
@@ -273,7 +273,7 @@ PivSetRetries ==
 
 \* RESET RETRY P1=02 replaces PW1 under PW3; no old PW1 is presented.
 \* With the guard removed, PW1 still supplies the session needed by load_dek.
-\* The refilled maximum is unchanged (crates/rsk-openpgp/src/pin.rs:984-1001).
+\* The refilled maximum is unchanged (crates/rsk-openpgp/src/pin.rs:987-1004).
 ResetRetryAdmin ==
     /\ "pw3" \in held \/ (BugResetRetryWithoutAdmin /\ "pw1" \in held)
     /\ retries' = [retries EXCEPT !["pw1"] = maxima["pw1"]]
@@ -283,7 +283,7 @@ ResetRetryAdmin ==
          THEN {"BudgetRisesOnlyWithItsSecret"} ELSE {})
 
 \* PUT DATA D3 activates or clears RC under PW3. Clearing never raises a count.
-\* crates/rsk-openpgp/src/pin.rs:1020-1046.
+\* crates/rsk-openpgp/src/pin.rs:1023-1049.
 PutResetCode ==
     /\ "pw3" \in held \/ (BugResetCodeWithoutAdmin /\ "pw1" \in held)
     /\ rcSet' \in BOOLEAN

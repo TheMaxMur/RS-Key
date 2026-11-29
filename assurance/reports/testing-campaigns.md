@@ -3446,3 +3446,100 @@ default whole-run profile separately. The original failed runs remain retained.
 Local reports, loaded-image comparisons and mutation dispositions are under
 `secrets/core1-cancel-20261107/`. Earlier MC/DC reports retain their original
 source identities; the new Lucas conditions require their own measurements.
+
+## 2026-11-29: private audit follow-up from C2
+
+The working tree based on `5c51380a` addresses the remaining numbered findings
+from the 2026-11-28/29 private report, after the RSA C1 fix. Firmware behavior
+uses bcdDevice `0x0BF4`; the export clients are `rsk` 0.3.56 and `rsk-tui` 0.3.24.
+
+C2 uses RFC 6979's leftmost 521 message bits for both deterministic nonce
+selection and the P-521 ECDSA equation. Point coordinates retain their integer
+conversion. The previous boundary test reproduced a signature that failed
+verification for that message conversion; the corrected tests cover the
+signature equation and OpenPGP signing, authentication and MSE-selected keys.
+Normal SHA-512 signatures retain their bytes. Empty P-521 and Brainpool ECDSA messages now fail before nonce generation;
+P-256, P-384 and secp256k1 retain their existing empty-input behavior.
+
+C3 independently requires the device PIN after a clientPIN token, including
+seed export. H2 refuses every non-ES256/P-256 CTAP2 box through U2F. H3 preserves
+a live MSE slot on another handshake, requires every export to name its MSE
+public key, and includes that key in the export token MAC. Tests also consume
+and replace the slot before replaying an owner's authorization, with and
+without a clientPIN. The old authorization is refused; a matching request
+still decrypts under its intended recipient key. H4 signals each successful
+panel PIN, PUK, unblock or management-key update and revokes the CCID PIV
+session before its next command. The software display emulator forwards the
+same PIV notification through its panel/worker link.
+
+M1 installs two `0xFEF5EDA5` Secure stack seal words before entering Non-secure
+code, with the unused Secure PSP pointing at that same seal. The combined ELF
+was inspected for stack reset, both pushes and the PSP write. The supplied
+report's hostile function-return payload was not available locally, and the
+current emulator's function-return coverage is insufficient to claim a runtime
+reproduction. No board run was performed. M2 corrects the FIDO/SSH guides for
+`up:false`. M3 routes legacy LOCK58 through the checked access-lock-then-latch
+path, after a fresh scrub, and handles partial-burn restart or quarantine.
+Host tests cover the shared sealing state machine and a refused fresh scrub.
+
+Lower-priority changes retain current-request cancellation before a presence
+wait, refresh OTP capability before an idle button ticket, charge otherwise
+valid short old-PIN guesses as failed OpenPGP attempts, honor forced PIN change
+before built-in UV, and use the six access-code bytes in an OTP-HID SWAP frame.
+The OATH guide distinguishes touch from authorization by an existing access
+code. The audit journal's finite detail window is documented; eviction still
+folds the old entries into its epoch.
+
+The modified cancellation Kani harness verified successfully. The faithful
+`BugNoDropStaleCancelAtEntry` patch now removes the shared dispatch-scope clear.
+It first survived because the test had already entered and exited a wait.
+A new command-without-wait case kills it at the assertion that a new dispatch
+must have no stale cancellation; the actual failing assertion was inspected.
+
+Additional isolated changes were tested against the final regression cases:
+
+| Change | Observed failure |
+|---|---|
+| Remove the dispatch-scope cancel clear | A new dispatch still reports the previous command's cancel. |
+| Remove the registration loop's early cancel check | Registration returns `Confirmed` instead of `Cancelled`. |
+| Replace the U2F algorithm/curve `||` with `&&` | An ES256 box with another curve reaches check-only acceptance instead of `WRONG_DATA`. |
+| Omit the MSE public key from the export MAC | A legacy MAC exports 64 response bytes instead of returning `PinAuthInvalid`. |
+| Reduce the export MAC buffer by four bytes | The maximum-size parameter request panics while appending the handshake. |
+| Remove the empty P-521/Brainpool input guard | RFC 6979's nonempty-input assertion panics. |
+| Make the absent PIV-change hook report an event | The host default-hook test observes a spurious PIV change. |
+
+The vendor authorization cases also passed with `strong-pin`, using the shared
+profile-compatible test PINs. The documentation build and link check passed.
+
+The in-diff container run tested 90 mutations: 60 caught, 24 unviable, six
+survivors and no timeouts. The three functional survivors were the default PIV
+hook, the U2F single-field mismatch and the four-byte buffer reduction above;
+each was then caught by its added regression case in an isolated rerun.
+The other three enlarge the MAC buffer from 2299 bytes to 2329, 4497 or 143034
+bytes. They preserve the accepted bytes and MAC, while increasing stack use;
+host functional tests do not measure that firmware resource cost. The original
+2299-byte allocation remains. Unviable mutations failed compilation for missing
+types or `Default` implementations, or constant underflow; they are not kills.
+The container used a separate name because the runner's standard name was
+already occupied; its memory, CPU, process and capability limits were retained.
+
+The image backup runner now supplies the original MSE public key for both open
+and sealed export controls. Its sixteen backup operations passed on fresh
+native and RP2350 image stores. The image `854f730cbbd6` retained the original
+time, USB-gap, stack and secret-residue assertions, including the planted-leak
+control. This is normal image execution, not the missing hostile-return M1 test.
+
+Interop scenario revision 4 carries the public key in every valid export and
+its token MAC. Refused handshakes retain the original decryptable channel;
+explicit malformed LOAD consumers retire it. The oracle covers malformed key-5
+types, missing or different recipient references, legacy MACs and an old MAC
+replayed after replacing the slot. Independent peers that accept those defects
+fail with successful export where `14` or `33` was required. Device-PIN attempt
+guards remain active when a host PIN exists. A fresh native emulator passed
+115 real oracle cases; two MAC-only cases were inapplicable before PIN setup.
+
+H1 remains open by maintainer choice: retain legacy migration and describe the
+raw-flash downgrade, including loss of PIN and export-finalization records.
+The missing crate-root parser lint block in `rsk-openpgp` remains a separate
+Low item; this patch does not claim that crate has been fully converted to
+checked indexing. The absent PIV retry record scenario follows from open H1.

@@ -76,6 +76,7 @@ fn each_piv_pin_menu_action_changes_only_its_selected_reference() {
         let mut ui = env.ui(Pad::taps(&taps));
         ui.hooks.presence_ms = 5000;
         env.local(&mut ui).run_piv_pins();
+        assert_eq!(ui.hooks.piv_changed, 1);
         let changed = if selection == 1 {
             PinRef::Puk
         } else {
@@ -120,6 +121,7 @@ fn changing_each_reference_verifies_the_old_secret_and_accepts_the_new_one_over_
         let mut ui = env.ui(Pad::taps(&taps));
         ui.hooks.presence_ms = 3000;
         env.local(&mut ui).run_change_piv_ref(which);
+        assert_eq!(ui.hooks.piv_changed, 1);
         assert_approval_was_delivered(&env, &ui);
         assert_eq!(verify(&env, which, NEW_PIN), rsk_sdk::Sw::OK);
         assert_ne!(verify(&env, which, default(which)), rsk_sdk::Sw::OK);
@@ -308,6 +310,7 @@ fn protecting_the_management_key_requires_device_pin_and_hold() {
         center(rsk_ui::DEL_HOLD_RECT),
     ));
     env.local(&mut ui).run_protect_mgm_key();
+    assert_eq!(ui.hooks.piv_changed, 1);
     assert_approval_was_delivered(&env, &ui);
     let mut admin = [0; 64];
     let n = env
@@ -336,6 +339,7 @@ fn an_unread_fused_key_or_refused_write_cannot_protect_the_management_key() {
         let generation = env.fs.borrow().write_gen();
         env.local(&mut ui).run_protect_mgm_key();
         assert_eq!(env.fs.borrow().write_gen(), generation);
+        assert_eq!(ui.hooks.piv_changed, 0);
         assert_eq!(ui.hooks.pin_changed, 0);
     }
     let (backend, medium) = rsk_fs::storage::faults::Cut::new();

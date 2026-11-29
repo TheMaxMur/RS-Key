@@ -1472,7 +1472,7 @@ impl Sess {
         //
         // It is also this tree's one fuzz instance of a `formal/` invariant, and
         // the assertion carries the name so the trace is greppable end to end:
-        // `NoTokenAfterInvalidation` -> `reset_pin_uv_auth_token` (state.rs:607-622,
+        // `NoTokenAfterInvalidation` -> `reset_pin_uv_auth_token` (state.rs:604-619,
         // the owner `formal/README.md` names first) -> here. A re-issued token is a
         // grant the mint invalidated going on authorizing.
         let Some(first) = self.issue_with(proto, secret, HANDSHAKE_PERMS, None) else {

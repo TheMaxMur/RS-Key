@@ -162,3 +162,9 @@ for the scope of those checks.
   hold 48 logical bits. With those rows, the highest version accepted
   by the project's `picotool seal` is 47. There are four one-time
   boot-key slots. See [Anti-rollback](anti-rollback.md).
+
+The legacy `LOCK58` rescue command uses the same provisioning checks and
+access-lock-then-latch write order as startup. It first requires migration to
+be complete, operator presence and a fresh successful flash scrub, then
+requests a scrubbed reboot after the latch is confirmed. It cannot skip these
+checks by relying on an older scrub marker.

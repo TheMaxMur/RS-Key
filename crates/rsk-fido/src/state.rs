@@ -337,7 +337,7 @@ impl MseChannel {
     }
 }
 
-/// A vacancy [`FidoState::vacate_mse`] found (a live channel it drops and refuses),
+/// A vacancy [`FidoState::vacate_mse`] found (a live channel it preserves and refuses to replace),
 /// which [`FidoState::establish_mse`] takes: a channel is installed only behind a
 /// vacate, though not pinned to it — a second vacate mints another (must NOT build):
 ///
@@ -384,16 +384,9 @@ pub struct FidoState {
     /// MSE seed-backup channel, set once a `VENDOR_MSE` key agreement succeeds.
     /// RAM-only; its key wipes itself on `Drop` and when the channel is spent.
     ///
-    /// **One-shot.** `MSE` and its consumer are separate CTAPHID transactions, so
-    /// the worker lock does not span them, and the channel id cannot identify the
-    /// party in between. A second `MSE` while this is set therefore refuses *and*
-    /// drops the channel ([`Self::vacate_mse`]), and every gated consumer spends it
-    /// ([`Self::take_mse`]) — so an interloper can deny a handshake but can never
-    /// redirect one. Fail closed both ways. The channel's `cid` is defence in depth
-    /// only, **not** the boundary: a CTAPHID channel id is a routing label the sender
-    /// writes into its own frame header (CTAP 2.1 §11.2.5), so it cannot tell the
-    /// owner from an interloper forging it. What keeps the seed from being encrypted
-    /// to a second process is that the channel is one-shot.
+    /// One-shot. A live slot refuses re-keying; consumers spend it on every result.
+    /// Export token MACs also bind `device_pub`, since a CID is host-controlled
+    /// and a failed consumer can free the slot before the owner's export arrives.
     mse: Option<MseChannel>,
     /// Soft-lock: the seed decrypted by a vendor `UNLOCK`. RAM-only — held until
     /// power-off, a reset, or an `AUT_DISABLE`; zeroized on `Drop` and on overwrite.
@@ -465,11 +458,10 @@ impl FidoState {
         core::mem::take(&mut self.phy_written)
     }
 
-    /// A handshake's first step: `Some` when no channel is live. A live one is
-    /// dropped instead, and `None` refuses the re-key.
+    /// A handshake's first step: `Some` when no channel is live.
+    /// A live channel is preserved and `None` refuses the re-key.
     pub fn vacate_mse(&mut self) -> Option<VacantMse> {
         if self.mse.is_some() {
-            self.mse = None;
             return None;
         }
         Some(VacantMse(()))
@@ -521,6 +513,11 @@ impl FidoState {
     #[cfg(test)]
     pub fn mse_key_for_test(&self) -> Option<[u8; 32]> {
         self.mse.as_ref().map(|live| *live.key())
+    }
+
+    #[cfg(test)]
+    pub fn mse_device_pub_for_test(&self) -> Option<&[u8; 65]> {
+        self.mse.as_ref().map(MseChannel::device_pub)
     }
 
     /// A live channel with `key`, as if a handshake on this request's channel had

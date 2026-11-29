@@ -883,7 +883,10 @@ pub fn change_pin<S: Storage>(
         _ => return Sw::REFERENCE_NOT_FOUND,
     };
     if old_len > data.len() {
-        return Sw::WRONG_LENGTH;
+        if offered_len_impossible(fs, fid, data.len()) {
+            return Sw::WRONG_LENGTH;
+        }
+        return check_pin(dev, fs, sess, rng, fid, p2, data);
     }
     let sw = check_pin(dev, fs, sess, rng, fid, p2, &data[..old_len]);
     if !sw.is_ok() {

@@ -60,7 +60,7 @@ def commands():
         parameters = {1: point, 2: bytes(1184)} if subcommand == 1 else {1: b"blob", 2: b"chain"} if subcommand == 9 else {
             1: b"blob"} if subcommand in (3, 6, 8) else {1: 3, 2: b"config"} if subcommand == 12 else {
             1: 3 if subcommand == 14 else 1} if subcommand in (13, 14) else {}
-        yield f"vendor-{subcommand}", 0x41, {1: subcommand, 2: parameters, 3: 2, 4: bytes(32)}, {
+        yield f"vendor-{subcommand}", 0x41, {1: subcommand, 2: parameters, 3: 2, 4: bytes(32), 5: bytes(65)}, {
             1: "V01", 2: "V02", 3: "V03", 4: "V04", 5: "V02", 6: "V05", 7: "V07", 8: "V08", 9: "V06",
             10: "V06", 11: "V06", 12: "V09", 13: "V09", 14: "V07", 15: "V10"}[subcommand], ()
 

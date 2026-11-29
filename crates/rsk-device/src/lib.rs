@@ -97,6 +97,11 @@ pub trait Hooks<S: rsk_fs::Storage> {
         false
     }
 
+    /// A panel operation replaced PIV authentication material; revoke its host session.
+    fn local_piv_changed(&mut self) -> bool {
+        false
+    }
+
     /// Take over an RSA `GENERATE`: the firmware runs the prime search on both
     /// cores while the transport streams time extensions. Three answers, and the
     /// difference between the first two is load-bearing:

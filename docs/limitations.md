@@ -21,7 +21,8 @@ The [threat model](threat-model.md) describes the security boundary, and
   its root derives from the public chip serial. A raw flash writer can
   forge authority under that root. Secure startup closes the public-root
   path when migration and the fresh flash scrub finish and page 58 is
-  sealed. See [OTP fuses](otp-fuses.md).
+  sealed. This does not authenticate a legacy map imported at boot after all
+  v2 witnesses have been removed. See [OTP fuses](otp-fuses.md).
 - **Freshness is limited to a live backend instance.** The main directory
   and counter banks retain the latest authority they have accepted in
   RAM. Replacing both counter banks with an older copy during a live mount
@@ -31,12 +32,15 @@ The [threat model](threat-model.md) describes the security boundary, and
   restore old records and counters. The BOOTSEL partition table limits
   access to the store. Firmware anti-rollback applies to images. See
   [Flash snapshot rollback](threat-model.md#flash-snapshot-rollback-the-pin-counter-reset).
-- **Legacy import has a trust boundary.** A verified newer publication
-  takes precedence over an older import manifest. If all v2 evidence
-  is lost and the surviving media looks like a valid legacy layout, boot
-  can admit it as legacy. Import can preserve readable bytes and check
-  their layout. The integrity of data written by the legacy store
-  depends on that store's own guarantees.
+- **Legacy import remains possible after the latch.** Removing every v2
+  manifest, activation item, directory and counter bank can make a raw-flash
+  rewrite look like a legacy store. Boot imports that unauthenticated file set
+  under the fused root. A writer can omit PINs and the export-finalized flag
+  while retaining genuine sealed keys. This can reopen seed export, reset PIV
+  credentials and OATH access control, or re-enable applications. Secure Boot
+  does not prevent the genuine firmware from importing it. Migration remains
+  enabled for existing devices; H1 is open. OpenPGP's PIN-wrapped DEK and a
+  soft-locked seed without an older unlocked record retain their own protection.
 - **Mirroring consumes erase cycles.** In a software NOR run of 20,000
   updates to one four-byte counter, v2 programmed 1,941,056 bytes and
   erased each of its ten counter sectors 47 times. The legacy backend
@@ -251,3 +255,8 @@ can resolve to fixed releases.
   when they also satisfy the operation's other gates. FIDO soft-lock
   protects the seed with a separate off-device key. See
   [Soft-lock](guides/soft-lock.md) and the [threat model](threat-model.md).
+
+The audit journal has a finite 128-entry detail window. Repeated warm reboots
+and commands can fill that window; evicted entries remain folded into its hash
+epoch, but their details cannot be recovered from the device. Export checkpoints
+and entries to an external archive when longer retention is required.

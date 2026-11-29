@@ -38,8 +38,14 @@ class Peer(AuditPeer):
             channel = self.mse.channel
             if sub in (2, 3, 9, 10):
                 self.mse.channel = None
-            if sub in (2, 3, 9, 10) and channel is None:
+            if sub == 3 and len(params.get(1, b"")) != 60:
+                status = 0x14
+            elif sub in (2, 3, 9, 10) and channel is None:
                 status = 0x30
+            elif sub == 2 and 5 not in fields:
+                status = 0x14
+            elif sub == 2 and fields[5] != channel[1]:
+                status = 0x33
             elif self.headless:
                 status = 0x36
             elif self.mode != "correct-device-PIN" and self.fault != "local-gate-bypass":

@@ -63,7 +63,7 @@ class Peer:
                 assert operation == 0x41
                 sub = fields.get(1) if isinstance(fields, dict) else None
                 params = {1: point, 2: bytes} if sub == 1 else {1: bytes, 2: bytes} if sub == 9 else {1: bytes} if sub in (3, 6, 8) else {1: int, 2: bytes} if sub == 12 else {1: int} if sub in (13, 14) else {}
-                shape = {1: int, 2: params, 3: int, 4: bytes}
+                shape = {1: int, 2: params, 3: int, 4: bytes, 5: bytes}
             try:
                 read(fields, shape)
             except TypeError:
@@ -95,6 +95,8 @@ def test_every_parsed_field_type_variant_through_normal_dispatch(tmp_path, defec
             assert all(row["reason"] == "malformed field changed PIN retries; explicit recovery required" for row in trace.cases[1:])
     else:
         assert not failures and all(row["verdict"] == "pass" for row in trace.cases), trace.cases
+        assert any(row["scenario_id"] == "fields.vendor-2.5.integer" for row in trace.cases)
+        assert any(row["scenario_id"] == "fields.vendor-15.5.integer" for row in trace.cases)
         assert not any(".transports." in row["scenario_id"]
             for row in trace.cases if row["scenario_id"].startswith(("fields.makeCredential.", "fields.getAssertion.")))
         assert not any(row["scenario_id"].startswith("fields.makeCredential.2.name.") for row in trace.cases)

@@ -103,6 +103,11 @@ Each verifies the current PIN/PUK against the applet's own retry counter (shown
 on the pad) and stores the new value in the 8-byte `0xFF`-padded wire form, so a
 later `ykman` / `yubico-piv-tool` VERIFY accepts it.
 
+Changing the PIV PIN, PUK or protected management key on the trusted panel
+revokes the host's existing PIV session before its next command. The host must
+verify again; a session authenticated with the former PIN cannot read the new
+protected management key or continue signing.
+
 A 24-byte **management key** can't be typed on a numeric pad, so the panel sets a
 **random, PIN-protected** one instead: Settings → Security → **PIV PIN** →
 *Protect mgmt key*. The device generates a random AES-256 management key, seals

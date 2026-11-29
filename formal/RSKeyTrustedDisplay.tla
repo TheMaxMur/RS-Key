@@ -30,7 +30,7 @@
 (* WHAT IS ABSTRACTED. The card's CONTENT is one bit -- "names the           *)
 (* operation" -- because the ceremony is modal: `confirm_wait` /             *)
 (* `run_add_passkey` render the card and block until an exit                 *)
-(* (crates/rsk-display/src/presence.rs:85), so no second operation can       *)
+(* (crates/rsk-display/src/presence.rs:82), so no second operation can       *)
 (* repaint the glass mid-wait; card-swap is structurally absent and the one  *)
 (* bit is faithful. The touch controller reports LEVEL, not edges            *)
 (* (crates/rsk-display/src/power.rs:53-63) -- which is exactly why the       *)
@@ -50,7 +50,7 @@ CONSTANTS
     \* never carry RP data; only the card can. The fix is
     \* `needs_confirm = !up_collected || shows_confirm`
     \* (crates/rsk-fido/src/clientpin.rs:604-605), consumed at
-    \* getassertion.rs:694-695, makecredential.rs:767-768 and u2f.rs:106. The
+    \* getassertion.rs:694-695, makecredential.rs:767-768 and u2f.rs:107. The
     \* switch restores the pre-fix gate.
     BugPadSubstitutesForCard,
     \* Audit run-33, SHIPPED (the onboarding "Continue without PIN" committed by
@@ -70,7 +70,7 @@ CONSTANTS
     \* band to None (crates/rsk-ui/src/lib.rs:252-260), and every other exit --
     \* Deny, the power button mid-ceremony, timeout, CTAPHID cancel -- ends the
     \* ceremony as Cancelled, "no signature is ever produced without the
-    \* deliberate on-screen hold" (crates/rsk-display/src/presence.rs:114-118).
+    \* deliberate on-screen hold" (crates/rsk-display/src/presence.rs:111-118).
     \* The switch is the collapse where any exit tap reads as the approval.
     BugAnyTapApproves
 

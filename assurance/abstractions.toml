@@ -80,13 +80,12 @@ registering it is what stops that test being deleted with every model row
 still green.
 '''
 body = '''
-- **The wait's scope is modelled as the owner of an open touch wait**, where the
-  worker sets it around the whole dispatch (`Arbiter::set_wait_scope`). The
-  review showed this is exactly as narrow as it sounds: the cancel is dropped at
-  **both** ends of a wait (`crates/rsk-device/src/presence.rs:196` *and*
-  `:230`), so removing either alone leaves the model green — a reviewer trusting
-  one citation would see nothing fall. The Kani harness has the same blind spot
-  and says so; the unit test `w8_…` is what pins the drop at exit.
+- **The wait's scope is modelled as the owner of an open touch wait**, while
+  the worker sets it around the whole dispatch (`Arbiter::set_wait_scope`).
+  Scope entry clears a previous dispatch's cancellation; the wait preserves
+  cancellation received during the current dispatch. Wait exit clears the
+  cancellation before another ceremony. The Kani harness covers entry, and
+  `w8_a_cancel_that_raced_in_does_not_leak_into_the_next_wait` covers exit.
 '''
 
 [[abstraction]]
@@ -127,7 +126,7 @@ body = '''
   `McTokenlessGuard(FALSE)`. It writes nothing, because
   `makecredential.rs:918-919` stores only under `req.rk`, so it carries no `rp`
   either. What stays narrow is the `~tok.live` conjunct in that guard: above
-  `state.rs:651` the same touch SPENDS a live token without binding it, and tier
+  `state.rs:648` the same touch SPENDS a live token without binding it, and tier
   A has no word for that edge — its `UseMc` admits an authorized event only
   under `~pinSet \/ (live /\ permissionMc)` and its `Consumed` requires the rpId
   binding this path never makes. So the model takes the states where B and the
@@ -155,7 +154,7 @@ row says which of the two kinds of not-closed each one is.
 body = '''
 - **`largeBlobs`, `getNextAssertion`, the MSE seed-backup channel and built-in
   UV are absent.** They carry their own channel-ownership rules
-  (`state.rs:33-54`, `:387-396`) that this model does not check — the most
+  (`state.rs:33-54`, `:384-390`) that this model does not check — the most
   obvious place to extend it. The trusted-display ceremony is NOT on that list
   and used to be: `RSKeyTrustedDisplay` models the panel's Approve/Deny with
   its own configurations in the safety tier. What stays absent is its meeting

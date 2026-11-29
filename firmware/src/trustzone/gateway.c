@@ -40,6 +40,13 @@ uint32_t rsk_tz_usb(uint32_t operation, uint32_t argument, uint8_t *buffer, uint
 __attribute__((naked, noreturn))
 void rsk_tz_enter_ns(uint32_t entry __attribute__((unused))) {
     __asm__ volatile(
+        "ldr r1, =_stack_start\n"
+        "mov sp, r1\n"
+        "ldr r1, =0xFEF5EDA5\n"
+        "push {r1}\n"
+        "push {r1}\n"
+        "mov r1, sp\n"
+        "msr psp, r1\n"
         "mov lr, r0\n"
         "movs r0, #0\n"
         "mov r1, r0\n"

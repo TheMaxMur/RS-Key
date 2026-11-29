@@ -85,9 +85,10 @@ struct Req<'a> {
     /// Whether key 3 was supplied — see `config::Req::proto_present`.
     proto_present: bool,
     pin_uv_auth_param: Option<&'a [u8]>,
+    export_pub: Option<&'a [u8]>,
 }
 
-/// `{1: subcommand, 2: subCommandParams, 3: pinUvAuthProtocol, 4: pinUvAuthParam}`.
+/// `{1: subcommand, 2: params, 3: protocol, 4: pinUvAuthParam, 5: exportPublicKey}`.
 /// `subCommandParams` carries either the host COSE key (MSE) or the 60-byte blob
 /// (LOAD); its raw bytes are captured for the pinUvAuth MAC.
 fn parse(data: &[u8]) -> Result<Req<'_>, CtapError> {
@@ -147,6 +148,7 @@ fn parse(data: &[u8]) -> Result<Req<'_>, CtapError> {
                 req.proto_present = true;
             }
             4 => req.pin_uv_auth_param = Some(cbor(d.bytes())?),
+            5 => req.export_pub = Some(cbor(d.bytes())?),
             _ => skip_value(&mut d)?,
         }
     }
@@ -306,7 +308,7 @@ fn config_write<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, req: &Req) -> CtapResul
     // unprivileged host process (docs/threat-model.md).
     #[cfg(feature = "strict-config")]
     {
-        pin_gate(ctx, req)?;
+        pin_gate(ctx, req, None)?;
         if !ctx.check_user_presence(crate::Confirm::titled("Write device config?")) {
             return Err(CtapError::OperationDenied);
         }
@@ -485,7 +487,7 @@ fn att_state<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, out: &mut [u8]) -> CtapRes
 /// truly pseudonymous), so an ungated read lets a silent host harvest the
 /// RP-usage history. No MSE channel: no key material moves.
 fn audit_read<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, req: &Req, out: &mut [u8]) -> CtapResult {
-    pin_gate(ctx, req)?;
+    pin_gate(ctx, req, None)?;
     if !ctx.fs.exists(EF_PIN) && !ctx.check_user_presence(crate::Confirm::titled("Read audit log?"))
     {
         return Err(CtapError::OperationDenied);
@@ -501,7 +503,7 @@ fn audit_checkpoint<S: Storage, R: Rng>(
     req: &Req,
     out: &mut [u8],
 ) -> CtapResult {
-    pin_gate(ctx, req)?;
+    pin_gate(ctx, req, None)?;
     if !ctx.check_user_presence(crate::Confirm::titled("Sign audit log?")) {
         return Err(CtapError::OperationDenied);
     }
@@ -519,7 +521,7 @@ fn audit_config<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, req: &Req, out: &mut [u
     match req.target {
         2 => {} // ungated status read; falls through to the encode below
         0 | 1 => {
-            pin_gate(ctx, req)?;
+            pin_gate(ctx, req, None)?;
             if !ctx.check_user_presence(crate::Confirm::titled("Change audit logging?")) {
                 return Err(CtapError::OperationDenied);
             }
@@ -636,10 +638,10 @@ const MSE_PQ_SALT: &[u8] = b"RSK-MSE-PQ-v1";
 /// since recovering it needs *both* P-256 and ML-KEM-768 broken. A host that
 /// sends no key 2 gets the classical channel, byte-for-byte unchanged.
 fn mse<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, req: &Req, out: &mut [u8]) -> CtapResult {
-    // Never re-key a live channel. Its `cid` cannot tell the owner from a second
-    // process forging that CID in its own frame header, so overwriting would let
-    // the interloper's key be the one the owner's export encrypts under. Drop the
-    // channel and refuse: a squatter can deny a handshake, never redirect one.
+    // A CID is host-controlled, so another handshake must preserve the live key.
+    // Export also binds its device public key: a failed consumer can free the
+    // slot without authorizing a replacement recipient.
+
     let Some(vacant) = ctx.state.vacate_mse() else {
         return Err(CtapError::NotAllowed);
     };
@@ -758,7 +760,7 @@ fn gate<'c, S: Storage, R: Rng>(
     let Some(channel) = channel else {
         return Err(CtapError::NotAllowed);
     };
-    pin_gate(ctx, req)?;
+    pin_gate(ctx, req, Some(channel))?;
     if !ctx.check_user_presence(crate::Confirm::titled(title)) {
         return Err(CtapError::OperationDenied);
     }
@@ -766,18 +768,16 @@ fn gate<'c, S: Storage, R: Rng>(
 }
 
 /// The PIN half of [`gate`], shared with the audit subcommands: when a PIN is
-/// configured, require a pinUvAuthToken with the `acfg` permission over
-/// `0xff×32 ‖ 0x41 ‖ subcommand ‖ rawSubCommandParams`.
+/// configured, require an `acfg` token over the prefix, subcommand and raw params;
+/// `BACKUP_EXPORT` also appends its MSE public key to bind the recipient.
 ///
-/// "A PIN is configured" means either PIN the device has. A trusted-display build's
-/// first-run onboarding sets the **device** PIN — often the only PIN such a user ever
-/// sets — and that same PIN gates the on-device reveal of the very seed these
-/// subcommands move. Keying solely on `EF_PIN` would waive the gate on a device the
-/// user (and the Home card) consider PIN-protected, so a moment of physical access
-/// could export the master seed on one touch. There is no clientPIN token to verify in
-/// that case, so the second factor is collected where it belongs: on the device's own
-/// pad, out of the host's reach.
-fn pin_gate<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, req: &Req) -> Result<(), CtapError> {
+/// A configured device PIN is required independently: an unauthenticated host can
+/// establish the first clientPIN, so its token cannot replace the owner's pad.
+fn pin_gate<S: Storage, R: Rng>(
+    ctx: &mut Ctx<S, R>,
+    req: &Req,
+    channel: Option<&MseChannel>,
+) -> Result<(), CtapError> {
     // `try_*` on BOTH probes: this is the only PIN half of the gate on the seed
     // export, the attestation identity and the audit chain, and a probe that read as
     // "no PIN configured" waived it outright.
@@ -790,16 +790,20 @@ fn pin_gate<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, req: &Req) -> Result<(), Ct
         if req.raw_subpara.len() > MAX_RAW_SUBPARA {
             return Err(CtapError::RequestTooLarge);
         }
-        let mut vp = [0u8; 32 + 2 + MAX_RAW_SUBPARA];
-        let vp_len =
+        let mut vp = [0u8; 32 + 2 + MAX_RAW_SUBPARA + 65];
+        let mut vp_len =
             puat_subcommand_msg(&mut vp, CTAP_VENDOR, req.subcommand as u8, req.raw_subpara);
+        if req.subcommand == VENDOR_BACKUP_EXPORT {
+            let channel = channel.ok_or(CtapError::NotAllowed)?;
+            vp[vp_len..vp_len + channel.device_pub().len()].copy_from_slice(channel.device_pub());
+            vp_len += channel.device_pub().len();
+        }
         if !ctx.state.verify_token(proto, &vp[..vp_len], param)
             || ctx.state.paut.permissions & PERM_ACFG == 0
         {
             return Err(CtapError::PinAuthInvalid);
         }
         ctx.state.mark_token_used(ctx.now_ms);
-        return Ok(());
     }
     if crate::clientpin::try_device_pin_is_set(ctx.fs).map_err(|_| CtapError::Other)? {
         // A device PIN this build cannot COLLECT is still a gate the owner set.
@@ -819,8 +823,8 @@ fn pin_gate<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, req: &Req) -> Result<(), Ct
     Ok(())
 }
 
-/// Verify the on-device (display) PIN on the device's own pad. Used only when no
-/// clientPIN exists — see [`pin_gate`]. Mirrors built-in UV's outcome mapping: a
+/// Verify the on-device (display) PIN on the device's own pad.
+/// Mirrors built-in UV's outcome mapping: a
 /// non-entry (declined / timeout / cancel) returns before the verify, so it never
 /// spends a retry; only a real mismatch does.
 fn device_pin_gate<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>) -> Result<(), CtapError> {
@@ -874,9 +878,13 @@ fn backup_export<S: Storage, R: Rng>(
     if try_backup_sealed(ctx.fs).map_err(|_| CtapError::Other)? {
         return Err(CtapError::NotAllowed);
     }
+    let channel = channel.ok_or(CtapError::NotAllowed)?;
+    if req.export_pub.ok_or(CtapError::MissingParameter)? != channel.device_pub() {
+        return Err(CtapError::PinAuthInvalid);
+    }
     // Name the operation explicitly: this hands the master seed to the host. A generic
     // prompt here would let a host phish the approval for a full identity export.
-    let channel = gate(ctx, req, channel, "Export secret seed?")?;
+    let channel = gate(ctx, req, Some(channel), "Export secret seed?")?;
     let mut seed = ctx.load_keydev().ok_or(CtapError::NotAllowed)?;
     let mut nonce = [0u8; 12];
     ctx.rng.fill(&mut nonce);
@@ -978,7 +986,7 @@ fn backup_finalize<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, req: &Req) -> CtapRe
     // reveal. Carry the PIN half of the gate when a PIN exists — the MSE half is
     // deliberately NOT required, since both shipped host tools send FINALIZE with
     // no MSE handshake — and say what the touch actually authorises.
-    pin_gate(ctx, req)?;
+    pin_gate(ctx, req, None)?;
     if !ctx.check_user_presence(crate::Confirm::titled("Seal backup forever?")) {
         return Err(CtapError::OperationDenied);
     }

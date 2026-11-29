@@ -113,8 +113,8 @@ new	crates/rsk-oath/src/lib.rs:2213	3	marshals	M	wraps the slice in an iterator	
 next	crates/rsk-oath/src/lib.rs:2221	32	decides	M	TLV iteration with a special case for TAG_PROPERTY; parse_put builds the refusal itself from the remainder it.rest	-
 emit_tlv	crates/rsk-oath/src/lib.rs:2255	16	decides	M	appends a TLV to the buffer, false on overflow	-
 ct_eq	crates/rsk-oath/src/lib.rs:2269	5	decides	D5	constant-time comparison that decides VALIDATE, SET CODE and OTP-PIN; a short response must not match	-
-otp_status_record	crates/rsk-device/src/ccid.rs:527	7	marshals	M	rearranges the bytes of an already-built status frame for boot-seeding the keyboard report; touches no gate at all	-
-coord	crates/rsk-fido/src/clientpin.rs:109	7	marshals	M	try_into of the platform's PUBLIC key coordinate into 32 bytes before ECDH (clientpin.rs:760); a refusal is the width on the wire (parity with YubiKey), not a gate verdict	-
+otp_status_record	crates/rsk-device/src/ccid.rs:532	7	marshals	M	rearranges the bytes of an already-built status frame for boot-seeding the keyboard report; touches no gate at all	-
+coord	crates/rsk-fido/src/clientpin.rs:109	7	marshals	M	try_into of the platform's PUBLIC key coordinate into 32 bytes before ECDH (clientpin.rs:763); a refusal is the width on the wire (parity with YubiKey), not a gate verdict	-
 derive_chacha_key	crates/rsk-fido/src/credential.rs:219	6	decides	D2	computes the ChaCha box key from the seed; it opens the credential box, EF_RP, the nick and largeBlob — 9 production call sites	SEC-FIDO-004
 silent_tag	crates/rsk-fido/src/credential.rs:227	19	decides	D2	computes the key sha256(otp_key|serial_id ‖ rpIdHash) and the MAC under it into the tail of the id that goes out to the RP; the binding to rpIdHash is the only thing that keeps two RPs from linking the device (NOBODY checks the tag; verdict by rule 1 + "computes a key")	-
 derive_resident	crates/rsk-fido/src/credential.rs:530	32	decides	D2	the 42-byte id for the RP is HMAC-SHA512 under serial_id, and no byte can be recomputed from the rest; the carve-out [4..8] (credential.rs:558) keeps a v4-id from being read as legacy and rebound to the box	SEC-FIDO-005
@@ -140,9 +140,9 @@ enc_cred_store_state	crates/rsk-fido/src/seed.rs:422	32	decides	D2	the same gate
 seal_getinfo_member	crates/rsk-fido/src/seed.rs:455	23	decides	D2	encrypts the getInfo member with a FRESH IV on every call: a repeated IV would turn both members into a stable fingerprint for anyone who asks	SEC-FIDO-004
 get_sealed32	crates/rsk-fido/src/seed.rs:479	4	decides	D2	collapses Err into None on the path of all three secret loaders (seed.rs:481) — to the caller an unreadable record is indistinguishable from an absent one	SEC-STORE-002,SEC-FIDO-004
 try_get_sealed32	crates/rsk-fido/src/seed.rs:484	18	decides	D2	the only place where a sealed record turns into 32 plaintext bytes, and where confirmed absence is kept apart from a failed read (seed.rs:496) — minting is allowed only over Ok(None)	SEC-STORE-002,SEC-FIDO-004
-ephemeral_scalar	crates/rsk-fido/src/state.rs:586	3	decides	D2	hands out the session's raw private ECDH scalar; four production call sites copy it from the return without a single condition	SEC-FIDO-004
-coord	crates/rsk-fido/src/vendor.rs:170	6	marshals	M	the same try_into of a coordinate of the host's public key to 32 bytes before MSE-ECDH (vendor.rs:656); wire length, not a gate	-
-open_channel_key	crates/rsk-fido/src/vendor.rs:556	30	decides	D2	checks the Poly1305 tag under the MSE session key with the device's public key in the AAD; its Ok is the 32-byte lock key with which UNLOCK/AUT_ENABLE unseal the seed	SEC-FIDO-004,SEC-FIDO-007
+ephemeral_scalar	crates/rsk-fido/src/state.rs:583	3	decides	D2	hands out the session's raw private ECDH scalar; four production call sites copy it from the return without a single condition	SEC-FIDO-004
+coord	crates/rsk-fido/src/vendor.rs:172	6	marshals	M	the same try_into of a coordinate of the host's public key to 32 bytes before MSE-ECDH (vendor.rs:658); wire length, not a gate	-
+open_channel_key	crates/rsk-fido/src/vendor.rs:558	30	decides	D2	checks the Poly1305 tag under the MSE session key with the device's public key in the AAD; its Ok is the 32-byte lock key with which UNLOCK/AUT_ENABLE unseal the seed	SEC-FIDO-004,SEC-FIDO-007
 serial_name	crates/rsk-oath/src/lib.rs:239	12	decides	D2	the 8-byte id goes out in the UNauthenticated SELECT (lib.rs:1260) and serves as ykman's PBKDF2 salt: a one-way sha256 of serial_hash, which, handed out directly, would reveal the root identifier	-
 otp_pin_record_v1	crates/rsk-oath/src/lib.rs:1098	9	decides	D4	builds the gate record itself — the PIN verifier and the full MAX_OTP_COUNTER budget; the three sites (set/change/unblock) raise the budget with exactly this record	SEC-LAT-003
 parse_exact	crates/rsk-oath/src/lib.rs:2085	18	decides	D5	strict positional grammar is the only thing that separates "73 00" = clear the access code (lib.rs:374) from a body with a key and no proof: an extra byte after the tag is 6A80 here, not a deletion of the code	SEC-SEAM-006,SEC-POL-004
@@ -228,34 +228,34 @@ consent_for_permissions	crates/rsk-fido/src/clientpin.rs:627	24	decides	D1	spend
 builtin_uv_enabled	crates/rsk-fido/src/clientpin.rs:652	6	decides	D5	the uv option predicate that makecredential.rs:466/:613 and getassertion.rs:348/:477 read as the condition to refuse/start the ceremony	SEC-FIDO-001
 builtin_uv	crates/rsk-fido/src/clientpin.rs:659	15	decides	D1	starts the ceremony on the panel; the panel rejects a short entry without verify, so no attempt is spent	SEC-LAT-002
 perform_builtin_uv	crates/rsk-fido/src/clientpin.rs:675	26	decides	D1	a non-entry (Declined/Timeout/Cancelled) returns BEFORE verify and spends no attempt; a real mismatch spends one	SEC-LAT-002
-get_uv_retries	crates/rsk-fido/src/clientpin.rs:702	15	marshals	M	encodes the same counter as getPINRetries, under key 0x05	-
-pin_retries	crates/rsk-fido/src/clientpin.rs:720	8	decides	D5	on an EF_PIN read fault answers with the FULL budget MAX_PIN_RETRIES — and that is the input of both lockout floors	SEC-LAT-001
-pin_set_and_unblocked	crates/rsk-fido/src/clientpin.rs:729	9	decides	D1	the lockout floor of the host path: PinNotSet without EF_PIN, PinBlocked on a zero budget — before any comparison	SEC-LAT-001
-require_pin_inputs	crates/rsk-fido/src/clientpin.rs:739	14	decides	D5	the only place where pinUvAuthParam/pinHashEnc become mandatory — below it sit unwrap() calls; doubt goes to the core (rule 1)	-
-derive_shared	crates/rsk-fido/src/clientpin.rs:754	11	decides	D2	the ECDH secret under which the token leaves for the host; coord() rejects a coordinate that is not 32 bytes	SEC-FIDO-008
-spend_and_verify_pin_hash	crates/rsk-fido/src/clientpin.rs:772	102	decides	D1	the PIN door itself: EF_PIN decrement before the comparison, fail-closed read-back, ct comparison, the lockout ladder and soft-lock	SEC-FIDO-001,SEC-LAT-002,SEC-LAT-003
-write_pin_verifier	crates/rsk-fido/src/clientpin.rs:873	34	decides	D3	writes the PIN record (counter, length, format, verifier) and for EF_PIN first tears down the pcmr grant	SEC-FIDO-003
-pin_verifier_matches	crates/rsk-fido/src/clientpin.rs:908	14	decides	D5	the §6.5.5.6 predicate "the new PIN must differ": a match is a policy violation, not an attempt, and spends no attempts	-
-pin_code_points	crates/rsk-fido/src/clientpin.rs:923	7	decides	D5	defines the unit minPINLength is measured in; None (not UTF-8) makes the caller refuse rather than count bytes	-
-pin_is_trivial	crates/rsk-fido/src/clientpin.rs:952	52	decides	D5	the PIN shape policy for strong-pin/fips-profile: its true means store_new_pin/the panel refuses to write the verifier	-
-store_new_pin	crates/rsk-fido/src/clientpin.rs:1009	29	decides	D3	decides whether the record lands: padding, the minPINLength floor (:1019), triviality (:1023), then write_pin_verifier	SEC-FIDO-003
-min_pin_length	crates/rsk-fido/src/clientpin.rs:1040	9	decides	D5	gives the panel the floor by which it rejects short input without verify (clientpin.rs:667), that is, without spending an attempt	-
-try_min_pin_length	crates/rsk-fido/src/clientpin.rs:1050	11	decides	D5	the enforcing read of the floor: a read fault must not collapse into MIN_PIN_LENGTH below the one the owner configured	SEC-STORE-002
-force_change_pending	crates/rsk-fido/src/clientpin.rs:1062	13	decides	D5	the token-issuance gate; a faulted probe reads as PENDING, because every caller spends false to let something through	SEC-FIDO-001
-clear_force_change	crates/rsk-fido/src/clientpin.rs:1076	23	decides	D3	writes EF_MINPINLEN with the flag cleared and (:1082) skips the write instead of truncating, so as not to lose the owner's RP-id	SEC-FIDO-003
-pinproto_ct_eq	crates/rsk-fido/src/clientpin.rs:1101	3	decides	D5	the very constant-time comparison of the candidate with the stored verifier on which all three PIN doors decide	SEC-FIDO-001
-pin_is_set	crates/rsk-fido/src/clientpin.rs:1129	10	decides	D5	local_pin_gate (rsk-display gates.rs:123) returns true at once if there is no PIN — so a faulted probe reads as SET	SEC-STORE-002
-pin_retries_left	crates/rsk-fido/src/clientpin.rs:1140	7	decides	D5	its answer decides ends_host_token in gates.rs:130: whether to clear the host pinUvAuthToken after a panel refusal	SEC-FIDO-003
-device_pin_is_set	crates/rsk-fido/src/clientpin.rs:1148	8	decides	D5	vendor.rs:811 decides on it whether a second factor is needed for seed export; a faulted probe reads as SET	SEC-STORE-002
-try_device_pin_is_set	crates/rsk-fido/src/clientpin.rs:1157	7	decides	D5	the honest EF_DEVICE_PIN probe that tells a medium fault from an absent record — the input of the same export gate	SEC-STORE-002
-device_pin_retries_left	crates/rsk-fido/src/clientpin.rs:1165	4	decides	D5	the same input to ends_host_token/the budget caption in gates.rs:129, but for the device PIN record	-
-retries_left_at	crates/rsk-fido/src/clientpin.rs:1170	10	decides	D5	the shared read of the counter byte of both PIN records; None versus Some(0) means different decisions at the callers	SEC-LAT-001
-spend_and_verify_local_pin	crates/rsk-fido/src/clientpin.rs:1181	18	decides	D1	the panel door into the same EF_PIN counter: spends an attempt and migrates the seed, registered as LocalPinGuard	SEC-FIDO-001,SEC-LAT-002
-spend_and_verify_device_pin	crates/rsk-fido/src/clientpin.rs:1200	11	decides	D1	the device PIN door for the panel's lock/delete/factory-reset: the same fail-closed counter, no seed migration	SEC-LAT-002
-spend_and_verify_pin_at	crates/rsk-fido/src/clientpin.rs:1212	83	decides	D1	the shared core of the panel doors: decrement before the comparison, read-back, ct comparison, pre-OTP fallback, budget reset	SEC-LAT-001,SEC-LAT-002,SEC-LAT-003
-store_local_pin	crates/rsk-fido/src/clientpin.rs:1298	39	decides	D3	enforces the minPINLength floor and the MAX_PIN_LENGTH ceiling and writes EF_PIN; the pcmr grant dies inside write_pin_verifier	SEC-FIDO-003
-store_device_pin	crates/rsk-fido/src/clientpin.rs:1344	25	decides	D3	writes EF_DEVICE_PIN with its own MIN_PIN_LENGTH floor — the record every panel gate looks at	SEC-FIDO-003
-encode	crates/rsk-fido/src/clientpin.rs:1376	10	marshals	M	minicbor wrapper: builds the response into the buffer and returns the length	-
+get_uv_retries	crates/rsk-fido/src/clientpin.rs:705	15	marshals	M	encodes the same counter as getPINRetries, under key 0x05	-
+pin_retries	crates/rsk-fido/src/clientpin.rs:723	8	decides	D5	on an EF_PIN read fault answers with the FULL budget MAX_PIN_RETRIES — and that is the input of both lockout floors	SEC-LAT-001
+pin_set_and_unblocked	crates/rsk-fido/src/clientpin.rs:732	9	decides	D1	the lockout floor of the host path: PinNotSet without EF_PIN, PinBlocked on a zero budget — before any comparison	SEC-LAT-001
+require_pin_inputs	crates/rsk-fido/src/clientpin.rs:742	14	decides	D5	the only place where pinUvAuthParam/pinHashEnc become mandatory — below it sit unwrap() calls; doubt goes to the core (rule 1)	-
+derive_shared	crates/rsk-fido/src/clientpin.rs:757	11	decides	D2	the ECDH secret under which the token leaves for the host; coord() rejects a coordinate that is not 32 bytes	SEC-FIDO-008
+spend_and_verify_pin_hash	crates/rsk-fido/src/clientpin.rs:775	102	decides	D1	the PIN door itself: EF_PIN decrement before the comparison, fail-closed read-back, ct comparison, the lockout ladder and soft-lock	SEC-FIDO-001,SEC-LAT-002,SEC-LAT-003
+write_pin_verifier	crates/rsk-fido/src/clientpin.rs:876	34	decides	D3	writes the PIN record (counter, length, format, verifier) and for EF_PIN first tears down the pcmr grant	SEC-FIDO-003
+pin_verifier_matches	crates/rsk-fido/src/clientpin.rs:911	14	decides	D5	the §6.5.5.6 predicate "the new PIN must differ": a match is a policy violation, not an attempt, and spends no attempts	-
+pin_code_points	crates/rsk-fido/src/clientpin.rs:926	7	decides	D5	defines the unit minPINLength is measured in; None (not UTF-8) makes the caller refuse rather than count bytes	-
+pin_is_trivial	crates/rsk-fido/src/clientpin.rs:955	52	decides	D5	the PIN shape policy for strong-pin/fips-profile: its true means store_new_pin/the panel refuses to write the verifier	-
+store_new_pin	crates/rsk-fido/src/clientpin.rs:1012	29	decides	D3	decides whether the record lands: padding, the minPINLength floor (:1019), triviality (:1023), then write_pin_verifier	SEC-FIDO-003
+min_pin_length	crates/rsk-fido/src/clientpin.rs:1043	9	decides	D5	gives the panel the floor by which it rejects short input without verify (clientpin.rs:667), that is, without spending an attempt	-
+try_min_pin_length	crates/rsk-fido/src/clientpin.rs:1053	11	decides	D5	the enforcing read of the floor: a read fault must not collapse into MIN_PIN_LENGTH below the one the owner configured	SEC-STORE-002
+force_change_pending	crates/rsk-fido/src/clientpin.rs:1065	13	decides	D5	the token-issuance gate; a faulted probe reads as PENDING, because every caller spends false to let something through	SEC-FIDO-001
+clear_force_change	crates/rsk-fido/src/clientpin.rs:1079	23	decides	D3	writes EF_MINPINLEN with the flag cleared and (:1082) skips the write instead of truncating, so as not to lose the owner's RP-id	SEC-FIDO-003
+pinproto_ct_eq	crates/rsk-fido/src/clientpin.rs:1104	3	decides	D5	the very constant-time comparison of the candidate with the stored verifier on which all three PIN doors decide	SEC-FIDO-001
+pin_is_set	crates/rsk-fido/src/clientpin.rs:1132	10	decides	D5	local_pin_gate (rsk-display gates.rs:123) returns true at once if there is no PIN — so a faulted probe reads as SET	SEC-STORE-002
+pin_retries_left	crates/rsk-fido/src/clientpin.rs:1143	7	decides	D5	its answer decides ends_host_token in gates.rs:130: whether to clear the host pinUvAuthToken after a panel refusal	SEC-FIDO-003
+device_pin_is_set	crates/rsk-fido/src/clientpin.rs:1151	8	decides	D5	vendor.rs:815 decides on it whether a second factor is needed for seed export; a faulted probe reads as SET	SEC-STORE-002
+try_device_pin_is_set	crates/rsk-fido/src/clientpin.rs:1160	7	decides	D5	the honest EF_DEVICE_PIN probe that tells a medium fault from an absent record — the input of the same export gate	SEC-STORE-002
+device_pin_retries_left	crates/rsk-fido/src/clientpin.rs:1168	4	decides	D5	the same input to ends_host_token/the budget caption in gates.rs:129, but for the device PIN record	-
+retries_left_at	crates/rsk-fido/src/clientpin.rs:1173	10	decides	D5	the shared read of the counter byte of both PIN records; None versus Some(0) means different decisions at the callers	SEC-LAT-001
+spend_and_verify_local_pin	crates/rsk-fido/src/clientpin.rs:1184	18	decides	D1	the panel door into the same EF_PIN counter: spends an attempt and migrates the seed, registered as LocalPinGuard	SEC-FIDO-001,SEC-LAT-002
+spend_and_verify_device_pin	crates/rsk-fido/src/clientpin.rs:1203	11	decides	D1	the device PIN door for the panel's lock/delete/factory-reset: the same fail-closed counter, no seed migration	SEC-LAT-002
+spend_and_verify_pin_at	crates/rsk-fido/src/clientpin.rs:1215	83	decides	D1	the shared core of the panel doors: decrement before the comparison, read-back, ct comparison, pre-OTP fallback, budget reset	SEC-LAT-001,SEC-LAT-002,SEC-LAT-003
+store_local_pin	crates/rsk-fido/src/clientpin.rs:1301	39	decides	D3	enforces the minPINLength floor and the MAX_PIN_LENGTH ceiling and writes EF_PIN; the pcmr grant dies inside write_pin_verifier	SEC-FIDO-003
+store_device_pin	crates/rsk-fido/src/clientpin.rs:1347	25	decides	D3	writes EF_DEVICE_PIN with its own MIN_PIN_LENGTH floor — the record every panel gate looks at	SEC-FIDO-003
+encode	crates/rsk-fido/src/clientpin.rs:1379	10	marshals	M	minicbor wrapper: builds the response into the buffer and returns the length	-
 new	crates/rsk-fido/src/state.rs:71	24	decides	D4	the zeroed state of the assertion walk (active=false, uv=false) is what FidoState::reset sets as the revocation of the walk's rights	SEC-FIDO-003
 reset	crates/rsk-fido/src/state.rs:96	8	decides	D4	clears the walk that carries the presence/UV decision of the original getAssertion — after it, Next is not served	SEC-FIDO-003
 new	crates/rsk-fido/src/state.rs:152	16	decides	D4	the fail-closed cursor (rp_counter=1, rp_total=0): it is precisely what makes may_walk_rps false until an authorized Begin	SEC-FIDO-001
@@ -267,32 +267,32 @@ new	crates/rsk-fido/src/state.rs:220	8	marshals	M	initialization of the largeBlo
 in_flight	crates/rsk-fido/src/state.rs:229	7	marshals	M	a comparison against a literal (expected_length != 0) over the platform buffer; there is neither a secret nor a permission behind it	-
 reset	crates/rsk-fido/src/state.rs:237	8	decides	M	resets the two counters; temp is deliberately not wiped — it holds platform bytes, not device secrets	-
 new	crates/rsk-fido/src/state.rs:265	13	decides	D4	in_use=false, permissions=0, has_rp_id=false is the very revocation postcondition that FidoState::reset sets	SEC-FIDO-003
-default	crates/rsk-fido/src/state.rs:419	3	marshals	M	a trait forward to Self::new(), carries no decision of its own	-
-new	crates/rsk-fido/src/state.rs:425	22	decides	D4	the entire zeroed session state that `*self = Self::new()` in reset assigns as RevokeToken	SEC-FIDO-003,SEC-FIDO-006
-take_mse	crates/rsk-fido/src/state.rs:482	20	decides	D5	the only consumer path to the channel key: spends the channel on any outcome and hands Some only to the request's channel — this answer decides whether to encrypt the seed out to the host	SEC-FIDO-004
-vacate_mse	crates/rsk-fido/src/state.rs:457	9	decides	D4	the first step of the handshake: a live channel is reset and a repeat key is rejected — an established channel cannot be redirected	SEC-FIDO-004
-clear_keydev_dec	crates/rsk-fido/src/state.rs:523	7	decides	D2	drops the decrypted copy of the seed in RAM (disable/reset), wiping it — the soft-lock stops being open	SEC-FIDO-007
-reset	crates/rsk-fido/src/state.rs:528	17	decides	D4	the registered owner of RevokeToken: clears the session, keeping only power-cycle facts (DEVK, warm_boot, channel)	SEC-FIDO-006,SEC-FIDO-003
-pin_lock	crates/rsk-fido/src/state.rs:546	7	decides	D5	hands out the PAIR (engaged, mismatches) that the board carries across a warm reset; half the pair laundered the budget two attempts at a time	SEC-BOOT-002
-restore_pin_lock	crates/rsk-fido/src/state.rs:554	7	decides	D4	writes the soft-lock back whole — the status that closes clientPIN until a real power-off	SEC-BOOT-002
-ensure_initialized	crates/rsk-fido/src/state.rs:562	8	decides	D4	on the first clientPIN command creates the ephemeral key and a fresh token, i.e. sets up the gate state	SEC-FIDO-008
-regenerate	crates/rsk-fido/src/state.rs:571	14	decides	D4	the §5.6.6 key regeneration after a PIN miss: the platform's earlier agreements die, the scalar must lie in [1,n)	SEC-FIDO-003
-ephemeral_public	crates/rsk-fido/src/state.rs:590	5	marshals	M	hands out the cached public point d·G — exactly what getKeyAgreement publishes anyway	-
-reset_pin_uv_auth_token	crates/rsk-fido/src/state.rs:596	15	decides	D4	the registered RevokeToken: a new random token, zeroed permissions and flags, the credMgmt cursor right after	SEC-FIDO-003
-begin_using_token	crates/rsk-fido/src/state.rs:612	9	decides	D4	the registered IssueToken: sets in_use/user_verified and starts both §6.5.5.7 timers	SEC-FIDO-001,SEC-FIDO-008
-mark_token_used	crates/rsk-fido/src/state.rs:622	8	decides	D1	moves the sliding inactivity window, which is directly the token's freshness; the gate lives longer precisely because of this call	SEC-FIDO-003
-consume_after_user_presence	crates/rsk-fido/src/state.rs:631	13	decides	D4	the post-presence triad: the mask is sliced down to PERM_LBW, UP/UV are cleared — so that authenticatorConfig does not ride on someone else's touch	SEC-FIDO-001
+default	crates/rsk-fido/src/state.rs:412	3	marshals	M	a trait forward to Self::new(), carries no decision of its own	-
+new	crates/rsk-fido/src/state.rs:418	22	decides	D4	the entire zeroed session state that `*self = Self::new()` in reset assigns as RevokeToken	SEC-FIDO-003,SEC-FIDO-006
+take_mse	crates/rsk-fido/src/state.rs:474	20	decides	D5	the only consumer path to the channel key: spends the channel on any outcome and hands Some only to the request's channel — this answer decides whether to encrypt the seed out to the host	SEC-FIDO-004
+vacate_mse	crates/rsk-fido/src/state.rs:450	9	decides	D4	the first step of the handshake: a live channel is reset and a repeat key is rejected — an established channel cannot be redirected	SEC-FIDO-004
+clear_keydev_dec	crates/rsk-fido/src/state.rs:515	7	decides	D2	drops the decrypted copy of the seed in RAM (disable/reset), wiping it — the soft-lock stops being open	SEC-FIDO-007
+reset	crates/rsk-fido/src/state.rs:525	17	decides	D4	the registered owner of RevokeToken: clears the session, keeping only power-cycle facts (DEVK, warm_boot, channel)	SEC-FIDO-006,SEC-FIDO-003
+pin_lock	crates/rsk-fido/src/state.rs:543	7	decides	D5	hands out the PAIR (engaged, mismatches) that the board carries across a warm reset; half the pair laundered the budget two attempts at a time	SEC-BOOT-002
+restore_pin_lock	crates/rsk-fido/src/state.rs:551	7	decides	D4	writes the soft-lock back whole — the status that closes clientPIN until a real power-off	SEC-BOOT-002
+ensure_initialized	crates/rsk-fido/src/state.rs:559	8	decides	D4	on the first clientPIN command creates the ephemeral key and a fresh token, i.e. sets up the gate state	SEC-FIDO-008
+regenerate	crates/rsk-fido/src/state.rs:568	14	decides	D4	the §5.6.6 key regeneration after a PIN miss: the platform's earlier agreements die, the scalar must lie in [1,n)	SEC-FIDO-003
+ephemeral_public	crates/rsk-fido/src/state.rs:587	5	marshals	M	hands out the cached public point d·G — exactly what getKeyAgreement publishes anyway	-
+reset_pin_uv_auth_token	crates/rsk-fido/src/state.rs:593	15	decides	D4	the registered RevokeToken: a new random token, zeroed permissions and flags, the credMgmt cursor right after	SEC-FIDO-003
+begin_using_token	crates/rsk-fido/src/state.rs:609	9	decides	D4	the registered IssueToken: sets in_use/user_verified and starts both §6.5.5.7 timers	SEC-FIDO-001,SEC-FIDO-008
+mark_token_used	crates/rsk-fido/src/state.rs:619	8	decides	D1	moves the sliding inactivity window, which is directly the token's freshness; the gate lives longer precisely because of this call	SEC-FIDO-003
+consume_after_user_presence	crates/rsk-fido/src/state.rs:628	13	decides	D4	the post-presence triad: the mask is sliced down to PERM_LBW, UP/UV are cleared — so that authenticatorConfig does not ride on someone else's touch	SEC-FIDO-001
 user_presence_test	crates/rsk-fido/src/up.rs:60	17	decides	D4	the mc/ga presence test: a touch poll, then the same slicing of the mask under the request's up — the response's UP bit is taken from its UpFlag; a silent up:false preflight stays inert (GHSA-wqjm-653g-hgw3)	SEC-FIDO-001
-stop_using_token	crates/rsk-fido/src/state.rs:645	16	decides	D4	the registered RevokeToken: in_use=false, the mask and the rpId binding zeroed, the credMgmt cursor dies together with them	SEC-FIDO-003
-retire_sequences_except	crates/rsk-fido/src/state.rs:662	31	decides	D4	clears every multi-step sequence the command does not continue — §6 "exclusively preceded"	SEC-FIDO-003
-expire_stale_token	crates/rsk-fido/src/state.rs:694	14	decides	D1	token expiry on the inactivity window or the absolute ceiling — checked before every CBOR command	SEC-FIDO-003
-expire_stale_sequences	crates/rsk-fido/src/state.rs:709	17	decides	D4	the only bound on a walk opened by a pcmr token (it has no timer), and on largeBlob on a key without a PIN	SEC-FIDO-003
-user_verified	crates/rsk-fido/src/state.rs:727	4	decides	D5	the uv predicate on which makecredential.rs:597 and getassertion.rs:450 decide to refuse	SEC-FIDO-001
-user_present	crates/rsk-fido/src/state.rs:732	8	decides	D5	getUserPresentFlagValue §6.5.5.7; measured: there are no production callers — into the core by rule 1	SEC-FIDO-001
-verify_token	crates/rsk-fido/src/state.rs:741	4	decides	D1	the check of the pinUvAuthParam MAC under the current token is itself the §6.5.5.7 token door	SEC-FIDO-001,SEC-FIDO-003
-idle_past	crates/rsk-fido/src/state.rs:747	5	decides	D5	the §6 window between walk steps: the predicate on which expire_stale_sequences decides to clear the cursor	SEC-FIDO-003
-puat_subcommand_msg	crates/rsk-fido/src/state.rs:753	9	decides	D5	builds 0xff×32‖cmd‖subcommand — domain separation: without it the MAC of one subcommand would authorize another	SEC-FIDO-001
-drop	crates/rsk-fido/src/state.rs:764	39	decides	D2	exhaustive destructuring decides for each field whether it is a secret: wipes ephemeral and paut.token; the MSE channel key and keydev_dec are Secret and wipe themselves	SEC-FIDO-007
+stop_using_token	crates/rsk-fido/src/state.rs:642	16	decides	D4	the registered RevokeToken: in_use=false, the mask and the rpId binding zeroed, the credMgmt cursor dies together with them	SEC-FIDO-003
+retire_sequences_except	crates/rsk-fido/src/state.rs:659	31	decides	D4	clears every multi-step sequence the command does not continue — §6 "exclusively preceded"	SEC-FIDO-003
+expire_stale_token	crates/rsk-fido/src/state.rs:691	14	decides	D1	token expiry on the inactivity window or the absolute ceiling — checked before every CBOR command	SEC-FIDO-003
+expire_stale_sequences	crates/rsk-fido/src/state.rs:706	17	decides	D4	the only bound on a walk opened by a pcmr token (it has no timer), and on largeBlob on a key without a PIN	SEC-FIDO-003
+user_verified	crates/rsk-fido/src/state.rs:724	4	decides	D5	the uv predicate on which makecredential.rs:597 and getassertion.rs:450 decide to refuse	SEC-FIDO-001
+user_present	crates/rsk-fido/src/state.rs:729	8	decides	D5	getUserPresentFlagValue §6.5.5.7; measured: there are no production callers — into the core by rule 1	SEC-FIDO-001
+verify_token	crates/rsk-fido/src/state.rs:738	4	decides	D1	the check of the pinUvAuthParam MAC under the current token is itself the §6.5.5.7 token door	SEC-FIDO-001,SEC-FIDO-003
+idle_past	crates/rsk-fido/src/state.rs:744	5	decides	D5	the §6 window between walk steps: the predicate on which expire_stale_sequences decides to clear the cursor	SEC-FIDO-003
+puat_subcommand_msg	crates/rsk-fido/src/state.rs:750	9	decides	D5	builds 0xff×32‖cmd‖subcommand — domain separation: without it the MAC of one subcommand would authorize another	SEC-FIDO-001
+drop	crates/rsk-fido/src/state.rs:761	39	decides	D2	exhaustive destructuring decides for each field whether it is a secret: wipes ephemeral and paut.token; the MSE channel key and keydev_dec are Secret and wipe themselves	SEC-FIDO-007
 fixed_do_len	crates/rsk-openpgp/src/putdata.rs:18	16	marshals	M	the table of fixed DO lengths is a check of the body format, not of permission	-
 max_do_len	crates/rsk-openpgp/src/putdata.rs:35	16	marshals	M	the upper bound on DO length is length arithmetic from the MARSHALS list	-
 write_authorized	crates/rsk-openpgp/src/putdata.rs:52	14	decides	D1	the only ACL of the whole PUT DATA: PW2 for private DOs 1/3, otherwise PW3	SEC-SEAM-003
@@ -314,28 +314,28 @@ put_slot	crates/rsk-otp/src/lib.rs:309	11	decides	D3	seals and writes the slot r
 button_ticket	crates/rsk-otp/src/lib.rs:319	62	decides	D2	hands out the typed OTP and persists the advanced counter before handing it out	SEC-POL-006
 status	crates/rsk-otp/src/lib.rs:426	8	marshals	M	puts 6 of the 7 bytes of the status record into the response	-
 process_hid	crates/rsk-otp/src/lib.rs:443	19	marshals	M	repacks the 64-byte HID frame into an APDU and calls process	-
-cmd_configure	crates/rsk-otp/src/lib.rs:464	57	decides	D1	ct_eq against the stored access code, then a write or a deletion of the slot record	SEC-POL-005
-cmd_update	crates/rsk-otp/src/lib.rs:525	68	decides	D1	the access-code gate, a flag merge and carrying the 8-byte counter tail forward	SEC-POL-005,SEC-POL-006
-cmd_swap	crates/rsk-otp/src/lib.rs:594	89	decides	D1	the code must match BOTH slots; moves the records and the RAM half of the replay position	SEC-POL-005,SEC-POL-006
-cmd_status_ext	crates/rsk-otp/src/lib.rs:714	27	marshals	M	prints the flags TLV and the public id — formatting of the slot report	-
-cmd_calculate	crates/rsk-otp/src/lib.rs:745	83	decides	D2	a presence and mode-mask gate, then HMAC-SHA1/AES under the slot key out to the host	SEC-POL-006
-cmd_otp	crates/rsk-otp/src/lib.rs:836	30	marshals	M	a routing table by P1 with no permission in it; an unknown P1 gets a silent OK	-
-cmd_set_device_info	crates/rsk-otp/src/lib.rs:867	35	decides	D4	persists DeviceConfig, i.e. the set of enabled applications, without a single gate	SEC-ADM-003,SEC-ADM-004
-cmd_device_config	crates/rsk-otp/src/lib.rs:904	12	decides	D3	an ungated fs.put to EF_OTP_DEVCFG — a write of persistent state that nobody reads	-
-cmd_ndef	crates/rsk-otp/src/lib.rs:917	25	decides	D1	code_clears_every_slot as the gate, then a write of the NDEF record and a pgmSeq bump	SEC-POL-005
-cmd_scan_map	crates/rsk-otp/src/lib.rs:943	25	decides	D1	the same gate, and the map write decides what exactly a protected slot types	SEC-POL-005
-code_clears_every_slot	crates/rsk-otp/src/lib.rs:969	26	decides	D1	the gate of a global write: the code must match EVERY programmed slot, unreadable = did not match	SEC-POL-005
-apply_scanmap	crates/rsk-otp/src/lib.rs:999	21	marshals	M	re-encodes ASCII into scancodes by the table, all-or-nothing	-
-scanmap_scancode	crates/rsk-otp/src/lib.rs:1024	9	marshals	M	the character's position in the 45-character set — a table lookup	-
-aid	crates/rsk-otp/src/lib.rs:1038	3	marshals	M	returns the AID constant	-
-select	crates/rsk-otp/src/lib.rs:1042	5	marshals	M	latches config_seq by the presence of slots; OTP has no access status that SELECT could clear	-
-process	crates/rsk-otp/src/lib.rs:1048	9	marshals	M	a CLA check against a literal and a dispatcher by INS	-
-slot_still_live	crates/rsk-otp/src/lib.rs:1059	12	decides	D5	decides whether to report 6581 after a refused delete, i.e. whether the host sees a surviving slot	SEC-STORE-006
-try_read_slot	crates/rsk-otp/src/lib.rs:1072	12	decides	D5	filter(n >= CONFIG_SIZE) makes a short record "unprogrammed" for every gate	SEC-STORE-002
-migrate_seal	crates/rsk-otp/src/lib.rs:1085	52	decides	D3	re-seals the slots under the current kbase; the write is gated by request_rescrub	SEC-POL-005
-power_up_bump	crates/rsk-otp/src/lib.rs:1166	50	decides	D3	bumps the non-persistent counter of every typed slot at startup and writes it to flash	SEC-POL-006
-crc16	crates/rsk-otp/src/lib.rs:1165	15	marshals	M	pure CRC16 X.25 arithmetic	-
-check_crc	crates/rsk-otp/src/lib.rs:1176	5	marshals	M	comparison of the computed CRC against the literal residue 0xF0B8	-
+cmd_configure	crates/rsk-otp/src/lib.rs:472	57	decides	D1	ct_eq against the stored access code, then a write or a deletion of the slot record	SEC-POL-005
+cmd_update	crates/rsk-otp/src/lib.rs:533	68	decides	D1	the access-code gate, a flag merge and carrying the 8-byte counter tail forward	SEC-POL-005,SEC-POL-006
+cmd_swap	crates/rsk-otp/src/lib.rs:602	89	decides	D1	the code must match BOTH slots; moves the records and the RAM half of the replay position	SEC-POL-005,SEC-POL-006
+cmd_status_ext	crates/rsk-otp/src/lib.rs:722	27	marshals	M	prints the flags TLV and the public id — formatting of the slot report	-
+cmd_calculate	crates/rsk-otp/src/lib.rs:753	83	decides	D2	a presence and mode-mask gate, then HMAC-SHA1/AES under the slot key out to the host	SEC-POL-006
+cmd_otp	crates/rsk-otp/src/lib.rs:844	30	marshals	M	a routing table by P1 with no permission in it; an unknown P1 gets a silent OK	-
+cmd_set_device_info	crates/rsk-otp/src/lib.rs:875	35	decides	D4	persists DeviceConfig, i.e. the set of enabled applications, without a single gate	SEC-ADM-003,SEC-ADM-004
+cmd_device_config	crates/rsk-otp/src/lib.rs:912	12	decides	D3	an ungated fs.put to EF_OTP_DEVCFG — a write of persistent state that nobody reads	-
+cmd_ndef	crates/rsk-otp/src/lib.rs:925	25	decides	D1	code_clears_every_slot as the gate, then a write of the NDEF record and a pgmSeq bump	SEC-POL-005
+cmd_scan_map	crates/rsk-otp/src/lib.rs:951	25	decides	D1	the same gate, and the map write decides what exactly a protected slot types	SEC-POL-005
+code_clears_every_slot	crates/rsk-otp/src/lib.rs:977	26	decides	D1	the gate of a global write: the code must match EVERY programmed slot, unreadable = did not match	SEC-POL-005
+apply_scanmap	crates/rsk-otp/src/lib.rs:1007	21	marshals	M	re-encodes ASCII into scancodes by the table, all-or-nothing	-
+scanmap_scancode	crates/rsk-otp/src/lib.rs:1032	9	marshals	M	the character's position in the 45-character set — a table lookup	-
+aid	crates/rsk-otp/src/lib.rs:1046	3	marshals	M	returns the AID constant	-
+select	crates/rsk-otp/src/lib.rs:1050	5	marshals	M	latches config_seq by the presence of slots; OTP has no access status that SELECT could clear	-
+process	crates/rsk-otp/src/lib.rs:1056	9	marshals	M	a CLA check against a literal and a dispatcher by INS	-
+slot_still_live	crates/rsk-otp/src/lib.rs:1067	12	decides	D5	decides whether to report 6581 after a refused delete, i.e. whether the host sees a surviving slot	SEC-STORE-006
+try_read_slot	crates/rsk-otp/src/lib.rs:1080	12	decides	D5	filter(n >= CONFIG_SIZE) makes a short record "unprogrammed" for every gate	SEC-STORE-002
+migrate_seal	crates/rsk-otp/src/lib.rs:1093	52	decides	D3	re-seals the slots under the current kbase; the write is gated by request_rescrub	SEC-POL-005
+power_up_bump	crates/rsk-otp/src/lib.rs:1174	50	decides	D3	bumps the non-persistent counter of every typed slot at startup and writes it to flash	SEC-POL-006
+crc16	crates/rsk-otp/src/lib.rs:1173	15	marshals	M	pure CRC16 X.25 arithmetic	-
+check_crc	crates/rsk-otp/src/lib.rs:1184	5	marshals	M	comparison of the computed CRC against the literal residue 0xF0B8	-
 check_touch	crates/rsk-piv/src/auth.rs:33	20	decides	D1	everything except TOUCHPOLICY_NEVER requires a confirmed touch; a refusal drops the operation	SEC-POL-001
 pin_satisfied	crates/rsk-piv/src/auth.rs:54	13	decides	D1	ALWAYS requires has_pin AND pin_fresh; an unknown byte falls into the closed branch	SEC-POL-001,SEC-SEAM-003
 mgm_crypt	crates/rsk-piv/src/auth.rs:68	22	decides	D5	computes the very block under the mgm key against which ct_eq checks the witness and the 9B response	-
@@ -382,33 +382,33 @@ cred_sign_counter	crates/rsk-fido/src/seed.rs:777	34	decides	D5	three answers ke
 report_sign_counter	crates/rsk-fido/src/seed.rs:812	13	decides	D5	selects which counter goes out in signCount; there is no substitute for an unreadable one	-
 set_cred_sign_counter	crates/rsk-fido/src/seed.rs:826	23	decides	D3	a merge-write of the packed EF_CRED_CTR: one bad probe would zero every lower slot	-
 take_phy_written	crates/rsk-fido/src/vendor.rs:67	5	decides	D4	clearing the latch is itself the firmware's decision to warm-reboot, and a warm reboot closes the reset window and must carry the soft lock with it	SEC-BOOT-002
-parse	crates/rsk-fido/src/vendor.rs:104	65	decides	D5	raw_subpara is exactly the slice over which pin_gate checks the token's MAC; shifting the boundary shifts what is signed	SEC-ADM-002
-encode	crates/rsk-fido/src/vendor.rs:163	10	marshals	M	a wrapper over the minicbor Encoder; only the cursor position is handed out	-
-consumes_mse	crates/rsk-fido/src/vendor.rs:187	14	decides	D1	the list of subcommands after which the channel must be cleared — the one-shot nature of MSE lives here	SEC-FIDO-004,SEC-ADM-002
-vendor	crates/rsk-fido/src/vendor.rs:208	10	decides	D1	takes the channel (take_mse) on entry, on ANY outcome: a refused touch must not leave it to the next call	SEC-FIDO-004
-dispatch	crates/rsk-fido/src/vendor.rs:219	22	marshals	M	the table carries only the address: every handler sets its own gate itself, there is no permission here	-
-config_read	crates/rsk-fido/src/vendor.rs:242	61	decides	M	a read of two non-secret records and CBOR encoding; no gate, no write, no secret	-
-config_write	crates/rsk-fido/src/vendor.rs:304	73	decides	D3	persists EF_DEV_CONF (the USB_ENABLED mask), EF_PHY and EF_LED_CONF and arms the reboot latch	SEC-ADM-001,SEC-ADM-003,SEC-ADM-004
-att_import	crates/rsk-fido/src/vendor.rs:394	38	decides	D3	sets the att key and the chain in "chain first" order, replacing the identity that every U2F REGISTER is signed with	SEC-ADM-002
-att_clear	crates/rsk-fido/src/vendor.rs:437	30	decides	D3	force_delete of both halves with proof, key first — a surviving combination must be harmless	SEC-ADM-002
-att_state	crates/rsk-fido/src/vendor.rs:468	25	marshals	M	public status: the presence bit and the chain's sha256 in CBOR, no gate	-
-audit_read	crates/rsk-fido/src/vendor.rs:494	14	decides	D1	pin_gate plus a named touch when no PIN is set — otherwise a silent host downloads the RP history	SEC-ADM-002
-audit_checkpoint	crates/rsk-fido/src/vendor.rs:509	14	decides	D2	behind the gate, issues a signature of the journal chain's head over the host's challenge	SEC-ADM-002
-audit_config	crates/rsk-fido/src/vendor.rs:524	31	decides	D4	turns journaling on and off and writes the flag; the order of append relative to set_enabled is itself the stop mark	SEC-ADM-002
-unlock	crates/rsk-fido/src/vendor.rs:587	40	decides	D2	the only producer of the seed's RAM copy: decrypts EF_KEY_DEV_ENC with the lock key into keydev_dec	SEC-FIDO-007,SEC-FIDO-004
-mse	crates/rsk-fido/src/vendor.rs:639	77	decides	D4	refusal to re-establish a live channel: a squatter can deny the handshake, but not redirect it to its own key	SEC-FIDO-004,SEC-ADM-002
-mlkem_leg	crates/rsk-fido/src/vendor.rs:719	36	decides	D2	derives the channel key under which the seed goes out; a malformed ek is rejected before the channel exists at all	SEC-FIDO-004
-gate	crates/rsk-fido/src/vendor.rs:758	22	decides	D1	three conditions at once: a live MSE, the PIN half and a named touch; this is the shared gate spend of the seed commands	SEC-ADM-002,SEC-FIDO-004
+parse	crates/rsk-fido/src/vendor.rs:105	65	decides	D5	raw_subpara is exactly the slice over which pin_gate checks the token's MAC; shifting the boundary shifts what is signed	SEC-ADM-002
+encode	crates/rsk-fido/src/vendor.rs:165	10	marshals	M	a wrapper over the minicbor Encoder; only the cursor position is handed out	-
+consumes_mse	crates/rsk-fido/src/vendor.rs:189	14	decides	D1	the list of subcommands after which the channel must be cleared — the one-shot nature of MSE lives here	SEC-FIDO-004,SEC-ADM-002
+vendor	crates/rsk-fido/src/vendor.rs:210	10	decides	D1	takes the channel (take_mse) on entry, on ANY outcome: a refused touch must not leave it to the next call	SEC-FIDO-004
+dispatch	crates/rsk-fido/src/vendor.rs:221	22	marshals	M	the table carries only the address: every handler sets its own gate itself, there is no permission here	-
+config_read	crates/rsk-fido/src/vendor.rs:244	61	decides	M	a read of two non-secret records and CBOR encoding; no gate, no write, no secret	-
+config_write	crates/rsk-fido/src/vendor.rs:306	73	decides	D3	persists EF_DEV_CONF (the USB_ENABLED mask), EF_PHY and EF_LED_CONF and arms the reboot latch	SEC-ADM-001,SEC-ADM-003,SEC-ADM-004
+att_import	crates/rsk-fido/src/vendor.rs:396	38	decides	D3	sets the att key and the chain in "chain first" order, replacing the identity that every U2F REGISTER is signed with	SEC-ADM-002
+att_clear	crates/rsk-fido/src/vendor.rs:439	30	decides	D3	force_delete of both halves with proof, key first — a surviving combination must be harmless	SEC-ADM-002
+att_state	crates/rsk-fido/src/vendor.rs:470	25	marshals	M	public status: the presence bit and the chain's sha256 in CBOR, no gate	-
+audit_read	crates/rsk-fido/src/vendor.rs:496	14	decides	D1	pin_gate plus a named touch when no PIN is set — otherwise a silent host downloads the RP history	SEC-ADM-002
+audit_checkpoint	crates/rsk-fido/src/vendor.rs:511	14	decides	D2	behind the gate, issues a signature of the journal chain's head over the host's challenge	SEC-ADM-002
+audit_config	crates/rsk-fido/src/vendor.rs:526	31	decides	D4	turns journaling on and off and writes the flag; the order of append relative to set_enabled is itself the stop mark	SEC-ADM-002
+unlock	crates/rsk-fido/src/vendor.rs:589	40	decides	D2	the only producer of the seed's RAM copy: decrypts EF_KEY_DEV_ENC with the lock key into keydev_dec	SEC-FIDO-007,SEC-FIDO-004
+mse	crates/rsk-fido/src/vendor.rs:641	77	decides	D4	refusal to re-establish a live channel: a squatter can deny the handshake, but not redirect it to its own key	SEC-FIDO-004,SEC-ADM-002
+mlkem_leg	crates/rsk-fido/src/vendor.rs:721	36	decides	D2	derives the channel key under which the seed goes out; a malformed ek is rejected before the channel exists at all	SEC-FIDO-004
+gate	crates/rsk-fido/src/vendor.rs:760	22	decides	D1	three conditions at once: a live MSE, the PIN half and a named touch; this is the shared gate spend of the seed commands	SEC-ADM-002,SEC-FIDO-004
 pin_gate	crates/rsk-fido/src/vendor.rs:781	53	decides	D1	checks the token, requires PERM_ACFG and marks the token used; both probes are try_*, because "PIN not set" cleared the gate	SEC-ADM-002,SEC-FIDO-003
-device_pin_gate	crates/rsk-fido/src/vendor.rs:835	35	decides	D1	PIN collection on the panel: a non-entry returns BEFORE verification, so only a real mismatch spends an attempt	SEC-ADM-002
-backup_export	crates/rsk-fido/src/vendor.rs:876	39	decides	D2	returns the 32-byte master seed to the host when the window is not sealed and the gate is passed	SEC-FIDO-006C,SEC-FIDO-004
-backup_load	crates/rsk-fido/src/vendor.rs:921	59	decides	D3	sets a new seed, dropping EF_EE_DEV BEFORE the commit — otherwise the certificate outlives the key it certified; the store tag is renewed ahead of the seed, since a loaded seed is a new store	SEC-FIDO-007,SEC-FIDO-006
-backup_finalize	crates/rsk-fido/src/vendor.rs:987	17	decides	D4	writes EF_BACKUP_SEALED — irreversible until reset, closes both the export and the phrase display on the panel	SEC-FIDO-006C
-backup_state	crates/rsk-fido/src/vendor.rs:1005	30	marshals	M	five ready-made flags from backup_sealed/lock_engaged in CBOR, with no gate and no write	-
-backup_status	crates/rsk-fido/src/vendor.rs:1055	11	decides	M	the same mirror without Ctx and without CBOR, for the Backup screen	-
-mark_backup_sealed	crates/rsk-fido/src/vendor.rs:1067	10	decides	D3	the panel path writes the same irreversible marker, bypassing Ctx and the journal	SEC-FIDO-006C
-backup_sealed	crates/rsk-fido/src/vendor.rs:1078	11	decides	D5	an unanswered probe reads as SEALED: a fault must not reopen the seed hand-out window	SEC-FIDO-006C,SEC-FIDO-004
-try_backup_sealed	crates/rsk-fido/src/vendor.rs:1083	8	decides	D5	the fallible probe on which backup_export refuses directly — absence here is itself the permitting state	SEC-FIDO-006C
+device_pin_gate	crates/rsk-fido/src/vendor.rs:839	35	decides	D1	PIN collection on the panel: a non-entry returns BEFORE verification, so only a real mismatch spends an attempt	SEC-ADM-002
+backup_export	crates/rsk-fido/src/vendor.rs:880	39	decides	D2	returns the 32-byte master seed to the host when the window is not sealed and the gate is passed	SEC-FIDO-006C,SEC-FIDO-004
+backup_load	crates/rsk-fido/src/vendor.rs:929	59	decides	D3	sets a new seed, dropping EF_EE_DEV BEFORE the commit — otherwise the certificate outlives the key it certified; the store tag is renewed ahead of the seed, since a loaded seed is a new store	SEC-FIDO-007,SEC-FIDO-006
+backup_finalize	crates/rsk-fido/src/vendor.rs:995	17	decides	D4	writes EF_BACKUP_SEALED — irreversible until reset, closes both the export and the phrase display on the panel	SEC-FIDO-006C
+backup_state	crates/rsk-fido/src/vendor.rs:1013	30	marshals	M	five ready-made flags from backup_sealed/lock_engaged in CBOR, with no gate and no write	-
+backup_status	crates/rsk-fido/src/vendor.rs:1063	11	decides	M	the same mirror without Ctx and without CBOR, for the Backup screen	-
+mark_backup_sealed	crates/rsk-fido/src/vendor.rs:1075	10	decides	D3	the panel path writes the same irreversible marker, bypassing Ctx and the journal	SEC-FIDO-006C
+backup_sealed	crates/rsk-fido/src/vendor.rs:1086	11	decides	D5	an unanswered probe reads as SEALED: a fault must not reopen the seed hand-out window	SEC-FIDO-006C,SEC-FIDO-004
+try_backup_sealed	crates/rsk-fido/src/vendor.rs:1091	8	decides	D5	the fallible probe on which backup_export refuses directly — absence here is itself the permitting state	SEC-FIDO-006C
 slot	crates/rsk-fs/src/fs.rs:39	10	decides	D5	cache address arithmetic: the injectivity of slot is the only thing that keeps one FID's bit from becoming another's decided absence	SEC-STORE-002
 new	crates/rsk-fs/src/fs.rs:153	11	decides	D5	sets both maps to "nothing decided" — the Init state from which known_absent cannot lie	SEC-STORE-002
 write_gen	crates/rsk-fs/src/fs.rs:165	6	marshals	M	hands out the mutation counter, compares nothing itself	-
@@ -478,8 +478,8 @@ verifier_unusable	crates/rsk-openpgp/src/pin.rs:781	7	decides	D5	declares an unu
 put_verifier	crates/rsk-openpgp/src/pin.rs:789	14	decides	D3	checks the length and only then writes the reference value	-
 store_verifier	crates/rsk-openpgp/src/pin.rs:805	17	decides	D3	stores the record [len,0x01,verifier] to flash — the reference value itself, with no length check	-
 change_pin	crates/rsk-openpgp/src/pin.rs:857	67	decides	D1	checks the old PIN, opens the DEK and writes stage/verifier/commit; an unsupported P2 is rejected before any write	SEC-LAT-002
-reset_retry	crates/rsk-openpgp/src/pin.rs:925	81	decides	D1	two doors to a new PW1 — presented resetting code or standing PW3 status — both restore the PW1 budget	SEC-LAT-003,SEC-LAT-001
-put_reset_code	crates/rsk-openpgp/src/pin.rs:1008	45	decides	D1	requires PW3, seals the DEK under the new RC and enables its counter; empty data goes to clear_reset_code	SEC-LAT-003
+reset_retry	crates/rsk-openpgp/src/pin.rs:928	81	decides	D1	two doors to a new PW1 — presented resetting code or standing PW3 status — both restore the PW1 budget	SEC-LAT-003,SEC-LAT-001
+put_reset_code	crates/rsk-openpgp/src/pin.rs:1011	45	decides	D1	requires PW3, seals the DEK under the new RC and enables its counter; empty data goes to clear_reset_code	SEC-LAT-003
 truncate_utf8	crates/rsk-fido/src/credential.rs:117	11	marshals	M	cuts the string at a UTF-8 boundary — length arithmetic and nothing more	-
 cred_blob_ok	crates/rsk-fido/src/credential.rs:166	7	marshals	M	length comparison against MAX_CREDBLOB_LENGTH; the record is written in both cases, the blob simply does not get into the box	-
 box_entries	crates/rsk-fido/src/credential.rs:174	8	marshals	M	counts the entries of the 0x07 sub-map for the CBOR header	-
@@ -489,7 +489,7 @@ encode_body	crates/rsk-fido/src/credential.rs:303	64	marshals	M	CBOR encoding of
 try_format	crates/rsk-fido/src/credential.rs:368	37	decides	D2	poly1305 tag check under AAD=rpIdHash: its res.ok()? is exactly the moment the plaintext becomes reachable	SEC-FIDO-004
 verify_decrypt	crates/rsk-fido/src/credential.rs:399	56	decides	D2	selects the key label — for the oldest format it takes it FROM THE WIRE (cred_id[..4]), i.e. decides which key to open with	SEC-FIDO-004
 credential_load	crates/rsk-fido/src/credential.rs:448	35	decides	D2	Some(..) means "this credential belongs to this rp on this device"; the U2F branch authorizes by the verify_key MAC	SEC-FIDO-004
-parse_body	crates/rsk-fido/src/credential.rs:484	45	decides	D5	the default credProtect is set here (field absent → 0), and that is the condition of the uv gate in getassertion.rs:281 and u2f.rs:282	SEC-FIDO-001
+parse_body	crates/rsk-fido/src/credential.rs:484	45	decides	D5	the default credProtect is set here (field absent → 0), and that is the condition of the uv gate in getassertion.rs:281 and u2f.rs:283	SEC-FIDO-001
 resident_keys_off_id	crates/rsk-fido/src/credential.rs:563	8	decides	D5	decides what the signing key is derived from — the stable resident id or the box	-
 resident_has_trailer	crates/rsk-fido/src/credential.rs:572	6	decides	M	record layout test: whether there is a prefix with the cached point	-
 resident_key_input	crates/rsk-fido/src/credential.rs:603	23	decides	D2	returns the key-derivation input: exactly which key answers for the signature, hmac-secret and largeBlobKey	SEC-FIDO-004
@@ -532,32 +532,32 @@ delete_cred	crates/rsk-fido/src/passkeys.rs:258	36	decides	D3	deletes EF_CRED by
 default	crates/rsk-device/src/presence.rs:85	3	marshals	M	delegates to new, sets no values of its own	-
 new	crates/rsk-device/src/presence.rs:91	8	decides	D5	sets the gate's starting state: scope NONE, flags cleared, consent window DEFAULT_TIMEOUT_MS	SEC-FIDO-002
 set_wait_scope	crates/rsk-device/src/presence.rs:100	6	decides	D1	writes which ceremony the button belongs to — whose cancel counts depends on it	SEC-FIDO-002
-pending_for	crates/rsk-device/src/presence.rs:107	6	decides	D5	the conjunction of the flag with scope is the predicate by which a transport learns of its own touch	SEC-FIDO-002
-request_cancel	crates/rsk-device/src/presence.rs:114	9	decides	D1	writes the cancel only when scope == SCOPE_FIDO, otherwise a FIDO process would kill a CCID ceremony	SEC-FIDO-002
-cancel_otp_wait	crates/rsk-device/src/presence.rs:124	14	decides	D1	the same scoped cancel for OTP plus clearing up_pending, so that the status does not lie about the wait	SEC-FIDO-002
-set_timeout_secs	crates/rsk-device/src/presence.rs:139	10	decides	D5	raises the host-writable timeout to MIN_TIMEOUT_SECS: a window shorter than the hold would yield two grants for one touch	SEC-FIDO-002
-timeout_ms	crates/rsk-device/src/presence.rs:150	3	marshals	M	a read of an atomic, no policy in it	-
-set_timeout_ms	crates/rsk-device/src/presence.rs:154	3	decides	D5	writes the consent window WITHOUT the MIN_TIMEOUT_SECS floor, unlike set_timeout_secs	SEC-FIDO-002
-set_up_pending	crates/rsk-device/src/presence.rs:158	3	decides	D1	arms the touch-wait flag: both UPNEEDED and the window in which CANCEL is listened for at all depend on it	SEC-FIDO-002
-set_cancel_requested	crates/rsk-device/src/presence.rs:162	3	decides	D1	writes the cancel flag that wait reads as the Cancelled exit	SEC-FIDO-002
-cancel_requested	crates/rsk-device/src/presence.rs:166	3	decides	D5	wait reads the flag WITHOUT scope — all binding to the transport remains on the write side	SEC-FIDO-002
-new	crates/rsk-device/src/presence.rs:184	3	marshals	M	zero initialization of the spent latch, the policy is entirely in wait	-
-wait	crates/rsk-device/src/presence.rs:188	48	decides	D1	the presence gate itself: touch, scoped cancel, timeout and the spent latch against counting a hold twice	SEC-FIDO-002
-await_release	crates/rsk-device/src/presence.rs:237	17	decides	D5	debounce until release within the REMAINDER of the ceremony budget is what makes spent meaningful	SEC-FIDO-002
+pending_for	crates/rsk-device/src/presence.rs:108	6	decides	D5	the conjunction of the flag with scope is the predicate by which a transport learns of its own touch	SEC-FIDO-002
+request_cancel	crates/rsk-device/src/presence.rs:115	9	decides	D1	writes the cancel only when scope == SCOPE_FIDO, otherwise a FIDO process would kill a CCID ceremony	SEC-FIDO-002
+cancel_otp_wait	crates/rsk-device/src/presence.rs:125	14	decides	D1	the same scoped cancel for OTP plus clearing up_pending, so that the status does not lie about the wait	SEC-FIDO-002
+set_timeout_secs	crates/rsk-device/src/presence.rs:140	10	decides	D5	raises the host-writable timeout to MIN_TIMEOUT_SECS: a window shorter than the hold would yield two grants for one touch	SEC-FIDO-002
+timeout_ms	crates/rsk-device/src/presence.rs:151	3	marshals	M	a read of an atomic, no policy in it	-
+set_timeout_ms	crates/rsk-device/src/presence.rs:155	3	decides	D5	writes the consent window WITHOUT the MIN_TIMEOUT_SECS floor, unlike set_timeout_secs	SEC-FIDO-002
+set_up_pending	crates/rsk-device/src/presence.rs:159	3	decides	D1	arms the touch-wait flag: both UPNEEDED and the window in which CANCEL is listened for at all depend on it	SEC-FIDO-002
+set_cancel_requested	crates/rsk-device/src/presence.rs:163	3	decides	D1	writes the cancel flag that wait reads as the Cancelled exit	SEC-FIDO-002
+cancel_requested	crates/rsk-device/src/presence.rs:167	3	decides	D5	wait reads the flag WITHOUT scope — all binding to the transport remains on the write side	SEC-FIDO-002
+new	crates/rsk-device/src/presence.rs:185	3	marshals	M	zero initialization of the spent latch, the policy is entirely in wait	-
+wait	crates/rsk-device/src/presence.rs:189	48	decides	D1	the presence gate itself: touch, scoped cancel, timeout and the spent latch against counting a hold twice	SEC-FIDO-002
+await_release	crates/rsk-device/src/presence.rs:238	17	decides	D5	debounce until release within the REMAINDER of the ceremony budget is what makes spent meaningful	SEC-FIDO-002
 ceremony_begin	crates/rsk-display/src/presence.rs:36	11	decides	D1	ceremony entry: resets a stale cancel and arms up_pending through the Arbiter	SEC-FIDO-002
-ceremony_end	crates/rsk-display/src/presence.rs:48	14	decides	D1	exit: clears both presence flags, releasing the gate for the next request	SEC-FIDO-002
-new	crates/rsk-display/src/presence.rs:70	3	marshals	M	a wrapper around a reference to Ui	-
-poll_pressed	crates/rsk-display/src/presence.rs:74	5	decides	M	constant false: the panel build has no BOOTSEL gesture	-
-confirm_wait	crates/rsk-display/src/presence.rs:80	95	decides	D1	the Allow/Deny ceremony: hold, sleep button, cancel and timeout — all four exits are decided here	SEC-DISP-001,SEC-DISP-002,SEC-DISP-003
-run_add_passkey	crates/rsk-display/src/presence.rs:176	45	decides	D1	the registration ceremony: a Save tap confirms, and the deadline is checked BEFORE the touch is read	SEC-DISP-002,SEC-DISP-003
-collect_pin_impl	crates/rsk-display/src/presence.rs:222	23	decides	D1	collects the clientPIN on the trusted panel — its return is itself the PIN attempt	-
-collect_pin_titled	crates/rsk-display/src/presence.rs:246	21	decides	D1	the same PIN collection for CCID secure-entry, blocks until the presence timeout	-
-request	crates/rsk-display/src/presence.rs:275	12	decides	D1	maps Outcome to Presence for smartcards: Cancelled collapses into Timeout	SEC-DISP-003
-request_ceremony	crates/rsk-display/src/presence.rs:288	26	decides	D1	selects the ceremony by kind (a tap for Register, a hold for Generic) and maps the outcome to Presence	SEC-DISP-001,SEC-DISP-003
-shows_confirm	crates/rsk-display/src/presence.rs:317	3	decides	D5	this true clears the power-up window from authenticatorReset (CTAP 2.1 §6.6)	SEC-DISP-001
-uv_available	crates/rsk-display/src/presence.rs:323	3	decides	D5	this true advertises options.uv in getInfo and enables built-in UV	-
-collect_pin	crates/rsk-display/src/presence.rs:327	3	decides	M	delegates to collect_pin_impl	-
-collect_device_pin	crates/rsk-display/src/presence.rs:331	16	decides	D1	collects the device PIN, naming it — a device PIN attempt, not a clientPIN one	-
+ceremony_end	crates/rsk-display/src/presence.rs:47	14	decides	D1	exit: clears both presence flags, releasing the gate for the next request	SEC-FIDO-002
+new	crates/rsk-display/src/presence.rs:69	3	marshals	M	a wrapper around a reference to Ui	-
+poll_pressed	crates/rsk-display/src/presence.rs:73	5	decides	M	constant false: the panel build has no BOOTSEL gesture	-
+confirm_wait	crates/rsk-display/src/presence.rs:79	95	decides	D1	the Allow/Deny ceremony: hold, sleep button, cancel and timeout — all four exits are decided here	SEC-DISP-001,SEC-DISP-002,SEC-DISP-003
+run_add_passkey	crates/rsk-display/src/presence.rs:178	45	decides	D1	the registration ceremony: a Save tap confirms, and the deadline is checked BEFORE the touch is read	SEC-DISP-002,SEC-DISP-003
+collect_pin_impl	crates/rsk-display/src/presence.rs:227	23	decides	D1	collects the clientPIN on the trusted panel — its return is itself the PIN attempt	-
+collect_pin_titled	crates/rsk-display/src/presence.rs:251	21	decides	D1	the same PIN collection for CCID secure-entry, blocks until the presence timeout	-
+request	crates/rsk-display/src/presence.rs:280	12	decides	D1	maps Outcome to Presence for smartcards: Cancelled collapses into Timeout	SEC-DISP-003
+request_ceremony	crates/rsk-display/src/presence.rs:293	26	decides	D1	selects the ceremony by kind (a tap for Register, a hold for Generic) and maps the outcome to Presence	SEC-DISP-001,SEC-DISP-003
+shows_confirm	crates/rsk-display/src/presence.rs:322	3	decides	D5	this true clears the power-up window from authenticatorReset (CTAP 2.1 §6.6)	SEC-DISP-001
+uv_available	crates/rsk-display/src/presence.rs:328	3	decides	D5	this true advertises options.uv in getInfo and enables built-in UV	-
+collect_pin	crates/rsk-display/src/presence.rs:332	3	decides	M	delegates to collect_pin_impl	-
+collect_device_pin	crates/rsk-display/src/presence.rs:336	16	decides	D1	collects the device PIN, naming it — a device PIN attempt, not a clientPIN one	-
 new	crates/rsk-ui/src/lib.rs:61	3	marshals	M	point constructor	-
 new	crates/rsk-ui/src/lib.rs:77	3	marshals	M	rectangle constructor	-
 contains	crates/rsk-ui/src/lib.rs:81	9	decides	D5	the predicate the whole hit-test rests on, including ALLOW_RECT inside hit_confirm	SEC-DISP-003
@@ -687,10 +687,10 @@ pin_ref_ready	crates/rsk-device/src/ccid.rs:376	20	decides	D1	decides whether th
 reset_chaining	crates/rsk-device/src/ccid.rs:397	10	decides	D2	resets the chain before the out-of-band VERIFY so that the host's chaining latch does not absorb the PIN from the panel as a segment	SEC-SEAM-001
 reset_card	crates/rsk-device/src/ccid.rs:408	17	decides	D4	on an ICC reset, deselects the applet, that is, drops its security status, not only the selection	SEC-SEAM-001,SEC-SEAM-004
 handle_apdu	crates/rsk-device/src/ccid.rs:436	53	decides	D4	sets the permission mask in the dispatcher before every dispatch (ccid.rs:471) and judges the APDU class ahead of the keygen bypasses	SEC-ADM-004,SEC-SEAM-001
-handle_otp_hid	crates/rsk-device/src/ccid.rs:490	36	decides	D4	with CAP_OTP cleared, silences the function slots, leaving identify/config live so that OTP can be enabled again (ccid.rs:512)	SEC-ADM-004,SEC-POL-005
-otp_button_ticket	crates/rsk-device/src/ccid.rs:535	25	decides	D2	with CAP_OTP cleared, a touch types nothing (ccid.rs:553); otherwise issues a ticket and commits the bumped counter	SEC-ADM-004,SEC-POL-006
-try_rsa_keygen	crates/rsk-device/src/ccid.rs:561	53	decides	D3	the fast-path bypasses the dispatcher's gate, so it checks current==OpenPGP and CAP_OPENPGP itself (ccid.rs:578), then stores the key in flash	SEC-ADM-004,SEC-SEAM-001
-try_piv_rsa_keygen	crates/rsk-device/src/ccid.rs:615	42	decides	D3	the same bypass, and likewise its own check of current==PIV and CAP_PIV (ccid.rs:626) before writing the slot key	SEC-ADM-004,SEC-SEAM-001
+handle_otp_hid	crates/rsk-device/src/ccid.rs:495	36	decides	D4	with CAP_OTP cleared, silences the function slots, leaving identify/config live so that OTP can be enabled again (ccid.rs:512)	SEC-ADM-004,SEC-POL-005
+otp_button_ticket	crates/rsk-device/src/ccid.rs:540	25	decides	D2	with CAP_OTP cleared, a touch types nothing (ccid.rs:553); otherwise issues a ticket and commits the bumped counter	SEC-ADM-004,SEC-POL-006
+try_rsa_keygen	crates/rsk-device/src/ccid.rs:566	53	decides	D3	the fast-path bypasses the dispatcher's gate, so it checks current==OpenPGP and CAP_OPENPGP itself (ccid.rs:578), then stores the key in flash	SEC-ADM-004,SEC-SEAM-001
+try_piv_rsa_keygen	crates/rsk-device/src/ccid.rs:621	42	decides	D3	the same bypass, and likewise its own check of current==PIV and CAP_PIV (ccid.rs:626) before writing the slot key	SEC-ADM-004,SEC-SEAM-001
 new	crates/rsk-rescue/src/lib.rs:108	24	marshals	M	only lays out the struct fields: no branch, no effect; devk and mkek are held as readers, not as keys	-
 device	crates/rsk-rescue/src/lib.rs:133	7	marshals	M	a Device struct literal over an already-read fuse, with no branching and no effect	-
 require_presence	crates/rsk-rescue/src/lib.rs:138	8	decides	D1	the only point where physical presence is spent: true only on Presence::Confirmed; marked Refines SEC-ADM-002	SEC-ADM-002
@@ -701,13 +701,13 @@ reboot	crates/rsk-rescue/src/lib.rs:352	19	decides	D1	P1=01 (BOOTSEL, an aid to 
 otp_lock	crates/rsk-rescue/src/lib.rs:372	13	decides	D5	the p2!=0x00 refusal and the P1 whitelist are the first of three latches on the irreversible fuse burn (lib.rs:375,379)	SEC-ADM-002
 lock_page58	crates/rsk-rescue/src/lib.rs:386	42	decides	D3	magic, an MKEK provisioning check (lib.rs:400), presence and read-back around the IRREVERSIBLE write of the OTP row	SEC-ADM-002
 rollback_require	crates/rsk-rescue/src/lib.rs:439	36	decides	D3	magic, a requirement that secure boot be enabled, idempotence by majority vote, presence and read-back around the BOOT_FLAGS0 burn	SEC-ADM-002
-aid	crates/rsk-rescue/src/lib.rs:478	3	marshals	M	returns the RESCUE_AID constant; rescue's reachability is decided in ccid.rs APPLET_CAPS[6]=0, not here	-
-select	crates/rsk-rescue/src/lib.rs:482	10	marshals	M	emits MCU/product/SDK/serial and ignores reselect: rescue has no access status that could be dropped	-
-process	crates/rsk-rescue/src/lib.rs:493	13	marshals	M	the INS→method table carries ONLY the address; the presence gate lives inside each handler (lib.rs:486-491)	SEC-ADM-002
-fs_usage	crates/rsk-rescue/src/lib.rs:512	17	marshals	M	FID enumeration and a sum of sizes for FLASH INFO are pure iteration	-
-days_from_civil	crates/rsk-rescue/src/lib.rs:541	9	marshals	M	Hinnant's calendar arithmetic, stateless	-
-epoch_from_civil	crates/rsk-rescue/src/lib.rs:551	9	marshals	M	a range check against literals plus a conversion to epoch; no gate is spent here	-
-civil_from_epoch	crates/rsk-rescue/src/lib.rs:561	24	marshals	M	the reverse conversion from epoch to calendar for the READ P1=04 report	-
+aid	crates/rsk-rescue/src/lib.rs:485	3	marshals	M	returns the RESCUE_AID constant; rescue's reachability is decided in ccid.rs APPLET_CAPS[6]=0, not here	-
+select	crates/rsk-rescue/src/lib.rs:489	10	marshals	M	emits MCU/product/SDK/serial and ignores reselect: rescue has no access status that could be dropped	-
+process	crates/rsk-rescue/src/lib.rs:500	13	marshals	M	the INS→method table carries ONLY the address; the presence gate lives inside each handler (lib.rs:486-491)	SEC-ADM-002
+fs_usage	crates/rsk-rescue/src/lib.rs:519	17	marshals	M	FID enumeration and a sum of sizes for FLASH INFO are pure iteration	-
+days_from_civil	crates/rsk-rescue/src/lib.rs:548	9	marshals	M	Hinnant's calendar arithmetic, stateless	-
+epoch_from_civil	crates/rsk-rescue/src/lib.rs:558	9	marshals	M	a range check against literals plus a conversion to epoch; no gate is spent here	-
+civil_from_epoch	crates/rsk-rescue/src/lib.rs:568	24	marshals	M	the reverse conversion from epoch to calendar for the READ P1=04 report	-
 new	crates/rsk-sdk/src/applet.rs:31	3	marshals	M	wraps the slice in a ResBuf with len=0	-
 clear	crates/rsk-sdk/src/applet.rs:41	3	marshals	M	resets only the length; zeroing is the job of clear_pending/scrub	-
 len	crates/rsk-sdk/src/applet.rs:45	3	marshals	M	getter for the response body length	-

@@ -45,6 +45,7 @@ pub struct Board {
     /// The panel re-keyed the clientPIN; consumed on the next read, like the real
     /// one-shot flag.
     pub local_pin_change: bool,
+    pub local_piv_change: bool,
     pub boot_state_reads: usize,
     /// Off by default, as a host build is; set, [`Hooks::rsa_search`] answers as
     /// an accelerator that ran, finding `search_key` — which is what lets a test
@@ -70,6 +71,9 @@ impl<S: Storage> Hooks<S> for Board {
     }
     fn local_pin_changed(&mut self) -> bool {
         core::mem::take(&mut self.local_pin_change)
+    }
+    fn local_piv_changed(&mut self) -> bool {
+        core::mem::take(&mut self.local_piv_change)
     }
     // `None` — no accelerator — is what a host build is, and the fall-through it
     // causes is itself under test in `ccid_tests`; `accelerator` opts into the
@@ -472,6 +476,7 @@ fn absent_board_capabilities_preserve_a_cold_unlocked_boot() {
     assert!(!boot.lock.engaged);
     assert_eq!(boot.lock.mismatches, 0);
     assert!(!hooks.local_pin_changed());
+    assert!(!hooks.local_piv_changed());
     let mut rng = TestRng(7);
     assert!(hooks.rsa_search(2048, &mut rng).is_none());
     let mut out = [0; 8];

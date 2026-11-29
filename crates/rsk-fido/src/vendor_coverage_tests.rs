@@ -253,8 +253,8 @@ fn refused_attestation_chain_write_preserves_the_identity_and_spends_the_channel
 fn a_short_backup_response_cannot_publish_an_export_journal_entry() {
     let (mut fs, mut rng, mut state) = setup();
     handshake(&mut fs, &mut rng, &mut state);
-    let mut request = [0; 32];
-    let n = one_byte_req(&mut request, VENDOR_BACKUP_EXPORT);
+    let mut request = [0; 128];
+    let n = export_req(&mut request, &state);
     let generation = fs.write_gen();
     let mut output = [];
     assert_eq!(

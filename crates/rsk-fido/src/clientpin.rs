@@ -685,6 +685,9 @@ pub(crate) fn builtin_uv_enabled<S: Storage>(fs: &mut Fs<S>, presence: &dyn User
 /// burn a retry; an actual mismatch does, exactly like a host PIN.
 fn builtin_uv<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>) -> Result<(), CtapError> {
     builtin_uv_ready(ctx)?;
+    if force_change_pending(ctx) {
+        return Err(CtapError::PinPolicyViolation);
+    }
     let min = min_pin_length(ctx.fs) as usize;
     let mut pin = Secret::<[u8; PADDED_PIN_LEN]>::zeroed();
     let entry = ctx.presence.collect_pin(min, pin.expose_mut());

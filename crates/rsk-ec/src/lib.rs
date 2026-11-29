@@ -27,7 +27,8 @@
 //! curves use their upstream multiplier.
 //!
 //! The ECDSA signers reproduce `ecdsa` 0.17's `sign_prehashed_rfc6979` body with the
-//! comb spliced in for `R = k·G`, so their output is byte-for-byte the crate's — the
+//! comb spliced in for `R = k·G`. P-521 corrects the message conversion for
+//! inputs of 66 bytes or more to match RFC 6979's leftmost 521 bits. The
 //! caller supplies the message digest (a prehash) and encodes the returned
 //! `Signature` (DER for FIDO, raw `r‖s` for PIV/OpenPGP).
 

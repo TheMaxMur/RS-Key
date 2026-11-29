@@ -22,14 +22,18 @@ def rsk(session):
     session.require(session.profile == "rsk", "RS-Key command catalog requires the RS-Key profile", "excluded_by_profile")
 
 
-def vendor(session, subcommand, parameters=None, authenticated=False):
+def vendor(session, subcommand, parameters=None, authenticated=False, *, mse_pub=None):
     rsk(session)
     request = {1: subcommand}
+    if subcommand == 2 and mse_pub is not None:
+        request[5] = mse_pub
     if parameters is not None:
         request[2] = parameters
     if authenticated and info(session).get(4, {}).get("clientPin"):
         version, token = pin_token(session, 32)
         message = b"\xff" * 32 + bytes([VENDOR_COMMAND, subcommand]) + (codec.encode(parameters) if parameters is not None else b"")
+        if subcommand == 2 and mse_pub is not None:
+            message += mse_pub
         request.update({3: version, 4: token_mac(version, token, message)})
     return session.ctap(VENDOR_COMMAND, request)
 
@@ -68,19 +72,20 @@ def mse(session):
             rsk(session)
             state = session.ctap_value(vendor(session, 5))
             session.require(not state[1], "export window is sealed; this case does not reset it")
-            handshake(session, hybrid)
+            key, aad = handshake(session, hybrid)
             generator = ec.derive_private_key(1, ec.SECP256R1()).public_key().public_numbers()
             valid_point = {1: 2, 3: -25, -1: 1, -2: generator.x.to_bytes(32, "big"), -3: generator.y.to_bytes(32, "big")}
             refused = vendor(session, 1, {1: valid_point})
             session.check("repeated MSE refused", refused.protocol, "applet_error")
             trigger = session.evidence()
-            key, aad = handshake(session, hybrid)
-            exported = session.ctap_value(vendor(session, 2, authenticated=True))[1]
+            exported_reply = vendor(session, 2, authenticated=True, mse_pub=aad)
+            session.check("original handshake survives a refused MSE", exported_reply.status, 0)
+            exported = session.ctap_value(exported_reply)[1]
             exported_at = session.evidence()
             seed = ChaCha20Poly1305(key).decrypt(exported[:12], exported[12:], aad)
             session.check("decrypted seed length", len(seed), 32)
             session.observe("fixture_seed_sha256", hashlib.sha256(seed).digest(), "presence")
-            again = vendor(session, 2, authenticated=True)
+            again = vendor(session, 2, authenticated=True, mse_pub=aad)
             session.check("consumed channel cannot export again", again.protocol, "applet_error")
             session.transition("rsk.MSE", "active", "consumed_after_export", exported_at, [trigger, exported_at, session.evidence()])
     for defect in ("missing-point", "short-x", "short-y", "off-curve", "short-KEM"):

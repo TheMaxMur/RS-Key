@@ -377,6 +377,7 @@ pub struct Board {
     pub attach_ms: u64,
     /// How many times a panel-set PIN told the host side to end its sessions.
     pub pin_changed: usize,
+    pub piv_changed: usize,
     /// …and how many times a failed clientPIN comparison at the pad did.
     pub pin_failed: usize,
     /// How many times a returned panel flow asked for the dead stack to be swept.
@@ -405,6 +406,7 @@ impl Board {
             secure_boot: false,
             attach_ms: 0,
             pin_changed: 0,
+            piv_changed: 0,
             pin_failed: 0,
             sweeps: 0,
             rsa_key: None,
@@ -455,6 +457,10 @@ impl Hooks for Board {
     fn reboot_pending(&self) -> bool {
         self.slot.pending()
     }
+    fn note_local_piv_changed(&mut self) {
+        self.piv_changed += 1;
+    }
+
     fn note_local_pin_changed(&mut self) {
         self.pin_changed += 1;
     }

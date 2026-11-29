@@ -3,6 +3,9 @@
 
 use super::*;
 
+#[path = "vendor_channel_tests.rs"]
+mod channel;
+
 #[path = "vendor_att_state_tests.rs"]
 mod att_state;
 
@@ -297,6 +300,24 @@ fn one_byte_req(buf: &mut [u8], subcmd: u64) -> usize {
     e.writer().position()
 }
 
+fn export_req(buf: &mut [u8], state: &FidoState) -> usize {
+    let Some(public) = state.mse_device_pub_for_test() else {
+        return one_byte_req(buf, VENDOR_BACKUP_EXPORT);
+    };
+    let mut e = Encoder::new(Cursor::new(buf));
+    e.map(2)
+        .unwrap()
+        .u8(1)
+        .unwrap()
+        .u64(VENDOR_BACKUP_EXPORT)
+        .unwrap()
+        .u8(5)
+        .unwrap()
+        .bytes(public)
+        .unwrap();
+    e.writer().position()
+}
+
 fn load_req(buf: &mut [u8], blob: &[u8]) -> usize {
     let mut e = Encoder::new(Cursor::new(buf));
     e.map(2)
@@ -329,8 +350,8 @@ fn fips_backup_export_refused() {
     let (mut fs, mut rng, mut st) = setup();
     // Even over a live channel the seed is sealed in.
     st.establish_mse_for_test([0x5A; 32], [0x04; 65]);
-    let mut req = [0u8; 16];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
+    let n = export_req(&mut req, &st);
     let mut out = [0u8; 64];
     assert_eq!(
         call(
@@ -578,8 +599,8 @@ fn mse_then_export_roundtrips_seed() {
     let seed = load_keydev(&dev(), &mut fs).unwrap();
     let host = handshake(&mut fs, &mut rng, &mut st);
 
-    let mut req = [0u8; 32];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
+    let n = export_req(&mut req, &st);
     let mut out = [0u8; 128];
     let r = call(
         &mut fs,
@@ -613,13 +634,8 @@ fn mse_then_export_roundtrips_seed() {
 // export refuse rather than misaddress the seed.
 #[cfg(not(feature = "fips-profile"))]
 #[test]
-fn export_refused_after_another_channel_rekeys_the_mse() {
-    // A CTAPHID channel id is written by the sender into its own frame header, so
-    // an interloper forges the victim's CID rather than using its own — binding to
-    // the channel's `cid` alone would compare the attacker's bytes against
-    // themselves. What holds is that the channel is one-shot: the re-key is refused
-    // and the channel dropped, so the export can never encrypt under the
-    // interloper's key.
+fn export_keeps_its_recipient_after_another_channel_attempts_mse() {
+    // The routing CID can be forged; the live channel must keep its key.
     for interloper_cid in [1u32, 2] {
         let (mut fs, mut rng, mut st) = setup();
 
@@ -648,25 +664,32 @@ fn export_refused_after_another_channel_rekeys_the_mse() {
             Err(CtapError::NotAllowed),
             "a live channel must never be re-keyed (interloper cid {interloper_cid})"
         );
-        // Refused *and* dropped: neither party can spend it.
-        assert!(!st.mse_live());
-        assert_ne!(st.mse_key_for_test(), Some(victim_key));
-
-        // The victim's export, still on channel 1, now fails closed rather than
-        // encrypting the seed to whoever re-keyed.
+        assert!(st.mse_live());
+        assert_eq!(st.mse_key_for_test(), Some(victim_key));
         st.channel = 1;
-        let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
-        assert_eq!(
-            call(
-                &mut fs,
-                &mut rng,
-                &mut st,
-                &mut AlwaysConfirm,
-                &req[..n],
-                &mut out
-            ),
-            Err(CtapError::NotAllowed)
-        );
+        let n = export_req(&mut req, &st);
+        let len = call(
+            &mut fs,
+            &mut rng,
+            &mut st,
+            &mut AlwaysConfirm,
+            &req[..n],
+            &mut out,
+        )
+        .unwrap();
+        let mut d = Decoder::new(&out[..len]);
+        assert_eq!(d.map().unwrap(), Some(1));
+        assert_eq!(d.u8().unwrap(), 1);
+        let blob = d.bytes().unwrap();
+        let mut plain: [u8; 32] = blob[12..44].try_into().unwrap();
+        chacha20poly1305_decrypt(
+            &host.key,
+            blob[..12].try_into().unwrap(),
+            &host.aad,
+            &mut plain,
+            blob[44..].try_into().unwrap(),
+        )
+        .unwrap();
     }
 }
 
@@ -682,8 +705,8 @@ fn fips_refuses_the_export_and_still_spends_the_channel() {
     handshake(&mut fs, &mut rng, &mut st);
     assert!(st.mse_live());
 
-    let mut req = [0u8; 32];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
+    let n = export_req(&mut req, &st);
     let mut out = [0u8; 128];
     assert_eq!(
         call(
@@ -718,7 +741,7 @@ fn a_gated_subcommand_spends_the_mse_channel() {
     handshake(&mut fs, &mut rng, &mut st);
     assert!(st.mse_live());
 
-    let mut req = [0u8; 32];
+    let mut req = [0u8; 128];
     let n = one_byte_req(&mut req, VENDOR_ATT_CLEAR);
     let mut out = [0u8; 128];
     let _ = call(
@@ -760,7 +783,7 @@ fn a_consumer_on_another_channel_is_refused_and_spends_the_mse() {
     handshake(&mut fs, &mut rng, &mut st);
     assert!(st.mse_live());
 
-    let mut req = [0u8; 32];
+    let mut req = [0u8; 128];
     let n = one_byte_req(&mut req, VENDOR_ATT_CLEAR);
     let mut out = [0u8; 128];
     for (channel, what) in [(2, "the other channel"), (1, "the owner, after")] {
@@ -792,8 +815,8 @@ fn mse_hybrid_then_export_roundtrips_seed() {
     let seed = load_keydev(&dev(), &mut fs).unwrap();
     let host = handshake_pq(&mut fs, &mut rng, &mut st);
 
-    let mut req = [0u8; 32];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
+    let n = export_req(&mut req, &st);
     let mut out = [0u8; 128];
     let r = call(
         &mut fs,
@@ -917,7 +940,7 @@ fn load_installs_seed_and_rebuilds_attestation() {
 fn export_refused_after_finalize() {
     let (mut fs, mut rng, mut st) = setup();
     let _ = handshake(&mut fs, &mut rng, &mut st);
-    let mut req = [0u8; 32];
+    let mut req = [0u8; 128];
     let mut out = [0u8; 128];
 
     let n = one_byte_req(&mut req, VENDOR_BACKUP_FINALIZE);
@@ -931,7 +954,7 @@ fn export_refused_after_finalize() {
     )
     .unwrap();
 
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let n = export_req(&mut req, &st);
     let e = call(
         &mut fs,
         &mut rng,
@@ -950,8 +973,8 @@ fn export_refused_after_finalize() {
 fn export_refused_without_touch() {
     let (mut fs, mut rng, mut st) = setup();
     let _ = handshake(&mut fs, &mut rng, &mut st);
-    let mut req = [0u8; 32];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
+    let n = export_req(&mut req, &st);
     let mut out = [0u8; 128];
     let e = call(
         &mut fs,
@@ -967,8 +990,8 @@ fn export_refused_without_touch() {
 #[test]
 fn export_without_mse_is_not_allowed() {
     let (mut fs, mut rng, mut st) = setup();
-    let mut req = [0u8; 32];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
+    let n = export_req(&mut req, &st);
     let mut out = [0u8; 128];
     let e = call(
         &mut fs,
@@ -1016,8 +1039,8 @@ fn export_with_pin_requires_token() {
     let (mut fs, mut rng, mut st) = setup();
     fs.put(EF_PIN, &[8, 4, 1]).unwrap(); // PIN present → token required
     let _ = handshake(&mut fs, &mut rng, &mut st);
-    let mut req = [0u8; 32];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
+    let n = export_req(&mut req, &st);
     let mut out = [0u8; 128];
     let e = call(
         &mut fs,
@@ -1401,8 +1424,8 @@ fn backup_export_serves_the_unlocked_ram_copy() {
     run_unlock(&mut fs, &mut rng, &mut st, &LOCK_KEY, &host, 0x26).unwrap();
     // UNLOCK spent that channel; the export needs its own.
     let host = handshake(&mut fs, &mut rng, &mut st);
-    let mut req = [0u8; 32];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
+    let n = export_req(&mut req, &st);
     let mut out = [0u8; 128];
     let r = call(
         &mut fs,
@@ -1965,7 +1988,7 @@ fn audit_config_req(target: u64, buf: &mut [u8]) -> usize {
 #[test]
 fn audit_config_rejects_unknown_target() {
     let (mut fs, mut rng, mut st) = setup(); // no PIN → pin_gate is a no-op
-    let mut req = [0u8; 32];
+    let mut req = [0u8; 128];
     // 0/1/2 are the only defined ops; a 3 must not silently alias to enable.
     let n = audit_config_req(3, &mut req);
     let mut out = [0u8; 32];
@@ -2250,7 +2273,7 @@ fn idempotent_phy_and_led_config_writes_append_no_journal_entry() {
 #[test]
 fn undefined_vendor_subcommand_is_invalid_parameter() {
     let (mut fs, mut rng, mut st) = setup();
-    let mut req = [0u8; 32];
+    let mut req = [0u8; 128];
     let mut out = [0u8; 64];
     // 0x10 is the first id past the last one served (CONFIG_COMMANDS, 0x0F).
     for subcmd in [0x00u64, 0x10, 0x7F] {
@@ -2365,7 +2388,7 @@ fn an_unsupported_protocol_is_judged_before_the_missing_token() {
         let (mut fs, mut rng, mut st) = setup();
         fs.put(EF_PIN, &[8, 4, 1]).unwrap();
         let _ = handshake(&mut fs, &mut rng, &mut st);
-        let mut req = [0u8; 32];
+        let mut req = [0u8; 128];
         let n = {
             let mut e = Encoder::new(Cursor::new(&mut req[..]));
             e.map(2)
@@ -2504,11 +2527,11 @@ fn setup_stuck() -> (
 fn a_faulted_pin_probe_does_not_waive_the_vendor_pin_gate() {
     let (mut fs, medium, mut rng, mut st) = setup_stuck();
     fs.put(EF_PIN, &[8, 4, 1]).unwrap();
-    let mut req = [0u8; 32];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
     let mut out = [0u8; 128];
 
     let _ = handshake(&mut fs, &mut rng, &mut st);
+    let n = export_req(&mut req, &st);
     assert_eq!(
         call(
             &mut fs,
@@ -2523,6 +2546,7 @@ fn a_faulted_pin_probe_does_not_waive_the_vendor_pin_gate() {
     );
 
     let _ = handshake(&mut fs, &mut rng, &mut st);
+    let n = export_req(&mut req, &st);
     medium.stick(Some(EF_PIN));
     assert_eq!(
         call(
@@ -2544,7 +2568,7 @@ fn a_faulted_pin_probe_does_not_waive_the_vendor_pin_gate() {
 #[test]
 fn a_faulted_sealed_probe_does_not_reopen_the_export_window() {
     let (mut fs, medium, mut rng, mut st) = setup_stuck();
-    let mut req = [0u8; 32];
+    let mut req = [0u8; 128];
     let mut out = [0u8; 128];
 
     let n = one_byte_req(&mut req, VENDOR_BACKUP_FINALIZE);
@@ -2558,7 +2582,7 @@ fn a_faulted_sealed_probe_does_not_reopen_the_export_window() {
     )
     .unwrap();
 
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let n = export_req(&mut req, &st);
     let _ = handshake(&mut fs, &mut rng, &mut st);
     assert_eq!(
         call(
@@ -2614,11 +2638,11 @@ impl UserPresence for UvDecline {
 fn a_faulted_device_pin_probe_does_not_waive_the_vendor_pin_gate() {
     let (mut fs, medium, mut rng, mut st) = setup_stuck();
     fs.put(crate::consts::EF_DEVICE_PIN, &[8, 4, 1]).unwrap();
-    let mut req = [0u8; 32];
-    let n = one_byte_req(&mut req, VENDOR_BACKUP_EXPORT);
+    let mut req = [0u8; 128];
     let mut out = [0u8; 128];
 
     let _ = handshake(&mut fs, &mut rng, &mut st);
+    let n = export_req(&mut req, &st);
     assert_eq!(
         call(
             &mut fs,
@@ -2633,6 +2657,7 @@ fn a_faulted_device_pin_probe_does_not_waive_the_vendor_pin_gate() {
     );
 
     let _ = handshake(&mut fs, &mut rng, &mut st);
+    let n = export_req(&mut req, &st);
     medium.stick(Some(crate::consts::EF_DEVICE_PIN));
     assert_eq!(
         call(
@@ -3209,7 +3234,7 @@ fn att_import_of_a_key_that_is_no_scalar_writes_nothing() {
 #[test]
 fn audit_config_without_touch_changes_nothing() {
     let (mut fs, mut rng, mut st) = setup();
-    let mut req = [0u8; 32];
+    let mut req = [0u8; 128];
     let n = audit_config_req(1, &mut req);
     let mut out = [0u8; 32];
     assert_eq!(
@@ -3234,7 +3259,7 @@ fn audit_config_without_touch_changes_nothing() {
 #[test]
 fn audit_config_disable_journals_the_stop_and_turns_logging_off() {
     let (mut fs, mut rng, mut st) = setup();
-    let mut req = [0u8; 32];
+    let mut req = [0u8; 128];
     let mut out = [0u8; 32];
     let n = audit_config_req(1, &mut req);
     call(
@@ -3671,7 +3696,7 @@ fn a_tampered_channel_key_cannot_be_opened_or_grant_the_seed() {
 }
 
 #[test]
-fn repeated_mse_refuses_and_scrubs_the_live_channel_in_every_profile() {
+fn repeated_mse_cannot_replace_the_live_channel_in_every_profile() {
     let (mut fs, mut rng, mut state) = setup();
     let host = handshake(&mut fs, &mut rng, &mut state);
     assert_eq!(state.mse_key_for_test(), Some(host.key));
@@ -3691,12 +3716,27 @@ fn repeated_mse_refuses_and_scrubs_the_live_channel_in_every_profile() {
         ),
         Err(CtapError::NotAllowed)
     );
-    assert_eq!(state.mse_key_for_test(), None);
-    assert!(!state.mse_live());
+    assert_eq!(state.mse_key_for_test(), Some(host.key));
+    assert!(state.mse_live());
     assert_eq!(fs.write_gen(), generation);
     assert_eq!(out, [0xa5; 200]);
-    handshake(&mut fs, &mut rng, &mut state);
-    assert!(state.mse_live());
+    assert_eq!(
+        call(
+            &mut fs,
+            &mut rng,
+            &mut state,
+            &mut AlwaysConfirm,
+            &request[..n],
+            &mut out
+        ),
+        Err(CtapError::NotAllowed)
+    );
+    let channel = state.take_mse().unwrap();
+    let blob = host_wrap(&host, &[0x55; 32], &[0x11; 12]);
+    assert_eq!(
+        open_channel_key(&channel, &blob).unwrap().expose(),
+        &[0x55; 32]
+    );
 }
 
 #[test]

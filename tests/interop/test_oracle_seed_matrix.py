@@ -63,6 +63,8 @@ class Peer(PinPeer):
             status = 0x14
         if not status and sub != 4 and channel is None:
             status = 0x30
+        if not status and sub == 2:
+            status = 0x14 if 5 not in fields else 0x33 if fields[5] != channel[1] else 0
         if not status and self.pin_value is not None and self.fault != "authorization-bypass":
             if 3 in fields and fields[3] not in (1, 2):
                 status = 2
@@ -72,6 +74,8 @@ class Peer(PinPeer):
                 status = 0x14
             else:
                 message = b"\xff" * 32 + bytes([0x41, sub]) + (codec.encode(params) if 2 in fields else b"")
+                if sub == 2:
+                    message += channel[1]
                 expected = hmac.digest(self.token, message, "sha256")[:16 if fields[3] == 1 else 32]
                 if fields[4] != expected or not self.permissions & 32:
                     status = 0x33

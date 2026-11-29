@@ -219,6 +219,10 @@ impl rsk_display::Hooks for DisplayHooks {
         crate::vendor::reboot_pending()
     }
 
+    fn note_local_piv_changed(&mut self) {
+        crate::handler::note_local_piv_changed();
+    }
+
     fn note_local_pin_changed(&mut self) {
         crate::handler::note_local_pin_changed();
     }

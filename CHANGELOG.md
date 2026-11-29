@@ -40,6 +40,28 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Fixed
 
+- Align P-521 ECDSA's message conversion with RFC 6979 for inputs of 66 bytes
+  or more, closing nonce-based private-key recovery (C2). Ordinary GPG SHA-512
+  signatures are unchanged. Replace keys used with hostile long inputs on an
+  older build. Reject empty P-521 and Brainpool ECDSA input before nonce generation.
+- Require the device PIN for sensitive vendor commands even when a clientPIN
+  token is present (C3). Refuse non-ES256/P-256 credentials through U2F (H2).
+- Preserve a live MSE channel on repeated handshakes and bind export token MACs
+  to the handshake's device public key (H3). Every export names its handshake
+  public key, including without a clientPIN. Use updated `rsk` or `rsk-tui`;
+  older export requests are refused.
+- Revoke the PIV host session when the panel changes its PIN, PUK or management
+  key (H4). Seal the Secure stack before entering Non-secure code (M1).
+- Use the checked two-stage page-58 sealing path for legacy `LOCK58`, after a
+  fresh scrub (M3). Check current OTP capability before typing a button ticket.
+- Preserve cancellation received before a presence wait, reject built-in UV
+  while a PIN change is required, charge short OpenPGP old-PIN guesses as failed
+  attempts, and accept the access-code portion of a keyboard-HID SWAP frame.
+- Correct the FIDO/SSH silent-assertion guides and OATH PIN touch description.
+  Legacy import after the latch remains enabled for compatibility; document
+  the raw-flash downgrade and its effect on PINs and export finalization (H1).
+  These changes use bcdDevice `0x0BF4`, `rsk` 0.3.56 and `rsk-tui` 0.3.24.
+
 - Restart RSA prime searches from independent entropy after every accepted
   prime and enforce the FIPS 186-5 prime-distance bound during generation
   (bcdDevice `0x0BF3`). Existing key records remain readable. Previously
@@ -3485,7 +3507,7 @@ the release carries the flag, the decision stays yours
   The exclusion's stated ground was that two of the three defended sites live in
   `firmware/`, which has no host tests by construction. **One did.** The
   scratch-word carry's model conjunct is `Boot`'s `lock' = recorded`, and that
-  assignment is `restore_pin_lock` in `crates/rsk-fido/src/state.rs:449-452`;
+  assignment is `restore_pin_lock` in `crates/rsk-fido/src/state.rs:442-445`;
   `firmware/src/pin_lock.rs` holds the register encode, not the restore. The
   marker-after-lap order really was in `firmware/` — where a patch scores
   `build-broke` and never a kill — which is why the entry under *Changed* moved
@@ -4550,7 +4572,7 @@ the release carries the flag, the decision stays yours
   because the fallback needs `otp_key.is_some()` and every PIV test that offers a
   wrong PIN runs without one; the single test that does provision an OTP key only
   ever offers the correct PIN. `a_wrong_pin_is_refused_on_the_kbase_fallback_path`
-  closes it. The FIDO twin at `clientpin.rs:761` reads identically and is not the
+  closes it. The FIDO twin at `clientpin.rs:764` reads identically and is not the
   same shape — its `ct_eq` is inside the block, so a widened guard still cannot
   write. The tree as shipped is correct; this is the test that was missing. No
   firmware behaviour change.
@@ -6645,7 +6667,7 @@ the release carries the flag, the decision stays yours
   in `makecredential_tests.rs` carry 1024-byte buffers now, so the mutant's
   evidence is the registration and not a changed status code.
   **What stays narrow is one conjunct, and it is named:** `~tok.live`. Above
-  `state.rs:530` the same touch SPENDS a live token without binding it, and tier
+  `state.rs:527` the same touch SPENDS a live token without binding it, and tier
   A has no word for that edge — its `UseMc` admits an authorized event only
   under `~pinSet \/ (live /\ permissionMc)` and its `Consumed` requires the rpId
   binding this path never makes. Under `~tok.live`,
