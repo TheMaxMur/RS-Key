@@ -35,6 +35,22 @@ impl MsgHandler for ResetBetweenReads {
 }
 
 #[test]
+fn a_held_frame_from_the_new_session_survives_the_epoch_reset() {
+    with_hid([], |hid, trace| {
+        let frame = TxFrames::new(OTHER, CTAPHID_CBOR, &[2]).next().unwrap();
+        hid.pending_bytes.expose_mut().copy_from_slice(&frame);
+        hid.pending_frame = Some(1);
+        EPOCH.with(|epoch| epoch.set(1));
+        drain_ready(hid.run());
+        assert_eq!(hid.handler.requests, [(OTHER, CTAPHID_CBOR, vec![2])]);
+        assert_eq!(responses(trace), [(OTHER, CTAPHID_CBOR, vec![0x90, 0])]);
+        assert_eq!(hid.session_epoch, 1);
+        assert_eq!(hid.pending_frame, None);
+        assert!(hid.pending_bytes.expose().iter().all(|&byte| byte == 0));
+    });
+}
+
+#[test]
 fn a_reset_between_epoch_reads_discards_a_held_frame_before_dispatch() {
     with_hid_handler(ResetBetweenReads::default(), [], |hid, trace| {
         let frame = TxFrames::new(OWNER, CTAPHID_CBOR, &[1]).next().unwrap();

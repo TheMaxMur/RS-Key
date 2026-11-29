@@ -44,6 +44,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   scalar-multiplication defect. RP2350 uses the unaffected serial backend;
   key and credential formats remain unchanged.
 
+- Add a transport regression test that catches a held new-session frame being
+  discarded during USB epoch reset.
+
 - Keep silent FIDO assertions, U2F authentication and configuration writes from
   evicting audit history through interleaving or repeated reboots. Repeats reuse
   a matching live entry across boots; the next new host entry still records
