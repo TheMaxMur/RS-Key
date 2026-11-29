@@ -40,6 +40,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Fixed
 
+- Publish the retired presence scope before clearing cancellation, so a FIDO
+  CANCEL arriving between the stores cannot cancel the next local panel prompt
+  (bcdDevice `0x0BF6`).
+
 - Update `curve25519-dalek` to 5.1.0 for RUSTSEC-2026-0620, the AVX-512
   scalar-multiplication defect. RP2350 uses the unaffected serial backend;
   key and credential formats remain unchanged.

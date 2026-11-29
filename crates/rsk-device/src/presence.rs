@@ -101,8 +101,12 @@ impl Arbiter {
     /// dispatch, `SCOPE_NONE` between them so an on-panel ceremony is nobody's
     /// to cancel.
     pub fn set_wait_scope(&self, scope: u8) {
-        self.cancel_requested.store(false, Ordering::Release);
+        // Retire the old scope before clearing its cancel, so an interrupt
+        // cannot leave a FIDO cancellation for the next local ceremony.
         self.wait_scope.store(scope, Ordering::Release);
+        #[cfg(test)]
+        tests::interrupt_scope_change(self);
+        self.cancel_requested.store(false, Ordering::Release);
     }
 
     /// Is a touch pending *for `scope`*? Every transport hook needs the

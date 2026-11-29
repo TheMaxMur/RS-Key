@@ -455,6 +455,8 @@ A pending forced PIN change also blocks built-in user verification on the
 trusted display. Change the clientPIN before requesting another verified
 operation. A cancellation received before the presence prompt opens is retained
 for that request and prevents approval by a simultaneous press.
+A cancellation arriving as the FIDO request ends cannot cancel the next local
+panel prompt.
 
 U2F accepts only ES256/P-256 credentials. A credential created for another
 CTAP2 algorithm cannot be used as a U2F key handle; use CTAP2 for that credential.

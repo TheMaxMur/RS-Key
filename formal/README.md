@@ -214,14 +214,14 @@ says how deep TLC had to go to find it, roughly.
 | `BugSeedDoesNotLead` | `reset.rs:108-120` / `fs.rs`'s `first` — the pre-0x08BF wipe | `NoUnmanageableCredential` | 55 765 states |
 | `BugWrongPinKeepsToken` | `clientpin.rs:860` — the pre-E38 tree, a mismatch that keeps the token | `NoTokenAfterInvalidation` | 623 states |
 | `BugConsumeKeepsMcGa` | `state.rs:645-651` — a §6.5.5.7 triad narrowed to the config permissions | `NoAuthorizationBypass` | 3 383 states |
-| `BugNoDropStaleCancelAtEntry` | the shared dispatch-scope clear (`crates/rsk-device/src/presence.rs:103-106`) | `NoCrossTransportTouchConsumption` | 151 states |
+| `BugNoDropStaleCancelAtEntry` | the shared dispatch-scope clear (`crates/rsk-device/src/presence.rs:103-110`) | `NoCrossTransportTouchConsumption` | 151 states |
 | `BugStateResetAfterWipe` | `reset.rs:104-107` — `ctx.state.reset()` moved back behind the flash work, which is the regression E76's own review caught | `ResetNeverWeakensSurvivingState` | 38 880 states |
-| `BugPanelCancelable` | the panel half of `request_cancel`'s scope test (`crates/rsk-device/src/presence.rs:119-123`) — E45's ruling | `NoCrossTransportTouchConsumption` | 230 states |
+| `BugPanelCancelable` | the panel half of `request_cancel`'s scope test (`crates/rsk-device/src/presence.rs:123-127`) — E45's ruling | `NoCrossTransportTouchConsumption` | 230 states |
 | `BugHostPreemptsLocalWait` | the button's owner, at **all four** `*Start` sites — the name is the case it was found on, a host command opening a wait over a live on-panel ceremony | `NoAuthorizationBypass` | 46 states |
 | `BugLocalPinIgnoresBudget` | the pad honouring the exhausted `EF_PIN` counter (`crates/rsk-display/src/gates.rs:129-131`) | `NoAuthorizationBypass` | 10 370 states |
 | `BugPpuatIsAGate` | `eab4b5c` — `EF_PAUTHTOKEN` back in the deferred phase, where a torn wipe strands a grant with no PIN | `NoAccessibleSecretWithoutGate` | 218 421 states |
 | `BugPinWriteBeforeRevoke` | `clientpin.rs:227-231` / `:324-328` — the new verifier landing before the persistent grant is revoked, at both PIN flows | `NoTokenAfterInvalidation` | 5 296 states |
-| `BugUnscopedOtpCancel` | `cancel_otp_wait`'s own scope test (`crates/rsk-device/src/presence.rs:127-138`) — the second writer of the same cancel flag | `NoCrossTransportTouchConsumption` | 237 states |
+| `BugUnscopedOtpCancel` | `cancel_otp_wait`'s own scope test (`crates/rsk-device/src/presence.rs:131-142`) — the second writer of the same cancel flag | `NoCrossTransportTouchConsumption` | 237 states |
 | `BugLocalPinKeepsToken` | `ends_host_token` (`crates/rsk-display/src/gates.rs:142-149`) — E66, the panel's PIN pad as a fourth door | `NoTokenAfterInvalidation` | 1 662 states |
 | `BugSetPinOverExisting` | `clientpin.rs:201-203` — setPIN refusing to overwrite a live PIN | `NoAuthorizationBypass` | 741 states |
 
@@ -795,10 +795,10 @@ the record rather than preventing it.
 `HostCancel` required an open wait, so the model could not raise a
 `CTAPHID_CANCEL` at any other moment. The firmware can, and it matters:
 `set_wait_scope` is called around the whole **dispatch** (`worker.rs:484`,
-`:600`), not around the touch wait, so `Arbiter::request_cancel` (`crates/rsk-device/src/presence.rs:119-123`)
+`:600`), not around the touch wait, so `Arbiter::request_cancel` (`crates/rsk-device/src/presence.rs:123-127`)
 accepts a cancel during a FIDO command that never opens one — getInfo, a
 capability-denied CBOR, a silent `up:false`. The shared dispatch boundary now clears the previous request's cancellation
-(`crates/rsk-device/src/presence.rs:103-106`). The current request's cancellation
+(`crates/rsk-device/src/presence.rs:103-110`). The current request's cancellation
 is retained when its wait opens; host tests cover that interval.
 `HostCancelLatched` models the latch and `BugNoDropStaleCancelAtEntry`
 removes the drop: **RED in 127 distinct states at depth 5**, the trace being a
@@ -1354,7 +1354,7 @@ ceremony at all — so a physical hold spent on an on-panel flow was invisible t
 the one-hold-one-ceremony rule, and E45's ruling had nothing to be true of.
 `Panel` is a distinct owner here, `SCOPE_OTP` is a third
 (`firmware/src/worker.rs:735-737`), and `request_cancel`'s single `if`
-(`crates/rsk-device/src/presence.rs:119-123`) is what refuses a host cancel
+(`crates/rsk-device/src/presence.rs:123-127`) is what refuses a host cancel
 against any of them. `BugPanelCancelable` loosens exactly the panel half of that
 test — the narrow mistake somebody could make while keeping the CCID half — and
 falls in 238 states.
@@ -1379,7 +1379,7 @@ host-soft-locked device still takes PIN entry at the pad, which is the
 documented recovery.
 
 **`SCOPE_OTP` needed its own mutant, not a share of `BugUnscopedCancel`.**
-`cancel_otp_wait` (`crates/rsk-device/src/presence.rs:127-138`) is a **second
+`cancel_otp_wait` (`crates/rsk-device/src/presence.rs:131-142`) is a **second
 writer of the same `cancel_requested` AtomicBool** the CTAPHID door writes; the
 only thing keeping the two apart is its own scope test, in a different function.
 `BugUnscopedOtpCancel` removes that one: 237 states.
@@ -3408,7 +3408,7 @@ than a settled abstraction.
 `EveryWalkCloses` against it. The fairness is the load-bearing part, because an
 assumption the implementation does not honour makes its property meaningless:
 the synchronous worker (`worker.rs:454-480`) never parks a sequence, the
-presence wait times out on its own budget (`crates/rsk-device/src/presence.rs:216-217`), and
+presence wait times out on its own budget (`crates/rsk-device/src/presence.rs:220-221`), and
 `expire_stale_sequences` (`state.rs:730-736`) retires an idle cursor. Nothing
 else is fair — not a press, a release, a host cancel, a power cut, a warm reset
 or any `*Start` — because assuming a user eventually touches or a device is
@@ -3429,7 +3429,7 @@ All four conjuncts read against the code:
 | Conjunct | Shape | What owes it in the firmware | Verdict |
 |---|---|---|---|
 | `WF_vars(OpAdvances)` | **18 actions** | the synchronous worker: one `Exchange` at a time, under a lock, dispatch runs to completion (`worker.rs:454-480`) | sound **because** every disjunct is gated on `op.kind` while `Idle` gates every `*Start` — now asserted, not argued |
-| `WF_vars(TouchTimeout)` | one action | the wait's own timeout (`crates/rsk-device/src/presence.rs:216-217`) | sound |
+| `WF_vars(TouchTimeout)` | one action | the wait's own timeout (`crates/rsk-device/src/presence.rs:220-221`) | sound |
 | `WF_vars(WalkExpires)` | one action | `expire_stale_sequences` (`state.rs:730-736`) | sound |
 | `WF_vars(LocalCeremonyEnds)` | one action | the ceremony's own dispatch puts `WAIT_SCOPE` back (`worker.rs:598-600`) | sound — the E160 repair |
 

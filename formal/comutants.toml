@@ -437,11 +437,8 @@ status = "patch"
 file = "crates/rsk-device/src/presence.rs"
 find = """
         self.cancel_requested.store(false, Ordering::Release);
-        self.wait_scope.store(scope, Ordering::Release);
 """
-replace = """
-        self.wait_scope.store(scope, Ordering::Release);
-"""
+replace = ""
 slice = ["cargo", "test", "-p", "rsk-device"]
 expect = "killed"
 note = "the dispatch-scope cancellation clear removed: a stale cancel can reach the next request. The request boundary is shared by button and display builds."
@@ -504,17 +501,11 @@ note = "the wait confirms without a press at all."
 status = "patch"
 file = "crates/rsk-device/src/presence.rs"
 find = """
-    pub fn set_wait_scope(&self, scope: u8) {
-        self.cancel_requested.store(false, Ordering::Release);
         self.wait_scope.store(scope, Ordering::Release);
-    }
 """
 replace = """
-    pub fn set_wait_scope(&self, scope: u8) {
-        self.cancel_requested.store(false, Ordering::Release);
         let scope = if scope == SCOPE_NONE { SCOPE_FIDO } else { scope };
         self.wait_scope.store(scope, Ordering::Release);
-    }
 """
 slice = ["cargo", "test", "-p", "rsk-device"]
 expect = "killed"

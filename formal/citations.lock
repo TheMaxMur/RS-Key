@@ -53,20 +53,20 @@ assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	4-21	//! Pr
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	13-14	//! touch the key for somebody else's operation. CTAP 2.1 §11.2.9.1.4 scopes a	//! cancel to its own channel.
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	26-32	pub const SCOPE_NONE: u8 = 0;	pub const SCOPE_OTP: u8 = 3;
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	72-77	/// The three cross-executor presence flags plus the runtime touch-wait timeout.	pub struct Arbiter {
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	110-110	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	118-118	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	119-123	pub fn request_cancel(&self) {	}
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	121-121	self.cancel_requested.store(true, Ordering::Release);	self.cancel_requested.store(true, Ordering::Release);
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	129-129	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	231-234	arb.set_up_pending(false);	arb.set_cancel_requested(false);
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	261-261	#[cfg(kani)]	#[cfg(kani)]
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	114-114	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	122-122	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	123-127	pub fn request_cancel(&self) {	}
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	125-125	self.cancel_requested.store(true, Ordering::Release);	self.cancel_requested.store(true, Ordering::Release);
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	133-133	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	235-238	arb.set_up_pending(false);	arb.set_cancel_requested(false);
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	265-265	#[cfg(kani)]	#[cfg(kani)]
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_kani.rs	20-25	const BUDGET_POLLS: u32 = 3;	const _: () = assert!(BUDGET_POLLS + 3 == 6);
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_kani.rs	140-140	arb.set_cancel_requested(kani::any());	arb.set_cancel_requested(kani::any());
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	143-143	fn a5_a6_request_cancel_only_bites_under_the_fido_scope() {	fn a5_a6_request_cancel_only_bites_under_the_fido_scope() {
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	160-160	fn a7_a8_cancel_otp_wait_only_bites_under_the_otp_scope() {	fn a7_a8_cancel_otp_wait_only_bites_under_the_otp_scope() {
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	279-279	fn w4c_no_cancel_crosses_a_transport_boundary() {	fn w4c_no_cancel_crosses_a_transport_boundary() {
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	394-394	fn one_hold_never_serves_two_transports() {	fn one_hold_never_serves_two_transports() {
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	472-472	let mut board = TestBoard::new(&arb, vec![false]).with_events(vec![	let mut board = TestBoard::new(&arb, vec![false]).with_events(vec![
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	153-153	fn a5_a6_request_cancel_only_bites_under_the_fido_scope() {	fn a5_a6_request_cancel_only_bites_under_the_fido_scope() {
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	170-170	fn a7_a8_cancel_otp_wait_only_bites_under_the_otp_scope() {	fn a7_a8_cancel_otp_wait_only_bites_under_the_otp_scope() {
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	298-298	fn w4c_no_cancel_crosses_a_transport_boundary() {	fn w4c_no_cancel_crosses_a_transport_boundary() {
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	413-413	fn one_hold_never_serves_two_transports() {	fn one_hold_never_serves_two_transports() {
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	491-491	let mut board = TestBoard::new(&arb, vec![false]).with_events(vec![	let mut board = TestBoard::new(&arb, vec![false]).with_events(vec![
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-display/src/presence.rs	39-41	let saved = self.hooks.led_status();	self.hooks.set_up_pending(true);
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-usb/src/ctaphid.rs	104-108	pub fn is_cancel_frame(frame: &[u8; HID_RPT_SIZE], n: usize, cid: u32) -> bool {	}
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-usb/src/ctaphid.rs	908-910	&& epoch == H::session_epoch()	{
@@ -458,10 +458,10 @@ assurance/platform.toml	crates/rsk-device/src/ctap.rs	247-247	token_in_use_raw: 
 assurance/platform.toml	crates/rsk-device/src/ctap.rs	275-275	pin_set: fs.exists(EF_PIN),	pin_set: fs.exists(EF_PIN),
 assurance/platform.toml	crates/rsk-device/src/presence.rs	26-32	pub const SCOPE_NONE: u8 = 0;	pub const SCOPE_OTP: u8 = 3;
 assurance/platform.toml	crates/rsk-device/src/presence.rs	72-77	/// The three cross-executor presence flags plus the runtime touch-wait timeout.	pub struct Arbiter {
-assurance/platform.toml	crates/rsk-device/src/presence.rs	121-121	self.cancel_requested.store(true, Ordering::Release);	self.cancel_requested.store(true, Ordering::Release);
-assurance/platform.toml	crates/rsk-device/src/presence.rs	132-132	self.cancel_requested.store(true, Ordering::Relaxed);	self.cancel_requested.store(true, Ordering::Relaxed);
-assurance/platform.toml	crates/rsk-device/src/presence.rs	216-216	if board.now_us().wrapping_sub(start) >= timeout_us {	if board.now_us().wrapping_sub(start) >= timeout_us {
-assurance/platform.toml	crates/rsk-device/src/presence.rs	234-234	arb.set_cancel_requested(false);	arb.set_cancel_requested(false);
+assurance/platform.toml	crates/rsk-device/src/presence.rs	125-125	self.cancel_requested.store(true, Ordering::Release);	self.cancel_requested.store(true, Ordering::Release);
+assurance/platform.toml	crates/rsk-device/src/presence.rs	136-136	self.cancel_requested.store(true, Ordering::Relaxed);	self.cancel_requested.store(true, Ordering::Relaxed);
+assurance/platform.toml	crates/rsk-device/src/presence.rs	220-220	if board.now_us().wrapping_sub(start) >= timeout_us {	if board.now_us().wrapping_sub(start) >= timeout_us {
+assurance/platform.toml	crates/rsk-device/src/presence.rs	238-238	arb.set_cancel_requested(false);	arb.set_cancel_requested(false);
 assurance/platform.toml	crates/rsk-device/src/presence_kani.rs	140-140	arb.set_cancel_requested(kani::any());	arb.set_cancel_requested(kani::any());
 assurance/platform.toml	crates/rsk-display/src/backup.rs	47-47	can_reveal: st.has_seed && st.exportable && !st.sealed && !st.locked && device_pin_set,	can_reveal: st.has_seed && st.exportable && !st.sealed && !st.locked && device_pin_set,
 assurance/platform.toml	crates/rsk-display/src/gates.rs	11-11	/// shared; the backing record (`EF_DEVICE_PIN` vs `EF_PIN`) and the floor differ, and so	/// shared; the backing record (`EF_DEVICE_PIN` vs `EF_PIN`) and the floor differ, and so
@@ -668,10 +668,10 @@ formal/README.md	crates/rsk-device/src/ctap.rs	217-221	EF_PIN, EF_RP, MAX_RESIDE
 formal/README.md	crates/rsk-device/src/ctap.rs	274-281	.abstract_token(rsk_fido::TokenPersistentView {	/// the first conjunct of `crates/rsk-fido/src/clientpin.rs:677`. An INPUT to
 formal/README.md	crates/rsk-device/src/ctap_tests.rs	126-148	#[test]	}
 formal/README.md	crates/rsk-device/src/presence.rs	25-26	/// No host request in flight: an on-panel (local) flow owns the button.	pub const SCOPE_NONE: u8 = 0;
-formal/README.md	crates/rsk-device/src/presence.rs	103-106	pub fn set_wait_scope(&self, scope: u8) {	}
-formal/README.md	crates/rsk-device/src/presence.rs	119-123	pub fn request_cancel(&self) {	}
-formal/README.md	crates/rsk-device/src/presence.rs	127-138	/// the wait, and without that every later command reads "would block" until	}
-formal/README.md	crates/rsk-device/src/presence.rs	216-217	if board.now_us().wrapping_sub(start) >= timeout_us {	break Outcome::Timeout;
+formal/README.md	crates/rsk-device/src/presence.rs	103-110	pub fn set_wait_scope(&self, scope: u8) {	}
+formal/README.md	crates/rsk-device/src/presence.rs	123-127	pub fn request_cancel(&self) {	}
+formal/README.md	crates/rsk-device/src/presence.rs	131-142	/// the wait, and without that every later command reads "would block" until	}
+formal/README.md	crates/rsk-device/src/presence.rs	220-221	if board.now_us().wrapping_sub(start) >= timeout_us {	break Outcome::Timeout;
 formal/README.md	crates/rsk-display/src/gates.rs	117-206	pub(super) fn local_pin_gate(&mut self, scope: PinScope) -> bool {	}
 formal/README.md	crates/rsk-display/src/gates.rs	129-131	PinScope::Device => rsk_fido::passkeys::device_pin_retries_left(&mut fs),	};
 formal/README.md	crates/rsk-display/src/gates.rs	142-149	let mut pin = Secret::<[u8; 64]>::zeroed();	let ends_host_token = scope == PinScope::Fido && retries.is_some_and(|left| left > 0);
@@ -946,23 +946,23 @@ formal/RSKeySecurityState.tla	crates/rsk-device/src/ctap.rs	372-372	crate::reset
 formal/RSKeySecurityState.tla	crates/rsk-device/src/lib.rs	128-130	if hooks.borrow_mut().local_pin_changed() {	fido_state.borrow_mut().reset_pin_uv_auth_token(&mut *rngb);
 formal/RSKeySecurityState.tla	crates/rsk-device/src/lib.rs	137-146	/// Hand the clientPIN soft lock to the board after a dispatch on either transport. It is	.store_pin_lock(fido_state.borrow().pin_lock());
 formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	25-26	/// No host request in flight: an on-panel (local) flow owns the button.	pub const SCOPE_NONE: u8 = 0;
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	25-170	/// No host request in flight: an on-panel (local) flow owns the button.	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	25-174	/// No host request in flight: an on-panel (local) flow owns the button.	}
 formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	26-26	pub const SCOPE_NONE: u8 = 0;	pub const SCOPE_NONE: u8 = 0;
 formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	28-28	pub const SCOPE_FIDO: u8 = 1;	pub const SCOPE_FIDO: u8 = 1;
 formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	30-30	pub const SCOPE_CCID: u8 = 2;	pub const SCOPE_CCID: u8 = 2;
 formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	31-32	/// The keyboard interface's Yubico-OTP frame protocol.	pub const SCOPE_OTP: u8 = 3;
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	103-106	pub fn set_wait_scope(&self, scope: u8) {	}
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	119-123	pub fn request_cancel(&self) {	}
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	127-138	/// the wait, and without that every later command reads "would block" until	}
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	128-128	/// the wait times out.	/// the wait times out.
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	191-251	///	}
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	204-209	if board.pressed() {	}
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	204-212	if board.pressed() {	}
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	211-211	self.spent = false;	self.spent = false;
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	213-215	if arb.cancel_requested() {	}
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	216-217	if board.now_us().wrapping_sub(start) >= timeout_us {	break Outcome::Timeout;
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	216-218	if board.now_us().wrapping_sub(start) >= timeout_us {	}
-formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	227-227	}	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	103-110	pub fn set_wait_scope(&self, scope: u8) {	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	123-127	pub fn request_cancel(&self) {	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	131-142	/// the wait, and without that every later command reads "would block" until	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	132-132	/// the wait times out.	/// the wait times out.
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	195-255	///	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	208-213	if board.pressed() {	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	208-216	if board.pressed() {	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	215-215	self.spent = false;	self.spent = false;
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	217-219	if arb.cancel_requested() {	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	220-221	if board.now_us().wrapping_sub(start) >= timeout_us {	break Outcome::Timeout;
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	220-222	if board.now_us().wrapping_sub(start) >= timeout_us {	}
+formal/RSKeySecurityState.tla	crates/rsk-device/src/presence.rs	231-231	}	}
 formal/RSKeySecurityState.tla	crates/rsk-display/src/gates.rs	117-206	pub(super) fn local_pin_gate(&mut self, scope: PinScope) -> bool {	}
 formal/RSKeySecurityState.tla	crates/rsk-display/src/gates.rs	129-131	PinScope::Device => rsk_fido::passkeys::device_pin_retries_left(&mut fs),	};
 formal/RSKeySecurityState.tla	crates/rsk-display/src/gates.rs	142-149	let mut pin = Secret::<[u8; 64]>::zeroed();	let ends_host_token = scope == PinScope::Fido && retries.is_some_and(|left| left > 0);
@@ -1204,7 +1204,7 @@ scripts/comutate.py	crates/rsk-fido/src/state.rs	565-568	pub fn restore_pin_lock
 scripts/ct_gate.py	crates/rsk-bench/src/lib.rs	12-12	//! bigger than the 16 KB XIP cache, so which lines collide and evict depends on	//! bigger than the 16 KB XIP cache, so which lines collide and evict depends on
 scripts/ct_gate.py	crates/rsk-crypto/src/mac.rs	75-75	if a.len() != b.len() {	if a.len() != b.len() {
 scripts/ct_gate.py	crates/rsk-otp/src/lib.rs	794-794	if apdu.p1 == P1_CHAL_HMAC_SLOT1 || apdu.p1 == P1_CHAL_HMAC_SLOT2 {	if apdu.p1 == P1_CHAL_HMAC_SLOT1 || apdu.p1 == P1_CHAL_HMAC_SLOT2 {
-scripts/narrow_gate.py	crates/rsk-device/src/presence.rs	104-104	self.cancel_requested.store(false, Ordering::Release);	self.cancel_requested.store(false, Ordering::Release);
+scripts/narrow_gate.py	crates/rsk-device/src/presence.rs	109-109	self.cancel_requested.store(false, Ordering::Release);	self.cancel_requested.store(false, Ordering::Release);
 scripts/security_trace.py	crates/rsk-fido/src/clientpin.rs	145-145	match req.subcommand {	match req.subcommand {
 scripts/security_trace.py	crates/rsk-fido/src/config.rs	250-250	ctx.state.mark_token_used(ctx.now_ms);	ctx.state.mark_token_used(ctx.now_ms);
 scripts/security_trace.py	crates/rsk-fido/src/consts.rs	407-407	pub const RESET_WINDOW_MS: u64 = 10_000;	pub const RESET_WINDOW_MS: u64 = 10_000;

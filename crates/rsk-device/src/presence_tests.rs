@@ -13,6 +13,16 @@ extern crate std;
 use std::vec;
 use std::vec::Vec;
 
+std::thread_local! {
+    static CANCEL_DURING_SCOPE_CHANGE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub(super) fn interrupt_scope_change(arb: &Arbiter) {
+    if CANCEL_DURING_SCOPE_CHANGE.with(|armed| armed.replace(false)) {
+        arb.request_cancel();
+    }
+}
+
 /// A transport event, fired between two poll iterations — the point where the
 /// real device's high-priority executor runs.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -196,6 +206,15 @@ fn a9_a10_the_timeout_floor() {
 }
 
 // ---------------------------------------------------------------- W1, W8
+
+#[test]
+fn a_cancel_during_scope_retirement_cannot_cancel_the_next_local_wait() {
+    let arb = armed(SCOPE_FIDO, 2);
+    CANCEL_DURING_SCOPE_CHANGE.with(|armed| armed.set(true));
+    arb.set_wait_scope(SCOPE_NONE);
+    let mut board = TestBoard::new(&arb, vec![true, false]);
+    assert_eq!(ButtonWait::new().wait(&arb, &mut board), Outcome::Confirmed);
+}
 
 #[test]
 fn w1_a_cancel_received_before_the_wait_refuses_even_a_pressed_button() {

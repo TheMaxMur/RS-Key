@@ -66,21 +66,21 @@ CONSTANTS
     BugNoConsumeAfterUp,          \* state.rs:670-681  GHSA-wqjm-653g-hgw3
     \* the three below cite crates/rsk-device/src/presence.rs -- the bare name
     \* also resolves to firmware/src/presence.rs since the arbitration was lifted
-    BugUnscopedCancel,            \* crates/rsk-device/src/presence.rs:119-123
-    BugTouchNotSpent,             \* crates/rsk-device/src/presence.rs:204-212,227
+    BugUnscopedCancel,            \* crates/rsk-device/src/presence.rs:123-127
+    BugTouchNotSpent,             \* crates/rsk-device/src/presence.rs:208-216,231
     BugSoftLockLostOnWarmReset,   \* crates/rsk-device/src/lib.rs:137-146 PinLock across sys_reset
     BugWarmResetReopensWindow,    \* reset.rs:266-267  in_reset_window
     BugCmWalkIgnoresChannel,      \* state.rs:178-189  may_walk_rps
     BugDeleteRpBeforeCred,        \* credmgmt.rs:759-767 deleteCredential order
     BugBackupSealedNotAGate,      \* reset.rs:222-259 is_fido_gate_fid (run-36)
     BugConsumeKeepsMcGa,          \* state.rs:676-681  a narrowed 6.5.5.7 triad
-    BugNoDropStaleCancelAtEntry,  \* crates/rsk-device/src/presence.rs:103-106
+    BugNoDropStaleCancelAtEntry,  \* crates/rsk-device/src/presence.rs:103-110
     BugWrongPinKeepsToken,        \* clientpin.rs:860  the pre-E38 tree
     BugSeedDoesNotLead,           \* reset.rs:108-120 / fs.rs `first`, pre-0x08BF
     BugNoTouchRequired,           \* the presence gate on mc / ga
     BugStateResetAfterWipe,       \* reset.rs:104-107 ctx.state.reset() ordering
     BugPanelCancelable,           \* the panel's half of request_cancel's scope test
-    BugUnscopedOtpCancel,         \* crates/rsk-device/src/presence.rs:128
+    BugUnscopedOtpCancel,         \* crates/rsk-device/src/presence.rs:132
     BugLocalPinKeepsToken,        \* crates/rsk-display/src/gates.rs:149
     BugSetPinOverExisting,        \* clientpin.rs:201-203 setPIN over a live PIN
     BugHostPreemptsLocalWait,     \* the button's owner, taken by a host command
@@ -317,7 +317,7 @@ KeepSurv(sn, reach) == IF reach THEN sn
 
 (***************************************************************************)
 (* Presence -- one physical button serves every applet, so the wait carries *)
-(* an owner. crates/rsk-device/src/presence.rs:25-170, 191-251.            *)
+(* an owner. crates/rsk-device/src/presence.rs:25-174, 195-255.            *)
 (***************************************************************************)
 
 Idle == op.kind = "none"
@@ -345,7 +345,7 @@ ButtonFreeGuard  == IF BugHostPreemptsLocalWait THEN TRUE
                                                 ELSE pres.scope = NoOwner
 ButtonFreePolicy == pres.scope = NoOwner
 
-\* Dispatch scope entry clears an older cancel (crates/rsk-device/src/presence.rs:103-106).
+\* Dispatch scope entry clears an older cancel (crates/rsk-device/src/presence.rs:103-110).
 \* OpenWaitFor combines dispatch start and wait opening; early current-request
 \* cancellation is covered by host tests outside this abstraction.
 OpenWaitFor(t) ==
@@ -355,7 +355,7 @@ OpenWaitFor(t) ==
                         !.granted = "none"]
 
 \* The dispatch is over; set_wait_scope(SCOPE_NONE) so an on-panel ceremony is
-\* nobody's to cancel (crates/rsk-device/src/presence.rs:103-106), and
+\* nobody's to cancel (crates/rsk-device/src/presence.rs:103-110), and
 \* :226 clears a cancel that raced in.
 ClosedWait(p) ==
     IF BugWaitScopeNotCleared
@@ -365,7 +365,7 @@ ClosedWait(p) ==
                      !.cancelBy = NoOwner, !.granted = "none"]
 
 \* The user's finger. PressUp clears `spent` exactly as
-\* crates/rsk-device/src/presence.rs:211 does.
+\* crates/rsk-device/src/presence.rs:215 does.
 \* `usedBy` is a ghost naming the transport that has already been served by the
 \* CURRENT continuous hold, so it is cleared by every release: a second press
 \* is a second consent, and only an uninterrupted hold can be double-spent.
@@ -383,7 +383,7 @@ PressUp ==
                     upSpent, viol, ram >>
 
 \* CTAPHID_CANCEL for the channel being processed. rsk-usb ctaphid.rs:929-931
-\* raises it; crates/rsk-device/src/presence.rs:119-123 is the scope check that decides
+\* raises it; crates/rsk-device/src/presence.rs:123-127 is the scope check that decides
 \* whether it may end THIS wait. Only the CTAPHID transport can send one.
 \* E45's ruling in one line: request_cancel accepts ONLY while the wait it would
 \* end belongs to CTAPHID, so a host cancel is a no-op against a CCID ceremony,
@@ -415,7 +415,7 @@ HostCancelLatched ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, walk, sys, op, snap,
                     upSpent, viol, ram >>
 
-\* crates/rsk-device/src/presence.rs:204-209: a press the previous
+\* crates/rsk-device/src/presence.rs:208-213: a press the previous
 \* ceremony already consumed is not
 \* consent for this one. `stillHeld` is the debounce at :277-288 giving up with
 \* the finger down (TRUE) or the user releasing (FALSE); both are reachable.
@@ -437,7 +437,7 @@ TouchConfirm ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, walk, sys, op, snap,
                     upSpent, ram >>
 
-\* crates/rsk-device/src/presence.rs:213-215. A cancel raised by
+\* crates/rsk-device/src/presence.rs:217-219. A cancel raised by
 \* transport A must never end a wait
 \* owned by transport B.
 TouchCancel ==
@@ -450,7 +450,7 @@ TouchCancel ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, walk, sys, op, snap,
                     upSpent, ram >>
 
-\* crates/rsk-device/src/presence.rs:216-218. Modelled as always
+\* crates/rsk-device/src/presence.rs:220-222. Modelled as always
 \* enabled rather than tied to the
 \* clock: an over-approximation (more behaviours), sound for safety.
 TouchTimeout ==
@@ -497,7 +497,7 @@ LocalCeremonyEnds ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, walk, sys, op, snap,
                     upSpent, viol, ram >>
 
-\* cancel_otp_wait (crates/rsk-device/src/presence.rs:127-138): the host's dummy
+\* cancel_otp_wait (crates/rsk-device/src/presence.rs:131-142): the host's dummy
 \* 0x8f write, or a frame that supersedes the wait, ends an OTP ceremony. It is a
 \* SECOND writer of the same `cancel_requested` AtomicBool the CTAPHID door
 \* writes, and the only thing keeping the two apart is its own scope test -- the
@@ -1658,7 +1658,7 @@ OpAdvances ==
     \/ ResetFinish \/ ResetAborts
 
 \* The presence wait times out on its own budget
-\* (crates/rsk-device/src/presence.rs:216-217),
+\* (crates/rsk-device/src/presence.rs:220-221),
 \* so it resolves with no finger and no cancel. This is the assumption that makes
 \* every ceremony terminate, and it is the one the firmware most clearly owes.
 \*
