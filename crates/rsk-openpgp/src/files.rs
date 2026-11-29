@@ -34,8 +34,19 @@ pub const MAX_DO_BYTES: usize = 2048;
 /// the response. One owner, so what C0 announces is what the card does.
 pub const MAX_CHALLENGE_BYTES: usize = MAX_APDU_BYTES - 2;
 
+const _: () = {
+    assert!(MAX_CHALLENGE_BYTES <= u16::MAX as usize);
+    assert!(MAX_DO_BYTES <= u16::MAX as usize);
+    assert!(MAX_APDU_BYTES <= u16::MAX as usize);
+    assert!(PIN_MAX_LEN <= u8::MAX as usize);
+};
+
 /// Extended capabilities: no secure messaging, GET CHALLENGE, key import,
 /// PW-status puttable, private DO, changeable algo attrs, AES, KDF-DO.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "DO C0 encodes each bounded u16 size as its high and low bytes"
+)]
 pub const EXTENDED_CAPABILITIES: &[u8] = &[
     0x7f,
     0x00,
@@ -54,6 +65,10 @@ pub const EXTENDED_CAPABILITIES: &[u8] = &[
 /// in each direction. Announcing more is not a rounding choice: §7.7 tells a host
 /// it may send exactly what this says, and the bytes past the frame never reach
 /// an applet at all.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "DO 7F66 encodes MAX_APDU_BYTES as its high and low bytes"
+)]
 pub const EXLEN_INFO: &[u8] = &[
     0x02,
     0x02,
@@ -73,6 +88,10 @@ pub const FEATURE_MNGMNT: &[u8] = &[0x81, 0x01, 0x20];
 /// The resetting code ships DEACTIVATED (RC counter 0) per OpenPGP Card 3.4
 /// §4.3.4 — it is enabled only when `PUT DATA 0xD3` sets a real reset code
 /// (`put_reset_code`), so `RESET RETRY P1=0` cannot run against a default RC.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the const assertion bounds PIN_MAX_LEN to the one-byte status field"
+)]
 pub const PW_STATUS_DEFAULT: &[u8] = &[
     0x01,
     PIN_MAX_LEN as u8,
@@ -250,5 +269,13 @@ pub fn aid_for(serial_id: &[u8; 8], manufacturer: u16) -> [u8; 16] {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "files_catalog_tests.rs"]
 mod catalog_tests;

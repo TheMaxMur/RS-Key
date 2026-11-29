@@ -3543,3 +3543,75 @@ raw-flash downgrade, including loss of PIN and export-finalization records.
 The missing crate-root parser lint block in `rsk-openpgp` remains a separate
 Low item; this patch does not claim that crate has been fully converted to
 checked indexing. The absent PIV retry record scenario follows from open H1.
+
+## 2026-11-29: OpenPGP parser bounds and audit retention
+
+Build `0x0BF5` enables the OpenPGP crate-root denials for unchecked indexing,
+unwrap, expect, panic and truncating casts. Dynamic accesses now use checked
+bounds and the operation's status-word failures. Test-module allowances and
+private cardholder lengths retain their stated fixture or constructor bounds.
+Key records, legacy readers and audit export encodings remain compatible.
+
+Silent assertions, don't-enforce U2F authentication and config writes reuse
+their newest matching live journal entry across interleaving and reboots.
+Coalescing does not advance the window or open a new boot entry; the next
+new host entry still opens its cycle. Timestamps and first-occurrence details
+stay fixed, and repeat counters saturate. This protects retained details from
+these silent floods; the finite ring still evicts details for new events.
+
+The reboot regression, with its tests applied to the preceding production
+code, fails because the window start advances to 140 instead of staying at 0.
+The converted tree passed 1194 FIDO and 492 OpenPGP host tests, with one slow
+test ignored in each crate. The same regression also exercises interleaving
+all three silent event classes after reopening the stored medium.
+
+The host-Clippy row from `check.sh` was exercised in an isolated checkout,
+with other rows skipped. These controls are absent from production:
+
+| Control | Observed result from the gate row |
+|---|---|
+| Inject unchecked `input[0]` into a production OpenPGP function | Fails with `indexing may panic` at the crate-root deny. |
+| Remove that deny, keeping the same injected function | Passes, demonstrating that the new denial rejects the access. |
+
+Two registered co-refutation patches were re-derived after the checked-access
+conversion. Removing the PIN retry decrement fails 24 tests, including the
+wrong resetting-code assertion: the budget stays `[5, 4, 7]` where `[5, 3, 7]`
+is required. Restoring PW1's signature status after a refused change fails
+`change_pin_wrong_old_drops_only_the_addressed_access_status`: the observed
+latches are `[true, true, true]` instead of `[false, true, true]`. Both patches
+compile and fail in the defect's permissive direction.
+
+The first container run tested 298 in-diff mutations: 226 caught, 59 unviable,
+13 survivors and no timeouts. The cognitive-complexity row then refused two
+OpenPGP functions. Removing redundant empty-response guards and expressing the
+UIF length/flag check as a slice pattern restored the unchanged ceiling of 35.
+The six mutations on these final edits were rerun: four caught, two unviable,
+no survivors or timeouts. Disabling the UIF format check also makes the existing
+APDU test accept flag `03` with `9000` where `6A80` is required; restoring it passes.
+
+The final roster has 280 variants. Their source spans, columns, operators and
+replacements were matched against the retained first-run patches and the final
+rerun: 214 caught, 59 unviable and seven equivalent survivors. This is composed
+mutation coverage, not a second full 280-case run. Unviable patches fail on
+missing types or implementations, invalid constructors or let chains, or const
+layout assertions and arithmetic overflow; they are not runtime test kills.
+
+The final surviving variants have the following dispositions:
+
+| Site and variants | Why the observed behavior is unchanged |
+|---|---|
+| `read_info` fingerprint guard: `n > 0` to `n >= 0` | `take(0).any(...)` is false, so an empty record still has no fingerprint. |
+| `read_field` guard: `n > 0` to `true` or `n >= 0` | Taking zero source bytes copies nothing and returns length 0 in both arms. |
+| `inc_sig_count`: either byte-assembly OR to XOR | The three shifted `u8` fields occupy disjoint bit ranges, so OR and XOR agree. |
+| `verify`: retry-index `<` stored length to `<=` | At equality the retry byte was not copied into the zero-initialized buffer. Reading that byte still reports the same zero budget. |
+| `sweep`: batch-index `<` array length to `<=` | The checked `get_mut` still refuses index equal to the length, so no out-of-bounds slot is admitted. |
+
+The full `check-assurance.sh` passed: 2729 assurance tests, zero failures.
+Citation and 11C measurements were rechecked after the final simplification.
+The main gate has a composed green verdict: its full final-source run passed
+through SPDX, then required fourteen delete-site line numbers to be refreshed.
+Resuming at `delete-caller dispositions` passed that row, 1241 gate-script
+tests, 491 CLI tests, 1343 interop tests and gitleaks. The two interop skips
+are configured-PIN defects in the PIN-setup matrix, where they are inapplicable.
+Production code was unchanged between the main-gate segments. Documentation
+build and link checking passed separately.

@@ -195,9 +195,10 @@ fn sweep<S: Storage>(fs: &mut Fs<S>, _attempted: &RearmAttempted) -> Result<(), 
                 if is_openpgp_fid(fid)
                     && is_openpgp_gate_fid(fid) == gates
                     && k < keys.len()
-                    && !keys[..k].contains(&fid)
+                    && !keys.get(..k).is_some_and(|batch| batch.contains(&fid))
+                    && let Some(slot) = keys.get_mut(k)
                 {
-                    keys[k] = fid;
+                    *slot = fid;
                     k += 1;
                 }
             });
@@ -211,11 +212,11 @@ fn sweep<S: Storage>(fs: &mut Fs<S>, _attempted: &RearmAttempted) -> Result<(), 
                 break;
             }
             // Progress, not pass count: each pass deletes `k` distinct fids.
-            deleted += k as u32;
+            deleted += u32::try_from(k).map_err(|_| Sw::MEMORY_FAILURE)?;
             if deleted > WIPE_MAX_DELETES {
                 return Err(Sw::MEMORY_FAILURE);
             }
-            for &fid in &keys[..k] {
+            for &fid in keys.get(..k).ok_or(Sw::MEMORY_FAILURE)? {
                 // force_delete: `delete` skips a false-absent file that `for_each_key`
                 // keeps yielding, so the sweep would spin instead of converging.
                 let gone = fs.force_delete_halves(fid);
@@ -296,5 +297,13 @@ pub fn activate<S: Storage>(dev: &Device, fs: &mut Fs<S>, rng: &mut dyn Rng) -> 
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "terminate_tests.rs"]
 mod tests;

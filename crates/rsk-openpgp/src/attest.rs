@@ -60,7 +60,7 @@ pub(crate) fn provision<S: Storage>(
     let key = PrivKey::generate(Curve::P384, &mut EcRng(rng)).ok_or(Sw::EXEC_ERROR)?;
     let mut point = [0u8; MAX_EC_POINT];
     let plen = key.public_point(&mut point).map_err(ec_sw)?;
-    let point = &point[..plen];
+    let point = point.get(..plen).ok_or(Sw::EXEC_ERROR)?;
     let mut cert = [0u8; MAX_CERT];
     let n = root_certificate(&key, point, rng, &mut cert)?;
     // A replacement must not leave a complete root with its preceding FC.
@@ -69,9 +69,9 @@ pub(crate) fn provision<S: Storage>(
     store_ec_key_under(dev, fs, dek, EF_PK_ATT, &key)?;
     let mut pub_do = [0u8; MAX_EC_PUBDO];
     let pn = make_ec_pubkey_do(point, &mut pub_do);
-    fs.put(EF_PB_ATT, &pub_do[..pn])
+    fs.put(EF_PB_ATT, pub_do.get(..pn).ok_or(Sw::EXEC_ERROR)?)
         .map_err(|_| Sw::MEMORY_FAILURE)?;
-    fs.put(EF_ATT_CERT, &cert[..n])
+    fs.put(EF_ATT_CERT, cert.get(..n).ok_or(Sw::EXEC_ERROR)?)
         .map_err(|_| Sw::MEMORY_FAILURE)
 }
 
@@ -241,10 +241,10 @@ fn write_statement<S: Storage>(
         .map_err(|_| Sw::MEMORY_FAILURE)?
         .unwrap_or(0)
         .min(NAME_MAX);
-    name[..2].copy_from_slice(&[0x0C, name_len as u8]);
+    name[..2].copy_from_slice(&[0x0C, u8::try_from(name_len).map_err(|_| Sw::EXEC_ERROR)?]);
     let mut fp_der = [
         0x04,
-        FP_LEN as u8,
+        u8::try_from(FP_LEN).map_err(|_| Sw::EXEC_ERROR)?,
         0,
         0,
         0,
@@ -267,7 +267,14 @@ fn write_statement<S: Storage>(
         0,
     ];
     fp_der[2..].copy_from_slice(&read_fixed::<S, FP_LEN>(fs, fp)?);
-    let mut ts_der = [0x04, TS_LEN as u8, 0, 0, 0, 0];
+    let mut ts_der = [
+        0x04,
+        u8::try_from(TS_LEN).map_err(|_| Sw::EXEC_ERROR)?,
+        0,
+        0,
+        0,
+        0,
+    ];
     ts_der[2..].copy_from_slice(&read_fixed::<S, TS_LEN>(fs, ts)?);
     let uif = read_fixed::<S, 2>(fs, slot_uif(pk))?;
     let counter = if pk == EF_PK_SIG {
@@ -283,13 +290,22 @@ fn write_statement<S: Storage>(
     // alone; on the other two `.2` takes its place and the list is one shorter.
     let mut extensions: [(&[u8], &[u8]); 9] = [
         (&OID_VERSION, &[0x04, 0x03, major, minor, patch]),
-        (&OID_SERIAL, &serial_der[..serial_len]),
+        (
+            &OID_SERIAL,
+            serial_der.get(..serial_len).ok_or(Sw::EXEC_ERROR)?,
+        ),
         (&OID_UIF, &[0x04, 0x01, uif[0]]),
         (&OID_FORM_FACTOR, &[0x04, 0x01, rsk_sdk::FORM_FACTOR]),
-        (&OID_CARDHOLDER, &name[..2 + name_len]),
+        (
+            &OID_CARDHOLDER,
+            name.get(..2 + name_len).ok_or(Sw::EXEC_ERROR)?,
+        ),
         (&OID_FINGERPRINT, &fp_der),
         (&OID_GENERATED, &ts_der),
-        (&OID_SIG_COUNTER, &counter_der[..counter_len]),
+        (
+            &OID_SIG_COUNTER,
+            counter_der.get(..counter_len).ok_or(Sw::EXEC_ERROR)?,
+        ),
         (&OID_SOURCE, SOURCE_GENERATED),
     ];
     let count = if pk == EF_PK_SIG {
@@ -298,11 +314,14 @@ fn write_statement<S: Storage>(
         extensions[7] = extensions[8];
         8
     };
-    let extra = &extensions[..count];
+    let extra = extensions.get(..count).ok_or(Sw::EXEC_ERROR)?;
 
     let mut subject = [0u8; ATT_CN.len() + 4];
-    subject[..ATT_CN.len()].copy_from_slice(ATT_CN);
-    subject[ATT_CN.len()..].copy_from_slice(label);
+    let (prefix, suffix) = subject
+        .split_at_mut_checked(ATT_CN.len())
+        .ok_or(Sw::EXEC_ERROR)?;
+    prefix.copy_from_slice(ATT_CN);
+    suffix.copy_from_slice(label);
     let leaf = |spki| Cert {
         subject_cn: &subject,
         issuer_cn: ATT_CN,
@@ -312,7 +331,7 @@ fn write_statement<S: Storage>(
         extra,
     };
     let mut algo = [0u8; 16];
-    let rsa = read_advertised_algo(fs, pk, &mut algo)?[0] == ALGO_RSA;
+    let rsa = read_advertised_algo(fs, pk, &mut algo)?.first() == Some(&ALGO_RSA);
     let mut cert = [0u8; MAX_CERT];
     let built = if rsa {
         let key = load_rsa_key(dev, fs, sess, pk)?;
@@ -322,7 +341,7 @@ fn write_statement<S: Storage>(
         let key = load_ec_key(dev, fs, sess, pk)?;
         let mut point = [0u8; MAX_EC_POINT];
         let plen = key.public_point(&mut point).map_err(ec_sw)?;
-        let point = &point[..plen];
+        let point = point.get(..plen).ok_or(Sw::EXEC_ERROR)?;
         let curve = key.curve();
         let spki = match curve {
             Curve::Ed25519 | Curve::X25519 => Spki::Rfc8410 { curve, point },
@@ -331,10 +350,18 @@ fn write_statement<S: Storage>(
         rsk_x509::build(&leaf(spki), &signer, rng, &mut cert)
     };
     let n = built.map_err(x509_sw)?;
-    fs.put(EF_CH_1 + occurrence, &cert[..n])
+    fs.put(EF_CH_1 + occurrence, cert.get(..n).ok_or(Sw::EXEC_ERROR)?)
         .map_err(|_| Sw::MEMORY_FAILURE)
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "attest_tests.rs"]
 mod tests;

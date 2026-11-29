@@ -206,7 +206,7 @@ why = "the same nickname `decrement_rp` drops with its RP: sealed with the rpIdH
 
 [[site]]
 file = "crates/rsk-fido/src/journal.rs"
-line = 204
+line = 205
 call = "fs.delete(EF_AUDIT_ENABLED).map_err(|_| ())"
 verb = "delete"
 answer = "read"
@@ -217,7 +217,7 @@ why = "the flag is what is_enabled gates journalling on, and the vendor command 
 
 [[site]]
 file = "crates/rsk-fido/src/journal.rs"
-line = 387
+line = 386
 call = "let _ = ctx.fs.delete(EF_AUDIT_RING + i as u16);"
 verb = "delete"
 answer = "discarded"
@@ -290,7 +290,7 @@ answer = "read"
 class = "secret-or-gate"
 metadata = "none"
 disposition = "must-read"
-why = "resetPersistentPinUvAuthToken revokes a capability (SEC-FIDO-003); all four callers map the error to CTAP2_ERR_OTHER rather than report a token cleared. The folded answer is kept deliberately (reviewed 0x0989): the record half here is only ever the shared blob being unreadable, but that is equally true of vendor.rs:441/435 and crates/rsk-openpgp/src/putdata.rs:176/182, and splitting the halves for this caller alone would re-open the swallowed drop 0x0987 closed. One-shot commands lose the command, not a sweep's range."
+why = "resetPersistentPinUvAuthToken revokes a capability (SEC-FIDO-003); all four callers map the error to CTAP2_ERR_OTHER rather than report a token cleared. The folded answer is kept deliberately (reviewed 0x0989): the record half here is only ever the shared blob being unreadable, but that is equally true of vendor.rs:441/435 and crates/rsk-openpgp/src/putdata.rs:179/185, and splitting the halves for this caller alone would re-open the swallowed drop 0x0987 closed. One-shot commands lose the command, not a sweep's range."
 
 [[site]]
 file = "crates/rsk-fido/src/vendor.rs"
@@ -415,7 +415,7 @@ why = "Retires a missing or mismatched root certificate before publishing repair
 
 [[site]]
 file = "crates/rsk-openpgp/src/lib.rs"
-line = 286
+line = 294
 call = "let _ = fs.delete(stor);"
 verb = "delete"
 answer = "discarded"
@@ -426,7 +426,7 @@ why = "one instance of the cardholder certificate: a public data object the host
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 445
+line = 457
 call = "let _ = fs.delete_key_over(stage, Some(&rearmed));"
 verb = "delete_key_over"
 answer = "discarded"
@@ -437,7 +437,7 @@ why = "load_dek re-runs this retirement on every PIN use, so a failed one is ret
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 517
+line = 538
 call = "let _ = fs.delete_key_over(stage, rearmed.as_ref().ok());"
 verb = "delete_key_over"
 answer = "discarded"
@@ -448,7 +448,7 @@ why = "the same retirement after a recovered update commits; the same next-load_
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 588
+line = 613
 call = "let _ = fs.delete_key_over(stage, Some(rearmed));"
 verb = "delete_key_over"
 answer = "discarded"
@@ -459,7 +459,7 @@ why = "and after an ordinary staged commit. All three are the one record load_de
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 656
+line = 681
 call = "let verifier = fs.delete_over(EF_RC, Some(&rearmed)).is_ok();"
 verb = "delete_over"
 answer = "read"
@@ -470,7 +470,7 @@ why = "the RC verifier is what RESET RETRY P1=0 walks in through, and init's rep
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 657
+line = 682
 call = "let dek = fs.delete_key_over(EF_DEK_RC, Some(&rearmed)).is_ok();"
 verb = "delete_key_over"
 answer = "read"
@@ -481,7 +481,7 @@ why = "the DEK sealed under that reset code. A survivor of any of the three leav
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 658
+line = 683
 call = "let staged = fs.delete_key_over(EF_DEK_STAGE_RC, Some(&rearmed)).is_ok();"
 verb = "delete_key_over"
 answer = "read"
@@ -492,7 +492,7 @@ why = "the same DEK again, staged by a PUT DATA 0xD3 that tore or was refused. I
 
 [[site]]
 file = "crates/rsk-openpgp/src/putdata.rs"
-line = 176
+line = 179
 call = "Ok(true) if fs.force_delete(slot.get()).is_err() => return Sw::MEMORY_FAILURE,"
 verb = "force_delete"
 answer = "read"
@@ -503,7 +503,7 @@ why = "SEC-POL-003: changing a slot's algorithm attribute invalidates its key, a
 
 [[site]]
 file = "crates/rsk-openpgp/src/putdata.rs"
-line = 182
+line = 185
 call = "Ok(true) if fs.force_delete(public).is_err() => return Sw::MEMORY_FAILURE,"
 verb = "force_delete"
 answer = "read"
@@ -514,7 +514,7 @@ why = "the public half of the same invalidation — a point still served for a k
 
 [[site]]
 file = "crates/rsk-openpgp/src/putdata.rs"
-line = 231
+line = 239
 call = "let _ = fs.delete(target);"
 verb = "delete"
 answer = "discarded"
@@ -525,7 +525,7 @@ why = "the generic DO writer's empty-body clear. The host reads every one of the
 
 [[site]]
 file = "crates/rsk-openpgp/src/terminate.rs"
-line = 221
+line = 222
 call = "let gone = fs.force_delete_halves(fid);"
 verb = "force_delete_halves"
 answer = "read"
@@ -537,7 +537,7 @@ why = "TERMINATE DF's sweep, secrets before every record scan_files re-seeds. Op
 
 [[site]]
 file = "crates/rsk-openpgp/src/terminate.rs"
-line = 292
+line = 293
 call = "match fs.force_delete(EF_TERMINATED) {"
 verb = "force_delete"
 answer = "read"

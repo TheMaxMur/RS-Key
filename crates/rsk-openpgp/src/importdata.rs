@@ -105,7 +105,8 @@ pub fn parse_ehl_body(data: &[u8], mut pos: usize) -> Result<([Option<usize>; 9]
         let tag = *data.get(pos).ok_or(Sw::WRONG_DATA)?;
         pos += 1;
         if (0x91..=0x97).contains(&tag) || tag == 0x99 {
-            len[(tag - 0x91) as usize] = tag_len(data, &mut pos).ok_or(Sw::WRONG_DATA)?;
+            *len.get_mut(usize::from(tag - 0x91)).ok_or(Sw::WRONG_DATA)? =
+                tag_len(data, &mut pos).ok_or(Sw::WRONG_DATA)?;
         } else {
             return Err(Sw::WRONG_DATA);
         }
@@ -122,12 +123,12 @@ pub fn parse_ehl_body(data: &[u8], mut pos: usize) -> Result<([Option<usize>; 9]
     let kd_end = pos.checked_add(kd_len).ok_or(Sw::WRONG_DATA)?;
     let mut off = [None::<usize>; 9];
     let mut sp = pos;
-    for (t, l) in len.iter().enumerate() {
+    for (offset, l) in off.iter_mut().zip(&len) {
         if sp >= kd_end {
             break;
         }
         if *l > 0 {
-            off[t] = Some(sp);
+            *offset = Some(sp);
             sp = sp.checked_add(*l).ok_or(Sw::WRONG_DATA)?;
         }
     }
@@ -151,7 +152,7 @@ fn try_import<S: Storage>(
     // the same owner.
     let mut algo_buf = [0u8; 16];
     let algo = crate::keypairgen::read_advertised_algo(fs, fid, &mut algo_buf)?;
-    match algo[0] {
+    match *algo.first().ok_or(Sw::WRONG_DATA)? {
         ALGO_RSA => {
             // Exponent (0x91), prime P (0x92) and prime Q (0x93) must all be present.
             let e = match off[0] {
@@ -183,10 +184,10 @@ fn try_import<S: Storage>(
             // §4.4.3.12: the key data's length "shall match" DO C1. A YubiKey 5.8.0
             // reads that as each prime sent at exactly half the modulus width, and
             // answers `6A80` to any other width with the slot unchanged.
-            if algo.len() < 3 {
+            let [_, hi, lo, ..] = algo else {
                 return Err(Sw::WRONG_DATA);
-            }
-            let nbits = ((algo[1] as usize) << 8) | algo[2] as usize;
+            };
+            let nbits = usize::from(u16::from_be_bytes([*hi, *lo]));
             if p.len() * 16 != nbits || q.len() * 16 != nbits {
                 return Err(Sw::WRONG_DATA);
             }
@@ -208,7 +209,7 @@ fn try_import<S: Storage>(
             // Public-key DO → EF_PB_* (slot FID + 3).
             let mut pub_do = [0u8; MAX_RSA_PUBDO];
             let don = make_rsa_response(&key, &mut pub_do);
-            fs.put(slot_pub_fid(fid), &pub_do[..don])
+            fs.put(slot_pub_fid(fid), pub_do.get(..don).ok_or(Sw::EXEC_ERROR)?)
                 .map_err(|_| Sw::MEMORY_FAILURE)?;
 
             if fid == EF_PK_SIG {
@@ -240,8 +241,8 @@ fn try_import<S: Storage>(
 
             // Store the public-key DO into EF_PB_* (slot FID + 3).
             let mut pub_do = [0u8; MAX_EC_PUBDO];
-            let don = make_ec_pubkey_do(&point[..plen], &mut pub_do);
-            fs.put(slot_pub_fid(fid), &pub_do[..don])
+            let don = make_ec_pubkey_do(point.get(..plen).ok_or(Sw::EXEC_ERROR)?, &mut pub_do);
+            fs.put(slot_pub_fid(fid), pub_do.get(..don).ok_or(Sw::EXEC_ERROR)?)
                 .map_err(|_| Sw::MEMORY_FAILURE)?;
 
             if fid == EF_PK_SIG {

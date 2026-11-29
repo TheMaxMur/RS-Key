@@ -54,7 +54,7 @@ fn try_internal_aut<S: Storage>(
     let mut algo_buf = [0u8; 16];
     let algo0 = match fs.read(sess.algo_aut, &mut algo_buf) {
         Some(n) if n > 0 => algo_buf[0],
-        _ => DEFAULT_ALGO[0],
+        _ => ALGO_RSA,
     };
     if algo0 == ALGO_RSA {
         let crt = load_rsa_crt(dev, fs, sess, sess.pk_aut)?;

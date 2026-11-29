@@ -59,8 +59,10 @@ const THREE_SALTS: [Field; 8] = [
 /// fields, which is what lets the DO be validated by a table of offsets at all —
 /// so the table and the length it accepts must be one number, not two.
 const fn layout_len(layout: &[Field]) -> usize {
-    let (off, _, len) = layout[layout.len() - 1];
-    off + 2 + len
+    match layout.last() {
+        Some(&(off, _, len)) => off + 2 + len,
+        None => 0,
+    }
 }
 const SINGLE_SALT_LEN: usize = layout_len(&SINGLE_SALT);
 const THREE_SALTS_LEN: usize = layout_len(&THREE_SALTS);
@@ -100,7 +102,7 @@ fn parse(data: &[u8]) -> Option<Setting<'_>> {
     let mut pw1 = None;
     let mut pw3 = None;
     for &(off, tag, len) in layout {
-        if *data.get(off)? != tag || *data.get(off + 1)? != len as u8 {
+        if *data.get(off)? != tag || usize::from(*data.get(off + 1)?) != len {
             return None;
         }
         let value = data.get(off + 2..off + 2 + len)?;
@@ -204,5 +206,13 @@ pub fn put_kdf<S: Storage>(
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "kdf_tests.rs"]
 mod tests;

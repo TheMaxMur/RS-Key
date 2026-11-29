@@ -1,5 +1,9 @@
 # OpenPGP card
 
+Build `0x0BF5` checks dynamic buffer accesses throughout the OpenPGP applet.
+An invalid input or insufficient response buffer returns an APDU status word.
+Existing keys and data objects remain readable without migration.
+
 Build `0x0BF3` starts each RSA prime search from fresh entropy and rejects prime
 pairs below the FIPS 186-5 distance bound. Existing keys remain readable. Check
 and [replace vulnerable RSA keys](rsa-key-check.md) made by older firmware;

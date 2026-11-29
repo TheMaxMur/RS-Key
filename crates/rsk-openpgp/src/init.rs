@@ -250,9 +250,12 @@ fn settle_rc_retry_counter<S: Storage>(fs: &mut Fs<S>) -> Result<(), Error> {
     };
     let n = n.min(pw.len());
     let idx = pw_retry_idx(EF_RC);
-    if idx < n && pw[idx] != 0 {
-        pw[idx] = 0;
-        put(fs, EF_PW_PRIV, &pw[..n])?;
+    let pw = pw.get_mut(..n).ok_or(Error::Storage)?;
+    if let Some(retry) = pw.get_mut(idx)
+        && *retry != 0
+    {
+        *retry = 0;
+        put(fs, EF_PW_PRIV, pw)?;
     }
     Ok(())
 }
@@ -270,6 +273,7 @@ fn settle_pw_status_maxima<S: Storage>(fs: &mut Fs<S>) -> Result<(), Error> {
         return Ok(());
     };
     let n = n.min(pw.len());
+    let pw = pw.get_mut(..n).ok_or(Error::Storage)?;
     let mut moved = false;
     for (i, want) in PW_STATUS_DEFAULT
         .iter()
@@ -277,13 +281,15 @@ fn settle_pw_status_maxima<S: Storage>(fs: &mut Fs<S>) -> Result<(), Error> {
         .take(PW1_RETRY_IDX)
         .skip(1)
     {
-        if i < n && pw[i] != *want {
-            pw[i] = *want;
+        if let Some(value) = pw.get_mut(i)
+            && *value != *want
+        {
+            *value = *want;
             moved = true;
         }
     }
     if moved {
-        put(fs, EF_PW_PRIV, &pw[..n])?;
+        put(fs, EF_PW_PRIV, pw)?;
     }
     Ok(())
 }
@@ -305,5 +311,13 @@ fn settle_sex_code<S: Storage>(fs: &mut Fs<S>) -> Result<(), Error> {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "init_tests.rs"]
 mod tests;

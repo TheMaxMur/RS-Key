@@ -18,10 +18,10 @@ pub fn mse(sess: &mut Session, apdu: &Apdu) -> Sw {
     }
     let d = apdu.data;
     // CRT `83 01 <02|03>` — a key-reference template; a short field is wrong data.
-    if d.len() < 3 || d[0] != 0x83 || d[1] != 0x01 || (d[2] != KEY_REF_DEC && d[2] != KEY_REF_AUT) {
+    let [0x83, 0x01, key_ref @ (KEY_REF_DEC | KEY_REF_AUT), ..] = d else {
         return Sw::WRONG_DATA;
-    }
-    let (algo, pk) = if d[2] == KEY_REF_DEC {
+    };
+    let (algo, pk) = if *key_ref == KEY_REF_DEC {
         (EF_ALGO_PRIV2, EF_PK_DEC)
     } else {
         (EF_ALGO_PRIV3, EF_PK_AUT)
@@ -41,5 +41,13 @@ pub fn mse(sess: &mut Session, apdu: &Apdu) -> Sw {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "mse_tests.rs"]
 mod tests;

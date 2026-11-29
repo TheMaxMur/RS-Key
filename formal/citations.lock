@@ -17,8 +17,8 @@ assurance/assumptions.toml	firmware/src/pin_lock.rs	36-37	const TAG: u32 = 0x525
 assurance/assumptions.toml	firmware/src/pin_lock.rs	54-54	rp_pac::WATCHDOG.scratch2().write_value(encode(lock));	rp_pac::WATCHDOG.scratch2().write_value(encode(lock));
 assurance/board/PLAT-MEM-001.toml	tests/54_sram_residue.py	48-48	Run on 2026-08-05, Waveshare RP2350 Zero (silicon A4, secure boot off, picotool	Run on 2026-08-05, Waveshare RP2350 Zero (silicon A4, secure boot off, picotool
 assurance/board/PLAT-RESET-001.toml	firmware/src/pin_lock.rs	36-37	const TAG: u32 = 0x5253_4B00;	const TAG_MASK: u32 = 0xFFFF_FF00;
-assurance/board/PLAT-TIMER-002.toml	crates/rsk-fido/src/journal.rs	215-217	if !ctx.state.audit_boot_logged {	let _ = raw_append(&ctx.dev, ctx.fs, ctx.now_ms, EV_BOOT, 0, &[]);
-assurance/board/PLAT-TIMER-002.toml	crates/rsk-fido/src/journal.rs	561-561	append(ctx, EV_CHECKPOINT, 0, &[]);	append(ctx, EV_CHECKPOINT, 0, &[]);
+assurance/board/PLAT-TIMER-002.toml	crates/rsk-fido/src/journal.rs	216-218	if !ctx.state.audit_boot_logged {	let _ = raw_append(&ctx.dev, ctx.fs, ctx.now_ms, EV_BOOT, 0, &[]);
+assurance/board/PLAT-TIMER-002.toml	crates/rsk-fido/src/journal.rs	560-560	append(ctx, EV_CHECKPOINT, 0, &[]);	append(ctx, EV_CHECKPOINT, 0, &[]);
 assurance/board/PLAT-TIMER-002.toml	crates/rsk-fido/src/vendor.rs	495-495	journal::vendor_read(ctx, out)	journal::vendor_read(ctx, out)
 assurance/board/PLAT-TIMER-002.toml	crates/rsk-fido/src/vendor.rs	532-532	journal::append(ctx, journal::EV_AUDIT_CFG, 0, &[]);	journal::append(ctx, journal::EV_AUDIT_CFG, 0, &[]);
 assurance/board/PLAT-TIMER-002.toml	crates/rsk-usb/src/ccid.rs	580-580	match select(fut.as_mut(), Timer::after_millis(WTX_INTERVAL_MS)).await {	match select(fut.as_mut(), Timer::after_millis(WTX_INTERVAL_MS)).await {
@@ -36,7 +36,7 @@ assurance/board/PLAT-TIMER-002.toml	firmware/src/worker.rs	180-180	const BTN_POL
 assurance/board/PLAT-TIMER-002.toml	firmware/src/worker.rs	528-528	crate::usb_attach::elapsed_ms(),	crate::usb_attach::elapsed_ms(),
 assurance/board/PLAT-TIMER-002.toml	scripts/platform_gate.py	1337-1337	OUTCOME_STATUS = {"pass": "discharged", "fail": "refuted"}	OUTCOME_STATUS = {"pass": "discharged", "fail": "refuted"}
 assurance/board/PLAT-TIMER-002.toml	tools/rsk/audit.py	170-170	print(f"{'seq':>6}  {'uptime':>10}  {'event':<18} aux  detail")	print(f"{'seq':>6}  {'uptime':>10}  {'event':<18} aux  detail")
-assurance/board/PLAT-TIMER-003.toml	crates/rsk-fido/src/journal.rs	215-217	if !ctx.state.audit_boot_logged {	let _ = raw_append(&ctx.dev, ctx.fs, ctx.now_ms, EV_BOOT, 0, &[]);
+assurance/board/PLAT-TIMER-003.toml	crates/rsk-fido/src/journal.rs	216-218	if !ctx.state.audit_boot_logged {	let _ = raw_append(&ctx.dev, ctx.fs, ctx.now_ms, EV_BOOT, 0, &[]);
 assurance/board/PLAT-TIMER-003.toml	crates/rsk-fido/src/vendor.rs	495-495	journal::vendor_read(ctx, out)	journal::vendor_read(ctx, out)
 assurance/board/PLAT-TIMER-003.toml	firmware/src/main.rs	658-658	let mut config = embassy_rp::config::Config::default();	let mut config = embassy_rp::config::Config::default();
 assurance/board/PLAT-TIMER-003.toml	firmware/src/usb_attach.rs	34-36	/// Milliseconds since the attach — the clock the FIDO layer gets as `Ctx::now_ms`,	pub fn elapsed_ms() -> u64 {
@@ -453,7 +453,7 @@ assurance/bundle/SEC-STORE-006.toml	crates/rsk-fs/src/powercut.rs	43-43	pub fn d
 assurance/bundle/SEC-STORE-006.toml	crates/rsk-fs/src/store_assurance.rs	224-228	// A FOURTH step clause has no projection here, deliberately. `NoSilentOrphan` —	// projection over `StoreView` alone could not see the half that decides it.
 assurance/crates.toml	crates/rsk-device/src/ctap.rs	82-93	fido_state: &'a RefCell<rsk_fido::FidoState>,	}
 assurance/deleters.toml	crates/rsk-fido/src/vendor.rs	441-441	// so U2F REGISTER answered 6F00 on every later call — the same key-without-chain	// so U2F REGISTER answered 6F00 on every later call — the same key-without-chain
-assurance/deleters.toml	crates/rsk-openpgp/src/putdata.rs	176-176	Ok(true) if fs.force_delete(slot.get()).is_err() => return Sw::MEMORY_FAILURE,	Ok(true) if fs.force_delete(slot.get()).is_err() => return Sw::MEMORY_FAILURE,
+assurance/deleters.toml	crates/rsk-openpgp/src/putdata.rs	179-179	Ok(true) if fs.force_delete(slot.get()).is_err() => return Sw::MEMORY_FAILURE,	Ok(true) if fs.force_delete(slot.get()).is_err() => return Sw::MEMORY_FAILURE,
 assurance/platform.toml	crates/rsk-device/src/ctap.rs	247-247	token_in_use_raw: st.paut.in_use,	token_in_use_raw: st.paut.in_use,
 assurance/platform.toml	crates/rsk-device/src/ctap.rs	275-275	pin_set: fs.exists(EF_PIN),	pin_set: fs.exists(EF_PIN),
 assurance/platform.toml	crates/rsk-device/src/presence.rs	26-32	pub const SCOPE_NONE: u8 = 0;	pub const SCOPE_OTP: u8 = 3;
@@ -520,9 +520,9 @@ assurance/platform.toml	crates/rsk-fs/src/fs.rs	101-107	/// `for_each_key` retur
 assurance/platform.toml	crates/rsk-fs/src/fs.rs	327-334	});	// (`complete == false`); then leave the un-yielded FIDs *undecided* so
 assurance/platform.toml	crates/rsk-fs/src/fs.rs	543-543	pub fn factory_wipe(	pub fn factory_wipe(
 assurance/platform.toml	crates/rsk-oath/src/seal.rs	52-52	pub fn seal_put<S: Storage>(	pub fn seal_put<S: Storage>(
-assurance/platform.toml	crates/rsk-openpgp/src/pin.rs	294-294	if let Err(sw) = migrate_pin_kbase(dev, fs, rng, fid, data) {	if let Err(sw) = migrate_pin_kbase(dev, fs, rng, fid, data) {
-assurance/platform.toml	crates/rsk-openpgp/src/pin.rs	359-359	if n < 1 || blob[0] != DEK_FORMAT_V3 {	if n < 1 || blob[0] != DEK_FORMAT_V3 {
-assurance/platform.toml	crates/rsk-openpgp/src/pin.rs	819-819	rec.expose_mut()[1] = PIN_FORMAT_V1;	rec.expose_mut()[1] = PIN_FORMAT_V1;
+assurance/platform.toml	crates/rsk-openpgp/src/pin.rs	301-301	if let Err(sw) = migrate_pin_kbase(dev, fs, rng, fid, data) {	if let Err(sw) = migrate_pin_kbase(dev, fs, rng, fid, data) {
+assurance/platform.toml	crates/rsk-openpgp/src/pin.rs	366-366	if n < 1 || blob[0] != DEK_FORMAT_V3 {	if n < 1 || blob[0] != DEK_FORMAT_V3 {
+assurance/platform.toml	crates/rsk-openpgp/src/pin.rs	848-848	rec.expose_mut()[1] = PIN_FORMAT_V1;	rec.expose_mut()[1] = PIN_FORMAT_V1;
 assurance/platform.toml	crates/rsk-otp/src/seal.rs	65-65	pub fn seal_put<S: Storage>(	pub fn seal_put<S: Storage>(
 assurance/platform.toml	crates/rsk-piv/src/lib.rs	1400-1400	// kbase-migration fallback: the correct PIN against a verifier stored	// kbase-migration fallback: the correct PIN against a verifier stored
 assurance/platform.toml	crates/rsk-store/src/lib.rs	156-163	/// Removes from BOTH partitions, not just the one [`is_counter_fid`] routes to.	/// the second call finds nothing and costs one ring walk.
@@ -792,19 +792,19 @@ formal/README.md	crates/rsk-oath/src/lib.rs	1315-1315	*validated = false;	*valid
 formal/README.md	crates/rsk-oath/src/lib.rs	1351-1351	self.validated = !code_set || (reselect && self.validated);	self.validated = !code_set || (reselect && self.validated);
 formal/README.md	crates/rsk-oath/src/lib.rs	1800-1800	if deleted > RESET_MAX_DELETES {	if deleted > RESET_MAX_DELETES {
 formal/README.md	crates/rsk-openpgp/src/internalaut.rs	45-48	// §7.2.13 names PW1 no. 82 and nothing else; PW3 used to stand in, and a	return Err(Sw::SECURITY_STATUS_NOT_SATISFIED);
-formal/README.md	crates/rsk-openpgp/src/keys.rs	447-462	/// Spend PW1 if the PW-status "PW1 valid for one signature" flag is set	sess.has_pw1 = false;
-formal/README.md	crates/rsk-openpgp/src/lib.rs	350-353	/// valid AID and an ICC power cycle clear them (the dispatcher's `deselect`).	self.reset_session();
+formal/README.md	crates/rsk-openpgp/src/keys.rs	473-488	/// Spend PW1 if the PW-status "PW1 valid for one signature" flag is set	sess.has_pw1 = false;
+formal/README.md	crates/rsk-openpgp/src/lib.rs	358-361	/// valid AID and an ICC power cycle clear them (the dispatcher's `deselect`).	self.reset_session();
 formal/README.md	crates/rsk-openpgp/src/pin.rs	83-85	pub fn reset(&mut self) {	}
-formal/README.md	crates/rsk-openpgp/src/pin.rs	205-217	/// Refines `RSKeyAppletSeams!NoStatusAfterARefusedAuth` — SEC-SEAM-002.	}
-formal/README.md	crates/rsk-openpgp/src/pin.rs	249-249	if idx < n && pw[idx] == 0 {	if idx < n && pw[idx] == 0 {
-formal/README.md	crates/rsk-openpgp/src/pin.rs	255-255	Some(n) if n >= 3 && rec[0] != 0 => n,	Some(n) if n >= 3 && rec[0] != 0 => n,
-formal/README.md	crates/rsk-openpgp/src/pin.rs	282-284	// comparison, but a YubiKey 5.7.4 clears exactly the addressed	// stops PSO:CDS and the admin surface instead of leaving them open.
-formal/README.md	crates/rsk-openpgp/src/pin.rs	951-951	Some(n) if n >= 1 => rc_rec[0] as usize,	Some(n) if n >= 1 => rc_rec[0] as usize,
+formal/README.md	crates/rsk-openpgp/src/pin.rs	209-221	/// Refines `RSKeyAppletSeams!NoStatusAfterARefusedAuth` — SEC-SEAM-002.	}
+formal/README.md	crates/rsk-openpgp/src/pin.rs	253-253	if idx < n && pw.get(idx) == Some(&0) {	if idx < n && pw.get(idx) == Some(&0) {
+formal/README.md	crates/rsk-openpgp/src/pin.rs	259-259	Some(n) if n >= 3 && rec[0] != 0 => n,	Some(n) if n >= 3 && rec[0] != 0 => n,
+formal/README.md	crates/rsk-openpgp/src/pin.rs	289-291	// comparison, but a YubiKey 5.7.4 clears exactly the addressed	// stops PSO:CDS and the admin surface instead of leaving them open.
+formal/README.md	crates/rsk-openpgp/src/pin.rs	982-982	Some(n) if n >= 1 => rc_rec[0] as usize,	Some(n) if n >= 1 => rc_rec[0] as usize,
 formal/README.md	crates/rsk-openpgp/src/pso.rs	86-98	(0x9E, 0x9A) => {	if !sess.has_pw2 {
 formal/README.md	crates/rsk-openpgp/src/putdata.rs	60-66	pub fn write_authorized(sess: &Session, fid: u16) -> bool {	}
-formal/README.md	crates/rsk-openpgp/src/putdata.rs	260-263	pub fn put_pw_status<S: Storage>(fs: &mut Fs<S>, sess: &Session, data: &[u8]) -> Sw {	}
+formal/README.md	crates/rsk-openpgp/src/putdata.rs	268-271	pub fn put_pw_status<S: Storage>(fs: &mut Fs<S>, sess: &Session, data: &[u8]) -> Sw {	}
 formal/README.md	crates/rsk-openpgp/src/terminate.rs	184-184	let mut deleted = 0u32;	let mut deleted = 0u32;
-formal/README.md	crates/rsk-openpgp/src/terminate.rs	215-215	if deleted > WIPE_MAX_DELETES {	if deleted > WIPE_MAX_DELETES {
+formal/README.md	crates/rsk-openpgp/src/terminate.rs	216-216	if deleted > WIPE_MAX_DELETES {	if deleted > WIPE_MAX_DELETES {
 formal/README.md	crates/rsk-piv/src/auth.rs	57-65	/// skips the PIN; listing known gated values made unknown bytes ungated.	}
 formal/README.md	crates/rsk-piv/src/auth.rs	63-63	PINPOLICY_ALWAYS => sess.has_pin && sess.pin_fresh,	PINPOLICY_ALWAYS => sess.has_pin && sess.pin_fresh,
 formal/README.md	crates/rsk-piv/src/auth.rs	113-117	/// nothing clears the PIN's own status — 9B included, hence `is_key`.	self.sess.pin_fresh = false;
@@ -884,12 +884,12 @@ formal/RSKeyAppletSeams.tla	crates/rsk-oath/src/lib.rs	1348-1352	// A code-less 
 formal/RSKeyAppletSeams.tla	crates/rsk-oath/src/lib.rs	1351-1351	self.validated = !code_set || (reselect && self.validated);	self.validated = !code_set || (reselect && self.validated);
 formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/attest.rs	195-197	if !sess.has_pw1 {	}
 formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/attest.rs	209-210	let r = write_statement(dev, fs, sess, rng, apdu.p1, serial);	spend_one_shot_pw1(fs, sess);
-formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/keys.rs	447-462	/// Spend PW1 if the PW-status "PW1 valid for one signature" flag is set	sess.has_pw1 = false;
-formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/lib.rs	258-260	// moved the tag below the ACL and left this one above it.	return Sw::SECURITY_STATUS_NOT_SATISFIED;
+formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/keys.rs	473-488	/// Spend PW1 if the PW-status "PW1 valid for one signature" flag is set	sess.has_pw1 = false;
+formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/lib.rs	266-268	// moved the tag below the ACL and left this one above it.	return Sw::SECURITY_STATUS_NOT_SATISFIED;
 formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/pin.rs	20-39	pub struct Session {	session_rc: [u8; 32],
 formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/pin.rs	83-85	pub fn reset(&mut self) {	}
-formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/pin.rs	205-217	/// Refines `RSKeyAppletSeams!NoStatusAfterARefusedAuth` — SEC-SEAM-002.	}
-formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/pin.rs	282-284	// comparison, but a YubiKey 5.7.4 clears exactly the addressed	// stops PSO:CDS and the admin surface instead of leaving them open.
+formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/pin.rs	209-221	/// Refines `RSKeyAppletSeams!NoStatusAfterARefusedAuth` — SEC-SEAM-002.	}
+formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/pin.rs	289-291	// comparison, but a YubiKey 5.7.4 clears exactly the addressed	// stops PSO:CDS and the admin surface instead of leaving them open.
 formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/pso.rs	44-48	let spends = (apdu.p1, apdu.p2) == (0x9E, 0x9A) && sess.has_pw1;	}
 formal/RSKeyAppletSeams.tla	crates/rsk-openpgp/src/putdata.rs	60-66	pub fn write_authorized(sess: &Session, fid: u16) -> bool {	}
 formal/RSKeyAppletSeams.tla	crates/rsk-piv/src/auth.rs	57-65	/// skips the PIN; listing known gated values made unknown bytes ungated.	}
@@ -912,25 +912,25 @@ formal/RSKeyBootHardening.tla	crates/rsk-fs/src/lib.rs	64-64	let _ = fs.delete(E
 formal/RSKeyBootHardening.tla	crates/rsk-fs/src/lib.rs	128-146	/// Run the one-shot at-rest scrub lap: iff [`EF_HARDENED`] is absent, drive a full	}
 formal/RSKeyBootHardening.tla	crates/rsk-fs/src/lib.rs	147-147	if fs.compact().is_ok() {	if fs.compact().is_ok() {
 formal/RSKeyBootHardening.tla	crates/rsk-oath/src/lib.rs	1261-1261	let Ok(rearmed) = rsk_fs::request_rescrub(fs) else {	let Ok(rearmed) = rsk_fs::request_rescrub(fs) else {
-formal/RSKeyBootHardening.tla	crates/rsk-openpgp/src/pin.rs	349-349	let rearmed = rsk_fs::request_rescrub(fs).map_err(|_| Sw::MEMORY_FAILURE)?;	let rearmed = rsk_fs::request_rescrub(fs).map_err(|_| Sw::MEMORY_FAILURE)?;
+formal/RSKeyBootHardening.tla	crates/rsk-openpgp/src/pin.rs	356-356	let rearmed = rsk_fs::request_rescrub(fs).map_err(|_| Sw::MEMORY_FAILURE)?;	let rearmed = rsk_fs::request_rescrub(fs).map_err(|_| Sw::MEMORY_FAILURE)?;
 formal/RSKeyBootHardening.tla	crates/rsk-piv/src/lib.rs	1408-1408	let Ok(rearmed) = rsk_fs::request_rescrub(fs) else {	let Ok(rearmed) = rsk_fs::request_rescrub(fs) else {
 formal/RSKeyBootHardening.tla	firmware/src/pin_lock.rs	18-21	//! a real power cycle clears it. The *whole* lock moves: carrying the engaged flag	//!
 formal/RSKeyBootHardening.tla	firmware/src/pin_lock.rs	36-37	const TAG: u32 = 0x5253_4B00;	const TAG_MASK: u32 = 0xFFFF_FF00;
 formal/RSKeyBootHardening.tla	firmware/src/pin_lock.rs	52-54	/// Refines `RSKeyBootHardening!TheWholeLockRides` — SEC-BOOT-002.	rp_pac::WATCHDOG.scratch2().write_value(encode(lock));
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/kdf.rs	142-158	) -> Sw {	}
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/kdf.rs	177-184	fs.put(EF_KDF, data).map_err(|_| Sw::MEMORY_FAILURE)?;	Ok((pw1_session, pw3_session))
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	154-154	pw[idx] -= 1;	pw[idx] -= 1;
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	185-185	pw[idx] = retr[slot];	pw[idx] = retr[slot];
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	208-218	fn clear_access_status(sess: &mut Session, fid: u16, p2: u8) {	}
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	224-319	/// Refines `RSKeyRetryLattice!NoAuthWhenBlocked` — SEC-LAT-001.	}
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	247-249	let n = n.min(pw.len());	if idx < n && pw[idx] == 0 {
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	316-316	sess.has_pw3 = true;	sess.has_pw3 = true;
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	711-711	let mut fid = pw_fid(p2);	let mut fid = pw_fid(p2);
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	931-982	/// resetting code (P1=0x00) or via a verified admin PIN (P1=0x02). Both re-seal	return match result {
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	954-954	if data.len() <= rc_len {	if data.len() <= rc_len {
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	962-964	sess.has_pw1 = false;	sess.has_pw3 = false;
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	987-1004	if p1 != 0x02 {	pin_reset_retries(fs, EF_PW1, true)
-formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	1023-1049	data: &[u8],	pin_reset_retries(fs, EF_RC, true)?;
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/kdf.rs	144-160	) -> Sw {	}
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/kdf.rs	179-186	fs.put(EF_KDF, data).map_err(|_| Sw::MEMORY_FAILURE)?;	Ok((pw1_session, pw3_session))
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	155-155	*retry -= 1;	*retry -= 1;
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	187-187	*retry = *retr.get(slot).ok_or(Sw::MEMORY_FAILURE)?;	*retry = *retr.get(slot).ok_or(Sw::MEMORY_FAILURE)?;
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	212-222	fn clear_access_status(sess: &mut Session, fid: u16, p2: u8) {	}
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	228-326	/// Refines `RSKeyRetryLattice!NoAuthWhenBlocked` — SEC-LAT-001.	}
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	251-253	let n = n.min(pw.len());	if idx < n && pw.get(idx) == Some(&0) {
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	323-323	sess.has_pw3 = true;	sess.has_pw3 = true;
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	736-736	let mut fid = pw_fid(p2);	let mut fid = pw_fid(p2);
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	962-1015	/// resetting code (P1=0x00) or via a verified admin PIN (P1=0x02). Both re-seal	return match result {
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	985-985	if data.len() <= rc_len {	if data.len() <= rc_len {
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	996-998	sess.has_pw1 = false;	sess.has_pw3 = false;
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	1020-1037	if p1 != 0x02 {	pin_reset_retries(fs, EF_PW1, true)
+formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/pin.rs	1056-1082	data: &[u8],	pin_reset_retries(fs, EF_RC, true)?;
 formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/retries.rs	32-80	pub fn set_pin_retries<S: Storage>(fs: &mut Fs<S>, sess: &Session, data: &[u8]) -> Sw {	}
 formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/retries.rs	33-35	if !sess.has_pw3 {	}
 formal/RSKeyRetryLattice.tla	crates/rsk-openpgp/src/retries.rs	65-69	*m = want;	}
@@ -1164,11 +1164,11 @@ formal/comutants.toml	crates/rsk-oath/src/otp_pin_tests.rs	66-66	assert!(!safe_o
 formal/comutants.toml	crates/rsk-oath/src/set_code_tests.rs	48-48	assert_eq!(	assert_eq!(
 formal/comutants.toml	crates/rsk-oath/src/set_code_tests.rs	326-326	assert_eq!(	assert_eq!(
 formal/comutants.toml	crates/rsk-oath/src/tests.rs	1455-1455	assert_eq!(run(app, fs, &apdu(INS_SET_CODE, 0, 0, &d)).0, Sw::OK);	assert_eq!(run(app, fs, &apdu(INS_SET_CODE, 0, 0, &d)).0, Sw::OK);
-formal/comutants.toml	crates/rsk-openpgp/src/lib.rs	259-261	if !putdata::write_authorized(&self.sess, fid) {	}
-formal/comutants.toml	crates/rsk-openpgp/src/lib.rs	330-332	fn deselect(&mut self, _fs: &mut Fs<S>) {	}
-formal/comutants.toml	crates/rsk-openpgp/src/lib.rs	351-354	fn select(&mut self, reselect: bool, fs: &mut Fs<S>, _res: &mut ResBuf) -> Sw {	}
-formal/comutants.toml	crates/rsk-openpgp/src/pin.rs	249-253	if idx < n && pw[idx] == 0 {	let mut rec = [0u8; 64];
-formal/comutants.toml	crates/rsk-openpgp/src/pin.rs	957-957	let sw = check_pin(dev, fs, sess, rng, EF_RC, p2, &data[..rc_len]);	let sw = check_pin(dev, fs, sess, rng, EF_RC, p2, &data[..rc_len]);
+formal/comutants.toml	crates/rsk-openpgp/src/lib.rs	267-269	if !putdata::write_authorized(&self.sess, fid) {	}
+formal/comutants.toml	crates/rsk-openpgp/src/lib.rs	338-340	fn deselect(&mut self, _fs: &mut Fs<S>) {	}
+formal/comutants.toml	crates/rsk-openpgp/src/lib.rs	359-362	fn select(&mut self, reselect: bool, fs: &mut Fs<S>, _res: &mut ResBuf) -> Sw {	}
+formal/comutants.toml	crates/rsk-openpgp/src/pin.rs	253-257	if idx < n && pw.get(idx) == Some(&0) {	let mut rec = [0u8; 64];
+formal/comutants.toml	crates/rsk-openpgp/src/pin.rs	991-991	let sw = check_pin(dev, fs, sess, rng, EF_RC, p2, reset_code);	let sw = check_pin(dev, fs, sess, rng, EF_RC, p2, reset_code);
 formal/comutants.toml	crates/rsk-otp/src/counter_tests.rs	9-9	assert_eq!(next_use_counter(5, 0), (5, 1, false));	assert_eq!(next_use_counter(5, 0), (5, 1, false));
 formal/comutants.toml	crates/rsk-otp/src/lib.rs	673-677	let unmatched =	}
 formal/comutants.toml	crates/rsk-otp/src/tests.rs	835-835	assert_eq!(before, 3);	assert_eq!(before, 3);

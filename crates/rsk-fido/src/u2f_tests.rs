@@ -777,13 +777,14 @@ fn no_enforce_authenticate_cannot_flush_the_audit_journal() {
     crate::journal::append(&mut ctx, crate::journal::EV_PIN_LOCKOUT, 0, &[]);
     for _ in 0..crate::consts::AUDIT_RING_SLOTS + 2 {
         assert_eq!(process_u2f(&mut ctx, &silent, &mut out).0, Sw::OK);
+        *ctx.state = crate::FidoState::new();
     }
     assert_eq!(process_u2f(&mut ctx, &touched, &mut out).0, Sw::OK);
 
     let (_, m) = crate::journal::chain_head(&dev(), &mut fs).unwrap();
     assert_eq!(m.start, 0, "nothing evicted from the window");
-    // BOOT, PIN_LOCKOUT, the coalesced silent run, the touched authenticate.
-    assert_eq!(m.seq_next, 4);
+    // The touched authenticate starts a new cycle after the rebooted silent run.
+    assert_eq!(m.seq_next, 5);
 }
 
 /// U2F AUTHENTICATE signs the GLOBAL counter, so the same collapse the CTAP2

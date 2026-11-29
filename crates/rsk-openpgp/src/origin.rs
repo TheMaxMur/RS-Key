@@ -72,10 +72,18 @@ pub fn mark<S: Storage>(fs: &mut Fs<S>, pk: KeyFid, origin: u8) -> Result<(), Sw
     if fs.try_read(EF_KEY_ORIGIN, &mut rec).is_err() {
         return Err(Sw::MEMORY_FAILURE);
     }
-    rec[slot_idx(pk)] = origin;
+    *rec.get_mut(slot_idx(pk)).ok_or(Sw::WRONG_DATA)? = origin;
     fs.put(EF_KEY_ORIGIN, &rec).map_err(|_| Sw::MEMORY_FAILURE)
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "origin_tests.rs"]
 mod tests;

@@ -40,6 +40,13 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Fixed
 
+- Keep silent FIDO assertions, U2F authentication and configuration writes from
+  evicting audit history through interleaving or repeated reboots. Repeats reuse
+  a matching live entry across boots; the next new host entry still records
+  `BOOT`. Enable OpenPGP's crate-wide parser lints and replace unchecked dynamic
+  accesses with checked status-word failures (bcdDevice `0x0BF5`). Stored record
+  formats and audit export encodings are unchanged.
+
 - Align P-521 ECDSA's message conversion with RFC 6979 for inputs of 66 bytes
   or more, closing nonce-based private-key recovery (C2). Ordinary GPG SHA-512
   signatures are unchanged. Replace keys used with hostile long inputs on an

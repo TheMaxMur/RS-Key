@@ -1437,13 +1437,13 @@ ATT_STATE digest with a known chain, hash the packed form
 > can drive on demand — the others are a `getAssertion` carrying `up:false` and a U2F
 > `AUTHENTICATE` with `P1=0x08`, both of which take the spec-mandated silent path — so
 > appending one per call would let any of them evict the 128-entry window. All three
-> coalesce. For `CONFIG_WRITE`, when the newest entry is already a config write the
-> device folds into it.
+> coalesce by scanning the live window for the newest matching event, including
+> across power cycles.
 > The entry keeps its `seq`, its timestamp (the *first* write of the run) and its
 > `aux` (the target that opened it), and its `detail` becomes
 > `repeats(2 LE) ‖ targets(1)` — the number of further writes absorbed (saturating)
-> and a `1 << target` mask of every record the run touched. A run never folds across
-> a power cycle, so the `BOOT` entry between two runs is never swallowed.
+> and a `1 << target` mask of every record the run touched. Reusing a live entry
+> adds no `BOOT`; the next new host entry is still preceded by its cycle's `BOOT`.
 >
 > The two silent FIDO events use a **different encoding**: the entry keeps the `detail`
 > of the first occurrence (the rpIdHash shown is the run's first site) and the count of

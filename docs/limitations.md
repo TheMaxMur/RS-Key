@@ -256,7 +256,10 @@ can resolve to fixed releases.
   protects the seed with a separate off-device key. See
   [Soft-lock](guides/soft-lock.md) and the [threat model](threat-model.md).
 
-The audit journal has a finite 128-entry detail window. Repeated warm reboots
-and commands can fill that window; evicted entries remain folded into its hash
-epoch, but their details cannot be recovered from the device. Export checkpoints
-and entries to an external archive when longer retention is required.
+The audit journal has a finite 128-entry detail window. Silent FIDO assertions,
+U2F authentication and config writes reuse their newest matching live entry,
+including across reboots. Their first timestamp and detail remain; saturated
+repeat counters do not retain exact totals or each boot boundary. New events can
+still fill the window. Evicted entries remain folded into its hash epoch, but
+their details cannot be recovered from the device. Export checkpoints and entries
+to an external archive when longer retention is required.

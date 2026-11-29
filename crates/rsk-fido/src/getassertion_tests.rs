@@ -741,14 +741,15 @@ fn silent_assertions_cannot_flush_the_audit_journal() {
         crate::journal::append(&mut ctx, crate::journal::EV_BACKUP_EXPORT, 0, &[]);
         for _ in 0..crate::consts::AUDIT_RING_SLOTS + 2 {
             get_assertion(&mut ctx, &silent, &mut out).unwrap();
+            *ctx.state = crate::FidoState::new();
         }
         get_assertion(&mut ctx, &gestured, &mut out).unwrap();
     }
 
     let (_, m) = crate::journal::chain_head(&dev(), &mut fs).unwrap();
     assert_eq!(m.start, 0, "nothing evicted from the window");
-    // BOOT, BACKUP_EXPORT, the coalesced silent run, the gestured assertion.
-    assert_eq!(m.seq_next, 4);
+    // The gestured assertion starts a new cycle after the rebooted silent run.
+    assert_eq!(m.seq_next, 5);
     let mut seen = std::vec::Vec::new();
     crate::journal::for_each_event(&dev(), &mut fs, |e| {
         seen.push(e.event);
