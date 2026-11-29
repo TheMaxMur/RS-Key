@@ -1,5 +1,10 @@
 # OpenPGP card
 
+Build `0x0BF3` starts each RSA prime search from fresh entropy and rejects prime
+pairs below the FIPS 186-5 distance bound. Existing keys remain readable. Check
+and [replace vulnerable RSA keys](rsa-key-check.md) made by older firmware;
+an update cannot repair them.
+
 Build `0x0BE1` lets the background RSA prime search observe cancellation inside
 its Lucas test after a key is complete. Prime acceptance, key formats and
 authorization are unchanged; the abandoned candidate is wiped before core1 idles.

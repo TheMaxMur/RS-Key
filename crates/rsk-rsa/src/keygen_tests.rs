@@ -6,6 +6,87 @@ use crate::RSA_PUB_EXP_BE;
 use crate::fixtures::{N_HEX, P_HEX, Q_HEX, SeqRng, hex};
 
 #[test]
+fn an_accepted_prime_requires_a_fresh_random_search() {
+    let prime = BigUint::from_bytes_be(&hex(P_HEX));
+    let seed = (&prime - BigUint::from(2u8)).to_bytes_le();
+    let mut sieve = IncrementalSieve::new();
+    sieve.reseed(128, &seed);
+    let mut rng = SeqRng(7);
+    assert_eq!(
+        RsaKeygen::try_candidate(&mut sieve, &mut rng, 128),
+        Some(prime)
+    );
+    assert!(
+        sieve.needs_seed(),
+        "the next prime must start from fresh entropy"
+    );
+    assert!(sieve.candidate().iter().all(|&byte| byte == 0));
+    let before = rng.0;
+    assert!(RsaKeygen::try_candidate(&mut sieve, &mut rng, 128).is_none());
+    assert_ne!(
+        rng.0, before,
+        "the next search reused the accepted prime's window"
+    );
+}
+
+#[test]
+fn the_prime_pool_rejects_the_distance_boundary_in_either_order() {
+    let p = BigUint::from_bytes_be(&hex(P_HEX));
+    // FIPS 186-5 A.1.3: a 2048-bit modulus requires |p-q| > 2^924.
+    let boundary = BigUint::from(1u8) << 924;
+    for delta in [BigUint::from(2u8), &boundary - BigUint::from(1u8), boundary] {
+        let close = &p + &delta;
+        for (first, second) in [(p.clone(), close.clone()), (close, p.clone())] {
+            let mut generator = RsaKeygen::new(2048);
+            assert!(matches!(generator.offer(first.clone()), RsaStep::More));
+            assert!(
+                matches!(generator.offer(second), RsaStep::More),
+                "close primes completed a key"
+            );
+            assert_eq!(generator.p.as_ref(), Some(&first));
+        }
+    }
+}
+
+#[test]
+fn the_prime_distance_gate_accepts_only_values_above_the_boundary() {
+    for (half, exponent) in [(64, 412), (128, 924), (192, 1436), (256, 1948)] {
+        let p = BigUint::from(3u8) << (half * 8 - 2);
+        let boundary = BigUint::from(1u8) << exponent;
+        for delta in [&boundary - BigUint::from(1u8), boundary.clone()] {
+            assert!(!primes_separated(&p, &(&p + delta), half));
+        }
+        let above = &p + boundary + BigUint::from(1u8);
+        assert!(primes_separated(&p, &above, half));
+        assert!(primes_separated(&above, &p, half));
+    }
+}
+
+#[test]
+fn generated_moduli_do_not_factor_at_the_first_fermat_step() {
+    for seed in [7, 42] {
+        let key = generate_rsa(&mut SeqRng(seed), 2048).unwrap();
+        let n = BigUint::from_bytes_be(&key.n_be());
+        let a = n.sqrt() + BigUint::from(1u8);
+        let difference = &a * &a - &n;
+        let b = difference.sqrt();
+        assert_ne!(
+            &b * &b,
+            difference,
+            "the public modulus yielded both primes in one Fermat step"
+        );
+    }
+}
+
+#[test]
+fn importing_an_existing_close_prime_key_remains_supported() {
+    let p = BigUint::from_bytes_be(&hex(P_HEX));
+    let q = num_bigint_dig::prime::next_prime(&p);
+    let key = rsa_from_pqe(RSA_PUB_EXP_BE, &p.to_bytes_be(), &q.to_bytes_be()).unwrap();
+    assert_eq!(BigUint::from_bytes_be(&key.n_be()), p * q);
+}
+
+#[test]
 fn a_cancelled_candidate_never_reaches_the_prime_transport() {
     let mut prime = hex(P_HEX);
     prime.reverse();
@@ -286,9 +367,10 @@ fn a_failed_modexp_self_test_latch_disables_an_otherwise_supported_keygen() {
 fn offered_primes_that_cannot_support_the_public_exponent_fail_assembly() {
     let mut generator = RsaKeygen::new(2048);
     assert!(generator.usable());
-    assert!(matches!(generator.offer(BigUint::from(3u8)), RsaStep::More));
+    let p = BigUint::from_bytes_be(&hex(P_HEX));
+    assert!(matches!(generator.offer(p), RsaStep::More));
     assert!(matches!(
-        generator.offer(BigUint::from(5u8)),
+        generator.offer(BigUint::from(RSA_E + 1)),
         RsaStep::Failed
     ));
 }

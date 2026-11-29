@@ -38,6 +38,14 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Restart RSA prime searches from independent entropy after every accepted
+  prime and enforce the FIPS 186-5 prime-distance bound during generation
+  (bcdDevice `0x0BF3`). Existing key records remain readable. Previously
+  device-generated RSA keys can have adjacent primes and must be checked
+  and replaced if vulnerable; updating firmware does not repair those keys.
+
 ### Changed
 
 - Share cipher 0.5, AEAD 0.6 and crypto-common 0.2 across firmware symmetric
