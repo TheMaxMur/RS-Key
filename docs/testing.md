@@ -148,9 +148,11 @@ python tools/emu/image_assurance.py --emulator "$emu" --image "$elf" \
 `basic` covers startup and the boundary probes with the corresponding
 diagnostic ELFs. `stack` exercises stack-heavy operations, including
 ML-DSA and RSA. `operations` checks the command matrix against the
-applet and image backends. In CI, `operations-core` includes PIV key
-generation, and OpenPGP RSA generation runs in `rsa-openpgp` (2048/3072)
-and `rsa-openpgp-4096`, each with its own emulator sessions and time budget.
+applet and image backends. In CI, `operations-core` includes PIV RSA-2048/3072
+generation; PIV RSA-4096 runs in `rsa-piv-4096` with its own emulator sessions
+and time budget. OpenPGP RSA generation runs in `rsa-openpgp` (2048/3072)
+and `rsa-openpgp-4096`. Each RSA size still checks signatures, both core stacks,
+core1 completion and factor residue in SRAM.
 The separate `upgrade` scenario needs an older release image and checks
 persistence across the firmware change.
 Reports identify the emulator and images by hash.

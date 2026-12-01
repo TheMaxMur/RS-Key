@@ -40,6 +40,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Fixed
 
+- Run PIV RSA-4096 image generation in its own CI job, so it does not share
+  the operations suite's three-hour budget. Keep every generated-key signature,
+  stack, core1 and SRAM-residue check and the existing per-job time limit.
+
 - Accept cargo-mutants' singular `1 mutant tested` summary in both mutation
   runner modes instead of reporting a completed one-mutant run as unfinished.
 

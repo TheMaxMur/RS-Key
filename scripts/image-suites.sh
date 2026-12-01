@@ -11,7 +11,7 @@ platform=false
 case "$suite" in
   all) platform=true; scenarios=(basic stack operations cuts) ;;
   platform) platform=true; scenarios=(basic stack cuts) ;;
-  operations|operations-core|rsa-openpgp|rsa-openpgp-4096) scenarios=("$suite") ;;
+  operations|operations-core|rsa-piv-4096|rsa-openpgp|rsa-openpgp-4096) scenarios=("$suite") ;;
   *) echo "unknown image suite: $suite" >&2; exit 2 ;;
 esac
 

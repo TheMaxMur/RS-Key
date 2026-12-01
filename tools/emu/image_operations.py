@@ -410,7 +410,7 @@ def otp(ops):
 
 
 RSA_GROUPS = ("rsa-openpgp", "rsa-openpgp-4096")
-GROUPS = ("operations", "operations-core", *RSA_GROUPS)
+GROUPS = ("operations", "operations-core", "rsa-piv-4096", *RSA_GROUPS)
 
 
 def run(dev, report, group="operations"):
@@ -425,10 +425,15 @@ def run(dev, report, group="operations"):
         return
     assert group in GROUPS, f"unknown operation group: {group}"
     rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    if group == "rsa-piv-4096":
+        piv(ops, rsa_key)
+        image_rsa.piv(ops, (4096,))
+        return
     fido(ops)
     image_backup.run(ops)
     piv(ops, rsa_key)
-    image_rsa.piv(ops)
+    sizes = tuple(n for n in image_rsa.RSA_ALGORITHMS if group == "operations" or n != 4096)
+    image_rsa.piv(ops, sizes)
     openpgp(ops, rsa_key)
     if group == "operations":
         image_rsa.openpgp(ops)
