@@ -44,11 +44,8 @@ rsk-device = { workspace = true }
 # The store backend; this crate supplies the flash handle and the cache sizes.
 rsk-store = { workspace = true }
 rsk-led = { workspace = true }
-# The trusted-display UI model (screens, untrusted-string sanitizing, button
-# hit-testing) + its ST7789 panel driver stack. All optional — pulled in only by
-# the `display` feature, so a standard key without a screen never compiles any of
-# it. mipidsi supplies panel options; embedded-graphics is the shared
-# `DrawTarget` vocabulary. The firmware owns the PIO panel transport.
+# The display-only UI model and rendering vocabulary stay out of standard keys.
+# The firmware owns the ST7789 panel and its PIO transport.
 rsk-ui = { workspace = true, optional = true }
 # The trusted display's flow; the board's panel/touch/hooks are in `display.rs`.
 rsk-display = { workspace = true, optional = true }
@@ -57,7 +54,6 @@ rsk-display = { workspace = true, optional = true }
 rsk-bip39 = { workspace = true, optional = true }
 # On-device SLIP-39 Shamir-share encode for the recovery reveal — display-only, like rsk-bip39.
 rsk-slip39 = { workspace = true, optional = true }
-mipidsi = { workspace = true, optional = true }
 embedded-graphics = { workspace = true, optional = true }
 rp-pac = { workspace = true }
 rsk-crypto = { workspace = true }
@@ -80,7 +76,7 @@ smart-leds = "0.4"
 # Heap for `rsk-rsa`'s big-integer arithmetic (num-bigint-dig, the only allocating
 # dependency left) and for FIDO's boxed ML-DSA keys; nothing else allocates. The
 # `ZeroingHeap` in main.rs wipes each block as it is freed.
-embedded-alloc = "0.6"
+embedded-alloc = { version = "0.6", default-features = false, features = ["llff"] }
 
 # Flash key/value backend for rsk-fs::Storage. sequential-storage is async-first;
 # embassy-rp's blocking Flash is adapted to async via embassy-embedded-hal's
@@ -176,7 +172,7 @@ strict-config = ["rsk-mgmt/strict-config", "rsk-fido/strict-config", "rsk-otp/st
 # display flavor with `LED_KIND=none FLASH_SIZE=16M bash
 # scripts/build.sh --features display` (the panel is the status indicator, so there is no
 # addressable LED, which also frees GPIO16 for the backlight).
-display = ["rsk-device/display", "dep:rsk-display", "dep:rsk-ui", "dep:rsk-bip39", "dep:rsk-slip39", "dep:mipidsi", "dep:embedded-graphics"]
+display = ["rsk-device/display", "dep:rsk-display", "dep:rsk-ui", "dep:rsk-bip39", "dep:rsk-slip39", "dep:embedded-graphics"]
 # Serve Yubico's experimental `previewSign` WebAuthn extension (see rsk-fido's
 # feature docs). OFF by default: the default image carries none of it. Build
 # `--features preview-sign`.

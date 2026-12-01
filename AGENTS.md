@@ -29,7 +29,7 @@ project — see [README.md](README.md) and
   asks for in the same PR. CI runs each as its own job on every pull request,
   so both green locally is the whole bar. Don't infer success from a partial
   build.
-- **Bump `bcdDevice` on a firmware-behaviour change.** `config.device_release`
+- **Bump `bcdDevice` on a firmware-behaviour change.** `device_release`
   in [firmware/src/main.rs](firmware/src/main.rs), +1 hex. Host-only changes
   (CLI, docs, CI) do **not** bump it. (Background, plus the separate
   anti-rollback epoch it must not be confused with: CONTRIBUTING.md →

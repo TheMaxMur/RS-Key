@@ -101,3 +101,18 @@ fn ecdh_generation_retries_zero_and_out_of_range_candidates() {
     assert_eq!(key.to_bytes().as_slice(), &[1; 32]);
     assert_eq!(rng.used, 96);
 }
+
+#[test]
+fn seed_export_mac_covers_the_mse_recipient() {
+    let token = [0x77; 32];
+    let aad = [0x04; 65];
+    let (_, mac) = gate_param(Some(&token), VENDOR_BACKUP_EXPORT, &aad).unwrap();
+    let mut message = vec![0xff; 32];
+    message.extend_from_slice(&[CTAP_VENDOR, VENDOR_BACKUP_EXPORT]);
+    message.extend_from_slice(&aad);
+    assert_eq!(mac, Value::Bytes(hmac256(&token, &message)));
+    assert_ne!(
+        Some((iv(2), mac)),
+        gate_param(Some(&token), VENDOR_BACKUP_EXPORT, &[])
+    );
+}

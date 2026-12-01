@@ -31,7 +31,7 @@ disallowed_types = "deny"
 embassy-executor = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
 embassy-rp = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
 embassy-time = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
-embassy-usb = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
+embassy-usb = { git = "https://github.com/embassy-rs/embassy", branch = "main", default-features = false }
 embassy-futures = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
 embassy-embedded-hal = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
 embassy-sync = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
@@ -88,12 +88,9 @@ rsk-bench = { path = "crates/rsk-bench" }
 # Key-grade bytes in a type that wipes itself — the bottom of the crate graph, so
 # every crate that holds a secret, the algorithm crates included, can name it.
 rsk-secret = { path = "crates/rsk-secret" }
-# Trusted-display driver stack — compiled ONLY into the `display` firmware flavor
-# (and rsk-ui's host tests), never the standard key (all `dep:`-gated). embedded-
-# graphics: no_std 2D text/primitives + the `DrawTarget` trait the renderer is
-# generic over; mipidsi supplies the ST7789 color-order and inversion options.
+# The display flavor and rsk-ui's host tests share the no_std drawing traits;
+# the standard key never compiles the optional renderer.
 embedded-graphics = { version = "0.8", default-features = false }
-mipidsi = { version = "0.10" }
 # Keyed 128-bit damage tags stop untrusted display text from choosing a tile-hash
 # collision. SipHash is small, no_std, and already present in Cargo.lock.
 siphasher = { version = "1.0", default-features = false }
@@ -118,10 +115,10 @@ bp384 = { version = "=0.14.0-rc.15", default-features = false, features = ["ecds
 ecdsa = { version = "0.17", default-features = false, features = ["algorithm"] }
 elliptic-curve = { version = "0.14", default-features = false, features = ["ecdh", "arithmetic", "sec1"] }
 # EdDSA (Ed25519) — OKP key, deterministic 64-byte signature.
-ed25519-dalek = { version = "2", default-features = false, features = ["fast", "zeroize"] }
-# X25519 ECDH for OpenPGP Cv25519. Same curve25519-dalek 4 backend as
+ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize"] }
+# X25519 ECDH for OpenPGP Cv25519. Same curve25519-dalek 5 backend as
 # ed25519-dalek, so no version split. The bare `x25519()` needs no extra feature.
-x25519-dalek = { version = "2", default-features = false }
+x25519-dalek = { version = "3", default-features = false }
 
 # PQC. ml-kem = ML-KEM (FIPS 203) encapsulation, scaffolding for a future PQC
 # PIN/UV protocol. no_std, no alloc, pure Rust. (ML-DSA signatures are the
@@ -130,31 +127,28 @@ ml-kem = { version = "0.3.2", default-features = false, features = ["zeroize"] }
 
 # RustCrypto (no_std). Pinned together; bump as a set.
 # SHA-1 is for the YKOATH HOTP/TOTP PRF only (RFC 4226 mandates HMAC-SHA1).
-sha1 = { version = "0.10", default-features = false }
-sha2 = { version = "0.10", default-features = false }
-# The digest 0.10 core_api surface `rsk-sha512` implements its Sha512/Sha384
-# cores on (same resolved 0.10.7 sha2/hmac/hkdf already pin — no new version).
-digest = { version = "0.10", default-features = false, features = ["core-api"] }
-hmac = { version = "0.12", default-features = false }
+sha1 = { version = "0.11", default-features = false }
+sha2 = { version = "0.11", default-features = false }
+# The block API shared by the local SHA cores and every RustCrypto hash/MAC.
+digest = { version = "0.11", default-features = false, features = ["block-api"] }
+hmac = { version = "0.13", default-features = false }
 # RFC 6979 deterministic ECDSA nonces — already in the tree transitively via
 # `ecdsa`; a direct dep so `ec.rs` can derive `k` itself and swap the crate's
 # generic `k·G` for the fixed-base comb while keeping byte-identical signatures.
 rfc6979 = { version = "0.6", default-features = false }
-hkdf = { version = "0.12", default-features = false }
+hkdf = { version = "0.13", default-features = false }
 # `zeroize` wipes the expanded round keys when a cipher instance drops.
-aes = { version = "0.8", default-features = false, features = ["zeroize"] }
+aes = { version = "0.9.4", default-features = false, features = ["zeroize"] }
 # 3DES for the legacy PIV management-key algorithm only; default is AES-192.
-des = { version = "0.8", default-features = false, features = ["zeroize"] }
-cbc = { version = "0.1", default-features = false, features = ["block-padding"] }
-cfb-mode = { version = "0.8", default-features = false }
-aes-gcm = { version = "0.10", default-features = false, features = ["aes"] }
-chacha20poly1305 = { version = "0.10", default-features = false }
+des = { version = "0.9", default-features = false, features = ["zeroize"] }
+cbc = { version = "0.2.1", default-features = false, features = ["block-padding"] }
+cfb-mode = { version = "0.9.1", default-features = false }
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["zeroize"] }
 zeroize = { version = "1", default-features = false }
-# The bignum `rsk-rsa` is arithmetic over. On-card RSA keygen drives
-# `prime::probably_prime` directly so the prime search can yield between
-# candidates (the CCID keepalive); `zeroize` because every key path here holds
-# secret limbs. Features are what the `rsa` crate selected before it was dropped.
-num-bigint-dig = { version = "0.8.6", default-features = false, features = ["i128", "prime", "zeroize"] }
+# RSA key assembly and the cancellable Lucas test use this arithmetic.
+# The library's prime tests are independent host-test oracles only.
+num-bigint-dig = { version = "0.8.6", default-features = false, features = ["i128", "zeroize"] }
 # `Integer::lcm` / `is_even` over that bignum: num-bigint-dig implements the
 # trait for `BigUint` but does not re-export it, so naming it needs the crate.
 # Already in the tree — it is num-bigint-dig's own dependency.

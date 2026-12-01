@@ -51,7 +51,7 @@ def gates(session):
                 else:
                     key, aad = handshake(session)
                     params = None
-                result = authenticated(session, 0x41, sub, params, defect, version=version)
+                result = authenticated(session, 0x41, sub, params, defect, version=version, mse_pub=aad)
                 session.check("seed authorization has its specific refusal", result.status, auth_status(defect))
                 if sub == 2 and defect == "valid":
                     blob = session.ctap_value(result)[1]
@@ -60,7 +60,7 @@ def gates(session):
                     channel_spent(session)
                 else:
                     # FINALIZE never takes the channel, even when its PIN gate refuses.
-                    blob = session.ctap_value(vendor(session, 2, authenticated=True))[1]
+                    blob = session.ctap_value(vendor(session, 2, authenticated=True, mse_pub=aad))[1]
                     session.check("FINALIZE authorization refusal retains the original usable MSE", ChaCha20Poly1305(key).decrypt(blob[:12], blob[12:], aad), original)
                 session.check("seed gate preserves backup flags", session.ctap_value(vendor(session, 5)), before)
                 session.check("seed gate preserves organization identity", session.ctap_value(vendor(session, 11)), identity)
@@ -124,13 +124,13 @@ def consent(session):
                 if sub != 3:
                     key, aad = handshake(session)
                 cue(session, mode)
-                result = vendor(session, sub, params, authenticated=True)
+                result = vendor(session, sub, params, authenticated=True, mse_pub=aad if sub == 2 else None)
                 session.check("seed confirmation refusal has operation-denied status", result.status, 0x27)
                 cue(session, "accept")
                 if sub != 4:
                     channel_spent(session)
                 else:
-                    blob = session.ctap_value(vendor(session, 2, authenticated=True))[1]
+                    blob = session.ctap_value(vendor(session, 2, authenticated=True, mse_pub=aad))[1]
                     session.check("declined FINALIZE preserves the live channel", ChaCha20Poly1305(key).decrypt(blob[:12], blob[12:], aad), original)
                 session.check("refused seed confirmation preserves all flags", session.ctap_value(vendor(session, 5)), before)
                 session.check("refused seed confirmation preserves the exact seed", export_seed(session), original)

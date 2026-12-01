@@ -45,7 +45,7 @@ The six additional raw residuals are:
 
 | Original source | Missing outcome | Boundary |
 |---|---|---|
-| `crates/rsk-ec/src/lib.rs:101`, both comb instantiations | `n >= 256` true | `n = j * 64 + t`, with `j` in `0..4` and `t` in `0..64`; the largest value is 255. The closure has no other caller. |
+| `crates/rsk-ec/src/lib.rs:102`, both comb instantiations | `n >= 256` true | `n = j * 64 + t`, with `j` in `0..4` and `t` in `0..64`; the largest value is 255. The closure has no other caller. |
 | `crates/rsk-ui/src/glyph.rs:283,293` | Capacity assertions false | The argument-free generator reads fixed glyph tables and fixed sizes. The successful compile-time and runtime executions produce the same bounded output. Corrupting those tables would be a different input source. |
 | `crates/rsk-ui/src/glyph.rs:292` | `run != 0` false | Every selected fixed size has a positive pixel count. The loop increments `run` after each possible flush, including its final pixel. |
 | `crates/rsk-ui/src/glyph.rs:302` | Final size assertion false | The same fixed generator fills the declared table exactly; this is an integrity check of fixed build data, not a variable command input. |
@@ -145,7 +145,7 @@ Three first operands require the same coupling distinction as FIDO UV:
 | Guard | Actual-state constraint |
 |---|---|
 | `crates/rsk-devconf/src/lib.rs:429`, `c == want.len() && cur.get(..c) == Some(want)` | Slice equality implies equal lengths. The content predicate independently changes the decision; the length predicate cannot do so while actual content equality remains true. |
-| `crates/rsk-fido/src/clientpin.rs:1091`, `n >= 2 && buf[1] & FORCE_CHANGE != 0` | An honest read shorter than two bytes leaves the zero-initialized second byte untouched. A set flag implies the width predicate. |
+| `crates/rsk-fido/src/clientpin.rs:1094`, `n >= 2 && buf[1] & FORCE_CHANGE != 0` | An honest read shorter than two bytes leaves the zero-initialized second byte untouched. A set flag implies the width predicate. |
 | `crates/rsk-openpgp/src/info.rs:145`, `n >= 1 && uif[0] != 0` | An empty honest read leaves the zero-initialized first byte zero. A nonzero byte implies the width predicate. |
 
 The tool's skipped-operand pairs remain credited in its raw report; they do

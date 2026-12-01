@@ -38,7 +38,7 @@ def wrap(session, secret, hybrid=False):
 
 def export_seed(session):
     key, aad = handshake(session)
-    blob = session.ctap_value(vendor(session, 2, authenticated=True))[1]
+    blob = session.ctap_value(vendor(session, 2, authenticated=True, mse_pub=aad))[1]
     return ChaCha20Poly1305(key).decrypt(blob[:12], blob[12:], aad)
 
 

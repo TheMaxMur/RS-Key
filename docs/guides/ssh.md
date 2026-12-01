@@ -75,16 +75,18 @@ ssh-keygen -t ed25519-sk -O resident -O verify-required \
     -O application=ssh:work -f ~/.ssh/id_work_sk
 ```
 
-> **`no-touch-required` does nothing useful on RS-Key.** The default (touch)
-> build always polls the button on every assertion. The firmware does not honor
-> `up:false`. The flag still marks the credential, but you will be asked to touch
-> regardless. The touch is the point; enroll without it.
+> **`no-touch-required` can permit touchless SSH logins.** The default build
+> honors `up:false`. If the server also permits `no-touch-required`, host malware
+> can request an assertion without a touch, subject to the credential's PIN/UV
+> policy. Enroll with the server's normal touch requirement. A `strict-up` image
+> requires presence even when the host asks to omit it.
 
 ## PIN and touch: what to expect
 
 RS-Key follows the standard FIDO2 flow, the same as a YubiKey: the **PIN unlocks
 a session token silently (no touch for the PIN itself)**, and then each
-operation takes **one touch**.
+operation requesting presence takes **one touch**. Silent assertions are the
+exception described above.
 
 | Action | PIN | Touch |
 |---|---|---|

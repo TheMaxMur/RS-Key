@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Refused image commands cannot leak an accumulated response body."""
+"""Image command refusals and RSA partitions exercise their entrypoints.
+Mutation | none | core includes 4096 | missing CI job | missing group | swallowed failure | lost selector | no-op runner
+Exit     | 0    | 1                  | 1              | 1             | 1                 | 1             | 1"""
 
 import argparse
 import errno
@@ -9,6 +11,7 @@ import importlib.util
 import os
 from pathlib import Path
 from queue import SimpleQueue
+import re
 import shutil
 import stat
 import subprocess
@@ -66,13 +69,42 @@ def test_emulator_ports_are_distinct_when_the_kernel_reuses_freed_ports(laborato
     assert not bound
 
 
+def test_backup_image_export_names_its_original_handshake(laboratory, monkeypatch):
+    import image_backup
+    from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+
+    class ExportChecked(Exception):
+        pass
+
+    key, public, seed = bytes(range(32)), b"\x04" + bytes(range(64)), bytes(reversed(range(32)))
+    monkeypatch.setattr(image_backup.backup, "mse_handshake", lambda *args: (key, public))
+
+    def ctap(command, fields):
+        assert command == image_backup.backup.CTAP_VENDOR
+        assert fields == {1: image_backup.backup.EXPORT, 5: public}
+        nonce = bytes(12)
+        return {1: nonce + ChaCha20Poly1305(key).encrypt(nonce, seed, public)}
+
+    def run(label, action, secrets):
+        if label != "backup_export":
+            raise ExportChecked
+        assert action() == seed
+        assert secrets["backup_seed"] == seed
+        return seed
+
+    ops = SimpleNamespace(dev=SimpleNamespace(hid=None, cid=None, ctap=ctap), run=run)
+    with pytest.raises(ExportChecked):
+        image_backup.run(ops)
+
+
 @pytest.mark.parametrize("group, steps", [
     ("operations", ["fido", "backup", "piv", "piv_rsa", "openpgp", "openpgp_rsa", "otp"]),
     ("operations-core", ["fido", "backup", "piv", "piv_rsa", "openpgp", "otp"]),
+    ("rsa-piv-4096", ["piv", "piv_rsa"]),
     ("rsa-openpgp", ["select", "openpgp_rsa"]),
     ("rsa-openpgp-4096", ["select", "openpgp_rsa"]),
 ])
-def test_operation_groups_keep_piv_generation_and_partition_openpgp_rsa(laboratory, monkeypatch, group, steps):
+def test_operation_groups_partition_generated_rsa(laboratory, monkeypatch, group, steps):
     module, _ = laboratory
     import image_backup
     import image_rsa
@@ -82,18 +114,45 @@ def test_operation_groups_keep_piv_generation_and_partition_openpgp_rsa(laborato
     for name in ("fido", "piv", "openpgp", "otp"):
         monkeypatch.setattr(operations, name, getattr(trace, name))
     monkeypatch.setattr(image_backup, "run", trace.backup)
-    monkeypatch.setattr(image_rsa, "piv", trace.piv_rsa)
+    def piv_rsa(ops, sizes=tuple(image_rsa.RSA_ALGORITHMS)):
+        trace.piv_rsa(ops, sizes)
+
+    monkeypatch.setattr(image_rsa, "piv", piv_rsa)
     monkeypatch.setattr(image_rsa, "openpgp", trace.openpgp_rsa)
     dev = SimpleNamespace(select=trace.select, image=None)
 
     operations.run(dev, {}, group)
 
     assert [entry[0] for entry in trace.mock_calls] == steps
+    if group not in operations.RSA_GROUPS:
+        assert trace.piv_rsa.call_args.args[1] == {
+            "operations": (2048, 3072, 4096),
+            "operations-core": (2048, 3072),
+            "rsa-piv-4096": (4096,),
+        }[group], "PIV RSA sizes do not have their intended job budgets"
     if group in operations.RSA_GROUPS:
         trace.select.assert_called_once_with(operations.OPENPGP)
         assert trace.openpgp_rsa.call_args.args[1] == {
             "rsa-openpgp": (2048, 3072), "rsa-openpgp-4096": (4096,),
         }[group]
+
+
+def test_ci_schedules_every_rsa_partition(laboratory):
+    module, _ = laboratory
+    workflow = (ROOT / ".github/workflows/emulator.yml").read_text()
+    image = workflow.split("\n  image:\n", 1)[1].split("\n  usb:\n", 1)[0]
+    suites = re.search(r"^        suite: \[([^\n]+)\]$", image, re.MULTILINE)
+    assert suites, "image suite matrix is missing"
+    scheduled = [suite.strip() for suite in suites[1].split(",")]
+    assert len(scheduled) == len(set(scheduled)), "image suite is scheduled twice"
+    assert set(scheduled) == {"platform", *module.image_operations.GROUPS} - {"operations"}, (
+        "every operation partition needs its own scheduled image job"
+    )
+    assert re.search(r'^        run: nix develop -c \./scripts/image-suites\.sh target/image-assurance "\$IMAGE_SUITE"$',
+                     image, re.MULTILINE), "image job does not run its selected suite"
+    assert re.search(r"^          IMAGE_SUITE: \$\{\{ matrix\.suite \}\}$", image, re.MULTILINE), (
+        "image job selector does not follow the matrix"
+    )
 
 
 @pytest.mark.parametrize("chained", [False, True])
@@ -233,6 +292,7 @@ def test_otp_migration_cut_precedes_the_usb_recovery_deadline(laboratory, tmp_pa
     ("platform", None), ("platform", "otp-seal"),
     ("operations", None), ("operations", "operations"),
     ("operations-core", None), ("rsa-openpgp", None),
+    ("rsa-piv-4096", None), ("rsa-piv-4096", "rsa-piv-4096"),
     ("rsa-openpgp-4096", None), ("rsa-openpgp-4096", "rsa-openpgp-4096"),
 ])
 def test_image_suite_requires_its_separate_probe_images(tmp_path, suite, failure):

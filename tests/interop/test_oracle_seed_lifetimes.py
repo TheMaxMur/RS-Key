@@ -188,7 +188,7 @@ class Peer(SeedPeer):
         if sub == 2 and (self.sealed or self.lock_key is not None and not self.unlocked):
             self.vendor.channel = None
             return self.reply(wire, 0x30, {}, observe)
-        if sub == 3 and self.lock_key is not None:
+        if sub == 3 and self.lock_key is not None and len(params.get(1, b"")) == 60:
             self.vendor.channel = None
             return self.reply(wire, 0x30, {}, observe)
         return super().transfer(command, wire, deadline, observe)

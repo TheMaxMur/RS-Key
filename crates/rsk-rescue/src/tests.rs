@@ -1500,3 +1500,20 @@ fn automatic_seal_report_is_read_only_and_preserves_migration_bits() {
         Sw::INCORRECT_P1P2
     );
 }
+
+#[test]
+fn legacy_lock58_cannot_burn_when_a_fresh_scrub_cannot_start() {
+    let rng = RefCell::new(LcgRng(7));
+    let platform = RefCell::new(FakePlatform::default());
+    let presence = RefCell::new(AlwaysConfirm);
+    let mut app = lock_app(&rng, &platform, &presence, Some(FusedKey::open(test_mkek)));
+    let (backend, medium) = rsk_fs::storage::faults::Cut::new();
+    let mut fs = Fs::new(backend);
+    fs.put(rsk_fs::EF_HARDENED, &[1]).unwrap();
+    medium.arm(0);
+    assert_eq!(
+        run(&mut app, &mut fs, &lock_apdu()).0,
+        Sw::CONDITIONS_NOT_SATISFIED
+    );
+    assert_eq!(platform.borrow().lock_writes, 0);
+}

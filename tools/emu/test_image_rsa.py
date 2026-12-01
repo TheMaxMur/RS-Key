@@ -55,7 +55,7 @@ class FactorScanTests(unittest.TestCase):
                      patch("image_rsa.counters", side_effect=[before, busy, dict(busy, BUSY=0)]), \
                      patch("image_rsa.clean", return_value={"rsa_factor_matches": 0}), \
                      patch("image_rsa.time.sleep"), \
-                     patch("image_rsa.time.monotonic", side_effect=[0, wall]):
+                     patch("image_rsa.time.monotonic", side_effect=[0, 0, wall, wall]):
                     if error:
                         with self.assertRaisesRegex(AssertionError, error):
                             generate(ops, "keygen", b"", 2048)

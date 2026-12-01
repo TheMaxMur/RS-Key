@@ -451,6 +451,11 @@ impl<'a, S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform>
         // panel's one-shot clientPIN signal is taken here as well: the token it ends
         // must not survive into the next command on either transport.
         crate::reset_token_on_local_pin_change(self.hooks, self.fido.state, self.rng);
+        if self.hooks.borrow_mut().local_piv_changed() {
+            self.piv.deselect(&mut *self.fs.borrow_mut());
+            self.disp.clear_pending();
+            self.disp.clear_chaining();
+        }
         // CCID has no CTAPHID channel, so its FIDO commands run on the reserved id 0
         // (`rsk_usb::ctaphid::CidAllocator` never hands it out): a credMgmt walk, a
         // getNextAssertion or an MSE key one transport opened is not continuable from it.
@@ -576,6 +581,7 @@ impl<'a, S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform>
         if self.fs.borrow().storage_state() == rsk_fs::storage::StorageState::Recovery {
             return None;
         }
+        self.refresh_enabled();
         if !self.caps_enabled(rsk_devconf::CAP_OTP) {
             return None; // OTP disabled — a button press types nothing.
         }

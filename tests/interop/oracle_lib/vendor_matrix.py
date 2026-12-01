@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""MSE rejection and consumer failures must spend the channel without changing identity."""
+"""A refused MSE preserves its slot; parsed consumers spend it without re-keying."""
 
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
@@ -20,10 +20,8 @@ def point():
 
 
 def vacant(session):
-    response = vendor(session, 1, {1: point()})
-    if response.protocol == "success":
-        response = vendor(session, 1, {1: point()})
-    session.check("explicit channel retirement", response.status, 0x30)
+    response = vendor(session, 3)
+    session.check("explicit channel retirement", response.status, 0x14)
 
 
 def exportable(session):
@@ -56,15 +54,15 @@ def mse_inputs(session):
             elif defect.startswith("KEM-"):
                 parameters[2] = b"\xff" * (1 if defect == "KEM-one" else 1183 if defect == "KEM-short" else 1185 if defect == "KEM-long" else 1184)
             elif defect == "already-live":
-                handshake(session)
+                key, aad = handshake(session)
             elif defect == "other-CID":
                 with hooks(session):
                     other = allocate(session)
-                handshake(session)
+                _, aad = handshake(session)
                 owner = session.hid.cid
                 try:
                     session.hid.cid = other
-                    session.check("other CID cannot consume owner MSE", vendor(session, 2, authenticated=True).status, 0x30)
+                    session.check("other CID cannot consume owner MSE", vendor(session, 2, authenticated=True, mse_pub=aad).status, 0x30)
                 finally:
                     session.hid.cid = owner
                 session.check("foreign consumer also spends one-shot channel", vendor(session, 2, authenticated=True).status, 0x30)
@@ -74,17 +72,25 @@ def mse_inputs(session):
             session.check("MSE semantic defect refused", reply.protocol, "applet_error")
             expected = 0x30 if defect == "already-live" else 0x14 if defect in ("missing-point", "missing-x", "missing-y", "empty-x", "empty-y") else 0x02
             session.check("MSE semantic refusal cause", reply.status, expected)
-            session.check("failed MSE leaves no usable channel", vendor(session, 2, authenticated=True).status, 0x30)
+            if defect == "already-live":
+                blob = session.ctap_value(vendor(session, 2, authenticated=True, mse_pub=aad))[1]
+                session.check("refused MSE preserves the original recipient", ChaCha20Poly1305(key).decrypt(blob[:12], blob[12:], aad), original)
+            else:
+                session.check("failed MSE creates no usable channel", vendor(session, 2, authenticated=True).status, 0x30)
             session.check("fresh handshake works and preserves seed after rejection", export_seed(session), original)
 
 
-def authenticated(session, command, subcommand, parameters, defect, version=None):
+def authenticated(session, command, subcommand, parameters, defect, version=None, *, mse_pub=None):
     permission = 2 if defect == "wrong-permission" else 64 if defect == "readonly" else 32
     version, token = pin_token(session, permission, "vendor-gate.oracle.invalid" if permission == 2 else None, version=version)
     fields = {1: subcommand}
+    if command == 0x41 and subcommand == 2 and mse_pub is not None:
+        fields[5] = mse_pub
     if parameters is not None:
         fields[2] = parameters
     payload = b"\xff" * 32 + bytes([command, subcommand]) + (codec.encode(parameters) if parameters is not None else b"")
+    if command == 0x41 and subcommand == 2 and mse_pub is not None:
+        payload += mse_pub
     fields.update({3: version, 4: token_mac(version, token, payload)})
     if defect == "missing-auth":
         fields.pop(4)
@@ -122,7 +128,7 @@ def consumers(session):
                     nonce = session.fixture("vendor.semantic.nonce", 12)
                     blob = nonce + ChaCha20Poly1305(key).encrypt(nonce, raw, aad)
                     params = {1: blob, 2: chain} if subcommand == 9 else {1: blob} if subcommand in (3, 6) else None
-                    reply = authenticated(session, 0x41, subcommand, params, defect)
+                    reply = authenticated(session, 0x41, subcommand, params, defect, mse_pub=aad)
                     session.check("MSE consumer refuses authorization defect", reply.protocol, "applet_error")
                     session.check("authorization refusal spends one-shot MSE", vendor(session, 2, authenticated=True).status, 0x30)
                     session.check("failed consumer preserves exact identity", session.ctap_value(vendor(session, 11)), identity)

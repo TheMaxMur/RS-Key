@@ -12,7 +12,8 @@ use sequential_storage::cache::CacheImpl;
 use super::import::Import;
 use super::{Authenticated, Checkpoint, KeySource, Layout, Partition, RawBank, RootArm};
 
-/// Established authority never falls back to importing unauthenticated records.
+/// Existing v2 witnesses forbid legacy import. Losing all witnesses permits
+/// unauthenticated legacy import even under a latched fused root (open H1).
 pub struct Managed<F: NorFlash + MultiwriteNorFlash + Clone, C: CacheImpl<u16>> {
     active: Option<Authenticated<F, C>>,
     flash: F,

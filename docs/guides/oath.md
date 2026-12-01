@@ -199,8 +199,8 @@ They are read by `GET CREDENTIAL`, and **the rule is that an OTP PIN, once set,
 is always required for it** — on a fresh connection, whether or not an access
 password is also configured, and again after every re-select. `VERIFY CODE` is
 gated the same way. Set the PIN with `nitropy nk3 secrets set-pin`; the card
-demands a touch when it mints one, so a PIN cannot be planted on a key someone
-briefly picked up. An access password set later keeps the PIN: the password
+demands a touch when no access password is set. With an access password,
+the authenticated OATH session authorizes setting the OTP PIN without a touch. An access password set later keeps the PIN: the password
 then opens the applet and the PIN the safe, and the PIN alone opens nothing
 else.
 

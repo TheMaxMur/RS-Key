@@ -206,7 +206,7 @@ note = "THE VERDICT THIS ROW CARRIED WAS MEASURED IN THE MODEL AND WRITTEN ABOUT
 
 [comutant.BugSetPinKeepsPpuat]
 status = "unreachable"
-evidence = "MEASURED AT THE CODE LEVEL, after its sibling BugBackupSealedNotAGate was found carrying a model measurement written about the code. The model half stands: under eab4b5c the grant is swept in phase 1 and EF_PIN in phase 2, so `~pin.set /\\ gate.ppuat` is unreachable and the mutant explored 40M+ states without a counterexample (E171). The CODE half is different and is why this stays without a patch: there is no site whose removal reproduces `setPIN keeps the grant` ALONE. `set_pin`s own `clear_ppuat` (crates/rsk-fido/src/clientpin.rs:230) is REDUNDANT — deleting it leaves all 668 rsk-fido tests green, three runs — because `write_pin_verifier` (crates/rsk-fido/src/clientpin.rs:914-916) clears the grant before the EF_PIN write, which is where the ordering guarantee actually lives. Deleting THAT one is red at once (`every_ef_pin_verifier_write_revokes_the_persistent_token` and `local_pin_change_revokes_the_persistent_token`), but it is the site changePIN and the panel share, so it is BugChangePinKeepsPpuats twin as much as this ones. A shared chokepoint has no per-caller mutant, and saying so is the measurement."
+evidence = "MEASURED AT THE CODE LEVEL, after its sibling BugBackupSealedNotAGate was found carrying a model measurement written about the code. The model half stands: under eab4b5c the grant is swept in phase 1 and EF_PIN in phase 2, so `~pin.set /\\ gate.ppuat` is unreachable and the mutant explored 40M+ states without a counterexample (E171). The CODE half is different and is why this stays without a patch: there is no site whose removal reproduces `setPIN keeps the grant` ALONE. `set_pin`s own `clear_ppuat` (crates/rsk-fido/src/clientpin.rs:230) is REDUNDANT — deleting it leaves all 668 rsk-fido tests green, three runs — because `write_pin_verifier` (crates/rsk-fido/src/clientpin.rs:917-919) clears the grant before the EF_PIN write, which is where the ordering guarantee actually lives. Deleting THAT one is red at once (`every_ef_pin_verifier_write_revokes_the_persistent_token` and `local_pin_change_revokes_the_persistent_token`), but it is the site changePIN and the panel share, so it is BugChangePinKeepsPpuats twin as much as this ones. A shared chokepoint has no per-caller mutant, and saying so is the measurement."
 
 # ---- batch 2: the rest, floor now 0 ----------------------------------------
 
@@ -436,15 +436,12 @@ its device-wide sibling exercises the same order through factory_wipe."""
 status = "patch"
 file = "crates/rsk-device/src/presence.rs"
 find = """
-        arb.set_cancel_requested(false);
-        arb.set_up_pending(true);
+        self.cancel_requested.store(false, Ordering::Release);
 """
-replace = """
-        arb.set_up_pending(true);
-"""
+replace = ""
 slice = ["cargo", "test", "-p", "rsk-device"]
 expect = "killed"
-note = "the wait-entry cancel drop removed: a cancel latched by a dispatch that never entered wait is consumed by the next one."
+note = "the dispatch-scope cancellation clear removed: a stale cancel can reach the next request. The request boundary is shared by button and display builds."
 
 [comutant.BugTouchNotSpent]
 status = "patch"
@@ -504,15 +501,11 @@ note = "the wait confirms without a press at all."
 status = "patch"
 file = "crates/rsk-device/src/presence.rs"
 find = """
-    pub fn set_wait_scope(&self, scope: u8) {
         self.wait_scope.store(scope, Ordering::Release);
-    }
 """
 replace = """
-    pub fn set_wait_scope(&self, scope: u8) {
         let scope = if scope == SCOPE_NONE { SCOPE_FIDO } else { scope };
         self.wait_scope.store(scope, Ordering::Release);
-    }
 """
 slice = ["cargo", "test", "-p", "rsk-device"]
 expect = "killed"
@@ -980,17 +973,17 @@ replace = """
 """
 slice = ["cargo", "test", "-p", "rsk-piv"]
 expect = "killed"
-note = "check_ref's blocked floor removed: an exhausted PIN/PUK compares and authenticates. OpenPGP's twin floor (crates/rsk-openpgp/src/pin.rs:249-253) is the same switch's other half and is not in this entry — one entry, one file."
+note = "check_ref's blocked floor removed: an exhausted PIN/PUK compares and authenticates. OpenPGP's twin floor (crates/rsk-openpgp/src/pin.rs:253-257) is the same switch's other half and is not in this entry — one entry, one file."
 
 [comutant.BugWrongDoesNotSpend]
 status = "patch"
 file = "crates/rsk-openpgp/src/pin.rs"
 find = """
-    pw[idx] -= 1;
-    let remaining = pw[idx];
+    *retry -= 1;
+    let remaining = *retry;
 """
 replace = """
-    let remaining = pw[idx];
+    let remaining = *retry;
 """
 slice = ["cargo", "test", "-p", "rsk-openpgp"]
 expect = "killed"
@@ -1010,7 +1003,7 @@ replace = """
 """
 slice = ["cargo", "test", "-p", "rsk-piv"]
 expect = "killed"
-note = "RESET RETRY COUNTER refills the PIN budget without proving the PUK — a budget raised out of nothing. OpenPGP's RC twin is crates/rsk-openpgp/src/pin.rs:954."
+note = "RESET RETRY COUNTER refills the PIN budget without proving the PUK — a budget raised out of nothing. OpenPGP's RC twin is crates/rsk-openpgp/src/pin.rs:991."
 
 # Administrative retry doors: the status guard and the arithmetic it admits.
 
@@ -1276,7 +1269,7 @@ replace2 = """
 """
 slice = ["cargo", "test", "-p", "rsk-otp"]
 expect = "killed"
-note = "a programmed slot is overwritten (find) or updated (find2) without its six-byte access code. Two anchors because the gate is written twice — the model has ONE OtpMutate switch, so patching one site would leave the other half of the switch unmeasured. The swap path states the same rule a THIRD time, at crates/rsk-otp/src/lib.rs:665-669, and is left unpatched: its gate is a swap's own move/delete rule rather than the configure/update pair OtpMutate models."
+note = "a programmed slot is overwritten (find) or updated (find2) without its six-byte access code. Two anchors because the gate is written twice — the model has ONE OtpMutate switch, so patching one site would leave the other half of the switch unmeasured. The swap path states the same rule a THIRD time, at crates/rsk-otp/src/lib.rs:673-677, and is left unpatched: its gate is a swap's own move/delete rule rather than the configure/update pair OtpMutate models."
 
 [comutant.BugOtpCounterRepeats]
 status = "patch"
@@ -1364,7 +1357,7 @@ note = "selecting a different AID no longer deselects the applet that was curren
 status = "patch"
 slice = ["cargo", "test", "-p", "rsk-piv", "-p", "rsk-oath"]
 expect = "killed"
-note = "637ed98 taken back out on the PIV half: every SELECT resets, including the re-SELECT SP 800-73-4 pt2 §3.1.1 says shall leave every indicator unchanged. OpenPGP's twin is crates/rsk-openpgp/src/lib.rs:351-354. The OATH site joined with bcdDevice 0x09ED, when a YubiKey 5.8.0 was measured keeping an OATH VALIDATE through a re-SELECT too: reverting it is killed by crates/rsk-oath/src/reselect_tests.rs."
+note = "637ed98 taken back out on the PIV half: every SELECT resets, including the re-SELECT SP 800-73-4 pt2 §3.1.1 says shall leave every indicator unchanged. OpenPGP's twin is crates/rsk-openpgp/src/lib.rs:359-362. The OATH site joined with bcdDevice 0x09ED, when a YubiKey 5.8.0 was measured keeping an OATH VALIDATE through a re-SELECT too: reverting it is killed by crates/rsk-oath/src/reselect_tests.rs."
 
 [[comutant.BugReselectResetsStatus.site]]
 file = "crates/rsk-piv/src/lib.rs"
@@ -1407,7 +1400,7 @@ status = "unreachable"
 evidence = """the applets' deselect is redundant with their own fresh SELECT, so
 removing it from the ICC power transition changes nothing observable. Three
 applets carry an access status and implement deselect — crates/rsk-piv/src/lib.rs:409-411
-(sess.reset), crates/rsk-openpgp/src/lib.rs:330-332 (reset_session), crates/rsk-oath/src/lib.rs:1296-1318
+(sess.reset), crates/rsk-openpgp/src/lib.rs:338-340 (reset_session), crates/rsk-oath/src/lib.rs:1296-1318
 (validated + otp_pin_verified) — and all three ALSO re-lock in select on a
 select that is not a re-SELECT: piv and openpgp on `if !reselect`, oath by
 recomputing `validated = !code_set` there and clearing otp_pin_verified on every
@@ -1625,7 +1618,7 @@ pub fn put_pw_status<S: Storage>(fs: &mut Fs<S>, sess: &Session, data: &[u8]) ->
 """
 slice = ["cargo", "test", "-p", "rsk-openpgp"]
 expect = "killed"
-note = "PUT DATA C4 taken off PW3: a user status clears the one-shot flag and then signs for ever on a single PW1 VERIFY — BugSigPinNotSpent's requirement removed from underneath rather than through the door it watches. BOTH layers, because C4 is double-gated: the model's own comment names `write_authorized` (called at crates/rsk-openpgp/src/lib.rs:259-261) as the guard, and widening only put_pw_status's inner restatement left the wire command still answering 6982 — a kill that measured a defence in depth rather than the modelled defect. Its sibling BugUserStatusOpensAdmin widens the same function's whole else-arm; this one widens the C4 case alone, which is the door PgpSetPwStatus watches."
+note = "PUT DATA C4 taken off PW3: a user status clears the one-shot flag and then signs for ever on a single PW1 VERIFY — BugSigPinNotSpent's requirement removed from underneath rather than through the door it watches. BOTH layers, because C4 is double-gated: the model's own comment names `write_authorized` (called at crates/rsk-openpgp/src/lib.rs:267-269) as the guard, and widening only put_pw_status's inner restatement left the wire command still answering 6982 — a kill that measured a defence in depth rather than the modelled defect. Its sibling BugUserStatusOpensAdmin widens the same function's whole else-arm; this one widens the C4 case alone, which is the door PgpSetPwStatus watches."
 
 [comutant.BugPivChangeResetsStatus]
 status = "patch"
@@ -1960,14 +1953,14 @@ note = "A VERIFY of PW1 no. 82 arms PW1 no. 81 as well, where the model switch l
 status = "patch"
 file = "crates/rsk-openpgp/src/pin.rs"
 find = """
-    let sw = check_pin(dev, fs, sess, rng, fid, p2, &data[..old_len]);
+    let sw = check_pin(dev, fs, sess, rng, fid, p2, old_pin);
     if !sw.is_ok() {
         return sw;
     }
 """
 replace = """
     let kept = sess.has_pw1;
-    let sw = check_pin(dev, fs, sess, rng, fid, p2, &data[..old_len]);
+    let sw = check_pin(dev, fs, sess, rng, fid, p2, old_pin);
     if !sw.is_ok() {
         sess.has_pw1 = kept;
         return sw;

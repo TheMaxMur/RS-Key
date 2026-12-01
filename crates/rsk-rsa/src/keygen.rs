@@ -15,6 +15,15 @@ use crate::{
     passes_strong_mr_base2, self_test,
 };
 
+// FIPS 186-5 A.1.3: |p-q| must exceed 2^(nlen/2 - 100).
+const PRIME_DISTANCE_MARGIN_BITS: usize = 100;
+
+fn primes_separated(p: &BigUint, q: &BigUint, half_bytes: usize) -> bool {
+    let distance = Secret::new(if p >= q { p - q } else { q - p });
+    let minimum = BigUint::from(1u8) << (half_bytes * 8).saturating_sub(PRIME_DISTANCE_MARGIN_BITS);
+    distance.expose() > &minimum
+}
+
 /// Build the RSA key from the imported exponent / primes (OpenPGP tags
 /// 0x91/0x92/0x93, PIV's `01`/`02` import template).
 pub fn rsa_from_pqe(e: &[u8], p: &[u8], q: &[u8]) -> Option<RsaKey> {
@@ -166,24 +175,24 @@ impl RsaKeygen {
         if !crate::lucas::passes_lucas(cand.expose(), cancelled) {
             return None;
         }
+        sieve.scrub();
         Some(core::mem::take(cand.expose_mut()))
     }
 
     /// Feed a found prime into the two-prime pool: the first is held, a second
-    /// *distinct* one completes the key (a duplicate is rejected and the held
-    /// prime kept — the search just continues). Accepts primes found by any
-    /// core, in any order.
+    /// sufficiently separated one completes the key. A close or duplicate prime
+    /// is rejected while the first is kept. Accepts either core's finds.
     pub fn offer(&mut self, mut cand: BigUint) -> RsaStep {
         match self.p.take() {
             None => {
                 self.p = Some(cand);
                 RsaStep::More
             }
-            Some(p) if p == cand => {
+            Some(p) if !primes_separated(&p, &cand, self.half_bytes) => {
                 self.p = Some(p);
                 #[expect(
                     clippy::disallowed_methods,
-                    reason = "a by-value prime the caller handed over, dropped as a duplicate"
+                    reason = "a by-value prime rejected by the generation distance gate"
                 )]
                 cand.zeroize();
                 RsaStep::More

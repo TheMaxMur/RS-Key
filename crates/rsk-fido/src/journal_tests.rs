@@ -152,6 +152,31 @@ fn boot_entry_logged_once_per_cycle() {
 }
 
 #[test]
+fn rebooted_silent_events_preserve_sensitive_history() {
+    let mut fs = Fs::new(RamStorage::new());
+    run_ctx(&mut fs, &mut FidoState::new(), |ctx| {
+        append(ctx, EV_BACKUP_EXPORT, 0, &[]);
+    });
+    for _ in 0..AUDIT_RING_SLOTS + 2 {
+        fs = Fs::new(fs.into_storage());
+        fs.scan();
+        run_ctx(&mut fs, &mut FidoState::new(), |ctx| {
+            append_config_write(ctx, T_LED);
+            append_run(ctx, EV_GET_ASSERT, 0, &[1; 8]);
+            append_run(ctx, EV_U2F_AUTH, 0, &[2; 8]);
+        });
+    }
+    let (_, meta) = chain_head(&dev(), &mut fs).unwrap();
+    assert_eq!(
+        meta.start, 0,
+        "warm reboots must not evict earlier evidence"
+    );
+    let mut entry = [0; ENTRY_LEN];
+    assert_eq!(read_slot(&mut fs, 1, &mut entry), Ok(true));
+    assert_eq!(entry[8], EV_BACKUP_EXPORT);
+}
+
+#[test]
 fn fold_and_scrub_keeps_chain_and_deletes_details() {
     let mut fs = Fs::new(RamStorage::new());
     let mut state = FidoState::new();
@@ -226,25 +251,23 @@ fn config_write_run_costs_one_slot_and_evicts_nothing() {
     );
     assert_eq!(e[CW_TARGETS_AT], 0b110, "both targets recorded (PHY | LED)");
 
-    // Any other event freezes the entry: the next run starts a fresh slot.
+    // Other events keep their own slots while the summary remains reusable.
     run_ctx(&mut fs, &mut state, |ctx| {
         append(ctx, EV_PIN_CHANGE, 0, &[]);
         append_config_write(ctx, T_LED);
     });
     let (_, m) = chain_head(&dev(), &mut fs).unwrap();
-    assert_eq!(m.seq_next, 5);
+    assert_eq!(m.seq_next, 4);
     read_slot(&mut fs, 2, &mut e).unwrap();
     assert_eq!(
         u16::from_le_bytes([e[CW_REPEATS_AT], e[CW_REPEATS_AT + 1]]),
-        299,
-        "the frozen entry is not touched again"
+        300,
+        "interleaving a PIN event must not split a silent summary"
     );
 }
 
 #[test]
-fn config_write_does_not_coalesce_across_a_power_cycle() {
-    // Coalescing onto the previous cycle's entry would swallow this cycle's EV_BOOT
-    // and hide the reboot — the ordering the whole journal rests on.
+fn config_write_coalesces_across_a_power_cycle_without_opening_it() {
     let mut fs = Fs::new(RamStorage::new());
     let mut state = FidoState::new();
     run_ctx(&mut fs, &mut state, |ctx| append_config_write(ctx, T_LED));
@@ -252,10 +275,19 @@ fn config_write_does_not_coalesce_across_a_power_cycle() {
     run_ctx(&mut fs, &mut state, |ctx| append_config_write(ctx, T_LED));
 
     let (_, m) = chain_head(&dev(), &mut fs).unwrap();
-    assert_eq!(m.seq_next, 4); // BOOT, CONFIG_WRITE, BOOT, CONFIG_WRITE
+    assert_eq!(m.seq_next, 2);
+    assert!(!state.audit_boot_logged);
+    run_ctx(&mut fs, &mut state, |ctx| {
+        append(ctx, EV_PIN_CHANGE, 0, &[])
+    });
     let mut e = [0u8; ENTRY_LEN];
     read_slot(&mut fs, 2, &mut e).unwrap();
-    assert_eq!(e[8], EV_BOOT);
+    assert_eq!(
+        e[8], EV_BOOT,
+        "the first new event still opens its own cycle"
+    );
+    read_slot(&mut fs, 3, &mut e).unwrap();
+    assert_eq!(e[8], EV_PIN_CHANGE);
 }
 
 #[test]
@@ -340,18 +372,15 @@ fn interleaved_ungated_events_do_not_flush_the_ring() {
 
     let (_, m) = chain_head(&dev(), &mut fs).unwrap();
     assert_eq!(m.start, 0, "nothing evicted");
-    // BOOT + PIN_LOCKOUT + one slot per ungated class. CONFIG_WRITE only folds into
-    // the newest entry, so the two run entries opening ahead of it cost it one restart.
-    assert_eq!(m.seq_next, 6);
+    // BOOT + PIN_LOCKOUT + one slot per ungated class.
+    assert_eq!(m.seq_next, 5);
     let mut e = [0u8; ENTRY_LEN];
     read_slot(&mut fs, 1, &mut e).unwrap();
     assert_eq!(e[8], EV_PIN_LOCKOUT, "the marker survives the flood");
 }
 
-/// Coalescing onto the previous cycle's entry would swallow this cycle's EV_BOOT and
-/// hide the reboot — the same guard [`append_config_write`] carries.
 #[test]
-fn append_run_does_not_coalesce_across_a_power_cycle() {
+fn append_run_coalesces_across_a_power_cycle_without_opening_it() {
     let mut fs = Fs::new(RamStorage::new());
     let mut state = FidoState::new();
     run_ctx(&mut fs, &mut state, |ctx| {
@@ -363,10 +392,16 @@ fn append_run_does_not_coalesce_across_a_power_cycle() {
     });
 
     let (_, m) = chain_head(&dev(), &mut fs).unwrap();
-    assert_eq!(m.seq_next, 4); // BOOT, GET_ASSERT, BOOT, GET_ASSERT
+    assert_eq!(m.seq_next, 2);
+    assert!(!state.audit_boot_logged);
+    run_ctx(&mut fs, &mut state, |ctx| {
+        append(ctx, EV_BACKUP_EXPORT, 0, &[])
+    });
     let mut e = [0u8; ENTRY_LEN];
     read_slot(&mut fs, 2, &mut e).unwrap();
     assert_eq!(e[8], EV_BOOT);
+    read_slot(&mut fs, 3, &mut e).unwrap();
+    assert_eq!(e[8], EV_BACKUP_EXPORT);
 }
 
 #[test]

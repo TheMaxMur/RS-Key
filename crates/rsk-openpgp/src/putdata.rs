@@ -167,7 +167,10 @@ pub fn put_data<S: Storage>(fs: &mut Fs<S>, sess: &Session, fid: u16, data: &[u8
             return Sw::MEMORY_FAILURE;
         };
         let current = match stored {
-            Some(n) if n > 0 => &current[..n.min(current.len())],
+            Some(n) if n > 0 => match current.get(..n.min(current.len())) {
+                Some(value) => value,
+                None => return Sw::MEMORY_FAILURE,
+            },
             _ => DEFAULT_ALGO,
         };
         let replacement = if data.is_empty() { DEFAULT_ALGO } else { data };
@@ -198,7 +201,12 @@ pub fn put_data<S: Storage>(fs: &mut Fs<S>, sess: &Session, fid: u16, data: &[u8
     // §4.4.3.4 enumerates the sex DO's values rather than bounding them, so this
     // is a content gate, and the list is the card's rather than ISO 5218's: a
     // YubiKey answers `6A80` to `'A'` and to `'0'`, a code the standard defines.
-    if fid == EF_SEX && !data.is_empty() && !SEX_VALUES.contains(&data[0]) {
+    if fid == EF_SEX
+        && !data.is_empty()
+        && data
+            .first()
+            .is_some_and(|value| !SEX_VALUES.contains(value))
+    {
         return Sw::WRONG_DATA;
     }
 
@@ -222,7 +230,7 @@ pub fn put_data<S: Storage>(fs: &mut Fs<S>, sess: &Session, fid: u16, data: &[u8
         }
         // Reject undefined flag values and a wrong general-feature-management byte
         // rather than storing something the card would echo back as meaningful.
-        if !data.is_empty() && (data.len() != 2 || data[0] > UIF_PERMANENT) {
+        if !matches!(data, [] | [0..=UIF_PERMANENT, _]) {
             return Sw::WRONG_DATA;
         }
     }
@@ -267,21 +275,32 @@ pub fn put_pw_status<S: Storage>(fs: &mut Fs<S>, sess: &Session, data: &[u8]) ->
     // A YubiKey 5.7.4 takes a ONE-byte write of 00 or 01 and refuses every other
     // length and value with 6A80, leaving the DO alone; the flag is the whole
     // writable surface.
-    if data.len() != 1 || data[0] > 1 {
+    let [flag @ 0..=1] = data else {
         return Sw::WRONG_DATA;
-    }
+    };
     let mut pw = [0u8; 7];
     let n = match fs.read(EF_PW_PRIV, &mut pw) {
         Some(n) => n.min(pw.len()),
         None => return Sw::REFERENCE_NOT_FOUND,
     };
-    pw[0] = data[0];
-    if fs.put(EF_PW_PRIV, &pw[..n]).is_err() {
+    pw[0] = *flag;
+    let Some(pw) = pw.get(..n) else {
+        return Sw::MEMORY_FAILURE;
+    };
+    if fs.put(EF_PW_PRIV, pw).is_err() {
         return Sw::MEMORY_FAILURE;
     }
     Sw::OK
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "putdata_tests.rs"]
 mod tests;

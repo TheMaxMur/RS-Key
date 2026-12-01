@@ -12,7 +12,7 @@ workspace = true
 
 [dependencies]
 rsk-sdk = { workspace = true }
-heapless = "0.8"
+heapless = "0.9"
 
 [features]
 # `scripts/kani.sh` only, and empty here — this crate pulls no hashing

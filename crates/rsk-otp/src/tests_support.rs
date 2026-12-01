@@ -4,7 +4,7 @@
 //! Host-test helpers shared by the unit tests (modhex decode + an independent
 //! AES-128 block decrypt for the typed Yubico-OTP round-trip).
 
-use aes::cipher::{BlockDecrypt, KeyInit, generic_array::GenericArray};
+use aes::cipher::{BlockCipherDecrypt, KeyInit};
 
 /// Inverse of [`ticket::encode_modhex`](crate::ticket): map a modhex string back
 /// to its bytes.
@@ -20,8 +20,8 @@ pub fn demodhex(input: &[u8]) -> Vec<u8> {
 /// AES-128 single-block ECB decrypt (the inverse of
 /// [`rsk_crypto::aes128_encrypt_block`]).
 pub fn aes128_decrypt_block(key: &[u8; 16], block: &mut [u8; 16]) {
-    let cipher = aes::Aes128::new(GenericArray::from_slice(key));
-    let mut b = GenericArray::clone_from_slice(block);
+    let cipher = aes::Aes128::new(key.into());
+    let mut b = (*block).into();
     cipher.decrypt_block(&mut b);
     block.copy_from_slice(&b);
 }

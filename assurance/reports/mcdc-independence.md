@@ -64,10 +64,10 @@ not added into a firmware percentage.
 | Group | Source decision | Tool witnesses | Tests and protected effects |
 |---|---|---|---|
 | D1, getAssertion token | `crates/rsk-fido/src/getassertion.rs:452`: bad MAC, UV absent, GA permission absent, RP bound, RP differs | **5/5**, with UV coupling below | `clientpin::tests::assertion::issued_tokens_exercise_each_getassertion_condition` obtains tokens through ECDH/clientPIN. It checks UV/UP assertions and counter progress; refusals preserve response bytes, flash generation, token bytes, binding, use timer and presence count |
-| D2, expiry | `crates/rsk-fido/src/state.rs:714`, inactive token; `crates/rsk-fido/src/state.rs:719`, absolute or rolling deadline | **1/1; 2/2** | Five `pin_uv_auth_token_` tests check idle/wrap, expiry, refresh, the absolute cap and retired grants |
+| D2, expiry | `crates/rsk-fido/src/state.rs:711`, inactive token; `crates/rsk-fido/src/state.rs:716`, absolute or rolling deadline | **1/1; 2/2** | Five `pin_uv_auth_token_` tests check idle/wrap, expiry, refresh, the absolute cap and retired grants |
 | D3, PIV | `crates/rsk-piv/src/auth.rs:45`, touch bypass; `crates/rsk-piv/src/auth.rs:63`, PIN and freshness | **1/1; 2/2**, with PIN-state coupling below | Seven `auth_decisions` tests drive signing/agreement policy and Confirmed/Declined/Timeout/Cancelled, checking status, output, freshness and retries. The presence enum match retains branch/functional evidence |
 | D4, OpenPGP | `crates/rsk-openpgp/src/pin.rs:403`, PW1 or PW2; `crates/rsk-openpgp/src/pin.rs:405`, PW3; `crates/rsk-openpgp/src/pin.rs:407`, RC | **2/2; 1/1; 1/1** | The new `dek_selection` test uses VERIFY/logout, checks the selected DEK FID and plaintext, and proves revoked access reads no key and changes neither output nor flash. The complete PIN selection passes 88 tests |
-| D5, presence | `crates/rsk-device/src/presence.rs:111`, pending and matching scope; `crates/rsk-device/src/presence.rs:119`, FIDO cancel; `crates/rsk-device/src/presence.rs:130`, OTP cancel | **2/2; 1/1; 1/1** | Twenty-five arbiter tests cover fresh state, scope mismatch, owning/cross-transport cancellation, spent holds and races |
+| D5, presence | `crates/rsk-device/src/presence.rs:116`, pending and matching scope; `crates/rsk-device/src/presence.rs:124`, FIDO cancel; `crates/rsk-device/src/presence.rs:135`, OTP cancel | **2/2; 1/1; 1/1** | Twenty-five arbiter tests cover fresh state, scope mismatch, owning/cross-transport cancellation, spent holds and races |
 | D6, storage | `crates/rsk-store/src/verified_flash.rs:60`, readback mismatch; `crates/rsk-fs/src/fs.rs:279`, read failure; `crates/rsk-fs/src/fs.rs:336`, complete scan; `crates/rsk-fs/src/fs.rs:578`, complete range walk; `crates/rsk-fs/src/fs.rs:924`, metadata read failure | **1/1; 2/2; 1/1; 1/1; 2/2**, with read-result coupling below | The late-chunk/erase-word fault test takes both readback outcomes. All 168 Fs tests pass under instrumentation, including read-error, incomplete-walk and power-cut-oracle controls |
 
 The focused OpenPGP test records `FF -> F`, `FT -> T`, `T- -> T`.
@@ -104,9 +104,9 @@ UV needs a separate security interpretation. `PinUvAuthToken::new` starts with
 zero permissions and UV false (`crates/rsk-fido/src/state.rs:275`). Production
 `issue_token` calls `begin_using_token` before publishing permissions
 (`crates/rsk-fido/src/clientpin.rs:469-471`). Beginning sets in-use and UV
-(`crates/rsk-fido/src/state.rs:626-634`). The other writers are reset, stop and
+(`crates/rsk-fido/src/state.rs:623-631`). The other writers are reset, stop and
 `consume_after_user_presence`; each revokes GA before or with UV
-(`crates/rsk-fido/src/state.rs:608-620,650-670`). These are the token-state writers
+(`crates/rsk-fido/src/state.rs:605-617,647-667`). These are the token-state writers
 in the firmware and app libraries. Arbitrary proof/test assignments do not
 prove reachability.
 

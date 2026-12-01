@@ -107,3 +107,79 @@ fn a_legacy_blob_with_unusable_primes_keeps_its_own_error() {
         Err(Sw::MEMORY_FAILURE)
     );
 }
+
+#[test]
+fn p521_signing_and_mse_authentication_agree_on_the_message_bits() {
+    use rsk_ec::{Curve, PrivKey};
+    let (dev, mut fs, mut sess) = ready_store();
+    sess.has_pw1 = true;
+    sess.has_pw2 = true;
+    let key = PrivKey::from_scalar(Curve::P521, &[1]).unwrap();
+    for (fid, algo) in [
+        (EF_PK_SIG, EF_ALGO_PRIV1),
+        (EF_PK_AUT, EF_ALGO_PRIV3),
+        (EF_PK_DEC, EF_ALGO_PRIV2),
+    ] {
+        crate::keys::store_ec_key(&dev, &mut fs, &sess, fid, &key).unwrap();
+        fs.put(algo, &[ALGO_ECDSA]).unwrap();
+    }
+    for route in 0..3 {
+        if route == 2 {
+            let mse = Apdu {
+                cla: 0,
+                ins: INS_MSE,
+                p1: 0x41,
+                p2: 0xa4,
+                nc: 3,
+                ne: 0,
+                data: &[0x83, 1, 2],
+                extended: false,
+            };
+            assert_eq!(crate::mse::mse(&mut sess, &mse), Sw::OK);
+        }
+        for length in [66, 67, 129] {
+            let mut digest = vec![0x53; length];
+            let mut signatures = [[0; rsk_ec::MAX_EC_SIG]; 2];
+            for output in &mut signatures {
+                sess.has_pw1 = true;
+                let apdu = Apdu {
+                    cla: 0,
+                    ins: if route == 0 { INS_PSO } else { 0x88 },
+                    p1: if route == 0 { 0x9e } else { 0 },
+                    p2: if route == 0 { 0x9a } else { 0 },
+                    nc: length,
+                    ne: 0,
+                    data: &digest,
+                    extended: false,
+                };
+                let (n, sw) = if route == 0 {
+                    pso(
+                        &dev,
+                        &mut fs,
+                        &mut sess,
+                        &mut Fill,
+                        &mut crate::AlwaysConfirm,
+                        &apdu,
+                        output,
+                    )
+                } else {
+                    crate::internalaut::internal_aut(
+                        &dev,
+                        &mut fs,
+                        &sess,
+                        &mut Fill,
+                        &mut crate::AlwaysConfirm,
+                        &apdu,
+                        output,
+                    )
+                };
+                assert_eq!((n, sw), (rsk_ec::MAX_EC_SIG, Sw::OK));
+                digest[65] ^= 1;
+            }
+            assert_eq!(
+                signatures[0], signatures[1],
+                "route {route}, length {length}"
+            );
+        }
+    }
+}

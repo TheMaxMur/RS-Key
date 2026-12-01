@@ -176,8 +176,8 @@ const SIEVE_WINDOW: u32 = 1 << 14;
 /// [`has_small_factor`] (proved by the `incremental_matches_flat` test); only
 /// the candidate *stream* changes from independent draws to "scan up from a
 /// random odd start", which is exactly how OpenSSL/GMP generate RSA primes.
-/// The primality decision (strong MR + Lucas) is untouched, so this cannot
-/// affect key strength — only search speed.
+/// Each accepted prime ends its window so the next starts from fresh entropy.
+/// The generation pool separately enforces the distance between primes.
 pub struct IncrementalSieve {
     half: usize,
     cnt: usize,

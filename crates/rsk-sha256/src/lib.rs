@@ -9,11 +9,11 @@ use core::fmt;
 use rsk_secret::Secret;
 use sha2::digest::{
     HashMarker, Output, Reset,
-    block_buffer::Eager,
-    core_api::{
-        AlgorithmName, Block, BlockSizeUser, Buffer, BufferKindUser, CoreWrapper, FixedOutputCore,
+    block_api::{
+        AlgorithmName, Block, BlockSizeUser, Buffer, BufferKindUser, CoreProxy, FixedOutputCore,
         OutputSizeUser, UpdateCore,
     },
+    block_buffer::Eager,
     typenum::{U32, U64},
 };
 
@@ -193,16 +193,22 @@ impl fmt::Debug for Sha256Core {
         f.write_str("Sha256Core { ... }")
     }
 }
-pub type Sha256 = CoreWrapper<Sha256Core>;
+sha2::digest::buffer_fixed!(
+    pub struct Sha256(Sha256Core);
+    impl: BaseFixedTraits AlgorithmName Default Clone HashMarker Reset FixedOutputReset;
+);
 
 /// Hash a suffix after one public 64-byte block whose chaining state is known.
 /// The prefix has not been padded; its length still counts in the final digest.
 pub fn digest_after_public_block(state: [u32; 8], suffix: &[u8]) -> [u8; 32] {
     use sha2::Digest;
-    let mut hash = Sha256::from_core(Sha256Core {
-        state: Secret::new(state),
-        blocks: 1,
-    });
+    let mut hash = Sha256::compose(
+        Sha256Core {
+            state: Secret::new(state),
+            blocks: 1,
+        },
+        Default::default(),
+    );
     Digest::update(&mut hash, suffix);
     hash.finalize().into()
 }

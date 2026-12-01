@@ -20,7 +20,7 @@ the log is real. Use `log` for a quick glance, `verify` when the answer matters.
 
 | event | detail |
 |---|---|
-| `BOOT` | first journal touch of each power cycle |
+| `BOOT` | precedes the first new host entry of a power cycle |
 | `MAKE_CREDENTIAL` / `GET_ASSERTION` / `U2F_REGISTER` / `U2F_AUTH` | first 8 bytes of the rpIdHash (only *weakly* pseudonymous, see [Gating](#gating)). A run of the two *silent* variants folds — see below |
 | `RESET` | factory reset (survives it — see below) |
 | `PIN_SET` / `PIN_CHANGE` / `PIN_LOCKOUT` | lockout aux: 0 = retries exhausted, 1 = per-boot block |
@@ -40,7 +40,7 @@ Each entry is a fixed 20 bytes:
 **no wall clock** on the device. `uptime_ms` counts from the moment the key
 *attached to USB*, not from power-on — boot spends seconds before that on TRNG
 seeding and flash migrations, and none of it is time a host could have used.
-Every power cycle opens with a `BOOT` entry, and the sequence number gives total
+Each cycle's first new host entry is preceded by `BOOT`, and the sequence number gives total
 order. Wall-clock attribution is the host's job (e.g. record when you ran
 `rsk audit verify`).
 
@@ -52,7 +52,7 @@ sites*. See [gating](#gating) below. Other events use `detail` for their own sma
 payload (`CFG_MIN_PIN`'s forceChangePin flag, `CONFIG_WRITE`'s run counters); none
 of them records a site.
 
-### Events a silent host can drive cost one slot per run
+### Events a silent host can drive reuse a live slot
 
 The journal is append-only with one bounded exception. Three events can be
 driven on demand with no touch and no PIN, so 128 of any one of them would
@@ -64,14 +64,14 @@ otherwise evict every other entry from the 128-slot window:
 - `U2F_AUTH` from an `AUTHENTICATE` with `P1=0x08` (don't-enforce-user-presence),
   for the same reason.
 
-Each folds a *run* into a single entry that keeps the `seq` and the timestamp of
+Each folds repeats into a live entry that keeps the `seq` and the timestamp of
 the **first** occurrence. The two shapes differ in where the count lives.
 `CONFIG_WRITE` carries its own inside `detail` — `repeats(2 LE) ‖ targets(1)`,
 where `targets` is a `1 << target` mask of every record the run touched — and
-folds only into the newest entry. The two silent FIDO events instead keep the
+reuses the newest live config-write entry. The two silent FIDO events keep the
 `detail` of the first occurrence (so the rpIdHash shown is the first site of the
 run) and count the rest in the entry's trailing `repeats(2 LE)`, scanning the
-whole window rather than only the newest entry, so interleaving two of them does
+whole window, as config writes do, so interleaving the three event classes does
 not defeat the fold. A gestured assertion always earns its own slot.
 `rsk audit log` renders both:
 
@@ -83,17 +83,17 @@ not defeat the fold. A gestured assertion always earns its own slot.
 
 Two consequences worth knowing:
 
-- **A run never folds across a power cycle**, so the `BOOT` entry between two runs
-  is never swallowed.
+- **Repeats fold across power cycles.** A repeated silent event reuses its live
+  entry without adding `BOOT`. The next new host entry still gets its own `BOOT`.
 - **A fold moves the chain head without advancing `seq_next`.** Seeing the same
   `seq_next` with a different head is legitimate, not a tamper signal; `verify`
   re-folds the exported window and still matches.
 
-This bounds the flood, it does not remove it: a phy write latches a reboot, so a
-host willing to make the key re-enumerate can still spend two slots per cycle
-(a fresh `BOOT` plus a fresh run). Each cycle is a visible re-enumeration, and
-building `--features strict-config` — which puts the write behind a touch and a
-PIN token — is the complete answer.
+Interleaving these events or rebooting between them cannot keep allocating new
+slots while their summaries remain live. A summary keeps its original timestamp
+and first occurrence's detail; its repeat count spans later boots and saturates
+at 65,535 additional occurrences. It does not record every reboot or each site's
+individual use. `strict-config` also puts config writes behind touch and a PIN.
 
 A `log` run prints a header, the chain state, then the window:
 

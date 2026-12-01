@@ -250,7 +250,7 @@ command-routing guard, not a sandbox for arbitrary Python extensions.
 | `card-states` | Same/different/invalid/prefix/suffix selection, cross-applet recovery, populated PIV key PIN policies and one-shot grant consumption, object length/chaining/rollback, OpenPGP PW1.81/PW1.82 isolation and counter scope, DO ACL and restoration, separately permitted PIN change/restore |
 | `transport` | Invalid INIT lengths, malformed/absent/duplicate/reordered continuations, excessive declared length, exact HID errors, valid PING after each error, INIT resynchronization; raw faults excluded on Trezor |
 | `management-states` | Invalid/read-only tags; set/change/clear config lock through each selected writer, then missing/wrong/short unlock through every selected writer; shared lock readback and unchanged configuration |
-| `vendor` | RS-Key classical/hybrid MSE, decrypted export when unsealed, repeated/consumed-channel refusals, malformed MSE points/KEM, config identity rewrite/rejection/readback, audit window/chain and nonce-bound signature checks |
+| `vendor` | RS-Key classical/hybrid MSE, decrypted export bound to the original handshake, refused rekeys preserving that handshake, consumed-channel refusals, malformed MSE points/KEM, config identity rewrite/rejection/readback, audit window/chain and nonce-bound signature checks |
 | `fido-extensions`, `fido-lists` | credProtect levels and UV visibility; credBlob lengths/update preservation; hmac-secret-mc protocols/salts/invalid inputs; separate largeBlob extension; payment/uvm; algorithm preference and alternative identifiers; allow/exclude list size and matching-position boundaries; foreign ID lengths and options |
 | `fido-sequences`, `fido-lifetimes` | Three independently signed resident assertions under one RP; complete/restarted/interrupted/expired cursors; token idle expiry, persistent read-only lifetime and replacement; 600-second absolute cap under periodic use |
 | `fido-lifecycle`, `fido-reset-bio` | Persistent read-only mutation refusals, encrypted identifier/store-state decryption and changes; built-in UV and profiled preview commands; separately gated biometric enrollment/rename/removal and FIDO reset with old-credential invalidation |
@@ -320,8 +320,10 @@ bounded seeded pairwise covering array. These
 finite expansions do not establish every possible input/history combination.
 `plan --seed VALUE` makes the generated portion reproducible and opens no device.
 
-Scenario contract revision 3 identifies the expanded semantic controls and
-corrected fixture behavior. Comparisons reject differing scenario revisions,
+Scenario contract revision 4 binds every export to its MSE public key and binds
+that key into the clientPIN MAC. A refused rekey preserves the original channel;
+parsed consumers retire it even on failure. Device-PIN attempt guards also apply
+when a host PIN exists. Comparisons reject differing scenario revisions,
 parameters or generation methods and omit their timing ratios. Original raw
 captures remain intact; a contract change needs a fresh run for comparison.
 

@@ -62,25 +62,25 @@ CONSTANTS
     BugTokenSurvivesPinChange,    \* clientpin.rs:335  resetPinUvAuthToken
     BugSetPinKeepsPpuat,          \* clientpin.rs:227-231
     BugChangePinKeepsPpuat,       \* clientpin.rs:324-328
-    BugStopUsingKeepsPerms,       \* state.rs:697-712  stopUsingPinUvAuthToken
-    BugNoConsumeAfterUp,          \* state.rs:673-684  GHSA-wqjm-653g-hgw3
+    BugStopUsingKeepsPerms,       \* state.rs:694-709  stopUsingPinUvAuthToken
+    BugNoConsumeAfterUp,          \* state.rs:670-681  GHSA-wqjm-653g-hgw3
     \* the three below cite crates/rsk-device/src/presence.rs -- the bare name
     \* also resolves to firmware/src/presence.rs since the arbitration was lifted
-    BugUnscopedCancel,            \* crates/rsk-device/src/presence.rs:118-122
-    BugTouchNotSpent,             \* crates/rsk-device/src/presence.rs:203-211,226
-    BugSoftLockLostOnWarmReset,   \* crates/rsk-device/src/lib.rs:132-141 PinLock across sys_reset
+    BugUnscopedCancel,            \* crates/rsk-device/src/presence.rs:123-127
+    BugTouchNotSpent,             \* crates/rsk-device/src/presence.rs:208-216,231
+    BugSoftLockLostOnWarmReset,   \* crates/rsk-device/src/lib.rs:137-146 PinLock across sys_reset
     BugWarmResetReopensWindow,    \* reset.rs:266-267  in_reset_window
     BugCmWalkIgnoresChannel,      \* state.rs:178-189  may_walk_rps
     BugDeleteRpBeforeCred,        \* credmgmt.rs:759-767 deleteCredential order
     BugBackupSealedNotAGate,      \* reset.rs:222-259 is_fido_gate_fid (run-36)
-    BugConsumeKeepsMcGa,          \* state.rs:679-684  a narrowed 6.5.5.7 triad
-    BugNoDropStaleCancelAtEntry,  \* crates/rsk-device/src/presence.rs:195-196
-    BugWrongPinKeepsToken,        \* clientpin.rs:857  the pre-E38 tree
+    BugConsumeKeepsMcGa,          \* state.rs:676-681  a narrowed 6.5.5.7 triad
+    BugNoDropStaleCancelAtEntry,  \* crates/rsk-device/src/presence.rs:103-110
+    BugWrongPinKeepsToken,        \* clientpin.rs:860  the pre-E38 tree
     BugSeedDoesNotLead,           \* reset.rs:108-120 / fs.rs `first`, pre-0x08BF
     BugNoTouchRequired,           \* the presence gate on mc / ga
     BugStateResetAfterWipe,       \* reset.rs:104-107 ctx.state.reset() ordering
     BugPanelCancelable,           \* the panel's half of request_cancel's scope test
-    BugUnscopedOtpCancel,         \* crates/rsk-device/src/presence.rs:127
+    BugUnscopedOtpCancel,         \* crates/rsk-device/src/presence.rs:132
     BugLocalPinKeepsToken,        \* crates/rsk-display/src/gates.rs:149
     BugSetPinOverExisting,        \* clientpin.rs:201-203 setPIN over a live PIN
     BugHostPreemptsLocalWait,     \* the button's owner, taken by a host command
@@ -100,7 +100,7 @@ CONSTANTS
 CONSTANTS
     BugAssertWedgesOnTimeout,     \* getassertion.rs: only a confirm completes it
     BugWaitScopeNotCleared,       \* worker.rs:600  set_wait_scope(SCOPE_NONE)
-    BugWalkNeverExpires           \* state.rs:770-776 expire_stale_sequences
+    BugWalkNeverExpires           \* state.rs:767-773 expire_stale_sequences
 
 (* A switch on the SHAPE of the fairness assumption rather than on a behaviour: *)
 (* E160 verbatim, LocalCeremonyEnds folded back into OpAdvances, where          *)
@@ -170,7 +170,7 @@ Symm == Permutations(RPs) \cup Permutations(Channels)
 (* eleven missing subsets reach no violation at the three scopes measured.   *)
 (*                                                                           *)
 (* getPinToken 0x05 grants exactly {mc,ga} (clientpin.rs:422-426), and       *)
-(* consume_after_user_presence leaves {} (lbw only, state.rs:681).           *)
+(* consume_after_user_presence leaves {} (lbw only, state.rs:678).           *)
 Perms    == {"mc", "ga", "cm", "acfg"}
 PermSets == IF WidePerms
               THEN SUBSET Perms
@@ -211,7 +211,7 @@ VARIABLES
     plat,   \* the platform's copy: [held, verifies, revoked]  (ghost + wire)
     pres,   \* presence: [scope,cancelReq,cancelBy,granted,pressing,spent,usedBy]
     walk,   \* credentialManagement enumerate cursor: [open, chan] (state.rs:118)
-    sys,    \* [warmBoot, clock]                               (state.rs:438-447)
+    sys,    \* [warmBoot, clock]                               (state.rs:431-440)
     op,     \* the in-flight multi-flash-write sequence: [kind, t, rp, step]
     \* Ghost snapshot taken when a reset's touch lands:
     \* [seen, pin, auv, surv, seed, sealed]. `surv` starts as the credentials
@@ -225,7 +225,7 @@ VARIABLES
     snap,
     upSpent,\* ghost: a user-presence test has been spent since the token issued
     viol,   \* ghost: the set of invariant names some step has violated
-    \* `state.keydev_dec` (state.rs:398-400): the seed a vendor UNLOCK decrypted
+    \* `state.keydev_dec` (state.rs:391-393): the seed a vendor UNLOCK decrypted
     \* into RAM on a soft-locked device. NOT a second seed -- it is the SAME
     \* owner's seed by another route, and `Ctx::load_keydev` PREFERS it
     \* (crates/rsk-fido/src/lib.rs:107-116), so deleting the flash record does
@@ -317,7 +317,7 @@ KeepSurv(sn, reach) == IF reach THEN sn
 
 (***************************************************************************)
 (* Presence -- one physical button serves every applet, so the wait carries *)
-(* an owner. crates/rsk-device/src/presence.rs:25-169, 190-250.            *)
+(* an owner. crates/rsk-device/src/presence.rs:25-174, 195-255.            *)
 (***************************************************************************)
 
 Idle == op.kind = "none"
@@ -325,7 +325,7 @@ WaitOpen == pres.scope # NoOwner /\ pres.granted = "none"
 
 \* ONE BUTTON, ONE CEREMONY: a host command may not open a wait over one that is
 \* already running. The worker is synchronous and the panel yields to a queued
-\* host command only outside a hold (crates/rsk-display/src/lib.rs:199-205), so
+\* host command only outside a hold (crates/rsk-display/src/lib.rs:201-207), so
 \* the firmware never reassigns WAIT_SCOPE out from under a live ceremony.
 \*
 \* FOUR sites carry it: RegisterStart, AssertStart, ResetStart and
@@ -345,10 +345,9 @@ ButtonFreeGuard  == IF BugHostPreemptsLocalWait THEN TRUE
                                                 ELSE pres.scope = NoOwner
 ButtonFreePolicy == pres.scope = NoOwner
 
-\* ButtonWait::wait entry: crates/rsk-device/src/presence.rs:195-196 drops a
-\* cancel left over from an already-finished request, so each wait starts clean.
-\* It is the ONLY thing that eats a cancel latched by a dispatch that never
-\* waited -- see HostCancelLatched; the exit clear at :225-226 cannot help there.
+\* Dispatch scope entry clears an older cancel (crates/rsk-device/src/presence.rs:103-110).
+\* OpenWaitFor combines dispatch start and wait opening; early current-request
+\* cancellation is covered by host tests outside this abstraction.
 OpenWaitFor(t) ==
     IF BugNoDropStaleCancelAtEntry
       THEN [pres EXCEPT !.scope = t, !.granted = "none"]
@@ -356,7 +355,7 @@ OpenWaitFor(t) ==
                         !.granted = "none"]
 
 \* The dispatch is over; set_wait_scope(SCOPE_NONE) so an on-panel ceremony is
-\* nobody's to cancel (crates/rsk-device/src/presence.rs:103-105), and
+\* nobody's to cancel (crates/rsk-device/src/presence.rs:103-110), and
 \* :226 clears a cancel that raced in.
 ClosedWait(p) ==
     IF BugWaitScopeNotCleared
@@ -366,7 +365,7 @@ ClosedWait(p) ==
                      !.cancelBy = NoOwner, !.granted = "none"]
 
 \* The user's finger. PressUp clears `spent` exactly as
-\* crates/rsk-device/src/presence.rs:210 does.
+\* crates/rsk-device/src/presence.rs:215 does.
 \* `usedBy` is a ghost naming the transport that has already been served by the
 \* CURRENT continuous hold, so it is cleared by every release: a second press
 \* is a second consent, and only an uninterrupted hold can be double-spent.
@@ -384,7 +383,7 @@ PressUp ==
                     upSpent, viol, ram >>
 
 \* CTAPHID_CANCEL for the channel being processed. rsk-usb ctaphid.rs:929-931
-\* raises it; crates/rsk-device/src/presence.rs:118-122 is the scope check that decides
+\* raises it; crates/rsk-device/src/presence.rs:123-127 is the scope check that decides
 \* whether it may end THIS wait. Only the CTAPHID transport can send one.
 \* E45's ruling in one line: request_cancel accepts ONLY while the wait it would
 \* end belongs to CTAPHID, so a host cancel is a no-op against a CCID ceremony,
@@ -404,8 +403,8 @@ HostCancel ==
 \* WAIT_SCOPE is set around the whole DISPATCH (worker.rs:484-489), not around
 \* the touch wait, so Arbiter::request_cancel accepts a cancel during a FIDO
 \* command that never opens one -- getInfo, a denied CBOR, getAssertion up:false.
-\* Nothing clears `cancel_requested` when that dispatch ends, so the latch
-\* survives into the next transport's wait and only the wait-entry clear eats it.
+\* Without the scope-boundary clear, a cancellation from that dispatch
+\* can survive into the next request; OpenWaitFor models the boundary clear.
 \* Modelling the cancel as raisable ONLY inside an open wait made that defence
 \* look redundant. Wider than the firmware in one direction (a CCID dispatch
 \* holds SCOPE_CCID, which request_cancel refuses) -- sound for safety.
@@ -416,7 +415,7 @@ HostCancelLatched ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, walk, sys, op, snap,
                     upSpent, viol, ram >>
 
-\* crates/rsk-device/src/presence.rs:203-208: a press the previous
+\* crates/rsk-device/src/presence.rs:208-213: a press the previous
 \* ceremony already consumed is not
 \* consent for this one. `stillHeld` is the debounce at :277-288 giving up with
 \* the finger down (TRUE) or the user releasing (FALSE); both are reachable.
@@ -438,7 +437,7 @@ TouchConfirm ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, walk, sys, op, snap,
                     upSpent, ram >>
 
-\* crates/rsk-device/src/presence.rs:212-214. A cancel raised by
+\* crates/rsk-device/src/presence.rs:217-219. A cancel raised by
 \* transport A must never end a wait
 \* owned by transport B.
 TouchCancel ==
@@ -451,7 +450,7 @@ TouchCancel ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, walk, sys, op, snap,
                     upSpent, ram >>
 
-\* crates/rsk-device/src/presence.rs:215-217. Modelled as always
+\* crates/rsk-device/src/presence.rs:220-222. Modelled as always
 \* enabled rather than tied to the
 \* clock: an over-approximation (more behaviours), sound for safety.
 TouchTimeout ==
@@ -464,11 +463,9 @@ TouchTimeout ==
 \* to cancel. An on-panel ceremony -- Settings, Backup's reveal-recovery hold,
 \* the Passkeys delete -- runs BETWEEN dispatches, where the worker has left
 \* WAIT_SCOPE at SCOPE_NONE (firmware/src/worker.rs:598-600); an OTP frame's wait
-\* runs under SCOPE_OTP (firmware/src/worker.rs:735-737). Both clear a stale
-\* cancel at their own wait's entry -- the panel in its own loop
-\* (crates/rsk-display/src/presence.rs:41-44), not in ButtonWait::wait -- so
-\* OpenWaitFor stands for two different drops here and
-\* BugNoDropStaleCancelAtEntry removes both at once.
+\* runs under SCOPE_OTP (firmware/src/worker.rs:735-737). The shared dispatch
+\* boundary clears older cancels for both button and panel builds. OpenWaitFor
+\* models that boundary; BugNoDropStaleCancelAtEntry removes its clear.
 \*
 \* NARROWER than a display build in one way, stated because it is the risk
 \* direction: that build compiles ButtonWait out entirely
@@ -500,7 +497,7 @@ LocalCeremonyEnds ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, walk, sys, op, snap,
                     upSpent, viol, ram >>
 
-\* cancel_otp_wait (crates/rsk-device/src/presence.rs:126-137): the host's dummy
+\* cancel_otp_wait (crates/rsk-device/src/presence.rs:131-142): the host's dummy
 \* 0x8f write, or a frame that supersedes the wait, ends an OTP ceremony. It is a
 \* SECOND writer of the same `cancel_requested` AtomicBool the CTAPHID door
 \* writes, and the only thing keeping the two apart is its own scope test -- the
@@ -521,14 +518,14 @@ OtpCancelWait ==
 \* THE FOUR CALL SITES DO NOT TEST THE SAME THING, and the difference is
 \* load-bearing. makeCredential (makecredential.rs:605-608) and getAssertion
 \* (getassertion.rs:446-449) test the MAC, `user_verified()` -- which is
-\* `in_use && user_verified` (state.rs:779-781) -- the permission bit and the
+\* `in_use && user_verified` (state.rs:776-778) -- the permission bit and the
 \* rpId binding. authenticatorConfig (config.rs:245-247) and
 \* credentialManagement (credmgmt.rs:300) test the MAC and the permission bit
 \* ONLY: neither consults `in_use`.
 \*
 \* So for those two the sole thing separating a stopped or expired token from a
 \* live authorization is that stopUsingPinUvAuthToken ALSO zeroes the
-\* permissions (state.rs:664-665). `verify_token` is a MAC over bytes that stay
+\* permissions (state.rs:661-662). `verify_token` is a MAC over bytes that stay
 \* put, so it keeps succeeding. Modelling one uniform guard hid that, and hid
 \* the BugStopUsingKeepsPerms mutant with it.
 TokenGuardUv(p, rp) ==
@@ -581,7 +578,7 @@ McTokenlessGuard(disc) ==
     /\ (BugTokenlessIgnoresAlwaysUv \/ ~gate.alwaysUv)
     /\ (BugUvNotRqdIgnoresRk \/ ~(pin.set /\ disc))
     \* `in_use`, and it is the ONE conjunct that is not in the cited Rust. The
-    \* carve-out itself does not test it; what does is state.rs:651, where
+    \* carve-out itself does not test it; what does is state.rs:648, where
     \* `consume_after_user_presence` is a no-op unless a token is in use. Above
     \* that line the ND touch SPENDS a live token without binding it -- an
     \* `Ops` edge tier A has no word for, its `UseMc` requiring both
@@ -609,7 +606,7 @@ TokenBypass ==
       \cup (IF tok.live /\ ~plat.revoked
               THEN {} ELSE {"NoTokenAfterInvalidation"})
 
-\* CTAP 2.1 6.5.5.7 post-user-presence triad (state.rs:673-684). Spending the
+\* CTAP 2.1 6.5.5.7 post-user-presence triad (state.rs:670-681). Spending the
 \* token down to largeBlobWrite is what stops a follow-on authenticatorConfig
 \* riding the touch that a getAssertion just collected (GHSA-wqjm-653g-hgw3).
 \* BugConsumeKeepsMcGa is the narrow fix somebody could have written for that
@@ -638,13 +635,13 @@ BoundConsumedTok(r) ==
 (***************************************************************************)
 
 \* clientpin.rs:370-373 -- a PIN must exist, have budget, and the RAM soft lock
-\* must not be engaged. clientpin.rs:813 self-defends the decrement at zero.
+\* must not be engaged. clientpin.rs:816 self-defends the decrement at zero.
 PinAttemptEnabled == pin.set /\ pin.retries > 0 /\ ~lock.soft
 
 \* The requirement the soft lock encodes: after MismatchLimit consecutive
 \* mismatches no further attempt is accepted until a REAL power cycle. The
 \* policy counter is cleared only by PowerCut, never by a host-requested warm
-\* reset -- which is the whole point of crates/rsk-device/src/lib.rs:132-141.
+\* reset -- which is the whole point of crates/rsk-device/src/lib.rs:137-146.
 PinAttemptPolicy == pin.set /\ pin.retries > 0 /\ lock.policyMism < MismatchLimit
 
 \* EF_MINPINLEN[1], the forced-PIN-change flag, and it is a GATE: while it stands
@@ -654,7 +651,7 @@ PinAttemptPolicy == pin.set /\ pin.retries > 0 /\ lock.policyMism < MismatchLimi
 \* action here at all, so neither the guard nor its switch models it.
 \*
 \* WHO CLEARS IT, read rather than assumed. changePIN does (clientpin.rs:333) and
-\* the PANEL's own set/change does (clientpin.rs:1366, inside store_local_pin --
+\* the PANEL's own set/change does (clientpin.rs:1369, inside store_local_pin --
 \* a flow this module has no action for). The host setPIN does NOT: store_new_pin
 \* touches no EF_MINPINLEN byte, so a PIN established over a standing flag leaves
 \* it standing. A first draft cleared it in SetPinWrite, which was a transition
@@ -667,7 +664,7 @@ PinAttemptPolicy == pin.set /\ pin.retries > 0 /\ lock.policyMism < MismatchLimi
 TokenIssuanceGuard  == IF BugForceChangeIgnored THEN TRUE ELSE ~gate.forceChange
 TokenIssuancePolicy == ~gate.forceChange
 
-\* clientpin.rs:816-890. The lockout ladder: spend, read back, compare.
+\* clientpin.rs:819-893. The lockout ladder: spend, read back, compare.
 \* `policy` is the SECOND refusal, and it belongs to the issuing doors rather
 \* than to the ladder: the forced-change check runs after the verify, costs no
 \* retry, and the change door -- which is how the flag is cleared -- must not
@@ -678,13 +675,13 @@ PinAttempt(correct, policy) ==
     /\ viol' = IF PinAttemptPolicy /\ policy THEN viol
                                    ELSE viol \cup {"NoAuthorizationBypass"}
     /\ IF correct
-         THEN \* clientpin.rs:886-888 reset the budget and the mismatch batch.
+         THEN \* clientpin.rs:889-891 reset the budget and the mismatch batch.
               /\ pin' = [pin EXCEPT !.retries = MaxRetries]
               /\ lock' = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
          ELSE LET r == pin.retries - 1 IN
               /\ pin' = [pin EXCEPT !.retries = r]
               /\ lock' = IF r = 0
-                           THEN lock            \* clientpin.rs:858-863 hard lock
+                           THEN lock            \* clientpin.rs:861-866 hard lock
                            ELSE [lock EXCEPT
                                    !.mism = lock.mism + 1,
                                    !.policyMism =
@@ -695,7 +692,7 @@ PinAttempt(correct, policy) ==
 
 \* getPinUvAuthTokenUsingPinWithPermissions: a correct PIN mints a fresh
 \* session token (clientpin.rs:465-479) and resets the credMgmt cursor
-\* (state.rs:607-622).
+\* (state.rs:604-619).
 GetPinToken(ps, r) ==
     /\ PinAttempt(TRUE, TokenIssuancePolicy)
     /\ TokenIssuanceGuard
@@ -707,7 +704,7 @@ GetPinToken(ps, r) ==
     /\ upSpent' = FALSE
     /\ UNCHANGED << gate, store, pres, sys, op, snap, ram >>
 
-\* clientpin.rs:849 regenerates the ECDH key on a mismatch and :829 drops any
+\* clientpin.rs:852 regenerates the ECDH key on a mismatch and :829 drops any
 \* outstanding pinUvAuthToken with it, through all three doors -- measured off a
 \* YubiKey rather than taken from the spec, and it is the safe direction. The
 \* model used to say the token was untouched here, which is the tree as it stood
@@ -719,7 +716,7 @@ WrongPin ==
     /\ plat' = [plat EXCEPT !.verifies = IF BugWrongPinKeepsToken
                                            THEN plat.verifies ELSE FALSE,
                             !.revoked = TRUE]
-    \* reset_pin_uv_auth_token calls cm.reset() (state.rs:650): the cursor dies
+    \* reset_pin_uv_auth_token calls cm.reset() (state.rs:647): the cursor dies
     \* with the token that granted it.
     /\ walk' = IF BugWrongPinKeepsToken THEN walk
                                         ELSE [open |-> FALSE, chan |-> NoChan]
@@ -743,9 +740,9 @@ MintPpuat ==
 \* It spends the SAME persistent retry counter the wire path spends -- a correct
 \* PIN refills it, a wrong one costs a try -- because
 \* `spend_and_verify_local_pin` is `spend_and_verify_pin_at(EF_PIN, ..)`
-\* (crates/rsk-fido/src/clientpin.rs:1214-1220). What it deliberately does NOT
+\* (crates/rsk-fido/src/clientpin.rs:1217-1223). What it deliberately does NOT
 \* touch is the CTAP session: no ECDH regeneration, no RAM 3-strikes lock, no
-\* journal (crates/rsk-fido/src/clientpin.rs:1208-1212). So this is not a
+\* journal (crates/rsk-fido/src/clientpin.rs:1211-1215). So this is not a
 \* PinAttempt: the pad neither consults `lock.soft` nor arms it, and the
 \* persistent 8-try counter is the whole gate. A host-soft-locked device still
 \* takes PIN entry at the pad, which is the documented recovery.
@@ -753,7 +750,7 @@ MintPpuat ==
 \* gate" while nothing could see it move: deleting it left the reachable space
 \* BIT-IDENTICAL at 79 985 500 states. `spend_and_verify_pin_at` refuses at zero
 \* before any compare and a correct PIN at zero must not refill
-\* (crates/rsk-fido/src/clientpin.rs:1248-1250), which is the same shape
+\* (crates/rsk-fido/src/clientpin.rs:1251-1253), which is the same shape
 \* PinAttemptEnabled / PinAttemptPolicy carry for the wire path.
 LocalPinGuard  == IF BugLocalPinIgnoresBudget THEN pin.set
                                               ELSE pin.set /\ pin.retries > 0
@@ -762,7 +759,7 @@ LocalPinEnabled == Idle /\ LocalPinGuard
 
 \* E66. A clientPIN refused at the pad is changePIN's failed old-PIN check
 \* performed locally, and over USB that check ends the host's outstanding
-\* pinUvAuthToken (clientpin.rs:857) -- so it must here too, or the panel is a
+\* pinUvAuthToken (clientpin.rs:860) -- so it must here too, or the panel is a
 \* door the revocation rule does not cover. `ends_host_token`
 \* (crates/rsk-display/src/gates.rs:142-149) is the Rust's own test and it is
 \* deliberately narrow in two ways the model reproduces: the FIDO scope only (a
@@ -772,7 +769,7 @@ LocalPinEnabled == Idle /\ LocalPinGuard
 \* turned away before any compare -- which `LocalPinEnabled` already excludes.
 \*
 \* Modelled as taking effect at once. The hook is consumed by the next CBOR
-\* dispatch (crates/rsk-device/src/ctap.rs:372, crates/rsk-device/src/lib.rs:123-125),
+\* dispatch (crates/rsk-device/src/ctap.rs:372, crates/rsk-device/src/lib.rs:128-130),
 \* not inside gates.rs. Nothing can use the token in between: every command that
 \* reads it is a CBOR command and the flag is spent before the dispatch runs.
 LocalPinWrong ==
@@ -791,7 +788,7 @@ LocalPinWrong ==
     /\ UNCHANGED << gate, store, lock, pres, sys, op, snap, upSpent, ram >>
 
 \* A correct PIN at the pad refills the persistent budget
-\* (crates/rsk-fido/src/clientpin.rs:1214-1220) and grants NOTHING host-visible:
+\* (crates/rsk-fido/src/clientpin.rs:1217-1223) and grants NOTHING host-visible:
 \* no token, no `pcmr`, no CCID security status. It also leaves the RAM soft lock
 \* armed, which fails closed -- the host stays blocked until a replug.
 LocalPinOk ==
@@ -853,7 +850,7 @@ SetPinWrite ==
     /\ pin' = [set |-> TRUE, retries |-> MaxRetries, everSet |-> TRUE]
     /\ lock' = [lock EXCEPT !.soft = FALSE, !.mism = 0, !.policyMism = 0]
     \* AND IT DOES NOT CLEAR THE FORCED-CHANGE FLAG. `store_new_pin`
-    \* (clientpin.rs:1030-1055) touches no EF_MINPINLEN byte and `set_pin` does not
+    \* (clientpin.rs:1033-1058) touches no EF_MINPINLEN byte and `set_pin` does not
     \* either, so a PIN established over a standing flag leaves it standing --
     \* changePIN is the only host way out. A first draft cleared it here.
     /\ op' = IF BugPinWriteBeforeRevoke THEN [op EXCEPT !.step = 1] ELSE NoOp
@@ -896,7 +893,7 @@ ChangePinWrite == \* clientpin.rs:329 store_new_pin
     /\ UNCHANGED << store, tok, plat, pres, walk, sys, upSpent, ram >>
 
 \* clientpin.rs:335 resetPinUvAuthToken -- RAM only, and it must end every
-\* session credential the old PIN authorized (state.rs:607-622).
+\* session credential the old PIN authorized (state.rs:604-619).
 ChangePinRotateToken ==
     /\ op.kind = "chpin" /\ op.step = 2
     /\ tok'  = IF BugTokenSurvivesPinChange
@@ -911,7 +908,7 @@ ChangePinRotateToken ==
     /\ UNCHANGED << pin, gate, store, lock, pres, sys, snap, upSpent, viol,
                     ram >>
 
-\* stopUsingPinUvAuthToken (state.rs:697-712) / expire_stale_token (:731-743).
+\* stopUsingPinUvAuthToken (state.rs:694-709) / expire_stale_token (:731-743).
 \* The bytes stay put; in_use = FALSE and zero permissions make every
 \* downstream check fail closed. Modelled as always enabled -- an
 \* over-approximation of the 30 s / 600 s timers.
@@ -1033,7 +1030,7 @@ RegisterNdStart(t) ==
 
 \* One step and not two, because there is no write to order after the touch --
 \* the response is all that follows it. `tok` is UNCHANGED rather than
-\* `ConsumedTok`: the guard admits only `~tok.live`, where state.rs:651 makes
+\* `ConsumedTok`: the guard admits only `~tok.live`, where state.rs:648 makes
 \* `consume_after_user_presence` a no-op, so the two are the same function here
 \* and the equality is what lets tier A read this as a `Noop`.
 RegisterNdTouched ==
@@ -1131,12 +1128,12 @@ ConfigOp ==
     /\ UNCHANGED << pin, store, lock, pres, sys, op, upSpent, ram >>
 
 (***************************************************************************)
-(* Vendor BACKUP_FINALIZE -- vendor.rs:980-987, and its on-device twin      *)
-(* mark_backup_sealed (vendor.rs:1056-1062).                                  *)
+(* Vendor BACKUP_FINALIZE -- vendor.rs:988-995, and its on-device twin      *)
+(* mark_backup_sealed (vendor.rs:1064-1070).                                  *)
 (***************************************************************************)
 
 \* Writing EF_BACKUP_SEALED closes the one-time seed-export window: after it,
-\* BACKUP_EXPORT refuses (vendor.rs:874) and the display's recovery-phrase
+\* BACKUP_EXPORT refuses (vendor.rs:878) and the display's recovery-phrase
 \* reveal is gone, until a reset reopens the window. Modelled UNGATED -- the
 \* real one carries the PIN half and a deliberate hold -- which widens only the
 \* states the marker can be SET in, never the states it can be LOST in, and it
@@ -1148,7 +1145,7 @@ BackupFinalize ==
     /\ UNCHANGED << pin, store, lock, tok, plat, pres, walk, sys, op, snap,
                     upSpent, viol, ram >>
 
-\* Vendor UNLOCK (vendor.rs:588-617): the host presents the 32-byte lock key over
+\* Vendor UNLOCK (vendor.rs:590-619): the host presents the 32-byte lock key over
 \* the MSE channel, the wrapped seed on flash decrypts, and `state.keydev_dec`
 \* holds it until power-off. No PIN and no touch -- knowing the lock key IS the
 \* authorization -- so this is not modelled as a gate, only as the one door
@@ -1328,7 +1325,7 @@ ResetConfirmed ==
     /\ op' = [op EXCEPT !.step = IF BugResetGatesFirst THEN 2 ELSE 1]
     \* `ctx.state.reset()` in full, not only its `keydev_dec` half: the session
     \* token, the platform's copy of it and the enumerate cursor die here too
-    \* (state.rs:561-577). Modelling only the seed left a live token outliving
+    \* (state.rs:558-574). Modelling only the seed left a live token outliving
     \* the deletion of EF_PIN once ResetAborts could strand one, which is
     \* 2 152 364 states the firmware cannot be in -- and it refuted ConfigGuard's
     \* own justification, that a live token implies a PIN was set. The clientPIN
@@ -1516,7 +1513,7 @@ VolatileCleared ==
     /\ upSpent' = FALSE
 
 \* EVERY boot runs ensure_seed, not just the one at the end of a reset:
-\* firmware/src/main.rs:834 and tools/emu/src/device.rs:513; one that cannot read
+\* firmware/src/main.rs:834 and tools/emu/src/device.rs:520; one that cannot read
 \* the fused key runs none, which this action, allowing more, over-approximates. A cut that stranded
 \* the device mid-wipe therefore comes back WITH a seed and can hold usable
 \* credentials again. Leaving it out made the model less permissive than the
@@ -1546,7 +1543,7 @@ PowerCut ==
     /\ UNCHANGED viol
 
 \* A host-requestable warm reset (SCB::sys_reset -- vendor 0x1F P1=0, the
-\* rescue twin, the phy config-write auto-reboot). crates/rsk-device/src/lib.rs:132-141
+\* rescue twin, the phy config-write auto-reboot). crates/rsk-device/src/lib.rs:137-146
 \* carries the PinLock across it from either transport; reset.rs:267 makes it CLOSE the reset window.
 WarmReset ==
     /\ VolatileCleared
@@ -1564,7 +1561,7 @@ Tick ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, pres, walk, op, snap,
                     upSpent, viol, ram >>
 
-\* expire_stale_sequences (state.rs:770-776): an enumerate cursor idle past
+\* expire_stale_sequences (state.rs:767-773): an enumerate cursor idle past
 \* STATEFUL_WALK_IDLE_MS is reset, WHATEVER opened it. The model closed a walk
 \* only through the session token, and that docstring says in as many words why
 \* the token is not enough -- "a `pcmr` token never expires", so a walk opened by
@@ -1661,7 +1658,7 @@ OpAdvances ==
     \/ ResetFinish \/ ResetAborts
 
 \* The presence wait times out on its own budget
-\* (crates/rsk-device/src/presence.rs:215-216),
+\* (crates/rsk-device/src/presence.rs:220-221),
 \* so it resolves with no finger and no cancel. This is the assumption that makes
 \* every ceremony terminate, and it is the one the firmware most clearly owes.
 \*
@@ -1741,7 +1738,7 @@ NoAuthorizationBypass ==
     \* the authenticatorConfig the advisory named and not a second assertion.
     /\ (upSpent /\ tok.live) => tok.perms = {}
     \* The RAM soft lock must reflect the policy it stands for: MismatchLimit
-    \* consecutive mismatches and no real power cycle since (crates/rsk-device/src/lib.rs:132-141).
+    \* consecutive mismatches and no real power cycle since (crates/rsk-device/src/lib.rs:137-146).
     /\ (lock.policyMism >= MismatchLimit) => lock.soft
 
 \* A presence decision produced for one transport is never applied to
@@ -1767,7 +1764,7 @@ NoTokenAfterInvalidation ==
     /\ "NoTokenAfterInvalidation" \notin viol
     \* Every path that retires a session token must leave nothing behind that
     \* still opens a door. `verify_token` is a MAC over bytes that stay put, so
-    \* zero permissions is the whole defence (state.rs:664-665).
+    \* zero permissions is the whole defence (state.rs:661-662).
     /\ ~(plat.held /\ plat.revoked /\ tok.perms # {})
     \* And every path that revokes the persistent grant must DELETE the record,
     \* not merely stop honouring it (clientpin.rs:227-231, :300-304).

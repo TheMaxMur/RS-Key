@@ -101,7 +101,12 @@ impl Arbiter {
     /// dispatch, `SCOPE_NONE` between them so an on-panel ceremony is nobody's
     /// to cancel.
     pub fn set_wait_scope(&self, scope: u8) {
+        // Retire the old scope before clearing its cancel, so an interrupt
+        // cannot leave a FIDO cancellation for the next local ceremony.
         self.wait_scope.store(scope, Ordering::Release);
+        #[cfg(test)]
+        tests::interrupt_scope_change(self);
+        self.cancel_requested.store(false, Ordering::Release);
     }
 
     /// Is a touch pending *for `scope`*? Every transport hook needs the
@@ -191,15 +196,15 @@ impl ButtonWait {
     /// The caller owns the touch indicator: the LED is switched before this and
     /// restored after, so nothing here needs to know a board has one.
     pub fn wait<B: Board>(&mut self, arb: &Arbiter, board: &mut B) -> Outcome {
-        // Drop any cancel left from an earlier (already-finished) request so
-        // this wait starts clean.
-        arb.set_cancel_requested(false);
         arb.set_up_pending(true);
         let start = board.now_us();
         let timeout_us = arb.timeout_ms() as u64 * US_PER_MS;
         // Wait for a press; a scoped cancel aborts it, and with neither before
         // the timeout it times out.
         let result = loop {
+            if arb.cancel_requested() {
+                break Outcome::Cancelled;
+            }
             if board.pressed() {
                 // A press the previous ceremony already consumed is not consent
                 // for this one; it stays spent until the finger actually lifts.

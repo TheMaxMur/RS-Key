@@ -382,6 +382,9 @@ impl rsk_display::Hooks for EmuDisplayHooks {
     fn reboot_pending(&self) -> bool {
         self.links.reboot.get().is_some()
     }
+    fn note_local_piv_changed(&mut self) {
+        self.links.local_piv.set(true);
+    }
     fn note_local_pin_changed(&mut self) {
         self.links.local_pin.set(true);
     }

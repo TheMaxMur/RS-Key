@@ -49,7 +49,7 @@ pub fn parse_crt(data: &[u8]) -> Result<(CrtKey, usize), Sw> {
                 _ => return Err(Sw::WRONG_DATA),
             };
         }
-        body = &tail[value.len()..];
+        body = tail.get(value.len()..).ok_or(Sw::WRONG_DATA)?;
     }
     // One byte left over is a tag with no length.
     if !body.is_empty() {
@@ -131,7 +131,7 @@ pub(crate) fn read_advertised_algo<'a, S: Storage>(
     // default it made GENERATE mint and SEAL RSA-2048 under an Ed25519 slot.
     match fs.try_read(priv_fid, buf) {
         Ok(Some(n)) if n > 0 => {
-            let algo = &buf[..n.min(buf.len())];
+            let algo = buf.get(..n.min(buf.len())).ok_or(Sw::WRONG_DATA)?;
             if crate::dobj::advertised_algo(tag, algo) {
                 Ok(algo)
             } else {
@@ -158,22 +158,22 @@ fn generate<S: Storage>(
     let mut algo_buf = [0u8; 16];
     let algo = read_advertised_algo(fs, fid, &mut algo_buf)?;
 
-    let n = match algo[0] {
+    let n = match *algo.first().ok_or(Sw::WRONG_DATA)? {
         ALGO_RSA => {
             // The RSA modulus size lives in bytes 1..3; a host can PUT DATA a
             // short (0/1/2-byte) C1/C2/C3 that PUT never length-checks, so guard
             // before indexing — else the slice read panics (device reset). The
             // sibling reader `info::slot_algo` has the same `attr.len() >= 3` gate.
-            if algo.len() < 3 {
+            let [_, hi, lo, ..] = algo else {
                 return Err(Sw::WRONG_DATA);
-            }
-            let nbits = ((algo[1] as usize) << 8) | algo[2] as usize;
+            };
+            let nbits = usize::from(u16::from_be_bytes([*hi, *lo]));
             let key =
                 generate_rsa(&mut crate::keys::RsaRng(rng), nbits).map_err(crate::keys::rsa_sw)?;
             store_rsa_key(dev, fs, sess, fid, &key)?;
             let mut pub_do = [0u8; MAX_RSA_PUBDO];
             let n = make_rsa_response(&key, &mut pub_do);
-            store_public(fs, fid, &pub_do[..n], out)?
+            store_public(fs, fid, pub_do.get(..n).ok_or(Sw::EXEC_ERROR)?, out)?
         }
         ALGO_ECDSA | ALGO_ECDH | ALGO_EDDSA => {
             let curve = curve_from_attr(algo).ok_or(Sw::FUNC_NOT_SUPPORTED)?;
@@ -182,8 +182,8 @@ fn generate<S: Storage>(
             let mut point = [0u8; MAX_EC_POINT];
             let plen = key.public_point(&mut point).map_err(ec_sw)?;
             let mut pub_do = [0u8; MAX_EC_PUBDO];
-            let n = make_ec_pubkey_do(&point[..plen], &mut pub_do);
-            store_public(fs, fid, &pub_do[..n], out)?
+            let n = make_ec_pubkey_do(point.get(..plen).ok_or(Sw::EXEC_ERROR)?, &mut pub_do);
+            store_public(fs, fid, pub_do.get(..n).ok_or(Sw::EXEC_ERROR)?, out)?
         }
         _ => return Err(Sw::FUNC_NOT_SUPPORTED),
     };
@@ -238,7 +238,9 @@ fn store_public<S: Storage>(
 ) -> Result<usize, Sw> {
     fs.put(slot_pub_fid(fid), pub_do)
         .map_err(|_| Sw::MEMORY_FAILURE)?;
-    out[..pub_do.len()].copy_from_slice(pub_do);
+    out.get_mut(..pub_do.len())
+        .ok_or(Sw::WRONG_LENGTH)?
+        .copy_from_slice(pub_do);
     Ok(pub_do.len())
 }
 
@@ -295,15 +297,15 @@ pub fn rsa_generate_params<S: Storage>(
     };
     let mut algo_buf = [0u8; 16];
     let algo = read_advertised_algo(fs, fid, &mut algo_buf)?;
-    if algo[0] != ALGO_RSA {
+    if algo.first() != Some(&ALGO_RSA) {
         return Ok(None); // EC generate — synchronous path handles it
     }
     // Guard the modulus-size read against a short host-written attribute (see the
     // synchronous `generate`); indexing a 1/2-byte slice would panic (device reset).
-    if algo.len() < 3 {
+    let [_, hi, lo, ..] = algo else {
         return Err(Sw::WRONG_DATA);
-    }
-    let nbits = ((algo[1] as usize) << 8) | algo[2] as usize;
+    };
+    let nbits = usize::from(u16::from_be_bytes([*hi, *lo]));
     Ok(Some((fid, nbits)))
 }
 
@@ -323,7 +325,7 @@ pub fn rsa_generate_finish<S: Storage>(
         store_rsa_key(dev, fs, sess, fid, key)?;
         let mut pub_do = [0u8; MAX_RSA_PUBDO];
         let n = make_rsa_response(key, &mut pub_do);
-        let resp_len = store_public(fs, fid, &pub_do[..n], out)?;
+        let resp_len = store_public(fs, fid, pub_do.get(..n).ok_or(Sw::EXEC_ERROR)?, out)?;
         keygen_tail(dev, fs, sess, rng, fid)?;
         Ok(resp_len)
     })();
@@ -334,5 +336,13 @@ pub fn rsa_generate_finish<S: Storage>(
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "keypairgen_tests.rs"]
 mod tests;

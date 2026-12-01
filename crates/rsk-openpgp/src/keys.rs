@@ -110,20 +110,30 @@ fn seal_with(
     plain: &[u8],
     out: &mut [u8],
 ) -> Result<usize, Sw> {
-    let n = DEK_NONCE_LEN + plain.len() + DEK_TAG_LEN;
+    let n = plain
+        .len()
+        .checked_add(DEK_SEAL_OVERHEAD)
+        .ok_or(Sw::WRONG_LENGTH)?;
     if out.len() < n {
         return Err(Sw::WRONG_LENGTH);
     }
     let nonce = synth_nonce(nonce_key, fid, plain);
-    out[..DEK_NONCE_LEN].copy_from_slice(&nonce);
-    out[DEK_NONCE_LEN..DEK_NONCE_LEN + plain.len()].copy_from_slice(plain);
+    out.get_mut(..DEK_NONCE_LEN)
+        .ok_or(Sw::WRONG_LENGTH)?
+        .copy_from_slice(&nonce);
+    out.get_mut(DEK_NONCE_LEN..DEK_NONCE_LEN + plain.len())
+        .ok_or(Sw::WRONG_LENGTH)?
+        .copy_from_slice(plain);
     let tag = aes256gcm_encrypt(
         key,
         &nonce,
         serial_hash,
-        &mut out[DEK_NONCE_LEN..DEK_NONCE_LEN + plain.len()],
+        out.get_mut(DEK_NONCE_LEN..DEK_NONCE_LEN + plain.len())
+            .ok_or(Sw::WRONG_LENGTH)?,
     );
-    out[DEK_NONCE_LEN + plain.len()..n].copy_from_slice(&tag);
+    out.get_mut(DEK_NONCE_LEN + plain.len()..n)
+        .ok_or(Sw::WRONG_LENGTH)?
+        .copy_from_slice(&tag);
     Ok(n)
 }
 
@@ -152,11 +162,15 @@ fn unseal_with(
         let pt_len = blob.len() - DEK_NONCE_LEN - DEK_TAG_LEN;
         if out.len() >= pt_len {
             let mut nonce = [0u8; DEK_NONCE_LEN];
-            nonce.copy_from_slice(&blob[..DEK_NONCE_LEN]);
+            nonce.copy_from_slice(blob.get(..DEK_NONCE_LEN).ok_or(Sw::WRONG_DATA)?);
             let mut tag = [0u8; DEK_TAG_LEN];
-            tag.copy_from_slice(&blob[blob.len() - DEK_TAG_LEN..]);
-            out[..pt_len].copy_from_slice(&blob[DEK_NONCE_LEN..DEK_NONCE_LEN + pt_len]);
-            if aes256gcm_decrypt(key, &nonce, serial_hash, &mut out[..pt_len], &tag).is_ok() {
+            tag.copy_from_slice(blob.get(blob.len() - DEK_TAG_LEN..).ok_or(Sw::WRONG_DATA)?);
+            let plaintext = out.get_mut(..pt_len).ok_or(Sw::WRONG_LENGTH)?;
+            plaintext.copy_from_slice(
+                blob.get(DEK_NONCE_LEN..DEK_NONCE_LEN + pt_len)
+                    .ok_or(Sw::WRONG_DATA)?,
+            );
+            if aes256gcm_decrypt(key, &nonce, serial_hash, plaintext, &tag).is_ok() {
                 return Ok((pt_len, false));
             }
         }
@@ -171,8 +185,9 @@ fn unseal_with(
     if out.len() < blob.len() {
         return Err(Sw::WRONG_LENGTH);
     }
-    out[..blob.len()].copy_from_slice(blob);
-    aes_decrypt_cfb_256(key, nonce_key, &mut out[..blob.len()]).map_err(|_| Sw::EXEC_ERROR)?;
+    let plaintext = out.get_mut(..blob.len()).ok_or(Sw::WRONG_LENGTH)?;
+    plaintext.copy_from_slice(blob);
+    aes_decrypt_cfb_256(key, nonce_key, plaintext).map_err(|_| Sw::EXEC_ERROR)?;
     Ok((blob.len(), true))
 }
 
@@ -272,24 +287,24 @@ fn dek_unseal<S: Storage, const N: usize>(
 /// curve. Unsupported curves (X448 / Ed448) return `None`.
 pub fn curve_from_attr(attr: &[u8]) -> Option<Curve> {
     let oid = attr.get(1..)?;
-    fn oid_of(tmpl: &[u8]) -> &[u8] {
-        &tmpl[2..] // template = [tlv_len, algo_id, oid…]
+    fn oid_of(tmpl: &[u8]) -> Option<&[u8]> {
+        tmpl.get(2..)
     }
-    if oid == oid_of(ATTR_P256R1) {
+    if Some(oid) == oid_of(ATTR_P256R1) {
         Some(Curve::P256)
-    } else if oid == oid_of(ATTR_P384R1) {
+    } else if Some(oid) == oid_of(ATTR_P384R1) {
         Some(Curve::P384)
-    } else if oid == oid_of(ATTR_P521R1) {
+    } else if Some(oid) == oid_of(ATTR_P521R1) {
         Some(Curve::P521)
-    } else if oid == oid_of(ATTR_BP256R1) {
+    } else if Some(oid) == oid_of(ATTR_BP256R1) {
         Some(Curve::Bp256)
-    } else if oid == oid_of(ATTR_BP384R1) {
+    } else if Some(oid) == oid_of(ATTR_BP384R1) {
         Some(Curve::Bp384)
-    } else if oid == oid_of(ATTR_P256K1) {
+    } else if Some(oid) == oid_of(ATTR_P256K1) {
         Some(Curve::K256)
-    } else if oid == oid_of(ATTR_ED25519) {
+    } else if Some(oid) == oid_of(ATTR_ED25519) {
         Some(Curve::Ed25519)
-    } else if oid == oid_of(ATTR_CV25519) {
+    } else if Some(oid) == oid_of(ATTR_CV25519) {
         Some(Curve::X25519)
     } else {
         None
@@ -327,7 +342,11 @@ pub(crate) fn store_ec_key_under<S: Storage>(
     let n = 1 + scalar.len();
     let mut kdata = Secret::<[u8; MAX_EC_KDATA]>::zeroed();
     kdata.expose_mut()[0] = key.curve().id();
-    kdata.expose_mut()[1..n].copy_from_slice(scalar);
+    kdata
+        .expose_mut()
+        .get_mut(1..n)
+        .ok_or(Sw::WRONG_DATA)?
+        .copy_from_slice(scalar);
     let mut blob = Secret::<[u8; MAX_EC_KDATA + DEK_SEAL_OVERHEAD]>::zeroed();
     let (gcm, nk) = split_dek(dek);
     let bn = seal_with(
@@ -335,11 +354,14 @@ pub(crate) fn store_ec_key_under<S: Storage>(
         nk.expose(),
         dev.serial_hash,
         fid,
-        &kdata.expose()[..n],
+        kdata.expose().get(..n).ok_or(Sw::WRONG_DATA)?,
         blob.expose_mut(),
     )?;
-    fs.put_key(fid, Sealed::wrap(&blob.expose()[..bn]))
-        .map_err(|_| Sw::MEMORY_FAILURE)
+    fs.put_key(
+        fid,
+        Sealed::wrap(blob.expose().get(..bn).ok_or(Sw::WRONG_DATA)?),
+    )
+    .map_err(|_| Sw::MEMORY_FAILURE)
 }
 
 /// What PSO:CDS, PSO:DECIPHER's RSA and ECDH arms and INTERNAL AUTHENTICATE answer
@@ -363,7 +385,7 @@ pub fn load_ec_key<S: Storage>(
         dev,
         fs,
         sess,
-        &blob.expose()[..n],
+        blob.expose().get(..n).ok_or(Sw::WRONG_DATA)?,
         &mut kdata,
         legacy_ec_len,
     )?;
@@ -371,7 +393,8 @@ pub fn load_ec_key<S: Storage>(
         return Err(Sw::WRONG_DATA);
     }
     let curve = Curve::from_id(kdata.expose()[0]).ok_or(Sw::WRONG_DATA)?;
-    let key = PrivKey::from_scalar(curve, &kdata.expose()[1..pt]).ok_or(Sw::WRONG_DATA)?;
+    let key = PrivKey::from_scalar(curve, kdata.expose().get(1..pt).ok_or(Sw::WRONG_DATA)?)
+        .ok_or(Sw::WRONG_DATA)?;
     kdata.wipe();
     blob.wipe();
     if legacy {
@@ -400,8 +423,11 @@ pub fn store_aes_key<S: Storage>(
     }
     let mut blob = Secret::<[u8; 32 + DEK_SEAL_OVERHEAD]>::zeroed();
     let bn = dek_seal(dev, fs, sess, EF_AES_KEY, key, blob.expose_mut())?;
-    fs.put_key(EF_AES_KEY, Sealed::wrap(&blob.expose()[..bn]))
-        .map_err(|_| Sw::MEMORY_FAILURE)
+    fs.put_key(
+        EF_AES_KEY,
+        Sealed::wrap(blob.expose().get(..bn).ok_or(Sw::WRONG_DATA)?),
+    )
+    .map_err(|_| Sw::MEMORY_FAILURE)
 }
 
 /// Load + DEK-unseal the symmetric AES key (`EF_AES_KEY`) for the AES PSO
@@ -423,7 +449,7 @@ pub fn load_aes_key<S: Storage>(
         dev,
         fs,
         sess,
-        &blob.expose()[..bn],
+        blob.expose().get(..bn).ok_or(Sw::WRONG_DATA)?,
         &mut kdata,
         legacy_aes_len,
     )?;
@@ -475,7 +501,8 @@ pub fn inc_sig_count<S: Storage>(fs: &mut Fs<S>) -> Result<(), Sw> {
         None => return Err(Sw::REFERENCE_NOT_FOUND),
     }
     let v = (((c[0] as u32) << 16) | ((c[1] as u32) << 8) | c[2] as u32).wrapping_add(1);
-    let q = [(v >> 16) as u8, (v >> 8) as u8, v as u8];
+    let [_, high, middle, low] = v.to_be_bytes();
+    let q = [high, middle, low];
     fs.put(EF_SIG_COUNT, &q).map_err(|_| Sw::MEMORY_FAILURE)
 }
 
@@ -513,9 +540,19 @@ pub fn store_rsa_key<S: Storage>(
     let mut kdata = Secret::<[u8; MAX_CRT_PLAIN]>::zeroed();
     let mut blob = Secret::<[u8; MAX_CRT_PLAIN + DEK_SEAL_OVERHEAD]>::zeroed();
     let n = rsk_rsa::crt::crt_plaintext(key, kdata.expose_mut()).map_err(rsa_sw)?;
-    let bn = dek_seal(dev, fs, sess, fid, &kdata.expose()[..n], blob.expose_mut())?;
-    fs.put_key(fid, Sealed::wrap(&blob.expose()[..bn]))
-        .map_err(|_| Sw::MEMORY_FAILURE)
+    let bn = dek_seal(
+        dev,
+        fs,
+        sess,
+        fid,
+        kdata.expose().get(..n).ok_or(Sw::WRONG_DATA)?,
+        blob.expose_mut(),
+    )?;
+    fs.put_key(
+        fid,
+        Sealed::wrap(blob.expose().get(..bn).ok_or(Sw::WRONG_DATA)?),
+    )
+    .map_err(|_| Sw::MEMORY_FAILURE)
 }
 
 /// Read and unseal the RSA key at `fid`, rebuilding it from `P ‖ Q` (present at
@@ -537,14 +574,19 @@ pub fn load_rsa_key<S: Storage>(
         dev,
         fs,
         sess,
-        &blob.expose()[..bn],
+        blob.expose().get(..bn).ok_or(Sw::WRONG_DATA)?,
         &mut kdata,
         legacy_rsa_len,
     )?;
     let kd = kdata.expose();
-    let (half, _) = rsk_rsa::crt::parse_rsa_blob(&kd[..n]).map_err(|_| Sw::WRONG_DATA)?;
-    let key = rsk_rsa::rsa_from_pqe(rsk_rsa::RSA_PUB_EXP_BE, &kd[..half], &kd[half..2 * half])
-        .ok_or(Sw::WRONG_DATA)?;
+    let (half, _) = rsk_rsa::crt::parse_rsa_blob(kd.get(..n).ok_or(Sw::WRONG_DATA)?)
+        .map_err(|_| Sw::WRONG_DATA)?;
+    let key = rsk_rsa::rsa_from_pqe(
+        rsk_rsa::RSA_PUB_EXP_BE,
+        kd.get(..half).ok_or(Sw::WRONG_DATA)?,
+        kd.get(half..2 * half).ok_or(Sw::WRONG_DATA)?,
+    )
+    .ok_or(Sw::WRONG_DATA)?;
     kdata.wipe();
     blob.wipe();
     if legacy {
@@ -571,20 +613,23 @@ pub fn load_rsa_crt<S: Storage>(
         dev,
         fs,
         sess,
-        &blob.expose()[..bn],
+        blob.expose().get(..bn).ok_or(Sw::WRONG_DATA)?,
         &mut kdata,
         legacy_rsa_len,
     );
     blob.wipe();
     let (n, legacy) = unsealed?;
     let kd = kdata.expose();
-    let crt = rsk_rsa::crt::crt_from_plain(&kd[..n]);
+    let crt = rsk_rsa::crt::crt_from_plain(kd.get(..n).ok_or(Sw::WRONG_DATA)?);
     // Migrate a legacy CFB key forward — now straight to the 5-field GCM layout.
     if legacy
         && crt.is_ok()
-        && let Ok((half, _)) = rsk_rsa::crt::parse_rsa_blob(&kd[..n])
-        && let Some(key) =
-            rsk_rsa::rsa_from_pqe(rsk_rsa::RSA_PUB_EXP_BE, &kd[..half], &kd[half..2 * half])
+        && let Ok((half, _)) = rsk_rsa::crt::parse_rsa_blob(kd.get(..n).ok_or(Sw::WRONG_DATA)?)
+        && let Some(key) = rsk_rsa::rsa_from_pqe(
+            rsk_rsa::RSA_PUB_EXP_BE,
+            kd.get(..half).ok_or(Sw::WRONG_DATA)?,
+            kd.get(half..2 * half).ok_or(Sw::WRONG_DATA)?,
+        )
     {
         let _ = store_rsa_key(dev, fs, sess, fid, &key);
     }
@@ -607,8 +652,12 @@ pub fn rsa_decipher(
     let mut em = Secret::<[u8; MAX_RSA_BYTES]>::zeroed();
     // `MEMORY_FAILURE` for every refusal, whichever step it came from: a YubiKey
     // 5.8.0 answers it to bad padding in any position, to c = 0, n - 1 and n.
-    let res = rsk_rsa::crt::private_op(crt, ct, &mut RsaRng(rng), &mut em.expose_mut()[..key_size])
-        .and_then(|_| rsk_rsa::pkcs1v15::unpad_encrypt(&em.expose()[..key_size], out))
+    let block = em
+        .expose_mut()
+        .get_mut(..key_size)
+        .ok_or(Sw::WRONG_LENGTH)?;
+    let res = rsk_rsa::crt::private_op(crt, ct, &mut RsaRng(rng), block)
+        .and_then(|_| rsk_rsa::pkcs1v15::unpad_encrypt(block, out))
         .map_err(|_| Sw::MEMORY_FAILURE);
     em.wipe();
     res
@@ -660,17 +709,49 @@ fn cryptogram(data: &[u8], key_size: usize) -> Result<&[u8], Sw> {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "keys_tests.rs"]
 mod tests;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "keys_rsa_tests.rs"]
 mod rsa_tests;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "keys_seal_tests.rs"]
 mod seal_tests;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "keys_limits_tests.rs"]
 mod limits_tests;

@@ -423,7 +423,6 @@ fn a_button_press_types_nothing_while_otp_is_disabled() {
     let mut ccid = env.ccid();
     let blob = dev_conf(rsk_devconf::CAP_FIDO2);
     rsk_devconf::persist_touched(&serial(), &mut env.fs.borrow_mut(), &blob[1..]).unwrap();
-    ccid.refresh_enabled();
     assert!(ccid.otp_button_ticket(1, 0).is_none());
     assert!(ccid.otp_button_ticket(2, 0).is_none());
 }
@@ -2772,3 +2771,18 @@ mod factory_restarts;
 
 #[path = "ccid_transport_session_tests.rs"]
 mod transport_session;
+
+#[test]
+fn a_panel_piv_rekey_revokes_the_verified_host_session() {
+    let env = Env::new();
+    let mut ccid = env.ccid();
+    let verify = apdu(0x00, 0x20, 0x00, 0x80, &rsk_piv::files::DEFAULT_PIN);
+    let status = apdu(0x00, 0x20, 0x00, 0x80, &[]);
+    assert_eq!(sw(ccid.handle_apdu(&select(rsk_piv::PIV_AID), 0)), Sw::OK);
+    assert_eq!(sw(ccid.handle_apdu(&verify, 0)), Sw::OK);
+    assert_eq!(sw(ccid.handle_apdu(&status, 0)), Sw::OK);
+    env.board.borrow_mut().local_piv_change = true;
+    assert_ne!(sw(ccid.handle_apdu(&status, 0)), Sw::OK);
+    assert!(!env.board.borrow().local_piv_change);
+    assert_eq!(sw(ccid.handle_apdu(&verify, 0)), Sw::OK);
+}

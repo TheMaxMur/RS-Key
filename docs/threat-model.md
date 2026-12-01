@@ -293,7 +293,9 @@ associated data. See the [CTAP specification](https://fidoalliance.org/specs/fid
   keys use a separate AES-256-GCM data-encryption key (DEK) wrapped under
   PIN-derived keys. The store also authenticates record authority and contents.
   Before OTP, that authority uses the public serial root. The completed latch
-  requires OTP-backed authority. A flash image can still contain public metadata.
+  requires OTP-backed authority for v2 records. Legacy import can create that
+  authority from an unauthenticated file set after all v2 witnesses are removed;
+  see the legacy-import limitation below. A flash image can contain public metadata.
 - **OTP master key.** Before provisioning, `kbase` derives from the public chip
   serial. A flash dump and that serial let an attacker recover device-sealed
   records and try guesses offline against legacy PIN verifiers. After
@@ -320,6 +322,16 @@ associated data. See the [CTAP specification](https://fidoalliance.org/specs/fid
   accepts. A substituted PIN verifier by itself cannot unwrap the OpenPGP DEK.
   An unreadable fused MKEK blocks boot migration and is reported by
   READ `1E/07` as `FFFE`.
+  **Legacy-import downgrade (open H1).** The latch does not record whether
+  storage v2 was activated. A raw-flash writer who removes all v2 witnesses can
+  supply a legacy map which boot imports and authenticates under the fused root.
+  Omitting PIN, retry or export-finalized records can reset access controls while
+  genuine sealed secrets survive. Seed export can then disclose the existing seed
+  with presence, including after `finalize`. PIV defaults, OATH access control and
+  application configuration are also affected. Secure Boot verifies the firmware,
+  which performs this import itself. Compatibility with old stores is retained;
+  this attack is not covered by the store-integrity claim. See
+  [Limitations](limitations.md#flash-storage).
 - **Soft-lock.** The seed is wrapped with ChaCha20-Poly1305 under a 32-byte
   key supplied by the user. Operations that need the seed remain locked until
   that key is presented over an encrypted channel. A successful unlock keeps
@@ -523,15 +535,16 @@ configured PIN. While the export window is open, export can be repeated.
 `finalize` requires a separate authorization and closes the window until a
 factory reset. The `fips-profile` build refuses export.
 
-The PIN factor has **two** forms and the second is easy to miss: with a clientPIN
-set it is the PIN/UV token; with no clientPIN but a **device PIN** set, the same
-gate collects that PIN on the device's own pad, so a display-flavor key whose
-owner never set a clientPIN is still two-factor. With neither set there is no PIN
-factor and the gate is the encrypted channel plus a touch — which is the state a
-factory-fresh key is in, and the reason `finalize` exists. A device PIN the
-running build cannot collect (the record survives a reflash to a screenless
-image, which has no pad) is **refused**, not waived: an owner who set a PIN does
-not silently drop to a touch. Restore re-seals
+A configured clientPIN requires its PIN/UV token. A configured device PIN
+independently requires entry on the trusted display, including when a host has
+set a clientPIN. With neither configured, the PIN gate passes and presence is
+still required. A device PIN that the current image cannot collect returns an
+error. The export token authenticates the MSE device public key as well as the
+subcommand and parameters, so authorization for one handshake cannot export to
+a replacement handshake. Finalization and PIN policy remain vulnerable to the
+raw-flash legacy-import downgrade described in open H1 above.
+
+Restore re-seals
 the seed under the *destination* chip's root. The host driving a backup
 necessarily sees the seed plaintext. Do it on a machine you trust.
 Scope: the deterministic identity only (resident passkeys, OpenPGP, PIV are

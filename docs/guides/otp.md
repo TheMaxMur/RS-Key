@@ -281,3 +281,7 @@ stops the presses.
   typing slot and can run `calculate` on a non-touch chal-resp slot. Make the
   sensitive ones `--touch`, and put an access code on slots you don't want
   silently reprogrammed.
+
+A physical button ticket checks the current application configuration, so
+disabling OTP takes effect before the next idle click. Keyboard-HID SWAP uses
+the first six payload bytes as its access code; padding is ignored.

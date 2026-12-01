@@ -40,7 +40,9 @@ class VendorPeer:
                 result = {1: False, 2: True}
             elif subcommand == 1:
                 if self.channel:
-                    status, self.channel = 0x30, None
+                    status = 0x30
+                    if self.defect == "drops-live-channel":
+                        self.channel = None
                 else:
                     try:
                         point = params[1]
@@ -62,14 +64,22 @@ class VendorPeer:
                     except (KeyError, ValueError, AssertionError):
                         status = 2
             elif subcommand == 2:
-                if self.channel is None:
+                channel = self.channel
+                if self.defect != "channel-reuse":
+                    self.channel = None
+                if channel is None:
                     status = 0x30
+                elif 5 not in fields and self.defect != "missing-export-reference":
+                    status = 0x14
+                elif fields.get(5, channel[1]) != channel[1] and self.defect != "wrong-export-reference":
+                    status = 0x33
                 else:
-                    key, aad = self.channel
+                    key, aad = channel
                     nonce = bytes(12)
                     result = {1: nonce + ChaCha20Poly1305(key).encrypt(nonce, self.seed, aad)}
-                    if self.defect != "channel-reuse":
-                        self.channel = None
+            elif subcommand == 3 and len(params.get(1, b"")) != 60:
+                self.channel = None
+                status = 0x14
             elif subcommand == 7:
                 result = {1: 0, 2: 1, 3: self.epoch, 4: self.entries}
             elif subcommand == 8:
@@ -91,7 +101,7 @@ class VendorPeer:
         return Reply(response, "success" if status == 0 else "applet_error", status)
 
 
-@pytest.mark.parametrize("defect,expected", [(None, None), ("wrong-KDF-domain", "InvalidTag"),
+@pytest.mark.parametrize("defect,expected", [(None, None), ("drops-live-channel", "original handshake survives"), ("wrong-KDF-domain", "InvalidTag"),
                                           ("channel-reuse", "consumed channel cannot export again")])
 def test_MSE_export_and_consumption_have_independent_crypto_controls(tmp_path, defect, expected):
     trace = Trace(tmp_path / "MSE", {})

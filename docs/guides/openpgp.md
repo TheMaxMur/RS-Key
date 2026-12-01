@@ -1,5 +1,14 @@
 # OpenPGP card
 
+Build `0x0BF5` checks dynamic buffer accesses throughout the OpenPGP applet.
+An invalid input or insufficient response buffer returns an APDU status word.
+Existing keys and data objects remain readable without migration.
+
+Build `0x0BF3` starts each RSA prime search from fresh entropy and rejects prime
+pairs below the FIPS 186-5 distance bound. Existing keys remain readable. Check
+and [replace vulnerable RSA keys](rsa-key-check.md) made by older firmware;
+an update cannot repair them.
+
 Build `0x0BE1` lets the background RSA prime search observe cancellation inside
 its Lucas test after a key is complete. Prime acceptance, key formats and
 authorization are unchanged; the abandoned candidate is wiped before core1 idles.
@@ -258,6 +267,12 @@ gpg read back):
 | ECC (sign/auth) | **Ed25519**, NIST **P-256 / P-384 / P-521**, **secp256k1**, **brainpoolP256r1 / P384r1** | EdDSA on Ed25519; ECDSA on the Weierstrass curves |
 | ECC (encrypt) | **Cv25519** (X25519), NIST **P-256 / P-384 / P-521**, **secp256k1**, **brainpoolP256r1 / P384r1** | ECDH; the DEC slot only |
 | RSA | **2048 / 3072 / 4096**, plus **1024** | exponent fixed at 65537 (what gpg imports) |
+
+Build `0x0BF4` makes deterministic P-521 signatures use the same leftmost 521
+message bits for RFC 6979 and ECDSA. Inputs of 66 bytes or more no longer expose
+the private key through nonce reuse. Normal 64-byte SHA-512 digests retain their
+signatures. Keys used with attacker-controlled long inputs on an older build
+should be replaced. Empty P-521 and Brainpool ECDSA input is refused before nonce generation.
 
 From build `0x0B23`, P-521 and Brainpool P-256/P-384 signing and authentication skip the unused public-key
 derivation before signing. RFC6979 nonce generation, raw signature encoding,
@@ -580,3 +595,7 @@ too. An interrupted reset leaves it there rather than half-wiped; run
   `0x0759`**: the GET DATA `6E` reply was missing its constructed-DO wrapper,
   which ykman's strict parser requires (`gpg` tolerated it). Fixed in `0x0759`;
   flash it and re-run. See the [GET DATA reproduction](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/interop.md#known-issues).
+
+A CHANGE REFERENCE DATA request shorter than the stored old PIN is treated as
+an incorrect PIN attempt when its length is otherwise valid for that reference.
+It consumes a retry and returns the normal wrong-PIN status.

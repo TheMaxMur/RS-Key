@@ -31,7 +31,7 @@ def run(ops):
         def command():
             key, aad = backup.mse_handshake(dev.hid, dev.cid)
             secrets["backup_mse"] = key
-            response = dev.ctap(backup.CTAP_VENDOR, {1: backup.EXPORT})
+            response = dev.ctap(backup.CTAP_VENDOR, {1: backup.EXPORT, 5: aad})
             seed = ChaCha20Poly1305(key).decrypt(response[1][:12], response[1][12:], aad)
             assert len(seed) == 32
             if expected is not None:
@@ -93,9 +93,9 @@ def run(ops):
     ops.run("backup_certificate_after_refusal", lambda: create(original), {"backup_seed": original})
     state = ops.run("backup_sealed_state", lambda: dev.ctap(backup.CTAP_VENDOR, {1: backup.STATE}))
     assert state[1] is True and state[2] is True and state[3] is False
-    key, _ = backup.mse_handshake(dev.hid, dev.cid)
+    key, aad = backup.mse_handshake(dev.hid, dev.cid)
     ops.run("backup_sealed_export_refused", lambda: dev.ctap(backup.CTAP_VENDOR,
-            {1: backup.EXPORT}, backup.ERR_NOT_ALLOWED),
+            {1: backup.EXPORT, 5: aad}, backup.ERR_NOT_ALLOWED),
             {"backup_seed": original, "backup_mse": key})
     dev.power_cycle()
     state = ops.run("backup_sealed_state_after_reboot", lambda: dev.ctap(

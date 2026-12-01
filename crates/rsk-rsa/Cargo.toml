@@ -33,3 +33,6 @@ num-bigint-dig = { workspace = true }
 # parity tests on `n` and `e`. num-bigint-dig's own arithmetic base, already in
 # the tree underneath it; it re-exports the `BigUint` impls but not the trait.
 num-integer = { workspace = true }
+
+[dev-dependencies]
+num-bigint-dig = { workspace = true, features = ["prime"] }

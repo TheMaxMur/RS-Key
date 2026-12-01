@@ -34,7 +34,7 @@ def ready(session, route):
         session.select("fido", required=True)
     else:
         session.require(session.hid is not None, "no selected HID route", "excluded_by_mode")
-    session.require(info(session).get(4, {}).get("clientPin") is False, "separate device-PIN gate is reached only without a configured host PIN")
+    session.require(info(session).get(4, {}).get("clientPin") is False, "this no-host-PIN fixture isolates the separate device-PIN gate")
     session.require(not info(session).get(4, {}).get("alwaysUv"), "retained no-host-PIN credential controls require the ordinary UV policy")
 
 
@@ -82,7 +82,7 @@ def run(session):
                     with session.attempts("fido.pin", 2):
                         try:
                             cue(session, mode)
-                            result = vendor(session, sub, params)
+                            result = vendor(session, sub, params, mse_pub=aad if sub == 2 else None)
                             expected = (0x36 if "headless" in session.options.features else FAILURES[mode] if mode in FAILURES else
                                 0x3d if sub == 3 else 2 if sub == 9 else 0)
                             if sub == 8 and mode == "correct-device-PIN" and result.status == 0x30:

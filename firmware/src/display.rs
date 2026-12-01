@@ -12,12 +12,12 @@
 
 use core::cell::RefCell;
 
+use display_panel::{ColorInversion, ColorOrder};
 use embassy_rp::gpio::{Input, Output};
 use embassy_rp::i2c::{Blocking as I2cBlocking, I2c};
 use embassy_rp::peripherals::I2C1;
 use embassy_rp::pwm::{Config as PwmConfig, Pwm};
 use embassy_time::{Duration, Instant, block_for};
-use mipidsi::options::{ColorInversion, ColorOrder};
 
 extern crate alloc;
 use alloc::boxed::Box;
@@ -217,6 +217,10 @@ impl rsk_display::Hooks for DisplayHooks {
 
     fn reboot_pending(&self) -> bool {
         crate::vendor::reboot_pending()
+    }
+
+    fn note_local_piv_changed(&mut self) {
+        crate::handler::note_local_piv_changed();
     }
 
     fn note_local_pin_changed(&mut self) {

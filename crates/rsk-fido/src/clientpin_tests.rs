@@ -4441,3 +4441,24 @@ mod restarts;
 
 #[path = "clientpin_assertion_tests.rs"]
 mod assertion;
+
+#[test]
+fn forced_pin_change_blocks_direct_builtin_uv_before_pin_entry() {
+    let (mut fs, mut rng, mut state, _) = setup_with_pin(PIN);
+    fs.put(
+        EF_MINPINLEN,
+        &[MIN_PIN_LENGTH, crate::pinpolicy::FORCE_CHANGE],
+    )
+    .unwrap();
+    let mut presence = UvPad::typing(PIN);
+    let mut ctx = Ctx {
+        dev: dev(),
+        fs: &mut fs,
+        rng: &mut rng,
+        state: &mut state,
+        now_ms: 0,
+        presence: &mut presence,
+    };
+    assert_eq!(builtin_uv(&mut ctx), Err(CtapError::PinPolicyViolation));
+    assert_eq!(pin_retries(&mut ctx), MAX_PIN_RETRIES);
+}

@@ -153,14 +153,22 @@ pub fn read_page58_lock() -> Option<u32> {
         .map(|w| w & 0x00FF_FFFF)
 }
 
-/// Burn only the fixed page-58 latch. Boot or the legacy rescue handler must
-/// first validate provisioning, migration and the existing lock. Page 63 is
-/// BOOTSEL-read-only, but secure firmware can write this row. Irreversible.
+/// Complete the checked page-58 access lock and final latch sequence. The caller
+/// must first validate provisioning and finish migration with a fresh scrub.
+/// Page 63 is BOOTSEL-read-only; secure firmware can burn these rows. Irreversible.
 pub fn apply_page58_lock() -> bool {
     if faked_keys() {
         return false;
     }
-    otp::write_raw_word(PAGE58_LOCK1_ROW, PAGE58_LATCH_VALUE).is_ok()
+    let outcome = seal::seal_at_boot(&mut Page58, Some(0), true, false);
+    crate::rescue_platform::record_auto_seal(outcome.status);
+    if outcome.quarantine {
+        quarantine_provisioning();
+    }
+    if outcome.restart || outcome.quarantine {
+        crate::vendor::request_reboot(false);
+    }
+    outcome.status == seal::Status::Sealed && !outcome.quarantine
 }
 
 /// Whether this image carries a baked test key instead of reading OTP.

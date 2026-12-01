@@ -138,7 +138,7 @@ pub const SELECT_DATA_CH_CERT: [u8; 6] = [
     0x5C,
     0x02,
     (EF_CH_CERT >> 8) as u8,
-    EF_CH_CERT as u8,
+    (EF_CH_CERT & 0xff) as u8,
 ];
 
 // ---------------- Data-object FIDs / tags (tag == FID) ----------------

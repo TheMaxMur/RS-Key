@@ -5,6 +5,7 @@ use super::*;
 use crate::PinEntry;
 use crate::clientpin::{device_pin_retries_left, store_device_pin};
 use crate::consts::{MAX_PIN_RETRIES, MIN_PIN_LENGTH};
+use crate::test_pins::PIN;
 
 struct Pad<'a> {
     entry: PinEntry,
@@ -29,6 +30,57 @@ impl UserPresence for Pad<'_> {
         out[..self.digits.len()].copy_from_slice(self.digits);
         self.prompts += 1;
         self.entry
+    }
+}
+
+#[test]
+fn a_host_pin_token_cannot_replace_the_device_pin_gate() {
+    for command in [VENDOR_BACKUP_FINALIZE, VENDOR_ATT_CLEAR, VENDOR_AUDIT_READ] {
+        for (entry, digits, expected) in [
+            (
+                PinEntry::Declined,
+                &b""[..],
+                Err(CtapError::OperationDenied),
+            ),
+            (
+                PinEntry::Entered(6),
+                &b"654321"[..],
+                Err(CtapError::PinInvalid),
+            ),
+            (PinEntry::Entered(6), &b"123456"[..], Ok(())),
+        ] {
+            let (mut fs, mut rng, mut state) = setup();
+            store_device_pin(&dev(), &mut fs, b"123456").unwrap();
+            crate::clientpin::store_local_pin(&dev(), &mut fs, PIN).unwrap();
+            handshake(&mut fs, &mut rng, &mut state);
+            arm_acfg(&mut state);
+            let mut req = [0; 96];
+            let n = authed_one_byte_req(&mut req, command, &ACFG_TOKEN);
+            let mut pad = Pad {
+                entry,
+                digits,
+                prompts: 0,
+                touches: 0,
+            };
+            let result = call(
+                &mut fs,
+                &mut rng,
+                &mut state,
+                &mut pad,
+                &req[..n],
+                &mut [0; 3072],
+            );
+            assert_eq!(result.map(|_| ()), expected, "command {command}");
+            assert_eq!(pad.prompts, 1);
+            assert_eq!(
+                device_pin_retries_left(&mut fs),
+                Some(if expected == Err(CtapError::PinInvalid) {
+                    MAX_PIN_RETRIES - 1
+                } else {
+                    MAX_PIN_RETRIES
+                })
+            );
+        }
     }
 }
 
@@ -241,4 +293,59 @@ fn effective_phy_is_published_from_boot_defaults_without_a_stored_override() {
     }
     assert_eq!(decoder.position(), len);
     assert_eq!(fs.write_gen(), generation);
+}
+
+#[test]
+#[cfg(not(feature = "fips-profile"))]
+fn a_valid_export_token_and_handshake_still_require_the_device_pin() {
+    let (mut fs, mut rng, mut state) = setup();
+    store_device_pin(&dev(), &mut fs, b"123456").unwrap();
+    crate::clientpin::store_local_pin(&dev(), &mut fs, PIN).unwrap();
+    let host = handshake(&mut fs, &mut rng, &mut state);
+    arm_acfg(&mut state);
+    let mut message = [0; 99];
+    let n = puat_subcommand_msg(&mut message, CTAP_VENDOR, VENDOR_BACKUP_EXPORT as u8, &[]);
+    message[n..].copy_from_slice(&host.aad);
+    let mut mac = [0; 32];
+    rsk_crypto::pinproto::authenticate(PinProto::Two, &ACFG_TOKEN, &message, &mut mac).unwrap();
+    let mut request = [0; 160];
+    let mut e = Encoder::new(Cursor::new(&mut request[..]));
+    e.map(4)
+        .unwrap()
+        .u8(1)
+        .unwrap()
+        .u64(VENDOR_BACKUP_EXPORT)
+        .unwrap()
+        .u8(3)
+        .unwrap()
+        .u8(2)
+        .unwrap()
+        .u8(4)
+        .unwrap()
+        .bytes(&mac)
+        .unwrap()
+        .u8(5)
+        .unwrap()
+        .bytes(&host.aad)
+        .unwrap();
+    let n = e.writer().position();
+    let mut pad = Pad {
+        entry: PinEntry::Declined,
+        digits: &[],
+        prompts: 0,
+        touches: 0,
+    };
+    assert_eq!(
+        call(
+            &mut fs,
+            &mut rng,
+            &mut state,
+            &mut pad,
+            &request[..n],
+            &mut [0; 128]
+        ),
+        Err(CtapError::OperationDenied)
+    );
+    assert_eq!(pad.prompts, 1);
+    assert_eq!(device_pin_retries_left(&mut fs), Some(MAX_PIN_RETRIES));
 }

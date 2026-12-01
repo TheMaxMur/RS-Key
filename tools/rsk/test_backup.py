@@ -62,6 +62,7 @@ def _simulated_device(seed):
             chan["aad"] = dev_pub
             return 0, resp
         if sub == backup.EXPORT:
+            assert fields[5] == chan["aad"]
             nonce = os.urandom(12)
             sealed = ChaCha20Poly1305(chan["key"]).encrypt(nonce, seed, chan["aad"])
             return 0, {1: nonce + sealed}
@@ -85,3 +86,90 @@ def test_classical_fallback_when_host_has_no_mlkem(monkeypatch):
     monkeypatch.setattr(backup, "_MLKEM_OK", False)
     monkeypatch.setattr(backup, "_vendor", _simulated_device(seed))
     assert backup.read_seed(None, None, pin=None) == seed
+
+
+@pytest.mark.parametrize("hybrid", [False, True])
+def test_abandoned_channel_is_spent_before_retry(monkeypatch, hybrid):
+    seed = bytes(range(32))
+    device = _simulated_device(seed)
+    requests = []
+
+    def abandoned(dev, cid, fields):
+        requests.append(fields)
+        if len(requests) == 1:
+            return backup.ERR_NOT_ALLOWED, None
+        if fields[1] == backup.LOAD:
+            assert fields == {1: backup.LOAD}
+            return backup.ERR_MISSING_PARAMETER, None
+        return device(dev, cid, fields)
+
+    monkeypatch.setattr(backup, "_MLKEM_OK", hybrid)
+    monkeypatch.setattr(backup, "_vendor", abandoned)
+    assert backup.read_seed(None, None, pin=None) == seed
+    assert [request[1] for request in requests] == [
+        backup.VENDOR_MSE, backup.LOAD, backup.VENDOR_MSE, backup.EXPORT,
+    ]
+    assert requests[0] == requests[2]
+
+
+def test_live_channel_refusal_is_retried_only_once(monkeypatch, capsys):
+    requests = []
+
+    def busy(dev, cid, fields):
+        requests.append(fields)
+        return (backup.ERR_MISSING_PARAMETER if fields[1] == backup.LOAD
+                else backup.ERR_NOT_ALLOWED), None
+
+    monkeypatch.setattr(backup, "_vendor", busy)
+    with pytest.raises(SystemExit) as stopped:
+        backup.mse_handshake(None, None)
+    assert stopped.value.code == 1
+    assert "MSE channel busy" in capsys.readouterr().err
+    assert [request[1] for request in requests] == [
+        backup.VENDOR_MSE, backup.LOAD, backup.VENDOR_MSE,
+    ]
+
+
+@pytest.mark.parametrize("status", [
+    backup.ERR_MISSING_PARAMETER, backup.ERR_OPERATION_DENIED, backup.ERR_PIN_REQUIRED,
+])
+def test_other_handshake_failures_do_not_spend_a_channel(monkeypatch, status):
+    requests = []
+
+    def refused(dev, cid, fields):
+        requests.append(fields)
+        return status, None
+
+    monkeypatch.setattr(backup, "_vendor", refused)
+    with pytest.raises(SystemExit):
+        backup.mse_handshake(None, None)
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("status", [
+    0, backup.ERR_OPERATION_DENIED, backup.ERR_NOT_ALLOWED, backup.ERR_PIN_REQUIRED,
+])
+def test_channel_cleanup_failure_is_not_retried(monkeypatch, status):
+    requests = []
+
+    def refused(dev, cid, fields):
+        requests.append(fields)
+        return (backup.ERR_NOT_ALLOWED if len(requests) == 1 else status), None
+
+    monkeypatch.setattr(backup, "_vendor", refused)
+    with pytest.raises(SystemExit):
+        backup.mse_handshake(None, None)
+    assert [request[1] for request in requests] == [backup.VENDOR_MSE, backup.LOAD]
+
+
+def test_export_token_authenticates_the_mse_public_key(monkeypatch):
+    from cryptography.hazmat.primitives import hmac
+    token = bytes(range(32))
+    monkeypatch.setattr(backup, "_acfg_token", lambda *args: token)
+    aad = b"\x04" + bytes(range(64))
+    fields = backup._gated(backup.EXPORT, None, None, None, "987654", mse_pub=aad)
+    verifier = hmac.HMAC(token, hashes.SHA256())
+    verifier.update(backup.PINUV_PREFIX + bytes([backup.CTAP_VENDOR, backup.EXPORT]) + aad)
+    verifier.verify(fields[4])
+    changed = backup._gated(backup.EXPORT, None, None, None, "987654", mse_pub=aad[:-1] + b"x")
+    assert fields[4] != changed[4]

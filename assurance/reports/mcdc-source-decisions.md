@@ -203,7 +203,7 @@ and [native annex](mcdc-residuals.md).
 | `crates/rsk-fido/src/getassertion.rs:528` | The parser bounds allow_len by the fixed descriptor array. |
 | `crates/rsk-fido/src/getassertion.rs:860`, `crates/rsk-fido/src/getassertion.rs:1182` | The extension CBOR writer bounds ext_len by its supplied buffer; authenticator data reserves the same extension capacity after its 37-byte prefix. |
 | `crates/rsk-fido/src/makecredential.rs:1281` | The preceding reader clamps n by the same record buffer. |
-| `crates/rsk-fido/src/clientpin.rs:1005` | The code-point count advances only after successful access to the same fixed array. |
+| `crates/rsk-fido/src/clientpin.rs:1008` | The code-point count advances only after successful access to the same fixed array. |
 | `crates/rsk-fido/src/cbordec.rs:116` | The descriptor parser checks its count against out.len() before requesting the next slot. |
 | `crates/rsk-mldsa/src/sign.rs:372` | The public-key input has the fixed encoded width. Each decoded t1 coefficient is ten bits and every ten-bit pattern is admissible. |
 | `crates/rsk-otp/src/hid.rs:101` | The sequence is checked at 0..=9; the fixed frame has ten seven-byte data chunks. |
@@ -224,8 +224,8 @@ and [native annex](mcdc-residuals.md).
 | `crates/rsk-store/src/authenticated/bank.rs:23` | A typed 32-byte group has exactly eight four-byte chunks. |
 | `crates/rsk-usb/src/bulk_retry.rs:27` | The address is masked to 0xff before conversion to u8. |
 | `crates/rsk-store/src/authenticated/main.rs:751`, `crates/rsk-store/src/authenticated/main.rs:798` | Successful resolution requires Complete journal scans with no pending transition. The exclusive Current owner and its cache/history helpers preserve those postconditions. |
-| `crates/rsk-store/src/authenticated/managed.rs:168` | The preceding any-Otp test is false. RootArm has only Otp and PreOtp variants, so every remaining header is PreOtp. |
-| `crates/rsk-store/src/authenticated/managed.rs:391`, `crates/rsk-store/src/authenticated/managed.rs:452` | ready is established only with Some(active); no ready-state transition removes that active owner. |
+| `crates/rsk-store/src/authenticated/managed.rs:169` | The preceding any-Otp test is false. RootArm has only Otp and PreOtp variants, so every remaining header is PreOtp. |
+| `crates/rsk-store/src/authenticated/managed.rs:392`, `crates/rsk-store/src/authenticated/managed.rs:453` | ready is established only with Some(active); no ready-state transition removes that active owner. |
 | `crates/rsk-store/src/authenticated/counter_bank.rs:47` | The counter-location producer maps the FID injectively to its bank entry; the returned entry carries the requested FID. |
 | `crates/rsk-mldsa/src/round.rs:27` | The bounded coefficient decomposition reconstructs its input exactly without arithmetic overflow. |
 | `crates/rsk-mldsa/src/round.rs:49` | The current valid gamma2 values make the quotient/remainder decomposition reconstruct the input modulo Q. |
@@ -284,7 +284,7 @@ actual callers. A direct private-state overwrite is not a feasible producer.
 
 | Original source | Current boundary |
 |---|---|
-| `firmware/src/display_panel.rs:73` | The sole production constructor receives the configured clock/frequency ratio. No current caller supplies a different ratio. |
+| `firmware/src/display_panel.rs:83` | The sole production constructor receives the configured clock/frequency ratio. No current caller supplies a different ratio. |
 | `firmware/src/flash_storage/sha256.rs:76` | A typed &[u8; 64] has exactly sixteen four-byte chunks. |
 | `firmware/src/trustzone/mod.rs:20`, `firmware/src/trustzone/mod.rs:35`, `firmware/src/trustzone/mod.rs:56` | u32 and usize both have 32 bits on this target. |
 | `firmware/src/trustzone/mpu.rs:34`, `firmware/src/trustzone/mpu.rs:35` | All configure callers use fixed aligned regions, RamCode validation, or linker ranges aligned/rounded to 32 bytes. |

@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import emu  # noqa: E402
 
 emu.install()
-from ctaphid import ctaphid_init, decode, enc, read, send_cbor, write  # noqa: E402
+from ctaphid import Protocol2, ctaphid_init, decode, enc, read, send_cbor, write  # noqa: E402
 import image_operations  # noqa: E402
 
 OATH = bytes.fromhex("a0000005272101")
@@ -387,10 +387,15 @@ def upgrade(args, work, report):
     store = work / "release.flash"
     with device(args.emulator, args.release_image, store, work, "release") as old:
         put_oath(old)
-        cred, public = create_credential(old)
+        cred, public = create_credential(old, alg=-8)
         old.select(OPENPGP)
         body = b"12345678" + PW3
         old.apdu(bytes([0, 0x24, 0, 0x83, len(body)]) + body)
+        pub = old.ctap(6, {1: 2, 2: 2})[1]
+        proto = Protocol2(pub[-2], pub[-3])
+        encrypted = proto.encrypt(image_operations.PIN.ljust(64, b"\x00"))
+        old.ctap(6, {1: 2, 2: 3, 3: proto.cose(),
+                     4: proto.authenticate(encrypted), 5: encrypted})
         assert calculate(old) == expected_oath(KEY)
     upgraded = work / "upgrade.flash"
     copy_store(store, upgraded)
@@ -399,7 +404,12 @@ def upgrade(args, work, report):
         assertion(new, cred, public)
         new.select(OPENPGP)
         new.apdu(bytes([0, 0x20, 0, 0x83, len(PW3)]) + PW3)
-    report["upgrade"] = "OATH key, resident FIDO signing key and changed OpenPGP PIN survived automatic migration"
+        pub = new.ctap(6, {1: 2, 2: 2})[1]
+        proto = Protocol2(pub[-2], pub[-3])
+        answer = new.ctap(6, {1: 2, 2: 5, 3: proto.cose(),
+                              6: proto.encrypt(hashlib.sha256(image_operations.PIN).digest()[:16])})
+        assert len(proto.decrypt(answer[2])) == 32, "old FIDO PIN did not yield a token"
+    report["upgrade"] = "OATH key, resident Ed25519 key and FIDO/OpenPGP PINs survived automatic migration"
     if args.incompatible_image:
         broken = work / "incompatible.flash"
         copy_store(store, broken)

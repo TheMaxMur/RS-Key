@@ -118,17 +118,19 @@ on a "Yubico YubiKey" reader name and so needs the opt-in
 version is `5.8.0`, which is what FIDO tooling reads back. It is a build constant,
 not the RS-Key release.
 
-## Touch is always required
+<a id="touch-is-always-required"></a>
 
-On the default (touch) build **every** FIDO operation needs a press of the
-**BOOTSEL button**: both registration (makeCredential) and login
-(getAssertion). The firmware's user-presence bit is implicitly true and it does
-**not** honour a request to skip it. WebAuthn `userVerification`/`up` cannot turn
-the touch off, and OpenSSH's `-O no-touch-required` is silently ignored on this
-device. A "no-touch" SSH key still asks for the touch at login. The LED tells
-you when the device is waiting. See [led.md](led.md) for the colours. A request
-times out after no touch (the browser shows its own timeout UI). No button wired
-on a custom board means presence confirms instantly.
+## Touch and silent assertions
+
+Registration normally asks for a touch. Login with `up:true` also asks for a
+touch, but the default build honors `getAssertion` with `up:false`: it can sign
+without a button press or an approval on the panel. The `strict-up` feature
+requires presence for those assertions too. PIN/UV requirements still apply.
+
+OpenSSH's `no-touch-required` option can therefore permit touchless logins on a
+default build. Keep the server's touch requirement unless that is intentional.
+See [SSH](ssh.md) and [build options](../build.md). The LED indicates an active
+presence wait; an absent presence button on a custom board confirms immediately.
 
 ## Set a PIN first
 
@@ -448,3 +450,14 @@ refuses does it prompt for the replug and retry.
   touch / resident flags, see [ssh.md](ssh.md).
 - **Linux permissions / the device is invisible to the browser**. Udev rules in
   [linux.md](../linux.md).
+
+A pending forced PIN change also blocks built-in user verification on the
+trusted display. Change the clientPIN before requesting another verified
+operation. A cancellation received before the presence prompt opens is retained
+for that request and prevents approval by a simultaneous press.
+A cancellation arriving as the FIDO request ends cannot cancel the next local
+panel prompt.
+
+U2F accepts only ES256/P-256 credentials. A credential created for another
+CTAP2 algorithm cannot be used as a U2F key handle; use CTAP2 for that credential.
+Existing U2F handles and compatible P-256 credentials retain their format.

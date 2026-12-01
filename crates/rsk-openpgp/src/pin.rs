@@ -138,8 +138,8 @@ fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 fn spend_pin_retry<S: Storage>(fs: &mut Fs<S>, fid: u16) -> Result<u8, Sw> {
     let mut pw = [0u8; 8];
     // `Fs::read` reports the record's *stored* length, not what it copied, so a
-    // longer record would panic the `&pw[..n]` write-back — and a panic-halt image
-    // never comes back. Clamp at every EF_PW_PRIV site, as `check_pin` does.
+    // full stored length can exceed the copied bytes. Keep every write-back within
+    // the bytes read, as `check_pin` does.
     let n = fs
         .read(EF_PW_PRIV, &mut pw)
         .ok_or(Sw::MEMORY_FAILURE)?
@@ -148,16 +148,17 @@ fn spend_pin_retry<S: Storage>(fs: &mut Fs<S>, fid: u16) -> Result<u8, Sw> {
     if idx >= n {
         return Err(Sw::MEMORY_FAILURE);
     }
-    if pw[idx] == 0 {
+    let retry = pw.get_mut(idx).ok_or(Sw::MEMORY_FAILURE)?;
+    if *retry == 0 {
         return Err(Sw::PIN_BLOCKED);
     }
-    pw[idx] -= 1;
-    let remaining = pw[idx];
-    fs.put(EF_PW_PRIV, &pw[..n])
+    *retry -= 1;
+    let remaining = *retry;
+    fs.put(EF_PW_PRIV, pw.get(..n).ok_or(Sw::MEMORY_FAILURE)?)
         .map_err(|_| Sw::MEMORY_FAILURE)?;
     let mut back = [0u8; 8];
     match fs.read(EF_PW_PRIV, &mut back) {
-        Some(m) if idx < m.min(back.len()) && back[idx] == remaining => Ok(remaining),
+        Some(m) if idx < m.min(back.len()) && back.get(idx) == Some(&remaining) => Ok(remaining),
         _ => Err(Sw::MEMORY_FAILURE),
     }
 }
@@ -179,11 +180,13 @@ fn pin_reset_retries<S: Storage>(fs: &mut Fs<S>, fid: u16, force: bool) -> Resul
     if idx >= n || slot >= rn {
         return Err(Sw::MEMORY_FAILURE);
     }
-    if pw[idx] == 0 && !force {
+    let retry = pw.get_mut(idx).ok_or(Sw::MEMORY_FAILURE)?;
+    if *retry == 0 && !force {
         return Err(Sw::PIN_BLOCKED);
     }
-    pw[idx] = retr[slot];
-    fs.put(EF_PW_PRIV, &pw[..n]).map_err(|_| Sw::MEMORY_FAILURE)
+    *retry = *retr.get(slot).ok_or(Sw::MEMORY_FAILURE)?;
+    fs.put(EF_PW_PRIV, pw.get(..n).ok_or(Sw::MEMORY_FAILURE)?)
+        .map_err(|_| Sw::MEMORY_FAILURE)
 }
 
 /// Set PIN `fid`'s retry counter in EF_PW_PRIV to an explicit value. Used to
@@ -198,8 +201,9 @@ fn set_pin_retry_counter<S: Storage>(fs: &mut Fs<S>, fid: u16, value: u8) -> Res
     if idx >= n {
         return Err(Sw::MEMORY_FAILURE);
     }
-    pw[idx] = value;
-    fs.put(EF_PW_PRIV, &pw[..n]).map_err(|_| Sw::MEMORY_FAILURE)
+    *pw.get_mut(idx).ok_or(Sw::MEMORY_FAILURE)? = value;
+    fs.put(EF_PW_PRIV, pw.get(..n).ok_or(Sw::MEMORY_FAILURE)?)
+        .map_err(|_| Sw::MEMORY_FAILURE)
 }
 
 /// Refines `RSKeyAppletSeams!NoStatusAfterARefusedAuth` — SEC-SEAM-002.
@@ -246,7 +250,7 @@ pub fn check_pin<S: Storage>(
     if let Some(n) = fs.read(EF_PW_PRIV, &mut pw) {
         let n = n.min(pw.len());
         let idx = pw_retry_idx(fid);
-        if idx < n && pw[idx] == 0 {
+        if idx < n && pw.get(idx) == Some(&0) {
             return Sw::PIN_BLOCKED;
         }
     }
@@ -266,15 +270,18 @@ pub fn check_pin<S: Storage>(
         Ok(left) => left,
         Err(sw) => return sw,
     };
+    let Some(stored_verifier) = rec.get(off..off + 32) else {
+        return Sw::CONDITIONS_NOT_SATISFIED;
+    };
     let verifier = dev.pin_derive_verifier(data);
-    if !ct_eq(&rec[off..off + 32], verifier.expose()) {
+    if !ct_eq(stored_verifier, verifier.expose()) {
         // kbase-migration fallback: a verifier stored before the OTP key was
         // provisioned. A match under the pre-OTP arm is the correct PIN — re-wrap
         // this PIN's DEK copy and re-store the verifier under the OTP generation;
         // the attempt charged above is given back by the success path below.
         let migrated = dev.otp_key.is_some()
             && ct_eq(
-                &rec[off..off + 32],
+                stored_verifier,
                 dev.without_otp().pin_derive_verifier(data).expose(),
             );
         if !migrated {
@@ -365,7 +372,7 @@ fn migrate_pin_kbase<S: Storage>(
         let opened_old = old
             .decrypt_with_aad(
                 old_session.expose(),
-                &blob[1..n],
+                blob.get(1..n).ok_or(Sw::EXEC_ERROR)?,
                 PinKdf::V2,
                 dek.expose_mut(),
             )
@@ -380,8 +387,12 @@ fn migrate_pin_kbase<S: Storage>(
             // before the verifier write — the copy must open under the OTP
             // generation, else the blob is corrupt and we fail closed.
             let mut session = dev.pin_derive_session(pin);
-            let r =
-                dev.decrypt_with_aad(session.expose(), &blob[1..n], PinKdf::V2, dek.expose_mut());
+            let r = dev.decrypt_with_aad(
+                session.expose(),
+                blob.get(1..n).ok_or(Sw::EXEC_ERROR)?,
+                PinKdf::V2,
+                dek.expose_mut(),
+            );
             session.wipe();
             dek.wipe();
             r.map_err(|_| Sw::EXEC_ERROR)?;
@@ -417,9 +428,10 @@ pub fn load_dek<S: Storage>(
             let n = n.min(blob.len());
             n >= 1
                 && blob[0] == DEK_FORMAT_V3
-                && dev
-                    .decrypt_with_aad(key, &blob[1..n], PinKdf::V2, out.expose_mut())
-                    .is_ok()
+                && blob.get(1..n).is_some_and(|payload| {
+                    dev.decrypt_with_aad(key, payload, PinKdf::V2, out.expose_mut())
+                        .is_ok()
+                })
         }
         // Absent, not merely unopenable. `EF_DEK_RC` legitimately does not exist
         // until a reset code is set, so the very first PUT DATA 0xD3 can tear
@@ -468,7 +480,7 @@ fn stage_fid(dek_fid: KeyFid) -> Option<KeyFid> {
 /// accepted less than a recovery does would write a short or corrupt blob over
 /// the live copy and then delete the only thing that could have restored it.
 fn staged_is_for(staged: &[u8], dek_fid: KeyFid) -> bool {
-    staged.len() >= 3 && staged[0] == dek_fid.get() as u8 && staged[1] == DEK_FORMAT_V3
+    matches!(staged, [target, DEK_FORMAT_V3, _, ..] if u16::from(*target) == dek_fid.get() & 0xff)
 }
 
 /// Complete an interrupted PIN update from its staging slot: open the staged copy
@@ -487,12 +499,17 @@ fn recover_staged_dek<S: Storage>(
         Some(n) => n.min(1 + DEK_FILE_SIZE),
         None => return Err(Sw::EXEC_ERROR),
     };
-    if !staged_is_for(&staged.expose()[..n], fid) {
+    if !staged_is_for(staged.expose().get(..n).ok_or(Sw::EXEC_ERROR)?, fid) {
         staged.wipe();
         return Err(Sw::EXEC_ERROR);
     }
     let opened = dev
-        .decrypt_with_aad(key, &staged.expose()[2..n], PinKdf::V2, out.expose_mut())
+        .decrypt_with_aad(
+            key,
+            staged.expose().get(2..n).ok_or(Sw::EXEC_ERROR)?,
+            PinKdf::V2,
+            out.expose_mut(),
+        )
         .is_ok();
     // The copy the commit below supersedes is rooted in a PIN the owner has
     // replaced; the same reasoning as `migrate_pin_kbase`'s re-arm applies, and so
@@ -501,7 +518,11 @@ fn recover_staged_dek<S: Storage>(
     let commit = match &rearmed {
         Err(_) => Err(Sw::MEMORY_FAILURE),
         Ok(rearmed) if opened => fs
-            .put_key_over(fid, Sealed::wrap(&staged.expose()[1..n]), Some(rearmed))
+            .put_key_over(
+                fid,
+                Sealed::wrap(staged.expose().get(1..n).ok_or(Sw::EXEC_ERROR)?),
+                Some(rearmed),
+            )
             .map_err(|_| Sw::MEMORY_FAILURE),
         Ok(_) => Err(Sw::EXEC_ERROR),
     };
@@ -543,7 +564,7 @@ fn stage_dek<S: Storage>(
     let rearmed = rsk_fs::request_rescrub(fs).map_err(|_| Sw::MEMORY_FAILURE)?;
     let session = dev.pin_derive_session(pin);
     let mut rec = Secret::<[u8; 1 + DEK_FILE_SIZE]>::zeroed();
-    rec.expose_mut()[0] = dek_fid.get() as u8;
+    rec.expose_mut()[0] = (dek_fid.get() & 0xff) as u8;
     rec.expose_mut()[1] = DEK_FORMAT_V3;
     let mut nonce = [0u8; 12];
     rng.fill(&mut nonce);
@@ -576,12 +597,16 @@ fn commit_staged_dek<S: Storage>(
         Some(n) => n.min(1 + DEK_FILE_SIZE),
         None => return Err(Sw::EXEC_ERROR),
     };
-    if !staged_is_for(&staged.expose()[..n], dek_fid) {
+    if !staged_is_for(staged.expose().get(..n).ok_or(Sw::EXEC_ERROR)?, dek_fid) {
         staged.wipe();
         return Err(Sw::EXEC_ERROR);
     }
     let r = fs
-        .put_key_over(dek_fid, Sealed::wrap(&staged.expose()[1..n]), Some(rearmed))
+        .put_key_over(
+            dek_fid,
+            Sealed::wrap(staged.expose().get(1..n).ok_or(Sw::EXEC_ERROR)?),
+            Some(rearmed),
+        )
         .map_err(|_| Sw::MEMORY_FAILURE);
     staged.wipe();
     r?;
@@ -640,7 +665,7 @@ pub(crate) fn reseed_pin<S: Storage>(
 /// The third is not a delete, and folding its other two failures into `6581` is
 /// deliberate: `set_pin_retry_counter`'s REFERENCE_NOT_FOUND would name
 /// EF_PW_PRIV, a record neither caller ever mentions. Neither is reachable
-/// anyway — every writer puts back `&pw[..n]` or the whole default, so the record
+/// anyway — every writer preserves the record's length or puts back the default, so it
 /// cannot shorten past the RC index. The half of that a test can hold is in
 /// `pin_tests.rs`.
 pub(crate) fn clear_reset_code<S: Storage>(fs: &mut Fs<S>, sess: &mut Session) -> Result<(), Sw> {
@@ -731,7 +756,11 @@ pub fn verify<S: Storage>(
     let mut pw = [0u8; 8];
     let pn = fs.read(EF_PW_PRIV, &mut pw).unwrap_or(0);
     let idx = pw_retry_idx(fid);
-    let retries = if idx < pn { pw[idx] } else { 0 };
+    let retries = if idx < pn {
+        pw.get(idx).copied().unwrap_or(0)
+    } else {
+        0
+    };
     let authed = (p2 == PW1_MODE81 && sess.has_pw1)
         || (p2 == PW1_MODE82 && sess.has_pw2)
         || (p2 == PW3_MODE83 && sess.has_pw3);
@@ -815,7 +844,7 @@ fn store_verifier<S: Storage>(
     rearmed: Option<&Rearmed>,
 ) -> Result<(), Sw> {
     let mut rec = Secret::<[u8; 34]>::zeroed();
-    rec.expose_mut()[0] = pin.len() as u8;
+    rec.expose_mut()[0] = u8::try_from(pin.len()).map_err(|_| Sw::WRONG_DATA)?;
     rec.expose_mut()[1] = PIN_FORMAT_V1;
     rec.expose_mut()[2..].copy_from_slice(dev.pin_derive_verifier(pin).expose());
     let r = fs
@@ -883,9 +912,15 @@ pub fn change_pin<S: Storage>(
         _ => return Sw::REFERENCE_NOT_FOUND,
     };
     if old_len > data.len() {
-        return Sw::WRONG_LENGTH;
+        if offered_len_impossible(fs, fid, data.len()) {
+            return Sw::WRONG_LENGTH;
+        }
+        return check_pin(dev, fs, sess, rng, fid, p2, data);
     }
-    let sw = check_pin(dev, fs, sess, rng, fid, p2, &data[..old_len]);
+    let Some((old_pin, new_pin)) = data.split_at_checked(old_len) else {
+        return Sw::WRONG_LENGTH;
+    };
+    let sw = check_pin(dev, fs, sess, rng, fid, p2, old_pin);
     if !sw.is_ok() {
         return sw;
     }
@@ -893,7 +928,6 @@ pub fn change_pin<S: Storage>(
     if let Err(sw) = load_dek(dev, fs, sess, &mut dek) {
         return sw;
     }
-    let new_pin = &data[old_len..];
     // Stage, verifier, commit — see `stage_dek`. Ordering alone cannot fix this:
     // whichever record lands first, the tear leaves the other one describing a
     // different PIN, and the PIN that is missing is the one nobody holds any more.
@@ -951,7 +985,10 @@ pub fn reset_retry<S: Storage>(
         if data.len() <= rc_len {
             return Sw::WRONG_LENGTH;
         }
-        let sw = check_pin(dev, fs, sess, rng, EF_RC, p2, &data[..rc_len]);
+        let Some((reset_code, new_pin)) = data.split_at_checked(rc_len) else {
+            return Sw::WRONG_LENGTH;
+        };
+        let sw = check_pin(dev, fs, sess, rng, EF_RC, p2, reset_code);
         if !sw.is_ok() {
             return sw;
         }
@@ -961,8 +998,7 @@ pub fn reset_retry<S: Storage>(
         sess.has_pw3 = false;
         sess.has_rc = true;
         sess.session_rc
-            .copy_from_slice(dev.pin_derive_session(&data[..rc_len]).expose());
-        let new_pin = &data[rc_len..];
+            .copy_from_slice(dev.pin_derive_session(reset_code).expose());
         let mut dek = Secret::<[u8; DEK_SIZE]>::zeroed();
         if let Err(sw) = load_dek(dev, fs, sess, &mut dek) {
             return sw;
@@ -1054,6 +1090,14 @@ pub fn put_reset_code<S: Storage>(
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "pin_tests.rs"]
 mod tests;
 

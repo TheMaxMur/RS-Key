@@ -356,7 +356,7 @@ These sites implement the mandatory Secure and Non-secure split. They are includ
 *Safe alternative:* the C CMSE entries expose an unsafe FFI; their Rust callers cannot express the hardware span check in a reference type.
 *Containment:* Secure validation at every entry, integer tickets and epochs, bounded buffers and negative image probes.
 
-The CMSE export attributes and FFI declarations are counted separately from runtime sites. `firmware/src/trustzone/gateway.c` supplies GCC-generated SG veneers and BXNS returns. These software checks do not establish complete silicon isolation or physical disconnect detection.
+The CMSE export attributes and FFI declarations are counted separately from runtime sites. `firmware/src/trustzone/gateway.c` supplies GCC-generated SG veneers and BXNS returns. Before the initial Non-secure branch it resets the active Secure stack to `_stack_start` and reserves two `0xFEF5EDA5` seal words and points the unused Secure PSP at the same seal, following [Arm stack sealing guidance](https://documentation-service.arm.com/static/623b42263b9f553dde8fd3b4). These software checks do not establish complete silicon isolation or physical disconnect detection.
 
 
 ### 64. Secure MPU registers — `PLAT-TZ-006`

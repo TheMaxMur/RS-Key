@@ -1,5 +1,10 @@
 # PIV
 
+Build `0x0BF3` starts each RSA prime search from fresh entropy and rejects prime
+pairs below the FIPS 186-5 distance bound. Existing keys remain readable. Check
+and [replace vulnerable RSA keys](rsa-key-check.md) made by older firmware;
+an update cannot repair them.
+
 Build `0x0BE1` lets the background RSA prime search observe cancellation inside
 its Lucas test after a key is complete. Prime acceptance, key formats and
 authorization are unchanged; the abandoned candidate is wiped before core1 idles.
@@ -97,6 +102,11 @@ Settings → Security → **PIV PIN** → *Change PIN* / *Change PUK* / *Unblock
 Each verifies the current PIN/PUK against the applet's own retry counter (shown
 on the pad) and stores the new value in the 8-byte `0xFF`-padded wire form, so a
 later `ykman` / `yubico-piv-tool` VERIFY accepts it.
+
+Changing the PIV PIN, PUK or protected management key on the trusted panel
+revokes the host's existing PIV session before its next command. The host must
+verify again; a session authenticated with the former PIN cannot read the new
+protected management key or continue signing.
 
 A 24-byte **management key** can't be typed on a numeric pad, so the panel sets a
 **random, PIN-protected** one instead: Settings → Security → **PIV PIN** →

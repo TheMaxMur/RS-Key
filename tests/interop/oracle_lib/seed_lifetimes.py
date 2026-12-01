@@ -66,7 +66,7 @@ def channels(session):
             key, aad = handshake(session, hybrid)
             owner = getattr(session.hid, "cid", None)
             cross(session, boundary)
-            result = vendor(session, 2, authenticated=True)
+            result = vendor(session, 2, authenticated=True, mse_pub=aad)
             retained = not loses_ram(boundary) and owner == getattr(session.hid, "cid", None)
             if retained:
                 blob = session.ctap_value(result)[1]
@@ -163,7 +163,7 @@ def lock_gates(session):
                     params[2] = nonce + ChaCha20Poly1305(key).encrypt(nonce, lock, aad)
                 session.check("CONFIG lock authorization is checked before lock state", authenticated(session, 13, 255, params, defect, version=version).status, auth_status(defect))
                 # CONFIG takes the AUT_ENABLE channel only after its outer ACFG gate passes.
-                blob = session.ctap_value(vendor(session, 2, authenticated=True))[1]
+                blob = session.ctap_value(vendor(session, 2, authenticated=True, mse_pub=aad))[1]
                 session.check("refused lock CONFIG retains the original usable channel", ChaCha20Poly1305(key).decrypt(blob[:12], blob[12:], aad), original)
                 session.check("refused lock authorization preserves seed", export_seed(session), original)
                 session.check("refused lock authorization preserves exact lock state", session.ctap_value(vendor(session, 5)), before)

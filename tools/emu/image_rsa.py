@@ -130,9 +130,10 @@ def generate(ops, label, command, bits):
     return key
 
 
-def piv(ops):
+def piv(ops, sizes=tuple(RSA_ALGORITHMS)):
     dev = ops.dev
-    for bits, algorithm in RSA_ALGORITHMS.items():
+    for bits in sizes:
+        algorithm = RSA_ALGORITHMS[bits]
         dev.apdu(apdu(0x20, 0, 0x80, b"123456\xff\xff"))
         command = apdu(0x47, 0, 0x9C, tlv(0xAC, tlv(0x80, bytes([algorithm]))))
         key = generate(ops, f"piv_generate_rsa_{bits}", command, bits)

@@ -3446,3 +3446,172 @@ default whole-run profile separately. The original failed runs remain retained.
 Local reports, loaded-image comparisons and mutation dispositions are under
 `secrets/core1-cancel-20261107/`. Earlier MC/DC reports retain their original
 source identities; the new Lucas conditions require their own measurements.
+
+## 2026-11-29: private audit follow-up from C2
+
+The working tree based on `5c51380a` addresses the remaining numbered findings
+from the 2026-11-28/29 private report, after the RSA C1 fix. Firmware behavior
+uses bcdDevice `0x0BF4`; the export clients are `rsk` 0.3.56 and `rsk-tui` 0.3.24.
+
+C2 uses RFC 6979's leftmost 521 message bits for both deterministic nonce
+selection and the P-521 ECDSA equation. Point coordinates retain their integer
+conversion. The previous boundary test reproduced a signature that failed
+verification for that message conversion; the corrected tests cover the
+signature equation and OpenPGP signing, authentication and MSE-selected keys.
+Normal SHA-512 signatures retain their bytes. Empty P-521 and Brainpool ECDSA messages now fail before nonce generation;
+P-256, P-384 and secp256k1 retain their existing empty-input behavior.
+
+C3 independently requires the device PIN after a clientPIN token, including
+seed export. H2 refuses every non-ES256/P-256 CTAP2 box through U2F. H3 preserves
+a live MSE slot on another handshake, requires every export to name its MSE
+public key, and includes that key in the export token MAC. Tests also consume
+and replace the slot before replaying an owner's authorization, with and
+without a clientPIN. The old authorization is refused; a matching request
+still decrypts under its intended recipient key. H4 signals each successful
+panel PIN, PUK, unblock or management-key update and revokes the CCID PIV
+session before its next command. The software display emulator forwards the
+same PIV notification through its panel/worker link.
+
+M1 installs two `0xFEF5EDA5` Secure stack seal words before entering Non-secure
+code, with the unused Secure PSP pointing at that same seal. The combined ELF
+was inspected for stack reset, both pushes and the PSP write. The supplied
+report's hostile function-return payload was not available locally, and the
+current emulator's function-return coverage is insufficient to claim a runtime
+reproduction. No board run was performed. M2 corrects the FIDO/SSH guides for
+`up:false`. M3 routes legacy LOCK58 through the checked access-lock-then-latch
+path, after a fresh scrub, and handles partial-burn restart or quarantine.
+Host tests cover the shared sealing state machine and a refused fresh scrub.
+
+Lower-priority changes retain current-request cancellation before a presence
+wait, refresh OTP capability before an idle button ticket, charge otherwise
+valid short old-PIN guesses as failed OpenPGP attempts, honor forced PIN change
+before built-in UV, and use the six access-code bytes in an OTP-HID SWAP frame.
+The OATH guide distinguishes touch from authorization by an existing access
+code. The audit journal's finite detail window is documented; eviction still
+folds the old entries into its epoch.
+
+The modified cancellation Kani harness verified successfully. The faithful
+`BugNoDropStaleCancelAtEntry` patch now removes the shared dispatch-scope clear.
+It first survived because the test had already entered and exited a wait.
+A new command-without-wait case kills it at the assertion that a new dispatch
+must have no stale cancellation; the actual failing assertion was inspected.
+
+Additional isolated changes were tested against the final regression cases:
+
+| Change | Observed failure |
+|---|---|
+| Remove the dispatch-scope cancel clear | A new dispatch still reports the previous command's cancel. |
+| Remove the registration loop's early cancel check | Registration returns `Confirmed` instead of `Cancelled`. |
+| Replace the U2F algorithm/curve `||` with `&&` | An ES256 box with another curve reaches check-only acceptance instead of `WRONG_DATA`. |
+| Omit the MSE public key from the export MAC | A legacy MAC exports 64 response bytes instead of returning `PinAuthInvalid`. |
+| Reduce the export MAC buffer by four bytes | The maximum-size parameter request panics while appending the handshake. |
+| Remove the empty P-521/Brainpool input guard | RFC 6979's nonempty-input assertion panics. |
+| Make the absent PIV-change hook report an event | The host default-hook test observes a spurious PIV change. |
+
+The vendor authorization cases also passed with `strong-pin`, using the shared
+profile-compatible test PINs. The documentation build and link check passed.
+
+The in-diff container run tested 90 mutations: 60 caught, 24 unviable, six
+survivors and no timeouts. The three functional survivors were the default PIV
+hook, the U2F single-field mismatch and the four-byte buffer reduction above;
+each was then caught by its added regression case in an isolated rerun.
+The other three enlarge the MAC buffer from 2299 bytes to 2329, 4497 or 143034
+bytes. They preserve the accepted bytes and MAC, while increasing stack use;
+host functional tests do not measure that firmware resource cost. The original
+2299-byte allocation remains. Unviable mutations failed compilation for missing
+types or `Default` implementations, or constant underflow; they are not kills.
+The container used a separate name because the runner's standard name was
+already occupied; its memory, CPU, process and capability limits were retained.
+
+The image backup runner now supplies the original MSE public key for both open
+and sealed export controls. Its sixteen backup operations passed on fresh
+native and RP2350 image stores. The image `854f730cbbd6` retained the original
+time, USB-gap, stack and secret-residue assertions, including the planted-leak
+control. This is normal image execution, not the missing hostile-return M1 test.
+
+Interop scenario revision 4 carries the public key in every valid export and
+its token MAC. Refused handshakes retain the original decryptable channel;
+explicit malformed LOAD consumers retire it. The oracle covers malformed key-5
+types, missing or different recipient references, legacy MACs and an old MAC
+replayed after replacing the slot. Independent peers that accept those defects
+fail with successful export where `14` or `33` was required. Device-PIN attempt
+guards remain active when a host PIN exists. A fresh native emulator passed
+115 real oracle cases; two MAC-only cases were inapplicable before PIN setup.
+
+H1 remains open by maintainer choice: retain legacy migration and describe the
+raw-flash downgrade, including loss of PIN and export-finalization records.
+The missing crate-root parser lint block in `rsk-openpgp` remains a separate
+Low item; this patch does not claim that crate has been fully converted to
+checked indexing. The absent PIV retry record scenario follows from open H1.
+
+## 2026-11-29: OpenPGP parser bounds and audit retention
+
+Build `0x0BF5` enables the OpenPGP crate-root denials for unchecked indexing,
+unwrap, expect, panic and truncating casts. Dynamic accesses now use checked
+bounds and the operation's status-word failures. Test-module allowances and
+private cardholder lengths retain their stated fixture or constructor bounds.
+Key records, legacy readers and audit export encodings remain compatible.
+
+Silent assertions, don't-enforce U2F authentication and config writes reuse
+their newest matching live journal entry across interleaving and reboots.
+Coalescing does not advance the window or open a new boot entry; the next
+new host entry still opens its cycle. Timestamps and first-occurrence details
+stay fixed, and repeat counters saturate. This protects retained details from
+these silent floods; the finite ring still evicts details for new events.
+
+The reboot regression, with its tests applied to the preceding production
+code, fails because the window start advances to 140 instead of staying at 0.
+The converted tree passed 1194 FIDO and 492 OpenPGP host tests, with one slow
+test ignored in each crate. The same regression also exercises interleaving
+all three silent event classes after reopening the stored medium.
+
+The host-Clippy row from `check.sh` was exercised in an isolated checkout,
+with other rows skipped. These controls are absent from production:
+
+| Control | Observed result from the gate row |
+|---|---|
+| Inject unchecked `input[0]` into a production OpenPGP function | Fails with `indexing may panic` at the crate-root deny. |
+| Remove that deny, keeping the same injected function | Passes, demonstrating that the new denial rejects the access. |
+
+Two registered co-refutation patches were re-derived after the checked-access
+conversion. Removing the PIN retry decrement fails 24 tests, including the
+wrong resetting-code assertion: the budget stays `[5, 4, 7]` where `[5, 3, 7]`
+is required. Restoring PW1's signature status after a refused change fails
+`change_pin_wrong_old_drops_only_the_addressed_access_status`: the observed
+latches are `[true, true, true]` instead of `[false, true, true]`. Both patches
+compile and fail in the defect's permissive direction.
+
+The first container run tested 298 in-diff mutations: 226 caught, 59 unviable,
+13 survivors and no timeouts. The cognitive-complexity row then refused two
+OpenPGP functions. Removing redundant empty-response guards and expressing the
+UIF length/flag check as a slice pattern restored the unchanged ceiling of 35.
+The six mutations on these final edits were rerun: four caught, two unviable,
+no survivors or timeouts. Disabling the UIF format check also makes the existing
+APDU test accept flag `03` with `9000` where `6A80` is required; restoring it passes.
+
+The final roster has 280 variants. Their source spans, columns, operators and
+replacements were matched against the retained first-run patches and the final
+rerun: 214 caught, 59 unviable and seven equivalent survivors. This is composed
+mutation coverage, not a second full 280-case run. Unviable patches fail on
+missing types or implementations, invalid constructors or let chains, or const
+layout assertions and arithmetic overflow; they are not runtime test kills.
+
+The final surviving variants have the following dispositions:
+
+| Site and variants | Why the observed behavior is unchanged |
+|---|---|
+| `read_info` fingerprint guard: `n > 0` to `n >= 0` | `take(0).any(...)` is false, so an empty record still has no fingerprint. |
+| `read_field` guard: `n > 0` to `true` or `n >= 0` | Taking zero source bytes copies nothing and returns length 0 in both arms. |
+| `inc_sig_count`: either byte-assembly OR to XOR | The three shifted `u8` fields occupy disjoint bit ranges, so OR and XOR agree. |
+| `verify`: retry-index `<` stored length to `<=` | At equality the retry byte was not copied into the zero-initialized buffer. Reading that byte still reports the same zero budget. |
+| `sweep`: batch-index `<` array length to `<=` | The checked `get_mut` still refuses index equal to the length, so no out-of-bounds slot is admitted. |
+
+The full `check-assurance.sh` passed: 2729 assurance tests, zero failures.
+Citation and 11C measurements were rechecked after the final simplification.
+The main gate has a composed green verdict: its full final-source run passed
+through SPDX, then required fourteen delete-site line numbers to be refreshed.
+Resuming at `delete-caller dispositions` passed that row, 1241 gate-script
+tests, 491 CLI tests, 1343 interop tests and gitleaks. The two interop skips
+are configured-PIN defects in the PIN-setup matrix, where they are inapplicable.
+Production code was unchanged between the main-gate segments. Documentation
+build and link checking passed separately.

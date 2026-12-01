@@ -25,8 +25,9 @@
 //! folds the whole window for privacy) stays attested in aggregate.
 //!
 //! There is no wall clock: entries carry the boot-relative uptime, and the
-//! first entry of every power cycle is an [`EV_BOOT`], so ordering is total
-//! (`seq`) and boot boundaries are explicit. Appends never fail their caller —
+//! first new host entry of a power cycle is preceded by [`EV_BOOT`]. Coalesced
+//! repeats can cross that boundary without opening a new cycle in the log.
+//! Appends never fail their caller —
 //! an authentication must not break because the log could not be written.
 
 use minicbor::Encoder;
@@ -219,7 +220,7 @@ pub fn append<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, ev: u8, aux: u8, detail: 
     let _ = raw_append(&ctx.dev, ctx.fs, ctx.now_ms, ev, aux, detail);
 }
 
-/// Append a device-config write, coalescing a *run* of them into one ring entry.
+/// Append a device-config write, coalescing repeats into a live ring entry.
 ///
 /// [`EV_CONFIG_WRITE`] is one of the journalled events a silent host can drive on
 /// demand — the write is ungated on the default build — so 128 of them would evict
@@ -234,8 +235,7 @@ pub fn append_config_write<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, target: u8) 
     if !is_enabled(ctx.fs) {
         return; // off: write no flash at all, not even a bump of a stale entry
     }
-    // Never coalesce across a power cycle — that would swallow this cycle's EV_BOOT.
-    if ctx.state.audit_boot_logged && coalesce_config_write(ctx, target) {
+    if coalesce_config_write(ctx, target) {
         return;
     }
     append(ctx, EV_CONFIG_WRITE, target, &[0, 0, target_bit(target)]);
@@ -248,8 +248,8 @@ fn target_bit(target: u8) -> u8 {
     1u8.checked_shl(target as u32).unwrap_or(0x80)
 }
 
-/// Fold one more config write into the newest ring entry when that entry is itself
-/// an [`EV_CONFIG_WRITE`]: bump its saturating repeat count and OR in the target
+/// Fold one more config write into the newest live [`EV_CONFIG_WRITE`] entry:
+/// bump its saturating repeat count and OR in the target
 /// bit. `false` when there is no such entry — or its slot could not be rewritten —
 /// leaving the caller to append a fresh one.
 fn coalesce_config_write<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, target: u8) -> bool {
@@ -258,17 +258,17 @@ fn coalesce_config_write<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, target: u8) ->
     let Ok(m) = load_meta(&ctx.dev, ctx.fs) else {
         return false;
     };
-    if m.seq_next == m.start {
-        return false;
-    }
-    let seq = m.seq_next.wrapping_sub(1);
     let mut e = [0u8; ENTRY_LEN];
-    if read_slot(ctx.fs, seq, &mut e) != Ok(true) || e[8] != EV_CONFIG_WRITE {
-        return false;
+    let mut seq = m.seq_next;
+    while seq != m.start {
+        seq = seq.wrapping_sub(1);
+        if read_slot(ctx.fs, seq, &mut e) == Ok(true) && e[8] == EV_CONFIG_WRITE {
+            bump_repeats(&mut e, CW_REPEATS_AT);
+            e[CW_TARGETS_AT] |= target_bit(target);
+            return ctx.fs.put(slot_fid(seq), &e).is_ok();
+        }
     }
-    bump_repeats(&mut e, CW_REPEATS_AT);
-    e[CW_TARGETS_AT] |= target_bit(target);
-    ctx.fs.put(slot_fid(seq), &e).is_ok()
+    false
 }
 
 /// Append an event a silent host can drive on demand, coalescing repeats into a ring
@@ -285,8 +285,7 @@ pub fn append_run<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, ev: u8, aux: u8, deta
     if !is_enabled(ctx.fs) {
         return; // off: write no flash at all, not even a bump of a stale entry
     }
-    // Never coalesce across a power cycle — that would swallow this cycle's EV_BOOT.
-    if ctx.state.audit_boot_logged && coalesce_run(ctx, ev) {
+    if coalesce_run(ctx, ev) {
         return;
     }
     append(ctx, ev, aux, detail);

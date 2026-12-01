@@ -435,3 +435,39 @@ fn a_healthy_dek_load_defers_stage_retirement_when_rescrub_is_refused() {
     assert!(!medium.live(rsk_fs::EF_HARDENED));
     assert_eq!(record(&mut fs, EF_DEK_PW1.get()), committed);
 }
+
+#[test]
+fn change_pin_shorter_than_the_old_pin_is_a_failed_attempt() {
+    let mut fs = setup();
+    let mut sess = Session::new();
+    assert_eq!(
+        change_pin(
+            &dev(),
+            &mut fs,
+            &mut sess,
+            &mut CountRng(7),
+            0,
+            PW3_MODE83,
+            b"12345678admin-secret"
+        ),
+        Sw::OK
+    );
+    let before = record(&mut fs, EF_PW_PRIV).unwrap();
+    assert_eq!(
+        change_pin(
+            &dev(),
+            &mut fs,
+            &mut sess,
+            &mut CountRng(7),
+            0,
+            PW3_MODE83,
+            b"badadmin"
+        ),
+        Sw::SECURITY_STATUS_NOT_SATISFIED
+    );
+    let after = record(&mut fs, EF_PW_PRIV).unwrap();
+    assert_eq!(
+        after[pw_retry_idx(EF_PW3)],
+        before[pw_retry_idx(EF_PW3)] - 1
+    );
+}

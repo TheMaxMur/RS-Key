@@ -342,7 +342,6 @@ where
     ) -> rsk_sdk::PinEntry {
         let saved = self.hooks.led_status();
         self.hooks.set_led_status(rsk_led::STATUS_TOUCH);
-        self.hooks.set_cancel_requested(false);
         self.hooks.set_up_pending(true);
 
         let start = Instant::now();
@@ -1131,6 +1130,7 @@ where
         };
         cur_pad.wipe();
         if applied {
+            self.hooks.note_local_piv_changed();
             self.show_success(SuccessKind::Approved, Some(SUCCESS_POP_MS));
         } else {
             self.end_modal();
@@ -1174,6 +1174,7 @@ where
         };
         puk_pad.wipe();
         if applied {
+            self.hooks.note_local_piv_changed();
             self.show_success(SuccessKind::Approved, Some(SUCCESS_POP_MS));
         } else {
             self.end_modal();
@@ -1221,6 +1222,7 @@ where
             rsk_piv::protect_mgm_key(&dev, &mut fs, &mut *rng) == rsk_sdk::Sw::OK
         };
         if ok {
+            self.hooks.note_local_piv_changed();
             self.show_success(SuccessKind::Approved, Some(SUCCESS_POP_MS));
         } else {
             self.end_modal();

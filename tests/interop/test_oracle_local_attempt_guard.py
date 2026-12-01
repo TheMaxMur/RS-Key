@@ -121,11 +121,12 @@ def test_negative_recovery_compares_pre_request_versions_when_getInfo_refreshes_
 @pytest.mark.parametrize("route", list(CtapRoute))
 @pytest.mark.parametrize("sub", [2, 3, 4, 7, 8, 9, 10, 14, 12])
 @pytest.mark.parametrize("uv", [False, True, None])
-def test_device_PIN_gated_vendor_commands_stop_before_repeated_local_entry(tmp_path, route, sub, uv):
+@pytest.mark.parametrize("has_host_pin", [False, True])
+def test_device_PIN_gated_vendor_commands_stop_before_repeated_local_entry(tmp_path, route, sub, uv, has_host_pin):
     peer = Peer()
     trace = Trace(tmp_path / "vendor-local-PIN", {})
     session = Session(trace, hid=peer, card=peer, profile="rsk", options=Options(features=("display", "strict-config")))
-    session.values["fido.info"] = {4: {"clientPin": False, **({"uv": uv} if uv is not None else {})}}
+    session.values["fido.info"] = {4: {"clientPin": has_host_pin, **({"uv": uv} if uv is not None else {})}}
     with session.route(route):
         for ordinal in range(2):
             with session.case("vendor.local-PIN." + str(ordinal)):

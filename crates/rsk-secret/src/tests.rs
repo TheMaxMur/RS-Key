@@ -58,6 +58,19 @@ fn a_guard_wipes_the_whole_buffer_on_an_early_return() {
 }
 
 #[test]
+fn a_guard_wipes_only_its_borrowed_slice_at_block_boundaries() {
+    for length in [0, 1, 2, 15, 16, 17, 63, 64, 65, 3072] {
+        let mut buf = vec![0xA5; length + 2];
+        {
+            let _held = WipeGuard::new(&mut buf[1..1 + length]);
+        }
+        assert_eq!(buf[0], 0xA5);
+        assert!(buf[1..1 + length].iter().all(|&byte| byte == 0));
+        assert_eq!(buf[length + 1], 0xA5);
+    }
+}
+
+#[test]
 fn zeroed_is_zero_and_writes_land() {
     let mut s = Secret::<[u8; 4]>::zeroed();
     assert_eq!(s.expose(), &[0; 4]);

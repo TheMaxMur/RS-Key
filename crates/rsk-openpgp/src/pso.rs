@@ -25,7 +25,7 @@ use crate::{Rng, UserPresence, check_uif};
 fn algo_id<S: Storage>(fs: &mut Fs<S>, algo_fid: u16, buf: &mut [u8; 16]) -> u8 {
     match fs.read(algo_fid, buf) {
         Some(n) if n > 0 => buf[0],
-        _ => DEFAULT_ALGO[0],
+        _ => ALGO_RSA,
     }
 }
 
@@ -160,7 +160,7 @@ fn aes_pso<S: Storage>(
     out: &mut [u8],
 ) -> Result<usize, Sw> {
     let (key, klen) = load_aes_key(dev, fs, sess)?;
-    let key = &key.expose()[..klen];
+    let key = key.expose().get(..klen).ok_or(Sw::WRONG_DATA)?;
     let iv = [0u8; 16];
     if encipher {
         // Input = plaintext (the whole body, block-aligned — the card pads
@@ -168,18 +168,21 @@ fn aes_pso<S: Storage>(
         if data.is_empty() || !data.len().is_multiple_of(16) || out.len() < data.len() + 1 {
             return Err(Sw::WRONG_LENGTH);
         }
-        out[0] = 0x02;
-        out[1..=data.len()].copy_from_slice(data);
-        aes_encrypt(key, &iv, Mode::Cbc, &mut out[1..=data.len()]).map_err(|_| Sw::EXEC_ERROR)?;
+        let (prefix, body) = out.split_first_mut().ok_or(Sw::WRONG_LENGTH)?;
+        *prefix = 0x02;
+        let body = body.get_mut(..data.len()).ok_or(Sw::WRONG_LENGTH)?;
+        body.copy_from_slice(data);
+        aes_encrypt(key, &iv, Mode::Cbc, body).map_err(|_| Sw::EXEC_ERROR)?;
         Ok(data.len() + 1)
     } else {
         // Input = 0x02 || ciphertext (block-aligned). Output = plaintext.
-        let ct = &data[1..];
+        let ct = data.get(1..).ok_or(Sw::WRONG_LENGTH)?;
         if ct.is_empty() || !ct.len().is_multiple_of(16) || out.len() < ct.len() {
             return Err(Sw::WRONG_LENGTH);
         }
-        out[..ct.len()].copy_from_slice(ct);
-        aes_decrypt(key, &iv, Mode::Cbc, &mut out[..ct.len()]).map_err(|_| Sw::EXEC_ERROR)?;
+        let body = out.get_mut(..ct.len()).ok_or(Sw::WRONG_LENGTH)?;
+        body.copy_from_slice(ct);
+        aes_decrypt(key, &iv, Mode::Cbc, body).map_err(|_| Sw::EXEC_ERROR)?;
         Ok(ct.len())
     }
 }
@@ -209,5 +212,13 @@ pub fn parse_ecdh_point(data: &[u8]) -> Option<&[u8]> {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "pso_tests.rs"]
 mod tests;

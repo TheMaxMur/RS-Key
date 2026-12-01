@@ -2,6 +2,14 @@
 // Copyright (C) 2026 RS-Key contributors
 
 #![cfg_attr(not(test), no_std)]
+// Host bytes must not panic an applet while a command owns the worker.
+#![deny(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation
+)]
 
 //! `rsk-openpgp` — the OpenPGP card applet, reached over the CCID transport.
 //! Generic over `S: Storage`; the device seed / serial / RNG and the flash file
@@ -468,8 +476,11 @@ impl<S: Storage> Applet<Fs<S>> for OpenpgpApplet<'_> {
                 );
                 drop(presence);
                 drop(rng);
-                if sw.is_ok() && n > 0 {
-                    res.extend(&out[..n]);
+                if sw.is_ok() {
+                    let Some(bytes) = out.get(..n) else {
+                        return Sw::EXEC_ERROR;
+                    };
+                    res.extend(bytes);
                 }
                 sw
             }
@@ -491,8 +502,11 @@ impl<S: Storage> Applet<Fs<S>> for OpenpgpApplet<'_> {
                 );
                 drop(presence);
                 drop(rng);
-                if sw.is_ok() && n > 0 {
-                    res.extend(&self.scratch[..n]);
+                if sw.is_ok() {
+                    let Some(bytes) = self.scratch.get(..n) else {
+                        return Sw::EXEC_ERROR;
+                    };
+                    res.extend(bytes);
                 }
                 sw
             }
@@ -513,8 +527,11 @@ impl<S: Storage> Applet<Fs<S>> for OpenpgpApplet<'_> {
                     &mut self.scratch,
                 );
                 drop(rng);
-                if sw.is_ok() && n > 0 {
-                    res.extend(&self.scratch[..n]);
+                if sw.is_ok() {
+                    let Some(bytes) = self.scratch.get(..n) else {
+                        return Sw::EXEC_ERROR;
+                    };
+                    res.extend(bytes);
                 }
                 sw
             }
@@ -635,32 +652,96 @@ impl OpenpgpApplet<'_> {
 pub mod retries;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 mod tests;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "serial_identity_tests.rs"]
 mod serial_identity_tests;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "dying_storage.rs"]
 mod dying_storage;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "test_tlv.rs"]
 mod test_tlv;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "dispatch_getdata_tests.rs"]
 mod dispatch_getdata_tests;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "reselect_tests.rs"]
 mod reselect_tests;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "lifecycle_tests.rs"]
 mod lifecycle_tests;
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "retries_tests.rs"]
 mod retries_tests;

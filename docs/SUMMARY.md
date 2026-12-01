@@ -23,6 +23,7 @@
 - [Git: signing + auth](guides/git.md)
 - [OpenPGP card](guides/openpgp.md)
 - [PIV](guides/piv.md)
+- [Check older device-generated RSA keys](guides/rsa-key-check.md)
 - [`age` encryption + secretspec](guides/age.md)
 - [OATH — TOTP / HOTP](guides/oath.md)
 - [OTP slots](guides/otp.md)

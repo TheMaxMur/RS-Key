@@ -621,7 +621,8 @@ RS-Key implements:
   carries the id the request selected rather than the classic spelling of the
   same curve.
   (`crates/rsk-fido/src/consts.rs`.)
-- **CTAP1 / U2F 1.1/1.2.**
+- **CTAP1 / U2F 1.1/1.2.** AUTHENTICATE accepts U2F handles and ES256/P-256
+  CTAP2 boxes. Other algorithms and curves return `6A80`, including check-only.
 - **PIV**: NIST SP 800-73 (Yubico PIV extensions for metadata). `GET DATA`
   answers `6A82` to a tag list it cannot read and to a P1-P2 other than `3FFF`,
   the answer for an object the card does not hold, as a YubiKey 5.8.0 does.
@@ -1354,7 +1355,7 @@ token authentication when the gate requires it (§9.2).
 | Sub | Name | Params (key 2) | Response | Gate |
 |---|---|---|---|---|
 | `01` | MSE | `{1: COSE_Key, 2: mlkem_ek?}` | `{1: COSE_Key, 2: ct?}` | none (establishes channel) |
-| `02` | BACKUP_EXPORT | — | `{1: blob(60)}` | MSE + presence + PIN gate. Refused if sealed or on a `fips-profile` build |
+| `02` | BACKUP_EXPORT | top-level key `5`: device MSE public key | `{1: blob(60)}` | MSE + presence + PIN gate. Refused if sealed or on a `fips-profile` build |
 | `03` | BACKUP_LOAD | `{1: blob(60)}` | — | MSE + presence + PIN gate. Refused while soft-locked. Without a host PIN, also asks “Replace device seed?”. A new seed makes credentials sealed to the old seed unreadable |
 | `04` | BACKUP_FINALIZE | — | — | Presence + PIN gate. No MSE |
 | `05` | BACKUP_STATE | — | `{1: sealed, 2: has_seed, 3: locked, 4: unlocked, 5: rescrub_refused}` | **ungated** |
@@ -1436,13 +1437,13 @@ ATT_STATE digest with a known chain, hash the packed form
 > can drive on demand — the others are a `getAssertion` carrying `up:false` and a U2F
 > `AUTHENTICATE` with `P1=0x08`, both of which take the spec-mandated silent path — so
 > appending one per call would let any of them evict the 128-entry window. All three
-> coalesce. For `CONFIG_WRITE`, when the newest entry is already a config write the
-> device folds into it.
+> coalesce by scanning the live window for the newest matching event, including
+> across power cycles.
 > The entry keeps its `seq`, its timestamp (the *first* write of the run) and its
 > `aux` (the target that opened it), and its `detail` becomes
 > `repeats(2 LE) ‖ targets(1)` — the number of further writes absorbed (saturating)
-> and a `1 << target` mask of every record the run touched. A run never folds across
-> a power cycle, so the `BOOT` entry between two runs is never swallowed.
+> and a `1 << target` mask of every record the run touched. Reusing a live entry
+> adds no `BOOT`; the next new host entry is still preceded by its cycle's `BOOT`.
 >
 > The two silent FIDO events use a **different encoding**: the entry keeps the `detail`
 > of the first occurrence (the rpIdHash shown is the run's first site) and the count of
@@ -1503,10 +1504,15 @@ decryption. A CID mismatch empties the slot without giving the caller its key.
 For `authenticatorConfig` `AUT_ENABLE`, the slot is taken after the config
 authentication check.
 
-A second valid MSE request while the slot is live clears the slot and returns
-`30`. Start a fresh handshake after that response. A CTAPHID CID is a
-host-supplied routing value. Refusing an in-place rekey prevents a second MSE
-from replacing a live recipient key for BACKUP_EXPORT.
+A second valid MSE request while the slot is live preserves the slot and returns
+`30`. The original handshake remains available to its consumer. A CTAPHID CID
+is a host-supplied routing value. Export token MACs also bind the device public
+key (§9.2), so consuming and replacing a slot cannot redirect an authorized
+export.
+
+To recover an abandoned slot, `rsk` sends `BACKUP_LOAD` without a blob after a
+busy MSE response, then retries MSE once. The recovery request spends the slot
+and returns `14 MISSING_PARAMETER` before PIN, presence or storage operations.
 
 ### 9.2 PIN gating
 
@@ -1518,6 +1524,18 @@ carry the `acfg` permission (`0x20`).
 HMAC-SHA256(pinUvAuthToken, FF × 32 ‖ 41 ‖ subcommand ‖ rawSubCommandParams)
 ```
 
+`BACKUP_EXPORT` always requires top-level key `5`, a byte string containing the
+65-byte uncompressed device P-256 public key returned by its MSE handshake,
+including when no clientPIN is set. Missing key `5` returns `14`; a different
+public key returns `33`. The slot is consumed on either error.
+
+For `BACKUP_EXPORT`, append the 65-byte uncompressed device P-256 public key
+returned by its MSE handshake to that MAC message, after the raw parameters.
+This binds the export authorization to the recipient channel. It applies to
+classical and hybrid MSE. A MAC for a different handshake, including the older
+format without the public key, returns `33` (`PIN_AUTH_INVALID`). Other
+subcommands retain the MAC message above.
+
 Use the first 16 MAC bytes with protocol 1 and all 32 with protocol 2.
 `rawSubCommandParams` is the verbatim CBOR encoding of the key-2 map, or
 zero bytes if key 2 is absent. The reference client is `tools/rsk/backup.py`.
@@ -1526,8 +1544,8 @@ An unsupported protocol (including `0`) returns `02`. Missing key 4 returns
 `36`. If key 4 is present and key 3 is missing, the device returns `14`.
 A bad MAC or missing `acfg` permission returns `33`.
 
-Without a host PIN, a configured device PIN is collected on the trusted
-display. If the current build cannot collect it, the request returns `36`.
+A configured device PIN is also collected on the trusted display, independently
+of whether a clientPIN token was required. If the current build cannot collect it, the request returns `36`.
 Decline, timeout and cancellation during PIN entry return `27`, `2F` and
 `2D` respectively. A wrong PIN consumes a retry. With neither PIN configured,
 the PIN gate passes and any separate presence checks still apply.
@@ -1653,3 +1671,8 @@ Use DeviceInfo for applet enable/disable (§6), and require explicit confirmatio
 before fuse burns (§7), rebooting to BOOTSEL (§7/§8) or exporting a seed (§9).
 Reference client paths under `tools/rsk` include `ccid.py`, `ctaphid.py`,
 `hw.py`, `led.py`, `backup.py`, `status.py` and `inventory.py`.
+
+The keyboard-HID SWAP frame (`0x06`) carries its six-byte access code in the
+first six bytes of the fixed 64-byte payload; the padding is not APDU data.
+A CTAPHID cancellation received after dispatch starts and before a presence
+wait is retained. It takes precedence over a simultaneous button press.

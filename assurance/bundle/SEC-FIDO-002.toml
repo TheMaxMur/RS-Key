@@ -61,7 +61,7 @@ subjects_absent = ["FFI", "binary", "hardware", "integration"]
 # `no_cross_transport_touch_consumption_cancel`'s FIDO arm are about the CTAPHID
 # cancel PRODUCER. What they buy for CCID and panel is that nothing reaches them,
 # never that their own ceremony works.
-subjects_ctaphid_reading = "the confirm half is producer-agnostic — one physical hold, whoever asked — but every CANCEL row in this bundle is about a producer, and there are exactly two: CTAPHID (`Arbiter::request_cancel`, crates/rsk-device/src/presence.rs:118-122) and the OTP frame protocol (`cancel_otp_wait`, :129-137). For `SCOPE_CCID` and for an on-panel flow the negative obligation is discharged by ABSENCE — no API can originate a cancel from either — which is AS-XT-3 and is a grep over the tree, not a proof. A reader who takes `no_cross_transport_touch_consumption_cancel`'s CCID arm for evidence that a CCID ceremony behaves correctly has read a proof about who may END a wait as a proof about who may RUN one"
+subjects_ctaphid_reading = "the confirm half is producer-agnostic — one physical hold, whoever asked — but every CANCEL row in this bundle is about a producer, and there are exactly two: CTAPHID (`Arbiter::request_cancel`, crates/rsk-device/src/presence.rs:123-127) and the OTP frame protocol (`cancel_otp_wait`, :129-137). For `SCOPE_CCID` and for an on-panel flow the negative obligation is discharged by ABSENCE — no API can originate a cancel from either — which is AS-XT-3 and is a grep over the tree, not a proof. A reader who takes `no_cross_transport_touch_consumption_cancel`'s CCID arm for evidence that a CCID ceremony behaves correctly has read a proof about who may END a wait as a proof about who may RUN one"
 requirement = [
   "CTAP 2.1 §11.2.9.1.4 — a CTAPHID_CANCEL is scoped to its own channel; crates/rsk-device/src/presence.rs:13-14 cites it as the requirement the arbiter implements",
   "CTAP 2.3 §6.1 / §6.2 — a makeCredential and a getAssertion each spend their own user-presence test, which is the requirement behind one hold serving one ceremony",
@@ -79,7 +79,7 @@ threat_clause = "docs/threat-model.md#TM-HOST-TWO-TRANSPORTS"
 # cannot be skipped by changing transport, where this property says a touch
 # produced for one transport may not be consumed by another. Its pinned test,
 # `both_transports_answer_from_one_session_state`
-# (crates/rsk-device/src/ccid_tests.rs:1301), is about `&RefCell<FidoState>` —
+# (crates/rsk-device/src/ccid_tests.rs:1300), is about `&RefCell<FidoState>` —
 # and presence arbitration is not in `FidoState` at all; it is a `static
 # Arbiter` in `rsk-device`. The clause also names TWO transports where the
 # invariant ranges over four owners:
@@ -90,9 +90,9 @@ threat_clause_reading = "LINKS, does not cover. The clause is the reachability p
 # The three genuine `Refines … — SEC-FIDO-002` tags the registry greps for, all
 # in one file and all on the ARBITER rather than on the wait.
 owners_tagged = [
-  "crates/rsk-device/src/presence.rs:109 Arbiter::pending_for — the advertisement half",
-  "crates/rsk-device/src/presence.rs:117 Arbiter::request_cancel — the CTAPHID cancel's scope test",
-  "crates/rsk-device/src/presence.rs:128 Arbiter::cancel_otp_wait — the second writer of the same flag, with its own scope test",
+  "crates/rsk-device/src/presence.rs:114 Arbiter::pending_for — the advertisement half",
+  "crates/rsk-device/src/presence.rs:122 Arbiter::request_cancel — the CTAPHID cancel's scope test",
+  "crates/rsk-device/src/presence.rs:133 Arbiter::cancel_otp_wait — the second writer of the same flag, with its own scope test",
 ]
 # AND THE `rust` COLUMN COUNTS A SECOND FILE THAT CARRIES NO TAG.
 # `grep -c Refines firmware/src/presence.rs` is 0. It is credited because
@@ -113,11 +113,11 @@ owners_co_refuted = ["crates/rsk-device/src/presence.rs"]
 # derived column: `assurance_gate`'s `rust` axis drops filenames containing
 # `tests`, and its `test` axis reads only `tests/**/*.py`, which is why `test = 0`.
 owners_of_the_kills = [
-  "crates/rsk-device/src/presence_tests.rs:278 w4c_no_cancel_crosses_a_transport_boundary — every (owner, canceller) pair the two host-reachable cancels can form, asserting Timeout",
-  "crates/rsk-device/src/presence_tests.rs:143 a5_a6_request_cancel_only_bites_under_the_fido_scope",
-  "crates/rsk-device/src/presence_tests.rs:160 a7_a8_cancel_otp_wait_only_bites_under_the_otp_scope",
-  "crates/rsk-device/src/presence_tests.rs:393 one_hold_never_serves_two_transports",
-  "crates/rsk-device/src/presence_tests.rs:471 a_scope_change_mid_wait_moves_the_advertisement_and_the_cancel_right",
+  "crates/rsk-device/src/presence_tests.rs:298 w4c_no_cancel_crosses_a_transport_boundary — every (owner, canceller) pair the two host-reachable cancels can form, asserting Timeout",
+  "crates/rsk-device/src/presence_tests.rs:153 a5_a6_request_cancel_only_bites_under_the_fido_scope",
+  "crates/rsk-device/src/presence_tests.rs:170 a7_a8_cancel_otp_wait_only_bites_under_the_otp_scope",
+  "crates/rsk-device/src/presence_tests.rs:413 one_hold_never_serves_two_transports",
+  "crates/rsk-device/src/presence_tests.rs:491 a_scope_change_mid_wait_moves_the_advertisement_and_the_cancel_right",
 ]
 # The ghost, and who holds it. THE ANSWER IS: this property's mutants, and
 # nothing else.
@@ -230,8 +230,8 @@ stops_scopes = "an arbiter handed a scope byte that is none of the four. `scope`
 bound_cancel_producers = 2
 stops_cancel_producers = "a cancel from a producer that is neither host path. Both host cancels are raised or not in every slice, so the interleaving of THOSE two is symbolic and a third source of cancellation is not modelled"
 bound_stale_cancel_arm = 1
-stops_stale_cancel_arm = "the stale-cancel drop at the wait's EXIT. Of the two drops only the one at entry is pinned here; observing the other needs a second wait, which is a unit test's and not this harness's"
-shipped_relation = "BUDGET_POLLS is 3 and the unwind bound 6 (crates/rsk-device/src/presence_kani.rs:20-25), against a shipped wait whose budget is MIN_TIMEOUT_SECS 10 s at a 16 ms poll — about 625 iterations. `scope` is fully symbolic over the four SCOPE_* bytes and both host cancels are raised or not in every slice, so the interleaving is symbolic; what is NOT symbolic is the SCHEDULE, because Kani reads the arbiter's atomics sequentially and says so — AS-XT-1. There is no `cfg(kani)` constant shrink on this path: `git grep -n 'cfg(kani)' crates/rsk-device/src` outside the harness files is one hit, the `mod proofs` hook at crates/rsk-device/src/presence.rs:260. SEC-FIDO-001's method table says CTAP_MAX_MESSAGE's shrink puts 'all seven presence_kani.rs harnesses' over a two-continuation transport; measured here, that constant is real for the crate build and INERT for these seven — `RESP_CAP` lives in ctap.rs and ccid.rs and none of the seven constructs either"
+stops_stale_cancel_arm = "the cancellation clear at the wait's EXIT. The harness checks dispatch entry and retains cancellation received before the wait; exit isolation needs a second wait, covered by the unit test"
+shipped_relation = "BUDGET_POLLS is 3 and the unwind bound 6 (crates/rsk-device/src/presence_kani.rs:20-25), against a shipped wait whose budget is MIN_TIMEOUT_SECS 10 s at a 16 ms poll — about 625 iterations. `scope` is fully symbolic over the four SCOPE_* bytes and both host cancels are raised or not in every slice, so the interleaving is symbolic; what is NOT symbolic is the SCHEDULE, because Kani reads the arbiter's atomics sequentially and says so — AS-XT-1. There is no `cfg(kani)` constant shrink on this path: `git grep -n 'cfg(kani)' crates/rsk-device/src` outside the harness files is one hit, the `mod proofs` hook at crates/rsk-device/src/presence.rs:265. SEC-FIDO-001's method table says CTAP_MAX_MESSAGE's shrink puts 'all seven presence_kani.rs harnesses' over a two-continuation transport; measured here, that constant is real for the crate build and INERT for these seven — `RESP_CAP` lives in ctap.rs and ccid.rs and none of the seven constructs either"
 cfg = "kani"
 features = "kani-soft"
 
@@ -269,7 +269,7 @@ bound_harnesses_in_file = 7
 stops_harnesses_in_file = "the five harnesses the column does not count. Seven live in the proof file and two are credited, so whatever the other five prove is outside every derived number this row feeds"
 bound_harnesses_counted = 2
 stops_harnesses_counted = "any claim that the two counted harnesses are the strongest available. The count is what the column credits, not a judgement about which proofs are load-bearing"
-shipped_relation = "`git grep -n 'cancel_requested.store(true'` is exactly TWO sites — crates/rsk-device/src/presence.rs:120 inside `request_cancel`'s SCOPE_FIDO test and :131 inside `cancel_otp_wait`'s SCOPE_OTP test — and both carry a tag, so both halves of the cancel decision are covered, which is the thing that had to be confirmed rather than assumed. The four `set_wait_scope` call sites are firmware/src/worker.rs:484, :795, :934 and :938. Two files are credited to the `rust` column and one of them carries no tag; seven harnesses live in the proof file and two are counted. These bounds are counts of SITES and not shrinks of a shipped constant, because a review has no other unit — the same weakness SEC-FIDO-007 recorded about its own review row"
+shipped_relation = "`git grep -n 'cancel_requested.store(true'` is exactly TWO sites — crates/rsk-device/src/presence.rs:125 inside `request_cancel`'s SCOPE_FIDO test and :131 inside `cancel_otp_wait`'s SCOPE_OTP test — and both carry a tag, so both halves of the cancel decision are covered, which is the thing that had to be confirmed rather than assumed. The four `set_wait_scope` call sites are firmware/src/worker.rs:484, :795, :934 and :938. Two files are credited to the `rust` column and one of them carries no tag; seven harnesses live in the proof file and two are counted. These bounds are counts of SITES and not shrinks of a shipped constant, because a review has no other unit — the same weakness SEC-FIDO-007 recorded about its own review row"
 cfg = "none — every site above is unconditional production code on a button build; the two `cfg(feature = \"display\")` forwarders at firmware/src/presence.rs:269-275 are counted apart and are AS-XT-4's"
 features = "none"
 
@@ -527,7 +527,7 @@ registered = "yes — assurance/platform.toml PLAT-PRES-001, pending, class mode
 id = "AS-XT-3"
 statement = "No API in the tree can originate a cancel from SCOPE_CCID or from an on-panel flow, so a CCID or panel ceremony is uncancellable by ABSENCE of a producer rather than by a guard anything checks."
 kind = "model fidelity"
-discharger = "a whole-tree grep, and it is a grep rather than a proof, which is the point of writing it down. `git grep -n 'cancel_requested.store(true'` is exactly two sites, both scope-tested and both tagged; `set_cancel_requested` has six production call sites and every one passes a literal `false`; the one site passing `true` is crates/rsk-device/src/presence_kani.rs:158, a harness. The Kani cancel clause RESTS on this: `board.attempted[SCOPE_CCID]` stays false because the harness raises only the two cancels that exist, so 'a CCID wait cannot be cancelled at all' is the harness's construction and not its conclusion. A third writer added anywhere falsifies it with every harness still green"
+discharger = "a whole-tree grep, and it is a grep rather than a proof, which is the point of writing it down. `git grep -n 'cancel_requested.store(true'` is exactly two sites, both scope-tested and both tagged; `set_cancel_requested` has three production call sites and every one passes a literal `false`; the symbolic stale-cancel seed is crates/rsk-device/src/presence_kani.rs:140, a harness. The Kani cancel clause RESTS on this: `board.attempted[SCOPE_CCID]` stays false because the harness raises only the two cancels that exist, so 'a CCID wait cannot be cancelled at all' is the harness's construction and not its conclusion. A third writer added anywhere falsifies it with every harness still green"
 expressible = "no — a statement about which call sites exist, which no model constant can carry"
 registered = "yes — assurance/platform.toml PLAT-PRES-002, pending, class model-abstraction; proposed as PLAT-MODEL-013 and renumbered on merge with its two neighbours. It is the row that says how much of the negative obligation for two of the four owners is evidence and how much is absence"
 
@@ -535,7 +535,7 @@ registered = "yes — assurance/platform.toml PLAT-PRES-002, pending, class mode
 id = "AS-XT-4"
 statement = "The `display` build implements the one-hold-one-ceremony latch somewhere else: it compiles `ButtonWait` out entirely and the panel's own release debounce takes over."
 kind = "build configuration"
-discharger = "the firmware-display and waveshare-touch-lcd matrix cells, which are `gap` for this property today. firmware/src/presence.rs:103-105 gates the button backend on `not(feature = \"display\")` and :186-189 swaps `Presence` to `crate::display::TouchPresence`; crates/rsk-display/src/presence.rs:41-44 clears the stale cancel in the panel's OWN loop, not in `ButtonWait::wait`, which is why formal/RSKeySecurityState.tla:461-466 says `OpenWaitFor` stands for two different drops and BugNoDropStaleCancelAtEntry removes both at once. The module states the direction at :468-472 — NARROWER than a display build, so it keeps a defence that build implements elsewhere rather than one it does not have"
+discharger = "the firmware-display and waveshare-touch-lcd matrix cells, which are `gap` for this property today. firmware/src/presence.rs:103-105 gates the button backend on `not(feature = \"display\")` and :186-189 swaps `Presence` to `crate::display::TouchPresence`; crates/rsk-display/src/presence.rs:39-41 clears the stale cancel in the panel's OWN loop, not in `ButtonWait::wait`, which is why formal/RSKeySecurityState.tla:461-466 says `OpenWaitFor` stands for two different drops and BugNoDropStaleCancelAtEntry removes both at once. The module states the direction at :468-472 — NARROWER than a display build, so it keeps a defence that build implements elsewhere rather than one it does not have"
 expressible = "no — a feature flag's effect on which module runs the ceremony, not a boolean the model reads"
 registered = "yes — assurance/platform.toml PLAT-BUILD-003, pending, class build-configuration. Its discharge_owner is `contributor` and not the `maintainer` this bundle proposed: the route is the two matrix cells and the display build's own ceremony code, all of it host-testable in crates/rsk-display, and the glass is PLAT-DISPLAY-001's"
 
@@ -629,7 +629,7 @@ expected = "RED: NoCrossTransportTouchConsumption"
 verdict = "RED: NoCrossTransportTouchConsumption, 383 states, 167 distinct, depth 4, 0 s"
 fell = "NoCrossTransportTouchConsumption, at `scope = otp`, `cancelBy = fido`, reached through HostCancelLatched"
 direction = "modelled"
-reading = "the shortest counterexample of the five and the one whose FIRST action is the finding: HostCancelLatched, a cancel raised while `scope = NoOwner` — during a FIDO dispatch that never opened a wait, which WAIT_SCOPE spans anyway — and then eaten by the next transport's wait. It is not the same defect as an unscoped guard: the guard is intact here and the latch is what crosses the boundary, which is why the exit clear at crates/rsk-device/src/presence.rs:230-233 cannot substitute for the entry clear at :195-197."
+reading = "the shortest counterexample of the five and the one whose FIRST action is the finding: HostCancelLatched, a cancel raised while `scope = NoOwner` — during a FIDO dispatch that never opened a wait, which WAIT_SCOPE spans anyway — and then eaten by the next transport's wait. It is not the same defect as an unscoped guard: the guard is intact here and the latch is what crosses the boundary, which is why the exit clear at crates/rsk-device/src/presence.rs:235-238 cannot substitute for the entry clear at :195-197."
 
 [[mutation]]
 level = "B"

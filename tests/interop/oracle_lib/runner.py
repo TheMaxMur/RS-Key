@@ -12,7 +12,7 @@ from . import codec
 from .trace import CaptureError, Outcome, TransferError, json_value
 from .transport import HID_CBOR, HID_INIT, HID_MSG, HID_PING
 
-SCENARIO_REVISION = 3
+SCENARIO_REVISION = 4
 
 AIDS = {
     "fido": bytes.fromhex("a0000006472f0001"),
@@ -333,9 +333,8 @@ class Session:
             if sub == 14 and (not isinstance(parameters, dict) or parameters.get(1, 0) not in (0, 1)):
                 return False
             gated = sub in (2, 3, 4, 7, 8, 9, 10, 14) or sub == 12 and "strict-config" in self.options.features
-            policy = self.values.get("fido.info")
-            # getInfo's uv describes EF_PIN; it cannot disclose the separate device PIN.
-            return gated and (policy is None or not policy.get(4, {}).get("clientPin") and self.options.device_pin_state != "unset")
+            # getInfo's clientPin and uv cannot disclose the separate device PIN.
+            return gated and self.options.device_pin_state != "unset"
         options_key, auth_key = (7, 8) if data[0] == 1 else (5, 6)
         options = fields.get(options_key, {})
         if auth_key in fields or not isinstance(options, dict) or "uv" in options and type(options["uv"]) is not bool:

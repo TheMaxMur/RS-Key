@@ -2,7 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 use super::*;
-use ecdsa::signature::hazmat::{PrehashSigner, PrehashVerifier};
+use ecdsa::signature::hazmat::PrehashVerifier;
 use elliptic_curve::scalar::IsHigh;
 
 std::thread_local! {
@@ -35,10 +35,23 @@ fn raw_prehash_and_non_byte_aligned_boundaries_match_upstream() {
         let d = NonZeroScalar::<NistP521>::new(scalar).unwrap();
         for length in [1, 31, 32, 33, 63, 64, 65, 66, 67, 129, 256, 1024] {
             let digest = &prehash[..length];
-            let expected: p521::ecdsa::Signature = key.sign_prehash(digest).unwrap();
+            let mut z = Uint::from_be_slice_truncated(&digest[..length.min(66)], 528);
+            if length >= 66 {
+                z >>= 7;
+            }
+            let canonical = <Scalar as Reduce<Uint>>::reduce(&z).to_repr();
+            let order = NistP521::ORDER;
+            let mut generator =
+                rfc6979::KGenerator::<Digest, Uint>::new(&d.to_repr(), digest, &[], &order);
+            let mut bytes = p521::FieldBytes::default();
+            generator.fill_next_k(&mut bytes);
+            let nonce = NonZeroScalar::<NistP521>::from_repr(bytes).unwrap();
+            let (expected, _) = ecdsa::hazmat::sign_prehashed(&d, &nonce, &canonical).unwrap();
             let actual = sign(&d, digest);
             assert_eq!(actual.to_bytes(), expected.to_bytes(), "length {length}");
-            key.verifying_key().verify_prehash(digest, &actual).unwrap();
+            key.verifying_key()
+                .verify_prehash(&canonical, &actual)
+                .unwrap();
             let mut changed = digest.to_vec();
             changed[0] ^= 1;
             assert!(
@@ -56,7 +69,7 @@ fn raw_prehash_and_non_byte_aligned_boundaries_match_upstream() {
 }
 
 #[test]
-fn nonce_and_message_use_their_distinct_521_bit_conversions() {
+fn nonce_and_message_use_the_same_leftmost_521_bits() {
     let d = NonZeroScalar::<NistP521>::new(Scalar::ONE).unwrap();
     let key = p521::ecdsa::SigningKey::from_bytes(&d.to_repr()).unwrap();
     let prehash = [0x53u8; SCALAR_BYTES];
@@ -65,20 +78,17 @@ fn nonce_and_message_use_their_distinct_521_bit_conversions() {
     let mut low = prehash;
     low[SCALAR_BYTES - 1] ^= 1;
 
-    assert_eq!(bytes2scalar(&prehash), bytes2scalar(&high));
-    assert_ne!(bytes2scalar(&prehash), bytes2scalar(&low));
     let actual = [prehash, high, low].map(|digest| {
-        let expected: p521::ecdsa::Signature = key.sign_prehash(&digest).unwrap();
         let signature = sign(&d, &digest);
-        assert_eq!(signature.to_bytes(), expected.to_bytes());
+        let canonical = (Uint::from_be_slice_truncated(&digest, 528) >> 7u32).to_be_bytes();
         key.verifying_key()
-            .verify_prehash(&digest, &signature)
+            .verify_prehash(&canonical[canonical.len() - SCALAR_BYTES..], &signature)
             .unwrap();
         signature
     });
     assert_ne!(actual[0].r(), actual[1].r());
     assert_eq!(actual[0].r(), actual[2].r());
-    assert_ne!(actual[0].s(), actual[2].s());
+    assert_eq!(actual[0].s(), actual[2].s());
 }
 
 #[test]
