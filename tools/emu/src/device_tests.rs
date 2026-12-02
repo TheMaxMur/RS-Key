@@ -100,6 +100,8 @@ fn bench_with(name: &str, presence: PresenceMode) -> (PathBuf, Jobs, Arc<Signals
     assert_eq!(use_counter(&path), Some(0), "a freshly programmed slot");
 
     let (jobs, signals, device) = boot(&path, presence);
+    // Provisioning on a busy runner must not consume the touch/cancel deadline.
+    ask(&jobs, Job::OtpStatus);
     (path, jobs, signals, device)
 }
 
