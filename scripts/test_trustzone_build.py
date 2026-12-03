@@ -59,7 +59,10 @@ with open(os.environ["BUILD_LOG"], "a") as log:
                              "CARGO_ENCODED_RUSTFLAGS")}}) + "\\n")
 if args[0] == "tree":
     selected = args[args.index("--features") + 1]
-    print(os.environ.get("BUILD_OTP_FEATURES", "default,strict-config" if "strict-config" in selected else "default"))
+    if "--invert" in args:
+        print(os.environ.get("BUILD_OTP_FEATURES", "default,strict-config" if "strict-config" in selected else "default"))
+    else:
+        print(os.environ.get("BUILD_FIRMWARE_FEATURES", "default,split-keyboard" if "split-keyboard" in selected.split(",") else "default"))
     sys.exit(int(os.environ.get("BUILD_TREE_EXIT", "0")))
 out = pathlib.Path(os.environ["CARGO_TARGET_DIR"])
 package = args[args.index("-p") + 1]
@@ -202,14 +205,28 @@ def test_feature_resolution_shares_configs_target_and_defaults(build, tmp_path):
                           "--no-default-features", "-Fstrict-config")
     assert result.returncode == 0, result.stderr
     all_calls = [json.loads(line) for line in (tmp_path / "build.jsonl").read_text().splitlines()]
-    query, = [call for call in all_calls if call["args"][0] == "tree"]
+    queries = [call for call in all_calls if call["args"][0] == "tree"]
+    assert len(queries) == 2
+    for query in queries:
+        args = query["args"]
+        assert features(query) == features(calls[0])
+        assert args[args.index("--config") + 1] == "net.retry=3"
+        assert args[args.index("--target") + 1] == "thumbv8m.main-none-eabihf"
+        assert all(flag in args for flag in ("--offline", "--frozen", "--locked", "--no-default-features"))
+    query, = [call for call in queries if "--invert" in call["args"]]
     args = query["args"]
-    assert features(query) == features(calls[0])
-    assert args[args.index("--config") + 1] == "net.retry=3"
-    assert args[args.index("--target") + 1] == "thumbv8m.main-none-eabihf"
     assert args[args.index("--invert") + 1] == "rsk-otp"
     assert args[args.index("--edges") + 1] == "normal,build"
-    assert all(flag in args for flag in ("--offline", "--frozen", "--locked", "--no-default-features"))
+    query, = [call for call in queries if "--invert" not in call["args"]]
+    assert query["args"][query["args"].index("-p") + 1] == "firmware"
+
+
+@pytest.mark.parametrize("resolved,expected", [("default", set()), ("default,split-keyboard", {"split-keyboard"})])
+def test_keyboard_uses_resolved_features_and_composes_with_otp_policy(build, resolved, expected):
+    result, calls = build("-Fsplit-keyboard", BUILD_FIRMWARE_FEATURES=resolved,
+                          BUILD_OTP_FEATURES="default,strict-config")
+    assert result.returncode == 0, result.stderr
+    assert features(calls[1]) == expected | {"strict-config"}
 
 
 def test_failed_feature_resolution_stops_before_nonsecure_link(build):

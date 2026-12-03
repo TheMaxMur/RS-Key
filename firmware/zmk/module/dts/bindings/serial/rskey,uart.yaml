@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+compatible: "rskey,uart"
+description: RS-Key split or Studio serial proxy
+include: base.yaml
+properties:
+  port:
+    type: int
+    required: true
+    enum: [0, 1]

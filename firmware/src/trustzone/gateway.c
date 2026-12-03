@@ -3,6 +3,19 @@
 
 #include <stdint.h>
 
+#ifdef RSK_ZMK
+#define rsk_tz_submit_impl rsk_zmk_submit_impl
+#define rsk_tz_poll_impl rsk_zmk_poll_impl
+#define rsk_tz_control_impl rsk_zmk_control_impl
+#define rsk_tz_usb_impl rsk_zmk_usb_impl
+extern uint32_t rsk_zmk_board_impl(uint32_t, uint32_t, uint8_t *, uint32_t);
+
+__attribute__((cmse_nonsecure_entry))
+uint32_t rsk_tz_board(uint32_t operation, uint32_t argument, uint8_t *buffer, uint32_t length) {
+    return rsk_zmk_board_impl(operation, argument, buffer, length);
+}
+#endif
+
 extern uint32_t rsk_tz_submit_impl(uint32_t, uint32_t, const uint8_t *, uint32_t);
 extern uint32_t rsk_tz_poll_impl(uint32_t, uint8_t *, uint32_t);
 extern uint32_t rsk_tz_control_impl(uint32_t, uint32_t);
@@ -38,9 +51,8 @@ uint32_t rsk_tz_usb(uint32_t operation, uint32_t argument, uint8_t *buffer, uint
 
 /* No boot/worker value in a shared register is handed to the untrusted entry. */
 __attribute__((naked, noreturn))
-void rsk_tz_enter_ns(uint32_t entry __attribute__((unused))) {
+void rsk_tz_enter_ns(uint32_t entry __attribute__((unused)), uint32_t stack __attribute__((unused))) {
     __asm__ volatile(
-        "ldr r1, =_stack_start\n"
         "mov sp, r1\n"
         "ldr r1, =0xFEF5EDA5\n"
         "push {r1}\n"

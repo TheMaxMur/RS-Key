@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+[[source]]
+path = "zmk"
+repository = "nikolaiser/zmk"
+revision = "39308b9a67061de0c56bf48c89f1564b708ebf86"
+
+[[source]]
+path = "zephyr"
+repository = "zmkfirmware/zephyr"
+revision = "10ba6d0cb38bc3d258775d27982f707599320085"
+
+[[source]]
+path = "modules/hal/cmsis"
+repository = "zephyrproject-rtos/cmsis"
+revision = "d1b8b20b6278615b00e136374540eb1c00dcabe7"
+
+[[source]]
+path = "modules/hal/rpi_pico"
+repository = "zephyrproject-rtos/hal_rpi_pico"
+revision = "7b57b24588797e6e7bf18b6bda168e6b96374264"
+
+[[source]]
+path = "modules/msgs/zmk-studio-messages"
+repository = "zmkfirmware/zmk-studio-messages"
+revision = "6cb4c283e76209d59c45fbcb218800cd19e9339d"
+
+[[source]]
+path = "modules/lib/nanopb"
+repository = "nanopb/nanopb"
+revision = "cad3c18ef15a663e30e3e43e3a752b66378adec1"
+
+[[source]]
+path = "modules/lib/gui/lvgl"
+repository = "zmkfirmware/lvgl"
+revision = "f1db87ee98f1810328a8419572fa42a3b5f352ae"

@@ -169,6 +169,13 @@ otp_features=$(CARGO_TARGET_DIR="$out/secure" cargo tree "${resolve_args[@]}" \
 case ",$otp_features," in
     *,strict-config,*) ns_features=strict-config ;;
 esac
+firmware_features=$(CARGO_TARGET_DIR="$out/secure" cargo tree "${resolve_args[@]}" \
+    --locked --target "$target" -p firmware "${defaults[@]}" --features "$secure_features" \
+    --depth 0 --prefix none --format '{f}' --color never)
+case ",$firmware_features," in
+    *,zmk,*) ns_features+=${ns_features:+,}zmk ;;
+    *,split-keyboard,*) ns_features+=${ns_features:+,}split-keyboard ;;
+esac
 if [[ "${RSK_TZ_GATEWAY_PROBES:-0}" == 1 ]]; then
     ns_features+=${ns_features:+,}test-gateway-probes
 fi
@@ -177,11 +184,21 @@ if [[ -n "${RSK_TZ_PROBE_ADDRESS:-}" ]]; then
 fi
 ns_args=()
 if [[ -n "$ns_features" ]]; then ns_args=(--features "$ns_features"); fi
-env -u RSK_TZ_STAGE -u RSK_TZ_NS_IMAGE \
-    RSK_TZ_IMPLIB="$out/ns-import.a" CARGO_TARGET_DIR="$out/nonsecure" \
-    cargo build "${cargo_args[@]}" --locked --release --target "$target" --target-dir "$out/nonsecure" -p firmware-ns "${defaults[@]}" "${ns_args[@]}"
-arm-none-eabi-objcopy -O binary \
-    "$out/nonsecure/$target/release/firmware-ns" "$out/nonsecure.bin"
+if [[ ",$ns_features," == *,zmk,* ]]; then
+    env -u RSK_TZ_STAGE -u RSK_TZ_NS_IMAGE \
+        RSK_TZ_IMPLIB="$out/ns-import.a" CARGO_TARGET_DIR="$out/nonsecure" \
+        cargo build "${cargo_args[@]}" --locked --release --target "$target" --target-dir "$out/nonsecure" -p firmware-ns --lib "${defaults[@]}" "${ns_args[@]}"
+    RSK_ZMK_NS_LIB="$out/nonsecure/$target/release/libfirmware_ns.a" \
+        RSK_TZ_IMPLIB="$out/ns-import.a" RSK_ZMK_BUILD="$out/zmk" \
+        python scripts/zmk.py left
+    cp "$out/zmk/zephyr/zmk.bin" "$out/nonsecure.bin"
+else
+    env -u RSK_TZ_STAGE -u RSK_TZ_NS_IMAGE \
+        RSK_TZ_IMPLIB="$out/ns-import.a" CARGO_TARGET_DIR="$out/nonsecure" \
+        cargo build "${cargo_args[@]}" --locked --release --target "$target" --target-dir "$out/nonsecure" -p firmware-ns "${defaults[@]}" "${ns_args[@]}"
+    arm-none-eabi-objcopy -O binary \
+        "$out/nonsecure/$target/release/firmware-ns" "$out/nonsecure.bin"
+fi
 RSK_TZ_STAGE=final RSK_TZ_NS_IMAGE="$out/nonsecure.bin" \
     CARGO_TARGET_DIR="$out/secure" cargo build "${cargo_args[@]}" --locked --release --target "$target" --target-dir "$out/secure" -p firmware "${defaults[@]}" --features "$secure_features"
 cmp "$out/ns-import.a" "$RSK_TZ_IMPLIB"

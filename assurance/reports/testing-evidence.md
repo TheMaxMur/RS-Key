@@ -72,7 +72,7 @@ committed drawing has drifted from them; its mutation table is
 `thumbv8m`):
 
 ```sh
-nix develop -c cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe \
+nix develop -c cargo test --workspace --exclude firmware --exclude firmware-ns --exclude firmware-split --exclude rsk-wipe \
     --target aarch64-apple-darwin
 ```
 
@@ -180,13 +180,13 @@ OUT=target/coverage-decisions
 mkdir -p "$OUT"
 
 CARGO_TARGET_DIR="$OUT/branch-build" cargo llvm-cov --branch \
-    --target "$HOST_TARGET" --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe \
+    --target "$HOST_TARGET" --workspace --exclude firmware --exclude firmware-ns --exclude firmware-split --exclude rsk-wipe \
     --json --output-path "$OUT/branch.json" -- --test-threads=1
 
 export CARGO_TARGET_DIR="$OUT/condition-build"
 export RUSTFLAGS='-Z coverage-options=condition'
 cargo llvm-cov --target "$HOST_TARGET" \
-    --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe \
+    --workspace --exclude firmware --exclude firmware-ns --exclude firmware-split --exclude rsk-wipe \
     --json --output-path "$OUT/condition.json" -- --test-threads=1
 cargo llvm-cov report --branch --target "$HOST_TARGET" \
     --html --output-dir "$OUT/condition-html"
@@ -868,12 +868,12 @@ command with it. "Peak" is the tier's `maximum resident set size` under
 
 | Tier | Crates | Harnesses | Covers | Solve | Wall | Peak | Slowest harness |
 |---|---|---|---|---|---|---|---|
-| `pr` | 13 | 75 | 60 | 229 s | 251 s | 2.8 GiB | `rsk-usb::no_buffer_overrun_after_any_single_frame`, 39 s |
+| `pr` | 14 | 77 | 60 | 229 s | 251 s | 2.8 GiB | `rsk-usb::no_buffer_overrun_after_any_single_frame`, 39 s |
 | `state` | 2 | 33 | 39 | 1341 s | 1365 s | 15.3 GiB | `rsk-fido::…_at_call_site`, 6 m 06 s |
-| `all` | 17 | 108 | 89 | 3735 s | 3770 s | 19.0 GiB | `rsk-phy::serialize_parse_roundtrip`, 19 m 07 s |
+| `all` | 18 | 110 | 89 | 3735 s | 3770 s | 19.0 GiB | `rsk-phy::serialize_parse_roundtrip`, 19 m 07 s |
 | `light1` | 4 | 36 | 38 | 528 s | 538 s | 9.3 GiB | `rsk-fido::…_at_call_site`, 5 m 35 s |
 | `light2` | 5 | 34 | 14 | 1289 s | 1300 s | 8.9 GiB | `rsk-rsa::sieve_step_keeps_residues`, 17 m 38 s |
-| `light3` | 7 | 33 | 36 | 162 s | 176 s | 2.4 GiB | `rsk-usb::no_buffer_overrun_after_any_single_frame`, 36 s |
+| `light3` | 8 | 35 | 36 | 162 s | 176 s | 2.4 GiB | `rsk-usb::no_buffer_overrun_after_any_single_frame`, 36 s |
 | `heavy` | 1 | 5 | 1 | 1785 s | 1788 s | 19.9 GiB | `rsk-phy::serialize_parse_roundtrip`, 18 m 35 s |
 
 On 2026-10-05 the `pr` runner verified its current 70 harnesses and reached all
@@ -909,7 +909,7 @@ shards ran separately in the same session and checked the same harness names as
 `all` did, compared name by name out of the four logs against `all`'s own
 listing, for 3763 s of solving against `all`'s 3735 s. That count was the `all`
 roster **of the 2026-08-26 tree: 89 names**. The same tier is **today's
-`FLOOR_all` of 108** — the `all` row above, nineteen harnesses later — and the four
+`FLOOR_all` of 110** — the `all` row above, twenty-one harnesses later — and the four
 weekly floors still sum to it, because the shards partition the crates and
 `kani.sh` refuses to run when they stop. The count adds up; the *solving* does
 not, which is what 3763 s against 3735 s says. So `FLOOR_all` and `COVERS_all`
@@ -933,7 +933,7 @@ and not as a side effect of measuring.
 20 m 33 s, `light2` 54 m 52 s, `light3` 4 m 59 s and `heavy` 1 h 33 m 41 s on
 hosted `ubuntu-latest` runners, all four inside the 6 h job cap — and only one of
 the four is a reading of the roster above. That run was `main` at `06813cc1`,
-where `FLOOR_all` was 66 against today's `FLOOR_all` of 108, `light1` carried 17
+where `FLOOR_all` was 66 against today's `FLOOR_all` of 110, `light1` carried 17
 harnesses against today's `FLOOR_light1` of 36 and `light2` 21 against today's
 `FLOOR_light2` of 34. A run that proved 17 of `light1` is not evidence for a
 `light1` floor of 36.

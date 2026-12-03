@@ -33,7 +33,7 @@ mod display_panel;
 use display_panel::Panel;
 pub(crate) use display_panel::PioDisplayTx;
 
-pub use rsk_display::{DeviceInfo, DeviceKeys, UI_YIELD_FLOOR_MS, piv_ref_title};
+pub use rsk_display::{DeviceInfo, DeviceKeys, UI_YIELD_FLOOR_MS};
 
 /// CST328 7-bit I2C address — the touch controller on the V1 revision of the
 /// Waveshare board.

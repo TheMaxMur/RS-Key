@@ -148,6 +148,8 @@ The same 40 P0-family rows, counted the other way round: per column rather than 
 | `firmware-16mb` | package | yes | 3 | 4 |
 | `firmware-romu` | package | yes | 3 | 4 |
 | `firmware-strict-config` | package | yes | 3 | 4 |
+| `zmk` | feature | no | 0 | 7 |
+| `split-keyboard` | feature | no | 0 | 7 |
 | `keygen-bench` | feature | no | 3 | 4 |
 | `core1-stats` | feature | no | 3 | 4 |
 | `bench` | feature | no | 3 | 4 |
@@ -157,6 +159,7 @@ The same 40 P0-family rows, counted the other way round: per column rather than 
 | `preview-sign` | feature | no | 3 | 4 |
 | `abrobot-16m` | board | no | 3 | 4 |
 | `abrobot-4m` | board | no | 3 | 4 |
+| `piantor36-rp2350-plus` | board | no | 0 | 7 |
 | `romu` | board | no | 3 | 4 |
 | `seeed-xiao` | board | no | 3 | 4 |
 | `tenstar-usb` | board | no | 3 | 4 |
@@ -273,6 +276,7 @@ Three spellings of "not current", which used to sit on two different pages and i
 | platform | `PLAT-STORE-003` | GIVEN a medium that tears the way PLAT-FLASH-001 asserts, a reboot rec |
 | platform | `PLAT-STORE-004` | `is_counter_fid` is a correct routing table over every FID the firmwar |
 | platform | `PLAT-UNSAFE-015` | The RP2350 translated uncached XIP window at 0x14000000 supplies initi |
+| platform | `PLAT-TZ-010` | firmware/src/core1_zmk.rs and firmware/src/trustzone/mod.rs launch the |
 
 ## Review packet
 

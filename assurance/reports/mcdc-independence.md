@@ -536,7 +536,7 @@ scope. Inside the existing Nix shell, run this from the fresh copy:
 SUPERCOV_SOURCE_ROOTS=crates SUPERCOV_KEEP_WORKSPACE=1 \
   /absolute/path/to/supercov -- \
   cargo test --locked --target aarch64-apple-darwin --workspace \
-  --exclude firmware --exclude firmware-ns --exclude rsk-wipe --lib
+  --exclude firmware --exclude firmware-ns --exclude firmware-split --exclude rsk-wipe --lib
 ```
 
 Add `--features <profile>` for a non-default row. Preserve the exact test

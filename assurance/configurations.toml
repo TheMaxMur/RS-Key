@@ -239,6 +239,24 @@ build", and `release-build.yml` refuses to create a release carrying one. \
 "No-touch image" in the singular is the phrasing that hid four packages."""
 
 # ---- Settling questions -----------------------------------------------------
+
+[[question]]
+column = "split-keyboard"
+owner = "contributor"
+settled_by = "evidence"
+text = "Does the fixed left-hand PIN/presence state machine preserve the authorization and transport invariants when exercised through physical GPIO, UART failure, cancellation and USB reset on Piantor hardware?"
+
+[[question]]
+column = "zmk"
+owner = "contributor"
+settled_by = "evidence"
+text = "Does the Core1 Non-secure Zephyr/ZMK port preserve isolation, copied-message ownership, flash parking and report suppression during physical PIN entry? Discharge PLAT-TZ-010 on the matching dual-core image before carrying default-profile hardware evidence to this column."
+
+[[question]]
+column = "piantor36-rp2350-plus"
+owner = "contributor"
+settled_by = "evidence"
+text = "Do the Piantor36 RP2350-Plus16MB wiring, fixed GP25 status LED and unchanged credential partition addresses satisfy the boot, store and local-consent invariants on both populated halves?"
 #
 # One per column that still carries a `gap` cell. Required: a gap with no
 # question is a shrug with a verdict column, and it is the shape in which a

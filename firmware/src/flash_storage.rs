@@ -346,3 +346,38 @@ pub fn read_storage_root(out: &mut [u8; 32]) -> rsk_store::authenticated::RootRe
         KeyRows::Unreadable => RootRead::Unreadable,
     }
 }
+
+#[cfg(feature = "zmk")]
+pub fn zmk_settings(operation: u32, offset: u32, bytes: &mut [u8]) -> u32 {
+    use rsk_keyboard::bridge as board;
+    use rsk_usb::worker_abi::{INVALID, PENDING};
+    let Ok(mut flash) = CONTEXT.get().inner.try_borrow_mut() else {
+        return PENDING;
+    };
+    let base = crate::trustzone::NS_FLASH_END - board::SETTINGS_BYTES - 0x1000_0000;
+    let length = if operation == board::FLASH_ERASE {
+        board::FLASH_SECTOR as usize
+    } else {
+        bytes.len()
+    };
+    if !board::flash_span(offset, length) {
+        return INVALID;
+    }
+    let result = match operation {
+        board::FLASH_READ => block_on(flash.read(base + offset, bytes)),
+        board::FLASH_WRITE => {
+            crate::trustzone::mpu::with_flash_code(|| block_on(flash.write(base + offset, bytes)))
+        }
+        board::FLASH_ERASE if offset.is_multiple_of(board::FLASH_SECTOR) && bytes.is_empty() => {
+            crate::trustzone::mpu::with_flash_code(|| {
+                block_on(flash.erase(base + offset, base + offset + board::FLASH_SECTOR))
+            })
+        }
+        _ => return INVALID,
+    };
+    if result.is_ok() {
+        u32::try_from(bytes.len()).unwrap_or(INVALID)
+    } else {
+        INVALID
+    }
+}

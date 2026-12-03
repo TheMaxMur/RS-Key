@@ -104,7 +104,7 @@ name = "arm-none-eabi-gcc"
 role = "compiler"
 provenance = "flake.lock:nixpkgs"
 pin = "31ecbaca1bdefa45dffc409f0250bd8039ea0010"
-statement = "Compiles the Secure TrustZone C gateway; ships in pkgs.gcc-arm-embedded (nix/firmware.nix:125). A second compiler in the image, which is why elf_gate.py holds a SET of DWARF producers rather than one."
+statement = "Compiles the Secure TrustZone C gateway and the ZMK profile's Zephyr/kernel transport; ships in pkgs.gcc-arm-embedded (nix/firmware.nix:125). A second compiler in the image, which is why elf_gate.py holds a SET of DWARF producers rather than one."
 
 [[tool]]
 name = "arm-none-eabi-as"
@@ -125,7 +125,7 @@ name = "picotool"
 role = "packager"
 provenance = "flake.lock:nixpkgs"
 pin = "31ecbaca1bdefa45dffc409f0250bd8039ea0010"
-statement = "The TrustZone builder uses picotool to embed the partition table (scripts/build.sh:106) and convert the combined ELF to UF2 (scripts/build.sh:197). Both artifacts ship. nix/picotool.nix patches valid ECDSA DER/RAW conversion and tests the linked implementation. Signing verifies the raw signature written to the image."
+statement = "The TrustZone builder uses picotool to embed the partition table (scripts/build.sh:106) and convert the combined ELF to UF2 (scripts/build.sh:214). Both artifacts ship. nix/picotool.nix patches valid ECDSA DER/RAW conversion and tests the linked implementation. Signing verifies the raw signature written to the image."
 
 [[tool]]
 name = "arm-none-eabi-nm"
@@ -356,3 +356,123 @@ statement = "The generated TrustZone linker section bounds the diagnostic's comp
 id = "import:tests/tz_hardware/secure.rs:__rsk_scratch_exec_load"
 provider = "rust-lld"
 statement = "The diagnostic compares the scratch destination with the same LOADADDR flash source the production initializer copies, then binds its CRC to the exact host ELF."
+
+[[tool]]
+name = "arm-none-eabi-ld"
+role = "linker"
+provenance = "flake.lock:nixpkgs"
+pin = "31ecbaca1bdefa45dffc409f0250bd8039ea0010"
+statement = "Links the native Zephyr/ZMK Non-secure ELF and right-half ELF through the existing Nix gcc-arm-embedded package. Rust staticlib/CMSE imports are inputs to this link."
+
+[[tool]]
+name = "cmake"
+role = "packager"
+provenance = "flake.lock:nixpkgs"
+pin = "31ecbaca1bdefa45dffc409f0250bd8039ea0010"
+statement = "Selects the pinned Zephyr/ZMK boards, modules, Kconfig and generated linker script in the zmk development shell."
+
+[[tool]]
+name = "ninja"
+role = "packager"
+provenance = "flake.lock:nixpkgs"
+pin = "31ecbaca1bdefa45dffc409f0250bd8039ea0010"
+statement = "Executes the native Zephyr/ZMK CMake dependency graph in the zmk development shell."
+
+[[tool]]
+name = "west"
+role = "packager"
+provenance = "flake.lock:nixpkgs"
+pin = "31ecbaca1bdefa45dffc409f0250bd8039ea0010"
+statement = "Provides Zephyr build metadata for the native ZMK build. Source retrieval uses the explicit sources.toml revisions rather than a mutable west update."
+
+[[tool]]
+name = "protoc"
+role = "compiler"
+provenance = "flake.lock:nixpkgs"
+pin = "31ecbaca1bdefa45dffc409f0250bd8039ea0010"
+statement = "Generates native ZMK Studio protobuf bindings from the pinned studio-messages module through the nanopb generator; provided by the zmk development shell."
+
+[[boundary]]
+id = "export:firmware/src/trustzone/zmk.rs:rsk_zmk_board_impl"
+provider = "arm-none-eabi-gcc"
+statement = "The zmk-profile CMSE C entry calls the Core1 Secure board broker; NS spans are checked and copied before Core0 services the typed mailbox."
+
+[[boundary]]
+id = "export:firmware/src/trustzone/zmk.rs:rsk_zmk_control_impl"
+provider = "arm-none-eabi-gcc"
+statement = "The zmk-profile CMSE C entry calls the Core1 Secure control broker; NS spans are checked and copied before Core0 services the typed mailbox."
+
+[[boundary]]
+id = "export:firmware/src/trustzone/zmk.rs:rsk_zmk_poll_impl"
+provider = "arm-none-eabi-gcc"
+statement = "The zmk-profile CMSE C entry calls the Core1 Secure poll broker; NS spans are checked and copied before Core0 services the typed mailbox."
+
+[[boundary]]
+id = "export:firmware/src/trustzone/zmk.rs:rsk_zmk_submit_impl"
+provider = "arm-none-eabi-gcc"
+statement = "The zmk-profile CMSE C entry calls the Core1 Secure submit broker; NS spans are checked and copied before Core0 services the typed mailbox."
+
+[[boundary]]
+id = "export:firmware/src/trustzone/zmk.rs:rsk_zmk_usb_impl"
+provider = "arm-none-eabi-gcc"
+statement = "The zmk-profile CMSE C entry calls the Core1 Secure usb broker; NS spans are checked and copied before Core0 services the typed mailbox."
+
+[[boundary]]
+id = "import:firmware/src/trustzone/mod.rs:_stack_start"
+provider = "rust-lld"
+statement = "The Secure linker supplies the default-profile stack top passed explicitly to the CMSE launch assembly; the ZMK Core1 monitor instead passes its own private stack."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/main.rs:rsk_ns_init"
+provider = "arm-none-eabi-gcc"
+statement = "Zephyr POST_KERNEL initialization invokes the Rust NS USB/framing runtime on Core1 before application-level ZMK work starts."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/studio.rs:rsk_studio_read"
+provider = "arm-none-eabi-gcc"
+statement = "The native Zephyr virtual UART exchanges bounded bytes with the Rust NS CDC queues; no Secure memory or credential pointer crosses this interface."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/studio.rs:rsk_studio_write"
+provider = "arm-none-eabi-gcc"
+statement = "The native Zephyr virtual UART exchanges bounded bytes with the Rust NS CDC queues; no Secure memory or credential pointer crosses this interface."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/zmk.rs:rsk_zmk_leds"
+provider = "arm-none-eabi-gcc"
+statement = "The native ZMK transport invokes this bounded Rust NS adapter for HID state, report queuing or split-position resynchronization; physical I/O remains behind the Secure gateway."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/zmk.rs:rsk_zmk_protocol"
+provider = "arm-none-eabi-gcc"
+statement = "The native ZMK transport invokes this bounded Rust NS adapter for HID state, report queuing or split-position resynchronization; physical I/O remains behind the Secure gateway."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/zmk.rs:rsk_zmk_remote_event"
+provider = "arm-none-eabi-gcc"
+statement = "The native ZMK transport invokes this bounded Rust NS adapter for HID state, report queuing or split-position resynchronization; physical I/O remains behind the Secure gateway."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/zmk.rs:rsk_zmk_remote_releases"
+provider = "arm-none-eabi-gcc"
+statement = "The native ZMK transport invokes this bounded Rust NS adapter for HID state, report queuing or split-position resynchronization; physical I/O remains behind the Secure gateway."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/zmk.rs:rsk_zmk_send"
+provider = "arm-none-eabi-gcc"
+statement = "The native ZMK transport invokes this bounded Rust NS adapter for HID state, report queuing or split-position resynchronization; physical I/O remains behind the Secure gateway."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/zmk.rs:rsk_zmk_set_protocol"
+provider = "arm-none-eabi-gcc"
+statement = "The native ZMK transport invokes this bounded Rust NS adapter for HID state, report queuing or split-position resynchronization; physical I/O remains behind the Secure gateway."
+
+[[boundary]]
+id = "export:firmware/trustzone/nonsecure/src/zmk.rs:rsk_zmk_status"
+provider = "arm-none-eabi-gcc"
+statement = "The native ZMK transport invokes this bounded Rust NS adapter for HID state, report queuing or split-position resynchronization; physical I/O remains behind the Secure gateway."
+
+[[boundary]]
+id = "import:firmware/trustzone/nonsecure/src/zmk.rs:rsk_zmk_descriptor"
+provider = "arm-none-eabi-gcc"
+statement = "The pinned native ZMK transport returns its static HID report descriptor and exact length to the Rust NS composite USB builder."

@@ -61,7 +61,8 @@ kani-soft = ["rsk-crypto/kani-soft", "rsk-fido/kani-soft"]
 # whether CTAPHID carries WRITE CONFIG.
 strict-config = ["rsk-mgmt/strict-config", "rsk-fido/strict-config", "rsk-otp/strict-config", "rsk-vendor/strict-config"]
 # The trusted-display build: adds the on-pad PIN paths the screen drives.
-display = []
+display = ["pinpad"]
+pinpad = []
 # Host-emulator-only raw state snapshots for the refinement gate. The dependency
 # feature exposes α and its generated domains but no production behavior.
 security-trace = ["rsk-fido/assurance-trace"]

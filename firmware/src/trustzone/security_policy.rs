@@ -14,7 +14,11 @@ const SECURE_CORES: u32 = CORE0 | CORE1 | SECURE_PRIVILEGED;
 const SECURE_DMA: u32 = SECURE_CORES | DMA;
 const SHARED_MEMORY: u32 = SECURE_DMA | NONSECURE_PRIVILEGED;
 const SECURE_CORE0: u32 = CORE0 | SECURE_PRIVILEGED;
-const NS_TIMER: u32 = SECURE_CORE0 | NONSECURE_PRIVILEGED;
+const NS_TIMER: u32 = if cfg!(feature = "zmk") {
+    SECURE_CORES
+} else {
+    SECURE_CORE0
+} | NONSECURE_PRIVILEGED;
 
 fn grant(register: Reg<Access, RW>, permissions: u32) {
     register.write(|value| value.0 = PASSWORD | permissions);

@@ -1031,6 +1031,7 @@ dependencies = [
  "rsk-display",
  "rsk-fido",
  "rsk-fs",
+ "rsk-keyboard",
  "rsk-led",
  "rsk-mgmt",
  "rsk-oath",
@@ -1069,11 +1070,24 @@ dependencies = [
  "embassy-usb",
  "panic-halt",
  "rp-pac",
+ "rsk-keyboard",
  "rsk-otp",
  "rsk-phy",
  "rsk-secret",
  "rsk-usb",
  "static_cell",
+]
+
+[[package]]
+name = "firmware-split"
+version = "0.1.0"
+dependencies = [
+ "cortex-m-rt",
+ "embassy-executor",
+ "embassy-rp",
+ "embassy-time",
+ "panic-halt",
+ "rsk-keyboard",
 ]
 
 [[package]]
@@ -2119,6 +2133,13 @@ version = "0.1.0"
 dependencies = [
  "heapless",
  "rsk-sdk",
+]
+
+[[package]]
+name = "rsk-keyboard"
+version = "0.1.0"
+dependencies = [
+ "rsk-secret",
 ]
 
 [[package]]

@@ -85,6 +85,24 @@ pub struct UsbHandler {
     pub ccid_interface: Option<u8>,
 }
 impl Handler for UsbHandler {
+    #[cfg(feature = "zmk")]
+    fn enabled(&mut self, enabled: bool) {
+        crate::zmk::set_status(u32::from(enabled));
+    }
+    #[cfg(feature = "zmk")]
+    fn reset(&mut self) {
+        crate::zmk::set_status(1);
+        crate::zmk::set_protocol(embassy_usb::class::hid::HidProtocolMode::Report);
+    }
+    #[cfg(feature = "zmk")]
+    fn configured(&mut self, configured: bool) {
+        crate::zmk::set_status(if configured { 2 } else { 1 });
+    }
+    #[cfg(feature = "zmk")]
+    fn suspended(&mut self, suspended: bool) {
+        crate::zmk::set_status(if suspended { 3 } else { 2 });
+    }
+
     fn control_out(&mut self, request: Request, data: &[u8]) -> Option<OutResponse> {
         if request.request_type != RequestType::Class
             || request.recipient != Recipient::Interface

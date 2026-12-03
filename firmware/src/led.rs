@@ -29,15 +29,15 @@ use smart_leds::RGB8;
 // swapped (standard WS2812B = GRB, e.g. the TenStar RP2350-USB; the Waveshare
 // RP2350-One is unusually RGB) is corrected without reflashing. `LED_ORDER` only
 // seeds the swap's boot default.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 use embassy_rp::peripherals::PIO0;
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 use embassy_rp::pio_programs::ws2812::{PioWs2812, Rgb as Ws2812Order};
 
 #[cfg(not(led_kind = "none"))]
 use embassy_rp::gpio::Output;
 
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 use embassy_rp::pwm::{Config as PwmConfig, Pwm};
 
 /// Maximum number of addressable LEDs the PIO buffer and frame arrays are
@@ -75,10 +75,10 @@ pub use rsk_led::{
 
 /// The palette and effect ids only the render half names (`LED_KIND=none` has none).
 #[cfg(not(led_kind = "none"))]
-pub use rsk_led::{
-    COLOR_BLUE, COLOR_GREEN, COLOR_RED, COLOR_YELLOW, EFFECT_BOUNCE, EFFECT_FLOW, EFFECT_SPARKLE,
-    EFFECT_VAPOR,
-};
+pub use rsk_led::{COLOR_BLUE, COLOR_GREEN, COLOR_RED, COLOR_YELLOW};
+
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
+pub use rsk_led::{EFFECT_BOUNCE, EFFECT_FLOW, EFFECT_SPARKLE, EFFECT_VAPOR};
 
 const N_STATUS: usize = 4;
 
@@ -143,7 +143,7 @@ static RUNTIME_LEDS: AtomicU8 = AtomicU8::new(MAX_LEDS as u8);
 
 /// Return the runtime LED count — how many of the [`MAX_LEDS`] buffer slots
 /// are actually connected and should be lit.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 pub fn runtime_leds() -> u8 {
     RUNTIME_LEDS.load(Ordering::Relaxed)
 }
@@ -351,6 +351,14 @@ impl Blinker {
     }
 
     fn tick(&mut self) -> RGB8 {
+        #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+        if let Some(on) = crate::split::indicator(Instant::now().as_millis()) {
+            return if on {
+                RGB8::new(255, 255, 255)
+            } else {
+                RGB8::default()
+            };
+        }
         // A wink pre-empts every ambient status but the touch prompt; the phase
         // state below is left untouched, so the status blink resumes where it was.
         if let Some(c) = wink_colour() {
@@ -395,7 +403,7 @@ const _: () = {
 
 /// Return the configured tick-interval for `status`, or `default_val` when
 /// the stored speed is 0 (meaning "use the built-in default").
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn speed_for(status: usize, default_val: u32) -> u32 {
     let s = STATUS_SPEED[status].load(Ordering::Relaxed);
     if s == 0 { default_val } else { s as u32 }
@@ -403,7 +411,7 @@ fn speed_for(status: usize, default_val: u32) -> u32 {
 
 /// Vapour / breathing: all LEDs pulse together with a triangle-wave
 /// brightness envelope (~2 s period).
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn effect_vapor(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
     let color_idx = STATUS_COLOR[status].load(Ordering::Relaxed);
     let peak = STATUS_BRIGHTNESS[status].load(Ordering::Relaxed);
@@ -441,7 +449,7 @@ fn effect_vapor(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
 /// Centre LED at full brightness, neighbours at half.
 /// Falls back to a static colour when fewer than 2 runtime LEDs are
 /// connected.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn effect_bounce(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
     let color_idx = STATUS_COLOR[status].load(Ordering::Relaxed);
     let peak = STATUS_BRIGHTNESS[status].load(Ordering::Relaxed);
@@ -493,7 +501,7 @@ fn effect_bounce(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
 /// Flow: a comet of the configured status colour glides unidirectionally with a
 /// trailing wake that dims along its length. Trail length adapts to the runtime
 /// LED count. Honours the per-status colour (was a fixed yellow→red gradient).
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn effect_flow(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
     let color_idx = STATUS_COLOR[status].load(Ordering::Relaxed);
     let peak = STATUS_BRIGHTNESS[status].load(Ordering::Relaxed) as u16;
@@ -532,7 +540,7 @@ fn effect_flow(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
 /// pattern is held before the field re-rolls (`0` = built-in default 8 ≈ 40 ms);
 /// seeding on `tick / speed` rather than `tick` both honors `--speed` and tames the
 /// otherwise per-tick (~200 Hz) strobe.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn effect_sparkle(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
     let color_idx = STATUS_COLOR[status].load(Ordering::Relaxed);
     let peak = STATUS_BRIGHTNESS[status].load(Ordering::Relaxed);
@@ -557,7 +565,7 @@ fn effect_sparkle(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
 }
 
 /// Scale an `RGB8` by `num / den`.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn scale_rgb(c: RGB8, num: u8, den: u8) -> RGB8 {
     RGB8 {
         r: (c.r as u16 * num as u16 / den as u16) as u8,
@@ -567,7 +575,7 @@ fn scale_rgb(c: RGB8, num: u8, den: u8) -> RGB8 {
 }
 
 /// Minimal splitmix32 pseudo-random hash (deterministic, no std dependency).
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn splitmix32(mut x: u32) -> u32 {
     x = x.wrapping_add(0x9e3779b9);
     x ^= x >> 16;
@@ -583,7 +591,7 @@ fn splitmix32(mut x: u32) -> u32 {
 /// and dispatches to the appropriate effect function. Only the first
 /// [`runtime_leds()`] LEDs are lit; the remaining [`MAX_LEDS`] buffer
 /// positions stay dark.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 #[embassy_executor::task]
 pub async fn ws2812_task(mut ws2812: PioWs2812<'static, PIO0, 0, MAX_LEDS, Ws2812Order>) {
     let mut tick: u32 = 0;
@@ -621,7 +629,7 @@ pub async fn ws2812_task(mut ws2812: PioWs2812<'static, PIO0, 0, MAX_LEDS, Ws281
 
 /// Solid frame for steady mode: the status colour lit across the runtime LEDs,
 /// no animation. Every effect defers to this when `LED_STEADY` is set.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn steady_frame(s: usize) -> [RGB8; MAX_LEDS] {
     broadcast_frame(color_rgb(
         STATUS_COLOR[s].load(Ordering::Relaxed),
@@ -630,7 +638,7 @@ fn steady_frame(s: usize) -> [RGB8; MAX_LEDS] {
 }
 
 /// `c` across the runtime LEDs, the rest of the buffer dark.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn broadcast_frame(c: RGB8) -> [RGB8; MAX_LEDS] {
     let n = runtime_leds() as usize;
     let mut buf = [RGB8::default(); MAX_LEDS];
@@ -642,7 +650,7 @@ fn broadcast_frame(c: RGB8) -> [RGB8; MAX_LEDS] {
 
 /// Choose and run the effect for status `s`. Exposed as a separate function
 /// (rather than inlined into the task) so it can be unit-tested.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn dispatch(s: usize, tick: u32, on_phase: &mut bool, phase_end: &mut Instant) -> [RGB8; MAX_LEDS] {
     let effect_id = STATUS_EFFECT[s].load(Ordering::Relaxed);
     match effect_id {
@@ -657,7 +665,7 @@ fn dispatch(s: usize, tick: u32, on_phase: &mut bool, phase_end: &mut Instant) -
 
 /// Classic on/off blink: all LEDs show the same colour during the on phase
 /// and turn off during the off phase, controlled by `TIMING[s]`.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 fn legacy_broadcast(s: usize, on_phase: &mut bool, phase_end: &mut Instant) -> [RGB8; MAX_LEDS] {
     let (on_ms, off_ms) = TIMING[s];
     let now = Instant::now();
@@ -711,7 +719,7 @@ pub async fn gpio_task(mut led: Output<'static>) {
 /// G=GPIO19, B=GPIO20; common-anode, so the channels are inverted). `rg` drives
 /// R (channel A) + G (channel B) on one slice, `b` drives B (channel A) on
 /// another; `top` = 255 so a colour byte maps straight onto a compare value.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 #[embassy_executor::task]
 pub async fn pimoroni_task(mut rg: Pwm<'static>, mut b: Pwm<'static>) {
     let mut blinker = Blinker::new();
@@ -761,7 +769,7 @@ pub async fn rgb_gpio_task(
 /// Base PWM config for the Pimoroni common-anode RGB: an 8-bit `top`, both
 /// channels inverted (the LED lights when the pin is driven low / sinks current).
 /// Shared by the task and `main`'s `Pwm` construction so the polarity matches.
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 pub fn pimoroni_cfg() -> PwmConfig {
     // `PwmConfig` is `#[non_exhaustive]`, so build from Default and set fields.
     let mut cfg = PwmConfig::default();

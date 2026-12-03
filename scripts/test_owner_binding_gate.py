@@ -948,7 +948,8 @@ def test_the_default_images_closure_is_walked_and_leaves_the_optional_crates_out
     assert "firmware" in linked and "crates/rsk-fido" in linked
     assert set(gate.crates(ROOT).values()) - linked == {
         "crates/rsk-bench", "crates/rsk-bip39", "crates/rsk-display",
-        "crates/rsk-slip39", "crates/rsk-ui", "firmware/trustzone/nonsecure"}
+        "crates/rsk-slip39", "crates/rsk-ui", "crates/rsk-keyboard",
+        "firmware/trustzone/nonsecure", "firmware/split-peripheral"}
 
 
 def test_a_nested_workspace_cannot_shadow_the_images_package(tmp_path):

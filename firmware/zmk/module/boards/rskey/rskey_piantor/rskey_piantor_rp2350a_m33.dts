@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 RS-Key contributors */
+/dts-v1/;
+#include <raspberrypi/rpi_pico/rp2350a.dtsi>
+#include <raspberrypi/rpi_pico/m33.dtsi>
+
+/ {
+    model = "RS-Key Piantor Core1 Non-secure";
+    compatible = "rskey,piantor";
+    chosen {
+        zephyr,sram = &ns_sram;
+        zephyr,flash = &flash0;
+        zmk,studio-rpc-uart = &studio_uart;
+    };
+    ns_sram: memory@20070000 { compatible = "mmio-sram"; reg = <0x20070000 0x10000>; };
+    board_uart: split-uart { compatible = "rskey,uart"; port = <0>; };
+    studio_uart: studio-uart { compatible = "rskey,uart"; port = <1>; };
+    board_kscan: kscan { compatible = "rskey,kscan"; };
+    settings_flash: settings-flash {
+        compatible = "rskey,flash";
+        partitions {
+            compatible = "fixed-partitions";
+            #address-cells = <1>;
+            #size-cells = <1>;
+            storage_partition: partition@0 { label = "storage"; reg = <0 0x10000>; };
+        };
+    };
+};
+&sram0 { status = "disabled"; };
+&flash0 { reg = <0x10000000 DT_SIZE_M(16)>; };
+&cpu0 { clock-frequency = <150000000>; };

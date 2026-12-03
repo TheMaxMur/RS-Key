@@ -2933,10 +2933,11 @@ fn an_att_chain_stored_by_a_build_with_a_larger_cap_does_not_fault_the_state_pro
 }
 
 /// `vendor::pin_gate` takes the device-PIN branch only when the presence backend
-/// can COLLECT one, and `uv_available()` is false on every backend but the
-/// trusted display (`crates/rsk-sdk/src/presence.rs:92`). `EF_DEVICE_PIN` is not a
+/// can COLLECT one. The trusted display and split keyboard can collect local
+/// PINs; button-only backends use the default false
+/// (`crates/rsk-sdk/src/presence.rs:112`). `EF_DEVICE_PIN` is not a
 /// display-only record: `is_fido_fid` keeps it, so it survives a reflash from a
-/// display image to a screenless one — and then the branch that would ask for it
+/// local-input image to a button-only one — and then the branch that would ask for it
 /// cannot run, `EF_PIN` is absent, and the gate falls through to `Ok(())`.
 ///
 /// The owner set a device PIN and the second factor silently became "a touch".

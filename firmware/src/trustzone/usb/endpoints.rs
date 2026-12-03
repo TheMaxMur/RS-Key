@@ -44,6 +44,12 @@ pub(super) fn allocate(state: &mut Controller, incoming: bool, data: &[u8]) -> u
             return INVALID;
         };
         let addr = endpoint.info().addr;
+        #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+        if ty == EndpointType::Interrupt
+            && super::keyboard_endpoint(state.keyboard_in.count_ones(), size)
+        {
+            state.keyboard_in |= 1 << addr.index();
+        }
         let Some(slot) = state.input.get_mut(addr.index()) else {
             return INVALID;
         };
@@ -98,6 +104,17 @@ pub(super) fn operate(state: &mut Controller, operation: u32, data: &mut [u8]) -
         state.output.get(index).is_some_and(Option::is_some)
     };
     let action = operation & 0xff;
+    #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+    if action == abi::EP_WRITE
+        && state.keyboard_in & (1 << addr.index()) != 0
+        && !if cfg!(feature = "zmk") {
+            rsk_keyboard::bridge::guard_report(crate::split::private(), data)
+        } else {
+            rsk_keyboard::capture::guard_report(crate::split::private(), data)
+        }
+    {
+        return INVALID;
+    }
     if !(allocated || (index == 0 && matches!(action, abi::EP_STALL | abi::EP_STALLED))) {
         return INVALID;
     }

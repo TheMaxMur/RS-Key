@@ -22,9 +22,12 @@ use embassy_rp::pio::InterruptHandler as PioIrq;
 // from the phy record (PicoForge); a `none` build pulls in none of them. DMA_CH0
 // and the PIO0/DMA IRQs stay bound unconditionally (the type is used by
 // `bind_interrupts!` below — harmless when no backend uses it).
-#[cfg(any(feature = "display", not(led_kind = "none")))]
+#[cfg(any(
+    feature = "display",
+    all(not(led_kind = "none"), not(feature = "split-keyboard"))
+))]
 use embassy_rp::pio::Pio;
-#[cfg(not(led_kind = "none"))]
+#[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
 use embassy_rp::pio_programs::ws2812::{PioWs2812, PioWs2812Program};
 use embassy_rp::trng::{Config as TrngConfig, InterruptHandler as TrngIrq, Trng};
 use embassy_rp::usb::InterruptHandler as UsbIrq;
@@ -33,6 +36,10 @@ use static_cell::StaticCell;
 use rsk_crypto::{Device, FusedKey};
 use rsk_fs::Fs;
 
+#[cfg(any(not(feature = "zmk"), feature = "display"))]
+mod core1;
+#[cfg(all(feature = "zmk", not(feature = "display")))]
+#[path = "core1_zmk.rs"]
 mod core1;
 #[cfg(feature = "display")]
 mod display;
@@ -44,6 +51,8 @@ mod otp_keys;
 mod pin_lock;
 mod presence;
 mod rescue_platform;
+#[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+mod split;
 mod sweep;
 
 mod trustzone;
@@ -62,6 +71,20 @@ compile_error!(
      and its backlight uses GPIO16); build with `LED_KIND=none ... --features \
      display` — the `firmware-display` nix flavor sets this for you"
 );
+
+#[cfg(all(feature = "split-keyboard", feature = "display", not(doc)))]
+compile_error!("split-keyboard and display own different board I/O and cannot be combined");
+#[cfg(all(feature = "split-keyboard", feature = "no-touch", not(doc)))]
+compile_error!("split-keyboard requires physical consent; no-touch is not supported");
+#[cfg(all(feature = "split-keyboard", not(led_kind = "gpio"), not(doc)))]
+compile_error!("split-keyboard requires BOARD=piantor36-rp2350-plus (GPIO LED on GP25)");
+#[cfg(all(feature = "split-keyboard", not(doc)))]
+const _: () = {
+    assert!(BUILD_LED_PIN == rsk_keyboard::piantor::LED_PIN);
+    assert!(!BUILD_LED_POWER_ENABLED);
+    assert!(!BUILD_USR_LED_ENABLED);
+    assert!(!BUILD_PRESENCE_IS_GPIO);
+};
 
 use flash_storage::FLASH_SIZE;
 use handler::{FidoRng, Store};
@@ -417,12 +440,16 @@ const _: () = assert!(
 );
 
 #[cfg(led_kind = "ws2812")]
+#[cfg(not(feature = "split-keyboard"))]
 const BUILD_DRIVER: u8 = 3;
 #[cfg(led_kind = "gpio")]
+#[cfg(not(feature = "split-keyboard"))]
 const BUILD_DRIVER: u8 = 1;
 #[cfg(led_kind = "pimoroni")]
+#[cfg(not(feature = "split-keyboard"))]
 const BUILD_DRIVER: u8 = 2;
 #[cfg(led_kind = "rgb_gpio")]
+#[cfg(not(feature = "split-keyboard"))]
 const BUILD_DRIVER: u8 = 4;
 #[cfg(led_kind = "rgb_gpio")]
 const _: () = {
@@ -444,6 +471,7 @@ const _: () = {
 // Holds the LED power-enable `Output` for the device's lifetime; dropping it would
 // release the pad and let the gated LED rail fall (see the LED block below).
 #[cfg(not(led_kind = "none"))]
+#[cfg(not(feature = "split-keyboard"))]
 static LED_PWR: StaticCell<embassy_rp::gpio::Output<'static>> = StaticCell::new();
 // Holds the USR-LED-off `Output` for the device's lifetime; dropping it would
 // release the pad and let a pulled nuisance LED light again (see the boot block).
@@ -915,11 +943,13 @@ async fn main(spawner: Spawner) {
             rng,
         )
     };
-    #[cfg(not(led_kind = "none"))]
+    #[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
     let phy = _phy;
     let rng_ref = RNG_CELL.init(RefCell::new(rng));
 
-    let device_release: u16 = 0x0BF6;
+    #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+    let usb_itf = usb_itf | rsk_phy::USB_ITF_KB;
+    let device_release: u16 = 0x0BF8;
 
     {
         let (manufacturer, product) = if usb_vid == YUBICO_VID {
@@ -939,7 +969,7 @@ async fn main(spawner: Spawner) {
                 "rs-key-0001",
             )
             .unwrap()
-            .with_pinpad_verify(cfg!(feature = "display"))
+            .with_pinpad_verify(cfg!(any(feature = "display", feature = "split-keyboard")))
             .unwrap(),
         );
     }
@@ -972,7 +1002,7 @@ async fn main(spawner: Spawner) {
     // machine via a `match` that moves the shared `sm0`/`DMA_CH0` across its
     // mutually-exclusive arms (every `PioWs2812` erases the pin type, so all arms
     // share one type) — embassy has no `PioPin for AnyPin`, but it doesn't need one.
-    #[cfg(not(led_kind = "none"))]
+    #[cfg(all(not(led_kind = "none"), not(feature = "split-keyboard")))]
     {
         use embassy_rp::gpio::{Level, Output};
         use embassy_rp::pwm::Pwm;
@@ -1285,6 +1315,23 @@ async fn main(spawner: Spawner) {
         spawner.spawn(display::status_task(ui, cells).unwrap());
         ui
     };
+    #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+    {
+        use embassy_rp::gpio::{Level, Output};
+        let led = Output::new(p.PIN_25, Level::Low);
+        _hp.spawn(led::gpio_task(led).unwrap());
+        rsk_fido::config::set_effective_phy(
+            rsk_keyboard::piantor::LED_PIN,
+            1,
+            presence::MIN_TIMEOUT_SECS.max(30),
+        );
+        {
+            let uart = split::uart(p.UART0, p.PIN_0, p.PIN_1);
+            _hp.spawn(split::scan(rsk_keyboard::left_pin_map!(split::inputs, p), uart).unwrap());
+        }
+        #[cfg(feature = "zmk")]
+        _hp.spawn(trustzone::zmk::service().unwrap());
+    }
     core1::spawn(p.CORE1);
 
     // Standard key: BOOTSEL by default, or a dedicated `PRESENCE_PIN` GPIO button.
@@ -1297,6 +1344,8 @@ async fn main(spawner: Spawner) {
         } else {
             ButtonPresence::new_bootsel(p.BOOTSEL)
         };
+        #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+        let presence = split::KeyboardPresence::new(presence);
         PRESENCE.init(RefCell::new(presence))
     };
     #[cfg(feature = "display")]

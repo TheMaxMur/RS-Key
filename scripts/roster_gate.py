@@ -15,7 +15,7 @@ lines of text, misdiagnosing ordinary edits on the way. That is how a guard
 comes to be deleted.
 
 There is no roster now. Every one of those rows says
-`--workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe`, which is the same set by
+`--workspace --exclude firmware --exclude firmware-ns --exclude firmware-split --exclude rsk-wipe`, which is the same set by
 construction: those three are the only `[workspace] members` outside `crates/`,
 and the only three that are thumbv8m-only. Measured equivalent to the roster it
 replaces on all four verbs — identical `cargo test` binaries, byte-identical
@@ -79,10 +79,10 @@ FLAKE = pathlib.Path("nix/checks.nix")
 SELF = pathlib.Path(__file__).resolve().relative_to(ROOT)
 TESTS = SELF.with_name(f"test_{SELF.stem}.py")
 
-#: The whole of what a host row may skip, and why it is exactly three: they are
+#: The whole of what a host row may skip, and why it is exactly four: they are
 #: the only `[workspace] members` outside `crates/`, and all are thumbv8m-only.
 #: Checked against the manifest below, so this cannot be the next stale list.
-EXCLUDED = frozenset({"firmware", "firmware-ns", "rsk-wipe"})
+EXCLUDED = frozenset({"firmware", "firmware-ns", "firmware-split", "rsk-wipe"})
 
 
 def shell(text):

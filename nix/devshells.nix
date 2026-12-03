@@ -32,6 +32,31 @@ let
       });
 in
 rec {
+  zmk = pkgs.mkShell {
+    inputsFrom = [ default ];
+    packages = [
+      pkgs.cmake
+      pkgs.ninja
+      pkgs.dtc
+      pkgs.gperf
+      pkgs.protobuf
+      (pkgs.python3.withPackages (
+        ps: with ps; [
+          west
+          pyyaml
+          pyelftools
+          pykwalify
+          packaging
+          protobuf
+          grpcio-tools
+          pyserial
+        ]
+      ))
+    ];
+    ZEPHYR_TOOLCHAIN_VARIANT = "gnuarmemb";
+    GNUARMEMB_TOOLCHAIN_PATH = "${pkgs.gcc-arm-embedded}";
+  };
+
   default = pkgs.mkShell {
     packages = [
       toolchain

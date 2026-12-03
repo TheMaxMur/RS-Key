@@ -360,4 +360,12 @@ fn every_presence_entry_point_survives_a_held_dispatch() {
     // from `firmware/src/worker.rs`, and so outside every rule written about the
     // trait alone.
     let _ = p.collect_pin_titled("OpenPGP PIN", 6, &mut out);
+    for purpose in [
+        rsk_sdk::presence::PinPurpose::OpenPgpSign,
+        rsk_sdk::presence::PinPurpose::OpenPgp,
+        rsk_sdk::presence::PinPurpose::OpenPgpAdmin,
+        rsk_sdk::presence::PinPurpose::Piv,
+    ] {
+        let _ = rsk_sdk::UserPresence::collect_app_pin(&mut p, purpose, 6, &mut out);
+    }
 }

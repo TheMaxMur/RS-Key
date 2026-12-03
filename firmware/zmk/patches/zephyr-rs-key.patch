@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+--- a/soc/raspberrypi/rpi_pico/rp2350/soc.c
++++ b/soc/raspberrypi/rpi_pico/rp2350/soc.c
+@@ -18,7 +18,9 @@
+ 
+ void soc_reset_hook(void)
+ {
++	#if !defined(CONFIG_RSK_ZMK_TRANSPORT)
+ 	runtime_init_per_core_enable_coprocessors();
++#endif
+ }
+ 
+ #endif /* CONFIG_SOC_RESET_HOOK */
+--- a/soc/raspberrypi/rpi_pico/rp2350/linker.ld
++++ b/soc/raspberrypi/rpi_pico/rp2350/linker.ld
+@@ -1,3 +1,6 @@
++#if defined(CONFIG_RSK_ZMK_TRANSPORT)
++#include <zephyr/arch/arm/cortex_m/scripts/linker.ld>
++#else
+ /* linker.ld - Linker command/script file */
+ 
+ /*
+@@ -25,3 +28,5 @@
+ }
+ 
+ #include <zephyr/arch/arm/cortex_m/scripts/linker.ld>
++
++#endif

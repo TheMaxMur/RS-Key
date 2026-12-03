@@ -18,7 +18,12 @@ pub fn validate_stage() {
                 .expect("read the Non-secure image")
                 .len();
             assert!(
-                (8..=64 * 1024).contains(&length),
+                (8..=if env::var_os("CARGO_FEATURE_ZMK").is_some() {
+                    256 * 1024
+                } else {
+                    64 * 1024
+                })
+                    .contains(&length),
                 "invalid Non-secure image size"
             );
         }
@@ -40,14 +45,17 @@ fn run(command: &mut Command) {
 
 pub fn configure(out: &Path, memory: &mut String, code_size: u32, flash_size: u32) {
     const FLASH_BASE: u32 = 0x1000_0000;
-    const NS_BYTES: u32 = 64 * 1024;
+    let zmk = env::var_os("CARGO_FEATURE_ZMK").is_some();
+    let ns_bytes: u32 = if zmk { 320 * 1024 } else { 64 * 1024 };
+    let ns_ram: u32 = 0x2007_0000;
+    let secure_ram_kb: u32 = (ns_ram - 0x2000_0000) / 1024;
     const NSC_BYTES: u32 = 4096;
     const SCRATCH_START: u32 = 0x2008_0100;
     const SCRATCH_END: u32 = 0x2008_2000;
     const XIP_WAY_BYTES: u32 = 8 * 1024;
     const XIP_LINE_BYTES: u32 = 8;
-    let ns_start = FLASH_BASE + code_size - NS_BYTES;
-    let ns_end = ns_start + NS_BYTES;
+    let ns_start = FLASH_BASE + code_size - ns_bytes;
+    let ns_end = ns_start + ns_bytes;
     let nsc_start = ns_start - NSC_BYTES;
     let begin = memory.find("MEMORY {").unwrap();
     let end = begin + memory[begin..].find('}').unwrap();
@@ -59,16 +67,19 @@ pub fn configure(out: &Path, memory: &mut String, code_size: u32, flash_size: u3
             ),
             &format!(
                 "FLASH  : ORIGIN = 0x10000000, LENGTH = {}K",
-                (code_size - NS_BYTES) / 1024
+                (code_size - ns_bytes) / 1024
             ),
         )
         .replace(
             "RAM    : ORIGIN = 0x20000000, LENGTH = 512K",
-            "RAM    : ORIGIN = 0x20000000, LENGTH = 448K",
+            &format!("RAM    : ORIGIN = 0x20000000, LENGTH = {secure_ram_kb}K"),
         )
         .replace(
             "    KVMAIN :",
-            &format!("    NSFLASH : ORIGIN = {ns_start:#010x}, LENGTH = 64K\n    KVMAIN :"),
+            &format!(
+                "    NSFLASH : ORIGIN = {ns_start:#010x}, LENGTH = {}K\n    KVMAIN :",
+                ns_bytes / 1024
+            ),
         );
     memory.replace_range(begin..=end, &block);
     memory.push_str(&format!(
@@ -77,10 +88,11 @@ pub fn configure(out: &Path, memory: &mut String, code_size: u32, flash_size: u3
     ));
     let ns_memory = env::var("RSK_TZ_NS_MEMORY").expect("RSK_TZ_NS_MEMORY");
     std::fs::write(&ns_memory, format!(
-        "/* SPDX-License-Identifier: AGPL-3.0-only */\n/* Copyright (C) 2026 RS-Key contributors */\nMEMORY {{\n FLASH : ORIGIN = {ns_start:#010x}, LENGTH = 64K\n RAM : ORIGIN = 0x20070000, LENGTH = 64K\n}}\n"
+        "/* SPDX-License-Identifier: AGPL-3.0-only */\n/* Copyright (C) 2026 RS-Key contributors */\nMEMORY {{\n FLASH : ORIGIN = {ns_start:#010x}, LENGTH = {}K\n RAM : ORIGIN = {ns_ram:#010x}, LENGTH = {}K\n}}\n", ns_bytes / 1024, 512 - secure_ram_kb
     )).unwrap();
     for (name, value) in [
         ("PK_TZ_NS_FLASH", ns_start),
+        ("PK_TZ_NS_RAM", ns_ram),
         ("PK_TZ_NS_FLASH_END", ns_end),
         ("PK_TZ_NSC_FLASH", nsc_start),
         ("PK_TZ_FLASH_END", FLASH_BASE + flash_size),
@@ -95,8 +107,9 @@ pub fn configure(out: &Path, memory: &mut String, code_size: u32, flash_size: u3
     if env::var("RSK_TZ_STAGE").as_deref() == Ok("final") {
         memory.push_str("ASSERT(SIZEOF(.nonsecure) >= 8, \"Non-secure image is missing\")\n");
     }
+    let secure_end = nsc_start;
     memory.push_str(&format!(
-        "ASSERT(LOADADDR(.data) + SIZEOF(.data) <= {nsc_start:#010x}, \"Secure image overlaps NSC\")\n",
+        "ASSERT(LOADADDR(.data) + SIZEOF(.data) <= {secure_end:#010x}, \"Secure image overlaps NSC\")\n",
     ));
     // Keep the Montgomery ladder and field arithmetic within one XIP cache way.
     // Rust 1.99 folds APLUS2_OVER_FOUR into immediate multiplication by 121666;
@@ -253,7 +266,8 @@ pub fn configure(out: &Path, memory: &mut String, code_size: u32, flash_size: u3
             "src/trustzone/gateway.c",
             "-o",
         ])
-        .arg(&object));
+        .arg(&object)
+        .args(env::var_os("CARGO_FEATURE_ZMK").map(|_| "-DRSK_ZMK")));
     println!("cargo:rustc-link-arg={}", object.display());
     println!("cargo:rustc-link-arg=--cmse-implib");
     let import = env::var("RSK_TZ_IMPLIB").expect("RSK_TZ_IMPLIB");

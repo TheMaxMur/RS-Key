@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+config RSK_ZMK_TRANSPORT
+    bool "RS-Key Secure board service on Core0"
+    default y if BOARD_RSKEY_PIANTOR
+    depends on ARM_NONSECURE_FIRMWARE
+    select CPU_HAS_FPU
+    select PICOSDK_USE_GPIO
+    select SERIAL
+    select FLASH_HAS_DRIVER_ENABLED
+    select FLASH_HAS_PAGE_LAYOUT
+    select FLASH
+
+config RSK_SPLIT_RESYNC
+    bool "Periodically reconcile Piantor split key state"
+    default y if SHIELD_PIANTOR_RIGHT || SHIELD_RSKEY_PIANTOR_LEFT

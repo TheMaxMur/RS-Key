@@ -182,7 +182,7 @@ def instrument(tree, build_id, control):
     replace(secure / 'mod.rs', 'pub mod fault;', 'pub mod fault;\npub mod hardware_probe;')
     replace(secure / 'mod.rs', 'pub fn start() {', 'pub fn start() {\n    hardware_probe::boot();')
     replace(secure / 'mod.rs', '    initialize_scratch_code();', '    initialize_scratch_code();\n    hardware_probe::initialized();')
-    replace(secure / 'mod.rs', '        rsk_tz_enter_ns(entry & !1);', '        hardware_probe::launch();\n        rsk_tz_enter_ns(entry & !1);')
+    replace(secure / 'mod.rs', '        rsk_tz_enter_ns(entry & !1, stack_top);', '        hardware_probe::launch();\n        rsk_tz_enter_ns(entry & !1, stack_top);')
     replace(tree / 'firmware/src/main.rs', '    core1::spawn(p.CORE1);',
             '    trustzone::hardware_probe::init(p.WATCHDOG);\n    spawner.spawn(trustzone::hardware_probe::monitor().unwrap());\n    core1::spawn(p.CORE1);')
     replace(tree / 'firmware/src/worker.rs', '    match action {\n        abi::ABANDON =>',
@@ -203,7 +203,7 @@ def instrument(tree, build_id, control):
             '    loop {\n        crate::trustzone::hardware_probe::core1_poll();\n        service_xip_pause();')
     replace(ns / 'diagnostics.rs', '    let value = match data {',
             '    if data.starts_with(b"hw") { return super::probe::reply(data, out); }\n    let value = match data {')
-    replace(ns / 'main.rs', 'fn main() -> ! {', 'fn main() -> ! {\n    probe::entry();')
+    replace(ns / 'main.rs', 'pub fn run() -> ! {', 'pub fn run() -> ! {\n    probe::entry();')
     replace(tree / 'firmware/trustzone/build.rs', '__rsk_scratch_payload_end = .;',
             'KEEP(*(.rsk_hw_scratch)) __rsk_scratch_payload_end = .;')
     if control == 'no-fence':

@@ -76,7 +76,8 @@ WINDOW = 3
 #: so a measurement landing as data would otherwise have been the one file in
 #: assurance/ whose terms a reader guesses.
 CHECKED = frozenset({".rs", ".py", ".sh", ".nix", ".svg", ".x", ".tla", ".js", ".mjs", ".html",
-                     ".c", ".h", ".S", ".yml", ".tsv", ".dict"})
+                     ".c", ".h", ".S", ".yml", ".yaml", ".tsv", ".dict",
+                     ".conf", ".dts", ".overlay", ".keymap"})
 
 #: Below this the guard is green over nothing. It has no roster to go empty, but
 #: it does walk a tree, and a walk that returns nothing exits 0 — the shape four
@@ -139,6 +140,8 @@ def kind(root, rel):
     Returns the suffix for an unclassified file, "" for one that is checked, and
     None for one nothing asks about.
     """
+    if rel.name == "Kconfig" or rel.name.startswith("Kconfig.") or rel.name.endswith("_defconfig"):
+        return ""
     suffix = rel.suffix
     if suffix in CHECKED:
         return ""

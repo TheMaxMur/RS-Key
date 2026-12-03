@@ -202,12 +202,13 @@ the worker runs a scrubbed reboot.
 tests. The diagram and its dependency counts are checked against the
 workspace manifests.
 
-![Crate dependency layers: 32 crates in 10 tiers, from the 3 device binaries at the top, down through the 8 applets, to the 1 secrets crate at the bottom. All 133 in-workspace dependencies point strictly downward, and applet-to-applet edges number 0.](images/crate-graph.svg)
+![Crate dependency layers: 34 crates in 10 tiers, from the 4 device binaries at the top, down through the 8 applets, to the 1 secrets crate at the bottom. All 137 in-workspace dependencies point strictly downward, and applet-to-applet edges number 0.](images/crate-graph.svg)
 
 | Crate | Role |
 |---|---|
 | `firmware` | Secure board startup, USB controller, worker, OTP, storage, presence and RSA core1 |
 | `firmware-ns` | USB descriptors and classes, CTAPHID and CCID framing, OTP HID, keyboard and TIMER1 |
+| `firmware-split` | Piantor right-half GPIO scanner and UART sender; no authenticator state |
 | `rsk-wipe` | SRAM-resident flash erase utility that reboots to BOOTSEL |
 | `rsk-device` | Applet composition, dispatch and capability gates, transport sessions, presence arbitration and reboot requests |
 | `rsk-sdk` | APDU and BER-TLV codecs, applet dispatch, status words, RNG and presence traits |
@@ -233,6 +234,7 @@ workspace manifests.
 | `rsk-sha512` | Compact SHA-512 and SHA-384 implementations for XIP |
 | `rsk-secret` | `Secret` and `WipeGuard` for wiping key material |
 | `rsk-x509` | DER and certificate construction shared by the card applets |
+| `rsk-keyboard` | Piantor split framing, layout and Secure PIN capture state |
 | `rsk-bench` | Cold sample, median and median absolute deviation for on-device benchmarks |
 | `rsk-bip39` | BIP-39 mnemonic encoding for the display's recovery screen |
 | `rsk-slip39` | SLIP-39 share encoding for the display's recovery screen |
@@ -400,3 +402,28 @@ and `minicbor` for CBOR. Embedded RSA arithmetic and CMSE entry code
 also use C and ARM assembly. See
 [NOTICE](https://github.com/TheMaxMur/RS-Key/blob/main/NOTICE) for
 upstream components and licenses.
+
+
+### ZMK Piantor profile
+
+The optional `zmk` feature runs the full ZMK application on Core1 Non-secure.
+Core0 retains the Secure worker, local GPIO scanner/PIN capture and physical
+USB/UART/flash ownership. A small Core1 Secure monitor validates and copies
+requests into a wiped mailbox; a Core0 task services them without retaining
+NS pointers. Core1 masks NS interrupts across a transaction while leaving
+Secure FIFO flash parking enabled. Its own Secure stack replaces the RSA
+helper stack; RSA generation uses the single-core path.
+
+The NS image links the existing Rust FIDO/CCID/OTP framing runtime with
+Zephyr and ZMK. TIMER1 and the Rust interrupt executor coexist with Zephyr's
+SysTick and thread scheduler. ZMK receives left positions through virtual
+kscan and right positions through native wired split over a UART proxy.
+The composite USB device contains separate OTP and ZMK HID interfaces plus
+FIDO, CCID and native Studio CDC. Protected left input never reaches NS.
+
+The profile reserves 64 KiB NS RAM and 320 KiB NS flash: up to 256 KiB code
+and a separate 64 KiB NVS settings tail. Settings are NX from Secure state;
+credential/counter flash addresses and capacities do not move. The default
+profile keeps its original memory map and Core0 NS launch. See the
+[build and hardware checklist](guides/split-keyboard.md); Core1 hardware
+assurance remains pending under `PLAT-TZ-010`.

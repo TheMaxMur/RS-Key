@@ -32,6 +32,7 @@
 - [Soft-lock](guides/soft-lock.md)
 - [LED](guides/led.md)
 - [Trusted display](guides/display.md)
+- [Piantor split keyboard](guides/split-keyboard.md)
 - [Terminal cockpit (rsk-tui)](guides/tui.md)
 - [Audit journal](guides/audit.md)
 - [Enterprise attestation](guides/attestation.md)

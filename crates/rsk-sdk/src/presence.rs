@@ -29,7 +29,7 @@ pub enum Presence {
 /// Approve/Deny that proves *user presence*.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PinEntry {
-    /// The user committed a PIN of this many ASCII-digit bytes, in `out[..len]`.
+    /// The user committed a PIN of this many bytes, in `out[..len]`.
     Entered(usize),
     /// The user tapped Cancel on the pad — a deliberate decline.
     Declined,
@@ -39,6 +39,26 @@ pub enum PinEntry {
     Cancelled,
     /// The backend has no on-device UI to collect a PIN (the default).
     Unsupported,
+}
+
+/// The application whose PIN a device-local input backend is collecting.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PinPurpose {
+    OpenPgpSign,
+    OpenPgp,
+    OpenPgpAdmin,
+    Piv,
+}
+
+impl PinPurpose {
+    pub const fn title(self) -> &'static str {
+        match self {
+            Self::OpenPgpSign => "OpenPGP Sign PIN",
+            Self::OpenPgp => "OpenPGP PIN",
+            Self::OpenPgpAdmin => "OpenPGP Admin PIN",
+            Self::Piv => "PIV PIN",
+        }
+    }
 }
 
 /// Obtains physical user presence. The firmware polls the BOOTSEL button; with
@@ -86,14 +106,14 @@ pub trait UserPresence {
 
     /// Whether this backend can collect built-in user verification — a PIN entered
     /// on the authenticator's own UI, so it never reaches the host. Only the
-    /// trusted-display backend overrides this; the BOOTSEL button and the host-test
+    /// display and split-keyboard backends override this; BOOTSEL and the host-test
     /// stand-in have no UI to type a PIN, so built-in UV is absent and `options.uv`
     /// stays unadvertised (and `clientPIN` 0x06/0x07 answer `UnsupportedOption`).
     fn uv_available(&self) -> bool {
         false
     }
 
-    /// Collect a built-in-UV PIN on the device's own UI as ASCII digits into `out`,
+    /// Collect a built-in-UV PIN on the device's own UI into `out`,
     /// refusing to *commit* below `min_len` characters so a fat-fingered short entry
     /// can't burn a retry. Returns how the entry ended. The default — no on-device
     /// UI — reports [`PinEntry::Unsupported`]; this is only reached on a backend
@@ -109,6 +129,16 @@ pub trait UserPresence {
     /// exactly the kind of lie the trusted display exists to prevent. Used by the
     /// vendor gate when no clientPIN is set.
     fn collect_device_pin(&mut self, _min_len: usize, _out: &mut [u8]) -> PinEntry {
+        PinEntry::Unsupported
+    }
+
+    /// Collect the PIN named by a validated CCID pinpad VERIFY request.
+    fn collect_app_pin(
+        &mut self,
+        _purpose: PinPurpose,
+        _min_len: usize,
+        _out: &mut [u8],
+    ) -> PinEntry {
         PinEntry::Unsupported
     }
 }

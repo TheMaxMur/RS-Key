@@ -38,6 +38,24 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Add the full ZMK Piantor 36 build for RP2350-Plus 16 MiB: Core1 NS
+  Zephyr/ZMK, Core0 Secure RS-Key, native wired split with resynchronization,
+  separate OTP/ZMK HID interfaces and persistent Studio settings. Local PIN
+  input remains fixed in Secure code. The source and image builds are checked;
+  Core1 hardware isolation and flash parking still require maintainer validation.
+
+
+- `bcdDevice` → `0x0BF8`: add the experimental Piantor 36 split keyboard and
+  device-local PIN input for FIDO2, OpenPGP and PIV.
+
+### Added
+
+- Experimental Piantor 36 split-keyboard firmware for RP2350-Plus 16 MiB
+  controllers, with a left USB authenticator and a right key-scan peripheral.
+  The opt-in profile adds local FIDO, OpenPGP and PIV PIN capture and physical
+  confirmation through the keyboard while retaining the existing applets.
+  Hardware validation is required before use with credentials.
+
 ## [0.5.0] - 2026-12-03
 
 <!-- @increase-anti-rollback-epoch{"reason": "Older firmware can restore the vendor PIN bypass, P-521 signing defect and weak RSA prime generation."} -->

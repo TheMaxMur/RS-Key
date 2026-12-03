@@ -31,7 +31,16 @@ reason = "no_std binary: boot, worker sequencing, board halves of Hooks/Platform
 
 [crate.firmware-ns]
 class = "embedded-binary"
-reason = "TrustZone Non-secure classes, packet framing and TIMER1; no worker or applet state is instantiated here. Protocol state is host-tested in rsk-usb; full ELF crypto, lifecycle, presence and hostile-access checks are tests/95 through tests/99. Hardware attribution and complete exception/FP fidelity remain separate platform obligations."
+reason = "TrustZone Non-secure classes, packet framing and TIMER1; no worker or applet state is instantiated here. Protocol state is host-tested in rsk-usb; full ELF crypto, lifecycle, presence and hostile-access checks are tests/95 through tests/99 for the default profile. The ZMK profile links this framing runtime into Core1 Zephyr; its hardware attribution and flash-parking evidence remain pending under PLAT-TZ-010."
+
+[crate.firmware-split]
+class = "embedded-binary"
+reason = "Legacy Rust Piantor peripheral: GPIO scan and UART snapshots only, without authenticator state. Debounce, key maps and wire recovery are host-tested in rsk-keyboard; electrical validation remains a board obligation. This binary is separate from the native ZMK right-half image."
+
+[crate.rsk-keyboard]
+class = "state-unmodelled"
+planned = "RSKeySecurityState: extend the local-consent abstraction to fixed PIN capture, shield exit, split resynchronization and copied-mailbox ownership."
+note = "Host tests and Kani check bounded input/report properties; the physical timing and Core1 bridge are not state-modelled or discharged on hardware. The split-keyboard and zmk matrix columns retain explicit evidence questions."
 
 [crate.rsk-wipe]
 class = "out-of-scope"

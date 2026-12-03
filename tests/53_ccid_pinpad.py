@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""CCID secure PIN entry (pinpad) — the PIN is typed on the device screen.
+"""CCID secure PIN entry (pinpad) — enter a PIN on the display or split keyboard.
 
     # display board, built `LED_KIND=none FLASH_SIZE=16M ... --features display`:
     nix develop -c python tests/53_ccid_pinpad.py            # OpenPGP PW1
     nix develop -c python tests/53_ccid_pinpad.py --applet piv
 
-Interactive, and needs a *display* board (the standard build leaves
+Interactive, and needs a display or split-keyboard image (a button-only build leaves
 `bPINSupport = 0x00` and rejects `PC_to_RDR_Secure`). It drives a CCID secure
 VERIFY via PC/SC `FEATURE_VERIFY_PIN_DIRECT`: the device must pop its on-screen
 PIN pad, you type the PIN on the *device* (never on the host), and it returns the
@@ -77,15 +77,15 @@ def pin_verify_struct(apdu):
 
 def main():
     ap = argparse.ArgumentParser(description="CCID on-device PIN entry test")
-    ap.add_argument("--applet", choices=["openpgp", "piv"], default="openpgp")
+    ap.add_argument("--applet", choices=["openpgp", "openpgp-admin", "piv"], default="openpgp")
     args = ap.parse_args()
 
-    if args.applet == "openpgp":
-        aid, template = OPENPGP_AID, [0x00, 0x20, 0x00, 0x81]  # VERIFY PW1 (sign)
-        label = "OpenPGP PW1"
-    else:
-        aid, template = PIV_AID, [0x00, 0x20, 0x00, 0x80]  # VERIFY PIV PIN
-        label = "PIV PIN"
+    aid, reference, label = {
+        "openpgp": (OPENPGP_AID, 0x81, "OpenPGP PW1"),
+        "openpgp-admin": (OPENPGP_AID, 0x83, "OpenPGP PW3"),
+        "piv": (PIV_AID, 0x80, "PIV PIN"),
+    }[args.applet]
+    template = [0x00, 0x20, 0x00, reference]
 
     target = find_reader()
     if not target:
@@ -102,13 +102,13 @@ def main():
     if not verify_ioctl:
         sys.exit(
             "host CCID driver did not expose FEATURE_VERIFY_PIN_DIRECT.\n"
-            "Either this is not a display build (bPINSupport=0), or your PC/SC\n"
+            "Either local PIN entry is not enabled (bPINSupport=0), or your PC/SC\n"
             "stack doesn't drive pinpad. Use the gpg path:\n"
             '  gpg-connect-agent "scd checkpin OPENPGP.1" /bye'
         )
 
     struct = pin_verify_struct(template)
-    print(f"Driving secure VERIFY for {label} — type the PIN ON THE DEVICE screen.")
+    print(f"Driving secure VERIFY for {label} — type the PIN ON THE DEVICE.")
     resp = conn.control(verify_ioctl, struct)
     if len(resp) < 2:
         sys.exit(f"short secure-verify response: {toHexString(resp)}")

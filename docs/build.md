@@ -100,6 +100,8 @@ Several features are available as [Nix presets](#nix-build-hermetic-no-dev-shell
 | `strict-config` | Requires authorization for configuration writes on the gated paths and disables ungated CTAPHID and OTP HID config writes. With the flag off, those writes are available for YubiKey interoperability. |
 | `largeblob-ext` | Selects the CTAP 2.3 per-credential `largeBlob` extension. It replaces `largeBlobKey` and `authenticatorLargeBlobs` and stores up to 4046 bytes per discoverable credential. Client support depends on the extension the client speaks. |
 | `display` | Enables the trusted display, on-device PIN entry and local screens. Use a compatible display board and `LED_KIND=none`. See [Trusted display](guides/display.md). |
+| `zmk` | Full Piantor 36 ZMK profile: Core1 NS Zephyr/ZMK, Core0 Secure RS-Key, native wired peripheral and Studio settings. Build inside `nix develop .#zmk`; see [split keyboard](guides/split-keyboard.md). |
+| `split-keyboard` | Piantor 36 keyboard and local PIN input on the left controller. Requires `BOARD=piantor36-rp2350-plus`. See [split keyboard](guides/split-keyboard.md). |
 | `preview-sign` | Enables the experimental `previewSign` extension. |
 | `no-touch` | Auto-confirms button-based presence for automated tests. Use a presence-enabled build for deployment. |
 | `fido-conformance` | Enables the conformance profile, including `strict-up`, and suppresses EdDSA advertisement. |

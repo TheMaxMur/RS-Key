@@ -1,5 +1,9 @@
 # `unsafe` audit
 
+The ZMK Piantor profile adds a Core1 Secure monitor and NS USB adapters.
+Their pending hardware obligation is `PLAT-TZ-010`; the default-profile
+TrustZone captures do not establish this port.
+
 The firmware is `no_std` Rust. Safety of the parsers and applet logic is the
 core defensive property, so every `unsafe` is enumerated here: its
 justification, why a safe alternative does not work, and how the risk is
@@ -7,7 +11,7 @@ contained. Adding a new `unsafe` requires updating this page. (Safe Rust rules
 out memory-corruption bugs in this code. It is not a security audit; see the
 [threat model](threat-model.md).)
 
-**Runtime sites: 77.** Twenty-eight in the applet firmware and tools, thirty-seven in Secure startup and Non-secure transport, and twelve in disposable hardware diagnostics. Fourteen are in `main.rs` and `presence.rs`:
+**Runtime sites: 94.** Twenty-eight in the applet firmware and tools, thirty-seven in the default Secure startup and Non-secure transport, plus 17 in the ZMK port, and twelve in disposable hardware diagnostics. Fourteen are in `main.rs` and `presence.rs`:
 the heap init and its zeroing
 allocator (5), and the eight GPIO-pin `steal`s (the presence button, the LED power-enable rail, the nuisance
 USR LED, the display build's wake button, and — display builds only — the panel's
@@ -356,7 +360,7 @@ These sites implement the mandatory Secure and Non-secure split. They are includ
 *Safe alternative:* the C CMSE entries expose an unsafe FFI; their Rust callers cannot express the hardware span check in a reference type.
 *Containment:* Secure validation at every entry, integer tickets and epochs, bounded buffers and negative image probes.
 
-The CMSE export attributes and FFI declarations are counted separately from runtime sites. `firmware/src/trustzone/gateway.c` supplies GCC-generated SG veneers and BXNS returns. Before the initial Non-secure branch it resets the active Secure stack to `_stack_start` and reserves two `0xFEF5EDA5` seal words and points the unused Secure PSP at the same seal, following [Arm stack sealing guidance](https://documentation-service.arm.com/static/623b42263b9f553dde8fd3b4). These software checks do not establish complete silicon isolation or physical disconnect detection.
+The CMSE export attributes and FFI declarations are counted separately from runtime sites. `firmware/src/trustzone/gateway.c` supplies GCC-generated SG veneers and BXNS returns. Before the initial Non-secure branch it resets the active Secure stack to the launch-supplied stack top (`_stack_start` on Core0, the private monitor stack on Core1) and reserves two `0xFEF5EDA5` seal words and points the unused Secure PSP at the same seal, following [Arm stack sealing guidance](https://documentation-service.arm.com/static/623b42263b9f553dde8fd3b4). These software checks do not establish complete silicon isolation or physical disconnect detection.
 
 
 ### 64. Secure MPU registers — `PLAT-TZ-006`
@@ -477,3 +481,29 @@ immutable references; the peripherals and backend retain checked borrows.
 reference to its `Option`, and the non-`Send` references and backend borrow cannot be
 transferred between Rust threads. The static backend is bound
 to its runtime key source once; unbound operations fail before flash I/O.
+
+
+### 78–94. Core1 ZMK monitor and NS adapters — `PLAT-TZ-010`
+
+`firmware/src/core1_zmk.rs` bounds the private Secure stack before launching
+Core1. `firmware/src/trustzone/mod.rs` installs that core's SAU, MPU, banked
+stack and interrupt routing. The default profile retains its Core0 launch.
+
+`firmware/src/trustzone/zmk.rs` masks only NS interrupts, validates full CMSE
+spans and copies into a Secure-owned wiped mailbox. Core0 services copied
+requests; Core1 waits with Secure FIFO parking enabled and without holding a
+lock. Reboot parks Core1 before wiping the mailbox. Flash operations check
+both the settings bounds and the Core0 flash borrow before touching hardware.
+
+`firmware/trustzone/nonsecure/src/zmk.rs` reads the linked ZMK descriptor and
+copies bounded NS HID reports into a local queue. Its C ABI does not cross the
+Secure boundary. `firmware/trustzone/nonsecure/src/studio.rs` transfers CDC
+sender/receiver ownership once to the same NS interrupt executor; Zephyr sees
+only byte queues and never touches CDC control state.
+
+*Safe alternative:* the CMSE ABI, banked registers, NS C ABI and Embassy task
+transfer require these raw-pointer, assembly and Send contracts.
+*Containment:* copied bounded messages, checked mailbox transitions, one Core0
+peripheral owner, a separate Core1 stack, NS-local queues and an NX settings
+partition. Host tests and linked images cover software invariants; physical
+Core1 isolation and flash parking remain maintainer hardware checks.

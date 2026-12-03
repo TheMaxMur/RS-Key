@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+compatible: "rskey,kscan"
+description: Secure Piantor scanner exposed to ZMK
+include: kscan.yaml

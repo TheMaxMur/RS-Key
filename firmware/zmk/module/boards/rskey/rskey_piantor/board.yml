@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+board:
+  name: rskey_piantor
+  full_name: RS-Key Piantor RP2350 Core1 Non-secure
+  vendor: others
+  socs:
+    - name: rp2350a

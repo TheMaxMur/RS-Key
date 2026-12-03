@@ -289,13 +289,13 @@ it.
 
 ![CTAPHID framing: a 64-byte init frame (CID, CMD, BCNT-hi/lo header then 57 payload bytes) and a continuation frame (CID, SEQ header then 59 payload bytes)](images/ctaphid-frame.svg)
 
-### 1.3 CCID secure PIN entry (pinpad) — **display builds only**
+### 1.3 CCID secure PIN entry (pinpad)
 
-A trusted-display build advertises `bPINSupport = 0x01` (VERIFY) in its CCID class
+A trusted-display or split-keyboard build advertises `bPINSupport = 0x01` (VERIFY) in its CCID class
 descriptor (body byte 50 / full descriptor byte 52), so a host driver treats it as
 a **pinpad reader** and sends `PC_to_RDR_Secure` (`0x69`) instead of a plaintext
-VERIFY; the PIN is then typed **on the device's own screen**. A standard (no-screen)
-build leaves `bPINSupport = 0x00` and rejects `0x69`. No control transfer is
+VERIFY; the PIN is then typed on the device screen or the keyboard's protected
+left-half keypad. A standard button-only build leaves `bPINSupport = 0x00` and rejects `0x69`. No control transfer is
 involved. The host CCID driver reads `bPINSupport` straight from the descriptor;
 the device only has to handle `0x69`. The validated trigger is **GnuPG's internal
 CCID** driver (keys solely off `bPINSupport`); PC/SC + libccid and macOS
@@ -1676,3 +1676,57 @@ The keyboard-HID SWAP frame (`0x06`) carries its six-byte access code in the
 first six bytes of the fixed 64-byte payload; the padding is not APDU data.
 A CTAPHID cancellation received after dispatch starts and before a presence
 wait is retained. It takes precedence over a simultaneous button press.
+
+
+## 12. Piantor split profile
+
+The `zmk` build retains the RS-Key host protocols and adds a separate ZMK HID
+interface and native Studio serial. The original interface-zero OTP feature
+reports keep their format. ZMK's HID reports use IDs 1 (keyboard), 2 (consumer)
+and 3 (mouse), with 9, 13 and 10 bytes respectively; boot mode uses 8 bytes.
+
+The internal `KEYBOARD_STATE` operation (22) returns eight little-endian bytes.
+In the ZMK profile bits 0–17 describe the Secure-scanned left positions;
+bit 63 means protected input and all position bits are zero in that state.
+Right positions remain in ZMK's native wired transport. The fixed PIN keypad
+is independent of `.keymap` and Studio settings.
+
+Core1's internal `rsk_tz_board` gateway provides UART read/write (0/1) and
+settings read/write/sector erase (2/3/4). Buffer operations validate complete
+NS RAM spans and copy at most 256 bytes. Flash offsets are relative to the
+64 KiB settings tail; an erase is exactly one aligned 4096-byte sector.
+Credential/counter storage and Secure code are outside this capability.
+These are firmware-internal operations, not host commands.
+
+The ZMK wire format is the pinned fork's native wired-split envelope and CRC.
+A matching right profile periodically repeats standard position events; the
+left suppresses duplicates, repairs lost releases and requires neutral state
+after reconnect or protected input. See [the keyboard guide](guides/split-keyboard.md).
+
+The separate `split-keyboard`-only Rust profile uses the following legacy link.
+
+The optional `split-keyboard` profile retains the existing host protocols and
+adds a right-to-left UART link on GP0/GP1 at 115200 baud, 8N1. The left controller
+is the USB authenticator. The right `firmware-split` image sends one eight-byte
+snapshot every 5 ms:
+
+```text
+A5 | version=01 | sequence:u16le | keys:u24le | crc8
+```
+
+Key bits 0..17 follow the right-half row-major pin map in `rsk-keyboard::piantor`;
+bits 18..23 are zero. CRC-8 uses polynomial 0x07, initial value zero, no reflection
+and no final XOR over the first seven bytes. Sequence numbers wrap at 16 bits.
+Duplicate/older frames do not refresh liveness. After 50 ms without a fresh valid
+frame the left controller releases remote keys. Startup and reconnect require a
+neutral right-half snapshot before any remote press is accepted. The CRC detects
+transmission errors; it supplies no authentication or confidentiality.
+
+PIN entry and confirmation use physical left-half inputs in Secure code. The
+UART never carries a PIN, and a remote state cannot grant presence. During
+protected input the Secure snapshot gateway discloses only a private-mode flag,
+and keyboard endpoint writes are sanitized to all-keys-released reports. The
+existing OTP HID feature protocol and FIDO/CCID interfaces remain available.
+See [the keyboard guide](guides/split-keyboard.md) for mode selection and host
+pinpad requirements. Existing flash record layouts and credential capacities
+are unchanged; a matching 16 MiB storage geometry upgrades in place.

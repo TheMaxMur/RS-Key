@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+[package]
+name = "rsk-keyboard"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+kani-soft = []
+
+[dependencies]
+rsk-secret = { workspace = true }

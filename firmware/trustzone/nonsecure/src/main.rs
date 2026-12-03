@@ -2,7 +2,6 @@
 // Copyright (C) 2026 RS-Key contributors
 
 #![no_std]
-#![no_main]
 #![expect(unsafe_code, reason = "NS board glue; docs/unsafe.md lists every site")]
 #![deny(clippy::undocumented_unsafe_blocks)]
 #![deny(
@@ -22,10 +21,14 @@ mod notify;
 mod probe;
 mod reply;
 mod session;
+#[cfg(feature = "zmk")]
+mod studio;
 #[path = "../../../src/sweep/buffer.rs"]
 mod sweep_buffer;
 mod time;
 mod usb;
+#[cfg(feature = "zmk")]
+mod zmk;
 
 use embassy_executor::InterruptExecutor;
 use embassy_rp::{
@@ -48,7 +51,7 @@ type Drv = usb::Driver;
 
 struct LocalCriticalSection;
 critical_section::set_impl!(LocalCriticalSection);
-// SAFETY: transport tasks run on core0 only; this masks their NS interrupts without sharing Secure's spinlock.
+// SAFETY: transport tasks run on one NS core; this masks their NS interrupts without sharing Secure's spinlock.
 unsafe impl critical_section::Impl for LocalCriticalSection {
     unsafe fn acquire() -> bool {
         let enabled = cortex_m::register::primask::read().is_active();
@@ -276,12 +279,18 @@ async fn ctap_task(ctap: &'static mut CtapHid<'static, Drv, CtapClient>) {
 async fn ccid_task(ccid: &'static mut Ccid<'static, Drv, CcidClient>) {
     ccid.run().await;
 }
-#[cortex_m_rt::entry]
-fn main() -> ! {
+#[cfg(not(feature = "zmk"))]
+pub fn run() -> ! {
     cortex_m::interrupt::free(|_| init());
     loop {
         cortex_m::asm::wfi();
     }
+}
+
+#[cfg(feature = "zmk")]
+#[unsafe(no_mangle)]
+pub extern "C" fn rsk_ns_init() {
+    cortex_m::interrupt::free(|_| init());
 }
 
 // Return the startup frame before transport tasks and USB IRQs use the NS stack.
@@ -305,14 +314,15 @@ fn init() {
     config.device_release = identity.release().unwrap();
     config.max_power = 100;
     config.max_packet_size_0 = 64;
-    static DESCRIPTORS: StaticCell<[u8; 256]> = StaticCell::new();
+    const DESCRIPTOR_BYTES: usize = if cfg!(feature = "zmk") { 512 } else { 256 };
+    static DESCRIPTORS: StaticCell<[u8; DESCRIPTOR_BYTES]> = StaticCell::new();
     static BOS: StaticCell<[u8; 256]> = StaticCell::new();
     static MSOS: StaticCell<[u8; 64]> = StaticCell::new();
     static CONTROL: StaticCell<[u8; 64]> = StaticCell::new();
     let mut builder = Builder::new(
         driver,
         config,
-        DESCRIPTORS.init([0; 256]),
+        DESCRIPTORS.init([0; DESCRIPTOR_BYTES]),
         BOS.init([0; 256]),
         MSOS.init([0; 64]),
         CONTROL.init([0; 64]),
@@ -327,13 +337,27 @@ fn init() {
             hid::Config {
                 report_descriptor: rsk_usb::kbd::KEYBOARD_REPORT_DESCRIPTOR,
                 request_handler: Some(KEYBOARD_HANDLER.init(keyboard::Handler)),
-                poll_ms: 10,
+                poll_ms: if cfg!(feature = "split-keyboard") {
+                    1
+                } else {
+                    10
+                },
                 max_packet_size: 8,
-                hid_subclass: hid::HidSubclass::No,
-                hid_boot_protocol: hid::HidBootProtocol::None,
+                hid_subclass: if cfg!(all(feature = "split-keyboard", not(feature = "zmk"))) {
+                    hid::HidSubclass::Boot
+                } else {
+                    hid::HidSubclass::No
+                },
+                hid_boot_protocol: if cfg!(all(feature = "split-keyboard", not(feature = "zmk"))) {
+                    hid::HidBootProtocol::Keyboard
+                } else {
+                    hid::HidBootProtocol::None
+                },
             },
         )
     });
+    #[cfg(feature = "zmk")]
+    let zmk_keyboard = zmk::build(&mut builder);
     static HID: StaticCell<State> = StaticCell::new();
     usb::allocate_for(usb::Transport::Fido);
     let hid = (identity.interfaces() & rsk_phy::USB_ITF_HID != 0).then(|| {
@@ -374,6 +398,8 @@ fn init() {
     builder.handler(USB_HANDLER.init(session::UsbHandler {
         ccid_interface: ccid.as_ref().map(|ccid| ccid.interface_number()),
     }));
+    #[cfg(feature = "zmk")]
+    let studio = studio::build(&mut builder);
     let usb = builder.build();
     static CTAP: StaticCell<CtapHid<'static, Drv, CtapClient>> = StaticCell::new();
     static CTAP_BUFFERS: ConstStaticCell<rsk_usb::ctaphid::Buffers> =
@@ -395,6 +421,10 @@ fn init() {
     interrupt::SWI_IRQ_1.set_priority(Priority::P2);
     let spawner = EXECUTOR.start(interrupt::SWI_IRQ_1);
     spawner.spawn(usb_task(SendUsb(usb)).unwrap());
+    #[cfg(feature = "zmk")]
+    spawner.spawn(zmk::run(zmk_keyboard).unwrap());
+    #[cfg(feature = "zmk")]
+    studio::spawn(studio, spawner);
     #[cfg(feature = "test-hostile-access")]
     spawner.spawn(probe::after_usb().unwrap());
     if let Some(ctap) = ctap {

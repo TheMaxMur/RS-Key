@@ -62,6 +62,8 @@ struct Controller {
     observer: BusEvents,
     setup_seen: bool,
     setup: [u8; 8],
+    #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+    keyboard_in: u16,
 }
 
 static CONTROLLER: Mutex<CriticalSectionRawMutex, RefCell<Controller>> =
@@ -78,6 +80,8 @@ static CONTROLLER: Mutex<CriticalSectionRawMutex, RefCell<Controller>> =
         observer: BusEvents::new(),
         setup_seen: false,
         setup: [0; 8],
+        #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+        keyboard_in: 0,
     }));
 
 static IDENTITY: Mutex<CriticalSectionRawMutex, RefCell<Option<rsk_usb::identity::Identity>>> =
@@ -264,6 +268,14 @@ pub fn operate(operation: u32, argument: u32, data: &mut [u8], progress: &mut bo
         if action == abi::EPOCH && operation == action && data.is_empty() {
             return state.bus_epoch.current();
         }
+        #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+        if operation == abi::KEYBOARD_STATE && data.len() == 8 {
+            if argument != state.bus_epoch.current() {
+                return abi::DISABLED;
+            }
+            data.copy_from_slice(&crate::split::snapshot().to_le_bytes());
+            return 8;
+        }
         if operation == abi::IDENTITY {
             return IDENTITY.lock(|cell| {
                 let identity = cell.borrow();
@@ -398,7 +410,10 @@ pub unsafe extern "C" fn rsk_tz_usb_impl(
         action,
         abi::ALLOC_IN | abi::ALLOC_OUT | abi::EP_WRITE | abi::CTRL_IN | abi::CTRL_OUT
     );
-    let output = matches!(action, abi::EP_READ | abi::CTRL_POLL | abi::IDENTITY);
+    let output = matches!(
+        action,
+        abi::EP_READ | abi::CTRL_POLL | abi::IDENTITY | abi::KEYBOARD_STATE
+    );
     if !input && !output && length != 0 {
         return INVALID;
     }
@@ -447,4 +462,14 @@ pub unsafe extern "C" fn rsk_tz_usb_impl(
         super::notify_nonsecure();
     }
     result
+}
+
+#[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+fn keyboard_endpoint(allocated: u32, size: u16) -> bool {
+    let otp = IDENTITY.lock(|cell| {
+        cell.borrow()
+            .as_ref()
+            .is_some_and(|identity| identity.interfaces() & rsk_phy::USB_ITF_KB != 0)
+    });
+    rsk_keyboard::bridge::keyboard_endpoint(allocated, size, otp, cfg!(feature = "zmk"))
 }

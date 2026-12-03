@@ -3,6 +3,18 @@
 
 use super::*;
 
+#[test]
+fn app_pin_purposes_preserve_the_display_labels() {
+    for (purpose, title) in [
+        (PinPurpose::OpenPgpSign, "OpenPGP Sign PIN"),
+        (PinPurpose::OpenPgp, "OpenPGP PIN"),
+        (PinPurpose::OpenPgpAdmin, "OpenPGP Admin PIN"),
+        (PinPurpose::Piv, "PIV PIN"),
+    ] {
+        assert_eq!(purpose.title(), title);
+    }
+}
+
 /// A backend with no screen: it implements only `request`, so the ceremony ask
 /// has to reach the same code — this is the default every simple front-end and
 /// every host test relies on.

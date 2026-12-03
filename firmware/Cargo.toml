@@ -25,6 +25,7 @@ static_cell = "2"
 rsk-usb = { workspace = true }
 rsk-sdk = { workspace = true }
 rsk-secret = { workspace = true }
+rsk-keyboard = { workspace = true, optional = true }
 rsk-fs = { workspace = true }
 rsk-fido = { workspace = true }
 rsk-openpgp = { workspace = true }
@@ -89,6 +90,8 @@ embassy-embedded-hal = { workspace = true }
 embedded-storage-async = "0.4"
 
 [features]
+zmk = ["split-keyboard"]
+split-keyboard = ["dep:rsk-keyboard", "rsk-device/pinpad"]
 # Physical BOOTSEL touch for user presence is REQUIRED BY DEFAULT and is NOT a
 # feature: the shipped firmware demands a touch for makeCredential / getAssertion
 # / selection / reset / U2F and the OpenPGP UIF DOs with no flag needed. The

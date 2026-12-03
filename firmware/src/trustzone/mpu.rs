@@ -97,7 +97,7 @@ pub fn nonsecure() {
         NONSECURE_MPU,
         &[
             (super::NS_FLASH, super::NS_FLASH_END, READ_ONLY, 0),
-            (0x2007_0000, 0x2008_0000, EXECUTE_NEVER, 0),
+            (super::NS_RAM, 0x2008_0000, EXECUTE_NEVER, 0),
             (timer, timer + 0x4000, EXECUTE_NEVER, DEVICE),
             (0xe000_0000, 0xe010_0000, EXECUTE_NEVER, DEVICE),
         ],

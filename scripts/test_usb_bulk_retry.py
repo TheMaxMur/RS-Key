@@ -22,8 +22,8 @@ def test_secure_bulk_retry_preserves_observers_and_cleanup(tmp_path):
     end = source.index('\n#[unsafe(no_mangle)]', start)
     operate = source[start:end]
     prefix = operate[:operate.index("        let action =")]
-    admission = operate[operate.index("        if argument !="):
-                        operate.index("        if matches!(action, abi::CTRL_SETUP")]
+    admission = operate[operate.index("\n        if argument !="):
+                        operate.index("\n        if matches!(action, abi::CTRL_SETUP")]
     tail = operate[operate.index("        if operation & !(0xffff | abi::FLAG)"):]
     packet = source[source.index("struct Packet64("):source.index("\nstruct Controller")]
     assert packet.count("fn zeroize(") == 1

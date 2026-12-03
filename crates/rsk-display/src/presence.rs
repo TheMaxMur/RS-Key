@@ -331,6 +331,15 @@ where
         self.collect_pin_impl(min_len, out)
     }
 
+    fn collect_app_pin(
+        &mut self,
+        purpose: rsk_sdk::presence::PinPurpose,
+        min_len: usize,
+        out: &mut [u8],
+    ) -> rsk_sdk::PinEntry {
+        self.collect_pin_titled(purpose.title(), min_len, out)
+    }
+
     fn collect_device_pin(&mut self, min_len: usize, out: &mut [u8]) -> rsk_sdk::PinEntry {
         // Name the *device* PIN, not the clientPIN: this pad stands in for the vendor
         // gate on a device whose only PIN is the one onboarding set, and a mislabelled

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+[package]
+name = "firmware-split"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+embassy-executor = { workspace = true, features = ["platform-cortex-m", "executor-thread"] }
+embassy-rp = { workspace = true, features = ["rp235xa", "time-driver", "critical-section-impl"] }
+embassy-time = { workspace = true }
+rsk-keyboard = { workspace = true }
+panic-halt = "1"
+cortex-m-rt = "0.7"
+
+[[bin]]
+name = "firmware-split"
+test = false
+bench = false

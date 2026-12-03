@@ -1004,7 +1004,7 @@ fn a_keygen_fast_path_yields_to_an_open_chain() {
 
 // --- the CCID pinpad gate (trusted-display builds only) ---------------------
 
-#[cfg(feature = "display")]
+#[cfg(feature = "pinpad")]
 mod pinpad {
     use super::*;
 
@@ -1195,7 +1195,7 @@ const GET_KEY_AGREEMENT: &[u8] = &[
     0x02,
 ];
 
-#[cfg(feature = "display")]
+#[cfg(feature = "pinpad")]
 #[test]
 fn display_verify_reset_drops_both_incoming_chain_and_response_tail() {
     let env = Env::new();

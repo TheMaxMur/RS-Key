@@ -11,7 +11,7 @@ use embassy_sync::{
 use embassy_time::Timer;
 
 const WAITERS: usize = 8;
-const FALLBACK_POLL_MS: u64 = 16;
+const FALLBACK_POLL_MS: u64 = if cfg!(feature = "zmk") { 1 } else { 16 };
 static GENERATION: AtomicU32 = AtomicU32::new(0);
 static WAKERS: Mutex<CriticalSectionRawMutex, RefCell<MultiWakerRegistration<WAITERS>>> =
     Mutex::new(RefCell::new(MultiWakerRegistration::new()));

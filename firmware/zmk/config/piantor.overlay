@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 RS-Key contributors */
+
+/ {
+    chosen { zmk,physical-layout = &beekeeb_piantor_5col_layout; };
+};
+
+&flash0 { reg = <0x10000000 DT_SIZE_M(16)>; };
+&code_partition { reg = <0x100 (DT_SIZE_M(16) - 0x1100)>; };
+&pico_serial { current-speed = <115200>; };

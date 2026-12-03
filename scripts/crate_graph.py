@@ -59,7 +59,7 @@ DENY = ROOT / "deny.toml"
 #: must point into a *later* band. Order inside a band is horizontal placement
 #: only — nothing may depend sideways, so nothing reads it.
 TIERS = [
-    ("BINARIES", "device binaries", "#3E3A36", ["firmware", "firmware-ns", "rsk-wipe"]),
+    ("BINARIES", "device binaries", "#3E3A36", ["firmware", "firmware-ns", "firmware-split", "rsk-wipe"]),
     ("DISPLAY FLOW", "which screen is shown when — display build only", "#57514A",
      ["rsk-display"]),
     ("DEVICE WIRING", "which applets exist, and how a message reaches one", "#57514A",
@@ -93,6 +93,7 @@ TIERS = [
             "rsk-bip39",
             "rsk-slip39",
             "rsk-bench",
+            "rsk-keyboard",
         ],
     ),
     ("TRANSPORTS / STORAGE", "CTAPHID and CCID framing, the flash filesystem", "#2F7E75",
@@ -107,7 +108,7 @@ TIERS = [
 
 APPLET_LABEL = "APPLETS"
 #: A row of `docs/architecture.md`'s per-crate table.
-CRATE_ROW = re.compile(r"^\| `(firmware(?:-ns)?|rsk-[a-z0-9]+)` \|", re.M)
+CRATE_ROW = re.compile(r"^\| `(firmware(?:-ns|-split)?|rsk-[a-z0-9]+)` \|", re.M)
 
 
 def applet_tier():

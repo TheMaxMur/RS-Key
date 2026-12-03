@@ -154,6 +154,8 @@ GATES = sorted(p.name for p in HERE.glob("*_gate.py") if not p.name.startswith("
 #: they were would be satisfied by the comments that name them.
 NAMED = {
     "build.sh": ("test_trustzone_build.py", "check.sh"),
+    "zmk.py": ("test_zmk_build.py", "build.sh"),
+    "build-split-peripheral.sh": ("test_split_peripheral_build.py", "check.sh"),
     "../formal/run-tlc.sh": ("test_run_tlc.py", "../.github/workflows/deep-checks.yml"),
     # The config generator: `config_gen_gate.py` is only as good as the script it
     # re-runs, and nothing else in `scripts/` names it — that guard IS its runner.

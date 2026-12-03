@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+[usb]
+vidpid = "RSKey"
+
+[led]
+kind = "gpio"
+pin = 25
+
+[presence]
+source = "bootsel"
+
+[flash]
+size_mb = 16
+kvmain_kb = 1408

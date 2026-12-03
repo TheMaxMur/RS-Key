@@ -5,6 +5,8 @@ pub mod fault;
 pub mod mpu;
 mod security_policy;
 pub mod usb;
+#[cfg(all(feature = "zmk", not(feature = "display")))]
+pub mod zmk;
 
 use cortex_m::peripheral::sau::{SauRegion, SauRegionAttribute};
 use embassy_executor::InterruptExecutor;
@@ -44,10 +46,10 @@ pub extern "C" fn rsk_tz_writable_impl(ptr: *mut u8, len: u32) -> u32 {
 pub const NS_FLASH: u32 = crate::env_u32(env!("PK_TZ_NS_FLASH"));
 pub const NS_FLASH_END: u32 = crate::env_u32(env!("PK_TZ_NS_FLASH_END"));
 pub const FLASH_END: u32 = crate::env_u32(env!("PK_TZ_FLASH_END"));
-const NS_RAM: u32 = 0x2007_0000;
+pub const NS_RAM: u32 = crate::env_u32(env!("PK_TZ_NS_RAM"));
 const NSC_FLASH: u32 = crate::env_u32(env!("PK_TZ_NSC_FLASH"));
 unsafe extern "C" {
-    fn rsk_tz_enter_ns(entry: u32) -> !;
+    fn rsk_tz_enter_ns(entry: u32, stack_top: u32) -> !;
 }
 
 const NS_RAM_END: usize = 0x2008_0000;
@@ -67,7 +69,7 @@ static EXECUTOR: InterruptExecutor = InterruptExecutor::new();
 static READY: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
 
 pub fn notify_nonsecure() {
-    if READY.load(core::sync::atomic::Ordering::Acquire) {
+    if !cfg!(feature = "zmk") && READY.load(core::sync::atomic::Ordering::Acquire) {
         cortex_m::asm::dmb();
         interrupt::SWI_IRQ_4.pend();
     }
@@ -131,9 +133,15 @@ pub fn start() {
 
 pub fn idle() -> ! {
     loop {
-        if READY.load(core::sync::atomic::Ordering::Acquire) {
+        if !cfg!(feature = "zmk") && READY.load(core::sync::atomic::Ordering::Acquire) {
             // SAFETY: Secure boot has returned its initialization frame and installed every owner.
-            unsafe { launch_nonsecure() }
+            unsafe {
+                unsafe extern "C" {
+                    static _stack_start: u8;
+                }
+                prepare_secondary();
+                launch_nonsecure(core::ptr::addr_of!(_stack_start) as u32)
+            }
         }
         cortex_m::asm::wfi();
     }
@@ -152,14 +160,31 @@ pub async fn launch() {
     READY.store(true, core::sync::atomic::Ordering::Release);
 }
 
-unsafe fn launch_nonsecure() -> ! {
-    // SAFETY: startup owns the security attribution and interrupt routing.
-    let mut core = unsafe { cortex_m::Peripherals::steal() };
+pub fn prepare_secondary() {
     // Embassy configures TIMER0's tick source; the NS queue owns TIMER1.
     rp_pac::TICKS
         .timer1_cycles()
         .write(|v| v.0 = rp_pac::TICKS.timer0_cycles().read().0);
     rp_pac::TICKS.timer1_ctrl().write(|v| v.set_enable(true));
+    #[cfg(feature = "zmk")]
+    {
+        security_policy::configure_bus_masters();
+        configure_attribution();
+    }
+}
+
+#[cfg(feature = "zmk")]
+pub fn secondary(stack_top: u32) -> ! {
+    while !READY.load(core::sync::atomic::Ordering::Acquire) {
+        core::hint::spin_loop();
+    }
+    // SAFETY: Core0 has installed all board owners; this core owns only the Secure monitor.
+    unsafe { launch_nonsecure(stack_top) }
+}
+
+fn configure_attribution() {
+    // SAFETY: startup owns the security attribution and interrupt routing.
+    let mut core = unsafe { cortex_m::Peripherals::steal() };
     // SAFETY: clear inherited bootrom regions before assigning the prototype map.
     unsafe {
         (0xe000_edd0 as *mut u32).write_volatile(0);
@@ -192,9 +217,14 @@ unsafe fn launch_nonsecure() -> ! {
             .unwrap();
     }
     core.SAU.enable();
+    #[cfg(not(feature = "zmk"))]
     security_policy::configure_bus_masters();
     mpu::secure();
     mpu::nonsecure();
+}
+
+unsafe fn launch_nonsecure(stack_top: u32) -> ! {
+    configure_attribution();
     // SAFETY: ITNS, VTOR_NS and MSP_NS are the architectural Non-secure launch controls.
     unsafe {
         let nsacr = 0xe000_ed8c as *mut u32;
@@ -230,7 +260,7 @@ unsafe fn launch_nonsecure() -> ! {
         );
         cortex_m::register::msp::write_ns(stack);
         core::arch::asm!("msr MSPLIM_NS, {floor}", floor = in(reg) NS_RAM, options(nostack, preserves_flags));
-        rsk_tz_enter_ns(entry & !1);
+        rsk_tz_enter_ns(entry & !1, stack_top);
     }
 }
 

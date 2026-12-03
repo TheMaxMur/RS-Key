@@ -19,7 +19,7 @@ cargo fmt --all --check
 # bakes the erase length in, and an under-sized wiper leaves sealed secrets on
 # the chip. `waveshare-one` is the reference board (same values as every
 # default). scripts/check.sh does the same, and builds it for every board.
-cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe -- -D warnings
+cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude firmware-split --exclude rsk-wipe -- -D warnings
 # The two worlds select incompatible critical-section state types. NS also
 # needs the Secure-generated layout and gateway import library before linting.
 bash scripts/build.sh

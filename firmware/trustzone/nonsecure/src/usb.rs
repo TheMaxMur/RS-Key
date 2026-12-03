@@ -57,10 +57,12 @@ pub enum Transport {
     Keyboard = 0,
     Fido = 1,
     Ccid = 2,
+    #[cfg(feature = "zmk")]
+    Studio = 3,
 }
 static ALLOCATING: core::sync::atomic::AtomicU8 = core::sync::atomic::AtomicU8::new(0);
-static TX_EPOCHS: [core::sync::atomic::AtomicU32; 3] =
-    [const { core::sync::atomic::AtomicU32::new(0) }; 3];
+static TX_EPOCHS: [core::sync::atomic::AtomicU32; 4] =
+    [const { core::sync::atomic::AtomicU32::new(0) }; 4];
 
 pub fn allocate_for(transport: Transport) {
     ALLOCATING.store(transport as u8, core::sync::atomic::Ordering::Relaxed);
@@ -101,6 +103,8 @@ impl Driver {
             0 => Transport::Keyboard,
             1 => Transport::Fido,
             2 => Transport::Ccid,
+            #[cfg(feature = "zmk")]
+            3 => Transport::Studio,
             _ => return Err(EndpointAllocError),
         };
         Ok(Endpoint {

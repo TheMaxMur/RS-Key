@@ -136,15 +136,16 @@ fn drain_resp(ex: &mut Exchange, out: &mut [u8]) -> usize {
 /// is the universal floor of 6 for every reference — never higher than the
 /// shortest PIN a user could have set, so the pad can't lock out a valid PIN; the
 /// applet enforces its own real minimum and reports a wrong/blocked status word.
-#[cfg(feature = "display")]
-fn secure_pin_meta(p2: u8) -> Option<(&'static str, usize)> {
+#[cfg(any(feature = "display", feature = "split-keyboard"))]
+fn secure_pin_meta(p2: u8) -> Option<(rsk_sdk::presence::PinPurpose, usize)> {
+    use rsk_sdk::presence::PinPurpose;
     // No generic "Enter PIN" fallback: a reference no applet here implements gets
     // refused rather than painted under a label that names nothing (audit run-36).
     let title = match p2 {
-        rsk_openpgp::consts::PW1_MODE81 => "OpenPGP Sign PIN",
-        rsk_openpgp::consts::PW1_MODE82 => "OpenPGP PIN",
-        rsk_openpgp::consts::PW3_MODE83 => "OpenPGP Admin PIN",
-        rsk_usb::secure_pin::PIV_PIN_P2 => crate::display::piv_ref_title(rsk_piv::PinRef::Pin),
+        rsk_openpgp::consts::PW1_MODE81 => PinPurpose::OpenPgpSign,
+        rsk_openpgp::consts::PW1_MODE82 => PinPurpose::OpenPgp,
+        rsk_openpgp::consts::PW3_MODE83 => PinPurpose::OpenPgpAdmin,
+        rsk_usb::secure_pin::PIV_PIN_P2 => PinPurpose::Piv,
         _ => return None,
     };
     Some((title, 6))
@@ -210,6 +211,7 @@ fn complete_portal_work(job: rsk_device::transport_session::Job) {
 }
 
 pub fn revoke_transport() {
+    crate::presence::scrub_input();
     SESSION.lock(|state| state.borrow_mut().reset());
     REQ.signal(());
 }
@@ -221,13 +223,23 @@ pub unsafe extern "C" fn rsk_tz_submit_impl(
     request: *const u8,
     length: u32,
 ) -> u32 {
+    if length == 0 {
+        return submit_owned(tag, cid, &[]);
+    }
+    let Ok(length) = usize::try_from(length) else {
+        return rsk_usb::worker_abi::INVALID;
+    };
+    // SAFETY: the CMSE entry wrapper validated this complete NS-readable span.
+    let request = unsafe { core::slice::from_raw_parts(request, length) };
+    submit_owned(tag, cid, request)
+}
+
+pub fn submit_owned(tag: u32, cid: u32, request: &[u8]) -> u32 {
     use rsk_usb::worker_abi as abi;
     if crate::trustzone::fault::failed() {
         return abi::INVALID;
     }
-    let Ok(length) = usize::try_from(length) else {
-        return abi::INVALID;
-    };
+    let length = request.len();
     if length > REQ_CAP {
         return abi::INVALID;
     }
@@ -258,8 +270,6 @@ pub unsafe extern "C" fn rsk_tz_submit_impl(
     ex.vcmd = u8::try_from(tag >> 8).unwrap_or(0);
     ex.req_len = length;
     if length != 0 {
-        // SAFETY: the CMSE entry wrapper validated this complete NS-readable span.
-        let request = unsafe { core::slice::from_raw_parts(request, length) };
         ex.req[..length].copy_from_slice(request);
     }
     REQ.signal(());
@@ -268,6 +278,15 @@ pub unsafe extern "C" fn rsk_tz_submit_impl(
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rsk_tz_poll_impl(ticket: u32, response: *mut u8, capacity: u32) -> u32 {
+    let Ok(capacity) = usize::try_from(capacity) else {
+        return rsk_usb::worker_abi::INVALID;
+    };
+    // SAFETY: the CMSE entry wrapper validated this complete NS-writable span.
+    let response = unsafe { core::slice::from_raw_parts_mut(response, capacity) };
+    poll_owned(ticket, response)
+}
+
+pub fn poll_owned(ticket: u32, response: &mut [u8]) -> u32 {
     if crate::trustzone::fault::failed() {
         return rsk_usb::worker_abi::ABANDONED;
     }
@@ -281,14 +300,10 @@ pub unsafe extern "C" fn rsk_tz_poll_impl(ticket: u32, response: *mut u8, capaci
         let Ok(mut ex) = EXCHANGE.try_lock() else {
             return abi::PENDING;
         };
-        let Ok(capacity) = usize::try_from(capacity) else {
-            return abi::INVALID;
-        };
+        let capacity = response.len();
         if capacity < ex.resp_len + abi::REPLY_HEADER {
             return abi::INVALID;
         }
-        // SAFETY: the CMSE entry wrapper validated this complete NS-writable span.
-        let response = unsafe { core::slice::from_raw_parts_mut(response, capacity) };
         response[..abi::REPLY_HEADER].copy_from_slice(&[
             u8::from(ex.vendor_ok),
             ex.sec_status,
@@ -625,7 +640,7 @@ impl<'a> Worker<'a> {
     /// `P2`) must be read into locals *before* `collect_pin`, never inside it — a
     /// re-borrow would panic. `collect_pin` touches only the panel's own `RefCell`,
     /// so it is borrow-disjoint from `self.ccid`/`fs`.
-    #[cfg(feature = "display")]
+    #[cfg(any(feature = "display", feature = "split-keyboard"))]
     fn handle_secure_req(&mut self, ex: &mut Exchange) {
         use rsk_sdk::UserPresence as _;
         use rsk_secret::Secret;
@@ -670,7 +685,7 @@ impl<'a> Worker<'a> {
         let entry = self
             .presence
             .borrow_mut()
-            .collect_pin_titled(title, min_len, pin.expose_mut());
+            .collect_app_pin(title, min_len, pin.expose_mut());
         match entry {
             rsk_sdk::PinEntry::Entered(n) => {
                 let mut apdu = Secret::<[u8; 5 + rsk_usb::secure_pin::MAX_PIN]>::zeroed();
@@ -706,7 +721,7 @@ impl<'a> Worker<'a> {
 
     /// No on-device pad on a button build — `bPINSupport` is 0, so the host never
     /// sends `PC_to_RDR_Secure`; a stray one is reported as a failed command.
-    #[cfg(not(feature = "display"))]
+    #[cfg(not(any(feature = "display", feature = "split-keyboard")))]
     fn handle_secure_req(&mut self, ex: &mut Exchange) {
         ex.resp_len = 0;
         ex.sec_status = rsk_usb::ccid::SECURE_STATUS_FAILED;
@@ -820,6 +835,7 @@ impl<'a> Worker<'a> {
         // frame reassembly buffer, the taken request and a queued ticket can each hold
         // a slot's AES key, private UID, access code or static password.
         otp_kbd::scrub();
+        crate::presence::scrub_input();
         // Core1's mailbox keeps an RSA prime and the keygen DRBG seed from the last
         // on-card keygen — factors of a live modulus, in plain SRAM. The sieves are
         // scrubbed by their owning core (issuing that from core0 would alias a live

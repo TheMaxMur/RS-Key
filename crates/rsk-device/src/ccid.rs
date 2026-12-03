@@ -377,7 +377,7 @@ impl<'a, S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform>
     /// check ran later, on the VERIFY, so it stopped the authentication and not the
     /// screen (audit run-36). Refusing here means the panel is never painted for a
     /// credential the host has not addressed.
-    #[cfg(feature = "display")]
+    #[cfg(feature = "pinpad")]
     pub fn pin_ref_ready(&self, p2: u8) -> bool {
         let idx = match p2 {
             rsk_openpgp::consts::PW1_MODE81
@@ -394,7 +394,7 @@ impl<'a, S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform>
     /// latch cannot absorb the on-pad PIN as a chain segment (defence-in-depth beside
     /// `assemble_verify` forcing CLA 0x00). Only the trusted-display build has the
     /// on-device pad that reaches this path.
-    #[cfg(feature = "display")]
+    #[cfg(feature = "pinpad")]
     pub fn reset_chaining(&mut self) {
         self.disp.clear_chaining();
         self.disp.clear_pending();

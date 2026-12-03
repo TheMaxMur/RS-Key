@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+assumption = "PLAT-TZ-010"
+method = "Build the zmk Piantor profile and record its image hashes. Capture both cores' MPU/SAU and NS launch registers. Repeat the TrustZone negative resource matrix from Core1, including full-span gateway failures. Run protected PIN HID capture on both interfaces, and exercise USB typing and native split resynchronization during settings and credential flash writes. Observe Secure FIFO pause acknowledgements before array writes and resumes afterwards."
+boot_config = "RP2350-Plus 16 MiB, Piantor 36, BOARD=piantor36-rp2350-plus and --features zmk, with the matching right ZMK image. No no-touch or diagnostic authorization bypass. Secure launch bounds come from the exact combined ELF; the settings tail must remain outside Secure executable flash and credential/counter partitions."
+expected = "Core0 alone operates physical USB/UART/GPIO/flash and runs applets. Core1 runs Zephyr only in NS and cannot access Secure RAM, peripherals or credential flash. Both cores retain Secure MPU protections. Every array write parks Core1 in Secure SRAM first and resumes it after completion. No protected left position or PIN byte appears on either HID interface or Studio serial. Invalid or crossing NS spans and settings offsets are rejected before side effects. PASS = every negative control is refused, all positive controls complete and every flash window has a matching park/resume. FAIL = any forbidden access succeeds, a protected byte escapes, a positive control fails, or a flash window lacks its park/resume. Default-profile captures do not count as this profile's result."
+outcome = "planned"
+board = ""
+stepping = ""
+firmware_sha256 = ""
+first_boot_capture = ""
+actual = ""

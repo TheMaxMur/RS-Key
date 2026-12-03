@@ -94,6 +94,16 @@ def test_an_mjs_file_with_no_header(tree):
     assert only(tree.problems(), ".github/scripts/publisher.mjs has no")
 
 
+@pytest.mark.parametrize("name", ["left.conf", "board.dts", "left.overlay", "left.keymap",
+                                 "binding.yaml", "Kconfig", "Kconfig.board", "board_defconfig"])
+def test_zephyr_sources_require_the_header(tree, name):
+    path = "firmware/zmk/" + name
+    tree.write(path, "configuration source\n")
+    assert only(tree.problems(), path + " has no")
+    tree.write(path, HEADER + "configuration source\n")
+    assert tree.problems() == []
+
+
 def test_a_header_below_the_window(tree):
     """Buried under code, where nobody scanning the top would ever see it."""
     tree.write(

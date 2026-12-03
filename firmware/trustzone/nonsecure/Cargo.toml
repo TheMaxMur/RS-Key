@@ -7,11 +7,14 @@ version = "0.1.0"
 edition = "2024"
 license = "AGPL-3.0-only"
 publish = false
+autobins = false
 
 [lints]
 workspace = true
 
 [features]
+zmk = ["split-keyboard"]
+split-keyboard = ["dep:rsk-keyboard"]
 strict-config = ["rsk-otp/strict-config"]
 test-hostile-access = []
 test-gateway-probes = []
@@ -34,3 +37,12 @@ rsk-phy = { workspace = true }
 rsk-usb = { workspace = true }
 rsk-otp = { workspace = true }
 rsk-secret = { workspace = true }
+rsk-keyboard = { workspace = true, optional = true }
+
+[lib]
+path = "src/main.rs"
+crate-type = ["staticlib", "rlib"]
+
+[[bin]]
+name = "firmware-ns"
+path = "src/entry.rs"

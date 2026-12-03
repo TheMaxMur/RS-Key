@@ -436,7 +436,7 @@ measured these separately from the firmware crates.
 
 | Measurement | Scope and schedule | What CI enforces | Where to read it |
 |---|---|---|---|
-| Line coverage | Default host workspace in `deep-checks / coverage`, daily and on full runs | At least **80%** aggregate line coverage. `firmware`, `firmware-ns` and `rsk-wipe` are excluded | `cargo llvm-cov` summary in the job log |
+| Line coverage | Default host workspace in `deep-checks / coverage`, daily and on full runs | At least **80%** aggregate line coverage. `firmware`, `firmware-ns`, `firmware-split` and `rsk-wipe` are excluded | `cargo llvm-cov` summary in the job log |
 | Condition outcomes | Default host profile daily, every declared host profile on full runs | Tests and coverage export must succeed and produce evidence. No percentage floor | `unit-coverage-*` artifacts with JSON, LCOV and resolved features |
 | MC/DC | Selected security decisions in the default host profile in `deep-checks / mcdc`, on full runs | Tests must pass and the report must contain valid, current witness evidence. No percentage floor | Job summary and `mcdc-*` artifact with the raw evidence and logs |
 | Fuzz corpus coverage | Per-target corpus replay in `deep-checks / fuzz-coverage`, daily, on dispatch and on matching pushes | Advisory measurement | Job summary and per-target coverage artifacts |
@@ -452,7 +452,7 @@ Run the line floor locally from `nix develop`.
 host_target="$(rustc -vV | sed -n 's/^host: //p')"
 cargo llvm-cov --summary-only --fail-under-lines 80 \
   --target "$host_target" --workspace \
-  --exclude firmware --exclude firmware-ns --exclude rsk-wipe
+  --exclude firmware --exclude firmware-ns --exclude firmware-split --exclude rsk-wipe
 ```
 
 Use the nightly shell for a separate branch report.
@@ -462,7 +462,7 @@ nix develop .#fuzz
 host_target="$(rustc -vV | sed -n 's/^host: //p')"
 CARGO_TARGET_DIR=target/coverage-branch cargo llvm-cov --branch \
   --target "$host_target" --workspace \
-  --exclude firmware --exclude firmware-ns --exclude rsk-wipe
+  --exclude firmware --exclude firmware-ns --exclude firmware-split --exclude rsk-wipe
 ```
 
 For condition outcomes, run

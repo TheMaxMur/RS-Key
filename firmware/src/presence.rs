@@ -166,8 +166,10 @@ impl Board for Button {
 /// this alias to the `crate::display::TouchPresence` that renders on-screen
 /// Approve/Deny and returns a real `Declined`. Both satisfy the one
 /// `rsk_sdk::UserPresence` every applet asks through, so only this alias changes.
-#[cfg(not(feature = "display"))]
+#[cfg(all(not(feature = "display"), not(feature = "split-keyboard")))]
 pub type Presence = ButtonPresence;
+#[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+pub type Presence = crate::split::KeyboardPresence;
 #[cfg(feature = "display")]
 pub type Presence = crate::display::TouchPresence;
 
@@ -266,23 +268,29 @@ impl rsk_sdk::UserPresence for ButtonPresence {
 
 // Accessors for the trusted display, which reaches these through
 // `rsk_display::Hooks` rather than naming the arbiter across a crate boundary.
-#[cfg(feature = "display")]
+#[cfg(any(feature = "display", feature = "split-keyboard"))]
 pub fn set_up_pending(pending: bool) {
     ARBITER.set_up_pending(pending);
 }
-#[cfg(feature = "display")]
+#[cfg(any(feature = "display", feature = "split-keyboard"))]
 pub fn set_cancel_requested(requested: bool) {
     ARBITER.set_cancel_requested(requested);
 }
-#[cfg(feature = "display")]
+#[cfg(any(feature = "display", feature = "split-keyboard"))]
 pub fn cancel_requested() -> bool {
     ARBITER.cancel_requested()
 }
-#[cfg(feature = "display")]
+#[cfg(any(feature = "display", feature = "split-keyboard"))]
 pub fn presence_timeout_ms() -> u32 {
     ARBITER.timeout_ms()
 }
 #[cfg(feature = "display")]
 pub fn set_presence_timeout_ms(ms: u32) {
     ARBITER.set_timeout_ms(ms);
+}
+
+/// Clear device-local PIN input during transport revocation and secure reboot.
+pub fn scrub_input() {
+    #[cfg(all(feature = "split-keyboard", not(feature = "display")))]
+    crate::split::revoke();
 }
