@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+#
+# Token2 Pico — WS2812 LED on GPIO22, 16MB Flash, two push-button
+# switches (BOOTSEL and RESET) and a white LED on GPIO25.
+# No built-in display.
+
+[usb]
+vidpid = "RSKey"
+
+[led]
+kind = "ws2812"
+pin = 22
+order = "grb"
+
+[presence]
+source = "bootsel"
+
+[flash]
+size_mb = 16
+kvmain_kb = 1408
+
+#[usr_led]
+#pin = 25
+#active_high = false
