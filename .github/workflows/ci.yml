@@ -216,6 +216,8 @@ jobs:
             args: "--features strong-pin"
           - name: strong-pin-pqc
             args: "--features strong-pin,advertise-pqc"
+          - name: pinplus
+            args: "--features pinplus"
           - name: always-uv
             args: "--features always-uv"
           - name: always-uv-pqc

@@ -278,7 +278,11 @@ fn get_info_fields() {
     assert_eq!(d.u8().unwrap(), 0x1B);
     assert_eq!(
         d.bool().unwrap(),
-        cfg!(any(feature = "fips-profile", feature = "strong-pin"))
+        cfg!(any(
+            feature = "fips-profile",
+            feature = "strong-pin",
+            feature = "pinplus"
+        ))
     );
 
     // 0x1D maxPINLength

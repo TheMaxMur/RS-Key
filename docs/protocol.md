@@ -546,12 +546,15 @@ RS-Key implements:
   transports (§5.3). Interface configuration and host driver binding determine
   whether the smart-card interface is reachable. `pinComplexityPolicy`
   (`0x1B`) reports the effective PIN complexity policy.
-  `strong-pin` and `fips-profile` enable it by default; other builds start with
+  `strong-pin`, `fips-profile` and `pinplus` enable it by default; other builds start with
   `false`. An authenticated `setMinPINLength` request can enable it with
   subCommandParams key `4: true`. A false or absent key leaves it unchanged;
   only `authenticatorReset` restores the build default. The policy rejects
   periodic PINs, ascending/descending runs, at most two distinct code points,
   and the keypad-pattern denylist, on both host and trusted-display PIN changes.
+  A `pinplus` build applies Token2's PIN+ rule instead: an all-digit PIN with a
+  constant step, a palindrome or a digit four times in a row is refused, and any
+  other PIN needs ten code points from two of upper, lower, digit and symbol.
   Under `forcePINChange`, an unread current verifier returns `CTAP2_ERR_OTHER`
   (`0x7F`) and leaves the change pending; it cannot establish a different PIN.
   The optional `pinComplexityPolicyURL` (`0x1C`) is

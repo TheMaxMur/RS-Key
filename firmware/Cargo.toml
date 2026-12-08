@@ -110,6 +110,9 @@ fips-profile = ["rsk-fido/fips-profile", "rsk-piv/fips-profile", "rsk-display?/f
 # PINs (see rsk-fido's feature docs). A narrow PIN-hardening knob, orthogonal to
 # `fips-profile`. OFF by default. Build `--features strong-pin`.
 strong-pin = ["rsk-fido/strong-pin", "rsk-display?/strong-pin"]
+# Token2 PIN+ complexity in place of the `strong-pin` shape rule (see rsk-fido's
+# feature docs), same six-code-point floor. OFF by default. Build `--features pinplus`.
+pinplus = ["rsk-fido/pinplus", "rsk-display?/pinplus"]
 # Keygen microbenchmark vendor command (INS 0x13). Debug/measurement only —
 # never ship it: it exposes a timing oracle over the primality primitives.
 keygen-bench = []
