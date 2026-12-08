@@ -262,6 +262,9 @@ jobs:
           - name: board-tenstar-usb
             args: ""
             env: "BOARD=tenstar-usb"
+          - name: board-token2-pico
+            args: ""
+            env: "BOARD=token2-pico"
           - name: board-seeed-xiao
             args: ""
             env: "BOARD=seeed-xiao"

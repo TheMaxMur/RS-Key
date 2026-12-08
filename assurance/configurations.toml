@@ -201,7 +201,7 @@ columns = [
   "firmware-2mb", "firmware-16mb", "firmware-romu", "firmware-strict-config",
   "keygen-bench", "core1-stats", "bench", "fido-conformance", "ea-conformance-rpid",
   "largeblob-ext", "preview-sign", "pinplus", "abrobot-16m", "abrobot-4m", "romu",
-  "seeed-xiao", "tenstar-usb", "waveshare-one", "waveshare-touch-lcd",
+  "seeed-xiao", "tenstar-usb", "token2-pico", "waveshare-one", "waveshare-touch-lcd",
 ]
 disposition = "out-of-scope"
 basis = "crate-absent"
@@ -655,6 +655,12 @@ column = "tenstar-usb"
 owner = "contributor"
 settled_by = "evidence"
 text = "The 16 MB geometry question of `firmware-16mb`; presence is BOOTSEL, as on the default image (issue #125)."
+
+[[question]]
+column = "token2-pico"
+owner = "contributor"
+settled_by = "evidence"
+text = "Have the store recovery and boot checks run against the Token2 Pico's 16 MB partition map, and has the presence suite checked confirmation and cancellation through BOOTSEL on this board?"
 
 [[question]]
 column = "waveshare-touch-lcd"

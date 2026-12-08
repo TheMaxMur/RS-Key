@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **Token2 Pico board preset.** `BOARD=token2-pico` selects 16 MiB flash, the
+  WS2812 LED on GPIO22, and BOOTSEL for user presence. **bcdDevice → 0x0BF8.**
+- Updated the TUI's test-only `serde_json` dependency to 1.0.157 to resolve three
+  RustSec advisories.
 - **`pinplus` build: Token2 PIN+ PIN complexity.** An opt-in Cargo feature that
   enforces the rule of Token2's PIN+ keys, ported from their published applet
   ([token2/pin_plus_firmware](https://github.com/token2/pin_plus_firmware),
