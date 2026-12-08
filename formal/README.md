@@ -99,7 +99,7 @@ match more than one file in the tree.
 | `NoTokenAfterInvalidation` | A grant invalidated by a PIN change, PIN set, reset, `stopUsingPinUvAuthToken` or power cycle never authorizes again | `crates/rsk-fido/src/`: `state.rs:604-619` (`reset_pin_uv_auth_token`) · `state.rs:656-672` (`stop_using_token`) · `state.rs:706-719` (`expire_stale_token`) · `clientpin.rs:324-335` · `seed.rs:346-347` (`clear_ppuat`) |
 | `NoAccessibleSecretWithoutGate` | No live secret is reachable while the gate record that protects it is gone | `crates/rsk-fido/src/`: `reset.rs:217-260` (`is_fido_gate_fid`) · `reset.rs:98-120` (phase order) · `credmgmt.rs:271-288` (`authorized_by_ppuat`) · `clientpin.rs:227-231`, `:904-908` |
 | `NoUnmanageableCredential` | Every live credential is reachable by the management surface (its `EF_RP` entry exists) | `crates/rsk-fido/src/`: `credential.rs:875-926` (registration write order) · `credmgmt.rs:719-816` (`delete_credential` / `decrement_rp`) · `passkeys.rs:89-155` (`for_each_rp`, the `EF_RP` walk the display lists from) |
-| `ResetNeverWeakensSurvivingState` | No prefix of an `authenticatorReset` — torn or complete — leaves a surviving usable secret whose gate has already gone, where "surviving" counts the RAM copy of the seed as well as the flash record | `crates/rsk-fido/src/`: `reset.rs:36-130` (`reset` and its flash half `wipe`: session then seed then two phases) · `reset.rs:104-107` (`ctx.state.reset()` ahead of every flash write) · `reset.rs:132-178` (`sweep`, and the `Err` at `:159-163` that leaves the device running) · `reset.rs:217-260` (`is_fido_gate_fid`, incl. `EF_BACKUP_SEALED`) · `reset.rs:315-323` (`survives_factory_reset`) · `crates/rsk-fido/src/lib.rs:107-116` (`Ctx::load_keydev`, the RAM copy that wins) · `state.rs:542-552` (`FidoState::reset`, what drops it). Shipped twin for its third clause: `reset_tests.rs::a_torn_reset_never_unseals_a_surviving_seed` |
+| `ResetNeverWeakensSurvivingState` | No prefix of an `authenticatorReset` — torn or complete — leaves a surviving usable secret whose gate has already gone, where "surviving" counts the RAM copy of the seed as well as the flash record | `crates/rsk-fido/src/`: `reset.rs:36-130` (`reset` and its flash half `wipe`: session then seed then two phases) · `reset.rs:104-107` (`ctx.state.reset()` ahead of every flash write) · `reset.rs:132-178` (`sweep`, and the `Err` at `:159-163` that leaves the device running) · `reset.rs:217-260` (`is_fido_gate_fid`, incl. `EF_BACKUP_SEALED`) · `reset.rs:315-323` (`survives_factory_reset`) · `crates/rsk-fido/src/lib.rs:108-117` (`Ctx::load_keydev`, the RAM copy that wins) · `state.rs:542-552` (`FidoState::reset`, what drops it). Shipped twin for its third clause: `reset_tests.rs::a_torn_reset_never_unseals_a_surviving_seed` |
 
 ### Two more that are not among the six, and three clauses that now have names
 
@@ -376,11 +376,11 @@ those are where a hole costs the most:
 | Mutation | Verdict | Owned by |
 |---|---|---|
 | `crates/rsk-sdk/src/applet.rs:449` `==` → `!=` — the dispatcher's reselect decision | **model-catches**: `BugReselectResetsStatus` / `ReselectPreservesAccessStatus` | `reselect_is_true_only_for_the_applet_already_current` |
-| `clientpin.rs:1422` `+` → `*` — the padded-length bound, since bcd `0x0A74` the ceiling of the newPinEnc gate `set_pin` and `change_pin` share | **model-blind, real** | `set_pin_judges_the_new_pin_length_as_a_yubikey_does`, `change_pin_judges_the_new_pin_length_as_a_yubikey_does` |
+| `clientpin.rs:1433` `+` → `*` — the padded-length bound, since bcd `0x0A74` the ceiling of the newPinEnc gate `set_pin` and `change_pin` share | **model-blind, real** | `set_pin_judges_the_new_pin_length_as_a_yubikey_does`, `change_pin_judges_the_new_pin_length_as_a_yubikey_does` |
 | `clientpin.rs:354` `\|\|` → `&&` — the legacy token's argument check | **model-blind, real** | `the_legacy_get_pin_token_refuses_an_rp_id` |
 | `clientpin.rs:422` `\|` → `^` on `PERM_MC \| PERM_GA` | equivalent — `0x01` and `0x02` are disjoint | — |
 | `clientpin.rs:838` `&&` → `\|\|` — the kbase-migration fallback | equivalent by construction: the inner `ct_eq` cannot match in either case the widened guard admits | — |
-| `clientpin.rs:1429` `>` → `<` — the same ceiling, compared | **model-blind, real** since bcd `0x0A74`: every protocol-one setPIN and changePIN is refused, where the `!=` below the old bound still refused and only the status word moved | `change_pin_over_protocol_one` |
+| `clientpin.rs:1440` `>` → `<` — the same ceiling, compared | **model-blind, real** since bcd `0x0A74`: every protocol-one setPIN and changePIN is refused, where the `!=` below the old bound still refused and only the status word moved | `change_pin_over_protocol_one` |
 | `clientpin.rs:256-258` deleted — pinHashEnc's length gate, the `\|\|` half of one guard until bcd `0x0A74` | **the guard was load-bearing**: without it a short `pinHashEnc` reached the decrypt and spent a PIN retry, and an over-long one met a slice-index panic until that copy was checked — see below. Since bcd `0x0A75` the decrypt after the MAC refuses anything but one block, so without the gate every wrong length answers `0x33` there instead of `0x02` here, and none spends a retry | `change_pin_refuses_a_pin_hash_of_the_wrong_length`, `change_pin_judges_the_pin_hash_length_as_a_yubikey_does` |
 
 The row that stood open longest is closed by reading where its widened guard
@@ -1124,7 +1124,7 @@ a completed one.
 The second one *was* the sharpest result this model had produced about itself:
 **it could not have caught the regression that fix's own review caught.**
 `Ctx::load_keydev` prefers the in-RAM `state.keydev_dec`
-(`crates/rsk-fido/src/lib.rs:107-116`), so
+(`crates/rsk-fido/src/lib.rs:108-117`), so
 with the flash seed always deleted first a *failed* sweep would have left the
 power cycle running on a seed nothing stores — `BACKUP_EXPORT` included — which
 is why `ctx.state.reset()` moved ahead of the flash work (`reset.rs:104-107`).
@@ -1363,7 +1363,7 @@ falls in 238 states.
 (`crates/rsk-display/src/gates.rs:117-206`) spends the **same** persistent
 `EF_PIN` retry counter the wire path spends, because
 `spend_and_verify_local_pin` is `spend_and_verify_pin_at(EF_PIN, ..)`
-(`crates/rsk-fido/src/clientpin.rs:1217-1223`). A clientPIN refused there is
+(`crates/rsk-fido/src/clientpin.rs:1228-1234`). A clientPIN refused there is
 changePIN's failed old-PIN check performed locally, so it must end the host's
 outstanding grant exactly as `clientpin.rs:860` does. `ends_host_token`
 (`crates/rsk-display/src/gates.rs:142-149`) is the Rust's own test and it is
@@ -1373,7 +1373,7 @@ because a `Blocked` verdict at zero was turned away before any compare.
 
 What the pad does **not** do is go through the CTAP session at all — no ECDH
 regeneration, no RAM 3-strikes lock, no journal
-(`crates/rsk-fido/src/clientpin.rs:1211-1215`) — so `LocalPinWrong` is not a
+(`crates/rsk-fido/src/clientpin.rs:1222-1226`) — so `LocalPinWrong` is not a
 `PinAttempt` here either. The persistent 8-try counter is the whole gate, and a
 host-soft-locked device still takes PIN entry at the pad, which is the
 documented recovery.

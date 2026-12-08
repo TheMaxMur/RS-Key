@@ -992,7 +992,18 @@ const PIN_DENYLIST: [&str; 10] = [
 /// Not UTF-8 is refused rather than measured, the same call the host path makes one
 /// step earlier: a byte count over-measures every non-ASCII PIN, and guessing is the
 /// wrong direction to fail in.
+///
+/// A `pinplus` build answers with the Token2 PIN+ rule instead
+/// (`crate::pinplus::refuses`), which takes precedence over `strong-pin`.
 pub fn pin_is_trivial(pin: &[u8]) -> bool {
+    if cfg!(feature = "pinplus") {
+        crate::pinplus::refuses(pin)
+    } else {
+        shape_is_trivial(pin)
+    }
+}
+
+fn shape_is_trivial(pin: &[u8]) -> bool {
     let Ok(text) = core::str::from_utf8(pin) else {
         return true;
     };

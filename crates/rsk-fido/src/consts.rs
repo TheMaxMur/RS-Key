@@ -374,16 +374,27 @@ pub const MAX_PIN_RETRIES: u8 = 8;
 /// the rule, so it must survive a warm reset — see [`crate::state::PinLock`].
 pub const PIN_MISMATCH_LIMIT: u8 = 3;
 /// Default minimum PIN length when no policy is set.
-#[cfg(not(any(feature = "fips-profile", feature = "strong-pin")))]
+#[cfg(not(any(feature = "fips-profile", feature = "strong-pin", feature = "pinplus")))]
 pub const MIN_PIN_LENGTH: u8 = 4;
-/// The `fips-profile` and `strong-pin` builds raise the PIN floor to six code points.
-#[cfg(any(feature = "fips-profile", feature = "strong-pin"))]
+/// The `fips-profile`, `strong-pin` and `pinplus` builds raise the PIN floor to six
+/// code points.
+#[cfg(any(feature = "fips-profile", feature = "strong-pin", feature = "pinplus"))]
 pub const MIN_PIN_LENGTH: u8 = 6;
 
 /// Whether this build enables the PIN complexity rule by default — getInfo's
 /// `pinComplexityPolicy` (0x1B). True where `clientpin::pin_is_trivial` refuses a
 /// repeated code point or a ±1 run; a raised `MIN_PIN_LENGTH` alone is not one.
-pub const PIN_COMPLEXITY_POLICY: bool = cfg!(any(feature = "fips-profile", feature = "strong-pin"));
+pub const PIN_COMPLEXITY_POLICY: bool = cfg!(any(
+    feature = "fips-profile",
+    feature = "strong-pin",
+    feature = "pinplus"
+));
+
+/// PIN+ floor for a PIN that is not all digits, in code points; a configured
+/// `minPINLength` above it still applies.
+pub const PINPLUS_MIN_MIXED_LENGTH: usize = 10;
+/// PIN+ refuses a digit repeated more than this many times in a row.
+pub const PINPLUS_MAX_RUN: usize = 3;
 
 /// pinUvAuthToken rolling inactivity window (CTAP 2.1 §6.5.5.7 initial usage
 /// time limit): each use of the token pushes its deadline out by this much; if

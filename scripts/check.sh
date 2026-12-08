@@ -533,6 +533,10 @@ run "clippy (fips firmware)"   cargo clippy -p firmware --features fips-profile 
 # same reasoning as fips above, and its own filter hid 61 failing cases.
 run_tests "test (strong-pin)"        cargo test -p rsk-fido --features strong-pin --target "$HOST"
 run "clippy (strong-pin fw)"   cargo clippy -p firmware --features strong-pin -- -D warnings
+# `pinplus` swaps the strong-pin shape rule for Token2's PIN+ rule over the same floor;
+# the whole suite, for the same reason as the two rows above.
+run_tests "test (pinplus)"           cargo test -p rsk-fido --features pinplus --target "$HOST"
+run "clippy (pinplus fw)"      cargo clippy -p firmware --features pinplus -- -D warnings
 # `always-uv` makes alwaysUv the compiled default: U2F off, UV on every registration
 # and assertion. The WHOLE suite: a test of the default build states the alwaysUv it
 # assumes (`tests::uv_optional`), and the flavour's own default is asserted apart.
@@ -576,6 +580,7 @@ run "clippy (display firmware)" env LED_KIND=none cargo clippy -p firmware --fea
 # The trusted-display PIN pad's trivial-PIN reject is display+strong-pin-gated, so the
 # plain display clippy above never compiles it — lint the combination explicitly.
 run "clippy (display strong-pin)" env LED_KIND=none cargo clippy -p firmware --features display,strong-pin -- -D warnings
+run "clippy (display pinplus)" env LED_KIND=none cargo clippy -p firmware --features display,pinplus -- -D warnings
 # The `display` feature of the WIRING adds the CCID secure-PIN gate
 # (`pin_ref_ready`) and the chaining reset the on-pad VERIFY needs. Neither is
 # compiled by any run above, and the gate is the one that decides whether the

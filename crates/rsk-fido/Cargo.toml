@@ -67,6 +67,11 @@ fips-profile = []
 # seed export. Rationale: the RP2350 BOOTSEL flash snapshot/restore rolls back the
 # wrong-PIN counter (issue #37), so PIN entropy is the practical brute-force bound.
 strong-pin = []
+# Token2 PIN+ complexity, OFF by default: the six-code-point floor, then for an
+# all-digit PIN no constant step (`123456`, `135791`), no palindrome and no digit more
+# than three times in a row; any other PIN needs two of upper/lower/digit/symbol and
+# ten code points. Replaces the `strong-pin` shape rule where both are on.
+pinplus = []
 # FIDO Conformance Tool build profile, OFF by default. Suppresses the EdDSA (-8)
 # advertisement in getInfo `algorithms` (0x0A): the tool's shared
 # verifySignatureCOSE maps only -7/-35/-36, so it cannot verify a packed EdDSA

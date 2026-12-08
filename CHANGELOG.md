@@ -38,6 +38,21 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **`pinplus` build: Token2 PIN+ PIN complexity.** An opt-in Cargo feature that
+  enforces the rule of Token2's PIN+ keys, ported from their published applet
+  ([token2/pin_plus_firmware](https://github.com/token2/pin_plus_firmware),
+  `CustomFunction.java`). The floor is six code points, as in `strong-pin`. An
+  all-digit PIN is refused if every step between neighbours is the same
+  (`123456`, `654321`, `000000`, `1357`), if it is a palindrome (`123321`), or if
+  a digit appears more than three times in a row (`901111`). Any other PIN needs
+  at least ten code points from two of upper case, lower case, digits and
+  symbols; a non-ASCII code point counts as a symbol, and control characters are
+  refused. A higher `setMinPINLength` still applies to both. The rule runs on the
+  host `setPIN`/`changePIN` path and the trusted-display pad, getInfo
+  `pinComplexityPolicy` (`0x1B`) answers `true`, and it takes precedence over the
+  `strong-pin` shape rule when both features are on. The default build is
+  unchanged. **bcdDevice → 0x0BF7.**
+
 ## [0.5.0] - 2026-12-03
 
 <!-- @increase-anti-rollback-epoch{"reason": "Older firmware can restore the vendor PIN bypass, P-521 signing defect and weak RSA prime generation."} -->

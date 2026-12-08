@@ -69,4 +69,5 @@ rsk-fs = { workspace = true, features = ["test-util"] }
 strict-config = ["rsk-mgmt/strict-config", "rsk-fido/strict-config", "rsk-otp/strict-config", "rsk-vendor/strict-config", "rsk-device/strict-config"]
 # The PIN pad's trivial-PIN reject, and the FIPS profile's screen copy.
 strong-pin = ["rsk-fido/strong-pin"]
+pinplus = ["rsk-fido/pinplus"]
 fips-profile = ["rsk-fido/fips-profile"]

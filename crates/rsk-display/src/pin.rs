@@ -849,7 +849,11 @@ where
                 };
             // Refuse a guessable PIN before the confirm step, matching the host set path.
             let complexity = match target {
-                PinScope::Device => cfg!(any(feature = "strong-pin", feature = "fips-profile")),
+                PinScope::Device => cfg!(any(
+                    feature = "strong-pin",
+                    feature = "fips-profile",
+                    feature = "pinplus"
+                )),
                 PinScope::Fido => {
                     rsk_fido::passkeys::pin_complexity_enabled(&mut self.cells.fs.borrow_mut())
                 }
