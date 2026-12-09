@@ -82,15 +82,43 @@ pub use rsk_led::{
 
 const N_STATUS: usize = 4;
 
-/// Fixed blink timing per status `(on_ms, off_ms)` — only color and brightness
-/// are configurable. Indexed by the `STATUS_*` constants.
+/// Build-time blink timing per status `(on_ms, off_ms)` — only color and
+/// brightness are configurable at runtime. Indexed by the `STATUS_*` constants;
+/// set with `LED_IDLE_MS`, `LED_PROCESSING_MS`, `LED_TOUCH_MS` and `LED_BOOT_MS`
+/// (defaults 500/500, 50/50, 1000/100, 500/500).
 #[cfg(not(led_kind = "none"))]
 const TIMING: [(u64, u64); N_STATUS] = [
-    (500, 500),  // Idle
-    (50, 50),    // Processing
-    (1000, 100), // Touch
-    (500, 500),  // Boot
+    (
+        ms(env!("PK_LED_IDLE_ON_MS")),
+        ms(env!("PK_LED_IDLE_OFF_MS")),
+    ),
+    (
+        ms(env!("PK_LED_PROCESSING_ON_MS")),
+        ms(env!("PK_LED_PROCESSING_OFF_MS")),
+    ),
+    (
+        ms(env!("PK_LED_TOUCH_ON_MS")),
+        ms(env!("PK_LED_TOUCH_OFF_MS")),
+    ),
+    (
+        ms(env!("PK_LED_BOOT_ON_MS")),
+        ms(env!("PK_LED_BOOT_OFF_MS")),
+    ),
 ];
+
+/// A decimal `PK_LED_*_MS` value; `build.rs` has already range-checked it.
+#[cfg(not(led_kind = "none"))]
+const fn ms(s: &str) -> u64 {
+    let b = s.as_bytes();
+    let mut acc = 0u64;
+    let mut i = 0;
+    while i < b.len() {
+        assert!(b[i].is_ascii_digit(), "PK_LED_*_MS must be decimal");
+        acc = acc * 10 + (b[i] - b'0') as u64;
+        i += 1;
+    }
+    acc
+}
 /// `EF_LED_CONF` byte layout: `[steady, (effect, color, brightness, speed) × N_STATUS]`.
 pub const CONF_LEN: usize = 1 + 4 * N_STATUS;
 
