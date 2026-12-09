@@ -216,6 +216,8 @@ jobs:
             args: "--features strong-pin"
           - name: strong-pin-pqc
             args: "--features strong-pin,advertise-pqc"
+          - name: pinplus
+            args: "--features pinplus"
           - name: always-uv
             args: "--features always-uv"
           - name: always-uv-pqc
@@ -260,6 +262,9 @@ jobs:
           - name: board-tenstar-usb
             args: ""
             env: "BOARD=tenstar-usb"
+          - name: board-token2-pico
+            args: ""
+            env: "BOARD=token2-pico"
           - name: board-seeed-xiao
             args: ""
             env: "BOARD=seeed-xiao"

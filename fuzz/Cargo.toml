@@ -75,6 +75,7 @@ embassy-futures = "0.1"
 advertise-pqc = ["rsk-fido/advertise-pqc"]
 fips-profile = ["rsk-fido/fips-profile", "rsk-piv/fips-profile"]
 strong-pin = ["rsk-fido/strong-pin"]
+pinplus = ["rsk-fido/pinplus"]
 strict-up = ["rsk-fido/strict-up"]
 always-uv = ["rsk-fido/always-uv"]
 # `rsk-device/display` is on for every config here (the dependency line above), so

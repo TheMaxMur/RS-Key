@@ -582,18 +582,27 @@ fn pin_length_is_measured_in_code_points() {
         ),
         Err(CtapError::PinPolicyViolation)
     );
-    // "ÄÖÜß" — 4 code points, 8 bytes.
+    // "ÄÖÜß" — 4 code points, 8 bytes. PIN+ wants ten code points for a non-digit
+    // PIN, so that build stores "Grüße-1234": 10 code points, 12 bytes.
+    let (pin, code_points) = if cfg!(feature = "pinplus") {
+        ("Grüße-1234", 10)
+    } else {
+        ("ÄÖÜß", 4)
+    };
     run(
         &mut fs,
         &mut rng,
         &mut state,
-        &plat.set_pin_req("ÄÖÜß".as_bytes()),
+        &plat.set_pin_req(pin.as_bytes()),
         &mut out,
     )
     .unwrap();
     let mut pf = [0u8; PIN_FILE_LEN];
     assert_eq!(fs.read(EF_PIN, &mut pf), Some(PIN_FILE_LEN));
-    assert_eq!(pf[1], 4, "PINCodePointLength, not the 8-byte encoding");
+    assert_eq!(
+        pf[1], code_points,
+        "PINCodePointLength, not the byte encoding"
+    );
 }
 
 /// §6.5.5.6: while a forced PIN change is pending, re-entering the same PIN does not
@@ -834,8 +843,10 @@ fn store_local_pin_enforces_min_length() {
 fn store_local_pin_enforces_max_length() {
     // The 63-byte ceiling is accepted and verifies…
     let (mut fs, _rng) = setup();
-    let mut at_max = [b'1'; MAX_PIN_LENGTH];
-    at_max[..6].copy_from_slice(b"739164");
+    // Leading digits of pi: no period, run, palindrome or repeated digit for any
+    // profile's complexity rule to refuse.
+    let mut at_max = [0u8; MAX_PIN_LENGTH];
+    at_max.copy_from_slice(&b"314159265358979323846264338327950288419716939937510582097494459"[..]);
     store_local_pin(&dev(), &mut fs, &at_max).unwrap();
     assert!(matches!(
         spend_and_verify_local_pin(&dev(), &mut fs, &at_max),

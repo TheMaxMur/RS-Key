@@ -32,6 +32,7 @@ pub mod largeblobext;
 pub mod largeblobs;
 pub mod makecredential;
 pub mod passkeys;
+mod pinplus;
 mod pinpolicy;
 pub mod reset;
 pub mod seed;

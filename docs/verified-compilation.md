@@ -39,7 +39,7 @@ subset. RSA and three other candidates fall outside the verified C subset.
 | linker-generated boundaries | 15 of the 32 `[[boundary]]` rows in `assurance/toolchain.toml` | 15 symbol imports | **Not code.** The datum is a symbol's address; a compiler has nothing to say about it |
 
 The genericity is the load-bearing number. Across the production modules of
-`crates/rsk-fido/src/`, 243 of 471 functions are generic and 177 of those carry
+`crates/rsk-fido/src/`, 243 of 475 functions are generic and 177 of those carry
 `<S: Storage`. C has no traits and no monomorphisation, so "port the gate" means
 "hand-instantiate and rewrite it", and the rewrite is the risk the verification
 was meant to remove.
@@ -124,7 +124,7 @@ checksums, provenance, signing, notes, publication — are language-agnostic.
 
 ## What it costs the gate
 
-`scripts/check.sh` runs 109 rows: 61 invoke `cargo`, 18 are Python, 30 are
+`scripts/check.sh` runs 112 rows: 64 invoke `cargo`, 18 are Python, 30 are
 neither. A kernel outside Rust is invisible to a measured nine of them, and
 would need a twin for many more.
 
@@ -135,7 +135,7 @@ would need a twin for many more.
 workspace manifests, `scripts/kani_gate.py` from files with an `.rs` suffix —
 so a C or extracted-C kernel is not a thing they can fail about.
 
-**Would need a twin:** 24 clippy rows, 8 rustdoc rows, 5 fmt rows and 18
+**Would need a twin:** 26 clippy rows, 8 rustdoc rows, 5 fmt rows and 19
 `cargo test` rows. A second language does not inherit `-D warnings`, a
 formatter the gate can run, a doc build, or a test harness whose empty
 selection is already caught.

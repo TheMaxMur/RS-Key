@@ -230,15 +230,28 @@ fn missing_pin_hash_preserves_the_existing_token_and_retry_budget() {
     }
 }
 
+/// One refused PIN per family of the rule `pin_is_trivial` answers with, each with
+/// the nearest PIN that rule allows.
+#[cfg(not(feature = "pinplus"))]
+const COMPLEXITY_FAMILIES: [(&[u8], &[u8]); 5] = [
+    (b"AbCAbC", b"AbCAbD"),
+    (b"345678", b"345679"),
+    (b"876543", b"876542"),
+    (b"aababb", b"aababc"),
+    (b"159753", b"159754"),
+];
+#[cfg(feature = "pinplus")]
+const COMPLEXITY_FAMILIES: [(&[u8], &[u8]); 5] = [
+    (b"345678", b"345679"),
+    (b"123321", b"123322"),
+    (b"901111", b"901121"),
+    (b"Abcdefghi", b"Abcdefghij"),
+    (b"abcdefghijk", b"abcdefghi1"),
+];
+
 #[test]
 fn configured_complexity_checks_each_family_on_both_pin_protocols_and_the_pad() {
-    for (weak, replacement) in [
-        (&b"AbCAbC"[..], &b"AbCAbD"[..]),
-        (b"345678", b"345679"),
-        (b"876543", b"876542"),
-        (b"aababb", b"aababc"),
-        (b"159753", b"159754"),
-    ] {
+    for (weak, replacement) in COMPLEXITY_FAMILIES {
         for (proto, wire) in [(PinProto::One, 1), (PinProto::Two, 2)] {
             let (mut fs, mut rng) = setup();
             let policy = [MIN_PIN_LENGTH, crate::pinpolicy::COMPLEXITY];
