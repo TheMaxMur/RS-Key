@@ -274,6 +274,11 @@ jobs:
           - name: board-waveshare-touch-lcd
             args: "--features display"
             env: "BOARD=waveshare-touch-lcd"
+          # The GEEK is the touchless screen + button form: its board file plus
+          # the `display-keys` feature (mutually exclusive with `display`).
+          - name: board-waveshare-geek
+            args: "--features display-keys"
+            env: "BOARD=waveshare-geek"
           - name: board-abrobot-4m
             args: ""
             env: "BOARD=abrobot-4m"

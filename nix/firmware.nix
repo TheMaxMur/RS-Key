@@ -384,6 +384,43 @@ in
         "display"
       ];
     };
+    # Touchless screen + button flavor for the Waveshare RP2350-GEEK: a 1.14"
+    # partial-glass ST7789 panel lit as a plain GPIO (no brightness menu), and
+    # the BOOTSEL button is the presence source. 16 MB flash, LED_KIND=none. An
+    # adapted board with no published image is usable only by people who build
+    # it themselves, so it ships like the touch display.
+    firmware-display-keys = mkFirmware {
+      name = "firmware-display-keys";
+      board = "waveshare-geek";
+      flashSize = "16M";
+      ledKind = "none";
+      cargoFlags = [
+        "--features"
+        "display-keys"
+      ];
+    };
+    # Security-posture variants of the touchless board, standalone like the
+    # default board's strong-pin / always-uv flavors.
+    firmware-display-keys-strong-pin = mkFirmware {
+      name = "firmware-display-keys-strong-pin";
+      board = "waveshare-geek";
+      flashSize = "16M";
+      ledKind = "none";
+      cargoFlags = [
+        "--features"
+        "display-keys,strong-pin"
+      ];
+    };
+    firmware-display-keys-always-uv = mkFirmware {
+      name = "firmware-display-keys-always-uv";
+      board = "waveshare-geek";
+      flashSize = "16M";
+      ledKind = "none";
+      cargoFlags = [
+        "--features"
+        "display-keys,always-uv"
+      ];
+    };
     # Default (feature-less, RS-Key identity) images for boards whose physical
     # flash is not the 4 MB default — the geometry siblings of `firmware`. The
     # FLASH_SIZE must match the chip (it is the embassy Flash const generic). A

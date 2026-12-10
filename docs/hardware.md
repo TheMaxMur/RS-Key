@@ -21,16 +21,18 @@ match the build to its wiring and flash size.
 <td align="center"><img src="images/board-zero.jpg" width="160" alt="Waveshare RP2350-Zero — a small blue USB-C stick board"></td>
 <td align="center"><img src="images/board-tenstar.jpg" width="160" alt="TenStar RP2350-USB — a black USB-A stick board"></td>
 <td align="center"><img src="images/board-display.jpg" width="160" alt="Waveshare RP2350-Touch-LCD-2.8 — a board with a 2.8-inch touch screen"></td>
+<td align="center"><img src="images/rp2350-geek.jpg" width="160" alt="Waveshare RP2350-GEEK — a small board with a 1.14-inch screen and a single button"></td>
 </tr>
 <tr>
 <td align="center"><b>RP2350-One</b><br>reference · USB-A<br>WS2812 on GPIO16</td>
 <td align="center"><b>RP2350-Zero</b><br>4 MiB flash · USB-C</td>
 <td align="center"><b>TenStar RP2350-USB</b><br>USB-A stick<br>WS2812 on GP22</td>
 <td align="center"><b>RP2350-Touch-LCD-2.8</b><br>trusted display · 2.8″ LCD</td>
+<td align="center"><b>RP2350-GEEK</b><br>touchless display<br>1.14″ LCD · one button</td>
 </tr>
 </table>
 
-<sub>Board photos: Waveshare (RP2350-One / Zero / Touch-LCD-2.8).</sub>
+<sub>Board photos: Waveshare (RP2350-One / Zero / Touch-LCD-2.8 / GEEK).</sub>
 
 The **Waveshare RP2350-One** is the reference board. The default image matches
 its 4 MiB flash, WS2812 on GPIO16 and BOOTSEL button for presence.
@@ -56,6 +58,21 @@ RP2350-Touch-LCD-2.8C uses a round ST7701 panel and needs its own port.
 ```sh
 nix build .#firmware-display     # V1
 nix build .#firmware-display-v2  # V2
+```
+
+### Touchless display
+
+The **Waveshare RP2350-GEEK** has a 1.14″ 240×135 ST7789 panel and a single
+button, with no touch pad: the `display-keys` build shows the ambient status and
+a one-key confirm page (a short press approves, a hold past ~0.8 s declines).
+It shares the panel transport with the touch build but nothing above it.
+16 MiB flash, `LED_KIND=none` (the panel replaces the LED).
+[Waveshare GEEK specifications](https://www.waveshare.com/wiki/RP2350-GEEK)
+
+```sh
+nix build .#firmware-display-keys    # plain build
+nix build .#firmware-display-keys-strong-pin
+nix build .#firmware-display-keys-always-uv
 ```
 
 The preset selects 16 MiB of flash and `LED_KIND=none`. The screen handles

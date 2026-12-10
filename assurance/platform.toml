@@ -355,8 +355,8 @@ covers = ["unsafe:firmware/src/main.rs#block:heap-init-core-ptr-addr_of_mut-heap
 [[assumption]]
 id = "PLAT-UNSAFE-004"
 class = "build-configuration"
-statement = "Each of the eight build-selected GPIOs handed to `AnyPin::steal` has exactly one owner at runtime: no two of them name the same pad, none of them is a pad another driver claims, and the LED data pin a host can re-aim cannot be pointed at any of them."
-discharge = "The compile-time asserts in firmware/build.rs and the boot-time filter in firmware/src/main.rs, read TOGETHER with the presence button's own steal in firmware/src/presence.rs and against the five board files under firmware/boards. The asserts reject a build that collides LED_POWER_PIN, USR_LED_PIN, WAKE_PIN or the four panel control lines with each other, with the LED data pin, or with the hard-wired SPI1 and I2C1 lines; the filter drops a host-written data pin naming one of them back to the build default. What is owed is the PAIRWISE table: that the assert set covers every pair of the eight rather than the pairs somebody thought of. One uncovered pair refutes it."
+statement = "Each of the build-selected GPIOs handed to `AnyPin::steal` has exactly one owner at runtime: no two of them name the same pad, none of them is a pad another driver claims, and the LED data pin a host can re-aim cannot be pointed at any of them. Twelve call sites cover those pads, because the touch and touchless panel builds each steal their own CS/DC/RST."
+discharge = "The range checks in firmware/build.rs and the collision asserts in firmware/src/main.rs, read TOGETHER with the presence button's own steal in firmware/src/presence.rs and against the board files under firmware/boards. The asserts reject a build that collides LED_POWER_PIN, USR_LED_PIN, WAKE_PIN or the panel control lines with each other, with the LED data pin, or with the hard-wired PIO and I2C lines; the filter drops a host-written data pin naming one of them back to the build default. What is owed is the PAIRWISE table: that the assert set covers every pair of the sites rather than the pairs somebody thought of. One uncovered pair refutes it."
 discharge_owner = "contributor"
 status = "pending"
 failure_direction = "memory-safety and availability: two owners driving one pad is aliased ownership of a peripheral, and the loser is a button, an LED rail or a panel control line"
@@ -370,6 +370,10 @@ covers = [
   "unsafe:firmware/src/main.rs#block:embassy_rp-gpio-anypin-steal-build_display_dc",
   "unsafe:firmware/src/main.rs#block:embassy_rp-gpio-anypin-steal-build_display_rst",
   "unsafe:firmware/src/main.rs#block:embassy_rp-gpio-anypin-steal-build_display_tp_rst",
+  "unsafe:firmware/src/main.rs#block:anypin-steal-build_display_cs",
+  "unsafe:firmware/src/main.rs#block:anypin-steal-build_display_dc",
+  "unsafe:firmware/src/main.rs#block:anypin-steal-build_display_rst",
+  "unsafe:firmware/src/main.rs#block:anypin-steal-build_display_bl_pin",
 ]
 
 [[assumption]]
@@ -549,6 +553,17 @@ refines = ["PLAT-TOOLCHAIN-002"]
 covers = ["unsafe:firmware/src/flash_storage.rs#impl:sync-for-core0context"]
 
 [[assumption]]
+id = "PLAT-UNSAFE-018"
+class = "toolchain"
+statement = "The keygen tick's `SCREEN_PTR` raw pointer always denotes the `&'static SharedPanel` registered once during single-threaded boot, and every read of it happens on the worker thread whose executor is held, so the reconstructed reference never dangles or aliases a live borrow."
+discharge = "Read firmware/src/display_keys.rs: `register_screen` stores `KEY_UI.init(...)`'s `&'static` once, `screen()` loads it with Acquire only from the keygen hook, and nothing resets or re-stores it. What is owed is the executor half — that no second reader and no concurrent panel borrow can run beside that hook; a second reader, or the keygen tick moved off the worker thread, refutes it."
+discharge_owner = "contributor"
+status = "pending"
+failure_direction = "memory-safety: a reference reconstructed from a stale or aliased pointer is undefined behaviour inside the routine that is at that moment generating private key material"
+refines = ["PLAT-TOOLCHAIN-002"]
+covers = ["unsafe:firmware/src/display_keys.rs#block:ptr-as-const-sharedpanel"]
+
+[[assumption]]
 id = "PLAT-CRYPTO-001"
 class = "crypto-primitive"
 statement = "The HMAC-SHA-256 under `pinUvAuthProtocol` is correct as a MAC; the harnesses replay one concrete tag and say nothing about it."
@@ -606,7 +621,7 @@ supports = ["SEC-FIDO-001"]
 id = "PLAT-BUILD-003"
 class = "build-configuration"
 statement = "The `display` build implements the one-hold-one-ceremony latch SOMEWHERE ELSE: it compiles `ButtonWait` out entirely and the panel's own release debounce takes over, so the model keeps a defence that build has in a different place rather than one it does not have."
-discharge = "The `firmware-display` and `waveshare-touch-lcd` matrix cells, which are `gap` for this property today. `firmware/src/presence.rs:103-105` gates the button backend on `not(feature = \"display\")` and `:169-172` swaps `Presence` to `crate::display::TouchPresence`; `crates/rsk-display/src/presence.rs:39-41` preserves the current request's cancellation after the shared dispatch boundary cleared older requests, and `crates/rsk-display/src/lib.rs:136-139` gives the trait a no-op `set_up_pending`. `formal/RSKeySecurityState.tla:473-477` states the direction: NARROWER than the display build. No configuration and no harness in the tree runs the display build's version of this rule."
+discharge = "The `firmware-display` and `waveshare-touch-lcd` matrix cells, which are `gap` for this property today. `firmware/src/presence.rs:109-111` gates the button backend on `not(feature = \"display\")` and `:183` swaps `Presence` to `crate::display::TouchPresence`; `crates/rsk-display/src/presence.rs:39-41` preserves the current request's cancellation after the shared dispatch boundary cleared older requests, and `crates/rsk-display/src/lib.rs:136-139` gives the trait a no-op `set_up_pending`. `formal/RSKeySecurityState.tla:473-477` states the direction: NARROWER than the display build. No configuration and no harness in the tree runs the display build's version of this rule."
 # `contributor` and not the `maintainer` the proposal wrote. The route is the two
 # matrix cells and the display build's own ceremony code, all of it host-testable
 # in `crates/rsk-display`; the glass itself is PLAT-DISPLAY-001's, and a second
@@ -621,7 +636,7 @@ supports = ["SEC-FIDO-002"]
 id = "PLAT-BUILD-004"
 class = "build-configuration"
 statement = "On the four `no-touch` images no presence DECISION is produced at all — the arbiter is still compiled in, but nothing can reach the wait that would consume one — which is why this property's cells there are `out-of-scope` and not `gap`."
-discharge = "Reading the cfg arms, and it is decided rather than open. `firmware/src/presence.rs:208-264`: `request` and `request_ceremony` return `Presence::Confirmed` unconditionally under `feature = \"no-touch\"`, `poll_pressed` returns `false`, and `ButtonPresence::wait` is `cfg(not(feature = \"no-touch\"))` so `ButtonWait::wait` — the sole caller of `set_up_pending(true)` on a non-display build — is never called. `Arbiter` itself, and the three `Refines`-tagged functions on it, ARE in those images; what is absent is the decision, not the arbitration code. `firmware/Cargo.toml` says \"Never ship a no-touch build\" and `release-build.yml` refuses to release one."
+discharge = "Reading the cfg arms, and it is decided rather than open. `firmware/src/presence.rs:228-284`: `request` and `request_ceremony` return `Presence::Confirmed` unconditionally under `feature = \"no-touch\"`, `poll_pressed` returns `false`, and `ButtonPresence::wait` is `cfg(not(feature = \"no-touch\"))` so `ButtonWait::wait` — the sole caller of `set_up_pending(true)` on a non-display build — is never called. `Arbiter` itself, and the three `Refines`-tagged functions on it, ARE in those images; what is absent is the decision, not the arbitration code. `firmware/Cargo.toml` says \"Never ship a no-touch build\" and `release-build.yml` refuses to release one."
 discharge_owner = "contributor"
 status = "pending"
 failure_direction = "coverage in the reading direction: an `out-of-scope` cell that turned out to be a `gap` would be a claim quietly not made where the reader thinks it was refused"
@@ -1176,7 +1191,7 @@ supports = ["SEC-FIDO-002"]
 id = "PLAT-PRES-002"
 class = "model-abstraction"
 statement = "No API in the tree can originate a cancel from `SCOPE_CCID` or from an on-panel flow, so a CCID or panel ceremony is uncancellable by ABSENCE of a producer rather than by a guard anything checks."
-discharge = "A whole-tree measurement, and it is a grep rather than a proof: `git grep -n 'cancel_requested.store(true'` is exactly two sites, `crates/rsk-device/src/presence.rs:125` (`request_cancel`, gated on `SCOPE_FIDO`) and `:136` (`cancel_otp_wait`, gated on `SCOPE_OTP`), and the only other writer is `set_cancel_requested`, whose three production call sites (`crates/rsk-device/src/presence.rs:238`, `crates/rsk-display/src/pin.rs:485` and `crates/rsk-display/src/presence.rs:51`) all pass a literal `false`, the two `cfg(feature = \"display\")` forwarders at `firmware/src/presence.rs:275` and `firmware/src/display.rs:203` reaching only those; the symbolic stale-cancel seed is `crates/rsk-device/src/presence_kani.rs:140`, a harness. The Kani cancel harness rests on this: `board.attempted[SCOPE_CCID]` stays false because the harness raises only the two cancels that exist, so 'a CCID wait cannot be cancelled at all' is the harness's construction and not its conclusion. A third writer added anywhere in the tree falsifies it with every harness still green."
+discharge = "A whole-tree measurement, and it is a grep rather than a proof: `git grep -n 'cancel_requested.store(true'` is exactly two sites, `crates/rsk-device/src/presence.rs:125` (`request_cancel`, gated on `SCOPE_FIDO`) and `:136` (`cancel_otp_wait`, gated on `SCOPE_OTP`), and the only other writer is `set_cancel_requested`, whose three production call sites (`crates/rsk-device/src/presence.rs:238`, `crates/rsk-display/src/pin.rs:485` and `crates/rsk-display/src/presence.rs:51`) all pass a literal `false`, the two `cfg(feature = \"display\")` forwarders at `firmware/src/presence.rs:295` and `firmware/src/display.rs:251` reaching only those; the symbolic stale-cancel seed is `crates/rsk-device/src/presence_kani.rs:140`, a harness. The Kani cancel harness rests on this: `board.attempted[SCOPE_CCID]` stays false because the harness raises only the two cancels that exist, so 'a CCID wait cannot be cancelled at all' is the harness's construction and not its conclusion. A third writer added anywhere in the tree falsifies it with every harness still green."
 discharge_owner = "contributor"
 status = "pending"
 failure_direction = "security: a new cancel producer is invisible to the harness that reads as covering CCID, and the negative obligation for two of the four owners rests on it"

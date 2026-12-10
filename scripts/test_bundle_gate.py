@@ -985,7 +985,7 @@ def test_a_disposed_inverse_kill_is_admitted_and_counted_apart(tmp_path, disposi
      ("gate_ledger", "walk=4", "walk=5"),
      ("gate_assumption", "FALSE=91", "FALSE=90"),
      ("gate_ghost", "24 route(s)", "25 route(s)"),
-     ("gate_matrix", "1517 cells", "1518 cells")],
+     ("gate_matrix", "1681 cells", "1682 cells")],
 )
 def test_a_transcribed_gate_line_that_the_gate_does_not_derive(tmp_path, key, old, new):
     """The second half of the hole `35afe59` named and did not close: editing
@@ -1090,10 +1090,10 @@ def test_the_assumption_total_read_is_the_line_s_first():
     "key,old,new,says",
     [("gate_matrix", "(0 covered", "(121 covered", "121 covered"),
      ("gate_ghost", "21 action(s)", "24 action(s)", "24 action(s) record"),
-     ("gate_matrix", "1396 gap", "121 gap", "121 gap"),
+     ("gate_matrix", "1557 gap", "124 gap", "124 gap"),
      ("gate_ghost", "11 guard(s)", "21 guard(s)", "21 guard(s)"),
-     ("gate_matrix", "0 conditional", "37 conditional", "37 conditional"),
-     ("gate_matrix", "41 P0-family", "37 P0-family", "37 P0-family properties")],
+     ("gate_matrix", "0 conditional", "41 conditional", "41 conditional"),
+     ("gate_matrix", "41 P0-family", "1681 P0-family", "1681 P0-family properties")],
 )
 def test_a_transcribed_unit_count_is_the_one_that_noun_was_written_for(
     tmp_path, key, old, new, says
@@ -1103,8 +1103,8 @@ def test_a_transcribed_unit_count_is_the_one_that_noun_was_written_for(
     bare-integer rule — "do these digits stand somewhere in the derived line".
 
     Every swap here takes its digits off a SIBLING count of the very line it
-    falsifies (`121` off `121 out-of-scope`, `24` off `24 route(s)`, `21` off `21
-    action(s)`, `37` off `37 build`), so the old rules are
+    falsifies (`124` off `124 out-of-scope`, `24` off `24 route(s)`, `21` off `21
+    action(s)`, `41` off `41 build`), so the old rules are
     all satisfied and only [`bundle_gate.CLAIMED_UNIT`] can speak: measured, every
     one was exit 0 before it. A swap onto a number the line NO LONGER carries is
     a case the bare-integer rule answers as well, which is how `(139 covered`
@@ -1153,7 +1153,7 @@ def test_a_unit_count_the_gate_line_quotes_again_is_prose(tmp_path):
     before it and 0 written after — measured end to end, both ways. Both halves
     are here, because a carve-out with no negative arm is a rule switched off.
 
-    `121` is a number the derived line HAS — off `121 out-of-scope` — so the
+    `124` is a number the derived line HAS — off `124 out-of-scope` — so the
     bare-integer rule stays quiet and this case is about the carve-out and nothing
     else."""
     root = tree(tmp_path)
@@ -1183,10 +1183,10 @@ def test_a_unit_count_the_gate_line_restates_unquoted_is_a_transcription(tmp_pat
 
 @pytest.mark.parametrize(
     "key,old,new,says",
-    [("gate_matrix", "37 build configurations", "41 build-configurations",
-      "41 build-configurations"),
-     ("gate_matrix", "1396 gap)", "121 gaps)", "121 gaps"),
-     ("gate_matrix", "1517 cells", "121 cell", "121 cell"),
+    [("gate_matrix", "41 build configurations", "1681 build-configurations",
+      "1681 build-configurations"),
+     ("gate_matrix", "1557 gap)", "124 gaps)", "124 gaps"),
+     ("gate_matrix", "1681 cells", "124 cell", "124 cell"),
      ("gate_ghost", "11 guard(s)", "24 guards", "24 guards"),
      ("gate_ghost", "21 action(s) record", "24 actions record", "24 actions")],
 )
@@ -1197,7 +1197,7 @@ def test_a_transcribed_unit_count_is_read_however_its_noun_is_spelt(
 
     The vocabulary is the gate's own words, and a claim noun that was not one of
     them literally was not read at all — so `31 build configurations → 37
-    build-configurations` was exit 0 while the byte-identical `37 build
+    build-configurations` was exit 0 while the byte-identical `41 build
     configurations` was exit 1, naming the drift it was supposed to catch. Every
     swap here is that shape: a plural, a singular, a `(s)` spelled out, a space
     turned into a hyphen, each carrying a count off a SIBLING of the same line so
@@ -1355,7 +1355,7 @@ def test_a_transcription_copies_the_gate_s_words_and_not_only_its_digits(
     `PowerOnClearsScratch2`'s `2`, `SEC-FIDO-001`'s `001` — because a digit
     inside a name is not a count of anything and no count rule can reach it.
 
-    `37` is a number the matrix line carries, off `37 build configurations`, so the
+    `41` is a number the matrix line carries, off `41 build configurations`, so the
     bare-integer rule stays quiet and only [`bundle_gate.gate_words`] speaks."""
     root = tree(tmp_path)
 

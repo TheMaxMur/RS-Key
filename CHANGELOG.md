@@ -66,6 +66,16 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `pinComplexityPolicy` (`0x1B`) answers `true`, and it takes precedence over the
   `strong-pin` shape rule when both features are on. The default build is
   unchanged. **bcdDevice → 0x0BF7.**
+- **Touchless screen + button build for the Waveshare RP2350-GEEK.** A new
+  `display-keys` feature (mutually exclusive with `display`) paints the ambient
+  status and a one-key confirm page on the board's 240×135 ST7789 panel — a short
+  press approves, a hold past ~0.8 s declines — and opens a read-only, paged
+  no-host menu after a configurable idle delay. There is no on-device PIN pad
+  (`uv` unadvertised, CCID pinpad off). The board preset is
+  `firmware/boards/waveshare-geek.toml`; `firmware-display-keys`,
+  `firmware-display-keys-strong-pin` and `firmware-display-keys-always-uv` join
+  the release matrix. The default and `display` builds are unchanged.
+  **bcdDevice → 0x0BFA.**
 
 ## [0.5.0] - 2026-12-03
 
