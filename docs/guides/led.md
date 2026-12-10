@@ -132,7 +132,10 @@ hard to tell apart. On a single-colour (`gpio`) build hue collapses to lit or
 unlit; red, green and yellow are mutually confusable under red-green colour
 blindness; and on a one-LED board `bounce`, `flow` and steady mode all render the
 same solid frame. What separates the states there is the per-state blink timing
-(touch 1000/100 ms vs idle 500/500 ms), which no host write can change — but
+(by default touch 1000/100 ms vs idle 500/500 ms). It is set at build time
+with `LED_TOUCH_MS` and its siblings ([build.md](../build.md)), the build
+refuses a touch timing equal to idle or processing, and no host write can
+change it — but
 `--steady` suppresses blinking altogether, so on a single-colour build it leaves
 nothing to distinguish them. If the consent signal has to be unambiguous, use a
 [trusted-display](display.md) build, which names the operation on screen.
