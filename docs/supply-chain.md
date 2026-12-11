@@ -365,7 +365,7 @@ The files that decide what a release is. A digest here covers the parts the tabl
 | `.github/workflows/release.yml` | `9f4218cfb9869bc458be8076f2185af6bdb734598db9b49167557dca30324a05` |
 | `.github/workflows/release-build.yml` | `a9445ac61eec039fb1f69247b7e6ca6c1bfb19e2e4158bc86dd6eb47cf3e2b3f` |
 | `nix/firmware.nix` | `60176c63de544deab14c2ddcbd2e67d26d83251dd5cff244fde3b2f8f743cc90` |
-| `scripts/build.sh` | `0b482c2faf40cbeddc8b1555a322669b369610038b9f260bcdbeb8d4a6f94c64` |
+| `scripts/build.sh` | `48059de27f8d63748ab2aeb23cca71e84e93d281330be219e7b7a7130f923db4` |
 
 The CI code that runs them, pinned by commit:
 

@@ -52,6 +52,12 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   WS2812 LED on GPIO22, and BOOTSEL for user presence. **bcdDevice → 0x0BF8.**
 - Updated the TUI's test-only `serde_json` dependency to 1.0.157 to resolve three
   RustSec advisories.
+- Updated the P-521 signing stack (`p521` 0.14.1, `ecdsa` 0.17.1,
+  `elliptic-curve` 0.14.3) to resolve RUSTSEC-2026-0662, a deterministic-nonce
+  flaw in `ecdsa` 0.17.0's prehash handling. The firmware's own P-521 signer
+  already used the fixed leftmost-521-bit conversion, so signing behaviour is
+  unchanged; the differential tests now hand the raw prehash to the upgraded
+  reference.
 - **`pinplus` build: Token2 PIN+ PIN complexity.** An opt-in Cargo feature that
   enforces the rule of Token2's PIN+ keys, ported from their published applet
   ([token2/pin_plus_firmware](https://github.com/token2/pin_plus_firmware),

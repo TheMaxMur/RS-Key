@@ -35,23 +35,18 @@ fn raw_prehash_and_non_byte_aligned_boundaries_match_upstream() {
         let d = NonZeroScalar::<NistP521>::new(scalar).unwrap();
         for length in [1, 31, 32, 33, 63, 64, 65, 66, 67, 129, 256, 1024] {
             let digest = &prehash[..length];
-            let mut z = Uint::from_be_slice_truncated(&digest[..length.min(66)], 528);
-            if length >= 66 {
-                z >>= 7;
-            }
-            let canonical = <Scalar as Reduce<Uint>>::reduce(&z).to_repr();
             let order = NistP521::ORDER;
             let mut generator =
                 rfc6979::KGenerator::<Digest, Uint>::new(&d.to_repr(), digest, &[], &order);
             let mut bytes = p521::FieldBytes::default();
             generator.fill_next_k(&mut bytes);
             let nonce = NonZeroScalar::<NistP521>::from_repr(bytes).unwrap();
-            let (expected, _) = ecdsa::hazmat::sign_prehashed(&d, &nonce, &canonical).unwrap();
+            // 0.17.1's hazmat API applies the same bits2int to the prehash that
+            // `sign` applies; a pre-canonicalised scalar would shift it twice.
+            let (expected, _) = ecdsa::hazmat::sign_prehashed(&d, &nonce, digest).unwrap();
             let actual = sign(&d, digest);
             assert_eq!(actual.to_bytes(), expected.to_bytes(), "length {length}");
-            key.verifying_key()
-                .verify_prehash(&canonical, &actual)
-                .unwrap();
+            key.verifying_key().verify_prehash(digest, &actual).unwrap();
             let mut changed = digest.to_vec();
             changed[0] ^= 1;
             assert!(
@@ -80,9 +75,8 @@ fn nonce_and_message_use_the_same_leftmost_521_bits() {
 
     let actual = [prehash, high, low].map(|digest| {
         let signature = sign(&d, &digest);
-        let canonical = (Uint::from_be_slice_truncated(&digest, 528) >> 7u32).to_be_bytes();
         key.verifying_key()
-            .verify_prehash(&canonical[canonical.len() - SCALAR_BYTES..], &signature)
+            .verify_prehash(&digest, &signature)
             .unwrap();
         signature
     });
