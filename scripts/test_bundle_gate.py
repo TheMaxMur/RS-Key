@@ -1088,7 +1088,7 @@ def test_the_assumption_total_read_is_the_line_s_first():
 
 @pytest.mark.parametrize(
     "key,old,new,says",
-    [("gate_matrix", "(0 covered", "(121 covered", "121 covered"),
+    [("gate_matrix", "(0 covered", "(124 covered", "124 covered"),
      ("gate_ghost", "21 action(s)", "24 action(s)", "24 action(s) record"),
      ("gate_matrix", "1557 gap", "124 gap", "124 gap"),
      ("gate_ghost", "11 guard(s)", "21 guard(s)", "21 guard(s)"),
@@ -1117,7 +1117,7 @@ def test_a_transcribed_unit_count_is_the_one_that_noun_was_written_for(
 
     The READING is asserted too, and two of them are two words long. Each claim
     position is reported once, on the LONGEST spelling the gate wrote a count
-    for, so `41 P0-family properties → 37` is one finding about `P0-family
+    for, so `41 P0-family properties → 1681` is one finding about `P0-family
     properties` rather than two about the same drift. Typed out rather than
     derived for the reason every count here is: it is the third copy that fails
     loudly instead of the one that agrees with itself.
@@ -1159,7 +1159,7 @@ def test_a_unit_count_the_gate_line_quotes_again_is_prose(tmp_path):
     root = tree(tmp_path)
 
     def quote(doc):
-        doc["result"]["gate_matrix"] += " The tier this replaced read `121 covered`."
+        doc["result"]["gate_matrix"] += " The tier this replaced read `124 covered`."
 
     rewrite(root, quote)
     assert findings(root) == [], findings(root)
@@ -1173,11 +1173,11 @@ def test_a_unit_count_the_gate_line_restates_unquoted_is_a_transcription(tmp_pat
     root = tree(tmp_path)
 
     def restate(doc):
-        doc["result"]["gate_matrix"] += " The tier this replaced read 121 covered."
+        doc["result"]["gate_matrix"] += " The tier this replaced read 124 covered."
 
     rewrite(root, restate)
     problems = findings(root)
-    assert [p for p in problems if "says `121 covered`" in p], problems
+    assert [p for p in problems if "says `124 covered`" in p], problems
     assert len(problems) == 1, problems
 
 
@@ -1336,7 +1336,7 @@ def test_the_owner_of_a_pair_is_the_last_word_that_is_not_one():
 
 @pytest.mark.parametrize(
     "key,old,new,says",
-    [("gate_matrix", "41 P0-family", "41 P37-family", "`P0-family`"),
+    [("gate_matrix", "41 P0-family", "41 P124-family", "`P0-family`"),
      ("gate_ghost", "record NoAuthorizationBypass over", "record NoAuthorizationBypasx over",
       "`NoAuthorizationBypass`"),
      ("gate_ledger", "token-refinement-gate: GREEN", "token-refinement-gate: RED",
@@ -1349,7 +1349,7 @@ def test_a_transcription_copies_the_gate_s_words_and_not_only_its_digits(
     freely and the digits inside a NAME were never numbers to begin with.
 
     `GREEN → RED` is the shape at its plainest: a green ledger transcribed as a
-    red one, with every count still correct, was exit 0. `P0-family → P37-family`
+    red one, with every count still correct, was exit 0. `P0-family → P124-family`
     and a misspelt invariant are the same edit on a name, and they are also where
     38 of the numbers no rule holds in position live — `P0-family`'s `0`,
     `PowerOnClearsScratch2`'s `2`, `SEC-FIDO-001`'s `001` — because a digit
