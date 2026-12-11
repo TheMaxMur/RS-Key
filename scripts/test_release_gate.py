@@ -85,6 +85,9 @@ jobs:
     steps:
       - uses: actions/checkout@1111111111111111111111111111111111111111 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@2222222222222222222222222222222222222222 # v22
+      - name: Fingerprint the Nix store database schema
+        id: nix-store-schema
+        run: bash .github/scripts/nix-store-schema.sh
       - uses: nix-community/cache-nix-action@3333333333333333333333333333333333333333 # v7.0.2
       - uses: actions/cache@4444444444444444444444444444444444444444 # v6.1.0
       - uses: sigstore/cosign-installer@5555555555555555555555555555555555555555 # v4.1.2
@@ -254,6 +257,7 @@ class Tree:
         self.root = pathlib.Path(root)
         self.write(WORKFLOW, BUILDER)
         self.write(CALLER, RELEASE)
+        self.write(release_gate.NIX_STORE_SCHEMA, (ROOT / release_gate.NIX_STORE_SCHEMA).read_text())
         self.write(NIX, FIRMWARE_NIX)
         self.write("assurance/platform.toml", PLATFORM)
         self.write(PAGE, SUPPLY_CHAIN)
@@ -355,9 +359,10 @@ def test_this_checkout_is_green():
 def test_the_fixture_derives_the_same_shapes_the_checkout_does(tree):
     """A fixture missing a shape would pass that shape's rules vacuously."""
     job, packages, loops, built = release_gate.read(tree.root)
-    assert [step["title"] for step in job][:6] == [
+    assert [step["title"] for step in job][:7] == [
         "actions/checkout",
         "DeterminateSystems/nix-installer-action",
+        "Fingerprint the Nix store database schema",
         "nix-community/cache-nix-action",
         "actions/cache",
         "sigstore/cosign-installer",

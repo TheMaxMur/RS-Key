@@ -136,6 +136,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 WORKFLOW = pathlib.Path(".github/workflows/release-build.yml")
 CALLER = pathlib.Path(".github/workflows/release.yml")
+NIX_STORE_SCHEMA = pathlib.Path(".github/scripts/nix-store-schema.sh")
 NIX = pathlib.Path("nix/firmware.nix")
 PLATFORM = pathlib.Path("assurance/platform.toml")
 PAGE = pathlib.Path("docs/supply-chain.md")
@@ -154,7 +155,7 @@ PAGES = (PAGE, pathlib.Path("docs/releases.md"))
 #: vendored `outputHashes` — and it is one value a downstream verifier can check
 #: with one `sha256sum`. Each moves when its file moves and at no other time,
 #: which is the whole of [`stable`]'s requirement.
-PROCEDURE = (CALLER, WORKFLOW, NIX, pathlib.Path("scripts/build.sh"))
+PROCEDURE = (CALLER, WORKFLOW, NIX_STORE_SCHEMA, NIX, pathlib.Path("scripts/build.sh"))
 
 #: The region this script owns inside an otherwise hand-written page. Rule 9 for
 #: why it is a region. The name deliberately does not start `run-count-`: that
@@ -241,9 +242,14 @@ ENTRIES = (
         "statement": "Installs Nix. The build's determinism rests on the sandbox this provides, not on the runner image.",
     },
     {
+        "step": "Fingerprint the Nix store database schema",
+        "subject": "none",
+        "statement": "Hashes the installed Nix store database schema before looking up a cache.",
+    },
+    {
         "step": "nix-community/cache-nix-action",
         "subject": "none",
-        "statement": "A cache keyed on `flake.lock`. A cache hit and a cache miss must produce the same bytes; the rebuild step is what says they do.",
+        "statement": "Keys include the schema fingerprint and `flake.lock`. Restore prefixes keep the schema fingerprint so the action only merges compatible databases.",
     },
     {
         "step": "actions/cache",
