@@ -14,6 +14,14 @@ use digest::Digest;
 use hkdf::Hkdf;
 use hmac::{Hmac, KeyInit, Mac};
 
+#[test]
+fn hashers_write_their_algorithm_names() {
+    let name =
+        |write: fn(&mut fmt::Formatter<'_>) -> fmt::Result| format!("{}", fmt::from_fn(write));
+    assert_eq!(name(Sha512::write_alg_name), "Sha512");
+    assert_eq!(name(Sha384::write_alg_name), "Sha384");
+}
+
 fn hex(bytes: &[u8]) -> String {
     let mut s = String::with_capacity(bytes.len() * 2);
     for b in bytes {

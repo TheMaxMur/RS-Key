@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+# Independent of ci so a failed mutation check still allows preview publishing.
+name: mutation-checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutants-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mutants: ${{ steps.scope.outputs.mutants }}
+      base: ${{ steps.scope.outputs.mutants_base }}
+      shards: ${{ steps.scope.outputs.mutants_shards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: what changed
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: ./scripts/ci-scope.sh --github >> "$GITHUB_OUTPUT"
+
+  baseline:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.mutants == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: accepted mutants still exist
+        env:
+          BASE: ${{ needs.changes.outputs.base }}
+          HOST_TARGET: x86_64-unknown-linux-gnu
+        run: nix develop -c ./scripts/mutants-all.sh --check-baseline "$BASE"
+
+  diff:
+    needs: changes
+    if: needs.changes.outputs.mutants == 'true'
+    continue-on-error: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shard: ${{ fromJSON(needs.changes.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: mutants over the changed lines
+        env:
+          BASE: ${{ needs.changes.outputs.base }}
+          POLICY: ${{ github.event_name == 'pull_request' && '--required' || '--advisory' }}
+          MUTANTS_SHARD: ${{ matrix.shard }}
+        run: nix develop -c ./scripts/mutants-container.sh --in-diff "$BASE" "$POLICY"
+
+  # Branch rules use this fixed check name, independent of the shard count.
+  mutants-pr:
+    needs: [changes, baseline, diff]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: check mutation results
+        env:
+          SCOPE: ${{ needs.changes.outputs.mutants }}
+          CHANGES: ${{ needs.changes.result }}
+          BASELINE: ${{ needs.baseline.result }}
+          DIFF: ${{ needs.diff.result }}
+        run: |
+          case "$CHANGES/$SCOPE/$BASELINE/$DIFF" in
+            success/true/success/success | success/false/skipped/skipped) ;;
+            *) echo "::error::mutation checks: scope=$CHANGES/$SCOPE baseline=$BASELINE diff=$DIFF"; exit 1 ;;
+          esac

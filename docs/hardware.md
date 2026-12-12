@@ -84,6 +84,7 @@ and LED to the wiring. See [Build options](build.md) for the full list.
 | `LED_POWER_PIN` | `none` | GPIO to hold high for an LED power gate, such as GPIO23 on the Seeed XIAO RP2350. |
 | `USR_LED_PIN` | `none` | GPIO of a separate onboard LED to hold off, such as GPIO25 on the Seeed XIAO RP2350. Set `USR_LED_ACTIVE_HIGH=1` for an active-high LED. |
 | `MAX_LEDS` | `1` | Compiled capacity of the addressable LED chain, up to 64. Set the active count at runtime. |
+| `LED_IDLE_MS`, `LED_PROCESSING_MS`, `LED_TOUCH_MS`, `LED_BOOT_MS` | `500,500`, `50,50`, `1000,100`, `500,500` | `ON,OFF` blink timing per status, in milliseconds, to match a vendor's documented pattern. The touch timing must differ from idle and processing. |
 | `PRESENCE_PIN` | `bootsel` | Use BOOTSEL or set the GPIO of a dedicated button or touch sensor. A GPIO input defaults to active-low with a pull-up. |
 | `PRESENCE_ACTIVE_HIGH` | `0` | Set `1` for a GPIO button or touch sensor that goes high when pressed. |
 

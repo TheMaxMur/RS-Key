@@ -153,8 +153,11 @@ CLAIM_JOBS=(
   "ci:knob-builds|-|the same build matrix under the board and feature knobs, held by scripts/ci-knobs.sh --self-test in the gate phase"
   "ci:knobs|-|the same, sharded; the self-test row is what says the shards cover the matrix"
   "ci:assurance|assurance|"
-  "ci:mutants-diff|mutants|"
   "ci:miri-smoke|miri|the full Miri phase includes the APDU framing tests"
+  "mutants:changes|-|path classification, as above"
+  "mutants:baseline|mutants|"
+  "mutants:diff|mutants|"
+  "mutants:mutants-pr|-|combines the two PR mutation checks; it runs no additional tests"
   "deep-checks:miri|miri|"
   "deep-checks:fuzz|fuzz|"
   "deep-checks:fuzz-coverage|-|needs the accumulated corpus cache; see REFUSED"
@@ -512,7 +515,7 @@ self_test() {
 #: -- read with awk rather than a YAML parser so this stays a shell script.
 workflow_jobs() {
   local w
-  for w in ci deep-checks emulator fuzz; do
+  for w in ci deep-checks emulator fuzz mutants; do
     awk -v w="$w" '
       /^jobs:/ { j = 1; next }
       j && /^[a-z]/ { j = 0 }

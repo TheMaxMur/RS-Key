@@ -23,9 +23,9 @@ assurance/board/PLAT-TIMER-002.toml	crates/rsk-fido/src/vendor.rs	495-495	journa
 assurance/board/PLAT-TIMER-002.toml	crates/rsk-fido/src/vendor.rs	532-532	journal::append(ctx, journal::EV_AUDIT_CFG, 0, &[]);	journal::append(ctx, journal::EV_AUDIT_CFG, 0, &[]);
 assurance/board/PLAT-TIMER-002.toml	crates/rsk-usb/src/ccid.rs	580-580	match select(fut.as_mut(), Timer::after_millis(WTX_INTERVAL_MS)).await {	match select(fut.as_mut(), Timer::after_millis(WTX_INTERVAL_MS)).await {
 assurance/board/PLAT-TIMER-002.toml	crates/rsk-usb/src/ctaphid.rs	911-911	match select3(fut.as_mut(), Timer::after_millis(KEEPALIVE_MS), async {	match select3(fut.as_mut(), Timer::after_millis(KEEPALIVE_MS), async {
-assurance/board/PLAT-TIMER-002.toml	firmware/src/led.rs	618-618	Timer::after_millis(5).await;	Timer::after_millis(5).await;
-assurance/board/PLAT-TIMER-002.toml	firmware/src/led.rs	692-692	const PERIOD_US: u64 = 2000;	const PERIOD_US: u64 = 2000;
-assurance/board/PLAT-TIMER-002.toml	firmware/src/led.rs	727-727	Timer::after_millis(5).await;	Timer::after_millis(5).await;
+assurance/board/PLAT-TIMER-002.toml	firmware/src/led.rs	646-646	Timer::after_millis(5).await;	Timer::after_millis(5).await;
+assurance/board/PLAT-TIMER-002.toml	firmware/src/led.rs	720-720	const PERIOD_US: u64 = 2000;	const PERIOD_US: u64 = 2000;
+assurance/board/PLAT-TIMER-002.toml	firmware/src/led.rs	755-755	Timer::after_millis(5).await;	Timer::after_millis(5).await;
 assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	658-658	let mut config = embassy_rp::config::Config::default();	let mut config = embassy_rp::config::Config::default();
 assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	1092-1092	_ => gpio_pin!(p.PIN_29),	_ => gpio_pin!(p.PIN_29),
 assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	1100-1100	let rg = Pwm::new_output_ab(p.PWM_SLICE1, p.PIN_18, p.PIN_19, led::pimoroni_cfg());	let rg = Pwm::new_output_ab(p.PWM_SLICE1, p.PIN_18, p.PIN_19, led::pimoroni_cfg());
@@ -539,17 +539,17 @@ assurance/platform.toml	firmware/src/handler.rs	72-72	pub fn new(mut trng: Trng<
 assurance/platform.toml	firmware/src/handler.rs	73-73	let mut seed = Secret::<[u8; 48]>::zeroed();	let mut seed = Secret::<[u8; 48]>::zeroed();
 assurance/platform.toml	firmware/src/handler.rs	74-74	draw_trng(&mut trng, &mut seed).unwrap_or_else(|_| halt_at_boot());	draw_trng(&mut trng, &mut seed).unwrap_or_else(|_| halt_at_boot());
 assurance/platform.toml	firmware/src/handler.rs	87-87	if draw_trng(&mut self.trng, &mut e).is_ok() {	if draw_trng(&mut self.trng, &mut e).is_ok() {
-assurance/platform.toml	firmware/src/led.rs	353-353	fn tick(&mut self) -> RGB8 {	fn tick(&mut self) -> RGB8 {
-assurance/platform.toml	firmware/src/led.rs	361-361	let now = Instant::now();	let now = Instant::now();
-assurance/platform.toml	firmware/src/led.rs	536-536	fn effect_sparkle(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {	fn effect_sparkle(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
-assurance/platform.toml	firmware/src/led.rs	589-589	let mut tick: u32 = 0;	let mut tick: u32 = 0;
-assurance/platform.toml	firmware/src/led.rs	596-596	tick = tick.wrapping_add(1);	tick = tick.wrapping_add(1);
-assurance/platform.toml	firmware/src/led.rs	607-607	dispatch(s, tick, &mut on_phase, &mut phase_end)	dispatch(s, tick, &mut on_phase, &mut phase_end)
-assurance/platform.toml	firmware/src/led.rs	618-618	Timer::after_millis(5).await;	Timer::after_millis(5).await;
-assurance/platform.toml	firmware/src/led.rs	692-692	const PERIOD_US: u64 = 2000;	const PERIOD_US: u64 = 2000;
-assurance/platform.toml	firmware/src/led.rs	695-695	let c = blinker.tick();	let c = blinker.tick();
-assurance/platform.toml	firmware/src/led.rs	719-719	let c = blinker.tick();	let c = blinker.tick();
-assurance/platform.toml	firmware/src/led.rs	727-727	Timer::after_millis(5).await;	Timer::after_millis(5).await;
+assurance/platform.toml	firmware/src/led.rs	381-381	fn tick(&mut self) -> RGB8 {	fn tick(&mut self) -> RGB8 {
+assurance/platform.toml	firmware/src/led.rs	389-389	let now = Instant::now();	let now = Instant::now();
+assurance/platform.toml	firmware/src/led.rs	564-564	fn effect_sparkle(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {	fn effect_sparkle(status: usize, tick: u32) -> [RGB8; MAX_LEDS] {
+assurance/platform.toml	firmware/src/led.rs	617-617	let mut tick: u32 = 0;	let mut tick: u32 = 0;
+assurance/platform.toml	firmware/src/led.rs	624-624	tick = tick.wrapping_add(1);	tick = tick.wrapping_add(1);
+assurance/platform.toml	firmware/src/led.rs	635-635	dispatch(s, tick, &mut on_phase, &mut phase_end)	dispatch(s, tick, &mut on_phase, &mut phase_end)
+assurance/platform.toml	firmware/src/led.rs	646-646	Timer::after_millis(5).await;	Timer::after_millis(5).await;
+assurance/platform.toml	firmware/src/led.rs	720-720	const PERIOD_US: u64 = 2000;	const PERIOD_US: u64 = 2000;
+assurance/platform.toml	firmware/src/led.rs	723-723	let c = blinker.tick();	let c = blinker.tick();
+assurance/platform.toml	firmware/src/led.rs	747-747	let c = blinker.tick();	let c = blinker.tick();
+assurance/platform.toml	firmware/src/led.rs	755-755	Timer::after_millis(5).await;	Timer::after_millis(5).await;
 assurance/platform.toml	firmware/src/main.rs	658-658	let mut config = embassy_rp::config::Config::default();	let mut config = embassy_rp::config::Config::default();
 assurance/platform.toml	firmware/src/main.rs	701-701	let mut trng_cfg = TrngConfig::default();	let mut trng_cfg = TrngConfig::default();
 assurance/platform.toml	firmware/src/main.rs	702-708	// The default sample_count (25) is too low for some RP2350 ROSC units: the	// unchanged — the NIST health checks stay enabled, the source is unchanged.

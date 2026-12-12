@@ -1,17 +1,23 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 #
-# Token2 Pico — WS2812 LED on GPIO22, 16MB Flash, two push-button
-# switches (BOOTSEL and RESET) and a white LED on GPIO25.
+# Token2 Pico — 16MB Flash, two push-button switches (BOOTSEL and RESET),
+# a white LED on GPIO25 and an RGB LED on GPIO22.
 # No built-in display.
 
 [usb]
 vidpid = "RSKey"
 
+# The status LED is the white one on GPIO25 (active high through 2.7k), the one
+# Token2's pico-fido firmware drives; the RGB part on GPIO22 is left unused.
+# Timing as Token2 ships it: one blink every 3 s idle, 50 ms blinks for touch.
+# Processing gets its own 200 ms blink so it never reads as the touch prompt.
 [led]
-kind = "ws2812"
-pin = 22
-order = "grb"
+kind = "gpio"
+pin = 25
+idle_ms = "100,2900"
+processing_ms = "200,200"
+touch_ms = "50,50"
 
 [presence]
 source = "bootsel"
@@ -19,7 +25,3 @@ source = "bootsel"
 [flash]
 size_mb = 16
 kvmain_kb = 1408
-
-#[usr_led]
-#pin = 25
-#active_high = false

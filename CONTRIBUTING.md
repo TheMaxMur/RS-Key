@@ -56,8 +56,9 @@ twice (embedded and host-test profiles), the host test suite, the fips-profile
 test flavor, both firmware images, the rsk-wipe image, cargo-audit, cargo-deny,
 gitleaks. The second: the TLA+ plumbing and the registries held against the
 prose, with their tables. CI runs `check.sh` and `check-assurance.sh` as
-separate jobs on every pull request (`.github/workflows/ci.yml`), so both green
-locally means green on the PR. The second goes red only when a model, a
+separate jobs on every pull request (`.github/workflows/ci.yml`). The PR
+mutation checks are described in [Testing](docs/testing.md#mutation-and-negative-controls).
+The second gate goes red only when a model, a
 registry, a generated page, or code they cite or count moves: run it once
 before opening the PR, not on every commit.
 

@@ -57,6 +57,7 @@ struct BoardConfig {
     led_order: Option<String>,
     led_power_pin: Option<u8>,
     max_leds: Option<u32>,
+    led_timing: [Option<String>; 4],
     presence_source: Option<String>,
     presence_pin: Option<u8>,
     presence_active_high: Option<bool>,
@@ -102,6 +103,7 @@ fn parse_toml(raw: &str) -> BoardConfig {
         led_order: None,
         led_power_pin: None,
         max_leds: None,
+        led_timing: [None, None, None, None],
         presence_source: None,
         presence_pin: None,
         presence_active_high: None,
@@ -196,6 +198,10 @@ fn parse_toml(raw: &str) -> BoardConfig {
             ("led", "order") => c.led_order = Some(u(v).to_string()),
             ("led", "power_pin") => c.led_power_pin = Some(u8(v)),
             ("led", "max_leds") => c.max_leds = Some(u32(v)),
+            ("led", "idle_ms") => c.led_timing[0] = Some(u(v).to_string()),
+            ("led", "processing_ms") => c.led_timing[1] = Some(u(v).to_string()),
+            ("led", "touch_ms") => c.led_timing[2] = Some(u(v).to_string()),
+            ("led", "boot_ms") => c.led_timing[3] = Some(u(v).to_string()),
             ("presence", "source") => c.presence_source = Some(u(v).to_string()),
             ("presence", "pin") => c.presence_pin = Some(u8(v)),
             ("presence", "active_high") => c.presence_active_high = Some(b(v)),
@@ -283,6 +289,11 @@ fn main() {
         }
         if let Some(v) = b.max_leds {
             set("MAX_LEDS", &v.to_string());
+        }
+        for ((name, _), v) in LED_TIMING_KNOBS.iter().zip(&b.led_timing) {
+            if let Some(v) = v {
+                set(name, v);
+            }
         }
         // Case-insensitive, like every env resolver: a `source = "GPIO"` that silently
         // dropped the whole block (pin and polarity with it) would fall back to BOOTSEL
@@ -381,6 +392,25 @@ fn main() {
     let led_pin = resolve_led_pin();
     println!("cargo:rustc-env=PK_LED_PIN={led_pin}");
     println!("cargo:rerun-if-env-changed=LED_PIN");
+
+    // Status blink timing for the legacy on/off pattern (`LED_IDLE_MS`, ...), each
+    // `ON,OFF` in milliseconds. Baked as `PK_LED_<STATUS>_ON_MS`/`_OFF_MS`.
+    // On a single-colour LED the timing is all that tells the touch prompt from
+    // idle and processing, so the build refuses a touch timing that copies either.
+    let timing = LED_TIMING_KNOBS.map(|(name, default)| resolve_led_timing(name, default));
+    for (i, other) in [(0, "LED_IDLE_MS"), (1, "LED_PROCESSING_MS")] {
+        assert!(
+            timing[2] != timing[i],
+            "LED_TOUCH_MS must differ from {other}: on a single-colour LED the blink \
+             timing is the only thing that marks the touch prompt"
+        );
+    }
+    for ((name, _), (on, off)) in LED_TIMING_KNOBS.iter().zip(timing) {
+        let stem = name.trim_end_matches("_MS");
+        println!("cargo:rustc-env=PK_{stem}_ON_MS={on}");
+        println!("cargo:rustc-env=PK_{stem}_OFF_MS={off}");
+        println!("cargo:rerun-if-env-changed={name}");
+    }
 
     // Optional LED power-enable GPIO (`LED_POWER_PIN`): a pin driven HIGH at boot to
     // power a gated LED rail (e.g. the Seeed XIAO RP2350's WS2812, powered by GP23).
@@ -731,6 +761,36 @@ fn splice_memory_block(template: &str, flash_size: u32, kvmain_len: u32) -> Stri
 /// Resolve `LED_PIN` (the WS2812 data GPIO) to a number; defaults to 16. Limited
 /// to the RP2350A range; point it at a free GPIO to keep the indicator off a pin
 /// your board needs.
+/// The status blink knobs in `STATUS_*` order, each with its `(on, off)` default.
+const LED_TIMING_KNOBS: [(&str, (u16, u16)); 4] = [
+    ("LED_IDLE_MS", (500, 500)),
+    ("LED_PROCESSING_MS", (50, 50)),
+    ("LED_TOUCH_MS", (1000, 100)),
+    ("LED_BOOT_MS", (500, 500)),
+];
+/// Longest accepted phase: a status that holds one phase for minutes reads as a
+/// dead LED, not a pattern.
+const LED_TIMING_MAX_MS: u16 = 10_000;
+
+/// Resolve one `LED_<STATUS>_MS` knob: `ON,OFF` in milliseconds, each
+/// `1..=LED_TIMING_MAX_MS`. Unset or empty keeps the default.
+fn resolve_led_timing(name: &str, default: (u16, u16)) -> (u16, u16) {
+    let raw = env::var(name).unwrap_or_default();
+    if raw.trim().is_empty() {
+        return default;
+    }
+    let parse = |s: &str| {
+        s.trim()
+            .parse::<u16>()
+            .ok()
+            .filter(|v| (1..=LED_TIMING_MAX_MS).contains(v))
+    };
+    match raw.split_once(',').map(|(a, b)| (parse(a), parse(b))) {
+        Some((Some(on), Some(off))) => (on, off),
+        _ => panic!("{name}={raw:?} must be ON,OFF in milliseconds, each 1..={LED_TIMING_MAX_MS}"),
+    }
+}
+
 fn resolve_led_pin() -> u8 {
     let raw = env::var("LED_PIN").unwrap_or_else(|_| "16".into());
     let v = raw

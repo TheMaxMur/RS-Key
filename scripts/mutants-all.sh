@@ -28,7 +28,8 @@
 # `--in-diff <base>` (default `origin/main`) mutates only the lines the working
 # tree changes against its merge base with <base>, untracked files under crates/
 # included. A completed run returns cargo-mutants' verdict: 2 for survivors
-# and 3 for test timeouts. CI adds `--advisory` to report those as warnings.
+# and 3 for test timeouts. On PRs, --required credits accepted survivors.
+# --check-baseline compares the mutation lists without building or testing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -43,32 +44,24 @@ ACCEPTED=scripts/mutants-accepted.txt
 MUTANT_FLOOR=10000
 
 base=""
+policy=""
+roster_only=false
 case "${1:-}" in
   "") ;;
-  --in-diff) base="${2:-origin/main}" ;;
-  *) echo "usage: $0 [--in-diff [<base>]] or $0 --in-diff <base> --advisory" >&2; exit 2 ;;
+  --in-diff) base="${2:-origin/main}"; policy="${3:-}" ;;
+  --check-baseline) base="${2:?--check-baseline requires a base commit}"; roster_only=true ;;
+  *) echo "usage: $0 [--in-diff [<base>] [--advisory|--required]] | --check-baseline <base>" >&2; exit 2 ;;
 esac
-
-./scripts/mutants-nextest.sh --check-limits
+case "$policy" in
+  ""|--advisory|--required) ;;
+  *) echo "FAIL: unknown in-diff policy $policy" >&2; exit 2 ;;
+esac
 
 if ! command -v cargo-mutants >/dev/null; then
   echo "FAIL: cargo-mutants is not on PATH — this is not the dev shell." >&2
   echo "      run it as: nix develop -c $0" >&2
   exit 1
 fi
-if ! command -v cargo-nextest >/dev/null; then
-  echo "FAIL: cargo-nextest is not on PATH — this is not the dev shell." >&2
-  exit 1
-fi
-
-# The roster, derived rather than hand-written: a new crate joins by existing.
-# `firmware` and `rsk-wipe` are absent for the reason `scripts/check.sh` excludes
-# them from every host row — they are `no_std` and do not build here.
-packages=()
-for dir in crates/*/; do
-  packages+=(-p "$(basename "$dir")")
-done
-
 # Speed-optimize the host fault sweeps; symbols cost disk space on each runner.
 # Runtime assertions and overflow checks remain part of every mutated test.
 export CARGO_PROFILE_TEST_OPT_LEVEL=3
@@ -80,7 +73,6 @@ export CARGO_PROFILE_TEST_OVERFLOW_CHECKS=true
 # check.sh regenerates IBM Plex data byte for byte; UI tests share those tables.
 # cargo-mutants already skips cfg(test) modules.
 common=(
-  "${packages[@]}"
   -C "--target=$HOST"
   --copy-target=false
   --test-tool nextest
@@ -91,6 +83,80 @@ common=(
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+
+# Derive packages inside the selected tree, since a PR can add or remove crates.
+workspace_mutants() (
+  local dir packages=()
+  for dir in crates/*/; do
+    dir="${dir%/}"
+    packages+=(-p "${dir##*/}")
+  done
+  cargo-mutants mutants "${packages[@]}" "${common[@]}" "$@"
+)
+
+# A mutant's name without `:LINE:COL`, which moves with every edit above it.
+names() { sed -E 's/^([^:]+):[0-9]+:[0-9]+: /\1: /; s/[[:space:]]+$//' "$@" | grep -v '^$' || true; }
+
+read_accepted() {
+  awk '
+    /^[[:space:]]*(#|$)/ { next }
+    /^\[/ { if ($0 ~ /^\[[^]]+\] [^[:space:]]/) class = 1; else { print "class line with no reason " NR ": " $0 > "/dev/stderr"; bad = 1 }; next }
+    !class { print "entry outside a [class] line " NR ": " $0 > "/dev/stderr"; bad = 1; next }
+    { sub(/[[:space:]]+$/, ""); print }
+    END { exit bad }
+  ' "$1" || { echo "::error::$1: every entry sits under a \`[class] reason\` line" >&2; return 1; }
+}
+
+list_roster() {
+  local total
+  workspace_mutants --list > "$1"
+  total="$(grep -cE '^crates/' "$1" || true)"
+  echo "roster: ${total} mutants (floor ${MUTANT_FLOOR})"
+  if [ "$total" -lt "$MUTANT_FLOOR" ]; then
+    echo "::error::--list yielded ${total} mutants, under the ${MUTANT_FLOOR} floor — the package roster or an exclude glob collapsed"
+    return 1
+  fi
+}
+
+if "$roster_only"; then
+  mb="$(git merge-base "$base" HEAD)"
+  mkdir "$tmp/base"
+  git archive "$mb" | tar -xf - -C "$tmp/base"
+  (
+    cd "$tmp/base"
+    list_roster "$tmp/base-list"
+    read_accepted "$ACCEPTED" > "$tmp/base-accepted"
+  )
+  list_roster "$tmp/list"
+  read_accepted "$ACCEPTED" > "$tmp/accepted"
+  names "$tmp/base-list" > "$tmp/base-roster"
+  names "$tmp/list" > "$tmp/roster"
+  awk '
+    FILENAME == ARGV[1] { before[$0]++; next }
+    FILENAME == ARGV[2] { before[$0]--; next }
+    FILENAME == ARGV[3] { after[$0]++; next }
+    { after[$0]-- }
+    END {
+      for (x in after) {
+        inherited = before[x] > 0 ? before[x] : 0
+        if (after[x] > inherited) {
+          print "::error::accepted mutant missing from the PR roster (" (after[x] - inherited) " more): " x
+          fail = 1
+        }
+      }
+      exit fail
+    }
+  ' "$tmp/base-accepted" "$tmp/base-roster" "$tmp/accepted" "$tmp/roster"
+  echo "baseline: the PR introduces no missing accepted mutants"
+  exit 0
+fi
+
+./scripts/mutants-nextest.sh --check-limits
+if ! command -v cargo-nextest >/dev/null; then
+  echo "FAIL: cargo-nextest is not on PATH — this is not the dev shell." >&2
+  exit 1
+fi
+
 export MUTANTS_NEXTEST_BIN="$(command -v cargo-nextest)"
 mkdir "$tmp/bin"
 ln -s "$PWD/scripts/mutants-nextest.sh" "$tmp/bin/cargo-nextest"
@@ -119,9 +185,6 @@ run_summary() {
   printf '%s' "$summary"
 }
 
-# A mutant's name without `:LINE:COL`, which moves with every edit above it.
-names() { sed -E 's/^([^:]+):[0-9]+:[0-9]+: /\1: /; s/[[:space:]]+$//' "$@" | grep -v '^$' || true; }
-
 MUTANTS_SHARD="${MUTANTS_SHARD:-1/1}"
 shard_i="${MUTANTS_SHARD%%/*}"
 shard_n="${MUTANTS_SHARD##*/}"
@@ -145,12 +208,12 @@ if [ -n "$base" ]; then
   # Not piped into the count: an empty diff or one with no Rust in it lists
   # nothing at rc 0, so a failing list is a failure, not "no mutants".
   selection=(--in-diff "$tmp/diff" --shard "$shard" --sharding round-robin)
-  cargo-mutants mutants --list "${selection[@]}" "${common[@]}" > "$tmp/list"
+  workspace_mutants --list "${selection[@]}" > "$tmp/list"
   n="$(grep -cE '^crates/' "$tmp/list" || true)"
   echo "in-diff: ${n} mutants on the lines this tree changes against ${base} (${mb:0:12})"
   [ "$n" -gt 0 ] || exit 0
   status=0
-  cargo-mutants mutants "${selection[@]}" "${common[@]}" \
+  workspace_mutants "${selection[@]}" \
     -j 1 --output "$OUT" 2>&1 | tee "$tmp/log" || status=$?
   summary="$(run_summary "the in-diff run")"
   if [ "${summary%% *}" -ne "$n" ]; then
@@ -167,22 +230,45 @@ if [ -n "$base" ]; then
     echo "$(grep -c . "$tmp/missed") mutant(s) on this diff's lines survived — each is a test to write or a reason to state:"
     sed 's/^/  /' "$tmp/missed"
   fi
-  if [ "${3:-}" = --advisory ] && [ "$status" -ne 0 ]; then
+  if [ "$policy" = --advisory ] && [ "$status" -ne 0 ]; then
     echo "::warning::Mutation shard $MUTANTS_SHARD — $summary"
+    exit 0
+  fi
+  if [ "$policy" = --required ] && [ "$status" -eq 2 ]; then
+    if [ ! -s "$tmp/missed" ]; then
+      echo "::error::in-diff run reported survivors without a surviving mutant list"
+      exit 1
+    fi
+    read_accepted "$ACCEPTED" > "$tmp/accepted"
+    list_roster "$tmp/full-list"
+    names "$tmp/full-list" > "$tmp/roster"
+    names "$tmp/list" > "$tmp/selected"
+    # An untested copy can use up an acceptance for a repeated mutant name.
+    awk '
+      FILENAME == ARGV[1] { accepted[$0]++; next }
+      FILENAME == ARGV[2] { total[$0]++; next }
+      FILENAME == ARGV[3] { selected[$0]++; next }
+      { missed[$0]++ }
+      END {
+        for (x in missed) {
+          if (missed[x] > accepted[x]) {
+            print "::error::unaccepted survivor in the PR diff: " x
+            fail = 1
+          } else if (missed[x] + total[x] - selected[x] > accepted[x]) {
+            print "::error::partial selection cannot establish baseline coverage for: " x
+            fail = 1
+          }
+        }
+        exit fail
+      }
+    ' "$tmp/accepted" "$tmp/roster" "$tmp/selected" "$tmp/missed" || exit 2
+    echo "baseline: every survivor in this diff shard is accepted"
     exit 0
   fi
   exit "$status"
 fi
 
-# `|| true` because `grep -c` exits 1 on zero matches, and with `set -e` that
-# would end the script here — before the floor below could say why.
-cargo-mutants mutants --list "${common[@]}" > "$tmp/list"
-total="$(grep -cE '^crates/' "$tmp/list" || true)"
-echo "roster: ${total} mutants (floor ${MUTANT_FLOOR})"
-if [ "$total" -lt "$MUTANT_FLOOR" ]; then
-  echo "::error::--list yielded ${total} mutants, under the ${MUTANT_FLOOR} floor — the package roster or an exclude glob collapsed"
-  exit 1
-fi
+list_roster "$tmp/list"
 
 # Keep each file's repeated baseline names together, balancing candidate counts.
 # Splitting one name across runners loses its global accepted-survivor count.
@@ -209,7 +295,7 @@ if [ "${#selection[@]}" -eq 0 ]; then
   echo "::error::shard $MUTANTS_SHARD has no source files — reduce the shard count" >&2
   exit 1
 fi
-cargo-mutants mutants "${common[@]}" "${selection[@]}" \
+workspace_mutants "${selection[@]}" \
   -j 1 --output "$OUT" 2>&1 | tee "$tmp/log" || true
 summary="$(run_summary "shard ${MUTANTS_SHARD}")"
 echo "mutants: shard ${MUTANTS_SHARD}, ${summary}"
@@ -222,13 +308,7 @@ rm -f "$OUT/new-survivors.txt"
 names "$res/missed.txt" > "$tmp/missed"
 names "$res/caught.txt" > "$tmp/caught"
 names "$tmp/list" > "$tmp/roster"
-awk '
-  /^[[:space:]]*(#|$)/ { next }
-  /^\[/ { if ($0 ~ /^\[[^]]+\] [^[:space:]]/) class = 1; else { print "class line with no reason " NR ": " $0 > "/dev/stderr"; bad = 1 }; next }
-  !class { print "entry outside a [class] line " NR ": " $0 > "/dev/stderr"; bad = 1; next }
-  { sub(/[[:space:]]+$/, ""); print }
-  END { exit bad }
-' "$ACCEPTED" > "$tmp/accepted" || { echo "::error::$ACCEPTED: every entry sits under a \`[class] reason\` line" >&2; exit 1; }
+read_accepted "$ACCEPTED" > "$tmp/accepted"
 awk -v first="$([ "$shard_i" -eq 1 ] && echo 1 || echo 0)" -v file="$ACCEPTED" -v new_out="$OUT/new-survivors.txt" '
   FILENAME == ARGV[1] { a[$0]++; next }
   FILENAME == ARGV[2] { m[$0]++; next }
