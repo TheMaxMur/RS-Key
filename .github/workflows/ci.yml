@@ -46,6 +46,9 @@
 
 name: ci
 
+# Nix fetches signed substitutes through its binary caches. Restoring a store
+# archive couples these jobs to the SQLite schema of the installed daemon.
+
 on:
   push:
     branches: [main, develop]
@@ -94,15 +97,6 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
-      - name: Fingerprint the Nix store database schema
-        id: nix-store-schema
-        run: bash .github/scripts/nix-store-schema.sh
-
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-
-
       - name: docs build + link check
         run: nix develop -c ./scripts/docs.sh check
 
@@ -127,15 +121,6 @@ jobs:
           persist-credentials: false
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-
-      - name: Fingerprint the Nix store database schema
-        id: nix-store-schema
-        run: bash .github/scripts/nix-store-schema.sh
-
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -298,15 +283,6 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
-      - name: Fingerprint the Nix store database schema
-        id: nix-store-schema
-        run: bash .github/scripts/nix-store-schema.sh
-
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-
-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -356,15 +332,6 @@ jobs:
           persist-credentials: false
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-
-      - name: Fingerprint the Nix store database schema
-        id: nix-store-schema
-        run: bash .github/scripts/nix-store-schema.sh
-
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -416,15 +383,6 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
-      - name: Fingerprint the Nix store database schema
-        id: nix-store-schema
-        run: bash .github/scripts/nix-store-schema.sh
-
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-
-
       - name: check-assurance.sh — TLA+ plumbing, registries against prose
         run: nix develop -c ./scripts/check-assurance.sh
 
@@ -438,19 +396,6 @@ jobs:
           persist-credentials: false
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-
-      - name: Fingerprint the Nix store database schema
-        id: nix-store-schema
-        run: bash .github/scripts/nix-store-schema.sh
-
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-fuzz-${{ hashFiles('flake.lock') }}
-          # Saving the shared Nix store outlasted the smoke job's deadline.
-          save: false
-          restore-prefixes-first-match: |
-            nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-fuzz-
-            nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

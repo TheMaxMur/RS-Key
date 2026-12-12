@@ -27,7 +27,6 @@ on:
       - "docs/**"
       - "book.toml"
       - ".github/workflows/pages.yml"
-      - ".github/scripts/nix-store-schema.sh"
       - "scripts/pages/**"
     tags:
       - "v*"
@@ -53,15 +52,6 @@ jobs:
           fetch-depth: 0 # all branches + tags, so every version can be built
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-
-      - name: Fingerprint the Nix store database schema
-        id: nix-store-schema
-        run: bash .github/scripts/nix-store-schema.sh
-
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-store-${{ steps.nix-store-schema.outputs.fingerprint }}-${{ runner.os }}-default-
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         id: pages
