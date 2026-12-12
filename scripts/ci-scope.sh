@@ -36,6 +36,7 @@ EMULATOR='^(tools/emu/|tests/|third_party/|crates/|firmware/|formal/|scripts/(em
 # `firmware/` — thumbv8m-only, and no harness can live there — and not the nix
 # tree, since Kani is the one tool deliberately outside it.
 PROOFS='^(crates/|Cargo\.(toml|lock)$|scripts/kani\.sh$|\.github/workflows/ci\.yml$)'
+MUTANTS='^(crates/|Cargo\.(toml|lock)$|\.cargo/|\.config/nextest\.toml$|rust-toolchain\.toml$|nix/devshells\.nix$|flake\.(nix|lock)$|scripts/(mutants-[^/]+|ci-scope\.sh)$|\.github/workflows/mutants\.yml$)'
 
 # The security-state surface the sequence proofs model, and the reason those are
 # worth twelve minutes on a pull request rather than a day later: the FIDO token
@@ -44,7 +45,7 @@ PROOFS='^(crates/|Cargo\.(toml|lock)$|scripts/kani\.sh$|\.github/workflows/ci\.y
 PROOFS_STATE='^(crates/rsk-(fido|fs|store)/|rsk-wipe/|scripts/kani\.sh$)'
 
 classify() {
-  local files firmware=false emulator=false proofs=false proofs_state=false
+  local files firmware=false emulator=false proofs=false proofs_state=false mutants=false
   local docs_only=true n=0
   files="$(cat)"
   while IFS= read -r f; do
@@ -55,6 +56,7 @@ classify() {
     [[ "$f" =~ $EMULATOR ]] && emulator=true
     [[ "$f" =~ $PROOFS ]] && proofs=true
     [[ "$f" =~ $PROOFS_STATE ]] && proofs_state=true
+    [[ "$f" =~ $MUTANTS ]] && mutants=true
   done <<<"$files"
 
   # No file list means we could not work out the base — treat it as "everything".
@@ -64,6 +66,7 @@ classify() {
     docs_only=false
     proofs=true
     proofs_state=true
+    mutants=true
   fi
 
   # The state tier is a step inside the job the `proofs` output gates, so a change
@@ -76,16 +79,23 @@ classify() {
   echo "docs_only=$docs_only"
   echo "proofs=$proofs"
   echo "proofs_state=$proofs_state"
+  echo "mutants=$mutants"
 }
 
 github_scope() {
   local files="" baseline="" merge_base scope integration_scope
   case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
-    pull_request:*) baseline="$(git merge-base "origin/$BASE" HEAD 2>/dev/null)" || baseline="" ;;
+    pull_request:*)
+      if [ -n "${BASE_SHA:-}" ]; then
+        baseline="$(git merge-base "$BASE_SHA" HEAD)" || return 1
+      else
+        baseline="$(git merge-base "origin/$BASE" HEAD 2>/dev/null)" || baseline=""
+      fi
+      ;;
     push:*) baseline="$(git rev-parse --verify "${BEFORE:-}^{commit}" 2>/dev/null)" || baseline="" ;;
   esac
   if [ -n "$baseline" ]; then
-    files="$(git diff --name-only "$baseline" HEAD 2>/dev/null)" || files=""
+    files="$(git diff --name-only --no-renames "$baseline" HEAD 2>/dev/null)" || files=""
   fi
   printf '%s\n' "$files" >&2
   scope="$(printf '%s\n' "$files" | classify)"
@@ -95,11 +105,11 @@ github_scope() {
   # matrix and diff mutants still follow the incoming push to avoid repeat work.
   if [ "$GITHUB_EVENT_NAME:$GITHUB_REF" = push:refs/heads/develop ]; then
     merge_base="$(git merge-base origin/main HEAD 2>/dev/null)" || merge_base=""
-    files="$(git diff --name-only "$merge_base" HEAD 2>/dev/null)" || files=""
+    files="$(git diff --name-only --no-renames "$merge_base" HEAD 2>/dev/null)" || files=""
     integration_scope="$(printf '%s\n' "$files" | classify)"
     baseline="${baseline:-$merge_base}"
   fi
-  printf '%s\n' "$scope" | sed -n '/^firmware=/p; /^emulator=/p; /^docs_only=/p; s/^proofs=/mutants=/p'
+  printf '%s\n' "$scope" | sed -n '/^firmware=/p; /^emulator=/p; /^docs_only=/p; /^mutants=/p'
   printf '%s\n' "$integration_scope" | sed -n '/^proofs=/p; /^proofs_state=/p; s/^emulator=/image=/p'
   printf 'mutants_base=%s\n' "$baseline"
   mutant_shards "$baseline"
@@ -168,6 +178,10 @@ crates/rsk-fido/src/getinfo.rs"                              "firmware=true emul
   check "a doc alone, proofs"  "docs/guides/display.md"      "proofs=false proofs_state=false"
   check "the host CLI, proofs" "tools/rsk/led.py"            "proofs=false proofs_state=false"
   check "nothing known, proofs" ""                           "proofs=true proofs_state=true"
+  check "accepted mutants"      "scripts/mutants-accepted.txt" "mutants=true proofs=false"
+  check "mutation toolchain"    "flake.lock"                  "mutants=true"
+  check "mutation workflow"     ".github/workflows/mutants.yml" "mutants=true"
+  check "a doc alone, mutants"  "docs/guides/display.md"       "mutants=false"
 
   if [ "$fails" -eq 0 ]; then
     echo "ci-scope: self-test ok"

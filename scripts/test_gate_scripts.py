@@ -104,6 +104,29 @@ def test_develop_scope_keeps_unmerged_code_in_view(tmp_path):
     assert scope("push", "refs/heads/develop", head)["mutants_shards"] == '["1/1"]'
 
 
+def test_mutants_scope_checks_the_old_name_of_a_moved_baseline(tmp_path):
+    def git(*args):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=CI", "-c", "user.email=ci@example.invalid",
+             "-c", "commit.gpgsign=false", *args], cwd=tmp_path, text=True,
+        ).strip()
+
+    git("init", "-q")
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts/mutants-accepted.txt").write_text("# accepted mutants\n")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    (tmp_path / "docs").mkdir()
+    git("mv", "scripts/mutants-accepted.txt", "docs/accepted.txt")
+    git("commit", "-qm", "move the ledger")
+    env = dict(os.environ, GITHUB_EVENT_NAME="pull_request", GITHUB_REF="refs/pull/162/merge",
+               BASE_SHA=base)
+    output = subprocess.check_output([str(HERE / "ci-scope.sh"), "--github"],
+                                     cwd=tmp_path, env=env, text=True)
+    assert "mutants=true" in output.splitlines()
+
+
 @pytest.mark.parametrize("block,digest,signature,earlier,error", [
     ("ignored", "verified", "verified", "", None),
     ("image", "verified", "verified", "", "first metadata block"),
@@ -376,18 +399,56 @@ def test_the_mutation_tables_are_collected():
 
 def test_ci_runs_both_runners():
     """The rule is "every commit, and once before a pull request", and CI is what
-    holds it: both runners as steps of `ci.yml`, the second weekly as well, and the
-    advisory mutants over each pull request's lines. Read out of the `run:` scalars,
+    holds it: both runners as steps of `ci.yml`, the second weekly as well, and
+    the separate mutation checks. Read out of the `run:` scalars,
     so a step name or a comment naming one is not a run."""
-    wanted = {"ci.yml": ("./scripts/check.sh", "./scripts/check-assurance.sh",
-                         './scripts/mutants-container.sh --in-diff "$BASE" --advisory'),
-              "deep-checks.yml": ("./scripts/check-assurance.sh",)}
+    wanted = {"ci.yml": ("./scripts/check.sh", "./scripts/check-assurance.sh"),
+              "deep-checks.yml": ("./scripts/check-assurance.sh",),
+              "mutants.yml": ('./scripts/mutants-all.sh --check-baseline "$BASE"',
+                              './scripts/mutants-container.sh --in-diff "$BASE" "$POLICY"')}
     for workflow, commands in wanted.items():
         text = (ROOT / ".github/workflows" / workflow).read_text()
         live = [gate_lines.split_at_comment(body)[0]
                 for body, executed in gate_lines.yaml_runs(text) if executed]
         missing = [c for c in commands if not any(c in line for line in live)]
         assert not missing, f"{workflow} runs none of {missing}"
+
+
+def test_mutants_workflow_routes_pr_results_without_blocking_preview():
+    workflows = ROOT / ".github/workflows"
+    text = (workflows / "mutants.yml").read_text()
+    _, jobs = text.split("\njobs:\n", 1)
+    _, diff = jobs.split("\n  diff:\n", 1)
+    diff, required = diff.split("\n  mutants-pr:\n", 1)
+    assert "branches: [develop, main]" in text.split("\n  push:\n", 1)[0].split("\n  pull_request:\n", 1)[1]
+    assert "continue-on-error: ${{ github.event_name == 'push' }}" in diff
+    assert "POLICY: ${{ github.event_name == 'pull_request' && '--required' || '--advisory' }}" in diff
+    assert "BASELINE: ${{ needs.baseline.result }}" in required
+    assert "DIFF: ${{ needs.diff.result }}" in required
+    assert "SCOPE: ${{ needs.changes.outputs.mutants }}" in required
+    assert "CHANGES: ${{ needs.changes.result }}" in required
+    assert "workflows: [ci]" in (workflows / "preview-publish.yml").read_text()
+    assert "mutants-container.sh" not in (workflows / "ci.yml").read_text()
+
+
+@pytest.mark.parametrize("scope,changes,baseline,diff,code", [
+    ("true", "success", "success", "success", 0),
+    ("false", "success", "skipped", "skipped", 0),
+    ("true", "success", "failure", "success", 1),
+    ("true", "success", "success", "failure", 1),
+    ("true", "success", "skipped", "success", 1),
+    ("true", "success", "success", "skipped", 1),
+    ("", "failure", "skipped", "skipped", 1),
+])
+def test_required_mutants_job_checks_both_results(scope, changes, baseline, diff, code):
+    text = (ROOT / ".github/workflows/mutants.yml").read_text()
+    _, required = text.split("\n  mutants-pr:\n", 1)
+    assert "needs: [changes, baseline, diff]" in required
+    assert "if: always() && github.event_name == 'pull_request'" in required
+    _, run = required.split("        run: |\n", 1)
+    env = dict(os.environ, SCOPE=scope, CHANGES=changes, BASELINE=baseline, DIFF=diff)
+    result = subprocess.run(["bash", "-ec", textwrap.dedent(run)], env=env, capture_output=True)
+    assert result.returncode == code, result.stderr.decode()
 
 
 def test_every_gate_reports_a_summary_when_it_is_happy():
