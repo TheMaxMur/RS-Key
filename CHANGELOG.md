@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Update `p521` to 0.14.1 for RUSTSEC-2026-0662 in the firmware, emulator, and
+  fuzz builds. **bcdDevice → 0x0BFA.**
 - **Build-time LED blink timing, and the Token2 Pico's status LED.** Four knobs,
   `LED_IDLE_MS`, `LED_PROCESSING_MS`, `LED_TOUCH_MS` and `LED_BOOT_MS` (`ON,OFF`
   in milliseconds, each `1..=10000`; board files: `[led] idle_ms` and so on), set

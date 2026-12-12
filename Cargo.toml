@@ -98,7 +98,7 @@ minicbor = { version = "2.2", default-features = false }
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "arithmetic", "ecdh"] }
 # Additional FIDO2 signing curves; same 0.14 RustCrypto ecosystem as p256.
 p384 = { version = "0.14", default-features = false, features = ["ecdsa", "arithmetic", "ecdh"] }
-p521 = { version = "0.14", default-features = false, features = ["ecdsa", "arithmetic", "ecdh"] }
+p521 = { version = "0.14.1", default-features = false, features = ["ecdsa", "arithmetic", "ecdh"] }
 k256 = { version = "0.14", default-features = false, features = ["ecdsa", "arithmetic", "ecdh"] }
 # Brainpool for the OpenPGP applet. The bp256/bp384 wrappers are still 0.14.0-rc.15
 # (no stable release yet), but their ecdsa/elliptic-curve/primeorder deps resolve to
