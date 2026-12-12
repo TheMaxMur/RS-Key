@@ -26,11 +26,11 @@ assurance/board/PLAT-TIMER-002.toml	crates/rsk-usb/src/ctaphid.rs	911-911	match 
 assurance/board/PLAT-TIMER-002.toml	firmware/src/led.rs	646-646	Timer::after_millis(5).await;	Timer::after_millis(5).await;
 assurance/board/PLAT-TIMER-002.toml	firmware/src/led.rs	720-720	const PERIOD_US: u64 = 2000;	const PERIOD_US: u64 = 2000;
 assurance/board/PLAT-TIMER-002.toml	firmware/src/led.rs	755-755	Timer::after_millis(5).await;	Timer::after_millis(5).await;
-assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	658-658	let mut config = embassy_rp::config::Config::default();	let mut config = embassy_rp::config::Config::default();
-assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	1092-1092	_ => gpio_pin!(p.PIN_29),	_ => gpio_pin!(p.PIN_29),
-assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	1100-1100	let rg = Pwm::new_output_ab(p.PWM_SLICE1, p.PIN_18, p.PIN_19, led::pimoroni_cfg());	let rg = Pwm::new_output_ab(p.PWM_SLICE1, p.PIN_18, p.PIN_19, led::pimoroni_cfg());
-assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	1154-1154	_ => ws2812_pin!(p.PIN_29),	_ => ws2812_pin!(p.PIN_29),
-assurance/board/PLAT-TIMER-002.toml	firmware/src/presence.rs	243-246	#[cfg(feature = "no-touch")]	}
+assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	658-658	start..end	start..end
+assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	1092-1092	// the effective LED pin/driver + touch timeout, not a bare "default". A	// the effective LED pin/driver + touch timeout, not a bare "default". A
+assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	1100-1100	.filter(|&t| t != 0)	.filter(|&t| t != 0)
+assurance/board/PLAT-TIMER-002.toml	firmware/src/main.rs	1154-1154	}	}
+assurance/board/PLAT-TIMER-002.toml	firmware/src/presence.rs	243-246	crate::led::set_status(crate::led::STATUS_TOUCH);	result
 assurance/board/PLAT-TIMER-002.toml	firmware/src/usb_attach.rs	34-36	/// Milliseconds since the attach — the clock the FIDO layer gets as `Ctx::now_ms`,	pub fn elapsed_ms() -> u64 {
 assurance/board/PLAT-TIMER-002.toml	firmware/src/worker.rs	180-180	const BTN_POLL_MS: u64 = 16;	const BTN_POLL_MS: u64 = 16;
 assurance/board/PLAT-TIMER-002.toml	firmware/src/worker.rs	528-528	crate::usb_attach::elapsed_ms(),	crate::usb_attach::elapsed_ms(),
@@ -38,12 +38,12 @@ assurance/board/PLAT-TIMER-002.toml	scripts/platform_gate.py	1337-1337	OUTCOME_S
 assurance/board/PLAT-TIMER-002.toml	tools/rsk/audit.py	170-170	print(f"{'seq':>6}  {'uptime':>10}  {'event':<18} aux  detail")	print(f"{'seq':>6}  {'uptime':>10}  {'event':<18} aux  detail")
 assurance/board/PLAT-TIMER-003.toml	crates/rsk-fido/src/journal.rs	216-218	if !ctx.state.audit_boot_logged {	let _ = raw_append(&ctx.dev, ctx.fs, ctx.now_ms, EV_BOOT, 0, &[]);
 assurance/board/PLAT-TIMER-003.toml	crates/rsk-fido/src/vendor.rs	495-495	journal::vendor_read(ctx, out)	journal::vendor_read(ctx, out)
-assurance/board/PLAT-TIMER-003.toml	firmware/src/main.rs	658-658	let mut config = embassy_rp::config::Config::default();	let mut config = embassy_rp::config::Config::default();
+assurance/board/PLAT-TIMER-003.toml	firmware/src/main.rs	658-658	start..end	start..end
 assurance/board/PLAT-TIMER-003.toml	firmware/src/usb_attach.rs	34-36	/// Milliseconds since the attach — the clock the FIDO layer gets as `Ctx::now_ms`,	pub fn elapsed_ms() -> u64 {
 assurance/board/PLAT-TIMER-003.toml	scripts/platform_gate.py	1337-1337	OUTCOME_STATUS = {"pass": "discharged", "fail": "refuted"}	OUTCOME_STATUS = {"pass": "discharged", "fail": "refuted"}
 assurance/board/PLAT-TIMER-003.toml	tools/rsk/audit.py	170-170	print(f"{'seq':>6}  {'uptime':>10}  {'event':<18} aux  detail")	print(f"{'seq':>6}  {'uptime':>10}  {'event':<18} aux  detail")
-assurance/board/PLAT-TRNG-002.toml	firmware/src/main.rs	709-709	trng_cfg.sample_count = 1000;	trng_cfg.sample_count = 1000;
-assurance/board/PLAT-TRNG-002.toml	firmware/src/main.rs	710-710	let trng = Trng::new(p.TRNG, Irqs, trng_cfg);	let trng = Trng::new(p.TRNG, Irqs, trng_cfg);
+assurance/board/PLAT-TRNG-002.toml	firmware/src/main.rs	709-709	}	}
+assurance/board/PLAT-TRNG-002.toml	firmware/src/main.rs	710-710	if let Some(xosc) = config.clocks.xosc.as_mut() {	if let Some(xosc) = config.clocks.xosc.as_mut() {
 assurance/board/PLAT-TRNG-002.toml	scripts/platform_gate.py	1337-1337	OUTCOME_STATUS = {"pass": "discharged", "fail": "refuted"}	OUTCOME_STATUS = {"pass": "discharged", "fail": "refuted"}
 assurance/bundle/SEC-FIDO-001.toml	crates/rsk-fido/src/clientpin.rs	798-798	/// Refines `RSKeySecurityState!NoAuthorizationBypass` — SEC-FIDO-001.	/// Refines `RSKeySecurityState!NoAuthorizationBypass` — SEC-FIDO-001.
 assurance/bundle/SEC-FIDO-001.toml	crates/rsk-fido/src/state.rs	181-181	/// Refines `RSKeySecurityState!NoAuthorizationBypass` — SEC-FIDO-001.	/// Refines `RSKeySecurityState!NoAuthorizationBypass` — SEC-FIDO-001.
@@ -59,7 +59,7 @@ assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	123-127	pub
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	125-125	self.cancel_requested.store(true, Ordering::Release);	self.cancel_requested.store(true, Ordering::Release);
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	133-133	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.	/// Refines `RSKeySecurityState!NoCrossTransportTouchConsumption` — SEC-FIDO-002.
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	235-238	arb.set_up_pending(false);	arb.set_cancel_requested(false);
-assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	265-265	#[cfg(kani)]	#[cfg(kani)]
+assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence.rs	265-265	/// `rsk-device` is the layer beneath the display crates and must not depend on	/// `rsk-device` is the layer beneath the display crates and must not depend on
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_kani.rs	20-25	const BUDGET_POLLS: u32 = 3;	const _: () = assert!(BUDGET_POLLS + 3 == 6);
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_kani.rs	140-140	arb.set_cancel_requested(kani::any());	arb.set_cancel_requested(kani::any());
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-device/src/presence_tests.rs	153-153	fn a5_a6_request_cancel_only_bites_under_the_fido_scope() {	fn a5_a6_request_cancel_only_bites_under_the_fido_scope() {
@@ -71,9 +71,9 @@ assurance/bundle/SEC-FIDO-002.toml	crates/rsk-display/src/presence.rs	39-41	let 
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-usb/src/ctaphid.rs	104-108	pub fn is_cancel_frame(frame: &[u8; HID_RPT_SIZE], n: usize, cid: u32) -> bool {	}
 assurance/bundle/SEC-FIDO-002.toml	crates/rsk-usb/src/ctaphid.rs	908-910	&& epoch == H::session_epoch()	{
 assurance/bundle/SEC-FIDO-002.toml	firmware/src/presence.rs	19-19	//! Kani harnesses for `NoCrossTransportTouchConsumption`. What stays here is the	//! Kani harnesses for `NoCrossTransportTouchConsumption`. What stays here is the
-assurance/bundle/SEC-FIDO-002.toml	firmware/src/presence.rs	103-105	/// User presence via BOOTSEL (default) or a dedicated GPIO button.	pub struct ButtonPresence {
-assurance/bundle/SEC-FIDO-002.toml	firmware/src/presence.rs	208-264	pub fn poll_pressed(&mut self) -> bool {	}
-assurance/bundle/SEC-FIDO-002.toml	firmware/src/presence.rs	269-275	#[cfg(feature = "display")]	ARBITER.set_cancel_requested(requested);
+assurance/bundle/SEC-FIDO-002.toml	firmware/src/presence.rs	109-111	/// the button-only build.	pub struct ButtonPresence {
+assurance/bundle/SEC-FIDO-002.toml	firmware/src/presence.rs	228-284	pub fn poll_pressed(&mut self) -> bool {	}
+assurance/bundle/SEC-FIDO-002.toml	firmware/src/presence.rs	289-295	#[cfg(feature = "display")]	ARBITER.set_cancel_requested(requested);
 assurance/bundle/SEC-FIDO-002.toml	firmware/src/worker.rs	484-484	crate::presence::set_wait_scope(match ex.kind {	crate::presence::set_wait_scope(match ex.kind {
 assurance/bundle/SEC-FIDO-002.toml	formal/gen-configs.sh	105-107	ALL_INV=(NoAuthorizationBypass NoCrossTransportTouchConsumption	NoUnmanageableCredential ResetNeverWeakensSurvivingState)
 assurance/bundle/SEC-FIDO-002.toml	formal/run-tlc.sh	16-16	# (sha256 936a2620...), so `floors.txt` still describes the TLC that measured it.	# (sha256 936a2620...), so `floors.txt` still describes the TLC that measured it.
@@ -242,7 +242,7 @@ assurance/bundle/SEC-FIDO-006.toml	formal/gen-configs.sh	171-176	if [ "$b" = "$o
 assurance/bundle/SEC-FIDO-006.toml	formal/run-tlc.sh	16-16	# (sha256 936a2620...), so `floors.txt` still describes the TLC that measured it.	# (sha256 936a2620...), so `floors.txt` still describes the TLC that measured it.
 assurance/bundle/SEC-FIDO-006.toml	fuzz/fuzz_targets/power_cut.rs	248-250	(!credential_usable || (fs.has_data(EF_PIN) && fs.has_data(EF_ALWAYS_UV)))	}
 assurance/bundle/SEC-FIDO-006.toml	scripts/assurance_gate.py	122-142	def cfg_checked(path: pathlib.Path) -> list[str]:	return out
-assurance/bundle/SEC-FIDO-006.toml	scripts/check.sh	593-593	run "assurance-trace image identity" assurance_trace_is_image_neutral	run "assurance-trace image identity" assurance_trace_is_image_neutral
+assurance/bundle/SEC-FIDO-006.toml	scripts/check.sh	593-593	# compiled by any run above, and the gate is the one that decides whether the	# compiled by any run above, and the gate is the one that decides whether the
 assurance/bundle/SEC-FIDO-006A.toml	crates/rsk-fido/src/consts.rs	361-361	pub const EF_PIN: u16 = rsk_fs::counter::FIDO_PIN; // PIN: [retries, len, format, verifier(32)]	pub const EF_PIN: u16 = rsk_fs::counter::FIDO_PIN; // PIN: [retries, len, format, verifier(32)]
 assurance/bundle/SEC-FIDO-006A.toml	crates/rsk-fido/src/reset.rs	6-6	//! physical touch gates the wipe, inside the CTAP 2.1 §6.6 power-up window	//! physical touch gates the wipe, inside the CTAP 2.1 §6.6 power-up window
 assurance/bundle/SEC-FIDO-006A.toml	crates/rsk-fido/src/reset.rs	37-51	if !ctx.presence.shows_confirm() && !in_reset_window(ctx) {	}
@@ -531,7 +531,7 @@ assurance/platform.toml	crates/rsk-store/src/tests.rs	61-64	/// Every read from 
 assurance/platform.toml	crates/rsk-store/src/tests.rs	442-451	#[test]	assert!(!complete);
 assurance/platform.toml	crates/rsk-usb/src/ccid.rs	580-580	match select(fut.as_mut(), Timer::after_millis(WTX_INTERVAL_MS)).await {	match select(fut.as_mut(), Timer::after_millis(WTX_INTERVAL_MS)).await {
 assurance/platform.toml	crates/rsk-usb/src/ctaphid.rs	911-911	match select3(fut.as_mut(), Timer::after_millis(KEEPALIVE_MS), async {	match select3(fut.as_mut(), Timer::after_millis(KEEPALIVE_MS), async {
-assurance/platform.toml	firmware/src/display.rs	203-203	crate::usb_attach::elapsed_ms()	crate::usb_attach::elapsed_ms()
+assurance/platform.toml	firmware/src/display.rs	251-251	crate::presence::set_cancel_requested(requested);	crate::presence::set_cancel_requested(requested);
 assurance/platform.toml	firmware/src/handler.rs	53-53	/// reseed. What makes that draw finish is `sample_count = 1000` (`main.rs`), spacing	/// reseed. What makes that draw finish is `sample_count = 1000` (`main.rs`), spacing
 assurance/platform.toml	firmware/src/handler.rs	66-66	const RESEED_INTERVAL: usize = 1 << 16; // 64 KiB	const RESEED_INTERVAL: usize = 1 << 16; // 64 KiB
 assurance/platform.toml	firmware/src/handler.rs	70-70	/// 16 B nonce, SP 800-90A 10.1.2.3), drawn through the `Trng` the caller	/// 16 B nonce, SP 800-90A 10.1.2.3), drawn through the `Trng` the caller
@@ -550,20 +550,20 @@ assurance/platform.toml	firmware/src/led.rs	720-720	const PERIOD_US: u64 = 2000;
 assurance/platform.toml	firmware/src/led.rs	723-723	let c = blinker.tick();	let c = blinker.tick();
 assurance/platform.toml	firmware/src/led.rs	747-747	let c = blinker.tick();	let c = blinker.tick();
 assurance/platform.toml	firmware/src/led.rs	755-755	Timer::after_millis(5).await;	Timer::after_millis(5).await;
-assurance/platform.toml	firmware/src/main.rs	658-658	let mut config = embassy_rp::config::Config::default();	let mut config = embassy_rp::config::Config::default();
-assurance/platform.toml	firmware/src/main.rs	701-701	let mut trng_cfg = TrngConfig::default();	let mut trng_cfg = TrngConfig::default();
-assurance/platform.toml	firmware/src/main.rs	702-708	// The default sample_count (25) is too low for some RP2350 ROSC units: the	// unchanged — the NIST health checks stay enabled, the source is unchanged.
-assurance/platform.toml	firmware/src/main.rs	709-709	trng_cfg.sample_count = 1000;	trng_cfg.sample_count = 1000;
-assurance/platform.toml	firmware/src/main.rs	710-710	let trng = Trng::new(p.TRNG, Irqs, trng_cfg);	let trng = Trng::new(p.TRNG, Irqs, trng_cfg);
-assurance/platform.toml	firmware/src/main.rs	727-727	fs.scan(); // recover dynamic files (counter, resident creds) from flash	fs.scan(); // recover dynamic files (counter, resident creds) from flash
-assurance/platform.toml	firmware/src/main.rs	1092-1092	_ => gpio_pin!(p.PIN_29),	_ => gpio_pin!(p.PIN_29),
-assurance/platform.toml	firmware/src/main.rs	1100-1100	let rg = Pwm::new_output_ab(p.PWM_SLICE1, p.PIN_18, p.PIN_19, led::pimoroni_cfg());	let rg = Pwm::new_output_ab(p.PWM_SLICE1, p.PIN_18, p.PIN_19, led::pimoroni_cfg());
-assurance/platform.toml	firmware/src/main.rs	1154-1154	_ => ws2812_pin!(p.PIN_29),	_ => ws2812_pin!(p.PIN_29),
-assurance/platform.toml	firmware/src/presence.rs	103-105	/// User presence via BOOTSEL (default) or a dedicated GPIO button.	pub struct ButtonPresence {
-assurance/platform.toml	firmware/src/presence.rs	143-143	const _: () = assert!(embassy_time::TICK_HZ == 1_000_000);	const _: () = assert!(embassy_time::TICK_HZ == 1_000_000);
-assurance/platform.toml	firmware/src/presence.rs	169-172	#[cfg(not(feature = "display"))]	pub type Presence = crate::display::TouchPresence;
-assurance/platform.toml	firmware/src/presence.rs	208-264	pub fn poll_pressed(&mut self) -> bool {	}
-assurance/platform.toml	firmware/src/presence.rs	275-275	ARBITER.set_cancel_requested(requested);	ARBITER.set_cancel_requested(requested);
+assurance/platform.toml	firmware/src/main.rs	658-658	start..end	start..end
+assurance/platform.toml	firmware/src/main.rs	701-701	async fn main(spawner: Spawner) {	async fn main(spawner: Spawner) {
+assurance/platform.toml	firmware/src/main.rs	702-708	arm_stack_limit();	.expect("the display system clock must have valid PLL parameters");
+assurance/platform.toml	firmware/src/main.rs	709-709	}	}
+assurance/platform.toml	firmware/src/main.rs	710-710	if let Some(xosc) = config.clocks.xosc.as_mut() {	if let Some(xosc) = config.clocks.xosc.as_mut() {
+assurance/platform.toml	firmware/src/main.rs	727-727	let serial_hash = rsk_crypto::sha256(&serial_id);	let serial_hash = rsk_crypto::sha256(&serial_id);
+assurance/platform.toml	firmware/src/main.rs	1092-1092	// the effective LED pin/driver + touch timeout, not a bare "default". A	// the effective LED pin/driver + touch timeout, not a bare "default". A
+assurance/platform.toml	firmware/src/main.rs	1100-1100	.filter(|&t| t != 0)	.filter(|&t| t != 0)
+assurance/platform.toml	firmware/src/main.rs	1154-1154	}	}
+assurance/platform.toml	firmware/src/presence.rs	109-111	/// the button-only build.	pub struct ButtonPresence {
+assurance/platform.toml	firmware/src/presence.rs	143-143	}	}
+assurance/platform.toml	firmware/src/presence.rs	183-183	pub type Presence = crate::display::TouchPresence;	pub type Presence = crate::display::TouchPresence;
+assurance/platform.toml	firmware/src/presence.rs	228-284	pub fn poll_pressed(&mut self) -> bool {	}
+assurance/platform.toml	firmware/src/presence.rs	295-295	ARBITER.set_cancel_requested(requested);	ARBITER.set_cancel_requested(requested);
 assurance/platform.toml	firmware/src/usb_attach.rs	8-8	//! before the bus pull-up goes up: the TRNG seed (~1.5 s), the seal migrations, the	//! before the bus pull-up goes up: the TRNG seed (~1.5 s), the seal migrations, the
 assurance/platform.toml	firmware/src/worker.rs	180-180	const BTN_POLL_MS: u64 = 16;	const BTN_POLL_MS: u64 = 16;
 assurance/platform.toml	firmware/src/worker.rs	484-484	crate::presence::set_wait_scope(match ex.kind {	crate::presence::set_wait_scope(match ex.kind {
@@ -571,7 +571,7 @@ assurance/platform.toml	formal/gen-configs.sh	211-225	# `clauses=1` HERE and on 
 assurance/platform.toml	formal/gen-configs.sh	322-322	emit Historical_E76.cfg BugSeedDoesNotLead TRUE TRUE	emit Historical_E76.cfg BugSeedDoesNotLead TRUE TRUE
 assurance/platform.toml	fuzz/fuzz_targets/fido_session.rs	1486-1486	"NoTokenAfterInvalidation: getPinToken re-issued the standing token"	"NoTokenAfterInvalidation: getPinToken re-issued the standing token"
 assurance/platform.toml	fuzz/fuzz_targets/power_cut.rs	248-248	(!credential_usable || (fs.has_data(EF_PIN) && fs.has_data(EF_ALWAYS_UV)))	(!credential_usable || (fs.has_data(EF_PIN) && fs.has_data(EF_ALWAYS_UV)))
-assurance/platform.toml	scripts/check.sh	513-513	run_tests "test (host)"              cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST"	run_tests "test (host)"              cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST"
+assurance/platform.toml	scripts/check.sh	513-513	# a plain `cargo doc` here documents nothing, prints no `Documenting` line and	# a plain `cargo doc` here documents nothing, prints no `Documenting` line and
 assurance/platform.toml	scripts/citation_gate.py	556-556	EXTS = "rs|sh|txt|py"	EXTS = "rs|sh|txt|py"
 assurance/platform.toml	scripts/fuzz-all.sh	55-55	mapfile -t targets < <(cargo fuzz list)	mapfile -t targets < <(cargo fuzz list)
 assurance/platform.toml	scripts/kani_gate.py	389-409	def workflow_pins(root):	}
@@ -820,7 +820,7 @@ formal/README.md	crates/rsk-sdk/src/applet.rs	259-261	fn selectable(&self, i: us
 formal/README.md	crates/rsk-sdk/src/applet.rs	444-464	let found = applets.iter().enumerate().position(|(i, app)| {	None => Sw::FILE_NOT_FOUND,
 formal/README.md	crates/rsk-sdk/src/applet.rs	449-449	let reselect = self.current == Some(i);	let reselect = self.current == Some(i);
 formal/README.md	crates/rsk-sdk/src/applet.rs	450-454	if let Some(c) = self.current	}
-formal/README.md	crates/rsk-ui/src/lib.rs	252-260	/// Refines `RSKeyTrustedDisplay!OnlyAllowConfirms` — SEC-DISP-003.	}
+formal/README.md	crates/rsk-ui/src/lib.rs	252-260	/// stray touch). The two rectangles are disjoint by construction, so at most one	} else {
 formal/README.md	crates/rsk-usb/src/ctaphid.rs	453-531	pub fn feed(&mut self, f: &[u8; HID_RPT_SIZE]) -> Outcome {	}
 formal/README.md	crates/rsk-usb/src/ctaphid.rs	483-483	let bcnt = ((f[5] as usize) << 8) | f[6] as usize;	let bcnt = ((f[5] as usize) << 8) | f[6] as usize;
 formal/README.md	crates/rsk-usb/src/ctaphid.rs	484-484	if bcnt > CTAP_MAX_MESSAGE {	if bcnt > CTAP_MAX_MESSAGE {
@@ -830,11 +830,11 @@ formal/README.md	crates/rsk-usb/src/ctaphid.rs	507-510	if seq != self.seq {	}
 formal/README.md	crates/rsk-usb/src/ctaphid.rs	1037-1049	async fn write_frames<S, T, F>(sink: &mut S, cid: u32, cmd: u8, data: &[u8], mut timeout: F)	}
 formal/README.md	crates/rsk-usb/src/ctaphid_tests.rs	479-479	fn write_frames_abandons_when_host_stalls() {	fn write_frames_abandons_when_host_stalls() {
 formal/README.md	crates/rsk-usb/src/ctaphid_tests.rs	501-501	fn write_frames_writes_every_frame_when_host_drains() {	fn write_frames_writes_every_frame_when_host_drains() {
-formal/README.md	firmware/src/main.rs	744-781	let usb_itf = if storage_ready {	// and everything past it carries only `mkek_source`.
-formal/README.md	firmware/src/main.rs	780-780	// to read it, and this block is that place: the read dies at its closing brace,	// to read it, and this block is that place: the read dies at its closing brace,
-formal/README.md	firmware/src/main.rs	785-801	PRE_OTP_OTP, PRE_OTP_PIV, PRE_OTP_STORAGE,	// A fused key the boot cannot read is no blank page: each step in the else
+formal/README.md	firmware/src/main.rs	744-781	otp_keys::sw_lock_key_page();	let mut usb_pid = USB_PID;
+formal/README.md	firmware/src/main.rs	780-780	let mut usb_vid = USB_VID;	let mut usb_vid = USB_VID;
+formal/README.md	firmware/src/main.rs	785-801	// (that crash is a product/reader-name concern only). Both need a StaticCell so	if let Some(phy) = phy {
 formal/README.md	firmware/src/pin_lock.rs	18-21	//! a real power cycle clears it. The *whole* lock moves: carrying the engaged flag	//!
-formal/README.md	firmware/src/presence.rs	103-110	/// User presence via BOOTSEL (default) or a dedicated GPIO button.	}
+formal/README.md	firmware/src/presence.rs	103-110	pub fn set_timeout_secs(secs: u8) {	#[cfg(not(any(feature = "display", feature = "display-keys")))]
 formal/README.md	firmware/src/worker.rs	454-480	/// One transport (CTAPHID/CCID) request: run the synchronous dispatch and	let mut ex = EXCHANGE.lock().await;
 formal/README.md	firmware/src/worker.rs	484-484	crate::presence::set_wait_scope(match ex.kind {	crate::presence::set_wait_scope(match ex.kind {
 formal/README.md	firmware/src/worker.rs	598-600	// Nothing is in flight again: a wait started from here on is an on-panel	crate::presence::set_wait_scope(crate::presence::SCOPE_NONE);
@@ -861,7 +861,7 @@ formal/RSKeyAppletPolicies.tla	crates/rsk-otp/src/lib.rs	669-677	// The access c
 formal/RSKeyAppletPolicies.tla	crates/rsk-otp/src/lib.rs	673-677	let unmatched =	}
 formal/RSKeyAppletPolicies.tla	crates/rsk-otp/src/lib.rs	713-721	// The replay position is a PAIR — the record's persisted use counter and	}
 formal/RSKeyAppletPolicies.tla	crates/rsk-otp/src/record.rs	138-138	let (counter, new_session, bumped) = counter::next_use_counter(typed, session);	let (counter, new_session, bumped) = counter::next_use_counter(typed, session);
-formal/RSKeyAppletPolicies.tla	crates/rsk-otp/src/tests.rs	1721-1721	fn configure_does_not_rewind_the_session_counter() {	fn configure_does_not_rewind_the_session_counter() {
+formal/RSKeyAppletPolicies.tla	crates/rsk-otp/src/tests.rs	1721-1721	let presence = RefCell::new(AlwaysConfirm);	let presence = RefCell::new(AlwaysConfirm);
 formal/RSKeyAppletPolicies.tla	crates/rsk-piv/src/auth.rs	58-66	fn pin_satisfied(sess: &Session, pinpol: u8) -> bool {	}
 formal/RSKeyAppletPolicies.tla	crates/rsk-piv/src/auth.rs	114-118	/// Refines `RSKeyAppletPolicies!PivAlwaysSpendsFreshness` — SEC-POL-002.	}
 formal/RSKeyAppletSeams.tla	crates/rsk-device/src/ccid.rs	104-122	pub struct CcidApplets<'a, S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform> {	enabled_caps: u16,
@@ -1077,8 +1077,8 @@ formal/RSKeySecurityState.tla	crates/rsk-fido/src/vendor.rs	988-995	// no MSE ha
 formal/RSKeySecurityState.tla	crates/rsk-fido/src/vendor.rs	1064-1070	/// `EF_BACKUP_SEALED` marker so the seed can no longer be exported **or** shown as	fs.put(EF_BACKUP_SEALED, &[1]).is_ok()
 formal/RSKeySecurityState.tla	crates/rsk-fs/src/fs.rs	447-450	/// A FID can be yielded MORE THAN ONCE — the log-structured backend walks	/// below does).
 formal/RSKeySecurityState.tla	crates/rsk-usb/src/ctaphid.rs	929-931	if matches!(read, Ok(k) if is_cancel_frame(watch.expose(), k, cid)) {	cancelled |= monitor;
-formal/RSKeySecurityState.tla	firmware/src/main.rs	834-834	let _ = rsk_fido::seed::ensure_seed(&dev, &mut fs, &mut rng);	let _ = rsk_fido::seed::ensure_seed(&dev, &mut fs, &mut rng);
-formal/RSKeySecurityState.tla	firmware/src/presence.rs	103-110	/// User presence via BOOTSEL (default) or a dedicated GPIO button.	}
+formal/RSKeySecurityState.tla	firmware/src/main.rs	834-834	use rsk_rescue::otp_lock::{	use rsk_rescue::otp_lock::{
+formal/RSKeySecurityState.tla	firmware/src/presence.rs	103-110	pub fn set_timeout_secs(secs: u8) {	#[cfg(not(any(feature = "display", feature = "display-keys")))]
 formal/RSKeySecurityState.tla	firmware/src/worker.rs	484-489	crate::presence::set_wait_scope(match ex.kind {	});
 formal/RSKeySecurityState.tla	firmware/src/worker.rs	598-600	// Nothing is in flight again: a wait started from here on is an on-panel	crate::presence::set_wait_scope(crate::presence::SCOPE_NONE);
 formal/RSKeySecurityState.tla	firmware/src/worker.rs	600-600	crate::presence::set_wait_scope(crate::presence::SCOPE_NONE);	crate::presence::set_wait_scope(crate::presence::SCOPE_NONE);
@@ -1129,7 +1129,7 @@ formal/RSKeyTrustedDisplay.tla	crates/rsk-fido/src/clientpin.rs	604-605	pub fn n
 formal/RSKeyTrustedDisplay.tla	crates/rsk-fido/src/getassertion.rs	694-695	// below is the only thing that names the rp, and the PIN pad cannot ([`needs_confirm`]).	let want_up = want_up(req) && verified.needs_confirm(ctx.presence.shows_confirm());
 formal/RSKeyTrustedDisplay.tla	crates/rsk-fido/src/makecredential.rs	767-768	let ask = verified	.needs_confirm(ctx.presence.shows_confirm())
 formal/RSKeyTrustedDisplay.tla	crates/rsk-fido/src/u2f.rs	107-107	crate::clientpin::UvOutcome::BUILTIN.needs_confirm(ctx.presence.shows_confirm());	crate::clientpin::UvOutcome::BUILTIN.needs_confirm(ctx.presence.shows_confirm());
-formal/RSKeyTrustedDisplay.tla	crates/rsk-ui/src/lib.rs	252-260	/// Refines `RSKeyTrustedDisplay!OnlyAllowConfirms` — SEC-DISP-003.	}
+formal/RSKeyTrustedDisplay.tla	crates/rsk-ui/src/lib.rs	252-260	/// stray touch). The two rectangles are disjoint by construction, so at most one	} else {
 formal/TraceSecurity.tla	crates/rsk-fido/src/clientpin.rs	677-677	presence.uv_available() && fs.exists(EF_PIN)	presence.uv_available() && fs.exists(EF_PIN)
 formal/TraceSecurity.tla	crates/rsk-fido/src/config.rs	316-316	const DEFAULT_ALWAYS_UV: bool = cfg!(feature = "always-uv");	const DEFAULT_ALWAYS_UV: bool = cfg!(feature = "always-uv");
 formal/TraceSecurity.tla	crates/rsk-fido/src/makecredential.rs	620-638	let always_uv = crate::config::always_uv_enabled(ctx.fs);	Ok(UvOutcome::NONE)
@@ -1172,16 +1172,16 @@ formal/comutants.toml	crates/rsk-openpgp/src/pin.rs	991-991	let sw = check_pin(d
 formal/comutants.toml	crates/rsk-otp/src/counter_tests.rs	9-9	assert_eq!(next_use_counter(5, 0), (5, 1, false));	assert_eq!(next_use_counter(5, 0), (5, 1, false));
 formal/comutants.toml	crates/rsk-otp/src/lib.rs	673-677	let unmatched =	}
 formal/comutants.toml	crates/rsk-otp/src/tests.rs	835-835	assert_eq!(before, 3);	assert_eq!(before, 3);
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	1600-1600	assert!(	assert!(
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	1609-1609	fn swap_carries_the_session_counter_with_its_record() {	fn swap_carries_the_session_counter_with_its_record() {
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	1680-1680	fn swap_carries_the_boot_advance_with_its_record() {	fn swap_carries_the_boot_advance_with_its_record() {
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	2225-2225	assert_eq!(	assert_eq!(
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	2422-2422	fn a_press_types_nothing_when_it_cannot_persist_the_counter() {	fn a_press_types_nothing_when_it_cannot_persist_the_counter() {
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	2459-2459	assert!(	assert!(
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	2474-2474	assert_eq!(pos, (*pid, 1, 255), "the wrap press did not resume");	assert_eq!(pos, (*pid, 1, 255), "the wrap press did not resume");
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	2482-2482	fn a_boot_whose_advance_is_refused_types_nothing_until_it_lands() {	fn a_boot_whose_advance_is_refused_types_nothing_until_it_lands() {
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	2513-2513	assert!(	assert!(
-formal/comutants.toml	crates/rsk-otp/src/tests.rs	2634-2634	assert_ne!(first, second, "the second press re-typed the first code");	assert_ne!(first, second, "the second press re-typed the first code");
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	1600-1600	CFG_STATIC_TICKET,	CFG_STATIC_TICKET,
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	1609-1609	TKT_OATH_HOTP,	TKT_OATH_HOTP,
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	1680-1680	block.copy_from_slice(&raw[6..22]);	block.copy_from_slice(&raw[6..22]);
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	2225-2225	Some(*b"bbbbbb"),	Some(*b"bbbbbb"),
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	2422-2422	#[test]	#[test]
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	2459-2459	/// `rsk_fs::storage::faults` because it is the only fault shape in the tree that	/// `rsk_fs::storage::faults` because it is the only fault shape in the tree that
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	2474-2474	return Err(rsk_sdk::error::Error::MemoryFatal);	return Err(rsk_sdk::error::Error::MemoryFatal);
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	2482-2482	self.inner.size(fid)	self.inner.size(fid)
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	2513-2513	app: &mut OtpApplet,	app: &mut OtpApplet,
+formal/comutants.toml	crates/rsk-otp/src/tests.rs	2634-2634	let (mut fs, fid, budget) = write_stuck_fs();	let (mut fs, fid, budget) = write_stuck_fs();
 formal/comutants.toml	crates/rsk-piv/src/auth.rs	63-63	PINPOLICY_ALWAYS => sess.has_pin && sess.pin_fresh,	PINPOLICY_ALWAYS => sess.has_pin && sess.pin_fresh,
 formal/comutants.toml	crates/rsk-piv/src/auth.rs	115-119	fn spend_pin(&mut self) {	}
 formal/comutants.toml	crates/rsk-piv/src/keygen.rs	600-600	if !sess.has_mgm {	if !sess.has_mgm {
@@ -1214,8 +1214,8 @@ scripts/test_run_tlc.py	scripts/verdict_gate.py	619-634	if row["invariant"] is n
 scripts/test_security_trace.py	tools/emu/src/device.rs	813-814	last_msg_cid = None;	links.attach.set(Instant::now());
 scripts/test_token_refinement_gate.py	crates/rsk-device/src/ctap.rs	122-122	*st = rsk_fido::FidoState::new();	*st = rsk_fido::FidoState::new();
 scripts/test_token_refinement_gate.py	crates/rsk-fido/src/credential.rs	978-978	let fid = EF_RP + i;	let fid = EF_RP + i;
-scripts/test_token_refinement_gate.py	firmware/src/main.rs	1308-1308	let fido_state_ref = FIDO_STATE.init(RefCell::new(rsk_fido::FidoState::new()));	let fido_state_ref = FIDO_STATE.init(RefCell::new(rsk_fido::FidoState::new()));
+scripts/test_token_refinement_gate.py	firmware/src/main.rs	1308-1308	};	};
 scripts/token_refinement_gate.py	crates/rsk-device/src/ctap.rs	122-122	*st = rsk_fido::FidoState::new();	*st = rsk_fido::FidoState::new();
-scripts/token_refinement_gate.py	firmware/src/main.rs	1308-1308	let fido_state_ref = FIDO_STATE.init(RefCell::new(rsk_fido::FidoState::new()));	let fido_state_ref = FIDO_STATE.init(RefCell::new(rsk_fido::FidoState::new()));
+scripts/token_refinement_gate.py	firmware/src/main.rs	1308-1308	};	};
 scripts/trace_map.py	crates/rsk-sdk/src/applet.rs	449-449	let reselect = self.current == Some(i);	let reselect = self.current == Some(i);
 tools/emu/src/hid.rs	crates/rsk-usb/src/ctaphid.rs	755-783	async fn on_frame(&mut self, f: &[u8; HID_RPT_SIZE]) {	}

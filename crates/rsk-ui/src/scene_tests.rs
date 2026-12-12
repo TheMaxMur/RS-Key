@@ -1258,6 +1258,15 @@ const FULL_FRAME_RENDERERS: &[&str] = &[
     "render_slip39_share",
     "render_success",
     "render_wipe_failed",
+    // The touchless `keys` pages paint straight onto the (smaller) panel — no
+    // Scene of their own, covered by render/keys_tests.rs.
+    "render_keys_checking",
+    "render_keys_confirm",
+    "render_keys_decision",
+    "render_keys_menu_page",
+    "render_keys_status",
+    "render_keys_status_phase",
+    "render_keys_status_step",
 ];
 
 const PARTIAL_RENDERERS: &[&str] = &[

@@ -498,11 +498,15 @@ run "rustdoc (host all-feat)"  env RUSTDOCFLAGS="-D warnings" cargo doc --worksp
 run "rustdoc (host private)"   env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --no-deps --document-private-items --target "$HOST"
 # `firmware` and `rsk-wipe` are documented for the device target here, so
 # these two rows take the default target instead of $HOST. `BOARD` because
-# rsk-wipe refuses to guess a flash size, `LED_KIND=none` because `--all-features`
-# turns on `display`, whose compile_error guard demands it. rsk-wipe declares no
-# features, so only the firmware needs the second permutation.
+# rsk-wipe refuses to guess a flash size, `LED_KIND=none` because the screen
+# features' compile_error guards demand it. rsk-wipe declares no features, so
+# only the firmware needs the second permutation.
 run "rustdoc (embedded)"       env BOARD=waveshare-one RUSTDOCFLAGS="-D warnings" cargo doc -p firmware -p rsk-wipe --no-deps
-run "rustdoc (firmware all-feat)" env BOARD=waveshare-one LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --all-features
+# `display` and `display-keys` are mutually exclusive (both claim the panel's
+# PIO), so `--all-features` can never compile: the list spells out every other
+# feature, and the touchless build gets its own row below.
+run "rustdoc (firmware all-feat)" env BOARD=waveshare-one LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --features display,no-touch,advertise-pqc,fips-profile,strong-pin,pinplus,keygen-bench,core1-stats,bench,fido-conformance,ea-conformance-rpid,strict-up,always-uv,largeblob-ext,strict-config,preview-sign
+run "rustdoc (firmware keys)"   env BOARD=waveshare-geek LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --features display-keys
 run "rustdoc (tui)"            nix develop .#tui -c env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/tui/Cargo.toml --no-deps --target "$HOST"
 run "rustdoc (emu)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/emu/Cargo.toml --no-deps --target "$HOST"
 # `--bins` is load-bearing: cargo-fuzz writes `doc = false` on every target, so
@@ -581,6 +585,9 @@ run "clippy (display firmware)" env LED_KIND=none cargo clippy -p firmware --fea
 # plain display clippy above never compiles it — lint the combination explicitly.
 run "clippy (display strong-pin)" env LED_KIND=none cargo clippy -p firmware --features display,strong-pin -- -D warnings
 run "clippy (display pinplus)" env LED_KIND=none cargo clippy -p firmware --features display,pinplus -- -D warnings
+# The touchless screen + button form: its own feature and board file, mutually
+# exclusive with `display`, so no row above compiles it.
+run "clippy (display keys)" env BOARD=waveshare-geek LED_KIND=none cargo clippy -p firmware --features display-keys -- -D warnings
 # The `display` feature of the WIRING adds the CCID secure-PIN gate
 # (`pin_ref_ready`) and the chaining reset the on-pad VERIFY needs. Neither is
 # compiled by any run above, and the gate is the one that decides whether the
@@ -645,6 +652,11 @@ run "build firmware (display V2)" env LED_KIND=none FLASH_SIZE=16M DISPLAY_TP_CH
 run "firmware stack floor (display V2)" display_stack_floor
 run "build firmware (display)" env LED_KIND=none FLASH_SIZE=16M DISPLAY_TP_CHIP=cst328 bash scripts/build.sh --features display
 run "firmware stack floor (display)" display_stack_floor
+# The touchless screen + button form must keep building from the same tree too.
+# Kept after the `display` checks (which own the `display_stack_floor` reading)
+# and before the no-touch build, which stays the last `-p firmware` build so
+# target/ keeps the no-touch test image.
+run "build firmware (display keys)" env BOARD=waveshare-geek LED_KIND=none cargo build --release -p firmware --features display-keys
 # Machine-checked "no size cost for keys without a screen": the display UI crate
 # and its driver stack must be absent from the DEFAULT firmware dependency tree, so
 # a standard key can not pull any of the screen code in.

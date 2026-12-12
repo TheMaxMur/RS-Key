@@ -2631,6 +2631,28 @@ fn an_accent_outline_uses_its_own_tint_and_field_border() {
     assert!(!target.oob);
 }
 
+/// The consent primary line keeps the registrable suffix on **both** screen
+/// builds (one shared rule — see `consent_primary`): two ids that differ only in
+/// their tail must render differently on the touch prompt and on the touchless
+/// confirm page alike.
+#[test]
+fn consent_primary_keeps_the_suffix_on_both_screens() {
+    let prompt = |tail: &str| {
+        let id = format!("{}.{tail}", "accounts".repeat(6));
+        crate::ConfirmPrompt::new("Sign in?", id.as_bytes(), &[])
+    };
+    // Touch: the ceremony approve page (240×320).
+    let (mut ta, mut tb) = (Rec::new(), Rec::new());
+    confirm(&mut ta, &prompt("example.com")).unwrap();
+    confirm(&mut tb, &prompt("attacker.co")).unwrap();
+    assert_ne!(ta.px, tb.px, "the touch prompt lost the suffix");
+    // Touchless: the GEEK confirm page (240×135, drawn in the same target).
+    let (mut ka, mut kb) = (Rec::new(), Rec::new());
+    render_keys_confirm(&mut ka, &prompt("example.com")).unwrap();
+    render_keys_confirm(&mut kb, &prompt("attacker.co")).unwrap();
+    assert_ne!(ka.px, kb.px, "the touchless confirm page lost the suffix");
+}
+
 #[path = "render_contract_tests.rs"]
 mod contracts;
 
