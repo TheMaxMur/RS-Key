@@ -165,6 +165,9 @@ crates/rsk-otp/src/lib.rs: replace | with ^ in OtpApplet<'a>::cmd_update
 [wipe-budget-identity] deleted == WIPE_MAX_DELETES is unreachable on the applet's fid range; the pathological store that would reach the check refuses under both comparisons.
 crates/rsk-openpgp/src/terminate.rs: replace > with >= in sweep
 
+[full-sweep-batch] At k == keys.len(), keys.get_mut(k) returns None. Widening the preceding comparison changes no batch entry or count.
+crates/rsk-openpgp/src/terminate.rs: replace < with <= in sweep
+
 [clip-widening-identity] plate.x * plate.w widens the plate's text clip past the panel; the current headline strings fit inside the unchanged 6-px inset, so no pixel moves.
 crates/rsk-ui/src/render/backup.rs: replace + with * in render_backup
 
@@ -224,9 +227,6 @@ crates/rsk-ui/src/render/audit.rs: replace - with / in audit_body
 [protocol-bit-lanes] BCD digits occupy separate nibbles, BER lengths and RSA widths separate bytes, and USB interface flags separate bits. OTP mode masks contain distinct bits and HID sequences remain below the response/write flag bits, so OR and XOR produce identical bytes.
 crates/rsk-openpgp/src/files.rs: replace | with ^ in serial_bcd
 crates/rsk-openpgp/src/importdata.rs: replace | with ^ in tag_len
-crates/rsk-openpgp/src/importdata.rs: replace | with ^ in try_import
-crates/rsk-openpgp/src/keypairgen.rs: replace | with ^ in generate
-crates/rsk-openpgp/src/keypairgen.rs: replace | with ^ in rsa_generate_params
 crates/rsk-otp/src/lib.rs: replace | with ^ in OtpApplet<'a>::cmd_status_ext
 crates/rsk-otp/src/hid.rs: replace | with ^ in FrameTx::next
 crates/rsk-otp/src/hid.rs: replace | with ^ in split_frame
@@ -239,14 +239,6 @@ crates/rsk-phy/src/lib.rs: replace | with ^
 crates/rsk-phy/src/lib.rs: replace | with ^
 crates/rsk-phy/src/lib.rs: replace | with ^
 
-[advertised-rsa-width] read_advertised_algo accepts RSA attributes only at their advertised six-byte width, or returns the six-byte default. The later comparisons against three cannot distinguish an admitted attribute.
-crates/rsk-openpgp/src/importdata.rs: replace < with == in try_import
-crates/rsk-openpgp/src/importdata.rs: replace < with <= in try_import
-crates/rsk-openpgp/src/keypairgen.rs: replace < with == in generate
-crates/rsk-openpgp/src/keypairgen.rs: replace < with <= in generate
-crates/rsk-openpgp/src/keypairgen.rs: replace < with == in rsa_generate_params
-crates/rsk-openpgp/src/keypairgen.rs: replace < with <= in rsa_generate_params
-
 [nonempty-import-elements] parse_ehl_body assigns an element offset only for a nonzero length; a present offset then yields either a nonempty slice or a bounds error before this guard. None of the three is_empty operands can be true here.
 crates/rsk-openpgp/src/importdata.rs: replace || with && in try_import
 crates/rsk-openpgp/src/importdata.rs: replace || with && in try_import
@@ -255,9 +247,6 @@ crates/rsk-openpgp/src/importdata.rs: replace || with && in try_import
 crates/rsk-openpgp/src/info.rs: replace > with >= in read_info
 crates/rsk-openpgp/src/info.rs: replace match guard n > 0 with true in read_field
 crates/rsk-openpgp/src/info.rs: replace > with >= in read_field
-
-[unread-retry-byte] At idx == n, the zero-initialized retry byte was not filled by read_file; the following nonzero check prevents any write in both versions.
-crates/rsk-openpgp/src/init.rs: replace < with <= in settle_rc_retry_counter
 
 [masked-otp-status] Extended status already requires tkt & 0x40 == 0 and cfg & 0x22 == 0. Those conditions make both operands of the earlier challenge-mode conjunction false: TKT_CHAL_RESP equals TKT_OATH_HOTP, and CFG_CHAL_YUBICO equals CFG_STATIC_TICKET. Every listed change leaves the public-id decision identical for all flag bytes.
 crates/rsk-otp/src/lib.rs: replace && with || in OtpApplet<'a>::cmd_status_ext
@@ -294,14 +283,6 @@ crates/rsk-oath/src/lib.rs: replace += with *= in <impl Iterator for PutIter<'d>
 
 [empty-search-tail] At i == blob.len(), tlv_at returns None before indexing and the question-mark returns None; the original loop exits with that same answer and no effects.
 crates/rsk-oath/src/lib.rs: replace < with <= in find_tag_range
-
-[empty-apdu-append] PSO, INTERNAL AUTHENTICATE and GENERATE map every error to a zero response length. Extending an empty slice changes nothing, so allowing n == 0, or replacing the conjunction with OR, preserves the response bytes and status.
-crates/rsk-openpgp/src/lib.rs: replace && with || in <impl Applet<Fs<S>> for OpenpgpApplet<'_>>::process
-crates/rsk-openpgp/src/lib.rs: replace && with || in <impl Applet<Fs<S>> for OpenpgpApplet<'_>>::process
-crates/rsk-openpgp/src/lib.rs: replace && with || in <impl Applet<Fs<S>> for OpenpgpApplet<'_>>::process
-crates/rsk-openpgp/src/lib.rs: replace > with >= in <impl Applet<Fs<S>> for OpenpgpApplet<'_>>::process
-crates/rsk-openpgp/src/lib.rs: replace > with >= in <impl Applet<Fs<S>> for OpenpgpApplet<'_>>::process
-crates/rsk-openpgp/src/lib.rs: replace > with >= in <impl Applet<Fs<S>> for OpenpgpApplet<'_>>::process
 
 [bounded-data-response] get_data bounds its successful length by res.spare_mut(), whose length is the original capacity-minus-length. Enlarging only the subsequent min bound leaves the committed prefix unchanged.
 crates/rsk-openpgp/src/lib.rs: replace - with + in OpenpgpApplet<'a>::handle_get_data
@@ -605,8 +586,8 @@ crates/rsk-fido/src/cert.rs: replace < with <= in min3
 crates/rsk-fido/src/cert.rs: replace < with <= in min3
 
 [short-trivial-pin] Every PIN of at most two code points is already refused by distinct <= 2 (and the empty/singleton step check). Returning earlier at two or continuing for zero/one preserves the triviality verdict.
-crates/rsk-fido/src/clientpin.rs: replace < with == in pin_is_trivial
-crates/rsk-fido/src/clientpin.rs: replace < with <= in pin_is_trivial
+crates/rsk-fido/src/clientpin.rs: replace < with == in shape_is_trivial
+crates/rsk-fido/src/clientpin.rs: replace < with <= in shape_is_trivial
 
 [credential-output-budget] At WRAP_LEN there is no room for a CBOR body, so both guards return NoMemory. Widening the body budget still reaches the unchanged ciphertext/tag/silent-tag bounds, preserving success bytes and the NoMemory result. Output on Err is unspecified and callers discard it; intermediate buffer contents and work can differ.
 crates/rsk-fido/src/credential.rs: replace < with <= in credential_create
@@ -656,7 +637,9 @@ crates/rsk-ec/src/ecdh_p384.rs: replace / with *
 crates/rsk-ec/src/ecdh_p384.rs: replace | with ^ in Jacobian::affine
 crates/rsk-ec/src/ecdh_p521.rs: replace | with ^ in Jacobian::affine
 
-[scalar-width-equality] When the hash has exactly the order width, taking its full-width prefix preserves the original byte slice before the same scalar reduction.
+[scalar-width-equality] The sole production caller supplies a P-521 affine x coordinate, exactly 66 bytes, equal to the order width. Taking its full-width prefix or leaving the slice alone preserves the scalar reduction.
+crates/rsk-ec/src/sign_p521_deterministic.rs: replace > with < in bytes2scalar
+crates/rsk-ec/src/sign_p521_deterministic.rs: replace > with == in bytes2scalar
 crates/rsk-ec/src/sign_p521_deterministic.rs: replace > with >= in bytes2scalar
 
 [nonempty-produced-certificate] att_chain_pack only emits DER frames at least two bytes long, and the device-certificate wrapper also emits a nonempty DER certificate. The changed equality only affects a zero-byte final certificate in a malformed stored record. We deliberately do not pin acceptance of that empty certificate; a real imported or generated chain is unchanged.
@@ -1180,7 +1163,8 @@ crates/rsk-fido/src/generated_token_edges.rs: replace | with ^ in AState::domain
 crates/rsk-fido/src/generated_token_edges.rs: replace | with ^ in AState::domain_index
 crates/rsk-fido/src/generated_token_edges.rs: replace | with ^ in AState::domain_index
 
-[vendor-token-scratch-cost] The 32+2+MAX_RAW_SUBPARA scratch becomes larger under either multiplication. The request retains its unchanged explicit size bound and puat_subcommand_msg returns the same used prefix for token verification. Only stack space changes.
+[vendor-token-scratch-cost] Multiplication enlarges the scratch array, including its allowance for the MSE public key. The request retains its explicit size bound and the same used prefix for token verification. The host tests do not pin the stack budget.
+crates/rsk-fido/src/vendor.rs: replace + with * in pin_gate
 crates/rsk-fido/src/vendor.rs: replace + with * in pin_gate
 crates/rsk-fido/src/vendor.rs: replace + with * in pin_gate
 

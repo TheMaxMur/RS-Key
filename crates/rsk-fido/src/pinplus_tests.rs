@@ -70,6 +70,7 @@ fn accepts_what_pinplus_allows() {
             "pässwörter".as_bytes(),
             "non-ASCII counts as a symbol group",
         ),
+        (b"ABCDEFGHI!", "upper case and symbols are separate groups"),
     ] {
         assert!(!refuses(ok), "should be allowed: {why}");
     }
