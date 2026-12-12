@@ -129,6 +129,7 @@ selected, the build uses the defaults below.
 | `LED_ORDER` | `rgb` | `rgb` or `grb` wire order for addressable LEDs |
 | `LED_POWER_PIN` | `none` | `none` or GPIO 0–29, held high to power a gated LED rail. Use a pin distinct from the status LED and presence input. |
 | `MAX_LEDS` | `1` | `1..=64`. Compiled addressable LED capacity. The runtime LED count must fit it. |
+| `LED_IDLE_MS`, `LED_PROCESSING_MS`, `LED_TOUCH_MS`, `LED_BOOT_MS` | `500,500`, `50,50`, `1000,100`, `500,500` | `ON,OFF` in milliseconds, each `1..=10000`, for the on/off blink of each status: the `gpio` backend and the `legacy` effect. The build refuses a touch timing equal to the idle or processing one. Board files set them as `[led] idle_ms`, `processing_ms`, `touch_ms` and `boot_ms`. |
 | `USR_LED_PIN` | `none` | `none` or GPIO 0–29. Holds a separate onboard LED off. Must avoid the status LED, LED power and presence pins. Display builds require it unset. |
 | `USR_LED_ACTIVE_HIGH` | `0` | `1` for an active-high user LED. `0` holds an active-low LED off. |
 | `PRESENCE_PIN` | `bootsel` | `bootsel` or GPIO 0–29. Display builds use touchscreen presence and reject a GPIO presence pin. |

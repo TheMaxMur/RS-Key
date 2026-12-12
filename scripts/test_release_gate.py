@@ -85,7 +85,6 @@ jobs:
     steps:
       - uses: actions/checkout@1111111111111111111111111111111111111111 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@2222222222222222222222222222222222222222 # v22
-      - uses: nix-community/cache-nix-action@3333333333333333333333333333333333333333 # v7.0.2
       - uses: actions/cache@4444444444444444444444444444444444444444 # v6.1.0
       - uses: sigstore/cosign-installer@5555555555555555555555555555555555555555 # v4.1.2
       - name: resolve tag
@@ -355,10 +354,9 @@ def test_this_checkout_is_green():
 def test_the_fixture_derives_the_same_shapes_the_checkout_does(tree):
     """A fixture missing a shape would pass that shape's rules vacuously."""
     job, packages, loops, built = release_gate.read(tree.root)
-    assert [step["title"] for step in job][:6] == [
+    assert [step["title"] for step in job][:5] == [
         "actions/checkout",
         "DeterminateSystems/nix-installer-action",
-        "nix-community/cache-nix-action",
         "actions/cache",
         "sigstore/cosign-installer",
         "resolve tag",

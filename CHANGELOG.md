@@ -38,6 +38,18 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Update `p521` to 0.14.1 for RUSTSEC-2026-0662 in the firmware, emulator, and
+  fuzz builds. **bcdDevice → 0x0BFA.**
+- **Build-time LED blink timing, and the Token2 Pico's status LED.** Four knobs,
+  `LED_IDLE_MS`, `LED_PROCESSING_MS`, `LED_TOUCH_MS` and `LED_BOOT_MS` (`ON,OFF`
+  in milliseconds, each `1..=10000`; board files: `[led] idle_ms` and so on), set
+  the on/off blink of the `gpio` backend and the `legacy` effect. The defaults are
+  the old fixed table, so other builds are unchanged. The build refuses a touch
+  timing equal to idle or processing, since on a single-colour LED the timing is
+  all that marks the touch prompt. `token2-pico` now drives the board's white LED
+  on GPIO25 (the WS2812-footprint part on GPIO22 does not light) with Token2's
+  shipped pattern: one 100 ms blink every 3 s when idle, 50/50 ms for touch, and
+  200/200 ms for processing. **bcdDevice → 0x0BF9.**
 - **Token2 Pico board preset.** `BOARD=token2-pico` selects 16 MiB flash, the
   WS2812 LED on GPIO22, and BOOTSEL for user presence. **bcdDevice → 0x0BF8.**
 - Updated the TUI's test-only `serde_json` dependency to 1.0.157 to resolve three

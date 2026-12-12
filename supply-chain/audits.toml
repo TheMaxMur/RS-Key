@@ -233,6 +233,20 @@ audit or a proof of constant-time code generation. The existing 0.8.1 exemption
 remains the explicitly unaudited base; tests and target checks are separate.
 """
 
+[[audits.ecdsa]]
+who = "OpenAI Codex (automated integration delta review, 2026-12-12)"
+criteria = "safe-to-deploy"
+delta = "0.17.0 -> 0.17.1"
+notes = """
+Reviewed RUSTSEC-2026-0662's prehash-to-scalar correction across signing,
+verification and recovery. Byte-aligned curves keep their existing conversion
+and RFC 6979 nonce generation is unchanged. The signature hex parser checks
+the UTF-8 split and retains its scalar validation. DER is newly enabled only
+by the dependency's dev feature. The runtime dependency set is unchanged.
+This automated integration-scoped review covers the delta from the existing
+0.17.0 exemption. It is not a full-crate audit or a code-generation proof.
+"""
+
 [[audits.ed25519]]
 who = "OpenAI Codex (automated integration delta review, 2026-11-28)"
 criteria = "safe-to-deploy"
@@ -262,6 +276,19 @@ a constant-time proof. The existing 2.2.0 exemption is the unaudited base;
 RFC vectors, independent verification and exact-target checks are separate.
 """
 
+[[audits.elliptic-curve]]
+who = "OpenAI Codex (automated integration delta review, 2026-12-12)"
+criteria = "safe-to-deploy"
+delta = "0.14.1 -> 0.14.3"
+notes = """
+Reviewed short scalar import: the existing zeroizing buffer now pads at the
+most-significant end for either configured byte order. Full-width validation,
+serialization, and the operations behind the updated security comments are
+unchanged. The higher crypto-bigint minimum is satisfied by the existing lock.
+This automated integration-scoped review covers the delta from the existing
+0.14.1 exemption. It is not a full-crate audit or a code-generation proof.
+"""
+
 [[audits.ghash]]
 who = "OpenAI Codex (automated integration delta review, 2026-11-29)"
 criteria = "safe-to-deploy"
@@ -289,6 +316,19 @@ this integration review.
 This automated integration-scoped delta review is not a full-crate or human
 audit or a proof of constant-time code generation. The existing 0.1.4 exemption
 remains the explicitly unaudited base; tests and target checks are separate.
+"""
+
+[[audits.p521]]
+who = "OpenAI Codex (automated integration delta review, 2026-12-12)"
+criteria = "safe-to-deploy"
+delta = "0.14.0 -> 0.14.1"
+notes = """
+Reviewed the field-byte swap and scalar macro imports, which preserve the
+arithmetic and encoding paths used by RS-Key. The manifest now requires the
+corrected ecdsa release and elliptic-curve 0.14.3. No new runtime dependency
+or firmware feature is enabled.
+This automated integration-scoped review covers the delta from the existing
+0.14.0 exemption. It is not a full-crate audit or a code-generation proof.
 """
 
 [[audits.poly1305]]

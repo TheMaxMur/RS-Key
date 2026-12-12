@@ -505,10 +505,15 @@ A mutation deliberately changes a condition or removes a check. A surviving
 mutation prompts a review of whether the changed behavior is observable,
 whether a case is missing, and whether the relevant target even ran.
 `scripts/mutants-container.sh` runs the host mutation suite. For a crate
-change, `--in-diff HEAD` limits the run to the working diff. CI divides large
-diffs into round-robin shards over the same candidate list. Completed diff
-shards report survivors and mutation timeouts as warnings in CI. The deep
-workflow compares the broad run with the accepted survivor list.
+change, `--in-diff HEAD` limits the run to the working diff. On pull requests to
+`develop` and `main`, the `mutants-pr` status requires both mutation checks. The
+baseline check compares the accepted entries against the generated lists on the
+base and proposed merge, and rejects new missing entries. The diff shards
+reject unaccepted survivors and mutation timeouts. CI divides large diffs into
+round-robin shards over the same candidate list. The separate workflow lets
+firmware previews publish from a successful `ci` run. Diff results on
+`develop` pushes are advisory. The deep workflow compares the broad run with
+the accepted survivor list.
 The IBM Plex tables are compared with fresh generator output by `check.sh`;
 cargo-mutants excludes that generated file.
 The broad sweep balances whole files by candidate count, keeping repeated
