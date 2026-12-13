@@ -28,7 +28,8 @@ from .backup import ERR_NOT_ALLOWED, _die_pin_required, _die_touch_denied, _gate
 from .common import (add_pin_arg, connect_fido, device_has_pin, die,
                      resolve_pin, sanitize, sanitize_join)
 from .fido import ATT_STATE, _org_attestation  # vendor: org-attestation state (ungated)
-from .status import RESCUE_AID, VENDOR_STATE, _fw, rescue_read, rescue_serial
+from .status import (RESCUE_AID, VENDOR_STATE, _fw, print_secure_boot, read_secure_boot,
+                     rescue_read, rescue_serial)
 
 
 def register(sub):
@@ -70,10 +71,9 @@ def _ccid_records():
                 continue  # not an RS-Key
             rec["serial"] = serial
             rec["sdk"] = f"{d[2]}.{d[3]}"
-            d, s1, s2 = rescue_read(conn, 0x03)
-            if (s1, s2) == ccid.SW_OK and len(d) >= 3:
-                rec["secure_boot"] = {"enabled": bool(d[0]), "locked": bool(d[1]),
-                                      "bootkey": d[2]}
+            boot = read_secure_boot(conn)
+            if boot is not None:
+                rec["secure_boot"] = boot
             d, s1, s2 = rescue_read(conn, 0x02)
             if (s1, s2) == ccid.SW_OK and len(d) >= 20:
                 rec["flash"] = {"free": int.from_bytes(d[0:4], "big"),
@@ -149,8 +149,7 @@ def _print_record(rec):
               + (f"  sdk {rec['sdk']}" if rec.get("sdk") else ""))
     sb = rec.get("secure_boot")
     if sb:
-        state = "LOCKED" if sb["locked"] else "ENABLED" if sb["enabled"] else "not enabled"
-        print(f"  secure boot: {state}  (bootkey {sb['bootkey']:#x})")
+        print_secure_boot(sb, indent="  ")
     fl = rec.get("flash")
     if fl:
         print(f"  flash      : {fl['used']}/{fl['kv_total']} B used, {fl['files']} files")

@@ -23,6 +23,24 @@ from rsk import inventory  # noqa: E402
 HASH = bytes(range(32))
 
 
+def test_inventory_uses_the_same_secure_boot_policy(monkeypatch, capsys):
+    def transmit(command):
+        body = {
+            (0xA4, 4, 0): bytes(12),
+            (0x1E, 3, 1): bytes([1, 0, 0, 1, 1, 0]),
+            (0x1E, 2, 0): bytes(20),
+        }[tuple(command[1:4])]
+        return body, 0x90, 0
+
+    conn = types.SimpleNamespace(connect=lambda: None, transmit=transmit, disconnect=lambda: None)
+    reader = types.SimpleNamespace(createConnection=lambda: conn)
+    monkeypatch.setitem(sys.modules, "smartcard.System", types.SimpleNamespace(readers=lambda: [reader]))
+    rec, = inventory._ccid_records()
+    assert rec["secure_boot"]["policy"]["hardening_complete"] is False
+    inventory._print_record({"transport": "CCID", **rec})
+    assert "hardening: incomplete" in capsys.readouterr().out
+
+
 class _Dev:
     def open_path(self, path):
         pass

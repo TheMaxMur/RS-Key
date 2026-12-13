@@ -174,17 +174,86 @@ pub struct SecureBootState {
     pub enabled: bool,
     pub locked: bool,
     pub bootkey: u8,
+    pub policy: Option<BootPolicy>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct BootPolicy {
+    pub page_locks: [Option<bool>; 2],
+    pub hardening_complete: bool,
 }
 
 impl SecureBootState {
+    pub fn decode(data: &[u8]) -> Option<Self> {
+        let (&[enabled, locked, bootkey], details) = data.split_first_chunk()?;
+        if enabled > 1 || locked > enabled {
+            return None;
+        }
+        let policy = match details {
+            [] => None, // Pre-0x0BFB firmware ignores P2.
+            &[first, second, hardening @ 0..=1] => {
+                let pages = [first, second];
+                if !pages.iter().all(|v| matches!(v, 0 | 1 | 0xff))
+                    || (locked == 1 && (pages != [1, 1] || hardening != 1))
+                {
+                    return None;
+                }
+                Some(BootPolicy {
+                    page_locks: pages.map(|v| (v != 0xff).then_some(v == 1)),
+                    hardening_complete: hardening == 1,
+                })
+            }
+            _ => return None,
+        };
+        Some(Self {
+            enabled: enabled == 1,
+            locked: locked == 1,
+            bootkey,
+            policy,
+        })
+    }
+
     pub fn describe(self) -> &'static str {
         if self.locked {
             "LOCKED"
         } else if self.enabled {
-            "ENABLED (not locked)"
+            "ENABLED (policy unconfirmed)"
         } else {
             "not enabled"
         }
+    }
+
+    pub fn policy_rows(self) -> Vec<FeatureStatus> {
+        let Some(policy) = self.policy else {
+            return vec![FeatureStatus::new(
+                Health::Unknown,
+                "policy",
+                "details unavailable on this firmware",
+            )];
+        };
+        let label = |complete| match complete {
+            Some(true) => "complete",
+            Some(false) => "incomplete",
+            None => "unknown",
+        };
+        let health = |complete| match complete {
+            true => Health::Ok,
+            false if self.enabled => Health::Warn,
+            false => Health::Unknown,
+        };
+        let [first, second] = policy.page_locks;
+        vec![
+            FeatureStatus::new(
+                health(policy.page_locks == [Some(true); 2]),
+                "BL/NS locks",
+                format!("page 1: {}, page 2: {}", label(first), label(second)),
+            ),
+            FeatureStatus::new(
+                health(policy.hardening_complete),
+                "hardening",
+                label(Some(policy.hardening_complete)),
+            ),
+        ]
     }
 }
 
@@ -381,6 +450,7 @@ impl DeviceSnapshot {
                     "secure boot",
                     format!("{t}  bootkey {:#x}", sb.bootkey),
                 ));
+                out.extend(sb.policy_rows());
             }
             None => out.push(FeatureStatus::new(
                 Health::Unknown,
@@ -523,8 +593,15 @@ impl DeviceSnapshot {
             &self
                 .secure_boot
                 .map(|s| {
+                    let policy = s.policy.map(|p| {
+                        let [first, second] = p.page_locks;
+                        format!(
+                            "{{\"page1_lock_complete\":{},\"page2_lock_complete\":{},\"hardening_complete\":{}}}",
+                            json_opt_bool(first), json_opt_bool(second), json_bool(p.hardening_complete)
+                        )
+                    }).unwrap_or_else(|| "null".into());
                     format!(
-                        "{{\"enabled\":{},\"locked\":{},\"bootkey\":{}}}",
+                        "{{\"enabled\":{},\"locked\":{},\"bootkey\":{},\"policy\":{policy}}}",
                         json_bool(s.enabled),
                         json_bool(s.locked),
                         s.bootkey

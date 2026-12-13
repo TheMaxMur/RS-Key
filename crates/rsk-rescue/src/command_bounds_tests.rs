@@ -130,6 +130,7 @@ impl Platform for FailedBurn {
             enabled: true,
             locked: true,
             bootkey: 0,
+            policy: None,
         }
     }
     fn now(&self) -> Option<u32> {

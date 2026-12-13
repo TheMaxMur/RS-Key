@@ -13,12 +13,63 @@ interface is unavailable, which on Linux is the common case (docs/linux.md).
 import sys
 import types
 
+import pytest
+
 sys.modules.setdefault("hid", types.ModuleType("hid"))
 
 from rsk import ccid, status
 
 SERIAL = "a29974d3f40ac7cd"
 SELECT_OK = bytes.fromhex("6f0a8408") + bytes.fromhex(SERIAL)
+
+
+def test_secure_boot_status_separates_closed_pages_from_hardening(monkeypatch, capsys):
+    def transmit(command):
+        requests.append(bytes(command))
+        return responses[bytes(command)], *ccid.SW_OK
+
+    requests = []
+    responses = {
+        bytes.fromhex("00 a4 04 00 08 a0 58 3f c1 9b 7e 4f 21 00"): SELECT_OK,
+        bytes.fromhex("80 1e 03 01 00"): bytes.fromhex("01 00 00 01 01 00"),
+        bytes.fromhex("80 1e 06 00 00"): bytes([1, 4, 48]),
+    }
+    monkeypatch.setattr(ccid, "connect", lambda: types.SimpleNamespace(transmit=transmit))
+    monkeypatch.setattr(status, "_fido", lambda: {"present": False})
+    boot = status.gather()["secure_boot"]
+    assert requests == list(responses)
+    assert boot["enabled"] and not boot["locked"]
+    assert boot["bootkey"] == 0 and boot["serial"] == SERIAL
+    assert boot["rollback"] == {"required": True, "version": 4, "capacity": 48}
+    assert boot["policy"] == {"page1_lock_complete": True, "page2_lock_complete": True,
+                              "hardening_complete": False}
+    status.run(types.SimpleNamespace(json=False))
+    text = capsys.readouterr().out
+    assert "ENABLED (policy unconfirmed)" in text
+    assert "page 1: complete, page 2: complete" in text
+    assert "hardening: incomplete" in text
+
+
+@pytest.mark.parametrize("data", ["010000", "010100", "010000ff0001", "010100010101"])
+def test_boot_policy_handles_legacy_and_unreadable_pages(data, capsys):
+    conn = types.SimpleNamespace(transmit=lambda _: (bytes.fromhex(data), *ccid.SW_OK))
+    boot = status.read_secure_boot(conn)
+    status.print_secure_boot(boot)
+    text = capsys.readouterr().out
+    assert ("LOCKED" in text) == (data[2:4] == "01")
+    if len(data) == 6:
+        assert boot["policy"] is None and "details unavailable" in text
+    elif data == "010000ff0001":
+        assert boot["policy"]["page1_lock_complete"] is None
+        assert "page 1: unknown, page 2: incomplete" in text
+
+
+@pytest.mark.parametrize("data", ["0101", "000100", "020100", "01000001", "0100000101",
+                                  "010100010100", "010100ff0101", "010000010201",
+                                  "010000010102", "01010001010100"])
+def test_malformed_boot_report_is_unavailable(data):
+    conn = types.SimpleNamespace(transmit=lambda _: (bytes.fromhex(data), *ccid.SW_OK))
+    assert status.read_secure_boot(conn) is None
 
 
 def test_gather_promotes_the_serial(monkeypatch):

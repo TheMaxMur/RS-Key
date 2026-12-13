@@ -190,6 +190,16 @@ rsk status --json | jq '.serial, .secure_boot, .fido.clientPin'
 rsk inventory list --json        # one JSON object per connected key, per line
 ```
 
+From firmware build `0x0BFB`, both commands report the page 1 and 2
+bootloader and Non-secure lock copies separately from hardening.
+`secure_boot.policy` contains `page1_lock_complete`, `page2_lock_complete`
+and `hardening_complete`. An unreadable page has a `null` result. An older
+firmware response leaves the whole policy object `null`.
+
+If Secure Boot is enabled and both locks are complete, an older device
+can still have [incomplete hardening](../production.md#completing-older-debug-hardening).
+`rsk secure-boot status` in BOOTSEL shows the individual debug flags.
+
 ### Irreversible actions
 
 Destructive or fuse-burning commands (`offboard`, `secure-boot`, `otp`,
