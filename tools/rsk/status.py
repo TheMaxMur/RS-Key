@@ -12,13 +12,46 @@ import json
 from . import ccid, ctaphid
 from .backup import CTAP_VENDOR, STATE as VENDOR_STATE
 from .common import sanitize, sanitize_join
+from .secureboot import copy_status, page_lock_text
 
 RESCUE_AID = [0xA0, 0x58, 0x3F, 0xC1, 0x9B, 0x7E, 0x4F, 0x21]
 INS_RESCUE_READ = 0x1E
 
 
-def rescue_read(conn, p1):
-    return ccid.transmit(conn, [0x80, INS_RESCUE_READ, p1, 0x00, 0x00])
+def rescue_read(conn, p1, p2=0):
+    return ccid.transmit(conn, [0x80, INS_RESCUE_READ, p1, p2, 0x00])
+
+
+def read_secure_boot(conn):
+    """P2=1 requests the policy checks. Older firmware ignores P2."""
+    data, hi, lo = rescue_read(conn, 0x03, 1)
+    if (hi, lo) != ccid.SW_OK or len(data) not in (3, 6):
+        return None
+    enabled, locked, slot = data[:3]
+    if enabled not in (0, 1) or locked not in (0, 1) or locked > enabled:
+        return None
+    policy = None
+    if len(data) == 6:
+        page1, page2, hardened = data[3:]
+        states = {0: False, 1: True, 0xFF: None}
+        if page1 not in states or page2 not in states or hardened not in (0, 1):
+            return None
+        if locked and (page1, page2, hardened) != (1, 1, 1):
+            return None
+        policy = {"page1_lock_complete": states[page1], "page2_lock_complete": states[page2],
+                  "hardening_complete": bool(hardened)}
+    return {"enabled": bool(enabled), "locked": bool(locked), "bootkey": slot, "policy": policy}
+
+
+def print_secure_boot(sb, indent=""):
+    state = "LOCKED" if sb["locked"] else "ENABLED (policy unconfirmed)" if sb["enabled"] else "not enabled"
+    print(f"{indent}secure boot: {state}  (bootkey {sb['bootkey']:#x})")
+    policy = sb.get("policy")
+    if policy is None:
+        print(f"{indent}  policy   : details unavailable on this firmware")
+        return
+    print(indent + "  " + page_lock_text(policy["page1_lock_complete"], policy["page2_lock_complete"]))
+    print(f"{indent}  hardening: {copy_status(policy['hardening_complete'])}")
 
 
 def rescue_serial(d, s1, s2):
@@ -87,10 +120,10 @@ def _secure_boot():
         if (s1, s2) != ccid.SW_OK:
             return {"available": False}
         serial = rescue_serial(sel, s1, s2)
-        d, s1, s2 = rescue_read(conn, 0x03)
-        if (s1, s2) != ccid.SW_OK or len(d) < 3:
+        boot = read_secure_boot(conn)
+        if boot is None:
             return {"available": False}
-        out = {"available": True, "enabled": bool(d[0]), "locked": bool(d[1]), "bootkey": d[2], "serial": serial}
+        out = {"available": True, **boot, "serial": serial}
         d, s1, s2 = rescue_read(conn, 0x06)
         if (s1, s2) == ccid.SW_OK and len(d) >= 3:  # bcdDevice >= 0x074A
             out["rollback"] = {"required": bool(d[0]), "version": d[1], "capacity": d[2]}
@@ -140,8 +173,7 @@ def run(args):
     if not sb or not sb.get("available"):
         print("secure boot: (CCID unavailable)")
     else:
-        state = "LOCKED" if sb["locked"] else "ENABLED" if sb["enabled"] else "not enabled"
-        print(f"secure boot: {state}  (enabled={sb['enabled']} locked={sb['locked']} bootkey={sb['bootkey']:#x})")
+        print_secure_boot(sb)
         rb = sb.get("rollback")
         if rb:
             state = "required" if rb["required"] else "not required (versionless images still boot)"

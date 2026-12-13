@@ -521,6 +521,7 @@ impl Platform for TestPlatform {
             enabled: false,
             locked: false,
             bootkey: 0xFF,
+            policy: None,
         }
     }
     fn now(&self) -> Option<u32> {

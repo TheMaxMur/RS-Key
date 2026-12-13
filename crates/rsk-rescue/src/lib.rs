@@ -49,11 +49,14 @@ const OTP_LOCK_MAGIC: &[u8] = b"LOCK58";
 const ROLLBACK_MAGIC: &[u8] = b"ROLLBK";
 
 /// READ P1=0x03 result.
+#[derive(Clone, Copy)]
 pub struct SecureBootStatus {
     pub enabled: bool,
     pub locked: bool,
     /// Valid boot-key slot index, 0xFF when none.
     pub bootkey: u8,
+    /// Absent if the critical boot flags could not be read.
+    pub policy: Option<boot_status::BootPolicy>,
 }
 
 /// Firmware-side services the applet needs: OTP secure-boot status (read-only),
@@ -319,7 +322,19 @@ impl<'a> RescueApplet<'a> {
             }
             0x03 => {
                 let st = self.platform.borrow().secure_boot_status();
-                res.extend(&[st.enabled as u8, st.locked as u8, st.bootkey]);
+                let summary = [st.enabled as u8, st.locked as u8, st.bootkey];
+                // Older hosts expect exactly three bytes. Older firmware
+                // ignores P2, so the extended read also works against it.
+                if apdu.p2 == 1 {
+                    let Some(policy) = st.policy else {
+                        return Sw::MEMORY_FAILURE;
+                    };
+                    res.extend(&summary);
+                    res.extend(&policy.page_locks.map(|lock| lock.map_or(0xff, u8::from)));
+                    res.extend(&[u8::from(policy.hardening_complete)]);
+                } else {
+                    res.extend(&summary);
+                }
                 Sw::OK
             }
             0x04 => {

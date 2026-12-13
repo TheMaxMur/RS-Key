@@ -169,6 +169,7 @@ impl rsk_rescue::Platform for RescueBoard {
             enabled: false,
             locked: false,
             bootkey: 0xFF,
+            policy: None,
         }
     }
     fn now(&self) -> Option<u32> {

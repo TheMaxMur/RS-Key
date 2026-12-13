@@ -444,10 +444,19 @@ and the [threat model](threat-model.md).
 
 ### Completing older debug hardening
 
+An older key can report `ENABLED` after an upgrade even with both policy
+pages locked. Since v0.5.0, `LOCKED` requires both debug-disable flags in
+every CRIT1 copy. The global `DEBUG_DISABLE` flag includes the Secure debug
+restrictions ([RP2350 datasheet §3.5.9.1](https://pip-assets.raspberrypi.com/categories/1214-rp2350/documents/RP-008373-DS-4-rp2350-datasheet.pdf?disposition=inline#page=90)).
+The separate `SECURE_DEBUG_DISABLE` flag is still part of the production
+policy. A change in the summary alone does not establish that a page
+became writable.
+
 `rsk secure-boot status` shows both effective debug-disable flags and
 whether all eight hardening copies are complete. If page 1 remains
 BOOTSEL-writable, `rsk secure-boot harden` can fill in missing bits and
 preserves the bits already set. Stop if readback fails. If page 1 is
 already bootloader-read-only and hardening is incomplete, the CLI
-cannot finish the write through BOOTSEL. Verify debug denial after a
+cannot finish the write through BOOTSEL. Leave the existing OTP settings
+in place and do not retry the write. Verify debug denial after a
 cold power cycle before accepting a production device.

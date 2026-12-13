@@ -42,6 +42,7 @@ CRIT1_ROW, BOOT_FLAGS1_ROW, BOOTKEY0_0_ROW = 0x40, 0x4B, 0x80
 CRIT1_COPIES, CRIT1_THRESHOLD = 8, 3
 SECURE_DEBUG_DISABLE_BIT, DEBUG_DISABLE_BIT = 1 << 1, 1 << 2
 HARDEN_MASK = SECURE_DEBUG_DISABLE_BIT | DEBUG_DISABLE_BIT | (1 << 4) | (3 << 5)
+HARDENING_BLOCKED = "Page 1 is bootloader-locked. BOOTSEL cannot complete hardening."
 # Four boot-key slots: BOOTKEY{n}_0 = 0x80 + n*0x10 (0x80/0x90/0xa0/0xb0), each a
 # 16-row ECC block holding the SHA-256 fingerprint of one signing public key.
 N_KEY_SLOTS, BOOTKEY_STRIDE = 4, 0x10
@@ -189,10 +190,25 @@ def page_write_locked(raw):
     return bool(((a & b) | (a & c) | (b & c)) & 0x30)
 
 
+def page_lock_complete(raw):
+    return None if raw is None else raw & PAGE_LOCK_BL_RO == PAGE_LOCK_BL_RO
+
+
+def hardening_blocked(s):
+    return not s["harden_complete"] and page_write_locked(s["page1_lock"] or 0)
+
+
 def pages_sealed(s):
     """All copies contain the BL/NS read-only policy written by `lock`."""
-    return all((s[key] or 0) & PAGE_LOCK_BL_RO == PAGE_LOCK_BL_RO
-               for key in ("page1_lock", "page2_lock"))
+    return all(page_lock_complete(s[key]) for key in ("page1_lock", "page2_lock"))
+
+
+def copy_status(complete):
+    return {True: "complete", False: "incomplete", None: "unknown"}[complete]
+
+
+def page_lock_text(page1, page2):
+    return f"BL/NS locks: page 1: {copy_status(page1)}, page 2: {copy_status(page2)}"
 
 
 # --- device state -------------------------------------------------------------
@@ -249,7 +265,11 @@ def print_state(s):
     print(f"  KEY_VALID/INVALID : {s['key_valid']:#x} / {s['key_invalid']:#x}")
     print(f"  DEBUG_DISABLE   : {s['debug_disable']}")
     print(f"  SECURE_DEBUG_DISABLE: {s['secure_debug_disable']}")
+    print("  " + page_lock_text(page_lock_complete(s["page1_lock"]),
+                               page_lock_complete(s["page2_lock"])))
     print(f"  hardening copies complete: {s['harden_complete']}")
+    if hardening_blocked(s):
+        print(f"  {HARDENING_BLOCKED}")
     print(f"  GLITCH enable/sens: {s['glitch_enable']} / {s['glitch_sens']}")
     print(f"  SECURE_BOOT_ENABLE: {s['secure_boot_enable']}   <-- enforcement")
     print(f"  ROLLBACK_REQUIRED : {s['rollback_required']}   boot version {s['boot_version']}/48")
@@ -388,9 +408,8 @@ def cmd_harden(args):
     before = read_state()
     if not any(before["slots_present"]):
         die("no bootkey present — run `load-key` first.")
-    if not before["harden_complete"] and page_write_locked(before["page1_lock"] or 0):
-        die("page 1 is bootloader-locked — BOOTSEL cannot complete hardening; "
-            "do not report this device as fully hardened")
+    if hardening_blocked(before):
+        die(HARDENING_BLOCKED)
     print("Stage B — DEBUG_DISABLE + SECURE_DEBUG_DISABLE + GLITCH_DETECTOR "
           "(non-enforcing; disables debug; BOOTSEL stays enabled):")
     confirm("HARDEN-SECURE-BOOT") if not args.dry_run else None
@@ -438,6 +457,8 @@ def cmd_lock(args):
     s = read_state()
     if not s["secure_boot_enable"]:
         die("SECURE_BOOT_ENABLE not set — run `enable` and verify it first.")
+    if hardening_blocked(s):
+        die(HARDENING_BLOCKED)
     if not s["harden_complete"]:
         die("hardening incomplete — run `harden` and verify both debug disables "
             "before making page 1 read-only")
