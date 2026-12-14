@@ -36,12 +36,16 @@ fn required_reads_bit_11() {
 }
 
 #[test]
-fn version_counts_thermometer_bits() {
+fn version_is_the_highest_programmed_position_across_both_words() {
     assert_eq!(version_count(0, 0), 0);
     assert_eq!(version_count(0b1, 0), 1);
     assert_eq!(version_count(0b111, 0), 3);
-    // Sparse bits still count — robust against odd burn orders.
-    assert_eq!(version_count(0b101, 0), 2);
+    for floor in 1..=VERSION_CAPACITY {
+        let bits = 1u64 << (floor - 1);
+        assert_eq!(version_count(bits as u32, (bits >> 24) as u32), floor);
+    }
+    assert_eq!(version_count(0b101, 0), 3);
+    assert_eq!(version_count(0x10, 0x08), 28);
     assert_eq!(version_count(0x00FF_FFFF, 0), 24);
     assert_eq!(version_count(0x00FF_FFFF, 0b1), 25);
     assert_eq!(version_count(0x00FF_FFFF, 0x00FF_FFFF), VERSION_CAPACITY);

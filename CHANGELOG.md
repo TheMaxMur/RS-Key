@@ -38,6 +38,12 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **Rollback and storage diagnostics (#158).** The firmware and
+  `rsk secure-boot status` now read the highest set rollback bit after
+  majority voting, including skipped versions. Rescue READ `1E/07` and
+  `1E/09` distinguish storage recovery (`0020`) from an unreadable fused
+  key (`FFFE`). `rsk otp status` explains the ambiguity on older firmware.
+  **bcdDevice → 0x0BFC**, rsk 0.3.59.
 - **Secure Boot status (#161).** `rsk status`, `rsk inventory list` and
   `rsk-tui` show page 1 and 2 lock completeness separately from hardening.
   Rescue READ `1E/03` with P2 `01` adds those details. P2 `00` retains

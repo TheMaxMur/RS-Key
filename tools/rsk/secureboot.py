@@ -235,8 +235,8 @@ def read_state():
     crit1 = sum(1 << bit for bit in range(24)
                 if sum(bool(row & (1 << bit)) for row in copies) >= CRIT1_THRESHOLD)
     flags1 = _majority3(BOOT_FLAGS1_ROW)
-    version = (bin(_majority3(BOOT_VERSION0_ROW)).count("1")
-               + bin(_majority3(BOOT_VERSION1_ROW)).count("1"))
+    # The ROM selects the highest programmed position even after a version jump.
+    version = (_majority3(BOOT_VERSION0_ROW) | (_majority3(BOOT_VERSION1_ROW) << 24)).bit_length()
     slots = [slot_present(n) for n in range(N_KEY_SLOTS)]
     return {
         "secure_boot_enable": bool(crit1 & 1), "debug_disable": bool(crit1 & DEBUG_DISABLE_BIT),

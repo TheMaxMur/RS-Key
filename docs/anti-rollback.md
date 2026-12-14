@@ -34,7 +34,7 @@ valid RS-Key image above the floor, the boot ROM advances the floor to the
 image's version. The image still has to pass the other boot checks, including
 signature verification.
 
-![At floor 3, an image at version 2 is rejected, version 3 leaves the floor unchanged, and a successful boot of version 5 uses two more OTP bits.](images/rollback-timeline.svg)
+![At floor 3, an image at version 2 is rejected, version 3 leaves the floor unchanged, and a successful boot of version 5 raises the floor to 5.](images/rollback-timeline.svg)
 
 `ROLLBACK_REQUIRED` closes the versionless path. While it is clear, an
 image without a rollback version can still pass Secure Boot. A versioned
@@ -60,8 +60,11 @@ using it. That check is the operator's responsibility.
 
 ### The limit with the default OTP rows
 
-The two default rows hold 48 logical thermometer bits, stored with
-redundant copies. Advancing from floor 3 to 5 uses two logical bits.
+The [boot ROM](https://github.com/raspberrypi/pico-bootrom-rp2350/blob/c6cdb1711f32c3e34faaebd58618a6d096dbd52e/src/main/arm/varm_blocks.c#L572-L578)
+takes a bitwise majority of the three copies of each 24-bit word. The
+highest set bit across both words gives the floor, counting from 1.
+Two clear words mean floor 0. With the upper word clear, `0x08` means
+floor 4. A jump from 3 to 5 sets the fifth bit and skips the fourth.
 Routine updates can reuse the same rollback version without spending bits.
 
 **47 is the highest rollback version `picotool seal` accepts with the two

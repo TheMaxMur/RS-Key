@@ -5,7 +5,7 @@
   <title id="title">Rollback versions at OTP floor 3</title>
   <desc id="desc">The OTP thermometer has 48 logical bits. Three are programmed.
     Version 2 is rejected. Version 3 passes without advancing the floor.
-    A successful normal flash boot of version 5 programs two more bits.</desc>
+    A successful normal flash boot of version 5 sets the fifth bit.</desc>
   <defs>
     <pattern id="bits" x="32" y="59" width="10" height="20" patternUnits="userSpaceOnUse">
       <rect width="8" height="20" rx="2" fill="#D7E0DE"/>
@@ -38,7 +38,7 @@
   <text class="label" x="32" y="192">Version 3</text>
   <text class="detail" x="164" y="192">Passes, floor stays at 3</text>
   <text class="label" x="32" y="235">Version 5</text>
-  <text class="detail" x="164" y="235">On boot, floor rises to 5 (+2 bits)</text>
+  <text class="detail" x="164" y="235">On boot, bit 5 raises the floor to 5</text>
 
   <text class="detail" x="32" y="278">The image must also pass Secure Boot.</text>
 </svg>

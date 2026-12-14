@@ -56,8 +56,8 @@ PRE_OTP_ACTIONS = (
              "then replug (a forgotten or blocked one: `ykman oath access change` drops it, "
              "or `ykman oath reset`)"),
     (0x0010, "OTP slots: replug once"),
-    (0x0020, "storage authority: replug once to finish root migration; if recovery "
-             "persists, preserve the flash image and check `rsk storage status`"),
+    (0x0020, "storage authority unavailable or migration pending. Check `rsk storage status` "
+             "and preserve the flash image if recovery is required"),
 )
 
 
@@ -67,9 +67,9 @@ def pre_otp_actions(left):
         return ["this boot had no fused key to check with: burn it first (`rsk otp burn`); "
                 "if it is burned, the boot could not read it — replug"]
     if left == PRE_OTP_KEY_UNREADABLE:
-        return ["this boot could not read the fused key and ran no seal pass: unplug and "
-                "replug the key (a reboot over USB keeps the key page closed); if it "
-                "persists, the page is locked away from the firmware itself"]
+        return ["seal checks skipped. Older firmware also reports storage recovery here. "
+                "Check `rsk storage status` first. If storage is ready, unplug and replug "
+                "the key to retry the fused key read"]
     return [text for bit, text in PRE_OTP_ACTIONS if left & bit]
 
 
