@@ -238,12 +238,7 @@ ENTRIES = (
     {
         "step": "DeterminateSystems/nix-installer-action",
         "subject": "none",
-        "statement": "Installs Nix. The build's determinism rests on the sandbox this provides, not on the runner image.",
-    },
-    {
-        "step": "nix-community/cache-nix-action",
-        "subject": "none",
-        "statement": "A cache keyed on `flake.lock`. A cache hit and a cache miss must produce the same bytes; the rebuild step is what says they do.",
+        "statement": "Installs Nix. Nix verifies signed substitutes from its binary caches and provides the build sandbox.",
     },
     {
         "step": "actions/cache",

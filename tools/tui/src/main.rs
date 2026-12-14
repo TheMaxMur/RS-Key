@@ -259,13 +259,16 @@ fn print_once(s: &model::DeviceSnapshot) {
         println!("seed lock  : {}", l.describe());
     }
     match s.secure_boot {
-        Some(sb) => println!(
-            "secure boot: {}  (enabled={} locked={} bootkey={:#x})",
-            sb.describe(),
-            sb.enabled,
-            sb.locked,
-            sb.bootkey
-        ),
+        Some(sb) => {
+            println!(
+                "secure boot: {}  (bootkey {:#x})",
+                sb.describe(),
+                sb.bootkey
+            );
+            for row in sb.policy_rows() {
+                println!("{:<11}: {}", row.key, row.value);
+            }
+        }
         None => println!("secure boot: (CCID unavailable)"),
     }
     if let Some(r) = s.rollback {

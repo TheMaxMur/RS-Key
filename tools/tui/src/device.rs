@@ -692,15 +692,10 @@ fn read_ccid(snap: &mut DeviceSnapshot) {
             snap.identity.serial = Some(hex(&d[4..12]));
             snap.identity.sdk = Some(format!("{}.{}", d[2], d[3]));
         }
-        if let Ok((d, s1, s2)) = ccid.apdu(&[0x80, 0x1E, 0x03, 0x00, 0x00])
+        if let Ok((d, s1, s2)) = ccid.apdu(&[0x80, 0x1E, 0x03, 0x01, 0x00])
             && (s1, s2) == SW_OK
-            && d.len() >= 3
         {
-            snap.secure_boot = Some(SecureBootState {
-                enabled: d[0] != 0,
-                locked: d[1] != 0,
-                bootkey: d[2],
-            });
+            snap.secure_boot = SecureBootState::decode(&d);
         }
         if let Ok((d, s1, s2)) = ccid.apdu(&[0x80, 0x1E, 0x06, 0x00, 0x00])
             && (s1, s2) == SW_OK
@@ -1640,7 +1635,7 @@ impl DeviceProvider for MockProvider {
                 serial: Some("37bebfdca282523b".into()),
                 sdk: Some("3.4".into()),
                 firmware: Some("5.7.4".into()),
-                bcd_device: Some(0x0759),
+                bcd_device: Some(0x0BFB),
                 aaguid: Some("9c5e0fd2c2c34c2fa1d6e3b7a0c41122".into()),
                 product: Some("RS-Key Security Key (demo)".into()),
                 hid_ambiguous: false,
@@ -1669,6 +1664,10 @@ impl DeviceProvider for MockProvider {
                 enabled: true,
                 locked: false,
                 bootkey: 1,
+                policy: Some(BootPolicy {
+                    page_locks: [Some(true); 2],
+                    hardening_complete: false,
+                }),
             }),
             rollback: Some(RollbackState {
                 required: false,

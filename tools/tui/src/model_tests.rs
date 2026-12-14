@@ -48,12 +48,73 @@ fn security_status_classifies_health() {
         enabled: true,
         locked: false,
         bootkey: 1,
+        policy: None,
     });
     let rows = s.security_status();
     let by = |k: &str| rows.iter().find(|r| r.key == k).unwrap().health;
     assert_eq!(by("backup"), Health::Warn); // has_seed = false
     assert_eq!(by("seed lock"), Health::Warn); // locked, not unlocked
     assert_eq!(by("secure boot"), Health::Warn); // enabled, not locked
+    assert_eq!(
+        s.secure_boot.unwrap().describe(),
+        "ENABLED (policy unconfirmed)"
+    );
+}
+
+#[test]
+fn boot_policy_distinguishes_page_locks_from_hardening() {
+    let mut snapshot = DeviceSnapshot::default();
+    for (wire, locks, hardening) in [
+        (
+            &[1, 0, 0, 1, 1, 0],
+            "page 1: complete, page 2: complete",
+            "incomplete",
+        ),
+        (
+            &[1, 0, 0, 0xff, 0, 1],
+            "page 1: unknown, page 2: incomplete",
+            "complete",
+        ),
+    ] {
+        snapshot.secure_boot = SecureBootState::decode(wire);
+        let rows = snapshot.security_status();
+        let by = |key| rows.iter().find(|r| r.key == key).unwrap();
+        assert_eq!(by("secure boot").health, Health::Warn);
+        assert_eq!(by("BL/NS locks").value, locks);
+        assert_eq!(by("hardening").value, hardening);
+        let json: serde_json::Value = serde_json::from_str(&snapshot.to_json()).unwrap();
+        let policy = &json["secure_boot"]["policy"];
+        assert_eq!(policy["hardening_complete"], wire[5] == 1);
+        assert_eq!(policy["page1_lock_complete"].is_null(), wire[3] == 0xff);
+        assert_eq!(policy["page2_lock_complete"], wire[4] == 1);
+    }
+    let legacy = SecureBootState::decode(&[1, 0, 0]).unwrap();
+    assert!(legacy.policy.is_none());
+    assert_eq!(legacy.policy_rows()[0].health, Health::Unknown);
+    assert_eq!(
+        SecureBootState::decode(&[1, 1, 0, 1, 1, 1])
+            .unwrap()
+            .describe(),
+        "LOCKED"
+    );
+}
+
+#[test]
+fn malformed_boot_status_never_claims_a_lock() {
+    for wire in [
+        &[1, 1][..],
+        &[0, 1, 0],
+        &[2, 1, 0],
+        &[1, 1, 0, 1],
+        &[1, 1, 0, 1, 1],
+        &[1, 1, 0, 1, 1, 0],
+        &[1, 1, 0, 0xff, 1, 1],
+        &[1, 0, 0, 1, 2, 1],
+        &[1, 0, 0, 0, 1, 2],
+        &[1, 1, 0, 1, 1, 1, 0],
+    ] {
+        assert!(SecureBootState::decode(wire).is_none());
+    }
 }
 
 /// ATT_STATE leaves the chain hash out for a chain the device cannot read back

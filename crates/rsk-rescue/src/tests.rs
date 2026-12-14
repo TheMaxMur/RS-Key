@@ -67,7 +67,7 @@ struct FakePlatform {
     seal_status: seal::Status,
     time: Option<u32>,
     reboots: Vec<bool>,
-    status: (bool, bool, u8),
+    status: SecureBootStatus,
     /// Simulated PAGE58_LOCK1 raw value; `None` models a read error.
     lock_raw: Option<u32>,
     lock_writes: u32,
@@ -87,7 +87,7 @@ impl Default for FakePlatform {
             seal_status: seal::Status::Unchecked,
             time: None,
             reboots: Vec::new(),
-            status: (false, false, 0xFF),
+            status: boot_status::read_status(|_| Some(0)),
             lock_raw: Some(0),
             lock_writes: 0,
             lock_burn: otp_lock::PAGE58_LATCH_VALUE,
@@ -104,11 +104,7 @@ impl Default for FakePlatform {
 }
 impl Platform for FakePlatform {
     fn secure_boot_status(&self) -> SecureBootStatus {
-        SecureBootStatus {
-            enabled: self.status.0,
-            locked: self.status.1,
-            bootkey: self.status.2,
-        }
+        self.status
     }
     fn now(&self) -> Option<u32> {
         self.time
@@ -354,7 +350,13 @@ fn rollback_apdu() -> Vec<u8> {
 /// A platform with secure boot enabled (the rollback-require gate).
 fn secure_platform() -> FakePlatform {
     FakePlatform {
-        status: (true, true, 0),
+        status: boot_status::read_status(|row| {
+            Some(match row {
+                0x40..=0x47 => 0x77,
+                0x4b..=0x4d => 0xe01,
+                _ => 0x141414,
+            })
+        }),
         ..Default::default()
     }
 }
@@ -736,7 +738,13 @@ fn flash_info_counts_every_file_past_the_size_window() {
 fn secure_boot_status() {
     let rng = RefCell::new(LcgRng(7));
     let platform = RefCell::new(FakePlatform {
-        status: (true, false, 2),
+        status: boot_status::read_status(|row| {
+            Some(match row {
+                0x40..=0x47 => 0x75,
+                0x4b..=0x4d => 0xb04,
+                _ => 0x141414,
+            })
+        }),
         ..Default::default()
     });
     let presence = RefCell::new(AlwaysConfirm);
@@ -755,6 +763,30 @@ fn secure_boot_status() {
     let (sw, body) = run(&mut app, &mut fs, &apdu(0x80, INS_READ, 0x03, 0, &[]));
     assert_eq!(sw, Sw::OK);
     assert_eq!(body, vec![1, 0, 2]);
+    let detailed = apdu(0x80, INS_READ, 0x03, 1, &[]);
+    assert_eq!(
+        run(&mut app, &mut fs, &detailed),
+        (Sw::OK, vec![1, 0, 2, 1, 1, 0])
+    );
+    platform.borrow_mut().status = secure_platform().status;
+    assert_eq!(
+        run(&mut app, &mut fs, &detailed),
+        (Sw::OK, vec![1, 1, 0, 1, 1, 1])
+    );
+    platform.borrow_mut().status = boot_status::read_status(|row| match row {
+        0xf83 => None,
+        0xf85 => Some(0),
+        _ => Some(0),
+    });
+    assert_eq!(
+        run(&mut app, &mut fs, &detailed),
+        (Sw::OK, vec![0, 0, 0xff, 0xff, 0, 0])
+    );
+    platform.borrow_mut().status = boot_status::read_status(|_| None);
+    assert_eq!(
+        run(&mut app, &mut fs, &detailed),
+        (Sw::MEMORY_FAILURE, vec![])
+    );
 }
 
 #[test]

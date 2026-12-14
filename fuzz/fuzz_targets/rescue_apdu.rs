@@ -97,6 +97,7 @@ impl Platform for FakePlatform {
             enabled: self.secure_boot,
             locked: false,
             bootkey: 0,
+            policy: None,
         }
     }
     fn now(&self) -> Option<u32> {

@@ -36,7 +36,9 @@ import os
 import pathlib
 import stat
 import sys
+import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -76,7 +78,7 @@ class Board:
 
     def __init__(self, cut_after_ms, every_ms=100.0, status=STATUS_PROCESSING,
                  reset_takes_ms=487.2, notices=True, read_timeout_ms=None,
-                 deliver_writes=True, quiet_after_ms=None,
+                 deliver_writes=True, quiet_after_ms=None, write_delay_ms=0,
                  keepalive_cid=CID, busy_elsewhere=False, response=b"\x00", first_after_ms=None):
         self.cut_after_ms = cut_after_ms      # None: the supply never goes
         self.every_ms = every_ms              # the keepalive cadence
@@ -86,21 +88,25 @@ class Board:
         self.notices = notices                # does the handle raise at all?
         self.read_timeout_ms = read_timeout_ms  # hidapi's own budget, scaled
         self.deliver_writes = deliver_writes
+        self.write_delay_ms = write_delay_ms
         self.quiet_after_ms = quiet_after_ms  # a powered device that stops answering
         self.keepalive_cid = keepalive_cid
         self.busy_elsewhere = busy_elsewhere
         self.response = response              # the CBOR body the RESET answers
         self.sender_started = None
+        self.first_write = None
         self.true_cut = None
         self.saw_reset_request = False
         self.sent = 0                         # keepalives written so far
         self.sent_at = []                     # …and when each one really went
 
     def arm(self):
-        if self.sender_started is None:
-            self.sender_started = time.perf_counter()
+        if self.first_write is None:
+            if self.write_delay_ms:
+                time.sleep(self.write_delay_ms / 1000)
+            self.first_write = time.perf_counter()
             if self.cut_after_ms is not None:
-                self.true_cut = self.sender_started + self.cut_after_ms / 1000
+                self.true_cut = self.first_write + self.cut_after_ms / 1000
 
     def powered(self):
         return self.true_cut is None or time.perf_counter() < self.true_cut
@@ -132,12 +138,12 @@ class FakeHid:
             # An unpowered board writes nothing, whether or not the handle
             # notices; a wedged one stops writing while still powered.
             quiet = (board.quiet_after_ms is not None
-                     and now - board.sender_started >= board.quiet_after_ms / 1000)
+                     and now - board.first_write >= board.quiet_after_ms / 1000)
             if (board.saw_reset_request or board.busy_elsewhere) and board.powered() and not quiet:
                 if (board.saw_reset_request
-                        and now - board.sender_started >= board.reset_takes_ms / 1000):
+                        and now - board.first_write >= board.reset_takes_ms / 1000):
                     return frame(CTAPHID_CBOR, board.response)
-                due = board.sender_started + (board.first_after_ms + board.sent * board.every_ms) / 1000
+                due = board.first_write + (board.first_after_ms + board.sent * board.every_ms) / 1000
                 if now >= due:
                     board.sent += 1
                     board.sent_at.append(now)
@@ -212,6 +218,13 @@ def stub(mod, board, post_cut_assertion=0x36, options=None, backup=None,
     """Everything but the tapped RESET, which is the path under test."""
     real_send_cbor = mod.send_cbor
 
+    class Sender(threading.Thread):
+        def start(self):
+            # The record counts from worker.start(). The first write can be
+            # several milliseconds later on a busy runner.
+            board.sender_started = time.perf_counter()
+            super().start()
+
     def fake_wait_gone(timeout=None):
         if gone is not None:
             return gone()
@@ -228,6 +241,7 @@ def stub(mod, board, post_cut_assertion=0x36, options=None, backup=None,
             return real_send_cbor(dev, cid, payload)   # the tapped path, unstubbed
         return b"\x00"
 
+    mod.threading = SimpleNamespace(Thread=Sender)
     mod.replug.wait_gone = fake_wait_gone
     mod.replug.wait_back = fake_wait_back
     mod.replug.reset = lambda dev=None, why="": (FakeHid(board), CID)
@@ -267,13 +281,7 @@ class Run:
         return [line for _, line in self.stamps if fragment in line]
 
     def zero(self):
-        """The record's zero in perf_counter terms, owned by the HARNESS.
-
-        `board.sender_started` is stamped by the first write, a few hundred
-        microseconds after the script's own `opened`. Deriving it from a
-        RECORDED field instead would make every mutant that moves that field
-        look like one that moved the bounds.
-        """
+        """Observe the sender's release independently of the recorded fields."""
         return self.board.sender_started
 
     def true_cut_ms(self):
@@ -415,10 +423,10 @@ def scenarios(path, default, tmp):
         return last
 
     return {
-        # the default relay arm, cut at its own commanded delay
-        # Keep the first-frame floor independent of a mutated cut delay;
-        # a faster following cadence leaves scheduler room before cutoff.
+        # Delay the first write beyond both tolerances to expose a wrong
+        # time origin. Keep the first frame independent of a mutated delay.
         "torn-default": R("torn-default", board=Board(cut_after_ms=default + 5,
+                         write_delay_ms=2 * KEEPALIVE_TOL_MS,
                          every_ms=load(SCRIPT, None).KEEPALIVE_MS / 2,
                          first_after_ms=load(SCRIPT, None).KEEPALIVE_MS)),
         # hidapi's read TIMES OUT and returns EMPTY; the handle never notices.

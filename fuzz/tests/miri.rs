@@ -1320,6 +1320,7 @@ fn miri_rescue_apdu() {
                 enabled: true,
                 locked: false,
                 bootkey: 0,
+                policy: None,
             }
         }
         fn now(&self) -> Option<u32> {

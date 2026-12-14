@@ -18,6 +18,16 @@ fn status(copies: [u32; 8], flags: [u32; 3]) -> SecureBootStatus {
 }
 
 #[test]
+fn legacy_hardening_can_have_both_page_locks_without_the_second_debug_flag() {
+    let st = status([0x75; 8], [0xe01; 3]);
+    assert!(st.enabled && !st.locked);
+    assert_eq!(st.bootkey, 0);
+    let policy = st.policy.unwrap();
+    assert_eq!(policy.page_locks, [Some(true); 2]);
+    assert!(!policy.hardening_complete);
+}
+
+#[test]
 fn enable_uses_three_of_eight_without_trusting_first_copy() {
     for count in 0..8 {
         let mut copies = [0; 8];
@@ -64,6 +74,7 @@ fn flags_use_physical_majority_and_read_failures_refuse_claims() {
             (row != missing).then_some(if row < BOOT_FLAGS1_ROW { 0x77 } else { 0xe01 })
         });
         assert!(!st.enabled && !st.locked);
+        assert!(st.policy.is_none());
         assert_eq!(st.bootkey, 0xff);
     }
 }
@@ -93,6 +104,18 @@ fn locked_requires_complete_page_locks_but_read_error_does_not_change_enable() {
             assert!(st.enabled);
             assert!(!st.locked);
             assert_eq!(st.bootkey, 0);
+            let policy = st.policy.unwrap();
+            assert!(policy.hardening_complete);
+            assert_eq!(
+                policy.page_locks,
+                PAGE_LOCK_ROWS.map(|row| {
+                    if row == missing {
+                        lock.map(|_| false)
+                    } else {
+                        Some(true)
+                    }
+                })
+            );
         }
     }
 }

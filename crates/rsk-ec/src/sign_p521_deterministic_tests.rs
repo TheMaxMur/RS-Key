@@ -2,7 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 use super::*;
-use ecdsa::signature::hazmat::PrehashVerifier;
+use ecdsa::signature::hazmat::{PrehashSigner, PrehashVerifier};
 use elliptic_curve::scalar::IsHigh;
 
 std::thread_local! {
@@ -35,15 +35,7 @@ fn raw_prehash_and_non_byte_aligned_boundaries_match_upstream() {
         let d = NonZeroScalar::<NistP521>::new(scalar).unwrap();
         for length in [1, 31, 32, 33, 63, 64, 65, 66, 67, 129, 256, 1024] {
             let digest = &prehash[..length];
-            let order = NistP521::ORDER;
-            let mut generator =
-                rfc6979::KGenerator::<Digest, Uint>::new(&d.to_repr(), digest, &[], &order);
-            let mut bytes = p521::FieldBytes::default();
-            generator.fill_next_k(&mut bytes);
-            let nonce = NonZeroScalar::<NistP521>::from_repr(bytes).unwrap();
-            // 0.17.1's hazmat API applies the same bits2int to the prehash that
-            // `sign` applies; a pre-canonicalised scalar would shift it twice.
-            let (expected, _) = ecdsa::hazmat::sign_prehashed(&d, &nonce, digest).unwrap();
+            let expected: p521::ecdsa::Signature = key.sign_prehash(digest).unwrap();
             let actual = sign(&d, digest);
             assert_eq!(actual.to_bytes(), expected.to_bytes(), "length {length}");
             key.verifying_key().verify_prehash(digest, &actual).unwrap();

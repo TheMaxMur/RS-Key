@@ -12,12 +12,20 @@ const PAGE_LOCK_ROWS: [usize; 2] = [0xf83, 0xf85];
 const PAGE_LOCK_BL_NS_RO: u32 = 0x141414;
 const HARDEN_MASK: u32 = (1 << 1) | (1 << 2) | (1 << 4) | (3 << 5);
 
+#[derive(Clone, Copy)]
+pub struct BootPolicy {
+    /// Full BL/NS read-only copies on pages 1 and 2, or None for a failed read.
+    pub page_locks: [Option<bool>; 2],
+    pub hardening_complete: bool,
+}
+
 /// Read all copies; an unreadable row cannot establish a boot-policy claim.
 pub fn read_status(mut read: impl FnMut(usize) -> Option<u32>) -> SecureBootStatus {
     let unknown = SecureBootStatus {
         enabled: false,
         locked: false,
         bootkey: 0xff,
+        policy: None,
     };
     let mut copies = [0; CRIT1_COPIES];
     for (i, value) in copies.iter_mut().enumerate() {
@@ -37,20 +45,23 @@ pub fn read_status(mut read: impl FnMut(usize) -> Option<u32>) -> SecureBootStat
     let invalid = (flags >> 8) & 0xf;
     let trusted = flags & !invalid & 0xf;
     let bootkey = (0..4u8).find(|i| trusted & (1 << i) != 0);
-    let pages_locked = PAGE_LOCK_ROWS
-        .into_iter()
-        .all(|row| read(row).is_some_and(|raw| raw & PAGE_LOCK_BL_NS_RO == PAGE_LOCK_BL_NS_RO));
+    let policy = BootPolicy {
+        page_locks: PAGE_LOCK_ROWS
+            .map(|row| read(row).map(|raw| raw & PAGE_LOCK_BL_NS_RO == PAGE_LOCK_BL_NS_RO)),
+        hardening_complete: copies.iter().all(|raw| raw & HARDEN_MASK == HARDEN_MASK),
+    };
     // RP2350 datasheet §13.4: CRIT1 asserts each flag at three of eight copies.
     let enabled = copies.iter().filter(|raw| **raw & 1 != 0).count() >= 3 && bootkey.is_some();
     let locked = enabled
         && trusted.count_ones() == 1
         && invalid | trusted == 0xf
-        && pages_locked
-        && copies.iter().all(|raw| raw & HARDEN_MASK == HARDEN_MASK);
+        && policy.page_locks == [Some(true); 2]
+        && policy.hardening_complete;
     SecureBootStatus {
         enabled,
         locked,
         bootkey: bootkey.unwrap_or(0xff),
+        policy: Some(policy),
     }
 }
 

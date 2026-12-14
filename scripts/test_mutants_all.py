@@ -26,6 +26,9 @@ Each rule, the arm that falls when it is deleted, and in which direction:
 * `--in-diff` reads the working tree AND the files git has never seen, exits 2
   on a survivor and 0 on none, and a list that failed is not "none" — the
   `in_diff` cases.
+* `--check-baseline` rejects a new missing occurrence, even if a copy remains,
+  and allows inherited drift or a baseline update that removes it.
+* `--required` rejects unaccepted or ambiguous survivors and keeps timeouts red.
 * singular and plural summaries reach both script rows; missing and zero-test
   summaries still fail — the `singular_summary` and summary-refusal cases.
 """
@@ -61,7 +64,13 @@ done
 if [ "$list" = 1 ]; then
   cp "$FAKE/argv" "$FAKE/list-argv"
   [ -e "$FAKE/list-fails" ] && { echo "error: could not parse the diff" >&2; exit 1; }
-  if [ -n "$diff" ]; then cat "$FAKE/diff-list"; else cat "$FAKE/list"; fi
+  if [ -n "$diff" ]; then
+    cat "$FAKE/diff-list"
+  elif [[ "$PWD" == */base && -e "$FAKE/base-list" ]]; then
+    cat "$FAKE/base-list"
+  else
+    cat "$FAKE/list"
+  fi
   exit 0
 fi
 mkdir -p "$out/mutants.out"
@@ -585,6 +594,8 @@ def test_advisory_timeout_is_a_warning_after_a_complete_shard(tree):
     code, out = tree.run("--in-diff", "HEAD", "--advisory")
     assert code == 0, out
     assert "::warning::" in out and "1 timeout" in out
+    code, out = tree.run("--in-diff", "HEAD", "--required")
+    assert code == 3, out
 
 
 def test_advisory_does_not_accept_a_tool_error_with_a_summary(tree):
@@ -616,3 +627,46 @@ def test_in_diff_rejects_a_partial_shard_summary(tree):
     code, out = tree.run("--in-diff", "HEAD", "--advisory", MUTANTS_SHARD="1/2")
     assert code == 1, out
     assert "tested 1 of 2 listed mutants" in out
+
+
+@pytest.mark.parametrize("selected,missed,caught,code,message", [
+    ([F], [F], [], 0, "every survivor in this diff shard is accepted"),
+    ([H], [H], [], 2, "unaccepted survivor in the PR diff"),
+    ([G1], [G1], [], 2, "partial selection cannot establish baseline coverage"),
+    ([G1, G2], [G1], [G2], 0, "every survivor in this diff shard is accepted"),
+])
+def test_required_in_diff_counts_accepted_copies(tree, selected, missed, caught, code, message):
+    (tree.fake / "diff-list").write_text("\n".join(selected) + "\n")
+    tree.outcomes(missed=missed, caught=caught)
+    noun = "mutant" if len(selected) == 1 else "mutants"
+    tree.summary(f"{len(selected)} {noun} tested in 1s: {len(missed)} missed, {len(caught)} caught")
+    status, out = tree.run("--in-diff", "HEAD", "--required")
+    assert status == code, out
+    assert message in out, out
+
+
+def test_pr_roster_counts_missing_copies_and_ignores_inherited_drift(tree):
+    tree.accept(ACCEPTED + f"{name(G2)}\n")
+    tree.git("add", "scripts/mutants-accepted.txt")
+    tree.git("commit", "-qm", "base acceptance")
+    roster = (tree.fake / "list").read_text().replace(f"{F}\n", "")
+    (tree.fake / "base-list").write_text(roster)
+    (tree.fake / "list").write_text(roster.replace(f"{G2}\n", ""))
+    (tree.fake / "bin/uname").write_text("#!/usr/bin/env bash\necho Darwin\n")
+
+    code, out = tree.run("--check-baseline", "HEAD")
+    assert code == 1, out
+    assert f"accepted mutant missing from the PR roster (1 more): {name(G1)}" in out
+    assert name(F) not in out
+
+    tree.accept(ACCEPTED)
+    code, out = tree.run("--check-baseline", "HEAD")
+    assert code == 0, out
+    assert "no missing accepted mutants" in out
+
+
+def test_pr_roster_fails_when_the_list_fails(tree):
+    (tree.fake / "list-fails").touch()
+    code, out = tree.run("--check-baseline", "HEAD")
+    assert code == 1, out
+    assert "no missing accepted mutants" not in out

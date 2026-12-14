@@ -38,11 +38,7 @@ impl EmuPlatform {
 
 impl Platform for EmuPlatform {
     fn secure_boot_status(&self) -> SecureBootStatus {
-        SecureBootStatus {
-            enabled: false,
-            locked: false,
-            bootkey: 0xFF,
-        }
+        rsk_rescue::boot_status::read_status(|_| Some(0))
     }
 
     fn now(&self) -> Option<u32> {

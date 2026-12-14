@@ -1049,6 +1049,7 @@ every selector is supported. Probe read-only selectors individually.
 | `1E` | `01` | `00` | — | phy TLV blob (§7.1) | READ phy record; `6581` if the record cannot be read (never the never-written default — the host RMWs on this answer) |
 | `1E` | `02` | `00` | — | `free ‖ used ‖ kv_total ‖ nfiles ‖ flash_size` (5×BE4 = 20 B) | READ flash usage |
 | `1E` | `03` | `00` | — | `enabled(1) ‖ locked(1) ‖ bootkey_slot(1)` (`FF` = none) | READ secure-boot status; `locked` requires one trusted key, all other slots revoked, both debug disables, complete hardening and page-1/2 BL/NS lock copies |
+| `1E` | `03` | `01` | — | `enabled ‖ locked ‖ bootkey_slot ‖ page1 ‖ page2 ‖ hardening` (6 B) | READ the same summary and its policy checks, from `bcdDevice 0x0BFB` |
 | `1E` | `04` | `01` | — | `YYYY(BE2) Mon Day Wday Hour Min Sec` (8 B) | READ RTC (civil). January is month `0`, Sunday is weekday `0`. `6985` if unset |
 | `1E` | `04` | `02` | — | epoch seconds (BE4) | READ RTC (Unix); `6985` if unset |
 | `1E` | `06` | `00` | — | `required(1) ‖ version(1) ‖ capacity(1)` | READ anti-rollback state |
@@ -1061,6 +1062,15 @@ every selector is supported. Probe read-only selectors individually.
 | `1E` | `08` | `00` | — | `format(1) ‖ ready(1)` | Storage state: `02 01` means active v2 authority; `02 00` means recovery required |
 | `20` | `00` | `00` | `"INITV2"` | — | Initialize wholly erased storage; physical confirmation required, occupied/active media refused; success queues a warm restart |
 | `20` | `01` | `00` | `"IMPORTV2"` | — | Explicitly trust and import readable legacy records; physical confirmation required; success queues a warm restart |
+
+For `1E/03`, P2 `01` reports each page's full bootloader and Non-secure
+read-only lock copies (`01` complete, `00` incomplete, `FF` unreadable).
+`hardening` is `01` when all eight CRIT1 copies have both debug disables
+and full glitch detection, otherwise `00`. Unreadable CRIT1 or BOOT_FLAGS1
+rows return `6581` on this extended read. Older firmware ignores P2 and
+returns the original three bytes. Missing details are unknown. For example,
+`01 00 00 01 01 00` means Secure Boot is enabled on slot 0 with both page
+locks complete and hardening incomplete.
 
 For `1E/06`, `version` is the fused minimum epoch. `capacity` counts
 the 48 OTP rollback bits. The highest epoch accepted by the signing workflow

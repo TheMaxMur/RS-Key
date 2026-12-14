@@ -148,6 +148,26 @@ def test_lock_refuses_missing_debug_flag(otp, missing, capsys):
     assert "harden" in capsys.readouterr().err
 
 
+def test_status_distinguishes_closed_pages_from_missing_secure_debug_flag(otp, capsys):
+    rows, writes = otp
+    rows.update({sb.CRIT1_ROW + i: 0x75 for i in range(8)})
+    rows.update({sb.BOOT_FLAGS1_ROW + i: 0xE01 for i in range(3)})
+    rows[sb.PAGE1_LOCK1_ROW] = rows[sb.PAGE2_LOCK1_ROW] = 0x141414
+    sb.cmd_status(None)
+    output = capsys.readouterr().out
+    assert "secure boot ENABLED" in output
+    assert "page 1: complete" in output and "page 2: complete" in output
+    assert "hardening copies complete: False" in output
+    assert "BOOTSEL cannot complete hardening" in output
+    assert not writes
+    with pytest.raises(SystemExit):
+        sb.cmd_lock(SimpleNamespace(dry_run=False))
+    error = capsys.readouterr().err
+    assert "BOOTSEL cannot complete hardening" in error
+    assert "run `harden`" not in error
+    assert not writes
+
+
 def test_status_does_not_call_partial_redundancy_locked(otp, capsys):
     rows, _ = otp
     for i in range(8):

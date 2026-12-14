@@ -27,8 +27,8 @@ project — see [README.md](README.md) and
   `nix develop -c ./scripts/check-assurance.sh` (the TLA+ plumbing and the
   registries held against the prose), and commit what its `--write`/`--relock`
   asks for in the same PR. CI runs each as its own job on every pull request,
-  so both green locally is the whole bar. Don't infer success from a partial
-  build.
+  with the separate `mutants-pr` check on PRs to `develop` and `main`.
+  Don't infer success from a partial build.
 - **Bump `bcdDevice` on a firmware-behaviour change.** `device_release`
   in [firmware/src/main.rs](firmware/src/main.rs), +1 hex. Host-only changes
   (CLI, docs, CI) do **not** bump it. (Background, plus the separate
@@ -94,7 +94,8 @@ project — see [README.md](README.md) and
 - **Ask which test would notice the fix gone.** For a change under `crates/`,
   `nix develop -c ./scripts/mutants-container.sh --in-diff HEAD` (`HEAD~1` once it is
   committed) mutates only the lines you touched; each survivor is a test to write
-  or a reason to state. CI runs the same over every pull request, advisory.
+  or a reason to state. On PRs to `develop` and `main`, CI rejects unaccepted
+  survivors on changed lines and checks accepted entries against the roster.
 - **Never report unverified success.** Don't claim a fix works, a command
   succeeded, or the gate is green unless you observed it. If something couldn't
   be verified (e.g. it needs hardware), say exactly what remains unchecked.
