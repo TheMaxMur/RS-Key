@@ -89,7 +89,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `firmware/boards/waveshare-geek.toml`; `firmware-display-keys`,
   `firmware-display-keys-strong-pin` and `firmware-display-keys-always-uv` join
   the release matrix. The default and `display` builds are unchanged.
-  **bcdDevice → 0x0BFA.**
+  **bcdDevice → 0x0BFC.**
 
 ## [0.5.0] - 2026-12-03
 
