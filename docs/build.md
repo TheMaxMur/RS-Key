@@ -101,6 +101,7 @@ Several features are available as [Nix presets](#nix-build-hermetic-no-dev-shell
 | `strict-config` | Requires authorization for configuration writes on the gated paths and disables ungated CTAPHID and OTP HID config writes. With the flag off, those writes are available for YubiKey interoperability. |
 | `largeblob-ext` | Selects the CTAP 2.3 per-credential `largeBlob` extension. It replaces `largeBlobKey` and `authenticatorLargeBlobs` and stores up to 4046 bytes per discoverable credential. Client support depends on the extension the client speaks. |
 | `display` | Enables the trusted display, on-device PIN entry and local screens. Use a compatible display board and `LED_KIND=none`. See [Trusted display](guides/display.md). |
+| `display-keys` | Enables the touchless screen + button form: the panel shows the ambient status and a one-key confirm page, and the BOOTSEL button approves or declines. Mutually exclusive with `display`; use a compatible board and `LED_KIND=none`. See [Trusted display](guides/display.md#touchless-display). |
 | `preview-sign` | Enables the experimental `previewSign` extension. |
 | `no-touch` | Auto-confirms button-based presence for automated tests. Use a presence-enabled build for deployment. |
 | `fido-conformance` | Enables the conformance profile, including `strict-up`, and suppresses EdDSA advertisement. |
@@ -245,6 +246,7 @@ each published flavor and compares its UF2 bytes. See
 | `-2mb`, `-16mb` | 2 MiB with `KVMAIN=896K`, or 16 MiB with the default KV size |
 | `-romu` | `BOARD=romu` with 2 MiB flash, `KVMAIN=896K`, capacitive touch and discrete RGB |
 | `-display`, `-display-v2` | Trusted display on Waveshare V1 (CST328) or V2 (CST3530). Both use 16 MiB flash and `LED_KIND=none`. |
+| `-display-keys`, `-display-keys-strong-pin`, `-display-keys-always-uv` | Touchless display on the Waveshare RP2350-GEEK (screen + button), 16 MiB flash, `LED_KIND=none`; the suffixes add `strong-pin` / `always-uv`. |
 | `-pico` | `VIDPID=Pico` |
 | `-pqc` | `advertise-pqc` |
 | `-fips`, `-strong-pin`, `-always-uv`, `-strict-up` | Corresponding feature, also available with an added `-pqc` suffix |

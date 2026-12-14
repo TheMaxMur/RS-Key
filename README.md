@@ -56,8 +56,9 @@ Which file to take:
 | Bitmerse Romu | `romu` |
 | 16 MB flash (TenStar RP2350-USB) | `16mb` |
 | Waveshare RP2350-Touch-LCD-2.8 | `display` |
+| Waveshare RP2350-GEEK (screen + one button) | `display-keys` |
 
-The other ten images are behaviour variants (post-quantum algorithms, the FIPS
+The other twelve images are behaviour variants (post-quantum algorithms, the FIPS
 profile, `alwaysUv`, PIN hardening). Full table, plus how to verify the cosign
 signature and reproduce the build yourself: [docs/releases.md](docs/releases.md).
 

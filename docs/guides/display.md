@@ -337,6 +337,19 @@ seconds after it was plugged in. That window exists to stop a wipe being approve
 by a press collected under some other pretext; here the panel names the operation,
 so a host reset is accepted whenever you confirm it on screen — no replug.
 
+## Touchless display
+
+The same trusted-display idea without a touch pad: the **Waveshare
+RP2350-GEEK** (1.14″ screen + a single button — the `display-keys` build)
+shows the ambient status and a one-key confirm page (a short press approves, a
+hold past ~0.8 s declines). When no host has configured it for a while it shows
+a single-button read-only menu of the device's own metadata (slot states,
+credential listings, backup state, firmware identity) with its own SETTINGS
+page for the menu entry delay and screen direction. There is no on-device PIN
+pad: `uv` stays unadvertised and the host types PINs, exactly like a
+button-only key. See [hardware.md](../hardware.md) for the board and
+[releases.md](../releases.md) for the images.
+
 ## Security model
 
 ![The trusted display's Locked screen: a padlock glyph centred above "Locked" and the hint "Touch to unlock"](../images/display-locked.png)
@@ -354,7 +367,7 @@ defend against.
 
 ## See also
 
-- [Build options](../build.md): the `display` feature and its knobs.
+- [Build options](../build.md): the `display` and `display-keys` features and their knobs.
 - [Hardware](../hardware.md): boards and flashing.
 - [Host protocol §1.3](../protocol.md): CCID pinpad secure PIN entry.
 - [FIDO2 / WebAuthn](fido2.md) · [PIV](piv.md) · [OpenPGP](openpgp.md) · [Seed backup](seed-backup.md).

@@ -16,6 +16,8 @@ use embassy_rp::pio::{
 };
 use embassy_rp::{Peri, dma};
 use embassy_time::{Duration, block_for};
+#[cfg(feature = "display-keys")]
+use embedded_graphics::pixelcolor::RgbColor;
 use embedded_graphics::{
     Pixel,
     draw_target::DrawTarget,
@@ -128,6 +130,15 @@ pub(crate) struct Panel {
     dc: Output<'static>,
     // Keep the panel out of reset. Dropping an embassy GPIO output disconnects it.
     _rst: Output<'static>,
+    // GRAM window offset for partial-glass modules (the Waveshare GEEK demo uses
+    // 40/53 in landscape). Only the display-keys build has a partial glass.
+    #[cfg(feature = "display-keys")]
+    win_off: (u16, u16),
+    // The MADCTL byte the panel was brought up with (scan direction | BGR), so
+    // the display-keys build's runtime 180° flip toggles the axis bits without
+    // re-encoding the colour-order bit.
+    #[cfg(feature = "display-keys")]
+    madctl: u8,
     damage_key: rsk_ui::scene::DamageKey,
     tile_tags: [rsk_ui::scene::DamageTag; rsk_ui::scene::DAMAGE_TILES],
     tags_valid: bool,
@@ -141,6 +152,7 @@ impl OriginDimensions for Panel {
 
 impl Panel {
     // Panel construction needs all fixed hardware parts and display options.
+    #[cfg(feature = "display")]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         spi: PioDisplayTx,
@@ -164,6 +176,90 @@ impl Panel {
         panel
     }
 
+    /// The display-keys constructor: a partial-glass panel with board scan
+    /// direction and a GRAM window offset (see `boards/waveshare-geek.toml`).
+    #[cfg(feature = "display-keys")]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new_keys(
+        spi: PioDisplayTx,
+        cs: Output<'static>,
+        dc: Output<'static>,
+        rst: Output<'static>,
+        damage_key: rsk_ui::scene::DamageKey,
+        invert: ColorInversion,
+        color_order: ColorOrder,
+        madctl_scan: u8,
+        win_off: (u16, u16),
+    ) -> Self {
+        let mut panel = Self {
+            spi,
+            cs,
+            dc,
+            _rst: rst,
+            win_off,
+            madctl: madctl_scan
+                | if matches!(color_order, ColorOrder::Bgr) {
+                    0x08
+                } else {
+                    0
+                },
+            damage_key,
+            tile_tags: [0; rsk_ui::scene::DAMAGE_TILES],
+            tags_valid: false,
+        };
+        panel.reset_and_init(invert);
+        panel
+    }
+
+    /// Flip the panel 180° (the USB-C port is reversible, so a plug one way
+    /// round presents the glass upside-down to its user). Toggles the MADCTL
+    /// mirror bits (MX|MY) around the byte the panel was initialised with —
+    /// the exact mirror pair is board-agnostic. The caller repaints the next
+    /// frame after flipping, which rewrites every pixel the right way up. Only
+    /// the display-keys build flips at runtime (its SETTINGS option); the touch
+    /// build never does.
+    #[cfg(feature = "display-keys")]
+    pub(crate) fn set_scan_flip(&mut self, flip: bool) {
+        let madctl = if flip {
+            self.madctl ^ 0xC0
+        } else {
+            self.madctl
+        };
+        self.command(0x36, &[madctl]);
+    }
+
+    /// Waveshare's ST7789V2 register set: the porch / gate / VCOM / gamma
+    /// defaults that place a *partial* glass (240×135) on this controller's
+    /// larger GRAM. Omitting them leaves the display window on the controller
+    /// defaults, which misplace the frame and clip it (measured on the
+    /// RP2350-GEEK). A full-glass board shows these settings' defaults the same
+    /// either way, so only the display-keys build takes this path.
+    #[cfg(feature = "display-keys")]
+    fn init_st7789v2(&mut self) {
+        self.command(0x3A, &[PANEL_PIXEL_FORMAT_RGB565]);
+        self.command(0xB2, &[0x0C, 0x0C, 0x00, 0x33, 0x33]); // porch control
+        self.command(0xB7, &[0x35]); // gate control
+        self.command(0xBB, &[0x19]); // VCOM setting
+        self.command(0xC0, &[0x2C]); // LCM control
+        self.command(0xC2, &[0x01]); // VDV and VRH command enable
+        self.command(0xC3, &[0x12]); // VRH set
+        self.command(0xC4, &[0x20]); // VDV set
+        self.command(0xC6, &[0x0F]); // frame rate control
+        self.command(0xD0, &[0xA4, 0xA1]); // power control 1
+        self.command(
+            0xE0,
+            &[
+                0xD0, 0x04, 0x0D, 0x11, 0x13, 0x2B, 0x3F, 0x54, 0x4C, 0x18, 0x0D, 0x0B, 0x1F, 0x23,
+            ],
+        ); // positive gamma
+        self.command(
+            0xE1,
+            &[
+                0xD0, 0x04, 0x0C, 0x11, 0x13, 0x2C, 0x3F, 0x44, 0x51, 0x2F, 0x1F, 0x1F, 0x20, 0x23,
+            ],
+        ); // negative gamma
+    }
+
     fn command(&mut self, command: u8, params: &[u8]) {
         self.cs.set_low();
         self.dc.set_low();
@@ -175,6 +271,8 @@ impl Panel {
         self.cs.set_high();
     }
 
+    /// The touch build's init — upstream's sequence, unchanged.
+    #[cfg(feature = "display")]
     fn reset_and_init(&mut self, invert: ColorInversion, color_order: ColorOrder) {
         self._rst.set_low();
         block_for(Duration::from_micros(10));
@@ -206,16 +304,55 @@ impl Panel {
         block_for(Duration::from_millis(120));
     }
 
+    /// The display-keys build's init: the ST7789V2 partial-glass register set,
+    /// GRAM blanked before display-on, and MADCTL from the board's scan bits.
+    #[cfg(feature = "display-keys")]
+    fn reset_and_init(&mut self, invert: ColorInversion) {
+        self._rst.set_low();
+        block_for(Duration::from_micros(10));
+        self._rst.set_high();
+        block_for(Duration::from_millis(150));
+        self.command(0x36, &[self.madctl]);
+        self.init_st7789v2();
+        self.command(
+            if matches!(invert, ColorInversion::Inverted) {
+                0x21
+            } else {
+                0x20
+            },
+            &[],
+        );
+        self.command(0x11, &[]); // sleep out
+        block_for(Duration::from_millis(120));
+        // Blank GRAM while the display is still OFF: a freshly-powered GRAM
+        // shows a random pattern the moment display-on lands, and no amount
+        // of post-on clearing can hide that first frame. Written to black
+        // here, the first on-frame is already clean (measured on the GEEK).
+        let all = Rectangle::new(
+            EgPoint::zero(),
+            Size::new(rsk_ui::PANEL_W.into(), rsk_ui::PANEL_H.into()),
+        );
+        let _ = self.fill_solid(&all, Rgb565::BLACK);
+        self.command(0x29, &[]); // display on
+        block_for(Duration::from_millis(120));
+    }
+
     fn begin_window(&mut self, rect: rsk_ui::Rect) {
-        let right = rect.x + rect.w - 1;
-        let bottom = rect.y + rect.h - 1;
+        #[cfg(feature = "display-keys")]
+        let (ox, oy) = self.win_off;
+        #[cfg(not(feature = "display-keys"))]
+        let (ox, oy) = (0u16, 0u16);
+        let left = rect.x + ox;
+        let top = rect.y + oy;
+        let right = rect.x + rect.w - 1 + ox;
+        let bottom = rect.y + rect.h - 1 + oy;
         self.cs.set_low();
         self.dc.set_low();
         self.spi.blocking_write(&[0x2A]);
         self.dc.set_high();
         self.spi.blocking_write(&[
-            (rect.x >> 8) as u8,
-            rect.x as u8,
+            (left >> 8) as u8,
+            left as u8,
             (right >> 8) as u8,
             right as u8,
         ]);
@@ -223,8 +360,8 @@ impl Panel {
         self.spi.blocking_write(&[0x2B]);
         self.dc.set_high();
         self.spi.blocking_write(&[
-            (rect.y >> 8) as u8,
-            rect.y as u8,
+            (top >> 8) as u8,
+            top as u8,
             (bottom >> 8) as u8,
             bottom as u8,
         ]);

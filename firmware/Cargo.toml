@@ -176,6 +176,14 @@ strict-config = ["rsk-mgmt/strict-config", "rsk-fido/strict-config", "rsk-otp/st
 # scripts/build.sh --features display` (the panel is the status indicator, so there is no
 # addressable LED, which also frees GPIO16 for the backlight).
 display = ["rsk-device/display", "dep:rsk-display", "dep:rsk-ui", "dep:rsk-bip39", "dep:rsk-slip39", "dep:embedded-graphics"]
+# Screen + physical-button build for touchless display boards (e.g. the Waveshare
+# RP2350-GEEK): the panel renders the status indicator and a trusted confirm page
+# naming the pending operation, and a button press (BOOTSEL) approves it — no
+# touch pad, so no on-device PIN entry (`uv` unadvertised, CCID pinpad off).
+# Parallel to `display`, sharing only `display_panel`; the touch flow, rsk-display
+# and the backup UI crates are NOT pulled in. Build with `LED_KIND=none ...
+# --features display-keys`.
+display-keys = ["dep:rsk-ui", "dep:embedded-graphics"]
 # Serve Yubico's experimental `previewSign` WebAuthn extension (see rsk-fido's
 # feature docs). OFF by default: the default image carries none of it. Build
 # `--features preview-sign`.

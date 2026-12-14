@@ -12,7 +12,7 @@
 
 use core::cell::RefCell;
 
-use display_panel::{ColorInversion, ColorOrder};
+use crate::display_panel::{ColorInversion, ColorOrder};
 use embassy_rp::gpio::{Input, Output};
 use embassy_rp::i2c::{Blocking as I2cBlocking, I2c};
 use embassy_rp::peripherals::I2C1;
@@ -28,10 +28,8 @@ use rsk_rsa::RsaKey;
 use crate::flash_storage::FlashStorage;
 use crate::handler::FidoRng;
 
-#[path = "display_panel.rs"]
-mod display_panel;
-use display_panel::Panel;
-pub(crate) use display_panel::PioDisplayTx;
+use crate::display_panel::Panel;
+pub(crate) use crate::display_panel::PioDisplayTx;
 
 pub use rsk_display::{DeviceInfo, DeviceKeys, UI_YIELD_FLOOR_MS, piv_ref_title};
 
