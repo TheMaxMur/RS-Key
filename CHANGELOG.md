@@ -44,6 +44,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   the three-byte reply. `rsk secure-boot status` warns when page 1 already
   blocks further hardening through BOOTSEL. The `LOCKED` requirements are
   unchanged. **bcdDevice → 0x0BFB**, rsk 0.3.58, rsk-tui 0.3.26.
+- **TUI dependencies.** rsk-tui 0.3.27 updates `ecdsa` to 0.17.1
+  (RUSTSEC-2026-0675) and `elliptic-curve` to 0.14.3, matching the
+  firmware and emulator.
 - Update `p521` to 0.14.1 for RUSTSEC-2026-0662 in the firmware, emulator, and
   fuzz builds. **bcdDevice → 0x0BFA.**
 - **Build-time LED blink timing, and the Token2 Pico's status LED.** Four knobs,
