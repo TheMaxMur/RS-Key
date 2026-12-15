@@ -798,11 +798,11 @@ async fn main(spawner: Spawner) {
                 otp_key: mkek.map(|k| k.expose()),
                 latched,
             };
-            // A fused key the boot cannot read is no blank page: each step in the else
-            // would re-seal, provision or migrate under the chip-serial arm what only the
-            // fused root should hold. None runs, and READ 1E/07 says why.
-            if rows == KeyRows::Unreadable || !storage_ready {
+            // Never provision under the chip serial when the fused key was unreadable.
+            if rows == KeyRows::Unreadable {
                 rescue_platform::record_pre_otp_left(Some(PRE_OTP_KEY_UNREADABLE));
+            } else if !storage_ready {
+                rescue_platform::record_pre_otp_left(Some(PRE_OTP_STORAGE));
             } else {
                 // What each pass left under the pre-burn key is what the page-58 lock waits on.
                 let passes = [
@@ -919,7 +919,7 @@ async fn main(spawner: Spawner) {
     let phy = _phy;
     let rng_ref = RNG_CELL.init(RefCell::new(rng));
 
-    let device_release: u16 = 0x0BFB;
+    let device_release: u16 = 0x0BFC;
 
     {
         let (manufacturer, product) = if usb_vid == YUBICO_VID {

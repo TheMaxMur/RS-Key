@@ -382,8 +382,8 @@ Restore the known-good image and check that it boots.
 
 ### After it's on
 
-Reuse the floor for routine updates. Raising it from 3 to 5 spends two
-logical bits and excludes signed versioned images below 5. The two
+Reuse the floor for routine updates. Raising it from 3 to 5 sets the
+fifth bit and excludes signed versioned images below 5. The two
 standard OTP words hold 48 logical bits, which is the denominator in
 `rsk secure-boot status`. **47 is the highest version supported by the
 pinned `picotool` with those two words.** Version 48 requires a third

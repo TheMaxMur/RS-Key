@@ -53,11 +53,11 @@ pub fn required(flags0: u32) -> bool {
     flags0 & ROLLBACK_REQUIRED_BIT != 0
 }
 
-/// Thermometer count from the two (majority) version words. The bootrom burns
-/// one bit per epoch; counting set bits — rather than scanning for the highest —
-/// reads the same value even if a copy ever ends up sparse.
+/// The ROM sets bit (version - 1) and can skip intermediate versions.
+/// Match inline_arm8_highest_bit in the RP2350 bootrom's varm_blocks.c.
 pub fn version_count(version0: u32, version1: u32) -> u8 {
-    ((version0 & 0x00FF_FFFF).count_ones() + (version1 & 0x00FF_FFFF).count_ones()) as u8
+    let bits = u64::from(version0 & 0x00FF_FFFF) | (u64::from(version1 & 0x00FF_FFFF) << 24);
+    (u64::BITS - bits.leading_zeros()) as u8
 }
 
 #[cfg(test)]

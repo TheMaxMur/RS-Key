@@ -1072,7 +1072,9 @@ returns the original three bytes. Missing details are unknown. For example,
 `01 00 00 01 01 00` means Secure Boot is enabled on slot 0 with both page
 locks complete and hardening incomplete.
 
-For `1E/06`, `version` is the fused minimum epoch. `capacity` counts
+For `1E/06`, `version` is the fused minimum epoch. After bitwise majority
+voting, the highest set bit across the two 24-bit words gives the epoch
+(one-based, zero if both words are clear). `capacity` counts
 the 48 OTP rollback bits. The highest epoch accepted by the signing workflow
 is **47**. The ROM can set `ROLLBACK_REQUIRED` when installing a versioned
 signed image. Rescue `1B/48` only sets that flag and checks that Secure Boot
@@ -1089,8 +1091,11 @@ operations answer `6581`; other applets cannot be selected. Normal FIDO/U2F,
 OTP and management dispatch stay closed. Setup returns `6985` for declined
 confirmation or incompatible state, `6581` for a storage failure, `6A86` for
 invalid selectors and `6A80` for a wrong magic payload. READ `1E/07` includes
-bit `0020` while storage authority remains under the pre-OTP root. Storage
-setup performs no OTP operation.
+bit `0020` while storage authority remains under the pre-OTP root or
+storage recovery prevents the seal passes from running. Unreadable key
+rows take precedence (`FFFE`). Older firmware also returned `FFFE` for
+storage recovery. Check `1E/08` for storage readiness. Storage setup
+performs no OTP operation.
 
 The firmware automatically completes page-58 sealing at boot, including devices
 previously fused without locking. Secure code validates keys/chaff, waits for

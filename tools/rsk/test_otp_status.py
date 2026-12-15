@@ -65,6 +65,18 @@ def test_pending_migration_names_required_pin_use(monkeypatch, capsys):
     assert card.closed and all(c[1] in (0xA4, 0x1E) for c in card.calls)
 
 
+@pytest.mark.parametrize("left", [0x0020, 0xFFFE])
+def test_pending_storage_does_not_diagnose_a_permanent_key_lock(monkeypatch, capsys, left):
+    card = Card(state=b'\x01\x03' + left.to_bytes(2, "big"))
+    monkeypatch.setattr(ccid, 'readers', lambda: [card])
+    with pytest.raises(SystemExit) as error:
+        otp_status.run(None)
+    text = capsys.readouterr().out
+    assert error.value.code == 2 and 'rsk storage status' in text
+    assert 'locked away' not in text and 'rsk otp burn' not in text
+    assert card.closed
+
+
 def test_unavailable_reader_does_not_hide_the_working_responder(monkeypatch):
     class Unavailable(Card):
         def connect(self):

@@ -20,6 +20,7 @@ RESCUE = bytes.fromhex("a0583fc19b7e4f21")
 LOCK_ROW = 0xFF5
 LATCH = 0x3D3D3D
 RAW_MASK = 0xFFFFFF
+SECTOR_SIZE = 4096
 MIGRATION_CUT_TIMEOUT_S = 300
 
 
@@ -123,6 +124,36 @@ def clone(source, dest):
     shutil.copyfile(otp_path(source), otp_path(dest))
 
 
+def storage_region(image):
+    listing = subprocess.check_output(["arm-none-eabi-nm", "-n", str(image)], text=True)
+    symbols = {line.split()[-1]: int(line.split()[0], 16) for line in listing.splitlines()
+               if line.endswith(("__kvmain_start", "__kvcnt_end"))}
+    return slice(symbols["__kvmain_start"], symbols["__kvcnt_end"])
+
+
+def damaged_storage(binary, image, seed, out, region, **options):
+    label = "damaged-storage"
+    store = out / f"{label}.flash"
+    clone(seed, store)
+    provision(store, 0x3C3C3C)
+    # An end marker without a start marker stops both commands at the manifest read.
+    flash = bytearray(store.read_bytes())
+    flash[region] = b"\xff" * (region.stop - region.start)
+    flash[region.start + SECTOR_SIZE - 1] = 0
+    store.write_bytes(flash)
+    otp = otp_path(store).read_bytes()
+    with boot(binary, image, store, out, label, **options) as dev:
+        assert dev.seal_status() == (3, 0x0020)
+        assert dev.apdu(bytes.fromhex("801e070000")) == bytes.fromhex("0020")
+        assert dev.apdu(bytes.fromhex("801e080000")) == bytes([2, 0])
+        dev.apdu(b"\x80\x20\x00\x00\x06INITV2", expected=0x6581)
+        dev.apdu(b"\x80\x20\x01\x00\x08IMPORTV2", expected=0x6581)
+        assert harness.fields(dev.inspect("status"))["programmed_bytes"] == "0"
+    assert store.read_bytes()[region] == flash[region], "recovery changed damaged storage"
+    assert otp_path(store).read_bytes() == otp, "recovery changed fuses"
+    return {"case": label, "passed": True}
+
+
 def run(args):
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -140,6 +171,8 @@ def run(args):
         harness.put_oath(dev)
         assert harness.calculate(dev) == harness.expected_oath(harness.KEY)
     assert rows(seed)[LOCK_ROW] == 0
+    region = storage_region(image)
+    report["cases"].append(damaged_storage(binary, image, seed, out, region, **options))
     for lock in (0, 0x003C3C, 0x010000, 0x3C3C3C, 0x3D3C3C, 0x3D3D3C):
         label = f"provisioned-{lock:06x}"
         store = out / f"{label}.flash"
@@ -165,32 +198,32 @@ def run(args):
     clone(seed, store)
     provision(store, 0x3D3D3C)
     with boot(binary, image, store, out, "closed-latch-pre-otp-replay", **options) as dev:
-        assert dev.seal_status() == (10, 0xFFFE)
+        assert dev.seal_status() == (10, 0x0020)
         assert dev.apdu(bytes.fromhex("801e080000")) == bytes([2, 0])
     assert rows(store)[LOCK_ROW] == 0x3D3D3C, "replayed storage must not authorize latch completion"
     report["cases"].append({"case": "closed-latch-pre-otp-replay-refused", "passed": True})
     store = out / "secure-only-torn-lock.flash"
     clone(seed, store)
     provision(store, 0x010100)
-    before = store.read_bytes()[0x280000:]
+    before = store.read_bytes()[region]
     with boot(binary, image, store, out, "secure-only-torn-lock", **options) as dev:
         assert dev.seal_status() == (11, 0xFFFE)
         assert dev.apdu(bytes.fromhex("801e080000")) == bytes([2, 0])
     assert rows(store)[LOCK_ROW] == 0x010100
-    assert store.read_bytes()[0x280000:] == before, "incomplete access lock migrated storage"
+    assert store.read_bytes()[region] == before, "incomplete access lock migrated storage"
     report["cases"].append({"case": "secure-only-torn-lock", "passed": True})
     for count in (1, 16, 31, 32, 48, 63):
         label = f"torn-provisioning-{count}"
         store = out / f"{label}.flash"
         clone(seed, store)
         provision(store, count=count)
-        before = store.read_bytes()[0x280000:]
+        before = store.read_bytes()[region]
         with boot(binary, image, store, out, label, **options) as dev:
             assert dev.seal_status()[0] == 5
             dev.select(RESCUE)
             assert dev.apdu(bytes.fromhex("801e080000")) == bytes([2, 0])
         assert rows(store)[LOCK_ROW] == 0
-        assert store.read_bytes()[0x280000:] == before, "torn root migrated storage"
+        assert store.read_bytes()[region] == before, "torn root migrated storage"
         report["cases"].append({"case": label, "passed": True})
     for cut in (0, 1, 255, 256, 4096):
         label = f"migration-cut-{cut}"

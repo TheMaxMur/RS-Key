@@ -147,7 +147,9 @@ def test_an_unreadable_key_past_the_latch_keeps_its_remedy(monkeypatch, capsys):
     with pytest.raises(SystemExit) as e:
         drive(monkeypatch, card)
     assert e.value.code == 2
-    assert "could not read the fused key" in capsys.readouterr().out
+    text = capsys.readouterr().out
+    assert "fused key read" in text and "rsk storage status" in text
+    assert "locked away" not in text and not card.burnt
 
 
 def test_a_lock_row_that_does_not_read_is_reported_not_taken_for_latched(monkeypatch, capsys):

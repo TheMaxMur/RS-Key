@@ -459,9 +459,8 @@ fn rollback_require_read_error_is_exec_error() {
 #[test]
 fn rollback_state_read() {
     let rng = RefCell::new(LcgRng(7));
-    // Two of three flags copies fused (majority: required), thermometer at
-    // 3 + 1 across the two words — incl. one sparse single-copy bit that
-    // must NOT count (majority zero).
+    // The highest majority bit is in the second word. Ignore the higher
+    // bit in just one copy.
     let platform = RefCell::new(FakePlatform {
         rollback_raw: Some(rollback::RollbackRaw {
             flags0: [
@@ -479,7 +478,7 @@ fn rollback_state_read() {
     let mut fs = Fs::new(RamStorage::new());
     let (sw, body) = run(&mut app, &mut fs, &apdu(0x80, INS_READ, 0x06, 0, &[]));
     assert_eq!(sw, Sw::OK);
-    assert_eq!(body, vec![1, 4, rollback::VERSION_CAPACITY]);
+    assert_eq!(body, vec![1, 25, rollback::VERSION_CAPACITY]);
 
     // Blank board: not required, version 0.
     platform.borrow_mut().rollback_raw = Some(rollback::RollbackRaw {

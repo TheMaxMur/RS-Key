@@ -20,6 +20,20 @@ import pytest
 from rsk import secureboot as sb
 
 
+@pytest.mark.parametrize("low,high,floor", [
+    (0, 0, 0), (7, 0, 3), (8, 0, 4), (0x10, 0, 5), (0x18, 0, 5),
+    (0x800000, 0, 24), (0, 1, 25), (0x10, 8, 28), (0, 0x800000, 48),
+])
+def test_status_reads_highest_majority_bit(monkeypatch, capsys, low, high, floor):
+    rows = {}
+    for base, word in ((sb.BOOT_VERSION0_ROW, low), (sb.BOOT_VERSION1_ROW, high)):
+        rows[base], rows[base + 1], rows[base + 2] = 0x400000, word, word
+    monkeypatch.setattr(sb, "require_bootsel", lambda: None)
+    monkeypatch.setattr(sb, "_raw", lambda row: rows.get(row, 0))
+    sb.cmd_status(None)
+    assert f"boot version {floor}/48" in capsys.readouterr().out
+
+
 def test_slot_key_rows():
     # BOOTKEY{n}_0 = 0x80 + n*0x10, per `picotool otp list`
     assert [sb.slot_key_row(n) for n in range(4)] == [0x80, 0x90, 0xA0, 0xB0]

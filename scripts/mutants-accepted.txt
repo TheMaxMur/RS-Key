@@ -32,6 +32,7 @@ crates/rsk-crypto/src/base64url.rs: replace | with ^ in encode
 crates/rsk-crypto/src/base64url.rs: replace | with ^ in encode
 crates/rsk-mldsa/src/sample.rs: replace | with ^ in coeff_from_three_bytes
 crates/rsk-mldsa/src/sample.rs: replace | with ^ in coeff_from_three_bytes
+crates/rsk-rescue/src/rollback.rs: replace | with ^ in version_count
 crates/rsk-rsa/src/blind_inverse.rs: replace | with ^ in top_word
 crates/rsk-rsa/src/lib.rs: replace | with ^ in mod_small
 crates/rsk-rsa/src/lib.rs: replace | with ^ in shr_into_be
