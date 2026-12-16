@@ -867,6 +867,9 @@ fn get_assertion_inner<S: Storage, R: Rng>(
     let mut sig = [0u8; MAX_SIG_LEN];
     let signed = ad.get(..ad_len + 32).ok_or(CtapError::Other)?;
     let sig_len = key.sign(signed, ctx.rng, &mut sig);
+    if sig_len == 0 {
+        return Err(CtapError::Other);
+    }
 
     // Response: { 1: {id,type}, 2: authData, 3: sig [, 4: user] [, 5: count]
     // [, 7: largeBlobKey] [, 8: unsignedExtensionOutputs] }. Fields 7 and 8 are
@@ -1195,6 +1198,9 @@ fn next_assertion_response<S: Storage, R: Rng>(
     let mut sig = [0u8; MAX_SIG_LEN];
     let signed = signed.get(..ad_len + 32).ok_or(CtapError::Other)?;
     let sig_len = key.sign(signed, ctx.rng, &mut sig);
+    if sig_len == 0 {
+        return Err(CtapError::Other);
+    }
 
     // Response: { 1: {id,type}, 2: authData, 3: sig, 4: {id[,name,displayName]} } (no count).
     let with_name = uv && name_len > 0;

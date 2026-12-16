@@ -194,19 +194,15 @@ fn get_info_fields() {
     assert_eq!(d.str().unwrap(), "usb");
     assert_eq!(d.str().unwrap(), "smart-card");
 
-    // 0x0A algorithms: [{alg, type:"public-key"} …] — the NIST ECDSA curves,
-    // then EdDSA (-8) unless `fido-conformance` suppresses it; `advertise-pqc`
-    // prepends all three ML-DSA sets in descending security order, -87 (-50),
-    // -65 (-49), -44 (-48) (default stays without them: Firefox
-    // authenticator-rs strict parse).
+    // The default avoids unknown COSE ids for strict Firefox parsers. The NIST
+    // curves and optional EdDSA follow standalone ML-DSA in descending security
+    // order (-50, -49, -48). Draft composites come first when enabled.
     assert_eq!(d.u8().unwrap(), 0x0A);
     let pqc = cfg!(feature = "advertise-pqc");
     let eddsa = cfg!(not(feature = "fido-conformance"));
-    assert_eq!(
-        d.array().unwrap().unwrap(),
-        3 + 3 * u64::from(pqc) + u64::from(eddsa)
-    );
     let mut algs = vec![];
+    #[cfg(feature = "composite-pqc")]
+    algs.extend([-57, -56, -55, -54, -58]);
     if pqc {
         algs.push(ALG_MLDSA87);
         algs.push(ALG_MLDSA65);
@@ -216,6 +212,7 @@ fn get_info_fields() {
     if eddsa {
         algs.push(ALG_EDDSA);
     }
+    assert_eq!(d.array().unwrap().unwrap(), algs.len() as u64);
     for alg in algs {
         assert_eq!(d.map().unwrap().unwrap(), 2);
         assert_eq!(d.str().unwrap(), "alg");

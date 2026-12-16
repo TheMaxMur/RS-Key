@@ -25,12 +25,14 @@ use crate::cose::{cose_key_akp, cose_key_ec2_var, cose_key_okp_var};
 
 /// Maximum DER-encoded P-256 ECDSA signature length.
 pub const MAX_DER_SIG: usize = 72;
-/// Max signature length across all credential schemes — an ML-DSA-87
-/// signature; ML-DSA-65 is 3309, ML-DSA-44 is 2420 and the EC curves top out at
-/// 141 (P-521 DER). Load-bearing: `MlDsa*::sign` refuses a short `out`, so a
-/// stale value here makes the widest scheme's signing path fold to a silent
-/// `Ok(0)` at compile time rather than fail loudly.
-pub const MAX_SIG_LEN: usize = rsk_crypto::MLDSA87_SIG_LEN; // 4627
+
+// Keep both MAX_SIG_LEN bounds current. A stale bound still compiles, but
+// CredKey::sign returns zero if the widest signature won't fit in out.
+#[cfg(not(feature = "composite-pqc"))]
+pub const MAX_SIG_LEN: usize = rsk_crypto::MLDSA87_SIG_LEN;
+#[cfg(feature = "composite-pqc")]
+/// ML-DSA-87 followed by the longest DER P-384 signature.
+pub const MAX_SIG_LEN: usize = rsk_crypto::MLDSA87_SIG_LEN + crate::composite::MAX_TRAD_SIG;
 /// Bytes the key-derivation ratchet must produce — a P-521 scalar is 66 bytes
 /// (the ML-DSA-44 seed needs only the first 32).
 pub const RATCHET_LEN: usize = 66;
@@ -116,6 +118,8 @@ impl P256Key {
 /// A multi-scheme CTAP2 credential signing key, selected by the credential's
 /// stored `curve`.
 pub enum CredKey {
+    #[cfg(feature = "composite-pqc")]
+    Composite(crate::composite::Key),
     // All four Weierstrass curves hold the bare scalar, not a `SigningKey`: building a
     // `SigningKey` eagerly derives the public key (a fixed-base mul) that getAssertion
     // never needs — it only signs. Both signing's `k·G` and `cose_public`'s `d·G` go
@@ -155,6 +159,8 @@ impl Drop for CredKey {
             Self::K256(s) => s.zeroize(),
             // Ed25519's `SigningKey` wipes itself (ed25519-dalek's `zeroize` feature),
             // and so does rsk-mldsa's expanded key, which dropping its `Box` drops.
+            #[cfg(feature = "composite-pqc")]
+            Self::Composite(_) => {}
             Self::Ed25519(_) | Self::MlDsa44(_) | Self::MlDsa65(_) | Self::MlDsa87(_) => {}
         }
         #[cfg(test)]
@@ -240,6 +246,10 @@ impl CredKey {
     /// down to 521 bits. `None` if `raw` is too short, the curve is
     /// unsupported, or the scalar is out of range `[1, n)` (a derivation failure).
     pub fn from_raw(curve: i64, raw: &[u8]) -> Option<Self> {
+        #[cfg(feature = "composite-pqc")]
+        if let Some(s) = crate::composite::lookup(curve) {
+            return crate::composite::Key::derive(s, raw).map(Self::Composite);
+        }
         match curve {
             c if c == CURVE_P256 as i64 => {
                 use p256::elliptic_curve::PrimeField;
@@ -299,6 +309,8 @@ impl CredKey {
     /// The COSE algorithm id this key signs with.
     pub fn alg(&self) -> i64 {
         match self {
+            #[cfg(feature = "composite-pqc")]
+            Self::Composite(k) => k.suite.alg,
             Self::P256(_) => ALG_ES256,
             Self::P384(_) => ALG_ES384,
             Self::P521(_) => ALG_ES512,
@@ -323,6 +335,8 @@ impl CredKey {
             bytes.len()
         }
         match self {
+            #[cfg(feature = "composite-pqc")]
+            Self::Composite(k) => k.sign(msg, rng, out).unwrap_or(0),
             Self::P256(k) => sign_p256_comb(k, msg, out),
             Self::P384(d) => sign_p384_comb(d, msg, out),
             Self::K256(d) => sign_k256_comb(d, msg, out),
@@ -388,6 +402,14 @@ impl CredKey {
                 let pk = k.verifying_key().to_bytes();
                 cose_key_okp_var(enc, alg, CURVE_ED25519, &pk)
             }
+            #[cfg(feature = "composite-pqc")]
+            Self::Composite(k) => {
+                let mut pk = [0; crate::composite::MAX_PUBLIC];
+                let n = k
+                    .public(&mut pk)
+                    .ok_or_else(|| CborError::message("composite key"))?;
+                cose_key_akp(enc, alg, &pk[..n])
+            }
             Self::MlDsa44(k) => cose_key_akp(enc, alg, &k.public_key()),
             Self::MlDsa65(k) => cose_key_akp(enc, alg, &k.public_key()),
             Self::MlDsa87(k) => cose_key_akp(enc, alg, &k.public_key()),
@@ -448,6 +470,8 @@ impl CredKey {
             }
             Self::Ed25519(k) => put(&k.verifying_key().to_bytes(), out),
             Self::MlDsa44(_) | Self::MlDsa65(_) | Self::MlDsa87(_) => None,
+            #[cfg(feature = "composite-pqc")]
+            Self::Composite(_) => None,
         }
     }
 }

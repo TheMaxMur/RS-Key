@@ -741,7 +741,10 @@ fn every_flags_value_but_the_drafts_three_is_refused() {
 fn an_ml_dsa_credential_refuses_the_extension() {
     let mut board = Board::new();
     let input = generate_key(&[ALG_ESP256_SPLIT_ARKG], Some(1));
-    for alg in [ALG_MLDSA44, ALG_MLDSA65, ALG_MLDSA87] {
+    let algorithms = [ALG_MLDSA44, ALG_MLDSA65, ALG_MLDSA87].into_iter();
+    #[cfg(feature = "composite-pqc")]
+    let algorithms = algorithms.chain(crate::composite::SUITES.map(|s| s.alg));
+    for alg in algorithms {
         let mut button = Button::touching();
         let req = mc_req(alg, Some(&input), false, false);
         assert_eq!(

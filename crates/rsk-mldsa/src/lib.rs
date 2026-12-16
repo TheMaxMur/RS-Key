@@ -56,6 +56,8 @@ pub enum Error {
     BufferTooSmall,
     /// The key was never expanded: a `zeroed()` key has a known secret.
     NotExpanded,
+    /// FIPS 204 encodes the context length in one byte.
+    ContextTooLong,
 }
 
 /// An ML-DSA-44 keypair expanded from a 32-byte seed. Holds the NTT-domain
@@ -64,6 +66,11 @@ pub enum Error {
 pub struct MlDsa44(ExpandedKey<4, 4>);
 
 impl MlDsa44 {
+    /// Verify a pure ML-DSA signature using the supplied FIPS 204 context.
+    pub fn verify_with_context(pk: &[u8], msg: &[u8], ctx: &[u8], sig: &[u8]) -> bool {
+        verify::<4, 4>(&ML_DSA_44, pk, msg, ctx, sig)
+    }
+
     /// Deterministically expand the keypair from ξ. Returned by value, so every
     /// frame it crosses keeps a copy: the firmware boxes [`Self::zeroed`] and
     /// calls [`Self::expand`] instead.
@@ -93,6 +100,20 @@ impl MlDsa44 {
     /// is the hedge randomness — fresh RNG bytes in firmware; all-zero is the
     /// spec's deterministic variant.
     pub fn sign(&self, msg: &[u8], rnd: &[u8; 32], out: &mut [u8]) -> Result<usize, Error> {
+        self.sign_with_context(msg, &[], rnd, out)
+    }
+
+    /// Hedged FIPS 204 signing with an explicit application context.
+    pub fn sign_with_context(
+        &self,
+        msg: &[u8],
+        ctx: &[u8],
+        rnd: &[u8; 32],
+        out: &mut [u8],
+    ) -> Result<usize, Error> {
+        if ctx.len() > 255 {
+            return Err(Error::ContextTooLong);
+        }
         if out.len() < MLDSA44_SIG_LEN {
             return Err(Error::BufferTooSmall);
         }
@@ -100,7 +121,7 @@ impl MlDsa44 {
             return Err(Error::NotExpanded);
         }
         self.0
-            .sign(&ML_DSA_44, msg, &[], rnd, &mut out[..MLDSA44_SIG_LEN]);
+            .sign(&ML_DSA_44, msg, ctx, rnd, &mut out[..MLDSA44_SIG_LEN]);
         Ok(MLDSA44_SIG_LEN)
     }
 }
@@ -111,6 +132,11 @@ impl MlDsa44 {
 pub struct MlDsa65(ExpandedKey<6, 5>);
 
 impl MlDsa65 {
+    /// Verify a pure ML-DSA signature using the supplied FIPS 204 context.
+    pub fn verify_with_context(pk: &[u8], msg: &[u8], ctx: &[u8], sig: &[u8]) -> bool {
+        verify::<6, 5>(&ML_DSA_65, pk, msg, ctx, sig)
+    }
+
     /// Deterministically expand the keypair from ξ. Returned by value, so every
     /// frame it crosses keeps a copy: the firmware boxes [`Self::zeroed`] and
     /// calls [`Self::expand`] instead.
@@ -138,6 +164,20 @@ impl MlDsa65 {
 
     /// Sign `msg` (empty context) into `out`; returns the signature length.
     pub fn sign(&self, msg: &[u8], rnd: &[u8; 32], out: &mut [u8]) -> Result<usize, Error> {
+        self.sign_with_context(msg, &[], rnd, out)
+    }
+
+    /// Hedged FIPS 204 signing with an explicit application context.
+    pub fn sign_with_context(
+        &self,
+        msg: &[u8],
+        ctx: &[u8],
+        rnd: &[u8; 32],
+        out: &mut [u8],
+    ) -> Result<usize, Error> {
+        if ctx.len() > 255 {
+            return Err(Error::ContextTooLong);
+        }
         if out.len() < MLDSA65_SIG_LEN {
             return Err(Error::BufferTooSmall);
         }
@@ -145,7 +185,7 @@ impl MlDsa65 {
             return Err(Error::NotExpanded);
         }
         self.0
-            .sign(&ML_DSA_65, msg, &[], rnd, &mut out[..MLDSA65_SIG_LEN]);
+            .sign(&ML_DSA_65, msg, ctx, rnd, &mut out[..MLDSA65_SIG_LEN]);
         Ok(MLDSA65_SIG_LEN)
     }
 }
@@ -156,6 +196,11 @@ impl MlDsa65 {
 pub struct MlDsa87(ExpandedKey<8, 7>);
 
 impl MlDsa87 {
+    /// Verify a pure ML-DSA signature using the supplied FIPS 204 context.
+    pub fn verify_with_context(pk: &[u8], msg: &[u8], ctx: &[u8], sig: &[u8]) -> bool {
+        verify::<8, 7>(&ML_DSA_87, pk, msg, ctx, sig)
+    }
+
     /// Deterministically expand the keypair from ξ. Returned by value, so every
     /// frame it crosses keeps a copy: the firmware boxes [`Self::zeroed`] and
     /// calls [`Self::expand`] instead.
@@ -183,6 +228,20 @@ impl MlDsa87 {
 
     /// Sign `msg` (empty context) into `out`; returns the signature length.
     pub fn sign(&self, msg: &[u8], rnd: &[u8; 32], out: &mut [u8]) -> Result<usize, Error> {
+        self.sign_with_context(msg, &[], rnd, out)
+    }
+
+    /// Hedged FIPS 204 signing with an explicit application context.
+    pub fn sign_with_context(
+        &self,
+        msg: &[u8],
+        ctx: &[u8],
+        rnd: &[u8; 32],
+        out: &mut [u8],
+    ) -> Result<usize, Error> {
+        if ctx.len() > 255 {
+            return Err(Error::ContextTooLong);
+        }
         if out.len() < MLDSA87_SIG_LEN {
             return Err(Error::BufferTooSmall);
         }
@@ -190,7 +249,7 @@ impl MlDsa87 {
             return Err(Error::NotExpanded);
         }
         self.0
-            .sign(&ML_DSA_87, msg, &[], rnd, &mut out[..MLDSA87_SIG_LEN]);
+            .sign(&ML_DSA_87, msg, ctx, rnd, &mut out[..MLDSA87_SIG_LEN]);
         Ok(MLDSA87_SIG_LEN)
     }
 }

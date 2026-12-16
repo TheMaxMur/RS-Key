@@ -27,6 +27,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replug  # noqa: E402
+from pqc_algorithms import GET_INFO_ORDERS  # noqa: E402
 from _device import find_fido2  # noqa: E402
 
 from cryptography.hazmat.primitives.asymmetric import mldsa
@@ -56,8 +57,9 @@ def main():
 
     info = Ctap2(dev).get_info()
     algs = [a["alg"] for a in info.algorithms]
-    # Default build advertises neither PQC set; advertise-pqc leads with -49, -48.
-    assert algs in ([-7, -35, -36, -8], [-49, -48, -7, -35, -36, -8]), f"algorithms: {algs}"
+    # The default advertises only classic algorithms. advertise-pqc prepends
+    # -50, -49, -48, and composite-pqc puts the draft suites first.
+    assert algs in GET_INFO_ORDERS, f"algorithms: {algs}"
     print(f"getInfo algorithms: {algs}")
     dev = replug.reset_fido2(dev, "the clean-slate reset")  # idempotent
 

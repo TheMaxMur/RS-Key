@@ -20,6 +20,8 @@ pub(super) fn observe_drop(key: &CredKey) {
             CredKey::P384(s) => **s == p384::Scalar::ONE,
             CredKey::P521(s) => **s == p521::Scalar::ONE,
             CredKey::K256(s) => **s == k256::Scalar::ONE,
+            #[cfg(feature = "composite-pqc")]
+            CredKey::Composite(_) => return,
             CredKey::Ed25519(_)
             | CredKey::MlDsa44(_)
             | CredKey::MlDsa65(_)

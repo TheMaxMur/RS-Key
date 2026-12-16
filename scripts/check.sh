@@ -511,8 +511,10 @@ run "rustdoc (emu)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manife
 # to prevent. The flag overrides `doc = false`; `--all-targets` is not a `doc` flag.
 run "rustdoc (fuzz)"           env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path fuzz/Cargo.toml --bins --no-deps --target "$HOST"
 run_tests "test (host)"              cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST"
-# The PQC-advertisement opt-in changes the getInfo shape — test both forms.
+# Standalone advertisement and draft composite support are independent.
 run_tests "test (advertise-pqc)"     cargo test -p rsk-fido --features advertise-pqc --target "$HOST" getinfo
+run_tests "test (composite-pqc)"     cargo test -p rsk-fido --features composite-pqc --target "$HOST"
+run_tests "test (both PQC features)" cargo test -p rsk-fido --features advertise-pqc,composite-pqc --target "$HOST" getinfo
 # fido-conformance suppresses the default EdDSA (-8) advertisement (the
 # shipping/default build advertises -8; this drops it for the tool) and implies
 # `strict-up`, which drops the U2F don't-enforce control byte. Run the WHOLE suite,
