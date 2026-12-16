@@ -303,6 +303,10 @@ jobs:
         if: matrix.name == 'board-romu'
         run: nix build .#firmware-romu --no-link
 
+      - name: build the Token2 Pico release package with PIN+
+        if: matrix.name == 'board-token2-pico'
+        run: nix build .#firmware-token2-pico --no-link
+
       - name: package firmware-${{ matrix.name }}.uf2
         run: |
           cp target/trustzone/combined.uf2 firmware-${{ matrix.name }}.uf2

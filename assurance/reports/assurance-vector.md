@@ -148,7 +148,7 @@ The same 40 P0-family rows, counted the other way round: per column rather than 
 | `firmware-16mb` | package | yes | 3 | 4 |
 | `firmware-romu` | package | yes | 3 | 4 |
 | `firmware-strict-config` | package | yes | 3 | 4 |
-| `pinplus` | feature | no | 3 | 4 |
+| `firmware-token2-pico` | package | yes | 3 | 4 |
 | `keygen-bench` | feature | no | 3 | 4 |
 | `core1-stats` | feature | no | 3 | 4 |
 | `bench` | feature | no | 3 | 4 |

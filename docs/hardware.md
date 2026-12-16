@@ -44,6 +44,12 @@ Use `rsk hw --transport fido --get` to see the effective `rgb_gpio` driver.
 [Romu on Crowd Supply](https://www.crowdsupply.com/bitmerse/romu) ·
 [Bitmerse's RS-Key build guide](https://github.com/bitmerse/romu/blob/main/sw/fido2-security-key/README.md)
 
+For **Token2 Pico**, use the `token2-pico` release UF2 or run
+`nix build .#firmware-token2-pico`. The board preset selects 16 MiB flash,
+the white LED on GPIO25 and BOOTSEL for presence. The release package
+also enables [PIN+](build.md#cargo-features). It uses the RS-Key AAGUID,
+which differs from the one on Token2's factory RS-Key build.
+
 ## Trusted display
 
 The `display` build currently supports one board, the **Waveshare

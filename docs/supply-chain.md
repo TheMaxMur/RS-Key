@@ -18,7 +18,7 @@ See [production.md](production.md) for that.
 
 | Layer | Artifact | What it proves |
 |---|---|---|
-| Reproducible build | the 15 `.uf2` flavors | the binary is a pure function of the source at the tag. Anyone can rebuild it — which says the BUILD is deterministic, not that the machine code preserves what the source proves |
+| Reproducible build | the 16 `.uf2` flavors | the binary is a pure function of the source at the tag. Anyone can rebuild it — which says the BUILD is deterministic, not that the machine code preserves what the source proves |
 | Repro **gate** | (CI, blocking) | the release job *fails* if any flavor doesn't rebuild bit-identical, so a non-reproducible image is never published |
 | Checksums + signature | `SHA256SUMS` + `SHA256SUMS.sigstore.json` | the hashes were signed by this repo's release workflow (keyless cosign). Up to v0.4.10 the same file is named `SHA256SUMS.cosign.bundle` |
 | Build provenance | a GitHub **attestation**, plus `rs-key-<tag>.intoto.jsonl` on the release | which reusable workflow, at which commit, on which runner built each `.uf2`. **SLSA v1 Build L3**, keyless via `attest-build-provenance`. The API copy is authoritative; the file is for offline checking |
@@ -175,8 +175,8 @@ The closed vocabulary the `Subject` column below is drawn from. Printed here bec
 | 3 | actions/cache | `none` | The cargo registry cache. Outside the Nix sandbox, so it feeds no shipped byte — `nix build` vendors from `Cargo.lock`. |
 | 4 | sigstore/cosign-installer | `none` | Installs the signer. Its pin is part of the trust base: this is the code that holds the OIDC token. |
 | 5 | resolve tag | `admission` | Shape, charset, the run's own ref, and an ancestor-of-`main` test. The ref test makes the published identity the release's: a run anywhere but at the tag it releases stops here. The rest is defence in depth: an actor who can push a tag also controls this file at that ref, so the primary control is a repository tag ruleset. |
-| 6 | build the 15 reproducible firmware flavors | `none` | Produces the images. A build alone establishes nothing — it is the rebuild below that turns it into evidence. |
-| 7 | reproducibility gate — rebuild all 15, require bit-identical | `bit-for-bit` | Recompiles every flavor already in the store and fails on a hash mismatch, so a non-reproducible image is never published. Says the BUILD is a function of its inputs; says nothing about what the machine code means. |
+| 6 | build the 16 reproducible firmware flavors | `none` | Produces the images. A build alone establishes nothing — it is the rebuild below that turns it into evidence. |
+| 7 | reproducibility gate — rebuild all 16, require bit-identical | `bit-for-bit` | Recompiles every flavor already in the store and fails on a hash mismatch, so a non-reproducible image is never published. Says the BUILD is a function of its inputs; says nothing about what the machine code means. |
 | 8 | generate the CycloneDX SBOM | `inventory` | The firmware crate's dependency tree, scoped to the shipped target. |
 | 9 | checksums | `integrity` | A digest of every `.uf2` and of the SBOM. It does not cover itself, its own signature or the provenance bundle — the last two are written after this step, and the attestation is what stands behind them. |
 | 10 | attest build provenance | `origin` | GitHub build provenance for the `.uf2` files this step is handed, bound to THIS reusable workflow's identity — the difference between SLSA Build L3 and L2. |
@@ -213,10 +213,10 @@ exit 1
 fi
 echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-# 6. build the 15 reproducible firmware flavors
+# 6. build the 16 reproducible firmware flavors
 tag="${{ steps.tag.outputs.tag }}"
 mkdir -p dist
-for pkg in firmware firmware-pqc firmware-fips firmware-fips-pqc firmware-strong-pin firmware-strong-pin-pqc firmware-always-uv firmware-always-uv-pqc firmware-strict-up firmware-strict-up-pqc firmware-display firmware-2mb firmware-16mb firmware-strict-config firmware-romu; do
+for pkg in firmware firmware-pqc firmware-fips firmware-fips-pqc firmware-strong-pin firmware-strong-pin-pqc firmware-always-uv firmware-always-uv-pqc firmware-strict-up firmware-strict-up-pqc firmware-display firmware-2mb firmware-16mb firmware-strict-config firmware-romu firmware-token2-pico; do
 echo "::group::nix build .#$pkg"
 out="$(nix build ".#$pkg" --no-link --print-out-paths)"
 label="${pkg#firmware}"; label="${label#-}"
@@ -225,13 +225,13 @@ cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"
 echo "::endgroup::"
 done
 ls -l dist
-# 7. reproducibility gate — rebuild all 15, require bit-identical
-for pkg in firmware firmware-pqc firmware-fips firmware-fips-pqc firmware-strong-pin firmware-strong-pin-pqc firmware-always-uv firmware-always-uv-pqc firmware-strict-up firmware-strict-up-pqc firmware-display firmware-2mb firmware-16mb firmware-strict-config firmware-romu; do
+# 7. reproducibility gate — rebuild all 16, require bit-identical
+for pkg in firmware firmware-pqc firmware-fips firmware-fips-pqc firmware-strong-pin firmware-strong-pin-pqc firmware-always-uv firmware-always-uv-pqc firmware-strict-up firmware-strict-up-pqc firmware-display firmware-2mb firmware-16mb firmware-strict-config firmware-romu firmware-token2-pico; do
 echo "::group::nix build .#$pkg --rebuild"
 nix build ".#$pkg" --rebuild --no-link
 echo "::endgroup::"
 done
-echo "all 15 flavors rebuilt bit-identical"
+echo "all 16 flavors rebuilt bit-identical"
 # 8. generate the CycloneDX SBOM
 tag="${{ steps.tag.outputs.tag }}"
 nix develop -c cargo cyclonedx --manifest-path firmware/Cargo.toml --target thumbv8m.main-none-eabihf --format json
@@ -333,6 +333,7 @@ The build step and the reproducibility gate iterate the same list, and a differe
 | `firmware-16mb` | `rs-key-<tag>-16mb.uf2` | `flashSize = "16M"` |
 | `firmware-strict-config` | `rs-key-<tag>-strict-config.uf2` | `--features strict-config` |
 | `firmware-romu` | `rs-key-<tag>-romu.uf2` | `board = "romu"` |
+| `firmware-token2-pico` | `rs-key-<tag>-token2-pico.uf2` | `--features pinplus`, `board = "token2-pico"` |
 
 ### Inside the sandbox
 
@@ -358,8 +359,8 @@ The files that decide what a release is. A digest here covers the parts the tabl
 | File | sha256 |
 |---|---|
 | `.github/workflows/release.yml` | `9f4218cfb9869bc458be8076f2185af6bdb734598db9b49167557dca30324a05` |
-| `.github/workflows/release-build.yml` | `5e09fe839da5c75e6bed1fa387de13db397b134642241d2eb5ecc51cc966ed09` |
-| `nix/firmware.nix` | `6ed5dd9e6661587adbf306c6b75366dae40fc37768aa7729170ddbaafba58454` |
+| `.github/workflows/release-build.yml` | `d767c4a50101d197b13854b0f576f88e7b67bbab7b4fa99e48d2e8f7bc9c2989` |
+| `nix/firmware.nix` | `f0ba02e41a215ac21dbe3de7eb86ab74709fd22d8c21f43fdd903efdb447bd1e` |
 | `scripts/build.sh` | `48059de27f8d63748ab2aeb23cca71e84e93d281330be219e7b7a7130f923db4` |
 
 The CI code that runs them, pinned by commit:
@@ -374,7 +375,7 @@ The CI code that runs them, pinned by commit:
 
 The toolchain closure — `flake.lock`, `Cargo.lock` and the tools they pin — is the table above this section, and is deliberately not restated here: one copy, one place it can rot.
 
-Published assets: `SHA256SUMS`, `SHA256SUMS.sigstore.json`, `rs-key-<tag>-16mb.uf2`, `rs-key-<tag>-2mb.uf2`, `rs-key-<tag>-always-uv-pqc.uf2`, `rs-key-<tag>-always-uv.uf2`, `rs-key-<tag>-default.uf2`, `rs-key-<tag>-display.uf2`, `rs-key-<tag>-fips-pqc.uf2`, `rs-key-<tag>-fips.uf2`, `rs-key-<tag>-pqc.uf2`, `rs-key-<tag>-romu.uf2`, `rs-key-<tag>-sbom-nonsecure.cdx.json`, `rs-key-<tag>-sbom.cdx.json`, `rs-key-<tag>-strict-config.uf2`, `rs-key-<tag>-strict-up-pqc.uf2`, `rs-key-<tag>-strict-up.uf2`, `rs-key-<tag>-strong-pin-pqc.uf2`, `rs-key-<tag>-strong-pin.uf2`, `rs-key-<tag>.intoto.jsonl`.
+Published assets: `SHA256SUMS`, `SHA256SUMS.sigstore.json`, `rs-key-<tag>-16mb.uf2`, `rs-key-<tag>-2mb.uf2`, `rs-key-<tag>-always-uv-pqc.uf2`, `rs-key-<tag>-always-uv.uf2`, `rs-key-<tag>-default.uf2`, `rs-key-<tag>-display.uf2`, `rs-key-<tag>-fips-pqc.uf2`, `rs-key-<tag>-fips.uf2`, `rs-key-<tag>-pqc.uf2`, `rs-key-<tag>-romu.uf2`, `rs-key-<tag>-sbom-nonsecure.cdx.json`, `rs-key-<tag>-sbom.cdx.json`, `rs-key-<tag>-strict-config.uf2`, `rs-key-<tag>-strict-up-pqc.uf2`, `rs-key-<tag>-strict-up.uf2`, `rs-key-<tag>-strong-pin-pqc.uf2`, `rs-key-<tag>-strong-pin.uf2`, `rs-key-<tag>-token2-pico.uf2`, `rs-key-<tag>.intoto.jsonl`.
 
 ### What this table does not read
 
@@ -403,7 +404,7 @@ nix build .#firmware            # or .#firmware-pqc, .#firmware-fips, …
 sha256sum result/firmware.uf2   # compare against SHA256SUMS
 ```
 
-CI already enforces this: the release job rebuilds all fifteen flavors with
+The release job rebuilds all sixteen flavors with
 `nix build --rebuild` and fails on any bit-level difference before publishing.
 
 ### 2. Checksum signature (keyless cosign)

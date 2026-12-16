@@ -177,11 +177,11 @@ ROW_TRANCHES = ("p0-launch", "p0b")
 
 #: Floors, AT today's counts rather than under them. A derivation that finds
 #: (almost) nothing satisfies every rule below over an empty roster, which is the
-#: shape seven guards in this tree have shipped with — but 12 against 21 packages
+#: shape seven guards in this tree have shipped with — but 12 against 22 packages
 #: catches only the collapse, never the slide, and losing four boards one at a
 #: time is how an axis quietly stops being an axis. Shrinking one for real is
 #: then a deliberate edit here, in the same diff as the shrink.
-FLOOR_PACKAGES = 21
+FLOOR_PACKAGES = 22
 FLOOR_BOARDS = 8
 FLOOR_ROWS = 41
 #: A `why` or a settling question shorter than this is a placeholder rather than
@@ -1947,7 +1947,7 @@ def render(root):
         " this page and `scripts/check.sh` diffs it.",
         "",
         "The point of the page is the thing a single-build claim hides: **the firmware"
-        " is not one thing.** Four of the nineteen images remove the physical-consent"
+        " is not one thing.** The four no-touch images remove the physical-consent"
         " gate the authorization properties are about, one swaps the CTAP large-blob"
         " surface with no flake package at all, and the board axis changes the flash"
         " geometry on which a whole KV store once survived a \"successful\" wipe.",

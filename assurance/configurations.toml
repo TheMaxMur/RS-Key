@@ -199,8 +199,9 @@ columns = [
   "firmware-strong-pin-pqc", "firmware-always-uv", "firmware-always-uv-pqc",
   "firmware-strict-up", "firmware-strict-up-pqc", "firmware-pico",
   "firmware-2mb", "firmware-16mb", "firmware-romu", "firmware-strict-config",
+  "firmware-token2-pico",
   "keygen-bench", "core1-stats", "bench", "fido-conformance", "ea-conformance-rpid",
-  "largeblob-ext", "preview-sign", "pinplus", "abrobot-16m", "abrobot-4m", "romu",
+  "largeblob-ext", "preview-sign", "abrobot-16m", "abrobot-4m", "romu",
   "seeed-xiao", "tenstar-usb", "token2-pico", "waveshare-one", "waveshare-touch-lcd",
 ]
 disposition = "out-of-scope"
@@ -392,10 +393,10 @@ settled_by = "evidence"
 text = "As `firmware-strong-pin`, on the combination with `advertise-pqc`."
 
 [[question]]
-column = "pinplus"
+column = "firmware-token2-pico"
 owner = "contributor"
 settled_by = "evidence"
-text = "The `strong-pin` floor with Token2's PIN+ refusal in place of the shape rule. Does any P0-family statement quantify over PIN values, or do they all treat the PIN as an opaque secret whose policy is someone else's row?"
+text = "Which P0 properties depend on the PIN values accepted by `pinplus`, and have the store and boot checks run on the Token2 Pico release image with its 16 MiB flash layout?"
 
 [[question]]
 column = "firmware-always-uv"

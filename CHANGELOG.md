@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **Token2 Pico release image.** `rs-key-<tag>-token2-pico.uf2` combines
+  the 16 MiB board preset with `pinplus`. It keeps the RS-Key AAGUID and
+  USB identity. `strict-up` and `advertise-pqc` stay off.
 - **[PIV attestation provisioning](docs/guides/piv.md#attestation).**
   Management authentication now allows importing or generating F9 and
   replacing its certificate independently. ATTEST uses the current issuer,

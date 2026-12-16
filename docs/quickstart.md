@@ -37,10 +37,11 @@ such as Google Chrome or Microsoft Edge.
 ## 1. Get the firmware
 
 Download the newest `rs-key-<version>-default.uf2` from the
-[releases page](https://github.com/TheMaxMur/RS-Key/releases/latest). Take
-`2mb`, `16mb` or `display` instead if that is your board;
-[releases.md](releases.md) has the table of all fourteen images, the cosign
-signature check, and the reproducibility check.
+[releases page](https://github.com/TheMaxMur/RS-Key/releases/latest).
+Choose `token2-pico` for a Token2 Pico with PIN+ or `romu` for a Bitmerse
+Romu. Other boards may need `2mb`, `16mb` or `display`. See
+[releases.md](releases.md) for the full list of images, the cosign signature
+check and the reproducibility check.
 
 Every published image is a **touch build**: FIDO operations (registering,
 logging in) require a press of the presence button, BOOTSEL by default.

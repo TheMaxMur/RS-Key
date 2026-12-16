@@ -414,6 +414,14 @@ in
         "strict-config"
       ];
     };
+    firmware-token2-pico = mkFirmware {
+      name = "firmware-token2-pico";
+      board = "token2-pico";
+      cargoFlags = [
+        "--features"
+        "pinplus"
+      ];
+    };
   };
 
   # The firmware builder itself, for arbitrary one-off declarative combos
