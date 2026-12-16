@@ -327,9 +327,9 @@ Grouped into three domains, plus the journal / backup / reset actions:
   (until a factory reset). See [seed-backup.md](seed-backup.md).
 
 ![The trusted display's Backup screen: an amber "Review needed — Seed export still open." card above rows reading Seed: Present and Backup window: Open, with Show recovery phrase and Seal backup buttons](../images/display-backup.png)
-- **Factory reset**: erases every applet's data (FIDO, PIV, OpenPGP, OATH),
-  scrubs the flash, and reboots to a blank device (gated by the device PIN, then
-  a hold). Only the org attestation and the fused OTP / secure-boot state survive.
+- **Factory reset** clears user data across applets, scrubs flash and reboots
+  after the device PIN and a hold. Org attestation, the [PIV F9
+  identity](piv.md#attestation) and fused OTP / secure-boot state survive.
 
 A display build is also exempt from the [power-up window](fido2.md#factory-reset)
 that makes a screenless key refuse a host `authenticatorReset` more than ten

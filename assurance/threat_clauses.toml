@@ -453,6 +453,11 @@ kind = "defence"
 where = "## Post-quantum notes"
 
 [[clause]]
+id = "TM-PIV-ISSUER"
+kind = "defence"
+where = "## PIV issuer trust"
+
+[[clause]]
 id = "TM-REPORTING"
 kind = "context"
 where = "## Reporting"

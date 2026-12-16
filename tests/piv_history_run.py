@@ -114,7 +114,7 @@ def execute(connection, seed, operations, reboot, capture=lambda: (), progress=l
         piv.apdu(piv_suite.INS_GET_METADATA, 0, slot, want=0x6A88, le=True)
     for object_id in OBJECTS:
         piv.apdu(piv_suite.INS_GET_DATA, 0x3F, 0xFF, piv_suite.tlv(0x5C, object_id), want=0x6A82, le=True)
-    assert reset_suite.attestation_key(piv) != previous_f9, "RESET retained F9"
+    assert reset_suite.attestation_key(piv) == previous_f9, "RESET changed F9"
     progress({"factory_reset": "9000", "factory_retry_pairs_before_VERIFY": True,
-              "keys_and_objects_removed": True, "new_F9_self_signature_verified": True})
+              "keys_and_objects_removed": True, "F9_preserved": True})
     return piv.conn

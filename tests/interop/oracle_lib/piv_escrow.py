@@ -6,7 +6,7 @@ from . import codec
 from .card_pin_matrix import piv_sign
 from .piv_matrix import key_fixture
 
-ADMIN, PRINTED, FACTORY_CERT, DISCOVERY = 0x5fff00, 0x5fc109, 0x5fff01, 0x7e
+ADMIN, PRINTED, ATTESTATION_CERT, DISCOVERY = 0x5fff00, 0x5fc109, 0x5fff01, 0x7e
 
 
 def read(session, object_id):
@@ -77,18 +77,21 @@ def run(session):
                         sdk.verify_pin(session.options.piv_pin)
                         session.check("escrow fixture restores ADMIN", read(session, ADMIN), original_admin)
                         session.check("escrow fixture restores ordinary PRINTED", read(session, PRINTED), original_printed)
-    for object_id in (DISCOVERY, FACTORY_CERT):
+    for object_id in (DISCOVERY, ATTESTATION_CERT):
         for authorized in (False, True):
+            if authorized and object_id == ATTESTATION_CERT:
+                # Even malformed writes can destroy a physical card's chain.
+                continue
             with session.case(f"piv.readonly-object.{object_id:06x}.management-{authorized}", ("P01", "P13", "P14", "G10", "G14"),
                     effects=("replace_piv_keys", "write_and_restore_piv_objects"), touch=True):
-                session.require(session.profile == "rsk", "RS-Key refuses host factory-attestation replacement", "excluded_by_profile")
+                session.require(session.profile == "rsk", "RS-Key object access checks", "excluded_by_profile")
                 with key_fixture(session) as (sdk, key):
                     original = read(session, object_id)
                     if not authorized:
                         session.select("openpgp")
                         session.select("piv")
                     result = put(session, object_id, b"must-not-replace-factory-object")
-                    session.check("read-only object refusal follows management then object validation", result.status, 0x6a80 if authorized else 0x6982)
-                    session.check("read-only object is exactly preserved", read(session, object_id), original)
+                    session.check("invalid object refusal follows management then object validation", result.status, 0x6a80 if authorized else 0x6982)
+                    session.check("existing object is exactly preserved", read(session, object_id), original)
                     sdk.verify_pin(session.options.piv_pin)
                     piv_sign(session, sdk, key)

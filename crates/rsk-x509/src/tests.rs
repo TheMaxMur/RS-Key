@@ -52,6 +52,43 @@ fn parse(der: &[u8]) -> X509Certificate<'_> {
     cert
 }
 
+#[test]
+fn statement_builder_refuses_ca_or_sha384_before_calling_the_signer() {
+    let (_, point) = key(Curve::P256, 2);
+    let issuer = Issuer {
+        name_der: &[],
+        validity_der: &[],
+        key_id: b"id",
+    };
+    for (algorithm, ca_pathlen) in [
+        (Signature::RsaSha256, Some(0)),
+        (Signature::EcdsaSha384, None),
+    ] {
+        let cert = Cert {
+            subject_cn: b"slot",
+            issuer_cn: b"issuer",
+            spki: Spki::Ec {
+                curve: Curve::P256,
+                point: &point,
+            },
+            sha384: false,
+            ca_pathlen,
+            extra: &[],
+        };
+        assert_eq!(
+            super::issue(
+                &cert,
+                &issuer,
+                algorithm,
+                &[1; 16],
+                |_, _| panic!("refused issuer signed"),
+                &mut [0; MAX_CERT]
+            ),
+            Err(Sw::WRONG_DATA)
+        );
+    }
+}
+
 fn oids(cert: &X509Certificate) -> Vec<String> {
     cert.extensions()
         .iter()

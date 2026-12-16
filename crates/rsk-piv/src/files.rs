@@ -14,6 +14,7 @@ use rsk_sdk::Rng;
 use rsk_sdk::Sw;
 use rsk_secret::Secret;
 
+use crate::attestation;
 use crate::seal;
 use crate::x509;
 
@@ -484,28 +485,26 @@ pub fn scan_files<S: Storage>(dev: &Device, fs: &mut Fs<S>, rng: &mut dyn Rng) -
             .meta_add(key_fid(SLOT_CARDMGM).get(), &[algo, pin, touch])
             .is_ok();
     }
-    let existing = seal::try_load_ec_key(dev, fs, key_fid(SLOT_ATTESTATION))?;
+    let mut plain = Secret::<[u8; seal::MAX_PLAIN]>::zeroed();
+    let existing = attestation::load(dev, fs, &mut plain)?;
+    let mut obj = [0; attestation::RECORD];
+    let (provisioned, object) = attestation::read(fs, &mut obj)?;
+    // Only the original on-card identity owes repair. A provisioned pair
+    // can legitimately be between writes, including across a reboot.
+    if provisioned || existing.as_ref().is_some_and(|key| !key.legacy) {
+        return existing.map(|_| landed).ok_or(Sw::MEMORY_FAILURE);
+    }
     let have_attestation_key = existing.is_some();
     let key = if let Some(key) = existing {
-        // A tear after the key write owes only its certificate, never a new key.
-        if key.curve() != Curve::P384 {
-            return Err(Sw::MEMORY_FAILURE);
-        }
-        key
+        key.ec()?
     } else {
         PrivKey::generate(Curve::P384, &mut crate::EcRng(rng)).ok_or(Sw::EXEC_ERROR)?
     };
     let mut point = [0u8; MAX_EC_POINT];
     let plen = key.public_point(&mut point).map_err(crate::ec_sw)?;
     let point = point.get(..plen).ok_or(Sw::EXEC_ERROR)?;
-    let mut obj = [0u8; x509::MAX_CERT + 16];
-    let certificate_matches = have_attestation_key
-        && fs
-            .try_read(EF_ATTESTATION_CERT, &mut obj)
-            .map_err(|_| Sw::MEMORY_FAILURE)?
-            .and_then(|n| obj.get(..n))
-            .and_then(x509::attestation_point)
-            == Some(point);
+    let certificate_matches =
+        have_attestation_key && x509::attestation_point(object) == Some(point);
     let mut cached = [0u8; MAX_EC_POINT];
     let cache_matches = fs
         .try_read(pubkey_fid(SLOT_ATTESTATION), &mut cached)
@@ -526,21 +525,7 @@ pub fn scan_files<S: Storage>(dev: &Device, fs: &mut Fs<S>, rng: &mut dyn Rng) -
     let _ = fs.put(pubkey_fid(SLOT_ATTESTATION), point);
     if !certificate_matches {
         let mut cert = [0u8; x509::MAX_CERT];
-        let n = x509::build_cert(
-            &x509::CertParams {
-                subject_slot: SLOT_ATTESTATION,
-                algo: ALGO_ECCP384,
-                spki: x509::Spki::Ec {
-                    curve: Curve::P384,
-                    point,
-                },
-                attestation: None,
-                ca_pathlen: Some(1),
-            },
-            &key,
-            rng,
-            &mut cert,
-        )?;
+        let n = x509::self_signed(point, &key, rng, &mut cert)?;
         let on = crate::wrap_cert_object(cert.get(..n).ok_or(Sw::EXEC_ERROR)?, &mut obj);
         fs.put(EF_ATTESTATION_CERT, obj.get(..on).ok_or(Sw::EXEC_ERROR)?)
             .map_err(|_| Sw::MEMORY_FAILURE)?;
@@ -574,7 +559,14 @@ pub fn is_piv_gate_fid(fid: u16) -> bool {
 /// objects, the pubkey cache. Deleted first, so every prefix of the wipe leaves the
 /// keys behind a gate.
 fn is_piv_secret_fid(fid: u16) -> bool {
-    is_piv_fid(fid) && !is_piv_gate_fid(fid)
+    is_piv_fid(fid) && !is_piv_gate_fid(fid) && !is_attestation_fid(fid)
+}
+
+/// F9 and its public records survive both applet and device resets.
+pub fn is_attestation_fid(fid: u16) -> bool {
+    fid == key_fid(SLOT_ATTESTATION).get()
+        || fid == EF_ATTESTATION_CERT
+        || fid == pubkey_fid(SLOT_ATTESTATION)
 }
 
 /// Progress backstop for one [`sweep`] phase: every batched `force_delete` clears
@@ -588,7 +580,7 @@ const RESET_MAX_DELETES: u32 = 1024;
 /// fixture off this rather than off a copy of the number.
 pub(crate) const SWEEP_BATCH: usize = 32;
 
-/// Factory-reset the applet: delete every PIV file and meta record
+/// Factory-reset the applet: delete PIV user files and metadata
 /// (`is_piv_fid`), then re-create the defaults. Scoped to the PIV fid range —
 /// the other applets' data must survive a PIV reset.
 pub fn reset_files<S: Storage>(dev: &Device, fs: &mut Fs<S>, rng: &mut dyn Rng) -> Result<(), Sw> {
@@ -606,7 +598,7 @@ pub fn reset_files<S: Storage>(dev: &Device, fs: &mut Fs<S>, rng: &mut dyn Rng) 
     }
 }
 
-/// Delete every live PIV file and meta record, with the at-rest lap re-armed
+/// Delete the resettable files and metadata, with the at-rest lap re-armed
 /// around the sweeps.
 fn wipe_piv<S: Storage>(fs: &mut Fs<S>) -> Result<(), Sw> {
     // A tombstone appends like a re-seal, and EF_PIN / EF_PUK migrate only on their

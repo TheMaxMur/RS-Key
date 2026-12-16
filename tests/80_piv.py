@@ -226,14 +226,11 @@ def test_attestation(piv):
     att_cert = load_der_x509_certificate(bytes(att))
     if "Attestation 9A" not in att_cert.subject.rfc4514_string():
         fail("attestation subject wrong")
-    if "Slot F9" not in att_cert.issuer.rfc4514_string():
-        fail("attestation issuer is not the F9 key")
     # F9 cert from its object, verify the chain.
     f9obj, _ = piv.apdu(INS_GET_DATA, 0x3F, 0xFF, tlv(0x5C, OBJ_ATTEST), le=True)
     f9der = parse_tlv(parse_tlv(f9obj)[0x53])[0x70]
     f9 = load_der_x509_certificate(f9der)
-    f9.public_key().verify(att_cert.signature, att_cert.tbs_certificate_bytes,
-                           ec.ECDSA(att_cert.signature_hash_algorithm))
+    att_cert.verify_directly_issued_by(f9)
     # Yubico statement OIDs present.
     oids = {e.oid.dotted_string for e in att_cert.extensions}
     for o in ("1.3.6.1.4.1.41482.3.3", "1.3.6.1.4.1.41482.3.7",

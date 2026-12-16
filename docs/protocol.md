@@ -632,20 +632,12 @@ RS-Key implements:
   Key replacement and MOVE retire the prior per-slot public-point cache before
   committing a key; failed cache retirement answers `6581`. Missing or refused
   cache refreshes fall back to the current metadata point or that key's scalar.
-  SELECT compares F9's stored certificate point and public cache with its sealed
-  P-384 key. It repairs absent, empty, truncated or preceding-key certificates
-  under that key and retires stale caches from older builds. Recreating an absent
-  F9 key removes its preceding certificate before committing the replacement;
-  a failed read, retirement or repair answers `6581`.
-  An existing F9 key that the current root cannot open, or that names another
-  curve, also makes SELECT answer `6581`, preserving the key. A later boot
-  retries unfinished root migration. Selection remains current after refusal,
-  so subsequent raw APDUs still reach PIV's command handlers and their gates.
+  [F9 provisioning](#piv-attestation) is independent of ordinary slots.
   `PUT DATA` answers `6982` without the management key, then `6A80` to a P1-P2
   other than `3FFF` and to a body that is not `5C 03 <id>` followed directly by
   `53` with its length in the shortest form; bytes after the object are ignored.
-  It stores any `5Fxxxx` but `5FFF01` (the attestation certificate, which no host
-  may write), as a YubiKey does: `5FC100`–`5FC1EF` and `5FFF00` each in its own
+  It stores `5Fxxxx` objects. `5FC100`–`5FC1EF`, `5FFF00` and the issuer
+  certificate `5FFF01` each have their own
   file, every other id in a pool of 256 objects and 32 KiB of bodies, whose next
   write answers `6A84` once either is spent, as a full YubiKey does; an empty `53`
   deletes the object, answering `9000` for one not held. An object is up to 3063
@@ -870,6 +862,56 @@ Some CCID drivers bind only to recognized VID/PID pairs. If such a driver
 omits the default `1209:F1D2`, use the repository's `ccid-rs-key` overlay or a
 `VIDPID=Yubikey5` build.
 
+
+### PIV attestation
+
+All commands below use the selected PIV applet. The first three require
+management-key authentication (`6982` without it). The last three are public.
+Successful commands return `9000`, subject to normal response chaining.
+
+| CLA INS P1 P2 | Body | Result |
+|---|---|---|
+| `00 FE alg F9` | EC `06` scalar or RSA `01` p, `02` q, optionally `03` dP, `04` dQ, `05` qInv | Replace only the private key. RS-Key derives the CRT values from the factors |
+| `00 47 00 F9` | `AC { 80 01 alg [AA 01 pin] [AB 01 touch] }` | Generate a replacement and return `7F49` public key |
+| `00 DB 3F FF` | `5C 03 5F FF 01 53 { 70 { DER } [71 01 00] [FE 00] }` | Replace only the issuer certificate. Empty `53` deletes it |
+| `00 CB 3F FF` | `5C 03 5F FF 01` | Stored `53` object or `6A82` after deletion |
+| `00 F7 00 F9` | Empty | `01` algorithm, `02` PIN and touch, `03` origin (1 generated, 2 imported), `04` public key derived from F9 (EC `86` or RSA `81` and `82`) |
+| `00 F9 slot 00` | Empty | DER v3 statement for a generated user key. Imported target `6A80`, missing target or F9 as target `6A88`, absent or unreadable issuer encoding `6985` |
+
+F9 algorithms are `11` P-256, `14` P-384, `07` RSA-2048, `05` RSA-3072 and
+`16` RSA-4096. Use fixed-width big-endian scalars or half-modulus-width
+factors with exponent 65537. IMPORT also takes the optional policy tags
+of GENERATE. Defaults are PIN once and touch never. These are metadata,
+not access gates on ATTEST. GENERAL AUTHENTICATE cannot sign with F9.
+The key cannot be moved or deleted through MOVE KEY.
+
+Use shortest definite lengths. An invalid template, unsupported algorithm
+or malformed issuer returns `6A80`. Supply a single uncompressed X.509 v2
+or v3 certificate, at most 3051 DER bytes with an encoded subject of at most
+1028 bytes and validity of at most 65 bytes. The entire object is limited to
+3063 bytes. Use command chaining above the single-frame limit. An oversized
+object or a statement exceeding the 3072-byte response buffer returns `6700`.
+
+The issuer DN and validity are copied from the stored subject and validity.
+The AKI uses its SKI or SHA-1 of the subjectPublicKey bits if absent.
+The actual F9 key selects ECDSA or RSA PKCS#1 v1.5 with SHA-256. A statement
+has a fresh positive 16-byte serial, RS-Key subject, the target SPKI, SKI,
+basicConstraints CA false and no keyUsage. Under `1.3.6.1.4.1.41482.3`,
+extension values carry firmware (`.3`, three bytes), device serial (`.7`,
+DER INTEGER), target PIN/touch (`.8`, two bytes) and form factor (`.9`,
+one byte). See [Yubico's OID profile](https://docs.yubico.com/hardware/oid/oid-piv-arc.html).
+Independent writes can leave a mismatch. Verify the statement and chain
+before relying on the result.
+
+The initial P-384 seal and plain certificate object remain readable.
+A provisioned key stores `F9 alg pin touch origin` and its scalar or five CRT
+fields in one existing PIV AES-GCM envelope. A provisioned public record
+prefixes the object with `F9` on flash only. A lone prefix records deletion.
+SELECT repairs the self-signed certificate only before either replacement.
+A failed read or unopenable key returns `6581`. Replug to retry a pending
+root migration. The dispatcher retains selection after a failed SELECT.
+Both PIV and RS-Key factory reset retain these records. See
+[provisioning and recovery](guides/piv.md#attestation).
 
 ## 6. Management applet (Yubico-compatible) — applet enable/disable
 

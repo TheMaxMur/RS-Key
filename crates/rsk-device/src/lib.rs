@@ -173,5 +173,10 @@ pub(crate) fn apply_vendor_config<S: rsk_fs::Storage>(
 // supertraits stood here only to reconcile one byte-identical declaration per
 // applet; the declarations moved into `rsk-sdk`, so the glue went with them.
 
+/// Device-wide reset retains both attestation identities.
+pub fn survives_factory_reset(fid: u16) -> bool {
+    rsk_fido::survives_factory_reset(fid) || rsk_piv::files::is_attestation_fid(fid)
+}
+
 #[cfg(test)]
 mod tests;

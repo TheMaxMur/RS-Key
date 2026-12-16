@@ -4866,143 +4866,8 @@ fn move_and_delete_key() {
     assert_eq!(sw, Sw::REFERENCE_NOT_FOUND);
 }
 
-/// The attestation identity is the device's, and no host replaces it. A YubiKey
-/// lets one: `IMPORT` into `f9` loads a host key and `PUT DATA 5FFF01` loads the
-/// matching certificate, a documented enterprise feature there. Here `f9` is
-/// generated at first boot and never leaves, so taking those two commands would
-/// let anyone holding the management key swap the device's attestation identity
-/// irreversibly over one APDU. Measured cost of the other choice, on the record:
-/// one probe pass in this project destroyed a real YubiKey's factory chain with
-/// a single `PUT DATA 5FFF01`, and no reset restores it.
-///
-/// A DELIBERATE divergence. This test exists so a parity sweep cannot quietly
-/// adopt it; the reasoning also lives in `docs/limitations.md`.
-#[test]
-fn the_attestation_identity_is_not_host_replaceable() {
-    let rng = RefCell::new(TestRng(7));
-    let pres = RefCell::new(AlwaysConfirm);
-    let mut app = PivApplet::new(SERIAL, HASH, None, &rng, &pres);
-    let mut fs = new_fs();
-    select(&mut app, &mut fs);
-    auth_mgm(&mut app, &mut fs);
-    verify_pin(&mut app, &mut fs);
-    // The key the card minted for itself, before anyone tries to displace it.
-    let (sw, before) = run(
-        &mut app,
-        &mut fs,
-        INS_GET_METADATA,
-        0,
-        SLOT_ATTESTATION,
-        &[],
-    );
-    assert_eq!(sw, Sw::OK);
-
-    let mut scalar = vec![0x06, 48];
-    scalar.extend_from_slice(&[0x11u8; 48]);
-    assert_eq!(
-        run(
-            &mut app,
-            &mut fs,
-            INS_IMPORT_ASYM,
-            ALGO_ECCP384,
-            SLOT_ATTESTATION,
-            &scalar
-        )
-        .0,
-        Sw::WRONG_DATA,
-        "IMPORT at F9"
-    );
-    // The control: the body is a key this card takes, so that `6A80` is the slot's.
-    assert_eq!(
-        run(
-            &mut app,
-            &mut fs,
-            INS_IMPORT_ASYM,
-            ALGO_ECCP384,
-            0x82,
-            &scalar
-        )
-        .0,
-        Sw::OK,
-        "the same key into 82"
-    );
-    let mut cert = vec![TAG_DATA_PATH, 0x03, 0x5F, 0xFF, 0x01, TAG_DATA_OBJECT, 0x03];
-    cert.extend_from_slice(&[0x41, 0x42, 0x43]);
-    assert_eq!(
-        run(&mut app, &mut fs, INS_PUT_DATA, 0x3F, 0xFF, &cert).0,
-        Sw::WRONG_DATA,
-        "PUT DATA 5FFF01"
-    );
-    // Neither refusal moved anything: the key, its metadata and the certificate
-    // the card signed for itself are the ones it started with.
-    let (sw, after) = run(
-        &mut app,
-        &mut fs,
-        INS_GET_METADATA,
-        0,
-        SLOT_ATTESTATION,
-        &[],
-    );
-    assert_eq!(sw, Sw::OK);
-    assert_eq!(after, before);
-    let (sw, obj) = run(
-        &mut app,
-        &mut fs,
-        INS_GET_DATA,
-        0x3F,
-        0xFF,
-        &[0x5C, 0x03, 0x5F, 0xFF, 0x01],
-    );
-    assert_eq!(sw, Sw::OK);
-    assert!(find_tag(find_tag(&obj, 0x53).unwrap(), 0x70).is_some());
-    // …and attestation still works, which is what the refusals protect.
-    assert_eq!(
-        run(
-            &mut app,
-            &mut fs,
-            INS_ATTESTATION,
-            SLOT_AUTHENTICATION,
-            0,
-            &[]
-        )
-        .0,
-        Sw::REFERENCE_NOT_FOUND,
-        "no key at 9A yet"
-    );
-    assert_eq!(
-        run(
-            &mut app,
-            &mut fs,
-            INS_ASYM_KEYGEN,
-            0,
-            SLOT_AUTHENTICATION,
-            &gen_template(ALGO_ECCP256)
-        )
-        .0,
-        Sw::OK
-    );
-    let (sw, att) = run(
-        &mut app,
-        &mut fs,
-        INS_ATTESTATION,
-        SLOT_AUTHENTICATION,
-        0,
-        &[],
-    );
-    assert_eq!(sw, Sw::OK);
-    // …signed by the key F9's certificate names: the metadata above is a cache, and
-    // a key written under it would not show there.
-    let f9cert = find_tag(find_tag(&obj, 0x53).unwrap(), 0x70).unwrap();
-    let (_, f9) = x509_parser::parse_x509_certificate(f9cert).unwrap();
-    let spk = &f9.tbs_certificate.subject_pki.subject_public_key.data;
-    let vk = p384::ecdsa::VerifyingKey::from_sec1_bytes(spk).unwrap();
-    let (_, att_cert) = x509_parser::parse_x509_certificate(&att).unwrap();
-    let digest: [u8; 32] = sha2::Sha256::digest(att_cert.tbs_certificate.as_ref()).into();
-    let sig = p384::ecdsa::Signature::from_der(&att_cert.signature_value.data).unwrap();
-    use p384::ecdsa::signature::hazmat::PrehashVerifier as _;
-    vk.verify_prehash(&digest, &sig)
-        .expect("F9's certificate does not verify the attestation");
-}
+#[path = "provisioning_tests.rs"]
+mod provisioning;
 
 /// `GET METADATA F9` answered `6A88` — "referenced data not found" — on a card
 /// that mints that key and its self-signed certificate at first boot, which is
@@ -5285,7 +5150,7 @@ fn reset_sweeps_more_files_than_one_batch() {
     // total without ever being in the same batch as these.
     let secrets = piv_fids(&mut fs)
         .into_iter()
-        .filter(|fid| !files::is_piv_gate_fid(*fid))
+        .filter(|fid| !files::is_piv_gate_fid(*fid) && !files::is_attestation_fid(*fid))
         .count();
     assert!(
         secrets > files::SWEEP_BATCH,
@@ -5405,11 +5270,8 @@ fn the_bit_group_template_is_not_an_alias_of_a_data_object() {
 /// `9000` with 418 bytes, and `FF01`, `00FF01`, `7FFF01`, `ABFF01`, `FF00` and
 /// `ABFF00` are all `6A82` (3 runs, byte-identical).
 ///
-/// Also pins `data_object_fid`'s reservation bound, which is what keeps
-/// `5FC1F0`/`5FC1F1` from being a second way into those two files — a
-/// management-key write to the attestation certificate, which
-/// `docs/limitations.md` says cannot happen. Widening the bound leaves the rest
-/// of this suite green.
+/// The reservation bound keeps `5FC1F0`/`5FC1F1` from aliasing those files
+/// and bypassing validation of the issuer object.
 #[test]
 fn an_object_id_is_its_whole_value() {
     let rng = RefCell::new(TestRng(7));
@@ -5543,6 +5405,8 @@ fn failed_reset_reprovisions_instead_of_wedging_the_applet() {
     let mut fs = Fs::new(StubbornStorage(RamStorage::new()));
     fs.scan();
     select(&mut app, &mut fs);
+    // Keep a phase-one record present even though F9 now survives reset.
+    fs.put(data_object_fid(1).unwrap(), b"owned").unwrap();
     let wrong = [0x39u8; 8];
     for _ in 0..3 {
         let _ = run(&mut app, &mut fs, INS_VERIFY, 0, 0x80, &wrong);
@@ -6401,6 +6265,7 @@ fn a_reset_re_arms_the_at_rest_lap_before_the_first_tombstone() {
     let (mut fs, medium) = new_cut_fs();
     let mut app = PivApplet::new(SERIAL, HASH, None, &rng, &pres);
     select(&mut app, &mut fs);
+    assert!(!seal::migrate_kbase(&dev, &mut fs, &mut TestRng(13)));
     fs.put(rsk_fs::EF_HARDENED, &[1]).unwrap();
     assert!(
         fs.has_data(rsk_fs::EF_HARDENED),
@@ -6426,6 +6291,7 @@ fn a_reset_re_arms_the_at_rest_lap_before_the_first_tombstone() {
     fs.scan();
     let mut app = PivApplet::new(SERIAL, HASH, None, &rng, &pres);
     select(&mut app, &mut fs);
+    assert!(!seal::migrate_kbase(&dev, &mut fs, &mut TestRng(13)));
     let slot = crate::files::key_fid(SLOT_AUTHENTICATION);
     seal::seal_put(&dev, &mut fs, &mut TestRng(3), slot, &[0x5A; 33]).unwrap();
     fs.put(rsk_fs::EF_HARDENED, &[1]).unwrap();
@@ -6463,6 +6329,7 @@ fn a_reset_retries_the_re_arm_after_the_sweep() {
     fs.scan();
     let mut app = PivApplet::new(SERIAL, HASH, None, &rng, &pres);
     select(&mut app, &mut fs);
+    assert!(!seal::migrate_kbase(&dev, &mut fs, &mut TestRng(13)));
     let slot = crate::files::key_fid(SLOT_AUTHENTICATION);
     seal::seal_put(&dev, &mut fs, &mut TestRng(3), slot, &[0x5A; 33]).unwrap();
     fs.put(rsk_fs::EF_HARDENED, &[1]).unwrap();
@@ -10408,7 +10275,7 @@ fn get_object<S: Storage>(app: &mut PivApplet, fs: &mut Fs<S>, n: u16) -> (Sw, V
 
 /// Any `5Fxxxx` outside the fixed map is an object of its own, stored, read back,
 /// rewritten in place and deleted as a YubiKey 5.8.0 does — the Yubico minidriver's
-/// `5FFF10`–`5FFF15` among them. `5FFF01` and ids that are not `5F` stay refused.
+/// `5FFF10`–`5FFF15` among them. Invalid F9 objects and non-`5F` ids stay refused.
 #[test]
 fn the_pool_keeps_any_5f_object_a_yubikey_keeps() {
     let rng = RefCell::new(TestRng(7));

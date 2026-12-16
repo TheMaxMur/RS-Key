@@ -163,6 +163,11 @@ as a JSON receipt. It needs **both interfaces** (CCID for the applet wipes,
 FIDO HID for the reset and the signature). If either is missing it refuses
 before touching anything.
 
+**PIV F9 survives offboarding from firmware `0x0BFD`.** The PIV reset
+restores the default management key and leaves the issuer able to attest
+new user keys. Revoke the enrollment or [rotate F9](piv.md#attestation)
+before reassignment. The receipt gives no evidence of an F9 rotation.
+
 **The receipt needs the audit journal, which is off by default.** The `RESET`
 event that makes the receipt mean anything is a journal entry, so on a device
 where [journalling](audit.md) was never enabled there is nothing to sign — and

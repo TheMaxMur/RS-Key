@@ -20,6 +20,7 @@
 
 extern crate alloc;
 
+mod attestation;
 mod auth;
 mod ccc;
 mod chuid;
@@ -311,10 +312,13 @@ impl<'a> PivApplet<'a> {
         // belong to other files (`auth.rs`, `rsk-device`'s `ccid.rs`); this line
         // is what holds if either moves.
         self.age_challenge(INS_ASYM_KEYGEN, p2);
-        if p1 != 0x00 || !self.sess.has_mgm || !is_key(p2) {
+        if p1 != 0x00 || !self.sess.has_mgm || !(is_key(p2) || p2 == SLOT_ATTESTATION) {
             return None;
         }
         let req = keygen::parse_gen_template(data).ok()?;
+        if p2 == SLOT_ATTESTATION && !keygen::valid_f9_template(req.algo, data, true) {
+            return None;
+        }
         let nbits = keygen::rsa_size_from_algo(req.algo)? * 8;
         let pol = keygen::resolved_policies(p2, req.pin_policy, req.touch_policy).ok()?;
         Some((p2, nbits, pol))
@@ -699,13 +703,16 @@ impl PivApplet<'_> {
         if apdu.data.first() != Some(&TAG_GEN_TEMPLATE) {
             return Sw::WRONG_DATA;
         }
-        if apdu.p1 != 0x00 || !is_key(apdu.p2) {
+        if apdu.p1 != 0x00 || !(is_key(apdu.p2) || apdu.p2 == SLOT_ATTESTATION) {
             return Sw::INCORRECT_P1P2;
         }
         let req = match keygen::parse_gen_template(apdu.data) {
             Ok(r) => r,
             Err(sw) => return sw,
         };
+        if apdu.p2 == SLOT_ATTESTATION && !keygen::valid_f9_template(req.algo, apdu.data, true) {
+            return Sw::WRONG_DATA;
+        }
         let mut rng = self.rng.borrow_mut();
         match req.algo {
             ALGO_ECCP256 | ALGO_ECCP384 | ALGO_ED25519 | ALGO_X25519 => {
@@ -757,6 +764,16 @@ impl PivApplet<'_> {
         }
         let mut obj = [0u8; objects::RECORD_MAX];
         let n = match object_fid(id) {
+            Some(EF_ATTESTATION_CERT) => {
+                return match attestation::read(fs, &mut obj) {
+                    Ok((_, [])) => Sw::FILE_NOT_FOUND,
+                    Ok((_, body)) => match push_tlv(res, TAG_DATA_OBJECT, body) {
+                        Ok(()) => Sw::OK,
+                        Err(sw) => sw,
+                    },
+                    Err(sw) => sw,
+                };
+            }
             // `Storage::read` returns the value's FULL stored length; clamp to the
             // bytes we actually hold. Host writers cap at MAX_OBJECT (put_data), so
             // this only bites a flash-corrupted over-length record.
@@ -848,6 +865,7 @@ impl PivApplet<'_> {
         };
         let id = u32::from_be_bytes([0, path[0], path[1], path[2]]);
         let fid = match (path[0], path[1], path[2]) {
+            (0x5F, 0xFF, 0x01) => return attestation::put(fs, obj),
             // ADMIN DATA (5FFF00): the protection flags. Plaintext (non-secret).
             (0x5F, 0xFF, 0x00) => EF_PIVMAN_DATA,
             // PRINTED (5FC109) carrying an escrow record: the key it holds is
@@ -877,9 +895,6 @@ impl PivApplet<'_> {
                 None => return put_pooled(fs, id, obj),
             },
             _ if objects::in_pool(id) => return put_pooled(fs, id, obj),
-            // An id not `5Fxxxx`, and `5FFF01`: no host replaces the attestation
-            // certificate, which a YubiKey allows (a probe here once destroyed a real
-            // YubiKey's factory chain with it). Deliberate; docs/limitations.md.
             _ => return Sw::WRONG_DATA,
         };
         if obj.is_empty() {
@@ -1003,16 +1018,21 @@ impl PivApplet<'_> {
                 };
                 self.slot_pubkey_tlv(dev, fs, s, head, res)
             }
-            // F9 keeps no metadata record — `scan_files` mints the key, its
-            // cached point and its certificate, and nothing needed a head. The
-            // head is therefore synthesized rather than stored, so a card an
-            // older build provisioned answers the same as a fresh one. Every
-            // field is fixed by construction: on-card ECCP384, always generated.
-            SLOT_ATTESTATION if fs.has_key(key_fid(SLOT_ATTESTATION)) => {
-                res.extend(&[0x01, 0x01, ALGO_ECCP384]);
-                res.extend(&[0x02, 0x02, ATTESTATION_PIN_POLICY, TOUCHPOLICY_NEVER]);
-                res.extend(&[0x03, 0x01, ORIGIN_GENERATED]);
-                self.slot_pubkey_tlv(dev, fs, SLOT_ATTESTATION, &[ALGO_ECCP384], res)
+            SLOT_ATTESTATION => {
+                let mut plain = Secret::<[u8; seal::MAX_PLAIN]>::zeroed();
+                let key = match attestation::load(dev, fs, &mut plain) {
+                    Ok(Some(key)) => key,
+                    Ok(None) => return Sw::REFERENCE_NOT_FOUND,
+                    Err(sw) => return sw,
+                };
+                let mut public = [0; MAX_RSA_BYTES];
+                let n = match key.public(&mut public) {
+                    Ok(n) => n,
+                    Err(sw) => return sw,
+                };
+                let [algo, pin, touch, origin] = key.head;
+                res.extend(&[1, 1, algo, 2, 2, pin, touch, 3, 1, origin]);
+                Self::public_tlv(algo, &public, n, res)
             }
             _ => Sw::REFERENCE_NOT_FOUND,
         }
@@ -1033,7 +1053,14 @@ impl PivApplet<'_> {
             Ok(n) => n,
             Err(sw) => return sw,
         };
-        let (Some(&algo), Some(public)) = (meta.first(), public.get(..pn)) else {
+        let Some(&algo) = meta.first() else {
+            return Sw::EXEC_ERROR;
+        };
+        Self::public_tlv(algo, &public, pn, res)
+    }
+
+    fn public_tlv(algo: u8, public: &[u8], pn: usize, res: &mut ResBuf) -> Sw {
+        let Some(public) = public.get(..pn) else {
             return Sw::EXEC_ERROR;
         };
         let mut body = [0u8; MAX_RSA_PUBDO];

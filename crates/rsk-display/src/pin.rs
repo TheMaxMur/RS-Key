@@ -739,7 +739,7 @@ where
     /// require a deliberate hold before erasing every applet's data. The back
     /// chevron, a slid-off finger, or the inactivity timeout all abandon it without a
     /// write. On a completed hold it shows the wiping notice, erases all flash but the
-    /// org attestation ([`rsk_fido::survives_factory_reset`]), and reboots — the next
+    /// FIDO and PIV attestation ([`rsk_device::survives_factory_reset`]), and reboots — the next
     /// boot re-provisions a fresh seed, so the device returns blank.
     ///
     /// Returns `true` once the reboot is queued, and the caller must then leave the menu
@@ -772,7 +772,7 @@ where
                 .fs
                 .borrow_mut()
                 .factory_wipe(
-                    rsk_fido::survives_factory_reset,
+                    rsk_device::survives_factory_reset,
                     rsk_fido::is_fido_seed_fid,
                     rsk_device::gates_wiped_last,
                 )

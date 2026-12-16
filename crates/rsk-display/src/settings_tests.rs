@@ -268,12 +268,15 @@ fn a_factory_reset_writes_no_edit_into_the_store_it_wiped() {
     // What declining onboarding leaves behind, so the wipe has a record to remove.
     ui.pin_declined = true;
     env.local(&mut ui).save_display_config();
+    let issuer = rsk_piv::files::EF_ATTESTATION_CERT;
+    env.fs.borrow_mut().put(issuer, b"issuer").unwrap();
 
     let started = Instant::now();
     env.local(&mut ui).run_settings();
     // Well inside the menu's own idle exit, which a menu still open over the wipe waits out.
     let left_at_once = started.elapsed() < Duration::from_millis(MENU_INACTIVITY_MS / 2);
     let phy = env.fs.borrow_mut().has_data(rsk_phy::EF_PHY);
+    assert!(env.fs.borrow_mut().has_data(issuer));
     assert_eq!(
         (ui.hooks.reboot, stored_display(&env.fs), phy, left_at_once),
         (Some(false), None, false, true),

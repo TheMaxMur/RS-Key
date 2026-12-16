@@ -7,6 +7,10 @@ use rsk_fs::storage::faults::Cut;
 
 #[test]
 fn a_device_wipe_and_its_owner_retry_defer_every_live_applets_gates() {
+    let preserved = [
+        rsk_piv::files::key_fid(rsk_piv::files::SLOT_ATTESTATION).get(),
+        rsk_piv::files::EF_ATTESTATION_CERT,
+    ];
     let seeds = [
         rsk_fido::consts::EF_KEY_DEV.get(),
         rsk_fido::consts::EF_KEY_DEV_ENC.get(),
@@ -36,7 +40,7 @@ fn a_device_wipe_and_its_owner_retry_defer_every_live_applets_gates() {
     };
     let wipe = |fs: &mut Fs<Cut>| {
         fs.factory_wipe(
-            rsk_fido::reset::survives_factory_reset,
+            crate::survives_factory_reset,
             rsk_fido::reset::is_fido_seed_fid,
             gates_wiped_last,
         )
@@ -49,6 +53,7 @@ fn a_device_wipe_and_its_owner_retry_defer_every_live_applets_gates() {
             for fid in seeds
                 .into_iter()
                 .chain(secrets)
+                .chain(preserved)
                 .chain(gates.iter().copied())
                 .chain([rsk_fido::consts::EF_BACKUP_SEALED])
             {
@@ -80,6 +85,9 @@ fn a_device_wipe_and_its_owner_retry_defer_every_live_applets_gates() {
                 .chain(gates.iter().copied())
             {
                 assert!(!fs.has_data(fid));
+            }
+            for fid in preserved {
+                assert_eq!(medium.value(fid).as_deref(), Some(&b"owned record"[..]));
             }
             assert_eq!(
                 medium.value(rsk_fido::consts::EF_ATT_CHAIN).as_deref(),

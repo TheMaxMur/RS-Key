@@ -580,7 +580,7 @@ why = "and its second. Both slots' valid bits come off flash in the response tha
 
 [[site]]
 file = "crates/rsk-piv/src/files.rs"
-line = 697
+line = 689
 call = "let gone = fs.force_delete_halves(fid);"
 verb = "force_delete_halves"
 answer = "read"
@@ -591,14 +591,14 @@ why = "the site this audit was about: PIV key fids carry EF_META heads, so the r
 
 [[site]]
 file = "crates/rsk-piv/src/files.rs"
-line = 520
+line = 519
 call = "fs.force_delete(EF_ATTESTATION_CERT)"
 verb = "force_delete"
 answer = "read"
 class = "bookkeeping"
 metadata = "none"
 disposition = "must-read"
-why = "Retire a preceding or malformed F9 certificate before its repair and before committing a replacement key. A refused removal stops SELECT so GET DATA cannot name a different attestation key after a later certificate-write failure."
+why = "Only initial provisioning and legacy repair retire a stale F9 certificate here. A refused removal stops SELECT so GET DATA cannot return it after a later write failure. Administrator-provisioned F9 records skip repair."
 
 [[site]]
 file = "crates/rsk-piv/src/objects.rs"
@@ -613,7 +613,7 @@ why = "PUT DATA with an empty body deletes a pooled object, so the removal is th
 
 [[site]]
 file = "crates/rsk-piv/src/lib.rs"
-line = 886
+line = 901
 call = "return match fs.delete(fid) {"
 verb = "delete"
 answer = "read"
@@ -624,7 +624,7 @@ why = "PUT DATA with an empty body IS the object delete, so the removal is the w
 
 [[site]]
 file = "crates/rsk-piv/src/lib.rs"
-line = 1245
+line = 1272
 call = "let dropped = fs.delete_key(key_fid(from));"
 verb = "delete_key"
 answer = "read"
@@ -635,7 +635,7 @@ why = "MOVE with to = 0xFF, the slot delete. The head earns a retry because one 
 
 [[site]]
 file = "crates/rsk-piv/src/lib.rs"
-line = 1246
+line = 1273
 call = "let _ = fs.delete(pubkey_fid(from));"
 verb = "delete"
 answer = "discarded"
@@ -647,14 +647,14 @@ why = "the source's cached public point. Heads live on key_fid alone, so this fi
 
 [[site]]
 file = "crates/rsk-piv/src/keygen.rs"
-line = 240
+line = 241
 call = "fs.force_delete(pubkey_fid(slot))"
 verb = "force_delete"
 answer = "read"
 class = "bookkeeping"
 metadata = "none"
 disposition = "must-read"
-why = "Retire the preceding key's public point before replacement; a survivor outranks the new metadata point in GET METADATA. Refusal must stop the key write, including MOVE and F9 recreation."
+why = "Retire the preceding key's public point before replacement. On ordinary slots a survivor outranks the new metadata point in GET METADATA. Refusal stops the key write, including MOVE and F9 replacement. F9 reads the sealed record directly."
 
 # --- the removals `Fs` performs on its own behalf ------------------------------
 # Derived, held both ways, and separate from the roster above for the reason the

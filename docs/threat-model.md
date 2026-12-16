@@ -656,6 +656,30 @@ The vendor MSE channel uses ML-KEM-768 alongside P-256 when the client
 supplies an encapsulation key. The standard CTAP PIN/UV protocols use their
 own key agreement. See the [MSE protocol](protocol.md#91-the-mse-channel-0x41--0x01).
 
+## PIV issuer trust
+
+The management key authorizes independent replacement of the attestation
+signer and issuer certificate. A default management key effectively grants
+that authority to the host. Even a previously secured device returns to the
+default management key after PIV reset. Reset leaves F9 usable for newly
+generated user keys. An issuer can therefore link the same device across
+owners. Revoke its enrollment or replace it before reuse.
+
+F9 uses the same at-rest seal as other PIV keys. Imported private material
+crosses the host and Non-secure transport in plaintext. Anyone retaining a
+copy can issue statements outside the card. Prefer generating F9 on-card
+and binding its public key during controlled enrollment. The applet only
+attests generated user keys and offers no general signing or private-key
+export for F9. Its public certificate can be changed independently. A
+statement may fail verification between the two provisioning operations.
+
+The card checks the issuer's encoding without establishing trust, checking
+revocation or enforcing a match. Validate the chain to an enrolled root,
+issuer identity, time, CA constraints, key usage and the expected slot key
+and policies. A self-signed RS-Key issuer and a corporate issuer both lack
+Yubico factory provenance. The compatible OIDs convey no such trust.
+See [PIV enrollment](guides/piv.md#attestation).
+
 ## Reporting
 
 This is an experimental hobby project. If you find a security issue, please

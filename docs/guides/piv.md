@@ -21,12 +21,11 @@ identify the card by its applet, not the reader name, so they work on the defaul
 build.
 
 SELECT preserves damaged empty PIN, PUK, retry and private-key records rather
-than provisioning factory credentials over them. A missing or damaged public
-attestation certificate remains repairable from its unchanged private key.
-The first SELECT loads each existing management and attestation key once.
+than provisioning factory credentials over them. The first SELECT loads each existing management and
+attestation key once. It can repair the initial self-signed P-384 certificate
+until an administrator provisions either half of the [F9 identity](#attestation).
 Build `0x0AC8` accelerates P-384 public-key derivation with four signed fixed-base
-comb groups and specialized complete doubling. It still checks the attestation
-private key against its certificate before making the key available.
+comb groups and specialized complete doubling.
 Build `0x0ACA` also uses compact SHA-2 rounds for deterministic ECDSA nonces,
 reducing P-384 signing latency without changing signatures or key validation.
 Build `0x0ACB` accelerates P-384 ECDH with constant-time Jacobian multiplication,
@@ -140,7 +139,7 @@ box.
 > shortened PUK alone by `ykman piv access set-retries` (the PIN still works),
 > both with every key intact. With both shortened, neither repair is presentable:
 > block both counters with wrong guesses and run `ykman piv reset`, which wipes
-> every PIV key and certificate. The state needed an older build *and* a host that
+> the user slots and preserves F9 on current firmware. The state needed an older build *and* a host that
 > sent a fourteen-byte reference pair, which no shipped tool emits, so it is
 > unlikely you are here — but if you are, restore the slots from backup after the
 > reset rather than looking for a gentler command.
@@ -271,8 +270,8 @@ management key's own policy with `ykman piv access change-management-key
 
 `ykman piv objects import <id> <file>` stores any `5Fxxxx` object a YubiKey
 stores — the standard `5FC1xx` set, `5FFF00`, and any other id, such as the
-`5FFF10`–`5FFF15` the Yubico minidriver keeps its container map in — except the
-attestation certificate `5FFF01`, which no host may replace. An object is up to
+`5FFF10`–`5FFF15` the Yubico minidriver keeps its container map in.
+`5FFF01` accepts a [PIV attestation certificate](#attestation). An object is up to
 3063 bytes, `6700` past that, as on a YubiKey. ykman sends one in a single
 extended APDU, which carries 3046; a larger one does not fit one CCID frame, so
 store it with a tool that chains its command. Ids outside the standard set share room for 256 objects and 32 KiB;
@@ -319,37 +318,132 @@ record. Clear the object first.
 
 ## Attestation
 
+`ykman piv keys attest 9a statement.pem` asks the F9 key to certify the
+public key and policies of a **generated** slot. Imported user keys return
+`6A80`, even when the administrator imported F9 itself. Anyone can request a
+statement or read the F9 certificate. There is no private-key export, MOVE,
+DELETE KEY or general signing operation for F9.
+
+On first use the card generates a P-384 key and a self-signed RS-Key CA.
+Trust that CA only if you enrolled it through a trusted channel. You can
+replace it with a dedicated issuer under your own CA. Neither chain proves
+Yubico manufacture. [FIDO enterprise attestation](attestation.md) is separate.
+
+### Compatibility with YubiKey 5
+
+| Operation | RS-Key from `0x0BFD` | Evidence or limit |
+|---|---|---|
+| Import F9, then write and read `5FFF01` | P-256, P-384, RSA-2048, RSA-3072 and RSA-4096 | All five via ykman 5.9.2 and yubico-piv-tool 2.7.3 on the emulator |
+| Generate F9, then issue a certificate for its public key | Same five algorithms | Both tools on the emulator |
+| Independent updates | The other half stays unchanged. A mismatch can produce an unverifiable statement | [Yubico replacement guidance](https://docs.yubico.com/yesdk/users-manual/application-piv/attestation.html) and emulator tests |
+| Certificate input | One uncompressed DER X.509 v2 or v3 issuer with a nonempty subject | RS-Key checks structure and lengths before writing. No gzip or chain bundle |
+| PIV reset | Retains the current F9 key and certificate, including a deliberate certificate deletion | [Yubico PIV slots](https://docs.yubico.com/yesdk/users-manual/application-piv/slots.html) and emulator reset |
+| RS-Key device reset | Also retains F9 | RS-Key policy, tested on simulated storage |
+
+The client tests use emulated CCID. The native tool ran with a test PC/SC
+reader. These checks cover APDUs and certificate verification. USB discovery
+and physical YubiKey provisioning were outside the tests. See the
+[wire profile](../protocol.md#piv-attestation) for limits and status words.
+
+For `ykman` 5.9.2 over USB, keep the issuer at **3037 DER bytes or less**.
+The client limits an extended APDU to 3062 bytes, including 25 bytes of
+headers and object framing. In the emulator, 3037 bytes worked and the
+client rejected 3038 before transmission. Chained short APDUs carried the
+full 3051-byte issuer with a 1028-byte encoded subject. Both chains verified
+with RSA-4096 for the root, F9 and the user slot.
+
+### Enrolling an issuer under a corporate CA
+
+**Check the device serial first.** Replacing F9 permanently retires the
+previous key. Use a dedicated test RS-Key for this example. Set a unique
+management key before enrollment. Let ykman prompt for it. Keep the CA
+private key on the CA service.
+
+Generate a unique issuer on the device and submit `f9-public.pem` through
+your CA's authenticated public-key enrollment process. The CA must support
+enrollment without signing a CSR on F9.
+
 ```sh
-ykman piv keys attest 9a attestation.pem
+ykman piv keys generate -a ECCP384 f9 f9-public.pem
 ```
 
-Proves a slot key was generated on-device, not imported. The attestation
-certificate is signed on-card by the `f9` key (a P-384 CA key, self-signed at
-first boot) and carries the standard Yubico OIDs: firmware version, device
-serial, the slot's pin/touch policy and the form factor. It names no key usage,
-as a YubiKey's OpenPGP statement names none: it says where the key came from, not
-what the key is for. Subject/issuer
-names are `C=ES, O=RS-Key, CN=RS-Key PIV …`. Read the `f9` CA cert with:
+If your CA needs a signed CSR, use this **alternative** on a trusted
+provisioning host. Protect the encrypted key file and its passphrase.
+Any retained copy can issue statements independently of the card.
 
 ```sh
-ykman piv certificates export f9 attestation-ca.pem
+umask 077
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -aes-256-cbc -out f9-key.pem
+openssl req -new -key f9-key.pem -subj '/O=Example/CN=RS-Key 42 PIV issuer' -out f9.csr
+openssl pkey -in f9-key.pem -pubout -out f9-public.pem
 ```
 
-SELECT rebuilds a missing, empty, truncated or preceding-key F9 certificate
-using the stored key. It also retires a stale public cache left by an older
-build, retaining a certificate that already names that key. Recreating a missing
-F9 key removes the preceding certificate before saving the replacement. A
-storage failure returns `6581`; retry after the storage fault is resolved.
+Have the corporate CA sign the public key or CSR with a dedicated device
+issuer profile. Request critical `CA:TRUE,pathlen:0`, critical
+`keyCertSign`, and a Subject Key Identifier. This example assumes the
+enrolled `corp-root.pem` signs `f9.pem` directly. Check both the chain and
+the public key before writing. Stop on any error.
 
-An unreadable or non-P-384 F9 key makes PIV SELECT answer `6581`.
-It is preserved, never regenerated. A replug retries boot migration of a key
-still sealed under the earlier root. The dispatcher retains selection after
-this refusal; raw APDUs can still reach PIV's command handlers and their gates.
+```sh
+set -e
+openssl verify -CAfile corp-root.pem f9.pem
+openssl x509 -in f9.pem -pubkey -noout > issued-public.pem
+cmp f9-public.pem issued-public.pem
+```
 
-Attestation only works for **generated** keys; an imported key returns
-`6A80` / `WRONG DATA` (there is nothing to attest). For the FIDO side of
-attestation (org-provisioned enterprise attestation) see
-[attestation.md](attestation.md).
+Only for the CSR route, import the same key that signed the request.
+
+```sh
+ykman piv keys import f9 f9-key.pem
+```
+
+Skip the import for an on-card key. Install just the issuer certificate
+without `--verify`, which requests a general private-key operation.
+Use an existing generated slot here, or generate one in an empty slot first.
+
+```sh
+ykman piv certificates import f9 f9.pem
+ykman piv certificates export f9 readback.pem
+openssl x509 -in readback.pem -outform DER -out readback.der
+openssl x509 -in f9.pem -outform DER -out issued.der
+cmp issued.der readback.der
+ykman piv keys attest 9a statement.pem
+openssl verify -CAfile corp-root.pem -untrusted readback.pem statement.pem
+ykman piv keys export 9a slot.pem
+openssl x509 -in statement.pem -pubkey -noout > attested.pem
+cmp slot.pem attested.pem
+```
+
+Record the issuer fingerprint with the device's enrollment. Supply any
+higher intermediates on the verifier. Check validity, revocation, slot,
+public key and policy against the enrollment before accepting a statement.
+
+### Recovery and migration
+
+The key and certificate are **two separate writes**. A power cut leaves
+each at its previous or newly committed value. After interruption compare
+`ykman piv keys export f9` with the intended public key and read the
+certificate back. Finish the missing step and verify a fresh statement.
+If the new on-card key survived and its output was lost, enroll the public
+key returned by GET METADATA. Avoid repeating generation unless you intend
+another rotation.
+
+Older self-signed identities load in place. SELECT repairs the initial
+certificate from its sealed key if initial setup was interrupted. After
+either provisioning write it leaves both halves alone, even across a reboot,
+a mismatch or `ykman piv certificates delete f9`. An unreadable key returns
+`6581`. Replug to retry a pending storage-root migration. Avoid downgrading
+after provisioning. Older firmware cannot read the new sealed key format
+and may overwrite a provisioned certificate.
+
+PIV reset, device-wide factory reset and [offboarding](fleet.md#offboarding)
+all preserve F9. They restore the default PIV management key. Secure it again
+before handing out the device. Revoke or rotate a corporate issuer before
+reassignment. Clearing the certificate alone leaves the signer on the device.
+Erasing the underlying store destroys the identity. A seed backup cannot
+restore it.
+
+### Interrupted operations on user slots
 
 An **interrupted** `keys import` or `keys move` fails closed: the target slot's
 metadata is dropped before the new key is written, so a power cut between the two
@@ -448,16 +542,15 @@ slot, so a `keys move` re-homes the blob verbatim (no re-encryption).
 ykman piv reset
 ```
 
-Wipes PIV keys, certificates and PINs only; the other applets are untouched.
+Clears PIV user keys, certificates and PINs. F9 and other applets survive.
 The reset is **only accepted once both the PIN and the PUK are blocked**;
 `ykman` blocks them for you first. To wipe *every* applet at once (PIV included),
 use `rsk offboard`, which blocks PIN+PUK then resets PIV as part of a full-device
 wipe with a signed receipt (see [fleet.md](fleet.md#offboarding)).
 
-`9000` from the reset means **every** PIV file is gone — private keys, public-key
-caches, certificates, the data objects a host wrote through `PUT DATA`, and the
-PIN/PUK files, which are then re-seeded to the factory defaults. The sweep runs
-until the enumeration comes back empty rather than for a fixed number of passes,
+`9000` means the reset removed user keys, their caches and certificates,
+ordinary data objects and the old PIN/PUK files. The applet re-seeds the
+defaults. The sweep runs until no resettable files remain,
 and its safety budget counts files actually deleted, so neither a card stuffed
 with `PUT DATA` objects nor one whose flash holds many superseded copies of them
 can outrun it.
@@ -481,9 +574,9 @@ whole-device offboard.
   CCID interface; apply `disable-ccid` and `gpgconf --kill scdaemon`
   ([openpgp.md](openpgp.md#troubleshooting)).
 - **PIN blocked** → `ykman piv access unblock-pin` (needs the PUK). PUK blocked
-  too → only `ykman piv reset` recovers, and it wipes the slots.
-- `ykman piv keys attest` fails with `INCORRECT PARAMS` → the key in that slot
-  was **imported**, not generated; attestation is generated-keys-only.
+  too → only `ykman piv reset` recovers, and it wipes the user slots.
+- `ykman piv keys attest` returns `6A80` for an imported user key and
+  `6985` if F9 lacks a usable issuer certificate.
 - `change-management-key` rejects 3DES on the FIPS-style build → expected; set an
   AES-128/192/256 key instead.
 - RSA-2048 generate takes a few seconds (≈ 4–6 s on the reference board, ≈ 10 s

@@ -167,6 +167,10 @@ python tests/third_party.py ykman -q || yk=$?
 stop_emu
 
 echo
+echo "== PIV issuer provisioning (isolated emulator store)"
+python tests/piv_attestation.py "$EMU"
+
+echo
 echo "== interop: the emulator against the frozen YubiKey 5.8.0 (tests/interop/baseline)"
 # A fresh store is the factory state the key was frozen in, and `--yubico` makes
 # the ATR the YubiKey's, byte for byte. The USB descriptor cell skips here: this

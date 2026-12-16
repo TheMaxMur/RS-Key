@@ -12,7 +12,8 @@
 //! asks), a critical keyUsage on a CA (digitalSignature and keyCertSign) and none
 //! on a leaf, SKI/AKI (SHA-1, RFC 5280 method 1), and any further non-critical
 //! extensions the caller names — PIV's attestation statement is one such set. The
-//! signer is an EC key, ECDSA over SHA-256 or SHA-384.
+//! default signer uses ECDSA. PIV statements inherit the F9 issuer and dates
+//! and use ECDSA or RSA PKCS#1 v1.5 over SHA-256.
 #![cfg_attr(not(test), no_std)]
 
 use rsk_crypto::{sha1, sha256, sha384};
@@ -296,7 +297,7 @@ fn extensions(
     w: &mut DerRev,
     c: &Cert,
     subject_hash: &[u8; 20],
-    issuer_hash: &[u8; 20],
+    issuer_hash: &[u8],
 ) -> Result<(), Error> {
     let m_outer = w.mark();
     // DER order: [extra…,] BC, SKI, AKI[, KU] — written backward.
@@ -343,14 +344,97 @@ fn extensions(
     w.close(0xA3, m_outer) // [3] EXPLICIT
 }
 
-fn sigalg(w: &mut DerRev, sha384: bool) -> Result<(), Error> {
+/// Fields inherited byte-for-byte from a provisioned issuing certificate.
+pub struct Issuer<'a> {
+    pub name_der: &'a [u8],
+    pub validity_der: &'a [u8],
+    pub key_id: &'a [u8],
+}
+
+#[derive(Clone, Copy)]
+pub enum Signature {
+    EcdsaSha256,
+    EcdsaSha384,
+    RsaSha256,
+}
+
+fn sigalg(w: &mut DerRev, algorithm: Signature) -> Result<(), Error> {
     let m = w.mark();
-    w.oid(if sha384 {
-        OID_ECDSA_SHA384
-    } else {
-        OID_ECDSA_SHA256
-    })?;
+    match algorithm {
+        Signature::EcdsaSha256 => w.oid(OID_ECDSA_SHA256)?,
+        Signature::EcdsaSha384 => w.oid(OID_ECDSA_SHA384)?,
+        Signature::RsaSha256 => {
+            w.raw(&[0x05, 0x00])?;
+            w.oid(&[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 1, 1, 0x0b])?;
+        }
+    }
     w.close(0x30, m)
+}
+
+fn tbs<'a>(
+    c: &Cert,
+    issuer: &Issuer,
+    algorithm: Signature,
+    serial: &[u8],
+    buf: &'a mut [u8],
+) -> Result<&'a [u8], Error> {
+    let mut w = DerRev::new(buf);
+    let m = w.mark();
+    extensions(&mut w, c, &pub_hash(&c.spki)?, issuer.key_id)?;
+    spki(&mut w, &c.spki)?;
+    name(&mut w, c.subject_cn)?;
+    w.raw(issuer.validity_der)?;
+    if issuer.name_der.is_empty() {
+        name(&mut w, c.issuer_cn)?;
+    } else {
+        w.raw(issuer.name_der)?;
+    }
+    sigalg(&mut w, algorithm)?;
+    w.uint(serial)?;
+    w.raw(&[0xA0, 0x03, 0x02, 0x01, 0x02])?;
+    w.close(0x30, m)?;
+    let start = w.p;
+    Ok(&buf[start..])
+}
+
+fn certificate(
+    tbs: &[u8],
+    algorithm: Signature,
+    signature: &[u8],
+    out: &mut [u8],
+) -> Result<usize, Error> {
+    let mut w = DerRev::new(out);
+    let m = w.mark();
+    w.raw(signature)?;
+    w.byte(0x00)?;
+    w.close(0x03, m)?;
+    sigalg(&mut w, algorithm)?;
+    w.raw(tbs)?;
+    w.close(0x30, m)?;
+    let start = w.p;
+    out.copy_within(start.., 0);
+    Ok(out.len() - start)
+}
+
+/// PIV statements bind both AlgorithmIdentifiers to the digest sent to F9.
+/// The caller owns the signer and its blinding RNG.
+pub fn issue(
+    c: &Cert,
+    issuer: &Issuer,
+    algorithm: Signature,
+    serial: &[u8; 16],
+    sign: impl FnOnce(&[u8; 32], &mut [u8]) -> Result<usize, Sw>,
+    out: &mut [u8],
+) -> Result<usize, Sw> {
+    if matches!(algorithm, Signature::EcdsaSha384) || c.ca_pathlen.is_some() {
+        return Err(Sw::WRONG_DATA);
+    }
+    let mut buf = [0; rsk_sdk::applet::RESP_BUILD];
+    let bytes = tbs(c, issuer, algorithm, serial, &mut buf).map_err(|_| Sw::WRONG_LENGTH)?;
+    let mut sig = [0; 512];
+    let n = sign(&sha256(bytes), &mut sig)?;
+    certificate(bytes, algorithm, sig.get(..n).ok_or(Sw::EXEC_ERROR)?, out)
+        .map_err(|_| Sw::WRONG_LENGTH)
 }
 
 /// Build the certificate and sign it with `signer`, the subject's own key
@@ -365,7 +449,6 @@ pub fn build(
         return Err(Error::Encoding);
     }
 
-    let subject_hash = pub_hash(&c.spki)?;
     let issuer_hash = {
         let mut pt = [0u8; MAX_EC_POINT];
         let n = signer.public_point(&mut pt).map_err(Error::Ec)?;
@@ -376,32 +459,18 @@ pub fn build(
     rng.fill(&mut serial);
     serial[0] = (serial[0] & 0x7F) | 0x40; // positive, no leading-zero trim
 
-    // --- TBSCertificate, built backward in its own buffer.
     let mut tbs_buf = [0u8; MAX_CERT];
-    let tbs_start = {
-        let mut w = DerRev::new(&mut tbs_buf);
-        let m = w.mark();
-        extensions(&mut w, c, &subject_hash, &issuer_hash)?;
-        spki(&mut w, &c.spki)?;
-        name(&mut w, c.subject_cn)?;
-        {
-            let mv = w.mark();
-            let ma = w.mark();
-            w.raw(b"20741231235959Z")?;
-            w.close(0x18, ma)?; // GeneralizedTime (≥ 2050)
-            let mb = w.mark();
-            w.raw(b"240325000000Z")?;
-            w.close(0x17, mb)?; // UTCTime (< 2050)
-            w.close(0x30, mv)?;
-        }
-        name(&mut w, c.issuer_cn)?;
-        sigalg(&mut w, c.sha384)?;
-        w.uint(&serial)?;
-        w.raw(&[0xA0, 0x03, 0x02, 0x01, 0x02])?; // [0] { INTEGER 2 } — v3
-        w.close(0x30, m)?;
-        w.p
+    let algorithm = if c.sha384 {
+        Signature::EcdsaSha384
+    } else {
+        Signature::EcdsaSha256
     };
-    let tbs_bytes = &tbs_buf[tbs_start..];
+    let issuer = Issuer {
+        name_der: &[],
+        validity_der: b"\x30\x20\x17\x0d240325000000Z\x18\x0f20741231235959Z",
+        key_id: &issuer_hash,
+    };
+    let tbs_bytes = tbs(c, &issuer, algorithm, &serial, &mut tbs_buf)?;
 
     // --- Signature over the TBS digest.
     let mut digest = [0u8; 48];
@@ -419,21 +488,7 @@ pub fn build(
         ecdsa_der(&raw[..rn], &mut sig)?
     };
 
-    // --- Certificate = SEQ { tbs, sigalg, BIT STRING sig }.
-    let (start, end) = {
-        let mut w = DerRev::new(out);
-        let m = w.mark();
-        let mb = w.mark();
-        w.raw(&sig[..sig_len])?;
-        w.byte(0x00)?;
-        w.close(0x03, mb)?;
-        sigalg(&mut w, c.sha384)?;
-        w.raw(tbs_bytes)?;
-        w.close(0x30, m)?;
-        (w.p, w.buf.len())
-    };
-    out.copy_within(start..end, 0);
-    Ok(end - start)
+    certificate(tbs_bytes, algorithm, &sig[..sig_len], out)
 }
 
 /// `value`, unsigned big-endian, as a minimal DER INTEGER at the front of `out`;

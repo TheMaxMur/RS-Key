@@ -34,7 +34,8 @@ class Peer(ObjectPeer):
                     body = codec.tlv(0x53, codec.tlv(0x88, codec.tlv(0x89, self.key)))
             elif ins == 0xdb and self.has_management:
                 value = fields[0x53]
-                if identifier in (piv_escrow.DISCOVERY, piv_escrow.FACTORY_CERT):
+                assert identifier != piv_escrow.ATTESTATION_CERT, "never overwrite a hardware issuer"
+                if identifier == piv_escrow.DISCOVERY:
                     sw = 0x6a80
                 elif identifier == piv_escrow.PRINTED:
                     escrow = any(value == codec.tlv(0x88, codec.tlv(0x89, value[-length:])) for length in (16, 24, 32) if len(value) == length + 4)

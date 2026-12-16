@@ -28,15 +28,11 @@ BLOCKING_STATUSES = (0x63C2, 0x63C1) + (0x6983,) * 6
 
 
 def attestation_key(piv):
-    body, _ = piv.apdu(piv_suite.INS_GET_DATA, 0x3F, 0xFF,
-                       piv_suite.tlv(0x5C, piv_suite.OBJ_ATTEST), le=True)
-    der = piv_suite.parse_tlv(piv_suite.parse_tlv(body)[0x53])[0x70]
-    cert = piv_suite.load_der_x509_certificate(der)
-    public = cert.public_key()
-    public.verify(cert.signature, cert.tbs_certificate_bytes,
-                  piv_suite.ec.ECDSA(cert.signature_hash_algorithm))
-    return public.public_bytes(piv_suite.serialization.Encoding.X962,
-                               piv_suite.serialization.PublicFormat.UncompressedPoint)
+    metadata, _ = piv.apdu(piv_suite.INS_GET_METADATA, 0, 0xF9, le=True)
+    obj, sw = piv.apdu(piv_suite.INS_GET_DATA, 0x3F, 0xFF,
+                       piv_suite.tlv(0x5C, piv_suite.OBJ_ATTEST), le=True, want=None)
+    assert sw in (0x9000, 0x6A82)
+    return metadata, sw, obj
 
 
 def record_reset_failure(piv):
@@ -108,10 +104,10 @@ def cycle(piv, run, churn, rsa, vary_churn=False):
         piv.apdu(piv_suite.INS_GET_METADATA, 0, piv_suite.SLOT_9C, want=0x6A88, le=True)
     piv.apdu(piv_suite.INS_GET_DATA, 0x3F, 0xFF,
              piv_suite.tlv(0x5C, piv_suite.OBJ_POOL), want=0x6A82, le=True)
-    assert attestation_key(piv) != previous_f9, "RESET retained the preceding F9 key"
+    assert attestation_key(piv) == previous_f9, "RESET changed F9"
     print(json.dumps({"run": run, "factory_defaults": True, "slot_keys_removed": True,
                       "PIN_PUK_retry_counts_restored": True,
-                      "new_F9_self_signature_verified": True,
+                      "F9_preserved": True,
                       "churn_writes": churn, "seconds": round(time.monotonic() - started, 3)}), flush=True)
 
 

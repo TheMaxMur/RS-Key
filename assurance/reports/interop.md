@@ -112,6 +112,8 @@ accordingly:
 | Consumer | What it exercises | Build | How | Status |
 |---|---|---|---|---|
 | `ykman piv info` | discovery + slot state | no-touch (needs `VIDPID=Yubikey5`) | `tests/interop/run.py` | ✅ `0759` |
+| ykman 5.9.2 | Import and generate F9, replace issuer, verify corporate chain and mismatch, restart and PIV reset | Emulator `--yubico` | `tests/piv_attestation.py` | Passed on `0BFD` for ECCP256, ECCP384, RSA2048, RSA3072 and RSA4096 |
+| yubico-piv-tool 2.7.3 | Import and generate F9, write and read its certificate, attest 9A and verify the chain | Emulator `--yubico` | Manual CLI build with a test PC/SC reader forwarding APDUs to emulated CCID | Passed on `0BFD` for the same five issuers. Physical USB and reader discovery untested |
 | OpenSC `pkcs11-tool` | PKCS#11 module load + enumerate | no-touch | `pkcs11-tool --module …/opensc-pkcs11.so -L -O` | ✅ `075A` (loads + enumerates; OpenSC auto-selects the OpenPGP app via PKCS#15 emulation — 2 slots, metadata + object store read clean; sign/cert untested on a fresh card) |
 | ykman's `tests/device` (Yubico) | PIV, OATH, OpenPGP, OTP and management over CCID, through ykman's library and CLI | no-touch (emulator `--yubico`) | `python tests/third_party.py ykman` | ✅ every PR over the emulator socket; what it may fail is [the ledger](#the-ledger) |
 | macOS native (`sc_auth`, Keychain) | system smartcard discovery | no-touch | `sc_auth identities`, `system_profiler SPSmartCardsDataType` | ✅ `075A` (CryptoTokenKit sees the reader + ATR, binds `pivtoken.appex`; no paired identity on a fresh card) |

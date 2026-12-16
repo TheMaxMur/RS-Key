@@ -29,7 +29,7 @@ const TAG_LEN: usize = 16;
 /// fields (the CRT parameters cached alongside the primes so signing skips the
 /// per-op key rebuild). Older `P ‖ Q` blobs (two fields) still load — the real
 /// length rides in the record and [`crt::parse_rsa_blob`] tells them apart.
-const MAX_PLAIN: usize = rsk_rsa::MAX_CRT_PLAIN;
+pub(crate) const MAX_PLAIN: usize = rsk_rsa::MAX_CRT_PLAIN + crate::attestation::HEADER;
 /// Largest sealed-record length (`nonce ‖ ct ‖ tag`). Public so other PIV paths
 /// that move a sealed blob verbatim (MOVE KEY) can size their buffer to it.
 pub const MAX_BLOB: usize = NONCE_LEN + MAX_PLAIN + TAG_LEN;
@@ -263,24 +263,6 @@ pub fn load_ec_key<S: Storage>(dev: &Device, fs: &mut Fs<S>, fid: KeyFid) -> Res
     let mut plain = Secret::<[u8; 1 + 66]>::zeroed();
     let n = seal_read(dev, fs, fid, &mut plain)?;
     ec_key(plain.expose(), n)
-}
-
-/// A failed or malformed read is never authority to generate a replacement key.
-pub(crate) fn try_load_ec_key<S: Storage>(
-    dev: &Device,
-    fs: &mut Fs<S>,
-    fid: KeyFid,
-) -> Result<Option<PrivKey>, Sw> {
-    let mut blob = Secret::<[u8; MAX_BLOB]>::zeroed();
-    let Some(n) = fs
-        .try_read_key(fid, blob.expose_mut())
-        .map_err(|_| Sw::MEMORY_FAILURE)?
-    else {
-        return Ok(None);
-    };
-    let mut plain = Secret::<[u8; 1 + 66]>::zeroed();
-    let n = unseal_blob(dev, &mut blob, n, &mut plain)?;
-    ec_key(plain.expose(), n).map(Some)
 }
 
 fn ec_key(plain: &[u8], n: usize) -> Result<PrivKey, Sw> {

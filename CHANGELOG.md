@@ -38,6 +38,14 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **[PIV attestation provisioning](docs/guides/piv.md#attestation).**
+  Management authentication now allows importing or generating F9 and
+  replacing its certificate independently. ATTEST uses the current issuer,
+  including corporate chains, and encodes the device serial as a DER INTEGER.
+  **PIV reset, factory reset and offboarding retain F9.** Revoke or rotate
+  the issuer before reassignment. Existing self-signed identities load in
+  place. Avoid downgrading after provisioning. `rsk offboard` warns before
+  confirmation. **bcdDevice → 0x0BFD**, rsk 0.3.60.
 - **Rollback and storage diagnostics (#158).** The firmware and
   `rsk secure-boot status` now read the highest set rollback bit after
   majority voting, including skipped versions. Rescue READ `1E/07` and

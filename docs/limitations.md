@@ -222,10 +222,12 @@ can resolve to fixed releases.
   statement when enterprise attestation is not performed. An eligible
   enterprise request can return the provisioned organization's chain.
   See [Attestation](guides/attestation.md).
-- **PIV attestation uses a device-generated identity.** Host import into
-  slot `f9` and replacement of object `5FFF01` are refused after
-  management authentication, with `6A80`. `ATTEST` uses the device's
-  identity. See the [PIV guide](guides/piv.md).
+- **PIV attestation depends on the enrolled F9 issuer.** A management-key
+  holder can replace either half. An imported issuer key can have off-card
+  copies. Require a trusted chain and verify each statement. Accept one
+  uncompressed issuer certificate and keep the rest of the chain on the
+  verifier. PIV reset and device reset retain F9. See the
+  [compatibility matrix](guides/piv.md#compatibility-with-yubikey-5).
 - **OpenPGP attestation uses a device-generated identity.** Its
   certificate is self-signed. Host writes to attributes `DA` or
   certificate `FC` return `6B00`. Import and generation requests for

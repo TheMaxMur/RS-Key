@@ -130,21 +130,25 @@ def management_presence(session):
 
 def protected_attestation(session):
     for operation, authorized in product(("generate", "import", "delete", "move-from", "move-onto", "attest"), (False, True)):
+        # Authorized provisioning destroys the original identity. Only the
+        # isolated emulator suite may exercise it.
+        if authorized and operation in ("generate", "import"):
+            continue
         with session.case(f"piv.attestation.protected-reference.{operation}.management-{authorized}", ("P02", "P09", "P10", "P14", "P15", "G09", "G10", "G13", "G14"), effects=("replace_piv_keys",), touch=True):
-            session.require(session.profile == "rsk", "factory attestation protection requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "rsk", "RS-Key attestation reference checks", "excluded_by_profile")
             with key_fixture(session) as (sdk, key):
                 original = session.card_value(session.apdu(codec.apdu(0xf7, p2=0xf9)))
                 if not authorized:
                     session.select("openpgp")
                     session.select("piv")
                 scalar = key.private_numbers().private_value.to_bytes(32, "big")
-                requests = {"generate": (codec.apdu(0x47, p2=0xf9, data=codec.tlv(0xac, codec.tlv(0x80, b"\x11"))), 0x6a86),
-                    "import": (codec.apdu(0xfe, 0x11, 0xf9, codec.tlv(6, scalar)), 0x6a80),
+                requests = {"generate": (codec.apdu(0x47, p2=0xf9, data=codec.tlv(0xac, codec.tlv(0x80, b"\x11"))), 0x6982),
+                    "import": (codec.apdu(0xfe, 0x11, 0xf9, codec.tlv(6, scalar)), 0x6982),
                     "delete": (codec.apdu(0xf6, 0xff, 0xf9), 0x6a88), "move-from": (codec.apdu(0xf6, 0x82, 0xf9), 0x6a88),
                     "move-onto": (codec.apdu(0xf6, 0xf9, 0x82), 0x6a80), "attest": (codec.apdu(0xf9, 0xf9), 0x6a88)}
                 request, expected = requests[operation]
-                session.check("factory reference refuses replacement before touching the slot", session.apdu(request).status, expected if authorized or operation == "attest" else 0x6982)
-                session.check("factory attestation public identity and policies remain exact", session.card_value(session.apdu(codec.apdu(0xf7, p2=0xf9))), original)
+                session.check("protected operation leaves F9 untouched", session.apdu(request).status, expected if authorized or operation == "attest" else 0x6982)
+                session.check("attestation public identity and policies remain exact", session.card_value(session.apdu(codec.apdu(0xf7, p2=0xf9))), original)
                 sdk.verify_pin(session.options.piv_pin)
                 piv_sign(session, sdk, key)
 

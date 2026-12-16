@@ -3,7 +3,7 @@
 
 """rsk offboard — guided decommission of a returned (or lost-and-found) key.
 
-Wipes every applet — OTP slots, OATH, PIV, OpenPGP, FIDO (seed, passkeys, PIN,
+Resets the applets — OTP slots, OATH, PIV (except F9), OpenPGP, FIDO (seed, passkeys, PIN,
 soft lock), org attestation — then signs a final audit checkpoint with the
 DEVK-derived P-256 attestation key over the post-wipe journal window. The
 saved JSON report is a cryptographic receipt: THIS device (fingerprint) was
@@ -68,7 +68,7 @@ NOTE_RESET_NOT_THIS_RUN = "reset-not-this-run"
 
 
 def register(sub):
-    p = sub.add_parser("offboard", help="guided full wipe + signed receipt (DESTRUCTIVE)")
+    p = sub.add_parser("offboard", help="reset applets, retaining PIV F9, with signed receipt (DESTRUCTIVE)")
     p.add_argument("--report", help="receipt path (default offboard-<serial>-<time>.json)")
     p.add_argument("--verify", metavar="RECEIPT",
                    help="re-check a saved receipt offline (no device) instead of wiping")
@@ -357,9 +357,10 @@ def run(args):
         _require_journalling()
 
     print(f"device serial : {serial}")
-    print("\nThis wipes EVERYTHING on the key: OTP slots, OATH credentials, PIV")
-    print("keys, OpenPGP keys, the FIDO seed and all passkeys, PINs, the org")
-    print("attestation — and finishes with a signed wipe receipt.")
+    print("\nThis clears OTP slots, OATH credentials, PIV user keys, OpenPGP keys,")
+    print("the FIDO seed, passkeys, PINs and FIDO org attestation.")
+    print("PIV reset preserves the F9 attestation key and certificate on firmware")
+    print("0x0BFD and later. Revoke or replace a managed F9 before reassignment.")
     print("A screenless key will ask to be replugged before the FIDO reset.")
     confirm(f"OFFBOARD {serial}")
 
@@ -424,7 +425,7 @@ def run(args):
             "(every wipe step is idempotent)")
     if report and report["signed"] and not report["reset_attested"]:
         die(f"wipe NOT attested ({defect[0]}) — receipt saved")
-    print("device offboarded ✓ — all applets at factory state")
+    print("device offboarded ✓ — applets reset. Check PIV F9 before reassignment.")
 
 
 def verify(args):

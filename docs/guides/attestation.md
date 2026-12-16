@@ -1,5 +1,9 @@
 # Enterprise attestation (org provisioning)
 
+This guide covers FIDO. For a corporate PIV issuer, follow
+[PIV attestation](piv.md#attestation). F9 has its own management key,
+certificate and reset rules.
+
 Out of the box, ordinary `makeCredential` returns packed **basic** attestation:
 an ES256 signature by the device key over `authData ‖ clientDataHash`, with the
 device's own certificate as the `x5c` leaf. That certificate is a per-device

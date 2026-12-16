@@ -144,7 +144,11 @@ pub fn read_slot<S: Storage>(fs: &mut Fs<S>, slot: u8) -> PivSlot {
     } else {
         (0, 0, 0, 0)
     };
-    let cert = cert_fid_for_slot(slot).is_some_and(|f| fs.has_data(f));
+    let cert = if slot == SLOT_ATTESTATION {
+        fs.size(EF_ATTESTATION_CERT).is_some_and(|n| n > 1)
+    } else {
+        cert_fid_for_slot(slot).is_some_and(|f| fs.has_data(f))
+    };
     PivSlot {
         slot,
         present,

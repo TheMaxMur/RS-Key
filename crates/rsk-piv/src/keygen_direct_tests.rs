@@ -62,11 +62,19 @@ fn direct_generation_and_import_reject_unknown_algorithms_before_entropy_or_reti
     assert!(res.is_empty());
     assert_eq!(out, [0xa5; 64]);
     assert_eq!(
-        import_rsa(&dev(), &mut fs, &mut rng, 0xff, SLOT_SIGNATURE, &[]),
+        import_rsa(&dev(), &mut fs, &mut rng, 0xff, SLOT_SIGNATURE, [1, 1], &[]),
         Err(Sw::WRONG_DATA)
     );
     assert_eq!(
-        import_ec(&dev(), &mut fs, &mut rng, 0xff, SLOT_SIGNATURE, &[6, 1, 1]),
+        import_ec(
+            &dev(),
+            &mut fs,
+            &mut rng,
+            0xff,
+            SLOT_SIGNATURE,
+            [1, 1],
+            &[6, 1, 1]
+        ),
         Err(Sw::WRONG_DATA)
     );
     assert_eq!(rng.0, 0);
@@ -132,7 +140,7 @@ fn a_sealed_signer_without_signing_support_cannot_issue_attestation() {
     let mut res = ResBuf::new(&mut output);
     assert_eq!(
         attest(&dev(), &mut fs, &mut rng, SLOT_SIGNATURE, [0; 4], &mut res),
-        crate::ec_sw(rsk_ec::EcError::Unsupported)
+        Sw::MEMORY_FAILURE
     );
     assert!(res.is_empty());
     assert_eq!(fs.write_gen(), generation);

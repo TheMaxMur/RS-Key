@@ -423,6 +423,10 @@ pub(crate) fn general_authenticate<S: Storage>(
         return Sw::WRONG_DATA;
     }
 
+    // A legacy or stray metadata entry must never enable private operations on F9.
+    if key_ref == SLOT_ATTESTATION {
+        return Sw::REFERENCE_NOT_FOUND;
+    }
     // Management-key sanity (algo class + stored length).
     let mut mgm_key = None;
     if key_ref == SLOT_CARDMGM {

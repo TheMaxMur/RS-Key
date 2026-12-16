@@ -415,12 +415,9 @@ crates/rsk-piv/src/lib.rs: replace + with *
 crates/rsk-piv/src/lib.rs: replace + with * in PivApplet<'_>::get_protected_mgm
 crates/rsk-piv/src/lib.rs: replace + with * in pivman_rebuild
 crates/rsk-piv/src/lib.rs: replace + with * in pivman_rebuild
-crates/rsk-piv/src/files.rs: replace + with - in scan_files
-crates/rsk-piv/src/files.rs: replace + with * in scan_files
 crates/rsk-piv/src/keygen.rs: replace + with * in generate_ec
 crates/rsk-piv/src/keygen.rs: replace + with * in generate_retired_ec
 crates/rsk-piv/src/keygen.rs: replace + with * in import
-crates/rsk-piv/src/seal.rs: replace + with * in try_load_ec_key
 
 [rsa-scratch-prefix] The private exponentiation arrays are indexed by the admitted modulus width, so the enlarged maximum adds unused storage. This does not establish device stack-cost equivalence.
 crates/rsk-rsa/src/privexp.rs: replace / with *

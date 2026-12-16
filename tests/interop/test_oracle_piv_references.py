@@ -38,7 +38,8 @@ class Peer(PinCard):
             observe("rx", output)
             return Reply(output, status=0x9000)
         if ins in (0x47, 0xfe) and p2 == 0xf9:
-            sw = 0x6982 if not self.has_management else 0x6a86 if ins == 0x47 else 0x6a80
+            assert not self.has_management, "never replace F9 on a hardware probe"
+            sw = 0x6982
         elif ins == 0xf6 and (p1 == 0xf9 or p2 == 0xf9):
             sw = 0x6982 if not self.has_management else 0x6a80 if p1 == 0xf9 else 0x6a88
         elif ins == 0x87 and p2 == 0x9b and self.touch != 1 and not self.presence:

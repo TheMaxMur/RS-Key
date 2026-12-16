@@ -17,6 +17,7 @@ use rsk_sdk::{ResBuf, Sw};
 use rsk_secret::Secret;
 
 use crate::Session;
+use crate::attestation::{self, Key};
 use crate::files::*;
 use crate::seal;
 use crate::x509;
@@ -278,23 +279,29 @@ pub(crate) fn generate_ec<S: Storage>(
     let Some(point) = point.get(..plen) else {
         return Sw::EXEC_ERROR;
     };
-    // The old head goes before the key, as IMPORT's does: one that cannot be dropped
-    // refuses with nothing written, and a tear leaves a key with no head, which nothing
-    // uses, where writing the key first left it under the old key's policies.
-    if let Err(e) = drop_slot_meta(fs, slot) {
-        return e;
-    }
-    if let Err(e) = seal::store_ec_key(dev, fs, rng, key_fid(slot), &key) {
-        return e;
-    }
-    // Cache the public point in its own per-slot file so GET METADATA stays O(1) at
-    // any slot count — the shared EF_META cache fills after ~10 EC slots and the
-    // rest would recompute d·G. Best-effort: on failure GET METADATA derives it.
-    let _ = fs.put(pubkey_fid(slot), point);
-    let mut mbuf = [0u8; 4 + MAX_EC_POINT];
-    let rec = ec_slot_meta(req.algo, pol, ORIGIN_GENERATED, point, &mut mbuf);
-    if let Err(e) = meta_add_slot(fs, key_fid(slot).get(), rec) {
-        return e;
+    if slot == SLOT_ATTESTATION {
+        if let Err(sw) = attestation::store(dev, fs, rng, Key::Ec(&key), pol, ORIGIN_GENERATED) {
+            return sw;
+        }
+    } else {
+        // The old head goes before the key, as IMPORT's does: one that cannot be dropped
+        // refuses with nothing written, and a tear leaves a key with no head, which nothing
+        // uses, where writing the key first left it under the old key's policies.
+        if let Err(e) = drop_slot_meta(fs, slot) {
+            return e;
+        }
+        if let Err(e) = seal::store_ec_key(dev, fs, rng, key_fid(slot), &key) {
+            return e;
+        }
+        // Cache the public point in its own per-slot file so GET METADATA stays O(1) at
+        // any slot count — the shared EF_META cache fills after ~10 EC slots and the
+        // rest would recompute d·G. Best-effort: on failure GET METADATA derives it.
+        let _ = fs.put(pubkey_fid(slot), point);
+        let mut mbuf = [0u8; 4 + MAX_EC_POINT];
+        let rec = ec_slot_meta(req.algo, pol, ORIGIN_GENERATED, point, &mut mbuf);
+        if let Err(e) = meta_add_slot(fs, key_fid(slot).get(), rec) {
+            return e;
+        }
     }
     let mut out = [0u8; MAX_EC_PUBDO];
     let n = make_ec_pubkey_do(point, &mut out);
@@ -321,21 +328,27 @@ pub(crate) fn finish_rsa<S: Storage>(
     key: &RsaKey,
     res: &mut ResBuf,
 ) -> Sw {
-    // The old head first, for `generate_ec`'s reason.
-    if let Err(sw) = drop_slot_meta(fs, slot) {
-        return sw;
-    }
-    if let Err(sw) = seal::store_rsa_key(dev, fs, rng, key_fid(slot), key) {
-        return sw;
-    }
-    if fs
-        .meta_add(
-            key_fid(slot).get(),
-            &[algo, pol[0], pol[1], ORIGIN_GENERATED],
-        )
-        .is_err()
-    {
-        return Sw::MEMORY_FAILURE;
+    if slot == SLOT_ATTESTATION {
+        if let Err(sw) = attestation::store(dev, fs, rng, Key::Rsa(key), pol, ORIGIN_GENERATED) {
+            return sw;
+        }
+    } else {
+        // The old head first, for `generate_ec`'s reason.
+        if let Err(sw) = drop_slot_meta(fs, slot) {
+            return sw;
+        }
+        if let Err(sw) = seal::store_rsa_key(dev, fs, rng, key_fid(slot), key) {
+            return sw;
+        }
+        if fs
+            .meta_add(
+                key_fid(slot).get(),
+                &[algo, pol[0], pol[1], ORIGIN_GENERATED],
+            )
+            .is_err()
+        {
+            return Sw::MEMORY_FAILURE;
+        }
     }
     let mut out = [0u8; MAX_RSA_PUBDO];
     let dn = make_rsa_response(key, &mut out);
@@ -476,6 +489,7 @@ fn import_rsa<S: Storage>(
     rng: &mut dyn Rng,
     algo: u8,
     slot: u8,
+    pol: [u8; 2],
     data: &[u8],
 ) -> Result<(), Sw> {
     let Some(want) = rsa_size_from_algo(algo) else {
@@ -494,6 +508,9 @@ fn import_rsa<S: Storage>(
     // Composite factors pass `rsa_from_pqe` and fail only this trial signature.
     rsk_rsa::crt::pairwise_consistent(&key, &mut crate::RsaRng(&mut *rng))
         .map_err(|_| Sw::WRONG_DATA)?;
+    if slot == SLOT_ATTESTATION {
+        return attestation::store(dev, fs, rng, Key::Rsa(&key), pol, ORIGIN_IMPORTED);
+    }
     drop_slot_meta(fs, slot)?;
     seal::store_rsa_key(dev, fs, rng, key_fid(slot), &key)
 }
@@ -506,6 +523,7 @@ fn import_ec<S: Storage>(
     rng: &mut dyn Rng,
     algo: u8,
     slot: u8,
+    pol: [u8; 2],
     data: &[u8],
 ) -> Result<(), Sw> {
     let Some(scalar) = find_tag(data, 0x06).filter(|v| !v.is_empty()) else {
@@ -530,6 +548,9 @@ fn import_ec<S: Storage>(
     let mut pt = [0u8; MAX_EC_POINT];
     if key.public_point(&mut pt).is_err() {
         return Err(Sw::WRONG_DATA);
+    }
+    if slot == SLOT_ATTESTATION {
+        return attestation::store(dev, fs, rng, Key::Ec(&key), pol, ORIGIN_IMPORTED);
     }
     drop_slot_meta(fs, slot)?;
     seal::store_ec_key(dev, fs, rng, key_fid(slot), &key)
@@ -583,6 +604,47 @@ fn import_edwards<S: Storage>(
     seal::store_ec_key(dev, fs, rng, key_fid(slot), &key)
 }
 
+/// A malformed tail or duplicate must not destroy an irreplaceable signer.
+/// RSA imports may omit the three derived CRT values, as on ordinary slots.
+pub(crate) fn valid_f9_template(algo: u8, mut data: &[u8], generate: bool) -> bool {
+    if !attestation::supported(algo) {
+        return false;
+    }
+    if generate {
+        let Some((TAG_GEN_TEMPLATE, body)) = x509::take(&mut data) else {
+            return false;
+        };
+        if !data.is_empty() {
+            return false;
+        }
+        data = body;
+    }
+    let mut seen = 0u16;
+    while !data.is_empty() {
+        let Some((tag, value)) = x509::take(&mut data) else {
+            return false;
+        };
+        let bit = match u16::from(tag) {
+            TAG_PIN_POLICY if value.len() == 1 => 7,
+            TAG_TOUCH_POLICY if value.len() == 1 => 8,
+            0x80 if generate && value == [algo] => 0,
+            1..=5 if !generate && rsa_size_from_algo(algo) == Some(value.len() * 2) => tag,
+            6 if !generate
+                && curve_for_algo(algo).is_some()
+                && value.len() == nist_field_len(algo) =>
+            {
+                tag
+            }
+            _ => return false,
+        };
+        if seen & (1 << bit) != 0 {
+            return false;
+        }
+        seen |= 1 << bit;
+    }
+    true
+}
+
 /// IMPORT ASYMMETRIC KEY; gated on management-key auth.
 pub(crate) fn import<S: Storage>(
     sess: &Session,
@@ -600,12 +662,11 @@ pub(crate) fn import<S: Storage>(
     if !sess.has_mgm {
         return Sw::SECURITY_STATUS_NOT_SATISFIED;
     }
-    // `is_key` excludes F9, and that is a DELIBERATE divergence: a YubiKey lets a
-    // host load its own attestation key there, which on this card — where F9 is
-    // generated at first boot and never leaves — would let anyone holding the
-    // management key replace the device's attestation identity irreversibly over
-    // one APDU. Pinned by a test and docs/limitations.md; do not "fix" it.
-    if !is_key(slot) {
+    if slot == SLOT_ATTESTATION {
+        if !valid_f9_template(algo, data, false) {
+            return Sw::WRONG_DATA;
+        }
+    } else if !is_key(slot) {
         // `6A80`, not a P1P2 refusal: a YubiKey 5.8.0 answers a bad slot as it
         // answers a bad algorithm or body once the management key is in.
         return Sw::WRONG_DATA;
@@ -625,14 +686,17 @@ pub(crate) fn import<S: Storage>(
     };
     let stored = match algo {
         ALGO_RSA1024 | ALGO_RSA2048 | ALGO_RSA3072 | ALGO_RSA4096 => {
-            import_rsa(dev, fs, rng, algo, slot, data)
+            import_rsa(dev, fs, rng, algo, slot, pol, data)
         }
-        ALGO_ECCP256 | ALGO_ECCP384 => import_ec(dev, fs, rng, algo, slot, data),
+        ALGO_ECCP256 | ALGO_ECCP384 => import_ec(dev, fs, rng, algo, slot, pol, data),
         ALGO_ED25519 | ALGO_X25519 => import_edwards(dev, fs, rng, algo, slot, data),
         _ => Err(Sw::WRONG_DATA),
     };
     if let Err(sw) = stored {
         return sw;
+    }
+    if slot == SLOT_ATTESTATION {
+        return Sw::OK;
     }
     // Cache the public point for EC slots (import is not a hot path, so derive it
     // once from the freshly sealed key); RSA keeps the bare 4-byte record.
@@ -685,116 +749,67 @@ pub(crate) fn attest<S: Storage>(
     if meta_len < 4 || meta[3] != ORIGIN_GENERATED {
         return Sw::WRONG_DATA;
     }
-    let f9 = match seal::load_ec_key(dev, fs, key_fid(SLOT_ATTESTATION)) {
-        Ok(k) => k,
-        Err(e) => return e,
+    let mut plain = Secret::<[u8; seal::MAX_PLAIN]>::zeroed();
+    let signer = match attestation::load(dev, fs, &mut plain) {
+        Ok(Some(key)) => key,
+        Ok(None) => return Sw::REFERENCE_NOT_FOUND,
+        Err(sw) => return sw,
     };
-    // The attestation serial is the device serial as a raw little-endian u32.
-    let serial_le = [serial4[3], serial4[2], serial4[1], serial4[0]];
+    let mut object = [0; attestation::RECORD];
+    let issuer = match attestation::read(fs, &mut object) {
+        Ok((_, body)) => match x509::issuer(body) {
+            Some(issuer) => issuer,
+            None => return Sw::CONDITIONS_NOT_SATISFIED,
+        },
+        Err(sw) => return sw,
+    };
+    let mut public = [0u8; MAX_RSA_BYTES];
+    let spki = match subject_key(dev, fs, slot, meta[0], &mut public) {
+        Ok(spki) => spki,
+        Err(sw) => return sw,
+    };
     let att = x509::AttestExt {
         firmware: [crate::VERSION.0, crate::VERSION.1, crate::VERSION.2],
-        serial_le,
+        serial: serial4,
         policy: [meta[1], meta[2]],
     };
-    let mut cert = Secret::<[u8; x509::MAX_CERT]>::zeroed();
-    let built = match meta[0] {
-        ALGO_RSA1024 | ALGO_RSA2048 | ALGO_RSA3072 | ALGO_RSA4096 => {
-            // The modulus alone, as GET METADATA reads it: rebuilding the private
-            // key to certify it copies the primes, on a command no PIN gates.
-            let mut n = [0u8; MAX_RSA_BYTES];
-            let nl = match seal::load_rsa_modulus(dev, fs, key_fid(slot), &mut n) {
-                Ok(l) => l,
-                Err(e) => return e,
-            };
-            let Some(n) = n.get(..nl) else {
-                return Sw::EXEC_ERROR;
-            };
-            x509::build_cert(
-                &x509::CertParams {
-                    subject_slot: slot,
-                    algo: meta[0],
-                    spki: x509::Spki::Rsa {
-                        n,
-                        e: rsk_rsa::RSA_PUB_EXP_BE,
-                    },
-                    attestation: Some(att),
-                    ca_pathlen: None,
-                },
-                &f9,
-                rng,
-                cert.expose_mut(),
-            )
-        }
-        ALGO_ECCP256 | ALGO_ECCP384 => {
-            let key = match seal::load_ec_key(dev, fs, key_fid(slot)) {
-                Ok(k) => k,
-                Err(e) => return e,
-            };
-            let mut point = [0u8; MAX_EC_POINT];
-            let plen = match key.public_point(&mut point) {
-                Ok(n) => n,
-                Err(e) => return crate::ec_sw(e),
-            };
-            let Some(point) = point.get(..plen) else {
-                return Sw::EXEC_ERROR;
-            };
-            x509::build_cert(
-                &x509::CertParams {
-                    subject_slot: slot,
-                    algo: meta[0],
-                    spki: x509::Spki::Ec {
-                        curve: key.curve(),
-                        point,
-                    },
-                    attestation: Some(att),
-                    ca_pathlen: None,
-                },
-                &f9,
-                rng,
-                cert.expose_mut(),
-            )
-        }
-        ALGO_ED25519 | ALGO_X25519 => {
-            let key = match seal::load_ec_key(dev, fs, key_fid(slot)) {
-                Ok(k) => k,
-                Err(e) => return e,
-            };
-            let mut point = [0u8; MAX_EC_POINT];
-            let plen = match key.public_point(&mut point) {
-                Ok(n) => n,
-                Err(e) => return crate::ec_sw(e),
-            };
-            let Some(point) = point.get(..plen) else {
-                return Sw::EXEC_ERROR;
-            };
-            x509::build_cert(
-                &x509::CertParams {
-                    subject_slot: slot,
-                    algo: meta[0],
-                    spki: x509::Spki::Rfc8410 {
-                        curve: key.curve(),
-                        point,
-                    },
-                    attestation: Some(att),
-                    ca_pathlen: None,
-                },
-                &f9,
-                rng,
-                cert.expose_mut(),
-            )
-        }
-        _ => return Sw::WRONG_DATA,
-    };
-    let n = match built {
+    let mut cert = [0; rsk_sdk::applet::RESP_BUILD];
+    let n = match x509::statement(slot, spki, att, issuer, &signer, rng, &mut cert) {
         Ok(n) => n,
-        Err(e) => return e,
+        Err(sw) => return sw,
     };
-    let ok = cert.expose().get(..n).is_some_and(|c| res.extend(c));
-    cert.wipe();
-    if !ok {
+    if !cert.get(..n).is_some_and(|c| res.extend(c)) {
         return Sw::WRONG_LENGTH;
     }
     Sw::OK
+}
+
+fn subject_key<'a, S: Storage>(
+    dev: &Device,
+    fs: &mut Fs<S>,
+    slot: u8,
+    algo: u8,
+    out: &'a mut [u8],
+) -> Result<x509::Spki<'a>, Sw> {
+    if rsa_size_from_algo(algo).is_some() {
+        let n = seal::load_rsa_modulus(dev, fs, key_fid(slot), out)?;
+        return Ok(x509::Spki::Rsa {
+            n: out.get(..n).ok_or(Sw::EXEC_ERROR)?,
+            e: rsk_rsa::RSA_PUB_EXP_BE,
+        });
+    }
+    let curve = curve_for_algo(algo).ok_or(Sw::WRONG_DATA)?;
+    let key = seal::load_ec_key(dev, fs, key_fid(slot))?;
+    let n = key.public_point(out).map_err(crate::ec_sw)?;
+    if curve != key.curve() {
+        return Err(Sw::MEMORY_FAILURE);
+    }
+    let point = out.get(..n).ok_or(Sw::EXEC_ERROR)?;
+    Ok(if matches!(curve, Curve::Ed25519 | Curve::X25519) {
+        x509::Spki::Rfc8410 { curve, point }
+    } else {
+        x509::Spki::Ec { curve, point }
+    })
 }
 
 /// A P-256 / P-384 key's field length: its imported scalar's exact length, and the
