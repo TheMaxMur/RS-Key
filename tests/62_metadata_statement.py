@@ -42,9 +42,8 @@ EdDSA (-8): the Windows WebAuthn API drops unadvertised algorithms, breaking
 conformance tool cannot verify a secp256k1 self-attestation). The
 `fido-conformance` build suppresses -8 too; its EdDSA-free metadata variant
 `metadata/rs-key.conformance.metadata.json` is checked here to be exactly the
-shipping statement minus EdDSA. `advertise-pqc` adds COSE -48 to algorithms and
-`fips-profile` raises minPINLength — if the live device is one of those, Part B
-says so instead of failing blindly.
+shipping statement minus EdDSA. Part B checks the exact optional prefixes from
+`composite-pqc` and `advertise-pqc` in front of either profile's algorithms.
 """
 import base64
 import hashlib
@@ -53,6 +52,9 @@ import os
 import re
 import sys
 import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pqc_algorithms import COMPOSITE, STANDALONE  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 META = os.path.join(ROOT, "metadata", "rs-key.metadata.json")
@@ -68,7 +70,6 @@ ALG_STR_TO_COSE = {
     "secp521r1_ecdsa_sha512_raw": -36,
     "secp256k1_ecdsa_sha256_raw": -47,
 }
-COSE_MLDSA44 = -48
 
 REQUIRED = [
     "aaguid", "description", "authenticatorVersion", "protocolFamily", "schema",
@@ -138,8 +139,8 @@ def part_a(stmt):
     if unknown:
         fails.append(f"unknown authenticationAlgorithms strings: {unknown}")
     gi_cose = {a["alg"] for a in gi.get("algorithms", [])}
-    if COSE_MLDSA44 in gi_cose:
-        fails.append("default-profile statement should NOT advertise COSE -48 (ML-DSA)")
+    if gi_cose.intersection(COMPOSITE + STANDALONE):
+        fails.append("default-profile statement should not advertise PQC algorithms")
     if want != gi_cose:
         fails.append(f"alg mismatch: metadata {sorted(want)} vs getInfo {sorted(gi_cose)}")
 
@@ -222,7 +223,6 @@ def _norm(gi, drop_u2f=False):
 
 def part_b(stmt):
     try:
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import importlib
         ten = importlib.import_module("10_fido_getinfo")
         import hid  # noqa: F401
@@ -279,6 +279,10 @@ def part_b(stmt):
     sent = {name for key, name in ENCRYPTED_MEMBERS if key in m}
     for name in sent:
         live[name] = ""
+    compare_get_info(stmt, live, sent)
+
+
+def compare_get_info(stmt, live, sent):
     # The shipped statements describe builds that serve the CTAP 2.1 large-blob
     # design. A `largeblob-ext` build swaps it for the 2.3 extension (§12.4 forbids
     # both), so its getInfo is a different profile — say so instead of reporting
@@ -289,10 +293,6 @@ def part_b(stmt):
         return
 
     live_algs = {a["alg"] for a in live["algorithms"]}
-    if COSE_MLDSA44 in live_algs:
-        print("NOTE: live device is an advertise-pqc build (COSE -48 present); "
-              "the statement targets the DEFAULT profile — comparison skipped.")
-        return
 
     # Pick the metadata profile matching the live device: the default build
     # advertises EdDSA (-8); the fido-conformance build drops it (and pairs with
@@ -305,6 +305,11 @@ def part_b(stmt):
 
     always_uv_on = bool(live.get("options", {}).get("alwaysUv"))
     want = _norm(ref["authenticatorGetInfo"], drop_u2f=always_uv_on)
+    # A single advertised member requires its entire group in wire order.
+    prefix = [{"alg": alg, "type": "public-key"}
+              for group in (COMPOSITE, STANDALONE) if live_algs.intersection(group)
+              for alg in group]
+    want["algorithms"] = prefix + want["algorithms"]
     got = _norm(live, drop_u2f=always_uv_on)
     # One the device withholds is not drift: a PIN set, change or forced change
     # revokes the grant both are sealed under until the next boot or pcmr request,

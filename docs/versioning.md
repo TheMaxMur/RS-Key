@@ -70,12 +70,14 @@ mechanics in [Build options](build.md)):
 | Vendor seed export | allowed | allowed | refused |
 | PIV | 3DES management keys + RSA-1024 import allowed | same | new 3DES management keys + RSA-1024 refused |
 
-- **PQC capability is on in every build.** `advertise-pqc` only controls whether
+- **Standalone ML-DSA is on in every build.** `advertise-pqc` only controls whether
   the three ML-DSA sets appear in the getInfo `algorithms` list, in descending
   security order. It is off by default because released Firefox aborts the entire
   getInfo parse on an unknown COSE id. makeCredential negotiates −50 / −49 / −48
   from the request's `pubKeyCredParams` regardless — the RP lists the one it wants
   first, since the first supported entry is selected (CTAP 2.1 §6.1.2).
+- `composite-pqc` enables and advertises five draft ML-DSA/EC combinations
+  independently of `advertise-pqc`. All release variants leave it off.
 - `fips-profile` is a locked policy, **not** a FIPS validation. See the
   [FIPS-style profile](guides/fips.md) guide.
 

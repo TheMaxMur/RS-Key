@@ -29,6 +29,6 @@ limits below still apply.
 - **Drift guard:** `python tests/62_metadata_statement.py` checks this file
   against the firmware source and a live device.
 
-> Caveat: ML-DSA-44 (COSE `-48`) has no FIDO Metadata enum, so the PQC
-> capability is not listed in `authenticationAlgorithms` — only inside the
-> embedded `authenticatorGetInfo` on the `advertise-pqc` build.
+> The FIDO2 statements describe the classic algorithm sets. On a live
+> device the drift guard also checks the optional three ML-DSA algorithms
+> (`advertise-pqc`) and five draft composites (`composite-pqc`), in wire order.

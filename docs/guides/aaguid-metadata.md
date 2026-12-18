@@ -62,7 +62,7 @@ embedded `authenticatorGetInfo` that mirrors exactly what the device returns to
 | `attestationTypes` | `["basic_full"]`: packed attestation with an `x5c` leaf |
 | `attestationRootCertificates` | `[]`: the leaf is per-device and self-signed, so there is no shareable root; a relying party requiring a trust anchor treats this attestation as untrusted |
 | `legalHeader` | Standard MDS3 text, matching the official tool's Metadata P-36; the statement remains self-published |
-| `authenticationAlgorithms` | secp256r1 / ed25519 / secp384r1 / secp521r1 / secp256k1 (ECDSA + EdDSA) |
+| `authenticationAlgorithms` | secp256r1 / secp384r1 / secp521r1 / ed25519 (ECDSA + EdDSA) |
 | `keyProtection` | `["hardware"]`: RP2350 flash/OTP, not a separate certified secure element |
 | `matcherProtection` | `["on_chip"]`: the PIN is verified on the device |
 | `attachmentHint` | `["external", "wired"]`: a USB roaming token |
@@ -75,18 +75,17 @@ one). Run it by hand. It is not in the hardware gate.
 
 ### Two caveats baked into the statement
 
-- **ML-DSA is not expressible.** RS-Key implements post-quantum credential types
-  (COSE `-48` / `-49`, ML-DSA-44 / ML-DSA-65), but the FIDO Metadata Statement
-  registry has **no enum value** for ML-DSA/Dilithium, so they cannot appear in
-  `authenticationAlgorithms`. They are visible only inside the embedded
-  `authenticatorGetInfo` (and only on the `advertise-pqc` build). A strict MDS
-  consumer will not see the PQC capability.
-- **One profile per statement.** The build features `advertise-pqc` (adds COSE
-  `-48` to the algorithm list), `fips-profile` (drops secp256k1, raises the
-  PIN floor to 6) and `largeblob-ext` (swaps the `largeBlobKey` extension,
-  the `largeBlobs` option and `maxSerializedLargeBlobArray` for the CTAP 2.3
-  `largeBlob` extension) change `getInfo`. The shipped statement describes the
-  **default** build. A different profile needs its own statement.
+- **The published statements list classic algorithms.** Inspect the device's
+  live `getInfo` for optional advertisements. `advertise-pqc` adds ML-DSA-87,
+  -65 and -44. The independent `composite-pqc` feature prepends the five
+  [draft composite algorithms](../protocol.md). The drift guard checks the
+  full order of each advertised group and compares the remaining fields
+  against the default or conformance statement.
+- **One profile per statement.** The conformance variant omits EdDSA.
+  `fips-profile` raises the PIN floor to 6. `largeblob-ext` swaps the
+  `largeBlobKey` extension, the `largeBlobs` option and
+  `maxSerializedLargeBlobArray` for the CTAP 2.3 `largeBlob` extension.
+  A different advertised profile needs its own statement.
 
 ## What this does — and does not — get you
 

@@ -378,7 +378,7 @@ text = "As `firmware-fips`, on the combination with `advertise-pqc`; the pair is
 column = "firmware-pqc"
 owner = "contributor"
 settled_by = "evidence"
-text = "`advertise-pqc` only adds ML-DSA-44 to the `getInfo` algorithm list — is that the whole delta for every P0-family row, or does the larger credential/attestation path move with it?"
+text = "`advertise-pqc` adds ML-DSA-87, ML-DSA-65 and ML-DSA-44 to the `getInfo` algorithm list — is that the whole delta for every P0-family row, or does the larger credential/attestation path move with it?"
 
 [[question]]
 column = "firmware-strong-pin"
