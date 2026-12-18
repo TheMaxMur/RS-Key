@@ -17,14 +17,20 @@ TESTS = {"oath": "71_oath.py", "otp": "72_yubico_otp.py"}
 SUITES = ("piv", "openpgp", *TESTS)
 
 
-def select(aid):
-    for _ in range(50):
+def wait_reader():
+    # USB HID can already be live while pcscd is still enumerating the CCID slot.
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
         devices = [reader for reader in readers() if "RS-Key" in str(reader)]
         if devices:
-            break
+            require(len(devices) == 1, "expected one RS-Key PC/SC reader")
+            return devices[0]
         time.sleep(0.2)
-    require(len(devices) == 1, "expected one RS-Key PC/SC reader")
-    connection = devices[0].createConnection()
+    raise RuntimeError("RS-Key PC/SC reader did not appear")
+
+
+def select(reader, aid):
+    connection = reader.createConnection()
     connection.connect()
     try:
         name = bytes.fromhex(aid)
@@ -35,13 +41,14 @@ def select(aid):
 
 
 def run(suite):
+    reader = wait_reader()
     if suite == "piv":
-        select("a000000308000010000100")
+        select(reader, "a000000308000010000100")
         slots = checked("pkcs11-tool", "--module", "/etc/lab/opensc-pkcs11.so", "--list-slots")
         require(b"RS-Key" in slots, "OpenSC found no RS-Key slot")
         return {"selected": True, "pkcs11": True}
     if suite == "openpgp":
-        select("d27600012401")
+        select(reader, "d27600012401")
         home = Path("/root/.gnupg")
         home.mkdir(mode=0o700, exist_ok=True)
         (home / "scdaemon.conf").write_text("disable-ccid\npcsc-driver /etc/lab/libpcsclite.so\n")

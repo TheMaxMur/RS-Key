@@ -21,7 +21,7 @@ import machine
 import picoem
 import reports
 from fixtures.rfc10073 import public_cases
-from scenarios import signatures
+from scenarios import cards, signatures
 
 
 @pytest.mark.parametrize("argv", [
@@ -129,6 +129,23 @@ def test_clean_qemu_exit_requires_a_guest_result(monkeypatch):
     monkeypatch.setattr(machine, "ports", lambda count: range(count))
     with pytest.raises(RuntimeError, match="without a test result"):
         machine.boot({"emu": "emu", "arch": "x86_64"}, "native", {"command": "test"})
+
+
+@pytest.mark.parametrize("suite", ["piv", "openpgp", "oath", "otp"])
+def test_card_clients_wait_for_exactly_one_reader(monkeypatch, suite):
+    elapsed = 0
+
+    def advance(delay):
+        nonlocal elapsed
+        elapsed += delay
+
+    monkeypatch.setattr(cards.time, "sleep", advance)
+    monkeypatch.setattr(cards.time, "monotonic", lambda: elapsed)
+    monkeypatch.setattr(cards, "readers", lambda: ["RS-Key"] * 2 if elapsed > 12 else [])
+    monkeypatch.setattr(cards.subprocess, "run", lambda *_a, **_kw: pytest.fail("client ran"))
+    with pytest.raises(RuntimeError, match="expected one RS-Key PC/SC reader"):
+        cards.run(suite)
+    assert 12 < elapsed < 13
 
 
 def test_guest_paths_and_network(tmp_path):
