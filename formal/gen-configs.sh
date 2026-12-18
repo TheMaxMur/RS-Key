@@ -1160,17 +1160,20 @@ echo "wrote tier-A gate configs and the unauthorized-edge mutant"
 # longer a pair is a stale carve-out, and reported as one.
 #
 # `<later>:<owner>`, with the names in the order the sweep prints them -- the
-# owner is the alphabetically first of the two, because that is the one the
-# `*.cfg` glob reaches first.
+# owner is the first in byte order. Set the locale before Bash expands
+# `*.cfg`: en_GB.UTF-8 puts TraceSeamsBad.cfg before TraceSeams.cfg.
 DUP_OK="TraceSeamsBad.cfg:TraceSeams.cfg"
-pairs=$(awk '
+pairs=$(
+  export LC_ALL=C
+  awk '
   FNR == 1 { order[++n] = FILENAME }
   { body[FILENAME] = body[FILENAME] $0 "\n" }
   END {
     for (i = 1; i <= n; i++)
       if (body[order[i]] in seen) printf "%s:%s\n", order[i], seen[body[order[i]]]
       else seen[body[order[i]]] = order[i]
-  }' *.cfg)
+  }' *.cfg
+)
 problems=""
 for pair in $pairs; do
   case " $DUP_OK " in
