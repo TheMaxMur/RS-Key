@@ -26,6 +26,8 @@ client lists the same key on both HID and PC/SC.
 Use a dedicated Linux runner with usbip, the vhci_hcd kernel module
 and read/write permission on the virtual HID node. For smart cards,
 start pcscd with a CCID driver that recognizes 1209:f1d2.
+Use `--wait-pcsc` to wait for a single RS-Key reader and provide its
+name in `RSK_LAB_READER`.
 Run the test as your normal user.
 
 ```sh
@@ -58,7 +60,8 @@ Unix socket connection. The reply contains the backend, readiness,
 pending touch, optional host HID path and supported actions, or an
 `error` string. Select `--control PATH` under a private directory to
 run concurrent sessions. The default socket lives in `rs-key-UID/control`
-under XDG_RUNTIME_DIR or /tmp. A host command gets `RSK_LAB_CONTROL`.
+under XDG_RUNTIME_DIR or /tmp. A host command gets `RSK_LAB_CONTROL`
+when you request control with `--control` or `--manual`.
 The optional [Python client](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/rskey.py)
 uses only the standard library. See the [pytest example](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/examples/conftest.py).
 

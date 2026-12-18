@@ -131,6 +131,7 @@ let
       classicImage = "${labFirmware firmware.packages.firmware-no-touch}/firmware-no-touch.elf";
       displayImage = "${labFirmware firmware.packages.firmware-display}/firmware-display.elf";
       rom = "${device}/share/bootrom.bin";
+      pcsclite = "${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1";
       nc = "${pkgs.netcat}/bin/nc";
       qemu = "${pkgs.qemu_kvm}/bin/qemu-system-${arch}";
     }

@@ -64,7 +64,9 @@ def reattach(number):
     Path(f"/out/reset-{number}").touch()
     while not Path(f"/out/resume-{number}").exists():
         time.sleep(0.1)
-    return attach(False)
+    hid = attach(False)
+    Path(f"/out/attached-{number}").touch()
+    return hid
 
 
 def execute(request, hid):

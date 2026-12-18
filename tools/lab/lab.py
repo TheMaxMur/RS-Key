@@ -28,6 +28,7 @@ def parse(argv=None):
     parser.add_argument("--image", type=Path, help="combined TrustZone ELF for picoem")
     parser.add_argument("--classic", action="store_true", help="use the baseline key build")
     parser.add_argument("--store", type=Path, help="persistent state (disposable by default)")
+    parser.add_argument("--wait-pcsc", action="store_true", help="require a local PC/SC reader")
     parser.add_argument("--sudo-usbip", action="store_true", help="use sudo -n only for local attach/detach")
     parser.add_argument("--manual", action="store_true", help="wait for a controlled touch")
     parser.add_argument("--touch-delay", type=int, help="native touch delay in milliseconds")
@@ -47,8 +48,9 @@ def parse(argv=None):
     args = parser.parse_args(raw[:split])
     args.argv = raw[split + 1:]
     args.archive_format = "oci-archive" if args.oci else "docker-archive"
-    if args.sudo_usbip and args.command not in ("with-key", "device"):
-        parser.error("--sudo-usbip requires a local USB/IP session")
+    if (args.wait_pcsc or args.sudo_usbip) and args.command != "with-key" and (
+            args.command != "device" or args.subject not in ("start", "serve")):
+        parser.error("--wait-pcsc and --sudo-usbip require a local USB/IP session")
     if args.command == "run":
         if sum(bool(a) for a in (args.oci, args.docker_archive, args.subject)) != 1:
             parser.error("run needs one of IMAGE, --oci FILE or --docker-archive FILE")
@@ -85,9 +87,14 @@ def parse(argv=None):
         with args.image.open("rb") as stream:
             if stream.read(4) != b"\x7fELF":
                 parser.error("--image requires a combined ELF")
+    if args.panel and args.manual:
+        parser.error("select either panel capture or manual presence")
     if args.classic and (args.image or args.panel or (args.manual and args.backend != "native")):
         parser.error("conflicting firmware options")
-    if args.out and args.store and args.out.resolve() == args.store.resolve():
+    if args.input and args.store and args.store.resolve().is_relative_to(args.input.resolve()):
+        parser.error("keep the store outside the input directory")
+    if args.out and args.store and (args.out.resolve().is_relative_to(args.store.resolve()) or
+                                    args.store.resolve().is_relative_to(args.out.resolve())):
         parser.error("keep output and state separate")
     if args.command == "device" and args.subject == "export" and not args.usbredir:
         parser.error("device export requires --usbredir PATH")

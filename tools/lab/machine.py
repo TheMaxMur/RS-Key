@@ -115,6 +115,8 @@ def boot(resources, device, args, image, out):
                 device.restart(args.timeout, clean=True)
                 (output / f"resume-{next_round}").touch(exist_ok=False)
                 next_round += 1
+            if next_round > 1 and (output / f"attached-{next_round - 1}").exists():
+                device.attached.set()
             if not (output / "go").exists() and (output / "ready").exists():
                 device.attached.set()
                 if device.stack:

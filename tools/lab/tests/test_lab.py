@@ -236,3 +236,29 @@ def test_bulk_reply_uses_actual_length_for_large_reads(monkeypatch):
     monkeypatch.setattr(link, "submit", lambda ep, size, reply, *_: reply(0, 2, b"ok"))
     link.transfer(redir.BULK, 55, pack("<BBHIH", 0x83, 0, 0, 0, 1))
     assert sent == [(redir.BULK, 55, pack("<BBHIH", 0x83, 0, 2, 0, 0) + b"ok")]
+
+
+def test_client_waits_for_pcsc_and_rejects_ambiguous_readers(monkeypatch):
+    import reader
+    replies = iter([set(), {b"RS-Key"}, {b"RS-Key (A)", b"RS-Key (B)"}])
+    monkeypatch.setattr(reader, "CDLL", lambda _: None)
+    monkeypatch.setattr(reader, "readers", lambda _: next(replies))
+    assert reader.wait_for_reader("unused") == "RS-Key"
+    with pytest.raises(RuntimeError, match="multiple"):
+        reader.wait_for_reader("unused")
+
+
+def test_repeated_key_restores_snapshot_without_changing_original(tmp_path):
+    seed = tmp_path / "key"
+    with device.storage(seed):
+        (seed / "native.store").write_bytes(b"seed")
+        args = lab.parse(["--repeat", "2", "run", "project"])
+        key = device.Device({"emu": "emu"}, "native", args, tmp_path, seed)
+        (key.state / "native.store").write_bytes(b"changed")
+        assert (key.fresh_store() / "native.store").read_bytes() == b"seed"
+        assert (seed / "native.store").read_bytes() == b"seed"
+
+
+def test_private_state_is_never_an_input(tmp_path):
+    with pytest.raises(SystemExit):
+        lab.parse(["--input", str(tmp_path), "--store", str(tmp_path / "secret"), "run", "project"])

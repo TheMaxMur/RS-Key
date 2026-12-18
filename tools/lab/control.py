@@ -10,7 +10,6 @@ import json
 import os
 import re
 import shutil
-import socket
 import socketserver
 import subprocess
 import sys
@@ -34,6 +33,7 @@ class LocalUSB:
     def __init__(self, device, sudo=False):
         self.device = device
         self.sudo = sudo
+        self.reader = None
         self.hid = None
         self.node = None
         self.attached = False
@@ -75,6 +75,9 @@ class LocalUSB:
                         raise RuntimeError("HID does not belong to this session")
                     self.node = parent
                     self.hid = hid
+                    if self.device.pcsc:
+                        from reader import wait_for_reader
+                        self.reader = wait_for_reader(self.device.pcsc)
                     return
             time.sleep(0.25)
         raise TimeoutError("USB/IP attached but no accessible RS-Key FIDO interface")
@@ -91,7 +94,7 @@ class LocalUSB:
                 if time.monotonic() >= deadline:
                     raise TimeoutError("USB/IP detach timed out")
                 time.sleep(0.1)
-            self.hid = self.node = None
+            self.hid = self.node = self.reader = None
 
     def reset(self):
         if not self.node or peer_port(self.usbip("port"), self.device.usb) is None:
@@ -107,7 +110,8 @@ class Control:
         self.device = device
         local = args.command == "with-key" or (args.command, args.subject) == ("device", "serve")
         self.host = LocalUSB(device, args.sudo_usbip) if local else None
-        self.address = args.control or rskey.default_socket()
+        self.address = (args.control or rskey.default_socket()).absolute()
+        self.enabled = bool(args.control or args.command == "device" or args.manual)
         self.stopped = threading.Event()
         self.persistent = args.command == "device"
 
@@ -137,11 +141,16 @@ class Control:
             actions.extend(["connect", "disconnect", "reset", "power-cycle"])
         attached = self.host.attached if self.host else self.device.attached.is_set()
         return dict(backend=self.device.backend, ready=attached, waiting=self.device.pending.is_set(),
-                    hid=self.host.hid if self.host else None, actions=actions)
+                    hid=self.host.hid if self.host else None,
+                    reader=self.host.reader if self.host else None, actions=actions)
 
     def execute(self, argv, timeout):
         env = dict(os.environ, RSK_LAB_HID=self.host.hid,
-                   RSK_LAB_BACKEND=self.device.backend, RSK_LAB_CONTROL=str(self.address))
+                   RSK_LAB_BACKEND=self.device.backend)
+        if self.enabled:
+            env["RSK_LAB_CONTROL"] = str(self.address)
+        if self.host.reader:
+            env["RSK_LAB_READER"] = self.host.reader
         with subprocess.Popen(argv, env=env) as child:
             try:
                 end = time.monotonic() + timeout
@@ -201,11 +210,12 @@ def controller(device, args):
         if control.host:
             stack.callback(control.host.disconnect)
             control.host.connect()
-        if args.control or control.host or control.persistent or args.manual:
+        if control.enabled:
             start_server(control, stack)
         if args.transport == "usbredir" or args.usbredir:
             from redir import bridge
-            stack.enter_context(bridge(args.usbredir or device.work / "usb.sock", device.usb))
+            stack.enter_context(bridge(args.usbredir or device.work / "usb.sock", device.usb,
+                                       device.attached if args.usbredir else None))
         yield control
 
 
@@ -215,7 +225,7 @@ def client(args):
         if Path(api.socket).exists():
             raise RuntimeError("control socket already in use")
         argv = list(sys.argv)
-        argv[argv.index("start")] = "serve"
+        argv[argv.index("start", argv.index("device") + 1)] = "serve"
         child = subprocess.Popen([sys.executable, "-B", *argv], start_new_session=True,
                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL)
@@ -225,10 +235,17 @@ def client(args):
                 raise RuntimeError("start failed, use device serve to see Linux USB/IP diagnostics")
             if time.monotonic() > end:
                 child.terminate()
+                child.wait(timeout=10)
                 raise TimeoutError("device startup timed out")
             time.sleep(0.1)
         reply = api.status()
     else:
         reply = api.request(args.subject)
+        if args.subject == "stop":
+            deadline = time.monotonic() + 60
+            while Path(api.socket).exists():
+                if time.monotonic() > deadline:
+                    raise TimeoutError("device shutdown timed out")
+                time.sleep(0.05)
     print(json.dumps(reply))
     return 0

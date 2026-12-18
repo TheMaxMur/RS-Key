@@ -120,17 +120,14 @@ class Device:
         self.manual = args.manual
         self.stack = args.stack
         self.panel = args.panel
+        self.pcsc = resources["pcsclite"] if args.wait_pcsc else None
         self.child = None
         self.pending = threading.Event()
         self.attached = threading.Event()
         executable = resources["classicEmu" if args.classic else "emu"]
         self.seed = state
-        if args.repeat > 1:
-            state = Path(tempfile.mkdtemp(dir=work))
-            for file in self.seed.glob(backend + ".store*"):
-                shutil.copyfile(file, state / file.name)
-        self.command = [executable, "--store", state / (backend + ".store"),
-                        "--usbip", f"127.0.0.1:{self.usb}", "--ccid-port", "0", "--fido-port", "0"]
+        self.state = self.fresh_store() if args.repeat > 1 else state
+        self.command = [executable, "--usbip", f"127.0.0.1:{self.usb}", "--ccid-port", "0", "--fido-port", "0"]
         if args.manual:
             self.command.append("--touch")
         if args.touch_delay is not None:
@@ -144,6 +141,12 @@ class Device:
             if args.panel:
                 self.command += ["--display", "--headless"]
 
+    def fresh_store(self):
+        directory = Path(tempfile.mkdtemp(dir=self.work))
+        for file in self.seed.glob(self.backend + ".store*"):
+            shutil.copyfile(file, directory / file.name)
+        return directory
+
     @contextmanager
     def running(self, timeout):
         with ExitStack() as stack:
@@ -155,7 +158,8 @@ class Device:
         self.pending.clear()
         self.attached.clear()
         log = self.work / "device.log"
-        self.child = self.processes.enter_context(process(self.command, log, pipe=self.manual))
+        cmd = [*self.command, "--store", self.state / (self.backend + ".store")]
+        self.child = self.processes.enter_context(process(cmd, log, pipe=self.manual))
         wait_for_export(self.child, self.usb, log, min(180, timeout))
         if self.manual:
             listener = threading.Thread(target=self.events, args=(self.child.stdout,), daemon=True)
@@ -165,10 +169,7 @@ class Device:
         self.processes.close()
         if clean:
             # Each round starts from the same stopped flash and OTP snapshot.
-            directory = Path(tempfile.mkdtemp(dir=self.work))
-            for file in self.seed.glob(self.backend + ".store*"):
-                shutil.copyfile(file, directory / file.name)
-            self.command[2] = directory / (self.backend + ".store")
+            self.state = self.fresh_store()
         self.start(timeout)
 
     def events(self, stream):

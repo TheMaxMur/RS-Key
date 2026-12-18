@@ -199,6 +199,8 @@ class Handler(socketserver.BaseRequestHandler):
             link = Link(self.request, peer)
             try:
                 link.enumerate()
+                if self.server.attached:
+                    self.server.attached.set()
                 while not self.server.stopping.is_set():
                     ready, _, _ = select.select([peer, self.request], [], [], 0.1)
                     if peer in ready:
@@ -207,16 +209,20 @@ class Handler(socketserver.BaseRequestHandler):
                         link.request()
             except (EOFError, ConnectionResetError, BrokenPipeError):
                 return
+            finally:
+                if self.server.attached:
+                    self.server.attached.clear()
 
 
 @contextmanager
-def bridge(path, port):
+def bridge(path, port, attached=None):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     st = path.parent.stat()
     if st.st_uid != os.getuid() or st.st_mode & 0o077:
         raise ValueError("use a private directory for the USB socket")
     with socketserver.UnixStreamServer(str(path), Handler) as server:
         server.port = port
+        server.attached = attached
         server.stopping = threading.Event()
         threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True).start()
         try:

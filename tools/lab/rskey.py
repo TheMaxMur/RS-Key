@@ -39,6 +39,21 @@ class Device:
                 raise TimeoutError("no pending user presence request")
             time.sleep(0.1)
 
+    def reset(self):
+        return self.request("reset")
+
+    def wait_ready(self, timeout=90):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                status = self.status()
+                if status["ready"]:
+                    return status
+            except (FileNotFoundError, ConnectionRefusedError):
+                pass
+            time.sleep(0.1)
+        raise TimeoutError("device did not become ready")
+
     def touch(self):
         return self.request("touch")
 
