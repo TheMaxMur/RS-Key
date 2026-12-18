@@ -13,6 +13,7 @@ from smartcard.System import readers
 from .clients import checked
 from .fido import require
 
+PIV_AID = "a000000308000010000100"
 TESTS = {"oath": "71_oath.py", "otp": "72_yubico_otp.py"}
 SUITES = ("piv", "openpgp", *TESTS)
 
@@ -43,7 +44,7 @@ def select(reader, aid):
 def run(suite):
     reader = wait_reader()
     if suite == "piv":
-        select(reader, "a000000308000010000100")
+        select(reader, PIV_AID)
         slots = checked("pkcs11-tool", "--module", "/etc/lab/opensc-pkcs11.so", "--list-slots")
         require(b"RS-Key" in slots, "OpenSC found no RS-Key slot")
         return {"selected": True, "pkcs11": True}

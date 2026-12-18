@@ -24,7 +24,13 @@ def run_suite(path, request, report):
     for name in selected:
         print("Testing", name, flush=True)
         try:
-            if name in fido.SUITES:
+            if name == "smoke":
+                rows[name] = fido.run(path, "fido2")
+                reader = cards.wait_reader()
+                fido.require(str(reader) == os.environ["RSK_LAB_READER"], "unexpected PC/SC reader")
+                cards.select(reader, cards.PIV_AID)
+                rows[name]["piv_selected"] = True
+            elif name in fido.SUITES:
                 vectors = report.setdefault("vectors", []) if request.get("vectors") else None
                 rows[name] = fido.run(path, name, vectors)
                 if name == "composite":

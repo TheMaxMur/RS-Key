@@ -16,6 +16,9 @@ python tools/compat/check.py report --out results
 For short CI runs, build `.#rs-key-tests-smoke` instead. It includes the
 Python tests and fixtures for FIDO, upgrades, stack, display and vectors.
 Use the full image for the other clients and source builds.
+The image workflow runs `bash tools/compat/smoke.sh IMAGE tests.tar`.
+Each transport must pass FIDO registration and assertion verification
+and PIV SELECT with both backends. The first failing transport ends the step.
 
 The controller uses only the public CLI and files written by this image.
 It compares operations on both emulators and writes report.json and

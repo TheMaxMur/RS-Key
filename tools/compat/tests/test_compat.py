@@ -97,3 +97,59 @@ def test_picoem_requires_a_real_frame_and_stack_bounds(tmp_path):
     (tmp_path / "stack.json").write_text('{"core0_min":100,"core0_low":101}')
     with pytest.raises(RuntimeError, match="lower bound"):
         check.measured(tmp_path, "stack")
+
+
+@pytest.mark.parametrize("failure", ["hid", "select", "reader", None])
+def test_image_smoke_requires_both_clients(monkeypatch, failure):
+    import suite
+    called = []
+    monkeypatch.setenv("RSK_LAB_READER", "owned")
+    monkeypatch.setattr(suite.Path, "read_text", lambda self: "{}")
+
+    def sign(path, name, *args):
+        assert path == "/dev/hidraw7" and name == "fido2"
+        if failure == "hid":
+            raise RuntimeError("HID failed")
+        called.append("hid")
+        return {"assertions": [True]}
+
+    def select(reader, aid):
+        assert reader == "owned" and aid == "a000000308000010000100"
+        if failure == "select":
+            raise RuntimeError("PIV failed")
+        called.append("select")
+
+    monkeypatch.setattr(suite.fido, "run", sign)
+    monkeypatch.setattr(cards, "select", select)
+    monkeypatch.setattr(cards, "wait_reader", lambda: "other" if failure == "reader" else "owned")
+    report = {}
+    ok = suite.run_suite("/dev/hidraw7", dict(suite="smoke"), report)
+    assert ok == (failure is None)
+    if failure:
+        expected = {"hid": "HID failed", "select": "PIV failed", "reader": "unexpected PC/SC reader"}
+        assert expected[failure] in report["tests"]["smoke"]["error"]
+    else:
+        assert called == ["hid", "select"] and report["tests"]["smoke"]["piv_selected"]
+
+
+@pytest.mark.parametrize("failure", ["usbip", "usbredir", None])
+def test_image_publish_step_stops_on_failure(failure, tmp_path):
+    import os
+    import subprocess
+    archive = tmp_path / "app.tar"
+    archive.touch()
+    program = Path(__file__).resolve().parents[1] / "smoke.sh"
+    env = dict(os.environ, FAILED=failure or "")
+    script = """
+docker() {
+    echo "$@"
+    [[ "$*" == *"--wait-pcsc --backend both run --oci /tests.tar -- smoke"* ]] || return 92
+    [[ -z "$FAILED" || "$*" != *"--transport $FAILED "* ]] || return 91
+}
+source "$@"
+"""
+    result = subprocess.run(["bash", "-c", script, "--", program, "image", archive],
+                            env=env, text=True, capture_output=True)
+    assert result.returncode == (91 if failure else 0), result.stderr
+    assert "--transport usbip" in result.stdout
+    assert ("--transport usbredir" in result.stdout) == (failure != "usbip")
