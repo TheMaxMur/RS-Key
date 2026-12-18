@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-{ pkgs, rskPython }:
+{
+  pkgs,
+  rskPython,
+  smoke ? false,
+}:
 let
   inherit (pkgs) lib;
   preview = import ./lab-clients.nix { inherit pkgs; };
@@ -33,13 +37,16 @@ let
     hash = "sha256-88Gh4kme7GDFSmM0KBszQTByFMQZOCMKZdu3Edr7Q8A=";
   };
   fonts = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
-  files = pkgs.runCommand "rs-key-clients" { } ''
-    mkdir -p "$out"/{tests,etc/lab/preview,bin}
+  fixtures = pkgs.runCommand "rs-key-fixtures" { } ''
+    mkdir -p "$out"/{tests,etc/lab}
     cp ${../tests/_device.py} "$out/tests/_device.py"
     cp ${../tests/71_oath.py} "$out/tests/71_oath.py"
     cp ${../tests/72_yubico_otp.py} "$out/tests/72_yubico_otp.py"
     ${pkgs.python3}/bin/python ${../tools/compat/fixtures/rfc10073.py} ${rfc} > "$out/tests/rfc10073.json"
     ln -s ${versions} "$out/etc/lab/versions.json"
+  '';
+  files = pkgs.runCommand "rs-key-clients" { } ''
+    mkdir -p "$out"/{etc/lab/preview,bin}
     ln -s ${preview.libfido2} "$out/etc/lab/preview/libfido2"
     ln -s ${preview.openssh} "$out/etc/lab/preview/openssh"
     ln -s ${pkgs.opensc}/lib/opensc-pkcs11.so "$out/etc/lab/opensc-pkcs11.so"
@@ -85,10 +92,21 @@ let
     ];
     pathsToLink = [ "/bin" ];
   };
+  suite = lib.fileset.toSource {
+    root = ../tools/compat;
+    fileset = lib.fileset.unions [
+      ../tools/compat/reports.py
+      ../tools/compat/scenarios
+      ../tools/compat/suite.py
+    ];
+  };
   image = pkgs.dockerTools.buildLayeredImage {
     name = "rs-key-tests";
     tag = "local";
     contents = [
+      fixtures
+    ]
+    ++ lib.optionals (!smoke) [
       clients
       files
     ];
@@ -101,14 +119,16 @@ let
       Entrypoint = [
         "${rskPython}/bin/python"
         "-B"
-        "${../tools/compat}/suite.py"
+        "${suite}/suite.py"
       ];
-      Cmd = [ "all" ];
+      Cmd = [ (if smoke then "fido2" else "all") ];
       Env = [
-        "FONTCONFIG_FILE=${fonts}"
         "HOME=/root"
         "PATH=/bin"
         "PYTHONDONTWRITEBYTECODE=1"
+      ]
+      ++ lib.optionals (!smoke) [
+        "FONTCONFIG_FILE=${fonts}"
         "PKG_CONFIG_PATH=${lib.makeSearchPath "lib/pkgconfig" dev}:${pkgs.zlib.dev}/share/pkgconfig"
         "NIX_CFLAGS_COMPILE=${lib.concatMapStringsSep " " (x: "-I${x}/include") dev}"
         "NIX_LDFLAGS=${lib.concatMapStringsSep " " (x: "-L${lib.getLib x}/lib") libs}"

@@ -13,7 +13,7 @@ import pytest
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "compat"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check
 import reports
 from fixtures.rfc10073 import public_cases

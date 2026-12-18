@@ -13,6 +13,10 @@ python tools/compat/check.py --oci tests.tar --out results
 python tools/compat/check.py report --out results
 ```
 
+For short CI runs, build `.#rs-key-tests-smoke` instead. It includes the
+Python tests and fixtures for FIDO, upgrades, stack, display and vectors.
+Use the full image for the other clients and source builds.
+
 The controller uses only the public CLI and files written by this image.
 It compares operations on both emulators and writes report.json and
 junit.xml. The report reader also accepts Lab 1.x reports.

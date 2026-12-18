@@ -96,6 +96,11 @@
               inherit pkgs;
               inherit (hostTools) rskPython;
             };
+            rs-key-tests-smoke = import ./nix/compat.nix {
+              inherit pkgs;
+              inherit (hostTools) rskPython;
+              smoke = true;
+            };
             rs-key-lab-device = lab.device;
             rs-key-lab-guest = lab.guest;
             rs-key-lab = lab.launcher;
