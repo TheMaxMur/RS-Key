@@ -12,6 +12,7 @@
 }:
 let
   inherit (pkgs) lib;
+  version = "1.0.0";
   host = pkgs.stdenv.hostPlatform.rust.rustcTarget;
   emu = builtins.fromTOML (builtins.readFile ../tools/emu/Cargo.toml);
   picoem = pkgs.fetchgit {
@@ -114,8 +115,13 @@ let
       inherit guest arch;
       tests = fixtures;
       manifest = {
-        inherit arch;
-        version = "0.3.0";
+        inherit arch version;
+        firefox = pkgs.firefox.version;
+        opensc = pkgs.opensc.version;
+        gnupg = pkgs.gnupg.version;
+        openssl = pkgs.openssl.version;
+        pythonFido2 = pkgs.python3Packages.fido2.version;
+        draft = "draft-ietf-jose-pq-composite-sigs-07";
         firmware = elf.version;
         picoem = emu.dependencies.rp2350-emu.rev;
         qemu = pkgs.qemu_kvm.version;
@@ -156,5 +162,5 @@ let
 in
 {
   inherit device guest launcher;
-  image = import ./lab-image.nix { inherit pkgs launcher; };
+  image = import ./lab-image.nix { inherit pkgs launcher version; };
 }

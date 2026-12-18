@@ -90,4 +90,7 @@ def vector(key, signed, signature):
 def replay(record):
     key, signed, signature = (b64decode(record[name], validate=True)
                               for name in ("cose", "signed", "signature"))
-    return checked(cbor.decode(key), signed, signature)
+    decoded = cbor.decode(key)
+    if not isinstance(decoded, dict) or decoded.get(3) not in (*COMPOSITE, *MLDSA, -7, -8, -35, -36):
+        raise ValueError("unsupported COSE public key")
+    return checked(decoded, signed, signature)

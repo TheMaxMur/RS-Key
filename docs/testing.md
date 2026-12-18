@@ -159,6 +159,9 @@ Reports identify the emulator and images by hash.
 
 ### USB/IP
 
+[RS-Key Lab](lab/quickstart.md) packages both emulator backends and a
+disposable Linux USB host for local Nix and offline Docker runs.
+
 `rsk-emu --usbip` exports a USB device to Linux. A guest using `vhci_hcd`
 can run libusb, HID and PC/SC clients through the normal OS stack.
 `scripts/usbip-suites.sh` runs the USB-dependent suites in that setup.

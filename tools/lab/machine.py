@@ -8,6 +8,7 @@ from pathlib import Path
 import json
 import resource
 import shutil
+import signal
 import socket
 import subprocess
 import tempfile
@@ -35,11 +36,17 @@ def process(args, log, *, terminal=False):
             yield child
         finally:
             if child.poll() is None:
-                child.terminate()
+                if terminal:
+                    child.terminate()
+                else:
+                    os.killpg(child.pid, signal.SIGTERM)
                 try:
                     child.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    child.kill()
+                    if terminal:
+                        child.kill()
+                    else:
+                        os.killpg(child.pid, signal.SIGKILL)
                     child.wait()
 
 
@@ -62,6 +69,8 @@ def command(resources, work, port, arch):
 
 def copy_source(source, destination):
     # Avoid exposing Git history, local build output or symlink targets.
+    if source.resolve() in destination.resolve().parents:
+        raise ValueError("the source tree contains the lab temporary directory")
     destination.mkdir()
     for path in source.iterdir():
         if path.name in (".git", "build", "target", ".env") or path.is_symlink():
@@ -111,7 +120,7 @@ def boot(resources, backend, request, *, image=None, state=None, timeout=1200, d
         terminal = request["command"] == "shell"
         with process(args, log) as device:
             while b"device ready" not in log.read_bytes():
-                if device.poll() is not None or time.monotonic() - start > 120:
+                if device.poll() is not None or time.monotonic() - start > min(timeout, 180):
                     raise RuntimeError("emulator failed to start: " + log.read_text()[-600:])
                 time.sleep(0.1)
             cmd = command(resources, work, usb, resources["arch"])
@@ -129,12 +138,14 @@ def boot(resources, backend, request, *, image=None, state=None, timeout=1200, d
             result = work / "output/result.json"
             if status or result.is_symlink() or not result.is_file() or device.poll() is not None:
                 raise RuntimeError(f"VM exit {status}, emulator exit {device.poll()}: "
-                                   + console.read_text(errors="replace")[-900:])
+                                   + log.read_text(errors="replace")[-400:])
             if result.stat().st_size > 4 * 1024 * 1024:
                 raise RuntimeError("oversized guest reply")
             reply = json.loads(result.read_text())
             if not isinstance(reply, dict) or type(reply.get("ok")) is not bool:
                 raise RuntimeError("guest returned a malformed result")
+            if request["command"] != "shell" and reply["ok"] and not reply.get("tests"):
+                raise RuntimeError("guest reported success without running tests")
             if instrument and reply["ok"]:
                 reply["tests"][suite].update(picoem.finish(control, suite))
             reply.update(backend=backend, startup_seconds=startup,

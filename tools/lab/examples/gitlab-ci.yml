@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+rs-key-lab:
+  tags: [rs-key-lab]
+  script:
+    - mkdir lab-results
+    - |
+      docker run --pull=never --rm --network none --cap-drop=ALL \
+        --user "$(id -u):$(id -g)" -v "$PWD/lab-results:/out" \
+        rs-key-lab:local --backend both --out /out test all
+  artifacts:
+    when: always
+    paths: [lab-results/report.json]
+    reports:
+      junit: lab-results/junit.xml

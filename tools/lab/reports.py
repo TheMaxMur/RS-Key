@@ -52,8 +52,15 @@ def save(directory, report):
 
 def summarize(directory):
     data = json.loads((directory / "report.json").read_text())
-    if data.get("schema") != SCHEMA or not data.get("runs") or type(data.get("ok")) is not bool:
+    if (not isinstance(data, dict) or data.get("schema") != SCHEMA or
+            not isinstance(data.get("runs"), list) or not data["runs"] or
+            type(data.get("ok")) is not bool):
         raise ValueError("invalid report or unsupported schema")
+    for run in data["runs"]:
+        if (not isinstance(run, dict) or run.get("backend") not in ("native", "picoem")
+                or type(run.get("ok")) is not bool or not isinstance(run.get("tests", {}), dict)
+                or not all(isinstance(row, dict) for row in run.get("tests", {}).values())):
+            raise ValueError("invalid backend report")
     for backend, name, error in cases(data):
         print(f"{backend:8} {name:16} " + ("PASS" if error is None else f"FAIL {error}"))
     return 0 if data["ok"] else 1

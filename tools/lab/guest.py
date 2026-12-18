@@ -110,7 +110,7 @@ def main():
             report["ok"] = run_suite(path, request, report)
     except Exception as exc:
         traceback.print_exc()
-        report.update(ok=False, error=str(exc))
+        report.update(ok=False, error=f"{type(exc).__name__}: {exc}")
     Path("/out/result.json").write_text(json.dumps(report) + "\n")
     print("rs-key-lab:", report["ok"])
 

@@ -3,6 +3,10 @@
 
 # RS-Key Lab
 
+See the [quickstart](../../docs/lab/quickstart.md),
+[test matrix](../../docs/lab/backends.md), [custom inputs](../../docs/lab/development.md)
+and [automation guide](../../docs/lab/ci.md).
+
 Run `nix run .#rs-key-lab -- --backend both test all` from the repository root
 on Linux. The default command opens a shell on the native backend. Run
 `fido2-token -L` there and type `exit` to stop the VM.

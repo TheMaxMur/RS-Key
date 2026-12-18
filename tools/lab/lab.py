@@ -6,6 +6,7 @@
 import argparse
 from contextlib import contextmanager
 import fcntl
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -21,7 +22,7 @@ SUITES = ("all", "fido2", "pqc", "composite", "webauthn", "libfido2", "openssh",
 
 
 def parse(argv=None):
-    parser = argparse.ArgumentParser(prog="rs-key-lab")
+    parser = argparse.ArgumentParser(prog="rs-key-lab", allow_abbrev=False)
     parser.add_argument("--backend", choices=["native", "picoem", "both"], default="native")
     parser.add_argument("--image", type=Path, help="custom combined ELF for picoem")
     parser.add_argument("--store", type=Path, help="keep simulated device state in a lab directory")
@@ -53,6 +54,8 @@ def parse(argv=None):
         parser.error("upgrade uses disposable state and bundled clients")
     if args.suite in ("stack", "display") and args.backend != "picoem":
         parser.error("stack and display require --backend picoem")
+    if args.out and args.store and args.out.resolve() == args.store.resolve():
+        parser.error("--out and --store require separate directories")
     if args.image:
         if args.backend == "native" or not args.image.is_file():
             parser.error("--image requires an ELF file and --backend picoem or both")
@@ -144,7 +147,16 @@ def run(args, resources):
             vectors.extend(result.pop("vectors", []))
             runs.append(result)
     ok = compare(runs)
-    report = reports.artifact(runs, resources["manifest"], ok)
+    manifest = dict(resources["manifest"])
+    if "picoem" in backends:
+        default = "displayImage" if suite == "display" else "image"
+        elf = args.image or Path(resources[default])
+        manifest["elf_sha256"] = sha256(elf.read_bytes()).hexdigest()
+        if args.image:
+            manifest.update(firmware="custom", features=None)
+        elif suite == "display":
+            manifest["features"] = ["display"]
+    report = reports.artifact(runs, manifest, ok)
     if args.out:
         reports.save(args.out, report)
         if ok and request.get("vectors"):

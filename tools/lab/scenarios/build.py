@@ -5,6 +5,7 @@
 
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 
@@ -12,16 +13,7 @@ PREFIX = Path("/opt/lab")
 
 
 def execute(root, *command):
-    try:
-        subprocess.run(command, cwd=root, check=True, timeout=3600)
-    except subprocess.CalledProcessError:
-        if (root / "config.log").is_file():
-            lines = (root / "config.log").read_text(errors="replace").splitlines()
-            for index in reversed(range(len(lines))):
-                if " error:" in lines[index]:
-                    print(*lines[index - 1:index + 3], sep="\n")
-                    break
-        raise
+    subprocess.run(command, cwd=root, check=True, timeout=3600)
 
 
 def prepare(project):
@@ -34,20 +26,22 @@ def prepare(project):
 
 def build(projects):
     prefix = str(PREFIX)
+    libs = [arg[2:] for arg in shlex.split(os.environ["NIX_LDFLAGS"]) if arg.startswith("-L")]
     if "libfido2" in projects:
+        libs.insert(0, prefix + "/lib")
         tree = prepare("libfido2")
         execute(tree, "cmake", "-S", ".", "-B", "build-lab",
                 "-DCMAKE_INSTALL_PREFIX=" + prefix, "-DCMAKE_INSTALL_LIBDIR=lib",
-                "-DCMAKE_INSTALL_RPATH=" + prefix + "/lib", "-DUSE_PCSC=OFF",
+                "-DCMAKE_INSTALL_RPATH=" + ";".join(libs), "-DUSE_PCSC=OFF",
                 "-DBUILD_STATIC_LIBS=OFF", "-DBUILD_EXAMPLES=OFF", "-DBUILD_TESTS=OFF", "-DBUILD_MANPAGES=OFF")
         execute(tree, "cmake", "--build", "build-lab", "--parallel", "2")
         execute(tree, "cmake", "--install", "build-lab")
         os.environ["PKG_CONFIG_PATH"] = prefix + "/lib/pkgconfig:" + os.environ["PKG_CONFIG_PATH"]
         os.environ["CPPFLAGS"] = "-I" + prefix + "/include"
-        os.environ["LDFLAGS"] = f"-L{prefix}/lib -Wl,-rpath,{prefix}/lib"
+        execute(tree, prefix + "/bin/fido2-token", "-L")
     if "openssh" in projects:
-        for flags, search in (("CPPFLAGS", "NIX_CFLAGS_COMPILE"), ("LDFLAGS", "NIX_LDFLAGS")):
-            os.environ[flags] = os.environ.get(flags, "") + " " + os.environ[search]
+        os.environ["CPPFLAGS"] = os.environ.get("CPPFLAGS", "") + " " + os.environ["NIX_CFLAGS_COMPILE"]
+        os.environ["LDFLAGS"] = " ".join(f"-L{lib} -Wl,-rpath,{lib}" for lib in libs)
         tree = prepare("openssh")
         if not (tree / "configure").exists():
             execute(tree, "autoreconf", "-fi")

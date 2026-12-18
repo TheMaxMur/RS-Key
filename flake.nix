@@ -83,6 +83,11 @@
           // {
             ccid-rs-key = import ./nix/ccid.nix { inherit pkgs; };
           }
+          // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+            rs-key-lab = pkgs.writeShellScriptBin "rs-key-lab" ''
+              exec ${pkgs.python3}/bin/python -B ${./tools/lab}/container.py "$@"
+            '';
+          }
           # The guest for the USB-stack suites. Linux only — it exists to own a
           # `vhci_hcd`, and there is no such thing to own elsewhere.
           // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {

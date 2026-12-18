@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+name: RS-Key Lab
+on: workflow_dispatch
+permissions: {}
+jobs:
+  lab:
+    runs-on: [self-hosted, linux, rs-key-lab]
+    steps:
+      - name: Run both emulators on a preloaded runner
+        run: |
+          out=$(mktemp -d "$RUNNER_TEMP/lab.XXXXXXXX")
+          echo "Results in $out"
+          docker run --pull=never --rm --network none --cap-drop=ALL \
+            --user "$(id -u):$(id -g)" -v "$out:/out" \
+            rs-key-lab:local --backend both --out /out test all
