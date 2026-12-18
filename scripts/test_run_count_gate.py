@@ -91,6 +91,12 @@ MATRIX_SAFETY = (
 )
 MATRIX_LIVENESS = "Liveness.cfg     GREEN                 states=900   distinct=44  depth=9  300s"
 
+
+def after_shipped(when):
+    start = datetime.datetime.fromisoformat(when)
+    return str(start + datetime.timedelta(seconds=600))
+
+
 #: What TLC said about the same three rows, in TLC's words — the second account
 #: `check_tlc` holds the matrix to. Each clock is a little under the runner's,
 #: because the runner's brackets the JVM, and each line opens with the banner and
@@ -102,7 +108,7 @@ def tlc_kept(when, workers=2, cores=1):
             f"Shipped.cfg {head} Starting... ({when}) 4000 states generated, 200 distinct"
             " states found, 0 states left on queue. The depth of the complete state graph"
             " search is 6. Finished in 09min 58s\n"
-            f"Mut_BugFooOpens.cfg {head} Starting... ({when}) 90 states generated, 40"
+            f"Mut_BugFooOpens.cfg {head} Starting... ({after_shipped(when)}) 90 states generated, 40"
             " distinct states found, 0 states left on queue. The depth of the complete"
             " state graph search is 4. Finished in 06s"
         ),
@@ -139,13 +145,14 @@ def tlc_log(states, distinct, depth, finished, workers=2, cores=1, when=None):
     )
 
 
-def logs(**kw):
+def logs(when=None, **kw):
     """The three logs of one fixture run, built per call so their start time is
     always after the fixture's own commit."""
+    when = when or a_minute_from_now()
     return {
-        "Shipped": tlc_log(4000, 200, 6, "09min 58s", **kw),
-        "Mut_BugFooOpens": tlc_log(90, 40, 4, "06s", **kw),
-        "Liveness": tlc_log(900, 44, 9, "04min 59s", **kw),
+        "Shipped": tlc_log(4000, 200, 6, "09min 58s", when=when, **kw),
+        "Mut_BugFooOpens": tlc_log(90, 40, 4, "06s", when=after_shipped(when), **kw),
+        "Liveness": tlc_log(900, 44, 9, "04min 59s", when=when, **kw),
     }
 
 TESTING_MD = """\
@@ -746,7 +753,7 @@ def test_kept_summaries_from_two_different_runs(tree, was, now):
     other is the only checkable claim left in it."""
     head = f"Mut_BugFooOpens.cfg with 2 workers on 1 cores (Some OS {os.uname().machine})"
     tree.edit("formal/runs.toml", head, head.replace(was, now))
-    assert len(only(tree.problems(), "disagree about date/workers/cores")) == 1
+    assert len(only(tree.problems(), "disagree about workers/cores/arch")) == 1
 
 
 def test_a_green_row_that_reports_no_state_count(tree):
@@ -1755,6 +1762,33 @@ def test_a_run_tlc_timed_past_an_hour_records_and_checks_out(tree, tmp_path):
             assert only(tree.problems(), "Liveness.cfg recorded"), tree.problems()
 
 
+def test_record_and_audit_an_overnight_tier(tree, tmp_path):
+    start = "2099-12-31 23:55:00"
+    for name, text in logs(start).items():
+        tree.stray(f"formal/out/{name}.log", text)
+    tree.write("formal/runs.toml", "# fresh run\n")
+    log = tmp_path / "all.log"
+    log.write_text(MATRIX_SAFETY + "\n" + MATRIX_LIVENESS + "\n")
+    run_count_gate.record(tree.root, log)
+    assert run_count_gate.load(tree.root)["safety"]["date"] == "2099-12-31"
+    tree.regenerate()
+    assert tree.problems() == []
+    tree.edit("formal/runs.toml", after_shipped(start), "2100-01-02 00:05:00")
+    assert only(tree.problems(), "discontinuous")
+
+
+@pytest.mark.parametrize("later", ["2099-12-31 23:45:00", "2100-01-01 05:05:00",
+                                    "2100-02-31 00:05:00"])
+def test_record_rejects_mixed_tlc_runs(tree, tmp_path, later):
+    start = "2099-12-31 23:55:00"
+    for name, text in logs(start).items():
+        tree.stray(f"formal/out/{name}.log", text.replace(after_shipped(start), later))
+    log = tmp_path / "all.log"
+    log.write_text(MATRIX_SAFETY + "\n" + MATRIX_LIVENESS + "\n")
+    with pytest.raises(RuntimeError, match="discontinuous|invalid TLC start"):
+        run_count_gate.record(tree.root, log)
+
+
 def test_recording_logs_that_disagree_with_each_other(tree, tmp_path):
     """Within one tier, because that is where a run is one run. `liveness` is a
     single row here and a single row cannot disagree with itself — the first
@@ -1762,7 +1796,7 @@ def test_recording_logs_that_disagree_with_each_other(tree, tmp_path):
     tree.stray("formal/out/Mut_BugFooOpens.log", tlc_log(90, 40, 4, "06s", workers=8))
     log = tmp_path / "all.log"
     log.write_text(MATRIX_SAFETY + "\n" + MATRIX_LIVENESS + "\n")
-    with pytest.raises(RuntimeError, match="the logs disagree about date/workers/cores"):
+    with pytest.raises(RuntimeError, match="the logs disagree about workers/cores"):
         run_count_gate.record(tree.root, log)
 
 

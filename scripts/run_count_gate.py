@@ -98,6 +98,7 @@ does not go stale; an entry saying what it costs now does, and nothing here
 sees it.
 """
 
+import datetime
 import fnmatch
 import os
 import pathlib
@@ -851,6 +852,27 @@ def load(root):
     return runs
 
 
+def tier_start(rows, starts):
+    """The runner starts each JVM after the preceding configuration finishes."""
+    first = previous = None
+    for row in rows:
+        cfg = row["cfg"]
+        try:
+            start = datetime.datetime.strptime(starts[cfg], "%Y-%m-%d %H:%M:%S")
+        except ValueError as exc:
+            raise RuntimeError(f"{cfg}: invalid TLC start {starts[cfg]!r}") from exc
+        if previous is not None:
+            # Start lines fall inside the JVM brackets measured by the runner.
+            spacing = (start - previous).total_seconds()
+            if spacing < 0 or abs(spacing - seconds) > CLOCK_SLACK:
+                raise RuntimeError(f"{cfg}: discontinuous tier, starts {spacing:g}s after"
+                                   f" the preceding configuration began ({seconds}s run)")
+        else:
+            first = start
+        previous, seconds = start, int(row["seconds"])
+    return first
+
+
 def check_tlc(where, run, findings):
     """Every published number of a row, re-derived from what TLC said about the
     same run and compared to what the runner printed.
@@ -876,7 +898,7 @@ def check_tlc(where, run, findings):
             kept[found["cfg"]] = found
         elif line.strip():
             findings.append(f"{where}: {line.strip()[:60]!r} is not a TLC summary line")
-    stamps, gaps, truncated = set(), [], 0
+    stamps, starts, gaps, truncated = set(), {}, [], 0
     for row in run["rows"]:
         found = kept.pop(row["cfg"], None)
         if found is None:
@@ -885,7 +907,8 @@ def check_tlc(where, run, findings):
                 " not — re-record the run, the row has nothing to check it against"
             )
             continue
-        stamps.add((found["date"], found["workers"], found["cores"], found["arch"]))
+        stamps.add((found["workers"], found["cores"], found["arch"]))
+        starts[row["cfg"]] = f"{found['date']} {found['time']}"
         green = row["verdict"].startswith("GREEN")
         # TLC prints a summary on every run that reaches a verdict, so a GREEN
         # row without one is not the run it says it is — and `check_record`'s
@@ -947,7 +970,7 @@ def check_tlc(where, run, findings):
     # wrong when one field of one line is.
     if len(stamps) > 1:
         findings.append(
-            f"{where}: the kept summaries disagree about date/workers/cores/arch"
+            f"{where}: the kept summaries disagree about workers/cores/arch"
             f" ({len(stamps)} readings) — a record assembled from two runs"
         )
     elif stamps:
@@ -956,13 +979,20 @@ def check_tlc(where, run, findings):
         # `host` wears, so the only checkable claim left in it is that every row
         # says the same box — which `provenance` asks of the LOGS at `--record`
         # time and nothing asked of the record afterwards.
-        (date, workers, cores, _), = stamps
+        (workers, cores, _), = stamps
+        if len(starts) == len(run["rows"]):
+            try:
+                date = tier_start(run["rows"], starts).date().isoformat()
+                if run.get("date") != date:
+                    findings.append(f"{where}: recorded date={run.get('date')!r} and TLC"
+                                    f" started the tier on {date}")
+            except RuntimeError as exc:
+                findings.append(f"{where}: {exc}")
         # `host` is the log's core count wearing the local machine's brand
         # string, so the banner holds the half of it a JVM knows. Read as a
         # number rather than as `host`'s own spelling of it, which is `1 cores`.
         counted = re.search(r"\((\d+) cores?\)", str(run.get("host", "")))
         for field, mine, theirs, agrees in (
-            ("date", str(run.get("date", "")), date, str(run.get("date", "")) == date),
             ("workers", str(run.get("workers", "")), workers,
              str(run.get("workers", "")) == workers),
             ("host", str(run.get("host", "")), f"{cores} core(s)",
@@ -2024,7 +2054,7 @@ def arch(text):
     return next((v for k, v in ARCH.items() if k in text), text)
 
 
-def provenance(logs):
+def provenance(logs, rows):
     """(date, workers, cores, earliest start) as TLC reported them, over one
     tier's logs.
 
@@ -2033,7 +2063,7 @@ def provenance(logs):
     pages, and `date.today()` is the day somebody got round to recording. One
     disagreement among the logs is a record assembled from two runs.
     """
-    seen, first = {}, None
+    seen, starts = {}, {}
     for cfg, text in sorted(logs.items()):
         banner, started = TLC_BANNER.search(text), TLC_STARTED.search(text)
         if not banner or not started:
@@ -2047,13 +2077,14 @@ def provenance(logs):
                 f"{cfg}: TLC ran on {banner.group(3)!r} and this is"
                 f" {os.uname().machine} — record where the run happened"
             )
-        stamp = f"{started.group(1)} {started.group(2)}"
-        first = stamp if first is None else min(first, stamp)
-        seen.setdefault((started.group(1), int(banner.group(1)), int(banner.group(2))), []).append(cfg)
+        starts[cfg] = f"{started[1]} {started[2]}"
+        seen.setdefault((int(banner[1]), int(banner[2]), banner[3]), []).append(cfg)
     if len(seen) != 1:
         spread = "; ".join(f"{k} ({len(v)} row(s), e.g. {v[0]})" for k, v in sorted(seen.items()))
-        raise RuntimeError(f"the logs disagree about date/workers/cores — {spread}")
-    return (*next(iter(seen)), first)
+        raise RuntimeError(f"the logs disagree about workers/cores/arch — {spread}")
+    workers, cores, _ = next(iter(seen))
+    first = tier_start(rows, starts)
+    return first.date().isoformat(), workers, cores, str(first)
 
 
 def quoted(value):
@@ -2104,7 +2135,7 @@ def record(root, log):
             line, text = tlc_line(root, r["cfg"])
             summaries.append(line)
             logs[r["cfg"]] = text
-        date, workers, cores, started = provenance(logs)
+        date, workers, cores, started = provenance(logs, mine)
         # RE-RECORDING THE SAME RUN MOVES NOTHING. `--record` used to stamp
         # `date.today()` and HEAD on every call, so running it twice over one
         # capture republished the run as a different, later one — of a tree it had
