@@ -292,7 +292,7 @@ fn drive_begin(
 
     // The Begin's body, verbatim from its call site, run only where the gate let
     // it — an empty scan refuses BEFORE the totals move (`credmgmt.rs:416-418`,
-    // `:533-535`), which is why a zero total opens nothing.
+    // `:542-544`), which is why a zero total opens nothing.
     if authorized {
         if rps {
             st.cm.channel = st.channel;
@@ -311,8 +311,8 @@ fn drive_begin(
             st.cm.cred_counter = 1;
             st.cm.cred_total = 0;
             st.cm.cred_next_slot = 0;
-            // `credmgmt.rs:543-546`, and every line of it is AFTER the seed load
-            // at `:537`. The opposite side from the walk above.
+            // `credmgmt.rs:552-555`, and every line of it is AFTER the seed load
+            // at `:486`. The opposite side from the walk above.
             if total > 0 && !late {
                 st.cm.cred_total = total;
                 st.cm.rp_id_hash = want_rp;
@@ -446,7 +446,7 @@ fn no_authorization_bypass_rps_begin_at_call_site() {
 /// - the request NAMES an rp, so §6.8.4's binding is a match rather than a
 ///   refusal: a scoped token may use this subcommand exactly for its own rp;
 /// - **D5**, which the RP walk has no counterpart for: `enumerate_creds` writes
-///   `cm.rp_id_hash` (`credmgmt.rs:545`) and the demux reads it back to serve a
+///   `cm.rp_id_hash` (`credmgmt.rs:554`) and the demux reads it back to serve a
 ///   *Next* (`:163-164`). `state_kani.rs`'s `begin_creds` never writes it, so the
 ///   rp a *Next* is served for was outside that harness's shape entirely. Here it
 ///   is asserted to be the rp **the request named**, which is what the binding
@@ -455,7 +455,7 @@ fn no_authorization_bypass_rps_begin_at_call_site() {
 ///   rp, so the cursor legitimately holds one the token was never bound to.
 ///
 /// And **D4 in the other direction**: `enumerate_creds` writes its totals AFTER
-/// the seed load (`credmgmt.rs:537` then `:543-546`), so the same failure that
+/// the seed load (`credmgmt.rs:486` then `:552-555`), so the same failure that
 /// leaves an RP walk live leaves this one dead. The two call sites sit on
 /// opposite sides of one call, which is the kind of thing a projection over the
 /// guard alone cannot see.

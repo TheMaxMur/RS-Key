@@ -4,6 +4,45 @@
 use super::*;
 use rsk_fs::storage::ram::RamStorage;
 
+/// A v4 ML-DSA-44/P-256 record from the draft-07 build, including its private
+/// curve slot. Both builds must read exactly the same bytes from the store.
+pub(crate) fn store_draft_key(
+    fs: &mut Fs<RamStorage>,
+    rng: &mut impl Rng,
+    dev: &Device,
+) -> [u8; credential::CRED_RESIDENT_LEN] {
+    use credential::*;
+    let input = CredInput {
+        rp_id: "example.com",
+        user_id: b"bob",
+        user_name: "bob",
+        user_display_name: "Bob",
+        use_sign_count: true,
+        rk: true,
+        created_ms: 20,
+        alg: -54,
+        curve: 0x2f,
+        ext: CredExt::default(),
+    };
+    let seed = seed::load_keydev(dev, fs).unwrap();
+    let hash = rsk_crypto::sha256(input.rp_id.as_bytes());
+    let mut boxed = [0; CRED_BOX_MAX];
+    let n = credential_create(seed.expose(), dev, &input, &hash, &[0x53; 12], &mut boxed).unwrap();
+    credential_store(
+        seed.expose(),
+        dev,
+        fs,
+        rng,
+        &boxed[..n],
+        &hash,
+        input.rp_id,
+        input.user_id,
+        &[],
+    )
+    .unwrap();
+    derive_resident(&boxed[..n], dev)
+}
+
 struct SeqRng(u64);
 impl Rng for SeqRng {
     fn fill(&mut self, buf: &mut [u8]) {

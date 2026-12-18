@@ -310,6 +310,8 @@ both sets, build with `scripts/build.sh --features advertise-pqc,composite-pqc`.
 Composite credentials require a relying party that verifies both signatures.
 The [draft identifiers](../protocol.md) may change. Keep another sign-in method
 available because firmware without `composite-pqc` cannot use these credentials.
+It skips them during sign-in and when listing credentials for a site. They
+still occupy storage and become available again on a compatible build.
 
 ## Extensions supported
 

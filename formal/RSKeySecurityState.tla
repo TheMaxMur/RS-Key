@@ -71,7 +71,7 @@ CONSTANTS
     BugSoftLockLostOnWarmReset,   \* crates/rsk-device/src/lib.rs:137-146 PinLock across sys_reset
     BugWarmResetReopensWindow,    \* reset.rs:266-267  in_reset_window
     BugCmWalkIgnoresChannel,      \* state.rs:178-189  may_walk_rps
-    BugDeleteRpBeforeCred,        \* credmgmt.rs:759-767 deleteCredential order
+    BugDeleteRpBeforeCred,        \* credmgmt.rs:787-794 deleteCredential order
     BugBackupSealedNotAGate,      \* reset.rs:222-259 is_fido_gate_fid (run-36)
     BugConsumeKeepsMcGa,          \* state.rs:676-681  a narrowed 6.5.5.7 triad
     BugNoDropStaleCancelAtEntry,  \* crates/rsk-device/src/presence.rs:103-110
@@ -1215,7 +1215,7 @@ CmNext(ch) ==
     /\ UNCHANGED << pin, gate, store, lock, tok, plat, pres, walk, sys, op,
                     snap, upSpent, ram >>
 
-\* 0x06 deleteCredential (credmgmt.rs:719-817). It calls verify_cm_token
+\* 0x06 deleteCredential (credmgmt.rs:740-838). It calls verify_cm_token
 \* DIRECTLY rather than going through authorize_cm, so the persistent grant
 \* authorizes no writes -- which is why CmBeginViaPpuat has no delete twin.
 DeleteCredStart(r) ==
@@ -1228,8 +1228,8 @@ DeleteCredStart(r) ==
                     upSpent, ram >>
 
 \* Two flash writes, so a cut has a position: `delete_credential` drops the
-\* EF_CRED record first (credmgmt.rs:759-761) and `decrement_rp` deletes the
-\* EF_RP entry only once its count reaches zero (:723-725). That order leaves a
+\* EF_CRED record first (credmgmt.rs:787-789) and `decrement_rp` deletes the
+\* EF_RP entry only once its count reaches zero (:827-829). That order leaves a
 \* torn delete showing an RP entry with no credential -- invisible but harmless.
 \* Reversed, it strands exactly the credential finding 1 strands.
 DeleteCredWriteA ==

@@ -283,7 +283,7 @@ impl Best {
         // is invisible during resident discovery (no allowList) without UV.
         let hidden = (c.ext.cred_protect == CRED_PROT_UV_REQUIRED && !uv)
             || (c.ext.cred_protect == CRED_PROT_UV_OPTIONAL_WITH_LIST && !has_allow && !uv);
-        if hidden {
+        if hidden || !crate::ec::supports_curve(c.curve) {
             return None;
         }
         self.found += 1;
@@ -866,10 +866,7 @@ fn get_assertion_inner<S: Storage, R: Rng>(
     ad_cdh.copy_from_slice(req.client_data_hash);
     let mut sig = [0u8; MAX_SIG_LEN];
     let signed = ad.get(..ad_len + 32).ok_or(CtapError::Other)?;
-    let sig_len = key.sign(signed, ctx.rng, &mut sig);
-    if sig_len == 0 {
-        return Err(CtapError::Other);
-    }
+    let signature = sign_assertion(&key, signed, ctx.rng, &mut sig)?;
 
     // Response: { 1: {id,type}, 2: authData, 3: sig [, 4: user] [, 5: count]
     // [, 7: largeBlobKey] [, 8: unsignedExtensionOutputs] }. Fields 7 and 8 are
@@ -898,7 +895,6 @@ fn get_assertion_inner<S: Storage, R: Rng>(
     fields += u64::from(large_blob.emits()); // unsignedExtensionOutputs
 
     let auth_data = ad.get(..ad_len).ok_or(CtapError::Other)?;
-    let signature = sig.get(..sig_len).ok_or(CtapError::Other)?;
     let mut enc = Encoder::new(Cursor::new(&mut *out));
     enc.map(fields)
         .and_then(|e| e.u8(1)?.map(2))
@@ -1197,16 +1193,12 @@ fn next_assertion_response<S: Storage, R: Rng>(
     signed_cdh.copy_from_slice(client_data_hash);
     let mut sig = [0u8; MAX_SIG_LEN];
     let signed = signed.get(..ad_len + 32).ok_or(CtapError::Other)?;
-    let sig_len = key.sign(signed, ctx.rng, &mut sig);
-    if sig_len == 0 {
-        return Err(CtapError::Other);
-    }
+    let signature = sign_assertion(&key, signed, ctx.rng, &mut sig)?;
 
     // Response: { 1: {id,type}, 2: authData, 3: sig, 4: {id[,name,displayName]} } (no count).
     let with_name = uv && name_len > 0;
     let with_display = uv && display_len > 0;
     let entries = 1 + u64::from(with_name) + u64::from(with_display);
-    let signature = sig.get(..sig_len).ok_or(CtapError::Other)?;
     let user_id = user.get(..user_len).ok_or(CtapError::Other)?;
     let mut enc = Encoder::new(Cursor::new(&mut *out));
     enc.map(4)
@@ -1235,6 +1227,18 @@ fn next_assertion_response<S: Storage, R: Rng>(
     let resp_len = enc.writer().position();
     set_cred_sign_counter(ctx.fs, slot, ctr.wrapping_add(1)).map_err(|_| CtapError::Other)?;
     Ok(resp_len)
+}
+
+fn sign_assertion<'a>(
+    key: &CredKey,
+    signed: &[u8],
+    rng: &mut impl Rng,
+    out: &'a mut [u8; MAX_SIG_LEN],
+) -> Result<&'a [u8], CtapError> {
+    let len = key.sign(signed, rng, out);
+    out.get(..len)
+        .filter(|sig| !sig.is_empty())
+        .ok_or(CtapError::Other)
 }
 
 #[cfg(test)]

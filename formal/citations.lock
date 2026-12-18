@@ -185,16 +185,16 @@ assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	393-393	let S
 assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	399-399	};	};
 assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	401-401	if n >= RP_PREFIX && buf[0] > 0 {	if n >= RP_PREFIX && buf[0] > 0 {
 assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	436-436	let (rp_id, _) = unsealed.ok_or(CtapError::Other)?;	let (rp_id, _) = unsealed.ok_or(CtapError::Other)?;
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	723-723	fn find_resident<S: Storage>(	fn find_resident<S: Storage>(
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	766-766	ctx.fs	ctx.fs
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	781-781	/// Refines `RSKeySecurityState!NoUnmanageableCredential` — SEC-FIDO-005.	/// Refines `RSKeySecurityState!NoUnmanageableCredential` — SEC-FIDO-005.
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	808-808	let _ = fs.delete(EF_RP + j);	let _ = fs.delete(EF_RP + j);
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	816-816	fs.put(EF_RP + j, record)	fs.put(EF_RP + j, record)
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	836-836	pub fn settle_rp_records<S: Storage>(fs: &mut Fs<S>) -> rsk_sdk::error::Result<()> {	pub fn settle_rp_records<S: Storage>(fs: &mut Fs<S>) -> rsk_sdk::error::Result<()> {
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	871-871	fs.delete(EF_RP + j)?;	fs.delete(EF_RP + j)?;
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	879-879	fs.put(EF_RP + j, record)?;	fs.put(EF_RP + j, record)?;
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt_tests.rs	2273-2273	fn deleting_one_of_two_credentials_writes_back_to_its_own_rp_slot() {	fn deleting_one_of_two_credentials_writes_back_to_its_own_rp_slot() {
-assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt_tests.rs	2372-2372	fn a_torn_delete_never_leaves_a_credential_without_its_rp() {	fn a_torn_delete_never_leaves_a_credential_without_its_rp() {
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	744-744	fn find_resident<S: Storage>(	fn find_resident<S: Storage>(
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	787-787	ctx.fs	ctx.fs
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	803-803	pub(crate) fn decrement_rp<S: Storage>(	pub(crate) fn decrement_rp<S: Storage>(
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	829-829	let _ = fs.delete(EF_RP + j);	let _ = fs.delete(EF_RP + j);
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	837-837	fs.put(EF_RP + j, record)	fs.put(EF_RP + j, record)
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	857-857	pub fn settle_rp_records<S: Storage>(fs: &mut Fs<S>) -> rsk_sdk::error::Result<()> {	pub fn settle_rp_records<S: Storage>(fs: &mut Fs<S>) -> rsk_sdk::error::Result<()> {
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	892-892	fs.delete(EF_RP + j)?;	fs.delete(EF_RP + j)?;
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt.rs	900-900	fs.put(EF_RP + j, record)?;	fs.put(EF_RP + j, record)?;
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt_tests.rs	2333-2333	fn deleting_one_of_two_credentials_writes_back_to_its_own_rp_slot() {	fn deleting_one_of_two_credentials_writes_back_to_its_own_rp_slot() {
+assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/credmgmt_tests.rs	2432-2432	fn a_torn_delete_never_leaves_a_credential_without_its_rp() {	fn a_torn_delete_never_leaves_a_credential_without_its_rp() {
 assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/passkeys.rs	88-88	/// Refines `RSKeySecurityState!NoUnmanageableCredential` — SEC-FIDO-005.	/// Refines `RSKeySecurityState!NoUnmanageableCredential` — SEC-FIDO-005.
 assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/passkeys.rs	112-112	let Some(n) = fs.read(EF_RP + i, &mut buf) else {	let Some(n) = fs.read(EF_RP + i, &mut buf) else {
 assurance/bundle/SEC-FIDO-005.toml	crates/rsk-fido/src/passkeys.rs	116-116	if n < RP_PREFIX || buf[0] == 0 {	if n < RP_PREFIX || buf[0] == 0 {
@@ -242,7 +242,7 @@ assurance/bundle/SEC-FIDO-006.toml	formal/gen-configs.sh	171-176	if [ "$b" = "$o
 assurance/bundle/SEC-FIDO-006.toml	formal/run-tlc.sh	16-16	# (sha256 936a2620...), so `floors.txt` still describes the TLC that measured it.	# (sha256 936a2620...), so `floors.txt` still describes the TLC that measured it.
 assurance/bundle/SEC-FIDO-006.toml	fuzz/fuzz_targets/power_cut.rs	248-250	(!credential_usable || (fs.has_data(EF_PIN) && fs.has_data(EF_ALWAYS_UV)))	}
 assurance/bundle/SEC-FIDO-006.toml	scripts/assurance_gate.py	122-142	def cfg_checked(path: pathlib.Path) -> list[str]:	return out
-assurance/bundle/SEC-FIDO-006.toml	scripts/check.sh	595-595	run "assurance-trace image identity" assurance_trace_is_image_neutral	run "assurance-trace image identity" assurance_trace_is_image_neutral
+assurance/bundle/SEC-FIDO-006.toml	scripts/check.sh	596-596	run "assurance-trace image identity" assurance_trace_is_image_neutral	run "assurance-trace image identity" assurance_trace_is_image_neutral
 assurance/bundle/SEC-FIDO-006A.toml	crates/rsk-fido/src/consts.rs	361-361	pub const EF_PIN: u16 = rsk_fs::counter::FIDO_PIN; // PIN: [retries, len, format, verifier(32)]	pub const EF_PIN: u16 = rsk_fs::counter::FIDO_PIN; // PIN: [retries, len, format, verifier(32)]
 assurance/bundle/SEC-FIDO-006A.toml	crates/rsk-fido/src/reset.rs	6-6	//! physical touch gates the wipe, inside the CTAP 2.1 §6.6 power-up window	//! physical touch gates the wipe, inside the CTAP 2.1 §6.6 power-up window
 assurance/bundle/SEC-FIDO-006A.toml	crates/rsk-fido/src/reset.rs	37-51	if !ctx.presence.shows_confirm() && !in_reset_window(ctx) {	}
@@ -603,10 +603,10 @@ crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	300-310	fn 
 crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	416-418	if !found {	}
 crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	419-426	if begin {	ctx.state.cm.last_leg_ms = ctx.now_ms;
 crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	431-431	let mut seed = ctx.load_keydev().ok_or(CtapError::NotAllowed)?;	let mut seed = ctx.load_keydev().ok_or(CtapError::NotAllowed)?;
-crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	533-535	if !found {	}
-crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	537-537	let mut seed = ctx.load_keydev().ok_or(CtapError::NotAllowed)?;	let mut seed = ctx.load_keydev().ok_or(CtapError::NotAllowed)?;
-crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	543-546	if begin {	}
-crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	545-545	ctx.state.cm.rp_id_hash = *rp_id_hash;	ctx.state.cm.rp_id_hash = *rp_id_hash;
+crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	486-486	let seed = ctx.load_keydev();	let seed = ctx.load_keydev();
+crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	542-544	if !found {	}
+crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	552-555	if begin {	}
+crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/credmgmt.rs	554-554	ctx.state.cm.rp_id_hash = *rp_id_hash;	ctx.state.cm.rp_id_hash = *rp_id_hash;
 crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/getassertion.rs	452-452	if !ctx.state.verify_token(proto, req.client_data_hash, param)	if !ctx.state.verify_token(proto, req.client_data_hash, param)
 crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/makecredential.rs	612-612	if !ctx.state.verify_token(proto, req.client_data_hash, param)	if !ctx.state.verify_token(proto, req.client_data_hash, param)
 crates/rsk-fido/src/credmgmt_kani.rs	crates/rsk-fido/src/state.rs	641-654	/// The CTAP 2.1 §6.5.5.7 post-user-presence triad — `clearUserPresentFlag()`,	}
@@ -624,7 +624,7 @@ crates/rsk-fido/src/state_kani.rs	crates/rsk-fido/src/credmgmt.rs	369-369	} else
 crates/rsk-fido/src/state_kani.rs	crates/rsk-fido/src/credmgmt.rs	419-426	if begin {	ctx.state.cm.last_leg_ms = ctx.now_ms;
 crates/rsk-fido/src/state_kani.rs	crates/rsk-fido/src/credmgmt.rs	422-426	ctx.state.cm.rp_counter = target.saturating_add(1);	ctx.state.cm.last_leg_ms = ctx.now_ms;
 crates/rsk-fido/src/state_kani.rs	crates/rsk-fido/src/credmgmt.rs	460-464	if begin {	ctx.state.cm.cred_next_slot = 0;
-crates/rsk-fido/src/state_kani.rs	crates/rsk-fido/src/credmgmt.rs	543-548	if begin {	ctx.state.cm.last_leg_ms = ctx.now_ms;
+crates/rsk-fido/src/state_kani.rs	crates/rsk-fido/src/credmgmt.rs	552-557	if begin {	ctx.state.cm.last_leg_ms = ctx.now_ms;
 crates/rsk-fido/src/state_kani.rs	crates/rsk-fido/src/getassertion.rs	452-455	if !ctx.state.verify_token(proto, req.client_data_hash, param)	|| (ctx.state.paut.has_rp_id && ctx.state.paut.rp_id_hash != *rp_id_hash)
 crates/rsk-fido/src/state_kani.rs	crates/rsk-fido/src/lib.rs	139-139	ctx.state.expire_stale_token(ctx.now_ms);	ctx.state.expire_stale_token(ctx.now_ms);
 crates/rsk-fido/src/state_kani.rs	crates/rsk-fido/src/lib.rs	139-146	ctx.state.expire_stale_token(ctx.now_ms);	ctx.state.retire_sequences_except(cmd);
@@ -710,8 +710,8 @@ formal/README.md	crates/rsk-fido/src/credmgmt.rs	262-264	if authorized_by_ppuat(
 formal/README.md	crates/rsk-fido/src/credmgmt.rs	271-288	/// Whether the MAC was made with the persistent token (CTAP 2.2 §6.8.2 step 4).	let Some(mut tok) = load_ppuat(&ctx.dev, ctx.fs) else {
 formal/README.md	crates/rsk-fido/src/credmgmt.rs	300-300	fn verify_cm_token(	fn verify_cm_token(
 formal/README.md	crates/rsk-fido/src/credmgmt.rs	363-363	) -> CtapResult {	) -> CtapResult {
-formal/README.md	crates/rsk-fido/src/credmgmt.rs	719-816	/// Locate the resident credential carrying this 42-byte stored id: its EF_CRED slot	fs.put(EF_RP + j, record)
-formal/README.md	crates/rsk-fido/src/credmgmt.rs	759-767	/// its EF_RP record. Replies with only the status byte.	.delete(EF_CRED + slot)
+formal/README.md	crates/rsk-fido/src/credmgmt.rs	740-837	/// Locate the resident credential carrying this 42-byte stored id: its EF_CRED slot	fs.put(EF_RP + j, record)
+formal/README.md	crates/rsk-fido/src/credmgmt.rs	787-794	ctx.fs	decrement_rp(ctx.fs, rp_id_hash)?;
 formal/README.md	crates/rsk-fido/src/getassertion.rs	452-455	if !ctx.state.verify_token(proto, req.client_data_hash, param)	|| (ctx.state.paut.has_rp_id && ctx.state.paut.rp_id_hash != *rp_id_hash)
 formal/README.md	crates/rsk-fido/src/getassertion.rs	453-453	|| !ctx.state.user_verified()	|| !ctx.state.user_verified()
 formal/README.md	crates/rsk-fido/src/getassertion.rs	694-695	// below is the only thing that names the rp, and the PIN pad cannot ([`needs_confirm`]).	let want_up = want_up(req) && verified.needs_confirm(ctx.presence.shows_confirm());
@@ -1012,9 +1012,9 @@ formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	262-319	if authori
 formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	271-288	/// Whether the MAC was made with the persistent token (CTAP 2.2 §6.8.2 step 4).	let Some(mut tok) = load_ppuat(&ctx.dev, ctx.fs) else {
 formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	300-300	fn verify_cm_token(	fn verify_cm_token(
 formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	352-364	.and_then(|e| e.u8(2)?.u16(remaining))	if begin {
-formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	719-817	/// Locate the resident credential carrying this 42-byte stored id: its EF_CRED slot	.map_err(|_| CtapError::NotAllowed)?;
-formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	759-761	/// its EF_RP record. Replies with only the status byte.	ctx: &mut Ctx<S, R>,
-formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	759-767	/// its EF_RP record. Replies with only the status byte.	.delete(EF_CRED + slot)
+formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	740-838	/// Locate the resident credential carrying this 42-byte stored id: its EF_CRED slot	.map_err(|_| CtapError::NotAllowed)?;
+formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	787-789	ctx.fs	.map_err(|_| CtapError::NotAllowed)?;
+formal/RSKeySecurityState.tla	crates/rsk-fido/src/credmgmt.rs	787-794	ctx.fs	decrement_rp(ctx.fs, rp_id_hash)?;
 formal/RSKeySecurityState.tla	crates/rsk-fido/src/getassertion.rs	446-449	} else {	}
 formal/RSKeySecurityState.tla	crates/rsk-fido/src/getassertion.rs	447-447	CtapError::PinNotSet	CtapError::PinNotSet
 formal/RSKeySecurityState.tla	crates/rsk-fido/src/getassertion.rs	449-449	}	}

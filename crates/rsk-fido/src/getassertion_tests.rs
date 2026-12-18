@@ -2162,6 +2162,32 @@ fn allowlist_returns_single_assertion_without_count() {
 }
 
 #[test]
+fn discovery_after_switching_composite_builds() {
+    let (mut fs, mut rng) = setup();
+    let response = call(&mut fs, &mut rng, 10, |ctx, out| {
+        make_credential(ctx, &mc_request_alg_rk(ALG_ES256, b"alice"), out)
+    })
+    .unwrap();
+    let (alice, x, y) = parse_mc(&response);
+    let bob = crate::tests::store_draft_key(&mut fs, &mut rng, &dev());
+    let mut login = |allow: Option<&[u8]>| {
+        call(&mut fs, &mut rng, 30, |ctx, out| {
+            get_assertion(ctx, &ga_request(allow), out)
+        })
+    };
+    verify_assertion(&login(Some(&alice)).unwrap(), &x, &y);
+    let discovered = login(None).unwrap();
+    if cfg!(feature = "composite-pqc") {
+        assert_eq!(user_and_count(&discovered), (b"bob".to_vec(), Some(2)));
+        assert_eq!(cred_id_of(&login(Some(&bob)).unwrap()), bob);
+    } else {
+        assert_eq!(user_and_count(&discovered), (b"alice".to_vec(), None));
+        verify_assertion(&discovered, &x, &y);
+        assert_eq!(login(Some(&bob)), Err(CtapError::NoCredentials));
+    }
+}
+
+#[test]
 fn get_next_assertion_walks_resident_credentials() {
     let (mut fs, mut rng) = setup();
     let mut state = crate::FidoState::new();

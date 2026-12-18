@@ -403,3 +403,14 @@ fn large_blob_key_requires_both_the_stored_opt_in_and_the_request() {
         }
     }
 }
+
+#[test]
+fn a_signer_failure_cannot_emit_an_empty_assertion() {
+    let key = CredKey::MlDsa44(alloc::boxed::Box::new(rsk_crypto::MlDsa44::zeroed()));
+    let mut out = [0xa5; MAX_SIG_LEN];
+    assert_eq!(
+        sign_assertion(&key, b"assertion", &mut SeqRng(1), &mut out),
+        Err(CtapError::Other)
+    );
+    assert!(out.iter().all(|&b| b == 0xa5));
+}

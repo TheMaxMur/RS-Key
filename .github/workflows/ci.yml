@@ -26,7 +26,8 @@
 #             which runs the whole roster. Not part of `check.sh`: Kani is the one
 #             tool deliberately outside the nix shell (docs/testing.md).
 #   flavors — every feature combination of the firmware (no-touch ×
-#             advertise-pqc × fips-profile), the strong-pin / always-uv /
+#             advertise-pqc × fips-profile), both composite-pqc advertisement
+#             modes, the strong-pin / always-uv /
 #             strict-up behavior flavors (each with a pqc pair), and the
 #             trusted-display build, each packaged as a downloadable
 #             firmware-<flavor>.uf2 artifact.
@@ -197,6 +198,10 @@ jobs:
             args: ""
           - name: pqc
             args: "--features advertise-pqc"
+          - name: composite
+            args: "--features composite-pqc"
+          - name: composite-pqc
+            args: "--features advertise-pqc,composite-pqc"
           - name: fips
             args: "--features fips-profile"
           - name: fips-pqc

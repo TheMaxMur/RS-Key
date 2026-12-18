@@ -40,7 +40,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - The opt-in `composite-pqc` feature enables and advertises five draft composite
   ML-DSA/ECDSA and ML-DSA/Ed25519 algorithms. Released `-pqc` builds exclude them.
-  The combined PIV and FIDO build uses **bcdDevice → 0x0BFE**.
+  Builds without the feature keep composite credentials in storage and skip
+  them during sign-in and per-RP credential enumeration. **bcdDevice → 0x0BFF**.
 
 - **Token2 Pico release image.** `rs-key-<tag>-token2-pico.uf2` combines
   the 16 MiB board preset with `pinplus`. It keeps the RS-Key AAGUID and

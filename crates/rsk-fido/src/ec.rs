@@ -476,6 +476,19 @@ impl CredKey {
     }
 }
 
+/// Filter before counting or ranking credentials from a different build.
+/// The stored record keeps its slot while its signer is unavailable.
+pub(crate) fn supports_curve(curve: i64) -> bool {
+    #[cfg(feature = "composite-pqc")]
+    if crate::composite::lookup(curve).is_some() {
+        return true;
+    }
+    cached_point_len(curve).is_some()
+        || [CURVE_MLDSA44, CURVE_MLDSA65, CURVE_MLDSA87]
+            .into_iter()
+            .any(|slot| i64::from(slot) == curve)
+}
+
 /// Byte length of the cached uncompressed public point for `curve`, or `None`
 /// for a scheme we do not cache (the lattice schemes). Credential enumeration
 /// validates a stored trailer against this before emitting it.

@@ -63,7 +63,7 @@ subjects_absent = [
   "integration",
   "bounded proof over the Rust source — no harness in this tree bounds the implication at the code level",
 ]
-subjects_absent_reading = "the missing obligation is exactly this: that `credential_store`'s ordered writes and `decrement_rp`'s removal keep `EF_CRED ⊆ EF_RP` over an ARBITRARY interleaving of flash outcomes, rather than over the write budgets two host tests enumerate. What stands in its place is `crates/rsk-fido/src/credential_tests.rs:964` and `crates/rsk-fido/src/credmgmt_tests.rs:2372`, which sweep a failure budget across the sequence and assert the implication at every failing point — evidence, and bounded by a loop rather than by a solver. What would close it: a harness over `rsk-fs`'s `Fs` with a symbolic write/delete outcome per step, in the shape `crates/rsk-fs/src/powercut_kani.rs` already has for the store's own tears, asserting `has_data(EF_CRED + s) => has_data(EF_RP + j)` after `credential_store` and after `delete_credential`. It is NOT written here: adding a harness would move the derived `kani` column and the status word with it, which is stage 4's call and not a bundle's"
+subjects_absent_reading = "the missing obligation is exactly this: that `credential_store`'s ordered writes and `decrement_rp`'s removal keep `EF_CRED ⊆ EF_RP` over an ARBITRARY interleaving of flash outcomes, rather than over the write budgets two host tests enumerate. What stands in its place is `crates/rsk-fido/src/credential_tests.rs:964` and `crates/rsk-fido/src/credmgmt_tests.rs:2432`, which sweep a failure budget across the sequence and assert the implication at every failing point — evidence, and bounded by a loop rather than by a solver. What would close it: a harness over `rsk-fs`'s `Fs` with a symbolic write/delete outcome per step, in the shape `crates/rsk-fs/src/powercut_kani.rs` already has for the store's own tears, asserting `has_data(EF_CRED + s) => has_data(EF_RP + j)` after `credential_store` and after `delete_credential`. It is NOT written here: adding a harness would move the derived `kani` column and the status word with it, which is stage 4's call and not a bundle's"
 requirement = [
   "CTAP 2.3 §6.8 authenticatorCredentialManagement — enumerateRPs (0x02/0x03), enumerateCredentials (0x04/0x05) and deleteCredential (0x06), the surface the property is named for",
   "docs/threat-model.md:94-115 `TM-HOST-CRED-REVOCABLE` — the clause, which states the implication in prose and states the write ORDER that buys it",
@@ -87,8 +87,8 @@ threat_clause_reading = "a covering, and the two places it is WIDER than the inv
 # second tag in a counted file moves nothing.
 owners_tagged = [
   "crates/rsk-fido/src/credential.rs:811 credential_store — the producer of the ANTECEDENT (`store.cred`) and the site that writes the consequent first",
-  "crates/rsk-fido/src/credmgmt.rs:781 decrement_rp — a destroyer of the CONSEQUENT (`store.rpent`), at the delete",
-  "crates/rsk-fido/src/credmgmt.rs:836 settle_rp_records — the consequent's other destroyer, the boot pass, which removes only a record no readable credential names",
+  "crates/rsk-fido/src/credmgmt.rs:803 decrement_rp — a destroyer of the CONSEQUENT (`store.rpent`), at the delete",
+  "crates/rsk-fido/src/credmgmt.rs:857 settle_rp_records — the consequent's other destroyer, the boot pass, which removes only a record no readable credential names",
   "crates/rsk-fido/src/passkeys.rs:88 for_each_rp — the management surface, which is what `unmanageable` MEANS",
 ]
 # BOTH HALVES OF THE IMPLICATION ARE COVERED, and the grep that shows it is
@@ -103,18 +103,18 @@ owners_writers = [
   "crates/rsk-fido/src/credential.rs:887 — `bump_rp(...)?` inside `credential_store`, the EF_RP write that LEADS the credential (the order the threat clause states)",
   "crates/rsk-fido/src/credential.rs:915 — `fs.put(EF_CRED + slot, ...)`, the antecedent's only producer",
   "crates/rsk-fido/src/credential.rs:901, :909, :918 — the three best-effort `let _ = decrement_rp(...)` rollbacks, each itself a flash write",
-  "crates/rsk-fido/src/credmgmt.rs:766 — `delete_credential`'s `fs.delete(EF_CRED + slot)`, the antecedent's destroyer, ahead of the RP work",
-  "crates/rsk-fido/src/credmgmt.rs:808 — `let _ = fs.delete(EF_RP + j)` at count zero, the consequent's destroyer",
-  "crates/rsk-fido/src/credmgmt.rs:816 — `fs.put(EF_RP + j, ...)` on the write-back path, the count decrement that does NOT delete",
+  "crates/rsk-fido/src/credmgmt.rs:787 — `delete_credential`'s `fs.delete(EF_CRED + slot)`, the antecedent's destroyer, ahead of the RP work",
+  "crates/rsk-fido/src/credmgmt.rs:829 — `let _ = fs.delete(EF_RP + j)` at count zero, the consequent's destroyer",
+  "crates/rsk-fido/src/credmgmt.rs:837 — `fs.put(EF_RP + j, ...)` on the write-back path, the count decrement that does NOT delete",
   "crates/rsk-fido/src/passkeys.rs:294 — the trusted-display delete's `let _ = decrement_rp(...)`, the same effect keyed by slot",
-  "crates/rsk-fido/src/credmgmt.rs:871 — the boot pass's `fs.delete(EF_RP + j)`, for a record no readable credential names; a credential the medium cannot read refuses the whole pass before it",
-  "crates/rsk-fido/src/credmgmt.rs:879 — the boot pass's `fs.put(EF_RP + j, record)`, a count brought back to the credentials that remain",
+  "crates/rsk-fido/src/credmgmt.rs:892 — the boot pass's `fs.delete(EF_RP + j)`, for a record no readable credential names; a credential the medium cannot read refuses the whole pass before it",
+  "crates/rsk-fido/src/credmgmt.rs:900 — the boot pass's `fs.put(EF_RP + j, record)`, a count brought back to the credentials that remain",
   "crates/rsk-fido/src/reset.rs — the wipe, which deletes the seed first and then sweeps EF_RP and EF_CRED in flash-ring order (the clause's stated carve-out)",
 ]
 owners_readers = [
   "crates/rsk-fido/src/credmgmt.rs:359 enumerate_rps — CTAP 0x02/0x03, the host's browse surface; it walks EF_RP and never EF_CRED",
   "crates/rsk-fido/src/passkeys.rs:88 for_each_rp — the trusted-display Passkeys view, the second EF_RP walk",
-  "crates/rsk-fido/src/credmgmt.rs:723 find_resident — deleteCredential's own EF_CRED scan, which is why a strand costs discovery and not revocation outright",
+  "crates/rsk-fido/src/credmgmt.rs:744 find_resident — deleteCredential's own EF_CRED scan, which is why a strand costs discovery and not revocation outright",
 ]
 # The three files `formal/comutants.toml` patches for this property, which the
 # derived `co = 3` counts and no tag names.
@@ -126,7 +126,7 @@ owners_co_refuted = [
 # The tests that kill them, recorded here because they count in NO derived
 # column: `assurance_gate`'s `rust` axis drops filenames containing `tests`, and
 # its `test` axis reads only `tests/**/*.py`.
-owner_of_the_kill = "crates/rsk-fido/src/credential_tests.rs:964 a_failed_registration_never_leaves_a_credential_without_its_rp and its mirror at crates/rsk-fido/src/credential_tests.rs:1019 a_failed_registration_leaves_neither_the_credential_nor_its_rp_entry; for the delete half, crates/rsk-fido/src/credmgmt_tests.rs:2372 a_torn_delete_never_leaves_a_credential_without_its_rp"
+owner_of_the_kill = "crates/rsk-fido/src/credential_tests.rs:964 a_failed_registration_never_leaves_a_credential_without_its_rp and its mirror at crates/rsk-fido/src/credential_tests.rs:1019 a_failed_registration_leaves_neither_the_credential_nor_its_rp_entry; for the delete half, crates/rsk-fido/src/credmgmt_tests.rs:2432 a_torn_delete_never_leaves_a_credential_without_its_rp"
 
 # ---- 2. Commit, build and features -------------------------------------------
 
@@ -204,7 +204,7 @@ bound_solo_configurations = 3
 stops_solo_configurations = "a fourth ordering. The three switches are the three orderings the shipped tree chose — registration, credential-management delete and the wipe — so an ordering nobody wrote a switch for is not shown to be falsifiable"
 bound_counterexample_depths = 14
 stops_counterexample_depths = "nothing — the depth is the deepest MEASURED trace of the three and not a cap the configurations impose; the other two fall shallower"
-shipped_relation = "each configuration checks TypeOK and this invariant and NOTHING else, and arms exactly one Bug* with every other FALSE — which is what tells these kills from a neighbouring invariant's. The three switches are the three orderings the shipped tree chose: registration (EF_RP before EF_CRED, credential.rs:887 vs :925), credential-management delete (EF_CRED before the count, credmgmt.rs:766 vs :738) and the wipe (the seed before the batch — the `FIDO_SEED_FIDS` loop at reset.rs:116-120, under the comment at :108-110 that says why). The depth bound is the deepest of the three traces, 14 on Solo_BugDeleteRpBeforeCred; the other two fall at 7 and 13. Unlike SEC-FIDO-007, the Solo_ rows are not the ONLY place this property is observed to fail — `formal/gen-configs.sh:185-187` puts a mutant's target invariant FIRST in a Mut_ configuration's INVARIANTS block, so all three Mut_ twins report this name too"
+shipped_relation = "each configuration checks TypeOK and this invariant and NOTHING else, and arms exactly one Bug* with every other FALSE — which is what tells these kills from a neighbouring invariant's. The three switches are the three orderings the shipped tree chose: registration (EF_RP before EF_CRED, credential.rs:887 vs :925), credential-management delete (EF_CRED before the count, credmgmt.rs:787 vs :794) and the wipe (the seed before the batch — the `FIDO_SEED_FIDS` loop at reset.rs:116-120, under the comment at :108-110 that says why). The depth bound is the deepest of the three traces, 14 on Solo_BugDeleteRpBeforeCred; the other two fall at 7 and 13. Unlike SEC-FIDO-007, the Solo_ rows are not the ONLY place this property is observed to fail — `formal/gen-configs.sh:185-187` puts a mutant's target invariant FIRST in a Mut_ configuration's INVARIANTS block, so all three Mut_ twins report this name too"
 cfg = "none"
 features = "none"
 
@@ -444,7 +444,7 @@ sha256 = "0a1bc93a320447121b5ab19c9dab6ee8a03a688df2e684b6d9a89097e3e3ee3d"
 id = "AS-CRED-1"
 statement = "`store.cred` and `store.rpent` are SETS of relying parties — one credential per RP — so the EF_RP count byte that `bump_rp` increments and `decrement_rp` decrements does not exist in the model, and neither does any interleaving that needs two credentials of one relying party."
 kind = "model abstraction"
-discharger = "the store slice of stage 5, and until then the two host tests that reach where the model cannot: crates/rsk-fido/src/credmgmt_tests.rs:2273 deleting_one_of_two_credentials_writes_back_to_its_own_rp_slot exists precisely because `decrement_rp`'s write-back path (credmgmt.rs:816) is a fourth EF_RP write that no sole-credential test reaches. The count is where this property's sharpest unmodelled failure would live: a count that under-runs deletes the EF_RP record with a credential still behind it, which is the invariant's forbidden direction, and crates/rsk-fido/src/credential.rs:996-1001 says in its own comment that a 256th credential once recorded 255 and did exactly that (audit run-35)"
+discharger = "the store slice of stage 5, and until then the two host tests that reach where the model cannot: crates/rsk-fido/src/credmgmt_tests.rs:2333 deleting_one_of_two_credentials_writes_back_to_its_own_rp_slot exists precisely because `decrement_rp`'s write-back path (credmgmt.rs:837) is a fourth EF_RP write that no sole-credential test reaches. The count is where this property's sharpest unmodelled failure would live: a count that under-runs deletes the EF_RP record with a credential still behind it, which is the invariant's forbidden direction, and crates/rsk-fido/src/credential.rs:996-1001 says in its own comment that a 256th credential once recorded 255 and did exactly that (audit run-35)"
 expressible = "no — a cardinality, not a boolean; scripts/assumption_gate.py accepts a boolean CONSTANT and nothing else"
 registered = "yes — assurance/platform.toml PLAT-MODEL-002, pending, whose statement is this assumption in as many words and whose `supports` already names SEC-FIDO-005. Its `covers` needs `slice:AS-CRED-1` beside the AS-AUTH-6 it holds; an extension, not a new row"
 

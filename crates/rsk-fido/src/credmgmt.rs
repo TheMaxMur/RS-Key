@@ -466,6 +466,7 @@ fn enumerate_creds<S: Storage, R: Rng>(
         return Err(CtapError::NotAllowed);
     }
     let target = ctx.state.cm.cred_counter;
+    let mut matched = 0usize;
 
     let mut total = 0u16;
     let mut found = false;
@@ -481,6 +482,8 @@ fn enumerate_creds<S: Storage, R: Rng>(
         ctx.state.cm.reset();
         return Err(CtapError::Other);
     }
+    // An empty walk still reports NoCredentials on an unprovisioned device.
+    let seed = ctx.load_keydev();
     let want_prefix =
         u32::from_le_bytes([rp_id_hash[0], rp_id_hash[1], rp_id_hash[2], rp_id_hash[3]]);
     // Resume at cred_next_slot (0 on Begin, past the last match on getNext) so a
@@ -508,6 +511,13 @@ fn enumerate_creds<S: Storage, R: Rng>(
         };
         let n = n.min(buf.len());
         if n >= RECORD_PREFIX && buf[..32] == *rp_id_hash {
+            // EF_RP counts stored slots, including keys unavailable on this build.
+            matched += 1;
+            let record = buf.get(..n).ok_or(CtapError::NotAllowed)?;
+            let key = seed.as_ref().ok_or(CtapError::NotAllowed)?;
+            if !can_enumerate(record, key.expose(), rp_id_hash)? {
+                continue;
+            }
             if !found {
                 found = true;
                 rec = buf;
@@ -525,8 +535,7 @@ fn enumerate_creds<S: Storage, R: Rng>(
     // A record the flash would not serve is this rp's only if its EF_RP count says
     // more credentials than the walk found, as for makeCredential's refusal.
     if unread
-        && crate::credential::rp_count(ctx.fs, rp_id_hash).map_err(|_| CtapError::Other)?
-            > usize::from(total)
+        && crate::credential::rp_count(ctx.fs, rp_id_hash).map_err(|_| CtapError::Other)? > matched
     {
         return Err(CtapError::Other);
     }
@@ -534,8 +543,8 @@ fn enumerate_creds<S: Storage, R: Rng>(
         return Err(CtapError::NoCredentials);
     }
 
-    let mut seed = ctx.load_keydev().ok_or(CtapError::NotAllowed)?;
     let rec = rec.get(..rec_len).ok_or(CtapError::NotAllowed)?;
+    let mut seed = seed.ok_or(CtapError::NotAllowed)?;
     let result = enumerate_creds_response(rec, rp_id_hash, begin, total, seed.expose(), out);
     seed.wipe();
     let resp_len = result?;
@@ -592,6 +601,18 @@ fn refresh_rp_index<S: Storage, R: Rng>(
     ctx.state.cm.rp_index_gen = ctx.fs.write_gen();
     ctx.state.cm.rp_index_valid = !unread;
     unread
+}
+
+fn can_enumerate(record: &[u8], seed: &[u8; 32], rp_id_hash: &[u8; 32]) -> Result<bool, CtapError> {
+    // Only the always-available EC schemes cache a point. Open other boxes
+    // without expanding an ML-DSA key just to check its slot.
+    if cred_record_pubkey(record).is_some() {
+        return Ok(true);
+    }
+    let mut scratch = [0; CRED_REC_MAX];
+    let cred = credential_load(seed, cred_record_box(record), rp_id_hash, &mut scratch)
+        .ok_or(CtapError::NotAllowed)?;
+    Ok(crate::ec::supports_curve(cred.curve))
 }
 
 fn enumerate_creds_response(

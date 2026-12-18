@@ -614,7 +614,10 @@ RS-Key implements:
   Supported COSE algorithms:
   ES256 `-7`, ES384 `-35`, ES512 `-36`, ES256K `-47`, EdDSA `-8`.
   Only builds with `composite-pqc` implement the draft composites, even for
-  explicit requests. They follow [draft-ietf-jose-pq-composite-sigs-07](https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-composite-sigs-07).
+  explicit requests. With the feature off, getAssertion and credentialManagement
+  enumeration for an RP skip composite credentials, including in the response
+  counts. Their slots and RP records still count toward storage limits.
+  The composites follow [draft-ietf-jose-pq-composite-sigs-07](https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-composite-sigs-07).
   Provisional IDs are ML-DSA-44-ES256 (`-54`), ML-DSA-65-ES256 (`-55`),
   ML-DSA-65-ES384 (`-56`), ML-DSA-87-ES384 (`-57`) and ML-DSA-44-Ed25519 (`-58`).
   The AKP public key (`-1`) and signature concatenate ML-DSA first, then

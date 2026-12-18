@@ -491,6 +491,66 @@ fn parse_rp(resp: &[u8], begin: bool) -> (std::string::String, [u8; 32], Option<
 }
 
 #[test]
+fn enumeration_after_switching_composite_builds() {
+    let (mut fs, mut rng) = setup();
+    let rp = "example.com";
+    let request = cm_request(
+        0x04,
+        Some(&subpara_rpidhash(&sha256(rp.as_bytes()))),
+        &TOKEN,
+    );
+    let mut state = armed(PERM_CM);
+    let mut out = [0; crate::consts::MAX_MSG_SIZE as usize];
+    let (alice, ..) = register(&mut fs, &mut rng, rp, b"alice", "Alice");
+    let bob = crate::tests::store_draft_key(&mut fs, &mut rng, &dev());
+    let (carol, ..) = register(&mut fs, &mut rng, rp, b"carol", "Carol");
+    let generation = fs.write_gen();
+    let n = run(&mut fs, &mut state, &request, &mut out).unwrap();
+    let total = if cfg!(feature = "composite-pqc") {
+        3
+    } else {
+        2
+    };
+    assert_eq!(parse_cred(&out[..n], true).3, Some(total));
+    assert_eq!(enumerated_cred_id(&out[..n]), alice);
+    let next = cm_next(0x05);
+    if cfg!(feature = "composite-pqc") {
+        let n = run(&mut fs, &mut state, &next, &mut out).unwrap();
+        assert_eq!(enumerated_cred_id(&out[..n]), bob);
+    }
+    let n = run(&mut fs, &mut state, &next, &mut out).unwrap();
+    assert_eq!(enumerated_cred_id(&out[..n]), carol);
+    assert_eq!(
+        run(&mut fs, &mut state, &next, &mut out),
+        Err(CtapError::NotAllowed)
+    );
+    assert_eq!(fs.write_gen(), generation);
+}
+
+#[cfg(not(feature = "composite-pqc"))]
+#[test]
+fn enumeration_keeps_an_unsupported_record_until_the_next_build() {
+    let (mut fs, mut rng) = setup();
+    crate::tests::store_draft_key(&mut fs, &mut rng, &dev());
+    let mut state = armed(PERM_CM);
+    let request = cm_request(
+        0x04,
+        Some(&subpara_rpidhash(&sha256(b"example.com"))),
+        &TOKEN,
+    );
+    let mut out = [0; 512];
+    assert_eq!(
+        run(&mut fs, &mut state, &request, &mut out),
+        Err(CtapError::NoCredentials)
+    );
+    let (id, ..) = register(&mut fs, &mut rng, "example.com", b"alice", "Alice");
+    let n = run(&mut fs, &mut state, &request, &mut out).unwrap();
+    assert_eq!(enumerated_cred_id(&out[..n]), id);
+    assert_eq!(parse_cred(&out[..n], true).3, Some(1));
+    assert_eq!(cred_slots(&mut fs).len(), 2);
+}
+
+#[test]
 fn enumerate_credentials_returns_matching_pubkey() {
     let (mut fs, mut rng) = setup();
     // Two creds for the same rp (distinct users), one for another rp.

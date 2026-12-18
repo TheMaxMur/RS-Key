@@ -515,6 +515,7 @@ run_tests "test (host)"              cargo test --workspace --exclude firmware -
 run_tests "test (advertise-pqc)"     cargo test -p rsk-fido --features advertise-pqc --target "$HOST" getinfo
 run_tests "test (composite-pqc)"     cargo test -p rsk-fido --features composite-pqc --target "$HOST"
 run_tests "test (both PQC features)" cargo test -p rsk-fido --features advertise-pqc,composite-pqc --target "$HOST" getinfo
+run_tests "test (composite and previewSign)" cargo test -p rsk-fido --features preview-sign,composite-pqc --target "$HOST" previewsign
 # fido-conformance suppresses the default EdDSA (-8) advertisement (the
 # shipping/default build advertises -8; this drops it for the tool) and implies
 # `strict-up`, which drops the U2F don't-enforce control byte. Run the WHOLE suite,

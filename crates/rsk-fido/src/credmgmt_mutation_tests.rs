@@ -194,3 +194,17 @@ fn settling_an_overcount_in_slot_one_repairs_its_own_rp() {
     assert_eq!(fs.read(EF_RP, &mut retained), Some(n));
     assert_eq!(&retained[..n], &neighbor[..n]);
 }
+
+#[test]
+fn an_empty_credential_walk_does_not_require_a_seed() {
+    let mut fs = Fs::new(RamStorage::new());
+    let request = cm_request(
+        0x04,
+        Some(&subpara_rpidhash(&sha256(b"example.com"))),
+        &TOKEN,
+    );
+    assert_eq!(
+        run(&mut fs, &mut armed(PERM_CM), &request, &mut [0; 256]),
+        Err(CtapError::NoCredentials)
+    );
+}
