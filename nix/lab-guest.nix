@@ -103,6 +103,7 @@ let
                 mount -t 9p -o trans=virtio,version=9p2000.L,ro input /lab
                 mount -t 9p -o trans=virtio,version=9p2000.L output /out
                 export HOME=/root PYTHONDONTWRITEBYTECODE=1
+                export RSK_LAB_PCSCLITE=${pkgs.lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1
                 exec ${pkgs.python3}/bin/python -u /lab/guest.py
               '';
             };

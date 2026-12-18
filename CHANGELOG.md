@@ -39,7 +39,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 ## [Unreleased]
 
 - [RS-Key Lab 2.0.0](tools/lab/README.md) runs your own commands and OCI
-  images with a virtual key. The 1.x test commands have moved to the
+  images with a virtual key. Use `--wait-pcsc` for smart card applications.
+  The 1.x test commands have moved to the
   [RS-Key compatibility suite](tools/compat/README.md). Scripts using them
   need to switch to the new CLI.
 

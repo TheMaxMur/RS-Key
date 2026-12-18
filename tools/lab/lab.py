@@ -28,7 +28,7 @@ def parse(argv=None):
     parser.add_argument("--image", type=Path, help="combined TrustZone ELF for picoem")
     parser.add_argument("--classic", action="store_true", help="use the baseline key build")
     parser.add_argument("--store", type=Path, help="persistent state (disposable by default)")
-    parser.add_argument("--wait-pcsc", action="store_true", help="require a local PC/SC reader")
+    parser.add_argument("--wait-pcsc", action="store_true", help="wait for the PC/SC reader as well as HID")
     parser.add_argument("--sudo-usbip", action="store_true", help="use sudo -n only for local attach/detach")
     parser.add_argument("--manual", action="store_true", help="wait for a controlled touch")
     parser.add_argument("--touch-delay", type=int, help="native touch delay in milliseconds")
@@ -48,9 +48,11 @@ def parse(argv=None):
     args = parser.parse_args(raw[:split])
     args.argv = raw[split + 1:]
     args.archive_format = "oci-archive" if args.oci else "docker-archive"
-    if (args.wait_pcsc or args.sudo_usbip) and args.command != "with-key" and (
-            args.command != "device" or args.subject not in ("start", "serve")):
-        parser.error("--wait-pcsc and --sudo-usbip require a local USB/IP session")
+    local = args.command == "with-key" or (args.command == "device" and args.subject in ("start", "serve"))
+    if args.sudo_usbip and not local:
+        parser.error("--sudo-usbip requires a local USB/IP session")
+    if args.wait_pcsc and not local and args.command not in ("run", "exec", "shell"):
+        parser.error("--wait-pcsc requires a guest or local USB/IP session")
     if args.command == "run":
         if sum(bool(a) for a in (args.oci, args.docker_archive, args.subject)) != 1:
             parser.error("run needs one of IMAGE, --oci FILE or --docker-archive FILE")

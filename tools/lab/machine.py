@@ -91,7 +91,7 @@ def boot(resources, device, args, image, out):
     incoming.mkdir()
     output.mkdir()
     (output / "files").mkdir()
-    for module in ("guest.py", "oci.py"):
+    for module in ("guest.py", "oci.py", "reader.py"):
         shutil.copyfile(Path(__file__).with_name(module), incoming / module)
     if args.input:
         copy_source(args.input, incoming / "source")
@@ -99,7 +99,7 @@ def boot(resources, device, args, image, out):
         shutil.copyfile(image, incoming / "image.tar")
     request = dict(command=args.command, backend=device.backend, transport=args.archive_format,
                    argv=args.argv, repeat=args.repeat, export=bool(out), input=bool(args.input),
-                   redir=args.transport == "usbredir")
+                   redir=args.transport == "usbredir", wait_pcsc=args.wait_pcsc)
     (incoming / "request.json").write_text(json.dumps(request))
     console = work / "console.log"
     terminal = args.command == "shell"

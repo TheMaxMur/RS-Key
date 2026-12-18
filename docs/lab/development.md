@@ -12,6 +12,7 @@ and user. Pass arguments after `--` to replace CMD and keep ENTRYPOINT.
 ```sh
 rs-key-lab run my-tests -- pytest -q
 rs-key-lab --input fixtures --out results run my-tests
+rs-key-lab --wait-pcsc run my-card-tests
 ```
 
 `/input` is read-only. Lab omits symlinks, special files, `.git`, `.env`,
@@ -20,6 +21,10 @@ write reports under `/artifacts` in the image. Use `/out/files` for a
 plain guest command. Lab supplies `RSK_LAB_BACKEND` and `RSK_LAB_HID`.
 Clients may also use normal discovery. Select the HID interface if a
 client lists the same key on both HID and PC/SC.
+
+Lab normally starts the command once HID is ready. For smart cards use
+`--wait-pcsc` to wait for the reader on each attachment, including
+repeated runs. The command gets its name in `RSK_LAB_READER`.
 
 ## Attach to a Linux runner
 

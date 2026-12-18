@@ -11,6 +11,7 @@ import time
 import traceback
 
 import oci
+from reader import wait_for_reader
 
 
 def discover(controller):
@@ -59,7 +60,12 @@ def attach(redir):
     raise RuntimeError("no RS-Key FIDO interface on the virtual controller")
 
 
-def reattach(number):
+def prepare_reader(required):
+    if required:
+        os.environ["RSK_LAB_READER"] = wait_for_reader(os.environ["RSK_LAB_PCSCLITE"])
+
+
+def reattach(number, wait_pcsc):
     # This VM has one VHCI controller and no other imported devices.
     listing = subprocess.check_output(["usbip", "port"], text=True)
     port, = [int(line.split()[1].rstrip(":")) for line in listing.splitlines() if line.startswith("Port ")]
@@ -73,6 +79,7 @@ def reattach(number):
     while not Path(f"/out/resume-{number}").exists():
         time.sleep(0.1)
     hid = attach(False)
+    prepare_reader(wait_pcsc)
     Path(f"/out/attached-{number}").touch()
     return hid
 
@@ -93,6 +100,7 @@ def main():
     try:
         request = json.loads(Path("/lab/request.json").read_text())
         hid = attach(request["redir"])
+        prepare_reader(request["wait_pcsc"])
         Path("/out/ready").touch()
         while not Path("/out/go").exists():
             time.sleep(0.05)

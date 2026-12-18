@@ -289,3 +289,25 @@ def test_detached_start_preserves_setup_diagnostic(tmp_path, monkeypatch):
     args = lab.parse(["--control", str(tmp_path / "socket"), "device", "start"])
     with pytest.raises(RuntimeError, match="USB/IP unavailable"):
         control.client(args)
+
+
+@pytest.mark.parametrize("argv", ["shell", "exec -- true", "run name", "--repeat 2 run name"])
+def test_guest_reader_wait_is_independent_of_host_permissions(argv):
+    args = lab.parse(["--wait-pcsc", *argv.split()])
+    assert args.wait_pcsc
+    with pytest.raises(SystemExit):
+        lab.parse(["--sudo-usbip", *argv.split()])
+
+
+def test_guest_waits_for_each_reader_and_passes_the_current_name(monkeypatch):
+    import guest
+    names = iter(["first", "second"])
+    monkeypatch.setattr(guest, "wait_for_reader", lambda path: next(names))
+    monkeypatch.setenv("RSK_LAB_PCSCLITE", "libpcsclite.so")
+    monkeypatch.delenv("RSK_LAB_READER", raising=False)
+    for expected in ("first", "second"):
+        guest.prepare_reader(True)
+        config = {"root": {}, "mounts": [], "process": {
+            "user": {"uid": 1000}, "args": ["entry"], "env": ["RSK_LAB_READER=stale"]}}
+        oci.configure(config, "/dev/hidraw7", [], [], None, False)
+        assert config["process"]["env"] == ["RSK_LAB_HID=/dev/hidraw7", "RSK_LAB_READER=" + expected]

@@ -37,8 +37,11 @@ def configure(config, hid, entrypoint, args, output, source):
         task["args"] = [*entrypoint, *args]
     if not task.get("args"):
         raise ValueError("the image needs a command")
-    task["env"] = [v for v in task.get("env", []) if not v.startswith(("RSK_LAB_HID=", "RSK_LAB_BACKEND="))]
+    reserved = ("RSK_LAB_HID=", "RSK_LAB_BACKEND=", "RSK_LAB_READER=")
+    task["env"] = [v for v in task.get("env", []) if not v.startswith(reserved)]
     task["env"].append("RSK_LAB_HID=" + hid)
+    if "RSK_LAB_READER" in os.environ:
+        task["env"].append("RSK_LAB_READER=" + os.environ["RSK_LAB_READER"])
     if task["user"]["uid"] == 0:
         # Privilege separation and nested user namespaces inside the guest.
         for group in ("bounding", "effective", "permitted"):
@@ -70,7 +73,7 @@ def run(request, hid, streams, reattach):
     status = 0
     for index in range(request["repeat"]):
         if index:
-            hid = reattach(index)
+            hid = reattach(index, request["wait_pcsc"])
         output = Path("/out/files") if request["export"] else None
         config = copy.deepcopy(original)
         if request["repeat"] > 1:
