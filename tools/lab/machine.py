@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 import time
 
+import picoem
+
 
 def ports(count):
     with ExitStack() as stack:
@@ -58,7 +60,19 @@ def command(resources, work, port, arch):
     ]
 
 
-def boot(resources, backend, request, *, image=None, state=None, timeout=1200, delay=None):
+def copy_source(source, destination):
+    # Avoid exposing Git history, local build output or symlink targets.
+    destination.mkdir()
+    for path in source.iterdir():
+        if path.name in (".git", "build", "target", ".env") or path.is_symlink():
+            continue
+        if path.is_dir():
+            copy_source(path, destination / path.name)
+        elif path.is_file():
+            shutil.copy(path, destination / path.name)
+
+
+def boot(resources, backend, request, *, image=None, state=None, timeout=1200, delay=None, inputs=None):
     """Only lab-owned directories cross the VM boundary. Flash stays outside."""
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="rs-key-lab-") as directory:
@@ -68,8 +82,19 @@ def boot(resources, backend, request, *, image=None, state=None, timeout=1200, d
         incoming = work / "input"
         shutil.copytree(src / "scenarios", incoming / "scenarios")
         shutil.copyfile(src / "guest.py", incoming / "guest.py")
+        if resources.get("tests"):
+            shutil.copytree(resources["tests"], incoming / "tests")
+        for name, path in (inputs or {}).items():
+            if name in ("libfido2", "openssh"):
+                copy_source(path, incoming / name)
+            elif name in ("custom.py", "vectors.json"):
+                shutil.copyfile(path, incoming / name)
+            else:
+                raise ValueError(f"unknown input: {name}")
         (incoming / "request.json").write_text(json.dumps(request))
-        usb, hid = ports(2)
+        suite = request.get("suite")
+        instrument = suite in ("display", "stack")
+        usb, hid, control = ports(3)
         log = work / "device.log"
         console = work / "console.log"
         args = [resources["emu"], "--store", (state or work) / (backend + ".store"),
@@ -77,7 +102,12 @@ def boot(resources, backend, request, *, image=None, state=None, timeout=1200, d
         if delay is not None:
             args += ["--auto-touch-ms", str(delay)]
         if backend == "picoem":
-            args += ["--image", image or resources["image"], "--rom", resources["rom"]]
+            default = "displayImage" if suite == "display" else "image"
+            args += ["--image", image or resources[default], "--rom", resources["rom"]]
+            if instrument:
+                args += ["--inspect-port", str(control)]
+            if suite == "display":
+                args += ["--display", "--headless"]
         terminal = request["command"] == "shell"
         with process(args, log) as device:
             while b"device ready" not in log.read_bytes():
@@ -92,6 +122,9 @@ def boot(resources, backend, request, *, image=None, state=None, timeout=1200, d
                         raise RuntimeError("guest startup timed out")
                     time.sleep(0.1)
                 startup = round(time.monotonic() - start, 2)
+                if instrument and ready.exists():
+                    picoem.start(control, suite)
+                    (work / "output/go").touch(exist_ok=False)
                 status = vm.wait(timeout=None if terminal else max(1, timeout - startup))
             result = work / "output/result.json"
             if status or result.is_symlink() or not result.is_file() or device.poll() is not None:
@@ -102,6 +135,8 @@ def boot(resources, backend, request, *, image=None, state=None, timeout=1200, d
             reply = json.loads(result.read_text())
             if not isinstance(reply, dict) or type(reply.get("ok")) is not bool:
                 raise RuntimeError("guest returned a malformed result")
+            if instrument and reply["ok"]:
+                reply["tests"][suite].update(picoem.finish(control, suite))
             reply.update(backend=backend, startup_seconds=startup,
                          max_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
                          seconds=round(time.monotonic() - start, 2))

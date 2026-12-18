@@ -14,8 +14,10 @@ import subprocess
 import sys
 
 from machine import boot
+import reports
 
-SUITES = ("all", "fido2", "pqc", "composite", "webauthn", "libfido2", "openssh")
+SUITES = ("all", "fido2", "pqc", "composite", "webauthn", "libfido2", "openssh", "custom",
+          "browser", "upgrade", "stack", "display", "cards", "piv", "openpgp", "oath", "otp")
 
 
 def parse(argv=None):
@@ -25,11 +27,32 @@ def parse(argv=None):
     parser.add_argument("--store", type=Path, help="keep simulated device state in a lab directory")
     parser.add_argument("--touch-delay", type=int, help="native presence delay in milliseconds")
     parser.add_argument("--clients", choices=["stable", "preview", "both"], default="both")
-    parser.add_argument("--timeout", type=int, default=1200, help="seconds per automated guest")
-    parser.add_argument("command", nargs="?", choices=["shell", "test", "doctor", "demo", "version"],
+    parser.add_argument("--libfido2", type=Path, help="trusted libfido2 source directory")
+    parser.add_argument("--openssh", type=Path, help="trusted OpenSSH portable source directory")
+    parser.add_argument("--script", type=Path, help="Python file for test custom")
+    parser.add_argument("--out", type=Path, help="empty output directory or report directory")
+    parser.add_argument("--replay", type=Path, help="verify an existing lab vector set")
+    parser.add_argument("--timeout", type=int, default=5400, help="seconds per automated guest")
+    parser.add_argument("command", nargs="?", choices=["shell", "test", "doctor", "demo", "version", "vectors", "report"],
                         default="shell")
     parser.add_argument("suite", nargs="?", choices=SUITES)
     args = parser.parse_args(argv)
+    if args.command == "report" and not args.out:
+        parser.error("report requires --out DIR")
+    if args.command == "vectors" and not (args.out or args.replay):
+        parser.error("vectors requires --out DIR or --replay FILE")
+    if args.replay and (args.command != "vectors" or not args.replay.is_file()):
+        parser.error("--replay requires vectors and a file")
+    if bool(args.script) != (args.suite == "custom") or (args.script and not args.script.is_file()):
+        parser.error("test custom requires --script FILE")
+    if any(src and not src.is_dir() for src in (args.libfido2, args.openssh)):
+        parser.error("client sources must be directories")
+    if args.store and args.command == "test" and args.suite in (None, "all", "cards", "oath", "otp"):
+        parser.error("OATH and OTP tests require disposable state")
+    if args.suite == "upgrade" and (args.store or args.touch_delay or args.libfido2 or args.openssh):
+        parser.error("upgrade uses disposable state and bundled clients")
+    if args.suite in ("stack", "display") and args.backend != "picoem":
+        parser.error("stack and display require --backend picoem")
     if args.image:
         if args.backend == "native" or not args.image.is_file():
             parser.error("--image requires an ELF file and --backend picoem or both")
@@ -64,7 +87,8 @@ def storage(path):
 
 
 def doctor(resources):
-    for key in ("emu", "nc", "qemu", "image", "rom", "guest"):
+    for key in ("emu", "nc", "qemu", "image", "rom", "guest", "classicEmu",
+                "classicImage", "displayImage", "tests"):
         if not Path(resources[key]).exists():
             raise RuntimeError(f"missing {key}")
     for key, option in (("emu", "--help"), ("qemu", "--version")):
@@ -81,6 +105,8 @@ def compare(runs):
 
 
 def run(args, resources):
+    if args.command == "report":
+        return reports.summarize(args.out)
     if args.command == "version":
         print(json.dumps(resources["manifest"], indent=2))
         return 0
@@ -92,15 +118,38 @@ def run(args, resources):
     clients = ["stable", "preview"] if args.clients == "both" else [args.clients]
     suite = "fido2" if args.command == "demo" else args.suite or "all"
     request = {"command": args.command, "suite": suite, "clients": clients}
-    runs = []
+    inputs = {k: v for k, v in (("libfido2", args.libfido2), ("openssh", args.openssh)) if v}
+    request["projects"] = list(inputs)
+    if args.script:
+        inputs["custom.py"] = args.script
+    if args.replay:
+        inputs["vectors.json"] = args.replay
+        request.update(suite="replay", schema=reports.VECTORS)
+    elif args.command == "vectors":
+        request.update(suite="vectors", vectors=True)
+    reports.prepare(args.out)
+    runs, vectors = [], []
     with storage(args.store) as state:
         for backend in backends:
             print(f"Starting {backend}...", file=sys.stderr, flush=True)
-            result = boot(resources, backend, request, image=args.image, state=state,
-                          timeout=args.timeout, delay=args.touch_delay)
+            try:
+                if suite == "upgrade":
+                    from experiments import upgrade
+                    result = upgrade(resources, backend, request, args.image, args.timeout)
+                else:
+                    result = boot(resources, backend, request, image=args.image, state=state,
+                                  timeout=args.timeout, delay=args.touch_delay, inputs=inputs)
+            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+                result = {"backend": backend, "ok": False, "error": str(error)}
+            vectors.extend(result.pop("vectors", []))
             runs.append(result)
     ok = compare(runs)
-    print(json.dumps({"ok": ok, "runs": runs}), flush=True)
+    report = reports.artifact(runs, resources["manifest"], ok)
+    if args.out:
+        reports.save(args.out, report)
+        if ok and request.get("vectors"):
+            reports.export_vectors(args.out, vectors)
+    print(json.dumps(report), flush=True)
     return 0 if ok else 1
 
 

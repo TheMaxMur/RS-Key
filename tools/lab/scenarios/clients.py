@@ -21,7 +21,9 @@ PQC = ("mldsa44", "mldsa65", "mldsa87")
 
 def tool(client, project, name):
     if client == "stable":
-        return name
+        return str(Path("/run/current-system/sw/bin") / name)
+    if client == "custom":
+        return str(Path(os.environ["RSK_LAB_PREFIX"]) / "bin" / name)
     return str(PREVIEW / project / "bin" / name)
 
 
@@ -43,7 +45,8 @@ def libfido2(path, client):
     cred = tool(client, "libfido2", "fido2-cred")
     assertion = tool(client, "libfido2", "fido2-assert")
     algorithms = ["es256"]
-    if client == "preview":
+    if client == "preview" or (client == "custom" and
+                               "COSE_MLDSA87" in Path("/opt/lab/include/fido/param.h").read_text()):
         algorithms.extend(PQC)
     with tempfile.TemporaryDirectory() as directory:
         public = Path(directory) / "key.pem"
@@ -105,7 +108,8 @@ def login(client, root, alg):
 def openssh(path, client):
     keygen = tool(client, "openssh", "ssh-keygen")
     types = ["ecdsa-sk", "ed25519-sk"]
-    if client == "preview":
+    if client == "preview" or (client == "custom" and
+                               b"mldsa87" in checked(tool(client, "openssh", "ssh"), "-Q", "key")):
         types.extend(a + "-sk" for a in PQC)
     with tempfile.TemporaryDirectory(dir="/root") as directory:
         root = Path(directory)

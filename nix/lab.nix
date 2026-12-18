@@ -78,6 +78,10 @@ let
       cp ${picoem}/{LICENSE-*,NOTICE} "$out/share/licenses/"
     '';
   };
+  classic = device.overrideAttrs {
+    pname = "rs-key-lab-classic";
+    buildPhase = "cargo build --frozen --release --target ${host}";
+  };
   guest = import ./lab-guest.nix {
     inherit
       pkgs
@@ -93,13 +97,25 @@ let
       "no-touch,advertise-pqc,composite-pqc"
     ];
   };
+  rfc = pkgs.fetchurl {
+    url = "https://www.rfc-editor.org/rfc/rfc10073.txt";
+    hash = "sha256-88Gh4kme7GDFSmM0KBszQTByFMQZOCMKZdu3Edr7Q8A=";
+  };
+  fixtures = pkgs.runCommand "lab-public-fixtures" { } ''
+    mkdir "$out"
+    cp ${../tests/_device.py} "$out/_device.py"
+    cp ${../tests/71_oath.py} "$out/71_oath.py"
+    cp ${../tests/72_yubico_otp.py} "$out/72_yubico_otp.py"
+    ${pkgs.python3}/bin/python ${../tools/lab/fixtures/rfc10073.py} ${rfc} > "$out/rfc10073.json"
+  '';
   arch = pkgs.stdenv.hostPlatform.qemuArch;
   resources = pkgs.writeText "rs-key-lab.json" (
     builtins.toJSON {
       inherit guest arch;
+      tests = fixtures;
       manifest = {
         inherit arch;
-        version = "0.1.0";
+        version = "0.3.0";
         firmware = elf.version;
         picoem = emu.dependencies.rp2350-emu.rev;
         qemu = pkgs.qemu_kvm.version;
@@ -125,6 +141,9 @@ let
       };
       emu = "${device}/bin/rsk-emu";
       image = "${elf}/lab-firmware.elf";
+      classicEmu = "${classic}/bin/rsk-emu";
+      classicImage = "${firmware.packages.firmware-no-touch}/firmware-no-touch.elf";
+      displayImage = "${firmware.packages.firmware-display}/firmware-display.elf";
       rom = "${device}/share/bootrom.bin";
       nc = "${pkgs.netcat}/bin/nc";
       qemu = "${pkgs.qemu_kvm}/bin/qemu-system-${arch}";

@@ -23,7 +23,29 @@ let
             rsk = pkgs.writeShellScriptBin "rsk" ''
               exec ${rskPython}/bin/python -m rsk "$@"
             '';
+            libs = with pkgs; [
+              openssl
+              zlib
+              libcbor
+              udev
+              preview.libfido2
+            ];
+            dev = map pkgs.lib.getDev libs;
             clients = [
+              pkgs.firefox
+              pkgs.gcc
+              pkgs.gnumake
+              pkgs.cmake
+              pkgs.autoconf
+              pkgs.automake
+              pkgs.pkg-config
+              pkgs.perl
+              pkgs.gnused
+              pkgs.diffutils
+              pkgs.findutils
+              pkgs.which
+              pkgs.file
+              pkgs.binutils
               rsk
               pkgs.openssl
               pkgs.gnupg
@@ -91,6 +113,10 @@ let
               isNormalUser = true;
               hashedPassword = "*";
             };
+            environment.etc."lab/opensc-pkcs11.so".source = "${pkgs.opensc}/lib/opensc-pkcs11.so";
+            environment.etc."lab/libpcsclite.so".source = "${
+              pkgs.pcsclite.lib or pkgs.pcsclite
+            }/lib/libpcsclite.so.1";
             services.pcscd.enable = true;
             services.timesyncd.enable = false;
             environment.systemPackages = clients;
@@ -133,6 +159,10 @@ let
                 mount -t 9p -o trans=virtio,version=9p2000.L,ro input /lab
                 mount -t 9p -o trans=virtio,version=9p2000.L output /out
                 export HOME=/root PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/etc/lab/python
+                export PKG_CONFIG_PATH="${pkgs.lib.makeSearchPath "lib/pkgconfig" dev}:${pkgs.zlib.dev}/share/pkgconfig"
+                export NIX_CFLAGS_COMPILE="${pkgs.lib.concatMapStringsSep " " (x: "-I${x}/include") dev}"
+                export NIX_LDFLAGS="${pkgs.lib.concatMapStringsSep " " (x: "-L${pkgs.lib.getLib x}/lib") libs}"
+                export CONFIG_SHELL=${pkgs.bash}/bin/bash
                 exec ${rskPython}/bin/python -u /lab/guest.py
               '';
             };

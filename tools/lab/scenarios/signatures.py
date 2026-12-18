@@ -73,6 +73,15 @@ def checked(key, signed, signature):
     return {"algorithm": alg, "verified": True, "tamper_checks": 2 if alg in COMPOSITE else 1}
 
 
+def known_answers(cases):
+    for alg, (_, label, _) in COMPOSITE.items():
+        item = cases[label.decode().removeprefix("COMPSIG-")]
+        data, signed, signature = (b64decode(item[field], validate=True)
+                                   for field in ("pk", "message", "s"))
+        verify({1: 7, 3: alg, -1: data}, signed, signature)
+    return list(COMPOSITE)
+
+
 def vector(key, signed, signature):
     return {name: b64encode(value).decode("ascii") for name, value in (
         ("cose", cbor.encode(dict(key))), ("signed", signed), ("signature", signature))}
