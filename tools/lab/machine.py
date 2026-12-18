@@ -6,6 +6,7 @@
 from contextlib import contextmanager, ExitStack
 from pathlib import Path
 import json
+import os
 import resource
 import shutil
 import signal

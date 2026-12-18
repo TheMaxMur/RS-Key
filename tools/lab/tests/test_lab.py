@@ -101,6 +101,13 @@ def test_failed_boot_exports_machine_readable_error(tmp_path, monkeypatch):
     assert not data["ok"] and data["schema"] == reports.SCHEMA
 
 
+def test_exit_stops_a_running_device(tmp_path):
+    with machine.process([sys.executable, "-c", "import time; time.sleep(0.3)"],
+                         tmp_path / "device.log") as child:
+        assert child.poll() is None
+    assert child.poll() is not None
+
+
 def test_guest_paths_and_network(tmp_path):
     (tmp_path / "params").write_text("console=ttyS0")
     resources = {"guest": tmp_path, "nc": "/bin/nc", "qemu": "qemu-system-x86_64"}
