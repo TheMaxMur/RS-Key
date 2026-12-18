@@ -13,6 +13,7 @@ import shutil
 import socketserver
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -113,6 +114,7 @@ class Control:
         self.address = (args.control or rskey.default_socket()).absolute()
         self.enabled = bool(args.control or args.command == "device" or args.manual)
         self.stopped = threading.Event()
+        self.restarting = threading.Lock()
         self.persistent = args.command == "device"
 
     def action(self, name):
@@ -128,7 +130,8 @@ class Control:
             self.host.reset()
         elif name == "power-cycle" and self.host:
             self.host.disconnect()
-            self.device.restart(180)
+            with self.restarting:
+                self.device.restart(180)
             self.host.connect()
         elif name != "status":
             raise ValueError(f"unsupported action: {name}")
@@ -143,6 +146,11 @@ class Control:
         return dict(backend=self.device.backend, ready=attached, waiting=self.device.pending.is_set(),
                     hid=self.host.hid if self.host else None,
                     reader=self.host.reader if self.host else None, actions=actions)
+
+    def check_process(self):
+        with self.restarting:
+            if self.device.child.poll() is not None:
+                raise RuntimeError("lost emulator")
 
     def execute(self, argv, timeout):
         env = dict(os.environ, RSK_LAB_HID=self.host.hid,
@@ -159,8 +167,7 @@ class Control:
                         raise TimeoutError("host command timed out")
                     if self.host.attached and self.host.node and not self.host.node.exists():
                         raise RuntimeError("lost USB/IP device")
-                    if self.device.child.poll() is not None:
-                        raise RuntimeError("lost emulator")
+                    self.check_process()
                     time.sleep(0.1)
             finally:
                 if child.poll() is None:
@@ -173,8 +180,7 @@ class Control:
 
     def serve(self):
         while not self.stopped.wait(0.2):
-            if self.device.child.poll() is not None:
-                raise RuntimeError("lost emulator")
+            self.check_process()
         return 0
 
 
@@ -226,19 +232,25 @@ def client(args):
             raise RuntimeError("control socket already in use")
         argv = list(sys.argv)
         argv[argv.index("start", argv.index("device") + 1)] = "serve"
-        child = subprocess.Popen([sys.executable, "-B", *argv], start_new_session=True,
-                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL)
-        end = time.monotonic() + 180
-        while not Path(api.socket).exists():
-            if child.poll() is not None:
-                raise RuntimeError("start failed, use device serve to see Linux USB/IP diagnostics")
-            if time.monotonic() > end:
-                child.terminate()
-                child.wait(timeout=10)
-                raise TimeoutError("device startup timed out")
-            time.sleep(0.1)
-        reply = api.status()
+        with tempfile.TemporaryFile() as log:
+            child = subprocess.Popen([sys.executable, "-B", *argv], start_new_session=True,
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log)
+            end = time.monotonic() + 180
+            try:
+                while not Path(api.socket).exists():
+                    if child.poll() is not None:
+                        log.seek(0)
+                        detail = log.read(4096).decode(errors="replace").strip()
+                        raise RuntimeError(detail or "device stopped before startup")
+                    if time.monotonic() > end:
+                        raise TimeoutError("device startup timed out")
+                    time.sleep(0.1)
+                reply = api.status()
+            except BaseException:
+                if child.poll() is None:
+                    child.terminate()
+                    child.wait(timeout=45)
+                raise
     else:
         reply = api.request(args.subject)
         if args.subject == "stop":

@@ -262,3 +262,30 @@ def test_repeated_key_restores_snapshot_without_changing_original(tmp_path):
 def test_private_state_is_never_an_input(tmp_path):
     with pytest.raises(SystemExit):
         lab.parse(["--input", str(tmp_path), "--store", str(tmp_path / "secret"), "run", "project"])
+
+
+def test_guest_provisions_its_link_if_systemd_has_not(monkeypatch):
+    import guest
+    cmds = []
+    monkeypatch.setattr(guest.Path, "exists", lambda _: True)
+    monkeypatch.setattr(guest.Path, "read_text", lambda _: "Iface Destination")
+    monkeypatch.setattr(guest.subprocess, "run", lambda args, check: cmds.append(args))
+    guest.prepare_link()
+    assert cmds == [["ip", "link", "set", "eth0", "up"],
+                    ["ip", "address", "replace", "10.0.2.15/24", "dev", "eth0"]]
+    monkeypatch.setattr(guest.Path, "read_text", lambda _: "eth0")
+    guest.prepare_link()
+    assert len(cmds) == 2
+
+
+def test_detached_start_preserves_setup_diagnostic(tmp_path, monkeypatch):
+    def fail(argv, **kwargs):
+        assert argv[-2:] == ["device", "serve"]
+        kwargs["stderr"].write(b"USB/IP unavailable")
+        return SimpleNamespace(poll=lambda: 125)
+
+    monkeypatch.setattr(control.subprocess, "Popen", fail)
+    monkeypatch.setattr(sys, "argv", ["lab.py", "device", "start"])
+    args = lab.parse(["--control", str(tmp_path / "socket"), "device", "start"])
+    with pytest.raises(RuntimeError, match="USB/IP unavailable"):
+        control.client(args)

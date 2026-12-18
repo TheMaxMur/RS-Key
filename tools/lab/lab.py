@@ -190,4 +190,5 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         sys.exit(130)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
-        sys.exit(f"rs-key-lab: {error}")
+        print(f"rs-key-lab: {error}", file=sys.stderr)
+        sys.exit(125)

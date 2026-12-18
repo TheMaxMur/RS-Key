@@ -31,13 +31,21 @@ def discover(controller):
             continue
 
 
+def prepare_link():
+    # A busy TCG guest can reach the launcher before the address unit succeeds.
+    end = time.monotonic() + 60
+    while not Path("/sys/class/net/eth0").exists():
+        if time.monotonic() >= end:
+            raise TimeoutError("missing USB/IP network interface")
+        time.sleep(0.25)
+    if "eth0" not in Path("/proc/net/route").read_text():
+        subprocess.run(["ip", "link", "set", "eth0", "up"], check=True)
+        subprocess.run(["ip", "address", "replace", "10.0.2.15/24", "dev", "eth0"], check=True)
+
+
 def attach(redir):
     if not redir:
-        end = time.monotonic() + 60
-        while "eth0" not in Path("/proc/net/route").read_text():
-            if time.monotonic() >= end:
-                raise RuntimeError("no route to the USB/IP peer")
-            time.sleep(0.25)
+        prepare_link()
         subprocess.run(["usbip", "attach", "-r", "10.0.2.100", "-b", "rsk-emu"],
                        timeout=45, check=True)
     end = time.monotonic() + 60
