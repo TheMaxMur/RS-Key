@@ -89,7 +89,7 @@ def test_guest_paths_and_network(tmp_path):
     cmd = machine.command(resources, tmp_path, 5000, "x86_64")
     assert cmd[cmd.index("-append") + 1] == "console=ttyS0 oops=panic"
     assert cmd[cmd.index("-accel") + 1] == "tcg"
-    assert "restrict=on" in cmd[-1] and "127.0.0.1 5000" in cmd[-1]
+    assert "restrict=on" in cmd[-1] and "-N 127.0.0.1 5000" in cmd[-1]
     assert "readonly=on" in cmd[cmd.index("-virtfs") + 1]
     assert not any("/dev/" in str(arg) for arg in cmd)
 
@@ -227,18 +227,19 @@ def test_control_is_opt_in_and_touch_is_consumed(tmp_path):
         address = Path(work) / "control"
         args = lab.parse(["--control", str(address), "--manual", "exec", "--", "true"])
         key = device.Device({"emu": "emu"}, "native", args, tmp_path, tmp_path)
-        key.child = SimpleNamespace(stdin=io.BytesIO())
+        key.child = SimpleNamespace(stdin=io.BytesIO(), poll=lambda: None)
         control.start_server(control.Control(key, args), stack)
         api = rskey.Device(address)
         assert "touch" in api.status()["actions"]
         with pytest.raises(TimeoutError):
             api.wait_for_touch(0.01)
-        key.pending.set()
+        key.live.connection(True)
+        key.live.presence(dict(waiting=True, request=1))
         api.wait_for_touch()
         api.touch()
         with pytest.raises(RuntimeError, match="pending"):
             api.touch()
-        assert key.child.stdin.getvalue() == b"\n"
+        assert key.child.stdin.getvalue() == b"touch 1\n"
     assert not address.exists()
 
 
@@ -255,7 +256,7 @@ def test_redir_uses_only_the_emulator_socket(tmp_path, monkeypatch, backend):
     assert f"socket,id=key,path={key.redir}" in cmd
     assert not any("guestfwd" in str(arg) for arg in cmd)
     key.events([b'{"usbredir":"attached"}'])
-    assert not key.attached.is_set()  # The guest reports readiness after HID discovery.
+    assert not key.live.attached  # The guest reports readiness after HID discovery.
 
 
 def test_export_tracks_attachment_independently_of_touch(tmp_path):
@@ -263,10 +264,10 @@ def test_export_tracks_attachment_independently_of_touch(tmp_path):
     args = lab.parse(["--usbredir", str(path), "--manual", "device", "export"])
     key = device.Device({"emu": "emu"}, "native", args, tmp_path, tmp_path)
     assert key.command == ["emu", "--usbredir", path, "--touch"]
-    key.events([b'{"waiting":true}', b'{"usbredir":"attached"}'])
-    assert key.attached.is_set() and key.pending.is_set()
-    key.events([b'{"waiting":false}', b'{"usbredir":"detached"}'])
-    assert not key.attached.is_set() and not key.pending.is_set()
+    key.events([b'{"usbredir":"attached"}', b'{"waiting":true,"request":1}'])
+    assert key.live.attached and key.live.pending
+    key.events([b'{"waiting":false,"request":1}', b'{"usbredir":"detached"}'])
+    assert not key.live.attached and not key.live.pending
 
 
 def test_socket_cleanup_preserves_foreign_files(tmp_path):

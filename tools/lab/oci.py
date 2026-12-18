@@ -30,16 +30,17 @@ def unpack(archive, transport):
     return metadata["config"].get("Entrypoint") or []
 
 
-def configure(config, hid, entrypoint, args, output, source):
+def configure(config, hid, entrypoint, args, output, source, interfaces=None):
     task = config["process"]
     task["terminal"] = False
     if args:
         task["args"] = [*entrypoint, *args]
     if not task.get("args"):
         raise ValueError("the image needs a command")
-    reserved = ("RSK_LAB_HID=", "RSK_LAB_BACKEND=", "RSK_LAB_READER=")
+    reserved = ("RSK_LAB_",)
     task["env"] = [v for v in task.get("env", []) if not v.startswith(reserved)]
-    task["env"].append("RSK_LAB_HID=" + hid)
+    nodes = interfaces.nodes if interfaces else {"RSK_LAB_HID": hid}
+    task["env"].extend(f"{name}={path}" for name, path in nodes.items())
     if "RSK_LAB_READER" in os.environ:
         task["env"].append("RSK_LAB_READER=" + os.environ["RSK_LAB_READER"])
     if task["user"]["uid"] == 0:
@@ -55,7 +56,17 @@ def configure(config, hid, entrypoint, args, output, source):
         config["mounts"].append({"type": "bind", "source": path, "destination": dest or path,
                                  "options": ["bind", "rw" if writable else "ro"]})
 
-    bind(hid, writable=True)
+    if interfaces and interfaces.live:
+        bind(str(interfaces.directory))
+        # Enumerating libraries still look for the original kernel names.
+        for path in interfaces.original.values():
+            bind(path, writable=True)
+        task["env"].append("RSK_LAB_LIVE_HID=" + nodes["RSK_LAB_HID"])
+        task["env"] = ["RSK_LAB_HID=" + hid if field.startswith("RSK_LAB_HID=") else field
+                       for field in task["env"]]
+    else:
+        for path in nodes.values():
+            bind(path, writable=True)
     bind("/run/pcscd")
     bind("/run/udev/data")
     if output:
@@ -65,7 +76,20 @@ def configure(config, hid, entrypoint, args, output, source):
     return task["user"]
 
 
-def run(request, hid, streams, reattach):
+def invoke(argv, streams, number):
+    start = time.monotonic()
+    files = ("stdout", "stderr")
+    offsets = {key: streams[key].tell() for key in files}
+    code = subprocess.run(argv, **streams).returncode
+    ranges = {key: [offsets[key], streams[key].tell()] for key in files}
+    path = Path(f"/out/round-{number}")
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(dict(code=code, seconds=time.monotonic() - start, **ranges)))
+    tmp.replace(path)
+    return code
+
+
+def run(request, hid, streams, reattach, interfaces):
     start = time.monotonic()
     entry = unpack("/lab/image.tar", request["transport"])
     path = Path("bundle/config.json")
@@ -74,6 +98,8 @@ def run(request, hid, streams, reattach):
     for index in range(request["repeat"]):
         if index:
             hid = reattach(index, request["wait_pcsc"])
+            from guest import discover
+            interfaces.install(hid, discover("vhci_hcd", keyboard=True))
         output = Path("/out/files") if request["export"] else None
         config = copy.deepcopy(original)
         if request["repeat"] > 1:
@@ -87,14 +113,14 @@ def run(request, hid, streams, reattach):
             options = f"lowerdir=/scratch/bundle/rootfs,upperdir={mount}/changes,workdir={mount}/work"
             subprocess.run(["mount", "-t", "overlay", "overlay", "-o", options, mount / "root"], check=True)
             config["root"]["path"] = str(mount / "root")
-        user = configure(config, hid, entry, request["argv"], output, request["input"])
+        user = configure(config, hid, entry, request["argv"], output, request["input"], interfaces)
         config["process"]["env"].append("RSK_LAB_BACKEND=" + request["backend"])
-        os.chown(hid, user["uid"], user["gid"])
+        interfaces.grant(user)
         if output:
             output.chmod(0o777)
         path.write_text(json.dumps(config))
-        result = subprocess.run(["crun", "--cgroup-manager=disabled", "run", "-b", "bundle", "lab"],
-                                **streams).returncode
+        result = invoke(["crun", "--cgroup-manager=disabled", "run", "-b", "bundle", "lab"],
+                        streams, index + 1)
         status = status or result
         if request["repeat"] > 1:
             subprocess.run(["umount", mount / "root"], check=True)

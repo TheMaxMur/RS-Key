@@ -30,7 +30,7 @@ def reference(image, revision):
 
 def command(argv, image=None, archive=None):
     args = parse(argv)
-    if args.command in ("with-key", "device") or args.manual or args.control:
+    if args.command in ("with-key", "device", "service") or args.manual or args.control or args.touch_control:
         raise ValueError("use the Linux launcher for host USB/IP or control sockets")
     image, pull = reference(image, os.environ.get("RSK_LAB_REV", ""))
     docker = ["docker", "run", pull, "--rm", "--cap-drop=ALL", "--network=none"]
@@ -50,11 +50,11 @@ def command(argv, image=None, archive=None):
             raise ValueError("snapshot destination already exists")
         location = forwarded.index(args.subject, forwarded.index("snapshot") + 1)
         forwarded[location] = "/lab-destination"
-    for name in ("oci", "docker_archive", "input", "image", "emulator", "out", "store", "destination"):
+    for name in ("oci", "docker_archive", "input", "image", "emulator", "out", "store", "destination", "restore", "results"):
         path = getattr(args, name, None)
         if path is None:
             continue
-        writable = name in ("store", "out", "destination")
+        writable = name in ("store", "out", "destination", "results")
         if writable:
             path.mkdir(mode=0o700, parents=True, exist_ok=True)
         source = path.resolve(strict=True)

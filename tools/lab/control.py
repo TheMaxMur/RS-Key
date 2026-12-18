@@ -20,6 +20,9 @@ import time
 from guest import discover
 from reader import usb_parent, wait_removed
 import rskey
+from link import GuestUSB
+from state import Fault
+from results import Lost
 
 
 def peer_port(listing, port):
@@ -115,61 +118,120 @@ class Control:
         local = args.command == "with-key" or (args.command, args.subject) == ("device", "serve")
         self.host = LocalUSB(device, args.sudo_usbip) if local else None
         self.address = (args.control or rskey.default_socket()).absolute()
+        self.delegated = args.touch_control
         self.enabled = bool(args.control or args.command == "device" or args.manual)
         self.stopped = threading.Event()
-        self.restarting = threading.Lock()
+        self.restarting = device.restarting
+        self.results = args.results
         self.persistent = args.command == "device"
+        self.guest = GuestUSB(device) if args.command in ("run", "exec", "shell") and args.repeat == 1 else None
+        self.operations = threading.Lock()
+        self.repeat = args.repeat
 
-    def action(self, name):
-        if name == "touch":
-            self.device.touch()
-        elif name == "stop" and self.persistent:
-            self.stopped.set()
-        elif name == "disconnect" and self.host:
-            self.host.disconnect()
-        elif name == "connect" and self.host:
-            self.host.connect()
-        elif name == "reset" and self.host:
-            self.host.reset()
-        elif name == "power-cycle" and self.host:
-            self.host.disconnect()
-            with self.restarting:
-                self.device.restart(180)
-            self.host.connect()
-        elif name != "status":
-            raise ValueError(f"unsupported action: {name}")
-        actions = ["status"]
+    def actions(self, limited):
+        actions = ["status", "capabilities", "events"]
         if self.device.manual:
             actions.append("touch")
-        if self.persistent:
-            actions.append("stop")
-        if self.host:
-            actions.extend(["connect", "disconnect", "reset", "power-cycle"])
-        attached = self.host.attached if self.host else self.device.attached.is_set()
-        return dict(backend=self.device.backend, ready=attached, waiting=self.device.pending.is_set(),
-                    hid=self.host.hid if self.host else None,
-                    reader=self.host.reader if self.host else None, actions=actions)
+            if self.device.backend == "native":
+                actions.append("deny")
+        if not limited:
+            actions.append("stop" if self.persistent else "cancel")
+            if self.host or self.guest:
+                actions.extend(["connect", "disconnect", "power-cycle"])
+                actions.append("reset" if self.device.redir else "host-reset")
+        return actions
+
+    def status(self, limited=False):
+        device, live = self.device, self.device.live
+        with live.lock:
+            return dict(session=live.session, seq=live.sequence, backend=device.backend,
+                        transport="usbredir" if device.redir else "usbip",
+                        attachment=live.attachment, ready=live.attached, waiting=bool(live.pending),
+                        request=live.pending, actions=self.actions(limited),
+                        process=device.child is not None and device.child.poll() is None,
+                        listening=device.available, usb=live.attached, hid=live.hid, reader=live.reader)
+
+    def change(self, name):
+        device, live = self.device, self.device.live
+        if name == "connect" and live.attached:
+            raise Fault("state", "device already connected")
+        if name != "connect" and not live.attached:
+            raise Fault("state", "device not connected")
+        if not live.attachment:
+            raise Fault("state", "guest still starting")
+        if name in ("disconnect", "power-cycle"):
+            if self.host:
+                self.host.disconnect()
+            else:
+                self.guest.operation("disconnect")
+            live.connection(False)
+        if name == "power-cycle":
+            with self.restarting:
+                device.restart(180)
+            live.publish("power-cycle")
+        if name != "disconnect":
+            operation = "connect" if name == "power-cycle" else name
+            if self.host:
+                if operation == "connect":
+                    self.host.connect()
+                else:
+                    self.host.reset()
+                result = dict(hid=self.host.hid, reader=self.host.reader)
+            else:
+                result = self.guest.operation(operation)
+            if operation != "connect":
+                if operation == "reset":
+                    live.cancel()
+                live.publish(operation)
+            live.connection(True, **result)
+
+    def action(self, name, request, limited=False):
+        device = self.device
+        if name not in self.actions(limited):
+            raise Fault("forbidden" if limited else "unsupported", f"unsupported action: {name}")
+        if name == "events":
+            return device.live.events(request.get("session"), request.get("after"), request.get("timeout", 0))
+        if name in ("status", "capabilities"):
+            return self.status(limited)
+        with self.operations:
+            if name in ("touch", "deny"):
+                device.live.answer(request.get("request"), name, device.child.stdin)
+            elif name in ("stop", "cancel"):
+                device.live.cancel()
+                self.stopped.set()
+            else:
+                self.change(name)
+            return self.status(limited)
 
     def check_process(self):
         with self.restarting:
+            if self.stopped.is_set():
+                raise InterruptedError("session cancelled")
             if self.device.child.poll() is not None:
-                raise RuntimeError("lost emulator")
+                raise Lost("lost emulator")
 
     def execute(self, argv, timeout):
         env = dict(os.environ, RSK_LAB_HID=self.host.hid,
                    RSK_LAB_BACKEND=self.device.backend)
         if self.enabled:
-            env["RSK_LAB_CONTROL"] = str(self.address)
+            env["RSK_LAB_CONTROL"] = str(self.delegated or self.address)
         if self.host.reader:
             env["RSK_LAB_READER"] = self.host.reader
-        with subprocess.Popen(argv, env=env) as child:
+        output = self.device.work / "output"
+        output.mkdir()
+        with ExitStack() as stack:
+            streams = {}
+            if self.results:
+                for key in ("stdout", "stderr"):
+                    streams[key] = stack.enter_context((output / key).open("wb"))
+            child = stack.enter_context(subprocess.Popen(argv, env=env, **streams))
             try:
                 end = time.monotonic() + timeout
                 while child.poll() is None:
                     if time.monotonic() > end:
                         raise TimeoutError("host command timed out")
                     if self.host.attached and self.host.node and not self.host.node.exists():
-                        raise RuntimeError("lost USB/IP device")
+                        raise Lost("lost USB/IP device")
                     self.check_process()
                     time.sleep(0.1)
             finally:
@@ -179,6 +241,11 @@ class Control:
                         child.wait(timeout=5)
                     except subprocess.TimeoutExpired:
                         child.kill()
+        if self.results:
+            from machine import forward
+            (output / "round-1").write_text(json.dumps(dict(code=child.returncode)))
+            forward(output, "stdout", sys.stdout.buffer)
+            forward(output, "stderr", sys.stderr.buffer)
         return child.returncode if child.returncode >= 0 else 128 - child.returncode
 
     def serve(self):
@@ -189,25 +256,50 @@ class Control:
 
 class Handler(socketserver.StreamRequestHandler):
     def handle(self):
-        self.connection.settimeout(3)
+        self.connection.settimeout(4)
+        identity = None
         try:
-            request = json.loads(self.rfile.readline(1024))
-            reply = self.server.control.action(request["action"])
-        except (ValueError, KeyError, TypeError, RuntimeError, OSError, subprocess.SubprocessError) as err:
-            reply = {"error": str(err)}
-        self.wfile.write(json.dumps(reply).encode() + b"\n")
+            frame = self.rfile.readline(rskey.LIMIT + 1)
+            if len(frame) > rskey.LIMIT or not frame.endswith(b"\n"):
+                raise Fault("invalid", "invalid frame size")
+            request = json.loads(frame)
+            if not isinstance(request, dict) or type(request.get("id")) is not int:
+                raise Fault("invalid", "expected an integer id")
+            identity = request["id"]
+            if type(request.get("v")) is not int or request["v"] != 1:
+                raise Fault("version", "expected control API v1")
+            if not isinstance(request.get("action"), str):
+                raise Fault("invalid", "missing action")
+            result = self.server.control.action(request["action"], request, self.server.limited)
+            reply = dict(result=result)
+        except Fault as error:
+            reply = dict(error=dict(code=error.code, message=str(error)))
+        except (ValueError, KeyError, TypeError, RecursionError) as error:
+            reply = dict(error=dict(code="invalid", message=str(error)))
+        except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+            code = "timeout" if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)) else "runtime"
+            reply = dict(error=dict(code=code, message=str(error)))
+        data = json.dumps(dict(v=1, id=identity, **reply)).encode() + b"\n"
+        if len(data) > rskey.LIMIT:
+            data = json.dumps(dict(v=1, id=identity, error=dict(code="size", message="response too large"))).encode() + b"\n"
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
 
-def start_server(control, stack):
-    path = control.address
+def start_server(control, stack, delegated=None):
+    path = delegated or control.address
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     st = path.parent.stat()
     if st.st_uid != os.getuid() or st.st_mode & 0o077:
         raise ValueError("the control socket needs a private directory (0700)")
-    server = socketserver.UnixStreamServer(str(path), Handler)
+    server = socketserver.ThreadingUnixStreamServer(str(path), Handler)
     stack.callback(path.unlink, missing_ok=True)
     stack.enter_context(server)
     server.control = control
+    server.daemon_threads = True
+    server.limited = delegated is not None
     threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True).start()
     stack.callback(server.shutdown)
 
@@ -219,8 +311,11 @@ def controller(device, args):
         if control.host:
             stack.callback(control.host.disconnect)
             control.host.connect()
+            device.live.connection(True, control.host.hid, control.host.reader)
         if control.enabled:
             start_server(control, stack)
+        if args.touch_control:
+            start_server(control, stack, args.touch_control)
         yield control
 
 
@@ -251,7 +346,12 @@ def client(args):
                     child.wait(timeout=45)
                 raise
     else:
-        reply = api.request(args.subject)
+        options = {}
+        if args.subject in ('touch', 'deny'):
+            options['request'] = args.request or api.status()['request']
+        if args.subject == 'events':
+            options.update(session=args.session, after=args.after, timeout=min(30, args.timeout))
+        reply = api.request(args.subject, **options)
         if args.subject == "stop":
             deadline = time.monotonic() + 60
             while Path(api.socket).exists():

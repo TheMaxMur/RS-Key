@@ -19,6 +19,8 @@ from pathlib import Path
 import threading
 import time
 
+from state import State
+
 
 @contextmanager
 def storage(path):
@@ -34,7 +36,7 @@ def storage(path):
             raise ValueError("invalid store marker")
     elif any(path.iterdir()):
         raise ValueError("use an empty directory or a lab store")
-    with marker.open("a") as lock:
+    with marker.open("rb" if marker.exists() else "xb") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield path
 
@@ -69,7 +71,7 @@ def process(args, log, *, terminal=False, pipe=False):
             args, stdin=None if terminal else subprocess.PIPE if pipe else subprocess.DEVNULL,
             stdout=None if terminal else subprocess.PIPE if pipe else stream,
             stderr=stream if pipe else subprocess.STDOUT,
-            env=dict(os.environ, RSK_EMU_EVENTS="1") if pipe else None,
+            env=dict(os.environ, RSK_EMU_EVENTS="2") if pipe else None,
             start_new_session=not terminal)
         try:
             yield child
@@ -162,8 +164,10 @@ class Device:
         self.panel = args.panel
         self.pcsc = resources["pcsclite"] if args.wait_pcsc else None
         self.child = None
-        self.pending = threading.Event()
-        self.attached = threading.Event()
+        self.live = State()
+        self.finished = threading.Event()
+        self.restarting = threading.Lock()
+        self.available = False
         executable = resources["classicEmu" if args.classic else "emu"]
         if backend == "native" and args.emulator:
             executable = native_binary(args.emulator)
@@ -197,11 +201,15 @@ class Device:
         with ExitStack() as stack:
             self.processes = stack
             self.start(timeout)
-            yield self
+            try:
+                yield self
+            finally:
+                self.finished.set()
+                self.live.connection(False)
 
     def start(self, timeout):
-        self.pending.clear()
-        self.attached.clear()
+        self.live.connection(False)
+        self.available = False
         log = self.work / "device.log"
         cmd = [*self.command, "--store", self.state / (self.backend + ".store")]
         if self.redir:
@@ -217,6 +225,7 @@ class Device:
             self.processes.callback(remove_socket, self.redir, self.redir.lstat())
         else:
             wait_for_export(self.child, self.usb, log, min(180, timeout))
+        self.available = True
         if self.child.stdout:
             listener = threading.Thread(target=self.events, args=(self.child.stdout,), daemon=True)
             listener.start()
@@ -230,23 +239,16 @@ class Device:
 
     def events(self, stream):
         for line in stream:
+            if self.child and self.child.stdout is not stream:
+                break
             event = json.loads(line)
             if "waiting" in event:
-                if event["waiting"]:
-                    self.pending.set()
-                else:
-                    self.pending.clear()
-            elif self.external and event.get("usbredir") == "attached":
-                self.attached.set()
-            elif self.external and event.get("usbredir") == "detached":
-                self.attached.clear()
-
-    def touch(self):
-        if not self.manual or not self.pending.is_set():
-            raise RuntimeError("no pending user presence request")
-        self.pending.clear()
-        self.child.stdin.write(b"\n")
-        self.child.stdin.flush()
+                self.live.presence(event)
+            elif self.external and "usbredir" in event:
+                self.live.connection(event["usbredir"] == "attached")
+        if self.child and self.child.stdout is stream:
+            self.available = False
+            self.live.cancel()
 
     def measure(self, command):
         if command not in ("begin", "end", "panel-read"):

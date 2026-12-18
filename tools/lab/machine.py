@@ -10,6 +10,8 @@ import sys
 import time
 
 from device import process
+from link import read_reply
+from results import Lost
 
 
 def command(resources, work, port, arch):
@@ -17,7 +19,7 @@ def command(resources, work, port, arch):
     model = "virt,gic-version=max" if arch == "aarch64" else "q35"
     network = "user,id=lab,restrict=on"
     if port is not None:
-        network += f",guestfwd=tcp:10.0.2.100:3240-cmd:{resources['nc']} 127.0.0.1 {port}"
+        network += f",guestfwd=tcp:10.0.2.100:3240-cmd:{resources['nc']} -N 127.0.0.1 {port}"
     return [
         resources["qemu"], "-machine", model, "-cpu", "max", "-accel", "tcg",
         "-m", "3072", "-smp", "2", "-nodefaults", "-no-reboot", "-display", "none",
@@ -51,7 +53,8 @@ def launch(resources, work, port, arch, request):
     if request["redir"]:
         args += ["-device", "qemu-xhci,id=labusb",
                  "-chardev", f"socket,id=key,path={work}/usb.sock",
-                 "-device", "usb-redir,bus=labusb.0,chardev=key"]
+                 "-device", "usb-redir,bus=labusb.0,chardev=key,id=labkey",
+                 "-qmp", f"unix:{work}/qmp,server=on,wait=off"]
     if request["command"] == "run":
         disk = work / "scratch"
         with disk.open("xb") as stream:
@@ -86,14 +89,14 @@ def export(source, target):
             raise RuntimeError("expected regular artifact files")
 
 
-def boot(resources, device, args, image, out):
+def boot(resources, device, args, image, out, control=None):
     work = device.work
     start = time.monotonic()
     incoming, output = work / "input", work / "output"
     incoming.mkdir()
     output.mkdir()
     (output / "files").mkdir()
-    for module in ("guest.py", "oci.py", "reader.py"):
+    for module in ("guest.py", "oci.py", "reader.py", "interfaces.py"):
         shutil.copyfile(Path(__file__).with_name(module), incoming / module)
     if args.input:
         copy_source(args.input, incoming / "source")
@@ -101,7 +104,9 @@ def boot(resources, device, args, image, out):
         shutil.copyfile(image, incoming / "image.tar")
     request = dict(command=args.command, backend=device.backend, transport=args.archive_format,
                    argv=args.argv, repeat=args.repeat, export=bool(out), input=bool(args.input),
-                   redir=args.transport == "usbredir", wait_pcsc=args.wait_pcsc)
+                   redir=args.transport == "usbredir", wait_pcsc=args.wait_pcsc,
+                   controlled=bool(control and control.enabled and args.repeat == 1),
+                   otp_hid=args.otp_hid, usb=args.usb)
     (incoming / "request.json").write_text(json.dumps(request))
     console = work / "console.log"
     terminal = args.command == "shell"
@@ -109,8 +114,7 @@ def boot(resources, device, args, image, out):
     with process(cmd, console, terminal=terminal) as vm:
         next_round = 1
         while vm.poll() is None:
-            if device.child.poll() is not None:
-                raise RuntimeError("emulator exited before guest shutdown")
+            control.check_process()
             if not terminal and time.monotonic() - start > args.timeout:
                 raise TimeoutError("guest command timed out")
             if next_round < args.repeat and (output / f"reset-{next_round}").exists():
@@ -118,9 +122,10 @@ def boot(resources, device, args, image, out):
                 (output / f"resume-{next_round}").touch(exist_ok=False)
                 next_round += 1
             if next_round > 1 and (output / f"attached-{next_round - 1}").exists():
-                device.attached.set()
+                if not device.live.attached:
+                    device.live.connection(True, **read_reply(output / f"attached-{next_round - 1}"))
             if not (output / "go").exists() and (output / "ready").exists():
-                device.attached.set()
+                device.live.connection(True, **read_reply(output / "ready"))
                 if device.stack:
                     device.measure("begin")
                 (output / "go").touch(exist_ok=False)
@@ -129,7 +134,7 @@ def boot(resources, device, args, image, out):
     if vm.returncode or result.is_symlink() or not result.is_file() or result.stat().st_size > 65536:
         with console.open("rb") as stream:
             stream.seek(max(0, console.stat().st_size - 1000))
-            raise RuntimeError("guest shut down without a valid result: " +
+            raise Lost("guest shut down without a valid result: " +
                                stream.read().decode(errors="replace"))
     reply = json.loads(result.read_text())
     if not isinstance(reply, dict) or type(reply.get("exit")) is not int or not 0 <= reply["exit"] <= 255:

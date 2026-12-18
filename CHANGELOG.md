@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab sessions support versioned local control, delegated presence,
+  reconnects in running guests, opt-in virtual USB and keyboard access,
+  restoration into fresh stores and per-round client results.
+
 - Lab 2.1 reports build hashes and checks the selected emulator, USB
   controller and PC/SC reader. The macOS launcher selects a revision or
   an explicit Docker image. Manual picoem sessions use the full build.

@@ -110,7 +110,14 @@ impl EmuPresence {
             PresenceMode::Instant => unreachable!(),
         };
         self.signals.set_up_pending(false);
-        announce(false);
+        if matches!(verdict, Verdict::Timeout)
+            && std::env::var("RSK_EMU_EVENTS").as_deref() == Ok("2")
+        {
+            let id = TOUCH_ID.load(std::sync::atomic::Ordering::Relaxed);
+            println!(r#"{{"waiting":false,"request":{id},"reason":"timeout"}}"#);
+        } else {
+            announce(false);
+        }
         verdict
     }
 

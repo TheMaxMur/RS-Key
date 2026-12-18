@@ -17,6 +17,7 @@ import time
 
 from device import Device, snapshot, storage
 import machine
+from results import Lost, record
 
 
 def parse(argv=None):
@@ -36,6 +37,14 @@ def parse(argv=None):
     parser.add_argument("--touch-delay", type=int, help="native touch delay in milliseconds")
     parser.add_argument("--stack", action="store_true", help="record picoem stack measurements")
     parser.add_argument("--panel", action="store_true", help="capture the picoem display")
+    parser.add_argument("--restore", type=Path, help="copy stopped state into a fresh store")
+    parser.add_argument("--results", type=Path, help="write per-round results and output streams")
+    parser.add_argument("--request", help="presence request identifier")
+    parser.add_argument("--after", type=int, help="event cursor")
+    parser.add_argument("--session", help="event session identifier")
+    parser.add_argument("--touch-control", type=Path, help="restricted presence socket")
+    parser.add_argument("--usb", action="store_true", help="expose the virtual raw USB node")
+    parser.add_argument("--otp-hid", action="store_true", help="expose the virtual OTP keyboard")
     parser.add_argument("--control", type=Path, help="local device control socket")
     parser.add_argument("--usbredir", type=Path, help="USB socket for an external VM")
     parser.add_argument("--input", type=Path, help="read-only project files for /input")
@@ -45,12 +54,22 @@ def parse(argv=None):
     parser.add_argument("--oci", type=Path, help="local OCI image archive")
     parser.add_argument("--docker-archive", type=Path, help="archive from docker image save")
     parser.add_argument("command", nargs="?", default="shell", choices=[
-        "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot"])
+        "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot", "service"])
     parser.add_argument("subject", nargs="?", help="image name, device action or snapshot destination")
     args = parser.parse_args(raw[:split])
     args.argv = raw[split + 1:]
     args.archive_format = "oci-archive" if args.oci else "docker-archive"
     local = args.command == "with-key" or (args.command == "device" and args.subject in ("start", "serve"))
+    if args.touch_control and not args.manual:
+        parser.error("--touch-control requires --manual")
+    if (args.otp_hid or args.usb) and args.command not in ("run", "exec", "shell"):
+        parser.error("additional interfaces need a guest")
+    if args.results and any(path and (args.results.resolve().is_relative_to(path.resolve()) or
+                                    path.resolve().is_relative_to(args.results.resolve()))
+                            for path in (args.out, args.input, args.store, args.restore)):
+        parser.error("keep results separate from inputs, state and artifacts")
+    if args.results and args.command not in ("run", "exec", "with-key"):
+        parser.error("--results requires a command")
     if args.sudo_usbip and not local:
         parser.error("--sudo-usbip requires a local USB/IP session")
     if args.wait_pcsc and not local and args.command not in ("run", "exec", "shell"):
@@ -73,7 +92,7 @@ def parse(argv=None):
     if args.command not in ("run", "device", "snapshot") and args.subject:
         parser.error("unexpected argument")
     if args.command == "device" and not args.subject:
-        parser.error("select start, status, touch, stop, connect, disconnect, reset or power-cycle")
+        parser.error("select start, status, capabilities, events, touch, deny, stop, connect, disconnect, reset, host-reset or power-cycle")
     if args.backend == "both" and args.command in ("shell", "device"):
         parser.error("a persistent session needs one backend")
     if args.repeat < 1 or (args.repeat > 1 and (args.command != "run" or args.transport != "usbip"
@@ -141,10 +160,13 @@ def session(device, args, image, out, resources):
             return control.execute(args.argv, args.timeout)
         if args.command == "device":
             return control.serve()
-        return machine.boot(resources, device, args, image, out)
+        return machine.boot(resources, device, args, image, out, control)
 
 
 def run(args, resources):
+    if args.command == "service":
+        from owner import serve
+        return serve(args.control)
     if args.command == "snapshot":
         snapshot(args.store, Path(args.subject))
         return 0
@@ -167,28 +189,49 @@ def run(args, resources):
     if args.command == "device" and args.subject not in ("serve", "export"):
         from control import client
         return client(args)
+    if args.results:
+        args.results.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if any(args.results.iterdir()):
+            raise ValueError("--results must be empty")
     if args.out:
         args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
         if any(args.out.iterdir()):
             raise ValueError("--out must be empty")
     backends = ("native", "picoem") if args.backend == "both" else (args.backend,)
     code = 0
-    with storage(args.store) as state, tempfile.TemporaryDirectory(prefix="rsk-") as directory:
+    with tempfile.TemporaryDirectory(prefix="rsk-") as directory:
         root = Path(directory)
-        with archive(args, root) as image:
+        store = args.store
+        if args.restore:
+            store = store or root / "store"
+            snapshot(args.restore, store)
+        with storage(store) as state, archive(args, root) as image:
             for backend in backends:
                 work = root / backend
                 work.mkdir(mode=0o700)
                 out = args.out / backend if args.out else None
                 if out:
                     out.mkdir()
-                device = Device(resources, backend, args, work, state or work)
                 start = time.monotonic()
+                kind, status, message = "client", 130, ""
                 try:
+                    device = Device(resources, backend, args, work, state or work)
                     status = session(device, args, image, out, resources)
+                except KeyboardInterrupt:
+                    kind, message = "cancelled", "launcher interrupted"
+                    raise
                 except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
-                    print(f"{backend}: setup or runtime error: {error}", file=sys.stderr)
-                    status = 125
+                    kind, status = "setup", 125
+                    if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
+                        kind, status = "timeout", 124
+                    elif isinstance(error, Lost):
+                        kind = "lost"
+                    elif isinstance(error, InterruptedError):
+                        kind, status = "cancelled", 130
+                    message = str(error)
+                    print(f"{backend}: {kind}: {message}", file=sys.stderr)
+                finally:
+                    record(args, backend, work, start, kind, status, message)
                 print(f"{backend}: exit {status} ({time.monotonic() - start:.2f}s)", file=sys.stderr)
                 code = code or status
     return code
