@@ -36,6 +36,8 @@ mod usbip;
 mod usbip_driver;
 mod usbip_server;
 mod usbip_stack;
+#[cfg(unix)]
+mod usbredir;
 
 use std::io::BufRead;
 use std::net::TcpListener;
@@ -84,6 +86,7 @@ usage: rsk-emu [options]
   --screenshots <dir> write the docs' display screens as PNGs and exit
   --usbip [addr]      serve USB/IP (default 127.0.0.1:3240) so a Linux host can
                       attach the emulator as a REAL USB device
+  --usbredir <path>   expose the key to QEMU on a Unix socket (TCP ports off by default)
   --trace             log every command and its status
   --security-trace <file>
                       write raw security snapshots as JSONL for formal replay
@@ -106,15 +109,40 @@ usage: rsk-emu [options]
   -h, --help          this
 ";
 
+#[derive(Clone)]
+enum UsbExport {
+    Ip(String),
+    #[cfg(unix)]
+    Redir(PathBuf),
+}
+
+impl UsbExport {
+    fn serve(self, mut port: impl usbip_server::Backend + Send + 'static) {
+        std::thread::spawn(move || match self {
+            Self::Ip(addr) => {
+                if let Err(e) = usbip_server::listen(&addr, &mut port) {
+                    eprintln!("emu: cannot serve USB/IP on {addr}: {e}");
+                }
+            }
+            #[cfg(unix)]
+            Self::Redir(path) => {
+                if let Err(e) = usbredir::listen(&path, &mut port) {
+                    die(&format!("cannot serve usbredir on {}: {e}", path.display()));
+                }
+            }
+        });
+    }
+}
+
 fn main() {
     let mut host = String::from("127.0.0.1");
-    let mut fido_port = DEFAULT_FIDO_PORT;
-    let mut ccid_port = DEFAULT_CCID_PORT;
+    let mut fido_port = None;
+    let mut ccid_port = None;
+    let mut usb = None;
     let mut cfg = Config {
         store: None,
         presence: PresenceMode::Instant,
         display: false,
-        usbip: None,
         seed: None,
         serial: DEFAULT_SERIAL,
         kv_total: KV_TOTAL,
@@ -145,8 +173,8 @@ fn main() {
                 return;
             }
             "--host" => host = value("--host"),
-            "--fido-port" => fido_port = parse_port(&value("--fido-port")),
-            "--ccid-port" => ccid_port = parse_port(&value("--ccid-port")),
+            "--fido-port" => fido_port = Some(parse_port(&value("--fido-port"))),
+            "--ccid-port" => ccid_port = Some(parse_port(&value("--ccid-port"))),
             "--store" => cfg.store = Some(value("--store").into()),
             "--touch" => touch = true,
             "--auto-touch-ms" => auto_touch = Some(parse_millis(&value("--auto-touch-ms"))),
@@ -156,11 +184,20 @@ fn main() {
             "--taps-port" => tap_port = Some(parse_port(&value("--taps-port"))),
             // Renders and exits: no store, no sockets, nothing to serve.
             "--screenshots" => shots::run(&value("--screenshots")),
+            "--usbip" | "--usbredir" if usb.is_some() => die("choose one USB export"),
+            #[cfg(unix)]
+            "--usbredir" => {
+                let path = value("--usbredir");
+                if path.is_empty() || path.starts_with('-') {
+                    die("--usbredir needs a value");
+                }
+                usb = Some(UsbExport::Redir(path.into()));
+            }
             "--usbip" => {
-                cfg.usbip = Some(match args.next_if(|a| !a.starts_with('-')) {
+                usb = Some(UsbExport::Ip(match args.next_if(|a| !a.starts_with('-')) {
                     Some(a) => a,
                     _ => format!("127.0.0.1:{}", usbip::PORT),
-                })
+                }))
             }
             "--trace" => cfg.trace = true,
             "--security-trace" => cfg.security_trace = Some(value("--security-trace").into()),
@@ -178,7 +215,10 @@ fn main() {
         }
     }
 
-    if fido_port == 0 && ccid_port == 0 && cfg.usbip.is_none() {
+    let tcp = matches!(usb, None | Some(UsbExport::Ip(_)));
+    let fido_port = fido_port.unwrap_or(if tcp { DEFAULT_FIDO_PORT } else { 0 });
+    let ccid_port = ccid_port.unwrap_or(if tcp { DEFAULT_CCID_PORT } else { 0 });
+    if fido_port == 0 && ccid_port == 0 && usb.is_none() {
         die("all transports are disabled — nothing to serve");
     }
     if headless && (!cfg.display || image.is_none()) {
@@ -217,7 +257,7 @@ fn main() {
             host,
             fido_port,
             ccid_port,
-            usbip: cfg.usbip,
+            usb,
             touch,
             seed: cfg.seed,
             serial: cfg.serial,
@@ -293,14 +333,14 @@ fn main() {
     let usbip_jobs = jobs_tx.clone();
     drop(jobs_tx);
 
-    if let Some(addr) = cfg.usbip.clone() {
+    if let Some(export) = usb {
         // Its own thread, holding the USB stack's executor: the device thread runs
         // the applets, this one runs the transports, exactly as the board splits
         // them across two executors.
         let jobs = usbip_jobs;
         let signals = signals.clone();
         let yubico = cfg.yubico;
-        std::thread::spawn(move || usbip_stack::serve(addr, jobs, signals, yubico));
+        std::thread::spawn(move || usbip_stack::serve(export, jobs, signals, yubico));
     }
 
     // The socket's pad: a bound of ONE, so `send` returns once the panel has

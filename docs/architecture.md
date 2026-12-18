@@ -388,7 +388,8 @@ peripherals. A display build can also use the modeled panel and touch
 controller in the image backend.
 
 Both backends can serve CTAPHID and CCID over TCP or expose a USB
-device through USB/IP on Linux. See [Testing](testing.md#without-a-board--the-emulator)
+device through USB/IP on Linux or a usbredir Unix socket for QEMU.
+See [Testing](testing.md#without-a-board--the-emulator)
 for which cases each backend can exercise.
 
 ## Provenance

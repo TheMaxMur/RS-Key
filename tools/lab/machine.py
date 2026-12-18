@@ -15,7 +15,9 @@ from device import process
 def command(resources, work, port, arch):
     guest = Path(resources["guest"])
     model = "virt,gic-version=max" if arch == "aarch64" else "q35"
-    peer = f"guestfwd=tcp:10.0.2.100:3240-cmd:{resources['nc']} 127.0.0.1 {port}"
+    network = "user,id=lab,restrict=on"
+    if port is not None:
+        network += f",guestfwd=tcp:10.0.2.100:3240-cmd:{resources['nc']} 127.0.0.1 {port}"
     return [
         resources["qemu"], "-machine", model, "-cpu", "max", "-accel", "tcg",
         "-m", "3072", "-smp", "2", "-nodefaults", "-no-reboot", "-display", "none",
@@ -26,7 +28,7 @@ def command(resources, work, port, arch):
         "-virtfs", f"local,path={work}/input,mount_tag=input,security_model=none,readonly=on",
         "-virtfs", f"local,path={work}/output,mount_tag=output,security_model=none",
         "-device", "virtio-net-pci,netdev=lab",
-        "-netdev", f"user,id=lab,restrict=on,{peer}",
+        "-netdev", network,
     ]
 
 
@@ -47,9 +49,9 @@ def copy_source(source, destination):
 def launch(resources, work, port, arch, request):
     args = command(resources, work, port, arch)
     if request["redir"]:
-        args[-1:] = ["user,id=lab,restrict=on", "-device", "qemu-xhci,id=labusb",
-                     "-chardev", f"socket,id=key,path={work}/usb.sock",
-                     "-device", "usb-redir,bus=labusb.0,chardev=key"]
+        args += ["-device", "qemu-xhci,id=labusb",
+                 "-chardev", f"socket,id=key,path={work}/usb.sock",
+                 "-device", "usb-redir,bus=labusb.0,chardev=key"]
     if request["command"] == "run":
         disk = work / "scratch"
         with disk.open("xb") as stream:

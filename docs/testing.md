@@ -32,7 +32,7 @@ for the split.
 | Applet emulator | Shared applet and store crates, with host transport and device hooks | A malformed CCID exchange leaves a selected applet in the wrong state |
 | picoem library tests | RP2350 CPU and peripheral models on the host | A write clears a programmed OTP bit in the model |
 | Image emulator | Secure and Non-secure firmware ELF running on picoem through `rsk-emu --image` | A reply from an old USB epoch reaches a new session |
-| USB/IP | An emulator backend and a Linux USB host stack | A client rejects a descriptor or fails to open a HID interface |
+| USB/IP or usbredir | An emulator backend and a Linux USB host stack | A client rejects a descriptor or fails to open a HID interface |
 | Board | Firmware on RP2350 silicon, driven over USB or through board inputs | A real reset, panel gesture, OTP access or cache behavior differs from the model |
 | Independent client or oracle | A protocol client, test vector, reference implementation or second device | A signature passes an internal round trip but fails independent verification |
 
@@ -162,6 +162,10 @@ Reports identify the emulator and images by hash.
 [RS-Key Lab](lab/quickstart.md) starts a Linux shell with a virtual USB
 key attached. Supply a client image with Docker or Nix to test without
 setting up USB/IP on the host. The RS-Key client suite lives in `tools/compat`.
+
+Use `rs-key-lab --transport usbredir` to connect QEMU directly to
+`rsk-emu` over a Unix socket. You can also
+[attach your own VM](lab/development.md#attach-to-your-own-vm).
 
 `rsk-emu --usbip` exports a USB device to Linux. A guest using `vhci_hcd`
 can run libusb, HID and PC/SC clients through the normal OS stack.

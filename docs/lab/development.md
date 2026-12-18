@@ -87,5 +87,12 @@ Add the following arguments to a QEMU command with USB redirection support.
 -device usb-redir,bus=labusb.0,chardev=key
 ```
 
-The guest can enumerate the key during boot. Stop the export with
-`rs-key-lab device stop` after the VM exits.
+QEMU connects directly to the emulator. The guest can enumerate the key
+during boot. For an external VM, `device status` reports the USB connection.
+Check PC/SC inside your VM. Run `rs-key-lab device stop` after the VM exits
+to stop the emulator and remove its socket.
+
+If you already have `rsk-emu` on Unix, you can also start it directly
+with `rsk-emu --usbredir "$PWD/sockets/key"`. The same QEMU arguments
+work for both backends. Remove the socket after stopping the standalone
+emulator before using that path again.

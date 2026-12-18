@@ -8,6 +8,7 @@ import fcntl
 import json
 import os
 import shutil
+import select
 import signal
 import socket
 import struct
@@ -112,11 +113,34 @@ def wait_for_export(child, port, log, timeout):
     raise RuntimeError("emulator stopped: " + log.read_text(errors="replace")[-512:])
 
 
+def prepare_socket(path):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    st = path.parent.stat()
+    if st.st_uid != os.getuid() or st.st_mode & 0o077:
+        raise ValueError("use a private directory for the USB socket")
+    if os.path.lexists(path):
+        raise ValueError("USB socket path is already in use")
+
+
+def remove_socket(path, owned):
+    try:
+        if os.path.samestat(owned, path.lstat()):
+            path.unlink()
+    except FileNotFoundError:
+        pass
+
+
 class Device:
     def __init__(self, resources, backend, args, work, state):
         self.backend = backend
         self.work = work
-        self.usb, self.inspect = ports(2)
+        self.external = args.usbredir is not None
+        self.redir = args.usbredir or (work / "usb.sock" if args.transport == "usbredir" else None)
+        if self.redir:
+            self.usb = None
+            self.inspect = ports(1)[0] if args.stack or args.panel else None
+        else:
+            self.usb, self.inspect = ports(2)
         self.manual = args.manual
         self.stack = args.stack
         self.panel = args.panel
@@ -127,7 +151,10 @@ class Device:
         executable = resources["classicEmu" if args.classic else "emu"]
         self.seed = state
         self.state = self.fresh_store() if args.repeat > 1 else state
-        self.command = [executable, "--usbip", f"127.0.0.1:{self.usb}", "--ccid-port", "0", "--fido-port", "0"]
+        if self.redir:
+            self.command = [executable, "--usbredir", self.redir]
+        else:
+            self.command = [executable, "--usbip", f"127.0.0.1:{self.usb}", "--ccid-port", "0", "--fido-port", "0"]
         if args.manual:
             self.command.append("--touch")
         if args.touch_delay is not None:
@@ -159,9 +186,20 @@ class Device:
         self.attached.clear()
         log = self.work / "device.log"
         cmd = [*self.command, "--store", self.state / (self.backend + ".store")]
-        self.child = self.processes.enter_context(process(cmd, log, pipe=self.manual))
-        wait_for_export(self.child, self.usb, log, min(180, timeout))
-        if self.manual:
+        if self.redir:
+            prepare_socket(self.redir)
+        self.child = self.processes.enter_context(process(cmd, log, pipe=self.manual or bool(self.redir)))
+        if self.redir:
+            # Opening the socket to probe readiness would claim the only USB connection.
+            if not select.select([self.child.stdout], [], [], min(180, timeout))[0]:
+                raise TimeoutError("usbredir export did not become ready")
+            line = self.child.stdout.readline()
+            if not line or json.loads(line) != {"usbredir": "listening"} or not self.redir.is_socket():
+                raise RuntimeError("usbredir startup failed: " + log.read_text(errors="replace")[-512:])
+            self.processes.callback(remove_socket, self.redir, self.redir.lstat())
+        else:
+            wait_for_export(self.child, self.usb, log, min(180, timeout))
+        if self.child.stdout:
             listener = threading.Thread(target=self.events, args=(self.child.stdout,), daemon=True)
             listener.start()
 
@@ -174,10 +212,16 @@ class Device:
 
     def events(self, stream):
         for line in stream:
-            if json.loads(line)["waiting"]:
-                self.pending.set()
-            else:
-                self.pending.clear()
+            event = json.loads(line)
+            if "waiting" in event:
+                if event["waiting"]:
+                    self.pending.set()
+                else:
+                    self.pending.clear()
+            elif self.external and event.get("usbredir") == "attached":
+                self.attached.set()
+            elif self.external and event.get("usbredir") == "detached":
+                self.attached.clear()
 
     def touch(self):
         if not self.manual or not self.pending.is_set():

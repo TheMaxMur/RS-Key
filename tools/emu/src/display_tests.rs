@@ -427,7 +427,6 @@ fn panel_bench(
         store: None,
         presence: PresenceMode::Instant,
         display: true,
-        usbip: None,
         seed: None,
         serial: crate::DEFAULT_SERIAL,
         kv_total: crate::KV_TOTAL,

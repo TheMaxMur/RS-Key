@@ -368,7 +368,7 @@ impl UrbSink for PoweredPort {
     }
 }
 
-/// Build the device, then serve USB/IP on `addr` for as long as the process runs.
+/// Build the device, then serve the selected USB transport for as long as the process runs.
 ///
 /// Two threads: this one runs the USB stack's executor, the listener's runs the
 /// socket. They meet only in `usbip_driver`'s shared state.
@@ -376,7 +376,7 @@ impl UrbSink for PoweredPort {
 // does this function; `!` is not writable as a return type on stable, so the
 // unreachable end has to be allowed rather than declared away.
 #[allow(unreachable_code)]
-pub fn serve(addr: String, jobs: Jobs, signals: Arc<Signals>, yubico: bool) {
+pub fn serve(export: crate::UsbExport, jobs: Jobs, signals: Arc<Signals>, yubico: bool) {
     let _ = SIGNALS.set(signals.clone());
     let atr: &'static [u8] = if yubico {
         rsk_usb::ccid::ATR_YUBIKEY
@@ -416,16 +416,12 @@ pub fn serve(addr: String, jobs: Jobs, signals: Arc<Signals>, yubico: bool) {
         Box::leak(Box::new(rsk_usb::ctaphid::Buffers::new())),
     );
 
-    let mut port = PoweredPort {
+    let port = PoweredPort {
         inner: port,
         jobs: jobs.clone(),
         yubico,
     };
-    std::thread::spawn(move || {
-        if let Err(e) = crate::usbip_server::listen(&addr, &mut port) {
-            eprintln!("emu: cannot serve USB/IP on {addr}: {e}");
-        }
-    });
+    export.serve(port);
 
     // One executor, four futures, the way the board arranges them — except that
     // the board's applets sit on a second executor and here they sit on a second

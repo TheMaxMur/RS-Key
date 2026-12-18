@@ -227,15 +227,47 @@ def test_control_is_opt_in_and_touch_is_consumed(tmp_path):
     assert not address.exists()
 
 
-def test_bulk_reply_uses_actual_length_for_large_reads(monkeypatch):
-    import redir
-    from struct import pack
-    link = redir.Link(None, None)
-    sent = []
-    monkeypatch.setattr(link, "send", lambda *args: sent.append(args))
-    monkeypatch.setattr(link, "submit", lambda ep, size, reply, *_: reply(0, 2, b"ok"))
-    link.transfer(redir.BULK, 55, pack("<BBHIH", 0x83, 0, 0, 0, 1))
-    assert sent == [(redir.BULK, 55, pack("<BBHIH", 0x83, 0, 2, 0, 0) + b"ok")]
+@pytest.mark.parametrize("backend", ["native", "picoem"])
+def test_redir_uses_only_the_emulator_socket(tmp_path, monkeypatch, backend):
+    monkeypatch.setattr(device, "ports", lambda _: pytest.fail("unexpected TCP listener"))
+    args = lab.parse(["--transport", "usbredir", "exec", "--", "true"])
+    resources = dict(emu="emu", image="elf", rom="rom", guest=tmp_path, qemu="qemu")
+    key = device.Device(resources, backend, args, tmp_path, tmp_path)
+    assert key.command[:3] == ["emu", "--usbredir", tmp_path / "usb.sock"]
+    assert "--usbip" not in key.command
+    (tmp_path / "params").write_text("")
+    cmd = machine.launch(resources, tmp_path, key.usb, "x86_64", dict(redir=True, command="exec"))
+    assert f"socket,id=key,path={key.redir}" in cmd
+    assert not any("guestfwd" in str(arg) for arg in cmd)
+    key.events([b'{"usbredir":"attached"}'])
+    assert not key.attached.is_set()  # The guest reports readiness after HID discovery.
+
+
+def test_export_tracks_attachment_independently_of_touch(tmp_path):
+    path = tmp_path / "usb.sock"
+    args = lab.parse(["--usbredir", str(path), "--manual", "device", "export"])
+    key = device.Device({"emu": "emu"}, "native", args, tmp_path, tmp_path)
+    assert key.command == ["emu", "--usbredir", path, "--touch"]
+    key.events([b'{"waiting":true}', b'{"usbredir":"attached"}'])
+    assert key.attached.is_set() and key.pending.is_set()
+    key.events([b'{"waiting":false}', b'{"usbredir":"detached"}'])
+    assert not key.attached.is_set() and not key.pending.is_set()
+
+
+def test_socket_cleanup_preserves_foreign_files(tmp_path):
+    path = tmp_path / "private" / "usb.sock"
+    device.prepare_socket(path)
+    path.touch()
+    with pytest.raises(ValueError, match="already in use"):
+        device.prepare_socket(path)
+    owned = path.lstat()
+    path.rename(path.with_suffix(".old"))
+    path.write_text("replacement")
+    device.remove_socket(path, owned)
+    assert path.read_text() == "replacement"
+    path.parent.chmod(0o755)
+    with pytest.raises(ValueError, match="private"):
+        device.prepare_socket(path)
 
 
 def test_client_waits_for_pcsc_and_rejects_ambiguous_readers(monkeypatch):

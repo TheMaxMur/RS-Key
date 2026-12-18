@@ -68,7 +68,7 @@ pub struct Options {
     pub host: String,
     pub fido_port: u16,
     pub ccid_port: u16,
-    pub usbip: Option<String>,
+    pub usb: Option<crate::UsbExport>,
     pub touch: bool,
     pub seed: Option<Vec<u8>>,
     pub serial: [u8; 8],
@@ -1209,18 +1209,14 @@ impl Board {
         };
         if let Some(shared) = &self.usbip_info {
             *shared.lock().unwrap() = info;
-        } else if let Some(addr) = self.opts.usbip.clone() {
+        } else if let Some(export) = self.opts.usb.clone() {
             let shared = Arc::new(Mutex::new(info));
             self.usbip_info = Some(shared.clone());
-            let mut port = UsbipPort {
+            let port = UsbipPort {
                 chip: self.tx.clone(),
                 info: shared,
             };
-            std::thread::spawn(move || {
-                if let Err(e) = crate::usbip_server::listen(&addr, &mut port) {
-                    eprintln!("emu: cannot serve USB/IP on {addr}: {e}");
-                }
-            });
+            export.serve(port);
         }
         self.answer_replugs();
         self.poll_fido();

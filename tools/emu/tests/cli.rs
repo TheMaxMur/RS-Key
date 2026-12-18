@@ -37,6 +37,22 @@ fn refuses(args: &[&str], needle: &str) {
     assert!(!err.contains("panicked"), "args {args:?} stderr: {err}");
 }
 
+#[cfg(unix)]
+#[test]
+fn usbredir_can_own_the_bus_without_usbip() {
+    refuses(&["--usbredir"], "needs a value");
+    for args in [
+        ["--usbip", "--usbredir", "key.sock"],
+        ["--usbredir", "key.sock", "--usbip"],
+    ] {
+        refuses(&args, "choose one USB export");
+    }
+    refuses(
+        &["--usbredir", "key.sock", "--headless"],
+        "requires --image and --display",
+    );
+}
+
 #[test]
 fn help_exits_zero_with_the_usage_on_stdout() {
     for flag in ["-h", "--help"] {

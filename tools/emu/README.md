@@ -23,6 +23,7 @@ cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --store ./my.
   --auto-touch-ms <n> report presence pending, then approve after n milliseconds
   --display           open the trusted display in a window (SDL2); presence
                       becomes an on-screen hold, as on a screen board
+  --usbredir <path>   expose the key to QEMU on a Unix socket (TCP ports off by default)
   --usbip [addr]      serve USB/IP (default 127.0.0.1:3240) so a Linux host can
                       attach the emulator as a real USB device
   --trace             log every command and its status
@@ -103,6 +104,34 @@ otherwise the shim asks the card for its ATR and skips. `28` and `76` take `--pi
 them as not invoked instead of as a device failure. `50` and `52` measure that a
 touch took time, so they only mean
 something with `--touch` and a human at the keyboard.
+
+## Attach directly to QEMU (`--usbredir`)
+
+On Unix, run the emulator in one terminal. Add `--image` and `--rom` as
+usual to run the firmware on picoem.
+
+```sh
+mkdir -m 700 sockets
+rsk-emu --usbredir "$PWD/sockets/key"
+```
+
+From the same directory, add these arguments to a QEMU build with
+USB redirection support.
+
+```sh
+-device qemu-xhci,id=labusb \
+-chardev socket,id=key,path="$PWD/sockets/key" \
+-device usb-redir,bus=labusb.0,chardev=key
+```
+
+QEMU connects directly to the emulator. One guest owns the key until
+it disconnects. Choose either `--usbip` or `--usbredir` per process.
+The latter leaves both TCP clients off unless you set their ports.
+With `RSK_EMU_EVENTS=1`, stdout carries `{"usbredir":"listening"}`,
+`{"usbredir":"attached"}` and `{"usbredir":"detached"}` alongside touch
+events. After stopping a standalone emulator, remove its socket before
+reusing that path. [Lab](../../docs/lab/development.md#attach-to-your-own-vm)
+handles socket cleanup for you.
 
 ## As a real USB device (`--usbip`)
 

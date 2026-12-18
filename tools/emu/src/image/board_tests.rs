@@ -23,7 +23,7 @@ fn board_with_taps(taps: Vec<crate::taps::Tap>) -> Board {
         host: "127.0.0.1".into(),
         fido_port: 0,
         ccid_port: 0,
-        usbip: None,
+        usb: None,
         touch: false,
         seed: Some(vec![0; 32]),
         serial: *b"RSKEMU\0\x01",

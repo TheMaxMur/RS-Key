@@ -18,11 +18,13 @@ USB driver for this path.
 ## USB
 
 The default guest connects via USB/IP on an isolated virtual network.
-The other transport uses a private Unix socket, QEMU's xHCI controller
-and `usb-redir`. The bridge forwards control, interrupt and bulk transfers
-to the same emulator USB/IP export. It tracks outstanding transfers so a
-pending HID read can coexist with CCID traffic. No USB/IP attach runs
-in the guest with this transport.
+With `--transport usbredir`, QEMU's `usb-redir` device connects to a
+private Unix socket owned by `rsk-emu`. The guest sees the key on an xHCI
+controller. Both emulator backends supply their USB descriptors and
+handle control, interrupt and bulk transfers. A pending HID read can
+coexist with CCID traffic. This path opens no USB/IP listener and
+requires no guest USB/IP driver. Lab waits for the guest to discover
+HID and, with `--wait-pcsc`, its smart card reader.
 
 The guest selects the FIDO report descriptor of the virtual 1209:f1d2
 device on the selected controller. Ambiguous devices fail startup. The

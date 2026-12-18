@@ -38,6 +38,11 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- `rsk-emu --usbredir PATH` serves the native and picoem backends directly
+  to QEMU over a Unix socket. Lab's `--transport usbredir` and
+  `device export --usbredir PATH` use this listener. USB/IP remains the
+  default guest transport.
+
 - [RS-Key Lab 2.0.0](tools/lab/README.md) runs your own commands and OCI
   images with a virtual key. Use `--wait-pcsc` for smart card applications.
   The 1.x test commands have moved to the

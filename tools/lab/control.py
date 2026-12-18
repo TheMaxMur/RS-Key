@@ -218,10 +218,6 @@ def controller(device, args):
             control.host.connect()
         if control.enabled:
             start_server(control, stack)
-        if args.transport == "usbredir" or args.usbredir:
-            from redir import bridge
-            stack.enter_context(bridge(args.usbredir or device.work / "usb.sock", device.usb,
-                                       device.attached if args.usbredir else None))
         yield control
 
 
