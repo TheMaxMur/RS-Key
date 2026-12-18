@@ -19,6 +19,18 @@ let
     inherit (emu.dependencies.rp2350-emu) rev;
     hash = "sha256-obIF9JrWv3ggOzO7qqqI/mmrZUuA+RLVZF0CpyvFGWM=";
   };
+  # The display backend only captures frames. Lab never opens a desktop or audio device.
+  headlessSDL = sdl2.override {
+    openglSupport = false;
+    alsaSupport = false;
+    x11Support = false;
+    waylandSupport = false;
+    dbusSupport = false;
+    udevSupport = false;
+    libdecorSupport = false;
+    pipewireSupport = false;
+    pulseaudioSupport = false;
+  };
   device = pkgs.stdenv.mkDerivation {
     pname = "rs-key-lab-device";
     version = emu.package.version;
@@ -49,7 +61,7 @@ let
       pkgs.removeReferencesTo
     ];
     buildInputs = [
-      sdl2
+      headlessSDL
       pkgs.udev
       pkgs.pcsclite
     ];
@@ -57,7 +69,7 @@ let
     postFixup = ''
       patchelf --set-rpath "${
         lib.makeLibraryPath [
-          sdl2
+          headlessSDL
           pkgs.stdenv.cc.cc.lib
           pkgs.stdenv.cc.libc
         ]
