@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab 2.1 reports build hashes and checks the selected emulator, USB
+  controller and PC/SC reader. The macOS launcher selects a revision or
+  an explicit Docker image. Manual picoem sessions use the full build.
+
 - QEMU bus reset reaches the device in both emulator backends. It revokes
   transport state without a power cycle. Scripted touch replies can name
   their request, and picoem can log USB timing without request data.

@@ -93,7 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tags=(--tag "$IMAGE:$GITHUB_REF_NAME")
+          tags=(--tag "$IMAGE:$GITHUB_REF_NAME" --tag "$IMAGE:sha-$GITHUB_SHA")
           if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != *-* ]]; then
             # Rebuilding an older release must not move latest backwards.
             newest=$(git tag --merged origin/main --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | sed -n '1p')

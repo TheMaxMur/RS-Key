@@ -18,6 +18,7 @@ import threading
 import time
 
 from guest import discover
+from reader import usb_parent, wait_removed
 import rskey
 
 
@@ -55,30 +56,30 @@ class LocalUSB:
             raise RuntimeError("need Linux usbip and vhci_hcd, or use run --oci inside Lab")
         if not self.sudo and not os.access("/sys/devices/platform/vhci_hcd.0/attach", os.W_OK):
             raise RuntimeError("no USB/IP attach permission, use --sudo-usbip or run --oci")
-        previous = set(discover("vhci_hcd"))
+        if self.device.pcsc:
+            from reader import CDLL, readers
+            if readers(CDLL(self.device.pcsc)):
+                raise RuntimeError("another RS-Key PC/SC reader is already present")
         self.usbip("attach", "-r", "127.0.0.1", "-b", "rsk-emu")
         self.attached = True
         end = time.monotonic() + 45
         while time.monotonic() < end:
             listing = self.usbip("port")
             port = peer_port(listing, self.device.usb)
-            devices = set(discover("vhci_hcd")) - previous
+            devices = [hid for hid in discover("vhci_hcd")
+                       if any(usb_parent(hid).name in row.split() and
+                              f"usbip://127.0.0.1:{self.device.usb}/rsk-emu" in row.split()
+                              for row in listing.splitlines())]
             if len(devices) > 1:
                 raise RuntimeError("ambiguous virtual HID")
             if port is not None and devices:
                 hid = next(iter(devices))
                 if os.access(hid, os.R_OK | os.W_OK):
-                    node = Path("/sys/class/hidraw", Path(hid).name).resolve()
-                    parent = next(p for p in node.parents if (p / "idVendor").is_file())
-                    if not any(parent.name in row.split() and
-                               f"usbip://127.0.0.1:{self.device.usb}/rsk-emu" in row.split()
-                               for row in listing.splitlines()):
-                        raise RuntimeError("HID does not belong to this session")
-                    self.node = parent
+                    self.node = usb_parent(hid)
                     self.hid = hid
                     if self.device.pcsc:
                         from reader import wait_for_reader
-                        self.reader = wait_for_reader(self.device.pcsc)
+                        self.reader = wait_for_reader(self.device.pcsc, node=self.node)
                     return
             time.sleep(0.25)
         raise TimeoutError("USB/IP attached but no accessible RS-Key FIDO interface")
@@ -95,6 +96,8 @@ class LocalUSB:
                 if time.monotonic() >= deadline:
                     raise TimeoutError("USB/IP detach timed out")
                 time.sleep(0.1)
+            if self.reader:
+                wait_removed(self.device.pcsc, self.reader)
             self.hid = self.node = self.reader = None
 
     def reset(self):

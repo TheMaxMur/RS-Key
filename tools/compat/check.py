@@ -38,8 +38,10 @@ def invoke(args, backend, path, *, state=None, phase=None, source=None):
         cmd.extend(["--store", state])
     if source:
         cmd.extend(["--input", source])
-    if phase == "classic":
-        cmd.append("--classic")
+    if phase:
+        flag = "--image" if backend == "picoem" else "--emulator"
+        build = args.old_build if phase == "classic" else args.new_build
+        cmd.extend([flag, build])
     elif args.image and backend == "picoem":
         cmd.extend(["--image", args.image])
     if args.suite in ("display", "stack"):
@@ -107,12 +109,17 @@ def parse(argv):
     parser.add_argument("--lab", default="rs-key-lab")
     parser.add_argument("--input", type=Path)
     parser.add_argument("--image", type=Path)
+    parser.add_argument("--old-build", type=Path)
+    parser.add_argument("--new-build", type=Path)
     parser.add_argument("--clients", choices=["stable", "preview", "both"], default="both")
     parser.add_argument("--backend", choices=["native", "picoem", "both"], default="both")
     parser.add_argument("--transport", choices=["usbip", "usbredir"], default="usbip")
     args = parser.parse_args(argv)
     if args.suite != "report" and not args.oci:
         parser.error("supply the test archive with --oci")
+    if args.suite == "upgrade" and (args.backend == "both" or args.image or
+                                    not args.new_build or not args.old_build):
+        parser.error("upgrade needs one backend, --old-build and --new-build")
     if args.suite in ("display", "stack") and args.backend != "picoem":
         parser.error("select --backend picoem")
     return args

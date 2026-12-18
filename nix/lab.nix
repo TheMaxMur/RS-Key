@@ -11,7 +11,7 @@
 }:
 let
   inherit (pkgs) lib;
-  version = "2.0.0";
+  version = "2.1.0";
   host = pkgs.stdenv.hostPlatform.rust.rustcTarget;
   emu = builtins.fromTOML (builtins.readFile ../tools/emu/Cargo.toml);
   picoem = pkgs.fetchgit {
@@ -126,17 +126,23 @@ let
       "no-touch,advertise-pqc,composite-pqc"
     ];
   };
+  manual = firmware.lib.mkFirmware {
+    name = "lab-manual";
+    features = "advertise-pqc,composite-pqc";
+  };
   arch = pkgs.stdenv.hostPlatform.qemuArch;
   resources = pkgs.writeText "rs-key-lab.json" (
     builtins.toJSON {
       inherit guest arch;
       manifest = {
         inherit arch version;
+        api = 1;
+        emulator = emu.package.version;
         firmware = elf.version;
         picoem = emu.dependencies.rp2350-emu.rev;
         qemu = pkgs.qemu_kvm.version;
       };
-      touchImage = "${labFirmware firmware.packages.firmware}/firmware.elf";
+      touchImage = "${labFirmware manual}/lab-manual.elf";
       emu = "${device}/bin/rsk-emu";
       image = "${labFirmware elf}/lab-firmware.elf";
       classicEmu = "${classic}/bin/rsk-emu";
@@ -155,6 +161,8 @@ let
   '';
 in
 {
-  inherit device guest launcher;
+  inherit device guest launcher classic;
+  imageElf = labFirmware elf;
+  baselineElf = labFirmware firmware.packages.firmware-no-touch;
   image = import ./lab-image.nix { inherit pkgs launcher version; };
 }

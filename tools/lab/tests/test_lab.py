@@ -94,9 +94,24 @@ def test_guest_paths_and_network(tmp_path):
     assert not any("/dev/" in str(arg) for arg in cmd)
 
 
+@pytest.fixture(autouse=True)
+def revision(monkeypatch):
+    monkeypatch.setenv("RSK_LAB_REV", "a" * 40)
+
+
+def test_darwin_wrapper_rejects_an_unpinned_cache(monkeypatch):
+    monkeypatch.delenv("RSK_LAB_REV")
+    with pytest.raises(ValueError, match="RSK_LAB_IMAGE"):
+        container.command(["doctor"])
+    digest = "example.invalid/lab@sha256:" + "1" * 64
+    assert container.reference(digest, "") == (digest, "--pull=missing")
+    with pytest.raises(ValueError, match="digest"):
+        container.reference("name@sha256:123", "")
+
+
 def test_darwin_wrapper_uses_the_public_image_by_default():
     argv = container.command(["doctor"])
-    assert argv[-2:] == ["ghcr.io/themaxmur/rs-key-lab", "doctor"]
+    assert argv[-2:] == ["ghcr.io/themaxmur/rs-key-lab:sha-" + "a" * 40, "doctor"]
     assert {"--pull=missing", "--network=none", "--cap-drop=ALL"} <= set(argv)
     assert "-it" not in argv
 
@@ -343,3 +358,48 @@ def test_guest_waits_for_each_reader_and_passes_the_current_name(monkeypatch):
             "user": {"uid": 1000}, "args": ["entry"], "env": ["RSK_LAB_READER=stale"]}}
         oci.configure(config, "/dev/hidraw7", [], [], None, False)
         assert config["process"]["env"] == ["RSK_LAB_HID=/dev/hidraw7", "RSK_LAB_READER=" + expected]
+
+
+def test_reader_must_disappear_even_if_its_name_will_be_reused(monkeypatch):
+    import reader
+    replies = iter([{b"RS-Key (old)"}, set(), {b"RS-Key (old)"}])
+    monkeypatch.setattr(reader, "CDLL", lambda _: None)
+    monkeypatch.setattr(reader, "readers", lambda _: next(replies))
+    reader.wait_removed("unused", "RS-Key (old)")
+    assert reader.wait_for_reader("unused") == "RS-Key (old)"
+
+
+def test_reader_matches_the_exact_serial_and_bus(tmp_path, monkeypatch):
+    import reader
+    bus = tmp_path / "pci"
+    node = bus / "1-1"
+    node.mkdir(parents=True)
+    serial = node / "serial"
+    serial.write_text("rs-key-0001")
+    assert not reader.matches_bus(node, "xhci_hcd")
+    (bus / "driver").symlink_to(tmp_path / "xhci_hcd")
+    assert reader.matches_bus(node, "xhci_hcd")
+    with pytest.raises(RuntimeError, match="serial"):
+        reader.reader_owned(node, "RS-Key (rs-key-emu)")
+    monkeypatch.setattr(reader.Path, "glob", lambda *_: [serial])
+    reader.reader_owned(node, "RS-Key (rs-key-0001)")
+    monkeypatch.setattr(reader.Path, "glob", lambda *_: [serial, serial])
+    with pytest.raises(RuntimeError, match="duplicate"):
+        reader.reader_owned(node, "RS-Key (rs-key-0001)")
+
+
+def test_native_binary_rejects_wrong_arch_before_launch(tmp_path):
+    exe = tmp_path / "emu"
+    exe.write_bytes(b"not an executable")
+    with pytest.raises(ValueError, match="Linux"):
+        device.native_binary(exe)
+
+
+
+def test_incompatible_darwin_image(monkeypatch):
+    monkeypatch.setattr(container.platform, "machine", lambda: "arm64")
+    for result in ('{"api":0}', '{"api":1,"arch":"x86_64","version":"2.1.0"}'):
+        responses = iter(["sha256:example", result])
+        monkeypatch.setattr(container.subprocess, "check_output", lambda *a, **k: next(responses))
+        with pytest.raises(ValueError, match="incompatible"):
+            container.verified_image("my-test", "")

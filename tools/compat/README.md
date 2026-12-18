@@ -37,7 +37,8 @@ junit.xml. The report reader also accepts Lab 1.x reports.
 rs-key-lab --out sample run --oci tests.tar -- vectors
 rs-key-lab --input sample/native run --oci tests.tar -- replay
 rs-key-lab --input clients run --oci tests.tar -- openssh --clients stable
-python tools/compat/check.py upgrade --oci tests.tar --out migration
+python tools/compat/check.py upgrade --oci tests.tar --out migration --backend native \
+  --old-build old/bin/rsk-emu --new-build new/bin/rsk-emu
 ```
 
 Custom client builds take place inside the image. Provide complete source

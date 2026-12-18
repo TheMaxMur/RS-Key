@@ -4,6 +4,7 @@
 """Run a caller's command with a disposable virtual USB key."""
 
 import argparse
+import hashlib
 from contextlib import contextmanager
 import json
 import os
@@ -25,6 +26,7 @@ def parse(argv=None):
                                      epilog="Pass the guest or host command after --")
     parser.add_argument("--backend", choices=["native", "picoem", "both"], default="native")
     parser.add_argument("--transport", choices=["usbip", "usbredir"], default="usbip")
+    parser.add_argument("--emulator", type=Path, help="custom native Linux rsk-emu executable")
     parser.add_argument("--image", type=Path, help="combined TrustZone ELF for picoem")
     parser.add_argument("--classic", action="store_true", help="use the baseline key build")
     parser.add_argument("--store", type=Path, help="persistent state (disposable by default)")
@@ -83,6 +85,8 @@ def parse(argv=None):
     if args.panel or args.stack:
         if args.backend != "picoem" or not args.out or args.command not in ("exec", "run"):
             parser.error("--panel and --stack require picoem, --out and a guest command")
+    if args.emulator and (args.backend == "picoem" or args.classic or not args.emulator.is_file()):
+        parser.error("--emulator requires a Linux executable and the native backend")
     if args.image:
         if args.backend == "native" or not args.image.is_file():
             parser.error("--image requires an ELF and the picoem backend")
@@ -145,7 +149,16 @@ def run(args, resources):
         snapshot(args.store, Path(args.subject))
         return 0
     if args.command == "version":
-        print(json.dumps(resources["manifest"], indent=2))
+        builds = {}
+        for name in ("emu", "image", "classicEmu", "classicImage", "touchImage", "displayImage", "rom"):
+            path = Path(resources[name])
+            if name == "emu" and args.emulator:
+                path = args.emulator
+            if name == "image" and args.image:
+                path = args.image
+            with path.open("rb") as stream:
+                builds[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+        print(json.dumps(dict(resources["manifest"], sha256=builds), indent=2))
         return 0
     if args.command == "doctor":
         doctor(resources)

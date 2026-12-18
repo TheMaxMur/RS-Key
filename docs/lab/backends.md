@@ -21,6 +21,7 @@ native, then on picoem. Each gets separate key state. Host commands
 share the caller's working directory. Interactive sessions take one key.
 
 ```sh
+rs-key-lab --emulator ./rsk-emu run my-tests
 rs-key-lab --backend picoem run my-tests
 rs-key-lab --backend picoem --image combined.elf run my-tests
 rs-key-lab --backend both --transport usbredir run my-tests
@@ -29,7 +30,12 @@ rs-key-lab --backend both --transport usbredir run my-tests
 The default transport is `usbip`. The default firmware confirms touches
 automatically. Use `--manual` on Linux for [controlled presence](development.md)
 or `--touch-delay 500` for a native delay in milliseconds. Use `--classic`
-to select the baseline build. A custom ELF must implement the selected
+to select the bundled baseline for existing scripts. For reproducible
+upgrade tests, pass the two builds explicitly with `--emulator FILE`
+(native Linux binary for the launcher's architecture, event format 2)
+or `--image FILE` (picoem). Run `version` with the same flags to record
+the SHA-256 hashes. The standard manual and automatic images have the
+same feature set apart from presence. A custom ELF must implement the selected
 device behavior itself. With picoem, `--stack --out results` records
 `stack.json` and `--panel --out results` selects a display build and
 records the 240 by 320 RGB565 frame in `panel.rgb565`.

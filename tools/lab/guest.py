@@ -11,24 +11,19 @@ import time
 import traceback
 
 import oci
-from reader import wait_for_reader
+from reader import device_path, matches_bus, usb_parent, wait_for_reader, wait_removed
 
 
-def discover(controller):
+def discover(controller, *, keyboard=False):
     for node in Path("/sys/class/hidraw").glob("hidraw*"):
         try:
-            device = node.resolve()
-            if controller not in str(device):
+            parent = usb_parent(node)
+            if not matches_bus(parent, controller):
                 continue
-            if not any((parent / "idVendor").is_file() and
-                       (parent / "idVendor").read_text().strip() == "1209" and
-                       (parent / "idProduct").read_text().strip().lower() == "f1d2"
-                       for parent in device.parents):
-                continue
-            if b"\x06\xd0\xf1" in (node / "device/report_descriptor").read_bytes():
+            desc = (node / "device/report_descriptor").read_bytes()
+            if (b"\x05\x01\x09\x06" if keyboard else b"\x06\xd0\xf1") in desc:
                 yield "/dev/" + node.name
         except FileNotFoundError:
-            # sysfs removes report_descriptor before removing the class entry.
             continue
 
 
@@ -51,7 +46,7 @@ def attach(redir):
                        timeout=45, check=True)
     end = time.monotonic() + 60
     while time.monotonic() < end:
-        devices = list(discover("pci" if redir else "vhci_hcd"))
+        devices = list(discover("xhci_hcd" if redir else "vhci_hcd"))
         if len(devices) > 1:
             raise RuntimeError("multiple virtual keys")
         if devices and Path(devices[0]).exists():
@@ -60,9 +55,10 @@ def attach(redir):
     raise RuntimeError("no RS-Key FIDO interface on the virtual controller")
 
 
-def prepare_reader(required):
+def prepare_reader(required, hid=None):
     if required:
-        os.environ["RSK_LAB_READER"] = wait_for_reader(os.environ["RSK_LAB_PCSCLITE"])
+        options = {"node": usb_parent(hid)} if hid else {}
+        os.environ["RSK_LAB_READER"] = wait_for_reader(os.environ["RSK_LAB_PCSCLITE"], **options)
 
 
 def reattach(number, wait_pcsc):
@@ -75,11 +71,13 @@ def reattach(number, wait_pcsc):
         if time.monotonic() >= end:
             raise TimeoutError("USB/IP detach timed out")
         time.sleep(0.1)
+    if wait_pcsc:
+        wait_removed(os.environ["RSK_LAB_PCSCLITE"], os.environ.pop("RSK_LAB_READER"))
     Path(f"/out/reset-{number}").touch()
     while not Path(f"/out/resume-{number}").exists():
         time.sleep(0.1)
     hid = attach(False)
-    prepare_reader(wait_pcsc)
+    prepare_reader(wait_pcsc, hid)
     Path(f"/out/attached-{number}").touch()
     return hid
 
@@ -100,7 +98,7 @@ def main():
     try:
         request = json.loads(Path("/lab/request.json").read_text())
         hid = attach(request["redir"])
-        prepare_reader(request["wait_pcsc"])
+        prepare_reader(request["wait_pcsc"], hid)
         Path("/out/ready").touch()
         while not Path("/out/go").exists():
             time.sleep(0.05)

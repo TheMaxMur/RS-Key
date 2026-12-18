@@ -84,6 +84,7 @@
           }
           // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
             rs-key-lab = pkgs.writeShellScriptBin "rs-key-lab" ''
+              export RSK_LAB_REV=${self.rev or ""}
               exec ${pkgs.python3}/bin/python -B ${
                 import ./nix/lab-runtime.nix { inherit (pkgs) lib; }
               }/container.py "$@"
@@ -102,6 +103,9 @@
               smoke = true;
             };
             rs-key-lab-device = lab.device;
+            rs-key-lab-baseline = lab.classic;
+            rs-key-lab-elf = lab.imageElf;
+            rs-key-lab-baseline-elf = lab.baselineElf;
             rs-key-lab-guest = lab.guest;
             rs-key-lab = lab.launcher;
             rs-key-lab-image = lab.image;

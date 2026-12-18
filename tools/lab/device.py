@@ -7,8 +7,9 @@ from contextlib import contextmanager, ExitStack
 import fcntl
 import json
 import os
-import shutil
+import platform
 import select
+import shutil
 import signal
 import socket
 import struct
@@ -130,6 +131,21 @@ def remove_socket(path, owned):
         pass
 
 
+def native_binary(path):
+    path = path.resolve(strict=True)
+    machine = {"x86_64": 62, "aarch64": 183}.get(platform.machine())
+    with path.open("rb") as stream:
+        header = stream.read(20)
+    if (header[:6] != b"\x7fELF\x02\x01" or int.from_bytes(header[18:20], "little") != machine
+            or not os.access(path, os.X_OK)):
+        raise ValueError(f"--emulator needs an executable Linux {platform.machine()} ELF")
+    caps = json.loads(subprocess.check_output([path, "--capabilities"], timeout=10))
+    if (not isinstance(caps, dict) or caps.get("api") != 1 or caps.get("events") != 2 or
+            caps.get("os") != "linux" or caps.get("arch") != platform.machine()):
+        raise ValueError("incompatible rsk-emu capabilities")
+    return path
+
+
 class Device:
     def __init__(self, resources, backend, args, work, state):
         self.backend = backend
@@ -149,6 +165,8 @@ class Device:
         self.pending = threading.Event()
         self.attached = threading.Event()
         executable = resources["classicEmu" if args.classic else "emu"]
+        if backend == "native" and args.emulator:
+            executable = native_binary(args.emulator)
         self.seed = state
         self.state = self.fresh_store() if args.repeat > 1 else state
         if self.redir:
