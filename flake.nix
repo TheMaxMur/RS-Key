@@ -59,6 +59,17 @@
 
         hostTools = import ./nix/host-tools.nix { inherit pkgs; };
         firmware = import ./nix/firmware.nix { inherit pkgs target toolchain; };
+        lab = import ./nix/lab.nix {
+          inherit
+            pkgs
+            nixpkgs
+            toolchain
+            sdl2
+            firmware
+            ;
+          inherit (hostTools) rskPython;
+          ccidOverlay = self.overlays.ccid-rs-key;
+        };
         apps' = import ./nix/apps.nix {
           inherit pkgs self toolchain;
           inherit (hostTools) rskPython;
@@ -75,6 +86,10 @@
           # The guest for the USB-stack suites. Linux only — it exists to own a
           # `vhci_hcd`, and there is no such thing to own elsewhere.
           // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {
+            rs-key-lab-device = lab.device;
+            rs-key-lab-guest = lab.guest;
+            rs-key-lab = lab.launcher;
+            rs-key-lab-image = lab.image;
             usbip-vm = import ./nix/usbip-vm.nix {
               inherit nixpkgs system sdl2;
               inherit (hostTools) rskPython;

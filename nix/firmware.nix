@@ -242,7 +242,7 @@ let
 in
 {
   # Reused by nix/checks.nix (host cargo tests share the src + vendored deps).
-  inherit firmwareSrc cargoDeps;
+  inherit firmwareSrc cargoDeps embassyHash;
 
   # `nix build` → default touch image; `.#firmware-no-touch` etc. mirror the CI
   # flavor matrix. All UNSIGNED — `picotool seal --sign` after.
