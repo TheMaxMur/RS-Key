@@ -26,6 +26,8 @@ SquashFS system image. Its root filesystem is temporary. A single guest
 forwarding rule connects the USB/IP client to the current emulator on
 loopback. There is no default route. The kernel USB stack, HID libraries,
 PC/SC daemon, matching CCID driver and client software all run in the VM.
+Both emulators limit IN completions to the host's USB request length, even
+when the last packet contains more bytes than the remaining buffer.
 
 The controller supplies a read-only input directory and a temporary output
 directory via 9p. Each run copies only the requested source trees or files

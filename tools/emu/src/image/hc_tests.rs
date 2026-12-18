@@ -463,6 +463,28 @@ fn bulk_out_waits_out_naks_and_bulk_in_ends_on_a_short_packet() {
 }
 
 #[test]
+fn bulk_in_respects_the_host_buffer_across_packets() {
+    let (mut hc, mut fw, _) = bench();
+    let mut now = 0;
+    ready(&mut hc, &mut fw, &mut now);
+    bulk_pair(&mut hc, &mut fw);
+    let id = hc.submit(get(3, 66));
+    fw.arm_in(3, 0, 0x1C0, &[7; 64]);
+    assert!(run_for(&mut hc, &mut fw, &mut now, MS).is_empty());
+    fw.arm_in(3, 1, 0x1C0, &[8; 10]);
+    let done = run_for(&mut hc, &mut fw, &mut now, MS);
+    let mut expected = vec![7; 64];
+    expected.extend([8; 2]);
+    assert_eq!(
+        done,
+        [Completion {
+            id,
+            outcome: Outcome::Done(expected)
+        }]
+    );
+}
+
+#[test]
 fn a_repeated_toggle_is_dropped_as_a_retransmission() {
     let (mut hc, mut fw, _) = bench();
     let mut now = 0;

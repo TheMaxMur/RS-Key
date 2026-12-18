@@ -563,7 +563,9 @@ impl Hc {
                     }
                     self.toggles.insert(key, toggle ^ 1);
                     let short = d.len() < ep.mps;
-                    a.data.extend_from_slice(&d);
+                    // Count the whole packet on the bus, but only return what fits in the URB.
+                    let n = d.len().min(a.t.want.saturating_sub(a.data.len()));
+                    a.data.extend_from_slice(&d[..n]);
                     if short || a.data.len() >= a.t.want {
                         return Self::packet_complete(a, now, d.len());
                     }

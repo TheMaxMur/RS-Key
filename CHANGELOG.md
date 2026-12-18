@@ -42,6 +42,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   and RP2350 firmware in a disposable Linux guest via Nix or Docker. The lab
   includes experimental ML-DSA and composite signature tests.
 
+- The picoem USB host controller now limits IN replies to the requested
+  transfer length, matching the native emulator for short PC/SC reads.
+
 - Betterleaks scans staged changes in the pre-commit hook and Git history
   in `check.sh` and CI. Re-enter `nix develop` to pick up the new scanner.
 
