@@ -117,8 +117,8 @@ enum Owner {
     Sockets,
     Usbip {
         rets: Sender<Ret>,
-        /// Transfer id -> the URB's seqnum, direction and OUT length.
-        urbs: HashMap<u64, (u32, bool, usize)>,
+        /// Transfer id -> the URB's seqnum, direction, OUT length and endpoint.
+        urbs: HashMap<u64, (u32, bool, usize, u8)>,
     },
 }
 
@@ -896,7 +896,7 @@ impl Board {
             out: urb.out,
             want: urb.want,
         });
-        urbs.insert(id, (urb.seqnum, dir_in, out_len));
+        urbs.insert(id, (urb.seqnum, dir_in, out_len, urb.ep));
     }
 
     fn fido_out(&self) -> Option<u8> {
@@ -956,7 +956,23 @@ impl Board {
             return;
         }
         if let Owner::Usbip { rets, urbs } = &mut self.owner {
-            if let Some((seqnum, dir_in, out_len)) = urbs.remove(&c.id) {
+            if let Some((seqnum, dir_in, out_len, ep)) = urbs.remove(&c.id) {
+                if self.opts.touch
+                    && dir_in
+                    && self
+                        .device
+                        .as_ref()
+                        .and_then(|d| d.fido)
+                        .is_some_and(|(input, _)| ep == input)
+                    && let Outcome::Done(data) = &c.outcome
+                {
+                    let pending = data.get(4) == Some(&CTAPHID_KEEPALIVE)
+                        && data.get(7) == Some(&STATUS_UPNEEDED);
+                    if pending != self.touch_asked {
+                        crate::presence::announce(pending);
+                        self.touch_asked = pending;
+                    }
+                }
                 let _ = rets.send(match c.outcome {
                     Outcome::Done(data) if dir_in => Ret::in_data(seqnum, data),
                     Outcome::Done(_) => Ret::out_done(seqnum, out_len),

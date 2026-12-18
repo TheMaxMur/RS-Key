@@ -133,7 +133,7 @@ fn main() {
     let mut inspect_port = None;
     let mut headless = false;
 
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
     while let Some(arg) = args.next() {
         let mut value = |name: &str| {
             args.next()
@@ -157,8 +157,8 @@ fn main() {
             // Renders and exits: no store, no sockets, nothing to serve.
             "--screenshots" => shots::run(&value("--screenshots")),
             "--usbip" => {
-                cfg.usbip = Some(match args.next() {
-                    Some(a) if !a.starts_with("--") => a,
+                cfg.usbip = Some(match args.next_if(|a| !a.starts_with('-')) {
+                    Some(a) => a,
                     _ => format!("127.0.0.1:{}", usbip::PORT),
                 })
             }
@@ -178,8 +178,8 @@ fn main() {
         }
     }
 
-    if fido_port == 0 && ccid_port == 0 {
-        die("both transports are disabled — nothing to serve");
+    if fido_port == 0 && ccid_port == 0 && cfg.usbip.is_none() {
+        die("all transports are disabled — nothing to serve");
     }
     if headless && (!cfg.display || image.is_none()) {
         die("--headless requires --image and --display");

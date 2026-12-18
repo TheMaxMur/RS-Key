@@ -92,10 +92,22 @@ fn a_zero_auto_touch_delay_is_refused() {
 }
 
 #[test]
-fn disabling_both_transports_serves_nothing() {
+fn usbip_can_own_the_device_without_tcp_clients() {
     refuses(
         &["--fido-port", "0", "--ccid-port", "0"],
         "nothing to serve",
+    );
+    // Reach the next argument check without starting a long-lived listener.
+    refuses(
+        &[
+            "--fido-port",
+            "0",
+            "--ccid-port",
+            "0",
+            "--usbip",
+            "--headless",
+        ],
+        "requires --image and --display",
     );
 }
 

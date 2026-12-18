@@ -106,6 +106,12 @@ something with `--touch` and a human at the keyboard.
 
 ## As a real USB device (`--usbip`)
 
+For a USB/IP-only process, disable both TCP clients with `--fido-port 0
+--ccid-port 0`. Set `RSK_EMU_EVENTS=1` with `--touch` to receive JSON lines
+such as `{"waiting":true}` on stdout. Send one newline on stdin to press the
+button. The image backend reports FIDO user-presence keepalives over USB/IP.
+Prompts and diagnostics stay on stderr.
+
 The sockets above are not something a browser, `ykman` or `gpg` can reach — they
 look for USB. `--usbip` fixes that without any USB hardware: the Linux kernel's
 `vhci_hcd` attaches a TCP peer as a virtual host controller, and USB/IP is

@@ -46,6 +46,13 @@ pub struct EmuPresence {
     signals: Arc<Signals>,
 }
 
+/// Machine-readable touch transitions travel separately from untrusted prompt text.
+pub(crate) fn announce(waiting: bool) {
+    if std::env::var_os("RSK_EMU_EVENTS").is_some() {
+        println!("{{\"waiting\":{waiting}}}");
+    }
+}
+
 impl EmuPresence {
     pub fn new(mode: PresenceMode, lines: Option<Receiver<String>>, signals: Arc<Signals>) -> Self {
         Self {
@@ -75,12 +82,14 @@ impl EmuPresence {
         }
 
         self.signals.set_up_pending(true);
+        announce(true);
         let verdict = match self.mode {
             PresenceMode::Terminal => self.wait_for_terminal(),
             PresenceMode::Delayed(delay) => self.wait_for_delay(delay),
             PresenceMode::Instant => unreachable!(),
         };
         self.signals.set_up_pending(false);
+        announce(false);
         verdict
     }
 
