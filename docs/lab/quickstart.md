@@ -3,60 +3,55 @@
 
 # RS-Key Lab
 
-Use a virtual RS-Key from a Linux shell or run a test and get its exit
-status. Both paths use the same HID and CCID device in a disposable Linux VM.
-Use test accounts and synthetic data only. The bundled lab firmware grants
-presence automatically.
+RS-Key Lab gives you a Linux shell with a virtual USB security key attached.
+You can try a client, build your own version or run the same test against
+two emulators. You don't need a board or USB setup.
 
-## Start with Nix
-
-From a checkout on Linux with flakes enabled, run
+## Start with Docker
 
 ```sh
-nix run .#rs-key-lab -- doctor
-nix run .#rs-key-lab -- demo
-nix run .#rs-key-lab -- --backend both test all
+docker run --rm -it ghcr.io/themaxmur/rs-key-lab
 ```
 
-The first build needs access to the pinned inputs and a Linux builder.
-`doctor` checks the local emulator, QEMU and VM files. `demo` boots the guest,
-enumerates the USB device and verifies four classic FIDO signatures.
-Run `nix run .#rs-key-lab` for the interactive shell. In it, try
+Docker picks the image for your CPU. The first download is about 1.7 GB.
+Allow a few minutes for Linux to boot. When you see `RS-Key attached`,
+try these commands in the lab.
 
 ```sh
 fido2-token -L
 fido2-token -I "$RSK_LAB_HID"
-rsk --help
-exit
 ```
 
-The Nix entry point on macOS uses the local Docker CLI. Load the image
-below first. Set `RSK_LAB_IMAGE` to select another local tag.
+The first command lists the virtual key. The second shows what it supports.
+Type `exit` to close the lab. Each session starts with a fresh key.
+The lab approves touches automatically, so use test accounts only.
 
-## Start with Docker
-
-Load a locally built archive for your CPU. A machine running the container
-only needs Docker with Linux containers. Build the archive on a Linux builder
-of the matching architecture with `nix build .#rs-key-lab-image`. Transfer
-the resulting archive as a regular file if the builder is remote.
+## Start with Nix
 
 ```sh
-docker load < result
-docker run --rm --pull=never --network none --cap-drop=ALL rs-key-lab:local doctor
-docker run --rm --pull=never --network none --cap-drop=ALL rs-key-lab:local demo
-docker run --rm --pull=never --network none --cap-drop=ALL -it rs-key-lab:local
+nix run github:TheMaxMur/RS-Key#rs-key-lab
 ```
 
-The archive contains its own kernel, USB/IP drivers, emulator, firmware,
-tools and browser. Docker needs no USB devices, extra capabilities or KVM.
-Allow at least 4 GiB for one container and additional space for the image.
-CPU emulation can take minutes. Building client sources takes longer.
-Use the archive for your architecture to avoid a second layer of emulation.
+On Linux, Nix builds the lab on first use. On macOS, start Docker first.
+The launcher downloads the image if needed. From a checkout, use
+`nix run .#rs-key-lab`.
 
-The two build targets are `packages.aarch64-linux.rs-key-lab-image` and
-`packages.x86_64-linux.rs-key-lab-image`. Both archives load as
-`rs-key-lab:local`. Retag a build you want to keep before loading another.
-No registry is required.
+## Run a test from your terminal
 
-See [backends](backends.md) for the test matrix,
-[development](development.md) for custom inputs and [CI](ci.md) for reports.
+```sh
+docker run --rm ghcr.io/themaxmur/rs-key-lab demo
+```
+
+`demo` registers credentials and verifies signatures, then shuts down.
+It prints the results as JSON and exits with status 0 on success.
+Replace `demo` with `test openssh` to try SSH or `test browser` to run Firefox.
+
+The default emulator runs the RS-Key applets directly. To boot the firmware
+on an emulated RP2350, add `--backend picoem`.
+
+```sh
+docker run --rm -it ghcr.io/themaxmur/rs-key-lab --backend picoem
+```
+
+See [backends and tests](backends.md), [testing your own code](development.md)
+and [image tags and CI](ci.md).

@@ -51,15 +51,6 @@ retains the fork's licenses, notices and ROM license in `share/licenses`.
 The two Nix client overrides pin source revisions and hashes. Run
 `rs-key-lab version` to record the selected versions.
 
-The composite checks use the five provisional COSE identifiers from
-[JOSE/COSE draft 07](https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-composite-sigs-07).
-The verifier checks both component signatures, rejects changes to either
-component and checks the matching public examples from
-[RFC 10073 Appendix E](https://www.rfc-editor.org/rfc/rfc10073.html#appendix-E)
-with an empty application context. Only the message, public key and signature
-are extracted for each example. This covers the signature construction.
-Certificate issuance and a general X.509 validation profile are outside this test.
-
-Real keys have different entropy, user presence and timing. Neither backend
-measures physical RP2350 performance, electrical behavior or protection
-against physical access.
+For timing and physical behavior, repeat the test on a board. Automatic
+touch approval, random number generation and execution speed differ
+between the lab and hardware.

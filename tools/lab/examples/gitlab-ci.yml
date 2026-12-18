@@ -4,11 +4,12 @@
 rs-key-lab:
   tags: [rs-key-lab]
   script:
+    - docker pull ghcr.io/themaxmur/rs-key-lab
     - mkdir lab-results
     - |
       docker run --pull=never --rm --network none --cap-drop=ALL \
         --user "$(id -u):$(id -g)" -v "$PWD/lab-results:/out" \
-        rs-key-lab:local --backend both --out /out test all
+        ghcr.io/themaxmur/rs-key-lab --backend both --out /out test all
   artifacts:
     when: always
     paths: [lab-results/report.json]

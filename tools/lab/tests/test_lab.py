@@ -159,17 +159,25 @@ def test_guest_paths_and_network(tmp_path):
     assert not any("/dev/" in str(arg) for arg in cmd)
 
 
+def test_darwin_wrapper_uses_the_public_image_by_default():
+    argv = container.command(["demo"])
+    assert argv[-2:] == ["ghcr.io/themaxmur/rs-key-lab", "demo"]
+    assert {"--pull=missing", "--network=none", "--cap-drop=ALL"} <= set(argv)
+    assert "-it" not in argv
+
+
 def test_darwin_wrapper_only_mounts_explicit_paths(tmp_path):
     source = tmp_path / "client tree"
     source.mkdir()
     output = tmp_path / "results"
     args = [f"--libfido2={source}", "--out", str(output), "test", "libfido2"]
-    argv = container.command(args, "rs-key-lab:local")
+    argv = container.command(args, "test-image")
     assert {"--pull=never", "--network=none", "--cap-drop=ALL"} <= set(argv)
     assert f"type=bind,src={source.resolve()},dst=/lab-libfido2,readonly" in argv
     assert f"type=bind,src={output.resolve()},dst=/lab-out" in argv
     assert argv[-5:] == ["--libfido2=/lab-libfido2", "--out", "/lab-out", "test", "libfido2"]
-    assert "-it" in container.command([], "image")
+    assert "-it" in container.command([])
+    assert argv[-6] == "test-image"
 
 
 def test_input_copy_skips_git_and_links(tmp_path):

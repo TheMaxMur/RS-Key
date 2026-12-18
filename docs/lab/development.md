@@ -3,69 +3,82 @@
 
 # Develop with RS-Key Lab
 
-Start with `rs-key-lab doctor` and `rs-key-lab demo`. Everything needed to
-speak FIDO to the emulator is already in the guest. The user's computer
-needs no board, udev rules or USB/IP setup.
+Run these commands in your project directory on the host. With Nix,
+open a shell that puts `rs-key-lab` on your path.
+
+```sh
+nix shell github:TheMaxMur/RS-Key#rs-key-lab
+```
 
 ## Test a client checkout
 
+Point the lab at your source directory. For example, from a libfido2 checkout
+run
+
 ```sh
-rs-key-lab --libfido2 ./libfido2 test libfido2
-rs-key-lab --openssh ./openssh-portable test openssh
-rs-key-lab --libfido2 ./libfido2 --openssh ./openssh-portable test all
+rs-key-lab --libfido2 . test libfido2
 ```
 
-Supply clean trusted trees. The controller skips symbolic links, Git
-metadata, `.env`, `target` and `build`. Keep unrelated files elsewhere.
-The guest runs CMake for libfido2 and configure and make for OpenSSH,
-installing to `/opt/lab`. The builds use the available offline toolchain.
-OpenSSH alone uses the preview libfido2 development files. Supplying both
-builds the library first. A supplied client adds a `custom` profile to its
-suite. The shell and custom scripts find these programs first on PATH.
-Arbitrary forks can require different build flags or dependencies.
+For OpenSSH, run this from your portable OpenSSH checkout.
 
-The preview pins come from [libfido2 PR 1004](https://github.com/Yubico/libfido2/pull/1004)
-and [OpenSSH portable WIP PR 15](https://github.com/djmdjm/openssh-portable-wip/pull/15).
-Run `version` to identify the exact revisions. They are experimental clients.
-The composite tests use python-fido2 and separate verifiers.
+```sh
+rs-key-lab --openssh . test openssh
+```
 
-## Supply a firmware image or test
+The lab copies the source into the guest and builds it there. Look for
+`custom` in the results alongside the bundled clients. To try the tools
+by hand, leave off `test libfido2` or `test openssh`. Your build comes
+first on the guest's `PATH`.
+
+To test two changes together, pass both directories. The lab builds
+libfido2 first and links OpenSSH against it.
+
+```sh
+rs-key-lab --libfido2 ./libfido2 --openssh ./openssh-portable test openssh
+```
+
+With Docker, mount the checkout read-only. From the libfido2 directory run
+
+```sh
+docker run --rm -v "$PWD:/src:ro" ghcr.io/themaxmur/rs-key-lab --libfido2 /src test libfido2
+```
+
+Use a clean checkout. The guest has no internet access. The lab skips
+symbolic links and directories named `.git`, `build` or `target`.
+
+## Use your own firmware
 
 ```sh
 rs-key-lab --backend picoem --image ./combined.elf test fido2
-rs-key-lab --script ./tools/lab/examples/check.py test custom
 ```
 
-Use a combined TrustZone ELF with the RS-Key USB identity, matching flash
-layout and automatic presence for unattended tests. A UF2 file cannot
-be executed directly. The image stays on the controller. No board is flashed.
-A Python script runs inside the guest after enumeration and gets the
-selected HID path as `RSK_LAB_HID`. Exit zero for success.
+Use a combined TrustZone ELF with the RS-Key USB identity and flash layout.
+For unattended tests, build it with automatic touch approval. The lab runs
+the ELF in picoem. It never flashes a board.
 
-For Docker, mount each input read-only and use its container path.
+## Run a Python test
+
+From the RS-Key repository, try the example first.
 
 ```sh
-docker run --rm --pull=never --network none --cap-drop=ALL \
-  -v "$PWD/tools/lab/examples/check.py:/case.py:ro" \
-  rs-key-lab:local --script /case.py test custom
+rs-key-lab --script tools/lab/examples/check.py test custom
 ```
 
-## Share repeatable public examples
+The script runs in the guest with `RSK_LAB_HID` set to the virtual key's
+device path. Exit with status 0 to pass. Use only source trees, scripts
+and images you trust.
+
+## Share a test case
 
 ```sh
-rs-key-lab --backend both vectors --out samples
+rs-key-lab vectors --out samples
 rs-key-lab vectors --replay samples/vectors.json
 ```
 
-`vectors.json` uses schema `rs-key-lab/vectors/1`. Its `assertions` array
-stores three standard Base64 strings per signature. `cose` encodes a CBOR
-public COSE key. `signed` is the concatenation of authenticator data and
-the client data hash. `signature` is the assertion signature. Each backend
-generates a fresh set. Replay verifies the supplied bytes and the negative
-controls. Fresh signatures and credentials vary between runs.
+The first command saves public assertions. The second verifies them again.
+Share `vectors.json` and the output of `rs-key-lab version`. Keep the
+device store private.
 
-For a draft interoperability report, record the draft revision, COSE
-identifier, backend and version manifest. Attach the public assertions
-and list which component checks passed. Include a separate stack run
-when relevant. Keep device stores, client source trees, PINs and guest
-logs private. Review artifacts before sharing anything externally.
+The `rs-key-lab/vectors/1` format uses three Base64 fields per assertion.
+`cose` holds the CBOR public key, `signed` holds the authenticator data
+followed by the client data hash and `signature` holds the signature.

@@ -3,36 +3,48 @@
 
 # Lab backends and commands
 
-The examples use the executable name directly. With Nix, substitute
-`nix run .#rs-key-lab --` for `rs-key-lab`. The same arguments follow
-the image name in Docker.
+Use `native` for a quick check while editing a client. Choose `picoem`
+when you need the firmware to boot on an emulated RP2350. To check that
+both produce the same result, run the test with `--backend both`.
 
-| Backend | Executes | Choose it for |
-| --- | --- | --- |
-| `native` (default) | RS-Key applet crates compiled for the host | Fast iteration and client development |
-| `picoem` | Combined Secure and Non-secure ELF on emulated RP2350 | BootROM, TrustZone, firmware, display and stack behavior |
-| `both` | Separate sequential runs | Compare test outcomes and algorithms, ignoring random signature bytes and timing |
+```sh
+docker run --rm ghcr.io/themaxmur/rs-key-lab --backend both test openssh
+```
 
-`rs-key-lab [options] [command] [suite]` accepts options before or after
-the command. A missing command opens `shell`. Choose one backend for a
-shell. `demo` runs `test fido2`. `test` defaults to `test all`.
+The lab runs each emulator in turn. It compares what the clients observed
+and whether signatures verified. Times and signature bytes can differ.
 
-| Suite | Checks |
+## Pick a test
+
+With Nix, run `nix shell github:TheMaxMur/RS-Key#rs-key-lab` once to put
+`rs-key-lab` on your path for this terminal session.
+
+```sh
+rs-key-lab test fido2
+rs-key-lab test browser
+rs-key-lab test cards
+```
+
+| Command | What it checks |
 | --- | --- |
-| `fido2` | ES256, ES384, ES512 and Ed25519 registration and assertion |
-| `pqc` | ML-DSA-44, ML-DSA-65 and ML-DSA-87 via CTAP |
-| `composite` | Five draft combinations, independent verification and public RFC examples |
-| `libfido2` | Command-line credential and assertion creation and verification |
-| `openssh` | SK keys, file signatures and certificate-only login to a guest-local server |
-| `webauthn` | python-fido2 client and relying party |
-| `browser` | Headless Firefox using WebAuthn on localhost and the virtual USB key |
-| `cards` | All four PC/SC suites below |
-| `piv` | Application selection and OpenSC PKCS#11 slot enumeration |
-| `openpgp` | Application selection and GnuPG card status |
-| `oath`, `otp` | Existing RS-Key PC/SC tests on disposable state |
-| `all` | All of the above in one guest per backend |
+| `demo` or `test fido2` | Register a credential and verify an assertion with four signing algorithms |
+| `test libfido2` | Create and verify credentials and assertions with the command-line tools |
+| `test openssh` | Sign a file and log in to a local SSH server with a certificate |
+| `test webauthn` | Register and sign in with python-fido2 |
+| `test browser` | Register and sign in through Firefox |
+| `test piv` | Select PIV and find the key through OpenSC's PKCS#11 module |
+| `test openpgp` | Read the card status with GnuPG |
+| `test oath` or `test otp` | Exercise the corresponding applet over PC/SC |
+| `test cards` | Run all four smart card tests |
+| `test all` | Run the standard suite in one session per emulator |
 
-The following commands have distinct boot requirements and run separately.
+Run `rs-key-lab --help` for the full list. With no arguments the lab
+opens a shell. Select one emulator for interactive use.
+
+## Firmware tests
+
+These tests boot a different image, restart the device or inspect the chip.
+Run them separately.
 
 ```sh
 rs-key-lab --backend both test upgrade
@@ -40,26 +52,18 @@ rs-key-lab --backend picoem test display
 rs-key-lab --backend picoem test stack
 ```
 
-`upgrade` creates ES256 and draft composite resident keys. It reopens the
-same store with the classic build, verifies that only ES256 can be used
-and discovered, then restores the draft build and verifies both signatures.
-This uses three boots per backend and an ephemeral store.
-
-`display` boots the display firmware and checks a nonuniform 240 × 320
-ST7789 frame. Its digest identifies that capture. `stack` records aggregate
-sampled high-water marks on both Secure cores and the Non-secure stack
-during the five composite ceremonies through guest shutdown. Either test
-opens the picoem inspection port on loopback for that run only.
+`upgrade` checks that credentials survive a change of firmware and work
+again when the original build returns. It boots each emulator three times.
+`display` captures a 240 × 320 frame from the emulated ST7789 panel.
+`stack` samples stack usage on both Secure cores and the Non-secure core.
 
 ## Options
 
-- `--clients stable|preview|both` selects bundled clients. The default runs
-  both. Stable tests cover classic algorithms. Preview also tests ML-DSA.
-- `--touch-delay MS` delays native presence approval. The standard picoem
-  test image uses no-touch firmware. The display test only reads the panel.
-- `--store DIR` persists the virtual device between runs. Start with an empty
-  directory. OATH, OTP, cards, all and upgrade use disposable stores only.
-- `--timeout SECONDS` sets the automated timeout per boot (default 5400).
-  Use `exit` to leave an interactive session.
-- `--out DIR` selects the [report directory](ci.md).
-  See [development](development.md) for client, firmware and script options.
+- `--store DIR` keeps the virtual key between sessions. Start with an empty
+  directory. The two emulators keep separate files. The `oath`, `otp`,
+  `cards`, `all` and `upgrade` tests require disposable storage.
+- `--touch-delay MS` makes the native emulator wait before approving a touch.
+- `--clients stable|preview|both` selects the bundled client versions.
+  The lab tests both by default. Run `rs-key-lab version` for the exact builds.
+- `--timeout SECONDS` sets the time limit per automated boot. The default is 5400.
+- `--out DIR` saves [test reports](ci.md) in an empty directory.

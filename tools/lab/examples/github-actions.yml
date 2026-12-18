@@ -6,12 +6,17 @@ on: workflow_dispatch
 permissions: {}
 jobs:
   lab:
-    runs-on: [self-hosted, linux, rs-key-lab]
+    runs-on: ubuntu-24.04
     steps:
-      - name: Run both emulators on a preloaded runner
+      - run: docker pull ghcr.io/themaxmur/rs-key-lab
+      - name: Test both emulators
         run: |
-          out=$(mktemp -d "$RUNNER_TEMP/lab.XXXXXXXX")
-          echo "Results in $out"
+          mkdir lab-results
           docker run --pull=never --rm --network none --cap-drop=ALL \
-            --user "$(id -u):$(id -g)" -v "$out:/out" \
-            rs-key-lab:local --backend both --out /out test all
+            --user "$(id -u):$(id -g)" -v "$PWD/lab-results:/out" \
+            ghcr.io/themaxmur/rs-key-lab --backend both --out /out test all
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lab-results
+          path: lab-results/

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Darwin entry point. Use a preloaded local image with explicit mounts."""
+"""Darwin entry point. Mount only the inputs the user supplied."""
 
 import os
 import sys
@@ -9,9 +9,14 @@ import sys
 from lab import parse
 
 
-def command(argv, image):
+DEFAULT_IMAGE = "ghcr.io/themaxmur/rs-key-lab"
+
+
+def command(argv, image=None):
     args = parse(argv)
-    docker = ["docker", "run", "--pull=never", "--rm", "--cap-drop=ALL", "--network=none"]
+    # An explicit override names a preloaded image, including offline builds.
+    pull = "--pull=never" if image else "--pull=missing"
+    docker = ["docker", "run", pull, "--rm", "--cap-drop=ALL", "--network=none"]
     if args.command == "shell":
         docker += ["-it"]
     forwarded = list(argv)
@@ -34,12 +39,12 @@ def command(argv, image):
                 forwarded[index + 1] = dest
             elif value.startswith(flag + "="):
                 forwarded[index] = flag + "=" + dest
-    return [*docker, image, *forwarded]
+    return [*docker, image or DEFAULT_IMAGE, *forwarded]
 
 
 if __name__ == "__main__":
     try:
-        argv = command(sys.argv[1:], os.environ.get("RSK_LAB_IMAGE", "rs-key-lab:local"))
+        argv = command(sys.argv[1:], os.environ.get("RSK_LAB_IMAGE"))
         os.execvp(argv[0], argv)
     except (ValueError, OSError) as exc:
         sys.exit(f"rs-key-lab: {exc}")
