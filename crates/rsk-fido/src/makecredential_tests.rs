@@ -3821,3 +3821,15 @@ fn direct_response_encoding_handles_large_blob_output_in_every_profile() {
 
 #[path = "makecredential_independence_tests.rs"]
 mod independence;
+
+#[test]
+fn draft_composites_require_composite_pqc() {
+    for alg in [-54, -55, -56, -57, -58] {
+        if cfg!(feature = "composite-pqc") {
+            assert_eq!(selected_alg(&[alg, ALG_ES256]), Ok(alg));
+        } else {
+            assert_eq!(selected_alg(&[alg]), Err(CtapError::UnsupportedAlgorithm));
+            assert_eq!(selected_alg(&[alg, ALG_ES256]), Ok(ALG_ES256));
+        }
+    }
+}

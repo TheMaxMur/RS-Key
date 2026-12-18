@@ -240,12 +240,20 @@ fn write_info<W: Write>(
     // `metadata/rs-key.conformance.metadata.json` is the EdDSA-free variant for
     // the `fido-conformance` build.
     let pqc = cfg!(feature = "advertise-pqc");
+    #[cfg(not(feature = "composite-pqc"))]
+    let composite_count = 0;
+    #[cfg(feature = "composite-pqc")]
+    let composite_count = crate::composite::SUITES.len() as u64;
     let eddsa = cfg!(not(feature = "fido-conformance"));
+    enc.u8(0x0A)?
+        .array(3 + 3 * u64::from(pqc) + composite_count + u64::from(eddsa))?;
+    #[cfg(feature = "composite-pqc")]
+    for suite in crate::composite::SUITES {
+        cose_public_key(enc, suite.alg)?;
+    }
     // Under `advertise-pqc` all three ML-DSA sets are advertised in descending
     // security order — -87 (-50), -65 (-49), -44 (-48) — so a relying party that
     // ranks by list order prefers the stronger set.
-    enc.u8(0x0A)?
-        .array(3 + 3 * u64::from(pqc) + u64::from(eddsa))?;
     if pqc {
         cose_public_key(enc, ALG_MLDSA87)?;
         cose_public_key(enc, ALG_MLDSA65)?;

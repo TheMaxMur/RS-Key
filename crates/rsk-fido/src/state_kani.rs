@@ -96,7 +96,7 @@ fn issue_token(st: &mut FidoState, rng: &mut StepRng, permissions: u8, now_ms: u
 /// a symbolic five-operation sequence, against the two guard shapes the call
 /// sites actually use:
 ///
-/// - the **UV** shape — `getassertion.rs:452-455`, `makecredential.rs:605-608` —
+/// - the **UV** shape — `getassertion.rs:452-455`, `makecredential.rs:612-615` —
 ///   whose distinguishing conjunct is `user_verified()`;
 /// - the **bare** shape — `config.rs:245-247`, `credmgmt.rs:306` — which tests
 ///   the MAC and the permission bits and *nothing else*. For those two the only
@@ -141,7 +141,7 @@ fn no_token_after_invalidation() {
     let ops: [u8; STEPS] = kani::any();
     let perms: [u8; STEPS] = kani::any();
     for i in 0..STEPS {
-        // The dispatch prologue every CBOR command runs first (`lib.rs:137`).
+        // The dispatch prologue every CBOR command runs first (`lib.rs:139`).
         // A grant issued before the jump has outrun both windows by now.
         st.expire_stale_token(now);
         if jumped && granted && !issued_late {
@@ -202,7 +202,7 @@ fn no_token_after_invalidation() {
         }
 
         // A1 — the UV-shaped call sites (getassertion.rs:452-455,
-        // makecredential.rs:605-608): their `user_verified()` conjunct is false after
+        // makecredential.rs:612-615): their `user_verified()` conjunct is false after
         // an invalidation and true after an issuance, and at no other time.
         kani::assert(
             verified == st.user_verified(),
@@ -315,7 +315,7 @@ const W_TIME_PASSES: u8 = 7;
 /// authorization check for a *Next*, and this asserts that over a symbolic
 /// five-operation interleaving: a walk is servable only by the channel whose
 /// Begin opened it, and only while nothing has retired it — an unrelated command
-/// (`lib.rs:144`), another credentialManagement subcommand (`credmgmt.rs:174`),
+/// (`lib.rs:146`), another credentialManagement subcommand (`credmgmt.rs:174`),
 /// `stopUsingPinUvAuthToken`, an `authenticatorReset`, or the §6 idle window.
 ///
 /// This is the channel half of the maintainer's `cancel(transport, channel)`
@@ -353,7 +353,7 @@ fn no_authorization_bypass_walk_owner() {
         // dispatch (`state.rs:410-414`).
         st.channel = if chans[i] { C1 } else { C2 };
 
-        // The dispatch prologue (`lib.rs:137-144`); `retire_sequences_except`
+        // The dispatch prologue (`lib.rs:139-146`); `retire_sequences_except`
         // belongs to the opcode below, which is what knows the command. A walk
         // whose last leg predates the jump has outrun the §6 idle window.
         st.expire_stale_sequences(now);

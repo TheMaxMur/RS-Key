@@ -612,10 +612,19 @@ RS-Key implements:
   truncated. Type 2 (platform-managed) is unaffected — it applies to any RP once
   enterprise attestation is enabled.
   Supported COSE algorithms:
-  ES256 `-7`, ES384 `-35`, ES512 `-36`, ES256K `-47`, EdDSA `-8`,
+  ES256 `-7`, ES384 `-35`, ES512 `-36`, ES256K `-47`, EdDSA `-8`.
+  Only builds with `composite-pqc` implement the draft composites, even for
+  explicit requests. They follow [draft-ietf-jose-pq-composite-sigs-07](https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-composite-sigs-07).
+  Provisional IDs are ML-DSA-44-ES256 (`-54`), ML-DSA-65-ES256 (`-55`),
+  ML-DSA-65-ES384 (`-56`), ML-DSA-87-ES384 (`-57`) and ML-DSA-44-Ed25519 (`-58`).
+  The AKP public key (`-1`) and signature concatenate ML-DSA first, then
+  the uncompressed EC point and DER signature or raw Ed25519 values respectively.
+  Verify both components over the RFC 10073 representative of
+  `authenticatorData || clientDataHash` with empty application context and
+  the draft Table 6 label as the ML-DSA context. Standalone algorithms include
   ML-DSA-44 `-48`, ML-DSA-65 `-49`, ML-DSA-87 `-50` (all three negotiable via
   `pubKeyCredParams`; advertised in getInfo only under the `advertise-pqc` build,
-  in descending security order). ML-DSA-87's 2592-byte public key and 4627-byte
+  in descending security order). ML-DSA-87-ES384's 2689-byte public key and 4731-byte maximum
   signature are the widest the device mints, and the org attestation chain cap
   (`ATT_CHAIN_MAX`) is derived so the worst-case makeCredential still fits the
   7609-byte `maxMsgSize`. The

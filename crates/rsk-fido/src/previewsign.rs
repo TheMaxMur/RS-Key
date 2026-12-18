@@ -258,6 +258,10 @@ pub(crate) fn negotiate(
         }
     }
     let alg = chosen.ok_or(CtapError::UnsupportedAlgorithm)?;
+    #[cfg(feature = "composite-pqc")]
+    if crate::composite::lookup(cred_curve).is_some() {
+        return Err(CtapError::UnsupportedAlgorithm);
+    }
     if [CURVE_MLDSA44, CURVE_MLDSA65, CURVE_MLDSA87]
         .iter()
         .any(|&c| i64::from(c) == cred_curve)

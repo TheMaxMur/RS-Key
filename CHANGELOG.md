@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- The opt-in `composite-pqc` feature enables and advertises five draft composite
+  ML-DSA/ECDSA and ML-DSA/Ed25519 algorithms. Released `-pqc` builds exclude them.
+
 - **Rollback and storage diagnostics (#158).** The firmware and
   `rsk secure-boot status` now read the highest set rollback bit after
   majority voting, including skipped versions. Rescue READ `1E/07` and

@@ -134,6 +134,10 @@ fn armed(perms: u8) -> FidoState {
 
 // A resident makeCredential request for (rp_id, user_id, name).
 fn mc_request(rp_id: &str, uid: &[u8], name: &str) -> std::vec::Vec<u8> {
+    mc_request_alg(rp_id, uid, name, ALG_ES256)
+}
+
+fn mc_request_alg(rp_id: &str, uid: &[u8], name: &str, alg: i64) -> std::vec::Vec<u8> {
     let mut buf = [0u8; 512];
     let n = {
         let mut e = Encoder::new(Cursor::new(&mut buf[..]));
@@ -151,7 +155,7 @@ fn mc_request(rp_id: &str, uid: &[u8], name: &str) -> std::vec::Vec<u8> {
         e.str("id").unwrap().bytes(uid).unwrap();
         e.str("name").unwrap().str(name).unwrap();
         e.u8(4).unwrap().array(1).unwrap().map(2).unwrap();
-        e.str("alg").unwrap().i64(ALG_ES256).unwrap();
+        e.str("alg").unwrap().i64(alg).unwrap();
         e.str("type").unwrap().str("public-key").unwrap();
         e.u8(7)
             .unwrap()
@@ -3056,4 +3060,50 @@ fn enumerate_credentials_refuses_a_present_but_short_rp_hash_without_writing() {
     );
     assert_eq!(fs.write_gen(), generation);
     assert_eq!(output, [0xa5; 256]);
+}
+
+#[cfg(feature = "composite-pqc")]
+#[test]
+fn composite_enumeration_preserves_the_registered_key_after_update() {
+    for suite in crate::composite::SUITES {
+        let (mut fs, mut rng) = setup();
+        crate::tests::uv_optional(&mut fs);
+        let mut out = [0u8; crate::consts::MAX_MSG_SIZE as usize];
+        let mut ctx = Ctx {
+            presence: &mut crate::AlwaysConfirm,
+            dev: dev(),
+            fs: &mut fs,
+            rng: &mut rng,
+            state: &mut FidoState::new(),
+            now_ms: 10,
+        };
+        let req = mc_request_alg("example.com", b"a", "alice", suite.alg);
+        let n = make_credential(&mut ctx, &req, &mut out).unwrap();
+        let mut d = Decoder::new(&out[..n]);
+        d.map().unwrap();
+        assert_eq!(d.u8().unwrap(), 1);
+        d.skip().unwrap();
+        assert_eq!(d.u8().unwrap(), 2);
+        let ad = d.bytes().unwrap();
+        let end = 55 + usize::from(u16::from_be_bytes([ad[53], ad[54]]));
+        let update = subpara_update(&ad[55..end], b"a", "alice2", "Alice Two");
+        let key = ad[end..].to_vec();
+        let mut state = armed(PERM_CM);
+        run(
+            &mut fs,
+            &mut state,
+            &cm_request(0x07, Some(&update), &TOKEN),
+            &mut out,
+        )
+        .unwrap();
+        let rp = subpara_rpidhash(&sha256(b"example.com"));
+        let n = run(
+            &mut fs,
+            &mut state,
+            &cm_request(0x04, Some(&rp), &TOKEN),
+            &mut out,
+        )
+        .unwrap();
+        assert!(out[..n].windows(key.len()).any(|w| w == key));
+    }
 }

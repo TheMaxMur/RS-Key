@@ -16,6 +16,8 @@ extern crate alloc;
 pub mod cbordec;
 pub mod cert;
 pub mod clientpin;
+#[cfg(feature = "composite-pqc")]
+mod composite;
 pub mod config;
 pub mod consts;
 pub mod cose;

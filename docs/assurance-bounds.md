@@ -660,7 +660,7 @@ Every one of the 17 is a `p0-launch` row of `assurance/configurations.toml`, all
 
 #### Method 6 — the production side: which sites own the ordering, and what the five tags and the three columns actually count
 
-`review` over crates/rsk-fido/src/reset.rs::reset crates/rsk-fido/src/reset.rs::sweep crates/rsk-fido/src/reset.rs::is_fido_gate_record crates/rsk-fido/src/state.rs::reset crates/rsk-fido/src/lib.rs::load_keydev crates/rsk-fido/src/reset_assurance.rs::well_formed. cfg: none — every site above is unconditional production code; `reset_assurance.rs` is the exception and is proved absent from every image by `scripts/check.sh:593`. features: none.
+`review` over crates/rsk-fido/src/reset.rs::reset crates/rsk-fido/src/reset.rs::sweep crates/rsk-fido/src/reset.rs::is_fido_gate_record crates/rsk-fido/src/state.rs::reset crates/rsk-fido/src/lib.rs::load_keydev crates/rsk-fido/src/reset_assurance.rs::well_formed. cfg: none — every site above is unconditional production code; `reset_assurance.rs` is the exception and is proved absent from every image by `scripts/check.sh:595`. features: none.
 
 | Bound | Value | What stops being proved |
 |---|---|---|
@@ -1075,7 +1075,7 @@ Every one of the 17 is a `p0-launch` row of `assurance/configurations.toml`, all
 | `bound_files_in_argument` | `6` | anything in a seventh file — and the measurement is the point: the slice page estimated three files, named the tag's file, and missed both writers and the ordering site |
 | `bound_crates` | `2` | a site outside the two crates. A holder of the RAM copy in a third would be outside the argument |
 
-> **Row note (`shipped_relation`).** the four writers are one producer (vendor.rs:610) and three destroyers (vendor.rs:609, config.rs:435, and reset.rs:107 through FidoState::reset -> Drop); the four readers are crates/rsk-fido/src/lib.rs:109, config.rs:421, config.rs:427 and vendor.rs:1013; the two projection sites are crates/rsk-device/src/ctap.rs:261 and crates/rsk-fido/src/reset_assurance.rs:49 and BOTH are cfg-gated, so neither is in a shipped image. Six files and two crates against the THREE files docs/authorization-slice.md:484-487 estimated (seed.rs, state.rs, lib.rs) — the estimate named the tag's file and missed both writers and the ordering site, and seed.rs is the one of the three that contains no `keydev_dec` at all. This bound is a count of sites, not a shrink of a shipped constant, because a review has no other unit
+> **Row note (`shipped_relation`).** the four writers are one producer (vendor.rs:610) and three destroyers (vendor.rs:609, config.rs:435, and reset.rs:107 through FidoState::reset -> Drop); the four readers are crates/rsk-fido/src/lib.rs:111, config.rs:421, config.rs:427 and vendor.rs:1013; the two projection sites are crates/rsk-device/src/ctap.rs:261 and crates/rsk-fido/src/reset_assurance.rs:49 and BOTH are cfg-gated, so neither is in a shipped image. Six files and two crates against the THREE files docs/authorization-slice.md:484-487 estimated (seed.rs, state.rs, lib.rs) — the estimate named the tag's file and missed both writers and the ordering site, and seed.rs is the one of the three that contains no `keydev_dec` at all. This bound is a count of sites, not a shrink of a shipped constant, because a review has no other unit
 
 #### Method 5 — the code twin: the same defect injected into production Rust is caught by the tree's own suite
 

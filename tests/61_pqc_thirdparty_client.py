@@ -31,6 +31,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replug  # noqa: E402
+from pqc_algorithms import GET_INFO_ORDERS  # noqa: E402
 from _device import find_fido2  # noqa: E402
 
 from cryptography.hazmat.primitives.asymmetric import mldsa
@@ -63,7 +64,7 @@ def main():
     # hard-fails on unknown COSE ids); the advertise-pqc build prepends it. The
     # capability is proven either way by the -48 pick below.
     algs = [a["alg"] for a in info.algorithms]
-    assert algs in ([-7, -35, -36, -8], [-49, -48, -7, -35, -36, -8]), f"unexpected algorithms: {algs}"
+    assert algs in GET_INFO_ORDERS, f"unexpected algorithms: {algs}"
     print(f"getInfo algorithms: {algs}")
     dev = replug.reset_fido2(dev, "the clean-slate reset")  # idempotent
 

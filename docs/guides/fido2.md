@@ -303,6 +303,14 @@ The getInfo advertisement is build-gated behind `advertise-pqc`
 three sets in descending security order: ML-DSA-87 (`-50`), ML-DSA-65 (`-49`),
 ML-DSA-44 (`-48`).
 
+The separate `composite-pqc` feature enables and advertises five experimental
+ML-DSA/EC algorithms. Released `-pqc` builds leave this feature off. To advertise
+both sets, build with `scripts/build.sh --features advertise-pqc,composite-pqc`.
+
+Composite credentials require a relying party that verifies both signatures.
+The [draft identifiers](../protocol.md) may change. Keep another sign-in method
+available because firmware without `composite-pqc` cannot use these credentials.
+
 ## Extensions supported
 
 getInfo advertises nine extensions:

@@ -13,7 +13,7 @@ advertise-pqc` so getInfo advertises -49.
 
   1. reset                        -> clean slate (idempotent; asks for a replug,
                                      CTAP 2.1 §6.6 — see replug.py)
-  2. getInfo                      -> advertise-pqc build: -49 leads, then -48;
+  2. getInfo                      -> advertise-pqc build: -50, -49, -48;
                                      maxMsgSize 7609
   3. makeCredential [-49, -7]     -> the first supported entry is selected:
                                      AKP COSE key {1:7, 3:-49, -1:pub(1952)}; the
@@ -30,6 +30,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replug  # noqa: E402
+from pqc_algorithms import GET_INFO_ORDERS  # noqa: E402
 from ctaphid import decode, enc, find, read, send_cbor, write  # noqa: E402
 
 try:
@@ -100,20 +101,14 @@ def main():
         # 1. reset for idempotency (needs a replug: CTAP 2.1 §6.6).
         dev, cid = replug.reset(dev, "step 1's reset")
 
-        # 2. getInfo: the advertise-pqc build advertises both ML-DSA sets, -49
-        # (ML-DSA-65) before -48. The classic default build advertises neither;
-        # -49 is still negotiable there (proven in step 3), so accept both shapes.
+        # 2. getInfo: advertise-pqc lists -50, -49, -48 after any draft composites.
+        # Without it, ML-DSA-65 is still negotiable by explicit request, as
+        # step 3 verifies.
         status, gi = ctap(dev, cid, 0x04)
         assert status == 0x00
         algs = [e["alg"] for e in gi[10]]
-        if -49 in algs:
-            assert algs == [-50, -49, -48, -7, -35, -36, -8], (
-                f"algorithms list changed: {algs}"
-            )
-            print("getInfo: all three ML-DSA sets advertised (advertise-pqc)")
-        else:
-            assert -48 not in algs, f"-48 without -49?: {algs}"
-            print("getInfo: classic algorithms only (default build); -49 still negotiable")
+        assert algs in GET_INFO_ORDERS, f"unexpected algorithms: {algs}"
+        print(f"getInfo algorithms: {algs}")
         assert gi[5] == 7609, f"maxMsgSize {gi[5]}, want 7609"
 
         # 3. ML-DSA-65 registration. CTAP 2.1 §6.1.2 step 3 picks the FIRST

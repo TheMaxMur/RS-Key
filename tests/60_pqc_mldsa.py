@@ -14,7 +14,7 @@ Flash the no-touch build (firmware-test.uf2) — this tool cannot press the butt
                                      CTAP 2.1 §6.6 — see replug.py)
   2. getInfo                      -> default build: -48 NOT advertised (Firefox
                                      strict-parser compat); advertise-pqc build:
-                                     -48 leads; maxMsgSize 7609 either way
+                                     -48 follows -50 and -49; maxMsgSize 7609 either way
   3. makeCredential [-48, -7]     -> the first supported entry is selected:
                                      AKP COSE key {1:7, 3:-48, -1:pub(1312)}; the
                                      attestation stays packed/ES256 by the device
@@ -29,6 +29,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replug  # noqa: E402
+from pqc_algorithms import GET_INFO_ORDERS  # noqa: E402
 from ctaphid import decode, enc, find, read, send_cbor, write  # noqa: E402
 
 try:
@@ -99,22 +100,17 @@ def main():
         # 1. reset for idempotency (needs a replug: CTAP 2.1 §6.6).
         dev, cid = replug.reset(dev, "step 1's reset")
 
-        # 2. getInfo: the default build must NOT advertise -48 (shipped Firefoxes
-        # hard-fail the whole getInfo on an unknown COSE id); the advertise-pqc
-        # build prepends it. Both shapes accepted here — the PQC capability is
-        # proven in step 3.
+        # 2. getInfo: the default build omits -48 because older Firefox versions
+        # reject the whole response on an unknown COSE id. Step 3 proves that
+        # makeCredential still negotiates -48 even when it isn't advertised.
         status, gi = ctap(dev, cid, 0x04)
         assert status == 0x00
         algs = [e["alg"] for e in gi[10]]
-        # Advertised set/order: ES256, ES384, ES512, then EdDSA (-8); advertise-pqc
-        # prepends ML-DSA-65 (-49) then ML-DSA-44 (-48). ES256K (-47) is
-        # implemented but never advertised.
-        if -48 in algs:
-            assert algs == [-49, -48, -7, -35, -36, -8], f"algorithms list changed: {algs}"
-            print("getInfo: ML-DSA-65 (-49) + ML-DSA-44 (-48) advertised (advertise-pqc build)")
-        else:
-            assert algs == [-7, -35, -36, -8], f"classic algorithms list changed: {algs}"
-            print("getInfo: classic algorithms only (Firefox-safe default build)")
+        # ES256, ES384, ES512 and EdDSA come last. advertise-pqc prepends ML-DSA
+        # in descending security order (-50, -49, -48), and composite-pqc puts
+        # the draft suites first. ES256K (-47) is supported but never advertised.
+        assert algs in GET_INFO_ORDERS, f"unexpected algorithms: {algs}"
+        print(f"getInfo algorithms: {algs}")
         assert gi[5] == 7609, f"maxMsgSize {gi[5]}, want 7609"
 
         # 3. ML-DSA-44 registration. CTAP 2.1 §6.1.2 step 3 picks the FIRST
