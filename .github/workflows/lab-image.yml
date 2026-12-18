@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+name: RS-Key Lab image
+
+on:
+  push:
+    branches: [develop, main]
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: lab-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+env:
+  IMAGE: ghcr.io/themaxmur/rs-key-lab
+
+jobs:
+  build:
+    if: github.repository == 'TheMaxMur/RS-Key' && !github.event.deleted
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check release tag
+        if: github.ref_type == 'tag'
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Expected a version tag such as v1.2.3 or v1.2.3-rc.1" >&2
+            exit 1
+          fi
+          git merge-base --is-ancestor HEAD origin/main
+
+      # The Nix build and Docker import together can exceed the runner's free space.
+      - name: Make room on the disposable runner
+        if: runner.environment == 'github-hosted'
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Build and try both emulators
+        run: |
+          nix build .#rs-key-lab-image
+          docker load < result
+          test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' rs-key-lab:local)" = "linux/$ARCH"
+          docker run --rm --pull=never --network none --cap-drop=ALL rs-key-lab:local --backend both demo
+
+      - name: Push the tested platform image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ref="$IMAGE:sha-$GITHUB_SHA-$ARCH"
+          docker tag rs-key-lab:local "$ref"
+          docker push "$ref"
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.ref_type == 'tag'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Publish one tag for both platforms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=(--tag "$IMAGE:$GITHUB_REF_NAME")
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != *-* ]]; then
+            # Rebuilding an older release must not move latest backwards.
+            newest=$(git tag --merged origin/main --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | sed -n '1p')
+            if [[ "$GITHUB_REF_NAME" == "$newest" ]]; then
+              tags+=(--tag "$IMAGE:latest")
+            fi
+          fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create "${tags[@]}" \
+            "$IMAGE:sha-$GITHUB_SHA-amd64" "$IMAGE:sha-$GITHUB_SHA-arm64"
