@@ -160,7 +160,8 @@ Reports identify the emulator and images by hash.
 ### USB/IP
 
 [RS-Key Lab](lab/quickstart.md) starts a Linux shell with a virtual USB
-key attached. Use Docker or Nix to try a client without setting up USB/IP.
+key attached. Supply a client image with Docker or Nix to test without
+setting up USB/IP on the host. The RS-Key client suite lives in `tools/compat`.
 
 `rsk-emu --usbip` exports a USB device to Linux. A guest using `vhci_hcd`
 can run libusb, HID and PC/SC clients through the normal OS stack.

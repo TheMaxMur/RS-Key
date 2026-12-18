@@ -4,14 +4,15 @@
 rs-key-lab:
   tags: [rs-key-lab]
   script:
-    - docker pull ghcr.io/themaxmur/rs-key-lab
+    - docker pull "$LAB_IMAGE"
+    - docker pull "$TEST_IMAGE"
     - mkdir lab-results
     - |
+      docker save -o tests.tar "$TEST_IMAGE"
       docker run --pull=never --rm --network none --cap-drop=ALL \
+        -v "$PWD/tests.tar:/tests.tar:ro" \
         --user "$(id -u):$(id -g)" -v "$PWD/lab-results:/out" \
-        ghcr.io/themaxmur/rs-key-lab --backend both --out /out test all
+        "$LAB_IMAGE" --backend both --out /out run --docker-archive /tests.tar
   artifacts:
     when: always
-    paths: [lab-results/report.json]
-    reports:
-      junit: lab-results/junit.xml
+    paths: [lab-results/]

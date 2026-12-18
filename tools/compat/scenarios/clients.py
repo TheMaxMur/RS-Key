@@ -21,7 +21,7 @@ PQC = ("mldsa44", "mldsa65", "mldsa87")
 
 def tool(client, project, name):
     if client == "stable":
-        return str(Path("/run/current-system/sw/bin") / name)
+        return str(Path("/bin") / name)
     if client == "custom":
         return str(Path(os.environ["RSK_LAB_PREFIX"]) / "bin" / name)
     return str(PREVIEW / project / "bin" / name)
@@ -101,7 +101,7 @@ def login(client, root, alg):
     answer = checked(ssh, "-F", "/dev/null", "-p", "2222", "-i", alg,
                      "-oCertificateFile=" + alg + "-cert.pub", "-oIdentitiesOnly=yes",
                      "-oBatchMode=yes", "-oStrictHostKeyChecking=yes",
-                     "-oUserKnownHostsFile=known_hosts", "lab@127.0.0.1", "id -un", cwd=root)
+                     "-oUserKnownHostsFile=known_hosts", "lab@127.0.0.1", "/bin/id -un", cwd=root)
     require(answer.strip() == b"lab", "SSH certificate login failed")
 
 

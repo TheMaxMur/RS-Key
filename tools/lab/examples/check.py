@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""A user test running inside the disposable VM."""
+"""A user test running inside a project image with libfido2 installed."""
 
 import os
 import subprocess

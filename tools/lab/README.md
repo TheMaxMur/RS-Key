@@ -3,24 +3,20 @@
 
 # RS-Key Lab
 
-Run your client against a virtual USB security key. The lab opens a Linux
-shell with the key attached and the client tools installed.
+Run your own tests with a virtual USB security key. Try the Linux guest
+without a board or any USB setup.
 
 ```sh
 docker run --rm -it ghcr.io/themaxmur/rs-key-lab
 ```
 
-Or use Nix.
+Inside the shell, run `echo "$RSK_LAB_HID"` to find the key. Type `exit`
+to stop the VM. For a test image already on your machine, use Nix.
 
 ```sh
-nix run github:TheMaxMur/RS-Key#rs-key-lab
+nix run github:TheMaxMur/RS-Key#rs-key-lab -- run my-project-tests
 ```
 
-Try `fido2-token -L` in the shell. Type `exit` to shut it down.
-The key starts fresh each time and approves touches automatically.
-Use test accounts only.
-
-[First session](../../docs/lab/quickstart.md) ·
-[Choose an emulator](../../docs/lab/backends.md) ·
-[Test your code](../../docs/lab/development.md) ·
-[CI and reports](../../docs/lab/ci.md)
+See the [quick start](../../docs/lab/quickstart.md),
+[command reference](../../docs/lab/backends.md) and [CI examples](examples/).
+The [RS-Key tests](../compat/README.md) are a separate consumer of this CLI.

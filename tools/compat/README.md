@@ -1,0 +1,40 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+
+# RS-Key compatibility tests
+
+Build this consumer on Linux for the guest architecture. Install the
+[Lab CLI](../lab/README.md) separately.
+
+```sh
+nix build .#rs-key-tests -o tests.tar
+rs-key-lab --backend both run --oci tests.tar -- fido2
+python tools/compat/check.py --oci tests.tar --out results
+python tools/compat/check.py report --out results
+```
+
+The controller uses only the public CLI and files written by this image.
+It compares operations on both emulators and writes report.json and
+junit.xml. The report reader also accepts Lab 1.x reports.
+
+| Lab 1.x | Test image or controller |
+|---|---|
+| `demo` | Pass `-- fido2` after the archive |
+| `test all` | Run the image with no arguments |
+| `test NAME` | Pass `-- NAME` for fido2, pqc, composite, webauthn, libfido2, openssh, browser, cards, piv, openpgp, oath or otp |
+| `test upgrade` | Run check.py with `upgrade` for create, classic and restore against a disposable store |
+| `test stack`, `test display` | Run check.py with `stack` or `display` and `--backend picoem` |
+| `vectors` | Pass `-- vectors` and use the backend's vectors.json as input to `-- replay` |
+| `--script` | Supply custom.py in an input directory and pass `-- custom` |
+| `--libfido2`, `--openssh` | Supply source trees named libfido2 and openssh in the input directory |
+| `--clients` | Pass `--clients stable`, `--clients preview` or `--clients both` to the consumer |
+
+```sh
+rs-key-lab --out sample run --oci tests.tar -- vectors
+rs-key-lab --input sample/native run --oci tests.tar -- replay
+rs-key-lab --input clients run --oci tests.tar -- openssh --clients stable
+python tools/compat/check.py upgrade --oci tests.tar --out migration
+```
+
+Custom client builds take place inside the image. Provide complete source
+trees with any required generated files. The VM has no internet access.

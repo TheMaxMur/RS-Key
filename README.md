@@ -201,7 +201,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/testing.md](docs/testing.md).
 ### No board? Run the emulator
 
 [RS-Key Lab](docs/lab/quickstart.md) opens a Linux shell with a virtual
-USB key attached. Try `fido2-token -L` inside the shell and type `exit` to quit.
+USB key attached. Try `ls -l "$RSK_LAB_HID"` and type `exit` to quit.
 
 ```sh
 docker run --rm -it ghcr.io/themaxmur/rs-key-lab

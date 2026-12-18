@@ -3,55 +3,56 @@
 
 # RS-Key Lab
 
-RS-Key Lab gives you a Linux shell with a virtual USB security key attached.
-You can try a client, build your own version or run the same test against
-two emulators. You don't need a board or USB setup.
+RS-Key Lab gives your application a virtual USB security key. You can run
+your own commands and test images without a board or a change to RS-Key.
 
-## Start with Docker
+## Try the key
 
 ```sh
 docker run --rm -it ghcr.io/themaxmur/rs-key-lab
 ```
 
-Docker picks the image for your CPU. The first download is about 1.7 GB.
-Allow a few minutes for Linux to boot. When you see `RS-Key attached`,
-try these commands in the lab.
+In the Linux shell, check the device path and the smart card service.
 
 ```sh
-fido2-token -L
-fido2-token -I "$RSK_LAB_HID"
+ls -l "$RSK_LAB_HID"
+ls /run/pcscd
+exit
 ```
 
-The first command lists the virtual key. The second shows what it supports.
-Type `exit` to close the lab. Each session starts with a fresh key.
-The lab approves touches automatically, so use test accounts only.
-
-## Start with Nix
+With Nix you can start the same shell or put the launcher on your path.
 
 ```sh
 nix run github:TheMaxMur/RS-Key#rs-key-lab
+nix shell github:TheMaxMur/RS-Key#rs-key-lab
 ```
 
-On Linux, Nix builds the lab on first use. On macOS, start Docker first.
-The launcher downloads the image if needed. From a checkout, use
-`nix run .#rs-key-lab`.
+## Run your project
 
-## Run a test from your terminal
+Build a Linux image with your client, dependencies and test command.
+Use the architecture of the Lab guest, either arm64 or amd64.
 
 ```sh
-docker run --rm ghcr.io/themaxmur/rs-key-lab demo
+docker build -t my-project-tests .
+rs-key-lab run my-project-tests
+rs-key-lab --backend both run my-project-tests
 ```
 
-`demo` registers credentials and verifies signatures, then shuts down.
-It prints the results as JSON and exits with status 0 on success.
-Replace `demo` with `test openssh` to try SSH or `test browser` to run Firefox.
+Lab saves the local image and runs it inside a disposable VM. The test
+can open the FIDO HID device and the guest's PC/SC socket. No host USB
+access or Docker socket in the VM is needed.
 
-The default emulator runs the RS-Key applets directly. To boot the firmware
-on an emulated RP2350, add `--backend picoem`.
+## Use Docker alone
+
+With an existing OCI archive, mount just the file. The outer image
+supplies Lab and the archive supplies the project.
 
 ```sh
-docker run --rm -it ghcr.io/themaxmur/rs-key-lab --backend picoem
+docker run --rm --network none --cap-drop=ALL \
+  -v "$PWD/tests.tar:/tests.tar:ro" \
+  ghcr.io/themaxmur/rs-key-lab run --oci /tests.tar
 ```
 
-See [backends and tests](backends.md), [testing your own code](development.md)
-and [image tags and CI](ci.md).
+For an archive from `docker save`, use `--docker-archive` in place of
+`--oci`. On macOS, the Nix launcher uses Docker too. On Linux you can
+also [attach the key directly](development.md) to an existing test runner.

@@ -18,7 +18,7 @@ def execute(root, *command):
 
 def prepare(project):
     tree = Path("/tmp") / project
-    shutil.copytree(Path("/lab") / project, tree)
+    shutil.copytree(Path("/input") / project, tree)
     for path in tree.rglob("*"):
         path.chmod(path.stat().st_mode | 0o200)
     return tree
@@ -47,7 +47,7 @@ def build(projects):
             execute(tree, "autoreconf", "-fi")
         execute(tree, "bash", "./configure", "--prefix=" + prefix,
                 "--with-privsep-path=/var/empty", "--with-security-key-builtin=yes",
-                "--with-default-path=/run/current-system/sw/bin")
+                "--with-default-path=/bin")
         execute(tree, "make", "-j2", "ssh-keygen", "ssh", "sshd", "sshd-session",
                 "sshd-auth", "ssh-sk-helper")
         for binary in ("ssh-keygen", "ssh", "sshd", "sshd-session", "sshd-auth", "ssh-sk-helper"):

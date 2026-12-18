@@ -5,14 +5,13 @@
   pkgs,
   toolchain,
   nixpkgs,
-  rskPython,
   ccidOverlay,
   sdl2,
   firmware,
 }:
 let
   inherit (pkgs) lib;
-  version = "1.0.0";
+  version = "2.0.0";
   host = pkgs.stdenv.hostPlatform.rust.rustcTarget;
   emu = builtins.fromTOML (builtins.readFile ../tools/emu/Cargo.toml);
   picoem = pkgs.fetchgit {
@@ -87,10 +86,27 @@ let
     inherit
       pkgs
       nixpkgs
-      rskPython
       ccidOverlay
       ;
   };
+  # A change in the consumer's tests must not rebuild Lab's firmware.
+  labFirmware =
+    drv:
+    drv.overrideAttrs {
+      src = lib.fileset.toSource {
+        root = ../.;
+        fileset = lib.fileset.unions [
+          ../.cargo
+          ../Cargo.toml
+          ../Cargo.lock
+          ../crates
+          ../firmware
+          ../rsk-wipe
+          ../scripts/build.sh
+          ../third_party
+        ];
+      };
+    };
   elf = firmware.lib.mkFirmware {
     name = "lab-firmware";
     cargoFlags = [
@@ -98,66 +114,31 @@ let
       "no-touch,advertise-pqc,composite-pqc"
     ];
   };
-  rfc = pkgs.fetchurl {
-    url = "https://www.rfc-editor.org/rfc/rfc10073.txt";
-    hash = "sha256-88Gh4kme7GDFSmM0KBszQTByFMQZOCMKZdu3Edr7Q8A=";
-  };
-  fixtures = pkgs.runCommand "lab-public-fixtures" { } ''
-    mkdir "$out"
-    cp ${../tests/_device.py} "$out/_device.py"
-    cp ${../tests/71_oath.py} "$out/71_oath.py"
-    cp ${../tests/72_yubico_otp.py} "$out/72_yubico_otp.py"
-    ${pkgs.python3}/bin/python ${../tools/lab/fixtures/rfc10073.py} ${rfc} > "$out/rfc10073.json"
-  '';
   arch = pkgs.stdenv.hostPlatform.qemuArch;
   resources = pkgs.writeText "rs-key-lab.json" (
     builtins.toJSON {
       inherit guest arch;
-      tests = fixtures;
       manifest = {
         inherit arch version;
-        firefox = pkgs.firefox.version;
-        opensc = pkgs.opensc.version;
-        gnupg = pkgs.gnupg.version;
-        openssl = pkgs.openssl.version;
-        pythonFido2 = pkgs.python3Packages.fido2.version;
-        draft = "draft-ietf-jose-pq-composite-sigs-07";
         firmware = elf.version;
         picoem = emu.dependencies.rp2350-emu.rev;
         qemu = pkgs.qemu_kvm.version;
-        features = [
-          "no-touch"
-          "advertise-pqc"
-          "composite-pqc"
-        ];
-        clients = {
-          stable = {
-            libfido2 = pkgs.libfido2.version;
-            openssh = pkgs.openssh.version;
-          };
-          preview =
-            let
-              c = import ./lab-clients.nix { inherit pkgs; };
-            in
-            {
-              libfido2 = c.libfido2.src.rev;
-              openssh = c.openssh.src.rev;
-            };
-        };
       };
+      touchImage = "${labFirmware firmware.packages.firmware}/firmware.elf";
       emu = "${device}/bin/rsk-emu";
-      image = "${elf}/lab-firmware.elf";
+      image = "${labFirmware elf}/lab-firmware.elf";
       classicEmu = "${classic}/bin/rsk-emu";
-      classicImage = "${firmware.packages.firmware-no-touch}/firmware-no-touch.elf";
-      displayImage = "${firmware.packages.firmware-display}/firmware-display.elf";
+      classicImage = "${labFirmware firmware.packages.firmware-no-touch}/firmware-no-touch.elf";
+      displayImage = "${labFirmware firmware.packages.firmware-display}/firmware-display.elf";
       rom = "${device}/share/bootrom.bin";
       nc = "${pkgs.netcat}/bin/nc";
       qemu = "${pkgs.qemu_kvm}/bin/qemu-system-${arch}";
     }
   );
+  runtime = import ./lab-runtime.nix { inherit lib; };
   launcher = pkgs.writeShellScriptBin "rs-key-lab" ''
     export RSK_LAB_RESOURCES=${resources}
-    exec ${pkgs.python3}/bin/python -B ${../tools/lab}/lab.py "$@"
+    exec ${pkgs.python3}/bin/python -B ${runtime}/lab.py "$@"
   '';
 in
 {

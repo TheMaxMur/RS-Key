@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+"""Optional standard-library client for a running RS-Key Lab session."""
+
+import json
+import os
+from pathlib import Path
+import socket
+import time
+
+
+def default_socket():
+    return Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / f"rs-key-{os.getuid()}" / "control"
+
+
+class Device:
+    def __init__(self, path=None):
+        self.socket = path or os.environ.get("RSK_LAB_CONTROL") or default_socket()
+
+    def request(self, action):
+        with socket.socket(socket.AF_UNIX) as sock:
+            sock.settimeout(90)
+            sock.connect(str(self.socket))
+            sock.sendall(json.dumps({"action": action}).encode() + b"\n")
+            with sock.makefile("rb") as stream:
+                reply = json.loads(stream.readline(8192))
+        if "error" in reply:
+            raise RuntimeError(reply["error"])
+        return reply
+
+    def status(self):
+        return self.request("status")
+
+    def wait_for_touch(self, timeout=30):
+        deadline = time.monotonic() + timeout
+        while not self.status()["waiting"]:
+            if time.monotonic() >= deadline:
+                raise TimeoutError("no pending user presence request")
+            time.sleep(0.1)
+
+    def touch(self):
+        return self.request("touch")
+
+    def power_cycle(self):
+        return self.request("power-cycle")
+
+    def disconnect(self):
+        return self.request("disconnect")
+
+    def connect(self):
+        return self.request("connect")

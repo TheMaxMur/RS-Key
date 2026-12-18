@@ -3,28 +3,25 @@
 
 """Host contracts that do not need a USB controller or an emulator."""
 
-from base64 import b64encode
 from contextlib import contextmanager
-import json
 from pathlib import Path
 import sys
-import xml.etree.ElementTree as ET
+from types import SimpleNamespace
 
 import pytest
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric import ed25519
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import container
+import control
+import device
 import lab
 import machine
-import picoem
-import reports
-from fixtures.rfc10073 import public_cases
-from scenarios import cards, signatures
-
+import oci
+import rskey
 
 @pytest.mark.parametrize("argv", [
+    "run", "run name --oci x", "exec", "with-key", "device export", "snapshot dest",
+    "--timeout 0 doctor", "--store x --out x run name", "exec --oci a", "--panel shell",
     "--backend both", "--backend native test display", "--backend picoem --touch-delay 1 demo",
     "--timeout 0 test fido2", "demo piv", "vectors", "report", "test custom", "test random",
     "--store saved --out saved demo", "--store saved test cards", "--store saved test upgrade", "--backend both test stack",
@@ -37,10 +34,10 @@ def test_invalid_combinations(argv):
 
 def test_defaults_and_custom_image(tmp_path):
     assert lab.parse([]).command == "shell"
-    assert lab.parse(["test"]).backend == "native"
+    assert lab.parse(["doctor"]).backend == "native"
     image = tmp_path / "example.elf"
     image.write_bytes(b"UF2")
-    argv = ["--backend", "picoem", "--image", str(image), "test", "fido2"]
+    argv = ["--backend", "picoem", "--image", str(image), "exec", "--", "true"]
     with pytest.raises(SystemExit):
         lab.parse(argv)
     image.write_bytes(b"\x7fELF")
@@ -66,42 +63,6 @@ def test_store_exclusive_and_owned(tmp_path):
             pytest.fail("unowned directory accepted")
 
 
-def test_controller_compares_meaning_and_signals_failures(tmp_path, monkeypatch):
-    monkeypatch.setattr(lab, "doctor", lambda _: None)
-    a = {"ok": True, "backend": "native", "seconds": 1, "tests": {"fido2": {"verified": True}}}
-    b = dict(a, backend="picoem", seconds=25)
-    assert lab.compare([a, b])
-    assert not lab.compare([a, dict(b, ok=False)])
-    assert not lab.compare([])
-    b["tests"] = {"fido2": {"verified": False}}
-    replies = iter((a, b))
-    monkeypatch.setattr(lab, "boot", lambda *_a, **_kw: next(replies))
-    args = lab.parse(["--backend", "both", "test", "fido2", "--out", str(tmp_path)])
-    image = tmp_path.parent / (tmp_path.name + ".elf")
-    image.write_bytes(b"fixture")
-    assert lab.run(args, {"manifest": {}, "image": image}) == 1
-    assert reports.summarize(tmp_path) == 1
-    root = ET.parse(tmp_path / "junit.xml").getroot()
-    assert root.get("failures") == "1"
-    assert root[-1].get("name") == "comparison"
-    assert root[-1].find("failure") is not None
-    with pytest.raises(ValueError):
-        reports.prepare(tmp_path)
-
-
-def test_failed_boot_exports_machine_readable_error(tmp_path, monkeypatch):
-    def fail(*args, **kwargs):
-        raise RuntimeError("guest <error>\x1b")
-
-    monkeypatch.setattr(lab, "doctor", lambda _: None)
-    monkeypatch.setattr(lab, "boot", fail)
-    args = lab.parse(["--out", str(tmp_path), "test"])
-    assert lab.run(args, {"manifest": {}}) == 1
-    assert ET.parse(tmp_path / "junit.xml").find("testcase/failure").text == "guest <error>"
-    data = json.loads((tmp_path / "report.json").read_text())
-    assert not data["ok"] and data["schema"] == reports.SCHEMA
-
-
 def test_exit_stops_a_running_device(tmp_path):
     with machine.process([sys.executable, "-c", "import time; time.sleep(0.3)"],
                          tmp_path / "device.log") as child:
@@ -109,43 +70,17 @@ def test_exit_stops_a_running_device(tmp_path):
     assert child.poll() is not None
 
 
-def test_clean_qemu_exit_requires_a_guest_result(monkeypatch):
-    class Stub:
-        def poll(self):
-            return None
-
-        def wait(self, timeout):
-            return 0
-
+def test_clean_qemu_exit_requires_a_guest_result(tmp_path, monkeypatch):
     @contextmanager
     def spawn(args, log, **kwargs):
         log.write_text("device ready")
-        if log.name == "console.log":
-            (log.parent / "output/ready").touch()
-        yield Stub()
+        yield SimpleNamespace(poll=lambda: 0, returncode=0)
 
     monkeypatch.setattr(machine, "process", spawn)
     monkeypatch.setattr(machine, "command", lambda *args: [])
-    monkeypatch.setattr(machine, "ports", lambda count: range(count))
-    with pytest.raises(RuntimeError, match="without a test result"):
-        machine.boot({"emu": "emu", "arch": "x86_64"}, "native", {"command": "test"})
-
-
-@pytest.mark.parametrize("suite", ["piv", "openpgp", "oath", "otp"])
-def test_card_clients_wait_for_exactly_one_reader(monkeypatch, suite):
-    elapsed = 0
-
-    def advance(delay):
-        nonlocal elapsed
-        elapsed += delay
-
-    monkeypatch.setattr(cards.time, "sleep", advance)
-    monkeypatch.setattr(cards.time, "monotonic", lambda: elapsed)
-    monkeypatch.setattr(cards, "readers", lambda: ["RS-Key"] * 2 if elapsed > 12 else [])
-    monkeypatch.setattr(cards.subprocess, "run", lambda *_a, **_kw: pytest.fail("client ran"))
-    with pytest.raises(RuntimeError, match="expected one RS-Key PC/SC reader"):
-        cards.run(suite)
-    assert 12 < elapsed < 13
+    key = SimpleNamespace(usb=1, backend="native", work=tmp_path)
+    with pytest.raises(RuntimeError, match="without a valid result"):
+        machine.boot({"arch": "x86_64"}, key, lab.parse(["exec", "--", "true"]), None, None)
 
 
 def test_guest_paths_and_network(tmp_path):
@@ -160,8 +95,8 @@ def test_guest_paths_and_network(tmp_path):
 
 
 def test_darwin_wrapper_uses_the_public_image_by_default():
-    argv = container.command(["demo"])
-    assert argv[-2:] == ["ghcr.io/themaxmur/rs-key-lab", "demo"]
+    argv = container.command(["doctor"])
+    assert argv[-2:] == ["ghcr.io/themaxmur/rs-key-lab", "doctor"]
     assert {"--pull=missing", "--network=none", "--cap-drop=ALL"} <= set(argv)
     assert "-it" not in argv
 
@@ -170,14 +105,16 @@ def test_darwin_wrapper_only_mounts_explicit_paths(tmp_path):
     source = tmp_path / "client tree"
     source.mkdir()
     output = tmp_path / "results"
-    args = [f"--libfido2={source}", "--out", str(output), "test", "libfido2"]
+    archive = tmp_path / "test.tar"
+    archive.touch()
+    args = [f"--input={source}", "--out", str(output), "run", "--oci", str(archive), "--", "--out", "a"]
     argv = container.command(args, "test-image")
     assert {"--pull=never", "--network=none", "--cap-drop=ALL"} <= set(argv)
-    assert f"type=bind,src={source.resolve()},dst=/lab-libfido2,readonly" in argv
+    assert f"type=bind,src={source.resolve()},dst=/lab-input,readonly" in argv
     assert f"type=bind,src={output.resolve()},dst=/lab-out" in argv
-    assert argv[-5:] == ["--libfido2=/lab-libfido2", "--out", "/lab-out", "test", "libfido2"]
+    assert argv[-6:] == ["run", "--oci", "/lab-oci", "--", "--out", "a"]
     assert "-it" in container.command([])
-    assert argv[-6] == "test-image"
+    assert argv[-10] == "test-image"
 
 
 def test_input_copy_skips_git_and_links(tmp_path):
@@ -192,31 +129,110 @@ def test_input_copy_skips_git_and_links(tmp_path):
     assert [item.name for item in dest.iterdir()] == ["file"]
 
 
-def test_vector_roundtrip_and_negative_control(tmp_path):
-    signer = ed25519.Ed25519PrivateKey.generate()
-    key = {1: 1, 3: -8, -1: 6, -2: signer.public_key().public_bytes_raw()}
-    record = signatures.vector(key, b"example", signer.sign(b"example"))
-    reports.export_vectors(tmp_path, [record])
-    data = json.loads((tmp_path / "vectors.json").read_text())
-    assert data["schema"] == reports.VECTORS
-    assert signatures.replay(data["assertions"][0])["tamper_checks"] == 1
-    with pytest.raises(InvalidSignature):
-        signatures.replay(dict(record, signed=b64encode(b"altered").decode()))
+def test_snapshot_excludes_unrelated_files_and_requires_idle_store(tmp_path):
+    store = tmp_path / "key"
+    copy = tmp_path / "copy"
+    with device.storage(store):
+        (store / "picoem.store").write_bytes(b"flash")
+        (store / "picoem.store.otp").write_bytes(b"otp")
+        (store / "console").touch()
+        with pytest.raises(BlockingIOError):
+            device.snapshot(store, copy)
+    device.snapshot(store, copy)
+    with device.storage(copy):
+        assert (copy / "picoem.store").read_bytes() == b"flash"
+        assert (copy / "picoem.store.otp").read_bytes() == b"otp"
+        assert not (copy / "console").exists()
     with pytest.raises(ValueError):
-        reports.export_vectors(tmp_path, [dict(record, extra="forbidden")])
+        device.snapshot(store, copy)
 
 
-def test_rfc_fixture_uses_only_public_fields():
-    text = json.dumps({"m": "YQ==", "tcId": "id-MLDSA44-Ed25519-SHA512",
-                       "pk": "Yg==", "s": "Yw==", "sk": "omitted"})
-    assert public_cases(text) == {
-        "MLDSA44-Ed25519-SHA512": {"message": "YQ==", "pk": "Yg==", "s": "Yw=="}}
+def test_device_owner_is_not_just_a_port_number():
+    listing = ("Port 01: <Port in Use>\n   1-2 -> usbip://127.0.0.1:23456/rsk-emu\n"
+               "Port 02: <Port in Use>\n   1-3 -> usbip://127.0.0.1:2345/rsk-emu\n")
+    assert control.peer_port(listing, 2345) == 2
+    assert control.peer_port(listing, 234) is None
+    assert control.peer_port(listing.replace("rsk-emu", "foreign"), 2345) is None
 
 
-def test_picoem_requires_a_real_frame_and_stack_bounds(monkeypatch):
-    monkeypatch.setattr(picoem, "inspect", lambda *_: "00" * (240 * 320 * 2))
-    with pytest.raises(RuntimeError, match="frame"):
-        picoem.finish(0, "display")
-    monkeypatch.setattr(picoem, "inspect", lambda *_: "core0_min=100 core0_low=101")
-    with pytest.raises(RuntimeError, match="lower bound"):
-        picoem.finish(0, "stack")
+def test_only_selected_files_and_hid_are_bound():
+    config = {"root": {}, "mounts": [], "process": {
+        "user": {"uid": 1000, "gid": 1000}, "args": ["old"], "env": ["A=B", "RSK_LAB_HID=no"]}}
+    user = oci.configure(config, "/dev/hidraw7", ["entry"], ["--", "two words"], None, True)
+    assert user["uid"] == 1000
+    assert config["process"]["args"] == ["entry", "--", "two words"]
+    assert config["process"]["env"] == ["A=B", "RSK_LAB_HID=/dev/hidraw7"]
+    assert "capabilities" not in config["process"]
+    mounts = {m["destination"]: m for m in config["mounts"]}
+    assert set(mounts) == {"/dev/hidraw7", "/run/udev/data", "/run/pcscd", "/input"}
+    assert "ro" in mounts["/input"]["options"]
+
+
+def test_docker_save_never_mounts_the_daemon(tmp_path, monkeypatch):
+    archive = tmp_path / "image.tar"
+    def save(argv, check):
+        assert argv == ["docker", "image", "save", "-o", archive, "example:1"]
+        assert check
+        archive.touch()
+    monkeypatch.setattr(container.subprocess, "run", save)
+    argv = container.command(["run", "example:1", "--", "arg"], archive=archive)
+    assert argv[-4:] == ["run", "--docker-archive=/lab-docker_archive", "--", "arg"]
+    assert not any("docker.sock" in arg for arg in argv)
+
+
+def test_no_guest_link_is_exported(tmp_path):
+    files, out = tmp_path / "files", tmp_path / "out"
+    files.mkdir()
+    out.mkdir()
+    (files / "outside").symlink_to(tmp_path / "private")
+    with pytest.raises(RuntimeError, match="link"):
+        machine.export(files, out)
+    assert not list(out.iterdir())
+
+
+@pytest.mark.parametrize("statuses", [(0, 0), (23, 0), (0, 17), (7, 9)])
+def test_both_runs_even_if_one_fails(tmp_path, monkeypatch, statuses):
+    results = []
+    def run(key, args, image, out, resources):
+        assert args.argv == ["--arg", "two words"]
+        assert out == tmp_path / key.backend
+        results.append(key.backend)
+        return statuses[len(results) - 1]
+    monkeypatch.setattr(lab, "session", run)
+    args = lab.parse(["--backend", "both", "--out", str(tmp_path), "exec", "--", "--arg", "two words"])
+    assert lab.run(args, {"emu": "emu", "image": "elf", "rom": "rom"}) == (statuses[0] or statuses[1])
+    assert results == ["native", "picoem"]
+
+
+def test_control_is_opt_in_and_touch_is_consumed(tmp_path):
+    import io
+    from contextlib import ExitStack
+    import tempfile
+    with tempfile.TemporaryDirectory(dir="/tmp") as work, ExitStack() as stack:
+        address = Path(work) / "control"
+        args = lab.parse(["--control", str(address), "--manual", "exec", "--", "true"])
+        key = device.Device({"emu": "emu"}, "native", args, tmp_path, tmp_path)
+        key.child = SimpleNamespace(stdin=io.BytesIO())
+        control.start_server(control.Control(key, args), stack)
+        api = rskey.Device(address)
+        assert "touch" in api.status()["actions"]
+        with pytest.raises(TimeoutError):
+            api.wait_for_touch(0.01)
+        key.pending.set()
+        api.wait_for_touch()
+        api.touch()
+        with pytest.raises(RuntimeError, match="pending"):
+            api.touch()
+        assert key.child.stdin.getvalue() == b"\n"
+    assert not address.exists()
+
+
+def test_bulk_reply_uses_actual_length_for_large_reads(monkeypatch):
+    import redir
+    from struct import pack
+    link = redir.Link(None, None)
+    sent = []
+    monkeypatch.setattr(link, "send", lambda *args: sent.append(args))
+    monkeypatch.setattr(link, "submit", lambda ep, size, reply, *_: reply(0, 2, b"ok"))
+    link.transfer(redir.BULK, 55, pack("<BBHIH", 0x83, 0, 0, 0, 1))
+    assert sent == [(redir.BULK, 55, pack("<BBHIH", 0x83, 0, 2, 0, 0) + b"ok")]

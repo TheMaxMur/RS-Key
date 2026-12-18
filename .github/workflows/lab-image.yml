@@ -61,7 +61,10 @@ jobs:
           nix build .#rs-key-lab-image
           docker load < result
           test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' rs-key-lab:local)" = "linux/$ARCH"
-          docker run --rm --pull=never --network none --cap-drop=ALL rs-key-lab:local --backend both demo
+          nix build .#rs-key-tests -o tests.tar
+          docker run --rm --pull=never --network none --cap-drop=ALL \
+            --mount "type=bind,src=$(readlink -f tests.tar),dst=/tests.tar,readonly" \
+            rs-key-lab:local --backend both run --oci /tests.tar -- fido2
 
       - name: Push the tested platform image
         env:

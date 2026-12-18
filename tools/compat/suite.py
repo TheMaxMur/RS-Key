@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+"""Entry point for the RS-Key compatibility image."""
+
+import json
+import os
+import sys
+from pathlib import Path
+import subprocess
+import argparse
+import traceback
+
+import reports
+from scenarios import build, cards, clients, fido
+
+
+def run_suite(path, request, report):
+    all_suites = [*fido.SUITES, "webauthn", "libfido2", "openssh", *cards.SUITES, "browser"]
+    wanted = request["suite"]
+    rows = report["tests"] = {}
+    report["versions"] = json.loads(Path("/etc/lab/versions.json").read_text())
+    selected = {"all": all_suites, "cards": cards.SUITES, "vectors": list(fido.SUITES)}.get(wanted, [wanted])
+    for name in selected:
+        print("Testing", name, flush=True)
+        try:
+            if name in fido.SUITES:
+                vectors = report.setdefault("vectors", []) if request.get("vectors") else None
+                rows[name] = fido.run(path, name, vectors)
+                if name == "composite":
+                    examples = json.loads(Path("/tests/rfc10073.json").read_text())
+                    rows[name]["rfc10073"] = fido.signatures.known_answers(examples)
+            elif name == "stack":
+                rows[name] = fido.run(path, "composite")
+            elif name == "display":
+                rows[name] = {"attached": True}
+            elif name == "upgrade":
+                from scenarios import upgrade
+                rows[name] = upgrade.run(path, request, report)
+            elif name == "browser":
+                from scenarios import browser
+                rows[name] = browser.run()
+            elif name == "webauthn":
+                rows[name] = fido.webauthn(path)
+            elif name in ("libfido2", "openssh"):
+                profiles = request.get("clients", ["stable", "preview"])
+                scenario = clients.libfido2 if name == "libfido2" else clients.openssh
+                if name in request.get("projects", []):
+                    profiles = [*profiles, "custom"]
+                rows[name] = {profile: scenario(path, profile) for profile in profiles}
+            elif name in cards.SUITES:
+                rows[name] = cards.run(name)
+            elif name == "replay":
+                data = json.loads(Path("/input/vectors.json").read_text())
+                if data["schema"] != request["schema"] or not data["assertions"]:
+                    raise ValueError("invalid vector set")
+                rows[name] = {"assertions": [fido.signatures.replay(r) for r in data["assertions"]]}
+            elif name == "custom":
+                subprocess.run([sys.executable, "/input/custom.py"], check=True)
+                rows[name] = {"passed": True}
+            else:
+                raise ValueError(f"unknown suite: {name}")
+        except Exception as exc:
+            traceback.print_exc()
+            rows[name] = {"error": f"{type(exc).__name__}: {exc}"}
+    return bool(rows) and all("error" not in row for row in rows.values())
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("suite", nargs="?", default="all")
+    parser.add_argument("--phase", choices=["create", "classic", "restore"])
+    parser.add_argument("--clients", choices=["stable", "preview", "both"], default="both")
+    args = parser.parse_args()
+    request = {"suite": args.suite, "vectors": args.suite == "vectors", "phase": args.phase,
+               "schema": reports.VECTORS}
+    if args.clients != "both":
+        request["clients"] = [args.clients]
+    if args.phase in ("restore", "classic"):
+        request["handoff"] = json.loads(Path("/input/handoff.json").read_text())
+    projects = [name for name in ("libfido2", "openssh") if (Path("/input") / name).is_dir()]
+    if projects:
+        build.build(projects)
+    request["projects"] = projects
+    result = {"backend": os.environ["RSK_LAB_BACKEND"]}
+    result["ok"] = run_suite(os.environ["RSK_LAB_HID"], request, result)
+    out = Path("/artifacts")
+    if out.is_dir():
+        if "handoff" in result:
+            reports.write(out, "handoff.json", result.pop("handoff"))
+        if result["ok"] and "vectors" in result:
+            reports.export_vectors(out, result.pop("vectors"))
+        reports.save(out, reports.artifact([result], result["versions"], result["ok"]))
+    print(json.dumps(result), flush=True)
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

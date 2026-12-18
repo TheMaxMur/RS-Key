@@ -1,168 +1,175 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Controller for the Nix and container entry points."""
+"""Run a caller's command with a disposable virtual USB key."""
 
 import argparse
 from contextlib import contextmanager
-import fcntl
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import signal
 import subprocess
 import sys
+import tempfile
+import time
 
-from machine import boot
-import reports
-
-SUITES = ("all", "fido2", "pqc", "composite", "webauthn", "libfido2", "openssh", "custom",
-          "browser", "upgrade", "stack", "display", "cards", "piv", "openpgp", "oath", "otp")
+from device import Device, snapshot, storage
+import machine
 
 
 def parse(argv=None):
-    parser = argparse.ArgumentParser(prog="rs-key-lab", allow_abbrev=False)
+    raw = list(sys.argv[1:] if argv is None else argv)
+    split = raw.index("--") if "--" in raw else len(raw)
+    parser = argparse.ArgumentParser(prog="rs-key-lab", allow_abbrev=False,
+                                     epilog="Pass the guest or host command after --")
     parser.add_argument("--backend", choices=["native", "picoem", "both"], default="native")
-    parser.add_argument("--image", type=Path, help="custom combined ELF for picoem")
-    parser.add_argument("--store", type=Path, help="keep simulated device state in a lab directory")
-    parser.add_argument("--touch-delay", type=int, help="native presence delay in milliseconds")
-    parser.add_argument("--clients", choices=["stable", "preview", "both"], default="both")
-    parser.add_argument("--libfido2", type=Path, help="trusted libfido2 source directory")
-    parser.add_argument("--openssh", type=Path, help="trusted OpenSSH portable source directory")
-    parser.add_argument("--script", type=Path, help="Python file for test custom")
-    parser.add_argument("--out", type=Path, help="empty output directory or report directory")
-    parser.add_argument("--replay", type=Path, help="verify an existing lab vector set")
-    parser.add_argument("--timeout", type=int, default=5400, help="seconds per automated guest")
-    parser.add_argument("command", nargs="?", choices=["shell", "test", "doctor", "demo", "version", "vectors", "report"],
-                        default="shell")
-    parser.add_argument("suite", nargs="?", choices=SUITES)
-    args = parser.parse_args(argv)
-    if args.command == "report" and not args.out:
-        parser.error("report requires --out DIR")
-    if args.command == "vectors" and not (args.out or args.replay):
-        parser.error("vectors requires --out DIR or --replay FILE")
-    if args.replay and (args.command != "vectors" or not args.replay.is_file()):
-        parser.error("--replay requires vectors and a file")
-    if bool(args.script) != (args.suite == "custom") or (args.script and not args.script.is_file()):
-        parser.error("test custom requires --script FILE")
-    if any(src and not src.is_dir() for src in (args.libfido2, args.openssh)):
-        parser.error("client sources must be directories")
-    if args.store and args.command == "test" and args.suite in (None, "all", "cards", "oath", "otp"):
-        parser.error("OATH and OTP tests require disposable state")
-    if args.suite == "upgrade" and (args.store or args.touch_delay or args.libfido2 or args.openssh):
-        parser.error("upgrade uses disposable state and bundled clients")
-    if args.suite in ("stack", "display") and args.backend != "picoem":
-        parser.error("stack and display require --backend picoem")
-    if args.out and args.store and args.out.resolve() == args.store.resolve():
-        parser.error("--out and --store require separate directories")
+    parser.add_argument("--transport", choices=["usbip", "usbredir"], default="usbip")
+    parser.add_argument("--image", type=Path, help="combined TrustZone ELF for picoem")
+    parser.add_argument("--classic", action="store_true", help="use the baseline key build")
+    parser.add_argument("--store", type=Path, help="persistent state (disposable by default)")
+    parser.add_argument("--sudo-usbip", action="store_true", help="use sudo -n only for local attach/detach")
+    parser.add_argument("--manual", action="store_true", help="wait for a controlled touch")
+    parser.add_argument("--touch-delay", type=int, help="native touch delay in milliseconds")
+    parser.add_argument("--stack", action="store_true", help="record picoem stack measurements")
+    parser.add_argument("--panel", action="store_true", help="capture the picoem display")
+    parser.add_argument("--control", type=Path, help="local device control socket")
+    parser.add_argument("--usbredir", type=Path, help="USB socket for an external VM")
+    parser.add_argument("--input", type=Path, help="read-only project files for /input")
+    parser.add_argument("--out", type=Path, help="empty directory for session artifacts")
+    parser.add_argument("--repeat", type=int, default=1, help="independent OCI runs in one USB/IP guest")
+    parser.add_argument("--timeout", type=int, default=5400, help="seconds per run")
+    parser.add_argument("--oci", type=Path, help="local OCI image archive")
+    parser.add_argument("--docker-archive", type=Path, help="archive from docker image save")
+    parser.add_argument("command", nargs="?", default="shell", choices=[
+        "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot"])
+    parser.add_argument("subject", nargs="?", help="image name, device action or snapshot destination")
+    args = parser.parse_args(raw[:split])
+    args.argv = raw[split + 1:]
+    args.archive_format = "oci-archive" if args.oci else "docker-archive"
+    if args.sudo_usbip and args.command not in ("with-key", "device"):
+        parser.error("--sudo-usbip requires a local USB/IP session")
+    if args.command == "run":
+        if sum(bool(a) for a in (args.oci, args.docker_archive, args.subject)) != 1:
+            parser.error("run needs one of IMAGE, --oci FILE or --docker-archive FILE")
+        if args.subject and args.subject.startswith("-"):
+            parser.error("invalid image name")
+        if args.input and not args.input.is_dir():
+            parser.error("--input must name a directory")
+    elif args.oci or args.docker_archive or args.input:
+        parser.error("image archives and --input require run")
+    if args.command in ("with-key", "exec") and not args.argv:
+        parser.error("provide a command after --")
+    if args.argv and args.command not in ("with-key", "exec", "run"):
+        parser.error("unexpected command after --")
+    if args.command == "snapshot" and not (args.subject and args.store):
+        parser.error("use --store DIR snapshot DEST")
+    if args.command not in ("run", "device", "snapshot") and args.subject:
+        parser.error("unexpected argument")
+    if args.command == "device" and not args.subject:
+        parser.error("select start, status, touch, stop, connect, disconnect, reset or power-cycle")
+    if args.backend == "both" and args.command in ("shell", "device"):
+        parser.error("a persistent session needs one backend")
+    if args.repeat < 1 or (args.repeat > 1 and (args.command != "run" or args.transport != "usbip"
+                                              or args.stack or args.panel)):
+        parser.error("--repeat needs a positive count and an uninstrumented USB/IP run")
+    if args.timeout <= 0 or (args.touch_delay is not None and
+                             (args.touch_delay <= 0 or args.manual or args.backend != "native")):
+        parser.error("invalid timeout or touch delay")
+    if args.panel or args.stack:
+        if args.backend != "picoem" or not args.out or args.command not in ("exec", "run"):
+            parser.error("--panel and --stack require picoem, --out and a guest command")
     if args.image:
         if args.backend == "native" or not args.image.is_file():
-            parser.error("--image requires an ELF file and --backend picoem or both")
+            parser.error("--image requires an ELF and the picoem backend")
         with args.image.open("rb") as stream:
             if stream.read(4) != b"\x7fELF":
                 parser.error("--image requires a combined ELF")
-    if args.suite and args.command != "test":
-        parser.error("only test accepts a suite")
-    if args.timeout <= 0:
-        parser.error("--timeout must be positive")
-    if args.touch_delay is not None and (args.touch_delay <= 0 or args.backend != "native"):
-        parser.error("--touch-delay requires native and a positive delay")
-    if args.backend == "both" and args.command == "shell":
-        parser.error("select one backend for the interactive shell")
+    if args.classic and (args.image or args.panel or (args.manual and args.backend != "native")):
+        parser.error("conflicting firmware options")
+    if args.out and args.store and args.out.resolve() == args.store.resolve():
+        parser.error("keep output and state separate")
+    if args.command == "device" and args.subject == "export" and not args.usbredir:
+        parser.error("device export requires --usbredir PATH")
+    if args.usbredir and (args.command, args.subject) != ("device", "export"):
+        parser.error("--usbredir PATH requires device export")
+    if args.transport == "usbredir" and args.command not in ("run", "exec", "shell"):
+        parser.error("--transport selects a guest transport")
     return args
 
 
 @contextmanager
-def storage(path):
-    if path is None:
-        yield None
-        return
-    path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    marker = path / ".rs-key-lab"
-    if not any(path.iterdir()):
-        marker.touch(mode=0o600, exist_ok=False)
-    if not marker.is_file() or any(entry.is_symlink() for entry in path.iterdir()):
-        raise ValueError("--store requires an empty directory or a lab store without symlinks")
-    with marker.open("rb") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        yield path
+def archive(args, work):
+    image = args.oci or args.docker_archive
+    if image and not image.is_file():
+        raise ValueError(f"missing image archive: {image}")
+    if args.command == "run" and args.subject:
+        image = work / "docker.tar"
+        subprocess.run(["docker", "image", "save", "-o", image, args.subject], check=True)
+    yield image
 
 
 def doctor(resources):
-    for key in ("emu", "nc", "qemu", "image", "rom", "guest", "classicEmu",
-                "classicImage", "displayImage", "tests"):
-        if not Path(resources[key]).exists():
-            raise RuntimeError(f"missing {key}")
-    for key, option in (("emu", "--help"), ("qemu", "--version")):
-        subprocess.run([resources[key], option], check=True, timeout=15, stdout=subprocess.DEVNULL)
+    for name in ("emu", "nc", "qemu", "image", "rom", "classicEmu", "classicImage",
+                 "touchImage", "displayImage"):
+        if not Path(resources[name]).is_file():
+            raise RuntimeError(f"missing {name}")
     for name in ("kernel", "initrd", "params", "store.img"):
         if not (Path(resources["guest"]) / name).is_file():
             raise RuntimeError(f"missing guest {name}")
+    subprocess.run([resources["qemu"], "--version"], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([resources["emu"], "--help"], check=True, stdout=subprocess.DEVNULL)
 
 
-def compare(runs):
-    if not runs or not all(run["ok"] for run in runs):
-        return False
-    return all(run.get("tests") == runs[0].get("tests") for run in runs)
+def session(device, args, image, out, resources):
+    from control import controller
+    with device.running(args.timeout), controller(device, args) as control:
+        if args.command == "with-key":
+            return control.execute(args.argv, args.timeout)
+        if args.command == "device":
+            return control.serve()
+        return machine.boot(resources, device, args, image, out)
 
 
 def run(args, resources):
-    if args.command == "report":
-        return reports.summarize(args.out)
+    if args.command == "snapshot":
+        snapshot(args.store, Path(args.subject))
+        return 0
     if args.command == "version":
         print(json.dumps(resources["manifest"], indent=2))
         return 0
-    doctor(resources)
     if args.command == "doctor":
+        doctor(resources)
         print(f"rs-key-lab {resources['manifest']['version']} / {resources['arch']} / QEMU TCG")
         return 0
-    backends = ("native", "picoem") if args.backend == "both" else (args.backend,)
-    clients = ["stable", "preview"] if args.clients == "both" else [args.clients]
-    suite = "fido2" if args.command == "demo" else args.suite or "all"
-    request = {"command": args.command, "suite": suite, "clients": clients}
-    inputs = {k: v for k, v in (("libfido2", args.libfido2), ("openssh", args.openssh)) if v}
-    request["projects"] = list(inputs)
-    if args.script:
-        inputs["custom.py"] = args.script
-    if args.replay:
-        inputs["vectors.json"] = args.replay
-        request.update(suite="replay", schema=reports.VECTORS)
-    elif args.command == "vectors":
-        request.update(suite="vectors", vectors=True)
-    reports.prepare(args.out)
-    runs, vectors = [], []
-    with storage(args.store) as state:
-        for backend in backends:
-            print(f"Starting {backend}...", file=sys.stderr, flush=True)
-            try:
-                if suite == "upgrade":
-                    from experiments import upgrade
-                    result = upgrade(resources, backend, request, args.image, args.timeout)
-                else:
-                    result = boot(resources, backend, request, image=args.image, state=state,
-                                  timeout=args.timeout, delay=args.touch_delay, inputs=inputs)
-            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
-                result = {"backend": backend, "ok": False, "error": str(error)}
-            vectors.extend(result.pop("vectors", []))
-            runs.append(result)
-    ok = compare(runs)
-    manifest = dict(resources["manifest"])
-    if "picoem" in backends:
-        default = "displayImage" if suite == "display" else "image"
-        elf = args.image or Path(resources[default])
-        manifest["elf_sha256"] = sha256(elf.read_bytes()).hexdigest()
-        if args.image:
-            manifest.update(firmware="custom", features=None)
-        elif suite == "display":
-            manifest["features"] = ["display"]
-    report = reports.artifact(runs, manifest, ok)
+    if args.command == "device" and args.subject not in ("serve", "export"):
+        from control import client
+        return client(args)
     if args.out:
-        reports.save(args.out, report)
-        if ok and request.get("vectors"):
-            reports.export_vectors(args.out, vectors)
-    print(json.dumps(report), flush=True)
-    return 0 if ok else 1
+        args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if any(args.out.iterdir()):
+            raise ValueError("--out must be empty")
+    backends = ("native", "picoem") if args.backend == "both" else (args.backend,)
+    code = 0
+    with storage(args.store) as state, tempfile.TemporaryDirectory(prefix="rsk-") as directory:
+        root = Path(directory)
+        with archive(args, root) as image:
+            for backend in backends:
+                work = root / backend
+                work.mkdir(mode=0o700)
+                out = args.out / backend if args.out else None
+                if out:
+                    out.mkdir()
+                device = Device(resources, backend, args, work, state or work)
+                start = time.monotonic()
+                try:
+                    status = session(device, args, image, out, resources)
+                except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+                    print(f"{backend}: setup or runtime error: {error}", file=sys.stderr)
+                    status = 125
+                print(f"{backend}: exit {status} ({time.monotonic() - start:.2f}s)", file=sys.stderr)
+                code = code or status
+    return code
 
 
 def stop(signum, frame):
@@ -172,9 +179,8 @@ def stop(signum, frame):
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, stop)
     try:
-        args = parse()
-        sys.exit(run(args, json.loads(Path(os.environ["RSK_LAB_RESOURCES"]).read_text())))
+        sys.exit(run(parse(), json.loads(Path(os.environ["RSK_LAB_RESOURCES"]).read_text())))
     except KeyboardInterrupt:
         sys.exit(130)
-    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         sys.exit(f"rs-key-lab: {error}")

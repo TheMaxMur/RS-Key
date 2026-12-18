@@ -58,5 +58,5 @@ def run(suite):
         finally:
             checked("gpgconf", "--kill", "all")
         return {"selected": True, "gnupg": True}
-    subprocess.run([sys.executable, "/lab/tests/" + TESTS[suite]], check=True, timeout=300)
+    subprocess.run([sys.executable, "/tests/" + TESTS[suite]], check=True, timeout=300)
     return {"pcsc": True, "suite": TESTS[suite]}

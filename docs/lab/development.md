@@ -3,82 +3,81 @@
 
 # Develop with RS-Key Lab
 
-Run these commands in your project directory on the host. With Nix,
-open a shell that puts `rs-key-lab` on your path.
+## Bring your own tests
+
+Keep your Dockerfile, scripts and CI configuration in your project.
+An image can use its usual ENTRYPOINT, CMD, working directory, environment
+and user. Pass arguments after `--` to replace CMD and keep ENTRYPOINT.
 
 ```sh
-nix shell github:TheMaxMur/RS-Key#rs-key-lab
+rs-key-lab run my-tests -- pytest -q
+rs-key-lab --input fixtures --out results run my-tests
 ```
 
-## Test a client checkout
+`/input` is read-only. Lab omits symlinks, special files, `.git`, `.env`,
+`build` and `target`. Supply a dedicated input directory. With `--out`,
+write reports under `/artifacts` in the image. Use `/out/files` for a
+plain guest command. Lab supplies `RSK_LAB_BACKEND` and `RSK_LAB_HID`.
+Clients may also use normal discovery. Select the HID interface if a
+client lists the same key on both HID and PC/SC.
 
-Point the lab at your source directory. For example, from a libfido2 checkout
-run
+## Attach to a Linux runner
+
+Use a dedicated Linux runner with usbip, the vhci_hcd kernel module
+and read/write permission on the virtual HID node. For smart cards,
+start pcscd with a CCID driver that recognizes 1209:f1d2.
+Run the test as your normal user.
 
 ```sh
-rs-key-lab --libfido2 . test libfido2
+rs-key-lab with-key -- make check
+rs-key-lab device start
+rs-key-lab device status
+rs-key-lab device stop
 ```
 
-For OpenSSH, run this from your portable OpenSSH checkout.
+If attach and detach require elevation, `--sudo-usbip` uses noninteractive
+sudo for those operations only. The caller needs an existing permission
+to perform them. Run `device serve` in the foreground for diagnostics.
+
+`device disconnect` detaches the owned VHCI port. `device connect` imports
+it again. A new USB/IP attachment starts a fresh device session. Do not rely
+on RAM surviving a replug. `device reset` asks the kernel to reset the
+attached USB device and needs write access to its USB bus node.
+`device power-cycle` restarts the emulator and reattaches with the same
+flash and OTP. It clears RAM and pending confirmations.
+
+## Control a touch
+
+In one Linux terminal run `rs-key-lab --manual run my-tests`. In another,
+use `rs-key-lab device status` and then `rs-key-lab device touch` while
+`waiting` is true. Set PINs through the normal client API. Lab rejects
+touches without a pending request.
+
+The local API accepts one JSON line such as `{"action":"status"}` per
+Unix socket connection. The reply contains the backend, readiness,
+pending touch, optional host HID path and supported actions, or an
+`error` string. Select `--control PATH` under a private directory to
+run concurrent sessions. The default socket lives in `rs-key-UID/control`
+under XDG_RUNTIME_DIR or /tmp. A host command gets `RSK_LAB_CONTROL`.
+The optional [Python client](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/rskey.py)
+uses only the standard library. See the [pytest example](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/examples/conftest.py).
+
+## Attach to your own VM
+
+On Linux, start the foreground export in a private directory.
 
 ```sh
-rs-key-lab --openssh . test openssh
+mkdir -m 700 sockets
+rs-key-lab device export --usbredir "$PWD/sockets/key"
 ```
 
-The lab copies the source into the guest and builds it there. Look for
-`custom` in the results alongside the bundled clients. To try the tools
-by hand, leave off `test libfido2` or `test openssh`. Your build comes
-first on the guest's `PATH`.
-
-To test two changes together, pass both directories. The lab builds
-libfido2 first and links OpenSSH against it.
+Add the following arguments to a QEMU command with USB redirection support.
 
 ```sh
-rs-key-lab --libfido2 ./libfido2 --openssh ./openssh-portable test openssh
+-device qemu-xhci,id=labusb \
+-chardev socket,id=key,path="$PWD/sockets/key" \
+-device usb-redir,bus=labusb.0,chardev=key
 ```
 
-With Docker, mount the checkout read-only. From the libfido2 directory run
-
-```sh
-docker run --rm -v "$PWD:/src:ro" ghcr.io/themaxmur/rs-key-lab --libfido2 /src test libfido2
-```
-
-Use a clean checkout. The guest has no internet access. The lab skips
-symbolic links and directories named `.git`, `build` or `target`.
-
-## Use your own firmware
-
-```sh
-rs-key-lab --backend picoem --image ./combined.elf test fido2
-```
-
-Use a combined TrustZone ELF with the RS-Key USB identity and flash layout.
-For unattended tests, build it with automatic touch approval. The lab runs
-the ELF in picoem. It never flashes a board.
-
-## Run a Python test
-
-From the RS-Key repository, try the example first.
-
-```sh
-rs-key-lab --script tools/lab/examples/check.py test custom
-```
-
-The script runs in the guest with `RSK_LAB_HID` set to the virtual key's
-device path. Exit with status 0 to pass. Use only source trees, scripts
-and images you trust.
-
-## Share a test case
-
-```sh
-rs-key-lab vectors --out samples
-rs-key-lab vectors --replay samples/vectors.json
-```
-
-The first command saves public assertions. The second verifies them again.
-Share `vectors.json` and the output of `rs-key-lab version`. Keep the
-device store private.
-
-The `rs-key-lab/vectors/1` format uses three Base64 fields per assertion.
-`cose` holds the CBOR public key, `signed` holds the authenticator data
-followed by the client data hash and `signature` holds the signature.
+The guest can enumerate the key during boot. Stop the export with
+`rs-key-lab device stop` after the VM exits.

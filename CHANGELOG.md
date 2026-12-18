@@ -38,9 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
-- [RS-Key Lab](tools/lab/README.md) runs USB clients against a virtual
-  security key with Docker or Nix. Choose the native emulator or boot the
-  firmware on an emulated RP2350 with picoem.
+- [RS-Key Lab 2.0.0](tools/lab/README.md) runs your own commands and OCI
+  images with a virtual key. The 1.x test commands have moved to the
+  [RS-Key compatibility suite](tools/compat/README.md). Scripts using them
+  need to switch to the new CLI.
 
 - The picoem USB host controller now limits IN replies to the requested
   transfer length, matching the native emulator for short PC/SC reads.

@@ -67,7 +67,6 @@
             sdl2
             firmware
             ;
-          inherit (hostTools) rskPython;
           ccidOverlay = self.overlays.ccid-rs-key;
         };
         apps' = import ./nix/apps.nix {
@@ -85,12 +84,18 @@
           }
           // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
             rs-key-lab = pkgs.writeShellScriptBin "rs-key-lab" ''
-              exec ${pkgs.python3}/bin/python -B ${./tools/lab}/container.py "$@"
+              exec ${pkgs.python3}/bin/python -B ${
+                import ./nix/lab-runtime.nix { inherit (pkgs) lib; }
+              }/container.py "$@"
             '';
           }
           # The guest for the USB-stack suites. Linux only — it exists to own a
           # `vhci_hcd`, and there is no such thing to own elsewhere.
           // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {
+            rs-key-tests = import ./nix/compat.nix {
+              inherit pkgs;
+              inherit (hostTools) rskPython;
+            };
             rs-key-lab-device = lab.device;
             rs-key-lab-guest = lab.guest;
             rs-key-lab = lab.launcher;

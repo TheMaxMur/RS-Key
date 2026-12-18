@@ -3,54 +3,44 @@
 
 # Lab architecture
 
-The launcher starts one `rsk-emu` process and one Linux VM. A run with
-`--backend both` repeats that sequence with the other emulator. The guest
-and device have independent lifetimes. All automated commands stop both
-processes on completion or timeout.
+Lab starts one emulator per session. A Linux client can attach to it
+directly. For a guest command, Lab boots a minimal NixOS system with
+stock QEMU and software CPU emulation. The host needs neither KVM nor a
+USB driver for this path.
 
-```text
-Firefox / libfido2 / OpenSSH / OpenSC / GnuPG
-                Linux HID and PC/SC
-                       vhci
-                        |
-           restricted QEMU USB/IP link
-                        |
-            rsk-emu on host loopback
-             /                   \
-       applet crates         RP2350 in picoem
-                             BootROM + S/NS ELF
-```
+| Component | Responsibility |
+|---|---|
+| Emulator | Run the virtual key and maintain its flash and OTP state |
+| Launcher | Own the processes, state lock, timeout and optional control socket |
+| Linux guest | Import the USB device, expose hidraw and run pcscd |
+| Project | Supply code, client tools, input data, assertions and reports |
 
-The VM uses QEMU TCG, two virtual CPUs, 2 GiB of RAM and a read-only
-SquashFS system image. Its root filesystem is temporary. A single guest
-forwarding rule connects the USB/IP client to the current emulator on
-loopback. There is no default route. The kernel USB stack, HID libraries,
-PC/SC daemon, matching CCID driver and client software all run in the VM.
-Both emulators limit IN completions to the host's USB request length, even
-when the last packet contains more bytes than the remaining buffer.
+## USB
 
-The controller supplies a read-only input directory and a temporary output
-directory via 9p. Each run copies only the requested source trees or files
-and the built-in scenarios. The device store stays on the controller side.
-Default stores are disposable. A dedicated `--store DIR` uses separate
-backend filenames, an ownership marker and a lock. Keep these files private.
-They can contain simulated flash, OTP and credential material.
+The default guest connects via USB/IP on an isolated virtual network.
+The other transport uses a private Unix socket, QEMU's xHCI controller
+and `usb-redir`. The bridge forwards control, interrupt and bulk transfers
+to the same emulator USB/IP export. It tracks outstanding transfers so a
+pending HID read can coexist with CCID traffic. No USB/IP attach runs
+in the guest with this transport.
 
-The guest shell has root privileges inside the VM. Use trusted ELF images,
-source trees and scripts. Client build scripts and custom tests can modify
-the guest and its reports. Treat a shared host running another user's code
-as a separate isolation problem. Run on a trusted machine and avoid mounting
-a home directory or persistent credentials.
+The guest selects the FIDO report descriptor of the virtual 1209:f1d2
+device on the selected controller. Ambiguous devices fail startup. The
+guest never imports a physical key from the host.
 
-## Reproducibility
+## Image execution
 
-The flake locks the build inputs. The lab pins the
-[RS-Key fork of picoem](https://github.com/TheMaxMur/picoem) at the revision
-in the emulator manifest and checks the BootROM digest. The device package
-retains the fork's licenses, notices and ROM license in `share/licenses`.
-The two Nix client overrides pin source revisions and hashes. Run
-`rs-key-lab version` to record the selected versions.
+Lab copies the supplied archive and optional input directory to a
+read-only share. Inside the VM, skopeo imports the local archive, umoci
+unpacks it onto disposable storage, and crun starts the process. Use
+trusted images. Lab does not verify signatures. The guest has no route
+to the internet. Install packages and fetch test data when building your
+image. The image's configured user gets access to the selected HID node,
+udev data and the guest PC/SC socket. The emulator's state directory
+and control socket stay outside the guest.
 
-For timing and physical behavior, repeat the test on a board. Automatic
-touch approval, random number generation and execution speed differ
-between the lab and hardware.
+Only files written to the output share are candidates for export. The
+launcher reads them after VM shutdown and rejects links and special files.
+Treat all output as project data, including any secrets your tests print.
+Use disposable test credentials. A virtual key cannot establish physical
+presence or reproduce board timing, electrical behavior or hardware isolation.
