@@ -28,8 +28,8 @@ use std::path::Path;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
+use crate::usb_port::UrbSink;
 use crate::usbip::{EPIPE, Ret, Urb};
-use crate::usbip_server::UrbSink;
 use descriptors::Layout;
 use wire::{Packet, Transfer, send};
 
@@ -116,6 +116,7 @@ impl<'a> Session<'a> {
         match (kind, data.as_slice()) {
             (wire::RESET, []) => {
                 self.cancel(|_| true);
+                self.port.reset();
                 self.configuration = 0;
             }
             (wire::SET_CONFIG, [value]) => {

@@ -235,6 +235,7 @@ struct CcidFlight {
 }
 
 struct Board {
+    timing: bool,
     view: Option<super::window::View>,
     display_input: Option<super::touch::SharedTouch>,
     opts: Options,
@@ -426,6 +427,7 @@ impl Board {
             ccid_queue: VecDeque::new(),
             ccid: None,
             replugs: Vec::new(),
+            timing: std::env::var_os("RSK_EMU_USB_TIMING").is_some(),
             press_until: None,
             usbip_info: None,
             boot_mode: BootMode::Image,
@@ -732,7 +734,12 @@ impl Board {
                 self.replugs.push(done);
                 return Some(End::PowerCycle);
             }
-            Request::Touch => {
+            Request::Touch(line) => {
+                if !crate::presence::current(&line)
+                    || (std::env::var("RSK_EMU_EVENTS").as_deref() == Ok("2") && !self.touch_asked)
+                {
+                    return None;
+                }
                 self.chip.press_bootsel(true);
                 self.press_until = Some(self.chip.now_ns() + TOUCH_NS);
             }
@@ -743,6 +750,7 @@ impl Board {
             }
             Request::Urb(urb) => self.submit_urb(urb, dead),
             Request::Unlink { seqnum, pending } => {
+                self.timing("unlink", seqnum, 0, 0);
                 let mut found = false;
                 if let Owner::Usbip { urbs, .. } = &mut self.owner {
                     let id = urbs.iter().find(|(_, u)| u.0 == seqnum).map(|(id, _)| *id);
@@ -753,7 +761,29 @@ impl Board {
                 }
                 let _ = pending.send(found);
             }
+            Request::UsbReset => {
+                self.timing("reset", 0, 0, 0);
+                if let Owner::Usbip { urbs, .. } = &mut self.owner {
+                    urbs.clear();
+                    self.hc.reset_port(self.chip.now_ns(), self.chip.cycles());
+                    if let Some(dev) = &self.device {
+                        self.hc.set_endpoints(dev.endpoints());
+                    }
+                    self.configure = Configure::Idle;
+                    if self.touch_asked {
+                        crate::presence::announce(false);
+                        self.touch_asked = false;
+                    }
+                    if self.press_until.take().is_some() {
+                        self.chip.press_bootsel(false);
+                    }
+                }
+            }
             Request::UsbipDetach => {
+                if self.touch_asked {
+                    self.touch_asked = false;
+                    crate::presence::announce(false);
+                }
                 self.owner = Owner::Sockets;
                 return Some(self.boot_mode.handover());
             }
@@ -874,7 +904,18 @@ impl Board {
         }
     }
 
+    fn timing(&self, op: &str, seq: u32, ep: u8, len: usize) {
+        if self.timing {
+            eprintln!(
+                "urb wall={} chip={} op={op} seq={seq} ep={ep} len={len}",
+                self.wall_ns(),
+                self.chip.now_ns()
+            );
+        }
+    }
+
     fn submit_urb(&mut self, urb: Urb, dead: bool) {
+        self.timing("submit", urb.seqnum, urb.ep, urb.want);
         let Owner::Usbip { rets, urbs } = &mut self.owner else {
             return;
         };
@@ -954,6 +995,17 @@ impl Board {
         if self.configure.waits_on(c.id) {
             self.configured_step(c);
             return;
+        }
+        if self.timing
+            && let Owner::Usbip { urbs, .. } = &self.owner
+            && let Some(&(seq, input, n, ep)) = urbs.get(&c.id)
+        {
+            let len = match &c.outcome {
+                Outcome::Done(data) if input => data.len(),
+                Outcome::Done(_) => n,
+                _ => 0,
+            };
+            self.timing("done", seq, ep, len);
         }
         if let Owner::Usbip { rets, urbs } = &mut self.owner {
             if let Some((seqnum, dir_in, out_len, ep)) = urbs.remove(&c.id) {

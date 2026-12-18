@@ -14,8 +14,9 @@ use rsk_usb::ccid::MAX_CCID_MSG;
 use rsk_usb::ctaphid::HID_RPT_SIZE;
 
 use crate::ccid::{OP_CCID, OP_REPLUG, send};
+use crate::usb_port::UrbSink;
 use crate::usbip::{Ret, Urb, UsbDeviceInfo};
-use crate::usbip_server::{Backend, UrbSink};
+use crate::usbip_server::Backend;
 
 pub type Report = [u8; HID_RPT_SIZE];
 
@@ -46,7 +47,7 @@ pub enum Request {
         done: Sender<()>,
     },
     /// A line on the terminal: the BOOTSEL button, pressed.
-    Touch,
+    Touch(String),
     UsbipAttach {
         rets: Sender<Ret>,
     },
@@ -55,6 +56,7 @@ pub enum Request {
         seqnum: u32,
         pending: Sender<bool>,
     },
+    UsbReset,
     UsbipDetach,
 }
 
@@ -173,8 +175,8 @@ fn serve_ccid(mut stream: TcpStream, chip: &Sender<Request>) -> io::Result<()> {
 /// Each line on the terminal presses the button once.
 pub fn read_touches(chip: Sender<Request>) {
     std::thread::spawn(move || {
-        for _ in io::stdin().lock().lines().map_while(Result::ok) {
-            if chip.send(Request::Touch).is_err() {
+        for line in io::stdin().lock().lines().map_while(Result::ok) {
+            if chip.send(Request::Touch(line)).is_err() {
                 return;
             }
         }
@@ -209,6 +211,10 @@ impl Backend for UsbipPort {
 }
 
 impl UrbSink for UsbipPort {
+    fn reset(&mut self) {
+        let _ = self.chip.send(Request::UsbReset);
+    }
+
     fn attach(&mut self, rets: Sender<Ret>) {
         let _ = self.chip.send(Request::UsbipAttach { rets });
     }

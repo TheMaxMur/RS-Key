@@ -408,3 +408,24 @@ fn an_address_cannot_be_handed_out_twice() {
             .is_err()
     );
 }
+
+#[test]
+fn reset_revokes_in_flight_writes_without_unplugging() {
+    let (shared, mut port, rx) = wired();
+    shared.lock().unwrap().events.clear();
+    bind_response(false, epoch());
+    port.reset();
+    let mut bus = UsbIpBus {
+        shared: shared.clone(),
+    };
+    assert!(matches!(crate::park::block_on(bus.poll()), Event::Reset));
+    assert!(shared.lock().unwrap().events.is_empty());
+    assert!(!shared.lock().unwrap().ep_in[EP].enabled);
+    let mut s = shared.lock().unwrap();
+    let cx = Context::from_waker(Waker::noop());
+    assert!(matches!(
+        s.ep_write(EP, MPS, b"old", &cx),
+        Poll::Ready(Err(EndpointError::Disabled))
+    ));
+    assert!(rx.try_recv().is_err());
+}

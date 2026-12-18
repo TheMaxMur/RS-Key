@@ -32,6 +32,7 @@ mod shots;
 mod signals;
 mod store;
 mod taps;
+mod usb_port;
 mod usbip;
 mod usbip_driver;
 mod usbip_server;
@@ -86,6 +87,7 @@ usage: rsk-emu [options]
   --screenshots <dir> write the docs' display screens as PNGs and exit
   --usbip [addr]      serve USB/IP (default 127.0.0.1:3240) so a Linux host can
                       attach the emulator as a REAL USB device
+  --capabilities      print the launcher compatibility record as JSON
   --usbredir <path>   expose the key to QEMU on a Unix socket (TCP ports off by default)
   --trace             log every command and its status
   --security-trace <file>
@@ -176,6 +178,15 @@ fn main() {
             "--fido-port" => fido_port = Some(parse_port(&value("--fido-port"))),
             "--ccid-port" => ccid_port = Some(parse_port(&value("--ccid-port"))),
             "--store" => cfg.store = Some(value("--store").into()),
+            "--capabilities" => {
+                println!(
+                    r#"{{"api":1,"arch":"{}","os":"{}","events":2,"version":"{}"}}"#,
+                    std::env::consts::ARCH,
+                    std::env::consts::OS,
+                    env!("CARGO_PKG_VERSION")
+                );
+                return;
+            }
             "--touch" => touch = true,
             "--auto-touch-ms" => auto_touch = Some(parse_millis(&value("--auto-touch-ms"))),
             "--display" => cfg.display = true,

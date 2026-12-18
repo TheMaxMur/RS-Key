@@ -8,9 +8,13 @@ use std::io::Read;
 struct Port {
     submitted: Vec<Urb>,
     cancelled: Vec<u32>,
+    resets: usize,
 }
 
 impl UrbSink for Port {
+    fn reset(&mut self) {
+        self.resets += 1;
+    }
     fn attach(&mut self, _: mpsc::Sender<Ret>) {}
     fn detach(&mut self) {}
     fn submit(&mut self, urb: Urb) {
@@ -117,6 +121,7 @@ fn reset_and_stop_discard_late_interrupts() -> io::Result<()> {
     check(&mut frames, 103, 0, &[0x81, 0, 3, 0, b'h', b'i', b'd'])?;
     check(&mut frames, 17, 44, &[0, 0x81])?;
     assert!(frames.is_empty() && key.pending.is_empty());
+    assert_eq!(port.resets, 1, "RESET must reach the USB device");
     assert_eq!(port.cancelled, [2, 4]);
     assert_eq!(port.submitted.len(), 4);
     Ok(())

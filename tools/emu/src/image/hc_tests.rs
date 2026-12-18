@@ -702,3 +702,28 @@ fn different_pipes_wait_for_the_bus_and_a_nak_does_not_starve_them() {
         "NAKing pipe starved the other interface"
     );
 }
+
+#[test]
+fn warm_bus_reset_readdresses_the_device_before_a_new_setup() {
+    let (mut hc, mut fw, _) = bench();
+    let mut now = 0;
+    ready(&mut hc, &mut fw, &mut now);
+    bulk_pair(&mut hc, &mut fw);
+    let old = hc.submit(get(3, 64));
+    hc.reset_port(now, 0);
+    assert!(!hc.ready());
+    bulk_pair(&mut hc, &mut fw);
+    let fresh = hc.submit(control([0x80, 6, 0, 1, 0, 0, 18, 0]));
+    let done = run_for(&mut hc, &mut fw, &mut now, 45 * MS);
+    assert_eq!(fw.resets, 2);
+    assert!(hc.ready());
+    assert_eq!(hc.addr, ADDRESS);
+    assert!(
+        done.iter()
+            .any(|c| c.id == old && c.outcome == Outcome::Gone)
+    );
+    assert!(
+        done.iter()
+            .any(|c| c.id == fresh && c.outcome == Outcome::Done((0..18).collect()))
+    );
+}

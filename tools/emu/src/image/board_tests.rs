@@ -98,3 +98,16 @@ fn a_tap_script_owns_the_finger_across_an_image_reboot() {
         Err("scripted pad owns the touch input".into())
     );
 }
+
+#[test]
+fn redirected_reset_keeps_power_and_invalidates_the_button() {
+    let mut b = board();
+    let (rets, _) = mpsc::channel();
+    b.request(Request::UsbipAttach { rets }, false);
+    b.touch_asked = true;
+    let boots = b.power_ups;
+    assert_eq!(b.request(Request::UsbReset, false), None);
+    assert!(!b.touch_asked);
+    assert_eq!(boots, b.power_ups);
+    assert!(matches!(b.owner, Owner::Usbip { .. }));
+}

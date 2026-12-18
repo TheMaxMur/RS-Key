@@ -132,22 +132,35 @@ pub struct Config {
 /// One unit of work for the device thread.
 pub enum Job {
     /// CTAPHID_CBOR: a CTAP2 message on channel `cid`.
-    Cbor { cid: u32, data: Vec<u8> },
+    Cbor {
+        cid: u32,
+        data: Vec<u8>,
+    },
     /// CTAPHID_MSG: a U2F APDU on channel `cid`.
     ///
     /// The channel is carried for the same reason [`Job::Cbor`] carries it: a U2F
     /// REGISTER or AUTHENTICATE waits for a touch, and only the owning channel's
     /// `CTAPHID_CANCEL` may end that wait (CTAP 2.1 §11.2.9.1.4).
-    Msg { cid: u32, data: Vec<u8> },
+    Msg {
+        cid: u32,
+        data: Vec<u8>,
+    },
     /// A CTAPHID vendor command (the ykman Management read and write) on channel
     /// `cid`: arming the config lock waits for a touch its channel may cancel.
-    Vendor { cid: u32, cmd: u8, data: Vec<u8> },
+    Vendor {
+        cid: u32,
+        cmd: u8,
+        data: Vec<u8>,
+    },
     /// A CCID APDU.
     Apdu(Vec<u8>),
     /// One keyboard-interface OTP frame: `slot` is the command, `payload` its
     /// 64 bytes. Answers `status_frame(8) ‖ body` — one channel, and the status
     /// frame is fixed-width, so the split is unambiguous.
-    OtpHid { slot: u8, payload: Vec<u8> },
+    OtpHid {
+        slot: u8,
+        payload: Vec<u8>,
+    },
     /// The OTP applet's 7-byte status record, for seeding the idle status frame
     /// before the host's first poll.
     OtpStatus,
@@ -156,6 +169,7 @@ pub enum Job {
     /// The card was reset (PC/SC would have re-powered it): drop the selected
     /// applet's security status, so a reconnect really does re-authenticate.
     ResetCard,
+    BusReset,
     /// The device was unplugged and plugged back in.
     Replug(Unplug),
 }
@@ -189,6 +203,7 @@ impl Job {
                 | Job::Msg { .. }
                 | Job::Vendor { .. }
                 | Job::Apdu(_)
+                | Job::BusReset
                 | Job::ResetCard
                 | Job::OtpHid { .. }
                 | Job::Replug(Unplug::Host)
@@ -662,7 +677,9 @@ async fn serve<PR: rsk_sdk::UserPresence + 'static>(
             Job::Cbor { .. } | Job::Msg { .. } | Job::Vendor { .. } => signals::SCOPE_FIDO,
             Job::Apdu(_) | Job::ResetCard => signals::SCOPE_CCID,
             Job::OtpHid { .. } => signals::SCOPE_OTP,
-            Job::OtpStatus | Job::DeselectMsg | Job::Replug(_) => signals::SCOPE_NONE,
+            Job::OtpStatus | Job::DeselectMsg | Job::BusReset | Job::Replug(_) => {
+                signals::SCOPE_NONE
+            }
         });
         let out = match req.job {
             Job::Cbor { cid, data } => {
@@ -768,6 +785,11 @@ async fn serve<PR: rsk_sdk::UserPresence + 'static>(
             Job::OtpStatus => Some(ccid.otp_status_record().to_vec()),
             Job::DeselectMsg => {
                 ctap.deselect_msg();
+                Some(Vec::new())
+            }
+            Job::BusReset => {
+                ccid.reset_transport_session();
+                ctap.reset_transport_session();
                 Some(Vec::new())
             }
             Job::ResetCard => {

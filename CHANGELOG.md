@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- QEMU bus reset reaches the device in both emulator backends. It revokes
+  transport state without a power cycle. Scripted touch replies can name
+  their request, and picoem can log USB timing without request data.
+
 - `rsk-emu --usbredir PATH` serves the native and picoem backends directly
   to QEMU over a Unix socket. Lab's `--transport usbredir` and
   `device export --usbredir PATH` use this listener. USB/IP remains the

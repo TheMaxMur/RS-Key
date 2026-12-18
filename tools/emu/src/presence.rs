@@ -46,11 +46,32 @@ pub struct EmuPresence {
     signals: Arc<Signals>,
 }
 
-/// Machine-readable touch transitions travel separately from untrusted prompt text.
+static TOUCH_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 pub(crate) fn announce(waiting: bool) {
-    if std::env::var_os("RSK_EMU_EVENTS").is_some() {
-        println!("{{\"waiting\":{waiting}}}");
+    use std::sync::atomic::Ordering;
+    if waiting {
+        TOUCH_ID.fetch_add(1, Ordering::Relaxed);
     }
+    if let Ok(mode) = std::env::var("RSK_EMU_EVENTS") {
+        if mode == "2" {
+            let id = TOUCH_ID.load(Ordering::Relaxed);
+            println!(r#"{{"waiting":{waiting},"request":{id}}}"#);
+        } else {
+            println!(r#"{{"waiting":{waiting}}}"#);
+        }
+    }
+}
+
+pub(crate) fn current(line: &str) -> bool {
+    if std::env::var("RSK_EMU_EVENTS").as_deref() != Ok("2") {
+        return true;
+    }
+    let id = TOUCH_ID.load(std::sync::atomic::Ordering::Relaxed);
+    id != 0
+        && line.split_once(' ').is_some_and(|(verb, number)| {
+            matches!(verb, "touch" | "deny") && number.parse::<u64>() == Ok(id)
+        })
 }
 
 impl EmuPresence {
@@ -109,7 +130,10 @@ impl EmuPresence {
                 return Verdict::Timeout;
             }
             match lines.recv_timeout(POLL) {
-                Ok(l) if l.trim().eq_ignore_ascii_case("d") => return Verdict::Declined,
+                Ok(l) if !current(&l) => continue,
+                Ok(l) if l.starts_with("deny ") || l.trim().eq_ignore_ascii_case("d") => {
+                    return Verdict::Declined;
+                }
                 Ok(_) => return Verdict::Confirmed,
                 Err(RecvTimeoutError::Timeout) => continue,
                 // stdin closed: nothing can ever answer, so stop pretending.

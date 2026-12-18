@@ -40,6 +40,14 @@ struct Shared {
 pub struct OtpKbd(Arc<Mutex<Shared>>);
 
 impl OtpKbd {
+    pub fn reset(&self) {
+        let mut s = self.0.lock().expect("otp mutex poisoned");
+        let _ = s.hid.take_request();
+        s.hid.scrub();
+        // The dummy write returns the reader to idle and keeps the slot status.
+        s.hid.set_report(&[0xff; REPORT_SIZE]);
+    }
+
     pub fn new() -> Self {
         Self::default()
     }
@@ -133,6 +141,7 @@ pub async fn run(otp: OtpKbd, jobs: Jobs, signals: Arc<Signals>) {
     }
     loop {
         let (slot, payload) = otp.next_request().await;
+        let epoch = crate::usbip_driver::epoch();
         // Scope the touch wait this command may start to the OTP transport, so a
         // host that abandons it cannot also end a FIDO ceremony on the same
         // presence backend.
@@ -146,6 +155,9 @@ pub async fn run(otp: OtpKbd, jobs: Jobs, signals: Arc<Signals>) {
         )
         .await;
         signals.end_otp();
+        if crate::usbip_driver::epoch() != epoch {
+            continue;
+        }
         // `status ‖ body` — the device thread answers on one channel, and the
         // status frame is fixed-width, so the split is the report size.
         let Some(out) = out.filter(|v| v.len() >= REPORT_SIZE) else {

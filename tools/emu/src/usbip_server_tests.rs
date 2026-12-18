@@ -20,6 +20,9 @@ struct Record {
 }
 
 impl UrbSink for Record {
+    fn reset(&mut self) {
+        panic!("USB/IP has no reset opcode")
+    }
     fn attach(&mut self, rets: std::sync::mpsc::Sender<Ret>) {
         self.rets = Some(rets);
     }

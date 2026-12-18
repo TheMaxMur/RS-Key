@@ -35,9 +35,10 @@ use rsk_usb::ctaphid::{CtapHid, FIDO_REPORT_DESCRIPTOR, HID_RPT_SIZE, MsgHandler
 
 use crate::device::{Job, Jobs, Unplug};
 use crate::signals::Signals;
+use crate::usb_port::UrbSink;
 use crate::usbip::{Ret, Urb, UsbDeviceInfo};
 use crate::usbip_driver::UsbIpDriver;
-use crate::usbip_server::{Backend, UrbSink};
+use crate::usbip_server::Backend;
 
 /// The USB identity a default firmware build carries (`VIDPID=RSKey`), because
 /// the point of this path is that a host treats the emulator the way it treats a
@@ -144,6 +145,13 @@ fn copy_out(body: &[u8], out: &mut [u8]) -> usize {
 struct HidJobs(Jobs);
 
 impl MsgHandler for HidJobs {
+    fn session_epoch() -> u32 {
+        crate::usbip_driver::epoch()
+    }
+    fn bind_response_epoch(epoch: u32) {
+        crate::usbip_driver::bind_response(false, epoch);
+    }
+
     async fn handle_msg(&mut self, cid: u32, apdu: &[u8], out: &mut [u8]) -> usize {
         let job = Job::Msg {
             cid,
@@ -206,6 +214,13 @@ impl MsgHandler for HidJobs {
 struct CardJobs(Jobs);
 
 impl ApduHandler for CardJobs {
+    fn session_epoch() -> u32 {
+        crate::usbip_driver::epoch()
+    }
+    fn bind_response_epoch(epoch: u32) {
+        crate::usbip_driver::bind_response(true, epoch);
+    }
+
     async fn handle_apdu(&mut self, apdu: &[u8], out: &mut [u8]) -> usize {
         match run_job(&self.0, Job::Apdu(apdu.to_vec())).await {
             Some(body) => copy_out(&body, out),
@@ -333,6 +348,7 @@ fn usb_config(yubico: bool) -> UsbConfig<'static> {
 /// own replug opcode already means: RAM state goes, the card is reset, the clock
 /// restarts.
 struct PoweredPort {
+    otp: crate::otp_kbd::OtpKbd,
     inner: crate::usbip_driver::Port,
     jobs: Jobs,
     yubico: bool,
@@ -349,6 +365,17 @@ impl Backend for PoweredPort {
 }
 
 impl UrbSink for PoweredPort {
+    fn reset(&mut self) {
+        self.inner.reset();
+        self.otp.reset();
+        request_cancel();
+        if let Some(s) = SIGNALS.get() {
+            s.cancel_otp();
+        }
+        let (tx, _) = mpsc::channel();
+        let _ = self.jobs.send(Job::BusReset, tx);
+    }
+
     fn attach(&mut self, rets: Sender<Ret>) {
         // A host's, not an operator's: `listen` accepts imports in an unbounded
         // loop, so this is repeatable at TCP-connect rate and must not be the
@@ -364,6 +391,8 @@ impl UrbSink for PoweredPort {
         self.inner.unlink(seqnum)
     }
     fn detach(&mut self) {
+        request_cancel();
+        self.otp.reset();
         self.inner.detach();
     }
 }
@@ -417,6 +446,7 @@ pub fn serve(export: crate::UsbExport, jobs: Jobs, signals: Arc<Signals>, yubico
     );
 
     let port = PoweredPort {
+        otp: otp.clone(),
         inner: port,
         jobs: jobs.clone(),
         yubico,

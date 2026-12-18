@@ -23,6 +23,7 @@ cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --store ./my.
   --auto-touch-ms <n> report presence pending, then approve after n milliseconds
   --display           open the trusted display in a window (SDL2); presence
                       becomes an on-screen hold, as on a screen board
+  --capabilities      print the launcher compatibility record as JSON
   --usbredir <path>   expose the key to QEMU on a Unix socket (TCP ports off by default)
   --usbip [addr]      serve USB/IP (default 127.0.0.1:3240) so a Linux host can
                       attach the emulator as a real USB device
@@ -132,6 +133,13 @@ With `RSK_EMU_EVENTS=1`, stdout carries `{"usbredir":"listening"}`,
 events. After stopping a standalone emulator, remove its socket before
 reusing that path. [Lab](../../docs/lab/development.md#attach-to-your-own-vm)
 handles socket cleanup for you.
+
+A USB bus reset cancels outstanding transfers and revokes transport
+authorization. The device stays powered. Set `RSK_EMU_EVENTS=2` to
+include a numeric `request` on touch events. Send `touch ID` on stdin
+to approve that request, or `deny ID` on the native backend.
+`RSK_EMU_USB_TIMING=1` logs picoem transfer lengths, endpoint numbers,
+sequence numbers and both clocks on stderr. It omits USB payloads.
 
 ## As a real USB device (`--usbip`)
 

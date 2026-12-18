@@ -13,29 +13,7 @@ use crate::usbip::{
     UsbDeviceInfo, handle_op_request, op_body_len, parse_command,
 };
 
-/// What answers URBs once a client has imported the device.
-///
-/// The seam the USB stack plugs into: everything above is framing, everything
-/// below this is USB. It is deliberately *not* request/response. A real host
-/// keeps several URBs in flight — an interrupt IN sits pending on every HID
-/// endpoint at all times, waiting for a report that may be minutes away — so a
-/// sink that had to answer one URB before the transport read the next would
-/// wedge the device the moment a host behaved normally.
-pub trait UrbSink {
-    /// A host imported the device; completions go on `rets` until [`Self::detach`].
-    fn attach(&mut self, rets: Sender<Ret>);
-
-    /// Take one URB. Returns at once — the answer travels back on the channel
-    /// whenever the device produces it.
-    fn submit(&mut self, urb: Urb);
-
-    /// The host gave up on `seqnum`. `true` if it was still pending: that is the
-    /// difference between `-ECONNRESET` and a plain 0 on the wire.
-    fn unlink(&mut self, seqnum: u32) -> bool;
-
-    /// The host went away. Fail anything still pending and forget the channel.
-    fn detach(&mut self);
-}
+use crate::usb_port::UrbSink;
 
 /// A device the server can offer: what a DEVLIST or IMPORT reports about it,
 /// and the sink its URBs go to once a client has imported it.

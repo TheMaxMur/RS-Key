@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! An `embassy_usb::driver::Driver` over USB/IP.
+//! An `embassy_usb::driver::Driver` over host URBs.
 //!
 //! This is what makes the emulator a *device* rather than a socket that happens
 //! to speak CTAPHID: the same `embassy_usb::Builder`, the same `rsk-usb` classes
@@ -34,8 +34,8 @@ use embassy_usb::driver::{
     EndpointError, EndpointIn, EndpointInfo, EndpointOut, EndpointType, Event, Unsupported,
 };
 
+use crate::usb_port::UrbSink;
 use crate::usbip::{Ret, Urb};
-use crate::usbip_server::UrbSink;
 
 /// A USB endpoint number is four bits wide, and 0 is the control pipe.
 const MAX_EP: usize = 16;
@@ -62,6 +62,7 @@ struct Pending {
 struct Ep {
     /// The host has selected a configuration that includes this endpoint.
     enabled: bool,
+    bulk: bool,
     /// Halted by SET_FEATURE(ENDPOINT_HALT) or by the class.
     stalled: bool,
     /// Zero until the endpoint is allocated — which is how a URB for an endpoint
@@ -84,6 +85,8 @@ struct Ctrl {
 
 #[derive(Default)]
 struct Shared {
+    epoch: u32,
+    response: [Option<u32>; 2],
     /// Where completions go while a host holds the device.
     rets: Option<Sender<Ret>>,
     events: VecDeque<Event>,
@@ -125,6 +128,7 @@ impl Shared {
     /// forgotten is noise — the kernel matches on a sequence number it no longer
     /// has.
     fn clear(&mut self) {
+        self.epoch = self.epoch.wrapping_add(1);
         self.ctrl = None;
         self.ctrl_queue.clear();
         for ep in self.ep_in.iter_mut().chain(self.ep_out.iter_mut()) {
@@ -222,6 +226,9 @@ impl Shared {
         cx: &Context<'_>,
     ) -> Poll<Result<(), EndpointError>> {
         let ep = &mut self.ep_in[idx];
+        if self.response[usize::from(ep.bulk)].is_some_and(|epoch| epoch != self.epoch) {
+            return Poll::Ready(Err(EndpointError::Disabled));
+        }
         let Some(p) = ep.queue.front_mut() else {
             self.park(cx);
             return Poll::Pending;
@@ -313,7 +320,29 @@ fn drop_seq<T>(q: &mut VecDeque<T>, pred: impl Fn(&T) -> bool) -> bool {
 /// The USB/IP transport's handle on the device. Lives on the socket thread.
 pub struct Port(Arc<Mutex<Shared>>);
 
+// The class hooks have no receiver. Each executor drives exactly one USB bus.
+thread_local! {
+    static BUS: std::cell::RefCell<std::sync::Weak<Mutex<Shared>>> = const { std::cell::RefCell::new(std::sync::Weak::new()) };
+}
+
+pub fn epoch() -> u32 {
+    BUS.with_borrow(|bus| bus.upgrade().map_or(0, |s| s.lock().unwrap().epoch))
+}
+
+pub fn bind_response(bulk: bool, epoch: u32) {
+    if let Some(shared) = BUS.with_borrow(|bus| bus.upgrade()) {
+        shared.lock().unwrap().response[usize::from(bulk)] = Some(epoch);
+    }
+}
+
 impl UrbSink for Port {
+    fn reset(&mut self) {
+        let mut s = self.0.lock().unwrap();
+        s.clear();
+        s.events.push_back(Event::Reset);
+        s.wake();
+    }
+
     fn attach(&mut self, rets: Sender<Ret>) {
         let mut s = self.0.lock().unwrap();
         s.clear();
@@ -355,6 +384,7 @@ pub struct UsbIpDriver {
 /// on, and the port the USB/IP transport hands URBs to.
 pub fn new() -> (UsbIpDriver, Port) {
     let shared = Arc::new(Mutex::new(Shared::default()));
+    BUS.replace(Arc::downgrade(&shared));
     (
         UsbIpDriver {
             shared: shared.clone(),
@@ -398,6 +428,7 @@ impl UsbIpDriver {
         if ep.max_packet_size != 0 {
             return Err(EndpointAllocError); // already handed out
         }
+        ep.bulk = ep_type == EndpointType::Bulk;
         ep.max_packet_size = max_packet_size as usize;
         Ok(EndpointInfo {
             addr: EndpointAddress::from_parts(index, dir),
