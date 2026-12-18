@@ -111,6 +111,16 @@ def test_rows_removal_a_deleted_claim_leaves_the_gate_scripts_unrecognised(tree)
     assert "a shape no claim here recognises" in out
 
 
+def test_only_the_lab_host_tests_are_in_the_gate(tree):
+    line = next(row for row in (tree / SCRIPT).read_text().splitlines()
+                if "-m pytest tools/lab/tests" in row)
+    edit(tree, line, "")
+    rc, out = self_test(tree)
+    assert rc == 1
+    assert 'row "pytest (tools/lab)"' in out
+    assert "a shape no claim here recognises" in out
+
+
 def test_rows_defect_a_row_that_needs_a_board_is_unclaimed(tree):
     edit(tree, 'run "fmt"',
          'run "board smoke" python tests/10_fido_getinfo.py\nrun "fmt"',
