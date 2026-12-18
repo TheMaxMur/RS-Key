@@ -3833,3 +3833,49 @@ fn draft_composites_require_composite_pqc() {
         }
     }
 }
+
+#[test]
+fn largest_advertisable_akp_fills_the_cose_budget() {
+    #[cfg(feature = "composite-pqc")]
+    let alg = -57;
+    #[cfg(not(feature = "composite-pqc"))]
+    let alg = ALG_MLDSA87;
+    let (_, slot) = alg_to_curve(alg).unwrap();
+    let key = CredKey::from_raw(slot.into(), &[7; crate::ec::RATCHET_LEN]).unwrap();
+    let mut out = [0; COSE_AKP_MAX];
+    let mut enc = Encoder::new(Cursor::new(&mut out[..]));
+    key.cose_public(alg, &mut enc).unwrap();
+    assert_eq!(enc.writer().position(), COSE_AKP_MAX);
+}
+
+#[test]
+fn packed_response_budget_matches_the_encoder_for_the_largest_akp() {
+    let signer = P256Key::from_scalar(&[1; 32]).unwrap();
+    let mut der = [0; 512];
+    let len = cert::build_attestation_cert(&signer, &[1; 16], &mut der).unwrap();
+    assert!(len > 255); // Each certificate needs a three-byte CBOR header.
+    let chain = der[..len].repeat(cert::ATT_CHAIN_MAX_CERTS);
+    let mut att = AttBufs::new();
+    let shape = AttShape {
+        sig_len: crate::ec::MAX_DER_SIG,
+        chain_len: cert::att_chain_pack(&chain, &mut att.chain).unwrap(),
+        certs: u8::try_from(cert::ATT_CHAIN_MAX_CERTS).unwrap(),
+        ea_performed: false,
+        omitted: false,
+    };
+    let ad = [0; AUTH_DATA_HEADER + CRED_BOX_MAX + COSE_AKP_MAX + MC_EXT_MAX];
+    let mut out = [0; crate::consts::MAX_MSG_SIZE as usize];
+    let n = encode_mc_response(
+        &mut out,
+        &ad,
+        &att,
+        shape,
+        None,
+        false,
+        #[cfg(feature = "preview-sign")]
+        None,
+    )
+    .unwrap();
+    // The budget allows three bytes for alg. ES256 (-7) takes one.
+    assert_eq!(n - chain.len() + 2, MC_RESPONSE_SANS_CHAIN);
+}

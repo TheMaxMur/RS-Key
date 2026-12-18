@@ -514,6 +514,9 @@ round-robin shards over the same candidate list. The separate workflow lets
 firmware previews publish from a successful `ci` run. Diff results on
 `develop` pushes are advisory. The deep workflow compares the broad run with
 the accepted survivor list.
+For `rsk-fido` the runner builds and tests both the default profile and
+`composite-pqc,advertise-pqc,preview-sign`. This exercises the draft suites
+and their interaction with previewSign while preserving default-only checks.
 The IBM Plex tables are compared with fresh generator output by `check.sh`;
 cargo-mutants excludes that generated file.
 The broad sweep balances whole files by candidate count, keeping repeated

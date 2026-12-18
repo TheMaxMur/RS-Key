@@ -455,60 +455,11 @@ crates/rsk-fido/src/makecredential.rs: replace + with -
 crates/rsk-fido/src/makecredential.rs: replace + with *
 crates/rsk-fido/src/makecredential.rs: replace + with -
 crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace * with +
-crates/rsk-fido/src/makecredential.rs: replace * with /
 
-[preview-sign-default-off] These declarations and branches are under cfg(feature = "preview-sign"), absent from the default mutation profile. The preview-sign and preview-sign,largeblob-ext test/coverage jobs own their enabled behavior.
-crates/rsk-fido/src/consts.rs: delete -
-crates/rsk-fido/src/consts.rs: delete -
-crates/rsk-fido/src/consts.rs: delete -
-crates/rsk-fido/src/getassertion.rs: replace + with -
+[preview-assertion-scratch] Increasing GA_EXT_MAX only grows scratch space. The assertion includes the bytes the extension encoder wrote.
 crates/rsk-fido/src/getassertion.rs: replace + with *
-crates/rsk-fido/src/getassertion.rs: delete match arm previewsign::NAME in parse_extensions
-crates/rsk-fido/src/getassertion.rs: replace + with - in encode_ga_extensions
-crates/rsk-fido/src/getassertion.rs: replace + with * in encode_ga_extensions
-crates/rsk-fido/src/largeblobext.rs: replace write_mc_entry -> Result<(), Error<W::Error>> with Ok(())
-crates/rsk-fido/src/makecredential.rs: replace + with -
-crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: delete match arm previewsign::NAME in parse_extensions
-crates/rsk-fido/src/makecredential.rs: replace || with && in encode_mc_response
-crates/rsk-fido/src/makecredential.rs: replace encode_unsigned_outputs -> Result<(), CtapError> with Ok(())
-crates/rsk-fido/src/makecredential.rs: replace + with - in encode_unsigned_outputs
-crates/rsk-fido/src/makecredential.rs: replace + with * in encode_unsigned_outputs
-crates/rsk-fido/src/makecredential.rs: replace encode_preview_att_obj -> Result<(), CtapError> with Ok(())
-crates/rsk-fido/src/makecredential.rs: replace attestation_key -> Result<P256Key, CtapError> with Ok(Default::default())
+
+[preview-optional-fields] MC_OPTIONAL_FIELDS_MAX enters only the compile-time fit check. The listed sizes still fit and the encoder writes the fields actually requested.
 crates/rsk-fido/src/makecredential.rs: replace + with -
 crates/rsk-fido/src/makecredential.rs: replace + with *
 crates/rsk-fido/src/makecredential.rs: replace + with -
@@ -519,14 +470,9 @@ crates/rsk-fido/src/makecredential.rs: replace + with -
 crates/rsk-fido/src/makecredential.rs: replace + with *
 crates/rsk-fido/src/makecredential.rs: replace + with -
 crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
 crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
 crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with -
 crates/rsk-fido/src/makecredential.rs: replace + with *
-crates/rsk-fido/src/makecredential.rs: replace + with - in encode_mc_extensions
-crates/rsk-fido/src/makecredential.rs: replace + with * in encode_mc_extensions
 
 [default-largeblob-dispatch] LARGE_BLOB_EXT is false in this mutation profile. The altered extension/command guards have their original constant truth values, the GA input remains Absent so its named-list argument is unused and its unsigned-output count is zero. The largeblob-ext jobs own the alternative profile.
 crates/rsk-fido/src/lib.rs: replace match guard !consts::LARGE_BLOB_EXT with true in process_cbor
@@ -541,10 +487,6 @@ crates/rsk-fido/src/makecredential.rs: replace match guard LARGE_BLOB_EXT with f
 
 [default-conformance-rpid-off] The fixed conformance RPID override is cfg(feature = "ea-conformance-rpid"), absent from the default mutation profile. Provisioned EA matching remains unchanged.
 crates/rsk-fido/src/makecredential.rs: replace == with != in rp_eligible_for_vendor_ea
-
-[default-zero-extension-count] Without preview-sign, the extra getInfo extension count is zero; without advertise-pqc, the extra algorithm count is zero. Adding or subtracting that zero gives the same CBOR lengths.
-crates/rsk-fido/src/getinfo.rs: replace + with -
-crates/rsk-fido/src/getinfo.rs: replace + with - in write_info
 
 [fido-bit-lanes] The AAGUID joins validated hex nibbles, paths and permissions join distinct flag bits, and authData joins UP/UV/AT/ED bits independently. OR and XOR yield the same bytes for every admitted value.
 crates/rsk-fido/src/clientpin.rs: replace | with ^ in get_pin_token
@@ -832,99 +774,22 @@ crates/rsk-display/src/pin.rs: replace < with <= in T9::settle
 [pin-repaint-cost] The widened repaint condition submits the same current PIN-dot state on an additional poll or completion. It changes panel traffic and timing, not the entered result or displayed value; hardware cost and draw-fault timing are outside this equivalence scope.
 crates/rsk-display/src/pin.rs: replace && with || in Ui<'a, P, T, H>::collect_pin
 
-[preview-sign-default-off] The crate root compiles arkg and previewsign only under preview-sign. The default mutation binary omits both complete modules, including their constants and parsers. Enabled ARKG draft vectors and previewSign tests run in the preview-sign gate profile; this entry makes no claim about mutations in that enabled profile.
-crates/rsk-fido/src/arkg.rs: replace + with -
+[arkg-scratch] The larger DST, info and message buffers still supply just the concatenated prefix to the next operation. Stack cost can change.
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
 crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
-crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace + with -
-crates/rsk-fido/src/arkg.rs: replace + with *
-crates/rsk-fido/src/arkg.rs: replace cat -> Option<&'b[u8]> with None
-crates/rsk-fido/src/arkg.rs: replace cat -> Option<&'b[u8]> with Some(Vec::leak(Vec::new()))
-crates/rsk-fido/src/arkg.rs: replace cat -> Option<&'b[u8]> with Some(Vec::leak(vec![0]))
-crates/rsk-fido/src/arkg.rs: replace cat -> Option<&'b[u8]> with Some(Vec::leak(vec![1]))
-crates/rsk-fido/src/arkg.rs: replace + with - in cat
-crates/rsk-fido/src/arkg.rs: replace + with * in cat
-crates/rsk-fido/src/arkg.rs: replace hash_to_scalar -> Option<p256::Scalar> with None
-crates/rsk-fido/src/arkg.rs: replace hash_to_scalar -> Option<p256::Scalar> with Some(Default::default())
-crates/rsk-fido/src/arkg.rs: replace > with == in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace > with < in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace > with >= in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace ^ with | in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace ^ with & in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace - with + in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace - with / in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace - with + in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace - with / in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace != with == in hash_to_scalar
-crates/rsk-fido/src/arkg.rs: replace nonzero -> Option<Secret<NonZeroScalar>> with None
-crates/rsk-fido/src/arkg.rs: replace nonzero -> Option<Secret<NonZeroScalar>> with Some(Secret::new())
-crates/rsk-fido/src/arkg.rs: replace nonzero -> Option<Secret<NonZeroScalar>> with Some(Secret::from_iter([Default::default()]))
-crates/rsk-fido/src/arkg.rs: replace nonzero -> Option<Secret<NonZeroScalar>> with Some(Secret::new(Default::default()))
-crates/rsk-fido/src/arkg.rs: replace nonzero -> Option<Secret<NonZeroScalar>> with Some(Secret::from(Default::default()))
-crates/rsk-fido/src/arkg.rs: replace derive_seed -> Option<PrivateSeed> with None
-crates/rsk-fido/src/arkg.rs: replace derive_seed -> Option<PrivateSeed> with Some(Default::default())
-crates/rsk-fido/src/arkg.rs: replace PrivateSeed::public -> Option<([u8; POINT_LEN], [u8; POINT_LEN])> with None
-crates/rsk-fido/src/arkg.rs: replace PrivateSeed::public -> Option<([u8; POINT_LEN], [u8; POINT_LEN])> with Some(([0; POINT_LEN], [0; POINT_LEN]))
-crates/rsk-fido/src/arkg.rs: replace PrivateSeed::public -> Option<([u8; POINT_LEN], [u8; POINT_LEN])> with Some(([0; POINT_LEN], [1; POINT_LEN]))
-crates/rsk-fido/src/arkg.rs: replace PrivateSeed::public -> Option<([u8; POINT_LEN], [u8; POINT_LEN])> with Some(([1; POINT_LEN], [0; POINT_LEN]))
-crates/rsk-fido/src/arkg.rs: replace PrivateSeed::public -> Option<([u8; POINT_LEN], [u8; POINT_LEN])> with Some(([1; POINT_LEN], [1; POINT_LEN]))
-crates/rsk-fido/src/arkg.rs: replace public_point -> Option<[u8; POINT_LEN]> with None
-crates/rsk-fido/src/arkg.rs: replace public_point -> Option<[u8; POINT_LEN]> with Some([0; POINT_LEN])
-crates/rsk-fido/src/arkg.rs: replace public_point -> Option<[u8; POINT_LEN]> with Some([1; POINT_LEN])
-crates/rsk-fido/src/arkg.rs: replace derive_private_key -> Option<Secret<NonZeroScalar>> with None
-crates/rsk-fido/src/arkg.rs: replace derive_private_key -> Option<Secret<NonZeroScalar>> with Some(Secret::new())
-crates/rsk-fido/src/arkg.rs: replace derive_private_key -> Option<Secret<NonZeroScalar>> with Some(Secret::from_iter([Default::default()]))
-crates/rsk-fido/src/arkg.rs: replace derive_private_key -> Option<Secret<NonZeroScalar>> with Some(Secret::new(Default::default()))
-crates/rsk-fido/src/arkg.rs: replace derive_private_key -> Option<Secret<NonZeroScalar>> with Some(Secret::from(Default::default()))
-crates/rsk-fido/src/arkg.rs: replace > with == in derive_private_key
-crates/rsk-fido/src/arkg.rs: replace > with < in derive_private_key
-crates/rsk-fido/src/arkg.rs: replace > with >= in derive_private_key
-crates/rsk-fido/src/arkg.rs: replace + with - in derive_private_key
-crates/rsk-fido/src/arkg.rs: replace + with * in derive_private_key
-crates/rsk-fido/src/arkg.rs: replace kem_decaps -> Option<Secret<[u8; SHA256_LEN]>> with None
-crates/rsk-fido/src/arkg.rs: replace kem_decaps -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::new())
-crates/rsk-fido/src/arkg.rs: replace kem_decaps -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::from_iter([[0; SHA256_LEN]]))
-crates/rsk-fido/src/arkg.rs: replace kem_decaps -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::new([0; SHA256_LEN]))
-crates/rsk-fido/src/arkg.rs: replace kem_decaps -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::from([0; SHA256_LEN]))
-crates/rsk-fido/src/arkg.rs: replace kem_decaps -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::from_iter([[1; SHA256_LEN]]))
-crates/rsk-fido/src/arkg.rs: replace kem_decaps -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::new([1; SHA256_LEN]))
-crates/rsk-fido/src/arkg.rs: replace kem_decaps -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::from([1; SHA256_LEN]))
-crates/rsk-fido/src/arkg.rs: delete ! in kem_decaps
-crates/rsk-fido/src/arkg.rs: replace ecdh -> Option<Secret<[u8; SHA256_LEN]>> with None
-crates/rsk-fido/src/arkg.rs: replace ecdh -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::new())
-crates/rsk-fido/src/arkg.rs: replace ecdh -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::from_iter([[0; SHA256_LEN]]))
-crates/rsk-fido/src/arkg.rs: replace ecdh -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::new([0; SHA256_LEN]))
-crates/rsk-fido/src/arkg.rs: replace ecdh -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::from([0; SHA256_LEN]))
-crates/rsk-fido/src/arkg.rs: replace ecdh -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::from_iter([[1; SHA256_LEN]]))
-crates/rsk-fido/src/arkg.rs: replace ecdh -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::new([1; SHA256_LEN]))
-crates/rsk-fido/src/arkg.rs: replace ecdh -> Option<Secret<[u8; SHA256_LEN]>> with Some(Secret::from([1; SHA256_LEN]))
-crates/rsk-fido/src/arkg.rs: replace != with == in ecdh
-crates/rsk-fido/src/previewsign.rs: replace | with &
+
+[preview-flags] UP and UV occupy distinct bits, so their union equals their XOR.
 crates/rsk-fido/src/previewsign.rs: replace | with ^
-crates/rsk-fido/src/previewsign.rs: delete -
-crates/rsk-fido/src/previewsign.rs: delete -
-crates/rsk-fido/src/previewsign.rs: delete -
-crates/rsk-fido/src/previewsign.rs: delete -
-crates/rsk-fido/src/previewsign.rs: delete -
+
+[preview-budgets] The EC2 and unsigned output bounds still pass the fit check. Even the smaller output budgets leave room for the 316-byte authData under its 384-byte cap and the certificate headers. The assertion encoder uses only the written prefix of its scratch space.
 crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
 crates/rsk-fido/src/previewsign.rs: replace + with -
@@ -953,172 +818,27 @@ crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
 crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
 crates/rsk-fido/src/previewsign.rs: replace * with +
 crates/rsk-fido/src/previewsign.rs: replace * with /
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
 crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace + with -
-crates/rsk-fido/src/previewsign.rs: replace + with *
-crates/rsk-fido/src/previewsign.rs: replace * with +
-crates/rsk-fido/src/previewsign.rs: replace * with /
-crates/rsk-fido/src/previewsign.rs: replace DerSig::bytes -> Result<&[u8], CtapError> with Ok(Vec::leak(Vec::new()))
-crates/rsk-fido/src/previewsign.rs: replace DerSig::bytes -> Result<&[u8], CtapError> with Ok(Vec::leak(vec![0]))
-crates/rsk-fido/src/previewsign.rs: replace DerSig::bytes -> Result<&[u8], CtapError> with Ok(Vec::leak(vec![1]))
-crates/rsk-fido/src/previewsign.rs: replace parse_mc -> Result<McInput<'a>, CtapError> with Ok(Default::default())
-crates/rsk-fido/src/previewsign.rs: delete field present from struct McInput expression in parse_mc
-crates/rsk-fido/src/previewsign.rs: delete match arm KEY_ALG in parse_mc
-crates/rsk-fido/src/previewsign.rs: delete match arm KEY_FLAGS in parse_mc
-crates/rsk-fido/src/previewsign.rs: replace parse_ga -> Result<GaInput<'a>, CtapError> with Ok(Default::default())
-crates/rsk-fido/src/previewsign.rs: delete field present from struct GaInput expression in parse_ga
-crates/rsk-fido/src/previewsign.rs: delete match arm KEY_KH in parse_ga
-crates/rsk-fido/src/previewsign.rs: delete match arm KEY_TBS in parse_ga
-crates/rsk-fido/src/previewsign.rs: delete match arm KEY_ARGS in parse_ga
-crates/rsk-fido/src/previewsign.rs: replace raw_array -> Result<&'a[u8], CtapError> with Ok(Vec::leak(Vec::new()))
-crates/rsk-fido/src/previewsign.rs: replace raw_array -> Result<&'a[u8], CtapError> with Ok(Vec::leak(vec![0]))
-crates/rsk-fido/src/previewsign.rs: replace raw_array -> Result<&'a[u8], CtapError> with Ok(Vec::leak(vec![1]))
-crates/rsk-fido/src/previewsign.rs: replace negotiate -> Result<Option<KeyRequest>, CtapError> with Ok(None)
-crates/rsk-fido/src/previewsign.rs: replace negotiate -> Result<Option<KeyRequest>, CtapError> with Ok(Some(Default::default()))
-crates/rsk-fido/src/previewsign.rs: delete ! in negotiate
-crates/rsk-fido/src/previewsign.rs: replace >= with < in negotiate
-crates/rsk-fido/src/previewsign.rs: replace && with || in negotiate
-crates/rsk-fido/src/previewsign.rs: replace == with != in negotiate
-crates/rsk-fido/src/previewsign.rs: replace == with != in negotiate
-crates/rsk-fido/src/previewsign.rs: replace check_ga -> Result<(), CtapError> with Ok(())
-crates/rsk-fido/src/previewsign.rs: replace && with || in check_ga
-crates/rsk-fido/src/previewsign.rs: replace || with && in check_ga
-crates/rsk-fido/src/previewsign.rs: replace || with && in check_ga
-crates/rsk-fido/src/previewsign.rs: replace == with != in check_ga
-crates/rsk-fido/src/previewsign.rs: replace credential_secret -> Secret<[u8; 32]> with Secret::new()
-crates/rsk-fido/src/previewsign.rs: replace credential_secret -> Secret<[u8; 32]> with Secret::from_iter([[0; 32]])
-crates/rsk-fido/src/previewsign.rs: replace credential_secret -> Secret<[u8; 32]> with Secret::new([0; 32])
-crates/rsk-fido/src/previewsign.rs: replace credential_secret -> Secret<[u8; 32]> with Secret::from([0; 32])
-crates/rsk-fido/src/previewsign.rs: replace credential_secret -> Secret<[u8; 32]> with Secret::from_iter([[1; 32]])
-crates/rsk-fido/src/previewsign.rs: replace credential_secret -> Secret<[u8; 32]> with Secret::new([1; 32])
-crates/rsk-fido/src/previewsign.rs: replace credential_secret -> Secret<[u8; 32]> with Secret::from([1; 32])
-crates/rsk-fido/src/previewsign.rs: replace handle_mac -> Result<[u8; MAC_LEN], CtapError> with Ok([0; MAC_LEN])
-crates/rsk-fido/src/previewsign.rs: replace handle_mac -> Result<[u8; MAC_LEN], CtapError> with Ok([1; MAC_LEN])
-crates/rsk-fido/src/previewsign.rs: replace + with - in handle_mac
+
+[preview-scratch] handle_mac and seed_for consume only the written prefix. Both attest bounds still fit 316 bytes of authData plus the 32-byte clientDataHash. These changes can affect stack use.
 crates/rsk-fido/src/previewsign.rs: replace + with * in handle_mac
-crates/rsk-fido/src/previewsign.rs: replace + with - in handle_mac
 crates/rsk-fido/src/previewsign.rs: replace + with * in handle_mac
-crates/rsk-fido/src/previewsign.rs: replace seed_for -> Result<arkg::PrivateSeed, CtapError> with Ok(Default::default())
-crates/rsk-fido/src/previewsign.rs: replace + with - in seed_for
 crates/rsk-fido/src/previewsign.rs: replace + with * in seed_for
-crates/rsk-fido/src/previewsign.rs: replace generate -> Result<GeneratedKey, CtapError> with Ok(Default::default())
-crates/rsk-fido/src/previewsign.rs: replace != with == in generate
-crates/rsk-fido/src/previewsign.rs: replace write_mc_ext -> Result<(), Error<W::Error>> with Ok(())
-crates/rsk-fido/src/previewsign.rs: replace write_auth_data -> Result<(), Error<W::Error>> with Ok(())
-crates/rsk-fido/src/previewsign.rs: replace write_public_seed -> Result<(), Error<W::Error>> with Ok(())
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with None
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with Some((Vec::leak(Vec::new()), Vec::leak(Vec::new())))
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with Some((Vec::leak(Vec::new()), Vec::leak(vec![0])))
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with Some((Vec::leak(Vec::new()), Vec::leak(vec![1])))
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with Some((Vec::leak(vec![0]), Vec::leak(Vec::new())))
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with Some((Vec::leak(vec![0]), Vec::leak(vec![0])))
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with Some((Vec::leak(vec![0]), Vec::leak(vec![1])))
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with Some((Vec::leak(vec![1]), Vec::leak(Vec::new())))
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with Some((Vec::leak(vec![1]), Vec::leak(vec![0])))
-crates/rsk-fido/src/previewsign.rs: replace xy -> Option<(&[u8], &[u8])> with Some((Vec::leak(vec![1]), Vec::leak(vec![1])))
-crates/rsk-fido/src/previewsign.rs: replace attest -> Result<Attested<'a>, CtapError> with Ok(Default::default())
 crates/rsk-fido/src/previewsign.rs: replace + with - in attest
 crates/rsk-fido/src/previewsign.rs: replace + with * in attest
-crates/rsk-fido/src/previewsign.rs: replace cat_at -> Option<&'b[u8]> with None
-crates/rsk-fido/src/previewsign.rs: replace cat_at -> Option<&'b[u8]> with Some(Vec::leak(Vec::new()))
-crates/rsk-fido/src/previewsign.rs: replace cat_at -> Option<&'b[u8]> with Some(Vec::leak(vec![0]))
-crates/rsk-fido/src/previewsign.rs: replace cat_at -> Option<&'b[u8]> with Some(Vec::leak(vec![1]))
-crates/rsk-fido/src/previewsign.rs: replace + with - in cat_at
-crates/rsk-fido/src/previewsign.rs: replace + with * in cat_at
-crates/rsk-fido/src/previewsign.rs: replace write_attested_auth_data -> Result<(), CtapError> with Ok(())
-crates/rsk-fido/src/previewsign.rs: replace attestation_sig -> Result<Option<&'a[u8]>, CtapError> with Ok(None)
-crates/rsk-fido/src/previewsign.rs: replace attestation_sig -> Result<Option<&'a[u8]>, CtapError> with Ok(Some(Vec::leak(Vec::new())))
-crates/rsk-fido/src/previewsign.rs: replace attestation_sig -> Result<Option<&'a[u8]>, CtapError> with Ok(Some(Vec::leak(vec![0])))
-crates/rsk-fido/src/previewsign.rs: replace attestation_sig -> Result<Option<&'a[u8]>, CtapError> with Ok(Some(Vec::leak(vec![1])))
-crates/rsk-fido/src/previewsign.rs: replace write_unsigned_head -> Result<(), CtapError> with Ok(())
-crates/rsk-fido/src/previewsign.rs: replace <impl Write for Tally>::write_all -> Result<(), Self::Error> with Ok(())
-crates/rsk-fido/src/previewsign.rs: replace += with -= in <impl Write for Tally>::write_all
-crates/rsk-fido/src/previewsign.rs: replace += with *= in <impl Write for Tally>::write_all
-crates/rsk-fido/src/previewsign.rs: replace encoded_len -> Result<u64, CtapError> with Ok(0)
-crates/rsk-fido/src/previewsign.rs: replace encoded_len -> Result<u64, CtapError> with Ok(1)
-crates/rsk-fido/src/previewsign.rs: replace open_handle -> Result<HandleParams<'a>, CtapError> with Ok(Default::default())
-crates/rsk-fido/src/previewsign.rs: replace != with == in open_handle
-crates/rsk-fido/src/previewsign.rs: delete ! in open_handle
-crates/rsk-fido/src/previewsign.rs: replace != with == in open_handle
-crates/rsk-fido/src/previewsign.rs: replace || with && in open_handle
-crates/rsk-fido/src/previewsign.rs: replace || with && in open_handle
-crates/rsk-fido/src/previewsign.rs: replace != with == in open_handle
-crates/rsk-fido/src/previewsign.rs: replace != with == in open_handle
-crates/rsk-fido/src/previewsign.rs: replace != with == in open_handle
-crates/rsk-fido/src/previewsign.rs: replace parse_args -> Result<SignArgs<'_>, CtapError> with Ok(Default::default())
-crates/rsk-fido/src/previewsign.rs: delete match arm ARGS_ALG in parse_args
-crates/rsk-fido/src/previewsign.rs: delete match arm ARGS_ARKG_KH in parse_args
-crates/rsk-fido/src/previewsign.rs: delete match arm ARGS_ARKG_CTX in parse_args
-crates/rsk-fido/src/previewsign.rs: replace != with == in parse_args
-crates/rsk-fido/src/previewsign.rs: replace sign -> Result<Option<DerSig>, CtapError> with Ok(None)
-crates/rsk-fido/src/previewsign.rs: replace sign -> Result<Option<DerSig>, CtapError> with Ok(Some(Default::default()))
-crates/rsk-fido/src/previewsign.rs: delete ! in sign
-crates/rsk-fido/src/previewsign.rs: replace != with == in sign
-crates/rsk-fido/src/previewsign.rs: replace != with == in sign
-crates/rsk-fido/src/previewsign.rs: replace && with || in sign
-crates/rsk-fido/src/previewsign.rs: replace != with == in sign
-crates/rsk-fido/src/previewsign.rs: replace & with | in sign
-crates/rsk-fido/src/previewsign.rs: replace & with ^ in sign
-crates/rsk-fido/src/previewsign.rs: delete ! in sign
-crates/rsk-fido/src/previewsign.rs: replace && with || in sign
-crates/rsk-fido/src/previewsign.rs: replace != with == in sign
-crates/rsk-fido/src/previewsign.rs: replace & with | in sign
-crates/rsk-fido/src/previewsign.rs: replace & with ^ in sign
-crates/rsk-fido/src/previewsign.rs: delete ! in sign
-crates/rsk-fido/src/previewsign.rs: replace write_ga_ext -> Result<(), CtapError> with Ok(())
 
 [crypto-bench-default-off] The entire bench module is behind bench, absent from the default mutation binary. Its fixed-input timing/checksum tests run in check.sh test (bench); benchmark output is not exercised by this default sweep.
 crates/rsk-fido/src/bench.rs: replace run -> u32 with 0

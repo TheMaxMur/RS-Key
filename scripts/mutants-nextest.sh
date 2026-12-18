@@ -32,17 +32,34 @@ if [ "${1:-}" != nextest ] || [ "${2:-}" != run ]; then
 fi
 shift 2
 check_limits
+build_only=false
+fido=false
+fido_args=()
 for arg in "$@"; do
-  if [ "$arg" = --no-run ]; then
-    exec "${MUTANTS_NEXTEST_BIN:?}" nextest run --profile mutants --no-tests=pass "$@"
-  fi
+  case "$arg" in
+    --no-run) build_only=true ;;
+    --package=rsk-fido|--package=rsk-fido@*) fido=true ;;
+    --package=*) continue ;;
+  esac
+  fido_args+=("$arg")
 done
 
-# Linux enforces this inherited address-space bound before allocation can grow.
-(
+run_profile() (
+  if "$build_only"; then
+    exec "${MUTANTS_NEXTEST_BIN:?}" nextest run --profile mutants "$@"
+  fi
+  # Linux enforces this inherited address-space bound before allocation can grow.
   ulimit -v 1048576
-  exec "${MUTANTS_NEXTEST_BIN:?}" nextest run --profile mutants --test-threads=1 --no-tests=pass "$@"
+  exec "${MUTANTS_NEXTEST_BIN:?}" nextest run --profile mutants --test-threads=1 "$@"
 )
+
+run_profile --no-tests=pass "$@"
+if "$fido"; then
+  # cargo-mutants discovers cfg-gated code even when the default binary omits it.
+  echo "mutants: rsk-fido with composite-pqc, advertise-pqc and preview-sign"
+  run_profile "${fido_args[@]}" --features rsk-fido/composite-pqc,rsk-fido/advertise-pqc,rsk-fido/preview-sign
+fi
+"$build_only" && exit 0
 
 # Nextest runs the library binaries; the Cargo runner also exercised doctests.
 exec timeout --signal=KILL 60s cargo test --doc "$@"
