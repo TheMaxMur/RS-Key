@@ -5268,3 +5268,77 @@ mod restarts;
 
 #[path = "getassertion_component_tests.rs"]
 mod component;
+
+#[cfg(feature = "composite-pqc")]
+#[test]
+fn composite_register_then_login_verifies_both_components() {
+    use rsk_crypto::{MlDsa44, MlDsa65, MlDsa87};
+    for (alg, label, plen, slen) in [
+        (-54, "COMPSIG-MLDSA44-ECDSA-P256-SHA256", 1312, 2420),
+        (-55, "COMPSIG-MLDSA65-ECDSA-P256-SHA512", 1952, 3309),
+        (-56, "COMPSIG-MLDSA65-ECDSA-P384-SHA512", 1952, 3309),
+        (-57, "COMPSIG-MLDSA87-ECDSA-P384-SHA512", 2592, 4627),
+        (-58, "COMPSIG-MLDSA44-Ed25519-SHA512", 1312, 2420),
+    ] {
+        for request in [mc_request_alg(alg), mc_request_alg_rk(alg, b"alice")] {
+            let (mut fs, mut rng) = setup();
+            let mc = call(&mut fs, &mut rng, 10, |ctx, out| {
+                make_credential(ctx, &request, out)
+            })
+            .unwrap();
+            let (id, selected, pk) = parse_mc_akp(&mc);
+            assert_eq!(selected, alg);
+            assert_basic_att_stmt(&mc);
+            let ga = call(&mut fs, &mut rng, 20, |ctx, out| {
+                get_assertion(ctx, &ga_request(Some(&id)), out)
+            })
+            .unwrap();
+            let mut msg = assertion_auth_data(&ga);
+            msg.extend_from_slice(&CDH);
+            let sig = assertion_sig(&ga);
+            let label = label.as_bytes();
+            let mut rep = b"CompositeAlgorithmSignatures2025".to_vec();
+            rep.extend_from_slice(label);
+            rep.push(0);
+            if alg == -54 {
+                rep.extend_from_slice(&rsk_crypto::sha256(&msg));
+            } else {
+                rep.extend_from_slice(&rsk_crypto::sha512(&msg));
+            }
+            let (pq, trad) = pk.split_at(plen);
+            let (first, second) = sig.split_at(slen);
+            let verify = match alg {
+                -54 | -58 => MlDsa44::verify_with_context,
+                -55 | -56 => MlDsa65::verify_with_context,
+                _ => MlDsa87::verify_with_context,
+            };
+            assert!(verify(pq, &rep, label, first));
+            assert!(!verify(pq, &rep, &[], first));
+            let mut corrupted = first.to_vec();
+            corrupted[0] ^= 1;
+            assert!(!verify(pq, &rep, label, &corrupted));
+            match alg {
+                -54 | -55 => {
+                    use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
+                    let pt = p256::Sec1Point::from_bytes(trad).unwrap();
+                    let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
+                    vk.verify(&rep, &Signature::from_der(second).unwrap())
+                        .unwrap();
+                }
+                -56 | -57 => {
+                    use p384::ecdsa::{Signature, VerifyingKey, signature::Verifier};
+                    let pt = p384::Sec1Point::from_bytes(trad).unwrap();
+                    let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
+                    vk.verify(&rep, &Signature::from_der(second).unwrap())
+                        .unwrap();
+                }
+                _ => {
+                    use ed25519_dalek::{Signature, VerifyingKey};
+                    let vk = VerifyingKey::from_bytes(trad.try_into().unwrap()).unwrap();
+                    vk.verify_strict(&rep, &Signature::from_slice(second).unwrap())
+                        .unwrap();
+                }
+            }
+        }
+    }
+}

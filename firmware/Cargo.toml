@@ -101,6 +101,8 @@ no-touch = []
 # PQC capability works either way; this only changes the advertisement:
 # `bash scripts/build.sh --features advertise-pqc`.
 advertise-pqc = ["rsk-fido/advertise-pqc"]
+# Draft COSE identifiers are opt-in until assigned.
+composite-pqc = ["rsk-fido/composite-pqc"]
 # FIPS-style policy profile, OFF by default (the default image is unchanged).
 # Opt-in: `bash scripts/build.sh --features fips-profile` bakes the
 # locked algorithm policy into the image — and secure boot seals it there.

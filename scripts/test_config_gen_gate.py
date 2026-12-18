@@ -13,6 +13,7 @@ survives contact with the tree.
 
 import pathlib
 import shutil
+import subprocess
 
 import pytest
 
@@ -74,6 +75,17 @@ def edit(path: pathlib.Path, old: str, new: str):
 
 def test_a_clean_copy_is_green(tree):
     assert problems(tree) == []
+
+
+def test_duplicate_pair_survives_reversed_locale_order(monkeypatch):
+    """The generator must agree with the gate's bytewise filename order."""
+    monkeypatch.setenv("LC_ALL", "en_GB.UTF-8")
+    order = subprocess.check_output(
+        ["bash", "-c", "echo TraceSeams*.cfg"], cwd=ROOT / "formal", text=True
+    ).split()
+    if order.index("TraceSeams.cfg") < order.index("TraceSeamsBad.cfg"):
+        pytest.skip("en_GB.UTF-8 does not reverse the pair on this host")
+    assert problems(ROOT) == []
 
 
 def test_this_checkout_is_green():

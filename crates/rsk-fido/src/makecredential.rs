@@ -30,7 +30,10 @@ use minicbor::encode::Write;
 use minicbor::encode::write::Cursor;
 use minicbor::{Decoder, Encoder};
 
-use rsk_crypto::MLDSA87_PK_LEN;
+#[cfg(feature = "composite-pqc")]
+use crate::composite::MAX_PUBLIC;
+#[cfg(not(feature = "composite-pqc"))]
+use rsk_crypto::MLDSA87_PK_LEN as MAX_PUBLIC;
 use rsk_crypto::pinproto::PinProto;
 use rsk_crypto::sha256;
 use rsk_fs::{Fs, Storage};
@@ -76,17 +79,17 @@ const AUTH_DATA_HEADER: usize = 32 + 1 + 4 + 16 + 2;
 const MC_EXT_MAX: usize = 192;
 #[cfg(feature = "preview-sign")]
 const MC_EXT_MAX: usize = 192 + previewsign::MC_EXT_MAX;
-/// Largest AKP COSE public key `cose_public` emits — the ML-DSA-87 case: a
-/// 3-entry map (1) with kty (1+1), alg −50 (1+2) and the 2592-byte pk wrapped as
-/// key −1 (1) + a >255-byte CBOR byte-string header (3) → 10 + pk = 2602.
-const COSE_AKP_MLDSA87_MAX: usize = 1 + (1 + 1) + (1 + 2) + (1 + 3) + MLDSA87_PK_LEN;
-/// authData scratch, sized for the ML-DSA-87 worst case (a non-resident box at
+/// The AKP map adds 10 bytes: map header (1), kty (1+1), alg (1+2) and
+/// key −1 with its byte-string header (1+3). ML-DSA-87 contributes 2592 bytes
+/// and the composite suite appends a 97-byte uncompressed P-384 point.
+const COSE_AKP_MAX: usize = 1 + (1 + 1) + (1 + 2) + (1 + 3) + MAX_PUBLIC;
+/// authData scratch, sized for the ML-DSA-87-ES384 worst case (a non-resident box at
 /// `CRED_BOX_MAX` + the AKP COSE key + full extensions) plus the 32-byte
 /// clientDataHash appended in place for the attestation signature.
 const AD_BUF: usize = 3840;
 const _: () = assert!(
-    AUTH_DATA_HEADER + CRED_BOX_MAX + COSE_AKP_MLDSA87_MAX + MC_EXT_MAX + 32 <= AD_BUF,
-    "authData buffer too small for the ML-DSA-87 worst case",
+    AUTH_DATA_HEADER + CRED_BOX_MAX + COSE_AKP_MAX + MC_EXT_MAX + 32 <= AD_BUF,
+    "authData buffer too small for the ML-DSA-87-ES384 worst case",
 );
 
 /// The worst-case makeCredential response **minus** the attestation chain: every
@@ -98,7 +101,7 @@ const _: () = assert!(
 pub(crate) const MC_RESPONSE_SANS_CHAIN: usize = 1 // response map header
     + 8 // 1: fmt "packed"
     + 4 // 2: key + authData byte-string header
-    + AUTH_DATA_HEADER + CRED_BOX_MAX + COSE_AKP_MLDSA87_MAX + MC_EXT_MAX
+    + AUTH_DATA_HEADER + CRED_BOX_MAX + COSE_AKP_MAX + MC_EXT_MAX
     + 1 + 1 // 3: key + attStmt map header
     + 7 // "alg" + value
     + 4 + 2 + crate::ec::MAX_DER_SIG // "sig" + header + signature
@@ -123,12 +126,16 @@ fn alg_to_curve(alg: i64) -> Option<(i64, u8)> {
         ALG_ES256K if cfg!(not(feature = "fips-profile")) => Some((ALG_ES256K, CURVE_P256K1)),
         ALG_EDDSA => Some((ALG_EDDSA, CURVE_ED25519)),
         ALG_ED25519 => Some((ALG_ED25519, CURVE_ED25519)),
-        // ML-DSA-44 and -65 are backed; -50 (ML-DSA-87) falls through — its
-        // response overruns the CTAPHID message ceiling.
         ALG_MLDSA44 => Some((ALG_MLDSA44, CURVE_MLDSA44)),
         ALG_MLDSA65 => Some((ALG_MLDSA65, CURVE_MLDSA65)),
         ALG_MLDSA87 => Some((ALG_MLDSA87, CURVE_MLDSA87)),
+        #[cfg(not(feature = "composite-pqc"))]
         _ => None,
+        #[cfg(feature = "composite-pqc")]
+        _ => crate::composite::SUITES
+            .iter()
+            .find(|s| s.alg == alg)
+            .map(|s| (alg, s.slot)),
     }
 }
 
@@ -786,9 +793,6 @@ fn make_credential_inner<S: Storage, R: Rng>(
     let ed = if ext_len > 0 { FLAG_ED } else { 0 };
 
     // authData = rpIdHash | flags | counter | aaguid | credIdLen | credId | COSEpubkey | ext.
-    // Worst case (ML-DSA-65): AUTH_DATA_HEADER(55) + CRED_BOX_MAX(748) +
-    // COSE_AKP_MLDSA65_MAX(1962) + MC_EXT_MAX(192) + clientDataHash(32) = 2989,
-    // statically bounded by AD_BUF above.
     // A new credential's signature counter starts at 0 (CTAP2 counters are
     // per-credential now; `credential_store` seeds this credential's counter so its
     // first assertion reports 1). Non-resident credentials keep no on-device state
@@ -1124,7 +1128,7 @@ const MC_OPTIONAL_FIELDS_MAX: usize = (1 + 1) + (1 + 2 + 32) + (10 + 1 + 10 + 1)
 /// one refuses the extension (`previewsign::negotiate`).
 #[cfg(feature = "preview-sign")]
 const _: () = assert!(
-    (MC_RESPONSE_SANS_CHAIN - COSE_AKP_MLDSA87_MAX
+    (MC_RESPONSE_SANS_CHAIN - COSE_AKP_MAX
         + previewsign::COSE_EC2_MAX
         + cert::ATT_CHAIN_MAX
         + MC_OPTIONAL_FIELDS_MAX

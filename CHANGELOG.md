@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- The opt-in `composite-pqc` feature enables and advertises five draft composite
+  ML-DSA/ECDSA and ML-DSA/Ed25519 algorithms. Released `-pqc` builds exclude them.
+  The combined PIV and FIDO build uses **bcdDevice → 0x0BFE**.
+
 - **Token2 Pico release image.** `rs-key-<tag>-token2-pico.uf2` combines
   the 16 MiB board preset with `pinplus`. It keeps the RS-Key AAGUID and
   USB identity. `strict-up` and `advertise-pqc` stay off.
@@ -49,6 +53,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   the issuer before reassignment. Existing self-signed identities load in
   place. Avoid downgrading after provisioning. `rsk offboard` warns before
   confirmation. **bcdDevice → 0x0BFD**, rsk 0.3.60.
+
 - **Rollback and storage diagnostics (#158).** The firmware and
   `rsk secure-boot status` now read the highest set rollback bit after
   majority voting, including skipped versions. Rescue READ `1E/07` and
