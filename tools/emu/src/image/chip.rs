@@ -194,6 +194,21 @@ impl Chip {
         self.emu_ns as u64
     }
 
+    // A translated CPU can take seconds of host time to retire 200 ms of
+    // firmware. Keep the two timer domains on USB time while it runs.
+    #[cfg(lab_wall_clock)]
+    pub fn sync_usb_clock(&mut self, wall_ns: u64) {
+        if self.panel.is_some() || self.stacks.is_some() {
+            return;
+        }
+        let elapsed_us = wall_ns.saturating_sub(self.now_ns()) / 1000;
+        if elapsed_us >= 1000 {
+            let advance = u32::try_from(elapsed_us).unwrap_or(u32::MAX);
+            self.emu.bus.advance_usb_timers(advance);
+            self.emu_ns += f64::from(advance) * 1000.0;
+        }
+    }
+
     pub fn cycles(&self) -> u64 {
         self.emu.cycles()
     }

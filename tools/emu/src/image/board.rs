@@ -531,6 +531,13 @@ impl Board {
                 }
             }
             let parked = self.chip.parked();
+            #[cfg(lab_wall_clock)]
+            if !parked
+                && steps.is_multiple_of(CHECK_EVERY)
+                && matches!(self.owner, Owner::Usbip { .. })
+            {
+                self.chip.sync_usb_clock(self.wall_ns());
+            }
             let now = self.chip.now_ns();
             let ahead = if parked || steps.is_multiple_of(CHECK_EVERY) {
                 now.saturating_sub(self.wall_ns())

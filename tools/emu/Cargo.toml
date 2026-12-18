@@ -87,6 +87,9 @@ rsk-secret = { path = "../../crates/rsk-secret" }
 # ...and seeds one through it, which seals only a SlotRecord.
 rsk-otp = { path = "../../crates/rsk-otp", features = ["test-util"] }
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(lab_wall_clock)'] }
+
 [workspace]
 
 # Match the root's dev optimization: fixed no-alloc buffers otherwise acquire

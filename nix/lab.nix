@@ -31,6 +31,13 @@ let
     pipewireSupport = false;
     pulseaudioSupport = false;
   };
+  vendor = pkgs.rustPlatform.importCargoLock {
+    lockFile = ../tools/emu/Cargo.lock;
+    outputHashes = {
+      "embassy-futures-0.1.2" = firmware.embassyHash;
+      "rp2350-emu-0.2.6" = picoem.outputHash;
+    };
+  };
   device = pkgs.stdenv.mkDerivation {
     pname = "rs-key-lab-device";
     version = emu.package.version;
@@ -46,13 +53,23 @@ let
       ];
     };
     sourceRoot = "source/tools/emu";
-    cargoDeps = pkgs.rustPlatform.importCargoLock {
-      lockFile = ../tools/emu/Cargo.lock;
-      outputHashes = {
-        "embassy-futures-0.1.2" = firmware.embassyHash;
-        "rp2350-emu-0.2.6" = picoem.outputHash;
-      };
-    };
+    # Keep the pinned source intact and add one bus method in the Lab build.
+    cargoDeps = pkgs.runCommand "cargo-vendor-dir" { } ''
+      mkdir "$out"
+      cp -r ${vendor}/.cargo "$out/"
+      for dep in ${vendor}/*; do
+        case "$dep" in
+          */rp2350-emu-*)
+            cp -RL "$dep" "$out/"
+            bus="$out/$(basename "$dep")/src/bus/mod.rs"
+            chmod u+w "$bus"
+            cat ${./lab-timers.rs} >> "$bus"
+            ;;
+          *) ln -s "$dep" "$out/" ;;
+        esac
+      done
+      test -n "$bus"
+    '';
     nativeBuildInputs = [
       pkgs.rustPlatform.cargoSetupHook
       toolchain
@@ -78,8 +95,8 @@ let
     '';
     disallowedReferences = [ toolchain ];
     buildPhase = ''
-      cargo build --frozen --release \
-        --target ${host} --features rsk-fido/advertise-pqc,rsk-fido/composite-pqc
+      cargo rustc --frozen --release \
+        --target ${host} --features rsk-fido/advertise-pqc,rsk-fido/composite-pqc -- --cfg lab_wall_clock
     '';
     installPhase = ''
       install -Dm755 target/${host}/release/rsk-emu $out/bin/rsk-emu
@@ -92,7 +109,7 @@ let
   };
   classic = device.overrideAttrs {
     pname = "rs-key-lab-classic";
-    buildPhase = "cargo build --frozen --release --target ${host}";
+    buildPhase = "cargo rustc --frozen --release --target ${host} -- --cfg lab_wall_clock";
   };
   guest = import ./lab-guest.nix {
     inherit

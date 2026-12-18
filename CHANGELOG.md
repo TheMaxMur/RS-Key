@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab's picoem build keeps both RP2350 timers aligned with USB wall
+  time when a slow CPU delays CCID time extensions. Panel and stack
+  instrumentation retain cycle-based timing.
+
 - The separate `rs-key-lab` Python distribution provides managed sessions,
   event cursors and optional pytest fixtures for both emulator backends.
 
