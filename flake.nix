@@ -80,6 +80,7 @@
           firmware.packages
           // apps'.packages
           // {
+            rs-key-lab-sdk = import ./nix/lab-sdk.nix { inherit pkgs; };
             ccid-rs-key = import ./nix/ccid.nix { inherit pkgs; };
           }
           // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {

@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- The separate `rs-key-lab` Python distribution provides managed sessions,
+  event cursors and optional pytest fixtures for both emulator backends.
+
 - Lab sessions support versioned local control, delegated presence,
   reconnects in running guests, opt-in virtual USB and keyboard access,
   restoration into fresh stores and per-round client results.

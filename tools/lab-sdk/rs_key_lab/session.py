@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+"""Run public launcher commands. The launcher owns the emulator, USB and VM."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from types import TracebackType
+from typing import Sequence
+
+from .device import Device, LabError
+
+
+@dataclass(frozen=True)
+class Result:
+    backend: str
+    transport: str
+    round: int
+    kind: str
+    code: int
+    seconds: float
+    stdout: bytes
+    stderr: bytes
+    message: str
+
+    def check(self) -> None:
+        if self.kind != "client" or self.code:
+            detail = self.message or self.stderr.decode(errors="replace")[-512:]
+            raise LabError(self.kind, f"{self.backend}/{self.transport} round {self.round}, "
+                           f"{self.kind} {self.code}: {detail}")
+
+
+class Run:
+    def __init__(self, process: subprocess.Popen[bytes], directory: Path, backends: Sequence[str]):
+        self.process = process
+        self.directory = directory
+        self.backends = backends
+
+    def cancel(self) -> None:
+        if self.process.poll() is None:
+            self.process.terminate()
+        self.process.wait()
+
+    def wait(self, timeout: float | None = None) -> list[Result]:
+        self.process.wait(timeout)
+        results = []
+        for backend in self.backends:
+            root = self.directory / "results" / backend
+            for path in sorted(root.glob("*/result.json"), key=lambda p: int(p.parent.name)):
+                data = json.loads(path.read_text())
+                for key in ("stdout", "stderr"):
+                    data[key] = (path.parent / key).read_bytes()
+                results.append(Result(**data))
+        if not results:
+            message = (self.directory / "launcher.log").read_text(errors="replace")[-1024:]
+            raise LabError("launcher", message or f"launcher exited {self.process.returncode}")
+        return results
+
+
+class Session:
+    def __init__(self, backend: str = "native", transport: str = "usbip", *,
+                 manual: bool = False, pcsc: bool = False, store: Path | None = None,
+                 restore: Path | None = None, artifacts: Path | None = None,
+                 launcher: str = "rs-key-lab", socket: Path | None = None):
+        self.backend, self.transport = backend, transport
+        self.manual, self.pcsc, self.launcher = manual, pcsc, launcher
+        self._tmp = tempfile.TemporaryDirectory(prefix="rsk-", dir="/tmp")
+        self.root = Path(self._tmp.name)
+        self.store = store or self.root / "key"
+        self.artifacts = artifacts or self.root / "runs"
+        self._owned = socket is None
+        self.device = Device(socket or self.root / "ctl")
+        self._run: Run | None = None
+        self._closed = False
+        if restore:
+            try:
+                self.restore(restore)
+            except BaseException:
+                self.close()
+                raise
+
+    @classmethod
+    def attach(cls, socket: Path) -> Session:
+        status = Device(socket).status()
+        return cls(status.capabilities.backend, status.capabilities.transport, socket=socket)
+
+    def __enter__(self) -> Session:
+        return self
+
+    def __exit__(self, exc: type[BaseException] | None, value: BaseException | None,
+                 traceback: TracebackType | None) -> None:
+        self.close()
+
+    def close(self) -> None:
+        if not self._closed:
+            if self._run:
+                self._run.cancel()
+            self._tmp.cleanup()
+            self._closed = True
+
+    def _idle(self) -> None:
+        if self._closed or not self._owned:
+            raise LabError("forbidden", "requires an open, owned session")
+        if self._run and self._run.process.poll() is None:
+            raise LabError("busy", "wait for the previous command")
+
+    def snapshot(self, destination: Path) -> None:
+        self._idle()
+        subprocess.run([self.launcher, "--store", self.store, "snapshot", destination], check=True)
+
+    def restore(self, source: Path) -> None:
+        self._idle()
+        subprocess.run([self.launcher, "--store", source, "snapshot", self.store], check=True)
+
+    def exec(self, argv: Sequence[str], *, timeout: int = 5400, options: Sequence[str] = ()) -> Run:
+        return self._start(["exec", "--", *argv], timeout, options)
+
+    def run(self, image: str | Path, argv: Sequence[str] = (), *, repeat: int = 1,
+            timeout: int = 5400, options: Sequence[str] = ()) -> Run:
+        subject = ["--oci", str(image)] if isinstance(image, Path) else [image]
+        command = ["--repeat", str(repeat), "run", *subject]
+        if argv:
+            command.extend(["--", *argv])
+        return self._start(command, timeout, options)
+
+    def _start(self, command: list[str], timeout: int, options: Sequence[str]) -> Run:
+        self._idle()
+        self.artifacts.mkdir(mode=0o700, parents=True, exist_ok=True)
+        directory = Path(tempfile.mkdtemp(dir=self.artifacts, prefix="run-"))
+        args = [self.launcher, "--backend", self.backend, "--transport", self.transport,
+                "--store", os.fspath(self.store), "--timeout", str(timeout),
+                "--control", os.fspath(self.device.socket), "--results", str(directory / "results"),
+                "--out", str(directory / "artifacts")]
+        if self.manual:
+            args.append("--manual")
+        if self.pcsc:
+            args.append("--wait-pcsc")
+        with (directory / "launcher.log").open("wb") as error:
+            child = subprocess.Popen([*args, *options, *command], stdin=subprocess.DEVNULL,
+                                     stdout=subprocess.DEVNULL, stderr=error)
+        backends = ("native", "picoem") if self.backend == "both" else (self.backend,)
+        self._run = Run(child, directory, backends)
+        return self._run
