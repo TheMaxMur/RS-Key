@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- [RS-Key Lab](tools/lab/README.md) runs clients against the native emulator
+  and RP2350 firmware in a disposable Linux guest via Nix or Docker. The lab
+  includes experimental ML-DSA and composite signature tests.
+
 - Betterleaks scans staged changes in the pre-commit hook and Git history
   in `check.sh` and CI. Re-enter `nix develop` to pick up the new scanner.
 

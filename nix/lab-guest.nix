@@ -19,14 +19,22 @@ let
         (
           { config, pkgs, ... }:
           let
+            preview = import ./lab-clients.nix { inherit pkgs; };
+            rsk = pkgs.writeShellScriptBin "rsk" ''
+              exec ${rskPython}/bin/python -m rsk "$@"
+            '';
             clients = [
+              rsk
+              pkgs.openssl
+              pkgs.gnupg
+              pkgs.gnugrep
+              pkgs.iproute2
+              pkgs.gawk
               rskPython
               config.boot.kernelPackages.usbip
               pkgs.libfido2
               pkgs.openssh
-              pkgs.openssl
               pkgs.opensc
-              pkgs.gnupg
               pkgs.yubikey-manager
               pkgs.pcsclite
               pkgs.coreutils
@@ -73,13 +81,38 @@ let
                 prefixLength = 24;
               }
             ];
+            users.groups.sshd = { };
+            users.users.sshd = {
+              isSystemUser = true;
+              group = "sshd";
+              home = "/var/empty";
+            };
+            users.users.lab = {
+              isNormalUser = true;
+              hashedPassword = "*";
+            };
             services.pcscd.enable = true;
             services.timesyncd.enable = false;
             environment.systemPackages = clients;
+            environment.etc."lab/preview/libfido2".source = preview.libfido2;
+            environment.etc."lab/preview/openssh".source = preview.openssh;
+            environment.etc."lab/python/rsk".source = ../tools/rsk;
+            environment.etc."lab/versions.json".text = builtins.toJSON {
+              stable = {
+                libfido2 = pkgs.libfido2.version;
+                openssh = pkgs.openssh.version;
+              };
+              preview = {
+                libfido2 = preview.libfido2.src.rev;
+                openssh = preview.openssh.src.rev;
+              };
+            };
+            environment.variables.PYTHONPATH = "/etc/lab/python";
             systemd.services."serial-getty@${tty}".enable = false;
             systemd.services.rs-key-lab = {
               wantedBy = [ "multi-user.target" ];
               after = [
+                "network-addresses-eth0.service"
                 "network-online.target"
                 "pcscd.service"
               ];
@@ -99,7 +132,7 @@ let
                 mkdir -p /lab /out
                 mount -t 9p -o trans=virtio,version=9p2000.L,ro input /lab
                 mount -t 9p -o trans=virtio,version=9p2000.L output /out
-                export HOME=/root PYTHONDONTWRITEBYTECODE=1
+                export HOME=/root PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/etc/lab/python
                 exec ${rskPython}/bin/python -u /lab/guest.py
               '';
             };

@@ -6,6 +6,7 @@
 from contextlib import contextmanager, ExitStack
 from pathlib import Path
 import json
+import resource
 import shutil
 import socket
 import subprocess
@@ -57,7 +58,7 @@ def command(resources, work, port, arch):
     ]
 
 
-def boot(resources, backend, request, *, image=None, state=None, timeout=600):
+def boot(resources, backend, request, *, image=None, state=None, timeout=1200, delay=None):
     """Only lab-owned directories cross the VM boundary. Flash stays outside."""
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="rs-key-lab-") as directory:
@@ -73,6 +74,8 @@ def boot(resources, backend, request, *, image=None, state=None, timeout=600):
         console = work / "console.log"
         args = [resources["emu"], "--store", (state or work) / (backend + ".store"),
                 "--usbip", f"127.0.0.1:{usb}", "--ccid-port", "0", "--fido-port", str(hid)]
+        if delay is not None:
+            args += ["--auto-touch-ms", str(delay)]
         if backend == "picoem":
             args += ["--image", image or resources["image"], "--rom", resources["rom"]]
         terminal = request["command"] == "shell"
@@ -83,13 +86,23 @@ def boot(resources, backend, request, *, image=None, state=None, timeout=600):
                 time.sleep(0.1)
             cmd = command(resources, work, usb, resources["arch"])
             with process(cmd, console, terminal=terminal) as vm:
-                status = vm.wait(timeout=None if terminal else timeout)
+                ready = work / "output/ready"
+                while not ready.exists() and vm.poll() is None:
+                    if time.monotonic() - start > timeout:
+                        raise RuntimeError("guest startup timed out")
+                    time.sleep(0.1)
+                startup = round(time.monotonic() - start, 2)
+                status = vm.wait(timeout=None if terminal else max(1, timeout - startup))
             result = work / "output/result.json"
-            if status or not result.is_file() or device.poll() is not None:
+            if status or result.is_symlink() or not result.is_file() or device.poll() is not None:
                 raise RuntimeError(f"VM exit {status}, emulator exit {device.poll()}: "
                                    + console.read_text(errors="replace")[-900:])
+            if result.stat().st_size > 4 * 1024 * 1024:
+                raise RuntimeError("oversized guest reply")
             reply = json.loads(result.read_text())
-            if reply.get("ok") is not True:
-                raise RuntimeError(reply.get("error", "guest failed"))
-            reply.update(backend=backend, seconds=round(time.monotonic() - start, 2))
+            if not isinstance(reply, dict) or type(reply.get("ok")) is not bool:
+                raise RuntimeError("guest returned a malformed result")
+            reply.update(backend=backend, startup_seconds=startup,
+                         max_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+                         seconds=round(time.monotonic() - start, 2))
             return reply

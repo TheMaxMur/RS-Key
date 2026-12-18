@@ -45,6 +45,7 @@ let
       pkgs.rustPlatform.cargoSetupHook
       toolchain
       pkgs.pkg-config
+      pkgs.patchelf
       pkgs.removeReferencesTo
     ];
     buildInputs = [
@@ -54,6 +55,13 @@ let
     ];
     # Panic locations must not pull the compiler and its manuals into the image.
     postFixup = ''
+      patchelf --set-rpath "${
+        lib.makeLibraryPath [
+          sdl2
+          pkgs.stdenv.cc.cc.lib
+          pkgs.stdenv.cc.libc
+        ]
+      }" "$out/bin/rsk-emu"
       remove-references-to -t ${toolchain} "$out/bin/rsk-emu"
     '';
     disallowedReferences = [ toolchain ];
@@ -89,6 +97,32 @@ let
   resources = pkgs.writeText "rs-key-lab.json" (
     builtins.toJSON {
       inherit guest arch;
+      manifest = {
+        inherit arch;
+        version = "0.1.0";
+        firmware = elf.version;
+        picoem = emu.dependencies.rp2350-emu.rev;
+        qemu = pkgs.qemu_kvm.version;
+        features = [
+          "no-touch"
+          "advertise-pqc"
+          "composite-pqc"
+        ];
+        clients = {
+          stable = {
+            libfido2 = pkgs.libfido2.version;
+            openssh = pkgs.openssh.version;
+          };
+          preview =
+            let
+              c = import ./lab-clients.nix { inherit pkgs; };
+            in
+            {
+              libfido2 = c.libfido2.src.rev;
+              openssh = c.openssh.src.rev;
+            };
+        };
+      };
       emu = "${device}/bin/rsk-emu";
       image = "${elf}/lab-firmware.elf";
       rom = "${device}/share/bootrom.bin";
