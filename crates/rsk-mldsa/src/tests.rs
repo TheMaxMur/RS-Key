@@ -76,6 +76,38 @@ fn every_parameter_set_rejects_short_buffers_and_unexpanded_keys_without_writing
 }
 
 #[test]
+fn all_parameter_sets_bind_the_full_context_and_refuse_overflow() {
+    macro_rules! check {
+        ($scheme:ty, $size:expr) => {{
+            let key = <$scheme>::from_seed(&[7; SEED_LEN]);
+            let pk = key.public_key();
+            let mut context = [0x42; 255];
+            let mut signature = [0; $size];
+            assert_eq!(
+                key.sign_with_context(b"message", &context, &[0; 32], &mut signature),
+                Ok($size)
+            );
+            let verify =
+                |ctx: &[u8]| <$scheme>::verify_with_context(&pk, b"message", ctx, &signature);
+            assert!(verify(&context));
+            context[254] ^= 1;
+            assert!(!verify(&context));
+            assert!(!verify(&[]));
+            assert!(!verify(&[0x42; 256]));
+            let before = signature;
+            assert_eq!(
+                key.sign_with_context(b"message", &[0x42; 256], &[0; 32], &mut signature),
+                Err(Error::ContextTooLong)
+            );
+            assert_eq!(signature, before);
+        }};
+    }
+    check!(MlDsa44, MLDSA44_SIG_LEN);
+    check!(MlDsa65, MLDSA65_SIG_LEN);
+    check!(MlDsa87, MLDSA87_SIG_LEN);
+}
+
+#[test]
 fn verifier_refuses_context_public_key_signature_and_norm_boundaries() {
     let key = MlDsa44::from_seed(&[7; SEED_LEN]);
     let pk = key.public_key();

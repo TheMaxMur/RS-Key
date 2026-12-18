@@ -56,6 +56,10 @@ pub fn lookup(slot: i64) -> Option<&'static Suite> {
     SUITES.iter().find(|s| i64::from(s.slot) == slot)
 }
 
+const DOMAIN: &[u8] = b"CompositeAlgorithmSignatures2025";
+// Domain, longest suite label, empty context length and SHA-512 digest.
+const MAX_REPRESENTATIVE: usize = DOMAIN.len() + 33 + 1 + 64;
+
 pub const MAX_TRAD_SIG: usize = 104;
 pub const MAX_PUBLIC: usize = rsk_crypto::MLDSA87_PK_LEN + 97;
 
@@ -102,9 +106,9 @@ impl Key {
         let label = self.suite.label;
         // RFC 10073: empty application context, suite label as FIPS 204 context.
         use minicbor::encode::Write;
-        let mut buf = [0; 32 + 33 + 1 + 64];
+        let mut buf = [0; MAX_REPRESENTATIVE];
         let mut dst = &mut buf[..];
-        dst.write_all(b"CompositeAlgorithmSignatures2025").ok()?;
+        dst.write_all(DOMAIN).ok()?;
         dst.write_all(label).ok()?;
         dst.write_all(&[0]).ok()?;
         if self.suite.pq == CURVE_MLDSA44 && self.suite.ec == CURVE_P256 {
@@ -132,3 +136,7 @@ impl Key {
         Some(n + len)
     }
 }
+
+#[cfg(test)]
+#[path = "composite_tests.rs"]
+mod tests;
