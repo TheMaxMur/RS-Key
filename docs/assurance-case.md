@@ -166,7 +166,7 @@ the mechanism, not decoration.
 | Secrets left in memory (CWE-226) | Zeroization on the paths that hold key material | [threat-model.md](threat-model.md#zeroization) |
 | Torn write / interrupted state (CWE-367 family) | Per-operation write ordering, stated where the code does it; refinement proofs over the store and reset | [store-refinement.md](store-refinement.md), [reset-refinement.md](reset-refinement.md) |
 | Downgrade and rollback (CWE-757) | Secure boot plus the OTP anti-rollback epoch; `bcdDevice` names the build precisely | [anti-rollback.md](anti-rollback.md) |
-| Hardcoded credentials (CWE-798) | Test keys exist only behind explicit build knobs; `gitleaks` runs in the pre-commit hook and in the one CI job no change can skip | [build.md](build.md) |
+| Hardcoded credentials (CWE-798) | Test keys exist only behind explicit build knobs; `betterleaks` runs in the pre-commit hook and in the one CI job no change can skip | [build.md](build.md) |
 | Vulnerable dependencies (CWE-1395) | `cargo audit`, `cargo deny` and `cargo vet` in the gate; pinned lockfiles; git dependencies restricted | [threat-model.md](threat-model.md#supply-chain--process) |
 
 The argument these rows share is structural rather than per-bug: each weakness

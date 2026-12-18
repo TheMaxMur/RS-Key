@@ -90,6 +90,7 @@ NOT_SOURCE = {
     "LICENSE": "the licence itself",
     "NOTICE": "the attribution file",
     ".gitignore": "git configuration",
+    ".betterleaksignore": "fingerprints of reviewed historical false positives",
 }
 
 #: The rest, each with the measured reason it is not checked. Present so that an

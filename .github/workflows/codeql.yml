@@ -3,8 +3,8 @@
 
 # CodeQL static analysis on develop pushes and pull requests.
 #
-# The merge gate already runs `cargo clippy -D warnings` and gitleaks, and
-# neither is SAST: clippy is a per-crate lint and gitleaks matches secrets, so
+# The merge gate already runs `cargo clippy -D warnings` and Betterleaks, and
+# neither is SAST: clippy is a per-crate lint and Betterleaks matches secrets, so
 # neither does the cross-procedure dataflow CodeQL is here for. Nothing in the
 # tree did, which is why OpenSSF Scorecard's SAST check scored this repo 0/10 —
 # a number a downstream consumer reads as "runs no static analysis at all".

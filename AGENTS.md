@@ -72,7 +72,7 @@ project — see [README.md](README.md) and
 - **Don't commit, push, flash, sign, or write OTP fuses unless asked.** The
   maintainer owns git history and everything that touches hardware (see
   "Maintainer-only"). When you do commit on request, do it from inside
-  `nix develop` — a pre-commit hook (gitleaks + fmt + clippy) rejects commits
+  `nix develop` — a pre-commit hook (Betterleaks + fmt + clippy) rejects commits
   made outside the shell.
 - **Commits follow the repo's prefix style** — see `git log` and CONTRIBUTING.md
   → "Commits and PRs". History reads as a changelog; one topic per change, with
@@ -166,7 +166,7 @@ CONTRIBUTING.md → "Code".
 ## Build & test
 
 - **Everything runs inside `nix develop`** (it pins Rust stable + the
-  `thumbv8m.main-none-eabihf` target, picotool, gitleaks, the Python stack).
+  `thumbv8m.main-none-eabihf` target, picotool, Betterleaks, the Python stack).
   Prefix one-off commands with `nix develop -c …`.
 - **The default cargo target is the firmware's `thumbv8m` (embedded).** Host
   clippy and tests need an explicit `--target <host triple>` — `check.sh` has

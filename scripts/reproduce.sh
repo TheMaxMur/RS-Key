@@ -211,7 +211,7 @@ CLAIM_ROWS=(
   "^\\./scripts/[a-z_0-9-]+\\.sh|gate|"
   "^\\./formal/[a-z_0-9-]+\\.sh|gate|"
   "^actionlint |gate|"
-  "^gitleaks |gate|"
+  "^betterleaks git |gate|"
   "^node --test |gate|"
   "^sh -c |gate|"
   "^[a-z_][a-z_0-9]*\$|gate|"

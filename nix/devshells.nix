@@ -45,7 +45,7 @@ rec {
       pkgs.libgcrypt # the vendored OpenPGP card suite loads it via ctypes
 
       # Security tooling (see scripts/check.sh).
-      pkgs.gitleaks # secret detection (pre-commit hook over staged diff)
+      pkgs.betterleaks # secret detection (pre-commit hook over staged diff)
       pkgs.git # provenance and history checks also run on minimal NixOS hosts
       pkgs.cargo-audit # SCA: RustSec advisory scan of Cargo.lock
       pkgs.cargo-deny # SCA: advisories + licenses + source/ban policy
@@ -186,7 +186,7 @@ rec {
       echo "  (or:  nix build .#firmware                 # hermetic → result/firmware.uf2)"
       echo "Image:  target/trustzone/combined.uf2       # includes the KV partition fence"
       echo "Flash:  hold BOOTSEL, plug in the RP2350, drag firmware.uf2 to the RP2350 drive"
-      echo "Check:  ./scripts/check.sh        # fmt + clippy + test + audit + deny + gitleaks"
+      echo "Check:  ./scripts/check.sh        # fmt + clippy + test + audit + deny + betterleaks"
       echo "Fuzz:   nix develop .#fuzz -c cargo fuzz run <target>"
       echo "CLI:    rsk status | rsk backup … | rsk secure-boot … | rsk otp … (rsk --help)"
       echo "TUI:    nix develop .#tui -c rsk-tui       # separate dashboard shell"

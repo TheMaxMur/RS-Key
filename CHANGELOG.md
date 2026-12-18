@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Betterleaks scans staged changes in the pre-commit hook and Git history
+  in `check.sh` and CI. Re-enter `nix develop` to pick up the new scanner.
+
 - The opt-in `composite-pqc` feature enables and advertises five draft composite
   ML-DSA/ECDSA and ML-DSA/Ed25519 algorithms. Released `-pqc` builds exclude them.
   Builds without the feature keep composite credentials in storage and skip

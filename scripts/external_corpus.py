@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "third_party/corpus"
 HASHES = {
     "google.tar.gz": "ef887c40b6e1661386cbceb9e9e7f9c34ab86b22cabbdb841d9db6a663a0de66",
-    "canokey.tar.gz": "e4a6b664fb60c25f626436c3c88f3877be6cd91448f7691e2595260b917f94f9",  # gitleaks:allow public corpus SHA-256
+    "canokey.tar.gz": "e4a6b664fb60c25f626436c3c88f3877be6cd91448f7691e2595260b917f94f9",  # betterleaks:allow public corpus SHA-256
     "opensk.json": "2c10bca1dec215acde9bea9d20a07b90e6ce174b423c7c16835d217b0965557c",
 }
 CTAP = {

@@ -31,17 +31,21 @@ nix develop
 ```
 
 That is the whole setup: Rust stable with the `thumbv8m.main-none-eabihf`
-target, picotool, gitleaks, cargo-audit/deny, the Python stack for `rsk` and
+target, picotool, Betterleaks, cargo-audit/deny, the Python stack for `rsk` and
 the device tests. Entering the shell also symlinks the repo's pre-commit hook
-(gitleaks + fmt + clippy on the staged diff) into `.git/hooks` — commits from
-outside the shell will fail on the hook, which is mildly annoying and entirely
-intentional. The hook closes by printing `scripts/impact.py`: for a constant
+into `.git/hooks`. Commit inside the shell. The hook runs Betterleaks on the
+staged diff, then checks formatting and runs Clippy. Both `check.sh` and the
+CI docs job scan Git history with the same [.betterleaks.toml](.betterleaks.toml).
+[.betterleaksignore](.betterleaksignore) lists individual false positives
+from past commits. New changes to those files still get scanned.
+
+The hook closes by printing `scripts/impact.py`: for a constant
 whose *value* changed, the users the commit leaves unread. It never fails the
 commit — it cannot decide whether a site is still correct, only that nobody
 looked.
 
 No Nix? `rust-toolchain.toml` pins the toolchain, target and components for
-rustup, and you're on your own for picotool, gitleaks and the Python
+rustup, and you're on your own for picotool, Betterleaks and the Python
 dependencies. It works; it's just more moving parts to keep in sync.
 
 ## The gate
@@ -54,7 +58,7 @@ dependencies. It works; it's just more moving parts to keep in sync.
 Everything that has to be green before a merge. The first: rustfmt, clippy
 twice (embedded and host-test profiles), the host test suite, the fips-profile
 test flavor, both firmware images, the rsk-wipe image, cargo-audit, cargo-deny,
-gitleaks. The second: the TLA+ plumbing and the registries held against the
+Betterleaks. The second: the TLA+ plumbing and the registries held against the
 prose, with their tables. CI runs `check.sh` and `check-assurance.sh` as
 separate jobs on every pull request (`.github/workflows/ci.yml`). The PR
 mutation checks are described in [Testing](docs/testing.md#mutation-and-negative-controls).

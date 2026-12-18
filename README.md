@@ -192,7 +192,7 @@ is the per-commit gate, a second is the assurance layer run once before a pull
 request, and CI runs both as they are:
 
 ```sh
-nix develop -c ./scripts/check.sh            # fmt, clippy, host tests, firmware builds, audit, deny, gitleaks
+nix develop -c ./scripts/check.sh            # fmt, clippy, host tests, firmware builds, audit, deny, betterleaks
 nix develop -c ./scripts/check-assurance.sh  # TLA+ plumbing, registries against prose
 ```
 

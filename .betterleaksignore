@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+# OpenPGP INTERNAL AUTHENTICATE with the implementation path and function.
+8f288e13b7952d5d3b5c2cbc7d39b059931477af:assurance/reports/platform-assumptions.md:generic-password:61
+9beb6edc8b3dfeb90d0222db520d52fd85b24f22:assurance/platform.toml:generic-password:580
+9beb6edc8b3dfeb90d0222db520d52fd85b24f22:assurance/reports/platform-assumptions.md:generic-password:61
+dedac710fa3005570302278001205943424ab51a:assurance/platform.toml:generic-password:332
+dedac710fa3005570302278001205943424ab51a:docs/platform-assumptions.md:generic-password:52
+e4b6eb9e949ee41d4855ee5c735b50d441838a9f:assurance/platform.toml:generic-password:565
+e4b6eb9e949ee41d4855ee5c735b50d441838a9f:docs/platform-assumptions.md:generic-password:58
+
+# Changelog prose about unauthenticated GET DATA responses.
+4603b6f9c01bd66257e31cef098b3f58efd21289:CHANGELOG.md:generic-password:64
+eaba13866ed311baba008478f851f57753f71b86:CHANGELOG.md:generic-password:464

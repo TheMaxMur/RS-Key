@@ -435,7 +435,7 @@ where = "## Supply chain & process"
 [[clause]]
 id = "TM-SUPPLY-SCANNERS"
 kind = "defence"
-where = "- `scripts/check.sh` runs `cargo audit`, `cargo deny` and Gitleaks. The"
+where = "- `scripts/check.sh` runs `cargo audit`, `cargo deny` and Betterleaks. The"
 
 [[clause]]
 id = "TM-SUPPLY-PINNED"

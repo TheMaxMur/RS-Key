@@ -7,7 +7,7 @@
 #             `if:` on the jobs rather than `paths:` on the trigger: a skipped
 #             JOB still reports, a skipped WORKFLOW reports nothing, and the
 #             second kind is the one that quietly hides a missing check.
-#   docs    — the mdBook build + link check, gitleaks, and the workflow lint.
+#   docs    — the mdBook build + link check, Betterleaks, and the workflow lint.
 #             Always. It is the only job a documentation-only change runs, so the
 #             secret scan lives here too — `check.sh` runs it as well, and one
 #             that can be skipped is not a secret scan. Same argument for
@@ -101,8 +101,8 @@ jobs:
       - name: docs build + link check
         run: nix develop -c ./scripts/docs.sh check
 
-      - name: gitleaks
-        run: nix develop -c gitleaks detect --no-banner --redact
+      - name: Betterleaks
+        run: nix develop -c betterleaks git --config .betterleaks.toml --redact --no-banner
 
       # The same command check.sh's first row runs, for the one change shape that
       # skips check.sh: a `pages.yml`-only edit reads as docs_only.
@@ -132,7 +132,7 @@ jobs:
           key: cargo-check-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}
           restore-keys: cargo-check-${{ runner.os }}-
 
-      - name: check.sh — fmt, clippy, host tests, fips flavor, firmware builds, audit, deny, gitleaks
+      - name: check.sh — fmt, clippy, host tests, fips flavor, firmware builds, audit, deny, betterleaks
         timeout-minutes: 150
         run: nix develop -c ./scripts/check.sh
         env:

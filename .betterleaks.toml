@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+# Vendored suites contain public test vectors and key constants.
+prefilter = 'attributes["path"] startsWith "third_party/"'
+
+[extend]
+useDefault = true

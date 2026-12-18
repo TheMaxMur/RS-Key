@@ -42,7 +42,7 @@ private items included — but only links in `///` and `//!`: a name in a plain
 builds (touch + no-touch), the rsk-wipe build, a firmware flash-size ratchet
 (the shipping image must stay under a ceiling that hugs its current size, well
 below the 2560K code region), `cargo-audit`, `cargo-deny`, `cargo-vet` and
-`gitleaks`.
+`betterleaks`.
 Green check.sh is the bar for every commit; green check-assurance.sh is the bar
 for a pull request.
 
@@ -1895,7 +1895,7 @@ an assertion noticed the intended defect.
 
 ```mermaid
 flowchart TB
-    a["Merge gate — every commit / PR<br/>check.sh: fmt · clippy · host tests · firmware builds · size ratchet · audit · deny · vet · gitleaks<br/>check-assurance.sh (every PR; locally once before it): TLA+ plumbing · registries against prose<br/>proofs: Kani pr tier (+ state tier when the diff reaches it)<br/>mutants-diff (advisory): cargo-mutants over the PR's lines"]
+    a["Merge gate — every commit / PR<br/>check.sh: fmt · clippy · host tests · firmware builds · size ratchet · audit · deny · vet · betterleaks<br/>check-assurance.sh (every PR; locally once before it): TLA+ plumbing · registries against prose<br/>proofs: Kani pr tier (+ state tier when the diff reaches it)<br/>mutants-diff (advisory): cargo-mutants over the PR's lines"]
     b["Daily — deep-checks<br/>Miri (3 shards) · timed libFuzzer (4 shards) · repro (bit-identical build) · llvm-cov (coverage floor)"]
     c["Weekly — deep-checks<br/>Kani all roster · cargo-mutants (against the accepted survivors)<br/>semantic co-refutation · TLC safety tier · check-assurance.sh"]
     a ~~~ b ~~~ c

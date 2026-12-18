@@ -122,7 +122,7 @@ def test_baseline_strips_serials_and_keeps_only_presence_of_encrypted_members():
 
 def test_the_frozen_baseline_holds_only_what_a_baseline_may():
     # A re-freeze without `--baseline` would commit the serial, OATH account names
-    # and the PKCS#11 dump, and gitleaks knows none of them as a secret.
+    # and the PKCS#11 dump. Betterleaks does not recognise these as secrets.
     path = os.path.join(os.path.dirname(__file__), "baseline", "yubikey-5.8.0.json")
     with open(path) as f:
         snap = json.load(f)
