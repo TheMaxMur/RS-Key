@@ -15,7 +15,9 @@ from scenarios import build, cards, clients, fido
 
 
 def attach():
-    for _ in range(60):
+    # A translated Docker image can take longer to configure the virtual link.
+    end = time.monotonic() + 60
+    while time.monotonic() < end:
         if "eth0" in Path("/proc/net/route").read_text():
             break
         time.sleep(0.25)

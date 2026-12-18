@@ -4,6 +4,7 @@
 """Host contracts that do not need a USB controller or an emulator."""
 
 from base64 import b64encode
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import sys
@@ -108,10 +109,33 @@ def test_exit_stops_a_running_device(tmp_path):
     assert child.poll() is not None
 
 
+def test_clean_qemu_exit_requires_a_guest_result(monkeypatch):
+    class Stub:
+        def poll(self):
+            return None
+
+        def wait(self, timeout):
+            return 0
+
+    @contextmanager
+    def spawn(args, log, **kwargs):
+        log.write_text("device ready")
+        if log.name == "console.log":
+            (log.parent / "output/ready").touch()
+        yield Stub()
+
+    monkeypatch.setattr(machine, "process", spawn)
+    monkeypatch.setattr(machine, "command", lambda *args: [])
+    monkeypatch.setattr(machine, "ports", lambda count: range(count))
+    with pytest.raises(RuntimeError, match="without a test result"):
+        machine.boot({"emu": "emu", "arch": "x86_64"}, "native", {"command": "test"})
+
+
 def test_guest_paths_and_network(tmp_path):
     (tmp_path / "params").write_text("console=ttyS0")
     resources = {"guest": tmp_path, "nc": "/bin/nc", "qemu": "qemu-system-x86_64"}
     cmd = machine.command(resources, tmp_path, 5000, "x86_64")
+    assert cmd[cmd.index("-append") + 1] == "console=ttyS0 oops=panic"
     assert cmd[cmd.index("-accel") + 1] == "tcg"
     assert "restrict=on" in cmd[-1] and "127.0.0.1 5000" in cmd[-1]
     assert "readonly=on" in cmd[cmd.index("-virtfs") + 1]

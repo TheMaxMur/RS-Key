@@ -59,7 +59,8 @@ def command(resources, work, port, arch):
         resources["qemu"], "-machine", model, "-cpu", "max", "-accel", "tcg",
         "-m", "2048", "-smp", "2", "-nodefaults", "-no-reboot", "-display", "none",
         "-serial", "stdio", "-kernel", guest / "kernel", "-initrd", guest / "initrd",
-        "-append", (guest / "params").read_text().strip(),
+        # A failed guest kernel must end the run even if a client is still waiting.
+        "-append", (guest / "params").read_text().strip() + " oops=panic",
         "-drive", f"file={guest}/store.img,if=virtio,format=raw,readonly=on",
         "-virtfs", f"local,path={work}/input,mount_tag=input,security_model=none,readonly=on",
         "-virtfs", f"local,path={work}/output,mount_tag=output,security_model=none",
@@ -137,9 +138,13 @@ def boot(resources, backend, request, *, image=None, state=None, timeout=1200, d
                     (work / "output/go").touch(exist_ok=False)
                 status = vm.wait(timeout=None if terminal else max(1, timeout - startup))
             result = work / "output/result.json"
-            if status or result.is_symlink() or not result.is_file() or device.poll() is not None:
-                raise RuntimeError(f"VM exit {status}, emulator exit {device.poll()}: "
+            if device.poll() is not None:
+                raise RuntimeError(f"emulator exited with status {device.returncode}: "
                                    + log.read_text(errors="replace")[-400:])
+            if status:
+                raise RuntimeError(f"QEMU exited with status {status}")
+            if result.is_symlink() or not result.is_file():
+                raise RuntimeError("guest shut down without a test result")
             if result.stat().st_size > 4 * 1024 * 1024:
                 raise RuntimeError("oversized guest reply")
             reply = json.loads(result.read_text())
