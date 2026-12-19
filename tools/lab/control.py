@@ -114,6 +114,9 @@ class LocalUSB:
             fcntl.ioctl(usb, 0x5514)  # USBDEVFS_RESET in linux/usbdevice_fs.h
 
 
+INTERRUPTS = ("disconnect", "reset", "host-reset", "power-cycle", "stop", "cancel", "yield", "release", "wake")
+
+
 class Control:
     LEASE_SECONDS = 2
 
@@ -173,7 +176,10 @@ class Control:
     def change(self, name):
         device, live = self.device, self.device.live
         if self.screen:
-            self.screen.invalidate()
+            if name != "connect":
+                self.screen.action("release", {})
+            else:
+                self.screen.invalidate()
             self.screen.frozen = self.screen.frame_id = None
         if name == "connect" and live.attached:
             raise Fault("state", "device already connected")
@@ -236,7 +242,15 @@ class Control:
             return device.live.events(request.get("session"), request.get("after"), request.get("timeout", 0))
         if name in ("status", "capabilities"):
             return self.status(limited)
+        # A PIN entry holds operations across every tap. Signal it before
+        # waiting for the lock, so the next digit cannot follow a disconnect.
+        interrupt = self.screen and name in INTERRUPTS and (
+            name in ("stop", "cancel") or self.lease == request.get("lease"))
+        if interrupt:
+            self.screen.interrupted.set()
         with self.operations:
+            if interrupt:
+                self.screen.interrupted.clear()
             if self.stopped.is_set():
                 if name == "prompt":
                     return None

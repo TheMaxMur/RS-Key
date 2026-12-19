@@ -147,6 +147,11 @@ Lab refuses to repeat it without a visible transition. Use a fresh
 request after a replug. Keep screen data and socket access private.
 The limited presence socket cannot read frames or enter a PIN.
 
+Cancelling the session or disconnecting the key interrupts a PIN
+entry in progress. Lab releases the contact and reports a stale request
+to the input controller. Digits already sampled by the device can still
+have an effect. Check the client result before starting another operation.
+
 ## Owner operations
 
 Most applications launch the CLI directly and wait for its exit. An

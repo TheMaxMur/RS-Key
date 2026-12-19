@@ -52,11 +52,21 @@ class Proxy:
         self.lock = threading.Lock()
 
     def action(self, name, request, limited=False):
+        from control import INTERRUPTS
         from state import Fault
-        with self.lock:
-            self.process.stdin.write(json.dumps(request).encode() + b"\n")
-            self.process.stdin.flush()
-            frame = self.process.stdout.readline(rskey.LIMIT + 1)
+        data = json.dumps(request).encode() + b"\n"
+        # Interrupts cannot queue behind a long keypad operation on the
+        # same pipe. Send them over a separate one-shot docker exec.
+        if not self.lock.acquire(blocking=name not in INTERRUPTS):
+            frame = subprocess.run(self.process.args, input=data, stdout=subprocess.PIPE,
+                                   check=True, timeout=420).stdout
+        else:
+            try:
+                self.process.stdin.write(data)
+                self.process.stdin.flush()
+                frame = self.process.stdout.readline(rskey.LIMIT + 1)
+            finally:
+                self.lock.release()
         if not frame or len(frame) > rskey.LIMIT:
             raise Fault("lost", "container controller stopped")
         response = json.loads(frame)

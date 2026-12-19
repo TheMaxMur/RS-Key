@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import time
 from types import SimpleNamespace
 
@@ -213,6 +214,61 @@ def test_cancel_invalidates_panel_input_before_the_owner_exits(screen):
         api.enter_pin(request, "private-fixture")
     assert calls == ["panel-release"]
     assert api.prompt() is None
+
+
+@pytest.mark.parametrize("operation", ["cancel", "disconnect", "power-cycle", "host-reset"])
+def test_interrupt_entry_before_the_next_digit(screen, monkeypatch, operation):
+    ctl, api, calls = screen
+    ctl.device.live.connection(True)
+    ctl.guest.operation = lambda name: {}
+    ctl.device.restart = lambda timeout: None
+    glass = ctl.screen
+    glass.digits = panel.Panel.digits.__get__(glass)
+    glass.tap = panel.Panel.tap.__get__(glass)
+    monkeypatch.setattr(panel, "describe", lambda frame: ("pin", "fido", {"1": (40, 80)}))
+    first = threading.Event()
+
+    def wait_for_interrupt(ms):
+        first.set()
+        deadline = time.monotonic() + 1
+        while time.monotonic() < deadline:
+            glass.sample({})
+            time.sleep(0.01)
+
+    glass.elapsed = wait_for_interrupt
+    with ThreadPoolExecutor(1) as pool:
+        entry = pool.submit(api.enter_pin, api.prompt().request, "11")
+        assert first.wait(2)
+        api.request(operation)
+        with pytest.raises(StaleRequest):
+            entry.result()
+    assert calls == ["panel-touch 40 80 90", "panel-release"]
+
+
+def test_replug_releases_an_active_contact(screen):
+    ctl, api, calls = screen
+    ctl.device.live.connection(True)
+    ctl.guest.operation = lambda name: calls.append(name) or {}
+    api.request("press", x=0, y=0, duration=5000)
+    api.request("disconnect")
+    assert calls == ["panel-touch 0 0 5000", "panel-release", "disconnect"]
+    api.request("connect")
+    assert api.status().attachment == 2
+
+
+def test_docker_can_cancel_while_the_main_pipe_is_in_use(monkeypatch):
+    child = SimpleNamespace(args=["docker", "exec", "-i", "test", "bridge"])
+    proxy = bridge.Proxy("unused", child)
+    request = dict(action="cancel", v=1, id=1)
+
+    def once(args, *, input, **options):
+        assert args == child.args and json.loads(input) == request
+        return SimpleNamespace(stdout=b'{"id":1,"v":1,"result":{"ready":false}}\n')
+
+    monkeypatch.setattr(bridge.subprocess, "run", once)
+    with ThreadPoolExecutor(1) as pool, proxy.lock:
+        result = pool.submit(proxy.action, "cancel", request)
+        assert result.result(timeout=2) == {"ready": False}
 
 
 @pytest.mark.parametrize("error", [TimeoutError, RuntimeError, InterruptedError])

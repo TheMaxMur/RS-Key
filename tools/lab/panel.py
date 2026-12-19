@@ -6,6 +6,7 @@
 import base64
 import socket
 import struct
+import threading
 import time
 import uuid
 
@@ -46,6 +47,7 @@ class Panel:
         self.candidate = None
         self.frozen = self.frame_id = None
         self.frame_attachment = None
+        self.interrupted = threading.Event()
 
     def send(self, line):
         with socket.socket(socket.AF_UNIX) as sock:
@@ -89,7 +91,12 @@ class Panel:
                     offset=offset, size=SIZE,
                     data=base64.b64encode(self.frozen[offset:offset + CHUNK]).decode())
 
+    def check_input(self):
+        if self.interrupted.is_set():
+            raise Fault("stale", "panel input interrupted")
+
     def sample(self, first):
+        self.check_input()
         info = self.info()
         if first.get("power_ups") != info.get("power_ups"):
             raise Fault("stale", "device restarted during input")
@@ -114,12 +121,14 @@ class Panel:
             time.sleep(0.05)
 
     def tap(self, x, y, duration=140):
+        self.check_input()
         self.send(f"panel-touch {x} {y} {duration}")
         self.elapsed(duration + 110)
 
     def wait(self, check, label):
         deadline = time.monotonic() + 180
         while time.monotonic() < deadline:
+            self.check_input()
             if check(self.frame()):
                 return
             time.sleep(0.1)

@@ -46,6 +46,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   SDK. The native USB stack supports CCID Secure VERIFY on display keys.
 - The Lab image workflow also builds a separate image for custom builds.
   The macOS launcher has an experimental Docker control channel.
+- Cancelling a Lab session or disconnecting the virtual key interrupts
+  keypad input and releases the active contact.
 
 - Lab checks the card status before starting PC/SC clients, skips the
   USB permission wait for HID-only clients and reports QEMU exits when
