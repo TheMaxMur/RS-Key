@@ -13,6 +13,7 @@ def pytest_addoption(parser):
     group = parser.getgroup("rs-key-lab")
     group.addoption("--rskey-backend", choices=("native", "picoem", "both"), default="native")
     group.addoption("--rskey-transport", choices=("usbip", "usbredir"), default="usbip")
+    group.addoption("--rskey-trace", choices=("off", "on", "retain-on-failure"), default="off")
     group.addoption("--rskey-manual", action="store_true")
     group.addoption("--rskey-pcsc", action="store_true")
     group.addoption("--rskey-profile", action="append", type=Path)
@@ -32,6 +33,14 @@ def pytest_generate_tests(metafunc):
         cases = [(name, profile) for profile in profiles for name in values]
         ids = [f"{name}-{transport}" + (f"-{profile.stem}" if profile else "") for name, profile in cases]
         metafunc.parametrize("rskey_session", cases, indirect=True, ids=ids)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    result = yield
+    report = result.get_result()
+    if report.when == "call":
+        item.rskey_failed = report.failed
 
 
 @pytest.fixture
@@ -67,8 +76,13 @@ def rskey_session(request, tmp_path):
     with Session(backend, transport, profile=profile, secrets=options.rskey_secrets,
                  features=options.rskey_features.split(",") if options.rskey_features else None,
                  offline=options.rskey_offline, cache=options.rskey_cache, manual=options.rskey_manual, pcsc=options.rskey_pcsc,
-                 store=store, restore=options.rskey_restore, artifacts=artifacts) as session:
-        yield session
+                 store=store, restore=options.rskey_restore, artifacts=artifacts, trace=options.rskey_trace) as session:
+        try:
+            yield session
+        finally:
+            session._failed = getattr(request.node, "rskey_failed", False)
+    for path in session.traces:
+        request.node.user_properties.append(("rs-key-lab-trace", str(path.with_name("trace.html"))))
 
 
 @pytest.fixture

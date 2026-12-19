@@ -11,6 +11,8 @@ import itertools
 import json
 from pathlib import Path
 import socket
+import subprocess
+import os
 import time
 from typing import Any, Callable, TYPE_CHECKING
 
@@ -84,7 +86,7 @@ class Device:
         self.socket = Path(path)
         self._subscriptions: set[Subscription] = set()
         self._owned = False
-        self._record: Callable[..., None] | None = None
+        self.launcher = "rs-key-lab"
         self._running: Callable[[], None] | None = None
 
     def request(self, action: str, **fields: Any) -> Any:
@@ -168,6 +170,17 @@ class Device:
         from .waits import Locator
         return Locator(self, "presence", "button")
 
+    def pause(self, *, timeout: float = 300) -> None:
+        if os.getenv("CI"):
+            raise LabError("unsupported", "interactive inspection is disabled in CI")
+        initial = self.status()
+        pending = self.prompt()
+        subprocess.run([self.launcher, "--control", self.socket, "inspect"], check=True, timeout=timeout)
+        current = self.status()
+        if ((initial.session, initial.attachment) != (current.session, current.attachment)
+                or pending != self.prompt()):
+            raise StaleRequest("stale", "key or request changed during inspection")
+
     def wait(self, interface: str = "hid", timeout: float = 180) -> Status:
         if interface not in ("process", "listening", "usb", "hid", "reader", "request"):
             raise ValueError(f"unknown interface {interface}")
@@ -223,11 +236,17 @@ class Device:
     def select(self, request: str, choice: str) -> None:
         self.request("select", request=request, choice=choice)
 
-    def frame(self) -> bytes:
+    def compare_screen(self, baseline: Path, *, update: bool = False, masks=(), diff: Path | None = None):
+        from .screens import compare
+        compare(self.frame(safe=True), baseline, update=update, masks=masks, diff=diff)
+
+    def frame(self, *, safe: bool = False) -> bytes:
         pixels = bytearray()
         identity = None
         while len(pixels) < 153600:
-            part = self.request("frame", offset=len(pixels), frame=identity)
+            part = self.request("frame", offset=len(pixels), frame=identity, safe=safe)
+            if safe and part.get("safe") is not True:
+                raise LabError("unsupported", "owner cannot classify frames")
             identity = identity or part["frame"]
             data = base64.b64decode(part["data"], validate=True)
             if (part["frame"] != identity or part["offset"] != len(pixels)

@@ -89,12 +89,22 @@ class Panel:
         attachment = self.live.attachment, self.live.attached, self.info().get("power_ups")
         if not offset:
             self.frozen = self.read()
+            self.safe_frame = False
+            if request.get("safe"):
+                pixels = struct.unpack(">76800H", self.frozen)
+                if (not self.known or describe(pixels) != ("selection", "onboarding", None)
+                        or self.read() != self.frozen):
+                    self.frozen = self.frame_id = None
+                    raise Fault("forbidden", "only a stable onboarding screen may be saved")
+                self.safe_frame = True
             self.frame_id = uuid.uuid4().hex
             self.frame_attachment = attachment
         if (not self.frame_id or self.frame_attachment != attachment or
                 (offset and request.get("frame") != self.frame_id)):
             raise Fault("stale", "request a new frame")
-        return dict(frame=self.frame_id, width=240, height=320, format="rgb565be",
+        if request.get("safe") and not self.safe_frame:
+            raise Fault("forbidden", "unclassified panel")
+        return dict(frame=self.frame_id, safe=self.safe_frame, width=240, height=320, format="rgb565be",
                     offset=offset, size=SIZE,
                     data=base64.b64encode(self.frozen[offset:offset + CHUNK]).decode())
 
@@ -284,5 +294,8 @@ class Panel:
             raise Fault("stale", "prompt changed before input")
         self.consumed = self.identity
         self.invalidate()
+        if self.live.trace:
+            self.live.trace.add("input", kind=kind, purpose=purpose, action=name,
+                                choice=request.get("choice") if name == "select" else None)
         action()
         return dict(delivered=True)

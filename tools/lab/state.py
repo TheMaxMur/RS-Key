@@ -22,10 +22,13 @@ class State:
         self.sequence = self.attachment = 0
         self.pending = self.hid = self.reader = None
         self.attached = False
+        self.trace = None
         self.history = deque(maxlen=128)
 
     def publish(self, event, **fields):
         with self.lock:
+            if self.trace:
+                self.trace.add(event, attachment=self.attachment, **fields)
             self.sequence += 1
             self.history.append(dict(seq=self.sequence, event=event,
                                      attachment=self.attachment, **fields))

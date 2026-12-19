@@ -124,6 +124,10 @@ def boot(resources, device, args, image, out, control=None):
             if not terminal and started is not None and time.monotonic() - started > args.timeout:
                 raise TimeoutError("guest command timed out")
             if next_round < args.repeat and (output / f"reset-{next_round}").exists():
+                if device.live.trace:
+                    from traces import Timeline
+                    device.live.trace = Timeline(device.backend, args.transport, args.builds[device.backend])
+                    args.traces.append(device.live.trace)
                 device.restart(args.timeout, clean=True)
                 (output / f"resume-{next_round}").touch(exist_ok=False)
                 next_round += 1

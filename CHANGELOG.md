@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab can save a filtered local trace, show its timeline, generate
+  unfinished client tests and pause a controller in the inspector.
+
 - The Python Lab SDK adds sync and asyncio clients, ordered event
   subscriptions, single-use panel actions and assertions over full runs.
 

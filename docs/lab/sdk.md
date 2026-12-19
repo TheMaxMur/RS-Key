@@ -12,7 +12,8 @@ require the new launcher.
 The macOS launcher uses a separate Docker process for control.
 Plain SDK runs with the older macOS launcher still produce results.
 Interactive control on macOS and device profiles require launcher 2.2.
-The client still runs in a Linux guest. Host attachment requires Linux.
+Guest commands run in Linux. Use `with_key` for direct [Linux](linux.md) or
+[macOS](macos.md) attachment with a matching launcher.
 
 ## Install into your test environment
 

@@ -166,3 +166,18 @@ def test_handoff_requires_matching_session(owner):
     assert not server.observer.is_set()
     api.request("observe", session=api.status().session)
     assert server.observer.is_set()
+
+
+def test_mask_before_baseline_and_diff(tmp_path):
+    from rs_key_lab.screens import compare
+    raw = bytes(240 * 320 * 2)
+    base = tmp_path / "baseline.ppm"
+    masks = [(0, 0, 1, 1)]
+    with pytest.raises(FileNotFoundError):
+        compare(raw, base)
+    compare(raw, base, update=True, masks=masks)
+    compare(b"\xff\xff" + raw[2:], base, masks=masks)
+    diff = tmp_path / "diff.ppm"
+    with pytest.raises(AssertionError):
+        compare(raw[:2] + b"\xff\xff" + raw[4:], base, masks=masks, diff=diff)
+    assert diff.read_bytes() != base.read_bytes()

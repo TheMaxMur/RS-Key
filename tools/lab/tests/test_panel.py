@@ -442,3 +442,18 @@ def test_docker_controller_shutdown_preserves_owner_result(monkeypatch):
     with bridge.child(["docker", "exec"]) as proc:
         assert proc.wait(timeout=1) == 0
     assert closed == ["stdout"]
+
+
+def test_only_recognized_stable_onboarding_is_saved(screen, tmp_path, monkeypatch):
+    ctl, api, _ = screen
+    path = tmp_path / "known.ppm"
+    ctl.screen.read = lambda: bytes(153600)
+    with pytest.raises(LabError, match="onboarding"):
+        api.compare_screen(path, update=True)
+    assert not path.exists()
+    monkeypatch.setattr(panel, "describe", lambda frame: ("selection", "onboarding", None))
+    api.compare_screen(path, update=True)
+    api.compare_screen(path)
+    ctl.screen.known = False
+    with pytest.raises(LabError, match="onboarding"):
+        api.compare_screen(path)

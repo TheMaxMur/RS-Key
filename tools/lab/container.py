@@ -19,7 +19,7 @@ DEFAULT_IMAGE = "ghcr.io/themaxmur/rs-key-lab"
 
 
 def local_command(args):
-    return (args.command in ("with-key", "snapshot") or
+    return (args.command in ("with-key", "snapshot", "show-trace", "codegen", "inspect") or
             (args.command == "device" and args.subject in ("start", "serve")) or
             (args.command == "doctor" and args.subject == "host") or args.host)
 

@@ -118,12 +118,19 @@ class Session:
                  restore: Path | None = None, artifacts: Path | None = None,
                  profile: Path | None = None, secrets: Path | None = None,
                  features: Sequence[str] | None = None, cache: Path | None = None,
-                 offline: bool = False, ui: bool = False,
+                 offline: bool = False, ui: bool = False, trace: str = "off",
                  launcher: str = "rs-key-lab", socket: Path | None = None):
         if (profile and restore) or (secrets and not profile) or (restore and features is not None):
             raise ValueError("choose a profile, a snapshot or a fresh build")
         if socket and (profile or restore or store or secrets or features is not None or ui or cache or offline):
             raise ValueError("an attached session inherits the existing configuration")
+        if trace not in ("off", "on", "retain-on-failure"):
+            raise ValueError("invalid trace policy")
+        if trace != "off" and (socket or not artifacts):
+            raise ValueError("tracing requires an owned session and an artifacts directory")
+        self.trace = trace
+        self._runs: list[Run] = []
+        self._failed = False
         self.profile, self.secrets = profile, secrets
         self.build_options: list[str] = []
         if cache:
@@ -142,6 +149,7 @@ class Session:
         self._owned = socket is None
         self._device = Device(socket or self.root / "ctl")
         self._device._owned = self._owned
+        self._device.launcher = launcher
         self._run: Run | None = None
         self._closed = False
         self._seed: Path | None = None
@@ -166,13 +174,30 @@ class Session:
 
     def __exit__(self, exc: type[BaseException] | None, value: BaseException | None,
                  traceback: TracebackType | None) -> None:
+        self._failed |= exc is not None
         self.close()
+
+    @property
+    def traces(self) -> list[Path]:
+        return [path for run in self._runs for path in run.directory.glob("results/**/trace.zip")]
 
     def close(self) -> None:
         if not self._closed:
             self._device.close()
             if self._run:
                 self._run.cancel()
+            if self.trace == "retain-on-failure" and not self._failed:
+                for run in self._runs:
+                    try:
+                        rows = run.wait()
+                    except LabError:
+                        break
+                    if any(row.kind != "client" or row.code for row in rows):
+                        break
+                else:
+                    for trace in self.traces:
+                        trace.with_name("trace.html").unlink(missing_ok=True)
+                        trace.unlink()
             self._tmp.cleanup()
             self._closed = True
 
@@ -248,6 +273,9 @@ class Session:
             args.extend(self._options())
         if self._seed and not (self.store / ".rs-key-lab").exists():
             args.extend(["--restore", os.fspath(self._seed)])
+        if self.trace != "off":
+            # A test assertion can still fail after the client exits.
+            args.extend(["--trace", "on"])
         if self.device._subscriptions:
             if self.backend == "both":
                 raise ValueError("use one session per backend for live subscriptions")
@@ -270,4 +298,5 @@ class Session:
                                      stdout=subprocess.DEVNULL, stderr=error, env=env)
         backends = ("native", "picoem") if self.backend == "both" else (self.backend,)
         self._run = Run(child, directory, backends, repeat, self.transport)
+        self._runs.append(self._run)
         return self._run

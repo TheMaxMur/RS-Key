@@ -185,9 +185,6 @@ class Locator:
                 time.sleep(min(POLL, max(0, end - time.monotonic())))
         try:
             _poll(self.key, end, cancel)
-            if self.key._record:
-                self.key._record("input", kind=self.kind, purpose=self.purpose, action=action,
-                                 choice=fields.get("choice"))
             self.key.request(action, lease=lease, request=target.request, **fields)
         finally:
             try:

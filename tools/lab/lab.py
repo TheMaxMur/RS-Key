@@ -50,6 +50,9 @@ def parse(argv=None):
     parser.add_argument("--results", type=Path, help="write per-round results and output streams")
     parser.add_argument("--request", help="current device request identifier")
     parser.add_argument("--pin-file", type=Path, help="private test PIN for this one prompt")
+    parser.add_argument("--purpose", help="match this prompt purpose")
+    parser.add_argument("--trace", choices=("off", "on", "retain-on-failure"), default="off")
+    parser.add_argument("--language", choices=("python", "pytest", "cli", "typescript"))
     parser.add_argument("--kind", choices=("presence", "selection", "confirmation", "pin"))
     parser.add_argument("--choice", help="one choice from device prompt")
     parser.add_argument("--after", type=int, help="event cursor")
@@ -67,7 +70,7 @@ def parse(argv=None):
     parser.add_argument("--oci", type=Path, help="local OCI image archive")
     parser.add_argument("--docker-archive", type=Path, help="archive from docker image save")
     parser.add_argument("command", nargs="?", default="shell", choices=[
-        "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot", "service", "build", "prepare", "ui", "bridge"])
+        "inspect", "codegen", "show-trace", "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot", "service", "build", "prepare", "ui", "bridge"])
     parser.add_argument("subject", nargs="?", help="image name, device action or snapshot destination")
     if "--classic" in raw[:split]:
         parser.error("--classic was removed, omit it for the standard build")
@@ -75,6 +78,12 @@ def parse(argv=None):
     args.argv = raw[split + 1:]
     args.archive_format = "oci-archive" if args.oci else "docker-archive"
     local = args.command == "with-key" or (args.command == "device" and args.subject in ("start", "serve"))
+    if args.trace != "off" and not args.results:
+        parser.error("--trace requires --results")
+    if args.language and args.command != "codegen":
+        parser.error("--language requires codegen")
+    if args.command in ("codegen", "show-trace") and not args.subject:
+        parser.error("provide a trace.zip")
     if args.ui and (args.backend == "both" or args.panel or args.touch_delay or
                     args.command not in ("run", "exec", "shell", "with-key", "device")):
         parser.error("--ui needs one interactive key")
@@ -116,7 +125,7 @@ def parse(argv=None):
         parser.error("use --store DIR snapshot DEST")
     if args.host and args.command not in ("build", "prepare", "version"):
         parser.error("--host selects artifacts for build, prepare or version")
-    if (args.command not in ("run", "device", "snapshot", "prepare") and args.subject
+    if (args.command not in ("run", "device", "snapshot", "prepare", "codegen", "show-trace") and args.subject
             and (args.command, args.subject) != ("doctor", "host")):
         parser.error("unexpected argument")
     if args.command == "device" and not args.subject:
@@ -221,6 +230,29 @@ def session(device, args, image, out, resources):
 
 
 def run(args, resources):
+    if args.command in ("codegen", "show-trace"):
+        from traces import show
+        return show(args.subject, (args.language or "python") if args.command == "codegen" else None)
+    if args.command == "inspect":
+        from window import show
+        import rskey
+        return show(rskey.Device(args.control), inspect=True)
+    args.timeline = None
+    if args.trace != "off":
+        from traces import Timeline
+        if args.results.exists() and any(args.results.iterdir()):
+            raise ValueError("--results must be empty")
+        args.timeline = Timeline("native" if args.backend == "both" else args.backend, args.transport)
+        args.timeline.add("prepare")
+    try:
+        return execute(args, resources)
+    except BaseException:
+        if args.timeline and not (args.results / "setup").exists():
+            args.timeline.finish(args.results / "setup", "setup", 125)
+        raise
+
+
+def execute(args, resources):
     if args.command == "bridge":
         import bridge
         return bridge.serve()
@@ -321,8 +353,17 @@ def run(args, resources):
                     out.mkdir()
                 start = time.monotonic()
                 kind, status, message = "client", 130, ""
+                if args.trace != "off":
+                    from traces import Timeline
+                    timeline = args.timeline or Timeline(backend, args.transport)
+                    args.timeline = None
+                    timeline.build(args.builds.get(backend))
+                    timeline.add("launch")
+                    args.traces = [timeline]
                 try:
                     device = Device(resources, backend, args, work, state or work)
+                    if args.trace != "off":
+                        device.live.trace = timeline
                     status = session(device, args, image, out, resources)
                 except KeyboardInterrupt:
                     kind, message = "cancelled", "launcher interrupted"
@@ -338,7 +379,16 @@ def run(args, resources):
                     message = str(error)
                     print(f"{backend}: {kind}: {message}", file=sys.stderr)
                 finally:
-                    record(args, backend, work, start, kind, status, message)
+                    try:
+                        record(args, backend, work, start, kind, status, message)
+                    except BaseException:
+                        kind, status = "error", 125
+                        raise
+                    finally:
+                        if args.trace != "off":
+                            for index, trace in enumerate(args.traces, 1):
+                                dest = args.results / backend / str(index)
+                                trace.finish(dest, kind, status, retain=args.trace == "retain-on-failure")
                 print(f"{backend}: exit {status} ({time.monotonic() - start:.2f}s)", file=sys.stderr)
                 code = code or status
     return code

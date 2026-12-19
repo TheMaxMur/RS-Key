@@ -110,6 +110,7 @@
   - [Profile schema](lab/profile-reference.md)
   - [Control API v1](lab/control.md)
   - [Python SDK reference](lab/sdk-reference.md)
+  - [Trace and inspect a run](lab/traces.md)
   - [Supported combinations](lab/compatibility.md)
 - [Troubleshooting](lab/troubleshooting.md)
   - [Startup and images](lab/startup.md)

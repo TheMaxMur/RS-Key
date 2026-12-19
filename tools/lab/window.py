@@ -53,21 +53,27 @@ def waiting_for_sample(first, sensor, elapsed):
             and elapsed < 2)
 
 
-def show(api):
+def show(api, *, inspect=False):
+    if inspect and os.getenv("CI"):
+        raise ValueError("interactive inspection is disabled in CI, use show-trace")
     tk = available()
     if tk is None:
         os.environ["RSK_LAB_WINDOW_CHILD"] = "1"
-        os.execv(python(), [python(), "-B", __file__, str(api.socket)])
+        os.execv(python(), [python(), "-B", __file__, str(api.socket)] + (["inspect"] if inspect else []))
     try:
         root = tk.Tk()
     except tk.TclError:
         raise RuntimeError("cannot open a display, use --control without --ui") from None
-    root.title("RS-Key Lab")
+    root.title("RS-Key Lab · Inspector" if inspect else "RS-Key Lab")
     root.resizable(False, False)
     heading = tk.Label(root, pady=10)
     heading.pack()
     status = tk.Label(root, pady=8)
     status.pack(side="bottom")
+    if inspect:
+        detail = tk.Label(root, pady=6, justify="left")
+        detail.pack()
+        tk.Label(root, text="Client and key deadlines continue during inspection.").pack()
     state = api.status()
     actions = state["actions"]
     display = "frame" in actions
@@ -162,6 +168,15 @@ def show(api):
             row = api.status()
             heading.config(text=f"{row['backend']} · {row['transport']} · " +
                            ("USB connected" if row["usb"] else "USB disconnected"))
+            if inspect:
+                prompt = api.request("prompt")
+                description = f"Attachment {row['attachment']} · event {row['seq']} · HID {bool(row['hid'])} · PC/SC {bool(row['reader'])}"
+                if prompt:
+                    kind, purpose = prompt["kind"], prompt["purpose"]
+                    selector = "presence()" if kind == "presence" else f'{kind}("{purpose}")'
+                    description += f"\nkey.{selector}  ·  " + ", ".join(prompt["actions"])
+                    description += f"\nrs-key-lab --kind {kind} --purpose {purpose} device wait-for-prompt"
+                detail.config(text=description)
             if display:
                 screen.image = tk.PhotoImage(data=picture(api), format="PPM").zoom(2)
                 screen.config(image=screen.image)
@@ -192,6 +207,8 @@ def show(api):
             toggle()
         root.destroy()
 
+    if inspect:
+        tk.Button(root, text="Continue test", command=close).pack(fill="x")
     root.protocol("WM_DELETE_WINDOW", close)
     refresh()
     root.mainloop()
@@ -199,4 +216,4 @@ def show(api):
 
 
 if __name__ == "__main__":
-    sys.exit(show(rskey.Device(sys.argv[1])))
+    sys.exit(show(rskey.Device(sys.argv[1]), inspect=sys.argv[2:] == ["inspect"]))

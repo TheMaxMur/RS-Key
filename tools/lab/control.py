@@ -345,6 +345,8 @@ class Control:
                 return self.screen.action(name, request)
             if name in ("touch", "deny"):
                 device.live.answer(request.get("request"), name, device.child.stdin)
+                if device.live.trace:
+                    device.live.trace.add("input", kind="presence", purpose="button", action=name)
             elif name in ("stop", "cancel"):
                 device.live.cancel()
                 self.stopped.set()
@@ -520,7 +522,8 @@ def client(args):
             end = time.monotonic() + args.timeout
             while time.monotonic() < end:
                 prompt = api.request("prompt")
-                if prompt and (not args.kind or prompt["kind"] == args.kind):
+                if (prompt and (not args.kind or prompt["kind"] == args.kind)
+                        and (not args.purpose or prompt["purpose"] == args.purpose)):
                     print(json.dumps(prompt))
                     return 0
                 time.sleep(0.1)
