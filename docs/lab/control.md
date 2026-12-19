@@ -135,8 +135,9 @@ The client has its own exit code and decides whether verification passed.
 
 On picoem, attaching a USB host starts a new boot. For a managed guest
 the window can show the initial screen while `panel.input_ready` is false.
-Wait for a prompt from the connected boot before entering a PIN. The
-controller discards pending input across boots. With `device export` the
+Use `wait-for-prompt` before entering a PIN. On picoem the controller
+waits for the same screen across two sensor polls and discards pending
+input across boots. With `device export` the
 external host controls when it attaches.
 
 The controller recognizes visible controls on known builds. It supports

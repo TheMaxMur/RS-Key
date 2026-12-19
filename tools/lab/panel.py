@@ -43,6 +43,7 @@ class Panel:
         self.path, self.live, self.known = path, live, known
         self.wait_for_host = wait_for_host
         self.current = self.identity = self.consumed = None
+        self.candidate = None
         self.frozen = self.frame_id = None
         self.frame_attachment = None
 
@@ -158,6 +159,7 @@ class Panel:
         if self.current:
             self.live.publish("prompt-closed", request=self.current["request"])
         self.identity = self.current = None
+        self.candidate = None
 
     def observe(self):
         if not self.known:
@@ -181,9 +183,20 @@ class Panel:
             context = frame[240 * 294:]
         identity = (self.live.attachment, self.live.attached, info.get("power_ups"), kind, scope, layout, context)
         if self.identity != identity:
-            self.invalidate()
+            if self.current:
+                self.invalidate()
             if identity == self.consumed:
+                self.candidate = None
                 return None
+            # The ST7789 can already show a title while the firmware is still
+            # drawing its controls. Wait for the same screen across two polls.
+            if "power_ups" in info:
+                polls = int(info["touch_reports"])
+                if not self.candidate or self.candidate[0] != identity:
+                    self.candidate = identity, polls
+                if polls < self.candidate[1] + 2:
+                    return None
+                self.candidate = None
             self.identity = identity
             self.consumed = None
             number = f"{self.live.session}/{self.live.attachment}/{uuid.uuid4().hex}"

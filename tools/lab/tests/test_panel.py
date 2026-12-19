@@ -162,17 +162,20 @@ def test_picoem_guest_input_belongs_to_the_host_boot(screen):
     ctl, api, calls = screen
     ctl.device.backend = "picoem"
     ctl.screen.wait_for_host = True
-    state = dict(sleeping="false", usb_host="false", power_ups="1")
+    state = dict(sleeping="false", usb_host="false", power_ups="1", touch_reports="0")
     ctl.screen.info = lambda: dict(state)
     assert api.prompt() is None
     with pytest.raises(StaleRequest):
         api.request("press", x=1, y=1, duration=100)
     state.update(usb_host="true", power_ups="2")
+    assert api.prompt() is None
+    state.update(touch_reports="2")
     prompt = api.prompt()
     assert prompt.attachment == 0
     state.update(power_ups="3")
     with pytest.raises(StaleRequest):
         api.enter_pin(prompt.request, "private-fixture")
+    state.update(touch_reports="4")
     assert api.prompt().request != prompt.request
     assert not calls
 
@@ -183,6 +186,22 @@ def test_power_change_during_a_tap_is_not_a_stalled_clock(screen):
     ctl.screen.info = lambda: next(samples)
     with pytest.raises(panel.Fault, match="restarted"):
         ctl.screen.elapsed(110)
+
+
+def test_picoem_publishes_only_the_screen_that_survives_rendering(screen, monkeypatch):
+    ctl, api, _ = screen
+    state = dict(sleeping="false", usb_host="true", power_ups="2", touch_reports="23")
+    ctl.screen.info = lambda: dict(state)
+    assert api.prompt() is None
+    state["touch_reports"] = "24"
+    monkeypatch.setattr(panel, "describe", lambda frame: ("confirmation", "hold", None))
+    assert api.prompt() is None
+    state["touch_reports"] = "25"
+    assert api.prompt() is None
+    state["touch_reports"] = "26"
+    prompt = api.prompt()
+    assert prompt.purpose == "hold"
+    assert api.prompt().request == prompt.request
 
 
 def test_cancel_invalidates_panel_input_before_the_owner_exits(screen):
