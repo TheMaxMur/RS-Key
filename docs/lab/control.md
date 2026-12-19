@@ -135,10 +135,16 @@ The client has its own exit code and decides whether verification passed.
 
 On picoem, attaching a USB host starts a new boot. For a managed guest
 the window can show the initial screen while `panel.input_ready` is false.
+Holds use device time. Lab reports a stalled clock after 30 seconds
+without progress. The client and session keep their own deadlines.
 Use `wait-for-prompt` before entering a PIN. On picoem the controller
 waits for the same screen across two sensor polls and discards pending
 input across boots. With `device export` the
 external host controls when it attaches.
+
+For a custom display build, check `panel.input_ready` before using raw
+touch input. Lab waits for display writes and touch sensor activity.
+USB enumeration alone cannot show whether the ELF drives the screen.
 
 The controller recognizes visible controls on known builds. It supports
 the first-run choice and a subset of keypad titles. For another screen

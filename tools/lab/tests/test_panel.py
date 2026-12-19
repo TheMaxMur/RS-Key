@@ -181,12 +181,50 @@ def test_picoem_guest_input_belongs_to_the_host_boot(screen):
     assert not calls
 
 
+def test_external_display_requires_pixels_and_sensor_activity(screen):
+    ctl, api, calls = screen
+    ctl.screen.known = False
+    state = dict(sleeping="false", usb_host="true", writes="0", touch_reports="0")
+    ctl.screen.info = lambda: state
+    for field in ("writes", "touch_reports"):
+        assert not api.request("panel")["input_ready"]
+        with pytest.raises(StaleRequest):
+            api.request("press", x=1, y=2, duration=100)
+        state[field] = "1"
+    assert api.request("panel")["input_ready"]
+    assert api.prompt() is None
+    api.request("press", x=1, y=2, duration=100)
+    assert calls == ["panel-touch 1 2 100"]
+
+
 def test_power_change_during_a_tap_is_not_a_stalled_clock(screen):
     ctl, _, _ = screen
     samples = iter([dict(emulated_ns="8000000", power_ups="2"), dict(emulated_ns="0", power_ups="3")])
     ctl.screen.info = lambda: next(samples)
     with pytest.raises(panel.Fault, match="restarted"):
         ctl.screen.elapsed(110)
+
+
+@pytest.mark.parametrize("moving", [True, False])
+def test_slow_panel_and_stalled_clock_are_distinct(screen, monkeypatch, moving):
+    glass = screen[0].screen
+    clock = iter([0, 10, 20, 31, 41])
+    samples = iter([0, 300, 600, 900, 1210] if moving else [0] * 5)
+    glass.info = lambda: dict(emulated_ns=str(next(samples) * 1_000_000))
+    monkeypatch.setattr(panel, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _: None))
+    if moving:
+        glass.elapsed(1210)
+    else:
+        with pytest.raises(TimeoutError, match="stalled"):
+            glass.elapsed(1210)
+
+
+def test_backwards_clock_revokes_input_even_without_boot_count(screen):
+    glass = screen[0].screen
+    states = iter(["11000000", "9000000"])
+    glass.info = lambda: dict(emulated_ns=next(states))
+    with pytest.raises(panel.Fault, match="restarted"):
+        glass.elapsed(100)
 
 
 def test_picoem_publishes_only_the_screen_that_survives_rendering(screen, monkeypatch):

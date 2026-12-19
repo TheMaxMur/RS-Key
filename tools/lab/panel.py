@@ -64,7 +64,10 @@ class Panel:
         return dict(pair.split("=", 1) for pair in self.send("panel").split())
 
     def ready(self, info):
-        return not self.wait_for_host or info.get("usb_host") == "true"
+        if self.wait_for_host and info.get("usb_host") != "true":
+            return False
+        # A supplied ELF can boot and enumerate USB without a display driver.
+        return self.known or all(int(info.get(field, 0)) > 0 for field in ("writes", "touch_reports"))
 
     def read(self):
         raw = bytes.fromhex(self.send("panel-read"))
@@ -104,12 +107,20 @@ class Panel:
 
     def elapsed(self, ms):
         first = self.info()
-        start = int(first["emulated_ns"])
-        deadline = time.monotonic() + 30
-        while int(self.sample(first)["emulated_ns"]) < start + ms * 1_000_000:
-            if time.monotonic() > deadline:
+        previous = int(first["emulated_ns"])
+        target = previous + ms * 1_000_000
+        last_progress = time.monotonic()
+        while previous < target:
+            current = int(self.sample(first)["emulated_ns"])
+            if current < previous:
+                raise Fault("stale", "panel clock restarted")
+            if current > previous:
+                previous = current
+                last_progress = time.monotonic()
+            elif time.monotonic() - last_progress >= 30:
                 raise TimeoutError("panel clock stalled")
-            time.sleep(0.015)
+            if current < target:
+                time.sleep(0.015)
 
     def armed(self):
         first = self.info()
@@ -231,7 +242,7 @@ class Panel:
             return self.observe()
         if name in ("press", "release", "wake"):
             if name != "release" and not self.ready(self.info()):
-                raise Fault("stale", "waiting for USB host")
+                raise Fault("stale", "waiting for USB, display output and touch polling")
             self.invalidate()
             if name == "press":
                 x, y, duration = (request.get(k) for k in ("x", "y", "duration"))

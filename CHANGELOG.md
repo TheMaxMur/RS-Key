@@ -48,6 +48,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   The macOS launcher has an experimental Docker control channel.
 - Cancelling a Lab session or disconnecting the virtual key interrupts
   keypad input and releases the active contact.
+- Slow picoem holds keep working while the panel clock advances. A
+  backwards jump invalidates the input. Custom display builds must
+  write to the screen and poll the sensor before Lab enables touch.
 
 - Lab checks the card status before starting PC/SC clients, skips the
   USB permission wait for HID-only clients and reports QEMU exits when
