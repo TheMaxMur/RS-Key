@@ -3,9 +3,14 @@
 
 # Python SDK and pytest
 
-On Linux put the [launcher](quickstart.md) on PATH. The SDK uses Python
+Put the [launcher](quickstart.md) on PATH. The SDK uses Python
 3.10 or later and the standard library. Use SDK 2.1 with launcher 2.1
 and Control API v1. A different API major version is rejected.
+
+On macOS the Docker launcher supports `exec` and `run`, including reports
+and snapshots. Use automatic presence and the `rskey_session` fixture.
+Manual presence, `session.device` and the `rskey` fixture require the
+Linux launcher to expose a control socket.
 
 From the repository, build a wheel and install it into your project.
 The SDK needs no firmware sources or physical-key CLI at runtime.

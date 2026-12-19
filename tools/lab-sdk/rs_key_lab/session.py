@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from types import TracebackType
 from typing import Sequence
@@ -111,11 +112,17 @@ class Run:
         return results
 
 
+_CONTROL_ERROR = "interactive device control requires the Linux launcher"
+
+
 class Session:
     def __init__(self, backend: str = "native", transport: str = "usbip", *,
                  manual: bool = False, pcsc: bool = False, store: Path | None = None,
                  restore: Path | None = None, artifacts: Path | None = None,
                  launcher: str = "rs-key-lab", socket: Path | None = None):
+        control = socket is not None or sys.platform != "darwin"
+        if manual and not control:
+            raise LabError("unsupported", _CONTROL_ERROR)
         self.backend, self.transport = backend, transport
         self.manual, self.pcsc, self.launcher = manual, pcsc, launcher
         self._tmp = tempfile.TemporaryDirectory(prefix="rsk-", dir="/tmp")
@@ -123,7 +130,7 @@ class Session:
         self.store = store or self.root / "key"
         self.artifacts = artifacts or self.root / "runs"
         self._owned = socket is None
-        self.device = Device(socket or self.root / "ctl")
+        self._device = Device(socket or self.root / "ctl") if control else None
         self._run: Run | None = None
         self._closed = False
         if restore:
@@ -132,6 +139,12 @@ class Session:
             except BaseException:
                 self.close()
                 raise
+
+    @property
+    def device(self) -> Device:
+        if self._device is None:
+            raise LabError("unsupported", _CONTROL_ERROR)
+        return self._device
 
     @classmethod
     def attach(cls, socket: Path) -> Session:
@@ -183,8 +196,9 @@ class Session:
         directory = Path(tempfile.mkdtemp(dir=self.artifacts, prefix="run-"))
         args = [self.launcher, "--backend", self.backend, "--transport", self.transport,
                 "--store", os.fspath(self.store), "--timeout", str(timeout),
-                "--control", os.fspath(self.device.socket), "--results", str(directory / "results"),
-                "--out", str(directory / "artifacts")]
+                "--results", str(directory / "results"), "--out", str(directory / "artifacts")]
+        if self._device is not None:
+            args.extend(["--control", os.fspath(self.device.socket)])
         if self.manual:
             args.append("--manual")
         if self.pcsc:

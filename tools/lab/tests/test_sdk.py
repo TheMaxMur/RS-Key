@@ -17,6 +17,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab-sdk"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import container
 import control
 import device
 import lab
@@ -161,3 +162,36 @@ def test_order_and_client_status(launch):
     job = launch(exit_code=130)
     report(job, codes=(), kind="cancelled", status=130)
     assert job.wait()[0].kind == "cancelled"
+
+
+@pytest.mark.parametrize("platform", ["linux", "darwin"])
+def test_owned_control_socket_depends_on_launcher(platform, tmp_path, monkeypatch):
+    commands = []
+    archive = tmp_path / "client.tar"
+    archive.touch()
+
+    def start(args, **kwargs):
+        commands.append(args[1:])
+        return SimpleNamespace(poll=lambda: 0, wait=lambda: 0)
+
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setattr(subprocess, "Popen", start)
+    with Session() as session:
+        session.exec(["true"])
+        session.run(archive)
+        if platform == "darwin":
+            for argv in commands:
+                assert "--control" not in argv
+                docker = container.command(argv, "lab:test")
+                assert "/lab-results" in docker and "/lab-store" in docker
+            with pytest.raises(LabError, match="Linux"):
+                session.device.status()
+        else:
+            assert all(str(session.device.socket) in argv for argv in commands)
+
+
+def test_darwin_manual_requires_linux(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    with pytest.raises(LabError, match="Linux"):
+        with Session(manual=True):
+            pass

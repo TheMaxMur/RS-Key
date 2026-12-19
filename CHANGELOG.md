@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab SDK sessions on macOS can run clients and read results through
+  Docker. Interactive device control requires the Linux launcher.
 - The Lab SDK raises `RunError` on incomplete results and late launcher
   failures. Completed client output remains available on the exception.
 
