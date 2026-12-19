@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="952" viewBox="0 0 960 952" role="img" aria-labelledby="title summary">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1124" viewBox="0 0 960 1124" role="img" aria-labelledby="title summary">
   <title id="title">RS-Key Lab runtime architecture</title>
-  <desc id="summary">Optional control clients use the Control API. The launcher runs on Linux or inside a Linux container. Lab starts rsk-emu with one backend. It can start a NixOS guest or export the same key over usbredir to a QEMU guest you start and manage. The guest application uses the guest operating system's USB interfaces.</desc>
+  <desc id="summary">Optional control clients use the Control API. The launcher runs on Linux or inside a Linux container. Lab starts rsk-emu with one backend. It can start a NixOS guest or export the same key over usbredir to a QEMU guest you start and manage. The guest application uses the guest operating system's USB interfaces. For local attachment the host application uses Linux vhci or MacUSBIP to reach the emulator over USB/IP, without a guest.</desc>
   <defs>
     <style>
       text { font: 600 19px system-ui, sans-serif; fill: #a4d5ff; text-anchor: middle; }
@@ -22,7 +22,7 @@
     </marker>
   </defs>
 
-  <rect x="1" y="1" width="958" height="950" rx="14" fill="#191919" stroke="#494949"/>
+  <rect x="1" y="1" width="958" height="1122" rx="14" fill="#191919" stroke="#494949"/>
   <rect class="frame" x="20" y="16" width="920" height="147" rx="8"/>
   <text class="title" x="480" y="49">Optional controls outside the guest</text>
   <text class="note" x="480" y="76">The window, SDK and terminal connect to the same session.</text>
@@ -125,5 +125,20 @@
   <text x="733" y="797">Flash · OTP</text>
   <text class="small" x="733" y="817">Persistent state</text>
   </g>
+  </g>
+  <g transform="translate(0 952)">
+    <rect class="frame" x="20" y="0" width="920" height="152" rx="8"/>
+    <text class="title" x="480" y="36">Direct attachment · same OS as your application</text>
+    <rect class="node" x="40" y="58" width="244" height="74" rx="15"/>
+    <text x="162" y="89">Host application</text>
+    <text class="note" x="162" y="114">FIDO HID or PC/SC</text>
+    <rect class="node" x="358" y="58" width="244" height="74" rx="15"/>
+    <text x="480" y="89">USB/IP client</text>
+    <text class="note" x="480" y="114">Linux vhci or MacUSBIP</text>
+    <rect class="node" x="676" y="58" width="244" height="74" rx="15"/>
+    <text x="798" y="89">rsk-emu</text>
+    <text class="note" x="798" y="114">Native or picoem</text>
+    <path class="line both" d="M288 95H354"/>
+    <path class="line both" d="M606 95H672"/>
   </g>
 </svg>

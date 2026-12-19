@@ -58,7 +58,7 @@ and [Lab's USB transports](transports.md) have different input paths.
 
 Use a separate `--control PATH` under a private directory for each session.
 The default is `rs-key-UID/control` under XDG_RUNTIME_DIR or /tmp.
-Linux host commands receive `RSK_LAB_CONTROL` when you request control. A
+Linux and macOS host commands receive `RSK_LAB_CONTROL` when you request control. A
 delegated `--touch-control PATH` takes precedence in that variable.
 
 Use the [Control API](control.md) or [pytest fixtures](sdk.md) to wait

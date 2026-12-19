@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="606" viewBox="0 0 960 606" role="img" aria-labelledby="title summary">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="778" viewBox="0 0 960 778" role="img" aria-labelledby="title summary">
   <title id="title">Integrating an existing project with RS-Key Lab</title>
-  <desc id="summary">Build a Linux test image on your workstation. The launcher accepts an image name or archive. Lab imports it into a disposable guest and connects the running test to a virtual USB key. The exit status and requested output return to the workstation. The checkout stays on the host.</desc>
+  <desc id="summary">Build a Linux test image on your workstation. The launcher accepts an image name or archive. Lab imports it into a disposable guest and connects the running test to a virtual USB key. The exit status and requested output return to the workstation. The checkout stays on the host. For local attachment the host application uses Linux vhci or MacUSBIP to reach the emulator over USB/IP, without a guest.</desc>
   <defs>
     <style>
       text { font: 600 20px system-ui, sans-serif; fill: #a4d5ff; text-anchor: middle; }
@@ -19,7 +19,7 @@
     </marker>
   </defs>
 
-  <rect x="1" y="1" width="958" height="604" rx="14" fill="#191919" stroke="#494949"/>
+  <rect x="1" y="1" width="958" height="776" rx="14" fill="#191919" stroke="#494949"/>
   <rect class="frame" x="20" y="16" width="920" height="266" rx="8"/>
   <text class="title" x="480" y="53">Your workstation · Linux / macOS / Windows</text>
   <rect class="node" x="40" y="77" width="244" height="81" rx="15"/>
@@ -59,4 +59,19 @@
   <rect class="node" x="570" y="484" width="350" height="80" rx="15"/>
   <text x="745" y="517">Virtual security key</text>
   <text class="detail" x="745" y="543">Native or picoem</text>
+  <g transform="translate(0 606)">
+    <rect class="frame" x="20" y="0" width="920" height="152" rx="8"/>
+    <text class="title" x="480" y="36">Local project · with-key on Linux or macOS</text>
+    <rect class="node" x="40" y="58" width="244" height="74" rx="15"/>
+    <text x="162" y="89">Your project</text>
+    <text class="note" x="162" y="114">Current directory</text>
+    <rect class="node" x="358" y="58" width="244" height="74" rx="15"/>
+    <text x="480" y="89">Host command</text>
+    <text class="note" x="480" y="114">Your dependencies</text>
+    <rect class="node" x="676" y="58" width="244" height="74" rx="15"/>
+    <text x="798" y="89">Virtual USB key</text>
+    <text class="note" x="798" y="114">Native or picoem</text>
+    <path class="line" d="M288 95H354"/>
+    <path class="line both" d="M606 95H672"/>
+  </g>
 </svg>

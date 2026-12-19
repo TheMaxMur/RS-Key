@@ -60,7 +60,7 @@ Use **Return control** to let a script take over. Closing a window started
 with `--ui` cancels its command. To attach a separate window to an existing
 manual or display key, use `rs-key-lab --control sockets/key ui`.
 Closing an attached window leaves the owner running. The USB device stays
-in the guest or on the Linux host selected by the command.
+in the guest or on the Linux or macOS host selected by the command.
 
 When an attached window owns input, another controller may receive
 `busy`. Yield before switching. After sleep or a new connection, ask for

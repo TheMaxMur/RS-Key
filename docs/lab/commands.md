@@ -12,7 +12,7 @@ same environment while switching between emulators.
 | `exec -- …` | The same guest, noninteractive | Run a small Python or shell client |
 | `run IMAGE` | A Linux container in that guest | Bring your dependencies and test command |
 | `with-key -- …` | Your Linux or macOS host | Run a test from an existing checkout |
-| `device start` | The application is started separately on Linux | Test an interactive application |
+| `device start` | The application is started separately on Linux or macOS | Test an interactive application |
 | `device export --usbredir PATH` | Your own VM | Exercise enumeration during boot |
 
 ## Walk the paths

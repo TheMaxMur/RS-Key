@@ -23,6 +23,8 @@ add `--results runs` and capture launcher stderr separately.
 
 | Symptom | What to check |
 |---|---|
+| MacUSBIP unavailable | Check `rs-key-lab doctor host`, the [executable path](macos.md) and macOS application approval. Docker cannot attach to macOS. |
+| Ambiguous Mac reader | Stop the other test readers and start a fresh session. Use `--wait-pcsc`. Never select the first reader by name. |
 | No HID | Run `rs-key-lab exec -- ls /dev`. In an image use the path in `RSK_LAB_HID`. Reopen the live node after a replug. On a Linux host check vhci_hcd and udev permissions. |
 | `usbip port failed` on Linux | Check `usbip port` on the host. Lab retries this read during discovery and reports a persistent failure. It sends the attach command once. |
 | No reader | Add `--wait-pcsc`. Check pcscd and the CCID driver entry for USB 1209:f1d2 in the OS that owns the key. For an OCI client, install a PC/SC client library and use the mounted socket. |

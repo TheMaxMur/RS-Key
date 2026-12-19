@@ -3,8 +3,8 @@
 
 # Launcher command reference
 
-Run `rs-key-lab --help` or `rs-key-lab -h` for the installed parser. These are the public
-commands for Lab 2.2. Put [launcher options](options.md) before the
+Run `rs-key-lab --help` or `rs-key-lab -h` for the installed parser. The checkout adds options
+to the 2.2 runtime. Use a matching launcher and image. Put [launcher options](options.md) before the
 command. The separator `--` ends launcher parsing. Everything after it
 is an argument to your application. Brackets below mean optional text.
 
@@ -37,16 +37,27 @@ stdin outside `shell`. See [choosing a command](commands.md),
 For a configured device, start with [profiles](profiles.md). For a test
 that changes state, read [store and restore](storage.md) first.
 
+## Diagnose a run
+
+| Command | Purpose |
+|---|---|
+| `doctor host` | Check local USB/IP prerequisites without attaching. |
+| `inspect` | Open the inspector on an existing control socket. |
+| `show-trace FILE` | Read a local trace archive without the original VM. |
+| `--language NAME codegen FILE` | Turn recorded actions into a Python, pytest, CLI or TypeScript draft. |
+
+Read [the trace guide](traces.md) before sharing reports.
+
 ## Start and control a device
 
-Run [Linux attachment](linux.md) or an [external VM](external.md) with a
+Start a key on [Linux](linux.md), [macOS](macos.md) or an [external VM](external.md) with a
 single backend. Use the same control socket for subsequent commands.
 A USB redirection socket carries USB traffic. A control socket carries
 [JSON requests](control.md).
 
 | Command | Purpose |
 |---|---|
-| `device start`, `device serve` | Attach on Linux in the background or foreground. |
+| `device start`, `device serve` | Attach on Linux or macOS in the background or foreground. |
 | `--usbredir PATH device export` | Serve USB for your own VM in the foreground. |
 | `device status`, `device capabilities` | Read current attachment, interface paths and available actions. |
 | `--session ID --after N device events` | Poll after the last processed sequence. |

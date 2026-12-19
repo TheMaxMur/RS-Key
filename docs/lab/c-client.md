@@ -56,3 +56,17 @@ check that it selects the FIDO HID interface when a reader is present too.
 This example covers an ordinary button key and a verified signature.
 A test of [user verification](verification.md) must request and check
 the corresponding flags as well.
+
+## Use the same source on a Mac
+
+Install libfido2 and pkg-config. In the directory containing `main.c`,
+build the executable and run it with [MacUSBIP](macos.md) configured.
+
+```sh
+cc main.c -o check-key $(pkg-config --cflags --libs libfido2)
+rs-key-lab --backend both with-key -- ./check-key
+```
+
+The example converts the decimal IORegistry ID from Lab to the
+`ioreg://` path that libfido2 expects. Each run registers a disposable
+credential and verifies an assertion.

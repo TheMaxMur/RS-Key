@@ -31,7 +31,7 @@ For a Windows walkthrough see [Docker Desktop and PowerShell](docker.md#windows-
 You can run the Linux container locally without a separate Linux host.
 
 With Nix, use `nix run github:TheMaxMur/RS-Key#rs-key-lab` instead.
-On a Mac the Nix launcher also needs Docker. See [installation](install.md)
+For a guest on a Mac the Nix launcher also needs Docker. See [installation](install.md)
 to choose a matching version. If the registry reports `denied` or this
 version has not been published, [run a checkout](checkout.md). The Linux
 Nix launcher can build and run the guest without a registry image.
@@ -68,9 +68,10 @@ for what crosses the VM boundary.
 | Your current test image | [Run a project in Docker or OCI](development.md) |
 | A firmware binary or a particular board | [Choose a backend](backends.md) and [build](builds.md) |
 | A Linux application expecting a plugged-in key | [Attach to the Linux host](linux.md) |
+| A local Mac application | [Attach to macOS without Docker](macos.md) |
 | An OS image that needs the key during boot | [Connect your VM](external.md) |
 | A test requiring a PIN or physical interaction | [Set up a profile](profiles.md) and [use the window](sign-in.md) |
-| An unattended suite | [CLI](sign-in-cli.md), [Python](sdk.md), [pytest](pytest.md) or [CI](ci.md) |
+| An unattended suite | [CLI](sign-in-cli.md), [Python](sdk.md), [pytest](pytest.md), [Node.js](node.md) or [CI](ci.md) |
 | A failing run | [Read the results](results.md) and [locate the failure](troubleshooting.md) |
 
 See [how the components fit together](architecture.md) and

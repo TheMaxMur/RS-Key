@@ -79,14 +79,34 @@ backends = ["native", "picoem"]
 transports = ["usbip", "usbredir"]
 profiles = ["profiles/button.toml", "profiles/display.toml"]
 require = ["status"]
-timeout = 300
+timeout = 600
 workers = 2
 ```
 
 This gives eight cases per guest test. Remove `profiles` for standard keys.
 For `with_key`, keep only `usbip`. Profile paths in TOML are relative to
-the project. CLI flags replace the corresponding dimension. The timeout
-is in seconds per launcher invocation. A wait can use a shorter timeout.
+the project. CLI flags replace the corresponding dimension. Use
+`--rskey-manual` only with button profiles. Display requests use the panel.
+For mixed profiles you can run `pytest -k display` and
+`pytest -k button --rskey-manual` separately. To run both in one job,
+choose the input mode before launching your client. This example uses
+the two profile filenames above and waits for USB readiness.
+
+```python
+def test_usb(rskey_session, rskey):
+    session = rskey_session
+    session.manual = session.profile.stem == "button"
+    with rskey.expect_event("ready", timeout=session.timeout):
+        run = session.exec(["sh", "-c", 'test -c "$RSK_LAB_HID"'])
+    result, = run.wait()
+    result.check()
+```
+
+The timeout is in seconds per launcher invocation. A fresh display key
+can take several minutes to prepare under software emulation. Start
+the shorter wait for a prompt after `ready`. See the [display
+test](sign-in-cli.md#run-the-same-screen-flow-in-pytest) for a client
+that requests input.
 
 ```sh
 pytest --collect-only

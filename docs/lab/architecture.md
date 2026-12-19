@@ -5,8 +5,8 @@
 
 ## Integration overview
 
-The two diagrams follow a guest run. To run a host app directly, see
-[local attachment](#local-attachment).
+The two diagrams show guest runs and a separate [direct host path](#local-attachment).
+Choose where your application should see the USB key.
 
 **Your checkout stays on your workstation.** Build a Linux image with
 your application and tests. Lab imports the image, starts a guest, plugs

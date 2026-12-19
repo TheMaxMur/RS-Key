@@ -14,6 +14,7 @@ script](sdk.md) for a complete example.
 Session(backend="native", transport="usbip", *, manual=False, pcsc=False,
         store=None, restore=None, artifacts=None, profile=None, secrets=None,
         features=None, cache=None, offline=False, ui=False,
+        trace="off", require=(), timeout=5400,
         launcher="rs-key-lab", socket=None)
 ```
 
@@ -25,6 +26,8 @@ Session(backend="native", transport="usbip", *, manual=False, pcsc=False,
 | `profile`, `secrets` | Device TOML and a private input file for that profile. Use a fresh store. |
 | `features`, `cache`, `offline` | Sequence of feature names, build cache directory and cached builds only. Use `["strong-pin"]` for one feature. |
 | `restore` | Start with a copy. A prepared snapshot selects its build. Omit profile and features. |
+| `trace` | `off`, `on` or `retain-on-failure`. Recording needs an artifacts directory. |
+| `require`, `timeout` | Requested actions and launcher deadline in seconds. |
 | `launcher`, `socket` | Executable name or path. Prefer `Session.attach(socket)` to control an existing owner. |
 
 A context manager calls `close()` on exit, cancelling any live command it
@@ -34,12 +37,18 @@ Closing the attachment leaves the original command alone.
 
 | Method | Effect |
 |---|---|
-| `exec(argv, *, timeout=5400, options=())` | Start a guest command and return a `Run`. |
-| `run(image, argv=(), *, repeat=1, timeout=5400, options=())` | Start a Docker image name (`str`) or OCI archive (`Path`). Pass client arguments in `argv`. Repetition uses USB/IP. |
-| `build()` | Build or select the configured artifacts and return the decoded JSON. |
-| `prepare(destination)` | Write a prepared snapshot to a new directory. |
+| `with_key(argv, *, timeout=None, options=())` | Start a host command with the selected USB/IP key. |
+| `exec_many(commands, *, timeout=None, options=())` | Run a sequence of argument lists in one guest per backend. Return one combined result per backend. |
+| `exec(argv, *, timeout=None, options=())` | Start a guest command and return a `Run`. |
+| `run(image, argv=(), *, repeat=1, timeout=None, options=())` | Start a Docker image name (`str`) or OCI archive (`Path`). Pass client arguments in `argv`. Repetition uses USB/IP. |
+| `build(host=False)` | Build or select the configured artifacts and return the decoded JSON. |
+| `prepare(destination, host=False)` | Write a prepared snapshot to a new directory. |
 | `snapshot(destination)` | Copy the idle store. |
 | `restore(source)` | Copy a plain snapshot or select a prepared seed for first use with a fresh store. |
+
+Omitting a command timeout uses the session default. The `host=True`
+option selects native artifacts on macOS. To keep several keys attached,
+see [Lab and Environment](environments.md).
 
 Pass extra launcher flags as individual strings in `options`, for example
 `options=["--otp-hid"]`. The command deadline is in seconds per backend.
@@ -83,6 +92,10 @@ Read [capabilities](control.md#frames) before requesting an optional action.
 | `status()`, `capabilities()` | `Status` and `Capabilities` respectively. |
 | `events(session, after, timeout=0)` | List of `Event` objects after a sequence number. Maximum poll is 30 seconds. |
 | `wait(interface="hid", timeout=180)` | `Status` when `process`, `listening`, `usb`, `hid`, `reader` or `request` becomes truthy. |
+| `on(event, callback)`, `once(event, callback)` | Subscribe until `unsubscribe()` or just the first matching event. |
+| `expect_event(event)`, `expect_prompt(kind, purpose=...)` | Register a wait before the action in a `with` block. The subscription exposes `value` on completion. |
+| `pin(purpose)`, `selection(purpose)`, `confirmation(purpose)`, `presence()` | Locate one request. Use `enter(pin)`, `choose(choice)`, `approve()`, `hold()`, `deny()` or `touch()` as supported. |
+| `compare_screen(path)`, `pause()` | Compare a safe onboarding screen or open the [inspector](traces.md). |
 | `wait_for_touch(timeout=180)` | Current button request ID. |
 | `prompt()`, `wait_for_prompt(kind=None, timeout=180)` | Current `Prompt` or `None` for an immediate read. The wait returns a prompt, optionally filtered by `presence`, `selection`, `confirmation` or `pin`. |
 | `touch(request)`, `approve(request)`, `deny(request)` | Answer one current request where supported. |
@@ -94,8 +107,9 @@ Read [capabilities](control.md#frames) before requesting an optional action.
 
 `Capabilities` lists `backend`, `transport` and `actions`. `Status` includes
 `capabilities`, `session`, `seq`, `attachment`, `request`, `process`, `listening`,
-`usb`, `hid` and `reader`. An `Event` has `seq`, `attachment`, `event` and
-optional `request`. A `Prompt` carries `request`, `kind`, `purpose`, `choices`,
+`usb`, `hid`, `reader` and optional `interfaces`. Events carry `seq`,
+`attachment` and `event`. Depending on the owner and event they can
+also include `session`, `request`, `kind`, `purpose`, `hid` and `reader`. A `Prompt` carries `request`, `kind`, `purpose`, `choices`,
 `session`, `attachment` and `actions`.
 
 ## Failures

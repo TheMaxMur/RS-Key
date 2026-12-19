@@ -77,3 +77,33 @@ source "$1"
     for path in (ROOT / "tools/lab/examples").glob("*/Dockerfile"):
         if path.parent.name != "sdk":
             assert f"--docker-archive {path.parent.name}.tar" in result.stdout
+
+
+@pytest.mark.parametrize("session, attachment, purpose, valid", [
+    ("same", 1, "hold", True),
+    ("same", 2, "hold", False),
+    ("other", 1, "hold", False),
+    ("same", 1, "save", False),
+])
+def test_onboarding_replaced_by_client(monkeypatch, session, attachment, purpose, valid):
+    import runpy
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    monkeypatch.syspath_prepend(str(ROOT / "tools/lab-sdk"))
+    from rs_key_lab import StaleRequest
+
+    example = runpy.run_path(str(ROOT / "tools/lab/examples/python-fido/test_uv.py"))
+    key = Mock()
+    key.wait_for_prompt.side_effect = [
+        SimpleNamespace(session="same", attachment=1, kind="selection", request="old"),
+        SimpleNamespace(session=session, attachment=attachment, kind="confirmation", purpose=purpose),
+    ]
+    choice = key.selection.return_value.choose
+    choice.side_effect = StaleRequest("stale", "prompt changed before input")
+    if valid:
+        example["skip_onboarding"](key)
+    else:
+        with pytest.raises(StaleRequest):
+            example["skip_onboarding"](key)
+    choice.assert_called_once_with("skip", request="old")

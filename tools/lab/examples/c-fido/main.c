@@ -5,7 +5,11 @@
 #include <fido/es256.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef __APPLE__
+#include <string.h>
+#else
 #include <sys/random.h>
+#endif
 
 static void check(int rc)
 {
@@ -17,8 +21,12 @@ static void check(int rc)
 
 static void random_hash(unsigned char hash[32])
 {
+#ifdef __APPLE__
+    arc4random_buf(hash, 32);
+#else
     if (getrandom(hash, 32, 0) != 32)
         exit(1);
+#endif
 }
 
 int main(void)
@@ -32,6 +40,13 @@ int main(void)
         fputs("No virtual HID\n", stderr);
         return 2;
     }
+#ifdef __APPLE__
+    char registry[sizeof("ioreg://") + 20];
+    if (!*path || strspn(path, "0123456789") != strlen(path) || strlen(path) > 20)
+        return 2;
+    snprintf(registry, sizeof registry, "ioreg://%s", path);
+    path = registry;
+#endif
     fido_init(0);
     fido_dev_t *dev = fido_dev_new();
     fido_cred_t *cred = fido_cred_new();

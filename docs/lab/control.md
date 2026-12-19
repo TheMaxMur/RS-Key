@@ -3,7 +3,7 @@
 
 # Control API v1
 
-The Linux launcher owns the emulator. Your command can run in a VM while
+The launcher owns the emulator. Your command can run in a VM while
 a second terminal controls the key. Start with an automatic key.
 
 ```sh
@@ -115,9 +115,8 @@ An empty list is normal when the key stays idle for five seconds.
 ## Operate the panel from a terminal
 
 Start the same client and [display profile](profiles.md#use-the-screen)
-without a window. On Linux the control path is a Unix socket. The macOS
-launcher creates a host socket and relays requests through a dedicated
-Docker process. The guest has no access to the controller.
+without a window. Linux and macOS use a private Unix socket. For guest
+commands on macOS, the launcher relays requests through Docker. The guest has no access to the controller.
 
 ```sh
 mkdir -m 700 sockets
@@ -221,3 +220,26 @@ send `observe` with `session`. The owner waits at most 60 seconds, bounded
 by the launch timeout. A delegated socket cannot release the barrier.
 Older owners lack the action. The optional `interfaces` list names observable
 HID and reader endpoints. An external VM manages its own interfaces.
+
+## Write a client in another language
+
+Use the [JSON Schema](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/contracts/v1.schema.json)
+and [sample messages](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/contracts/examples.json)
+from the same revision as the launcher. Each named definition covers one
+payload. A reply wraps `result` or `error` with the original integer
+`id` and `v: 1`. Accept new fields. Reject mismatched versions, IDs,
+truncated frames and unrecognized outcomes.
+
+1. Open a private control socket. Ask for `status` and check its actions.
+   Older owners can lack `observe`. Only opt into the startup barrier
+   when both endpoints implement it.
+2. Keep the session ID and last sequence number. Read `events` from that
+   cursor. After a gap fetch status again. Fail any assertion that needs
+   the missing history.
+3. Before sending input check the attachment, prompt ID and supported
+   action. Send input once. Discard IDs after a reconnect. Never log
+   requests with a PIN or include them in a test report.
+4. To cancel an owned run, interrupt its launcher and wait for cleanup.
+   An observer closing its socket leaves that run intact. Verify every
+   requested round, the session summary and process exit together. A
+   client exit of 125 alone does not establish infrastructure failure.

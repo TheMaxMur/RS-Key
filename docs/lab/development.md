@@ -52,12 +52,12 @@ repeated runs. The command gets its name in `RSK_LAB_READER`.
 
 Start with a two-file [Python client](project.md) or
 [C client using libfido2](c-client.md).
-For a Linux checkout without a container, use [with-key](linux.md).
+For a local command use `rs-key-lab with-key -- make test`.
 
-## Attach to a Linux runner
+## Attach to your workstation
 
-[Run a local command or keep the key attached](linux.md). This requires
-a Linux kernel with a virtual USB host controller.
+Select the USB client for [Linux](linux.md) or [macOS](macos.md).
+Both support a command in the current directory and a persistent key.
 
 ## Control a touch
 

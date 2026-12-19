@@ -31,9 +31,12 @@ Use [the command reference](cli.md) for positional arguments.
 | `--input DIR` | Existing directory copied to read-only `/input` for `run`. |
 | `--out DIR` | Export client files. Use a new or empty directory. |
 | `--results DIR` | Capture [reports](results.md) for `exec`, `run` or `with-key`. Use a separate new or empty directory. |
+| `--trace MODE` | [Trace recording](traces.md) with `--results`. Choose `off`, `on` or `retain-on-failure`. |
+| `--require-action NAME` | Require an advertised action before running the client. Repeat for more requirements. |
+| `--await-observer` | [Wait for an observer](control.md#subscribe-before-the-first-event) before attachment. |
 | `--repeat N` | One round. More than one needs `run` with USB/IP and no stack or panel recording. |
 | `--timeout SECONDS` | 5400 by default. Positive whole seconds. See [when the timer starts](performance.md#when-the-timer-starts). Also controls prompt waits. Event polls are capped at 30 seconds. |
-| `--wait-pcsc` | Wait for the matching smart card reader in addition to FIDO discovery, on a managed guest or local Linux attachment. |
+| `--wait-pcsc` | Wait for the matching smart card reader in addition to FIDO discovery, on a managed guest or local Linux or macOS attachment. |
 | `--otp-hid`, `--usb` | Expose the [OTP or raw USB interface](otp.md) to a guest client. |
 | `--host` | Select local artifacts for `build`, `version` or `prepare` on macOS. |
 | `--sudo-usbip` | Use noninteractive sudo only for local Linux USB/IP attach and detach. |
