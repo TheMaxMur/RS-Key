@@ -22,6 +22,12 @@ import time
 from state import State
 
 
+def clock_mode(backend, args):
+    if backend == "native":
+        return "host"
+    return "cycles" if args.stack or args.panel else "usb"
+
+
 @contextmanager
 def storage(path):
     if path is None:
@@ -185,6 +191,7 @@ class Device:
             default = ("displayImage" if args.panel else "touchImage" if args.manual else
                        "classicImage" if args.classic else "image")
             self.command += ["--image", args.image or resources[default], "--rom", resources["rom"]]
+            self.command += ["--clock", clock_mode(backend, args)]
             if args.stack or args.panel:
                 self.command += ["--inspect-port", str(self.inspect)]
             if args.panel:

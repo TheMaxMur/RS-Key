@@ -85,8 +85,8 @@ def verified_image(image, revision):
          identity, "version"]))
     arch = {"arm64": "aarch64", "x86_64": "x86_64"}.get(platform.machine())
     if (not isinstance(info, dict) or info.get("api") != 1 or info.get("arch") != arch
-            or info.get("version") != "2.1.0"):
-        raise ValueError(f"incompatible Lab image for {arch}, expected 2.1.0 with API 1")
+            or info.get("version") != "2.1.1"):
+        raise ValueError(f"incompatible Lab image for {arch}, expected 2.1.1 with API 1")
     return identity
 
 

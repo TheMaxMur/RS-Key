@@ -17,6 +17,7 @@ fn board_with_taps(taps: Vec<crate::taps::Tap>) -> Board {
     elf[..6].copy_from_slice(&[0x7F, b'E', b'L', b'F', 1, 1]);
     std::fs::write(&image, elf).unwrap();
     let result = Board::new(Options {
+        clock: Clock::Cycles,
         image: image.clone(),
         rom: None,
         store: None,

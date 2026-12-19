@@ -196,7 +196,6 @@ impl Chip {
 
     // A translated CPU can take seconds of host time to retire 200 ms of
     // firmware. Keep the two timer domains on USB time while it runs.
-    #[cfg(lab_wall_clock)]
     pub fn sync_usb_clock(&mut self, wall_ns: u64) {
         if self.panel.is_some() || self.stacks.is_some() {
             return;

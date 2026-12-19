@@ -61,7 +61,14 @@ const DEVICE_DESC_LEN: u16 = 18;
 const TO_INTERFACE_IN: u8 = 0x81;
 const REPORT_LEN: usize = 64;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Clock {
+    Cycles,
+    Usb,
+}
+
 pub struct Options {
+    pub clock: Clock,
     pub image: PathBuf,
     pub rom: Option<PathBuf>,
     pub store: Option<PathBuf>,
@@ -531,8 +538,8 @@ impl Board {
                 }
             }
             let parked = self.chip.parked();
-            #[cfg(lab_wall_clock)]
-            if !parked
+            if self.opts.clock == Clock::Usb
+                && !parked
                 && steps.is_multiple_of(CHECK_EVERY)
                 && matches!(self.owner, Owner::Usbip { .. })
             {

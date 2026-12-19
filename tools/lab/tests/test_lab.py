@@ -251,6 +251,9 @@ def test_redir_uses_only_the_emulator_socket(tmp_path, monkeypatch, backend):
     key = device.Device(resources, backend, args, tmp_path, tmp_path)
     assert key.command[:3] == ["emu", "--usbredir", tmp_path / "usb.sock"]
     assert "--usbip" not in key.command
+    assert ("--clock" in key.command) == (backend == "picoem")
+    if backend == "picoem":
+        assert key.command[key.command.index("--clock") + 1] == "usb"
     (tmp_path / "params").write_text("")
     cmd = machine.launch(resources, tmp_path, key.usb, "x86_64", dict(redir=True, command="exec"))
     assert f"socket,id=key,path={key.redir}" in cmd
@@ -399,8 +402,16 @@ def test_native_binary_rejects_wrong_arch_before_launch(tmp_path):
 
 def test_incompatible_darwin_image(monkeypatch):
     monkeypatch.setattr(container.platform, "machine", lambda: "arm64")
-    for result in ('{"api":0}', '{"api":1,"arch":"x86_64","version":"2.1.0"}'):
+    for result in ('{"api":0}', '{"api":1,"arch":"x86_64","version":"2.1.1"}'):
         responses = iter(["sha256:example", result])
         monkeypatch.setattr(container.subprocess, "check_output", lambda *a, **k: next(responses))
         with pytest.raises(ValueError, match="incompatible"):
             container.verified_image("my-test", "")
+
+
+@pytest.mark.parametrize("option", [[], ["--panel"], ["--stack"]])
+def test_image_clock(tmp_path, option):
+    args = lab.parse(["--backend", "picoem", "--out", str(tmp_path), *option, "exec", "--", "true"])
+    resources = dict(emu="emu", image="elf", displayImage="panel", rom="rom")
+    key = device.Device(resources, "picoem", args, tmp_path, tmp_path)
+    assert key.command[key.command.index("--clock") + 1] == ("cycles" if option else "usb")

@@ -1205,7 +1205,7 @@ dependencies = [
 [[package]]
 name = "picoem-common"
 version = "0.2.2"
-source = "git+https://github.com/TheMaxMur/picoem?rev=f1b0668dc22eff5b885f8f5f9d14e2ddb2b115ef#f1b0668dc22eff5b885f8f5f9d14e2ddb2b115ef"
+source = "git+https://github.com/TheMaxMur/picoem?rev=d203cb546d5e2c1c965491b2619f00253f64088d#d203cb546d5e2c1c965491b2619f00253f64088d"
 dependencies = [
  "libc",
  "tracing",
@@ -1333,7 +1333,7 @@ dependencies = [
 [[package]]
 name = "rp2350-emu"
 version = "0.2.6"
-source = "git+https://github.com/TheMaxMur/picoem?rev=f1b0668dc22eff5b885f8f5f9d14e2ddb2b115ef#f1b0668dc22eff5b885f8f5f9d14e2ddb2b115ef"
+source = "git+https://github.com/TheMaxMur/picoem?rev=d203cb546d5e2c1c965491b2619f00253f64088d#d203cb546d5e2c1c965491b2619f00253f64088d"
 dependencies = [
  "picoem-common",
  "sha2 0.10.9",

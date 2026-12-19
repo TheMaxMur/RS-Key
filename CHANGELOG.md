@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab 2.1.1 uses the same picoem timer support in Cargo and Nix builds.
+  The launcher selects USB timing for live guests and cycle timing for
+  stack and display measurements. Session reports record the choice.
 - Lab SDK sessions on macOS can run clients and read results through
   Docker. Interactive device control requires the Linux launcher.
 - The Lab SDK raises `RunError` on incomplete results and late launcher

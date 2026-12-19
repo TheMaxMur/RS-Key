@@ -107,6 +107,8 @@ def test_round_results_and_client_exit_125(tmp_path):
     for backend in ("native", "picoem"):
         results.record(args, backend, tmp_path, time.monotonic(), "client", 125, "")
         root = args.results / backend
+        clock = "host" if backend == "native" else "usb"
+        assert json.loads((root / "session.json").read_text())["clock"] == clock
         assert (root / "1/stdout").read_bytes() == b"ab"
         assert (root / "2/stderr").read_bytes() == b"cde"
         assert json.loads((root / "1/result.json").read_text())["kind"] == "client"

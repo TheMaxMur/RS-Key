@@ -105,6 +105,8 @@ usage: rsk-emu [options]
                       same ports. --store is then the whole 4 MB flash, its OTP
                       beside it in <store>.otp; --seed feeds the TRNG, --serial
                       is the chip id, and --touch presses BOOTSEL
+  --clock <mode>      --image timer source: cycles (default) or usb for a
+                      live --usbip or --usbredir connection
   --rom <file>        the bootrom --image boots (default: picoem's pinned A4)
   --inspect-port <n>  image laboratory socket on loopback: stack, SRAM and
                       power-cut probes (disabled by default)
@@ -160,6 +162,7 @@ fn main() {
     let mut tap_port = None;
     let mut image: Option<PathBuf> = None;
     let mut rom: Option<PathBuf> = None;
+    let mut clock = image::Clock::Cycles;
     let mut inspect_port = None;
     let mut headless = false;
 
@@ -220,6 +223,13 @@ fn main() {
                 cfg.serial.copy_from_slice(&raw);
             }
             "--image" => image = Some(value("--image").into()),
+            "--clock" => {
+                clock = match value("--clock").as_str() {
+                    "cycles" => image::Clock::Cycles,
+                    "usb" => image::Clock::Usb,
+                    _ => die("--clock expects cycles or usb"),
+                };
+            }
             "--rom" => rom = Some(value("--rom").into()),
             "--inspect-port" => inspect_port = Some(parse_port(&value("--inspect-port"))),
             other => die(&format!("unknown argument {other:?}\n\n{USAGE}")),
@@ -231,6 +241,11 @@ fn main() {
     let ccid_port = ccid_port.unwrap_or(if tcp { DEFAULT_CCID_PORT } else { 0 });
     if fido_port == 0 && ccid_port == 0 && usb.is_none() {
         die("all transports are disabled — nothing to serve");
+    }
+    if clock == image::Clock::Usb
+        && (image.is_none() || usb.is_none() || cfg.display || inspect_port.is_some())
+    {
+        die("--clock usb requires --image with USB export and no display or inspection");
     }
     if headless && (!cfg.display || image.is_none()) {
         die("--headless requires --image and --display");
@@ -263,6 +278,7 @@ fn main() {
         refuse_for_image(&cfg, auto_touch.is_some());
         let opts = image::Options {
             image,
+            clock,
             rom,
             store: cfg.store,
             host,

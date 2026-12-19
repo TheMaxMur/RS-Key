@@ -8,6 +8,7 @@ import json
 import shutil
 import time
 
+from device import clock_mode
 from link import read_reply
 
 
@@ -68,4 +69,5 @@ def record(args, backend, work, start, kind, status, message):
         if not row:
             break
     (root / "session.json").write_text(json.dumps(dict(kind=kind, status=status,
+                                                      clock=clock_mode(backend, args),
                                                       message=message, seconds=seconds)) + "\n")

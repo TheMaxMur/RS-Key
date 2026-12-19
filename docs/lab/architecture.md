@@ -50,12 +50,14 @@ presence or reproduce board timing, electrical behavior or hardware isolation.
 
 ## Time and reset boundaries
 
-The Lab build of picoem accounts for wall time lost on slow hosts by
-advancing the two RP2350 timers while an attached CPU is running. It
+Lab passes `--clock usb` to `rsk-emu` for picoem on both USB transports.
+The emulator accounts for wall time lost on slow hosts by advancing
+the two RP2350 timers while an attached CPU is running. It
 keeps the normal interrupt, pause and reset behavior. This lets a busy
 firmware send CCID time extensions before a host read expires. It does
 not execute extra CPU instructions. Display capture and stack measurement
-use cycle time. Host load still matters, especially under translation.
+use `--clock cycles`, the standalone emulator default. Each backend's
+`session.json` records its clock (`host`, `usb` or `cycles`). Host load still matters, especially under translation.
 
 A USB bus reset drops transport requests and pending confirmations.
 Flash and OTP survive. A CCID card reset belongs to the card connection

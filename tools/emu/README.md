@@ -222,6 +222,11 @@ thing, a wait nobody ever ends.
 
 ## The firmware image itself (`--image`)
 
+The default `--clock cycles` derives timers from emulated execution.
+With `--usbip` or `--usbredir`, use `--clock usb` to let TIMER0 and TIMER1
+catch up with host time while the guest is attached. CPU instructions and
+DMA work still take emulated cycles. Display and inspection require cycle time.
+
 `--image <elf>` serves the firmware's own ELF on the same two ports, in place of
 the applet crates. It cold-boots through the real bootrom on
 [picoem](https://github.com/TheMaxMur/picoem)'s RP2350 — two Cortex-M33 cores with

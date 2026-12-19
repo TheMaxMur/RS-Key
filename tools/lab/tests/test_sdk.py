@@ -91,7 +91,7 @@ def report(job, backend="native", codes=(0,), kind="client", status=0):
     for i, code in enumerate(codes, 1):
         (out / f"round-{i}").write_text(json.dumps(dict(code=code, stdout=[0, 5], stderr=[0, 0])))
     args = SimpleNamespace(results=job.directory / "results", transport="usbip",
-                           repeat=max(1, len(codes)), command="run")
+                           repeat=max(1, len(codes)), command="run", stack=False, panel=False)
     results.record(args, backend, work, time.monotonic(), kind, status, "late error" if kind != "client" else "")
     return args.results / backend
 

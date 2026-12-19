@@ -34,7 +34,7 @@ use std::sync::{Arc, Mutex};
 
 use rp2350_emu::peripherals::apply_alias_rmw;
 
-pub use board::{Options, run};
+pub use board::{Clock, Options, run};
 
 /// What the chip models noticed, stamped with the cycle: printed under `--trace`.
 pub type Log = Arc<Mutex<Vec<(u64, String)>>>;

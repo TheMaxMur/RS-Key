@@ -11,13 +11,13 @@
 }:
 let
   inherit (pkgs) lib;
-  version = "2.1.0";
+  version = "2.1.1";
   host = pkgs.stdenv.hostPlatform.rust.rustcTarget;
   emu = builtins.fromTOML (builtins.readFile ../tools/emu/Cargo.toml);
   picoem = pkgs.fetchgit {
     url = emu.dependencies.rp2350-emu.git;
     inherit (emu.dependencies.rp2350-emu) rev;
-    hash = "sha256-obIF9JrWv3ggOzO7qqqI/mmrZUuA+RLVZF0CpyvFGWM=";
+    hash = "sha256-b1MLsdzS0CsbFt1IKJvA7k0QewKu6s61+p0YYzspWlY=";
   };
   # The display backend only captures frames. Lab never opens a desktop or audio device.
   headlessSDL = sdl2.override {
@@ -53,23 +53,7 @@ let
       ];
     };
     sourceRoot = "source/tools/emu";
-    # Keep the pinned source intact and add one bus method in the Lab build.
-    cargoDeps = pkgs.runCommand "cargo-vendor-dir" { } ''
-      mkdir "$out"
-      cp -r ${vendor}/.cargo "$out/"
-      for dep in ${vendor}/*; do
-        case "$dep" in
-          */rp2350-emu-*)
-            cp -RL "$dep" "$out/"
-            bus="$out/$(basename "$dep")/src/bus/mod.rs"
-            chmod u+w "$bus"
-            cat ${./lab-timers.rs} >> "$bus"
-            ;;
-          *) ln -s "$dep" "$out/" ;;
-        esac
-      done
-      test -n "$bus"
-    '';
+    cargoDeps = vendor;
     nativeBuildInputs = [
       pkgs.rustPlatform.cargoSetupHook
       toolchain
@@ -95,8 +79,8 @@ let
     '';
     disallowedReferences = [ toolchain ];
     buildPhase = ''
-      cargo rustc --frozen --release \
-        --target ${host} --features rsk-fido/advertise-pqc,rsk-fido/composite-pqc -- --cfg lab_wall_clock
+      cargo build --frozen --release \
+        --target ${host} --features rsk-fido/advertise-pqc,rsk-fido/composite-pqc
     '';
     installPhase = ''
       install -Dm755 target/${host}/release/rsk-emu $out/bin/rsk-emu
@@ -109,7 +93,7 @@ let
   };
   classic = device.overrideAttrs {
     pname = "rs-key-lab-classic";
-    buildPhase = "cargo rustc --frozen --release --target ${host} -- --cfg lab_wall_clock";
+    buildPhase = "cargo build --frozen --release --target ${host}";
   };
   guest = import ./lab-guest.nix {
     inherit
