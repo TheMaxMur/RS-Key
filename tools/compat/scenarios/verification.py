@@ -122,6 +122,8 @@ def secure(applet):
 
 
 def main(scenario):
+    from fido2.ctap import CtapError
+
     if scenario in ("piv", "openpgp", "button"):
         return secure(scenario)
     with open_device(os.environ["RSK_LAB_HID"]) as device:
@@ -130,7 +132,14 @@ def main(scenario):
             return client_pin(client)
         if scenario in ("default", "strong-pin", "pinplus"):
             return pin_policy(client, scenario)
-        require(scenario == "internal" and client.info.options.get("uv"), "built-in UV unavailable")
+        require(scenario in ("internal", "deny") and client.info.options.get("uv"), "built-in UV unavailable")
+        if scenario == "deny":
+            try:
+                ClientPin(client).get_uv_token(ClientPin.PERMISSION.GET_ASSERTION, RP)
+            except CtapError as error:
+                require(error.code == CtapError.ERR.OPERATION_DENIED, "expected an explicit refusal")
+                return dict(method="internal", outcome="OPERATION_DENIED")
+            raise RuntimeError("unexpected UV authorization after refusal")
         return verified(client)
 
 

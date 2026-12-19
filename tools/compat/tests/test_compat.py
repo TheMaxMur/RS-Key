@@ -7,6 +7,7 @@ from base64 import b64encode
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -16,8 +17,29 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check
 import reports
+import uv_check
 from fixtures.rfc10073 import public_cases
 from scenarios import cards, ccid_direct, signatures
+
+
+def test_image_job_requires_verified_uv_from_each_backend():
+    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/lab-image.yml").read_text()
+    before_push, push, _ = workflow.partition("docker push")
+    assert push and 'tools/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"' in before_push
+
+    def row(backend, **change):
+        test = dict(method="client", verified=True, registration=69, assertion=5,
+                    changed=True, incorrect="PIN_INVALID")
+        report = dict(backend=backend, ok=True, tests={"client-pin": dict(test, **change)})
+        return SimpleNamespace(backend=backend, transport="usbip", check=lambda: None,
+                               round=1, seconds=100, stdout=json.dumps(report).encode())
+
+    a, b = row("native"), row("picoem")
+    uv_check.check([a, b], "usbip")
+    for bad in ([a], [b, b], [a, row("picoem", verified=False)], [b, row("native", assertion=1)],
+                [a, row("picoem", registration=4)], [a, row("picoem", incorrect="TIMEOUT")]):
+        with pytest.raises(ValueError):
+            uv_check.check(bad, "usbip")
 
 
 @pytest.mark.parametrize("support", [0, 1])

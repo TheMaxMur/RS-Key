@@ -51,9 +51,9 @@ def run_suite(path, request, report):
             elif name in ("policy-default", "policy-strong-pin", "policy-pinplus"):
                 from scenarios import verification
                 rows[name] = verification.main(name.removeprefix("policy-"))
-            elif name in ("client-pin", "internal-uv", "secure-piv", "secure-openpgp", "button-ccid"):
+            elif name in ("client-pin", "internal-uv", "deny-uv", "secure-piv", "secure-openpgp", "button-ccid"):
                 from scenarios import verification
-                rows[name] = verification.main({"client-pin": "client", "internal-uv": "internal",
+                rows[name] = verification.main({"client-pin": "client", "internal-uv": "internal", "deny-uv": "deny",
                                                 "secure-piv": "piv", "secure-openpgp": "openpgp",
                                                 "button-ccid": "button"}[name])
             elif name == "browser":

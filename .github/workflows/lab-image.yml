@@ -84,6 +84,7 @@ jobs:
           export PATH="$PWD/venv/bin:$PWD/launcher/bin:$PATH"
           wheel=(sdk-wheel-dist/*.whl)
           python -I -m pip install "${wheel[0]}[pytest]"
+          python -I "$GITHUB_WORKSPACE/tools/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"
           for file in */Dockerfile; do
             name=${file%/Dockerfile}
             docker build -t "lab-example:$name" "$name"

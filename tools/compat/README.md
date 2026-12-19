@@ -63,6 +63,11 @@ floor and the outcome of setting the PIN.
 For `internal-uv`, prepare a display key with a FIDO PIN. Use the
 [controller](../../docs/lab/control.md) to answer the prompts on the key.
 The client requests built-in verification and never supplies a host PIN.
+Use `deny-uv` to check an explicit refusal on the confirmation screen.
+A timeout or a disconnected session fails this check.
+
+With the SDK installed, run `python tools/compat/uv_check.py tests.tar`
+to verify Client PIN results across both transports and both backends.
 
 Run `secure-piv`, `secure-openpgp` and `button-ccid` with `--wait-pcsc`.
 To exercise CCID independently of the driver, use `--usb` instead and
