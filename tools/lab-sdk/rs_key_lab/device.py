@@ -119,6 +119,8 @@ class Device:
             raise ValueError(f"unknown interface {interface}")
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
+            if self._running:
+                self._running()
             try:
                 status = self.status()
                 if getattr(status, interface):

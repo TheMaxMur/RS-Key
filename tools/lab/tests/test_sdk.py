@@ -96,6 +96,25 @@ def report(job, backend="native", codes=(0,), kind="client", status=0):
     return args.results / backend
 
 
+@pytest.mark.parametrize("kind", ["presence", "pin"])
+def test_ended_client_stops_prompt_wait(monkeypatch, kind):
+    child = SimpleNamespace(wait=lambda timeout=None: 13, poll=lambda: 13, returncode=13)
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: child)
+    with Session(manual=True) as session:
+        job = session.run("client")
+        report(job, codes=(13,), status=13)
+        with pytest.raises(LabError, match="client 13"):
+            if kind == "presence":
+                session.device.wait_for_touch(timeout=0.1)
+            else:
+                session.device.wait_for_prompt(kind, timeout=0.1)
+
+
+def test_explicit_empty_features_selects_standard_build():
+    with Session(features=[]) as session:
+        assert session.build_options == []
+
+
 @pytest.mark.parametrize("kind", ["lost", "setup"])
 def test_failure_after_exported_round(launch, kind):
     job = launch(exit_code=125)

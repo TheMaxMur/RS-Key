@@ -130,7 +130,7 @@ class Session:
             self.build_options.extend(["--cache", os.fspath(cache)])
         if offline:
             self.build_options.append("--offline")
-        if features is not None:
+        if features:
             self.build_options.extend(["--features", ",".join(features)])
         self.ui = ui
         self.backend, self.transport = backend, transport
