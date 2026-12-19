@@ -201,7 +201,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/testing.md](docs/testing.md).
 ### No board? Run the emulator
 
 [RS-Key Lab](docs/lab/quickstart.md) opens a Linux shell with a virtual
-USB key attached. Try `ls -l "$RSK_LAB_HID"` and type `exit` to quit.
+USB key attached. On [Windows with Docker Desktop](docs/lab/docker.md#windows-and-docker-desktop),
+choose Linux containers and run the same command in PowerShell.
+In the guest, try `ls -l "$RSK_LAB_HID"` and type `exit` to quit.
+[Register and verify a credential](docs/lab/first-login.md) or
+[run your own project](docs/lab/development.md) on either emulator.
 
 ```sh
 docker run --rm -it ghcr.io/themaxmur/rs-key-lab

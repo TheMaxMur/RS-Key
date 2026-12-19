@@ -3,6 +3,20 @@
 
 # Troubleshooting a session
 
+Find the last thing that worked. In a managed session you can observe
+each stage without reading raw device traffic.
+
+| Last observation | Next check |
+|---|---|
+| The launcher did not reach the guest | [Version, runtime and guest startup](startup.md) |
+| The guest booted but the client cannot find a key | [HID discovery and USB attachment](usb-help.md) |
+| A reader is visible but the application fails | [PC/SC connection and card commands](card-help.md) |
+| The client waits for input or reports missing verification | [Touch, PIN and UV](uv-help.md) |
+| The client exited but the job failed | [Session status and incomplete reports](results.md) |
+| Only a busy runner times out | [Clocks and resource use](performance.md) |
+
+## Quick checks
+
 Start with `rs-key-lab doctor` and `rs-key-lab version`. Save the reported
 architecture, component versions and build hashes. For a guest command
 add `--results runs` and capture launcher stderr separately.
@@ -24,6 +38,8 @@ For slow or translated hosts, run one VM at a time first. Record the
 first result separately from any repeat under a different load. A card
 can become unavailable after discovery. Preserve the client error and
 check the guest log before repeating a transaction.
+
+## Share a minimal report
 
 When sharing a problem, include a minimal command, versions, event
 sequence, error code and elapsed times. Redact personal paths and reader

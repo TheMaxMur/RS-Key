@@ -13,6 +13,10 @@ and `git` signing, GPG, PIV, and TOTP codes.
 | **What you need** | Any RP2350 board (from about $5) and a USB cable. No soldering, no programmer, no toolchain. |
 | **What you get** | A USB authenticator your browser, `ssh`, `gpg` and `ykman` already know how to talk to. |
 
+Developing a client without a board? [RS-Key Lab](lab/quickstart.md)
+runs a virtual USB key with your application. Try the
+[first authentication](lab/first-login.md) or [connect your VM](lab/external.md).
+
 ![What RS-Key is: any RP2350 board, plus this firmware, gives you passkey and WebAuthn logins, ssh and git signing, an OpenPGP card for gpg, a PIV smart card, and TOTP codes](images/what-it-is.svg)
 
 > **This project is experimental.** It has had no external security audit. The

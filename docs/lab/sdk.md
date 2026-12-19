@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
 
-# Python SDK and pytest
+# Drive Lab from Python
 
 Put the [launcher](quickstart.md) on PATH. The SDK uses Python
 3.10 or later and the standard library. Pair SDK 2.2 with launcher 2.2.
@@ -14,7 +14,26 @@ Plain SDK runs with the older macOS launcher still produce results.
 Interactive control on macOS and device profiles require launcher 2.2.
 The client still runs in a Linux guest. Host attachment requires Linux.
 
-From the repository, build a wheel and install it into your project.
+## Install into your test environment
+
+The SDK starts `rs-key-lab` as a subprocess. It needs a launcher
+executable on PATH. A shell function cannot provide it. On Windows
+the [Docker Desktop workflow](docker.md#windows-and-docker-desktop)
+runs guest commands directly. Native Windows SDK and window integration
+are outside that workflow. Put the [Nix launcher](install.md#nix-launcher)
+on PATH first. Choose a revision that contains the matching SDK.
+Replace `REV` in the URL with that Git commit.
+
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install \
+  'rs-key-lab[pytest] @ git+https://github.com/TheMaxMur/RS-Key.git@REV#subdirectory=tools/lab-sdk'
+python -c 'from rs_key_lab import Session; print(Session)'
+```
+
+Omit `[pytest]` if you only need the library. If you already have a
+checkout and the Python build frontend, you can build a wheel locally.
 The SDK needs no firmware sources or physical-key CLI at runtime.
 
 ```sh
@@ -23,10 +42,13 @@ python -m pip install tools/lab-sdk/dist/*.whl
 ```
 
 Alternatively use `uv pip install tools/lab-sdk/dist/*.whl` or build the
-Nix package with `nix build .#rs-key-lab-sdk`. Install `tools/lab-sdk[pytest]`
-as a quoted local path for the pytest extra.
+[wheel with Nix](checkout.md#install-the-matching-python-package). For
+a direct installation from the checkout use `python -m pip install 'tools/lab-sdk[pytest]'`.
 
 ## Own a session
+
+Save this as `probe.py` and run `python probe.py` on the host. Expect
+one list of device nodes per backend and a `reports/run-*` directory.
 
 ```python
 from pathlib import Path
@@ -53,8 +75,9 @@ on every returned result to catch client errors.
 
 ## Control a test image
 
-This image must request exactly one confirmation. Wait for the operation
-to finish after answering it.
+Use a local Docker image that requests exactly one button confirmation.
+Replace `my-registration-test` with its name. For an image that performs
+both registration and sign-in you need to handle both requests.
 
 ```python
 from rs_key_lab import Session
@@ -70,75 +93,31 @@ To control an existing session, use `with Session.attach(path) as lab:`.
 Closing it leaves the owner running. The endpoint controls which actions
 are available. An attached session cannot launch commands or copy stores.
 
-## Reference
+## Start with a profile
 
-| Object | Methods and fields |
-|---|---|
-| `Session` | `backend`, `transport`, `profile`, `features`, `secrets`, `offline`, `cache`, `ui`, `manual`, `pcsc`, `store`, `restore`, `artifacts`, `launcher`. Use `snapshot(destination)` while idle and `restore(source)` before using a new store. |
-| `Session.exec(argv)` | Start a guest command. Pass `timeout` in seconds or additional CLI flags in `options`. |
-| `Session.run(image, argv)` | A string names a Docker image. A `Path` names an OCI archive. Accepts `repeat`, `timeout` and `options`. |
-| `Run` | `wait(timeout)` returns a list in backend and round order. A wait timeout leaves the command running. `cancel()` terminates the launcher. `directory` holds artifacts, results and the launcher log. |
-| `Result` | `backend`, `transport`, `round`, `kind`, `code`, `seconds`, `stdout` and `stderr` bytes, `message`. `check()` raises `LabError` on failure. |
-| `Device` | `status()`, `capabilities()`, `wait("hid")`, `wait("reader")`, `wait_for_touch()`, `touch(id)`, `deny(id)`, `reset()`, `host_reset()`, `connect()`, `disconnect()`, `power_cycle()`. |
-| `Status`, `Capabilities` | Session, sequence, attachment, request, readiness fields and supported actions. See the [wire contract](control.md). |
-| `Device.events(session, after, timeout)` | Returns ordered `Event` objects with `seq`, `event`, `attachment` and optional `request`. |
-| Errors | `LabError.code` carries a control or result code. `StaleRequest` and `ProtocolError` specialize it. Socket and launcher errors can also surface as OS or subprocess exceptions. |
+For repeated tests, [prepare](prepare.md) a disposable snapshot first.
+The profile and its input file live on the host. In a new directory,
+use the files from [the display tutorial](sign-in.md#set-up-the-display-key).
+
+```python
+from pathlib import Path
+from rs_key_lab import Session
+
+with Session(backend="both", profile=Path("display.toml"),
+             secrets=Path.home() / ".lab" / "test.toml") as lab:
+    lab.prepare(Path("prepared"))
+
+with Session(restore=Path("prepared"), offline=True) as lab:
+    lab.exec(["ls", "/dev"]).wait()[0].check()
+```
+
+The second session selects the native copy. This command checks device
+discovery. To exercise verification, [handle the prompts and check the
+signed assertion](sign-in-cli.md#run-the-same-screen-flow-in-pytest).
 
 ## pytest
 
-```python
-def test_key(rskey_session):
-    result, = rskey_session.exec(["ls", "/dev"]).wait()
-    result.check()
-    assert b"hidraw" in result.stdout
-```
-
-Run `pytest --rskey-backend=both --rskey-transport=usbredir` for two
-independent test cases. The plugin also provides `rskey` for device
-control. Use `--rskey-manual` for controlled presence and `--rskey-pcsc`
-for reader readiness. Tests start fresh unless you supply
-`--rskey-store DIR` to reuse state per worker and backend or
-`--rskey-restore DIR` to copy one snapshot for each test.
-`--rskey-artifacts DIR` retains per-worker output. Use `--rskey-socket PATH`
-to attach to one matching owner. Unsupported requests fail the test.
-See the [reconnect example](https://github.com/TheMaxMur/RS-Key/tree/develop/tools/lab/examples/sdk).
-
-## Start with a profile
-
-Use [display.toml](profiles.md#use-the-screen) and your own client image.
-This example expects a fresh key with a FIDO PIN. Its first screen asks
-about setting a separate device lock. Further prompts depend on the
-operation your client requests.
-
-```python
-def test_open_key(rskey_session):
-    run = rskey_session.run("my-tests")
-    key = rskey_session.device
-    offer = key.wait_for_prompt("selection")
-    assert offer.purpose == "onboarding"
-    key.select(offer.request, "skip")
-    for result in run.wait():
-        result.check()
-```
-
-```sh
-pytest --rskey-backend both --rskey-profile display.toml --rskey-secrets ~/.lab/secrets.toml
-```
-
-Use a client that waits for you to finish onboarding before it exits.
-If the client can replace onboarding with a host access request, call
-`key.wait_for_prompt()` without a kind. Inspect both `kind` and `purpose`
-before responding, as in the [sign-in example](sign-in-cli.md).
-For a test of built-in verification, wait for the exact expected prompts before
-`run.wait()`. Inspect `key.frame()` if needed. Use `key.approve(p.request)`,
-`key.deny(p.request)` or `key.enter_pin(p.request, test_pin)`. The ID is
-single-use. A stale ID raises `StaleRequest`. Validate the client result
-and signature separately. Keep test inputs out of assertion logs.
-
-Repeat `--rskey-profile` to parameterize the test. Each profile/backend
-pair gets fresh state. For cached builds use `--rskey-cache`,
-`--rskey-offline` and optionally `--rskey-features strong-pin,strict-up`.
-A session attached with `--rskey-socket` inherits its owner's configuration.
-For a standalone controller use `Session(profile=Path("pin.toml"),
-secrets=Path("secrets.toml"))` and call `build()` or `prepare(destination)`
-before the first run.
+The [pytest plugin](pytest.md) manages one session per test and supplies
+the controller as a fixture. The [SDK reference](sdk-reference.md) lists
+arguments, timeouts and exceptions. For other languages use the
+[Control API](control.md).

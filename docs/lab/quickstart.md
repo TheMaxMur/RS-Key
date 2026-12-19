@@ -3,95 +3,76 @@
 
 # RS-Key Lab
 
-RS-Key Lab gives your application a virtual USB security key. You can run
-your own commands and test images without a board or a change to RS-Key.
+Run your application against a virtual USB security key. The bundled
+Linux guest sees a FIDO authenticator, a smart card reader and an OTP
+keyboard. You can also [use your own guest OS](external.md). Your
+client uses its usual libraries. You can run the same test against the Rust
+applets or the board firmware without changing RS-Key.
 
-For PIN setup and interactive use, see [device profiles and the window](profiles.md).
+| Allow host access | Verify the user | Confirm sign-in |
+|:---:|:---:|:---:|
+| [![Hold to approve host access](../images/lab-access.png)](../images/lab-access.png) | [![Empty FIDO PIN keypad](../images/lab-fido.png)](../images/lab-fido.png) | [![Sign in to lab.example](../images/lab-confirm.png)](../images/lab-confirm.png) |
+
+These are [display key](sign-in.md) screens from the native emulator.
+The standard key has a button. Lab answers touch requests automatically
+so your first registration can run unattended.
 
 ## Try the key
+
+Open a terminal on Linux, macOS or Windows. With Docker Desktop on
+Windows, select Linux containers. Run the same command in PowerShell,
+Bash or Zsh to start a disposable guest shell.
 
 ```sh
 docker run --rm -it ghcr.io/themaxmur/rs-key-lab
 ```
 
-In the Linux shell, check the device path and the smart card service.
+For a Windows walkthrough see [Docker Desktop and PowerShell](docker.md#windows-and-docker-desktop).
+You can run the Linux container locally without a separate Linux host.
+
+With Nix, use `nix run github:TheMaxMur/RS-Key#rs-key-lab` instead.
+On a Mac the Nix launcher also needs Docker. See [installation](install.md)
+to choose a matching version. If the registry reports `denied` or this
+version has not been published, [run a checkout](checkout.md). The Linux
+Nix launcher can build and run the guest without a registry image.
+
+**In the guest shell**, ask the key which versions it supports.
 
 ```sh
-ls -l "$RSK_LAB_HID"
-ls /run/pcscd
-exit
+python3 - <<'PY'
+import os
+from fido2.ctap2 import Ctap2
+from fido2.hid import open_device
+
+with open_device(os.environ["RSK_LAB_HID"]) as key:
+    print(Ctap2(key).info.versions)
+PY
 ```
 
-With Docker alone the first command pulls the image and opens the guest.
-To use the moving development build, add `:develop`. For repeatable
-runs use the registry digest from your selected build.
-
-With Nix you can start the same shell or put the launcher on your path.
-
-```sh
-nix run github:TheMaxMur/RS-Key#rs-key-lab
-nix shell github:TheMaxMur/RS-Key#rs-key-lab
-```
+Look for `FIDO_2_0` in the list. You just sent a CTAP request over the
+virtual HID interface. Type `exit` to shut down the guest. The key goes
+away with it. [Register and verify a credential](first-login.md) next.
+You need a text editor and a terminal. No checkout or SDK is required.
 
 ## Run your project
 
-Start with the [smallest client](https://github.com/TheMaxMur/RS-Key/tree/develop/tools/lab/examples/hello).
-Copy its Dockerfile and test.sh into an empty directory.
-Build a Linux image with your client, dependencies and test command.
-Use the architecture of the Lab guest, either arm64 or amd64.
+Keep your project on your workstation. Lab imports a test image and
+returns the result. See the [integration overview](architecture.md#integration-overview)
+for what crosses the VM boundary.
 
-```sh
-docker build -t my-project-tests .
-rs-key-lab --out output run my-project-tests
-cat output/native/device
-docker run --rm my-project-tests
-```
+| What are you testing? | Where to start |
+|---|---|
+| A command that already runs in Linux | [Guest or host?](commands.md) |
+| A C program using libfido2 | [Compile and run the two-file example](c-client.md) |
+| A Linux image from Windows | [Docker Desktop and PowerShell](docker.md#windows-and-docker-desktop) |
+| Your current test image | [Run a project in Docker or OCI](development.md) |
+| A firmware binary or a particular board | [Choose a backend](backends.md) and [build](builds.md) |
+| A Linux application expecting a plugged-in key | [Attach to the Linux host](linux.md) |
+| An OS image that needs the key during boot | [Connect your VM](external.md) |
+| A test requiring a PIN or physical interaction | [Set up a profile](profiles.md) and [use the window](sign-in.md) |
+| An unattended suite | [CLI](sign-in-cli.md), [Python](sdk.md), [pytest](pytest.md) or [CI](ci.md) |
+| A failing run | [Read the results](results.md) and [locate the failure](troubleshooting.md) |
 
-Expect a path like `/dev/hidraw1` from Lab. The last command deliberately
-runs without a key and must fail with `No virtual HID`.
-
-Lab saves the local image and runs it inside a disposable VM. The test
-can open the FIDO HID device and the guest's PC/SC socket. No host USB
-access or Docker socket in the VM is needed.
-
-## Use Docker alone
-
-From the same directory you can run without Nix. The outer container
-uses your user ID to write the exported file.
-
-```sh
-docker build -t my-project-tests .
-docker save -o tests.tar my-project-tests
-mkdir results
-docker run --rm --network none --cap-drop=ALL --user "$(id -u):$(id -g)" \
-  -v "$PWD/tests.tar:/tests.tar:ro" -v "$PWD/results:/out" \
-  ghcr.io/themaxmur/rs-key-lab --out /out run --docker-archive /tests.tar
-cat results/native/device
-```
-
-With an existing OCI archive, mount just the file. The outer image
-supplies Lab and the archive supplies the project.
-
-```sh
-docker run --rm --network none --cap-drop=ALL \
-  -v "$PWD/tests.tar:/tests.tar:ro" \
-  ghcr.io/themaxmur/rs-key-lab run --oci /tests.tar
-```
-
-For an archive from `docker save`, use `--docker-archive` in place of
-`--oci`. On macOS, the Nix launcher uses Docker too. On Linux you can
-also [attach the key directly](development.md) to an existing test runner.
-
-
-## Pin the build
-
-Use a tested Git revision in `github:TheMaxMur/RS-Key/REV#rs-key-lab`.
-On macOS this resolves the corresponding `sha-REV` Docker tag. To select a
-registry digest or a local build, set `RSK_LAB_IMAGE` explicitly. Local
-tags must already exist. Check `rs-key-lab version` before recording a run.
-The macOS wrapper checks architecture, release and API before it starts a
-test. A local Git revision can have no matching published image.
-
-Next try [FIDO in C](https://github.com/TheMaxMur/RS-Key/tree/develop/tools/lab/examples/c-fido),
-[Python](https://github.com/TheMaxMur/RS-Key/tree/develop/tools/lab/examples/python-fido)
-or [PC/SC](https://github.com/TheMaxMur/RS-Key/tree/develop/tools/lab/examples/pcsc).
+See [how the components fit together](architecture.md) and
+[which combinations work](compatibility.md). Use disposable test data.
+A copy of a key's store includes its identity.

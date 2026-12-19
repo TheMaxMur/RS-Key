@@ -3,13 +3,15 @@
 
 # Verify a sign-in on screen
 
-Copy the [Python example](https://github.com/TheMaxMur/RS-Key/tree/develop/tools/lab/examples/python-fido)
-into an empty directory and open a terminal there. The client registers
+Save [check.py and its Dockerfile](project.md#save-the-application) in an
+empty directory. Add [display.toml](profiles.md#use-the-screen). Open a
+terminal in this directory. The client registers
 a credential for `lab.example`, signs a fresh challenge and checks the
 signature. It runs in the guest with python-fido2.
 
-Install the launcher with a window. On Linux you need a graphical desktop.
-On macOS start Docker first. The window stays on your Mac.
+Use the [UI launcher](install.md#nix-launcher). On Linux you need a
+graphical desktop. On macOS start Docker first. The window stays on
+your Mac. If you already installed it, skip the first command.
 
 ```sh
 nix profile install github:TheMaxMur/RS-Key#rs-key-lab-ui
@@ -26,7 +28,7 @@ rs-key-lab run my-fido
 
 ## Set up the display key
 
-The supplied `display.toml` asks for a FIDO PIN called `login`. Create
+The `display.toml` file asks for a FIDO PIN called `login`. Create
 a private file outside the example directory. On an existing file,
 check that only your account can read it.
 
@@ -36,7 +38,13 @@ mkdir -p -m 700 ~/.lab
 chmod 600 ~/.lab/test.toml
 ```
 
-In an editor, set `login` to a quoted string of eight test digits.
+Edit `~/.lab/test.toml`, replacing the placeholder with eight disposable
+test digits. Keep the quotes to preserve leading zeros.
+
+```toml
+login = "<your eight test digits>"
+```
+
 Keep this PIN separate from any real key. Prepare both devices once.
 Use a new directory each time you prepare a pair.
 
@@ -45,11 +53,17 @@ rs-key-lab --backend both --profile display.toml --secrets ~/.lab/test.toml prep
 rs-key-lab --restore ~/.lab/ready --ui exec -- python3 -c "$(cat check.py)" uv
 ```
 
+[Follow the actual screens](window.md) as the client runs.
+
 1. Wait for **Touch sensor ready**. Choose **Continue without PIN** if
    prompted. This skips the local screen lock. The FIDO PIN is already set.
 2. Read the host access prompt, hold to approve, enter the FIDO PIN
    on the keypad and save the registration.
 3. Approve access again, enter the PIN and hold to confirm sign-in.
+
+| First host request | Save registration | Sign in |
+|:---:|:---:|:---:|
+| [![Approve the host](../images/lab-access.png)](../images/lab-access.png) | [![Save the lab.example credential](../images/lab-save.png)](../images/lab-save.png) | [![Approve sign-in](../images/lab-confirm.png)](../images/lab-confirm.png) |
 
 The client must print both `Verified on-device UV` and `Verified assertion`.
 It asks the key to verify the user twice and checks the RP ID and both

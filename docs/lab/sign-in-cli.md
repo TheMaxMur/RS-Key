@@ -32,6 +32,12 @@ with the first access request. Reply once per request.
 | `hold` or `save` | `lab_key --request ID device approve` |
 | `fido` | `lab_key --request ID device enter-pin` |
 
+For example, after a `confirmation` with `purpose` equal to `hold`,
+copy the opaque `request` in that response into the approve command.
+The next `pin` request has a different ID. A successful delivery proves
+that the input reached the controller. Check the client verdict in the
+first terminal.
+
 Type the disposable FIDO PIN when asked. Repeat `lab_key device prompt`
 between replies. The first terminal must show `Verified on-device UV`
 and `Verified assertion`. Try `--backend picoem` or `--transport usbredir`
@@ -57,6 +63,13 @@ the build it was created with.
 With the [SDK and pytest plugin](sdk.md) installed in Python 3.11 or later,
 run the supplied test. Only the controller reads the private file. The
 guest client gets no test PIN.
+
+Save the following as [test_uv.py](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/examples/python-fido/test_uv.py) next to `check.py`.
+[Install the plugin](pytest.md) in the environment running pytest.
+
+```python
+{{#include ../../tools/lab/examples/python-fido/test_uv.py}}
+```
 
 ```sh
 export LAB_TEST_INPUT="$HOME/.lab/test.toml"

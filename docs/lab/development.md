@@ -1,11 +1,21 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
 
-# Develop with RS-Key Lab
+# Integrate an existing project
+
+Keep your source, tests, Dockerfile and pass criteria in your own
+repository. A project can use Lab from any language that can already
+use a USB key on Linux. No SDK registration or change upstream is needed.
+
+The [integration diagram](architecture.md#integration-overview) follows
+the image and result across the VM boundary. With a managed guest you
+do not log in, clone the repository or copy the checkout into QEMU.
 
 ## Bring your own tests
 
 Keep your Dockerfile, scripts and CI configuration in your project.
+The commands below assume the Nix launcher. With Docker alone follow
+the [archive example](docker.md) or [Windows instructions](docker.md#windows-and-docker-desktop).
 An image can use its usual ENTRYPOINT, CMD, working directory, environment
 and user. Pass arguments after `--` to replace CMD and keep ENTRYPOINT.
 
@@ -26,74 +36,35 @@ Lab normally starts the command once HID is ready. For smart cards use
 `--wait-pcsc` to wait for the reader on each attachment, including
 repeated runs. The command gets its name in `RSK_LAB_READER`.
 
+## Adapt your current test
+
+1. Build your project in its usual Linux test image. Install libraries
+   before the VM starts, including the PC/SC client library for card tests.
+2. Run an existing test that discovers one key. If you have a device
+   selector, use the [provided paths](environment.md). Avoid hard-coded
+   reader names and `/dev/hidraw0`.
+3. Keep the verdict in your application. For example, check the selected
+   applet's status or verify the assertion using the registered public key.
+   Return a nonzero exit if the required checks do not run.
+4. Save only the reports you need. Run once with a fresh device and
+   once with the state your application expects. Inspect
+   [the launcher's summary](results.md) as well as your test output.
+
+Start with a two-file [Python client](project.md) or
+[C client using libfido2](c-client.md).
+For a Linux checkout without a container, use [with-key](linux.md).
+
 ## Attach to a Linux runner
 
-Use a dedicated Linux runner with usbip, the vhci_hcd kernel module
-and read/write permission on the virtual HID node. For smart cards,
-start pcscd with a CCID driver that recognizes 1209:f1d2.
-With `--wait-pcsc`, Lab matches a single reader to the USB parent and
-serial, waits for PC/SC to report a present, responsive card and sets
-`RSK_LAB_READER`. This status check never opens a card connection or
-repeats a client command.
-Run the test as your normal user.
-
-```sh
-rs-key-lab with-key -- make check
-rs-key-lab device start
-rs-key-lab device status
-rs-key-lab device stop
-```
-
-If attach and detach require elevation, `--sudo-usbip` uses noninteractive
-sudo for those operations only. The caller needs an existing permission
-to perform them. Run `device serve` in the foreground for diagnostics.
-
-`device disconnect` detaches the owned VHCI port. `device connect` imports
-it again. A new USB/IP attachment starts a fresh device session. Do not rely
-on RAM surviving a replug. `device host-reset` asks the kernel to reset the
-attached USB device and needs write access to its USB bus node.
-`device power-cycle` restarts the emulator and reattaches with the same
-flash and OTP. It clears RAM and pending confirmations.
+[Run a local command or keep the key attached](linux.md). This requires
+a Linux kernel with a virtual USB host controller.
 
 ## Control a touch
 
-In one Linux terminal run `rs-key-lab --manual run my-tests`. In another,
-use `rs-key-lab device status` and then `rs-key-lab device touch` while
-`waiting` is true. Set PINs through the normal client API. Lab rejects
-touches without a pending request.
-
-Use a separate `--control PATH` under a private directory for each session.
-The default is `rs-key-UID/control` under XDG_RUNTIME_DIR or /tmp.
-Host commands receive `RSK_LAB_CONTROL` when you request control. A
-delegated `--touch-control PATH` takes precedence in that variable.
-
-Use the [Control API](control.md) or [pytest fixtures](sdk.md) to wait
-for a specific presence request. With usbredir, try `device reset` for a
-bus reset or `device disconnect` followed by `device connect` for a replug.
+[Use two terminals](presence.md) to acknowledge a button request, or
+[follow the display prompts](sign-in-cli.md) when the key has a screen.
 
 ## Attach to your own VM
 
-On Linux, start the foreground export in a private directory.
-
-```sh
-mkdir -m 700 sockets
-rs-key-lab device export --usbredir "$PWD/sockets/key"
-```
-
-Add the following arguments to a QEMU command with USB redirection support.
-
-```sh
--device qemu-xhci,id=labusb \
--chardev socket,id=key,path="$PWD/sockets/key" \
--device usb-redir,bus=labusb.0,chardev=key
-```
-
-QEMU connects directly to the emulator. The guest can enumerate the key
-during boot. For an external VM, `device status` reports the USB connection.
-Check PC/SC inside your VM. Run `rs-key-lab device stop` after the VM exits
-to stop the emulator and remove its socket.
-
-If you already have `rsk-emu` on Unix, you can also start it directly
-with `rsk-emu --usbredir "$PWD/sockets/key"`. The same QEMU arguments
-work for both backends. Remove the socket after stopping the standalone
-emulator before using that path again.
+[Export the key to QEMU](external.md) if you supply the OS, for example
+to test device discovery in early boot.

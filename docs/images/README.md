@@ -38,6 +38,10 @@ the mdBook site.
 | `soft-lock-states.svg` | Soft-lock state machine (Sealed / Locked / Unlocked) | original — from `guides/soft-lock.md` |
 | `seed-backup-window.svg` | Seed-export one-time window (No seed / Open / Finalized) | original — from `guides/seed-backup.md` |
 | `backup-key-redundancy.svg` | Primary + backup key enrolled at each account | original — from `guides/backup-key.md` |
+| `lab-integration.svg` | Workstation, test image, managed session and results | Original diagram of the client workflow |
+| `lab-architecture.svg` | Launcher, virtual USB, guest, control path and storage | Original diagram of managed and external QEMU guests |
+| `lab-welcome.png`, `lab-access.png`, `lab-fido.png`, `lab-save.png`, `lab-confirm.png` | Onboarding, host consent, FIDO entry, registration and sign-in for lab.example | Live native `rsk-emu` panel frames from the Python example over the emulator's local CTAPHID socket, captured with Lab's `window.picture` before input |
+| `lab-settings.png`, `lab-shuffled.png` | Security toggle and shuffled FIDO keypad | Same native session after enabling Scramble PIN pad through Settings |
 | `display-home.png` | Trusted display — Home / "Ready" screen | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu --screenshots`) |
 | `display-pin.png` | Trusted display — Device PIN pad | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu --screenshots`) |
 | `display-passkeys.png` | Trusted display — Passkeys (empty) | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu --screenshots`) |

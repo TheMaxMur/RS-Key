@@ -27,6 +27,22 @@ private parent directory owned by the launcher user. Keep other endpoints
 and stores out of that agent's filesystem. Socket permissions do not
 isolate processes running with the same account.
 
+## Which operations can I use?
+
+| Owner or endpoint | Operations to discover |
+|---|---|
+| Any controller | `status`, `capabilities`, `events` |
+| Manual button | `touch`, also `deny` on native |
+| Full endpoint with manual input or screen | `prompt`, `claim`, `yield` |
+| Known display layout | Semantic input plus panel operations listed below |
+| Managed host or guest | Replug, power cycle, `reset` on usbredir or `host-reset` on USB/IP |
+| Persistent owner | `stop` ends the export or host attachment |
+| Temporary owner | `cancel` interrupts the command |
+
+Use the returned `actions` list for this socket. The touch-only socket
+cannot operate the display, change USB attachment or cancel a session.
+`wait-for-prompt` is a CLI polling helper. A wire client polls `prompt`.
+
 ## Frames
 
 Use one Unix stream connection per request. Send one UTF-8 JSON object
@@ -37,7 +53,7 @@ Tools using the original unversioned socket must update their framing.
 
 ```json
 {"v":1,"id":1,"action":"status"}
-{"v":1,"id":1,"result":{"session":"abc","seq":2,"backend":"native","transport":"usbredir","attachment":1,"ready":true,"waiting":false,"request":null,"process":true,"listening":true,"usb":true,"hid":"/dev/hidraw1","reader":null,"actions":["status","capabilities","events","touch","deny","cancel","connect","disconnect","power-cycle","reset"]}}
+{"v":1,"id":1,"result":{"session":"abc","seq":2,"backend":"native","transport":"usbredir","attachment":1,"ready":true,"waiting":false,"request":null,"process":true,"listening":true,"usb":true,"hid":"/dev/hidraw1","reader":null,"actions":["status","capabilities","events","touch","deny","cancel","claim","yield","prompt","connect","disconnect","power-cycle","reset"]}}
 ```
 
 `capabilities` returns the same snapshot. Discover actions on the actual
@@ -58,7 +74,7 @@ Start with the session and sequence from a snapshot. Long-poll with
 {"v":1,"id":3,"action":"touch","request":"abc/1/6"}
 {"v":1,"id":3,"error":{"code":"stale","message":"no matching pending presence request"}}
 {"v":1,"id":4,"action":"touch","request":"abc/1/7"}
-{"v":1,"id":4,"result":{"session":"abc","seq":4,"backend":"native","transport":"usbredir","attachment":1,"ready":true,"waiting":false,"request":null,"process":true,"listening":true,"usb":true,"hid":"/dev/hidraw1","reader":null,"actions":["status","capabilities","events","touch","deny","cancel","connect","disconnect","power-cycle","reset"]}}
+{"v":1,"id":4,"result":{"session":"abc","seq":4,"backend":"native","transport":"usbredir","attachment":1,"ready":true,"waiting":false,"request":null,"process":true,"listening":true,"usb":true,"hid":"/dev/hidraw1","reader":null,"actions":["status","capabilities","events","touch","deny","cancel","claim","yield","prompt","connect","disconnect","power-cycle","reset"]}}
 ```
 
 Treat presence IDs as opaque. Pass the exact ID to `touch` or to native
@@ -77,9 +93,24 @@ a native presence timeout. On picoem the end of an unanswered request
 is observed as cancellation. A lost connection can leave the outcome
 unknown. Read status before issuing another command.
 
-Other error codes include `invalid`, `version`, `unsupported`, `forbidden`,
-`state`, `busy`, `size`, `timeout` and `runtime`. Never use the message as
-a programmatic discriminator. See the [standalone monitor](https://github.com/TheMaxMur/RS-Key/tree/develop/tools/lab/examples/control).
+## Recover from an error
+
+| Code | Next action |
+|---|---|
+| `invalid`, `version`, `size` | Check framing, version, fields and byte count before sending again. |
+| `unsupported`, `forbidden` | Read capabilities on this endpoint and check who owns the session. |
+| `busy`, `state` | Check outstanding input leases and USB attachment. |
+| `stale`, `gap` | Take a fresh snapshot and discard earlier request IDs. |
+| `timeout`, `runtime` | Check client and session status before deciding whether another operation is appropriate. |
+
+Match codes, never message text. To watch without sending device input,
+save this as [monitor.py](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/examples/control/monitor.py) and run `python3 monitor.py sockets/key` during
+the first example. The script prints a snapshot and one event batch.
+An empty list is normal when the key stays idle for five seconds.
+
+```python
+{{#include ../../tools/lab/examples/control/monitor.py}}
+```
 
 ## Operate the panel from a terminal
 
@@ -131,7 +162,7 @@ The client has its own exit code and decides whether verification passed.
 | `approve`, `deny` | Send `request`. Hold duration is measured on the device. |
 | `panel`, `frame` | Panel status and a frozen portrait RGB565 big-endian image. `sleeping` includes a blanked backlight on picoem. Request offset zero, then pass the returned `frame` ID and successive byte offsets. Decode base64 `data` until `size` bytes. A new capture invalidates the previous ID. |
 | `press`, `release`, `wake` | A press takes integer `x` from 0 to 239, `y` from 0 to 319 and `duration` in milliseconds from 1 to 60000. Release ends it early. `wake` presses and releases the power button. An awake display can go to sleep and lock. |
-| `claim`, `yield` | Claim returns a private `lease` and its lifetime in `seconds`. Send it with input and renew with `claim` using the same lease before expiry. The window renews automatically. Yield or expiry releases the contact. |
+| `claim`, `yield` | Claim returns a private `lease` and its lifetime in `seconds` (currently two). Send it with input and renew with `claim` using the same lease before expiry. The window renews automatically. Yield or expiry releases the contact. |
 
 On picoem, attaching a USB host starts a new boot. For a managed guest
 the window can show the initial screen while `panel.input_ready` is false.
@@ -175,7 +206,7 @@ Keep it private. All paths are local to the service.
 
 Use a new empty results directory per job. The service runs one job at a
 time. Use `wait` again after a timeout, or `cancel` with that job ID.
-The process exit status and [per-round results](ci.md) have distinct
+The process exit status and [per-round results](results.md) have distinct
 meanings. Use `snapshot` or `restore` with string fields `source` and
 `destination` while idle. Both copy a stopped store into a fresh directory.
 `stop` closes the service and terminates any current job. On the separate
