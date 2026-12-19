@@ -1060,6 +1060,7 @@ fn every_display_hook_is_accounted_for() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn remote_wake_release_does_not_require_a_touch_poll() {
     use std::io::{BufRead, BufReader, Write};

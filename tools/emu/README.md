@@ -17,6 +17,7 @@ cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --store ./my.
 ```text
   --host <addr>       bind address (default 127.0.0.1)
   --fido-port <n>     CTAPHID port, 0 disables (default 7799)
+  --panel-stdio       with --display --headless, serve private panel requests on stdin/stdout
   --ccid-port <n>     APDU/card port, 0 disables (default 7800)
   --store <path>      the flash image to mount (default: a blank chip, memory only)
   --touch             ask for every user presence on the terminal

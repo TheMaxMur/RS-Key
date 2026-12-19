@@ -81,6 +81,7 @@ usage: rsk-emu [options]
                       on-screen hold, exactly as on a screen board
   --headless          run a display without opening an SDL window
   --panel-socket PATH serve only display and touch operations in a private directory
+  --panel-stdio       serve the same panel protocol over inherited stdin and stdout
   --taps <file>       drive that panel from a script instead of the mouse: one
                       contact per line, `x,y[,hold_ms[,gap_ms]]`, # comments
   --taps-port <n>     drive it from a socket instead, same grammar one line at a
@@ -198,7 +199,11 @@ fn main() {
             "--auto-touch-ms" => auto_touch = Some(parse_millis(&value("--auto-touch-ms"))),
             "--display" => cfg.display = true,
             "--headless" => headless = true,
+            "--panel-socket" | "--panel-stdio" if panel_socket.is_some() => {
+                die("choose one panel channel")
+            }
             "--panel-socket" => panel_socket = Some(value("--panel-socket").into()),
+            "--panel-stdio" => panel_socket = Some("-".into()),
             "--taps" => tap_script = Some(read_taps(&value("--taps"))),
             "--taps-port" => tap_port = Some(parse_port(&value("--taps-port"))),
             // Renders and exits: no store, no sockets, nothing to serve.
@@ -253,7 +258,8 @@ fn main() {
         die("--clock usb requires --image with USB export and no display or inspection");
     }
     if panel_socket.is_some()
-        && (!headless
+        && (!cfg.display
+            || !headless
             || touch
             || tap_script.is_some()
             || tap_port.is_some()

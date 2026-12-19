@@ -54,6 +54,19 @@ fn usbredir_can_own_the_bus_without_usbip() {
 }
 
 #[test]
+fn panel_stdio_requires_exclusive_display_input() {
+    refuses(&["--panel-stdio", "--headless"], "requires --display");
+    refuses(
+        &["--panel-stdio", "--display", "--headless", "--touch"],
+        "exclusive input",
+    );
+    refuses(
+        &["--panel-stdio", "--panel-socket", "key"],
+        "one panel channel",
+    );
+}
+
+#[test]
 fn help_exits_zero_with_the_usage_on_stdout() {
     for flag in ["-h", "--help"] {
         let (code, out, err) = run(&[flag]);

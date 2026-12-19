@@ -170,6 +170,10 @@ pub enum Job {
     /// The card was reset (PC/SC would have re-powered it): drop the selected
     /// applet's security status, so a reconnect really does re-authenticate.
     ResetCard,
+    #[cfg_attr(
+        not(any(unix, test)),
+        expect(dead_code, reason = "only usbredir delivers bus resets")
+    )]
     BusReset,
     /// The device was unplugged and plugged back in.
     Replug(Unplug),

@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- `rsk-emu --panel-stdio` carries display and touch requests over
+  inherited pipes. The USB/IP export now builds past the Unix socket
+  dependencies on Windows targets.
 - RS-Key Lab 2.2 defaults to the standard board and uses the same
   artifact for manual and automatic button input. Remove `--classic`
   and request additional Cargo features explicitly.

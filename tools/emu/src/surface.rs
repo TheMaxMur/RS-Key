@@ -5,8 +5,10 @@
 
 use crate::image::inspect::{Command, parse};
 use std::cell::Cell;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, Read, Write};
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
+#[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 use std::rc::Rc;
@@ -28,15 +30,17 @@ fn panel_command(line: &str) -> Result<Command, String> {
 }
 
 fn request(
-    mut stream: UnixStream,
+    input: &mut impl BufRead,
+    mut output: impl Write,
     submit: &impl Fn(Command, Reply) -> bool,
-) -> std::io::Result<()> {
-    stream.set_read_timeout(Some(LIMIT))?;
-    stream.set_write_timeout(Some(LIMIT))?;
+) -> std::io::Result<bool> {
     let mut line = String::new();
-    BufReader::new(&stream).take(100).read_line(&mut line)?;
+    if input.take(100).read_line(&mut line)? == 0 {
+        return Ok(false);
+    }
     if !line.ends_with('\n') {
-        return writeln!(stream, "error invalid request");
+        writeln!(output, "error invalid request")?;
+        return Ok(false);
     }
     let result = panel_command(&line).and_then(|command| {
         let (reply, rx) = mpsc::channel();
@@ -46,12 +50,43 @@ fn request(
         rx.recv_timeout(LIMIT).map_err(|_| "display busy")?
     });
     match result {
-        Ok(body) => writeln!(stream, "ok {body}"),
-        Err(error) => writeln!(stream, "error {error}"),
+        Ok(body) => writeln!(output, "ok {body}")?,
+        Err(error) => writeln!(output, "error {error}")?,
     }
+    output.flush()?;
+    Ok(true)
+}
+
+#[cfg(unix)]
+fn socket_request(
+    stream: UnixStream,
+    submit: &impl Fn(Command, Reply) -> bool,
+) -> std::io::Result<bool> {
+    stream.set_read_timeout(Some(LIMIT))?;
+    stream.set_write_timeout(Some(LIMIT))?;
+    request(&mut std::io::BufReader::new(&stream), &stream, submit)
 }
 
 pub fn listen(
+    path: &Path,
+    submit: impl Fn(Command, Reply) -> bool + Send + 'static,
+) -> Result<(), String> {
+    if path == Path::new("-") {
+        // Inherited pipes keep the panel private without a filesystem socket.
+        std::thread::spawn(move || {
+            let mut input = std::io::stdin().lock();
+            while let Ok(true) = request(&mut input, std::io::stdout(), &submit) {}
+        });
+        return Ok(());
+    }
+    #[cfg(unix)]
+    return listen_unix(path, submit);
+    #[cfg(not(unix))]
+    Err("use --panel-stdio on this platform".into())
+}
+
+#[cfg(unix)]
+fn listen_unix(
     path: &Path,
     submit: impl Fn(Command, Reply) -> bool + Send + 'static,
 ) -> Result<(), String> {
@@ -63,7 +98,7 @@ pub fn listen(
     let listener = UnixListener::bind(path).map_err(|e| e.to_string())?;
     std::thread::spawn(move || {
         for stream in listener.incoming().map_while(Result::ok) {
-            let _ = request(stream, &submit);
+            let _ = socket_request(stream, &submit);
         }
     });
     Ok(())
