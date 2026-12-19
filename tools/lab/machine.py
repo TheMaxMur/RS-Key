@@ -106,7 +106,7 @@ def boot(resources, device, args, image, out, control=None):
                    argv=args.argv, repeat=args.repeat, export=bool(out), input=bool(args.input),
                    redir=args.transport == "usbredir", wait_pcsc=args.wait_pcsc,
                    controlled=bool(control and control.enabled and args.repeat == 1),
-                   otp_hid=args.otp_hid, usb=args.usb)
+                   otp_hid=args.otp_hid, usb=args.usb, capture=args.stack or args.panel)
     (incoming / "request.json").write_text(json.dumps(request))
     console = work / "console.log"
     terminal = args.command == "shell"
@@ -129,13 +129,16 @@ def boot(resources, device, args, image, out, control=None):
                 if device.stack:
                     device.measure("begin")
                 (output / "go").touch(exist_ok=False)
+            if request["capture"] and (output / "capture").exists() and not (incoming / "captured").exists():
+                device.capture(out)
+                (incoming / "captured").touch(exist_ok=False)
             time.sleep(0.1)
     result = output / "result.json"
     if vm.returncode or result.is_symlink() or not result.is_file() or result.stat().st_size > 65536:
         with console.open("rb") as stream:
             stream.seek(max(0, console.stat().st_size - 1000))
             raise Lost("guest shut down without a valid result: " +
-                               stream.read().decode(errors="replace"))
+                       stream.read().decode(errors="replace"))
     reply = json.loads(result.read_text())
     if not isinstance(reply, dict) or type(reply.get("exit")) is not int or not 0 <= reply["exit"] <= 255:
         raise RuntimeError(reply.get("error", "invalid guest reply") if isinstance(reply, dict)
@@ -143,7 +146,8 @@ def boot(resources, device, args, image, out, control=None):
     if not terminal:
         forward(output, "stdout", sys.stdout.buffer)
         forward(output, "stderr", sys.stderr.buffer)
+    if request["capture"] and not (incoming / "captured").exists():
+        raise Lost("guest shut down before diagnostic capture")
     if out:
-        device.capture(out)
         export(output / "files", out)
     return reply["exit"]

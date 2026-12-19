@@ -175,6 +175,11 @@ def main():
         while not Path("/out/go").exists():
             time.sleep(0.05)
         status = execute(request, hid, interfaces)
+        if request["capture"]:
+            # Shutting down the USB host ends picoem's current power-up.
+            Path("/out/capture").touch()
+            while not Path("/lab/captured").exists():
+                time.sleep(0.05)
         result = {"exit": status if status >= 0 else 128 - status}
     except Exception as error:
         traceback.print_exc()

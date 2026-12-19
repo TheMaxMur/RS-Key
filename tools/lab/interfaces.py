@@ -49,5 +49,7 @@ class Interfaces:
 
     def grant(self, user):
         self.user = user
-        for path in self.nodes.values():
-            os.chown(path, user["uid"], user["gid"])
+        for key, path in self.nodes.items():
+            # The USB node's udev group lets pcscd reopen the reader.
+            group = -1 if key == "RSK_LAB_USB" else user["gid"]
+            os.chown(path, user["uid"], group)

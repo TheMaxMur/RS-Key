@@ -111,3 +111,49 @@ def test_round_results_and_client_exit_125(tmp_path):
         assert (root / "2/stderr").read_bytes() == b"cde"
         assert json.loads((root / "1/result.json").read_text())["kind"] == "client"
         assert json.loads((root / "2/result.json").read_text())["kind"] == "signal"
+
+
+def test_capture_precedes_guest_shutdown(tmp_path, monkeypatch):
+    import machine
+    from contextlib import contextmanager
+
+    out = tmp_path / "output"
+    events = []
+
+    @contextmanager
+    def spawn(*args, **kwargs):
+        (out / "ready").write_text('{"hid":"/dev/hidraw1"}')
+        for stream in ("stdout", "stderr"):
+            (out / stream).touch()
+
+        def poll():
+            if not (out / "go").exists():
+                return None
+            if not (out / "capture").exists():
+                (out / "capture").touch()
+                return None
+            (out / "result.json").write_text('{"exit":0}')
+            return 0
+
+        yield SimpleNamespace(poll=poll, returncode=0)
+        events.append("detach")
+
+    monkeypatch.setattr(machine, "process", spawn)
+    monkeypatch.setattr(machine, "launch", lambda *args: [])
+    args = lab.parse(["--backend", "picoem", "--stack", "--out", str(tmp_path), "exec", "--", "true"])
+    device = SimpleNamespace(usb=1, backend="picoem", work=tmp_path, live=State(), stack=True,
+                             measure=events.append, capture=lambda path: events.append("capture"))
+    ctl = SimpleNamespace(enabled=False, check_process=lambda: None)
+    machine.boot({"arch": "x86_64"}, device, args, None, tmp_path, ctl)
+    assert events == ["begin", "capture", "detach"]
+    assert (tmp_path / "input/captured").exists()
+
+
+def test_raw_access_preserves_the_reader_group(monkeypatch):
+    from interfaces import Interfaces
+    nodes = Interfaces(dict(controlled=False))
+    nodes.nodes = dict(RSK_LAB_HID="hid", RSK_LAB_USB="reader")
+    ownership = []
+    monkeypatch.setattr("interfaces.os.chown", lambda *args: ownership.append(args))
+    nodes.grant(dict(uid=1000, gid=1010))
+    assert ownership == [("hid", 1000, 1010), ("reader", 1000, -1)]
