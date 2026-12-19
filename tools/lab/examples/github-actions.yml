@@ -11,16 +11,20 @@ jobs:
   lab:
     runs-on: ubuntu-24.04
     steps:
+      - name: Require immutable images
+        run: |
+          [[ "$LAB_IMAGE" =~ @sha256:[0-9a-f]{64}$ ]]
+          [[ "$TEST_IMAGE" =~ @sha256:[0-9a-f]{64}$ ]]
       - run: docker pull "$LAB_IMAGE"
       - run: docker pull "$TEST_IMAGE"
       - name: Test both emulators
         run: |
-          mkdir lab-results
+          mkdir -p lab-results/files lab-results/runs
           docker save -o tests.tar "$TEST_IMAGE"
           docker run --pull=never --rm --network none --cap-drop=ALL \
             -v "$PWD/tests.tar:/tests.tar:ro" \
             --user "$(id -u):$(id -g)" -v "$PWD/lab-results:/out" \
-            "$LAB_IMAGE" --backend both --out /out run --docker-archive /tests.tar
+            "$LAB_IMAGE" --backend both --out /out/files --results /out/runs run --docker-archive /tests.tar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

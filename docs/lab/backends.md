@@ -38,14 +38,18 @@ the SHA-256 hashes. The standard manual and automatic images have the
 same feature set apart from presence. A custom ELF must implement the selected
 device behavior itself. With picoem, `--stack --out results` records
 `stack.json` and `--panel --out results` selects a display build and
-records the 240 by 320 RGB565 frame in `panel.rgb565`.
+records the 240 by 320 RGB565 frame in `panel.rgb565`. The built-in
+display image targets the Waveshare RP2350-Touch-LCD-2.8 with 16 MB
+flash. Use a matching display ELF and a separate store. Panel capture
+cannot be combined with manual touch. Both diagnostics require
+`--backend picoem`, a guest command, one round and `--out DIR`.
 
 ## Keep or repeat a session
 
 ```sh
 rs-key-lab --store key run enroll
 rs-key-lab --store key snapshot backup
-rs-key-lab --store backup run verify
+rs-key-lab --restore backup run verify
 rs-key-lab --store key --repeat 3 run verify
 ```
 
@@ -58,3 +62,41 @@ Each round gets a fresh writable layer and a newly started key copied
 from the same initial state. The original store is left unchanged.
 The guest kernel and services stay up. For a completely fresh guest,
 invoke Lab again. The timeout covers the whole sequence on each backend.
+
+
+## Choose where the device lives
+
+| Mode | USB owner | Control and limits |
+|---|---|---|
+| Linux `exec`, `run`, `shell` | Disposable VM | Both transports. Replug, power cycle, manual presence and optional reader readiness. |
+| Linux `with-key` or `device start` | Linux host | USB/IP only. Local permission required. `device stop` releases the store even after disconnect. |
+| Linux `device export --usbredir PATH` | External VM | USB attachment and touch only. The VM owner controls reset and hotplug. |
+| Docker on Linux or macOS | Disposable VM inside Lab | No host USB. Direct Docker users can share a private socket directory on Linux. |
+| macOS Nix wrapper | Docker | Guest and snapshot commands. Use Linux for control sockets, manual presence and host attachment. |
+
+Native and picoem work with both transports. A single-round guest uses
+`reset` for usbredir and `host-reset` for USB/IP. The latter is a kernel
+request. USB/IP has no corresponding bus reset message to forward.
+In repeated runs the launcher owns reattachment. Ask for `device capabilities`
+to see the supported actions. Only native supports an explicit denial.
+
+## Inputs and outputs
+
+| Option | Contract |
+|---|---|
+| `--input DIR`, `--out DIR` | Read-only project input at `/input`, writable project output at `/artifacts` in OCI. Output must start empty. |
+| `--results DIR` | Separate empty directory for [round metadata and streams](ci.md). |
+| `--store DIR`, `--restore DIR` | Reuse exclusive state or seed a fresh store from a stopped one. Without `--store` restored changes disappear on exit. |
+| `--oci FILE`, `--docker-archive FILE` | Select one local archive instead of a Docker image name. Arguments after `--` replace the image command and keep its entrypoint. |
+| `--otp-hid`, `--usb` | Add the selected virtual keyboard or raw USB node for an OCI client. The guest itself owns the virtual bus. |
+| `--control PATH`, `--touch-control PATH` | Local [control sockets](control.md). The second requires `--manual`. |
+| `--session ID`, `--after N`, `--request ID` | Cursor for `device events` or confirmation ID for `device touch` and `device deny`. |
+| `--timeout SECONDS` | Default 5400 for commands. Long polls are capped at 30 seconds. Interactive shells have no command deadline. |
+| `--sudo-usbip` | Local Linux attach and detach with noninteractive sudo. |
+
+The launcher supplies `RSK_LAB_BACKEND` and `RSK_LAB_HID`.
+With the corresponding flags, clients get `RSK_LAB_READER`,
+`RSK_LAB_USB` and `RSK_LAB_OTP_HID`. In a controlled single-round
+OCI run, reopen `RSK_LAB_LIVE_HID` after reconnecting. Old file
+descriptors remain disconnected. Re-enumerating clients that require a
+new kernel path may need a fresh container.

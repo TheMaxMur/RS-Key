@@ -48,7 +48,7 @@ to perform them. Run `device serve` in the foreground for diagnostics.
 
 `device disconnect` detaches the owned VHCI port. `device connect` imports
 it again. A new USB/IP attachment starts a fresh device session. Do not rely
-on RAM surviving a replug. `device reset` asks the kernel to reset the
+on RAM surviving a replug. `device host-reset` asks the kernel to reset the
 attached USB device and needs write access to its USB bus node.
 `device power-cycle` restarts the emulator and reattaches with the same
 flash and OTP. It clears RAM and pending confirmations.
@@ -60,15 +60,14 @@ use `rs-key-lab device status` and then `rs-key-lab device touch` while
 `waiting` is true. Set PINs through the normal client API. Lab rejects
 touches without a pending request.
 
-The local API accepts one JSON line such as `{"action":"status"}` per
-Unix socket connection. The reply contains the backend, readiness,
-pending touch, optional host HID path and supported actions, or an
-`error` string. Select `--control PATH` under a private directory to
-run concurrent sessions. The default socket lives in `rs-key-UID/control`
-under XDG_RUNTIME_DIR or /tmp. A host command gets `RSK_LAB_CONTROL`
-when you request control with `--control` or `--manual`.
-The optional [Python client](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/rskey.py)
-uses only the standard library. See the [pytest example](https://github.com/TheMaxMur/RS-Key/blob/develop/tools/lab/examples/conftest.py).
+Use a separate `--control PATH` under a private directory for each session.
+The default is `rs-key-UID/control` under XDG_RUNTIME_DIR or /tmp.
+Host commands receive `RSK_LAB_CONTROL` when you request control. A
+delegated `--touch-control PATH` takes precedence in that variable.
+
+Use the [Control API](control.md) or [pytest fixtures](sdk.md) to wait
+for a specific presence request. With usbredir, try `device reset` for a
+bus reset or `device disconnect` followed by `device connect` for a replug.
 
 ## Attach to your own VM
 

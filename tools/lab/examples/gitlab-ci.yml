@@ -4,15 +4,17 @@
 rs-key-lab:
   tags: [rs-key-lab]
   script:
+    - echo "$LAB_IMAGE" | grep -Eq '@sha256:[0-9a-f]{64}$'
+    - echo "$TEST_IMAGE" | grep -Eq '@sha256:[0-9a-f]{64}$'
     - docker pull "$LAB_IMAGE"
     - docker pull "$TEST_IMAGE"
-    - mkdir lab-results
+    - mkdir -p lab-results/files lab-results/runs
     - |
       docker save -o tests.tar "$TEST_IMAGE"
       docker run --pull=never --rm --network none --cap-drop=ALL \
         -v "$PWD/tests.tar:/tests.tar:ro" \
         --user "$(id -u):$(id -g)" -v "$PWD/lab-results:/out" \
-        "$LAB_IMAGE" --backend both --out /out run --docker-archive /tests.tar
+        "$LAB_IMAGE" --backend both --out /out/files --results /out/runs run --docker-archive /tests.tar
   artifacts:
     when: always
     paths: [lab-results/]
