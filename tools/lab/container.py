@@ -18,6 +18,15 @@ from lab import parse
 DEFAULT_IMAGE = "ghcr.io/themaxmur/rs-key-lab"
 
 
+def launcher_args(argv):
+    endpoint = os.environ.get("RSK_LAB_SDK_CONTROL")
+    if endpoint:
+        args = parse(argv)
+        if args.command in ("run", "exec") and not args.control:
+            return ["--control", endpoint, *argv]
+    return argv
+
+
 def reference(image, revision):
     if image:
         if "@" in image and not re.fullmatch(r"[^@]+@sha256:[0-9a-f]{64}", image):
@@ -111,8 +120,10 @@ def build_inputs(args, work, revision):
     return cache
 
 
-def verified_image(image, revision):
+def verified_image(image, revision, *, offline=False):
     ref, pull = reference(image, revision)
+    if offline:
+        pull = "--pull=never"
     if pull == "--pull=missing":
         # Docker resolves a digest before starting the version probe.
         subprocess.run(["docker", "run", pull, "--rm", "--network=none", "--cap-drop=ALL",
@@ -132,7 +143,8 @@ def verified_image(image, revision):
 if __name__ == "__main__":
     try:
         with tempfile.TemporaryDirectory() as work:
-            args = parse(sys.argv[1:])
+            flags = launcher_args(sys.argv[1:])
+            args = parse(flags)
             if args.command == "ui":
                 from window import show
                 import rskey
@@ -140,9 +152,10 @@ if __name__ == "__main__":
             if args.command == "device" and args.subject not in ("start", "serve", "export"):
                 from control import client
                 sys.exit(client(args))
-            image = verified_image(os.environ.get("RSK_LAB_IMAGE"), os.environ.get("RSK_LAB_REV", ""))
-            flags = sys.argv[1:]
-            if not args.cache and (args.offline or args.restore):
+            image = verified_image(os.environ.get("RSK_LAB_IMAGE"), os.environ.get("RSK_LAB_REV", ""),
+                                   offline=args.offline)
+            continuing = args.store and (args.store / ".build.json").is_file()
+            if not args.cache and (args.offline or args.restore or continuing):
                 flags = ["--cache", str(Path.home() / ".cache/rs-key-lab"), *flags]
             cache = build_inputs(args, work, os.environ.get("RSK_LAB_REV", ""))
             if cache:

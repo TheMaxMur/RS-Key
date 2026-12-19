@@ -171,7 +171,13 @@ def test_owned_control_socket_depends_on_launcher(platform, tmp_path, monkeypatc
     archive.touch()
 
     def start(args, **kwargs):
-        commands.append(args[1:])
+        if platform == "darwin":
+            assert "--control" not in args
+            with monkeypatch.context() as environment:
+                environment.setenv("RSK_LAB_SDK_CONTROL", kwargs["env"]["RSK_LAB_SDK_CONTROL"])
+                commands.append(container.launcher_args(args[1:]))
+        else:
+            commands.append(args[1:])
         return SimpleNamespace(poll=lambda: 0, wait=lambda: 0)
 
     monkeypatch.setattr(sys, "platform", platform)

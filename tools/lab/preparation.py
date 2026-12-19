@@ -9,7 +9,7 @@ from pathlib import Path
 import tempfile
 
 from builds import digest
-from device import Device, snapshot, storage
+from device import Device, prepared, snapshot, storage
 from profiles import BOARDS, Profile, names
 
 
@@ -26,7 +26,7 @@ def files(root, backend):
 
 
 def restored(root, backends):
-    if not root or not (root / MANIFEST).exists():
+    if not root or not prepared(root):
         return None
     if not (root / ".rs-key-lab").is_file():
         raise ValueError("unmarked prepared snapshot")
@@ -54,8 +54,9 @@ def provision(resources, args, settings, backend, seed, session):
     options.command, options.subject = "exec", None
     options.input = options.control = options.touch_control = options.usbredir = None
     options.results = options.out = options.touch_delay = None
-    options.usb = options.otp_hid = options.manual = options.panel = options.stack = options.ui = False
-    options.wait_pcsc = bool(settings.keys() & {"piv", "openpgp", "oath"})
+    options.otp_hid = options.manual = options.panel = options.stack = options.ui = False
+    options.wait_pcsc = False
+    options.usb = bool(settings.keys() & {"piv", "openpgp", "oath"})
     options.repeat = 1
     options.setup = {k: v for k, v in settings.items() if k != "device"}
     for phase in ("apply", "verify"):
@@ -108,6 +109,7 @@ def activate(root, profile, args):
         return
     if args.restore or args.profile:
         (root / MANIFEST).unlink(missing_ok=True)
+        (root / ".rs-key-lab").write_bytes(b"")
     if args.profile or args.restore or args.features is not None:
         (root / ".build.json").write_text(json.dumps(
             dict(board=profile.board, features=list(profile.features))))

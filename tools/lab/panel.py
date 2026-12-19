@@ -43,6 +43,7 @@ class Panel:
         self.path, self.live, self.known = path, live, known
         self.current = self.identity = self.consumed = None
         self.frozen = self.frame_id = None
+        self.frame_attachment = None
 
     def send(self, line):
         with socket.socket(socket.AF_UNIX) as sock:
@@ -71,10 +72,13 @@ class Panel:
         offset = request.get("offset", 0)
         if type(offset) is not int or offset < 0 or offset >= SIZE:
             raise Fault("invalid", "invalid frame offset")
+        attachment = self.live.attachment, self.live.attached
         if not offset:
             self.frozen = self.read()
             self.frame_id = uuid.uuid4().hex
-        if not self.frame_id or (offset and request.get("frame") != self.frame_id):
+            self.frame_attachment = attachment
+        if (not self.frame_id or self.frame_attachment != attachment or
+                (offset and request.get("frame") != self.frame_id)):
             raise Fault("stale", "request a new frame")
         return dict(frame=self.frame_id, width=240, height=320, format="rgb565be",
                     offset=offset, size=SIZE,

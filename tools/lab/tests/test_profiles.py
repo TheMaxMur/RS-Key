@@ -6,6 +6,7 @@
 import io
 import json
 from pathlib import Path
+import struct
 import sys
 
 import pytest
@@ -15,6 +16,7 @@ import builds
 import device
 import lab
 import preparation
+import provision
 from profiles import Profile
 
 
@@ -78,6 +80,50 @@ def test_same_firmware_and_addressed_touch(tmp_path, resources):
         assert key.child.stdin.getvalue() == (b"" if key.manual else b"touch 3\n")
 
 
+def test_custom_image_checked_before_first_backend(tmp_path, resources, monkeypatch):
+    wrong = tmp_path / "host.elf"
+    wrong.write_bytes(b"\x7fELF\x02\x01" + bytes(46))
+    args = lab.parse(["--backend", "both", "--image", str(wrong), "exec", "--", "true"])
+    monkeypatch.setattr(lab, "session", lambda *_: pytest.fail("guest started before image validation"))
+    with pytest.raises(ValueError, match="ARM"):
+        lab.run(args, resources)
+    header = bytearray(52)
+    header[:7] = b"\x7fELF\x01\x01\x01"
+    struct.pack_into("<HH", header, 16, 2, 40)
+    struct.pack_into("<I", header, 28, len(header))
+    struct.pack_into("<HH", header, 42, 32, 1)
+    image = header + struct.pack("<5I12x", 1, 84, 0, 0x10000000, 1)
+    wrong.write_bytes(image)
+    with pytest.raises(ValueError, match="truncated"):
+        device.check_image(wrong)
+    wrong.write_bytes(image + b"\x01")
+    device.check_image(wrong)
+
+
+def test_setup_ccid_waits_for_one_response_without_resending():
+    writes = []
+    replies = iter([bytes.fromhex(row) for row in (
+        "80000000000003800100", "800200000000030000009000",
+        "8000000000000440ef00", "80000000000006000000")])
+
+    class Endpoint:
+        def write(self, data, timeout):
+            writes.append(data)
+            return len(data)
+
+        def read(self, size, timeout):
+            return next(replies)
+
+    endpoint = Endpoint()
+    assert provision.exchange(endpoint, endpoint, 3, 0x6F, b"test") == b"\x90\x00"
+    assert len(writes) == 1
+    with pytest.raises(provision.CardError, match="failed"):
+        provision.exchange(endpoint, endpoint, 4, 0x6F)
+    with pytest.raises(provision.CardError, match="invalid"):
+        provision.exchange(endpoint, endpoint, 5, 0x6F)
+    assert len(writes) == 3
+
+
 def test_offline_cache(tmp_path, resources, monkeypatch):
     calls = []
     def build(res, spec, path):
@@ -121,6 +167,10 @@ def test_both_prepared_before_any_client(tmp_path, resources, monkeypatch):
     assert lab.run(lab.parse([*options, "prepare", str(target)]), resources) == 0
     meta = (target / preparation.MANIFEST).read_text()
     assert "fixture-value" not in meta and len(json.loads(meta)["state"]) == 2
+    (target / preparation.MANIFEST).unlink()
+    with pytest.raises(ValueError, match="missing manifest"):
+        preparation.restored(target, ["native"])
+    (target / preparation.MANIFEST).write_text(meta)
     (target / "picoem.store.otp").unlink()
     with pytest.raises(ValueError, match="incomplete"):
         lab.run(lab.parse(["--restore", str(target), "--backend", "both", "exec", "--", "true"]), resources)
@@ -136,3 +186,29 @@ def test_late_setup_failure_never_exports(tmp_path, resources, monkeypatch):
     with pytest.raises(RuntimeError, match="guest lost"):
         lab.run(lab.parse([*profile(tmp_path, ""), "--backend", "both", "prepare", str(target)]), resources)
     assert not target.exists()
+
+
+def test_cache_publishes_only_finished_builds(tmp_path, resources, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    import time
+
+    calls = []
+
+    def build(res, spec, path):
+        calls.append(spec)
+        path.write_bytes(b"partial")
+        if len(calls) == 1:
+            raise InterruptedError("stopped")
+        time.sleep(0.05)
+        path.write_bytes(b"complete")
+
+    monkeypatch.setattr(builds, "compile_target", build)
+    args = lab.parse(["--cache", str(tmp_path / "cache"), "build"])
+    spec = {"backend": "native", "features": ["strict-up"]}
+    with pytest.raises(InterruptedError):
+        builds.cached(args, resources, spec)
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(lambda _: builds.cached(args, resources, spec), range(2)))
+    assert len(calls) == 2
+    assert {origin for _, origin in results} == {"built", "cache"}
+    assert all(path.read_bytes() == b"complete" for path, _ in results)

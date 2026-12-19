@@ -16,6 +16,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab-sdk"))
 import builds
+import bridge
 import container
 import control
 import device
@@ -73,6 +74,10 @@ def test_frames_are_consistent_and_limited_socket_gets_none(screen):
     first = api.request("frame")
     assert len(json.dumps(first)) < rskey.LIMIT
     assert api.frame() == data
+    with pytest.raises(StaleRequest):
+        api.request("frame", offset=panel.CHUNK, frame=first["frame"])
+    first = api.request("frame")
+    ctl.device.live.connection(True)
     with pytest.raises(StaleRequest):
         api.request("frame", offset=panel.CHUNK, frame=first["frame"])
     restricted = Device(api.socket.with_name("limited"))
@@ -166,3 +171,20 @@ def test_usb_reenumeration_waits_for_one_proven_reader(monkeypatch):
     monkeypatch.setattr(reader, "card_status", lambda *_: (True, "ready"))
     assert reader.wait_for_reader("unused", node="parent") == "RS-Key"
     assert verified == [("parent", "RS-Key")]
+
+
+def test_docker_controller_shutdown_preserves_owner_result(monkeypatch):
+    closed = []
+
+    def broken():
+        raise BrokenPipeError("container already closed the input pipe")
+
+    def process(*args, **kwargs):
+        return SimpleNamespace(terminate=lambda: None, wait=lambda timeout: 0,
+                               stdin=SimpleNamespace(close=broken),
+                               stdout=SimpleNamespace(close=lambda: closed.append("stdout")))
+
+    monkeypatch.setattr(bridge.subprocess, "Popen", process)
+    with bridge.child(["docker", "exec"]) as proc:
+        assert proc.wait(timeout=1) == 0
+    assert closed == ["stdout"]

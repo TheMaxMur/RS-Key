@@ -145,11 +145,7 @@ let
             name = "lab-firmware";
             features = lib.concatStringsSep "," (features ++ lib.optional (board != "default") "display");
           }
-          // lib.optionalAttrs (board != "default") {
-            flashSize = "16M";
-            ledKind = "none";
-            tpChip = if lib.hasSuffix "-v2" board then "cst3530" else "cst328";
-          }
+          // lib.optionalAttrs (board != "default") (firmware.lib.displayBoard (lib.hasSuffix "-v2" board))
         )
       );
   arch = pkgs.stdenv.hostPlatform.qemuArch;

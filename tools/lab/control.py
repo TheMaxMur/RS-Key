@@ -169,6 +169,7 @@ class Control:
         device, live = self.device, self.device.live
         if self.screen:
             self.screen.invalidate()
+            self.screen.frozen = self.screen.frame_id = None
         if name == "connect" and live.attached:
             raise Fault("state", "device already connected")
         if name != "connect" and not live.attached:

@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from types import TracebackType
 from typing import Sequence
@@ -243,14 +244,19 @@ class Session:
         if self.ui:
             args.append("--ui")
         self._device._running = self._check_running
-        args.extend(["--control", os.fspath(self.device.socket)])
+        env = None
+        if sys.platform == "darwin" and not self.manual and not self.ui:
+            # A 2.1 Darwin launcher rejects --control even for plain run/exec.
+            env = dict(os.environ, RSK_LAB_SDK_CONTROL=os.fspath(self.device.socket))
+        else:
+            args.extend(["--control", os.fspath(self.device.socket)])
         if self.manual:
             args.append("--manual")
         if self.pcsc:
             args.append("--wait-pcsc")
         with (directory / "launcher.log").open("wb") as error:
             child = subprocess.Popen([*args, *options, *command], stdin=subprocess.DEVNULL,
-                                     stdout=subprocess.DEVNULL, stderr=error)
+                                     stdout=subprocess.DEVNULL, stderr=error, env=env)
         backends = ("native", "picoem") if self.backend == "both" else (self.backend,)
         self._run = Run(child, directory, backends, repeat, self.transport)
         return self._run

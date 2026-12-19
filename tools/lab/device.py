@@ -47,10 +47,20 @@ def storage(path):
         yield path
 
 
+def prepared(path):
+    marker = path / ".rs-key-lab"
+    if (path / "manifest.json").is_file():
+        return True
+    if marker.is_file() and marker.stat().st_size:
+        raise ValueError("prepared snapshot is missing manifest.json")
+    return False
+
+
 def snapshot(source, target):
     if source.resolve() == target.resolve() or not (source / ".rs-key-lab").is_file():
         raise ValueError("snapshot requires an existing store and a new destination")
     with storage(source):
+        marked = prepared(source)
         files = list(source.glob("*.store*"))
         if not files:
             raise ValueError("empty store")
@@ -65,7 +75,11 @@ def snapshot(source, target):
                 with file.open("rb") as src, destination.open("xb") as dest:
                     created.append(destination)
                     shutil.copyfileobj(src, dest)
-            (target / ".rs-key-lab").touch(exist_ok=False)
+            marker = target / ".rs-key-lab"
+            with marker.open("xb") as dest:
+                created.append(marker)
+                if marked:
+                    dest.write(b"prepared-v1\n")
         except BaseException:
             for path in created:
                 path.unlink(missing_ok=True)
@@ -147,6 +161,29 @@ def remove_socket(path, owned):
             path.unlink()
     except FileNotFoundError:
         pass
+
+
+def check_image(path):
+    with path.open("rb") as stream:
+        header = stream.read(52)
+        if (len(header) != 52 or header[:7] != b"\x7fELF\x01\x01\x01" or
+                struct.unpack_from("<HH", header, 16) != (2, 40)):
+            raise ValueError("--image needs a little-endian ARM ELF32 executable")
+        offset, = struct.unpack_from("<I", header, 28)
+        size, count = struct.unpack_from("<HH", header, 42)
+        length = os.fstat(stream.fileno()).st_size
+        if size != 32 or not count or offset + size * count > length:
+            raise ValueError("invalid firmware program headers")
+        stream.seek(offset)
+        boot = False
+        for _ in range(count):
+            kind, start, _, address, length_in_file = struct.unpack_from("<5I", stream.read(size))
+            if kind == 1 and length_in_file:
+                if start + length_in_file > length:
+                    raise ValueError("truncated firmware segment")
+                boot |= address == 0x10000000
+        if not boot:
+            raise ValueError("expected a combined image at the RP2350 flash base")
 
 
 def native_binary(path, *, display=False):

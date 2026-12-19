@@ -3,7 +3,7 @@
 
 """Control API v1 over a dedicated docker exec pipe. No TCP or shared socket."""
 
-from contextlib import contextmanager, ExitStack
+from contextlib import contextmanager, ExitStack, suppress
 import json
 from pathlib import Path
 import socket
@@ -28,10 +28,17 @@ def serve():
             sock.settimeout(420)
             while not Path(SOCKET).is_socket():
                 time.sleep(0.1)
-            sock.connect(SOCKET)
-            sock.sendall(frame)
-            with sock.makefile("rb") as stream:
-                reply = stream.readline(rskey.LIMIT + 1)
+            try:
+                sock.connect(SOCKET)
+                sock.sendall(frame)
+                with sock.makefile("rb") as stream:
+                    reply = stream.readline(rskey.LIMIT + 1)
+            except (ConnectionResetError, ConnectionRefusedError, BrokenPipeError, FileNotFoundError):
+                reply = b""
+        if not reply:
+            request = json.loads(frame)
+            reply = json.dumps(dict(v=1, id=request["id"], error=dict(
+                code="lost", message="device controller disconnected"))).encode() + b"\n"
         if not reply.endswith(b"\n") or len(reply) > rskey.LIMIT:
             raise ValueError("invalid bridge response")
         sys.stdout.buffer.write(reply)
@@ -68,7 +75,9 @@ def child(cmd):
     finally:
         proc.terminate()
         proc.wait(timeout=10)
-        proc.stdin.close()
+        # A final refresh can still be buffered when the owner has exited.
+        with suppress(BrokenPipeError):
+            proc.stdin.close()
         proc.stdout.close()
 
 

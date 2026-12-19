@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 
-from device import Device, snapshot, storage
+from device import Device, check_image, snapshot, storage
 import machine
 import builds
 import preparation
@@ -225,7 +225,7 @@ def run(args, resources):
     backends = ("native", "picoem") if args.backend == "both" else (args.backend,)
     if args.command != "doctor" and (args.command != "device" or args.subject in ("serve", "export")):
         profile = Profile.load(args)
-        if args.store and (args.store / preparation.MANIFEST).exists():
+        if args.store and preparation.prepared(args.store):
             raise ValueError("prepared state is immutable, use --restore")
         if not args.profile:
             profile = preparation.build_profile(args, profile)
@@ -234,6 +234,8 @@ def run(args, resources):
             if args.features is not None:
                 raise ValueError("prepared snapshots select their own features")
             profile, original = restored
+        if args.image:
+            check_image(args.image)
         resources = builds.resolve(args, resources, profile, backends)
         if args.emulator:
             from device import native_binary

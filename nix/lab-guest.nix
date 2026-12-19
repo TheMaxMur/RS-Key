@@ -23,6 +23,7 @@ let
               (python3.withPackages (ps: [
                 ps.fido2
                 ps.pyscard
+                ps.pyusb # Provisioning owns the virtual CCID interface directly.
               ]))
               coreutils
               bashInteractive
