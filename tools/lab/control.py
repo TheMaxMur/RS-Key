@@ -373,6 +373,14 @@ class Control:
             if self.host:
                 self.host.check()
 
+    def detach_host(self, exc_type, exc, traceback):
+        # A short client can exit while the panel still samples the last tap.
+        self.stopped.set()
+        if exc_type is not None and self.screen:
+            self.screen.interrupted.set()
+        with self.operations:
+            self.host.disconnect()
+
     def execute(self, argv, timeout):
         env = dict(os.environ, RSK_LAB_HID=self.host.hid,
                    RSK_LAB_BACKEND=self.device.backend)
@@ -496,7 +504,7 @@ def controller(device, args):
         if getattr(device, "display", False) and not device.available:
             device.wait_export(args.timeout)
         if control.host:
-            stack.callback(control.host.disconnect)
+            stack.push(control.detach_host)
             control.host.connect()
             device.live.connection(True, control.host.hid, control.host.reader)
         yield control

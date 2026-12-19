@@ -69,3 +69,38 @@ def test_host_client_does_not_inherit_another_keys_paths(tmp_path, monkeypatch):
     program = ("import os; assert os.environ['RSK_LAB_HID']=='owned'; "
                f"assert not set({fields!r}).intersection(os.environ)")
     assert Control.execute(owner, [sys.executable, "-c", program], 10) == 0
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_host_waits_for_last_panel_action(tmp_path, monkeypatch, failed):
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    import threading
+    import control
+
+    detached = threading.Event()
+    entered = threading.Event()
+    host = SimpleNamespace(connect=lambda: None, disconnect=detached.set, hid="virtual", reader=None)
+    monkeypatch.setattr(control, "host_usb", lambda *_: host)
+    args = parse(["with-key", "--", "true"])
+    device = SimpleNamespace(work=tmp_path, backend="native", display=True, manual=False, redir=False,
+                             live=SimpleNamespace(connection=lambda *args: None), available=True,
+                             restarting=threading.Lock())
+
+    def pending_input(owner):
+        with owner.operations:
+            entered.set()
+            owner.stopped.wait(timeout=2)
+            assert not detached.is_set(), "host detached during the last panel action"
+
+    with ThreadPoolExecutor(1) as pool:
+        outcome = pytest.raises(TimeoutError, match="client") if failed else nullcontext()
+        with outcome, control.controller(device, args) as owner:
+            pending = pool.submit(pending_input, owner)
+            assert entered.wait(timeout=2)
+            if failed:
+                raise TimeoutError("client timed out")
+        pending.result(timeout=3)
+    assert owner.screen.interrupted.is_set() is failed
+    assert detached.is_set()

@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab finishes a pending panel action before removing the virtual host
+  key when a client exits. This keeps a quick refusal from appearing as
+  a lost display. A client timeout still interrupts pending input.
+
 - The local `@rs-key/lab` package includes a Node.js client, TypeScript
   declarations and an optional Playwright Test fixture with USB reports.
 
