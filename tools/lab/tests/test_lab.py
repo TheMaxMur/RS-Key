@@ -431,7 +431,7 @@ def test_reader_matches_the_exact_serial_and_bus(tmp_path, monkeypatch):
 def test_native_binary_rejects_wrong_arch_before_launch(tmp_path):
     exe = tmp_path / "emu"
     exe.write_bytes(b"not an executable")
-    with pytest.raises(ValueError, match="Linux"):
+    with pytest.raises(ValueError, match="executable"):
         device.native_binary(exe)
 
 

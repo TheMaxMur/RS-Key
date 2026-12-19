@@ -13,6 +13,7 @@
 }:
 let
   inherit (pkgs) lib;
+  darwin = pkgs.stdenv.hostPlatform.isDarwin;
   version = "2.2.0";
   host = pkgs.stdenv.hostPlatform.rust.rustcTarget;
   emu = builtins.fromTOML (builtins.readFile ../tools/emu/Cargo.toml);
@@ -22,7 +23,7 @@ let
     hash = "sha256-b1MLsdzS0CsbFt1IKJvA7k0QewKu6s61+p0YYzspWlY=";
   };
   # The display backend only captures frames. Lab never opens a desktop or audio device.
-  headlessSDL = sdl2.override {
+  headlessSDL = if darwin then sdl2 else sdl2.override {
     openglSupport = false;
     alsaSupport = false;
     x11Support = false;
@@ -62,16 +63,14 @@ let
         pkgs.rustPlatform.cargoSetupHook
         toolchain
         pkgs.pkg-config
-        pkgs.patchelf
         pkgs.removeReferencesTo
-      ];
-      buildInputs = [
-        headlessSDL
+      ] ++ lib.optional (!darwin) pkgs.patchelf;
+      buildInputs = [ headlessSDL ] ++ lib.optionals (!darwin) [
         pkgs.udev
         pkgs.pcsclite
       ];
       # Panic locations must not pull the compiler and its manuals into the image.
-      postFixup = ''
+      postFixup = lib.optionalString (!darwin) ''
         patchelf --set-rpath "${
           lib.makeLibraryPath [
             headlessSDL
@@ -81,7 +80,7 @@ let
         }" "$out/bin/rsk-emu"
         remove-references-to -t ${toolchain} "$out/bin/rsk-emu"
       '';
-      disallowedReferences = [ toolchain ];
+      disallowedReferences = lib.optional (!darwin) toolchain;
       buildPhase = ''
         cargo build --frozen --release \
           --target ${host} ${
@@ -153,15 +152,15 @@ let
     builtins.hashString "sha256" (toString device.drvPath + toString elf.drvPath)
   );
   resources = pkgs.writeText "rs-key-lab.json" (
-    builtins.toJSON {
-      inherit guest arch;
+    builtins.toJSON ({
+      inherit arch;
       manifest = {
         inherit arch version;
         api = 1;
         emulator = emu.package.version;
         firmware = elf.version;
         picoem = emu.dependencies.rp2350-emu.rev;
-        qemu = pkgs.qemu_kvm.version;
+        qemu = if darwin then null else pkgs.qemu_kvm.version;
       };
       inherit supported;
       graph = lib.genAttrs supported (name: fw.features.${name} ++ (fido.features.${name} or [ ]));
@@ -170,10 +169,14 @@ let
       image = "${elf}/firmware.elf";
       displayImage = "${labFirmware firmware.packages.firmware-display}/firmware-display.elf";
       rom = "${device}/share/bootrom.bin";
+    } // (if darwin then {
+      pcsclite = "/System/Library/Frameworks/PCSC.framework/PCSC";
+    } else {
+      inherit guest;
       pcsclite = "${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1";
       nc = "${pkgs.netcat}/bin/nc";
       qemu = "${pkgs.qemu_kvm}/bin/qemu-system-${arch}";
-    }
+    }))
   );
   runtime = import ./lab-runtime.nix { inherit lib; };
   launcher = pkgs.writeShellScriptBin "rs-key-lab" ''
@@ -185,6 +188,7 @@ in
 {
   inherit
     device
+    resources
     guest
     launcher
     build

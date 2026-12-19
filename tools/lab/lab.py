@@ -30,7 +30,8 @@ def parse(argv=None):
                                      epilog="Pass the guest or host command after --")
     parser.add_argument("--backend", choices=["native", "picoem", "both"], default="native")
     parser.add_argument("--transport", choices=["usbip", "usbredir"], default="usbip")
-    parser.add_argument("--emulator", type=Path, help="custom native Linux rsk-emu executable")
+    parser.add_argument("--emulator", type=Path, help="custom native rsk-emu executable for the runtime OS")
+    parser.add_argument("--host", action="store_true", help="target local artifacts for build, prepare or version")
     parser.add_argument("--image", type=Path, help="combined TrustZone ELF for picoem")
     parser.add_argument("--features", help="comma-separated Cargo features")
     parser.add_argument("--profile", type=Path, help="device profile (TOML)")
@@ -109,7 +110,10 @@ def parse(argv=None):
         parser.error("unexpected command after --")
     if args.command == "snapshot" and not (args.subject and args.store):
         parser.error("use --store DIR snapshot DEST")
-    if args.command not in ("run", "device", "snapshot", "prepare") and args.subject:
+    if args.host and args.command not in ("build", "prepare", "version"):
+        parser.error("--host selects artifacts for build, prepare or version")
+    if (args.command not in ("run", "device", "snapshot", "prepare") and args.subject
+            and (args.command, args.subject) != ("doctor", "host")):
         parser.error("unexpected argument")
     if args.command == "device" and not args.subject:
         parser.error("choose start, status, capabilities, events, prompt, wait-for-prompt, enter-pin, "
@@ -198,6 +202,13 @@ def session(device, args, image, out, resources):
             pin, verify = args.onboard
             Panel(device.work / "screen", device.live).setup(pin, verify)
         with controller(device, args) as control:
+            if getattr(args, "local_setup", False):
+                import provision
+                try:
+                    provision.prepare(control.host.hid, args.setup, args.argv[-1] == "verify")
+                except Exception as error:
+                    raise RuntimeError(f"host preparation failed ({type(error).__name__})") from None
+                return 0
             if args.command == "with-key":
                 return control.execute(args.argv, args.timeout)
             if args.command == "device":
@@ -263,6 +274,10 @@ def run(args, resources):
         print(json.dumps(dict(resources["manifest"], sha256=hashes, builds=args.builds), indent=2))
         return 0
     if args.command == "doctor":
+        if args.subject == "host":
+            from control import doctor_host
+            doctor_host(resources)
+            return 0
         doctor(resources)
         print(f"rs-key-lab {resources['manifest']['version']} / {resources['arch']} / QEMU TCG")
         return 0

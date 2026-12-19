@@ -19,7 +19,7 @@ mode = sys.argv[1] if len(sys.argv) > 1 else "roundtrip"
 
 def open_key():
     path = os.environ.get("RSK_LAB_LIVE_HID") or os.environ.get("RSK_LAB_HID")
-    if not path or not Path(path).exists():
+    if not path or (sys.platform.startswith("linux") and not Path(path).exists()):
         sys.exit("No virtual HID")
     return open_device(path)
 

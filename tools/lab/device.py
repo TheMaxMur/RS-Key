@@ -188,15 +188,21 @@ def check_image(path):
 
 def native_binary(path, *, display=False):
     path = path.resolve(strict=True)
-    machine = {"x86_64": 62, "aarch64": 183}.get(platform.machine())
+    arch = {"arm64": "aarch64"}.get(platform.machine(), platform.machine())
+    machine = {"x86_64": 62, "aarch64": 183}.get(arch)
     with path.open("rb") as stream:
         header = stream.read(20)
-    if (header[:6] != b"\x7fELF\x02\x01" or int.from_bytes(header[18:20], "little") != machine
-            or not os.access(path, os.X_OK)):
-        raise ValueError(f"--emulator needs an executable Linux {platform.machine()} ELF")
+    darwin = platform.system() == "Darwin"
+    if darwin:
+        valid = (header[:4] == b"\xcf\xfa\xed\xfe" and int.from_bytes(header[4:8], "little")
+                 == {"x86_64": 0x01000007, "aarch64": 0x0100000C}.get(arch))
+    else:
+        valid = header[:6] == b"\x7fELF\x02\x01" and int.from_bytes(header[18:20], "little") == machine
+    if not valid or not os.access(path, os.X_OK):
+        raise ValueError(f"--emulator needs an executable {platform.system()} {arch} binary")
     caps = json.loads(subprocess.check_output([path, "--capabilities"], timeout=10))
     if (not isinstance(caps, dict) or caps.get("api") != 1 or caps.get("events") != 2 or
-            caps.get("os") != "linux" or caps.get("arch") != platform.machine()):
+            caps.get("os") != ("macos" if darwin else "linux") or caps.get("arch") != arch):
         raise ValueError("incompatible rsk-emu capabilities")
     if display and caps.get("panel") != 1:
         raise ValueError("this emulator does not support a headless panel")

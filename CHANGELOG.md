@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab can attach a temporary USB key to macOS with a separately installed
+  MacUSBIP client. Run `rs-key-lab doctor host` before `with-key` or use
+  `Session.with_key()` on Linux and macOS. The guest still runs in Docker on Mac.
+
 - `rsk-emu --panel-stdio` carries display and touch requests over
   inherited pipes. The USB/IP export now builds past the Unix socket
   dependencies on Windows targets.

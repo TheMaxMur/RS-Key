@@ -17,7 +17,7 @@ is an argument to your application. Brackets below mean optional text.
 | `rs-key-lab run IMAGE [-- ARG…]` | Export a local Docker image and start it in the guest. |
 | `rs-key-lab run --docker-archive FILE [-- ARG…]` | Use a single image saved with `docker save`. |
 | `rs-key-lab run --oci FILE [-- ARG…]` | Read an OCI image archive directly. |
-| `rs-key-lab with-key -- COMMAND [ARG…]` | Attach the key on a configured Linux host for the lifetime of a host command. |
+| `rs-key-lab with-key -- COMMAND [ARG…]` | Attach the key on [Linux](linux.md) or [macOS](macos.md) for the lifetime of a host command. |
 
 Select exactly one image source for `run`. Arguments replace the image
 command and preserve its entrypoint. Guest commands have no interactive

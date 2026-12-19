@@ -18,6 +18,12 @@ from lab import parse
 DEFAULT_IMAGE = "ghcr.io/themaxmur/rs-key-lab"
 
 
+def local_command(args):
+    return (args.command in ("with-key", "snapshot") or
+            (args.command == "device" and args.subject in ("start", "serve")) or
+            (args.command == "doctor" and args.subject == "host") or args.host)
+
+
 def launcher_args(argv):
     endpoint = os.environ.get("RSK_LAB_SDK_CONTROL")
     if endpoint:
@@ -145,6 +151,8 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as work:
             flags = launcher_args(sys.argv[1:])
             args = parse(flags)
+            if local_command(args):
+                os.execv(sys.executable, [sys.executable, "-B", str(Path(__file__).with_name("lab.py")), *flags])
             if args.command == "ui":
                 from window import show
                 import rskey

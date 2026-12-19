@@ -19,7 +19,7 @@ The PowerShell workflow still needs a run on Windows.
 | Run a client image | Name or archive | Name or archive | Mount an archive |
 | Choose an emulator | Native or picoem | Native or picoem | Native or picoem |
 | Select the guest transport | USB/IP or usbredir | USB/IP or usbredir | USB/IP or usbredir |
-| Attach to the workstation | `with-key` or `device start` on a configured Linux host | Unavailable | Unavailable |
+| Attach to the workstation | `with-key` or `device start` on a configured Linux host | [MacUSBIP](macos.md) with the Nix launcher | Unavailable |
 | Export to your own VM | `device export` via a Unix socket | Use the Linux exporter | Use the Linux exporter |
 | Open a desktop window | UI package | UI package with Docker | No desktop integration |
 | Drive the host SDK or pytest | Launcher on PATH | Launcher on PATH | Requires a launcher executable |
@@ -46,7 +46,7 @@ combined ELF on either architecture.
 | Multiple client rounds in one VM | `--repeat N` | USB/IP `run` only. Use separate invocations to repeat usbredir. |
 | Wait for a button | `--manual` or `--ui` | Native can deny a button request. Read capabilities before requesting denial on another key. |
 | On-device verification | Display profile with `--ui` or `--control` | Semantic keypad actions need a recognized build. |
-| Reader readiness | `--wait-pcsc` | Managed guest or Linux host. The owning OS supplies PC/SC for external VMs. |
+| Reader readiness | `--wait-pcsc` | Managed guest, Linux host or macOS with one RS-Key reader. The owning OS supplies PC/SC for external VMs. |
 | Firmware diagnostics | `--backend picoem` and `--out` | Use a dedicated test without private profiles for panel capture. |
 
 ## Moving from 2.1 to 2.2

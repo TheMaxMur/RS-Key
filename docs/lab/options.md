@@ -35,6 +35,7 @@ Use [the command reference](cli.md) for positional arguments.
 | `--timeout SECONDS` | 5400 by default. Positive whole seconds. See [when the timer starts](performance.md#when-the-timer-starts). Also controls prompt waits. Event polls are capped at 30 seconds. |
 | `--wait-pcsc` | Wait for the matching smart card reader in addition to FIDO discovery, on a managed guest or local Linux attachment. |
 | `--otp-hid`, `--usb` | Expose the [OTP or raw USB interface](otp.md) to a guest client. |
+| `--host` | Select local artifacts for `build`, `version` or `prepare` on macOS. |
 | `--sudo-usbip` | Use noninteractive sudo only for local Linux USB/IP attach and detach. |
 | `--stack`, `--panel` | Record picoem stack use or capture a display frame. Require `--out` and one `exec` or `run` round. Keep panel capture separate from UI, manual input, profiles and restore. |
 

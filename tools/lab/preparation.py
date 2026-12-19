@@ -64,6 +64,11 @@ def provision(resources, args, settings, backend, seed, session):
     options.usb = bool(settings.keys() & {"piv", "openpgp", "oath"})
     options.repeat = 1
     options.setup = {k: v for k, v in settings.items() if k != "device"}
+    if "guest" not in resources and "pcsclite" in resources:
+        if options.usb:
+            raise ValueError("card profile preparation requires the Linux guest")
+        options.command = "with-key"
+        options.local_setup = True
     for phase in ("apply", "verify"):
         with tempfile.TemporaryDirectory(prefix="rsk-init-") as directory:
             work = Path(directory)

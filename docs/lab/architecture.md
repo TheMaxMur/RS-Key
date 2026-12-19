@@ -5,6 +5,9 @@
 
 ## Integration overview
 
+The two diagrams follow a guest run. To run a host app directly, see
+[local attachment](#local-attachment).
+
 **Your checkout stays on your workstation.** Build a Linux image with
 your application and tests. Lab imports the image, starts a guest, plugs
 in a virtual key and runs the test. You can keep your Dockerfile, test
@@ -112,7 +115,18 @@ udev data and the guest PC/SC socket. The emulator store and control
 socket stay outside. See [mounts and paths](files.md) and
 [the trust boundary](limits.md).
 
-## When the guest is yours
+## Local attachment
+
+```text
+Your checkout → with-key → host application
+                              ↕ HID or PC/SC
+                       Linux vhci or MacUSBIP
+                              ↕ USB/IP on loopback
+                       rsk-emu (native or picoem)
+```
+
+On [macOS](macos.md) the launcher owns a separate foreground importer
+for each virtual key. The control socket stays on the Mac.
 
 For [local Linux](linux.md), the host kernel imports the device and your
 command runs in the current directory. For an [external VM](external.md),

@@ -11,7 +11,7 @@ same environment while switching between emulators.
 | `shell` or no command | Interactive NixOS guest | Inspect the virtual key |
 | `exec -- …` | The same guest, noninteractive | Run a small Python or shell client |
 | `run IMAGE` | A Linux container in that guest | Bring your dependencies and test command |
-| `with-key -- …` | Your Linux host | Run a test from an existing checkout |
+| `with-key -- …` | Your Linux or macOS host | Run a test from an existing checkout |
 | `device start` | The application is started separately on Linux | Test an interactive application |
 | `device export --usbredir PATH` | Your own VM | Exercise enumeration during boot |
 
@@ -49,5 +49,4 @@ rs-key-lab run my-tests -- pytest -q
 This example assumes the image can start `pytest` directly. An image
 with `ENTRYPOINT ["pytest"]` needs just `-- -q`. Print the effective
 command locally with `docker image inspect my-tests` if arguments appear
-twice. For a checked-out project on a prepared Linux host, see
-[with-key](linux.md).
+twice. To run from a checkout, see [Linux](linux.md) or [macOS](macos.md).

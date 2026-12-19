@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Linux USB/IP ownership and the opt-in local device control socket."""
+"""USB/IP ownership and the opt-in local device control socket."""
 
 from contextlib import contextmanager, ExitStack
 from pathlib import Path
@@ -124,6 +124,44 @@ class LocalUSB:
         with open(f"/dev/bus/usb/{bus:03d}/{dev:03d}", "rb+") as usb:
             fcntl.ioctl(usb, 0x5514)  # USBDEVFS_RESET in linux/usbdevice_fs.h
 
+    def check(self, force=False):
+        if self.attached and self.node and not self.node.exists():
+            raise Lost("lost USB/IP device")
+
+
+def host_usb(device, sudo):
+    if sys.platform == "darwin":
+        from macusb import MacUSB
+        if sudo:
+            raise ValueError("--sudo-usbip is only available on Linux")
+        return MacUSB(device)
+    return LocalUSB(device, sudo)
+
+
+def doctor_host(resources):
+    from device import native_binary
+    native_binary(Path(resources["emu"]))
+    if sys.platform == "darwin":
+        import plistlib
+        from macusb import executable, registry
+        client = executable()
+        usage = subprocess.check_output([client, "--usbip-cli", "help"], timeout=10,
+                                        text=True, stderr=subprocess.STDOUT)
+        if "attach " not in usage:
+            raise RuntimeError("MacUSBIP lacks foreground attach")
+        registry()
+        info = Path(client).parent.parent / "Info.plist"
+        version = plistlib.loads(info.read_bytes())["CFBundleShortVersionString"] if info.is_file() else "unknown"
+        print(f"macOS MacUSBIP {version} via {client}, foreground attach, no host-reset")
+        print("User-mode client. This check does not import a device or test USB permissions.")
+    else:
+        if not shutil.which("usbip") or not Path("/sys/devices/platform/vhci_hcd.0").is_dir():
+            raise RuntimeError("need Linux usbip and vhci_hcd")
+        version = subprocess.check_output(["usbip", "version"], text=True, timeout=5)
+        print("Linux vhci_hcd", version.strip())
+        if not os.access("/sys/devices/platform/vhci_hcd.0/attach", os.W_OK):
+            print("USB/IP attach needs permission or --sudo-usbip")
+
 
 INTERRUPTS = ("disconnect", "reset", "host-reset", "power-cycle", "stop", "cancel", "yield", "release", "wake")
 
@@ -134,7 +172,7 @@ class Control:
     def __init__(self, device, args):
         self.device = device
         local = args.command == "with-key" or (args.command, args.subject) == ("device", "serve")
-        self.host = LocalUSB(device, args.sudo_usbip) if local else None
+        self.host = host_usb(device, args.sudo_usbip) if local else None
         self.address = (args.control or rskey.default_socket()).absolute()
         self.delegated = args.touch_control
         self.enabled = bool(args.control or args.command == "device" or args.manual or args.ui)
@@ -171,7 +209,8 @@ class Control:
                     actions.extend(["approve", "deny", "select", "enter-pin"])
             if self.host or self.guest:
                 actions.extend(["connect", "disconnect", "power-cycle"])
-                actions.append("reset" if self.device.redir else "host-reset")
+                if not self.host or hasattr(self.host, "reset"):
+                    actions.append("reset" if self.device.redir else "host-reset")
         return actions
 
     def status(self, limited=False):
@@ -313,6 +352,8 @@ class Control:
                 raise InterruptedError("session cancelled")
             if self.device.child.poll() is not None:
                 raise Lost("lost emulator")
+            if self.host:
+                self.host.check()
 
     def execute(self, argv, timeout):
         env = dict(os.environ, RSK_LAB_HID=self.host.hid,
@@ -334,8 +375,6 @@ class Control:
                 while child.poll() is None:
                     if time.monotonic() > end:
                         raise TimeoutError("host command timed out")
-                    if self.host.attached and self.host.node and not self.host.node.exists():
-                        raise Lost("lost USB/IP device")
                     self.check_process()
                     time.sleep(0.1)
             finally:
@@ -350,6 +389,8 @@ class Control:
             (output / "round-1").write_text(json.dumps(dict(code=child.returncode)))
             forward(output, "stdout", sys.stdout.buffer)
             forward(output, "stderr", sys.stderr.buffer)
+        self.check_process()
+        self.host.check(force=True)
         return child.returncode if child.returncode >= 0 else 128 - child.returncode
 
     def serve(self):

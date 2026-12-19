@@ -91,6 +91,7 @@
   - [Profiles in Docker](lab/docker-profiles.md)
   - [Files and mounts](lab/files.md)
   - [Attach to Linux](lab/linux.md)
+  - [Attach to macOS](lab/macos.md)
   - [Use your own VM](lab/external.md)
 - [FIDO2 and WebAuthn](lab/verification.md)
   - [C client with libfido2](lab/c-client.md)

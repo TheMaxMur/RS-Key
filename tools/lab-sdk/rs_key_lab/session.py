@@ -201,21 +201,26 @@ class Session:
                 flags.extend(["--secrets", os.fspath(self.secrets)])
         return flags
 
-    def build(self) -> dict:
+    def build(self, *, host: bool = False) -> dict:
         self._idle()
         return json.loads(subprocess.check_output([self.launcher, "--backend", self.backend,
-                           *self._options(), "build"]))
+                           *self._options(), *(["--host"] if host else []), "build"]))
 
-    def prepare(self, destination: Path) -> None:
+    def prepare(self, destination: Path, *, host: bool = False) -> None:
         self._idle()
         subprocess.run([self.launcher, "--backend", self.backend, "--transport", self.transport,
-                        *self._options(), "prepare", destination], check=True)
+                        *self._options(), *(["--host"] if host else []), "prepare", destination], check=True)
 
     def _check_running(self) -> None:
         if self._run and self._run.process.poll() is not None:
             for result in self._run.wait():
                 result.check()
             raise LabError("ended", "client exited before the expected prompt")
+
+    def with_key(self, argv: Sequence[str], *, timeout: int = 5400, options: Sequence[str] = ()) -> Run:
+        if self.transport != "usbip":
+            raise ValueError("host attachment requires USB/IP")
+        return self._start(["with-key", "--", *argv], timeout, options)
 
     def exec(self, argv: Sequence[str], *, timeout: int = 5400, options: Sequence[str] = ()) -> Run:
         return self._start(["exec", "--", *argv], timeout, options)
@@ -245,7 +250,7 @@ class Session:
             args.append("--ui")
         self._device._running = self._check_running
         env = None
-        if sys.platform == "darwin" and not self.manual and not self.ui:
+        if sys.platform == "darwin" and command[0] != "with-key" and not self.manual and not self.ui:
             # A 2.1 Darwin launcher rejects --control even for plain run/exec.
             env = dict(os.environ, RSK_LAB_SDK_CONTROL=os.fspath(self.device.socket))
         else:

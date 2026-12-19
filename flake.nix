@@ -90,9 +90,12 @@
             ccid-rs-key = import ./nix/ccid.nix { inherit pkgs; };
           }
           // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+            rs-key-lab-device = lab.device;
             rs-key-lab = pkgs.writeShellScriptBin "rs-key-lab" ''
               export RSK_LAB_REV=${self.rev or ""}
-              exec ${pkgs.python3}/bin/python -B ${
+              export RSK_LAB_FONT=${./third_party/ibm-plex/font_data.rs}
+              export RSK_LAB_RESOURCES=${lab.resources}
+              exec ${pkgs.python3.withPackages (ps: [ ps.fido2 ])}/bin/python -B ${
                 import ./nix/lab-runtime.nix { inherit (pkgs) lib; }
               }/container.py "$@"
             '';

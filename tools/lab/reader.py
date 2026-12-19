@@ -1,17 +1,23 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Optional PC/SC readiness on a Linux host."""
+"""Optional PC/SC readiness with the host's SCard ABI."""
 
 from ctypes import byref, c_char_p, c_long, c_ubyte, c_ulong, c_void_p, CDLL, create_string_buffer, Structure
 from pathlib import Path
+import sys
 import time
 
+if sys.platform == "darwin":
+    # PCSC.framework uses fixed-width 32-bit contexts and DWORDs on 64-bit Macs.
+    from ctypes import c_int32 as Context, c_uint32 as Word
+else:
+    Context, Word = c_long, c_ulong
 
-# SCARD_READERSTATE from the Linux pcsclite ABI.
+
 class ReaderState(Structure):
-    _fields_ = [("reader", c_char_p), ("user", c_void_p), ("current", c_ulong),
-                ("event", c_ulong), ("size", c_ulong), ("atr", c_ubyte * 33)]
+    _fields_ = [("reader", c_char_p), ("user", c_void_p), ("current", Word),
+                ("event", Word), ("size", Word), ("atr", c_ubyte * 33)]
 
 
 PRESENT = 0x0020
@@ -20,7 +26,7 @@ TRANSIENT = {0x80100009, 0x8010000A, 0x80100017}  # unknown reader, timeout, rea
 
 
 def card_status(library, name):
-    context = c_long()
+    context = Context()
     if library.SCardEstablishContext(2, None, None, byref(context)):
         raise RuntimeError("PC/SC unavailable, check pcscd")
     try:
@@ -38,13 +44,12 @@ def card_status(library, name):
 
 
 def readers(library):
-    # pcsclite's Linux ABI uses C long for an application context.
-    context = c_long()
+    context = Context()
     if library.SCardEstablishContext(2, None, None, byref(context)):
         raise RuntimeError("PC/SC unavailable, check pcscd")
     try:
         names = create_string_buffer(65536)
-        size = c_ulong(len(names))
+        size = Word(len(names))
         result = library.SCardListReaders(context, None, names, byref(size))
         if result & 0xFFFFFFFF == 0x8010002E:  # SCARD_E_NO_READERS_AVAILABLE
             return set()

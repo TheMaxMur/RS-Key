@@ -12,8 +12,8 @@ can be ahead of released images. In that case [run the checkout](checkout.md).
 | Docker Engine on Linux or Docker Desktop on macOS | The runtime image | Nothing else for a guest shell or guest Python client |
 | Docker Desktop on Windows | [PowerShell walkthrough](docker.md#windows-and-docker-desktop) | Linux containers, for example with the WSL 2 backend |
 | Nix with flakes on Linux | The launcher | Docker only for a local image name, optional for archives |
-| Nix with flakes on macOS | The launcher and Docker | A matching Linux runtime image |
-| A Linux or macOS desktop and a display key | The UI launcher | A graphical session and, on macOS, Docker |
+| Nix with flakes on macOS | The launcher | Docker and a Linux image for guest commands, [MacUSBIP](macos.md) for host commands |
+| A Linux or macOS desktop and a display key | The UI launcher | A graphical session and the corresponding USB client or guest runtime |
 
 Docker Desktop provides the Linux environment on Windows. The same
 image runs locally from PowerShell. This route has yet to be verified
