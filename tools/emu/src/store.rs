@@ -19,7 +19,6 @@
 use std::cell::RefCell;
 use std::fs;
 use std::io;
-use std::io::Read;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -157,7 +156,7 @@ pub fn open(
         rsk_store::authenticated::KeySource::new(rsk_crypto::sha256(serial), blank_root, false);
     let mut storage = EmuStore::new_unmounted(flash, MAIN_RANGE, COUNTER_RANGE, source, main_cache);
     let mut epoch = [0; 16];
-    std::fs::File::open("/dev/urandom")?.read_exact(&mut epoch)?;
+    crate::rng::os_entropy(&mut epoch)?;
     let _recovery_required = storage.boot(epoch).is_err();
     Ok(storage)
 }

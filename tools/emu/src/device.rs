@@ -404,7 +404,7 @@ pub fn run(
         None => match EmuRng::from_os() {
             Ok(r) => r,
             Err(e) => {
-                eprintln!("emu: no entropy from /dev/urandom: {e}");
+                eprintln!("emu: no OS entropy: {e}");
                 return;
             }
         },

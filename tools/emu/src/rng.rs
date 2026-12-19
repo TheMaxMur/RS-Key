@@ -2,16 +2,26 @@
 // Copyright (C) 2026 RS-Key contributors
 
 //! The emulator's randomness: the same [`HmacDrbg`] the firmware runs, seeded
-//! from `/dev/urandom` instead of the RP2350 TRNG — or from a fixed `--seed` so
+//! from the host OS or from a fixed `--seed` so
 //! a test run is reproducible.
 //!
 //! A `--seed` run makes every key the emulator mints predictable. That is the
 //! point for tests, and the reason the banner says so out loud.
 
-use std::fs::File;
-use std::io::{self, Read};
+use std::io;
 
 use rsk_crypto::HmacDrbg;
+
+#[cfg(windows)]
+pub fn os_entropy(bytes: &mut [u8]) -> io::Result<()> {
+    getrandom::fill(bytes).map_err(|error| io::Error::other(error.to_string()))
+}
+
+#[cfg(not(windows))]
+pub fn os_entropy(bytes: &mut [u8]) -> io::Result<()> {
+    use std::io::Read;
+    std::fs::File::open("/dev/urandom")?.read_exact(bytes)
+}
 
 pub struct EmuRng {
     drbg: HmacDrbg,
@@ -22,7 +32,7 @@ impl EmuRng {
     /// nonce, the split SP 800-90A 10.1.2.3 asks for and the firmware uses.
     pub fn from_os() -> io::Result<Self> {
         let mut seed = [0u8; 48];
-        File::open("/dev/urandom")?.read_exact(&mut seed)?;
+        os_entropy(&mut seed)?;
         Ok(Self {
             drbg: HmacDrbg::new(&seed),
         })

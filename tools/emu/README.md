@@ -67,6 +67,15 @@ tools/emu/target/"$HOST"/debug/rsk-emu \
 The `fido-conformance` feature forwards to `rsk-fido/fido-conformance`, which
 uses the authenticator profile intended for the upstream FIDO corpus.
 
+## Windows targets
+
+USB/IP and the headless panel can be type-checked on Windows x64 and
+ARM64. Use `--panel-stdio` with dedicated pipes there. The Unix socket
+transport is unavailable. The Windows build uses `getrandom` for the
+OS entropy needed by the applets, emulator store and RP2350 model.
+Checks on cross targets do not establish that a linked binary runs or
+that Windows imports the key. See [host support](../../docs/lab/compatibility.md).
+
 ## Running the on-device suites against it
 
 ```bash

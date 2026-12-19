@@ -6,7 +6,6 @@
 //! USB/IP client — one at a time, as one key moves between two computers.
 
 use std::collections::{HashMap, VecDeque};
-use std::io::Read;
 use std::net::TcpListener;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -316,9 +315,7 @@ impl Board {
             Some(s) => s.clone(),
             None => {
                 let mut s = vec![0u8; SEED_LEN];
-                std::fs::File::open("/dev/urandom")
-                    .and_then(|mut f| f.read_exact(&mut s))
-                    .map_err(|e| format!("no entropy from /dev/urandom: {e}"))?;
+                crate::rng::os_entropy(&mut s).map_err(|e| format!("no OS entropy: {e}"))?;
                 s
             }
         };

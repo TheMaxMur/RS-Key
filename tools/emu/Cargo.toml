@@ -32,9 +32,7 @@ largeblob-ext = ["rsk-fido/largeblob-ext"]
 security-trace = ["rsk-device/security-trace", "rsk-fido/assurance-trace"]
 
 # Only the in-tree crates: the emulator is the same applet code the firmware
-# runs, wired to a socket instead of USB. No external dependency joins an
-# authenticator's build for a dev tool — randomness comes from `/dev/urandom`
-# and the CLI is parsed by hand.
+# runs, wired to a socket instead of USB. Host dependencies stay here.
 [dependencies]
 rsk-sdk = { path = "../../crates/rsk-sdk" }
 rsk-fs = { path = "../../crates/rsk-fs" }
@@ -93,6 +91,10 @@ sha2 = { version = "0.10", features = ["compress"] }
 
 # Secure VERIFY keeps both the keypad entry and the assembled APDU in wiping buffers.
 rsk-secret = { path = "../../crates/rsk-secret" }
+
+[target.'cfg(windows)'.dependencies]
+# Safe access to the Windows system RNG for both host backends and the store.
+getrandom = "0.4.3"
 
 [dev-dependencies]
 # The OTP tests seed records through the same seals as the device.
