@@ -171,6 +171,39 @@ def test_device_owner_is_not_just_a_port_number():
     assert control.peer_port(listing.replace("rsk-emu", "foreign"), 2345) is None
 
 
+@pytest.mark.parametrize("recovers", [True, False])
+def test_local_usb_waits_for_a_readable_port_listing_after_attach(monkeypatch, tmp_path, recovers):
+    key = control.LocalUSB(SimpleNamespace(usb=2345, pcsc=None))
+    hid = tmp_path / "hidraw0"
+    hid.touch()
+    calls = []
+
+    def usbip(cmd, **kwargs):
+        calls.append(cmd[2])
+        if cmd[2] == "attach":
+            return ""
+        if not recovers or calls.count("port") == 1:
+            raise control.subprocess.CalledProcessError(1, cmd, output="vhci not ready")
+        return "Port 02: <Port in Use>\n   1-3 -> usbip://127.0.0.1:2345/rsk-emu\n"
+
+    monkeypatch.setattr(control.shutil, "which", lambda name: name)
+    monkeypatch.setattr(control, "Path", lambda path: tmp_path)
+    monkeypatch.setattr(control.os, "access", lambda *args: True)
+    monkeypatch.setattr(control.subprocess, "check_output", usbip)
+    monkeypatch.setattr(control, "discover", lambda driver: [hid])
+    monkeypatch.setattr(control, "usb_parent", lambda path: tmp_path / "1-3")
+    clock = iter((0, 0, 1, 46))
+    monkeypatch.setattr(control, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _: None))
+    if recovers:
+        key.connect()
+        assert key.hid == hid
+    else:
+        with pytest.raises(RuntimeError, match="usbip port failed: vhci not ready"):
+            key.connect()
+        assert key.hid is None
+    assert calls == ["attach", "port", "port"]
+
+
 def test_only_selected_files_and_hid_are_bound():
     config = {"root": {}, "mounts": [], "process": {
         "user": {"uid": 1000, "gid": 1000}, "args": ["old"], "env": ["A=B", "RSK_LAB_HID=no"]}}

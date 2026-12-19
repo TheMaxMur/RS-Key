@@ -10,6 +10,7 @@ add `--results runs` and capture launcher stderr separately.
 | Symptom | What to check |
 |---|---|
 | No HID | Run `rs-key-lab exec -- ls /dev`. In an image use the path in `RSK_LAB_HID`. Reopen the live node after a replug. On a Linux host check vhci_hcd and udev permissions. |
+| `usbip port failed` on Linux | Check `usbip port` on the host. Lab retries this read during discovery and reports a persistent failure. It sends the attach command once. |
 | No reader | Add `--wait-pcsc`. Check pcscd and the CCID driver entry for USB 1209:f1d2 in the OS that owns the key. For an OCI client, install a PC/SC client library and use the mounted socket. |
 | Ambiguous reader | Use a separate guest or detach the other virtual session. A second device with the same serial prevents reliable host attribution. |
 | PC/SC timeout | Record the failing operation, PC/SC code, transport, architecture and whether the CPU is translated. Compare a single run without other VMs. Reader discovery alone does not prove that a transfer finished. |

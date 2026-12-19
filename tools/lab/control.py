@@ -68,8 +68,17 @@ class LocalUSB:
         self.usbip("attach", "-r", "127.0.0.1", "-b", "rsk-emu")
         self.attached = True
         end = time.monotonic() + 45
+        last_error = None
         while time.monotonic() < end:
-            listing = self.usbip("port")
+            # vhci can accept attach before it can list the new port.
+            # Only repeat the read, within the existing discovery deadline.
+            try:
+                listing = self.usbip("port")
+            except RuntimeError as error:
+                last_error = error
+                time.sleep(0.25)
+                continue
+            last_error = None
             port = peer_port(listing, self.device.usb)
             devices = [hid for hid in discover("vhci_hcd")
                        if any(usb_parent(hid).name in row.split() and
@@ -87,6 +96,8 @@ class LocalUSB:
                         self.reader = wait_for_reader(self.device.pcsc, node=self.node)
                     return
             time.sleep(0.25)
+        if last_error:
+            raise last_error
         raise TimeoutError("USB/IP attached but no accessible RS-Key FIDO interface")
 
     def disconnect(self):

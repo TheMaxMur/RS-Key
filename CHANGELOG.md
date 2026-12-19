@@ -50,6 +50,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   even when the device has stopped polling the touch sensor.
 - Lab treats a blanked picoem backlight as display sleep and discards
   prompts from the previous screen.
+- On Linux, Lab waits for USB/IP port listings to become readable after
+  attaching a key. The original discovery deadline still applies.
 - Cancelling a Lab session or disconnecting the virtual key interrupts
   keypad input and releases the active contact.
 - Slow picoem holds keep working while the panel clock advances. A
