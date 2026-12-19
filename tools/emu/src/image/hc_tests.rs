@@ -242,6 +242,34 @@ fn ready(hc: &mut Hc, fw: &mut Fw, now: &mut u64) {
 }
 
 #[test]
+fn unlink_during_enumeration_drains_ep0_without_returning_the_cancelled_urb() {
+    for setup in [[0x80, 6, 0, 3, 0, 0, 255, 0], [0, 9, 1, 0, 0, 0, 0, 0]] {
+        let (mut hc, mut fw, _) = bench();
+        let mut now = 0;
+        ready(&mut hc, &mut fw, &mut now);
+        let id = hc.submit(control(setup));
+        let queued = hc.submit(control(setup));
+        while !hc.active.contains_key(&CONTROL) {
+            now = hc.next_event().max(now + 1);
+            assert!(hc.poll(now, now).is_empty());
+            fw.service();
+        }
+        assert!(hc.cancel(queued));
+        assert!(hc.cancel(id));
+        assert!(!hc.cancel(id));
+        assert!(
+            hc.active.contains_key(&CONTROL),
+            "abandoned EP0 after SETUP"
+        );
+        let retry = hc.submit(control(setup));
+        let done = run_for(&mut hc, &mut fw, &mut now, MS);
+        assert_eq!(done.len(), 1);
+        assert_eq!(done[0].id, retry);
+        assert!(matches!(done[0].outcome, Outcome::Done(_)));
+    }
+}
+
+#[test]
 fn control_completion_and_next_setup_wait_for_the_status_packet() {
     for setup in [
         [0x80, 0x06, 0, 0x01, 0, 0, 18, 0],

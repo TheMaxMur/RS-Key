@@ -32,6 +32,8 @@ const CONTROL: (u8, bool) = (0, false);
 const SET_ADDRESS_ID: u64 = 0;
 
 const REQ_SET_ADDRESS: u8 = 0x05;
+const REQ_GET_DESCRIPTOR: u8 = 0x06;
+const EP0_DRAIN_NS: u64 = 10 * FRAME_NS;
 const REQ_SET_CONFIGURATION: u8 = 0x09;
 const REQ_CLEAR_FEATURE: u8 = 0x01;
 const REQ_SET_INTERFACE: u8 = 0x0B;
@@ -123,6 +125,7 @@ struct Active {
     /// The control data stage's DATA PID.
     pid: u8,
     next_ns: u64,
+    drain_until: Option<u64>,
 }
 
 impl Active {
@@ -215,6 +218,23 @@ impl Hc {
                 return true;
             }
         }
+        // MacUSBIP can unlink and retry between SETUP and the status ACK.
+        // Let the device finish enumeration before issuing the next SETUP.
+        if let Some(a) = self.active.get_mut(&CONTROL)
+            && a.id == id
+            && !matches!(a.stage, Stage::Setup { .. })
+            && matches!(
+                a.t.setup,
+                [0x80 | 0x81, REQ_GET_DESCRIPTOR, ..]
+                    | [0, REQ_SET_CONFIGURATION, _, 0, 0, 0, 0, 0]
+            )
+        {
+            if a.drain_until.is_some() {
+                return false;
+            }
+            a.drain_until = Some(a.next_ns.saturating_add(EP0_DRAIN_NS));
+            return true;
+        }
         let key = self
             .active
             .iter()
@@ -225,7 +245,12 @@ impl Hc {
 
     /// Everything still pending, completed `Gone`: the device is going away.
     pub fn fail_all(&mut self) -> Vec<Completion> {
-        let mut ids: Vec<u64> = self.active.drain().map(|(_, a)| a.id).collect();
+        let mut ids: Vec<u64> = self
+            .active
+            .drain()
+            .filter(|(_, a)| a.drain_until.is_none())
+            .map(|(_, a)| a.id)
+            .collect();
         for (_, q) in self.queues.drain() {
             ids.extend(q.into_iter().map(|(id, _)| id));
         }
@@ -410,12 +435,16 @@ impl Hc {
                 sent: 0,
                 pid: 1,
                 next_ns,
+                drain_until: None,
             };
             self.active.insert(key, a);
         }
         let Some(mut a) = self.active.remove(&key) else {
             return;
         };
+        if a.drain_until.is_some_and(|end| now >= end) {
+            return;
+        }
         if a.next_ns > now || (a.stage != Stage::Complete && self.bus_free_ns > now) {
             self.active.insert(key, a);
             return;
@@ -618,7 +647,9 @@ impl Hc {
             };
             return;
         }
-        self.done.push(Completion { id: a.id, outcome });
+        if a.drain_until.is_none() {
+            self.done.push(Completion { id: a.id, outcome });
+        }
     }
 
     /// What a completed standard request changes on the host's side of the pipe.
