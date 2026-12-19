@@ -86,3 +86,24 @@ test("failed startup preserves the launch error and releases the name", async ()
   await env.close()
   await assert.rejects(env.addKey("A"), {code: "state"})
 })
+
+test("Playwright attaches USB metadata and the trace to their owning steps", async t => {
+  const {test: base} = await import("@playwright/test")
+  const {Environment} = await import("@rs-key/lab")
+  const links = []
+  t.mock.method(base, "extend", fixtures => fixtures)
+  t.mock.method(base, "step", (title, body) => body({
+    attach: (name, data) => links.push([title, name, data])
+  }))
+  t.mock.method(Environment.prototype, "addKey", async () => ({status: () => examples.status}))
+  t.mock.method(Environment.prototype, "tracePath", () => "trace.zip")
+  const {test: fixture} = await import("@rs-key/lab/playwright")
+  const info = {outputPath: () => "reports", workerIndex: 2, retry: 1}
+  await fixture.securityKey({keyOptions: {trace: "on"}}, async () => {}, info)
+  assert.deepEqual(links.map(([step, name]) => [step, name]), [
+    ["Attach virtual USB key", "rs-key-lab-usb"],
+    ["Detach virtual USB key", "rs-key-lab-trace"]
+  ])
+  assert.equal(JSON.parse(links[0][2].body).firstEvent, examples.status.seq)
+  assert.equal(links[1][2].path, "trace.zip")
+})

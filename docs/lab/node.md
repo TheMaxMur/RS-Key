@@ -80,9 +80,10 @@ only see one virtual key.
 npx playwright test key.spec.ts --workers=1 --timeout=180000
 ```
 
-The fixture creates a key per test attempt. The report records attachment
-and teardown steps, worker and attempt numbers, USB metadata and an optional
-Lab trace. With `trace: "retain-on-failure"` it keeps that trace for
+The fixture creates a key per test attempt. In the report, expand
+**Attach virtual USB key** for USB metadata, the worker and the attempt.
+Expand **Detach virtual USB key** for the optional Lab trace. Playwright
+versions without step attachments list both under the test. With `trace: "retain-on-failure"` it keeps that trace for
 unexpected outcomes. Browser tracing and screenshots are separate. They
 can include private data.
 

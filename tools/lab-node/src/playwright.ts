@@ -21,25 +21,28 @@ export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & Fixture
       ...keyOptions, trace: "on" as const, artifacts: info.outputPath("lab")
     } : keyOptions
     try {
-      const key = await base.step("Attach virtual USB key", () =>
-        env.addKey("securityKey", settings, {timeout: info.timeout || 180000}))
-      const start = await key.status()
-      try {
-        await use(key)
-      } finally {
-        const step = {worker: info.workerIndex, attempt: info.retry, backend: start.backend,
-                      transport: start.transport, firstEvent: start.seq, attachment: start.attachment}
-        await info.attach("rs-key-lab-usb", {body: Buffer.from(JSON.stringify(step)), contentType: "application/json"})
-      }
+      const key = await base.step("Attach virtual USB key", async step => {
+        const key = await env.addKey("securityKey", settings, {timeout: info.timeout || 180000})
+        const start = await key.status()
+        const usb = {worker: info.workerIndex, attempt: info.retry, backend: start.backend,
+                     transport: start.transport, firstEvent: start.seq, attachment: start.attachment}
+        const report = typeof step?.attach === "function" ? step : info
+        await report.attach("rs-key-lab-usb", {body: Buffer.from(JSON.stringify(usb)), contentType: "application/json"})
+        return key
+      })
+      await use(key)
     } finally {
       const path = env.tracePath("securityKey")
-      await base.step("Detach virtual USB key", () => env.close())
-      if (path && (trace === "on" || info.status !== info.expectedStatus))
-        await info.attach("rs-key-lab-trace", {path, contentType: "application/zip"})
-      else if (path) {
-        await rm(path)
-        await rm(path.replace(/zip$/, "html"))
-      }
+      await base.step("Detach virtual USB key", async step => {
+        await env.close()
+        if (path && (trace === "on" || info.status !== info.expectedStatus)) {
+          const report = typeof step?.attach === "function" ? step : info
+          await report.attach("rs-key-lab-trace", {path, contentType: "application/zip"})
+        } else if (path) {
+          await rm(path)
+          await rm(path.replace(/zip$/, "html"))
+        }
+      })
     }
   }
 })
