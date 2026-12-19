@@ -210,15 +210,19 @@ class Control:
         if self.screen:
             self.screen.action("release", {})
 
+    def abandon_input(self):
+        try:
+            self.release()
+        except (Fault, OSError, RuntimeError, ValueError):
+            self.device.live.publish("release-failed")
+
     def expire(self):
         # A detached window can disappear without ever sending ButtonRelease.
         if not self.lease or not self.operations.acquire(blocking=False):
             return
         try:
             if self.lease and time.monotonic() >= self.lease_until:
-                self.release()
-        except (Fault, OSError, RuntimeError, ValueError):
-            self.device.live.publish("release-failed")
+                self.abandon_input()
         finally:
             self.operations.release()
 
@@ -231,8 +235,12 @@ class Control:
         if name in ("status", "capabilities"):
             return self.status(limited)
         with self.operations:
+            if self.stopped.is_set():
+                if name == "prompt":
+                    return None
+                raise Fault("stale", "session ended")
             if self.lease and time.monotonic() >= self.lease_until:
-                self.release()
+                self.abandon_input()
             if name == "claim":
                 if "lease" in request:
                     if not self.lease or self.lease != request["lease"]:
@@ -265,6 +273,7 @@ class Control:
             elif name in ("stop", "cancel"):
                 device.live.cancel()
                 self.stopped.set()
+                self.abandon_input()
             else:
                 self.change(name)
             return self.status(limited)

@@ -158,6 +158,37 @@ def test_return_to_same_keypad_is_a_new_request(screen):
     assert calls == ["fido"]
 
 
+def test_cancel_invalidates_panel_input_before_the_owner_exits(screen):
+    ctl, api, calls = screen
+    request = api.prompt().request
+    api.request("cancel")
+    assert ctl.stopped.is_set()
+    with pytest.raises(StaleRequest):
+        api.enter_pin(request, "private-fixture")
+    assert calls == ["panel-release"]
+    assert api.prompt() is None
+
+
+@pytest.mark.parametrize("error", [TimeoutError, RuntimeError, InterruptedError])
+def test_interrupted_entry_has_no_replay_or_pin_in_diagnostics(screen, error, capsys):
+    ctl, api, calls = screen
+    request = api.prompt().request
+
+    def interrupt(value, scope):
+        calls.append(scope)
+        raise error("input interrupted")
+
+    ctl.screen.digits = interrupt
+    with pytest.raises(LabError, match="input interrupted") as failure:
+        api.enter_pin(request, "private-fixture")
+    with pytest.raises(StaleRequest):
+        api.enter_pin(request, "private-fixture")
+    captured = capsys.readouterr()
+    events = api.request("events", session=api.status().session, after=0)
+    assert "private-fixture" not in captured.out + captured.err + str(failure.value) + json.dumps(events)
+    assert calls == ["fido"]
+
+
 def test_wrong_prompt_and_unrecognized_screen(screen, monkeypatch):
     ctl, api, calls = screen
     p = api.prompt()
