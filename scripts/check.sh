@@ -172,7 +172,8 @@ assurance_trace_is_image_neutral() {
   # no Rust, no manifest and nothing any `include_*!` reaches, so they cannot move
   # the ELF this row builds three times — and at ~6 GB they were the difference
   # between the row running and the whole gate dying on ENOSPC.
-  rsync -a --exclude .git --exclude target --exclude result --exclude formal/out \
+  # Private archives in the ignored secrets directory are never firmware inputs.
+  rsync -a --exclude .git --exclude /secrets/ --exclude target --exclude result --exclude formal/out \
     --exclude formal/states ./ "$src/"
 
   if cargo tree -p firmware -e features | grep -q 'rsk-fido feature "assurance-trace"'; then
