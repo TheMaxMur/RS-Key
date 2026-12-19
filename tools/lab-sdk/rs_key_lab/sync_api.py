@@ -3,8 +3,8 @@
 
 """Blocking Lab API."""
 
-from . import (Capabilities, Device, Event, LabError, Locator, Prompt, ProtocolError, Result,
+from . import (Lab, Environment, after, Capabilities, Device, Event, LabError, Locator, Prompt, ProtocolError, Result,
                Run, RunError, Session, StaleRequest, Status, Subscription, expect)
 
-__all__ = ["Capabilities", "Device", "Event", "LabError", "Locator", "Prompt", "ProtocolError",
+__all__ = ["Lab", "Environment", "after", "Capabilities", "Device", "Event", "LabError", "Locator", "Prompt", "ProtocolError",
            "Result", "Run", "RunError", "Session", "StaleRequest", "Status", "Subscription", "expect"]

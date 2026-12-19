@@ -1,0 +1,90 @@
+{
+  "$comment": "SPDX-License-Identifier: AGPL-3.0-only | Copyright (C) 2026 RS-Key contributors",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RS-Key Lab Control API v1, reports v1 and trace v1",
+  "anyOf": [
+    {"$ref":"#/$defs/request"}, {"$ref":"#/$defs/reply"}, {"$ref":"#/$defs/status"},
+    {"$ref":"#/$defs/event"}, {"$ref":"#/$defs/prompt"}, {"$ref":"#/$defs/round"},
+    {"$ref":"#/$defs/session"}, {"$ref":"#/$defs/trace"}
+  ],
+  "$defs": {
+    "backend": {"enum":["native","picoem"]},
+    "transport": {"enum":["usbip","usbredir"]},
+    "index": {"type":"integer","minimum":0},
+    "names": {"type":"array","items":{"type":"string"}},
+    "optional": {"type":["string","null"]},
+    "request": {
+      "type":"object","required":["id","v","action"],
+      "properties":{
+        "v":{"const":1},"id":{"type":"integer"},
+        "action":{"enum":["status","capabilities","events","observe","prompt","claim","yield","touch","deny",
+          "approve","select","enter-pin","panel","frame","press","release","wake",
+          "disconnect","connect","power-cycle","host-reset","reset","cancel","stop"]},
+        "request":{"type":"string"},"session":{"type":"string"},"lease":{"type":"string"},
+        "attachment":{"$ref":"#/$defs/index"},"after":{"$ref":"#/$defs/index"},
+        "timeout":{"type":"number","minimum":0,"maximum":30},"offset":{"$ref":"#/$defs/index"},
+        "safe":{"type":"boolean"},"pin":{"type":"string"},"choice":{"type":"string"},
+        "x":{"type":"integer"},"y":{"type":"integer"},"duration":{"type":"integer"}
+      },
+      "allOf":[
+        {"if":{"properties":{"action":{"const":"events"}}},"then":{"required":["session","after"]}},
+        {"if":{"properties":{"action":{"const":"observe"}}},"then":{"required":["session"]}},
+        {"if":{"properties":{"action":{"const":"select"}}},"then":{"required":["choice"]}},
+        {"if":{"properties":{"action":{"const":"enter-pin"}}},"then":{"required":["pin"]}},
+        {"if":{"properties":{"action":{"const":"press"}}},"then":{"required":["x","y","duration"]}},
+        {"if":{"properties":{"action":{"const":"yield"}}},"then":{"required":["lease"]}},
+        {"if":{"properties":{"action":{"enum":["touch","deny","approve","select","enter-pin"]}}},
+         "then":{"required":["request"]}}
+      ]
+    },
+    "error": {
+      "type":"object","required":["code","message"],
+      "properties":{"code":{"type":"string"},"message":{"type":"string"}}
+    },
+    "reply": {
+      "type":"object","required":["id","v"],
+      "properties":{"v":{"const":1},"id":{"type":["integer","null"]},"error":{"$ref":"#/$defs/error"}},
+      "oneOf":[{"required":["result"]},{"required":["error"]}]
+    },
+    "status": {
+      "type":"object",
+      "required":["session","seq","attachment","backend","transport","process","listening","usb","hid","reader","request","actions"],
+      "properties":{
+        "session":{"type":"string"},"seq":{"$ref":"#/$defs/index"},"attachment":{"$ref":"#/$defs/index"},
+        "backend":{"$ref":"#/$defs/backend"},"transport":{"$ref":"#/$defs/transport"},
+        "process":{"type":"boolean"},"listening":{"type":"boolean"},"usb":{"type":"boolean"},
+        "hid":{"$ref":"#/$defs/optional"},"reader":{"$ref":"#/$defs/optional"},
+        "request":{"$ref":"#/$defs/optional"},"actions":{"$ref":"#/$defs/names"},"interfaces":{"$ref":"#/$defs/names"}
+      }
+    },
+    "event": {
+      "type":"object","required":["seq","attachment","event"],
+      "properties":{"seq":{"$ref":"#/$defs/index"},"attachment":{"$ref":"#/$defs/index"},"event":{"type":"string"},
+        "request":{"$ref":"#/$defs/optional"},"kind":{"type":"string"},"purpose":{"type":"string"}}
+    },
+    "prompt": {
+      "type":"object","required":["request","kind","purpose"],
+      "properties":{"request":{"type":"string"},"session":{"type":"string"},"attachment":{"$ref":"#/$defs/index"},
+        "kind":{"type":"string"},"purpose":{"type":"string"},"actions":{"$ref":"#/$defs/names"},"choices":{"$ref":"#/$defs/names"}}
+    },
+    "round": {
+      "type":"object","required":["backend","transport","round","kind","code","seconds","message","stdout","stderr"],
+      "properties":{"backend":{"$ref":"#/$defs/backend"},"transport":{"$ref":"#/$defs/transport"},
+        "round":{"type":"integer","minimum":1},"kind":{"type":"string"},"code":{"type":"integer"},
+        "seconds":{"type":"number","minimum":0},"message":{"type":"string"},
+        "stdout":{"const":"stdout"},"stderr":{"const":"stderr"}}
+    },
+    "session": {
+      "type":"object","required":["kind","status","message","seconds"],
+      "properties":{"kind":{"type":"string"},"status":{"type":"integer"},"message":{"type":"string"},
+        "seconds":{"type":"number","minimum":0},"clock":{"type":"string"}}
+    },
+    "trace": {
+      "type":"object","required":["version","backend","transport","clock","events"],
+      "properties":{"version":{"const":1},"backend":{"$ref":"#/$defs/backend"},"transport":{"$ref":"#/$defs/transport"},
+        "clock":{"const":"monotonic-ms"},"build":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+        "events":{"type":"array","minItems":1,"maxItems":4096,
+          "items":{"type":"object","required":["event","ms"],"properties":{"event":{"type":"string"},"ms":{"$ref":"#/$defs/index"}}}}}
+    }
+  }
+}

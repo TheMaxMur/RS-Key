@@ -50,6 +50,7 @@ def parse(argv=None):
     parser.add_argument("--results", type=Path, help="write per-round results and output streams")
     parser.add_argument("--request", help="current device request identifier")
     parser.add_argument("--pin-file", type=Path, help="private test PIN for this one prompt")
+    parser.add_argument("--require-action", action="append", default=[], help="fail before launching an unsupported client")
     parser.add_argument("--purpose", help="match this prompt purpose")
     parser.add_argument("--trace", choices=("off", "on", "retain-on-failure"), default="off")
     parser.add_argument("--language", choices=("python", "pytest", "cli", "typescript"))
@@ -102,7 +103,8 @@ def parse(argv=None):
                                     path.resolve().is_relative_to(args.results.resolve()))
                             for path in (args.out, args.input, args.store, args.restore)):
         parser.error("keep results separate from inputs, state and artifacts")
-    if args.results and args.command not in ("run", "exec", "with-key"):
+    if (args.results and args.command not in ("run", "exec", "with-key")
+            and not (args.command == "device" and args.subject == "serve" and args.trace != "off")):
         parser.error("--results requires a command")
     if args.sudo_usbip and not local:
         parser.error("--sudo-usbip requires a local USB/IP session")
@@ -380,7 +382,8 @@ def execute(args, resources):
                     print(f"{backend}: {kind}: {message}", file=sys.stderr)
                 finally:
                     try:
-                        record(args, backend, work, start, kind, status, message)
+                        if args.command != "device":
+                            record(args, backend, work, start, kind, status, message)
                     except BaseException:
                         kind, status = "error", 125
                         raise

@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Python Lab SDK 3.0.0rc1 supports shared host environments, independent
+  virtual keys, guest command batches and a pytest matrix in pyproject.toml.
+  Control API v1 and the result and trace formats have JSON schemas.
+
 - Lab can save a filtered local trace, show its timeline, generate
   unfinished client tests and pause a controller in the inspector.
 

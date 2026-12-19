@@ -181,3 +181,37 @@ def test_mask_before_baseline_and_diff(tmp_path):
     with pytest.raises(AssertionError):
         compare(raw[:2] + b"\xff\xff" + raw[4:], base, masks=masks, diff=diff)
     assert diff.read_bytes() != base.read_bytes()
+
+
+def test_matrix_overrides_and_strict_settings(tmp_path):
+    from rs_key_lab.matrix import configuration, cases
+    file = tmp_path / "pyproject.toml"
+    file.write_text('[tool.rs-key-lab]\nbackends=["native","picoem"]\ntransports=["usbip","usbredir"]\n'
+                    'profiles=["default.toml","client-pin.toml","display.toml"]\nworkers=2\n')
+    matrix = configuration(file)
+    assert len(cases(matrix)) == 12
+    assert list(cases(matrix, "native", "usbip", [Path("one.toml")])) == ["native-usbip-one"]
+    for invalid in ("workers=0", "workers=true", 'backends=["invalid"]', "profile=[]"):
+        file.write_text("[tool.rs-key-lab]\n" + invalid)
+        with pytest.raises(ValueError):
+            configuration(file)
+
+
+def test_late_scheduled_action_cannot_disconnect_replacement(owner):
+    api, key, _ = owner
+    before = api.status()
+    key.live.connection(False)
+    key.live.connection(True, "next")
+    with pytest.raises(StaleRequest):
+        api.request("disconnect", session=before.session, attachment=before.attachment)
+    assert api.status().usb
+
+
+def test_guest_batch_stops_at_first_failure(monkeypatch, tmp_path):
+    import subprocess
+    with Session() as session:
+        monkeypatch.setattr(session, "exec", lambda argv, **opts: subprocess.run(argv, cwd=tmp_path))
+        result = session.exec_many([[sys.executable, "-c", "open('ok', 'w').close()"],
+                                    [sys.executable, "-c", "open('ok').close(); raise SystemExit(13)"],
+                                    [sys.executable, "-c", "open('late','w').close()"]])
+    assert result.returncode == 13 and not (tmp_path / "late").exists()

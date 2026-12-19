@@ -4,12 +4,16 @@
 # Drive Lab from Python
 
 Put the [launcher](quickstart.md) on PATH. The SDK uses Python
-3.10 or later and the standard library. Pair SDK 2.2 with launcher 2.2.
+3.10 or later and the standard library. Build SDK 3.0.0rc1 and the launcher
+from the same revision. The runtime version alone (2.2) does not identify
+the new observer, trace or host options. Check `rs-key-lab --help` for
+`--await-observer` before upgrading your tests.
 The Control API remains at v1. Older clients can query capabilities
 and use the existing touch operations. Profile and panel commands
 require the new launcher.
 
-The macOS launcher uses a separate Docker process for control.
+On macOS only guest control goes through a separate Docker process.
+For two keys or multiple processes see [shared environments](environments.md).
 Plain SDK runs with the older macOS launcher still produce results.
 Interactive control on macOS and device profiles require launcher 2.2.
 Guest commands run in Linux. Use `with_key` for direct [Linux](linux.md) or

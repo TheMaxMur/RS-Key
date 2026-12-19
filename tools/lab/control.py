@@ -301,6 +301,12 @@ class Control:
             return device.live.events(request.get("session"), request.get("after"), request.get("timeout", 0))
         if name in ("status", "capabilities"):
             return self.status(limited)
+        def check_generation():
+            if "attachment" in request and ((request.get("session"), request["attachment"]) !=
+                                            (device.live.session, device.live.attachment)):
+                raise Fault("stale", "attachment changed")
+
+        check_generation()
         # A PIN entry holds operations across every tap. Signal it before
         # waiting for the lock, so the next digit cannot follow a disconnect.
         interrupt = self.screen and name in INTERRUPTS and (
@@ -310,6 +316,7 @@ class Control:
         with self.operations:
             if interrupt:
                 self.screen.interrupted.clear()
+            check_generation()
             if self.stopped.is_set():
                 if name == "prompt":
                     return None
@@ -465,6 +472,9 @@ def start_server(control, stack, delegated=None):
 @contextmanager
 def controller(device, args):
     control = Control(device, args)
+    missing = set(getattr(args, "require_action", ())).difference(control.actions(False))
+    if missing:
+        raise ValueError("unavailable control actions: " + ", ".join(sorted(missing)))
     with ExitStack() as stack:
         if control.enabled:
             start_server(control, stack)

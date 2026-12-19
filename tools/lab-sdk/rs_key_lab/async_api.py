@@ -123,6 +123,9 @@ class Device:
         if name.startswith("_"):
             raise AttributeError(name)
         member = getattr(self.impl, name)
+        if name in ("wait", "wait_for_touch", "wait_for_prompt"):
+            stop = threading.Event()
+            return partial(_call, member, cancel=stop, interrupt=stop.set)
         return partial(_call, member) if callable(member) else member
 
 
@@ -168,6 +171,9 @@ class Session:
 
     async def run(self, image, argv=(), **kwargs) -> Run:
         return await self._start(self.impl.run, image, argv, **kwargs)
+
+    async def exec_many(self, commands, **kwargs) -> Run:
+        return await self._start(self.impl.exec_many, commands, **kwargs)
 
     async def exec(self, argv, **kwargs) -> Run:
         return await self._start(self.impl.exec, argv, **kwargs)

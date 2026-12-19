@@ -4,8 +4,9 @@
 # RS-Key Lab SDK
 
 Install the wheel and put the matching `rs-key-lab` launcher on PATH.
-Use launcher 2.2 for profiles and panel control. The macOS launcher
-uses Docker for the Linux guest and a dedicated control channel.
+Build the launcher and this release candidate from the same revision.
+On macOS use Docker for the Linux guest or install MacUSBIP separately
+for host commands. The host command inherits your working directory.
 Python 3.10 or later is required. The base package uses the standard library.
 The optional `pytest` extra installs pytest and registers fixtures automatically.
 

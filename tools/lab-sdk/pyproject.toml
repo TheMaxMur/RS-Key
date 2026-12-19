@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rs-key-lab"
-version = "2.2.0"
+version = "3.0.0rc1"
 description = "Local RS-Key Lab command and device control"
 requires-python = ">=3.10"
 license = "AGPL-3.0-only"

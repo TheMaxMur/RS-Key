@@ -32,9 +32,8 @@ class Result:
 
     def check(self) -> None:
         if self.kind != "client" or self.code:
-            detail = self.message or self.stderr.decode(errors="replace")[-512:]
             raise LabError(self.kind, f"{self.backend}/{self.transport} round {self.round}, "
-                           f"{self.kind} {self.code}: {detail}")
+                           f"{self.kind} {self.code}")
 
 
 class RunError(LabError):
@@ -107,7 +106,7 @@ class Run:
             kind, detail = errors[0] if errors else ("launcher", f"launcher exited {code}, expected {expected}")
             log = self.directory / "launcher.log"
             if not results and log.is_file():
-                detail += " " + log.read_text(errors="replace")[-1024:]
+                detail += f" (see {log})"
             raise RunError(kind, detail, code, results)
         return results
 
@@ -119,6 +118,7 @@ class Session:
                  profile: Path | None = None, secrets: Path | None = None,
                  features: Sequence[str] | None = None, cache: Path | None = None,
                  offline: bool = False, ui: bool = False, trace: str = "off",
+                 require: Sequence[str] = (), timeout: int = 5400,
                  launcher: str = "rs-key-lab", socket: Path | None = None):
         if (profile and restore) or (secrets and not profile) or (restore and features is not None):
             raise ValueError("choose a profile, a snapshot or a fresh build")
@@ -129,6 +129,7 @@ class Session:
         if trace != "off" and (socket or not artifacts):
             raise ValueError("tracing requires an owned session and an artifacts directory")
         self.trace = trace
+        self.timeout, self.require = timeout, tuple(require)
         self._runs: list[Run] = []
         self._failed = False
         self.profile, self.secrets = profile, secrets
@@ -244,28 +245,41 @@ class Session:
                 result.check()
             raise LabError("ended", "client exited before the expected prompt")
 
-    def with_key(self, argv: Sequence[str], *, timeout: int = 5400, options: Sequence[str] = ()) -> Run:
+    def with_key(self, argv: Sequence[str], *, timeout: int | None = None, options: Sequence[str] = ()) -> Run:
         if self.transport != "usbip":
             raise ValueError("host attachment requires USB/IP")
         return self._start(["with-key", "--", *argv], timeout, options)
 
-    def exec(self, argv: Sequence[str], *, timeout: int = 5400, options: Sequence[str] = ()) -> Run:
+    def exec_many(self, commands: Sequence[Sequence[str]], *, timeout: int | None = None,
+                  options: Sequence[str] = ()) -> Run:
+        """Run separate processes in one guest, stopping at the first failure."""
+        if not commands or any(not argv or isinstance(argv, str) for argv in commands):
+            raise ValueError("provide one or more argument lists")
+        program = (
+            "import json,subprocess,sys\n"
+            "for command in json.loads(sys.argv[1]):\n"
+            "    code = subprocess.call(command)\n"
+            "    if code: sys.exit(code if code > 0 else 128 - code)\n"
+        )
+        return self.exec(["python3", "-c", program, json.dumps(commands)], timeout=timeout, options=options)
+
+    def exec(self, argv: Sequence[str], *, timeout: int | None = None, options: Sequence[str] = ()) -> Run:
         return self._start(["exec", "--", *argv], timeout, options)
 
     def run(self, image: str | Path, argv: Sequence[str] = (), *, repeat: int = 1,
-            timeout: int = 5400, options: Sequence[str] = ()) -> Run:
+            timeout: int | None = None, options: Sequence[str] = ()) -> Run:
         subject = ["--oci", str(image)] if isinstance(image, Path) else [image]
         command = ["--repeat", str(repeat), "run", *subject]
         if argv:
             command.extend(["--", *argv])
         return self._start(command, timeout, options, repeat)
 
-    def _start(self, command: list[str], timeout: int, options: Sequence[str], repeat: int = 1) -> Run:
+    def _start(self, command: list[str], timeout: int | None, options: Sequence[str], repeat: int = 1) -> Run:
         self._idle()
         self.artifacts.mkdir(mode=0o700, parents=True, exist_ok=True)
         directory = Path(tempfile.mkdtemp(dir=self.artifacts, prefix="run-"))
         args = [self.launcher, "--backend", self.backend, "--transport", self.transport,
-                "--store", os.fspath(self.store), "--timeout", str(timeout),
+                "--store", os.fspath(self.store), "--timeout", str(self.timeout if timeout is None else timeout),
                 "--results", str(directory / "results"), "--out", str(directory / "artifacts")]
         if self.profile and (self.store / ".rs-key-lab").is_file() and self._run:
             args.extend(self.build_options)
@@ -273,6 +287,8 @@ class Session:
             args.extend(self._options())
         if self._seed and not (self.store / ".rs-key-lab").exists():
             args.extend(["--restore", os.fspath(self._seed)])
+        for action in self.require:
+            args.extend(["--require-action", action])
         if self.trace != "off":
             # A test assertion can still fail after the client exits.
             args.extend(["--trace", "on"])

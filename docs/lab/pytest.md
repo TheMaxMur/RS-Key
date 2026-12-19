@@ -40,7 +40,7 @@ shows this with a real registration and assertion.
 | Option | Meaning |
 |---|---|
 | `--rskey-backend` | `native` by default, `picoem` or `both`. |
-| `--rskey-transport` | `usbip` by default or `usbredir`. Run pytest twice to cover both. |
+| `--rskey-transport` | `usbip` by default or `usbredir`. Use a project matrix to cover both. |
 | `--rskey-manual`, `--rskey-pcsc` | Ask for manual button control or reader readiness. |
 | `--rskey-profile FILE` | Repeat for one test per profile and backend pair. Each profile starts fresh. |
 | `--rskey-secrets FILE` | Private preparation inputs for the selected profile. |
@@ -67,3 +67,40 @@ when present, the profile filename stem. Give profiles distinct stems.
 Keep tests independent with fresh keys or restored snapshots. A reused
 store makes results depend on test order within that worker. Check
 [guest resource use](performance.md) before increasing concurrency.
+
+## Select a matrix in your project
+
+Add this table to the `pyproject.toml` at pytest's root. The device profile
+still describes one key. Only tests that request a Lab fixture expand.
+
+```toml
+[tool.rs-key-lab]
+backends = ["native", "picoem"]
+transports = ["usbip", "usbredir"]
+profiles = ["profiles/button.toml", "profiles/display.toml"]
+require = ["status"]
+timeout = 300
+workers = 2
+```
+
+This gives eight cases per guest test. Remove `profiles` for standard keys.
+For `with_key`, keep only `usbip`. Profile paths in TOML are relative to
+the project. CLI flags replace the corresponding dimension. The timeout
+is in seconds per launcher invocation. A wait can use a shorter timeout.
+
+```sh
+pytest --collect-only
+pytest --rskey-backend native --rskey-transport usbip
+pytest -n 2 --rskey-trace retain-on-failure --rskey-artifacts reports --junitxml=results.xml
+```
+
+Install pytest-xdist for the last command. The worker limit rejects
+larger or automatic pools. It cannot limit other applications or VMs.
+For parallel jobs use separate sockets and disposable stores. The JUnit
+property `rs-key-lab-trace` points to the local HTML file. Keep its
+directory with the report.
+
+Use repeated `--rskey-require ACTION` to replace the required actions.
+A missing action fails the run. Only when attaching to an existing owner
+can a test declare an optional action and a specific reason to skip it,
+for example `@pytest.mark.rskey_optional("reset", "requires a USB bus reset")`.

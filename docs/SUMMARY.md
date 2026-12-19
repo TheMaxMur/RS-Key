@@ -100,6 +100,7 @@
 - [OTP HID and raw USB](lab/otp.md)
 - [Python SDK](lab/sdk.md)
   - [Test with pytest](lab/pytest.md)
+  - [Share a key between clients](lab/environments.md)
   - [Unplug during registration](lab/reconnect.md)
 - [CI integration](lab/ci.md)
   - [Read results](lab/results.md)

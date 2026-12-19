@@ -68,6 +68,8 @@ class Event:
     kind: str | None = None
     purpose: str | None = None
     session: str | None = None
+    hid: str | None = None
+    reader: str | None = None
 
 
 @dataclass(frozen=True)
@@ -84,6 +86,8 @@ class Prompt:
 class Device:
     def __init__(self, path: str | Path):
         self.socket = Path(path)
+        self.name: str | None = None
+        self.trace: Path | None = None
         self._subscriptions: set[Subscription] = set()
         self._owned = False
         self.launcher = "rs-key-lab"
@@ -106,10 +110,14 @@ class Device:
             reply = json.loads(frame)
         except ValueError as exc:
             raise ProtocolError("frame", "invalid JSON") from exc
-        if not isinstance(reply, dict) or reply.get("id") != identity or reply.get("v") != 1:
+        if (not isinstance(reply, dict) or type(reply.get("id")) is not int or reply["id"] != identity
+                or type(reply.get("v")) is not int or reply["v"] != 1):
             raise ProtocolError("version", "expected the matching Control API v1 reply")
         if "error" in reply:
             error = reply["error"]
+            if ("result" in reply or not isinstance(error, dict) or
+                    not all(isinstance(error.get(k), str) for k in ("code", "message"))):
+                raise ProtocolError("frame", "invalid error reply")
             cls = StaleRequest if error["code"] == "stale" else LabError
             raise cls(error["code"], error["message"])
         if "result" not in reply:
@@ -131,7 +139,8 @@ class Device:
     def events(self, session: str, after: int, timeout: float = 0) -> list[Event]:
         rows = self.request("events", session=session, after=after, timeout=timeout)
         return [Event(row["seq"], row["attachment"], row["event"], row.get("request"),
-                      row.get("kind"), row.get("purpose"), session) for row in rows]
+                      row.get("kind"), row.get("purpose"), session,
+                      row.get("hid"), row.get("reader")) for row in rows]
 
     def on(self, event: str, callback: Callable[[Event], None]) -> Subscription:
         from .waits import Subscription
@@ -181,24 +190,28 @@ class Device:
                 or pending != self.prompt()):
             raise StaleRequest("stale", "key or request changed during inspection")
 
-    def wait(self, interface: str = "hid", timeout: float = 180) -> Status:
+    def wait(self, interface: str = "hid", timeout: float = 180, *, cancel=None) -> Status:
         if interface not in ("process", "listening", "usb", "hid", "reader", "request"):
             raise ValueError(f"unknown interface {interface}")
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
+            if cancel and cancel.is_set():
+                raise LabError("cancelled", "operation cancelled")
             if self._running:
                 self._running()
             try:
                 status = self.status()
+                if interface in ("hid", "reader") and status.interfaces is not None and interface not in status.interfaces:
+                    raise LabError("unsupported", f"owner cannot observe {interface}")
                 if getattr(status, interface):
                     return status
-                self.events(status.session, status.seq, min(5, max(0, deadline - time.monotonic())))
+                self.events(status.session, status.seq, min(0.1 if cancel else 5, max(0, deadline - time.monotonic())))
             except (FileNotFoundError, ConnectionRefusedError):
                 time.sleep(0.05)
         raise TimeoutError(f"waiting for {interface}")
 
-    def wait_for_touch(self, timeout: float = 180) -> str:
-        value = self.wait("request", timeout).request
+    def wait_for_touch(self, timeout: float = 180, *, cancel=None) -> str:
+        value = self.wait("request", timeout, cancel=cancel).request
         if not value:
             raise StaleRequest("stale", "presence request expired")
         return value
@@ -210,11 +223,13 @@ class Device:
         return Prompt(data["request"], data["kind"], data["purpose"], tuple(data.get("choices", ())),
                       data.get("session"), data.get("attachment"), tuple(data.get("actions", ())))
 
-    def wait_for_prompt(self, kind: str | None = None, timeout: float = 180) -> Prompt:
+    def wait_for_prompt(self, kind: str | None = None, timeout: float = 180, *, cancel=None) -> Prompt:
         if kind not in (None, "presence", "selection", "confirmation", "pin"):
             raise ValueError("unknown device prompt")
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
+            if cancel and cancel.is_set():
+                raise LabError("cancelled", "operation cancelled")
             if self._running:
                 self._running()
             try:

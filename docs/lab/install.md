@@ -3,8 +3,8 @@
 
 # Install and check Lab
 
-Choose one route. The examples on these pages target Lab 2.2, SDK 2.2
-and Control API v1. Check the version you actually have. A local checkout
+Choose one route. The examples on these pages use the checkout's Lab launcher,
+Python SDK 3.0.0rc1 and Control API v1. Check the version you actually have. A local checkout
 can be ahead of released images. In that case [run the checkout](checkout.md).
 
 | I have | Start with | What else do I need? |
