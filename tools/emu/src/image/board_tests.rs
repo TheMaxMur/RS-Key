@@ -48,6 +48,7 @@ fn board_with_taps(taps: Vec<crate::taps::Tap>) -> Board {
         inspect_port: None,
         display: !taps.is_empty(),
         headless: true,
+        panel_socket: None,
         taps,
         taps_port: None,
     });

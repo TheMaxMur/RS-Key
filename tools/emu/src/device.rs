@@ -154,6 +154,7 @@ pub enum Job {
     },
     /// A CCID APDU.
     Apdu(Vec<u8>),
+    Secure(Vec<u8>),
     /// One keyboard-interface OTP frame: `slot` is the command, `payload` its
     /// 64 bytes. Answers `status_frame(8) ‖ body` — one channel, and the status
     /// frame is fixed-width, so the split is unambiguous.
@@ -203,6 +204,7 @@ impl Job {
                 | Job::Msg { .. }
                 | Job::Vendor { .. }
                 | Job::Apdu(_)
+                | Job::Secure(_)
                 | Job::BusReset
                 | Job::ResetCard
                 | Job::OtpHid { .. }
@@ -378,6 +380,7 @@ pub fn run(
     signals: Arc<Signals>,
     lines: Option<Receiver<String>>,
     taps: Option<crate::taps::TapPad>,
+    socket: Option<std::path::PathBuf>,
 ) {
     let store = match crate::store::open(cfg.store.clone(), cfg.power_cut, &cfg.serial) {
         Ok(s) => s,
@@ -408,7 +411,7 @@ pub fn run(
     // generic over it. With `--display` it is the trusted screen in a window,
     // driven by the same `rsk_display` flow the board runs.
     if cfg.display {
-        let (parts, quit) = crate::display::open(taps, jobs.queued(), signals.clone());
+        let (parts, quit) = crate::display::open(taps, jobs.queued(), signals.clone(), socket);
         let _ = quit;
         serve_display(cfg, jobs, signals, fs, rng, parts);
     } else {
@@ -470,7 +473,7 @@ pub fn serve_display<P, T>(
 /// display's ambient loop can share this thread the way `status_task` shares the
 /// firmware's thread executor — two futures, one executor, interleaving at each
 /// other's await points.
-async fn serve<PR: rsk_sdk::UserPresence + 'static>(
+async fn serve<PR: crate::pinpad::Pad + 'static>(
     cfg: Config,
     jobs: JobSource,
     signals: Arc<Signals>,
@@ -675,7 +678,7 @@ async fn serve<PR: rsk_sdk::UserPresence + 'static>(
         // sets the same scope per job kind, for the same reason.
         signals.set_wait_scope(match req.job {
             Job::Cbor { .. } | Job::Msg { .. } | Job::Vendor { .. } => signals::SCOPE_FIDO,
-            Job::Apdu(_) | Job::ResetCard => signals::SCOPE_CCID,
+            Job::Apdu(_) | Job::Secure(_) | Job::ResetCard => signals::SCOPE_CCID,
             Job::OtpHid { .. } => signals::SCOPE_OTP,
             Job::OtpStatus | Job::DeselectMsg | Job::BusReset | Job::Replug(_) => {
                 signals::SCOPE_NONE
@@ -753,6 +756,11 @@ async fn serve<PR: rsk_sdk::UserPresence + 'static>(
                 signals.end();
                 ccid.scrub();
                 body
+            }
+            Job::Secure(data) => {
+                let body = crate::pinpad::verify(&data, &mut ccid, presence, now_ms);
+                ccid.scrub();
+                Some(body)
             }
             Job::Apdu(data) => {
                 let body = ccid.handle_apdu(&data, now_ms).to_vec();

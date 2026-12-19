@@ -51,7 +51,7 @@ fn config_descriptor() -> Vec<u8> {
             &mut ccid_buffers,
             None,
             &jobs,
-            rsk_usb::ccid::ATR_RSKEY,
+            (rsk_usb::ccid::ATR_RSKEY, false),
         );
         let usb = builder.build();
         let used = usb.buffer_usage().config_descriptor_used;
@@ -516,7 +516,7 @@ fn on_the_wire<T>(script: impl AsyncFnOnce(&mut Host) -> T) -> T {
         leak(rsk_usb::ccid::Buffers::new()),
         None,
         &jobs,
-        rsk_usb::ccid::ATR_RSKEY,
+        (rsk_usb::ccid::ATR_RSKEY, false),
     );
     let mut usb = builder.build();
     let (reader, writer) = fido.split();

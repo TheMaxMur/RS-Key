@@ -209,8 +209,6 @@ impl MsgHandler for HidJobs {
     }
 }
 
-/// The card interface's half. `handle_secure` keeps the trait's default: there is
-/// no on-device pad on this path, and `bPINSupport` below says so.
 struct CardJobs(Jobs);
 
 impl ApduHandler for CardJobs {
@@ -225,6 +223,23 @@ impl ApduHandler for CardJobs {
         match run_job(&self.0, Job::Apdu(apdu.to_vec())).await {
             Some(body) => copy_out(&body, out),
             None => 0,
+        }
+    }
+
+    async fn handle_secure(&mut self, data: &[u8], out: &mut [u8]) -> rsk_usb::ccid::SecureResult {
+        use rsk_usb::ccid::{SECURE_STATUS_FAILED, SecureResult};
+        let result = run_job(&self.0, Job::Secure(data.to_vec())).await;
+        match result.as_deref() {
+            Some([status, error, body @ ..]) if body.len() <= out.len() => SecureResult {
+                len: copy_out(body, out),
+                status: *status,
+                error: *error,
+            },
+            _ => SecureResult {
+                len: 0,
+                status: SECURE_STATUS_FAILED,
+                error: 0,
+            },
         }
     }
 
@@ -285,7 +300,7 @@ fn declare<'d>(
     ccid_buffers: &'d mut rsk_usb::ccid::Buffers,
     otp: Option<&'d mut crate::otp_kbd::OtpHandler>,
     jobs: &Jobs,
-    atr: &'static [u8],
+    (atr, display): (&'static [u8], bool),
 ) -> (
     HidWriter<'d, UsbIpDriver, KBD_RPT_SIZE>,
     HidReaderWriter<'d, UsbIpDriver, HID_RPT_SIZE, HID_RPT_SIZE>,
@@ -317,10 +332,13 @@ fn declare<'d>(
             hid_boot_protocol: HidBootProtocol::None,
         },
     );
-    // `bPINSupport = 0`: no pad. `--display` does give the emulator a touchscreen,
-    // but the card interface would then have to collect the PIN on it and does
-    // not — advertising VERIFY would light up a host flow that collects nothing.
-    let ccid = Ccid::new(builder, CardJobs(jobs.clone()), atr, 0x00, ccid_buffers);
+    let ccid = Ccid::new(
+        builder,
+        CardJobs(jobs.clone()),
+        atr,
+        u8::from(display),
+        ccid_buffers,
+    );
     (kbd, fido, ccid)
 }
 
@@ -405,7 +423,13 @@ impl UrbSink for PoweredPort {
 // does this function; `!` is not writable as a return type on stable, so the
 // unreachable end has to be allowed rather than declared away.
 #[allow(unreachable_code)]
-pub fn serve(export: crate::UsbExport, jobs: Jobs, signals: Arc<Signals>, yubico: bool) {
+pub fn serve(
+    export: crate::UsbExport,
+    jobs: Jobs,
+    signals: Arc<Signals>,
+    yubico: bool,
+    display: bool,
+) {
     let _ = SIGNALS.set(signals.clone());
     let atr: &'static [u8] = if yubico {
         rsk_usb::ccid::ATR_YUBIKEY
@@ -432,7 +456,7 @@ pub fn serve(export: crate::UsbExport, jobs: Jobs, signals: Arc<Signals>, yubico
         Box::leak(Box::new(rsk_usb::ccid::Buffers::new())),
         Some(Box::leak(Box::new(otp.handler(signals.clone())))),
         &jobs,
-        atr,
+        (atr, display),
     );
     let mut usb = builder.build();
     let (reader, writer) = fido.split();

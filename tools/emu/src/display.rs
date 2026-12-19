@@ -112,7 +112,8 @@ impl rsk_ui::scene::FrameTarget for Panel {
 /// the RSA prime search — has to reach this or the window stays on the screen
 /// before it.
 struct Presenter {
-    win: Window,
+    win: Option<Window>,
+    remote: Option<crate::surface::Remote>,
     panel: Panel,
     /// The backlight the flow has asked for. There is no lamp to dim, so the
     /// pixels are scaled by it on the way to the window instead — otherwise the
@@ -132,10 +133,12 @@ impl Presenter {
         quit: Rc<Cell<bool>>,
         wake: Rc<Cell<bool>>,
         taps: Option<TapPad>,
+        remote: Option<crate::surface::Remote>,
     ) -> (Touch, Repaint) {
         let out = OutputSettingsBuilder::new().scale(SCALE).build();
         let view = Rc::new(RefCell::new(Self {
-            win: Window::new("RS-Key", &out),
+            win: remote.is_none().then(|| Window::new("RS-Key", &out)),
+            remote,
             panel,
             duty,
         }));
@@ -152,8 +155,25 @@ impl Presenter {
     /// Push the panel to the window, scaled by the backlight.
     fn present(&mut self) {
         let duty = self.duty.get();
+        let Some(win) = self.win.as_mut() else {
+            if let Some(remote) = &mut self.remote {
+                remote.refresh(duty, || {
+                    let src = self.panel.0.borrow();
+                    let mut pixels = String::with_capacity(240 * 320 * 4);
+                    for y in 0..rsk_ui::PANEL_H as i32 {
+                        for x in 0..rsk_ui::PANEL_W as i32 {
+                            use std::fmt::Write;
+                            let value = src.get_pixel(EgPoint::new(x, y)).into_storage();
+                            let _ = write!(pixels, "{value:04x}");
+                        }
+                    }
+                    pixels
+                });
+            }
+            return;
+        };
         if duty >= rsk_display::BL_TOP {
-            self.win.update(&self.panel.0.borrow());
+            win.update(&self.panel.0.borrow());
             return;
         }
         let src = self.panel.0.borrow();
@@ -172,7 +192,7 @@ impl Presenter {
             }
         }
         drop(src);
-        self.win.update(&dim);
+        win.update(&dim);
     }
 }
 
@@ -207,7 +227,10 @@ impl rsk_display::TouchPad for Touch {
     fn read(&mut self) -> Option<rsk_ui::Point> {
         let mut view = self.view.borrow_mut();
         view.present();
-        for ev in view.win.events() {
+        if let Some(remote) = &mut view.remote {
+            return remote.sample(&self.wake);
+        }
+        for ev in view.win.as_mut()?.events() {
             match ev {
                 SimulatorEvent::MouseButtonDown {
                     mouse_btn: MouseButton::Left,
@@ -473,6 +496,7 @@ pub fn open(
     taps: Option<TapPad>,
     queued: Queued,
     signals: Arc<Signals>,
+    socket: Option<std::path::PathBuf>,
 ) -> (PanelParts<Panel, Touch>, Rc<Cell<bool>>) {
     let panel = Panel::new();
     let quit = Rc::new(Cell::new(false));
@@ -484,6 +508,7 @@ pub fn open(
         quit.clone(),
         wake.clone(),
         taps,
+        socket.map(|p| crate::surface::Remote::new(&p).unwrap_or_else(|e| crate::die(&e))),
     );
     (
         PanelParts {

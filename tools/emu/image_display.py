@@ -11,12 +11,10 @@ ST7789 GRAM; neither the firmware's keypad layout nor its PIN buffer is read.
 import argparse
 import contextlib
 from concurrent.futures import ThreadPoolExecutor
-from functools import lru_cache
 import hashlib
 import hmac
 import json
 from pathlib import Path
-import re
 import shutil
 import socket
 import threading
@@ -27,95 +25,13 @@ from PIL import Image
 import image_assurance as a
 from ctaphid import Protocol2, decode, write
 
-WIDTH, HEIGHT = 240, 320
+import sys
+
+sys.path.insert(0, str(a.ROOT / "tools/lab"))
+from pixels import (ACCENT, BODY, BODY_STRONG, DANGER, HEADING, HEIGHT, MUTED,
+                    SURFACE, WIDTH, confirm, keypad, rgb565)
+
 HOST_WATCHDOG = 600
-BG = 0x0862
-FG = 0xEF9E
-KEY_BG = 0x10C3
-
-
-def rgb565(r, g, b):
-    return (r >> 3) << 11 | (g >> 2) << 5 | (b >> 3)
-
-
-def blend(fg, bg, alpha):
-    def channel(shift, mask):
-        return (((fg >> shift) & mask) * alpha + ((bg >> shift) & mask) * (15 - alpha) + 7) // 15
-    return channel(11, 31) << 11 | channel(5, 63) << 5 | channel(0, 31)
-
-
-class Font:
-    """Read the public font asset, independently of the firmware's runtime state."""
-
-    def __init__(self, role):
-        source = (a.ROOT / "third_party/ibm-plex/font_data.rs").read_text()
-        data = re.search(rf"const {role}_DATA:.*?= &\[(.*?)\];", source, re.S)[1]
-        self.data = bytes(int(x, 16) for x in re.findall(r"0x([0-9A-F]+)", data))
-        glyphs = re.search(rf"const {role}_GLYPHS:.*?= &\[(.*?)\];", source, re.S)[1]
-        self.glyphs = [dict((k, int(v)) for k, v in re.findall(r"(\w+): (-?\d+)", glyph))
-                       for glyph in re.findall(r"Glyph \{(.*?)\}", glyphs, re.S)]
-        metrics = re.search(rf"const {role}: Font = Font \{{(.*?)\}};", source, re.S)[1]
-        self.ascent = int(re.search(r"ascent: (\d+)", metrics)[1])
-        self.descent = int(re.search(r"descent: (\d+)", metrics)[1])
-
-    @lru_cache(maxsize=128)
-    def raster(self, text):
-        pixels, pen, right = {}, 0, 0
-        for char in text:
-            glyph = self.glyphs[ord(char) - 32]
-            for y in range(glyph["height"]):
-                for x in range(glyph["width"]):
-                    i = y * glyph["width"] + x
-                    packed = self.data[glyph["offset"] + i // 2]
-                    alpha = (packed >> 4) if i % 2 == 0 else packed & 15
-                    pixels[pen + glyph["left"] + x, glyph["top"] + y] = alpha
-            right = max(right, pen + glyph["left"] + glyph["width"])
-            pen += glyph["advance"]
-        return max(pen, right), pixels
-
-    def at(self, frame, text, center, fg=FG, bg=BG):
-        width, pixels = self.raster(text)
-        x0 = center[0] - width // 2
-        baseline = center[1] + (self.ascent - self.descent) // 2
-        return all(frame[(baseline + y) * WIDTH + x0 + x] == blend(fg, bg, alpha)
-                   for (x, y), alpha in pixels.items())
-
-    def find(self, frame, text, region=(0, 0, WIDTH, HEIGHT), fg=FG, bg=BG):
-        width, pixels = self.raster(text)
-        active = [(x, y, blend(fg, bg, alpha)) for (x, y), alpha in pixels.items() if alpha]
-        if not active:
-            raise ValueError("empty text template")
-        anchor = max(active, key=lambda pixel: pixel[2])
-        first_y, last_y = min(y for _, y in pixels), max(y for _, y in pixels)
-        for baseline in range(region[1] - first_y, region[3] - last_y):
-            for left in range(region[0], region[2] - width + 1):
-                ax, ay, color = anchor
-                if frame[(baseline + ay) * WIDTH + left + ax] != color:
-                    continue
-                if all(frame[(baseline + y) * WIDTH + left + x] == color for x, y, color in active):
-                    return left, baseline
-        return None
-
-
-STRONG = Font("STRONG")
-HEADING = Font("HEADING")
-BODY = Font("BODY")
-BODY_STRONG = Font("BODY_STRONG")
-MUTED = rgb565(154, 163, 173)
-DANGER = rgb565(255, 112, 116)
-SURFACE = rgb565(19, 23, 29)
-ACCENT = rgb565(77, 155, 255)
-
-
-def keypad(frame):
-    result = {}
-    for row, col in [(r, c) for r in range(3) for c in range(3)] + [(3, 1)]:
-        center = (49 + 71 * col, 108 + 55 * row)
-        digits = [str(n) for n in range(10) if STRONG.at(frame, str(n), center, bg=KEY_BG)]
-        if len(digits) != 1 or digits[0] in result:
-            return None
-        result[digits[0]] = center
-    return result if len(result) == 10 else None
 
 
 class Panel:
@@ -227,11 +143,6 @@ class HidProgress:
 
     def __getattr__(self, name):
         return getattr(self.hid, name)
-
-
-def confirm(frame):
-    return (STRONG.find(frame, "Save", (90, 245, 230, 305), bg=rgb565(47, 125, 240))
-            or BODY.find(frame, "Hold to approve", (90, 245, 230, 305), bg=rgb565(47, 125, 240)))
 
 
 def cancel(dev, cid=None):

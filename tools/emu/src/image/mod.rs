@@ -12,7 +12,7 @@ mod desc;
 mod elf;
 mod flash;
 mod hc;
-mod inspect;
+pub(crate) mod inspect;
 mod ioqspi;
 mod otp;
 mod panel;

@@ -23,6 +23,7 @@ mod otp_kbd;
 mod park;
 #[cfg(test)]
 mod pin_client;
+mod pinpad;
 mod platform;
 mod presence;
 mod rng;
@@ -31,6 +32,7 @@ mod security_trace;
 mod shots;
 mod signals;
 mod store;
+mod surface;
 mod taps;
 mod usb_port;
 mod usbip;
@@ -77,7 +79,8 @@ usage: rsk-emu [options]
   --auto-touch-ms <n> mark presence pending, then approve it after n milliseconds
   --display           open the trusted display in a window; presence is an
                       on-screen hold, exactly as on a screen board
-  --headless          capture --image --display without opening an SDL window
+  --headless          run a display without opening an SDL window
+  --panel-socket PATH serve only display and touch operations in a private directory
   --taps <file>       drive that panel from a script instead of the mouse: one
                       contact per line, `x,y[,hold_ms[,gap_ms]]`, # comments
   --taps-port <n>     drive it from a socket instead, same grammar one line at a
@@ -165,6 +168,7 @@ fn main() {
     let mut clock = image::Clock::Cycles;
     let mut inspect_port = None;
     let mut headless = false;
+    let mut panel_socket: Option<PathBuf> = None;
 
     let mut args = std::env::args().skip(1).peekable();
     while let Some(arg) = args.next() {
@@ -183,7 +187,7 @@ fn main() {
             "--store" => cfg.store = Some(value("--store").into()),
             "--capabilities" => {
                 println!(
-                    r#"{{"api":1,"arch":"{}","os":"{}","events":2,"version":"{}"}}"#,
+                    r#"{{"api":1,"arch":"{}","os":"{}","events":2,"panel":1,"version":"{}"}}"#,
                     std::env::consts::ARCH,
                     std::env::consts::OS,
                     env!("CARGO_PKG_VERSION")
@@ -194,6 +198,7 @@ fn main() {
             "--auto-touch-ms" => auto_touch = Some(parse_millis(&value("--auto-touch-ms"))),
             "--display" => cfg.display = true,
             "--headless" => headless = true,
+            "--panel-socket" => panel_socket = Some(value("--panel-socket").into()),
             "--taps" => tap_script = Some(read_taps(&value("--taps"))),
             "--taps-port" => tap_port = Some(parse_port(&value("--taps-port"))),
             // Renders and exits: no store, no sockets, nothing to serve.
@@ -247,8 +252,17 @@ fn main() {
     {
         die("--clock usb requires --image with USB export and no display or inspection");
     }
-    if headless && (!cfg.display || image.is_none()) {
-        die("--headless requires --image and --display");
+    if panel_socket.is_some()
+        && (!headless
+            || touch
+            || tap_script.is_some()
+            || tap_port.is_some()
+            || inspect_port.is_some())
+    {
+        die("--panel-socket requires --display --headless and exclusive input");
+    }
+    if headless && (!cfg.display || (image.is_none() && panel_socket.is_none())) {
+        die("--headless requires --image and --display or --display and --panel-socket");
     }
     if auto_touch.is_some() && (touch || cfg.display) {
         die("--auto-touch-ms is mutually exclusive with --touch and --display");
@@ -292,6 +306,7 @@ fn main() {
             inspect_port,
             display: cfg.display,
             headless,
+            panel_socket,
             taps: tap_script.unwrap_or_default(),
             taps_port: tap_port,
         };
@@ -367,7 +382,7 @@ fn main() {
         let jobs = usbip_jobs;
         let signals = signals.clone();
         let yubico = cfg.yubico;
-        std::thread::spawn(move || usbip_stack::serve(export, jobs, signals, yubico));
+        std::thread::spawn(move || usbip_stack::serve(export, jobs, signals, yubico, cfg.display));
     }
 
     // The socket's pad: a bound of ONE, so `send` returns once the panel has
@@ -400,7 +415,14 @@ fn main() {
         taps::TapPad::new(rx)
     });
 
-    device::run(cfg, jobs_rx, signals, lines, taps.or(socket_taps));
+    device::run(
+        cfg,
+        jobs_rx,
+        signals,
+        lines,
+        taps.or(socket_taps),
+        panel_socket,
+    );
 }
 
 /// What `--image` has no use for, refused by name: the image carries its own

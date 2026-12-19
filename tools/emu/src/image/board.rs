@@ -83,6 +83,7 @@ pub struct Options {
     pub inspect_port: Option<u16>,
     pub display: bool,
     pub headless: bool,
+    pub panel_socket: Option<PathBuf>,
     pub taps: Vec<crate::taps::Tap>,
     pub taps_port: Option<u16>,
 }
@@ -372,6 +373,12 @@ impl Board {
             let ms = TOUCH_NS / 1_000_000;
             eprintln!("emu: each line on the terminal holds BOOTSEL down for {ms} ms");
             sockets::read_touches(tx.clone());
+        }
+        if let Some(path) = &opts.panel_socket {
+            let chip = tx.clone();
+            crate::surface::listen(path, move |command, reply| {
+                chip.send(Request::Inspect { command, reply }).is_ok()
+            })?;
         }
         if let Some(port) = opts.inspect_port {
             let listener = TcpListener::bind(("127.0.0.1", port))
@@ -851,7 +858,11 @@ impl Board {
                 touch.point = None;
                 Ok("released=touch".into())
             }
-            Command::Panel => self.chip.panel_status(),
+            Command::Panel => Ok(format!(
+                "{} emulated_ns={}",
+                self.chip.panel_status()?,
+                self.chip.now_ns()
+            )),
             Command::PanelRead => self
                 .chip
                 .panel

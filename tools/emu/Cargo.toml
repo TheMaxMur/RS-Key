@@ -56,7 +56,7 @@ rsk-piv = { path = "../../crates/rsk-piv" }
 rsk-rescue = { path = "../../crates/rsk-rescue" }
 rsk-vendor = { path = "../../crates/rsk-vendor" }
 # The applet wiring — the same one the firmware runs, not a copy of it.
-rsk-device = { path = "../../crates/rsk-device" }
+rsk-device = { path = "../../crates/rsk-device", features = ["display"] }
 # The device's own store backend, over sequential-storage's mock NOR flash — the
 # `_test` feature is what carries that mock, and it is the reason the emulator can
 # have log-structured storage instead of a map that overwrites in place.
@@ -91,11 +91,11 @@ rp2350-emu = { git = "https://github.com/TheMaxMur/picoem", rev = "d203cb546d5e2
 # compression function; the crate is already in the graph, with this feature.
 sha2 = { version = "0.10", features = ["compress"] }
 
-[dev-dependencies]
-# device_tests.rs reads a slot back through rsk-otp's seal, which unseals only
-# into a Secret.
+# Secure VERIFY keeps both the keypad entry and the assembled APDU in wiping buffers.
 rsk-secret = { path = "../../crates/rsk-secret" }
-# ...and seeds one through it, which seals only a SlotRecord.
+
+[dev-dependencies]
+# The OTP tests seed records through the same seals as the device.
 rsk-otp = { path = "../../crates/rsk-otp", features = ["test-util"] }
 
 [workspace]

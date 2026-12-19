@@ -120,6 +120,7 @@ let
     };
   elf = labFirmware firmware.packages.firmware;
   fw = builtins.fromTOML (builtins.readFile ../firmware/Cargo.toml);
+  fido = builtins.fromTOML (builtins.readFile ../crates/rsk-fido/Cargo.toml);
   supported = builtins.attrNames (builtins.intersectAttrs fw.features emu.features);
   build = { backend, board, features }:
     assert lib.all (f: lib.elem f supported) features;
@@ -146,7 +147,7 @@ let
         qemu = pkgs.qemu_kvm.version;
       };
       inherit supported;
-      graph = lib.filterAttrs (k: _: lib.elem k supported) fw.features;
+      graph = lib.genAttrs supported (name: fw.features.${name} ++ (fido.features.${name} or [ ]));
       inherit source revision;
       emu = "${device}/bin/rsk-emu";
       image = "${elf}/firmware.elf";
@@ -159,6 +160,7 @@ let
   );
   runtime = import ./lab-runtime.nix { inherit lib; };
   launcher = pkgs.writeShellScriptBin "rs-key-lab" ''
+    export RSK_LAB_FONT=${../third_party/ibm-plex/font_data.rs}
     export RSK_LAB_RESOURCES=${resources}
     exec ${pkgs.python3}/bin/python -B ${runtime}/lab.py "$@"
   '';

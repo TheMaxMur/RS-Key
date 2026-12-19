@@ -125,7 +125,7 @@ fn boot(path: &Path, presence: PresenceMode) -> (Jobs, Arc<Signals>, JoinHandle<
     let signals = Arc::new(Signals::default());
     let device = {
         let signals = signals.clone();
-        std::thread::spawn(move || run(cfg, requests, signals, None, None))
+        std::thread::spawn(move || run(cfg, requests, signals, None, None, None))
     };
     (jobs, signals, device)
 }
