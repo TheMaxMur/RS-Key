@@ -14,6 +14,27 @@ from .device import Device, Event, LabError, Prompt, StaleRequest
 from .session import Result, Run
 
 POLL = 0.1
+RECENT = 4
+SAFE_EVENTS = {
+    "connected", "ready", "waiting", "disconnected", "power-cycle", "reset", "host-reset",
+    "prompt", "prompt-closed", "cancelled", "denied", "confirmed",
+}
+
+
+def _observation(key, row):
+    description = (f"{row.capabilities.backend}/{row.capabilities.transport} attachment {row.attachment}, "
+                   f"seq {row.seq}, USB={row.usb}, HID={bool(row.hid)}, reader={bool(row.reader)}")
+    if row.seq and "events" in row.capabilities.actions:
+        try:
+            events = key.events(row.session, max(0, row.seq - RECENT))
+        except LabError as error:
+            if error.code != "gap":
+                raise
+            return description + ", history expired"
+        recent = [item.event for item in events[-RECENT:] if item.event in SAFE_EVENTS]
+        if recent:
+            description += ", events " + " → ".join(recent)
+    return description
 
 
 class Subscription:
@@ -226,6 +247,7 @@ class Expect:
         key = self.value
         start = time.monotonic()
         last = "owner starting"
+        previous = None
         while time.monotonic() - start < self.timeout:
             _poll(key, start + self.timeout, self.cancel)
             try:
@@ -234,13 +256,14 @@ class Expect:
                     raise LabError("unsupported", f"owner cannot observe {name}")
                 if getattr(row, name):
                     return
-                last = (f"{row.capabilities.backend}/{row.capabilities.transport} attachment {row.attachment}, "
-                        f"seq {row.seq}, USB={row.usb}, HID={bool(row.hid)}, reader={bool(row.reader)}")
+                if row != previous:
+                    last = _observation(key, row)
+                    previous = row
             except (FileNotFoundError, ConnectionRefusedError):
                 if not key._owned:
                     raise LabError("lost", "lost control socket") from None
             time.sleep(min(POLL, max(0, start + self.timeout - time.monotonic())))
-        raise AssertionError(f"expected {name} after {self.timeout}s, last observed {last}")
+        raise AssertionError(f"expected {name} after {time.monotonic() - start:.2f}s, last observed {last}")
 
     def to_be_ready(self) -> None:
         self._interface("hid")

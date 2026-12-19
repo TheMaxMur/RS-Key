@@ -14,7 +14,7 @@ import subprocess
 import time
 from typing import Sequence
 
-from .device import Device, LabError
+from .device import Device, LabError, ProtocolError
 from .session import Session
 from .waits import Subscription
 
@@ -55,6 +55,8 @@ class Environment:
             key.name = name
             args = [self.launcher, "--backend", backend, "--control", str(key.socket),
                     "--timeout", str(timeout), "--store", str(session.store), *session._options()]
+            for action in session.require:
+                args.extend(["--require-action", action])
             if session.manual:
                 args.append("--manual")
             if session.pcsc:
@@ -79,7 +81,16 @@ class Environment:
                     raise LabError("lost", f"key owner exited {owner.returncode}")
 
             key._running = alive
-            key.wait("reader" if session.pcsc else "hid", timeout)
+            try:
+                key.wait("reader" if session.pcsc else "hid", timeout)
+            except (ProtocolError, ConnectionError):
+                # The control socket can close just before startup errors reach stderr.
+                try:
+                    owner.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    pass
+                alive()
+                raise
             stack.callback(self._stop, key, owner)
             self._keys[name] = session, owner
             self._owners.enter_context(stack.pop_all())
@@ -101,7 +112,7 @@ class Environment:
             raise LabError("state", "requested key is disconnected")
         env = dict(options.pop("env", os.environ), RSK_LAB_HID=status.hid,
                    RSK_LAB_BACKEND=status.capabilities.backend, RSK_LAB_CONTROL=str(device.socket))
-        for field in ("RSK_LAB_READER", "RSK_LAB_LIVE_HID"):
+        for field in ("RSK_LAB_READER", "RSK_LAB_LIVE_HID", "RSK_LAB_OTP_HID", "RSK_LAB_USB"):
             env.pop(field, None)
         if status.reader:
             env["RSK_LAB_READER"] = status.reader

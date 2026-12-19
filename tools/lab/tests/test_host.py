@@ -54,3 +54,18 @@ def test_mac_host_commands_skip_docker():
         assert local_command(parse(args))
     for args in (["doctor"], ["shell"], ["exec", "--", "true"], ["run", "image"]):
         assert not local_command(parse(args))
+
+
+def test_host_client_does_not_inherit_another_keys_paths(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from control import Control
+
+    fields = ("RSK_LAB_LIVE_HID", "RSK_LAB_READER", "RSK_LAB_OTP_HID", "RSK_LAB_USB", "RSK_LAB_CONTROL")
+    for field in fields:
+        monkeypatch.setenv(field, "foreign")
+    host = SimpleNamespace(hid="owned", reader=None, check=lambda force: None)
+    owner = SimpleNamespace(device=SimpleNamespace(work=tmp_path, backend="native"),
+                            host=host, enabled=False, results=None, check_process=lambda: None)
+    program = ("import os; assert os.environ['RSK_LAB_HID']=='owned'; "
+               f"assert not set({fields!r}).intersection(os.environ)")
+    assert Control.execute(owner, [sys.executable, "-c", program], 10) == 0

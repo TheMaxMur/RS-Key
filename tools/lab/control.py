@@ -376,6 +376,8 @@ class Control:
     def execute(self, argv, timeout):
         env = dict(os.environ, RSK_LAB_HID=self.host.hid,
                    RSK_LAB_BACKEND=self.device.backend)
+        for field in ("RSK_LAB_LIVE_HID", "RSK_LAB_READER", "RSK_LAB_OTP_HID", "RSK_LAB_USB", "RSK_LAB_CONTROL"):
+            env.pop(field, None)
         if self.enabled:
             env["RSK_LAB_CONTROL"] = str(self.delegated or self.address)
         if self.host.reader:

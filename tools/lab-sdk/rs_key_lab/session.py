@@ -292,7 +292,8 @@ class Session:
         if self.trace != "off":
             # A test assertion can still fail after the client exits.
             args.extend(["--trace", "on"])
-        if self.device._subscriptions:
+        observing = bool(self.device._subscriptions)
+        if observing:
             if self.backend == "both":
                 raise ValueError("use one session per backend for live subscriptions")
             args.append("--await-observer")
@@ -300,7 +301,8 @@ class Session:
             args.append("--ui")
         self._device._running = self._check_running
         env = None
-        if sys.platform == "darwin" and command[0] != "with-key" and not self.manual and not self.ui:
+        if (sys.platform == "darwin" and command[0] != "with-key"
+                and not (self.manual or self.ui or observing)):
             # A 2.1 Darwin launcher rejects --control even for plain run/exec.
             env = dict(os.environ, RSK_LAB_SDK_CONTROL=os.fspath(self.device.socket))
         else:

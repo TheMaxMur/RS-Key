@@ -215,3 +215,49 @@ def test_guest_batch_stops_at_first_failure(monkeypatch, tmp_path):
                                     [sys.executable, "-c", "open('ok').close(); raise SystemExit(13)"],
                                     [sys.executable, "-c", "open('late','w').close()"]])
     assert result.returncode == 13 and not (tmp_path / "late").exists()
+
+
+def test_environment_passes_required_actions_and_preserves_startup_error(monkeypatch):
+    from rs_key_lab import Lab
+    import subprocess
+    calls = []
+
+    def launch(args, **options):
+        calls.append(args)
+        return SimpleNamespace(poll=lambda: 17, returncode=17)
+
+    monkeypatch.setattr(subprocess, "Popen", launch)
+    with Lab().environment() as env:
+        with pytest.raises(LabError, match="owner exited 17"):
+            env.add_key("A", require=["prompt", "touch"], timeout=1)
+    args, = calls
+    assert [args[i+1] for i, v in enumerate(args) if v == "--require-action"] == ["prompt", "touch"]
+
+
+def test_timeout_context_has_only_safe_recent_events(owner):
+    from rs_key_lab import expect
+    api, key, _ = owner
+    key.live.publish("prompt", request="sensitive", purpose="sensitive")
+    key.live.publish("sensitive")
+    key.live.connection(False)
+    with pytest.raises(AssertionError) as problem:
+        expect(api, timeout=0.15).to_be_ready()
+    text = str(problem.value)
+    assert "native/usbip" in text and "attachment 1" in text
+    assert "prompt" in text and "disconnected" in text
+    assert "sensitive" not in text and key.live.session not in text
+
+
+def test_owner_exiting_during_startup_reports_exit_instead_of_truncated_frame(monkeypatch):
+    from rs_key_lab import Device, Lab, ProtocolError
+    import subprocess
+
+    def incomplete(self, *args):
+        raise ProtocolError("frame", "truncated reply")
+
+    owner = SimpleNamespace(wait=lambda timeout: 125, poll=lambda: 125, returncode=125)
+    monkeypatch.setattr(subprocess, "Popen", lambda *args, **kwargs: owner)
+    monkeypatch.setattr(Device, "wait", incomplete)
+    with Lab().environment() as env:
+        with pytest.raises(LabError, match="owner exited 125"):
+            env.add_key("A", pcsc=True)

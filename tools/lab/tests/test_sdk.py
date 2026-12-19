@@ -216,3 +216,23 @@ def test_darwin_separates_host_control_and_guest_input():
     docker = container.command(["--ui", "--control", "/private/ctl", "exec", "--", "client"], "lab:test")
     assert "/private/ctl" not in docker and "RSK_LAB_HOST_WINDOW=1" in docker
     assert "--network=none" in docker and docker[-2:] == ["--", "client"]
+
+
+def test_darwin_observer_has_control_before_parsing_the_guest_command(monkeypatch):
+    commands = []
+
+    def start(args, **kwargs):
+        with monkeypatch.context() as environment:
+            if kwargs["env"]:
+                environment.setenv("RSK_LAB_SDK_CONTROL", kwargs["env"]["RSK_LAB_SDK_CONTROL"])
+            flags = container.launcher_args(args[1:])
+            commands.append(container.command(flags, "lab:test"))
+        return SimpleNamespace(poll=lambda: 0, wait=lambda: 0)
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(subprocess, "Popen", start)
+    with Session() as session:
+        with session.device.on("ready", lambda event: None):
+            session.exec(["true"])
+    cmd, = commands
+    assert "--await-observer" in cmd and "/tmp/key/control" in cmd
