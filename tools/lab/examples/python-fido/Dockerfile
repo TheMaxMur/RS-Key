@@ -3,6 +3,6 @@
 
 FROM python:3.13-slim
 RUN pip install --no-cache-dir fido2==2.0.0
-COPY check.py /
+COPY --chmod=0644 check.py /
 USER 1000:1000
 ENTRYPOINT ["python", "/check.py"]

@@ -70,6 +70,8 @@
 - [Host protocol](protocol.md)
 - [Testing](testing.md)
 - [RS-Key Lab](lab/quickstart.md)
+  - [Verify a sign-in on screen](lab/sign-in.md)
+  - [Repeat the sign-in from a terminal](lab/sign-in-cli.md)
   - [Lab architecture](lab/architecture.md)
   - [Backends and commands](lab/backends.md)
   - [Device profiles and the window](lab/profiles.md)

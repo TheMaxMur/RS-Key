@@ -17,6 +17,7 @@ add `--results runs` and capture launcher stderr separately.
 | Wrong architecture | Build the test image for the architecture from `version`. A native emulator must be a compatible executable Linux ELF. A firmware ELF belongs to picoem. |
 | Pending touch | Read `device status` on the right socket. Respond to the current request once. After a disconnect, timeout or event gap take a new snapshot of status. |
 | Missing result | Check the launcher log and QEMU exit status. A negative value identifies the signal. For SIGKILL, check the host memory log and container limits before attributing the failure to memory pressure. Use separate empty directories for results and artifacts. |
+| QEMU killed under parallel load | Check `df -h /tmp` on the Linux launcher. On tmpfs the copied client image and writes to the guest scratch disk compete with QEMU for memory. Run fewer VMs at once or set `TMPDIR` to a private directory on a disk with enough free space. |
 
 For slow or translated hosts, run one VM at a time first. Record the
 first result separately from any repeat under a different load. A card

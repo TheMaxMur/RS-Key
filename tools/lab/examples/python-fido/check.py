@@ -4,11 +4,12 @@
 """Create a disposable registration or verify an assertion from a previous run."""
 
 import os
+from hashlib import sha256
 from pathlib import Path
 import sys
 import time
 
-from fido2.ctap2 import Ctap2
+from fido2.ctap2 import ClientPin, Ctap2
 from fido2.hid import open_device
 from fido2.webauthn import AttestedCredentialData
 
@@ -23,14 +24,35 @@ def open_key():
     return open_device(path)
 
 
+def authorization(client, permission, challenge):
+    if mode != "uv":
+        return {}
+    if not client.info.options.get("uv"):
+        sys.exit("This test needs a display key with a FIDO PIN")
+    auth = ClientPin(client)
+    token = auth.get_uv_token(permission, rp)
+    return dict(pin_uv_protocol=auth.protocol.VERSION,
+                pin_uv_param=auth.protocol.authenticate(token, challenge))
+
+
+def check_flags(data):
+    if data.rp_id_hash != sha256(rp.encode()).digest() or not data.is_user_present():
+        sys.exit("Wrong RP or missing user presence")
+    if mode == "uv" and not data.is_user_verified():
+        sys.exit("Missing user verification")
+
+
 with open_key() as device:
     client = Ctap2(device)
     print("Available algorithms", [a["alg"] for a in client.get_info().algorithms], flush=True)
     if mode == "verify":
         key = AttestedCredentialData(Path("/input/registration").read_bytes())
     else:
-        response = client.make_credential(os.urandom(32), {"id": rp}, {"id": os.urandom(16)},
-                                          [{"type": "public-key", "alg": -7}])
+        challenge = os.urandom(32)
+        params = authorization(client, ClientPin.PERMISSION.MAKE_CREDENTIAL, challenge)
+        response = client.make_credential(challenge, {"id": rp}, {"id": os.urandom(16)},
+                                          [{"type": "public-key", "alg": -7}], **params)
+        check_flags(response.auth_data)
         key = response.auth_data.credential_data
         if key is None:
             sys.exit("Missing registration")
@@ -43,6 +65,11 @@ if mode == "reset":
     time.sleep(10)
 with open_key() as device:
     challenge = os.urandom(32)
-    result = Ctap2(device).get_assertion(rp, challenge, [{"type": "public-key", "id": key.credential_id}])
+    client = Ctap2(device)
+    params = authorization(client, ClientPin.PERMISSION.GET_ASSERTION, challenge)
+    result = client.get_assertion(rp, challenge, [{"type": "public-key", "id": key.credential_id}], **params)
     key.public_key.verify(bytes(result.auth_data) + challenge, result.signature)
+    check_flags(result.auth_data)
+    if mode == "uv":
+        print("Verified on-device UV")
     print("Verified assertion")
