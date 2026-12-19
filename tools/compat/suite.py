@@ -59,8 +59,8 @@ def run_suite(path, request, report):
             elif name == "browser":
                 from scenarios import browser
                 rows[name] = browser.run(request.get("uv", "discouraged"))
-            elif name == "webauthn":
-                rows[name] = fido.webauthn(path, request.get("uv", "discouraged"))
+            elif name in ("webauthn", "webauthn-pin"):
+                rows[name] = fido.webauthn(path, request.get("uv", "discouraged"), set_pin=name == "webauthn-pin")
             elif name in ("libfido2", "openssh"):
                 profiles = request.get("clients", ["stable", "preview"])
                 scenario = clients.libfido2 if name == "libfido2" else clients.openssh

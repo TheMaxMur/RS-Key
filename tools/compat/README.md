@@ -69,6 +69,13 @@ A timeout or a disconnected session fails this check.
 With the SDK installed, run `python tools/compat/uv_check.py tests.tar`
 to verify Client PIN results across both transports and both backends.
 
+Use `webauthn-pin --uv required` with a fresh button key to have the
+Python client set and supply its own test PIN. Use `webauthn --uv required`
+with a prepared display key to request built-in UV. The latter has no
+host PIN. Compare the client callbacks and signed flags on registration
+and login with `--uv preferred` and `--uv discouraged`. The separate
+`browser` suite runs Firefox and can require a browser dialog.
+
 Run `secure-piv`, `secure-openpgp` and `button-ccid` with `--wait-pcsc`.
 To exercise CCID independently of the driver, use `--usb` instead and
 select `usb-verify-piv`, `usb-verify-openpgp` or `usb-verify-button`.
