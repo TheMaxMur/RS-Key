@@ -5,6 +5,7 @@
 
 import json
 import os
+import secrets
 import sys
 from hashlib import sha256
 
@@ -54,10 +55,9 @@ def verified(client, pin=None):
 
 def client_pin(client):
     from fido2.ctap import CtapError
-    import secrets
 
     def fresh():
-        return "".join(secrets.choice("0123456789") for _ in range(10))
+        return "".join(secrets.SystemRandom().sample("0123456789", 10))
 
     pin = fresh()
     ClientPin(client).set_pin(pin)
@@ -72,6 +72,28 @@ def client_pin(client):
     new = fresh()
     ClientPin(client).change_pin(pin, new)
     return dict(incorrect="PIN_INVALID", changed=True, **verified(client, new))
+
+
+def pin_policy(client, policy):
+    from fido2.ctap import CtapError
+
+    floor = 4 if policy == "default" else 6
+    require(client.info.min_pin_length == floor, "unexpected PIN floor")
+    require(client.info.options["clientPin"] is False, "need a fresh key")
+    candidate = "".join(secrets.SystemRandom().sample("abcdefghjkmnpqrstuvwxyz", 8))
+    if policy != "default":
+        refused = candidate if policy == "pinplus" else candidate[:4]
+        try:
+            ClientPin(client).set_pin(refused)
+        except CtapError as error:
+            require(error.code == CtapError.ERR.PIN_POLICY_VIOLATION, "unexpected policy response")
+        else:
+            raise RuntimeError("PIN policy was not enforced")
+        require(not client.get_info().options["clientPin"], "rejected PIN installed")
+    pin = candidate[:4] if policy == "default" else candidate + "7K"
+    ClientPin(client).set_pin(pin)
+    require(client.get_info().options["clientPin"], "accepted PIN missing")
+    return dict(policy=policy, minimum=floor, rejected=policy != "default", configured=True)
 
 
 def secure(applet):
@@ -106,6 +128,8 @@ def main(scenario):
         client = Ctap2(device)
         if scenario == "client":
             return client_pin(client)
+        if scenario in ("default", "strong-pin", "pinplus"):
+            return pin_policy(client, scenario)
         require(scenario == "internal" and client.info.options.get("uv"), "built-in UV unavailable")
         return verified(client)
 

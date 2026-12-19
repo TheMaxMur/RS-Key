@@ -52,3 +52,22 @@ python tools/compat/check.py upgrade --oci tests.tar --out migration --backend n
 
 Custom client builds take place inside the image. Provide complete source
 trees with any required generated files. The VM has no internet access.
+
+## User verification
+
+Run `client-pin` on a fresh disposable button key. It checks a rejected
+test PIN, a correct PIN, a PIN change and signed registration and login.
+Run `policy-default`, `policy-strong-pin` or `policy-pinplus` on a fresh
+key built with the corresponding settings to check the advertised PIN
+floor and the outcome of setting the PIN.
+For `internal-uv`, prepare a display key with a FIDO PIN. Use the
+[controller](../../docs/lab/control.md) to answer the prompts on the key.
+The client requests built-in verification and never supplies a host PIN.
+
+Run `secure-piv`, `secure-openpgp` and `button-ccid` with `--wait-pcsc`.
+To exercise CCID independently of the driver, use `--usb` instead and
+select `usb-verify-piv`, `usb-verify-openpgp` or `usb-verify-button`.
+For `usb-deny-piv` and `usb-deny-openpgp`, decline the confirmation.
+Use a display board for all these cases except the two button checks.
+Run each case separately so the controller can check the prompt and the
+client outcome for that case.

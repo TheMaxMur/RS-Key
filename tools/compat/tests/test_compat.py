@@ -17,7 +17,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check
 import reports
 from fixtures.rfc10073 import public_cases
-from scenarios import cards, signatures
+from scenarios import cards, ccid_direct, signatures
+
+
+@pytest.mark.parametrize("support", [0, 1])
+def test_usb_ccid_descriptor(support):
+    device = bytes.fromhex("12010002000000400912d2f1000101020301")
+    hid = bytes.fromhex("090400000203000000") + bytes([54, 0x21]) + bytes(52)
+    interface = bytes.fromhex("09040300020b000000")
+    ccid = bytes([54, 0x21]) + bytes(50) + bytes([support, 1])
+    endpoints = bytes.fromhex("0705810240000007050202400000")
+    data = device + hid + interface + ccid + endpoints
+    assert ccid_direct.interface(data) == (3, support, {True: 0x81, False: 2})
+    for broken in (bytes(len(data)), data[:-1], device + hid + interface + endpoints,
+                   device + bytes(2) + data, device + interface + ccid):
+        with pytest.raises(ValueError):
+            ccid_direct.interface(broken)
 
 
 def test_controller_compares_meaning_and_signals_failures(tmp_path, monkeypatch):

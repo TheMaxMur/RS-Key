@@ -43,6 +43,14 @@ def run_suite(path, request, report):
             elif name == "upgrade":
                 from scenarios import upgrade
                 rows[name] = upgrade.run(path, request, report)
+            elif name in ("usb-verify-piv", "usb-verify-openpgp", "usb-verify-button",
+                          "usb-deny-piv", "usb-deny-openpgp"):
+                from scenarios import ccid_direct
+                _, operation, applet = name.split("-")
+                rows[name] = ccid_direct.run(applet, deny=operation == "deny")
+            elif name in ("policy-default", "policy-strong-pin", "policy-pinplus"):
+                from scenarios import verification
+                rows[name] = verification.main(name.removeprefix("policy-"))
             elif name in ("client-pin", "internal-uv", "secure-piv", "secure-openpgp", "button-ccid"):
                 from scenarios import verification
                 rows[name] = verification.main({"client-pin": "client", "internal-uv": "internal",
