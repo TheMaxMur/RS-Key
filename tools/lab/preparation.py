@@ -33,17 +33,22 @@ def restored(root, backends):
     with storage(root):
         try:
             manifest = json.loads((root / MANIFEST).read_text())
-            if (manifest["version"] != 1 or manifest["board"] not in BOARDS or
-                    manifest["provisioner"] != 1 or manifest["format"] != "rs-key-lab-store-v1" or
+            if (any(type(manifest[k]) is not int or manifest[k] != 1 for k in ("version", "provisioner")) or
+                    manifest["board"] not in BOARDS or manifest["format"] != "rs-key-lab-store-v1" or
+                    not isinstance(manifest["builds"], dict) or not isinstance(manifest["state"], dict) or
                     not isinstance(manifest["lab"], str)):
                 raise ValueError("incompatible snapshot")
+            profile = Profile(manifest["board"], names(manifest["features"]), {})
             for backend in backends:
-                if (backend not in manifest["builds"] or
-                        not isinstance(manifest["builds"][backend], dict) or
-                        not manifest["builds"][backend].get("sha256") or
+                build = manifest["builds"].get(backend)
+                if (not isinstance(build, dict) or not build.get("sha256") or
                         files(root, backend) != manifest["state"][backend]):
                     raise ValueError(f"{backend}: missing or changed snapshot")
-            return Profile(manifest["board"], names(manifest["features"]), {}), manifest["builds"]
+                # Native uses the same executable for button and display boards.
+                if (build.get("backend") != backend or build.get("board") != profile.board or
+                        build.get("features") != list(profile.features)):
+                    raise ValueError(f"{backend}: incompatible snapshot build settings")
+            return profile, manifest["builds"]
         except (KeyError, TypeError, json.JSONDecodeError) as error:
             raise ValueError("invalid prepared snapshot") from error
 

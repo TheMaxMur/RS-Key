@@ -176,6 +176,30 @@ def test_both_prepared_before_any_client(tmp_path, resources, monkeypatch):
         lab.run(lab.parse(["--restore", str(target), "--backend", "both", "exec", "--", "true"]), resources)
 
 
+def test_restore_checks_the_selected_build_even_when_boards_share_a_binary(tmp_path, resources, monkeypatch):
+    def run(key, *_):
+        (key.state / "native.store").write_bytes(b"stopped")
+        return 0
+
+    monkeypatch.setattr(lab, "session", run)
+    target = tmp_path / "snapshot"
+    options = profile(tmp_path, "")
+    assert lab.run(lab.parse([*options, "prepare", str(target)]), resources) == 0
+    path = target / preparation.MANIFEST
+    data = json.loads(path.read_text())
+    with pytest.raises(ValueError, match="missing or changed"):
+        preparation.restored(target, ["native", "picoem"])
+    for changed in (dict(board=preparation.BOARDS[1]), dict(features=["strong-pin"]),
+                    dict(version=True), dict(provisioner=True), dict(state=[]), dict(builds=[])):
+        path.write_text(json.dumps(data | changed))
+        with pytest.raises(ValueError, match="incompatible"):
+            preparation.restored(target, ["native"])
+    path.write_text(json.dumps(data))
+    (target / "native.store").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="missing or changed"):
+        preparation.restored(target, ["native"])
+
+
 def test_late_setup_failure_never_exports(tmp_path, resources, monkeypatch):
     def fail(res, args, settings, backend, seed, session):
         (seed / "native.store").write_bytes(b"done")
