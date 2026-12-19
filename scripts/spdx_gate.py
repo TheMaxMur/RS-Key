@@ -28,11 +28,9 @@ extension in neither set is a failure that says "classify it". A hard-coded list
 of what to check goes stale in silence — the tree grows a `.ts` and nobody ever
 learns it is unchecked — and this is the cheapest thing that cannot.
 
-A file with no extension is checked when it starts with `#!`: `scripts/hooks/
-pre-commit` is a shell script and carries the header, and the next hook beside it
-should not escape by having no suffix. One that is neither a script nor a name in
-[`NOT_SOURCE`] is reported, so a `Makefile` or a `Dockerfile` cannot slip through
-the gap between "no suffix" and "not classified".
+An extensionless source is checked if it starts with `#!` or is named
+`Dockerfile`. Other names outside [`NOT_SOURCE`] are reported. The empty
+`py.typed` file is a PEP 561 marker. Other `.typed` files need classification.
 
 A checked type may still be excused file by file — [`UNHEADERED`] — and only file
 by file. The three `.github/ISSUE_TEMPLATE/*.yml` forms carry no header while the
@@ -84,8 +82,7 @@ CHECKED = frozenset({".rs", ".py", ".sh", ".nix", ".svg", ".x", ".tla", ".js", "
 FLOOR = 500
 
 #: Files a suffix cannot classify, by name and with the reason. Named, not
-#: pattern-matched, so a `Makefile` or a `Dockerfile` — neither of which has a
-#: suffix either — is a failure that says "classify it" rather than a silent pass.
+#: pattern-matched, so an unknown name such as `Makefile` fails the audit.
 NOT_SOURCE = {
     "LICENSE": "the licence itself",
     "NOTICE": "the attribution file",
@@ -141,8 +138,10 @@ def kind(root, rel):
     None for one nothing asks about.
     """
     suffix = rel.suffix
-    if suffix in CHECKED:
+    if suffix in CHECKED or rel.name == "Dockerfile":
         return ""
+    if rel.name == "py.typed" and (root / rel).stat().st_size == 0:
+        return None
     if suffix in UNCHECKED:
         return None
     if suffix:

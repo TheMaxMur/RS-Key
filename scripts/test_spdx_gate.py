@@ -114,6 +114,22 @@ def test_a_shebang_script_with_no_extension(tree):
     assert only(tree.problems(), "scripts/hooks/pre-push has no")
 
 
+def test_dockerfile_requires_a_header(tree):
+    tree.write("example/Dockerfile", "FROM scratch\n")
+    assert only(tree.problems(), "example/Dockerfile has no")
+    tree.write("example/Dockerfile", f"# {spdx_gate.HEADER}\nFROM scratch\n")
+    assert tree.problems() == []
+
+
+def test_only_the_empty_typing_marker_is_data(tree):
+    tree.write("package/py.typed", "")
+    assert tree.problems() == []
+    tree.write("package/py.typed", "partial\n")
+    tree.write("package/other.typed", "")
+    assert only(tree.problems(), "package/py.typed is a")
+    assert only(tree.problems(), "package/other.typed is a")
+
+
 def test_an_untracked_file_counts(tree):
     """`git ls-files` without `--others` would never see one, and new is the case."""
     subprocess.run(["git", "-C", str(tree.root), "add", "-A"], check=True, capture_output=True)
