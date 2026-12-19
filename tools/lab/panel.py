@@ -171,9 +171,15 @@ class Panel:
             self.identity = identity
             self.consumed = None
             number = f"{self.live.session}/{self.live.attachment}/{uuid.uuid4().hex}"
-            self.current = dict(kind=kind, purpose=scope, request=number)
+            self.current = dict(kind=kind, purpose=scope, request=number,
+                                session=self.live.session, attachment=self.live.attachment)
             if kind == "selection":
                 self.current["choices"] = ["set", "skip"]
+                self.current["actions"] = ["select"]
+            elif kind == "pin":
+                self.current["actions"] = ["enter-pin"] if scope == "unlock" else ["enter-pin", "deny"]
+            else:
+                self.current["actions"] = ["approve", "deny"]
             self.live.publish("prompt", request=number, kind=kind, purpose=scope)
         return self.current
 

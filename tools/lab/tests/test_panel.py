@@ -56,6 +56,8 @@ def test_one_answer_and_no_values_in_events(screen):
     status = api.status()
     first = api.wait_for_prompt("pin")
     assert first == api.prompt()
+    assert first.actions == ("enter-pin", "deny")
+    assert (first.session, first.attachment) == (status.session, status.attachment)
     with ThreadPoolExecutor(2) as pool:
         sent = [pool.submit(api.enter_pin, first.request, "private-fixture") for _ in range(2)]
         errors = [future.exception() for future in sent]
@@ -65,6 +67,21 @@ def test_one_answer_and_no_values_in_events(screen):
     assert "private-fixture" not in json.dumps(api.request("events", session=status.session, after=0))
     ctl.device.live.connection(True)
     assert api.prompt().request != first.request
+    assert api.prompt().attachment == first.attachment + 1
+
+
+@pytest.mark.parametrize(("backend", "actions"), [("native", ("touch", "deny")), ("picoem", ("touch",))])
+def test_button_reports_only_supported_replies(screen, backend, actions):
+    ctl, api, _ = screen
+    ctl.screen = None
+    ctl.device.manual = True
+    ctl.device.backend = backend
+    ctl.device.live.connection(True)
+    ctl.device.live.presence(dict(waiting=True, request=2))
+    button = api.prompt()
+    assert (button.session, button.attachment) == (api.status().session, 1)
+    assert button.actions == actions
+    assert button.kind == "presence" and button.request == api.status().request
 
 
 def test_frames_are_consistent_and_limited_socket_gets_none(screen):

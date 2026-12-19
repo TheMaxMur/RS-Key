@@ -217,8 +217,13 @@ class Control:
                 self.lease = uuid.uuid4().hex
                 return dict(lease=self.lease)
             if name == "prompt" and not self.screen:
-                pending = device.live.pending
-                return dict(kind="presence", purpose="button", request=pending) if pending else None
+                with device.live.lock:
+                    if not device.live.pending:
+                        return None
+                    actions = [item for item in self.actions(limited) if item in ("touch", "deny")]
+                    return dict(kind="presence", purpose="button", request=device.live.pending,
+                                actions=actions, session=device.live.session,
+                                attachment=device.live.attachment)
             if name not in ("prompt", "panel", "frame", "cancel", "stop"):
                 if self.lease != request.get("lease"):
                     raise Fault("busy", "input belongs to another controller")

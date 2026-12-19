@@ -65,6 +65,9 @@ class Prompt:
     kind: str
     purpose: str
     choices: tuple[str, ...] = ()
+    session: str | None = None
+    attachment: int | None = None
+    actions: tuple[str, ...] = ()
 
 
 class Device:
@@ -140,7 +143,8 @@ class Device:
         data = self.request("prompt")
         if data is None:
             return None
-        return Prompt(data["request"], data["kind"], data["purpose"], tuple(data.get("choices", ())))
+        return Prompt(data["request"], data["kind"], data["purpose"], tuple(data.get("choices", ())),
+                      data.get("session"), data.get("attachment"), tuple(data.get("actions", ())))
 
     def wait_for_prompt(self, kind: str, timeout: float = 180) -> Prompt:
         if kind not in ("presence", "selection", "confirmation", "pin"):
