@@ -25,6 +25,7 @@ import lab
 import panel
 import reader
 import rskey
+import window
 from profiles import DISPLAY, Profile
 from rs_key_lab import Device, LabError, StaleRequest
 
@@ -117,6 +118,15 @@ def test_handoff_does_not_confirm_or_restart(screen):
     assert not ctl.stopped.is_set()
     with pytest.raises(LabError, match="invalid contact"):
         api.request("press", x=1, y=320, duration=100)
+
+
+def test_short_mouse_click_ends_on_first_sensor_report_or_deadline():
+    first = dict(touch_reports="3", emulated_ns="300000000", sleeping="false")
+    assert window.waiting_for_sample(first, first, 0.1)
+    for changed in (dict(touch_reports="4"), dict(touch_reports="0"), dict(sleeping="true"),
+                    dict(emulated_ns="100"), dict(emulated_ns="460000000")):
+        assert not window.waiting_for_sample(first, first | changed, 0.1)
+    assert not window.waiting_for_sample(first, first, 2.0)
 
 
 def test_window_loss_releases_contact_without_reviving_old_owner(screen):

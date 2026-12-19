@@ -39,7 +39,9 @@ responsibility.
 
 The setup client uses CTAP for FIDO and the virtual USB CCID interface
 for PIV, OpenPGP and OATH. It sends each change once and checks the
-response. After reboot it verifies the configured PINs and OATH password.
+response. After reboot it reads the advertised FIDO settings and verifies
+the configured PIV and OpenPGP PINs and OATH password. Use your client to
+test the FIDO PIN.
 It checks the response to a PUK change without consuming a recovery
 attempt. To test your own PC/SC stack, run the client with `--wait-pcsc`.
 
@@ -120,8 +122,10 @@ rs-key-lab --profile display.toml --secrets ~/.lab/secrets.toml --ui run my-test
 ```
 
 Wait for **Touch sensor ready**. The first screen can appear before the
-firmware polls for input, especially on picoem. Choose **Continue without
-PIN** to skip the local lock.
+firmware polls for input, especially on picoem. A short click on picoem
+lasts until the sensor samples it, up to 150 ms of chip time or two seconds
+on the host. Moving off the screen or losing focus releases it immediately.
+Choose **Continue without PIN** to skip the local lock.
 Request required user verification in your application. Read the approval
 prompt, hold the button and enter the FIDO PIN when asked. Check the client
 result and the signed authenticator data. A successful click only records

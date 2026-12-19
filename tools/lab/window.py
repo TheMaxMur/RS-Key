@@ -45,6 +45,14 @@ def picture(api):
     return b"P6\n240 320\n255\n" + rgb
 
 
+def waiting_for_sample(first, sensor, elapsed):
+    # A click can fall entirely between two polls of the emulated I²C sensor.
+    # Stop at the first sample, even if the host is much faster than the chip.
+    return (sensor["sleeping"] == "false" and sensor["touch_reports"] == first["touch_reports"]
+            and 0 <= int(sensor["emulated_ns"]) - int(first["emulated_ns"]) < 150_000_000
+            and elapsed < 2)
+
+
 def show(api):
     tk = available()
     if tk is None:
@@ -72,6 +80,7 @@ def show(api):
     current = None
     updated = 0.0
     reports = None
+    contact = None
 
     def send(action, **fields):
         try:
@@ -81,14 +90,31 @@ def show(api):
             return None
 
     def release(event=None):
-        nonlocal held
+        nonlocal held, contact
         if held:
             send("release")
+        contact = None
         held = False
 
+    def finish(click):
+        if not held or click is not contact:
+            return
+        if click:
+            first, started = click
+            sensor = send("panel")
+            if sensor and waiting_for_sample(first, sensor, time.monotonic() - started):
+                root.after(40, lambda: finish(click))
+                return
+        release()
+
     def press(event):
-        nonlocal held
-        if token and time.monotonic() - updated < 2:
+        nonlocal held, contact
+        if token and not held and time.monotonic() - updated < 2:
+            if state["backend"] == "picoem":
+                sensor = send("panel")
+                if not sensor or sensor["sleeping"] == "true":
+                    return
+                contact = (sensor, time.monotonic())
             held = bool(send("press", x=event.x // 2, y=event.y // 2, duration=5000))
 
     def toggle():
@@ -110,7 +136,7 @@ def show(api):
         screen = tk.Label(root, borderwidth=0, highlightthickness=0, padx=0, pady=0)
         screen.pack()
         screen.bind("<ButtonPress-1>", press)
-        screen.bind("<ButtonRelease-1>", release)
+        screen.bind("<ButtonRelease-1>", lambda event: finish(contact))
         screen.bind("<Leave>", release)
         root.bind("<FocusOut>", release)
         tk.Button(root, text="Wake", command=lambda: token and send("wake")).pack(fill="x")
