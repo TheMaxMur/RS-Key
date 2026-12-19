@@ -20,6 +20,12 @@ The image workflow runs `bash tools/compat/smoke.sh IMAGE tests.tar`.
 Each transport must pass FIDO registration and assertion verification
 and PIV SELECT with both backends. The first failing transport ends the step.
 
+The image workflow builds each standalone Dockerfile from its own
+directory. It runs `lab-examples.sh` outside the checkout with a fresh
+Python environment and the wheel's pytest extra. This exercises the
+public launcher, automatic plugin discovery and both SDK backends
+before the platform image can be published.
+
 The controller uses only the public CLI and files written by this image.
 It compares operations on both emulators and writes report.json and
 junit.xml. The report reader also accepts Lab 1.x reports.

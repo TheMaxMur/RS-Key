@@ -64,10 +64,32 @@ jobs:
           nix build .#rs-key-tests-smoke -o tests.tar
           bash tools/compat/smoke.sh rs-key-lab:local tests.tar
 
-      - name: Check the installable SDK
+      - name: Check Lab and SDK
         run: |
           nix build .#rs-key-lab-sdk -o sdk
           nix develop -c python -m pytest tools/lab/tests tools/compat/tests -q
+
+      - name: Run standalone clients with the installed wheel
+        run: |
+          work=$(mktemp -d)
+          git archive HEAD:tools/lab/examples | tar -x -C "$work"
+          nix build .#rs-key-lab -o "$work/launcher"
+          nix build '.#rs-key-lab-sdk^dist' -o "$work/sdk-wheel"
+          cd "$work"
+          python3 -m venv venv
+          export PATH="$PWD/venv/bin:$PWD/launcher/bin:$PATH"
+          wheel=(sdk-wheel-dist/*.whl)
+          python -I -m pip install "${wheel[0]}[pytest]"
+          for file in */Dockerfile; do
+            name=${file%/Dockerfile}
+            docker build -t "lab-example:$name" "$name"
+            if [[ "$name" == sdk ]]; then
+              docker tag lab-example:sdk touch-test
+            else
+              docker save -o "$name.tar" "lab-example:$name"
+            fi
+          done
+          bash "$GITHUB_WORKSPACE/tools/compat/lab-examples.sh"
 
       - name: Push the tested platform image
         env:

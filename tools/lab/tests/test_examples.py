@@ -3,11 +3,14 @@
 
 """Check the commands developers copy from the Lab guides."""
 
+import os
 from pathlib import Path
 import re
 import shlex
 import subprocess
 import sys
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools/lab"))
@@ -37,3 +40,40 @@ def test_standalone_examples_parse():
             compile(path.read_text(), str(path), "exec")
         elif path.suffix == ".sh":
             subprocess.run(["bash", "-n", path], check=True)
+
+
+@pytest.mark.parametrize("failure", ["", "pcsc.tar", "pytest"])
+def test_image_build_requires_installed_examples(tmp_path, failure):
+    workflow = (ROOT / ".github/workflows/lab-image.yml").read_text()
+    program = ROOT / "tools/compat/lab-examples.sh"
+    before_push, push, _ = workflow.partition("docker push")
+    assert push and str(program.relative_to(ROOT)) in before_push
+    assert "rs-key-lab-sdk^dist" in before_push and "[pytest]" in before_push
+    assert "git archive HEAD:tools/lab/examples" in before_push
+    assert "docker build " in before_push and "*/Dockerfile" in before_push
+    script = """
+rs-key-lab() {
+    echo "$@"
+    [[ -z "$FAILED" || "$*" != *"$FAILED"* ]] || return 91
+    if [[ "$*" == *"hello.tar"* ]]; then
+        mkdir -p output/native runs/native/1
+        echo device > output/native/device
+        echo '{}' > runs/native/1/result.json
+    fi
+}
+python() {
+    echo "$@"
+    [[ "$FAILED" != pytest ]] || return 92
+}
+source "$1"
+"""
+    result = subprocess.run(["bash", "-c", script, "--", program], cwd=tmp_path,
+                            env=dict(os.environ, FAILED=failure), text=True, capture_output=True)
+    assert result.returncode == {"": 0, "pcsc.tar": 91, "pytest": 92}[failure], result.stderr
+    if failure == "pcsc.tar":
+        assert "pytest" not in result.stdout
+        return
+    assert "-I -m pytest -v sdk --rskey-backend=both" in result.stdout
+    for path in (ROOT / "tools/lab/examples").glob("*/Dockerfile"):
+        if path.parent.name != "sdk":
+            assert f"--docker-archive {path.parent.name}.tar" in result.stdout
