@@ -51,6 +51,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - Slow picoem holds keep working while the panel clock advances. A
   backwards jump invalidates the input. Custom display builds must
   write to the screen and poll the sensor before Lab enables touch.
+- The Lab SDK accepts `wait_for_prompt()` without a kind, so a client
+  can handle either onboarding or an immediate host access request.
 
 - Lab checks the card status before starting PC/SC clients, skips the
   USB permission wait for HID-only clients and reports QEMU exits when

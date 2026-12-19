@@ -73,6 +73,15 @@ def test_one_answer_and_no_values_in_events(screen):
     assert api.prompt().attachment == first.attachment + 1
 
 
+def test_sdk_can_wait_for_the_first_available_screen(screen):
+    _, api, _ = screen
+    assert api.wait_for_prompt(timeout=1) == api.prompt()
+    with pytest.raises(TimeoutError):
+        api.wait_for_prompt("selection", timeout=0.01)
+    with pytest.raises(ValueError):
+        api.wait_for_prompt("")
+
+
 @pytest.mark.parametrize(("backend", "actions"), [("native", ("touch", "deny")), ("picoem", ("touch",))])
 def test_button_reports_only_supported_replies(screen, backend, actions):
     ctl, api, _ = screen

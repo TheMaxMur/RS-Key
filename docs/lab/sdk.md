@@ -125,8 +125,11 @@ def test_open_key(rskey_session):
 pytest --rskey-backend both --rskey-profile display.toml --rskey-secrets ~/.lab/secrets.toml
 ```
 
-Use a client that waits for you to finish onboarding before it exits. For a test
-of built-in verification, wait for the exact expected prompts before
+Use a client that waits for you to finish onboarding before it exits.
+If the client can replace onboarding with a host access request, call
+`key.wait_for_prompt()` without a kind. Inspect both `kind` and `purpose`
+before responding, as in the [sign-in example](sign-in-cli.md).
+For a test of built-in verification, wait for the exact expected prompts before
 `run.wait()`. Inspect `key.frame()` if needed. Use `key.approve(p.request)`,
 `key.deny(p.request)` or `key.enter_pin(p.request, test_pin)`. The ID is
 single-use. A stale ID raises `StaleRequest`. Validate the client result

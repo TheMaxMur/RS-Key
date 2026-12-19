@@ -146,8 +146,8 @@ class Device:
         return Prompt(data["request"], data["kind"], data["purpose"], tuple(data.get("choices", ())),
                       data.get("session"), data.get("attachment"), tuple(data.get("actions", ())))
 
-    def wait_for_prompt(self, kind: str, timeout: float = 180) -> Prompt:
-        if kind not in ("presence", "selection", "confirmation", "pin"):
+    def wait_for_prompt(self, kind: str | None = None, timeout: float = 180) -> Prompt:
+        if kind not in (None, "presence", "selection", "confirmation", "pin"):
             raise ValueError("unknown device prompt")
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -155,13 +155,13 @@ class Device:
                 self._running()
             try:
                 prompt = self.prompt()
-                if prompt and prompt.kind == kind:
+                if prompt and (kind is None or prompt.kind == kind):
                     return prompt
             except (FileNotFoundError, ConnectionRefusedError):
                 if not self._running:
                     raise
             time.sleep(0.1)
-        raise TimeoutError(f"waiting for {kind}")
+        raise TimeoutError(f"waiting for {kind or 'a prompt'}")
 
     def enter_pin(self, request: str, pin: str) -> None:
         self.request("enter-pin", request=request, pin=pin)

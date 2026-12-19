@@ -23,7 +23,8 @@ lab_key device prompt
 ```
 
 Read each prompt and replace `ID` with its fresh `request`. For `null`,
-wait for the screen to finish drawing. Reply once per request.
+wait for the screen to finish drawing. The client can replace onboarding
+with the first access request. Reply once per request.
 
 | Purpose | Command |
 |---|---|
