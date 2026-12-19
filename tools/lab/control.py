@@ -115,6 +115,8 @@ class LocalUSB:
 
 
 class Control:
+    LEASE_SECONDS = 2
+
     def __init__(self, device, args):
         self.device = device
         local = args.command == "with-key" or (args.command, args.subject) == ("device", "serve")
@@ -123,6 +125,7 @@ class Control:
         self.delegated = args.touch_control
         self.enabled = bool(args.control or args.command == "device" or args.manual or args.ui)
         self.window = self.lease = None
+        self.lease_until = 0
         self.screen = None
         if getattr(device, "display", False):
             from panel import Panel
@@ -202,6 +205,23 @@ class Control:
                 live.publish(operation)
             live.connection(True, **result)
 
+    def release(self):
+        self.lease = None
+        if self.screen:
+            self.screen.action("release", {})
+
+    def expire(self):
+        # A detached window can disappear without ever sending ButtonRelease.
+        if not self.lease or not self.operations.acquire(blocking=False):
+            return
+        try:
+            if self.lease and time.monotonic() >= self.lease_until:
+                self.release()
+        except (Fault, OSError, RuntimeError, ValueError):
+            self.device.live.publish("release-failed")
+        finally:
+            self.operations.release()
+
     def action(self, name, request, limited=False):
         device = self.device
         if name not in self.actions(limited):
@@ -211,11 +231,18 @@ class Control:
         if name in ("status", "capabilities"):
             return self.status(limited)
         with self.operations:
+            if self.lease and time.monotonic() >= self.lease_until:
+                self.release()
             if name == "claim":
-                if self.lease:
+                if "lease" in request:
+                    if not self.lease or self.lease != request["lease"]:
+                        raise Fault("stale", "input lease expired")
+                elif self.lease:
                     raise Fault("busy", "another controller owns input")
-                self.lease = uuid.uuid4().hex
-                return dict(lease=self.lease)
+                else:
+                    self.lease = uuid.uuid4().hex
+                self.lease_until = time.monotonic() + self.LEASE_SECONDS
+                return dict(lease=self.lease, seconds=self.LEASE_SECONDS)
             if name == "prompt" and not self.screen:
                 with device.live.lock:
                     if not device.live.pending:
@@ -228,9 +255,7 @@ class Control:
                 if self.lease != request.get("lease"):
                     raise Fault("busy", "input belongs to another controller")
             if name == "yield":
-                self.lease = None
-                if self.screen:
-                    self.screen.action("release", {})
+                self.release()
                 return dict(delivered=True)
             if self.screen and name in ("prompt", "panel", "frame", "press", "release", "wake",
                                         "enter-pin", "approve", "deny", "select"):
@@ -341,6 +366,8 @@ def start_server(control, stack, delegated=None):
     stack.callback(path.unlink, missing_ok=True)
     stack.enter_context(server)
     server.control = control
+    if isinstance(control, Control) and not delegated:
+        server.service_actions = control.expire
     server.daemon_threads = True
     server.limited = delegated is not None
     threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True).start()

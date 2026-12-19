@@ -119,7 +119,9 @@ needs a display. Docker runs the guest without access to the desktop.
 rs-key-lab --profile display.toml --secrets ~/.lab/secrets.toml --ui run my-tests
 ```
 
-Choose **Continue without PIN** on the first screen to skip the local lock.
+Wait for **Touch sensor ready**. The first screen can appear before the
+firmware polls for input, especially on picoem. Choose **Continue without
+PIN** to skip the local lock.
 Request required user verification in your application. Read the approval
 prompt, hold the button and enter the FIDO PIN when asked. Check the client
 result and the signed authenticator data. A successful click only records

@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -116,6 +117,35 @@ def test_handoff_does_not_confirm_or_restart(screen):
     assert not ctl.stopped.is_set()
     with pytest.raises(LabError, match="invalid contact"):
         api.request("press", x=1, y=320, duration=100)
+
+
+def test_window_loss_releases_contact_without_reviving_old_owner(screen):
+    ctl, api, calls = screen
+    lease = api.request("claim")["lease"]
+    api.request("press", x=239, y=319, duration=5000, lease=lease)
+    assert api.request("claim", lease=lease)["lease"] == lease
+    ctl.lease_until = time.monotonic() - 1
+    deadline = time.monotonic() + 2
+    while len(calls) < 2 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert calls == ["panel-touch 239 319 5000", "panel-release"]
+    with pytest.raises(StaleRequest):
+        api.request("claim", lease=lease)
+    assert api.request("claim")["lease"] != lease
+
+
+def test_return_to_same_keypad_is_a_new_request(screen):
+    ctl, api, calls = screen
+    first = api.prompt()
+    api.enter_pin(first.request, "private-fixture")
+    assert api.prompt() is None
+    ctl.screen.info = lambda: {"sleeping": "true"}
+    assert api.prompt() is None
+    ctl.screen.info = lambda: {"sleeping": "false"}
+    assert api.prompt().request != first.request
+    with pytest.raises(StaleRequest):
+        api.enter_pin(first.request, "private-fixture")
+    assert calls == ["fido"]
 
 
 def test_wrong_prompt_and_unrecognized_screen(screen, monkeypatch):

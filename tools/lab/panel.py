@@ -155,6 +155,7 @@ class Panel:
         data = describe(frame) if info["sleeping"] == "false" else None
         if not data:
             self.invalidate()
+            self.consumed = None
             return None
         kind, scope, layout = data
         # The keypad's masked entry and a hold's progress indicator animate.

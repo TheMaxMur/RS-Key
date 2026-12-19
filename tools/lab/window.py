@@ -67,9 +67,11 @@ def show(api):
         root.destroy()
         raise ValueError("start the key with --manual or a display board")
     token = api.request("claim")["lease"]
+    renew_at = time.monotonic() + 0.5
     held = False
     current = None
     updated = 0.0
+    reports = None
 
     def send(action, **fields):
         try:
@@ -96,8 +98,12 @@ def show(api):
             send("yield")
             token = None
         else:
-            answer = send("claim")
-            token = answer and answer["lease"]
+            try:
+                answer = api.request("claim")
+            except (OSError, RuntimeError) as error:
+                status.config(text=str(error))
+                return
+            token = answer["lease"]
         transfer.config(text="Return control" if token else "Take control")
 
     if display:
@@ -120,22 +126,36 @@ def show(api):
     transfer.pack(fill="x")
 
     def refresh():
-        nonlocal current, updated
+        nonlocal current, updated, token, renew_at, held, reports
         try:
+            if token and time.monotonic() >= renew_at:
+                if not send("claim"):
+                    token, held = None, False
+                    transfer.config(text="Take control")
+                renew_at = time.monotonic() + 0.5
             row = api.status()
             heading.config(text=f"{row['backend']} · {row['transport']} · " +
                            ("USB connected" if row["usb"] else "USB disconnected"))
             if display:
                 screen.image = tk.PhotoImage(data=picture(api), format="PPM").zoom(2)
                 screen.config(image=screen.image)
-                updated = time.monotonic()
+                sensor = api.request("panel")
+                count = int(sensor["touch_reports"])
+                if sensor["sleeping"] == "true" or reports is None or count < reports:
+                    updated = 0.0
+                elif count > reports:
+                    updated = time.monotonic()
+                reports = count
+                status.config(text="Touch sensor ready" if time.monotonic() - updated < 2
+                              else "Waiting for touch sensor")
             else:
                 current = row["request"]
                 for button in buttons:
                     button.config(state="normal" if token and current else "disabled")
-            status.config(text="Waiting for touch" if row["waiting"] else "Connected to controller")
+                status.config(text="Waiting for touch" if row["waiting"] else "Connected to controller")
         except (OSError, RuntimeError, ValueError):
             updated = 0
+            reports = None
             status.config(text="Device unavailable · stale view")
             release()
         root.after(100, refresh)

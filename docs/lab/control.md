@@ -131,7 +131,7 @@ The client has its own exit code and decides whether verification passed.
 | `approve`, `deny` | Send `request`. Hold duration is measured on the device. |
 | `panel`, `frame` | Panel status and a frozen portrait RGB565 big-endian image. Request offset zero, then pass the returned `frame` ID and successive byte offsets. Decode base64 `data` until `size` bytes. A new capture invalidates the previous ID. |
 | `press`, `release`, `wake` | A press takes integer `x` from 0 to 239, `y` from 0 to 319 and `duration` in milliseconds from 1 to 60000. Release ends it early. |
-| `claim`, `yield` | Claim returns a private `lease`. Include it with input until yielding. A window takes a lease while it owns input. |
+| `claim`, `yield` | Claim returns a private `lease` and its lifetime in `seconds`. Send it with input and renew with `claim` using the same lease before expiry. The window renews automatically. Yield or expiry releases the contact. |
 
 The controller recognizes visible controls on known builds. It supports
 the first-run choice and a subset of keypad titles. For another screen
