@@ -194,6 +194,10 @@ impl Chip {
         format!("count={} addresses={}", hits.len(), hits.join(","))
     }
 
+    pub(in crate::image) fn touch_indicator(&self, address: u32) -> bool {
+        self.emu.bus.memory.sram_read8(address - SRAM_BASE) == rsk_led::STATUS_TOUCH
+    }
+
     pub fn read_sram(&self, address: u32, length: u32) -> String {
         use std::fmt::Write;
 

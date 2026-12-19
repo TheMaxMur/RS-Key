@@ -20,7 +20,7 @@ let
           let
             # Image transport, layer extraction and the runtime stay in the guest.
             clients = with pkgs; [
-              python3
+              (python3.withPackages (ps: [ ps.fido2 ps.pyscard ]))
               coreutils
               bashInteractive
               config.boot.kernelPackages.usbip

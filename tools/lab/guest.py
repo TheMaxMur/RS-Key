@@ -150,6 +150,7 @@ def watch(request, interfaces, hid, controller):
 
 
 def execute(request, hid, interfaces):
+    os.environ["RSK_LAB_HID"] = hid
     os.environ["RSK_LAB_BACKEND"] = request["backend"]
     if request["command"] == "shell":
         print(f"Virtual key attached on {hid}", flush=True)

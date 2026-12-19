@@ -44,17 +44,17 @@ def command(argv, image=None, archive=None):
         subprocess.run(["docker", "image", "save", "-o", archive, args.subject], check=True)
         args.docker_archive = archive
         forwarded[forwarded.index(args.subject, forwarded.index("run") + 1)] = "--docker-archive=" + str(archive)
-    if args.command == "snapshot":
+    if args.command in ("snapshot", "prepare"):
         args.destination = Path(args.subject)
         if args.destination.exists():
             raise ValueError("snapshot destination already exists")
-        location = forwarded.index(args.subject, forwarded.index("snapshot") + 1)
+        location = forwarded.index(args.subject, forwarded.index(args.command) + 1)
         forwarded[location] = "/lab-destination"
-    for name in ("oci", "docker_archive", "input", "image", "emulator", "out", "store", "destination", "restore", "results"):
+    for name in ("profile", "secrets", "cache", "oci", "docker_archive", "input", "image", "emulator", "out", "store", "destination", "restore", "results"):
         path = getattr(args, name, None)
         if path is None:
             continue
-        writable = name in ("store", "out", "destination", "results")
+        writable = name in ("store", "out", "destination", "results", "cache")
         if writable:
             path.mkdir(mode=0o700, parents=True, exist_ok=True)
         source = path.resolve(strict=True)
@@ -85,8 +85,8 @@ def verified_image(image, revision):
          identity, "version"]))
     arch = {"arm64": "aarch64", "x86_64": "x86_64"}.get(platform.machine())
     if (not isinstance(info, dict) or info.get("api") != 1 or info.get("arch") != arch
-            or info.get("version") != "2.1.1"):
-        raise ValueError(f"incompatible Lab image for {arch}, expected 2.1.1 with API 1")
+            or info.get("version") != "2.2.0"):
+        raise ValueError(f"incompatible Lab image for {arch}, expected 2.2.0 with API 1")
     return identity
 
 

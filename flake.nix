@@ -67,6 +67,7 @@
             sdl2
             firmware
             ;
+          revision = self.rev or null;
           ccidOverlay = self.overlays.ccid-rs-key;
         };
         apps' = import ./nix/apps.nix {
@@ -104,9 +105,7 @@
               smoke = true;
             };
             rs-key-lab-device = lab.device;
-            rs-key-lab-baseline = lab.classic;
             rs-key-lab-elf = lab.imageElf;
-            rs-key-lab-baseline-elf = lab.baselineElf;
             rs-key-lab-guest = lab.guest;
             rs-key-lab = lab.launcher;
             rs-key-lab-image = lab.image;
@@ -116,7 +115,7 @@
               ccidOverlay = self.overlays.ccid-rs-key;
             };
           };
-        inherit (firmware) lib;
+        lib = firmware.lib // { labBuild = lab.build; labSource = lab.source; };
         apps = apps'.apps;
 
         devShells = import ./nix/devshells.nix (

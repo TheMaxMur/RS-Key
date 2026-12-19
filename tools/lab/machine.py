@@ -98,6 +98,9 @@ def boot(resources, device, args, image, out, control=None):
     (output / "files").mkdir()
     for module in ("guest.py", "oci.py", "reader.py", "interfaces.py"):
         shutil.copyfile(Path(__file__).with_name(module), incoming / module)
+    if hasattr(args, "setup"):
+        shutil.copyfile(Path(__file__).with_name("provision.py"), incoming / "provision.py")
+        (incoming / "setup.json").write_text(json.dumps(args.setup))
     if args.input:
         copy_source(args.input, incoming / "source")
     if image:

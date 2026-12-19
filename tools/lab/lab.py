@@ -17,6 +17,9 @@ import time
 
 from device import Device, snapshot, storage
 import machine
+import builds
+import preparation
+from profiles import Profile
 from results import Lost, record
 
 
@@ -29,10 +32,15 @@ def parse(argv=None):
     parser.add_argument("--transport", choices=["usbip", "usbredir"], default="usbip")
     parser.add_argument("--emulator", type=Path, help="custom native Linux rsk-emu executable")
     parser.add_argument("--image", type=Path, help="combined TrustZone ELF for picoem")
-    parser.add_argument("--classic", action="store_true", help="use the baseline key build")
+    parser.add_argument("--features", help="comma-separated Cargo features")
+    parser.add_argument("--profile", type=Path, help="device profile (TOML)")
+    parser.add_argument("--secrets", type=Path, help="private test inputs for preparation only")
+    parser.add_argument("--offline", action="store_true", help="require bundled or cached builds")
+    parser.add_argument("--cache", type=Path, help="private directory for reusable builds")
     parser.add_argument("--store", type=Path, help="persistent state (disposable by default)")
     parser.add_argument("--wait-pcsc", action="store_true", help="wait for the PC/SC reader as well as HID")
     parser.add_argument("--sudo-usbip", action="store_true", help="use sudo -n only for local attach/detach")
+    parser.add_argument("--ui", action="store_true", help="open a local device window")
     parser.add_argument("--manual", action="store_true", help="wait for a controlled touch")
     parser.add_argument("--touch-delay", type=int, help="native touch delay in milliseconds")
     parser.add_argument("--stack", action="store_true", help="record picoem stack measurements")
@@ -54,7 +62,7 @@ def parse(argv=None):
     parser.add_argument("--oci", type=Path, help="local OCI image archive")
     parser.add_argument("--docker-archive", type=Path, help="archive from docker image save")
     parser.add_argument("command", nargs="?", default="shell", choices=[
-        "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot", "service"])
+        "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot", "service", "build", "prepare"])
     parser.add_argument("subject", nargs="?", help="image name, device action or snapshot destination")
     args = parser.parse_args(raw[:split])
     args.argv = raw[split + 1:]
@@ -89,7 +97,7 @@ def parse(argv=None):
         parser.error("unexpected command after --")
     if args.command == "snapshot" and not (args.subject and args.store):
         parser.error("use --store DIR snapshot DEST")
-    if args.command not in ("run", "device", "snapshot") and args.subject:
+    if args.command not in ("run", "device", "snapshot", "prepare") and args.subject:
         parser.error("unexpected argument")
     if args.command == "device" and not args.subject:
         parser.error("select start, status, capabilities, events, touch, deny, stop, connect, disconnect, reset, host-reset or power-cycle")
@@ -104,7 +112,7 @@ def parse(argv=None):
     if args.panel or args.stack:
         if args.backend != "picoem" or not args.out or args.command not in ("exec", "run"):
             parser.error("--panel and --stack require picoem, --out and a guest command")
-    if args.emulator and (args.backend == "picoem" or args.classic or not args.emulator.is_file()):
+    if args.emulator and (args.backend == "picoem" or not args.emulator.is_file()):
         parser.error("--emulator requires a Linux executable and the native backend")
     if args.image:
         if args.backend == "native" or not args.image.is_file():
@@ -114,8 +122,18 @@ def parse(argv=None):
                 parser.error("--image requires a combined ELF")
     if args.panel and args.manual:
         parser.error("select either panel capture or manual presence")
-    if args.classic and (args.image or args.panel or (args.manual and args.backend != "native")):
-        parser.error("conflicting firmware options")
+    if args.command == "prepare" and not (args.subject and args.profile):
+        parser.error("use --profile FILE prepare DIR")
+    if args.command == "prepare" and (args.store or args.restore):
+        parser.error("prepare needs a new destination")
+    if args.secrets and not args.profile:
+        parser.error("--secrets requires --profile")
+    if args.profile and args.restore:
+        parser.error("choose --profile or --restore")
+    if args.command in ("snapshot", "service", "doctor") and (args.profile or args.features is not None):
+        parser.error("profile and features require a device or build")
+    if args.secrets and args.input and args.secrets.resolve().is_relative_to(args.input.resolve()):
+        parser.error("keep secrets outside --input")
     if args.input and args.store and args.store.resolve().is_relative_to(args.input.resolve()):
         parser.error("keep the store outside the input directory")
     if args.out and args.store and (args.out.resolve().is_relative_to(args.store.resolve()) or
@@ -125,7 +143,7 @@ def parse(argv=None):
         parser.error("device export requires --usbredir PATH")
     if args.usbredir and (args.command, args.subject) != ("device", "export"):
         parser.error("--usbredir PATH requires device export")
-    if args.transport == "usbredir" and args.command not in ("run", "exec", "shell"):
+    if args.transport == "usbredir" and args.command not in ("run", "exec", "shell", "prepare", "build"):
         parser.error("--transport selects a guest transport")
     return args
 
@@ -142,8 +160,7 @@ def archive(args, work):
 
 
 def doctor(resources):
-    for name in ("emu", "nc", "qemu", "image", "rom", "classicEmu", "classicImage",
-                 "touchImage", "displayImage"):
+    for name in ("emu", "nc", "qemu", "image", "rom", "displayImage"):
         if not Path(resources[name]).is_file():
             raise RuntimeError(f"missing {name}")
     for name in ("kernel", "initrd", "params", "store.img"):
@@ -170,17 +187,37 @@ def run(args, resources):
     if args.command == "snapshot":
         snapshot(args.store, Path(args.subject))
         return 0
+    backends = ("native", "picoem") if args.backend == "both" else (args.backend,)
+    if args.command != "doctor" and (args.command != "device" or args.subject in ("serve", "export")):
+        profile = Profile.load(args)
+        restored = preparation.restored(args.restore, backends)
+        if restored:
+            if args.features is not None:
+                raise ValueError("prepared snapshots select their own features")
+            profile, original = restored
+        resources = builds.resolve(args, resources, profile, backends)
+        if restored:
+            for name in backends:
+                override = args.emulator if name == "native" else args.image
+                if not override and original[name].get("sha256") != args.builds[name].get("sha256"):
+                    raise ValueError(f"{name}: incompatible prepared build")
+        if args.command == "prepare":
+            preparation.prepare(resources, args, profile, backends, Path(args.subject), session)
+            return 0
+        if args.command == "build":
+            print(json.dumps(args.builds, indent=2))
+            return 0
     if args.command == "version":
-        builds = {}
-        for name in ("emu", "image", "classicEmu", "classicImage", "touchImage", "displayImage", "rom"):
+        hashes = {}
+        for name in ("emu", "image", "displayImage", "rom"):
             path = Path(resources[name])
             if name == "emu" and args.emulator:
                 path = args.emulator
             if name == "image" and args.image:
                 path = args.image
             with path.open("rb") as stream:
-                builds[name] = hashlib.file_digest(stream, "sha256").hexdigest()
-        print(json.dumps(dict(resources["manifest"], sha256=builds), indent=2))
+                hashes[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+        print(json.dumps(dict(resources["manifest"], sha256=hashes, builds=args.builds), indent=2))
         return 0
     if args.command == "doctor":
         doctor(resources)
@@ -197,14 +234,21 @@ def run(args, resources):
         args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
         if any(args.out.iterdir()):
             raise ValueError("--out must be empty")
-    backends = ("native", "picoem") if args.backend == "both" else (args.backend,)
     code = 0
     with tempfile.TemporaryDirectory(prefix="rsk-") as directory:
         root = Path(directory)
         store = args.store
+        if args.profile:
+            store = store or root / "store"
+            if store.exists() and any(store.iterdir()):
+                raise ValueError("profile needs a new, empty store")
+            if profile.settings:
+                preparation.prepare(resources, args, profile, backends, store, session)
         if args.restore:
             store = store or root / "store"
             snapshot(args.restore, store)
+        if store and (args.profile or args.restore):
+            (store / preparation.MANIFEST).unlink(missing_ok=True)
         with storage(store) as state, archive(args, root) as image:
             for backend in backends:
                 work = root / backend

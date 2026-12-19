@@ -7,6 +7,22 @@ fn board() -> Board {
     board_with_taps(Vec::new())
 }
 
+#[test]
+fn button_tracks_the_shared_led_and_releases_on_restart() {
+    let mut b = board();
+    let address = inspect::SRAM_BASE;
+    for (state, waiting) in [
+        (rsk_led::STATUS_PROCESSING, false),
+        (rsk_led::STATUS_TOUCH, true),
+    ] {
+        b.chip.plant_sram(address, &[state]);
+        b.indicate(b.chip.touch_indicator(address));
+        assert_eq!(b.touch_asked, waiting);
+    }
+    b.power_up(None).unwrap();
+    assert!(!b.touch_asked);
+}
+
 fn board_with_taps(taps: Vec<crate::taps::Tap>) -> Board {
     let image = std::env::temp_dir().join(format!(
         "rsk-emu-board-{}-{:?}.elf",

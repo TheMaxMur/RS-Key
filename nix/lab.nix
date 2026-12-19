@@ -7,11 +7,12 @@
   nixpkgs,
   ccidOverlay,
   sdl2,
+  revision ? null,
   firmware,
 }:
 let
   inherit (pkgs) lib;
-  version = "2.1.1";
+  version = "2.2.0";
   host = pkgs.stdenv.hostPlatform.rust.rustcTarget;
   emu = builtins.fromTOML (builtins.readFile ../tools/emu/Cargo.toml);
   picoem = pkgs.fetchgit {
@@ -38,7 +39,7 @@ let
       "rp2350-emu-0.2.6" = picoem.outputHash;
     };
   };
-  device = pkgs.stdenv.mkDerivation {
+  mkDevice = features: pkgs.stdenv.mkDerivation {
     pname = "rs-key-lab-device";
     version = emu.package.version;
     src = lib.fileset.toSource {
@@ -80,7 +81,7 @@ let
     disallowedReferences = [ toolchain ];
     buildPhase = ''
       cargo build --frozen --release \
-        --target ${host} --features rsk-fido/advertise-pqc,rsk-fido/composite-pqc
+        --target ${host} ${lib.optionalString (features != [ ]) "--features ${lib.escapeShellArg (lib.concatStringsSep "," features)}"}
     '';
     installPhase = ''
       install -Dm755 target/${host}/release/rsk-emu $out/bin/rsk-emu
@@ -91,10 +92,7 @@ let
       cp ${picoem}/{LICENSE-*,NOTICE} "$out/share/licenses/"
     '';
   };
-  classic = device.overrideAttrs {
-    pname = "rs-key-lab-classic";
-    buildPhase = "cargo build --frozen --release --target ${host}";
-  };
+  device = mkDevice [ ];
   guest = import ./lab-guest.nix {
     inherit
       pkgs
@@ -120,18 +118,22 @@ let
         ];
       };
     };
-  elf = firmware.lib.mkFirmware {
-    name = "lab-firmware";
-    cargoFlags = [
-      "--features"
-      "no-touch,advertise-pqc,composite-pqc"
-    ];
-  };
-  manual = firmware.lib.mkFirmware {
-    name = "lab-manual";
-    features = "advertise-pqc,composite-pqc";
-  };
+  elf = labFirmware firmware.packages.firmware;
+  fw = builtins.fromTOML (builtins.readFile ../firmware/Cargo.toml);
+  supported = builtins.attrNames (builtins.intersectAttrs fw.features emu.features);
+  build = { backend, board, features }:
+    assert lib.all (f: lib.elem f supported) features;
+    if backend == "native" then mkDevice features
+    else labFirmware (firmware.lib.mkFirmware ({
+      name = "lab-firmware";
+      features = lib.concatStringsSep "," (features ++ lib.optional (board != "default") "display");
+    } // lib.optionalAttrs (board != "default") {
+      flashSize = "16M";
+      ledKind = "none";
+      tpChip = if lib.hasSuffix "-v2" board then "cst3530" else "cst328";
+    }));
   arch = pkgs.stdenv.hostPlatform.qemuArch;
+  source = builtins.unsafeDiscardStringContext (builtins.hashString "sha256" (toString device.drvPath + toString elf.drvPath));
   resources = pkgs.writeText "rs-key-lab.json" (
     builtins.toJSON {
       inherit guest arch;
@@ -143,11 +145,11 @@ let
         picoem = emu.dependencies.rp2350-emu.rev;
         qemu = pkgs.qemu_kvm.version;
       };
-      touchImage = "${labFirmware manual}/lab-manual.elf";
+      inherit supported;
+      graph = lib.filterAttrs (k: _: lib.elem k supported) fw.features;
+      inherit source revision;
       emu = "${device}/bin/rsk-emu";
-      image = "${labFirmware elf}/lab-firmware.elf";
-      classicEmu = "${classic}/bin/rsk-emu";
-      classicImage = "${labFirmware firmware.packages.firmware-no-touch}/firmware-no-touch.elf";
+      image = "${elf}/firmware.elf";
       displayImage = "${labFirmware firmware.packages.firmware-display}/firmware-display.elf";
       rom = "${device}/share/bootrom.bin";
       pcsclite = "${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1";
@@ -162,8 +164,7 @@ let
   '';
 in
 {
-  inherit device guest launcher classic;
-  imageElf = labFirmware elf;
-  baselineElf = labFirmware firmware.packages.firmware-no-touch;
+  inherit device guest launcher build source;
+  imageElf = elf;
   image = import ./lab-image.nix { inherit pkgs launcher version; };
 }

@@ -70,4 +70,5 @@ def record(args, backend, work, start, kind, status, message):
             break
     (root / "session.json").write_text(json.dumps(dict(kind=kind, status=status,
                                                       clock=clock_mode(backend, args),
+                                                      build=getattr(args, 'builds', {}).get(backend),
                                                       message=message, seconds=seconds)) + "\n")

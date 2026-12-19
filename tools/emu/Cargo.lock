@@ -1465,6 +1465,7 @@ dependencies = [
  "rsk-display",
  "rsk-fido",
  "rsk-fs",
+ "rsk-led",
  "rsk-mgmt",
  "rsk-oath",
  "rsk-openpgp",

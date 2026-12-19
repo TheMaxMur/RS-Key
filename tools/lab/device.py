@@ -25,7 +25,7 @@ from state import State
 def clock_mode(backend, args):
     if backend == "native":
         return "host"
-    return "cycles" if args.stack or args.panel else "usb"
+    return "cycles" if args.stack or args.panel or getattr(args, "display", False) else "usb"
 
 
 @contextmanager
@@ -59,6 +59,9 @@ def snapshot(source, target):
             raise ValueError("use an empty snapshot destination")
         for file in files:
             shutil.copyfile(file, target / file.name)
+        manifest = source / "manifest.json"
+        if manifest.is_file():
+            shutil.copyfile(manifest, target / manifest.name)
         (target / ".rs-key-lab").touch()
 
 
@@ -166,6 +169,8 @@ class Device:
         else:
             self.usb, self.inspect = ports(2)
         self.manual = args.manual
+        self.display = getattr(args, "display", False)
+        self.auto = backend == "picoem" and not (self.manual or self.display or args.panel)
         self.stack = args.stack
         self.panel = args.panel
         self.pcsc = resources["pcsclite"] if args.wait_pcsc else None
@@ -174,7 +179,7 @@ class Device:
         self.finished = threading.Event()
         self.restarting = threading.Lock()
         self.available = False
-        executable = resources["classicEmu" if args.classic else "emu"]
+        executable = resources["emu"]
         if backend == "native" and args.emulator:
             executable = native_binary(args.emulator)
         self.seed = state
@@ -183,13 +188,12 @@ class Device:
             self.command = [executable, "--usbredir", self.redir]
         else:
             self.command = [executable, "--usbip", f"127.0.0.1:{self.usb}", "--ccid-port", "0", "--fido-port", "0"]
-        if args.manual:
+        if args.manual or self.auto:
             self.command.append("--touch")
         if args.touch_delay is not None:
             self.command.extend(["--auto-touch-ms", str(args.touch_delay)])
         if backend == "picoem":
-            default = ("displayImage" if args.panel else "touchImage" if args.manual else
-                       "classicImage" if args.classic else "image")
+            default = "displayImage" if args.panel or self.display else "image"
             self.command += ["--image", args.image or resources[default], "--rom", resources["rom"]]
             self.command += ["--clock", clock_mode(backend, args)]
             if args.stack or args.panel:
@@ -221,7 +225,7 @@ class Device:
         cmd = [*self.command, "--store", self.state / (self.backend + ".store")]
         if self.redir:
             prepare_socket(self.redir)
-        self.child = self.processes.enter_context(process(cmd, log, pipe=self.manual or bool(self.redir)))
+        self.child = self.processes.enter_context(process(cmd, log, pipe=self.manual or self.auto or bool(self.redir)))
         if self.redir:
             # Opening the socket to probe readiness would claim the only USB connection.
             if not select.select([self.child.stdout], [], [], min(180, timeout))[0]:
@@ -250,7 +254,17 @@ class Device:
                 break
             event = json.loads(line)
             if "waiting" in event:
-                self.live.presence(event)
+                if self.auto and event["waiting"]:
+                    # The emulator rejects a reply after the operation has ended.
+                    child = self.child
+                    if child and child.stdout is stream:
+                        try:
+                            child.stdin.write(f"touch {event['request']}\n".encode())
+                            child.stdin.flush()
+                        except (BrokenPipeError, ValueError):
+                            break
+                elif self.manual:
+                    self.live.presence(event)
             elif self.external and "usbredir" in event:
                 self.live.connection(event["usbredir"] == "attached")
         if self.child and self.child.stdout is stream:

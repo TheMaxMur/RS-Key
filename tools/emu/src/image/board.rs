@@ -273,7 +273,8 @@ struct Board {
     boot_mode: BootMode,
     announced: bool,
     last_whereabouts: Instant,
-    /// A keepalive has already said the key wants a touch.
+    /// CCID and OTP waits share the touch indicator but have no FIDO keepalive.
+    touch_led: Option<u32>,
     touch_asked: bool,
     cut_cycles: Option<u64>,
     cut_at: Option<u64>,
@@ -409,6 +410,17 @@ impl Board {
         }
         let hc = Hc::new(chip.usb.clone());
         Ok(Self {
+            touch_led: if opts.touch && !opts.display {
+                elf.symbol(&["firmware", "led", "LED_STATUS"])
+                    .filter(|s| {
+                        s.size == 1
+                            && (inspect::SRAM_BASE..inspect::SRAM_BASE + inspect::SRAM_LEN)
+                                .contains(&s.value)
+                    })
+                    .map(|s| s.value)
+            } else {
+                None
+            },
             display_input,
             view: (opts.display && !opts.headless).then(super::window::View::new),
             opts,
@@ -470,6 +482,7 @@ impl Board {
     }
 
     fn power_up(&mut self, scratch: Option<[u32; SCRATCH_REGS]>) -> Result<(), String> {
+        self.indicate(false);
         if let Some(input) = &self.display_input {
             input.lock().unwrap().reboot(self.chip.now_ns());
         }
@@ -529,6 +542,11 @@ impl Board {
                 && !view.pump(&mut self.chip)
             {
                 return Ok(End::Quit);
+            }
+            if let Some(address) = self.touch_led
+                && matches!(self.owner, Owner::Usbip { .. })
+            {
+                self.indicate(!dead && self.chip.touch_indicator(address));
             }
             let mut asked = false;
             while let Ok(r) = self.rx.try_recv() {
@@ -958,6 +976,13 @@ impl Board {
         self.device.as_ref()?.fido.map(|(_, o)| o)
     }
 
+    fn indicate(&mut self, waiting: bool) {
+        if self.touch_asked != waiting {
+            crate::presence::announce(waiting);
+            self.touch_asked = waiting;
+        }
+    }
+
     fn poll(&mut self, now: u64) {
         if self.press_until.is_some_and(|t| now >= t) {
             self.chip.press_bootsel(false);
@@ -1024,6 +1049,7 @@ impl Board {
         if let Owner::Usbip { rets, urbs } = &mut self.owner {
             if let Some((seqnum, dir_in, out_len, ep)) = urbs.remove(&c.id) {
                 if self.opts.touch
+                    && self.touch_led.is_none()
                     && dir_in
                     && self
                         .device

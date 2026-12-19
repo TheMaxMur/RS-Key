@@ -13,6 +13,16 @@ name = "rsk-emu"
 path = "src/main.rs"
 
 [features]
+advertise-pqc = ["rsk-fido/advertise-pqc"]
+composite-pqc = ["rsk-fido/composite-pqc"]
+always-uv = ["rsk-fido/always-uv"]
+strong-pin = ["rsk-fido/strong-pin", "rsk-display/strong-pin"]
+pinplus = ["rsk-fido/pinplus", "rsk-display/pinplus"]
+strict-up = ["rsk-fido/strict-up"]
+strict-config = ["rsk-display/strict-config"]
+fips-profile = ["rsk-fido/fips-profile", "rsk-piv/fips-profile", "rsk-display/fips-profile"]
+preview-sign = ["rsk-fido/preview-sign"]
+ea-conformance-rpid = ["rsk-fido/ea-conformance-rpid"]
 fido-conformance = ["rsk-fido/fido-conformance"]
 # Run the emulator with the CTAP 2.3 `largeBlob` extension in place of the CTAP
 # 2.1 pair, so that swap can be driven over a socket with no board.
@@ -31,6 +41,7 @@ rsk-fs = { path = "../../crates/rsk-fs" }
 rsk-usb = { path = "../../crates/rsk-usb" }
 rsk-crypto = { path = "../../crates/rsk-crypto" }
 rsk-fido = { path = "../../crates/rsk-fido" }
+rsk-led = { path = "../../crates/rsk-led" }
 rsk-openpgp = { path = "../../crates/rsk-openpgp" }
 # The panel's own RSA generate: the sieve, the stepper it drives with a progress
 # tick, and the public-key DO its test reads the result back from. It is already
