@@ -69,11 +69,14 @@ def wait_permissions(node):
         time.sleep(0.1)
 
 
-def prepare_reader(required, hid=None):
-    if hid:
-        wait_permissions(usb_parent(hid))
+def prepare_reader(required, hid=None, raw_usb=False):
+    if not required and not raw_usb:
+        return
+    node = usb_parent(hid) if hid else None
+    if node:
+        wait_permissions(node)
     if required:
-        options = {"node": usb_parent(hid)} if hid else {}
+        options = {"node": node} if node else {}
         os.environ["RSK_LAB_READER"] = wait_for_reader(os.environ["RSK_LAB_PCSCLITE"], **options)
 
 
@@ -84,7 +87,7 @@ def detach():
     subprocess.run(["usbip", "detach", "-p", str(port)], check=True)
 
 
-def reattach(number, wait_pcsc):
+def reattach(number, wait_pcsc, raw_usb):
     detach()
     end = time.monotonic() + 60
     while list(discover("vhci_hcd")):
@@ -97,7 +100,7 @@ def reattach(number, wait_pcsc):
     while not Path(f"/out/resume-{number}").exists():
         time.sleep(0.1)
     hid = attach(False)
-    prepare_reader(wait_pcsc, hid)
+    prepare_reader(wait_pcsc, hid, raw_usb)
     path = Path(f"/out/attached-{number}")
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(dict(hid=hid, reader=os.environ.get("RSK_LAB_READER"))))
@@ -128,12 +131,12 @@ def watch(request, interfaces, hid, controller):
                 result = {}
             elif action == "connect":
                 hid = attach(request["redir"])
-                prepare_reader(request["wait_pcsc"], hid)
+                prepare_reader(request["wait_pcsc"], hid, request["usb"])
                 result = interfaces.install(hid, discover(controller, keyboard=True))
             elif action in ("reset", "host-reset"):
                 with open(device_path(usb_parent(hid)), "rb+") as usb:
                     fcntl.ioctl(usb, 0x5514)
-                prepare_reader(request["wait_pcsc"], hid)
+                prepare_reader(request["wait_pcsc"], hid, request["usb"])
                 interfaces.remove()
                 result = interfaces.install(hid, discover(controller, keyboard=True))
             else:
@@ -162,7 +165,7 @@ def main():
     try:
         request = json.loads(Path("/lab/request.json").read_text())
         hid = attach(request["redir"])
-        prepare_reader(request["wait_pcsc"], hid)
+        prepare_reader(request["wait_pcsc"], hid, request["usb"])
         controller = "xhci_hcd" if request["redir"] else "vhci_hcd"
         interfaces = Interfaces(request)
         ready = interfaces.install(hid, discover(controller, keyboard=True))

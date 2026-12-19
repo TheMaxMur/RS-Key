@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab checks the card status before starting PC/SC clients, skips the
+  USB permission wait for HID-only clients and reports QEMU exits when
+  the guest fails to return a result.
 - Lab 2.1.1 uses the same picoem timer support in Cargo and Nix builds.
   The launcher selects USB timing for live guests and cycle timing for
   stack and display measurements. Session reports record the choice.

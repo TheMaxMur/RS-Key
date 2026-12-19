@@ -31,8 +31,10 @@ repeated runs. The command gets its name in `RSK_LAB_READER`.
 Use a dedicated Linux runner with usbip, the vhci_hcd kernel module
 and read/write permission on the virtual HID node. For smart cards,
 start pcscd with a CCID driver that recognizes 1209:f1d2.
-Use `--wait-pcsc` to wait for a single RS-Key reader and provide its
-name in `RSK_LAB_READER`.
+With `--wait-pcsc`, Lab matches a single reader to the USB parent and
+serial, waits for PC/SC to report a present, responsive card and sets
+`RSK_LAB_READER`. This status check never opens a card connection or
+repeats a client command.
 Run the test as your normal user.
 
 ```sh

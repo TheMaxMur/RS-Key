@@ -97,7 +97,7 @@ def run(request, hid, streams, reattach, interfaces):
     status = 0
     for index in range(request["repeat"]):
         if index:
-            hid = reattach(index, request["wait_pcsc"])
+            hid = reattach(index, request["wait_pcsc"], request["usb"])
             from guest import discover
             interfaces.install(hid, discover("vhci_hcd", keyboard=True))
         output = Path("/out/files") if request["export"] else None

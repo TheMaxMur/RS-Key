@@ -70,16 +70,17 @@ def test_exit_stops_a_running_device(tmp_path):
     assert child.poll() is not None
 
 
-def test_clean_qemu_exit_requires_a_guest_result(tmp_path, monkeypatch):
+@pytest.mark.parametrize("exit_code", [0, -9])
+def test_qemu_exit_requires_a_guest_result(tmp_path, monkeypatch, exit_code):
     @contextmanager
     def spawn(args, log, **kwargs):
         log.write_text("device ready")
-        yield SimpleNamespace(poll=lambda: 0, returncode=0)
+        yield SimpleNamespace(poll=lambda: exit_code, returncode=exit_code)
 
     monkeypatch.setattr(machine, "process", spawn)
     monkeypatch.setattr(machine, "command", lambda *args: [])
     key = SimpleNamespace(usb=1, backend="native", work=tmp_path)
-    with pytest.raises(RuntimeError, match="without a valid result"):
+    with pytest.raises(RuntimeError, match=f"without a valid result .*QEMU exit {exit_code}"):
         machine.boot({"arch": "x86_64"}, key, lab.parse(["exec", "--", "true"]), None, None)
 
 
@@ -294,6 +295,7 @@ def test_client_waits_for_pcsc_and_rejects_ambiguous_readers(monkeypatch):
     replies = iter([set(), {b"RS-Key"}, {b"RS-Key (A)", b"RS-Key (B)"}])
     monkeypatch.setattr(reader, "CDLL", lambda _: None)
     monkeypatch.setattr(reader, "readers", lambda _: next(replies))
+    monkeypatch.setattr(reader, "card_status", lambda *_: (True, "ready"))
     assert reader.wait_for_reader("unused") == "RS-Key"
     with pytest.raises(RuntimeError, match="multiple"):
         reader.wait_for_reader("unused")
@@ -369,6 +371,7 @@ def test_reader_must_disappear_even_if_its_name_will_be_reused(monkeypatch):
     replies = iter([{b"RS-Key (old)"}, set(), {b"RS-Key (old)"}])
     monkeypatch.setattr(reader, "CDLL", lambda _: None)
     monkeypatch.setattr(reader, "readers", lambda _: next(replies))
+    monkeypatch.setattr(reader, "card_status", lambda *_: (True, "ready"))
     reader.wait_removed("unused", "RS-Key (old)")
     assert reader.wait_for_reader("unused") == "RS-Key (old)"
 
@@ -415,3 +418,43 @@ def test_image_clock(tmp_path, option):
     resources = dict(emu="emu", image="elf", displayImage="panel", rom="rom")
     key = device.Device(resources, "picoem", args, tmp_path, tmp_path)
     assert key.command[key.command.index("--clock") + 1] == ("cycles" if option else "usb")
+
+
+def test_wait_pcsc_checks_card_status_after_identification(monkeypatch):
+    import reader
+    events = []
+    states = iter([None, 0x0008, 0x0010, 0x0220, 0x0020])
+
+    class PCSC:
+        def SCardEstablishContext(self, *args):
+            return 0
+
+        def SCardGetStatusChange(self, context, timeout, state, count):
+            assert state._obj.reader == b"RS-Key (abc)" and timeout == 0 and count == 1
+            events.append("status")
+            event = next(states)
+            if event is None:
+                return 0x80100017
+            state._obj.event = event
+            return 0
+
+        def SCardReleaseContext(self, context):
+            events.append("release")
+
+    monkeypatch.setattr(reader, "CDLL", lambda _: PCSC())
+    monkeypatch.setattr(reader, "readers", lambda _: {b"RS-Key (abc)"})
+    monkeypatch.setattr(reader, "reader_owned", lambda *a: events.append("owner"))
+    monkeypatch.setattr(reader.time, "sleep", lambda _: None)
+    assert reader.wait_for_reader("unused", node="usb") == "RS-Key (abc)"
+    assert events == ["owner", "status", "release"] * 5
+
+
+def test_hid_only_does_not_wait_for_pcsc_permissions(monkeypatch):
+    import guest
+    monkeypatch.setattr(guest, "usb_parent", lambda hid: "usb")
+    calls = []
+    monkeypatch.setattr(guest, "wait_permissions", calls.append)
+    guest.prepare_reader(False, "hid")
+    assert not calls
+    guest.prepare_reader(False, "hid", raw_usb=True)
+    assert calls == ["usb"]

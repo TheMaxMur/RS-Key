@@ -137,7 +137,7 @@ def boot(resources, device, args, image, out, control=None):
     if vm.returncode or result.is_symlink() or not result.is_file() or result.stat().st_size > 65536:
         with console.open("rb") as stream:
             stream.seek(max(0, console.stat().st_size - 1000))
-            raise Lost("guest shut down without a valid result: " +
+            raise Lost(f"guest shut down without a valid result (QEMU exit {vm.returncode}): " +
                        stream.read().decode(errors="replace"))
     reply = json.loads(result.read_text())
     if not isinstance(reply, dict) or type(reply.get("exit")) is not int or not 0 <= reply["exit"] <= 255:

@@ -16,7 +16,12 @@ add `--results runs` and capture launcher stderr separately.
 | Busy store | Stop the owning command. Snapshot after shutdown. Do not remove the lock file. Avoid simultaneous writers even across containers. |
 | Wrong architecture | Build the test image for the architecture from `version`. A native emulator must be a compatible executable Linux ELF. A firmware ELF belongs to picoem. |
 | Pending touch | Read `device status` on the right socket. Respond to the current request once. After a disconnect, timeout or event gap take a new snapshot of status. |
-| Missing result | Check the launcher log for early failures, guest memory pressure, interrupted startup or a lost emulator. Use separate empty directories for results and artifacts. |
+| Missing result | Check the launcher log and QEMU exit status. A negative value identifies the signal. For SIGKILL, check the host memory log and container limits before attributing the failure to memory pressure. Use separate empty directories for results and artifacts. |
+
+For slow or translated hosts, run one VM at a time first. Record the
+first result separately from any repeat under a different load. A card
+can become unavailable after discovery. Preserve the client error and
+check the guest log before repeating a transaction.
 
 When sharing a problem, include a minimal command, versions, event
 sequence, error code and elapsed times. Redact personal paths and reader

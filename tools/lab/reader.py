@@ -3,9 +3,38 @@
 
 """Optional PC/SC readiness on a Linux host."""
 
-from ctypes import byref, c_long, c_ulong, CDLL, create_string_buffer
+from ctypes import byref, c_char_p, c_long, c_ubyte, c_ulong, c_void_p, CDLL, create_string_buffer, Structure
 from pathlib import Path
 import time
+
+
+# SCARD_READERSTATE from the Linux pcsclite ABI.
+class ReaderState(Structure):
+    _fields_ = [("reader", c_char_p), ("user", c_void_p), ("current", c_ulong),
+                ("event", c_ulong), ("size", c_ulong), ("atr", c_ubyte * 33)]
+
+
+PRESENT = 0x0020
+NOT_READY = 0x0004 | 0x0008 | 0x0010 | 0x0200  # unknown, unavailable, empty, mute
+TRANSIENT = {0x80100009, 0x8010000A, 0x80100017}  # unknown reader, timeout, reader unavailable
+
+
+def card_status(library, name):
+    context = c_long()
+    if library.SCardEstablishContext(2, None, None, byref(context)):
+        raise RuntimeError("PC/SC unavailable, check pcscd")
+    try:
+        # A zero-timeout snapshot does not take a connection or reset the card.
+        state = ReaderState(reader=name.encode())
+        result = library.SCardGetStatusChange(context, 0, byref(state), 1) & 0xFFFFFFFF
+        if result in TRANSIENT:
+            return False, f"SCardGetStatusChange {result:#x}"
+        if result:
+            raise RuntimeError(f"SCardGetStatusChange failed ({result:#x})")
+        ready = bool(state.event & PRESENT and not state.event & NOT_READY)
+        return ready, f"card state {state.event:#x}"
+    finally:
+        library.SCardReleaseContext(context)
 
 
 def readers(library):
@@ -78,6 +107,7 @@ def wait_removed(path, name, timeout=30):
 def wait_for_reader(path, timeout=30, *, node=None):
     library = CDLL(path)
     end = time.monotonic() + timeout
+    detail = "reader missing"
     while time.monotonic() < end:
         found = readers(library)
         if len(found) > 1:
@@ -86,6 +116,10 @@ def wait_for_reader(path, timeout=30, *, node=None):
             name = found.pop().decode()
             if node is not None:
                 reader_owned(node, name)
-            return name
+            ready, detail = card_status(library, name)
+            if ready:
+                return name
+        else:
+            detail = "reader missing"
         time.sleep(0.25)
-    raise TimeoutError("no RS-Key PC/SC reader, check the CCID driver for 1209:f1d2")
+    raise TimeoutError(f"RS-Key PC/SC not ready ({detail}), check the CCID driver for 1209:f1d2")
