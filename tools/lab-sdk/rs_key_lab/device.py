@@ -4,12 +4,13 @@
 """One JSON frame per connection. Clients own their event cursor."""
 
 from dataclasses import dataclass
+import base64
 import itertools
 import json
 from pathlib import Path
 import socket
 import time
-from typing import Any
+from typing import Any, Callable
 
 IDS = itertools.count(1)
 LIMIT = 65536
@@ -58,9 +59,18 @@ class Event:
     request: str | None
 
 
+@dataclass(frozen=True)
+class Prompt:
+    request: str
+    kind: str
+    purpose: str
+    choices: tuple[str, ...] = ()
+
+
 class Device:
     def __init__(self, path: str | Path):
         self.socket = Path(path)
+        self._running: Callable[[], None] | None = None
 
     def request(self, action: str, **fields: Any) -> Any:
         identity = next(IDS)
@@ -123,6 +133,51 @@ class Device:
         if not value:
             raise StaleRequest("stale", "presence request expired")
         return value
+
+    def prompt(self) -> Prompt | None:
+        data = self.request("prompt")
+        if data is None:
+            return None
+        return Prompt(data["request"], data["kind"], data["purpose"], tuple(data.get("choices", ())))
+
+    def wait_for_prompt(self, kind: str, timeout: float = 180) -> Prompt:
+        if kind not in ("presence", "selection", "confirmation", "pin"):
+            raise ValueError("unknown device prompt")
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self._running:
+                self._running()
+            try:
+                prompt = self.prompt()
+                if prompt and prompt.kind == kind:
+                    return prompt
+            except (FileNotFoundError, ConnectionRefusedError):
+                if not self._running:
+                    raise
+            time.sleep(0.1)
+        raise TimeoutError(f"waiting for {kind}")
+
+    def enter_pin(self, request: str, pin: str) -> None:
+        self.request("enter-pin", request=request, pin=pin)
+
+    def approve(self, request: str) -> None:
+        self.request("approve", request=request)
+
+    def select(self, request: str, choice: str) -> None:
+        self.request("select", request=request, choice=choice)
+
+    def frame(self) -> bytes:
+        pixels = bytearray()
+        identity = None
+        while len(pixels) < 153600:
+            part = self.request("frame", offset=len(pixels), frame=identity)
+            identity = identity or part["frame"]
+            data = base64.b64decode(part["data"], validate=True)
+            if (part["frame"] != identity or part["offset"] != len(pixels)
+                    or part["size"] != 153600 or not data or len(pixels) + len(data) > part["size"]):
+                raise ProtocolError("frame", "inconsistent panel frame")
+            pixels.extend(data)
+        return bytes(pixels)
 
     def touch(self, request: str) -> None:
         self.request("touch", request=request)

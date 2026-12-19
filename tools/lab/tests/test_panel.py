@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+"""Panel controller tests use the same socket as the SDK and CLI."""
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab-sdk"))
+import builds
+import container
+import control
+import device
+import lab
+import panel
+import reader
+import rskey
+from profiles import DISPLAY, Profile
+from rs_key_lab import Device, LabError, StaleRequest
+
+
+@pytest.fixture
+def screen(monkeypatch):
+    with tempfile.TemporaryDirectory(dir="/tmp") as name, ExitStack() as stack:
+        root = Path(name)
+        args = lab.parse(["--control", str(root / "c"), "exec", "--", "true"])
+        args.display = True
+        key = device.Device({"emu": "emu"}, "native", args, root, root)
+        key.child = SimpleNamespace(poll=lambda: None)
+        ctl = control.Control(key, args)
+        calls = []
+        glass = ctl.screen
+        glass.info = lambda: {"sleeping": "false"}
+        glass.frame = lambda: [0] * 76800
+        glass.armed = lambda: None
+        glass.send = calls.append
+        glass.digits = lambda value, scope: calls.append(scope)
+        glass.tap = lambda *point: calls.append("tap")
+        monkeypatch.setattr(panel, "describe", lambda frame: ("pin", "fido", {}))
+        control.start_server(ctl, stack)
+        control.start_server(ctl, stack, root / "limited")
+        yield ctl, Device(root / "c"), calls
+
+
+def test_one_answer_and_no_values_in_events(screen):
+    ctl, api, calls = screen
+    status = api.status()
+    first = api.wait_for_prompt("pin")
+    assert first == api.prompt()
+    with ThreadPoolExecutor(2) as pool:
+        sent = [pool.submit(api.enter_pin, first.request, "private-fixture") for _ in range(2)]
+        errors = [future.exception() for future in sent]
+    assert calls == ["fido"] and errors.count(None) == 1
+    assert any(isinstance(error, StaleRequest) for error in errors)
+    assert api.prompt() is None
+    assert "private-fixture" not in json.dumps(api.request("events", session=status.session, after=0))
+    ctl.device.live.connection(True)
+    assert api.prompt().request != first.request
+
+
+def test_frames_are_consistent_and_limited_socket_gets_none(screen):
+    ctl, api, _ = screen
+    data = bytes(range(256)) * 600
+    ctl.screen.read = lambda: data
+    first = api.request("frame")
+    assert len(json.dumps(first)) < rskey.LIMIT
+    assert api.frame() == data
+    with pytest.raises(StaleRequest):
+        api.request("frame", offset=panel.CHUNK, frame=first["frame"])
+    restricted = Device(api.socket.with_name("limited"))
+    for name in ("frame", "panel", "enter-pin", "press", "claim", "prompt", "stop"):
+        with pytest.raises(LabError) as error:
+            restricted.request(name)
+        assert error.value.code == "forbidden"
+
+
+def test_handoff_does_not_confirm_or_restart(screen):
+    ctl, api, calls = screen
+    lease = api.request("claim")["lease"]
+    with pytest.raises(LabError, match="another controller"):
+        api.request("claim")
+    with pytest.raises(LabError, match="controller"):
+        api.approve(api.prompt().request)
+    api.request("yield", lease=lease)
+    assert calls == ["panel-release"]
+    assert not ctl.stopped.is_set()
+    with pytest.raises(LabError, match="invalid contact"):
+        api.request("press", x=1, y=320, duration=100)
+
+
+def test_wrong_prompt_and_unrecognized_screen(screen, monkeypatch):
+    ctl, api, calls = screen
+    p = api.prompt()
+    with pytest.raises(LabError, match="match"):
+        api.approve(p.request)
+    monkeypatch.setattr(panel, "describe", lambda frame: None)
+    assert api.prompt() is None
+    with pytest.raises(StaleRequest):
+        api.enter_pin(p.request, "private-fixture")
+    assert not calls
+    ctl.screen.known = False
+    assert "frame" in api.capabilities().actions
+    assert "enter-pin" not in api.capabilities().actions
+
+
+def test_cli_prompt_and_one_pin_file(screen, tmp_path, capsys):
+    _, api, calls = screen
+    path = tmp_path / "input"
+    path.write_text("test-only\n")
+    path.chmod(0o600)
+    prefix = ["--control", str(api.socket)]
+    control.client(lab.parse([*prefix, "--kind", "pin", "device", "wait-for-prompt"]))
+    prompt = json.loads(capsys.readouterr().out)
+    args = lab.parse([*prefix, "--request", prompt["request"], "--pin-file", str(path),
+                      "device", "enter-pin"])
+    assert "test-only" not in repr(args)
+    assert control.client(args) == 0
+    assert calls == ["fido"] and "test-only" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("backend", ["native", "picoem"])
+def test_profile_needs_an_input_owner(tmp_path, backend):
+    res = dict(emu="emulator", displayImage="firmware", rom="rom")
+    profile = Profile(DISPLAY, (), {})
+    with pytest.raises(ValueError, match="input"):
+        builds.resolve(lab.parse([]), res, profile, [backend])
+    args = lab.parse(["--ui"])
+    builds.resolve(args, res, profile, [backend])
+    cmd = device.Device(res, backend, args, tmp_path, tmp_path).command
+    assert "--panel-socket" in cmd and "--inspect-port" not in cmd and "--touch" not in cmd
+    if backend == "picoem":
+        assert "cycles" in cmd
+
+
+def test_no_information_in_builder_except_build_options(tmp_path, monkeypatch):
+    path = tmp_path / "key.toml"
+    path.write_text('version=1\n[fido]\npin={secret="private-alias"}\n')
+    args = lab.parse(["--features", "strict-up", "--profile", str(path),
+                      "--cache", str(tmp_path / "cache"), "build"])
+    commands = []
+    monkeypatch.setattr(container.subprocess, "run", lambda cmd, **kw: commands.append(cmd))
+    monkeypatch.setenv("RSK_LAB_BUILDER_IMAGE", "local-builder")
+    container.build_inputs(args, tmp_path, "")
+    assert "private-alias" not in (tmp_path / "build.toml").read_text()
+    assert "strict-up" in (tmp_path / "build.toml").read_text()
+    assert str(path) not in repr(commands) and "docker.sock" not in repr(commands)
+    args.offline = True
+    assert not container.build_inputs(args, tmp_path, "")
+    assert len(commands) == 1
+
+
+def test_usb_reenumeration_waits_for_one_proven_reader(monkeypatch):
+    samples = iter([{b"RS-Key", b"RS-Key old"}, {b"RS-Key"}])
+    verified = []
+    monkeypatch.setattr(reader, "readers", lambda _: next(samples))
+    monkeypatch.setattr(reader, "CDLL", lambda _: None)
+    monkeypatch.setattr(reader, "reader_owned", lambda node, name: verified.append((node, name)))
+    monkeypatch.setattr(reader, "card_status", lambda *_: (True, "ready"))
+    assert reader.wait_for_reader("unused", node="parent") == "RS-Key"
+    assert verified == [("parent", "RS-Key")]

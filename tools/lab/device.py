@@ -57,12 +57,19 @@ def snapshot(source, target):
         target.mkdir(mode=0o700, exist_ok=True)
         if target.is_symlink() or any(target.iterdir()):
             raise ValueError("use an empty snapshot destination")
-        for file in files:
-            shutil.copyfile(file, target / file.name)
-        manifest = source / "manifest.json"
-        if manifest.is_file():
-            shutil.copyfile(manifest, target / manifest.name)
-        (target / ".rs-key-lab").touch()
+        metadata = [source / name for name in ("manifest.json", ".build.json") if (source / name).is_file()]
+        created = []
+        try:
+            for file in [*files, *metadata]:
+                destination = target / file.name
+                with file.open("rb") as src, destination.open("xb") as dest:
+                    created.append(destination)
+                    shutil.copyfileobj(src, dest)
+            (target / ".rs-key-lab").touch(exist_ok=False)
+        except BaseException:
+            for path in created:
+                path.unlink(missing_ok=True)
+            raise
 
 
 def ports(count):
@@ -142,7 +149,7 @@ def remove_socket(path, owned):
         pass
 
 
-def native_binary(path):
+def native_binary(path, *, display=False):
     path = path.resolve(strict=True)
     machine = {"x86_64": 62, "aarch64": 183}.get(platform.machine())
     with path.open("rb") as stream:
@@ -154,6 +161,8 @@ def native_binary(path):
     if (not isinstance(caps, dict) or caps.get("api") != 1 or caps.get("events") != 2 or
             caps.get("os") != "linux" or caps.get("arch") != platform.machine()):
         raise ValueError("incompatible rsk-emu capabilities")
+    if display and caps.get("panel") != 1:
+        raise ValueError("this emulator does not support a headless panel")
     return path
 
 
@@ -188,6 +197,8 @@ class Device:
             self.command = [executable, "--usbredir", self.redir]
         else:
             self.command = [executable, "--usbip", f"127.0.0.1:{self.usb}", "--ccid-port", "0", "--fido-port", "0"]
+        if self.display:
+            self.command += ["--display", "--headless", "--panel-socket", work / "screen"]
         if args.manual or self.auto:
             self.command.append("--touch")
         if args.touch_delay is not None:
@@ -208,24 +219,37 @@ class Device:
         return directory
 
     @contextmanager
-    def running(self, timeout):
+    def running(self, timeout, *, defer=False):
         with ExitStack() as stack:
             self.processes = stack
-            self.start(timeout)
+            self.start(timeout, defer=defer)
             try:
                 yield self
             finally:
                 self.finished.set()
                 self.live.connection(False)
 
-    def start(self, timeout):
+    def start(self, timeout, *, defer=False):
         self.live.connection(False)
         self.available = False
         log = self.work / "device.log"
         cmd = [*self.command, "--store", self.state / (self.backend + ".store")]
+        if self.display:
+            self.processes.callback((self.work / "screen").unlink, missing_ok=True)
         if self.redir:
             prepare_socket(self.redir)
         self.child = self.processes.enter_context(process(cmd, log, pipe=self.manual or self.auto or bool(self.redir)))
+        if defer:
+            deadline = time.monotonic() + min(timeout, 180)
+            while not (self.work / "screen").is_socket():
+                if self.child.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError("no panel endpoint from emulator")
+                time.sleep(0.05)
+            return
+        self.wait_export(timeout)
+
+    def wait_export(self, timeout):
+        log = self.work / "device.log"
         if self.redir:
             # Opening the socket to probe readiness would claim the only USB connection.
             if not select.select([self.child.stdout], [], [], min(180, timeout))[0]:

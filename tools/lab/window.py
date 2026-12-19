@@ -1,0 +1,155 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+"""Optional host-only window. All input goes through the public controller."""
+
+import base64
+import os
+import struct
+import sys
+import time
+
+import rskey
+
+
+def python():
+    return os.environ.get("RSK_LAB_TK", sys.executable)
+
+
+def available():
+    if sys.platform != "darwin" and not os.getenv("DISPLAY"):
+        raise ValueError("no graphical display, use --control without --ui")
+    if python() != sys.executable and not os.getenv("RSK_LAB_WINDOW_CHILD"):
+        return None
+    try:
+        import tkinter
+    except ImportError:
+        raise ValueError("install the Lab window or use --control without --ui") from None
+    return tkinter
+
+
+def picture(api):
+    raw = bytearray()
+    identity = None
+    while len(raw) < 153600:
+        chunk = api.request("frame", offset=len(raw), frame=identity)
+        identity = identity or chunk["frame"]
+        data = base64.b64decode(chunk["data"], validate=True)
+        if (chunk["offset"] != len(raw) or chunk["frame"] != identity or not data
+                or chunk["size"] != 153600 or len(raw) + len(data) > 153600):
+            raise RuntimeError("stale frame")
+        raw.extend(data)
+    rgb = bytes(channel for pixel, in struct.iter_unpack(">H", raw)
+                for channel in ((pixel >> 11) * 255 // 31, ((pixel >> 5) & 63) * 255 // 63,
+                                (pixel & 31) * 255 // 31))
+    return b"P6\n240 320\n255\n" + rgb
+
+
+def show(api):
+    tk = available()
+    if tk is None:
+        os.environ["RSK_LAB_WINDOW_CHILD"] = "1"
+        os.execv(python(), [python(), "-B", __file__, str(api.socket)])
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        raise RuntimeError("cannot open a display, use --control without --ui") from None
+    root.title("RS-Key Lab")
+    root.resizable(False, False)
+    heading = tk.Label(root, pady=10)
+    heading.pack()
+    status = tk.Label(root, pady=8)
+    status.pack(side="bottom")
+    state = api.status()
+    actions = state["actions"]
+    display = "frame" in actions
+    if not display and "touch" not in actions:
+        root.destroy()
+        raise ValueError("start the key with --manual or a display board")
+    token = api.request("claim")["lease"]
+    held = False
+    current = None
+    updated = 0.0
+
+    def send(action, **fields):
+        try:
+            return api.request(action, lease=token, **fields)
+        except (OSError, RuntimeError) as error:
+            status.config(text=str(error))
+            return None
+
+    def release(event=None):
+        nonlocal held
+        if held:
+            send("release")
+        held = False
+
+    def press(event):
+        nonlocal held
+        if token and time.monotonic() - updated < 2:
+            held = bool(send("press", x=event.x // 2, y=event.y // 2, duration=5000))
+
+    def toggle():
+        nonlocal token
+        if token:
+            release()
+            send("yield")
+            token = None
+        else:
+            answer = send("claim")
+            token = answer and answer["lease"]
+        transfer.config(text="Return control" if token else "Take control")
+
+    if display:
+        screen = tk.Label(root, borderwidth=0, highlightthickness=0, padx=0, pady=0)
+        screen.pack()
+        screen.bind("<ButtonPress-1>", press)
+        screen.bind("<ButtonRelease-1>", release)
+        screen.bind("<Leave>", release)
+        root.bind("<FocusOut>", release)
+        tk.Button(root, text="Wake", command=lambda: token and send("wake")).pack(fill="x")
+    else:
+        buttons = []
+        for action in ("touch", "deny"):
+            if action in actions:
+                button = tk.Button(root, text=action.capitalize(), width=24, height=2, state="disabled",
+                                   command=lambda verb=action: send(verb, request=current))
+                button.pack()
+                buttons.append(button)
+    transfer = tk.Button(root, text="Return control", command=toggle)
+    transfer.pack(fill="x")
+
+    def refresh():
+        nonlocal current, updated
+        try:
+            row = api.status()
+            heading.config(text=f"{row['backend']} · {row['transport']} · " +
+                           ("USB connected" if row["usb"] else "USB disconnected"))
+            if display:
+                screen.image = tk.PhotoImage(data=picture(api), format="PPM").zoom(2)
+                screen.config(image=screen.image)
+                updated = time.monotonic()
+            else:
+                current = row["request"]
+                for button in buttons:
+                    button.config(state="normal" if token and current else "disabled")
+            status.config(text="Waiting for touch" if row["waiting"] else "Connected to controller")
+        except (OSError, RuntimeError, ValueError):
+            updated = 0
+            status.config(text="Device unavailable · stale view")
+            release()
+        root.after(100, refresh)
+
+    def close():
+        if token:
+            toggle()
+        root.destroy()
+
+    root.protocol("WM_DELETE_WINDOW", close)
+    refresh()
+    root.mainloop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(show(rskey.Device(sys.argv[1])))

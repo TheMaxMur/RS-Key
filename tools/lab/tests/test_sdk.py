@@ -179,19 +179,15 @@ def test_owned_control_socket_depends_on_launcher(platform, tmp_path, monkeypatc
     with Session() as session:
         session.exec(["true"])
         session.run(archive)
+        assert all(str(session.device.socket) in argv for argv in commands)
         if platform == "darwin":
             for argv in commands:
-                assert "--control" not in argv
                 docker = container.command(argv, "lab:test")
                 assert "/lab-results" in docker and "/lab-store" in docker
-            with pytest.raises(LabError, match="Linux"):
-                session.device.status()
-        else:
-            assert all(str(session.device.socket) in argv for argv in commands)
+                assert "/tmp/key/control" in docker and str(session.device.socket) not in docker
 
 
-def test_darwin_manual_requires_linux(monkeypatch):
-    monkeypatch.setattr(sys, "platform", "darwin")
-    with pytest.raises(LabError, match="Linux"):
-        with Session(manual=True):
-            pass
+def test_darwin_separates_host_control_and_guest_input():
+    docker = container.command(["--ui", "--control", "/private/ctl", "exec", "--", "client"], "lab:test")
+    assert "/private/ctl" not in docker and "RSK_LAB_HOST_WINDOW=1" in docker
+    assert "--network=none" in docker and docker[-2:] == ["--", "client"]

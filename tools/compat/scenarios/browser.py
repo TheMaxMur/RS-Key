@@ -17,11 +17,12 @@ from fido2.webauthn import PublicKeyCredentialRpEntity, PublicKeyCredentialUserE
 from .fido import require
 
 
-def run():
+def run(policy="discouraged"):
     with HTTPServer(("127.0.0.1", 0), Handler) as http, tempfile.TemporaryDirectory() as profile:
         url = f"http://localhost:{http.server_port}"
         rp = PublicKeyCredentialRpEntity(id="localhost", name="RS-Key Lab")
         http.rp = Fido2Server(rp, verify_origin=lambda origin: origin == url)
+        http.policy = policy
         http.step = "start"
         http.failure = None
         http.timeout = 1
@@ -41,7 +42,8 @@ def run():
                     firefox.wait(timeout=10)
                 except subprocess.TimeoutExpired:
                     firefox.kill()
-    return {"browser": "firefox", "registered": True, "authenticated": True}
+    return dict(browser="firefox", registered=True, authenticated=True, policy=policy,
+                registration_flags=http.registration, assertion_flags=http.assertion)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -77,16 +79,19 @@ class Handler(BaseHTTPRequestHandler):
         if http.step == "start":
             user = PublicKeyCredentialUserEntity(id=os.urandom(16), name="lab", display_name="Lab")
             options, http.state = http.rp.register_begin(
-                user, authenticator_attachment="cross-platform", user_verification="discouraged")
+                user, authenticator_attachment="cross-platform", user_verification=http.policy)
             http.step = "register"
             return dict(options.public_key)
         if http.step == "register":
             auth = http.rp.register_complete(http.state, body)
+            http.registration = int(auth.flags)
             http.key = auth.credential_data
-            options, http.state = http.rp.authenticate_begin([http.key], user_verification="discouraged")
+            options, http.state = http.rp.authenticate_begin([http.key], user_verification=http.policy)
             http.step = "authenticate"
             return dict(options.public_key)
         key = http.rp.authenticate_complete(http.state, [http.key], body)
         require(key.credential_id == http.key.credential_id, "unexpected browser credential")
+        from fido2.webauthn import AuthenticationResponse
+        http.assertion = int(AuthenticationResponse.from_dict(body).response.authenticator_data.flags)
         http.step = "done"
         return {}

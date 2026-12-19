@@ -60,6 +60,9 @@ jobs:
         run: |
           nix build .#rs-key-lab-image
           docker load < result
+          nix build .#rs-key-lab-builder -o builder.tar.gz
+          docker load < builder.tar.gz
+          docker run --rm --network=none rs-key-lab-builder:local --backend both
           test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' rs-key-lab:local)" = "linux/$ARCH"
           nix build .#rs-key-tests-smoke -o tests.tar
           bash tools/compat/smoke.sh rs-key-lab:local tests.tar
@@ -97,9 +100,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          ref="$IMAGE:sha-$GITHUB_SHA-$ARCH"
-          docker tag rs-key-lab:local "$ref"
-          docker push "$ref"
+          for suffix in "" "-builder"; do
+            ref="$IMAGE$suffix:sha-$GITHUB_SHA-$ARCH"
+            docker tag "rs-key-lab$suffix:local" "$ref"
+            docker push "$ref"
+          done
 
   publish:
     needs: build
@@ -119,14 +124,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tags=(--tag "$IMAGE:$GITHUB_REF_NAME" --tag "$IMAGE:sha-$GITHUB_SHA")
+          tags=("$GITHUB_REF_NAME" "sha-$GITHUB_SHA")
           if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != *-* ]]; then
             # Rebuilding an older release must not move latest backwards.
             newest=$(git tag --merged origin/main --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | sed -n '1p')
             if [[ "$GITHUB_REF_NAME" == "$newest" ]]; then
-              tags+=(--tag "$IMAGE:latest")
+              tags+=(latest)
             fi
           fi
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create "${tags[@]}" \
-            "$IMAGE:sha-$GITHUB_SHA-amd64" "$IMAGE:sha-$GITHUB_SHA-arm64"
+          for repository in "$IMAGE" "$IMAGE-builder"; do
+            args=()
+            for tag in "${tags[@]}"; do args+=(--tag "$repository:$tag"); done
+            docker buildx imagetools create "${args[@]}" \
+              "$repository:sha-$GITHUB_SHA-amd64" "$repository:sha-$GITHUB_SHA-arm64"
+          done

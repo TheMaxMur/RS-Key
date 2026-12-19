@@ -111,7 +111,12 @@ def wait_for_reader(path, timeout=30, *, node=None):
     while time.monotonic() < end:
         found = readers(library)
         if len(found) > 1:
-            raise RuntimeError("multiple RS-Key PC/SC readers")
+            # Wait out re-enumeration without guessing which slot belongs to us.
+            if node is None:
+                raise RuntimeError("multiple RS-Key PC/SC readers")
+            detail = "multiple RS-Key PC/SC readers"
+            time.sleep(0.25)
+            continue
         if found:
             name = found.pop().decode()
             if node is not None:

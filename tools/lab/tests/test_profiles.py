@@ -52,6 +52,10 @@ def test_secrets_and_flags(tmp_path):
     assert item.features == ("strict-up", "strong-pin")
     private = tmp_path / "secret"
     private.write_text("test-pin='unused-fixture'")
+    private.chmod(0o644)
+    with pytest.raises(ValueError, match="private"):
+        item.resolve(private)
+    private.chmod(0o600)
     assert item.resolve(private) == {"fido": {"pin": "unused-fixture"}}
     assert "unused-fixture" not in repr(item)
     private.write_text("test-pin=")
@@ -96,6 +100,7 @@ def test_both_prepared_before_any_client(tmp_path, resources, monkeypatch):
     options = profile(tmp_path, "[fido]\npin={secret='test'}")
     secret = tmp_path / "secrets.toml"
     secret.write_text("test='fixture-value'")
+    secret.chmod(0o600)
     options.extend(["--backend", "both", "--secrets", str(secret)])
     events = []
     def run(key, args, image, out, res):

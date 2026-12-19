@@ -6,6 +6,8 @@
 from contextlib import contextmanager, ExitStack
 from pathlib import Path
 import fcntl
+import getpass
+import uuid
 import json
 import os
 import re
@@ -119,7 +121,13 @@ class Control:
         self.host = LocalUSB(device, args.sudo_usbip) if local else None
         self.address = (args.control or rskey.default_socket()).absolute()
         self.delegated = args.touch_control
-        self.enabled = bool(args.control or args.command == "device" or args.manual)
+        self.enabled = bool(args.control or args.command == "device" or args.manual or args.ui)
+        self.window = self.lease = None
+        self.screen = None
+        if getattr(device, "display", False):
+            from panel import Panel
+            override = args.emulator if device.backend == "native" else args.image
+            self.screen = Panel(device.work / "screen", device.live, not override)
         self.stopped = threading.Event()
         self.restarting = device.restarting
         self.results = args.results
@@ -136,6 +144,12 @@ class Control:
                 actions.append("deny")
         if not limited:
             actions.append("stop" if self.persistent else "cancel")
+            if self.device.manual or self.screen:
+                actions.extend(["claim", "yield", "prompt"])
+            if self.screen:
+                actions.extend(["panel", "frame", "press", "release", "wake"])
+                if self.screen.known:
+                    actions.extend(["approve", "deny", "select", "enter-pin"])
             if self.host or self.guest:
                 actions.extend(["connect", "disconnect", "power-cycle"])
                 actions.append("reset" if self.device.redir else "host-reset")
@@ -153,6 +167,8 @@ class Control:
 
     def change(self, name):
         device, live = self.device, self.device.live
+        if self.screen:
+            self.screen.invalidate()
         if name == "connect" and live.attached:
             raise Fault("state", "device already connected")
         if name != "connect" and not live.attached:
@@ -194,6 +210,25 @@ class Control:
         if name in ("status", "capabilities"):
             return self.status(limited)
         with self.operations:
+            if name == "claim":
+                if self.lease:
+                    raise Fault("busy", "another controller owns input")
+                self.lease = uuid.uuid4().hex
+                return dict(lease=self.lease)
+            if name == "prompt" and not self.screen:
+                pending = device.live.pending
+                return dict(kind="presence", purpose="button", request=pending) if pending else None
+            if name not in ("prompt", "panel", "frame", "cancel", "stop"):
+                if self.lease != request.get("lease"):
+                    raise Fault("busy", "input belongs to another controller")
+            if name == "yield":
+                self.lease = None
+                if self.screen:
+                    self.screen.action("release", {})
+                return dict(delivered=True)
+            if self.screen and name in ("prompt", "panel", "frame", "press", "release", "wake",
+                                        "enter-pin", "approve", "deny", "select"):
+                return self.screen.action(name, request)
             if name in ("touch", "deny"):
                 device.live.answer(request.get("request"), name, device.child.stdin)
             elif name in ("stop", "cancel"):
@@ -205,6 +240,8 @@ class Control:
 
     def check_process(self):
         with self.restarting:
+            if self.window and self.window.poll() is not None:
+                raise InterruptedError("device window closed")
             if self.stopped.is_set():
                 raise InterruptedError("session cancelled")
             if self.device.child.poll() is not None:
@@ -308,14 +345,21 @@ def start_server(control, stack, delegated=None):
 def controller(device, args):
     control = Control(device, args)
     with ExitStack() as stack:
-        if control.host:
-            stack.callback(control.host.disconnect)
-            control.host.connect()
-            device.live.connection(True, control.host.hid, control.host.reader)
         if control.enabled:
             start_server(control, stack)
         if args.touch_control:
             start_server(control, stack, args.touch_control)
+        if args.ui and not os.getenv("RSK_LAB_HOST_WINDOW"):
+            control.window = subprocess.Popen([sys.executable, "-B", str(Path(__file__).with_name("window.py")),
+                                               str(control.address)])
+            stack.callback(control.window.wait, timeout=5)
+            stack.callback(control.window.terminate)
+        if getattr(device, "display", False) and not device.available:
+            device.wait_export(args.timeout)
+        if control.host:
+            stack.callback(control.host.disconnect)
+            control.host.connect()
+            device.live.connection(True, control.host.hid, control.host.reader)
         yield control
 
 
@@ -347,8 +391,32 @@ def client(args):
                 raise
     else:
         options = {}
-        if args.subject in ('touch', 'deny'):
-            options['request'] = args.request or api.status()['request']
+        if args.subject == "wait-for-prompt":
+            end = time.monotonic() + args.timeout
+            while time.monotonic() < end:
+                prompt = api.request("prompt")
+                if prompt and (not args.kind or prompt["kind"] == args.kind):
+                    print(json.dumps(prompt))
+                    return 0
+                time.sleep(0.1)
+            raise TimeoutError("no matching device prompt")
+        if args.subject in ("touch", "deny", "enter-pin", "approve", "select"):
+            options["request"] = args.request
+            if not args.request and args.subject in ("touch", "deny"):
+                options["request"] = api.status()["request"]
+            if not options["request"]:
+                raise ValueError("use --request with the current device prompt")
+        if args.subject == "enter-pin":
+            if args.pin_file:
+                if not args.pin_file.is_file() or args.pin_file.stat().st_mode & 0o077:
+                    raise ValueError("use a private test PIN file (0600)")
+                options["pin"] = args.pin_file.read_text().rstrip("\r\n")
+            elif sys.stdin.isatty():
+                options["pin"] = getpass.getpass("Test PIN: ")
+            else:
+                raise ValueError("provide --pin-file or use a terminal")
+        if args.subject == "select":
+            options["choice"] = args.choice
         if args.subject == 'events':
             options.update(session=args.session, after=args.after, timeout=min(30, args.timeout))
         reply = api.request(args.subject, **options)

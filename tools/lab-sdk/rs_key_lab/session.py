@@ -10,7 +10,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 from types import TracebackType
 from typing import Sequence
@@ -112,17 +111,27 @@ class Run:
         return results
 
 
-_CONTROL_ERROR = "interactive device control requires the Linux launcher"
-
-
 class Session:
     def __init__(self, backend: str = "native", transport: str = "usbip", *,
                  manual: bool = False, pcsc: bool = False, store: Path | None = None,
                  restore: Path | None = None, artifacts: Path | None = None,
+                 profile: Path | None = None, secrets: Path | None = None,
+                 features: Sequence[str] | None = None, cache: Path | None = None,
+                 offline: bool = False, ui: bool = False,
                  launcher: str = "rs-key-lab", socket: Path | None = None):
-        control = socket is not None or sys.platform != "darwin"
-        if manual and not control:
-            raise LabError("unsupported", _CONTROL_ERROR)
+        if (profile and restore) or (secrets and not profile) or (restore and features is not None):
+            raise ValueError("choose a profile, a snapshot or a fresh build")
+        if socket and (profile or restore or store or secrets or features is not None or ui or cache or offline):
+            raise ValueError("an attached session inherits the existing configuration")
+        self.profile, self.secrets = profile, secrets
+        self.build_options: list[str] = []
+        if cache:
+            self.build_options.extend(["--cache", os.fspath(cache)])
+        if offline:
+            self.build_options.append("--offline")
+        if features is not None:
+            self.build_options.extend(["--features", ",".join(features)])
+        self.ui = ui
         self.backend, self.transport = backend, transport
         self.manual, self.pcsc, self.launcher = manual, pcsc, launcher
         self._tmp = tempfile.TemporaryDirectory(prefix="rsk-", dir="/tmp")
@@ -130,9 +139,10 @@ class Session:
         self.store = store or self.root / "key"
         self.artifacts = artifacts or self.root / "runs"
         self._owned = socket is None
-        self._device = Device(socket or self.root / "ctl") if control else None
+        self._device = Device(socket or self.root / "ctl")
         self._run: Run | None = None
         self._closed = False
+        self._seed: Path | None = None
         if restore:
             try:
                 self.restore(restore)
@@ -142,8 +152,6 @@ class Session:
 
     @property
     def device(self) -> Device:
-        if self._device is None:
-            raise LabError("unsupported", _CONTROL_ERROR)
         return self._device
 
     @classmethod
@@ -177,7 +185,36 @@ class Session:
 
     def restore(self, source: Path) -> None:
         self._idle()
-        subprocess.run([self.launcher, "--store", source, "snapshot", self.store], check=True)
+        if (source / "manifest.json").is_file():
+            if self.profile or self.store.exists():
+                raise LabError("state", "prepared snapshot needs a fresh store")
+            self._seed = source
+        else:
+            subprocess.run([self.launcher, "--store", source, "snapshot", self.store], check=True)
+
+    def _options(self) -> list[str]:
+        flags = self.build_options.copy()
+        if self.profile:
+            flags.extend(["--profile", os.fspath(self.profile)])
+            if self.secrets:
+                flags.extend(["--secrets", os.fspath(self.secrets)])
+        return flags
+
+    def build(self) -> dict:
+        self._idle()
+        return json.loads(subprocess.check_output([self.launcher, "--backend", self.backend,
+                           *self._options(), "build"]))
+
+    def prepare(self, destination: Path) -> None:
+        self._idle()
+        subprocess.run([self.launcher, "--backend", self.backend, "--transport", self.transport,
+                        *self._options(), "prepare", destination], check=True)
+
+    def _check_running(self) -> None:
+        if self._run and self._run.process.poll() is not None:
+            for result in self._run.wait():
+                result.check()
+            raise LabError("ended", "client exited before the expected prompt")
 
     def exec(self, argv: Sequence[str], *, timeout: int = 5400, options: Sequence[str] = ()) -> Run:
         return self._start(["exec", "--", *argv], timeout, options)
@@ -197,8 +234,16 @@ class Session:
         args = [self.launcher, "--backend", self.backend, "--transport", self.transport,
                 "--store", os.fspath(self.store), "--timeout", str(timeout),
                 "--results", str(directory / "results"), "--out", str(directory / "artifacts")]
-        if self._device is not None:
-            args.extend(["--control", os.fspath(self.device.socket)])
+        if self.profile and (self.store / ".rs-key-lab").is_file() and self._run:
+            args.extend(self.build_options)
+        else:
+            args.extend(self._options())
+        if self._seed and not (self.store / ".rs-key-lab").exists():
+            args.extend(["--restore", os.fspath(self._seed)])
+        if self.ui:
+            args.append("--ui")
+        self._device._running = self._check_running
+        args.extend(["--control", os.fspath(self.device.socket)])
         if self.manual:
             args.append("--manual")
         if self.pcsc:

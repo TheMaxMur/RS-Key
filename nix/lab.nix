@@ -8,6 +8,7 @@
   ccidOverlay,
   sdl2,
   revision ? null,
+  sourceRoot,
   firmware,
 }:
 let
@@ -39,59 +40,65 @@ let
       "rp2350-emu-0.2.6" = picoem.outputHash;
     };
   };
-  mkDevice = features: pkgs.stdenv.mkDerivation {
-    pname = "rs-key-lab-device";
-    version = emu.package.version;
-    src = lib.fileset.toSource {
-      root = ../.;
-      fileset = lib.fileset.unions [
-        ../Cargo.toml
-        ../Cargo.lock
-        ../crates
-        ../tools/emu
-        ../third_party
-        ../firmware/src/main.rs
+  mkDevice =
+    features:
+    pkgs.stdenv.mkDerivation {
+      pname = "rs-key-lab-device";
+      version = emu.package.version;
+      src = lib.fileset.toSource {
+        root = ../.;
+        fileset = lib.fileset.unions [
+          ../Cargo.toml
+          ../Cargo.lock
+          ../crates
+          ../tools/emu
+          ../third_party
+          ../firmware/src/main.rs
+        ];
+      };
+      sourceRoot = "source/tools/emu";
+      cargoDeps = vendor;
+      nativeBuildInputs = [
+        pkgs.rustPlatform.cargoSetupHook
+        toolchain
+        pkgs.pkg-config
+        pkgs.patchelf
+        pkgs.removeReferencesTo
       ];
+      buildInputs = [
+        headlessSDL
+        pkgs.udev
+        pkgs.pcsclite
+      ];
+      # Panic locations must not pull the compiler and its manuals into the image.
+      postFixup = ''
+        patchelf --set-rpath "${
+          lib.makeLibraryPath [
+            headlessSDL
+            pkgs.stdenv.cc.cc.lib
+            pkgs.stdenv.cc.libc
+          ]
+        }" "$out/bin/rsk-emu"
+        remove-references-to -t ${toolchain} "$out/bin/rsk-emu"
+      '';
+      disallowedReferences = [ toolchain ];
+      buildPhase = ''
+        cargo build --frozen --release \
+          --target ${host} ${
+            lib.optionalString (
+              features != [ ]
+            ) "--features ${lib.escapeShellArg (lib.concatStringsSep "," features)}"
+          }
+      '';
+      installPhase = ''
+        install -Dm755 target/${host}/release/rsk-emu $out/bin/rsk-emu
+        cd ${picoem}/roms/rp2350
+        echo "$(cat bootrom-combined.bin.sha256)  bootrom-combined.bin" | sha256sum -c
+        install -Dm644 bootrom-combined.bin "$out/share/bootrom.bin"
+        install -Dm644 LICENSE.TXT "$out/share/licenses/bootrom.txt"
+        cp ${picoem}/{LICENSE-*,NOTICE} "$out/share/licenses/"
+      '';
     };
-    sourceRoot = "source/tools/emu";
-    cargoDeps = vendor;
-    nativeBuildInputs = [
-      pkgs.rustPlatform.cargoSetupHook
-      toolchain
-      pkgs.pkg-config
-      pkgs.patchelf
-      pkgs.removeReferencesTo
-    ];
-    buildInputs = [
-      headlessSDL
-      pkgs.udev
-      pkgs.pcsclite
-    ];
-    # Panic locations must not pull the compiler and its manuals into the image.
-    postFixup = ''
-      patchelf --set-rpath "${
-        lib.makeLibraryPath [
-          headlessSDL
-          pkgs.stdenv.cc.cc.lib
-          pkgs.stdenv.cc.libc
-        ]
-      }" "$out/bin/rsk-emu"
-      remove-references-to -t ${toolchain} "$out/bin/rsk-emu"
-    '';
-    disallowedReferences = [ toolchain ];
-    buildPhase = ''
-      cargo build --frozen --release \
-        --target ${host} ${lib.optionalString (features != [ ]) "--features ${lib.escapeShellArg (lib.concatStringsSep "," features)}"}
-    '';
-    installPhase = ''
-      install -Dm755 target/${host}/release/rsk-emu $out/bin/rsk-emu
-      cd ${picoem}/roms/rp2350
-      echo "$(cat bootrom-combined.bin.sha256)  bootrom-combined.bin" | sha256sum -c
-      install -Dm644 bootrom-combined.bin "$out/share/bootrom.bin"
-      install -Dm644 LICENSE.TXT "$out/share/licenses/bootrom.txt"
-      cp ${picoem}/{LICENSE-*,NOTICE} "$out/share/licenses/"
-    '';
-  };
   device = mkDevice [ ];
   guest = import ./lab-guest.nix {
     inherit
@@ -122,19 +129,33 @@ let
   fw = builtins.fromTOML (builtins.readFile ../firmware/Cargo.toml);
   fido = builtins.fromTOML (builtins.readFile ../crates/rsk-fido/Cargo.toml);
   supported = builtins.attrNames (builtins.intersectAttrs fw.features emu.features);
-  build = { backend, board, features }:
+  build =
+    {
+      backend,
+      board,
+      features,
+    }:
     assert lib.all (f: lib.elem f supported) features;
-    if backend == "native" then mkDevice features
-    else labFirmware (firmware.lib.mkFirmware ({
-      name = "lab-firmware";
-      features = lib.concatStringsSep "," (features ++ lib.optional (board != "default") "display");
-    } // lib.optionalAttrs (board != "default") {
-      flashSize = "16M";
-      ledKind = "none";
-      tpChip = if lib.hasSuffix "-v2" board then "cst3530" else "cst328";
-    }));
+    if backend == "native" then
+      mkDevice features
+    else
+      labFirmware (
+        firmware.lib.mkFirmware (
+          {
+            name = "lab-firmware";
+            features = lib.concatStringsSep "," (features ++ lib.optional (board != "default") "display");
+          }
+          // lib.optionalAttrs (board != "default") {
+            flashSize = "16M";
+            ledKind = "none";
+            tpChip = if lib.hasSuffix "-v2" board then "cst3530" else "cst328";
+          }
+        )
+      );
   arch = pkgs.stdenv.hostPlatform.qemuArch;
-  source = builtins.unsafeDiscardStringContext (builtins.hashString "sha256" (toString device.drvPath + toString elf.drvPath));
+  source = builtins.unsafeDiscardStringContext (
+    builtins.hashString "sha256" (toString device.drvPath + toString elf.drvPath)
+  );
   resources = pkgs.writeText "rs-key-lab.json" (
     builtins.toJSON {
       inherit guest arch;
@@ -166,7 +187,21 @@ let
   '';
 in
 {
-  inherit device guest launcher build source;
+  inherit
+    device
+    guest
+    launcher
+    build
+    source
+    ;
+  builder = import ./lab-builder.nix {
+    inherit
+      pkgs
+      version
+      launcher
+      sourceRoot
+      ;
+  };
   imageElf = elf;
   image = import ./lab-image.nix { inherit pkgs launcher version; };
 }

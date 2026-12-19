@@ -84,6 +84,8 @@ class Profile:
         return cls(board, features, {k: v for k, v in value.items() if v})
 
     def resolve(self, path):
+        if path and (path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o077):
+            raise ValueError("use a private test secrets file (0600)")
         supplied = read(path, "secrets file") if path else {}
         result = {}
         for section, settings in self.settings.items():

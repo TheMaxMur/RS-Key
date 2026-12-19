@@ -67,6 +67,7 @@
             sdl2
             firmware
             ;
+          sourceRoot = self.outPath;
           revision = self.rev or null;
           ccidOverlay = self.overlays.ccid-rs-key;
         };
@@ -81,6 +82,10 @@
           firmware.packages
           // apps'.packages
           // {
+            rs-key-lab-ui = pkgs.writeShellScriptBin "rs-key-lab" ''
+              export RSK_LAB_TK=${pkgs.python3.withPackages (ps: [ ps.tkinter ])}/bin/python
+              exec ${self.packages.${system}.rs-key-lab}/bin/rs-key-lab "$@"
+            '';
             rs-key-lab-sdk = import ./nix/lab-sdk.nix { inherit pkgs; };
             ccid-rs-key = import ./nix/ccid.nix { inherit pkgs; };
           }
@@ -109,13 +114,17 @@
             rs-key-lab-guest = lab.guest;
             rs-key-lab = lab.launcher;
             rs-key-lab-image = lab.image;
+            rs-key-lab-builder = lab.builder;
             usbip-vm = import ./nix/usbip-vm.nix {
               inherit nixpkgs system sdl2;
               inherit (hostTools) rskPython;
               ccidOverlay = self.overlays.ccid-rs-key;
             };
           };
-        lib = firmware.lib // { labBuild = lab.build; labSource = lab.source; };
+        lib = firmware.lib // {
+          labBuild = lab.build;
+          labSource = lab.source;
+        };
         apps = apps'.apps;
 
         devShells = import ./nix/devshells.nix (

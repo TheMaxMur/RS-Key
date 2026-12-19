@@ -47,7 +47,10 @@ def parse(argv=None):
     parser.add_argument("--panel", action="store_true", help="capture the picoem display")
     parser.add_argument("--restore", type=Path, help="copy stopped state into a fresh store")
     parser.add_argument("--results", type=Path, help="write per-round results and output streams")
-    parser.add_argument("--request", help="presence request identifier")
+    parser.add_argument("--request", help="current device request identifier")
+    parser.add_argument("--pin-file", type=Path, help="private test PIN for this one prompt")
+    parser.add_argument("--kind", choices=("presence", "selection", "confirmation", "pin"))
+    parser.add_argument("--choice", help="one choice from device prompt")
     parser.add_argument("--after", type=int, help="event cursor")
     parser.add_argument("--session", help="event session identifier")
     parser.add_argument("--touch-control", type=Path, help="restricted presence socket")
@@ -62,12 +65,21 @@ def parse(argv=None):
     parser.add_argument("--oci", type=Path, help="local OCI image archive")
     parser.add_argument("--docker-archive", type=Path, help="archive from docker image save")
     parser.add_argument("command", nargs="?", default="shell", choices=[
-        "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot", "service", "build", "prepare"])
+        "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot", "service", "build", "prepare", "ui", "bridge"])
     parser.add_argument("subject", nargs="?", help="image name, device action or snapshot destination")
+    if "--classic" in raw[:split]:
+        parser.error("--classic was removed, omit it for the standard build")
     args = parser.parse_args(raw[:split])
     args.argv = raw[split + 1:]
     args.archive_format = "oci-archive" if args.oci else "docker-archive"
     local = args.command == "with-key" or (args.command == "device" and args.subject in ("start", "serve"))
+    if args.ui and (args.backend == "both" or args.panel or args.touch_delay or
+                    args.command not in ("run", "exec", "shell", "with-key", "device")):
+        parser.error("--ui needs one interactive key")
+    if args.pin_file and (args.command, args.subject) != ("device", "enter-pin"):
+        parser.error("--pin-file requires device enter-pin")
+    if args.panel and (args.profile or args.restore):
+        parser.error("keep diagnostic panel capture separate from private profiles")
     if args.touch_control and not args.manual:
         parser.error("--touch-control requires --manual")
     if (args.otp_hid or args.usb) and args.command not in ("run", "exec", "shell"):
@@ -100,7 +112,8 @@ def parse(argv=None):
     if args.command not in ("run", "device", "snapshot", "prepare") and args.subject:
         parser.error("unexpected argument")
     if args.command == "device" and not args.subject:
-        parser.error("select start, status, capabilities, events, touch, deny, stop, connect, disconnect, reset, host-reset or power-cycle")
+        parser.error("choose start, status, capabilities, events, prompt, wait-for-prompt, enter-pin, "
+                     "select, approve, touch, deny, stop, connect, disconnect, reset, host-reset or power-cycle")
     if args.backend == "both" and args.command in ("shell", "device"):
         parser.error("a persistent session needs one backend")
     if args.repeat < 1 or (args.repeat > 1 and (args.command != "run" or args.transport != "usbip"
@@ -132,8 +145,15 @@ def parse(argv=None):
         parser.error("choose --profile or --restore")
     if args.command in ("snapshot", "service", "doctor") and (args.profile or args.features is not None):
         parser.error("profile and features require a device or build")
-    if args.secrets and args.input and args.secrets.resolve().is_relative_to(args.input.resolve()):
-        parser.error("keep secrets outside --input")
+    if args.secrets and any(path and args.secrets.resolve().is_relative_to(path.resolve())
+                            for path in (args.input, args.cache, args.store, args.out, args.results)):
+        parser.error("keep secrets outside --input, cache, storage and results")
+    if args.input and args.restore and args.restore.resolve().is_relative_to(args.input.resolve()):
+        parser.error("keep snapshots outside --input")
+    if args.cache and any(path and (path.resolve().is_relative_to(args.cache.resolve()) or
+                                    args.cache.resolve().is_relative_to(path.resolve()))
+                          for path in (args.input, args.store, args.restore, args.out, args.results)):
+        parser.error("keep the cache separate from inputs, storage and reports")
     if args.input and args.store and args.store.resolve().is_relative_to(args.input.resolve()):
         parser.error("keep the store outside the input directory")
     if args.out and args.store and (args.out.resolve().is_relative_to(args.store.resolve()) or
@@ -172,15 +192,30 @@ def doctor(resources):
 
 def session(device, args, image, out, resources):
     from control import controller
-    with device.running(args.timeout), controller(device, args) as control:
-        if args.command == "with-key":
-            return control.execute(args.argv, args.timeout)
-        if args.command == "device":
-            return control.serve()
-        return machine.boot(resources, device, args, image, out, control)
+    with device.running(args.timeout, defer=device.display):
+        if getattr(args, "onboard", None):
+            from panel import Panel
+            pin, verify = args.onboard
+            Panel(device.work / "screen", device.live).setup(pin, verify)
+        with controller(device, args) as control:
+            if args.command == "with-key":
+                return control.execute(args.argv, args.timeout)
+            if args.command == "device":
+                return control.serve()
+            return machine.boot(resources, device, args, image, out, control)
 
 
 def run(args, resources):
+    if args.command == "bridge":
+        import bridge
+        return bridge.serve()
+    if args.command == "ui":
+        import rskey
+        from window import show
+        return show(rskey.Device(args.control))
+    if args.ui and not os.getenv("RSK_LAB_HOST_WINDOW"):
+        from window import available
+        available()
     if args.command == "service":
         from owner import serve
         return serve(args.control)
@@ -190,16 +225,22 @@ def run(args, resources):
     backends = ("native", "picoem") if args.backend == "both" else (args.backend,)
     if args.command != "doctor" and (args.command != "device" or args.subject in ("serve", "export")):
         profile = Profile.load(args)
+        if args.store and (args.store / preparation.MANIFEST).exists():
+            raise ValueError("prepared state is immutable, use --restore")
+        if not args.profile:
+            profile = preparation.build_profile(args, profile)
         restored = preparation.restored(args.restore, backends)
         if restored:
             if args.features is not None:
                 raise ValueError("prepared snapshots select their own features")
             profile, original = restored
         resources = builds.resolve(args, resources, profile, backends)
+        if args.emulator:
+            from device import native_binary
+            native_binary(args.emulator, display=args.display)
         if restored:
             for name in backends:
-                override = args.emulator if name == "native" else args.image
-                if not override and original[name].get("sha256") != args.builds[name].get("sha256"):
+                if original[name].get("sha256") != args.builds[name].get("sha256"):
                     raise ValueError(f"{name}: incompatible prepared build")
         if args.command == "prepare":
             preparation.prepare(resources, args, profile, backends, Path(args.subject), session)
@@ -247,9 +288,10 @@ def run(args, resources):
         if args.restore:
             store = store or root / "store"
             snapshot(args.restore, store)
-        if store and (args.profile or args.restore):
-            (store / preparation.MANIFEST).unlink(missing_ok=True)
+            if restored and preparation.restored(store, backends) != restored:
+                raise ValueError("prepared state changed during restore")
         with storage(store) as state, archive(args, root) as image:
+            preparation.activate(state, profile, args)
             for backend in backends:
                 work = root / backend
                 work.mkdir(mode=0o700)

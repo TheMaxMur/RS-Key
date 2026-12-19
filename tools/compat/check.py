@@ -44,8 +44,10 @@ def invoke(args, backend, path, *, state=None, phase=None, source=None):
         cmd.extend([flag, build])
     elif args.image and backend == "picoem":
         cmd.extend(["--image", args.image])
-    elif args.suite in ("all", "composite", "pqc", "vectors", "stack"):
+    elif args.suite in ("all", "composite", "pqc", "vectors", "stack", "libfido2", "openssh", "replay"):
         cmd.extend(["--features", "advertise-pqc,composite-pqc"])
+    if args.suite == "smoke":
+        cmd.append("--wait-pcsc")
     if args.suite in ("display", "stack"):
         cmd.append("--panel" if args.suite == "display" else "--stack")
     cmd.extend(["run", "--oci", args.oci, "--", args.suite, "--clients", args.clients])

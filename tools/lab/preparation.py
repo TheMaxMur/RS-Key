@@ -28,13 +28,20 @@ def files(root, backend):
 def restored(root, backends):
     if not root or not (root / MANIFEST).exists():
         return None
+    if not (root / ".rs-key-lab").is_file():
+        raise ValueError("unmarked prepared snapshot")
     with storage(root):
         try:
             manifest = json.loads((root / MANIFEST).read_text())
-            if manifest["version"] != 1 or manifest["board"] not in BOARDS:
+            if (manifest["version"] != 1 or manifest["board"] not in BOARDS or
+                    manifest["provisioner"] != 1 or manifest["format"] != "rs-key-lab-store-v1" or
+                    not isinstance(manifest["lab"], str)):
                 raise ValueError("incompatible snapshot")
             for backend in backends:
-                if backend not in manifest["builds"] or files(root, backend) != manifest["state"][backend]:
+                if (backend not in manifest["builds"] or
+                        not isinstance(manifest["builds"][backend], dict) or
+                        not manifest["builds"][backend].get("sha256") or
+                        files(root, backend) != manifest["state"][backend]):
                     raise ValueError(f"{backend}: missing or changed snapshot")
             return Profile(manifest["board"], names(manifest["features"]), {}), manifest["builds"]
         except (KeyError, TypeError, json.JSONDecodeError) as error:
@@ -50,10 +57,12 @@ def provision(resources, args, settings, backend, seed, session):
     options.usb = options.otp_hid = options.manual = options.panel = options.stack = options.ui = False
     options.wait_pcsc = bool(settings.keys() & {"piv", "openpgp", "oath"})
     options.repeat = 1
-    options.setup = settings
+    options.setup = {k: v for k, v in settings.items() if k != "device"}
     for phase in ("apply", "verify"):
         with tempfile.TemporaryDirectory(prefix="rsk-init-") as directory:
             work = Path(directory)
+            if "device" in settings:
+                options.onboard = settings["device"]["pin"], phase == "verify"
             options.argv = ["python3", "-B", "/lab/provision.py", phase]
             device = Device(resources, backend, options, work, seed)
             if session(device, options, None, None, resources):
@@ -64,16 +73,41 @@ def prepare(resources, args, profile, backends, target, session):
     if target.exists() and (target.is_symlink() or not target.is_dir() or any(target.iterdir())):
         raise ValueError("profile needs a new, empty store")
     settings = profile.resolve(args.secrets)
-    if "device" in settings:
-        raise ValueError("device.pin requires interactive panel setup")
+    if "device" in settings and (args.emulator or args.image):
+        raise ValueError("cannot recognize onboarding on custom builds")
     with tempfile.TemporaryDirectory(prefix="rsk-prepared-") as directory:
         seed = Path(directory)
         with storage(seed):
             for backend in backends:
                 provision(resources, args, settings, backend, seed, session)
             state = {name: files(seed, name) for name in backends}
-            manifest = dict(version=1, lab=resources["manifest"]["version"], provisioner=1,
+            manifest = dict(version=1, format="rs-key-lab-store-v1", lab=resources["manifest"]["version"], provisioner=1,
                             board=profile.board, features=list(profile.features),
                             builds=args.builds, state=state)
             (seed / MANIFEST).write_text(json.dumps(manifest, indent=2))
         snapshot(seed, target)
+
+
+def build_profile(args, profile):
+    root = args.restore or args.store
+    if not root or not (root / ".build.json").exists():
+        return profile
+    with storage(root):
+        try:
+            data = json.loads((root / ".build.json").read_text())
+            if data["board"] not in BOARDS:
+                raise ValueError("invalid stored board")
+            return Profile(data["board"], profile.features if args.features is not None
+                           else names(data["features"]), {})
+        except (KeyError, TypeError, json.JSONDecodeError) as error:
+            raise ValueError("invalid store build settings") from error
+
+
+def activate(root, profile, args):
+    if not root:
+        return
+    if args.restore or args.profile:
+        (root / MANIFEST).unlink(missing_ok=True)
+    if args.profile or args.restore or args.features is not None:
+        (root / ".build.json").write_text(json.dumps(
+            dict(board=profile.board, features=list(profile.features))))

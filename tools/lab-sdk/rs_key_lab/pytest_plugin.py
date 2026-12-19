@@ -15,7 +15,10 @@ def pytest_addoption(parser):
     group.addoption("--rskey-transport", choices=("usbip", "usbredir"), default="usbip")
     group.addoption("--rskey-manual", action="store_true")
     group.addoption("--rskey-pcsc", action="store_true")
-    for option in ("store", "restore", "artifacts", "socket"):
+    group.addoption("--rskey-profile", action="append", type=Path)
+    group.addoption("--rskey-features")
+    group.addoption("--rskey-offline", action="store_true")
+    for option in ("store", "restore", "artifacts", "socket", "secrets", "cache"):
         group.addoption("--rskey-" + option, type=Path)
 
 
@@ -25,19 +28,25 @@ def pytest_generate_tests(metafunc):
         backend = config.getoption("rskey_backend")
         transport = config.getoption("rskey_transport")
         values = ["native", "picoem"] if backend == "both" else [backend]
-        metafunc.parametrize("rskey_session", values, indirect=True,
-                             ids=[f"{name}-{transport}" for name in values])
+        profiles = config.getoption("rskey_profile") or [None]
+        cases = [(name, profile) for profile in profiles for name in values]
+        ids = [f"{name}-{transport}" + (f"-{profile.stem}" if profile else "") for name, profile in cases]
+        metafunc.parametrize("rskey_session", cases, indirect=True, ids=ids)
 
 
 @pytest.fixture
 def rskey_session(request, tmp_path):
     options = request.config.option
-    backend, transport = request.param, options.rskey_transport
+    backend, profile = request.param
+    transport = options.rskey_transport
     worker = getattr(request.config, "workerinput", {}).get("workerid", "main")
     name = f"{backend}-{transport}"
+    if profile:
+        name += "-" + profile.stem
     request.node.user_properties.append(("rs-key-lab", name))
     if options.rskey_socket:
-        if options.rskey_store or options.rskey_restore:
+        if (options.rskey_store or options.rskey_restore or profile or options.rskey_features or
+                options.rskey_cache or options.rskey_offline or options.rskey_secrets):
             raise pytest.UsageError("an attached session cannot own state")
         with Session.attach(options.rskey_socket) as session:
             if (session.backend, session.transport) != (backend, transport):
@@ -53,7 +62,11 @@ def rskey_session(request, tmp_path):
         raise pytest.UsageError("choose a reused store or a fresh copy of a snapshot")
     store = options.rskey_store / worker / name if options.rskey_store else None
     artifacts = (options.rskey_artifacts or tmp_path) / worker / name
-    with Session(backend, transport, manual=options.rskey_manual, pcsc=options.rskey_pcsc,
+    if profile and store:
+        raise pytest.UsageError("profiles start with fresh state, use --rskey-restore to reuse a snapshot")
+    with Session(backend, transport, profile=profile, secrets=options.rskey_secrets,
+                 features=options.rskey_features.split(",") if options.rskey_features else None,
+                 offline=options.rskey_offline, cache=options.rskey_cache, manual=options.rskey_manual, pcsc=options.rskey_pcsc,
                  store=store, restore=options.rskey_restore, artifacts=artifacts) as session:
         yield session
 

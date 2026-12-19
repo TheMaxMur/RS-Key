@@ -10,6 +10,7 @@ import time
 import uuid
 
 from state import Fault
+from functools import partial
 
 SIZE = 240 * 320 * 2
 CHUNK = 32768
@@ -140,7 +141,7 @@ class Panel:
     def invalidate(self):
         if self.current:
             self.live.publish("prompt-closed", request=self.current["request"])
-        self.identity = self.current = self.frame_id = self.frozen = None
+        self.identity = self.current = None
 
     def observe(self):
         if not self.known:
@@ -153,8 +154,12 @@ class Panel:
             return None
         kind, scope, layout = data
         # The keypad's masked entry and a hold's progress indicator animate.
-        identity = (self.live.attachment, self.live.attached, kind, scope, layout,
-                    frame[240 * 65:240 * 220] if kind == "confirmation" else None)
+        context = None
+        if kind == "confirmation":
+            context = frame[240 * 35:240 * 220]
+        elif kind == "pin" and layout:
+            context = frame[240 * 294:]
+        identity = (self.live.attachment, self.live.attached, kind, scope, layout, context)
         if self.identity != identity:
             self.invalidate()
             if identity == self.consumed:
@@ -197,15 +202,15 @@ class Panel:
             raise Fault("stale", "no matching panel prompt")
         kind, purpose = prompt["kind"], prompt["purpose"]
         if name == "enter-pin" and kind == "pin":
-            action = lambda: self.digits(request.get("pin"), purpose)
+            action = partial(self.digits, request.get("pin"), purpose)
         elif name == "select" and request.get("choice") in prompt.get("choices", []):
-            action = lambda: self.tap(120, 200 if request["choice"] == "set" else 272, 320)
+            action = partial(self.tap, 120, 200 if request["choice"] == "set" else 272, 320)
         elif name == "approve" and kind == "confirmation":
-            action = lambda: self.tap(170, 272, 1100 if purpose == "hold" else 140)
+            action = partial(self.tap, 170, 272, 1100 if purpose == "hold" else 140)
         elif name == "deny" and kind == "confirmation":
-            action = lambda: self.tap(50, 272)
+            action = partial(self.tap, 50, 272)
         elif name == "deny" and kind == "pin" and purpose != "unlock":
-            action = lambda: self.tap(28, 23)
+            action = partial(self.tap, 28, 23)
         else:
             raise Fault("unsupported", "action does not match the panel")
         self.armed()

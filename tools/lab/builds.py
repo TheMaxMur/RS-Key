@@ -52,7 +52,9 @@ def cached(args, resources, spec):
     if not directory.exists() and args.offline:
         raise ValueError(f"{spec['backend']}: missing offline build, run build first")
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if root.is_symlink() or root.stat().st_uid != os.getuid() or root.stat().st_mode & 0o022:
+    owner = root.stat().st_uid
+    if (root.is_symlink() or (owner != os.getuid() and not (owner == 0 and args.offline))
+            or root.stat().st_mode & 0o022):
         raise ValueError("build cache needs an owned directory without other writers")
     if directory.exists():
         return checked(directory), "cache"
@@ -66,6 +68,10 @@ def cached(args, resources, spec):
             output = scratch / target.name
             compile_target(resources, spec, output)
             (scratch / "sha256").write_text(digest(output))
+            if os.environ.get("RSK_LAB_BUILDER") == "1":
+                output.chmod(0o555 if spec["backend"] == "native" else 0o444)
+                (scratch / "sha256").chmod(0o444)
+                scratch.chmod(0o755)
             scratch.rename(directory)
     return target, "built"
 
@@ -86,6 +92,10 @@ def resolve(args, resources, profile, backends):
     if (args.image or args.emulator) and features:
         raise ValueError("cannot attest features of a supplied binary")
     args.display = board != "default" and not args.panel
+    if args.ui and not args.display:
+        args.manual = True
+    if args.display and args.stack:
+        raise ValueError("use diagnostic --panel separately from interactive display")
     if args.display and args.command not in ("build", "version", "prepare"):
         if not (args.control or args.ui):
             raise ValueError("display input requires --control or --ui")
@@ -107,13 +117,17 @@ def resolve(args, resources, profile, backends):
             binary, origin = cached(args, resources, spec)
             selected[name] = str(binary)
         enabled = set(features)
-        for feature in features:
-            enabled.update(dep for dep in resources.get("graph", {}).get(feature, ())
-                           if dep in resources["supported"])
+        pending = list(features)
+        while pending:
+            for dep in resources.get("graph", {}).get(pending.pop(), ()):
+                if dep in resources["supported"] and dep not in enabled:
+                    enabled.add(dep)
+                    pending.append(dep)
         if board != "default" and not native:
             enabled.add("display")
         if Path(binary).is_file():
             spec.update(sha256=digest(binary), origin=origin,
+                        input="panel" if args.display else "manual" if args.manual else "auto",
                         enabled=None if override else sorted(enabled))
         args.builds[backend] = spec
     return selected

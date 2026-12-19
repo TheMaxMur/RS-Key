@@ -59,7 +59,7 @@ def run(path, suite, vectors=None):
                 "assertions": [sign(client, alg, vectors) for alg in required]}
 
 
-def webauthn(path):
+def webauthn(path, policy="discouraged"):
     from fido2.client import DefaultClientDataCollector, Fido2Client
     from fido2.server import Fido2Server
     from fido2.webauthn import PublicKeyCredentialRpEntity, PublicKeyCredentialUserEntity
@@ -68,12 +68,13 @@ def webauthn(path):
         client = Fido2Client(device, DefaultClientDataCollector("https://" + RP))
         server = Fido2Server(PublicKeyCredentialRpEntity(id=RP, name="RS-Key Lab"))
         user = PublicKeyCredentialUserEntity(id=os.urandom(16), name="lab")
-        options, state = server.register_begin(user, user_verification="discouraged")
+        options, state = server.register_begin(user, user_verification=policy)
         registration = client.make_credential(options.public_key)
         auth = server.register_complete(state, registration)
         creds = [auth.credential_data]
-        options, state = server.authenticate_begin(creds, user_verification="discouraged")
+        options, state = server.authenticate_begin(creds, user_verification=policy)
         assertion = client.get_assertion(options.public_key).get_response(0)
         verified = server.authenticate_complete(state, creds, assertion)
         require(verified.credential_id == creds[0].credential_id, "wrong WebAuthn credential")
-        return {"registered": True, "authenticated": True}
+        return dict(registered=True, authenticated=True, policy=policy,
+                    registration_flags=int(auth.flags), assertion_flags=int(assertion.response.authenticator_data.flags))

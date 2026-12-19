@@ -43,11 +43,16 @@ def run_suite(path, request, report):
             elif name == "upgrade":
                 from scenarios import upgrade
                 rows[name] = upgrade.run(path, request, report)
+            elif name in ("client-pin", "internal-uv", "secure-piv", "secure-openpgp", "button-ccid"):
+                from scenarios import verification
+                rows[name] = verification.main({"client-pin": "client", "internal-uv": "internal",
+                                                "secure-piv": "piv", "secure-openpgp": "openpgp",
+                                                "button-ccid": "button"}[name])
             elif name == "browser":
                 from scenarios import browser
-                rows[name] = browser.run()
+                rows[name] = browser.run(request.get("uv", "discouraged"))
             elif name == "webauthn":
-                rows[name] = fido.webauthn(path)
+                rows[name] = fido.webauthn(path, request.get("uv", "discouraged"))
             elif name in ("libfido2", "openssh"):
                 profiles = request.get("clients", ["stable", "preview"])
                 scenario = clients.libfido2 if name == "libfido2" else clients.openssh
@@ -75,10 +80,11 @@ def run_suite(path, request, report):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("suite", nargs="?", default="all")
+    parser.add_argument("--uv", choices=["preferred", "required", "discouraged"], default="discouraged")
     parser.add_argument("--phase", choices=["create", "classic", "restore"])
     parser.add_argument("--clients", choices=["stable", "preview", "both"], default="both")
     args = parser.parse_args()
-    request = {"suite": args.suite, "vectors": args.suite == "vectors", "phase": args.phase,
+    request = {"uv": args.uv, "suite": args.suite, "vectors": args.suite == "vectors", "phase": args.phase,
                "schema": reports.VECTORS}
     if args.clients != "both":
         request["clients"] = [args.clients]

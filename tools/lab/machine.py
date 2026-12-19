@@ -116,9 +116,12 @@ def boot(resources, device, args, image, out, control=None):
     cmd = launch(resources, work, device.usb, resources["arch"], request)
     with process(cmd, console, terminal=terminal) as vm:
         next_round = 1
+        started = None if getattr(device, "display", False) else start
         while vm.poll() is None:
             control.check_process()
-            if not terminal and time.monotonic() - start > args.timeout:
+            if started is None and time.monotonic() - start > 180:
+                raise TimeoutError("display guest setup timed out")
+            if not terminal and started is not None and time.monotonic() - started > args.timeout:
                 raise TimeoutError("guest command timed out")
             if next_round < args.repeat and (output / f"reset-{next_round}").exists():
                 device.restart(args.timeout, clean=True)
@@ -131,6 +134,8 @@ def boot(resources, device, args, image, out, control=None):
                 device.live.connection(True, **read_reply(output / "ready"))
                 if device.stack:
                     device.measure("begin")
+                if started is None:
+                    started = time.monotonic()
                 (output / "go").touch(exist_ok=False)
             if request["capture"] and (output / "capture").exists() and not (incoming / "captured").exists():
                 device.capture(out)

@@ -30,14 +30,23 @@ def reference(image, revision):
 
 def command(argv, image=None, archive=None):
     args = parse(argv)
-    if args.command in ("with-key", "device", "service") or args.manual or args.control or args.touch_control:
-        raise ValueError("use the Linux launcher for host USB/IP or control sockets")
+    if args.command in ("with-key", "device", "service", "bridge") or args.touch_control:
+        raise ValueError("use Linux for host USB/IP or delegated control")
     image, pull = reference(image, os.environ.get("RSK_LAB_REV", ""))
     docker = ["docker", "run", pull, "--rm", "--cap-drop=ALL", "--network=none"]
     if args.command == "shell":
         docker += ["-it"]
     split = argv.index("--") if "--" in argv else len(argv)
     forwarded = list(argv[:split])
+    if args.ui or args.control or args.manual:
+        import bridge
+        if "--control" in forwarded:
+            pos = forwarded.index("--control")
+            del forwarded[pos:pos + 2]
+        forwarded = [arg for arg in forwarded if not arg.startswith("--control=")]
+        forwarded[:0] = ["--control", bridge.SOCKET]
+        if args.ui:
+            docker.extend(["--env", "RSK_LAB_HOST_WINDOW=1"])
     if args.command == "run" and args.subject:
         if archive is None:
             raise ValueError("export the local image before running Docker")
@@ -61,7 +70,7 @@ def command(argv, image=None, archive=None):
         if "," in str(source):
             raise ValueError("Docker bind paths must not contain commas")
         dest = "/lab-" + name
-        mode = "" if writable else ",readonly"
+        mode = "" if writable and name != "cache" else ",readonly"
         docker.extend(["--mount", f"type=bind,src={source},dst={dest}{mode}"])
         flag = "--" + name.replace("_", "-")
         for index, value in enumerate(forwarded):
@@ -70,6 +79,36 @@ def command(argv, image=None, archive=None):
             elif value.startswith(flag + "="):
                 forwarded[index] = flag + "=" + dest
     return [*docker, image, *forwarded, *argv[split:]]
+
+
+def build_inputs(args, work, revision):
+    from profiles import Profile, BOARDS
+
+    if args.offline or args.command not in ("run", "exec", "shell", "prepare", "build", "version"):
+        return None
+    profile = Profile.load(args)
+    if not profile.features and profile.board != BOARDS[-1]:
+        return None
+    if args.emulator or args.image:
+        raise ValueError("use a prebuilt emulator or choose build settings")
+    tag = os.environ.get("RSK_LAB_BUILDER_IMAGE")
+    if not tag and (os.getenv("RSK_LAB_IMAGE") or not re.fullmatch(r"[a-f0-9]{40}", revision)):
+        raise ValueError("set RSK_LAB_BUILDER_IMAGE to the matching local builder")
+    image = tag or f"{DEFAULT_IMAGE}-builder:sha-{revision}"
+    cache = args.cache or Path.home() / ".cache/rs-key-lab"
+    cache.mkdir(parents=True, mode=0o700, exist_ok=True)
+    spec = Path(work) / "build.toml"
+    spec.write_text("version = 1\n[build]\nboard = " + json.dumps(profile.board) +
+                    "\nfeatures = " + json.dumps(profile.features))
+    if "," in str(cache.resolve()) or "," in str(spec.resolve()):
+        raise ValueError("Docker bind paths must not contain commas")
+    # The networked build sees only normalized board options and the artifact cache.
+    cmd = ["docker", "run", "--rm", "--pull=never" if tag else "--pull=missing",
+           "--mount", f"type=bind,src={cache.resolve()},dst=/cache",
+           "--mount", f"type=bind,src={spec.resolve()},dst=/build.toml,readonly",
+           image, "--backend", args.backend, "--profile", "/build.toml", "--cache", "/cache"]
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+    return cache
 
 
 def verified_image(image, revision):
@@ -93,9 +132,25 @@ def verified_image(image, revision):
 if __name__ == "__main__":
     try:
         with tempfile.TemporaryDirectory() as work:
-            parse(sys.argv[1:])
+            args = parse(sys.argv[1:])
+            if args.command == "ui":
+                from window import show
+                import rskey
+                sys.exit(show(rskey.Device(args.control)))
+            if args.command == "device" and args.subject not in ("start", "serve", "export"):
+                from control import client
+                sys.exit(client(args))
             image = verified_image(os.environ.get("RSK_LAB_IMAGE"), os.environ.get("RSK_LAB_REV", ""))
-            argv = command(sys.argv[1:], image, Path(work) / "image.tar")
+            flags = sys.argv[1:]
+            if not args.cache and (args.offline or args.restore):
+                flags = ["--cache", str(Path.home() / ".cache/rs-key-lab"), *flags]
+            cache = build_inputs(args, work, os.environ.get("RSK_LAB_REV", ""))
+            if cache:
+                flags = ["--offline", *([] if args.cache else ["--cache", str(cache)]), *flags]
+            argv = command(flags, image, Path(work) / "image.tar")
+            if args.ui or args.control or args.manual:
+                import bridge
+                sys.exit(bridge.run(argv, args, work))
             sys.exit(subprocess.call(argv))
-    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
         sys.exit(f"rs-key-lab: {exc}")
