@@ -102,6 +102,7 @@
   - [Test with pytest](lab/pytest.md)
   - [Share a key between clients](lab/environments.md)
   - [Unplug during registration](lab/reconnect.md)
+- [Node.js and Playwright Test](lab/node.md)
 - [CI integration](lab/ci.md)
   - [Read results](lab/results.md)
   - [GitHub Actions and GitLab](lab/pipelines.md)

@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { createServer } from "node:net"
+import { once } from "node:events"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { createInterface } from "node:readline"
+import { Device, Session } from "@rs-key/lab"
+
+const examples = JSON.parse(await readFile(new URL("../lab/contracts/examples.json", import.meta.url)))
+
+async function controller(t, respond) {
+  const dir = await mkdtemp("/tmp/lab-node-")
+  const server = createServer(conn => {
+    createInterface({input: conn}).once("line", line => {
+      const row = JSON.parse(line)
+      assert.equal(row.v, 1)
+      conn.end(JSON.stringify({id: row.id, v: 1, ...respond(row)}) + "\n")
+    })
+  })
+  t.after(async () => {
+    server.close()
+    await once(server, "close")
+    await rm(dir, {recursive:true, force:true})
+  })
+  server.listen(dir + "/key")
+  await once(server, "listening")
+  return new Device(dir + "/key")
+}
+
+test("an observer never stops another owner", async t => {
+  const key = await controller(t, () => ({result: examples.status}))
+  const observer = await Session.attach(key.socket)
+  await observer.close()
+  assert.equal((await key.status()).future_field, true)
+})
+
+test("one cursor covers the entire action, including an immediate event", async t => {
+  const rows = []
+  const key = await controller(t, row => {
+    if (row.action === "status") return {result: examples.status}
+    if (row.action === "disconnect") {
+      rows.push({...examples.event, event: "disconnected"})
+      return {result: examples.status}
+    }
+    assert.equal(row.after, 2)
+    return {result: rows}
+  })
+  const event = await key.expectEvent("disconnected", () => key.disconnect())
+  assert.equal(event.seq, 3)
+  assert.equal(event.session, examples.status.session)
+})
+
+test("a stale prompt fails without a second input", async t => {
+  let inputs = 0
+  const key = await controller(t, row => {
+    switch (row.action) {
+      case "status": return {result: {...examples.status, actions: ["prompt","claim","frame","yield"]}}
+      case "prompt": return {result: examples.prompt}
+      case "claim": return {result: {lease:"test"}}
+      case "yield": return {result: {}}
+      default:
+        inputs++
+        return {error: examples.error}
+    }
+  })
+  await assert.rejects(key.pin("fido").enter("fixture"), {code:"stale"})
+  assert.equal(inputs,1)
+})
+
+test("reject mismatched response and respect an aborted observation", async t => {
+  const key = await controller(t, () => ({v:2, result: examples.status}))
+  await assert.rejects(key.status(), {code:"version"})
+  const cancel = new AbortController()
+  cancel.abort()
+  await assert.rejects(key.ready({signal:cancel.signal}), {name:"AbortError"})
+})
+
+test("failed startup preserves the launch error and releases the name", async () => {
+  const {Environment} = await import("@rs-key/lab")
+  const env = new Environment()
+  for (let i=0; i<2; ++i)
+    await assert.rejects(env.addKey("A", {launcher: "/does-not-exist/rs-key-lab"}), {code: "ENOENT"})
+  await env.close()
+  await assert.rejects(env.addKey("A"), {code: "state"})
+})

@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- The local `@rs-key/lab` package includes a Node.js client, TypeScript
+  declarations and an optional Playwright Test fixture with USB reports.
+
 - Python Lab SDK 3.0.0rc1 supports shared host environments, independent
   virtual keys, guest command batches and a pytest matrix in pyproject.toml.
   Control API v1 and the result and trace formats have JSON schemas.

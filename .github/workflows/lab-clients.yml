@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+name: Lab clients
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/lab-clients.yml"
+      - "tools/emu/**"
+      - "tools/lab*/**"
+      - "nix/lab*.nix"
+      - "flake.nix"
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Build the launcher without a USB driver
+        run: |
+          nix build .#rs-key-lab
+          result/bin/rs-key-lab --host version
+          export RSK_LAB_MACUSBIP="$RUNNER_TEMP/absent"
+          if result/bin/rs-key-lab doctor host 2>diagnostic; then
+            exit 1
+          fi
+          grep -q RSK_LAB_MACUSBIP diagnostic
+          nix develop -c python -m pytest tools/lab/tests/test_host.py -q
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Windows Rust targets
+        run: rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+      - name: Type-check the emulator and tests for both architectures
+        run: cargo check --locked --manifest-path tools/emu/Cargo.toml --tests --target x86_64-pc-windows-msvc --target aarch64-pc-windows-msvc
+
+  node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Test and install the Node package outside the checkout
+        run: |
+          nix develop -c bash -eu <<'NODE_TEST'
+            cd tools/lab-node
+            npm ci --no-audit --no-fund --ignore-scripts
+            npm test
+            npm pack --pack-destination "$RUNNER_TEMP"
+            cd "$(mktemp -d)"
+            npm install --ignore-scripts --offline "$RUNNER_TEMP"/rs-key-lab-*.tgz
+            node --input-type=module -e "import {Session} from \"@rs-key/lab\"; const s=await Session.create(); await s.close()"
+          NODE_TEST

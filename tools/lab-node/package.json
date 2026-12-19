@@ -1,0 +1,17 @@
+{
+  "//": "SPDX-License-Identifier: AGPL-3.0-only | Copyright (C) 2026 RS-Key contributors",
+  "name": "@rs-key/lab",
+  "version": "3.0.0-rc.1",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "files": ["dist"],
+  "engines": { "node": ">=22" },
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./playwright": { "types": "./dist/playwright.d.ts", "import": "./dist/playwright.js" }
+  },
+  "scripts": { "build": "tsc", "prepack": "npm run build", "test": "npm run build && node --test test.mjs" },
+  "peerDependencies": { "@playwright/test": ">=1.50" },
+  "peerDependenciesMeta": { "@playwright/test": { "optional": true } },
+  "devDependencies": { "typescript": "^7.1.0", "@types/node": "^24", "@playwright/test": "^1.60" }
+}

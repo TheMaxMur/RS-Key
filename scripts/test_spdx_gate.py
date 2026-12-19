@@ -94,6 +94,11 @@ def test_an_mjs_file_with_no_header(tree):
     assert only(tree.problems(), ".github/scripts/publisher.mjs has no")
 
 
+def test_a_typescript_file_with_no_header(tree):
+    tree.write("tools/lab-node/src/extra.ts", "export const value = 1;\n")
+    assert only(tree.problems(), "tools/lab-node/src/extra.ts has no")
+
+
 def test_a_header_below_the_window(tree):
     """Buried under code, where nobody scanning the top would ever see it."""
     tree.write(
@@ -236,8 +241,8 @@ def test_a_stray_licensing_note_does_not_excuse_a_vendored_tree(tree):
 
 
 def test_an_extension_nobody_has_classified(tree):
-    tree.write("tools/web/app.ts", "export const a = 1;\n")
-    assert only(tree.problems(), "is a `.ts` this guard has never")
+    tree.write("tools/web/app.unknown", "export const a = 1;\n")
+    assert only(tree.problems(), "is a `.unknown` this guard has never")
 
 
 def test_the_two_sets_do_not_overlap():

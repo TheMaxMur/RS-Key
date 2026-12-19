@@ -73,7 +73,7 @@ WINDOW = 3
 #: the extension was. The neighbouring `.txt`/`.cfg` say "data" and go unchecked,
 #: so a measurement landing as data would otherwise have been the one file in
 #: assurance/ whose terms a reader guesses.
-CHECKED = frozenset({".rs", ".py", ".sh", ".nix", ".svg", ".x", ".tla", ".js", ".mjs", ".html",
+CHECKED = frozenset({".rs", ".py", ".sh", ".nix", ".svg", ".x", ".tla", ".js", ".mjs", ".ts", ".html",
                      ".c", ".h", ".S", ".yml", ".tsv", ".dict"})
 
 #: Below this the guard is green over nothing. It has no roster to go empty, but
