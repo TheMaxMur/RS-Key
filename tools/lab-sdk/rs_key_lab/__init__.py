@@ -6,5 +6,7 @@
 from .device import Capabilities, Device, Event, LabError, Prompt, ProtocolError, StaleRequest, Status
 from .session import Result, Run, RunError, Session
 
-__all__ = ["Capabilities", "Device", "Event", "LabError", "Prompt", "ProtocolError", "Result",
+from .waits import Locator, Subscription, expect
+
+__all__ = ["Locator", "Subscription", "expect", "Capabilities", "Device", "Event", "LabError", "Prompt", "ProtocolError", "Result",
            "Run", "RunError", "Session", "StaleRequest", "Status"]

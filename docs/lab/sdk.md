@@ -121,3 +121,64 @@ The [pytest plugin](pytest.md) manages one session per test and supplies
 the controller as a fixture. The [SDK reference](sdk-reference.md) lists
 arguments, timeouts and exceptions. For other languages use the
 [Control API](control.md).
+
+## Wait before launching a host client
+
+Use the launcher and SDK from the same checkout for the observer handshake.
+[Linux](linux.md) or [macOS](macos.md) must be ready for local attachment.
+`with_key` inherits the current directory and runs on the host. A client
+can open the exact device named by `RSK_LAB_HID`.
+
+```python
+from rs_key_lab import Session, expect
+
+with Session(manual=True) as lab:
+    key = lab.device
+    with key.expect_event("ready", timeout=90):
+        run = lab.with_key(["./check-registration"])
+    key.presence().touch()
+    result, = expect(run).to_succeed()
+    expect(result).to_have_exit_code(0)
+```
+
+A subscription captures future events. Use `key.on("waiting", callback)`
+or `key.once("waiting", callback)` and call `unsubscribe()` when finished.
+Callbacks run on the reader thread. Choose one backend per live controller.
+An expired cursor raises `LabError` with code `gap`. The journal cannot
+prove what happened while you were away.
+
+Locators act on a visible request. For example, when a client asks for
+verification on a display key, read the disposable fixture privately and use
+
+```python
+expect(key.pin("fido")).to_be_visible()
+with key.expect_prompt("confirmation", purpose="save"):
+    key.pin("fido").enter(test_pin)
+key.confirmation("save").approve()
+```
+
+Use `confirmation("hold").hold()`, `selection("onboarding").choose("skip")`
+or `deny()` when offered. Each action claims input, checks the request and
+sends it once. After a lost reply check the application outcome. Never
+repeat a PIN on an unknown request.
+
+`expect(key).to_be_connected()` checks USB. `to_be_ready()` waits for HID,
+and `to_have_reader()` needs `pcsc=True`. A successful transport operation
+does not verify a signature. Keep the protocol assertions in your client.
+
+## Async controllers
+
+```python
+from rs_key_lab.async_api import Session, expect
+
+async def check():
+    async with Session(manual=True) as lab:
+        async with lab.device.expect_event("ready"):
+            run = await lab.with_key(["./check-registration"])
+        await lab.device.presence().touch()
+        await expect(run).to_succeed()
+```
+
+The blocking imports also live in `rs_key_lab.sync_api`. With asyncio,
+use `async with await Session.attach(path)` to observe a separate owner.
+Closing an observer leaves the owner's application running.

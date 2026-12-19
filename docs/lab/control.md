@@ -211,3 +211,13 @@ meanings. Use `snapshot` or `restore` with string fields `source` and
 `destination` while idle. Both copy a stopped store into a fresh directory.
 `stop` closes the service and terminates any current job. On the separate
 device socket, `stop` ends a persistent export and `cancel` ends a command.
+
+## Subscribe before the first event
+
+Start a single backend with `--control PATH --await-observer` and a
+`with-key`, `run` or `exec` command. The controller opens its journal
+before USB import. Read `status`, retain that session and cursor, then
+send `observe` with `session`. The owner waits at most 60 seconds, bounded
+by the launch timeout. A delegated socket cannot release the barrier.
+Older owners lack the action. The optional `interfaces` list names observable
+HID and reader endpoints. An external VM manages its own interfaces.

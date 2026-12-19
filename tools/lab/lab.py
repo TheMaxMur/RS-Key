@@ -57,6 +57,7 @@ def parse(argv=None):
     parser.add_argument("--touch-control", type=Path, help="restricted presence socket")
     parser.add_argument("--usb", action="store_true", help="expose the virtual raw USB node")
     parser.add_argument("--otp-hid", action="store_true", help="expose the virtual OTP keyboard")
+    parser.add_argument("--await-observer", action="store_true", help="wait for a Control API observer before launch")
     parser.add_argument("--control", type=Path, help="local device control socket")
     parser.add_argument("--usbredir", type=Path, help="USB socket for an external VM")
     parser.add_argument("--input", type=Path, help="read-only project files for /input")
@@ -81,6 +82,9 @@ def parse(argv=None):
         parser.error("--pin-file requires device enter-pin")
     if args.panel and (args.profile or args.restore):
         parser.error("keep diagnostic panel capture separate from private profiles")
+    if args.await_observer and (not args.control or args.backend == "both" or
+                                args.command not in ("run", "exec", "with-key")):
+        parser.error("--await-observer needs --control and one backend for run, exec or with-key")
     if args.touch_control and not args.manual:
         parser.error("--touch-control requires --manual")
     if (args.otp_hid or args.usb) and args.command not in ("run", "exec", "shell"):

@@ -185,6 +185,7 @@ class Control:
             # The first picoem boot exports descriptors. Import starts a fresh device.
             managed = device.backend == "picoem" and not device.external
             self.screen = Panel(device.work / "screen", device.live, not override, wait_for_host=managed)
+        self.observer = threading.Event() if getattr(args, "await_observer", False) else None
         self.stopped = threading.Event()
         self.restarting = device.restarting
         self.results = args.results
@@ -200,6 +201,8 @@ class Control:
             if self.device.backend == "native":
                 actions.append("deny")
         if not limited:
+            if self.observer:
+                actions.append("observe")
             actions.append("stop" if self.persistent else "cancel")
             if self.device.manual or self.screen:
                 actions.extend(["claim", "yield", "prompt"])
@@ -220,6 +223,7 @@ class Control:
                         transport="usbredir" if device.redir else "usbip",
                         attachment=live.attachment, ready=live.attached, waiting=bool(live.pending),
                         request=live.pending, actions=self.actions(limited),
+                        interfaces=[] if device.external else ["hid"] + (["reader"] if device.pcsc else []),
                         process=device.child is not None and device.child.poll() is None,
                         listening=device.available, usb=live.attached, hid=live.hid, reader=live.reader)
 
@@ -288,6 +292,11 @@ class Control:
         device = self.device
         if name not in self.actions(limited):
             raise Fault("forbidden" if limited else "unsupported", f"unsupported action: {name}")
+        if name == "observe":
+            if request.get("session") != device.live.session:
+                raise Fault("gap", "session changed before observer was ready")
+            self.observer.set()
+            return dict(observed=True)
         if name == "events":
             return device.live.events(request.get("session"), request.get("after"), request.get("timeout", 0))
         if name in ("status", "capabilities"):
@@ -457,6 +466,12 @@ def controller(device, args):
     with ExitStack() as stack:
         if control.enabled:
             start_server(control, stack)
+        if control.observer:
+            deadline = time.monotonic() + min(60, args.timeout)
+            while not control.observer.wait(0.1):
+                control.check_process()
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("no Control API observer")
         if args.touch_control:
             start_server(control, stack, args.touch_control)
         if args.ui and not os.getenv("RSK_LAB_HOST_WINDOW"):

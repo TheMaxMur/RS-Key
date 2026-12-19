@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+"""Asyncio bindings. Blocking USB and socket operations run off the event loop."""
+
+from __future__ import annotations
+
+import asyncio
+from functools import partial
+import threading
+
+from . import sync_api as sync
+from .device import Capabilities, Event, LabError, Prompt, ProtocolError, StaleRequest, Status
+from .session import Result, RunError
+
+__all__ = ["Capabilities", "Device", "Event", "LabError", "Locator", "Prompt", "ProtocolError",
+           "Result", "Run", "RunError", "Session", "StaleRequest", "Status", "Subscription", "expect"]
+
+
+async def _call(fn, *args, interrupt=None, **kwargs):
+    task = asyncio.create_task(asyncio.to_thread(fn, *args, **kwargs))
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        if interrupt:
+            await asyncio.to_thread(interrupt)
+        await asyncio.gather(task, return_exceptions=True)
+        raise
+
+
+class Subscription:
+    def __init__(self, subscribe):
+        self.subscribe = subscribe
+        self.impl = None
+
+    @property
+    def value(self) -> Event | None:
+        return self.impl.value if self.impl else None
+
+    async def __aenter__(self):
+        def start():
+            self.impl = self.subscribe()
+        try:
+            await _call(start)
+        except asyncio.CancelledError:
+            await self.unsubscribe()
+            raise
+        return self
+
+    async def __aexit__(self, exc, value, traceback):
+        if exc or not self.impl.once:
+            await self.unsubscribe()
+        else:
+            await self.wait()
+
+    async def wait(self, timeout=None) -> Event:
+        return await _call(self.impl.wait, timeout, interrupt=self.impl.unsubscribe)
+
+    async def unsubscribe(self):
+        if self.impl:
+            await _call(self.impl.unsubscribe)
+
+
+class Locator:
+    def __init__(self, impl):
+        self.impl = impl
+
+    async def _invoke(self, method, *args, **options):
+        stop = threading.Event()
+        return await _call(method, *args, cancel=stop, interrupt=stop.set, **options)
+
+    async def wait(self, **options) -> Prompt:
+        return await self._invoke(self.impl.wait, **options)
+
+    async def enter(self, pin: str, **options):
+        await self._invoke(self.impl.enter, pin, **options)
+
+    async def choose(self, choice: str, **options):
+        await self._invoke(self.impl.choose, choice, **options)
+
+    async def approve(self, **options):
+        await self._invoke(self.impl.approve, **options)
+
+    async def hold(self, **options):
+        await self._invoke(self.impl.hold, **options)
+
+    async def deny(self, **options):
+        await self._invoke(self.impl.deny, **options)
+
+    async def touch(self, **options):
+        await self._invoke(self.impl.touch, **options)
+
+
+class Device:
+    def __init__(self, path):
+        self.impl = path if isinstance(path, sync.Device) else sync.Device(path)
+
+    def pin(self, purpose: str) -> Locator:
+        return Locator(self.impl.pin(purpose))
+
+    def selection(self, purpose: str) -> Locator:
+        return Locator(self.impl.selection(purpose))
+
+    def confirmation(self, purpose: str) -> Locator:
+        return Locator(self.impl.confirmation(purpose))
+
+    def presence(self) -> Locator:
+        return Locator(self.impl.presence())
+
+    def expect_prompt(self, kind: str, **options) -> Subscription:
+        return Subscription(partial(self.impl.expect_prompt, kind, **options))
+
+    def expect_event(self, event: str, **options) -> Subscription:
+        return Subscription(partial(self.impl.expect_event, event, **options))
+
+    async def on(self, event, callback) -> Subscription:
+        return await Subscription(partial(self.impl.on, event, callback)).__aenter__()
+
+    async def once(self, event, callback) -> Subscription:
+        return await Subscription(partial(self.impl.once, event, callback)).__aenter__()
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        member = getattr(self.impl, name)
+        return partial(_call, member) if callable(member) else member
+
+
+class Run:
+    def __init__(self, impl: sync.Run):
+        self.impl = impl
+
+    async def wait(self, timeout=None) -> list[Result]:
+        return await _call(self.impl.wait, timeout, interrupt=self.impl.cancel)
+
+    async def cancel(self):
+        await _call(self.impl.cancel)
+
+
+class Session:
+    def __init__(self, *args, **options):
+        self.impl = sync.Session(*args, **options)
+        self.device = Device(self.impl.device)
+
+    @classmethod
+    async def attach(cls, socket):
+        status = await Device(socket).status()
+        return cls(status.capabilities.backend, status.capabilities.transport, socket=socket)
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc, value, traceback):
+        await _call(self.impl.__exit__, exc, value, traceback)
+
+    async def close(self):
+        await _call(self.impl.close)
+
+    async def _start(self, method, *args, **kwargs):
+        try:
+            return Run(await _call(method, *args, **kwargs))
+        except asyncio.CancelledError:
+            await self.close()
+            raise
+
+    async def with_key(self, argv, **kwargs) -> Run:
+        return await self._start(self.impl.with_key, argv, **kwargs)
+
+    async def run(self, image, argv=(), **kwargs) -> Run:
+        return await self._start(self.impl.run, image, argv, **kwargs)
+
+    async def exec(self, argv, **kwargs) -> Run:
+        return await self._start(self.impl.exec, argv, **kwargs)
+
+    async def snapshot(self, destination):
+        await _call(self.impl.snapshot, destination)
+
+    async def restore(self, source):
+        await _call(self.impl.restore, source)
+
+    async def build(self, **options):
+        return await _call(self.impl.build, **options)
+
+    async def prepare(self, destination, **options):
+        await _call(self.impl.prepare, destination, **options)
+
+
+class _Expect:
+    def __init__(self, value, timeout):
+        self.value = getattr(value, "impl", value)
+        self.timeout = timeout
+
+    def __getattr__(self, name):
+        if not name.startswith("to_"):
+            raise AttributeError(name)
+        stop = threading.Event()
+        checking = sync.expect(self.value, timeout=self.timeout, cancel=stop)
+        interrupt = self.value.cancel if isinstance(self.value, sync.Run) else stop.set
+        return partial(_call, getattr(checking, name), interrupt=interrupt)
+
+
+def expect(value, *, timeout: float = 180):
+    return _Expect(value, timeout)

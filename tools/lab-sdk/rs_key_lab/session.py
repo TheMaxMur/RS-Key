@@ -141,6 +141,7 @@ class Session:
         self.artifacts = artifacts or self.root / "runs"
         self._owned = socket is None
         self._device = Device(socket or self.root / "ctl")
+        self._device._owned = self._owned
         self._run: Run | None = None
         self._closed = False
         self._seed: Path | None = None
@@ -169,6 +170,7 @@ class Session:
 
     def close(self) -> None:
         if not self._closed:
+            self._device.close()
             if self._run:
                 self._run.cancel()
             self._tmp.cleanup()
@@ -246,6 +248,10 @@ class Session:
             args.extend(self._options())
         if self._seed and not (self.store / ".rs-key-lab").exists():
             args.extend(["--restore", os.fspath(self._seed)])
+        if self.device._subscriptions:
+            if self.backend == "both":
+                raise ValueError("use one session per backend for live subscriptions")
+            args.append("--await-observer")
         if self.ui:
             args.append("--ui")
         self._device._running = self._check_running

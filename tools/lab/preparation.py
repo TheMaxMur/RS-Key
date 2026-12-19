@@ -60,7 +60,7 @@ def provision(resources, args, settings, backend, seed, session):
     options.input = options.control = options.touch_control = options.usbredir = None
     options.results = options.out = options.touch_delay = None
     options.otp_hid = options.manual = options.panel = options.stack = options.ui = False
-    options.wait_pcsc = False
+    options.wait_pcsc = options.await_observer = False
     options.usb = bool(settings.keys() & {"piv", "openpgp", "oath"})
     options.repeat = 1
     options.setup = {k: v for k, v in settings.items() if k != "device"}

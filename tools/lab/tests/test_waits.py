@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+"""Exercise SDK consumers with the actual Control API socket."""
+
+from contextlib import ExitStack
+from io import BytesIO
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab-sdk"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import control
+import device
+import lab
+from rs_key_lab import Session, LabError, StaleRequest
+
+
+@pytest.fixture
+def owner():
+    with tempfile.TemporaryDirectory(dir="/tmp") as work, ExitStack() as stack:
+        root = Path(work)
+        args = lab.parse(["--control", str(root / "ctl"), "--manual", "exec", "--", "true"])
+        key = device.Device({"emu": "emu"}, "native", args, root, root)
+        key.child = SimpleNamespace(poll=lambda: None, stdin=BytesIO())
+        key.live.connection(True, "/dev/hidraw1")
+        server = control.Control(key, args)
+        control.start_server(server, stack)
+        with Session.attach(args.control) as session:
+            yield session.device, key, server
+
+
+def test_prompt_event_fields(owner):
+    api, key, _ = owner
+    before = api.status()
+    key.live.publish("prompt", kind="confirmation", purpose="save", request="A")
+    key.live.publish("prompt", request="B")
+    first, old = api.events(before.session, before.seq)
+    assert (first.kind, first.purpose, first.session) == ("confirmation", "save", before.session)
+    assert old.kind is None and old.purpose is None
+    assert (first.request, old.request) == ("A", "B")
+
+
+def test_wait_starts_before_action(owner):
+    api, key, _ = owner
+    with api.expect_event("disconnected", timeout=1) as event:
+        key.live.connection(False)
+        key.live.connection(True, "next")
+    assert event.value.attachment == 1
+    assert api.status().attachment == 2
+
+
+def test_once_and_unsubscribe(owner):
+    api, key, _ = owner
+    seen = []
+    first = api.once("waiting", seen.append)
+    with api.expect_prompt("presence", purpose="button", timeout=1) as pending:
+        key.live.presence(dict(waiting=True, request=2))
+    first.wait(1)
+    first.unsubscribe()
+    assert seen == [pending.value]
+    api.presence().touch(timeout=1)
+    assert key.child.stdin.getvalue() == b"touch 2\n"
+    key.live.presence(dict(waiting=True, request=3))
+    with pytest.raises(StaleRequest):
+        api.touch(pending.value.request)
+    assert key.child.stdin.getvalue() == b"touch 2\n"
+
+
+def test_action_cannot_change_target_or_steal_claim(owner):
+    api, key, server = owner
+    key.live.presence(dict(waiting=True, request=2))
+    lease = api.request("claim")
+    with pytest.raises(TimeoutError):
+        api.presence().touch(timeout=0.15)
+    assert not key.child.stdin.getvalue()
+    assert server.lease == lease["lease"]
+    api.request("yield", lease=lease["lease"])
+    first = api.presence().wait(timeout=1)
+    key.live.presence(dict(waiting=True, request=3))
+    with pytest.raises(StaleRequest):
+        api.presence().touch(request=first.request, timeout=1)
+    assert not key.child.stdin.getvalue()
+
+
+def test_gap_and_ended(owner):
+    api, key, _ = owner
+    with pytest.raises(LabError) as problem:
+        with api.expect_event("waiting", timeout=1):
+            with key.live.lock:
+                for _ in range(130):
+                    key.live.publish("ready")
+    assert problem.value.code == "gap"
+
+
+def test_cancel_async_wait_leaves_owner_running(owner):
+    import asyncio
+    from rs_key_lab import async_api
+    api, key, server = owner
+
+    async def scenario():
+        async with await async_api.Session.attach(api.socket) as attached:
+            remote = attached.device
+            await async_api.expect(remote).to_be_ready()
+            async with remote.expect_event("waiting", timeout=1) as first:
+                key.live.presence(dict(waiting=True, request=2))
+            assert first.value.request.endswith("/2")
+            await remote.presence().touch(timeout=1)
+            task = asyncio.create_task(remote.presence().wait(timeout=30))
+            await asyncio.sleep(0)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await asyncio.wait_for(task, 1)
+            assert not remote.impl._subscriptions
+        assert api.status().usb and not server.stopped.is_set()
+
+    asyncio.run(scenario())
+
+
+def test_lease_expiry_after_input_never_retries(owner, monkeypatch):
+    api, key, server = owner
+    key.live.presence(dict(waiting=True, request=2))
+    original = api.request
+
+    def send(action, **fields):
+        answer = original(action, **fields)
+        if action == "touch":
+            server.lease_until = 0
+        return answer
+
+    monkeypatch.setattr(api, "request", send)
+    api.presence().touch(timeout=1)
+    assert key.child.stdin.getvalue() == b"touch 2\n"
+    assert not server.lease
+
+
+def test_assertions_fail_on_unobservable_interfaces_and_infrastructure(owner):
+    from rs_key_lab import Result, expect
+    api, _, _ = owner
+    expect(api).to_be_connected()
+    expect(api).to_be_ready()
+    with pytest.raises(LabError, match="reader"):
+        expect(api).to_have_reader()
+    with pytest.raises(LabError, match="display"):
+        expect(api.pin("fido")).to_be_visible()
+    for kind in ("lost", "client"):
+        result = Result("native", "usbip", 1, kind, 125, 1, b"", b"redact-marker", "")
+        if kind == "client":
+            expect(result).to_have_exit_code(125)
+        else:
+            with pytest.raises(AssertionError, match="lost 125"):
+                expect(result).to_have_exit_code(125)
+
+
+def test_handoff_requires_matching_session(owner):
+    import threading
+    api, _, server = owner
+    server.observer = threading.Event()
+    with pytest.raises(LabError, match="session changed"):
+        api.request("observe", session="previous")
+    assert not server.observer.is_set()
+    api.request("observe", session=api.status().session)
+    assert server.observer.is_set()

@@ -3,6 +3,8 @@
 
 """One JSON frame per connection. Clients own their event cursor."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 import base64
 import itertools
@@ -10,7 +12,10 @@ import json
 from pathlib import Path
 import socket
 import time
-from typing import Any, Callable
+from typing import Any, Callable, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .waits import Locator, Subscription
 
 IDS = itertools.count(1)
 LIMIT = 65536
@@ -49,6 +54,7 @@ class Status:
     hid: str | None
     reader: str | None
     capabilities: Capabilities
+    interfaces: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -57,6 +63,9 @@ class Event:
     attachment: int
     event: str
     request: str | None
+    kind: str | None = None
+    purpose: str | None = None
+    session: str | None = None
 
 
 @dataclass(frozen=True)
@@ -73,6 +82,9 @@ class Prompt:
 class Device:
     def __init__(self, path: str | Path):
         self.socket = Path(path)
+        self._subscriptions: set[Subscription] = set()
+        self._owned = False
+        self._record: Callable[..., None] | None = None
         self._running: Callable[[], None] | None = None
 
     def request(self, action: str, **fields: Any) -> Any:
@@ -108,14 +120,53 @@ class Device:
             raise ProtocolError("role", "expected a device socket")
         caps = Capabilities(data["backend"], data["transport"], tuple(data["actions"]))
         return Status(data["session"], data["seq"], data["attachment"], data["request"],
-                      data["process"], data["listening"], data["usb"], data["hid"], data["reader"], caps)
+                      data["process"], data["listening"], data["usb"], data["hid"], data["reader"], caps,
+                      tuple(data["interfaces"]) if "interfaces" in data else None)
 
     def capabilities(self) -> Capabilities:
         return self.status().capabilities
 
     def events(self, session: str, after: int, timeout: float = 0) -> list[Event]:
         rows = self.request("events", session=session, after=after, timeout=timeout)
-        return [Event(row["seq"], row["attachment"], row["event"], row.get("request")) for row in rows]
+        return [Event(row["seq"], row["attachment"], row["event"], row.get("request"),
+                      row.get("kind"), row.get("purpose"), session) for row in rows]
+
+    def on(self, event: str, callback: Callable[[Event], None]) -> Subscription:
+        from .waits import Subscription
+        return Subscription(self, event, callback)
+
+    def once(self, event: str, callback: Callable[[Event], None]) -> Subscription:
+        from .waits import Subscription
+        return Subscription(self, event, callback, once=True)
+
+    def expect_event(self, event: str, *, timeout: float = 180) -> Subscription:
+        from .waits import Subscription
+        return Subscription(self, event, once=True, timeout=timeout)
+
+    def expect_prompt(self, kind: str, *, purpose: str | None = None, timeout: float = 180) -> Subscription:
+        from .waits import Subscription
+        return Subscription(self, "waiting" if kind == "presence" else "prompt",
+                            once=True, timeout=timeout, kind=kind, purpose=purpose)
+
+    def close(self) -> None:
+        for subscription in self._subscriptions.copy():
+            subscription.unsubscribe()
+
+    def pin(self, purpose: str) -> Locator:
+        from .waits import Locator
+        return Locator(self, "pin", purpose)
+
+    def selection(self, purpose: str) -> Locator:
+        from .waits import Locator
+        return Locator(self, "selection", purpose)
+
+    def confirmation(self, purpose: str) -> Locator:
+        from .waits import Locator
+        return Locator(self, "confirmation", purpose)
+
+    def presence(self) -> Locator:
+        from .waits import Locator
+        return Locator(self, "presence", "button")
 
     def wait(self, interface: str = "hid", timeout: float = 180) -> Status:
         if interface not in ("process", "listening", "usb", "hid", "reader", "request"):
