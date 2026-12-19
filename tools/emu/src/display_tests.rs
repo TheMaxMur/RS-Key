@@ -444,7 +444,7 @@ fn panel_bench(
         // The backlight, wake and repaint handles are the window's; a headless run
         // simply does not share them with one.
         Rc::new(Cell::new(rsk_display::BL_TOP)),
-        Rc::new(Cell::new(false)),
+        || false,
         queued,
         signals.clone(),
         Rc::new(|| {}),
@@ -646,7 +646,7 @@ fn a_usbip_import_waits_out_the_floor_like_any_other_host() {
     let (jobs, source) = job_queue();
     let hooks = EmuDisplayHooks::new(
         Rc::new(Cell::new(rsk_display::BL_TOP)),
-        Rc::new(Cell::new(false)),
+        || false,
         source.queued(),
         Arc::new(Signals::default()),
         Rc::new(|| {}),
@@ -704,7 +704,7 @@ fn a_replug_restarts_the_clock_the_panel_stamps_with() {
 fn the_panel_reads_the_workers_attach_clock() {
     let hooks = EmuDisplayHooks::new(
         Rc::new(Cell::new(rsk_display::BL_TOP)),
-        Rc::new(Cell::new(false)),
+        || false,
         crate::device::Queued::default(),
         Arc::new(Signals::default()),
         Rc::new(|| {}),
@@ -739,7 +739,7 @@ fn the_panel_generates_the_rsa_key_the_wire_can() {
     let counted = pushes.clone();
     let mut hooks = EmuDisplayHooks::new(
         Rc::new(Cell::new(rsk_display::BL_TOP)),
-        Rc::new(Cell::new(false)),
+        || false,
         crate::device::Queued::default(),
         Arc::new(Signals::default()),
         Rc::new(move || counted.set(counted.get() + 1)),
@@ -1058,4 +1058,48 @@ fn every_display_hook_is_accounted_for() {
              `firmware/src/display.rs` — decide which it is and say so there."
         );
     }
+}
+
+#[test]
+fn remote_wake_release_does_not_require_a_touch_poll() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::fs::DirBuilderExt;
+    use std::os::unix::net::UnixStream;
+
+    let dir = std::env::temp_dir().join(format!("rsk-wake-{}", std::process::id()));
+    std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+    let path = dir.join("s");
+    let (mut parts, _) = open(
+        None,
+        crate::device::Queued::default(),
+        Arc::new(Signals::default()),
+        Some(path.clone()),
+    );
+    let send = |level: &'static str| {
+        let mut connection = UnixStream::connect(&path).unwrap();
+        std::thread::spawn(move || {
+            writeln!(connection, "panel-wake {level}").unwrap();
+            let mut answer = String::new();
+            BufReader::new(connection).read_line(&mut answer).unwrap();
+            answer
+        })
+    };
+    let down = send("down");
+    while !down.is_finished() {
+        rsk_display::TouchPad::read(&mut parts.touch);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(down.join().unwrap(), "ok wake_pressed=true\n");
+    assert!(rsk_display::Hooks::wake_pressed(&parts.hooks));
+    // wait_wake_release polls only this hook until the button comes up.
+    let up = send("up");
+    while !up.is_finished() {
+        rsk_display::Hooks::wake_pressed(&parts.hooks);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let reply = up.join().unwrap();
+    std::fs::remove_file(path).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+    assert_eq!(reply, "ok wake_pressed=false\n");
+    assert!(!rsk_display::Hooks::wake_pressed(&parts.hooks));
 }

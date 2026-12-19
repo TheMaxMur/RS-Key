@@ -908,7 +908,7 @@ fn a_cancel_ends_a_config_lock_touch_on_its_own_channel() {
 fn the_panel_piv_signal_reaches_the_worker_once_and_preserves_the_fido_signal() {
     let mut panel = crate::display::EmuDisplayHooks::new(
         Rc::new(Cell::new(0)),
-        Rc::new(Cell::new(false)),
+        || false,
         Queued::default(),
         std::sync::Arc::new(crate::signals::Signals::default()),
         Rc::new(|| {}),

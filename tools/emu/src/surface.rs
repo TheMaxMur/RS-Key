@@ -9,6 +9,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
@@ -72,13 +73,13 @@ pub struct Remote {
     start: Instant,
     pending: Receiver<(Instant, Command, Reply)>,
     point: Option<(rsk_ui::Point, Instant)>,
-    wake: bool,
+    wake: Rc<Cell<bool>>,
     reports: u64,
     frame: u64,
 }
 
 impl Remote {
-    pub fn new(path: &Path) -> Result<Self, String> {
+    pub fn new(path: &Path, wake: Rc<Cell<bool>>) -> Result<Self, String> {
         let (tx, pending) = mpsc::sync_channel(1);
         listen(path, move |cmd, reply| {
             tx.try_send((Instant::now(), cmd, reply)).is_ok()
@@ -87,7 +88,7 @@ impl Remote {
             start: Instant::now(),
             pending,
             point: None,
-            wake: false,
+            wake,
             reports: 0,
             frame: 0,
         })
@@ -122,7 +123,7 @@ impl Remote {
                     "released=touch".into()
                 }
                 Command::PanelWake(down) => {
-                    self.wake = down;
+                    self.wake.set(down);
                     format!("wake_pressed={down}")
                 }
                 _ => continue,
@@ -131,8 +132,7 @@ impl Remote {
         }
     }
 
-    pub fn sample(&mut self, wake: &Cell<bool>) -> Option<rsk_ui::Point> {
-        wake.set(self.wake);
+    pub fn sample(&mut self) -> Option<rsk_ui::Point> {
         self.reports += 1;
         self.point
             .filter(|(_, until)| Instant::now() < *until)

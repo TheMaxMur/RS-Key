@@ -228,7 +228,7 @@ impl rsk_display::TouchPad for Touch {
         let mut view = self.view.borrow_mut();
         view.present();
         if let Some(remote) = &mut view.remote {
-            return remote.sample(&self.wake);
+            return remote.sample();
         }
         for ev in view.win.as_mut()?.events() {
             match ev {
@@ -298,7 +298,7 @@ const DEFAULTED_HOOKS: &[(&str, &str)] = &[
 pub struct EmuDisplayHooks {
     /// Shared with [`Touch`], which is what actually applies it.
     duty: Rc<Cell<u16>>,
-    wake: Rc<Cell<bool>>,
+    wake: Box<dyn Fn() -> bool>,
     led: Cell<u8>,
     timeout_ms: Cell<u32>,
     /// The local-PIN event, the attach clock and the reboot queue, all shared with the
@@ -322,14 +322,14 @@ pub struct EmuDisplayHooks {
 impl EmuDisplayHooks {
     pub fn new(
         duty: Rc<Cell<u16>>,
-        wake: Rc<Cell<bool>>,
+        wake: impl Fn() -> bool + 'static,
         queued: Queued,
         signals: Arc<Signals>,
         repaint: Repaint,
     ) -> Self {
         Self {
             duty,
-            wake,
+            wake: Box::new(wake),
             led: Cell::default(),
             timeout_ms: Cell::new(30_000),
             links: PanelLinks::default(),
@@ -364,7 +364,7 @@ impl rsk_display::Hooks for EmuDisplayHooks {
         self.duty.set(duty);
     }
     fn wake_pressed(&self) -> bool {
-        self.wake.get()
+        (self.wake)()
     }
     fn led_status(&self) -> u8 {
         self.led.get()
@@ -502,19 +502,33 @@ pub fn open(
     let quit = Rc::new(Cell::new(false));
     let duty = Rc::new(Cell::new(rsk_display::BL_TOP));
     let wake = Rc::new(Cell::new(false));
+    let remote = socket
+        .map(|p| crate::surface::Remote::new(&p, wake.clone()).unwrap_or_else(|e| crate::die(&e)));
+    let headless = remote.is_some();
     let (touch, repaint) = Presenter::split(
         panel.clone(),
         duty.clone(),
         quit.clone(),
         wake.clone(),
         taps,
-        socket.map(|p| crate::surface::Remote::new(&p).unwrap_or_else(|e| crate::die(&e))),
+        remote,
     );
+    let poll = headless.then(|| repaint.clone());
+    let wake_pressed = move || {
+        // The release loop polls only the power button. Pump the socket
+        // without sampling a touch or advancing a script.
+        if wake.get()
+            && let Some(poll) = &poll
+        {
+            poll();
+        }
+        wake.get()
+    };
     (
         PanelParts {
             panel,
             touch,
-            hooks: EmuDisplayHooks::new(duty, wake, queued, signals, repaint),
+            hooks: EmuDisplayHooks::new(duty, wake_pressed, queued, signals, repaint),
         },
         quit,
     )
