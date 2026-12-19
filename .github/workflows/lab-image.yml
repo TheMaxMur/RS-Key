@@ -67,7 +67,8 @@ jobs:
       - name: Check Lab and SDK
         run: |
           nix build .#rs-key-lab-sdk -o sdk
-          nix develop -c python -m pytest tools/lab/tests tools/compat/tests -q
+          nix develop -c python -m pytest tools/lab/tests tools/compat/tests -q \
+            --basetemp="$RUNNER_TEMP/lab-tests"
 
       - name: Run standalone clients with the installed wheel
         run: |
