@@ -27,16 +27,22 @@ rs-key-lab --backend picoem --image combined.elf run my-tests
 rs-key-lab --backend both --transport usbredir run my-tests
 ```
 
-The default transport is `usbip`. The default firmware confirms touches
-automatically. Use `--manual` on Linux for [controlled presence](development.md)
-or `--touch-delay 500` for a native delay in milliseconds. Use `--classic`
-to select the bundled baseline for existing scripts. For reproducible
-upgrade tests, pass the two builds explicitly with `--emulator FILE`
-(native Linux binary for the launcher's architecture, event format 2)
-or `--image FILE` (picoem). Run `version` with the same flags to record
-the SHA-256 hashes. The standard manual and automatic images have the
-same feature set apart from presence. A custom ELF must implement the selected
-device behavior itself. With picoem, `--stack --out results` records
+The default transport is `usbip`. Lab ships the standard board build.
+The emulator handles button requests automatically. Use `--manual`
+for [controlled presence](development.md) or `--touch-delay 500` for
+a native delay in milliseconds. Both input modes use the same binary.
+[Profiles](profiles.md) can select a display board or additional features.
+
+When migrating from 2.1, remove `--classic`. Replace the Nix outputs
+`rs-key-lab-baseline` and `rs-key-lab-baseline-elf` with
+`rs-key-lab-device` and `rs-key-lab-elf`. If your tests expected extra
+algorithms, request those Cargo features explicitly. For upgrade tests
+pass each build explicitly via `--emulator FILE` (native Linux executable,
+event format 2) or `--image FILE` (picoem). Run `version` with the same
+options to record hashes. Custom display binaries allow manual panel
+input. Automated prompt recognition needs a known build.
+
+With picoem, `--stack --out results` records
 `stack.json` and `--panel --out results` selects a display build and
 records the 240 by 320 RGB565 frame in `panel.rgb565`. The built-in
 display image targets the Waveshare RP2350-Touch-LCD-2.8 with 16 MB
@@ -72,13 +78,13 @@ invoke Lab again. The timeout covers the whole sequence on each backend.
 | Linux `with-key` or `device start` | Linux host | USB/IP only. Local permission required. `device stop` releases the store even after disconnect. |
 | Linux `device export --usbredir PATH` | External VM | USB attachment and touch only. The VM owner controls reset and hotplug. |
 | Docker on Linux or macOS | Disposable VM inside Lab | No host USB. Direct Docker users can share a private socket directory on Linux. |
-| macOS Nix wrapper | Docker | Guest and snapshot commands. Use Linux for control sockets, manual presence and host attachment. |
+| macOS Nix wrapper | Docker | Guest commands and snapshots. Experimental host control uses a dedicated Docker process. Host USB attachment requires Linux. |
 
 Native and picoem work with both transports. A single-round guest uses
 `reset` for usbredir and `host-reset` for USB/IP. The latter is a kernel
 request. USB/IP has no corresponding bus reset message to forward.
 In repeated runs the launcher owns reattachment. Ask for `device capabilities`
-to see the supported actions. Only native supports an explicit denial.
+to see the supported actions. For a button, explicit denial requires native. Display prompts use the controls shown on the panel.
 
 ## Inputs and outputs
 

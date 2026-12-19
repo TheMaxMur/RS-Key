@@ -4,8 +4,8 @@
 # RS-Key Lab SDK
 
 Install the wheel and put the matching `rs-key-lab` launcher on PATH.
-On macOS the Docker launcher supports `run` and `exec` with automatic
-presence. Interactive control requires Linux.
+Use launcher 2.2 for profiles and panel control. The macOS launcher
+uses Docker for the Linux guest and a dedicated control channel.
 Python 3.10 or later is required. The base package uses the standard library.
 The optional `pytest` extra installs pytest and registers fixtures automatically.
 

@@ -38,6 +38,15 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- RS-Key Lab 2.2 defaults to the standard board and uses the same
+  artifact for manual and automatic button input. Remove `--classic`
+  and request additional Cargo features explicitly.
+- Lab can prepare disposable devices from TOML profiles, restore verified
+  snapshots and operate the display through a host window, CLI or Python
+  SDK. The native USB stack supports CCID Secure VERIFY on display keys.
+- The Lab image workflow also builds a separate image for custom builds.
+  The macOS launcher has an experimental Docker control channel.
+
 - Lab checks the card status before starting PC/SC clients, skips the
   USB permission wait for HID-only clients and reports QEMU exits when
   the guest fails to return a result.
@@ -45,7 +54,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   The launcher selects USB timing for live guests and cycle timing for
   stack and display measurements. Session reports record the choice.
 - Lab SDK sessions on macOS can run clients and read results through
-  Docker. Interactive device control requires the Linux launcher.
+  Docker.
 - The Lab SDK raises `RunError` on incomplete results and late launcher
   failures. Completed client output remains available on the exception.
 

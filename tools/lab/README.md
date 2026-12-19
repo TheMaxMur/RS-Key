@@ -17,6 +17,8 @@ to stop the VM. For a test image already on your machine, use Nix.
 nix run github:TheMaxMur/RS-Key#rs-key-lab -- run my-project-tests
 ```
 
+Use a [profile](../../docs/lab/profiles.md) to choose a board, select
+Cargo features or set up a disposable key before your tests start.
 Use the [SDK and pytest](../../docs/lab/sdk.md) to manage sessions or
 the [Control API](../../docs/lab/control.md) from another language.
 See the [quick start](../../docs/lab/quickstart.md),

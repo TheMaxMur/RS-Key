@@ -6,6 +6,8 @@
 RS-Key Lab gives your application a virtual USB security key. You can run
 your own commands and test images without a board or a change to RS-Key.
 
+For PIN setup and interactive use, see [device profiles and the window](profiles.md).
+
 ## Try the key
 
 ```sh

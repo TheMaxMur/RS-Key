@@ -72,6 +72,7 @@
 - [RS-Key Lab](lab/quickstart.md)
   - [Lab architecture](lab/architecture.md)
   - [Backends and commands](lab/backends.md)
+  - [Device profiles and the window](lab/profiles.md)
   - [Client development](lab/development.md)
   - [Control API](lab/control.md)
   - [Python SDK and pytest](lab/sdk.md)

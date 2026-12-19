@@ -81,6 +81,65 @@ Other error codes include `invalid`, `version`, `unsupported`, `forbidden`,
 `state`, `busy`, `size`, `timeout` and `runtime`. Never use the message as
 a programmatic discriminator. See the [standalone monitor](https://github.com/TheMaxMur/RS-Key/tree/develop/tools/lab/examples/control).
 
+## Operate the panel from a terminal
+
+Start the same client and [display profile](profiles.md#use-the-screen)
+without a window. On Linux the control path is a Unix socket. The macOS
+launcher creates a host socket and relays requests through a dedicated
+Docker process. The guest has no access to the controller.
+
+```sh
+mkdir -m 700 sockets
+rs-key-lab --control sockets/key --profile display.toml --secrets ~/.lab/secrets.toml run my-tests
+```
+
+In a second terminal, ask what the key is showing.
+
+```sh
+rs-key-lab --control sockets/key device prompt
+```
+
+Use the returned `request` in place of `ID`. On a fresh display, the
+onboarding choice `skip` continues without setting a local lock. A
+registration with built-in UV may ask for consent, then a PIN and a
+final confirmation. Read each new prompt before replying.
+
+```sh
+rs-key-lab --control sockets/key --request ID --choice skip device select
+rs-key-lab --control sockets/key --kind confirmation device wait-for-prompt
+rs-key-lab --control sockets/key --request ID device approve
+rs-key-lab --control sockets/key --kind pin device wait-for-prompt
+rs-key-lab --control sockets/key --request ID device enter-pin
+```
+
+Use `device deny` with the current ID to reject a prompt. In CI supply a
+private single-line file with `--pin-file PATH` before `device enter-pin`.
+It holds just the test PIN. The TOML secrets file serves preparation only.
+Choose the file based on the expected prompt purpose. Never approve
+unknown requests or send every PIN prompt the same value.
+
+A CLI query prints JSON. `prompt` returns `null` when the screen cannot be
+classified. `wait-for-prompt` polls until the selected kind or `--timeout`.
+A delivered response returns `{"delivered":true}`. Control commands return
+0 on delivery or 125 on a controller error, including a stale request.
+The client has its own exit code and decides whether verification passed.
+
+| Action | Fields and result |
+|---|---|
+| `prompt` | `session`, `attachment`, `request`, `kind`, `purpose`, permitted `actions` and optional `choices`. Button keys report `presence`. Display keys can report `pin`, `selection` or `confirmation`. |
+| `enter-pin`, `select` | Send `request` plus `pin` or `choice` on the owner socket. |
+| `approve`, `deny` | Send `request`. Hold duration is measured on the device. |
+| `panel`, `frame` | Panel status and a frozen portrait RGB565 big-endian image. Request offset zero, then pass the returned `frame` ID and successive byte offsets. Decode base64 `data` until `size` bytes. A new capture invalidates the previous ID. |
+| `press`, `release`, `wake` | A press takes integer `x` from 0 to 239, `y` from 0 to 319 and `duration` in milliseconds from 1 to 60000. Release ends it early. |
+| `claim`, `yield` | Claim returns a private `lease`. Include it with input until yielding. A window takes a lease while it owns input. |
+
+The controller recognizes visible controls on known builds. It supports
+the first-run choice and a subset of keypad titles. For another screen
+use the window. An unchanged prompt after a response can be ambiguous.
+Lab refuses to repeat it without a visible transition. Use a fresh
+request after a replug. Keep screen data and socket access private.
+The limited presence socket cannot read frames or enter a PIN.
+
 ## Owner operations
 
 Most applications launch the CLI directly and wait for its exit. An
