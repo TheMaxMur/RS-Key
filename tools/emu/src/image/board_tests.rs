@@ -118,6 +118,25 @@ fn a_tap_script_owns_the_finger_across_an_image_reboot() {
 }
 
 #[test]
+fn panel_distinguishes_the_export_boot_from_the_usb_host_boot() {
+    let mut b = board_with_taps(vec![crate::taps::Tap::at(10, 10)]);
+    let before = b.inspect(Command::Panel, false).unwrap();
+    assert!(before.contains("usb_host=false power_ups=1"));
+    b.opts.panel_socket = Some("screen".into());
+    let input = b.display_input.clone().unwrap();
+    input.lock().unwrap().point = Some((10, 10));
+    let (rets, _) = mpsc::channel();
+    assert_eq!(
+        b.request(Request::UsbipAttach { rets }, false),
+        Some(End::PowerCycle)
+    );
+    b.power_up(None).unwrap();
+    let after = b.inspect(Command::Panel, false).unwrap();
+    assert!(after.contains("usb_host=true power_ups=2"));
+    assert_eq!(input.lock().unwrap().point, None);
+}
+
+#[test]
 fn redirected_reset_keeps_power_and_invalidates_the_button() {
     let mut b = board();
     let (rets, _) = mpsc::channel();

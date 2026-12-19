@@ -39,8 +39,9 @@ def describe(frame):
 
 
 class Panel:
-    def __init__(self, path, live, known=True):
+    def __init__(self, path, live, known=True, *, wait_for_host=False):
         self.path, self.live, self.known = path, live, known
+        self.wait_for_host = wait_for_host
         self.current = self.identity = self.consumed = None
         self.frozen = self.frame_id = None
         self.frame_attachment = None
@@ -59,6 +60,9 @@ class Panel:
     def info(self):
         return dict(pair.split("=", 1) for pair in self.send("panel").split())
 
+    def ready(self, info):
+        return not self.wait_for_host or info.get("usb_host") == "true"
+
     def read(self):
         raw = bytes.fromhex(self.send("panel-read"))
         if len(raw) != SIZE:
@@ -72,7 +76,7 @@ class Panel:
         offset = request.get("offset", 0)
         if type(offset) is not int or offset < 0 or offset >= SIZE:
             raise Fault("invalid", "invalid frame offset")
-        attachment = self.live.attachment, self.live.attached
+        attachment = self.live.attachment, self.live.attached, self.info().get("power_ups")
         if not offset:
             self.frozen = self.read()
             self.frame_id = uuid.uuid4().hex
@@ -84,18 +88,26 @@ class Panel:
                     offset=offset, size=SIZE,
                     data=base64.b64encode(self.frozen[offset:offset + CHUNK]).decode())
 
+    def sample(self, first):
+        info = self.info()
+        if first.get("power_ups") != info.get("power_ups"):
+            raise Fault("stale", "device restarted during input")
+        return info
+
     def elapsed(self, ms):
-        start = int(self.info()["emulated_ns"])
+        first = self.info()
+        start = int(first["emulated_ns"])
         deadline = time.monotonic() + 30
-        while int(self.info()["emulated_ns"]) < start + ms * 1_000_000:
+        while int(self.sample(first)["emulated_ns"]) < start + ms * 1_000_000:
             if time.monotonic() > deadline:
                 raise TimeoutError("panel clock stalled")
             time.sleep(0.015)
 
     def armed(self):
-        before = int(self.info()["touch_reports"])
+        first = self.info()
+        before = int(first["touch_reports"])
         deadline = time.monotonic() + 45
-        while int(self.info()["touch_reports"]) < before + 2:
+        while int(self.sample(first)["touch_reports"]) < before + 2:
             if time.monotonic() > deadline:
                 raise TimeoutError("panel is not polling its touch controller")
             time.sleep(0.05)
@@ -151,6 +163,9 @@ class Panel:
         if not self.known:
             return None
         info = self.info()
+        if not self.ready(info):
+            self.invalidate()
+            return None
         frame = self.frame()
         data = describe(frame) if info["sleeping"] == "false" else None
         if not data:
@@ -164,7 +179,7 @@ class Panel:
             context = frame[240 * 35:240 * 220]
         elif kind == "pin" and layout:
             context = frame[240 * 294:]
-        identity = (self.live.attachment, self.live.attached, kind, scope, layout, context)
+        identity = (self.live.attachment, self.live.attached, info.get("power_ups"), kind, scope, layout, context)
         if self.identity != identity:
             self.invalidate()
             if identity == self.consumed:
@@ -188,10 +203,13 @@ class Panel:
         if name == "frame":
             return self.capture(request)
         if name == "panel":
-            return self.info()
+            info = self.info()
+            return dict(info, input_ready=self.ready(info))
         if name == "prompt":
             return self.observe()
         if name in ("press", "release", "wake"):
+            if name != "release" and not self.ready(self.info()):
+                raise Fault("stale", "waiting for USB host")
             self.invalidate()
             if name == "press":
                 x, y, duration = (request.get(k) for k in ("x", "y", "duration"))

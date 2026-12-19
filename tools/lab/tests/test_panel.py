@@ -158,6 +158,33 @@ def test_return_to_same_keypad_is_a_new_request(screen):
     assert calls == ["fido"]
 
 
+def test_picoem_guest_input_belongs_to_the_host_boot(screen):
+    ctl, api, calls = screen
+    ctl.device.backend = "picoem"
+    ctl.screen.wait_for_host = True
+    state = dict(sleeping="false", usb_host="false", power_ups="1")
+    ctl.screen.info = lambda: dict(state)
+    assert api.prompt() is None
+    with pytest.raises(StaleRequest):
+        api.request("press", x=1, y=1, duration=100)
+    state.update(usb_host="true", power_ups="2")
+    prompt = api.prompt()
+    assert prompt.attachment == 0
+    state.update(power_ups="3")
+    with pytest.raises(StaleRequest):
+        api.enter_pin(prompt.request, "private-fixture")
+    assert api.prompt().request != prompt.request
+    assert not calls
+
+
+def test_power_change_during_a_tap_is_not_a_stalled_clock(screen):
+    ctl, _, _ = screen
+    samples = iter([dict(emulated_ns="8000000", power_ups="2"), dict(emulated_ns="0", power_ups="3")])
+    ctl.screen.info = lambda: next(samples)
+    with pytest.raises(panel.Fault, match="restarted"):
+        ctl.screen.elapsed(110)
+
+
 def test_cancel_invalidates_panel_input_before_the_owner_exits(screen):
     ctl, api, calls = screen
     request = api.prompt().request

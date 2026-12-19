@@ -130,7 +130,9 @@ class Control:
         if getattr(device, "display", False):
             from panel import Panel
             override = args.emulator if device.backend == "native" else args.image
-            self.screen = Panel(device.work / "screen", device.live, not override)
+            # The first picoem boot exports descriptors. Import starts a fresh device.
+            managed = device.backend == "picoem" and not device.external
+            self.screen = Panel(device.work / "screen", device.live, not override, wait_for_host=managed)
         self.stopped = threading.Event()
         self.restarting = device.restarting
         self.results = args.results

@@ -167,7 +167,8 @@ def show(api):
                 screen.config(image=screen.image)
                 sensor = api.request("panel")
                 count = int(sensor["touch_reports"])
-                if sensor["sleeping"] == "true" or reports is None or count < reports:
+                if (not sensor.get("input_ready", True) or sensor["sleeping"] == "true"
+                        or reports is None or count < reports):
                     updated = 0.0
                 elif count > reports:
                     updated = time.monotonic()

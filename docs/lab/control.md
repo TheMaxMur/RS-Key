@@ -133,6 +133,12 @@ The client has its own exit code and decides whether verification passed.
 | `press`, `release`, `wake` | A press takes integer `x` from 0 to 239, `y` from 0 to 319 and `duration` in milliseconds from 1 to 60000. Release ends it early. |
 | `claim`, `yield` | Claim returns a private `lease` and its lifetime in `seconds`. Send it with input and renew with `claim` using the same lease before expiry. The window renews automatically. Yield or expiry releases the contact. |
 
+On picoem, attaching a USB host starts a new boot. For a managed guest
+the window can show the initial screen while `panel.input_ready` is false.
+Wait for a prompt from the connected boot before entering a PIN. The
+controller discards pending input across boots. With `device export` the
+external host controls when it attaches.
+
 The controller recognizes visible controls on known builds. It supports
 the first-run choice and a subset of keypad titles. For another screen
 use the window. An unchanged prompt after a response can be ambiguous.

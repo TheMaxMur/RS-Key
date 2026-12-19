@@ -491,7 +491,13 @@ impl Board {
     fn power_up(&mut self, scratch: Option<[u32; SCRATCH_REGS]>) -> Result<(), String> {
         self.indicate(false);
         if let Some(input) = &self.display_input {
-            input.lock().unwrap().reboot(self.chip.now_ns());
+            let mut input = input.lock().unwrap();
+            input.reboot(self.chip.now_ns());
+            // Socket input belongs to one boot. Scripted holds keep their timing.
+            if self.opts.panel_socket.is_some() {
+                input.point = None;
+                input.until_ns = 0;
+            }
         }
         let rows = self.chip.otp_rows();
         // Replaying one entropy stream can regenerate the key a reset just deleted.
@@ -859,9 +865,11 @@ impl Board {
                 Ok("released=touch".into())
             }
             Command::Panel => Ok(format!(
-                "{} emulated_ns={}",
+                "{} emulated_ns={} usb_host={} power_ups={}",
                 self.chip.panel_status()?,
-                self.chip.now_ns()
+                self.chip.now_ns(),
+                matches!(self.owner, Owner::Usbip { .. }),
+                self.power_ups
             )),
             Command::PanelRead => self
                 .chip
