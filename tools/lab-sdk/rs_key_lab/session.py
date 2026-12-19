@@ -36,11 +36,34 @@ class Result:
                            f"{self.kind} {self.code}: {detail}")
 
 
+class RunError(LabError):
+    """The launcher did not deliver a complete run. Keep any readable rounds."""
+
+    def __init__(self, kind: str, message: str, returncode: int, results: list[Result]):
+        super().__init__(kind, message)
+        self.returncode = returncode
+        self.results = results
+
+
+def _round(path: Path, backend: str, index: int, transport: str) -> Result:
+    data = json.loads(path.read_text())
+    for key in ("stdout", "stderr"):
+        data[key] = (path.parent / key).read_bytes()
+    row = Result(**data)
+    if (row.backend != backend or row.round != index or row.transport != transport
+            or type(row.round) is not int or type(row.code) is not int):
+        raise ValueError(f"invalid round {index} for {backend}/{transport}")
+    return row
+
+
 class Run:
-    def __init__(self, process: subprocess.Popen[bytes], directory: Path, backends: Sequence[str]):
+    def __init__(self, process: subprocess.Popen[bytes], directory: Path, backends: Sequence[str],
+                 repeat: int = 1, transport: str = "usbip"):
         self.process = process
         self.directory = directory
         self.backends = backends
+        self.repeat = repeat
+        self.transport = transport
 
     def cancel(self) -> None:
         if self.process.poll() is None:
@@ -48,18 +71,43 @@ class Run:
         self.process.wait()
 
     def wait(self, timeout: float | None = None) -> list[Result]:
-        self.process.wait(timeout)
-        results = []
+        code = self.process.wait(timeout)
+        results: list[Result] = []
+        errors: list[tuple[str, str]] = []
+        expected = 0
         for backend in self.backends:
             root = self.directory / "results" / backend
-            for path in sorted(root.glob("*/result.json"), key=lambda p: int(p.parent.name)):
-                data = json.loads(path.read_text())
-                for key in ("stdout", "stderr"):
-                    data[key] = (path.parent / key).read_bytes()
-                results.append(Result(**data))
-        if not results:
-            message = (self.directory / "launcher.log").read_text(errors="replace")[-1024:]
-            raise LabError("launcher", message or f"launcher exited {self.process.returncode}")
+            rows = []
+            for index in range(1, self.repeat + 1):
+                try:
+                    path = root / str(index) / "result.json"
+                    if not path.is_file():
+                        raise ValueError(f"missing round {index}")
+                    rows.append(_round(path, backend, index, self.transport))
+                except (OSError, ValueError, TypeError, KeyError) as error:
+                    errors.append(("launcher", f"{backend} round {index}: {error}"))
+            try:
+                summary = json.loads((root / "session.json").read_text())
+                kind, status = summary["kind"], summary["status"]
+                if type(status) is not int or not isinstance(kind, str):
+                    raise ValueError("invalid session.json")
+                expected = expected or status
+                if kind != "client":
+                    if not rows or (rows[-1].kind, rows[-1].code) != (kind, status):
+                        errors.append((kind, f"{backend} {kind} {status}: {summary['message']}"))
+                else:
+                    first = next((r.code for r in rows if r.code), 0)
+                    if status != (128 - first if first < 0 else first):
+                        raise ValueError("session.json disagrees with client exit")
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                errors.append(("launcher", f"{backend}: {error}"))
+            results.extend(rows)
+        if errors or code != expected or not results:
+            kind, detail = errors[0] if errors else ("launcher", f"launcher exited {code}, expected {expected}")
+            log = self.directory / "launcher.log"
+            if not results and log.is_file():
+                detail += " " + log.read_text(errors="replace")[-1024:]
+            raise RunError(kind, detail, code, results)
         return results
 
 
@@ -127,9 +175,9 @@ class Session:
         command = ["--repeat", str(repeat), "run", *subject]
         if argv:
             command.extend(["--", *argv])
-        return self._start(command, timeout, options)
+        return self._start(command, timeout, options, repeat)
 
-    def _start(self, command: list[str], timeout: int, options: Sequence[str]) -> Run:
+    def _start(self, command: list[str], timeout: int, options: Sequence[str], repeat: int = 1) -> Run:
         self._idle()
         self.artifacts.mkdir(mode=0o700, parents=True, exist_ok=True)
         directory = Path(tempfile.mkdtemp(dir=self.artifacts, prefix="run-"))
@@ -145,5 +193,5 @@ class Session:
             child = subprocess.Popen([*args, *options, *command], stdin=subprocess.DEVNULL,
                                      stdout=subprocess.DEVNULL, stderr=error)
         backends = ("native", "picoem") if self.backend == "both" else (self.backend,)
-        self._run = Run(child, directory, backends)
+        self._run = Run(child, directory, backends, repeat, self.transport)
         return self._run

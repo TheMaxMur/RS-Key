@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- The Lab SDK raises `RunError` on incomplete results and late launcher
+  failures. Completed client output remains available on the exception.
+
 - Lab's picoem build keeps both RP2350 timers aligned with USB wall
   time when a slow CPU delays CCID time extensions. Panel and stack
   instrumentation retain cycle-based timing.

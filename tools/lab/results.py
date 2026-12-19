@@ -49,6 +49,10 @@ def record(args, backend, work, start, kind, status, message):
     for index in range(1, args.repeat + 1):
         path = source / f"round-{index}"
         row = read_reply(path) if path.exists() else {}
+        if not row and kind == "client" and args.command in ("run", "exec"):
+            raise Lost(f"guest did not report round {index}")
+        if row and type(row.get("code")) is not int:
+            raise Lost(f"invalid exit code for round {index}")
         code = row.get("code", status)
         label = "client" if row else kind
         if code < 0:

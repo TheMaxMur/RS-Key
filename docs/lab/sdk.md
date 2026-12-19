@@ -37,6 +37,13 @@ emulator and VM. The context manager cancels a running command on
 exception and removes its temporary files. Set `artifacts` to keep logs
 and output, and `store` to reuse flash. Use disposable data.
 
+`wait()` checks each requested backend and round against the session
+summaries and the launcher exit code. Missing reports or a failure after
+the client finished raise `RunError`. Its `results` retain the completed
+rounds, `returncode` is the launcher exit code and `code` describes the
+failure. A client exit of 125 remains a client result. Call `check()`
+on every returned result to catch client errors.
+
 ## Control a test image
 
 This image must request exactly one confirmation. Wait for the operation

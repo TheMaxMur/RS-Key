@@ -4,7 +4,7 @@
 { pkgs }:
 pkgs.python3Packages.buildPythonPackage {
   pname = "rs-key-lab";
-  version = "2.1.0";
+  version = "2.1.1";
   pyproject = true;
   src = ../tools/lab-sdk;
   build-system = [ pkgs.python3Packages.setuptools ];

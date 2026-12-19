@@ -3,10 +3,12 @@
 
 """Exercise the installed interface independently of VM implementation details."""
 
+import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import ExitStack
 from io import BytesIO
 from types import SimpleNamespace
@@ -18,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import control
 import device
 import lab
+import results
 from rs_key_lab import LabError, Session, StaleRequest
 
 
@@ -65,3 +68,96 @@ def test_session_terminates_only_its_command(tmp_path, monkeypatch):
             raise ValueError("unwind")
     assert processes[0].poll() is not None
     assert not lab_session.root.exists()
+
+
+@pytest.fixture
+def launch(tmp_path, monkeypatch):
+    def run(*, backend="native", repeat=1, exit_code=0):
+        process = SimpleNamespace(wait=lambda timeout=None: exit_code, poll=lambda: exit_code,
+                                  returncode=exit_code)
+        monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: process)
+        with Session(backend=backend, artifacts=tmp_path) as session:
+            return session.run("client", repeat=repeat)
+    return run
+
+
+def report(job, backend="native", codes=(0,), kind="client", status=0):
+    work = job.directory / backend
+    out = work / "output"
+    out.mkdir(parents=True)
+    (out / "stdout").write_bytes(b"saved")
+    (out / "stderr").write_bytes(b"")
+    for i, code in enumerate(codes, 1):
+        (out / f"round-{i}").write_text(json.dumps(dict(code=code, stdout=[0, 5], stderr=[0, 0])))
+    args = SimpleNamespace(results=job.directory / "results", transport="usbip",
+                           repeat=max(1, len(codes)), command="run")
+    results.record(args, backend, work, time.monotonic(), kind, status, "late error" if kind != "client" else "")
+    return args.results / backend
+
+
+@pytest.mark.parametrize("kind", ["lost", "setup"])
+def test_failure_after_exported_round(launch, kind):
+    job = launch(exit_code=125)
+    report(job, kind=kind, status=125)
+    with pytest.raises(LabError, match="late error") as error:
+        job.wait()
+    assert error.value.code == kind
+    assert error.value.results[0].stdout == b"saved"
+    assert error.value.returncode == 125
+
+
+def test_incomplete_reports(launch):
+    job = launch(backend="both")
+    report(job)
+    with pytest.raises(LabError, match="picoem"):
+        job.wait()
+    job = launch(repeat=2)
+    report(job)
+    with pytest.raises(LabError, match="round 2"):
+        job.wait()
+
+
+def test_keep_other_rounds_when_export_is_incomplete(launch):
+    job = launch(repeat=3)
+    root = report(job, codes=(0, 0, 0))
+    (root / "2" / "result.json").unlink()
+    with pytest.raises(LabError, match="round 2") as error:
+        job.wait()
+    assert [r.round for r in error.value.results] == [1, 3]
+
+
+def test_missing_summary_or_failed_launcher(launch):
+    job = launch(exit_code=125)
+    root = report(job)
+    with pytest.raises(LabError, match="launcher") as error:
+        job.wait()
+    assert error.value.results[0].code == 0
+    (root / "session.json").unlink()
+    with pytest.raises(LabError, match="session.json"):
+        job.wait()
+
+
+def test_missing_guest_round_cannot_be_filled_from_a_zero_exit(launch):
+    with pytest.raises(results.Lost, match="round 1"):
+        report(launch(), codes=())
+
+
+def test_disagreement_between_rows_and_summary(launch):
+    job = launch(exit_code=23)
+    report(job, status=23)
+    with pytest.raises(LabError, match="disagrees"):
+        job.wait()
+
+
+def test_order_and_client_status(launch):
+    job = launch(backend="both", repeat=2, exit_code=125)
+    report(job, codes=(0, 125), status=125)
+    report(job, "picoem", codes=(-15, 2), status=143)
+    rows = job.wait()
+    assert [(r.kind, r.code) for r in rows] == [
+        ("client", 0), ("client", 125), ("signal", -15), ("client", 2)]
+    with pytest.raises(LabError, match="client 125"):
+        rows[1].check()
+    job = launch(exit_code=130)
+    report(job, codes=(), kind="cancelled", status=130)
+    assert job.wait()[0].kind == "cancelled"
