@@ -48,6 +48,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   The macOS launcher has an experimental Docker control channel.
 - The native display now receives the power button release while sleeping,
   even when the device has stopped polling the touch sensor.
+- Lab treats a blanked picoem backlight as display sleep and discards
+  prompts from the previous screen.
 - Cancelling a Lab session or disconnecting the virtual key interrupts
   keypad input and releases the active contact.
 - Slow picoem holds keep working while the panel clock advances. A

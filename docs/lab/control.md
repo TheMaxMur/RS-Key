@@ -129,7 +129,7 @@ The client has its own exit code and decides whether verification passed.
 | `prompt` | `session`, `attachment`, `request`, `kind`, `purpose`, permitted `actions` and optional `choices`. Button keys report `presence`. Display keys can report `pin`, `selection` or `confirmation`. |
 | `enter-pin`, `select` | Send `request` plus `pin` or `choice` on the owner socket. |
 | `approve`, `deny` | Send `request`. Hold duration is measured on the device. |
-| `panel`, `frame` | Panel status and a frozen portrait RGB565 big-endian image. Request offset zero, then pass the returned `frame` ID and successive byte offsets. Decode base64 `data` until `size` bytes. A new capture invalidates the previous ID. |
+| `panel`, `frame` | Panel status and a frozen portrait RGB565 big-endian image. `sleeping` includes a blanked backlight on picoem. Request offset zero, then pass the returned `frame` ID and successive byte offsets. Decode base64 `data` until `size` bytes. A new capture invalidates the previous ID. |
 | `press`, `release`, `wake` | A press takes integer `x` from 0 to 239, `y` from 0 to 319 and `duration` in milliseconds from 1 to 60000. Release ends it early. `wake` presses and releases the power button. An awake display can go to sleep and lock. |
 | `claim`, `yield` | Claim returns a private `lease` and its lifetime in `seconds`. Send it with input and renew with `claim` using the same lease before expiry. The window renews automatically. Yield or expiry releases the contact. |
 

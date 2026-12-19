@@ -61,7 +61,11 @@ class Panel:
         return reply[3:-1].decode("ascii")
 
     def info(self):
-        return dict(pair.split("=", 1) for pair in self.send("panel").split())
+        info = dict(pair.split("=", 1) for pair in self.send("panel").split())
+        # Firmware can blank the backlight while the ST7789 stays awake.
+        if info.get("pwm_enabled") == "true" and info.get("backlight") == "0":
+            info["sleeping"] = "true"
+        return info
 
     def ready(self, info):
         if self.wait_for_host and info.get("usb_host") != "true":

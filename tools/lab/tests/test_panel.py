@@ -168,6 +168,23 @@ def test_return_to_same_keypad_is_a_new_request(screen):
     assert calls == ["fido"]
 
 
+def test_picoem_blank_backlight_invalidates_the_visible_request(screen):
+    ctl, api, calls = screen
+    del ctl.screen.info
+    duty = 255
+    ctl.screen.send = lambda line: f"sleeping=false pwm_enabled=true backlight={duty}"
+    first = api.prompt()
+    duty = 0
+    assert api.request("panel")["sleeping"] == "true"
+    assert api.prompt() is None
+    duty = 1
+    assert api.request("panel")["sleeping"] == "false"
+    assert api.prompt().request != first.request
+    with pytest.raises(StaleRequest):
+        api.enter_pin(first.request, "private-fixture")
+    assert not calls
+
+
 def test_picoem_guest_input_belongs_to_the_host_boot(screen):
     ctl, api, calls = screen
     ctl.device.backend = "picoem"
