@@ -38,6 +38,7 @@ Closing the attachment leaves the original command alone.
 | Method | Effect |
 |---|---|
 | `with_key(argv, *, timeout=None, options=())` | Start a host command with the selected USB/IP key. |
+| `guest(*, timeout=None, options=())` | Open a [managed Linux guest](environments.md#decide-what-to-run-next-in-the-same-vm) for commands selected at runtime. |
 | `exec_many(commands, *, timeout=None, options=())` | Run a sequence of argument lists in one guest per backend. Return one combined result per backend. |
 | `exec(argv, *, timeout=None, options=())` | Start a guest command and return a `Run`. |
 | `run(image, argv=(), *, repeat=1, timeout=None, options=())` | Start a Docker image name (`str`) or OCI archive (`Path`). Pass client arguments in `argv`. Repetition uses USB/IP. |

@@ -97,3 +97,33 @@ Each backend gets one VM and one combined result. Send the whole batch
 up front. The VM closes when the batch ends. For an interactive guest
 use [shell](commands.md). For clients with your own dependencies use
 [an image](project.md).
+
+## Decide what to run next in the same VM
+
+Use one backend per guest. Every invocation starts a new process. The
+guest filesystem, USB connection and key survive until the context ends.
+
+```python
+from rs_key_lab import Session
+
+with Session(timeout=300) as session, session.guest() as guest:
+    first = guest.exec(["uname", "-m"])
+    first.check()
+    machine = first.stdout.decode().strip()
+    if machine in ("aarch64", "x86_64"):
+        second = guest.exec(["test", "-d", "/sys/bus/usb/devices"])
+        second.check()
+```
+
+Use `pending = guest.start(argv)` to drive the key from the test, then
+`row = pending.wait(timeout=30)`. Consume each result before submitting the
+next command. A client failure returns a result, so you can test recovery.
+A lost VM or a wait timeout ends the guest. Always leave the context to
+check shutdown. In the async API use `async with session.guest()` and await
+`exec`, `start` and `wait`.
+
+The session timeout covers the guest lifetime. Each argument list takes
+at most 64 KiB of JSON. Each output stream is limited to 16 MiB. Keep
+private data out of arguments. Use `options=["--input", "fixtures"]` to
+copy a directory to `/lab/source` read-only. The command channel belongs
+to the launcher and its SDK client. A device socket grants no access to it.

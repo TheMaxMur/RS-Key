@@ -28,7 +28,7 @@ def launcher_args(argv):
     endpoint = os.environ.get("RSK_LAB_SDK_CONTROL")
     if endpoint:
         args = parse(argv)
-        if args.command in ("run", "exec") and not args.control:
+        if args.command in ("run", "exec", "guest") and not args.control:
             return ["--control", endpoint, *argv]
     return argv
 
@@ -74,11 +74,11 @@ def command(argv, image=None, archive=None):
             raise ValueError("snapshot destination already exists")
         location = forwarded.index(args.subject, forwarded.index(args.command) + 1)
         forwarded[location] = "/lab-destination"
-    for name in ("profile", "secrets", "cache", "oci", "docker_archive", "input", "image", "emulator", "out", "store", "destination", "restore", "results"):
+    for name in ("profile", "secrets", "cache", "oci", "docker_archive", "input", "image", "emulator", "out", "store", "destination", "restore", "results", "guest_channel"):
         path = getattr(args, name, None)
         if path is None:
             continue
-        writable = name in ("store", "out", "destination", "results", "cache")
+        writable = name in ("store", "out", "destination", "results", "cache", "guest_channel")
         if writable:
             path.mkdir(mode=0o700, parents=True, exist_ok=True)
         source = path.resolve(strict=True)
@@ -99,7 +99,7 @@ def command(argv, image=None, archive=None):
 def build_inputs(args, work, revision):
     from profiles import Profile, BOARDS
 
-    if args.offline or args.command not in ("run", "exec", "shell", "prepare", "build", "version"):
+    if args.offline or args.command not in ("run", "exec", "guest", "shell", "prepare", "build", "version"):
         return None
     profile = Profile.load(args)
     if not profile.features and profile.board != BOARDS[-1]:

@@ -31,6 +31,7 @@ isolate processes running with the same account.
 
 | Owner or endpoint | Operations to discover |
 |---|---|
+| Owner | `step` records a numbered test marker and returns its number. |
 | Any controller | `status`, `capabilities`, `events` |
 | Manual button | `touch`, also `deny` on native |
 | Full endpoint with manual input or screen | `prompt`, `claim`, `yield` |

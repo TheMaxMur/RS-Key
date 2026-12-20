@@ -46,6 +46,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   states in the offline HTML report and mark actions with `device step`.
   Async Python and Node.js support host environments, scheduled actions
   and command batches.
+- Use `session.guest()` for independent results from processes in the
+  same VM. Playwright can attach to an existing Control API socket.
 
 - Lab finishes a pending panel action before removing the virtual host
   key when a client exits. This keeps a quick refusal from appearing as

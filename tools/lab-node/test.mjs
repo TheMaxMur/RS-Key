@@ -187,3 +187,25 @@ test("execMany stops at the first failing command in one invocation", async t =>
   assert.equal(child.stdout.length,0)
   assert.throws(() => s.execMany([[]]))
 })
+
+test("guest separates a client 125 from owner loss and cancels pending work", async t => {
+  const {Guest} = await import("@rs-key/lab")
+  const {mkdir, writeFile} = await import("node:fs/promises")
+  const path = await mkdtemp("/tmp/lab-node-")
+  t.after(() => rm(path, {recursive:true, force:true}))
+  let cancelled = 0
+  const run = {ended:false, cancel: async () => ++cancelled, toSucceed: async () => []}
+  const guest = new Guest(run,path,"native","usbip")
+  await mkdir(path+"/1")
+  await writeFile(path+"/1/stdout","yes")
+  await writeFile(path+"/1/stderr","")
+  await writeFile(path+"/1/result.json",JSON.stringify(examples.round))
+  const first = await guest.exec(["false"])
+  assert.equal(first.code,125)
+  assert.equal(first.stdout.toString(),"yes")
+  const pending = guest.exec(["true"])
+  await assert.rejects(guest.exec(["true"]), {code:"state"})
+  run.ended = true
+  await assert.rejects(pending,{code:"lost"})
+  assert.equal(cancelled,1)
+})

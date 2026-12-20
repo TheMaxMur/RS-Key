@@ -176,6 +176,9 @@ class Session:
     async def run(self, image, argv=(), **kwargs) -> Run:
         return await self._start(self.impl.run, image, argv, **kwargs)
 
+    def guest(self, **kwargs):
+        return Guest(self.impl.guest(**kwargs))
+
     async def exec_many(self, commands, **kwargs) -> Run:
         return await self._start(self.impl.exec_many, commands, **kwargs)
 
@@ -208,6 +211,33 @@ class Lab:
 
     def environment(self):
         return Environment(self.launcher)
+
+
+class Guest:
+    def __init__(self, impl):
+        self.impl = impl
+
+    async def __aenter__(self):
+        await _call(self.impl.__enter__, interrupt=self.impl.cancel)
+        return self
+
+    async def __aexit__(self, *exc):
+        await _call(self.impl.__exit__, *exc, interrupt=self.impl.cancel)
+
+    async def exec(self, argv, **kwargs) -> Result:
+        return await _call(self.impl.exec, argv, interrupt=self.impl.cancel, **kwargs)
+
+    async def start(self, argv):
+        pending = await _call(self.impl.start, argv, interrupt=self.impl.cancel)
+        return Pending(pending)
+
+
+class Pending:
+    def __init__(self, impl):
+        self.impl = impl
+
+    async def wait(self, timeout=None) -> Result:
+        return await _call(self.impl.wait, timeout, interrupt=self.impl.guest.cancel)
 
 
 class Client:

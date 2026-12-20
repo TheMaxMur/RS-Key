@@ -4,17 +4,30 @@
 import { test as base, type TestType, type PlaywrightTestArgs, type PlaywrightTestOptions,
          type PlaywrightWorkerArgs, type PlaywrightWorkerOptions } from "@playwright/test"
 import { rm } from "node:fs/promises"
-import { Environment, type Device, type Settings } from "./index.js"
+import { Environment, Session, type Device, type Settings } from "./index.js"
 
 type Fixtures = {
   securityKey: Device
   keyOptions: Settings
+  keySocket: string | undefined
 }
 
 export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & Fixtures,
                             PlaywrightWorkerArgs & PlaywrightWorkerOptions> = base.extend<Fixtures>({
   keyOptions: [{manual: true}, {option: true}],
-  securityKey: async ({keyOptions}, use, info) => {
+  keySocket: [undefined, {option: true}],
+  securityKey: async ({keyOptions, keySocket}, use, info) => {
+    if (keySocket) {
+      const session = await Session.attach(keySocket)
+      try {
+        const key = session.device
+        await key.ready({timeout: info.timeout || 180000})
+        await use(key)
+      } finally {
+        await session.close()
+      }
+      return
+    }
     const env = new Environment()
     const trace = keyOptions.trace
     const settings = trace && trace !== "off" ? {

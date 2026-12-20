@@ -55,7 +55,7 @@ def launch(resources, work, port, arch, request):
                  "-chardev", f"socket,id=key,path={work}/usb.sock",
                  "-device", "usb-redir,bus=labusb.0,chardev=key,id=labkey",
                  "-qmp", f"unix:{work}/qmp,server=on,wait=off"]
-    if request["command"] == "run":
+    if request["command"] == "run" or request["command"] == "guest" and request["input"]:
         disk = work / "scratch"
         with disk.open("xb") as stream:
             stream.truncate(12 << 30)
@@ -96,7 +96,7 @@ def boot(resources, device, args, image, out, control=None):
     incoming.mkdir()
     output.mkdir()
     (output / "files").mkdir()
-    for module in ("guest.py", "oci.py", "reader.py", "interfaces.py"):
+    for module in ("guest.py", "handoff.py", "oci.py", "reader.py", "interfaces.py"):
         shutil.copyfile(Path(__file__).with_name(module), incoming / module)
     if hasattr(args, "setup"):
         shutil.copyfile(Path(__file__).with_name("provision.py"), incoming / "provision.py")
@@ -115,6 +115,7 @@ def boot(resources, device, args, image, out, control=None):
     terminal = args.command == "shell"
     cmd = launch(resources, work, device.usb, resources["arch"], request)
     with process(cmd, console, terminal=terminal) as vm:
+        channel = None
         next_round = 1
         started = None if getattr(device, "display", False) else start
         while vm.poll() is None:
@@ -141,10 +142,17 @@ def boot(resources, device, args, image, out, control=None):
                 if started is None:
                     started = time.monotonic()
                 (output / "go").touch(exist_ok=False)
+                if args.command == "guest":
+                    from handoff import Channel
+                    channel = Channel(args.guest_channel, incoming, output, device.backend, args.transport)
+            if channel:
+                channel.poll()
             if request["capture"] and (output / "capture").exists() and not (incoming / "captured").exists():
                 device.capture(out)
                 (incoming / "captured").touch(exist_ok=False)
             time.sleep(0.1)
+    if args.command == "guest" and (not channel or not channel.closed):
+        raise Lost("guest exited before the owner ended the session")
     result = output / "result.json"
     if vm.returncode or result.is_symlink() or not result.is_file() or result.stat().st_size > 65536:
         with console.open("rb") as stream:

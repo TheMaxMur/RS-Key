@@ -271,6 +271,11 @@ class Session:
             raise ValueError("host attachment requires USB/IP")
         return self._start(["with-key", "--", *argv], timeout, options)
 
+    def guest(self, *, timeout: int | None = None, options: Sequence[str] = ()):
+        from .guest import Guest
+        self._idle()
+        return Guest(self, timeout, options)
+
     def exec_many(self, commands: Sequence[Sequence[str]], *, timeout: int | None = None,
                   options: Sequence[str] = ()) -> Run:
         """Run separate processes in one guest, stopping at the first failure."""

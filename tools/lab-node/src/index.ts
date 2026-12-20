@@ -3,9 +3,10 @@
 
 export * from "./device.js"
 import { spawn, type ChildProcess } from "node:child_process"
-import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises"
+import { mkdtemp, mkdir, readFile, rm, rename, writeFile, access } from "node:fs/promises"
+import { setTimeout as sleep } from "node:timers/promises"
 import { join } from "node:path"
-import { Device, LabError, type Backend, type Options, type Transport } from "./device.js"
+import { Device, deadline, LabError, type Backend, type Options, type Transport } from "./device.js"
 
 export interface Settings {
   launcher?: string
@@ -20,6 +21,7 @@ export interface Settings {
   artifacts?: string
   trace?: "on" | "off" | "retain-on-failure"
   require?: string[]
+  timeout?: number
 }
 
 export interface Result {
@@ -67,9 +69,18 @@ class Owner {
   }
 }
 
+async function readResult(path: string, backend: Backend, transport: Transport, round: number): Promise<Result> {
+  const data = JSON.parse(await readFile(join(path, "result.json"), "utf8"))
+  if (!metadata(data) || data.stdout !== "stdout" || data.stderr !== "stderr" || data.backend !== backend ||
+      data.transport !== transport || data.round !== round || !Number.isInteger(data.code))
+    throw new LabError("launcher", "invalid round")
+  return {...data, stdout: await readFile(join(path, "stdout")), stderr: await readFile(join(path, "stderr"))}
+}
+
 export class Run {
   constructor(private owner: Owner, readonly directory: string, private backend: Backend,
               private transport: Transport, private repeat: number) {}
+  get ended() { return this.owner.ended }
   cancel() { return this.owner.cancel() }
 
   async wait(options: Options = {}): Promise<Result[]> {
@@ -88,11 +99,7 @@ export class Run {
     try {
       for (let i = 1; i <= this.repeat; ++i) {
         const path = join(root, String(i))
-        const data = JSON.parse(await readFile(join(path, "result.json"), "utf8"))
-        if (!metadata(data) || data.stdout !== "stdout" || data.stderr !== "stderr" || data.backend !== this.backend || data.transport !== this.transport ||
-            data.round !== i || !Number.isInteger(data.code))
-          throw new RunError("launcher", "invalid round", results)
-        results.push({...data, stdout: await readFile(join(path, "stdout")), stderr: await readFile(join(path, "stderr"))})
+        results.push(await readResult(path, this.backend, this.transport, i))
       }
       const summary = JSON.parse(await readFile(join(root, "session.json"), "utf8"))
       stop.throwIfAborted()
@@ -146,6 +153,7 @@ export class Session {
     const s = this.settings
     const args = [s.launcher ?? "rs-key-lab", "--control", this.device.socket, "--backend", s.backend ?? "native",
                   "--transport", s.transport ?? "usbip", "--store", s.store ?? join(this.root, "key")]
+    if (s.timeout !== undefined) args.push("--timeout", String(Math.ceil(s.timeout / 1000)))
     if (s.manual) args.push("--manual")
     if (s.pcsc) args.push("--wait-pcsc")
     for (const action of s.require ?? []) args.push("--require-action", action)
@@ -192,6 +200,14 @@ export class Session {
   }
 
   withKey(argv: string[]) { return this.launch(["with-key", "--", ...argv]) }
+  async guest(options: Options & {input?: string} = {}) {
+    this.command()
+    const path = await mkdtemp(join(this.root, "guest-"))
+    const run = await this.launch(["--guest-channel", path, ...(options.input ? ["--input",options.input] : []), "guest"])
+    const guest = new Guest(run, path, this.settings.backend ?? "native", this.settings.transport ?? "usbip")
+    await guest.ready(options)
+    return guest
+  }
   execMany(commands: string[][]) {
     if (!Array.isArray(commands) || !commands.length || commands.some(
       cmd => !Array.isArray(cmd) || !cmd.length || cmd.some(arg => typeof arg !== "string")))
@@ -293,5 +309,75 @@ export class Environment {
     this.sessions.clear()
     const failed = outcomes.find(r => r.status === "rejected")
     if (failed) throw failed.reason
+  }
+}
+
+export class Guest {
+  private state: "open" | "pending" | "closed" = "open"
+  private number = 1
+
+  constructor(private run: Run, private path: string, private backend: Backend, private transport: Transport) {}
+
+  private async waitFor(path: string, signal?: AbortSignal) {
+    for (;;) {
+      signal?.throwIfAborted()
+      if (this.run.ended) {
+        await this.run.toSucceed()
+        throw new LabError("lost", "guest exited before replying")
+      }
+      try { await access(path); return }
+      catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e }
+      await sleep(50, undefined, {signal})
+    }
+  }
+
+  async ready(options: Options) {
+    try { await this.waitFor(join(this.path, "ready"), deadline(options)) }
+    catch (e) { await this.cancel(); throw e }
+  }
+
+  private async submit(argv: string[] | null) {
+    const data = JSON.stringify(argv)
+    if (Buffer.byteLength(data) > 65536) throw new LabError("size","guest argument list exceeds 64 KiB")
+    const tmp = join(this.path, "request.tmp")
+    await writeFile(tmp, data, {flag:"wx",mode:0o600})
+    await rename(tmp, join(this.path, "request-" + this.number))
+  }
+
+  async exec(argv: string[], options: Options = {}) {
+    if (this.state !== "open") throw new LabError("state","guest closed or command pending")
+    if (!Array.isArray(argv) || !argv.length || argv.some(a => typeof a !== "string" || a.includes("\0")))
+      throw new LabError("invalid","expected a guest argument list")
+    const signal = deadline(options)
+    this.state = "pending"
+    try {
+      signal.throwIfAborted()
+      await this.submit(argv)
+      const path = join(this.path, String(this.number))
+      await this.waitFor(join(path, "result.json"), signal)
+      const result = await readResult(path, this.backend, this.transport, this.number)
+      signal.throwIfAborted()
+      ++this.number
+      this.state = "open"
+      return result
+    } catch (e) { await this.cancel(); throw e }
+  }
+
+  async cancel() {
+    this.state = "closed"
+    await this.run.cancel()
+  }
+
+  async close(options: Options = {}) {
+    if (this.state === "closed") return
+    if (this.state === "pending") {
+      await this.cancel()
+      throw new LabError("busy","guest command pending")
+    }
+    this.state = "closed"
+    try {
+      await this.submit(null)
+      await this.run.toSucceed(options)
+    } catch (e) { await this.cancel(); throw e }
   }
 }

@@ -23,11 +23,13 @@ from profiles import Profile
 from results import Lost, record
 
 
-RUNTIME_CAPABILITIES = ("await-observer", "require-action", "trace-v1")
+RUNTIME_CAPABILITIES = ("await-observer", "require-action", "trace-v1", "guest-session")
 
 
 def required_capabilities(args):
     required = set()
+    if args.command == "guest":
+        required.add("guest-session")
     if args.await_observer:
         required.add("await-observer")
     if args.require_action:
@@ -61,6 +63,7 @@ def parse(argv=None):
     parser.add_argument("--stack", action="store_true", help="record picoem stack measurements")
     parser.add_argument("--panel", action="store_true", help="capture the picoem display")
     parser.add_argument("--restore", type=Path, help="copy stopped state into a fresh store")
+    parser.add_argument("--guest-channel", type=Path, help="empty private command directory for guest")
     parser.add_argument("--results", type=Path, help="write per-round results and output streams")
     parser.add_argument("--request", help="current device request identifier")
     parser.add_argument("--pin-file", type=Path, help="private test PIN for this one prompt")
@@ -85,7 +88,7 @@ def parse(argv=None):
     parser.add_argument("--oci", type=Path, help="local OCI image archive")
     parser.add_argument("--docker-archive", type=Path, help="archive from docker image save")
     parser.add_argument("command", nargs="?", default="shell", choices=[
-        "inspect", "codegen", "show-trace", "shell", "doctor", "version", "device", "with-key", "run", "exec", "snapshot", "service", "build", "prepare", "ui", "bridge"])
+        "inspect", "codegen", "show-trace", "shell", "doctor", "version", "device", "with-key", "run", "exec", "guest", "snapshot", "service", "build", "prepare", "ui", "bridge"])
     parser.add_argument("subject", nargs="?", help="image name, device action or snapshot destination")
     if "--classic" in raw[:split]:
         parser.error("--classic was removed, omit it for the standard build")
@@ -99,40 +102,51 @@ def parse(argv=None):
         parser.error("--language requires codegen")
     if args.command in ("codegen", "show-trace") and not args.subject:
         parser.error("provide a trace.zip")
+    if args.command == "guest":
+        path = args.guest_channel
+        if (not path or path.is_symlink() or not path.is_dir() or path.stat().st_mode & 0o077
+                or any(path.iterdir()) or args.backend == "both"):
+            parser.error("guest requires one backend and an empty private --guest-channel directory (0700)")
+        for other in (args.results, args.store, args.out, args.restore, args.cache):
+            if other and (path.resolve().is_relative_to(other.resolve()) or
+                          other.resolve().is_relative_to(path.resolve())):
+                parser.error("keep the guest channel separate from other paths")
+    elif args.guest_channel:
+        parser.error("--guest-channel requires guest")
     if args.ui and (args.backend == "both" or args.panel or args.touch_delay or
-                    args.command not in ("run", "exec", "shell", "with-key", "device")):
+                    args.command not in ("run", "exec", "guest", "shell", "with-key", "device")):
         parser.error("--ui needs one interactive key")
     if args.pin_file and (args.command, args.subject) != ("device", "enter-pin"):
         parser.error("--pin-file requires device enter-pin")
     if args.panel and (args.profile or args.restore):
         parser.error("keep diagnostic panel capture separate from private profiles")
     if args.await_observer and (not args.control or args.backend == "both" or
-                                args.command not in ("run", "exec", "with-key")):
-        parser.error("--await-observer needs --control and one backend for run, exec or with-key")
+                                args.command not in ("run", "exec", "guest", "with-key")):
+        parser.error("--await-observer needs --control and one backend for run, exec, guest or with-key")
     if args.touch_control and not args.manual:
         parser.error("--touch-control requires --manual")
-    if (args.otp_hid or args.usb) and args.command not in ("run", "exec", "shell"):
+    if (args.otp_hid or args.usb) and args.command not in ("run", "exec", "guest", "shell"):
         parser.error("additional interfaces need a guest")
     if args.results and any(path and (args.results.resolve().is_relative_to(path.resolve()) or
                                     path.resolve().is_relative_to(args.results.resolve()))
                             for path in (args.out, args.input, args.store, args.restore)):
         parser.error("keep results separate from inputs, state and artifacts")
-    if (args.results and args.command not in ("run", "exec", "with-key")
+    if (args.results and args.command not in ("run", "exec", "guest", "with-key")
             and not (args.command == "device" and args.subject == "serve" and args.trace != "off")):
         parser.error("--results requires a command")
     if args.sudo_usbip and not local:
         parser.error("--sudo-usbip requires a local USB/IP session")
-    if args.wait_pcsc and not local and args.command not in ("run", "exec", "shell"):
+    if args.wait_pcsc and not local and args.command not in ("run", "exec", "guest", "shell"):
         parser.error("--wait-pcsc requires a guest or local USB/IP session")
     if args.command == "run":
         if sum(bool(a) for a in (args.oci, args.docker_archive, args.subject)) != 1:
             parser.error("run needs one of IMAGE, --oci FILE or --docker-archive FILE")
         if args.subject and args.subject.startswith("-"):
             parser.error("invalid image name")
-        if args.input and not args.input.is_dir():
-            parser.error("--input must name a directory")
-    elif args.oci or args.docker_archive or args.input:
-        parser.error("image archives and --input require run")
+    elif args.oci or args.docker_archive:
+        parser.error("image archives require run")
+    if args.input and (args.command not in ("run", "guest") or not args.input.is_dir()):
+        parser.error("--input requires a directory and run or guest")
     if args.command in ("with-key", "exec") and not args.argv:
         parser.error("provide a command after --")
     if args.argv and args.command not in ("with-key", "exec", "run"):
@@ -196,7 +210,7 @@ def parse(argv=None):
         parser.error("device export requires --usbredir PATH")
     if args.usbredir and (args.command, args.subject) != ("device", "export"):
         parser.error("--usbredir PATH requires device export")
-    if args.transport == "usbredir" and args.command not in ("run", "exec", "shell", "prepare", "build"):
+    if args.transport == "usbredir" and args.command not in ("run", "exec", "guest", "shell", "prepare", "build"):
         parser.error("--transport selects a guest transport")
     return args
 

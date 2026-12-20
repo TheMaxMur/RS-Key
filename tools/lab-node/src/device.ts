@@ -56,7 +56,7 @@ const defaultTimeout = 180000
 const leaseCleanup = 1000
 let next = 0
 
-function deadline(options: Options) {
+export function deadline(options: Options) {
   const timeout = AbortSignal.timeout(options.timeout ?? defaultTimeout)
   return options.signal ? AbortSignal.any([timeout, options.signal]) : timeout
 }

@@ -150,3 +150,34 @@ await after(key, "waiting", "disconnect", signal => runClient(signal),
 promise. Close the environment in `finally`. For a fixed batch inside one
 guest, `await session.execMany([["true"], ["false"]])` returns one run
 that stops on the first failure.
+
+## Keep the guest open
+
+```ts
+import { Session } from "@rs-key/lab"
+
+const session = await Session.create({timeout: 300000})
+try {
+  const guest = await session.guest()
+  try {
+    const first = await guest.exec(["uname", "-m"])
+    if (first.code !== 0) throw new Error("uname failed")
+    const next = await guest.exec(["test", "-d", "/sys/bus/usb"])
+    if (next.code !== 0) throw new Error("USB bus unavailable")
+  } finally {
+    await guest.close()
+  }
+} finally {
+  await session.close()
+}
+```
+
+Start `guest.exec(argv)` without awaiting it when you need to respond to
+a prompt first. Await the promise before sending the next command. See
+[guest limits and cleanup](environments.md#decide-what-to-run-next-in-the-same-vm).
+
+To share an existing key with a Playwright test, set
+`test.use({keySocket: process.env.LAB_TEST_SOCKET})` with an explicit
+Control API v1 socket. The fixture attaches to that owner, which manages
+the trace and shutdown. Run the browser where the virtual USB device is
+attached. An attached fixture does not forward USB to another OS.

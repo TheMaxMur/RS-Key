@@ -157,6 +157,9 @@ def execute(request, hid, interfaces):
         return subprocess.run(["bash", "-i"]).returncode
     with open("/out/stdout", "wb") as out, open("/out/stderr", "wb") as err:
         streams = dict(stdout=out, stderr=err, stdin=subprocess.DEVNULL)
+        if request["command"] == "guest":
+            from handoff import serve
+            return serve(Path("/lab"), Path("/out"))
         if request["command"] == "run":
             return oci.run(request, hid, streams, reattach, interfaces)
         return oci.invoke(request["argv"], streams, 1)

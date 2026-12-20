@@ -190,7 +190,7 @@ class Control:
         self.restarting = device.restarting
         self.results = args.results
         self.persistent = args.command == "device"
-        self.guest = GuestUSB(device) if args.command in ("run", "exec", "shell") and args.repeat == 1 else None
+        self.guest = GuestUSB(device) if args.command in ("run", "exec", "guest", "shell") and args.repeat == 1 else None
         self.operations = threading.Lock()
         self.repeat = args.repeat
         self.step = 0
