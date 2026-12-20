@@ -6,12 +6,28 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 
 from .device import Device, LabError
+
+
+def _launcher(name):
+    # CreateProcess does not search for a .cmd. Run the package entry point
+    # directly so profile paths remain individual arguments, even with spaces.
+    if sys.platform == "win32" and name == "rsk-emu":
+        paths = (Path(folder) / "rsk-emu.cmd" for folder in os.get_exec_path() if Path(folder).is_absolute())
+        name = next((path for path in paths if path.is_file()), None)
+        if name is None:
+            raise LabError("launcher", "put the Windows folder containing rsk-emu.cmd on PATH")
+    path = Path(name)
+    if path.name.lower() == "rsk-emu.cmd":
+        path = path.with_name("emulator.py")
+    return [sys.executable, "-B", path] if path.suffix == ".py" else [name]
 
 
 class Emulator:
@@ -42,7 +58,7 @@ class Emulator:
         return owner
 
     def _command(self, *args):
-        process = subprocess.run([self.launcher, *args], capture_output=True, timeout=self.timeout + 60)
+        process = subprocess.run([*_launcher(self.launcher), *args], capture_output=True, timeout=self.timeout + 60)
         if process.returncode:
             raise LabError("launcher", process.stderr.decode(errors="replace").strip())
         return json.loads(process.stdout)

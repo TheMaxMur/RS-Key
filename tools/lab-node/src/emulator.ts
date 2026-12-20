@@ -3,14 +3,27 @@
 
 export * from "./device.js"
 import { execFile } from "node:child_process"
+import { existsSync } from "node:fs"
 import { mkdtemp, rmdir, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { basename, delimiter, dirname, isAbsolute, join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { promisify } from "node:util"
 import { Device, LabError, type Backend, type Status } from "./device.js"
 
 const execute = promisify(execFile)
+
+function launcher(name = "rsk-emu") {
+  // execFile cannot execute Windows command scripts. Keep arguments out of cmd.exe.
+  if (process.platform === "win32" && name === "rsk-emu") {
+    const command = (process.env.PATH ?? "").split(delimiter).filter(isAbsolute)
+      .map(folder => join(folder, "rsk-emu.cmd")).find(path => existsSync(path))
+    if (!command) throw new LabError("launcher", "put the Windows folder containing rsk-emu.cmd on PATH")
+    name = command
+  }
+  if (basename(name).toLowerCase() === "rsk-emu.cmd") name = join(dirname(name), "emulator.py")
+  return name.endsWith(".py") ? ["python", "-B", name] : [name]
+}
 
 export interface EmulatorOptions {
   launcher?: string
@@ -45,9 +58,8 @@ export class Emulator {
       if (s.pcsc) args.push("--wait-pcsc")
       if (s.freeButton) args.push("--free-button")
     }
-    const executable = s.launcher ?? "rsk-emu"
-    const prefix = executable.endsWith(".py") ? [executable] : []
-    const {stdout} = await execute(prefix.length ? "python" : executable, [...prefix, operation, ...args],
+    const [executable, ...prefix] = launcher(s.launcher)
+    const {stdout} = await execute(executable, [...prefix, operation, ...args],
                                   {timeout: 480000, windowsHide: true})
     return stdout.trim() ? JSON.parse(stdout) : undefined
   }

@@ -48,6 +48,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - The RS-Key SDK exposes `Emulator` and `Lab` with a shared `Device` in
   Python (`rs_key`) and TypeScript (`@rs-key/sdk`). Install one package
   per language. Earlier local previews have an [upgrade guide](docs/emulator/sdk.md#upgrade-a-local-preview).
+  On Windows put the folder containing `rsk-emu.cmd` on PATH. The SDK
+  calls the packaged Python entry point directly.
   The host-only Lab launcher can run `with-key` against an existing
   attachment and leave the device running.
 

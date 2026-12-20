@@ -112,6 +112,23 @@ def test_windows_folder_contains_only_standalone_sources(tmp_path):
     assert not (out / "lab.py").exists()
 
 
+def test_windows_sdk_runs_packaged_entrypoint_from_separate_project(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT.parent / "lab-sdk"))
+    from rs_key import Emulator, LabError
+    package = tmp_path / "RS-Key Emulator"
+    package.mkdir()
+    (package / "rsk-emu.cmd").touch()
+    (package / "emulator.py").write_text("import json, sys; print(json.dumps(sys.argv[1:]))")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(LabError, match="rsk-emu.cmd"):
+        Emulator().build()
+    monkeypatch.setenv("PATH", str(package))
+    args = Emulator(profile="A & B.toml").build()
+    assert args[0] == "build" and args[args.index("--profile") + 1] == "A & B.toml"
+
+
 def test_sdk_observation_never_takes_ownership(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT.parent / "lab-sdk"))
     from rs_key import Device, Emulator, Lab, async_api

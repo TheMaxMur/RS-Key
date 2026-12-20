@@ -73,6 +73,12 @@ You can also open **RS-Key Emulator.cmd** in the generated folder. Use
 for `USBip\usbip.exe` under Program Files. Keep driver signature enforcement
 enabled. `usbipd-win` shares USB devices in the opposite direction.
 
+For the [SDK](sdk.md), put the generated folder on PATH. From inside
+that folder, run `$env:Path = "$PWD;$env:Path"` in PowerShell, then
+switch to your own project in the same terminal. The SDK locates
+`rsk-emu.cmd` and runs the adjacent `emulator.py` directly. You can
+also pass the full path to that script as `launcher`.
+
 The [Windows checks](../lab/compatibility.md#windows-host-experiments)
 cover headless attachment and Python control. Interactive desktop use,
 ARM64 and a clean installation still need testing.

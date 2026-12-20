@@ -217,6 +217,18 @@ test("guest separates a client 125 from owner loss and cancels pending work", as
   assert.equal(cancelled,1)
 })
 
+test("the Windows package keeps SDK paths out of the command interpreter", async t => {
+  const {writeFile} = await import("node:fs/promises")
+  const folder = await mkdtemp("/tmp/RS-Key Emulator ")
+  t.after(() => rm(folder, {recursive:true, force:true}))
+  const launcher = folder + "/rsk-emu.cmd"
+  await writeFile(launcher, "")
+  await writeFile(folder + "/emulator.py", "import json, sys; print(json.dumps(sys.argv[1:]))")
+  const args = await Emulator.build({launcher, profile:"A & B.toml"})
+  assert.equal(args[0], "build")
+  assert.equal(args[args.indexOf("--profile")+1], "A & B.toml")
+})
+
 test("a borrowed emulator releases only its own button lease", async t => {
   const {Emulator} = await import("@rs-key/sdk/emulator")
   const commands = []
