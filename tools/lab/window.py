@@ -128,6 +128,42 @@ def launcher(args, argv):
             api.request("stop", session=initial["session"], attachment=api.status()["attachment"])
 
 
+def bind_space(root, press, release, abandon):
+    active = False
+    pending = None
+
+    def down(event):
+        nonlocal pending, active
+        # X11 can repeat Space as a release and press in the same event batch.
+        if pending is not None:
+            root.after_cancel(pending)
+            pending = None
+        if not active:
+            active = True
+            press(event)
+
+    def finish():
+        nonlocal pending, active
+        pending, active = None, False
+        release()
+
+    def up(event):
+        nonlocal pending
+        if active and pending is None:
+            pending = root.after_idle(finish)
+
+    def blur(event):
+        nonlocal pending, active
+        if pending is not None:
+            root.after_cancel(pending)
+        pending, active = None, False
+        abandon()
+
+    root.bind("<KeyPress-space>", down)
+    root.bind("<KeyRelease-space>", up)
+    root.bind("<FocusOut>", blur)
+
+
 def show(api, *, inspect=False, owns=False):
     if inspect and os.getenv("CI"):
         raise ValueError("interactive inspection is disabled in CI, use show-trace")
@@ -221,9 +257,10 @@ def show(api, *, inspect=False, owns=False):
             held = bool(send("press", x=event.x // 2, y=event.y // 2, duration=5000))
 
     def toggle():
-        nonlocal token
+        nonlocal token, held, contact
         if token:
-            release()
+            # Yield cancels an uncompleted gesture. A normal up can select an OTP slot.
+            held, contact = False, None
             send("yield")
             token = None
         else:
@@ -257,12 +294,15 @@ def show(api, *, inspect=False, owns=False):
 
             pad.bind("<ButtonPress-1>", down)
             pad.bind("<ButtonRelease-1>", release)
-            pad.bind("<Leave>", release)
-            root.bind("<KeyPress-space>", down)
-            root.bind("<KeyRelease-space>", release)
-            root.bind("<FocusOut>", release)
+            def abandon(event=None):
+                if held and token:
+                    toggle()
+
+            pad.bind("<Leave>", abandon)
+            bind_space(root, down, release, abandon)
         else:
-            root.bind("<KeyPress-space>", lambda event: token and current and send("touch", request=current))
+            bind_space(root, lambda event: token and current and send("touch", request=current),
+                       lambda: None, lambda: None)
         for action in ("touch", "deny"):
             if action in actions:
                 button = tk.Button(root, text=action.capitalize(), width=24, height=2, state="disabled",
@@ -340,7 +380,10 @@ def show(api, *, inspect=False, owns=False):
                 selectors.delete(0, "end")
                 detail.config(text="Prompt unavailable")
             status.config(text="Device unavailable · stale view")
-            release()
+            if physical:
+                abandon()
+            else:
+                release()
         root.after(100, refresh)
 
     def close():

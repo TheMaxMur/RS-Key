@@ -140,3 +140,49 @@ def test_sdk_observation_never_takes_ownership(tmp_path, monkeypatch):
         assert env.key("key") is borrowed
         borrowed.button.hold(500)
     assert all(action != "stop" for action, _ in calls)
+
+
+def test_window_coalesces_space_repeat_and_cancels_on_blur(monkeypatch):
+    from unittest.mock import MagicMock
+    import window
+
+    tk = MagicMock()
+    monkeypatch.setattr(window, "available", lambda: tk)
+    root = tk.Tk.return_value
+    handlers, events = {}, []
+    root.bind.side_effect = lambda name, fn: handlers.update({name: fn})
+    api = MagicMock()
+    api.status.return_value = dict(session="test", attachment=1, actions=["touch", "button"], backend="native",
+                                   button=False, request=None, waiting=False, usb=True, transport="usbip")
+
+    def send(action, **fields):
+        events.append(fields.get("gesture", action))
+        return {"lease": "input"}
+
+    def exercise():
+        handlers["<KeyPress-space>"](None)
+        handlers["<KeyRelease-space>"](None)
+        handlers["<KeyPress-space>"](None)
+        handlers["<FocusOut>"](None)
+        handlers["<KeyRelease-space>"](None)
+        assert events == ["claim", "down", "yield"]
+
+    root.mainloop.side_effect = exercise
+    api.request.side_effect = send
+    window.show(api)
+
+
+def test_window_normal_space_release_still_lifts_the_button():
+    from unittest.mock import MagicMock
+    import window
+
+    root = MagicMock()
+    handlers, events = {}, []
+    root.bind.side_effect = lambda name, fn: handlers.update({name: fn})
+    window.bind_space(root, lambda event: events.append("down"), lambda: events.append("up"),
+                      lambda: events.append("cancel"))
+    handlers["<KeyPress-space>"](None)
+    handlers["<KeyPress-space>"](None)
+    handlers["<KeyRelease-space>"](None)
+    root.after_idle.call_args.args[0]()
+    assert events == ["down", "up"]
