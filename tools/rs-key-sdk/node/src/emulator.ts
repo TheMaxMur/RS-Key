@@ -32,6 +32,8 @@ export interface EmulatorOptions {
   restore?: string
   secrets?: string
   features?: string[]
+  revision?: string
+  buildId?: string
   cache?: string
   offline?: boolean
   auto?: boolean
@@ -50,16 +52,17 @@ export class Emulator {
   private root?: string
   private session?: string
   private key?: Device
-  private constructor(private settings: EmulatorOptions) {}
+  private constructor(private settings: Omit<EmulatorOptions, "backend"> & { backend?: Backend | "both" }) {}
 
   private async command(operation: string, ...args: string[]) {
     const s = this.settings
     if (operation !== "snapshot") {
       args.push("--backend", s.backend ?? "native")
-      for (const name of ["profile","board","store","restore","secrets","image","cache","record","usbredir"] as const) {
+      for (const name of ["revision","profile","board","store","restore","secrets","image","cache","record","usbredir"] as const) {
         const value = s[name]
         if (value) args.push("--" + name, value)
       }
+      if (s.buildId) args.push("--build-id", s.buildId)
       if (s.features?.length) args.push("--features", s.features.join(","))
       if (s.exportOnly) args.push("--export-only")
       if (s.sudoUsbip) args.push("--sudo-usbip")
@@ -70,9 +73,17 @@ export class Emulator {
       if (s.freeButton) args.push("--free-button")
     }
     const executable = launcher(s.launcher)
-    const {stdout} = await execute(executable, [operation, ...args],
-                                  {timeout: 480000, windowsHide: true})
-    return stdout.trim() ? JSON.parse(stdout) : undefined
+    try {
+      const {stdout} = await execute(executable, [operation, ...args],
+                                    {timeout: 480000, windowsHide: true, maxBuffer: 8 * 1024 * 1024})
+      return stdout.trim() ? JSON.parse(stdout) : undefined
+    } catch (error) {
+      if (error instanceof Error && "stdout" in error && typeof error.stdout === "string" && error.stdout.trim()) {
+        if (operation === "doctor") return JSON.parse(error.stdout)
+        if (operation === "build") Object.assign(error, {results: JSON.parse(error.stdout)})
+      }
+      throw error
+    }
   }
 
   static async start(settings: EmulatorOptions = {}) {
@@ -99,7 +110,15 @@ export class Emulator {
     return ref
   }
 
-  static build(settings: EmulatorOptions = {}, source?: string) {
+  static doctor(settings: Omit<EmulatorOptions, "backend"> & {
+    backend?: Backend | "both", build?: boolean, source?: string
+  } = {}) {
+    return new Emulator(settings).command("doctor", "--json",
+      ...(settings.build || settings.source ? ["--build"] : []),
+      ...(settings.source ? ["--source", settings.source] : []))
+  }
+
+  static build(settings: Omit<EmulatorOptions, "backend"> & {backend?: Backend | "both"} = {}, source?: string) {
     return new Emulator(settings).command("build", ...(source ? ["--source", source] : []))
   }
   static prepare(destination: string, settings: EmulatorOptions) {

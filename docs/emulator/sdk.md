@@ -11,6 +11,71 @@ Keep your existing test runner and USB library. Put
 hardware while your application handles the protocol. You can also use
 [JSON directly](control.md#use-the-local-api-without-a-library).
 
+## Prepare a device build
+
+For a standard key, skip this step. To use different device code, read
+[Select a build](control.md#select-a-build) first. Both SDKs delegate
+compilation and startup to your installed emulator. An explicit build
+can run code from the selected sources.
+
+```python
+from rs_key import Emulator
+
+variant = Emulator("native", features=["strict-up"])
+print(variant.doctor(build=True))
+build = variant.build()
+with Emulator("native", build_id=build["build_id"], offline=True) as key:
+    print(key.status())
+```
+
+With `from rs_key.async_api import Emulator`, await `doctor()` and `build()`
+and use `async with`. For changes on disk, pass `source="./RS-Key"` to
+the build and toolchain check. For a version, set `revision` on
+`Emulator` or in the profile.
+
+```ts
+import { Emulator } from "@rs-key/sdk"
+
+const options = { backend: "native" as const, features: ["strict-up"] }
+console.log(await Emulator.doctor({ ...options, build: true }))
+const build = await Emulator.build(options)
+const owner = await Emulator.start({ buildId: build.build_id, offline: true })
+try {
+  console.log(await owner.device.status())
+} finally {
+  await owner.close()
+}
+```
+
+For a checkout, use `Emulator.build(options, "./RS-Key")`. For a version,
+include `revision` in the options. Keep the requested revision consistent
+with the profile. A build for `both` returns separate `native` and `picoem`
+objects. If only one succeeds, inspect `results` on the build error.
+
+### Version matrix in your CI
+
+On each runner, prepare both backends once per compatible commit.
+Use a private cache on that host. Give each test a fresh key. Here
+`exercise` is your own test function, and both profiles use the same
+board and build settings.
+
+```python
+from rs_key import Emulator
+
+def matrix(revisions, exercise):
+    builds = {rev: Emulator("both", revision=rev).build() for rev in revisions}
+    for rev, pair in builds.items():
+        for backend, artifact in pair.items():
+            for profile in ("default.toml", "pin.toml"):
+                with Emulator(backend, build_id=artifact["build_id"],
+                              profile=profile, offline=True) as key:
+                    exercise(key, rev, backend, profile)
+```
+
+Use a profile containing only `version = 1` for `default.toml`. A
+[Client PIN profile](control.md#choose-a-profile) adds initial state.
+Choose repeats, timeouts and reporting in your existing test runner.
+
 ## Python
 
 From the checkout, run `python -m pip install ./tools/rs-key-sdk/python`. For a separate

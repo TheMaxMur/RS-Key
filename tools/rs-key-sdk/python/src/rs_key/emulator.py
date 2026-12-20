@@ -29,7 +29,7 @@ class Emulator:
     def __init__(self, backend="native", *, launcher="rsk-emu", control=None, profile=None, store=None,
                  restore=None, secrets=None, board=None, features=None, auto=False, auto_touch_ms=None, pcsc=False,
                  free_button=False, timeout=420, image=None, record=None, export_only=False, usbredir=None,
-                 sudo_usbip=False, cache=None, offline=False):
+                 sudo_usbip=False, cache=None, offline=False, revision=None, build_id=None):
         self.launcher = launcher
         self.control = Path(control) if control else None
         self.store = store
@@ -39,7 +39,8 @@ class Emulator:
         if features is not None and not isinstance(features, str):
             features = ",".join(features) or None
         self.options = ["--backend", backend, "--timeout", str(timeout)]
-        for field, value in (("profile", profile), ("store", store), ("restore", restore),
+        for field, value in (("revision", revision), ("build-id", build_id),
+                             ("profile", profile), ("store", store), ("restore", restore),
                              ("secrets", secrets), ("board", board), ("features", features),
                              ("image", image), ("auto-touch-ms", auto_touch_ms), ("cache", cache), ("record", record), ("usbredir", usbredir)):
             if value is not None:
@@ -58,6 +59,12 @@ class Emulator:
 
     def _command(self, *args):
         process = subprocess.run([*_launcher(self.launcher), *args], capture_output=True, timeout=self.timeout + 60)
+        if process.returncode and args[0] == "doctor" and process.stdout:
+            return json.loads(process.stdout)
+        if process.returncode and args[0] == "build" and process.stdout:
+            error = DeviceError("build", process.stderr.decode(errors="replace").strip())
+            error.results = json.loads(process.stdout)
+            raise error
         if process.returncode:
             raise DeviceError("launcher", process.stderr.decode(errors="replace").strip())
         return json.loads(process.stdout)
@@ -111,6 +118,13 @@ class Emulator:
         if self.borrowed or self.key or not self.store:
             raise DeviceError("state", "snapshot requires an owned, stopped store")
         self._command("snapshot", destination, "--store", self.store)
+
+    def doctor(self, *, build=False, source=None):
+        """Inspect the requested variant without connecting a key or fetching sources."""
+        flags = ["--build"] if build or source is not None else []
+        if source is not None:
+            flags.extend(["--source", str(source)])
+        return self._command("doctor", "--json", *flags, *self.options)
 
     def build(self, *, source=None):
         options = ["--source", source] if source else []

@@ -90,3 +90,19 @@ def test_async_recording_path_survives_detach(tmp_path, monkeypatch):
         assert owner.recording == tmp_path
 
     asyncio.run(observe())
+
+def test_version_and_preflight_are_explicit_in_both_apis(monkeypatch):
+    import asyncio
+    import json
+    from types import SimpleNamespace
+
+    def execute(argv, **kwargs):
+        return SimpleNamespace(returncode=1, stdout=json.dumps(argv[1:]), stderr=b"not ready")
+
+    monkeypatch.setattr("subprocess.run", execute)
+    settings = dict(revision="release/old", build_id="a" * 64, offline=True)
+    command = Emulator(**settings).doctor(build=True)
+    assert command[:3] == ["doctor", "--json", "--build"]
+    assert command[command.index("--revision") + 1] == "release/old"
+    assert command[command.index("--build-id") + 1] == "a" * 64
+    assert command == asyncio.run(async_api.Emulator(**settings).doctor(build=True))

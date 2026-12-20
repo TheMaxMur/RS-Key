@@ -227,6 +227,10 @@ test("the Windows package keeps SDK paths out of the command interpreter", async
   t.after(() => rm(folder, {recursive:true, force:true}))
   const launcher = folder + "/rsk-emu.exe"
   await writeFile(launcher, "#!/usr/bin/env node\nconsole.log(JSON.stringify(process.argv.slice(2)))", {mode:0o700})
+  const probe = await Emulator.doctor({launcher, revision: "feature/usb", build: true, backend: "both"})
+  assert.deepEqual(probe.slice(0, 3), ["doctor", "--json", "--build"])
+  assert.equal(probe[probe.indexOf("--backend") + 1], "both")
+  assert.equal(probe[probe.indexOf("--revision") + 1], "feature/usb")
   const args = await Emulator.build({launcher, profile:"A & B.toml"})
   assert.equal(args[0], "build")
   assert.equal(args[args.indexOf("--profile")+1], "A & B.toml")
