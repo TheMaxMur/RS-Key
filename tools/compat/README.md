@@ -4,11 +4,10 @@
 # RS-Key compatibility tests
 
 Build this consumer on Linux for the guest architecture. Install the
-[Lab CLI](../lab/README.md) separately.
+`rs-key-lab` CLI separately.
 
 ```sh
 nix build .#rs-key-tests -o tests.tar
-rs-key-lab --backend both run --oci tests.tar -- fido2
 python tools/compat/check.py --oci tests.tar --out results
 python tools/compat/check.py report --out results
 ```
@@ -30,22 +29,7 @@ The controller uses only the public CLI and files written by this image.
 It compares operations on both emulators and writes report.json and
 junit.xml. The report reader also accepts Lab 1.x reports.
 
-| Lab 1.x | Test image or controller |
-|---|---|
-| `demo` | Pass `-- fido2` after the archive |
-| `test all` | Run the image with no arguments |
-| `test NAME` | Pass `-- NAME` for fido2, pqc, composite, webauthn, libfido2, openssh, browser, cards, piv, openpgp, oath or otp |
-| `test upgrade` | Run check.py with `upgrade` for create, classic and restore against a disposable store |
-| `test stack`, `test display` | Run check.py with `stack` or `display` and `--backend picoem` |
-| `vectors` | Pass `-- vectors` and use the backend's vectors.json as input to `-- replay` |
-| `--script` | Supply custom.py in an input directory and pass `-- custom` |
-| `--libfido2`, `--openssh` | Supply source trees named libfido2 and openssh in the input directory |
-| `--clients` | Pass `--clients stable`, `--clients preview` or `--clients both` to the consumer |
-
 ```sh
-rs-key-lab --out sample run --oci tests.tar -- vectors
-rs-key-lab --input sample/native run --oci tests.tar -- replay
-rs-key-lab --input clients run --oci tests.tar -- openssh --clients stable
 python tools/compat/check.py upgrade --oci tests.tar --out migration --backend native \
   --old-build old/bin/rsk-emu --new-build new/bin/rsk-emu
 ```
@@ -61,7 +45,7 @@ Run `policy-default`, `policy-strong-pin` or `policy-pinplus` on a fresh
 key built with the corresponding settings to check the advertised PIN
 floor and the outcome of setting the PIN.
 For `internal-uv`, prepare a display key with a FIDO PIN. Use the
-[controller](../../docs/lab/control.md) to answer the prompts on the key.
+[controller](../../docs/emulator/control.md) to answer the prompts on the key.
 The client requests built-in verification and never supplies a host PIN.
 Use `deny-uv` to check an explicit refusal on the confirmation screen.
 A timeout or a disconnected session fails this check.

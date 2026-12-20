@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Check the commands developers copy from the Lab guides."""
+"""Check CLI argument compatibility and standalone examples."""
 
 import os
 from pathlib import Path
-import re
 import shlex
 import subprocess
 import sys
@@ -17,21 +16,19 @@ sys.path.insert(0, str(ROOT / "tools/lab"))
 import lab
 
 
-def test_documented_commands(tmp_path, monkeypatch):
+def test_cli_arguments(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     for name in ("tests.tar", "combined.elf", "rsk-emu", "old", "new"):
         (tmp_path / name).write_bytes(b"\x7fELF")
     (tmp_path / "channel").mkdir(mode=0o700)
     for directory in ("fixtures", "exported/native", "clients"):
         (tmp_path / directory).mkdir(parents=True)
-    guides = [*(ROOT / "docs/lab").glob("*.md"), *(ROOT / "tools/lab/examples").rglob("README.md")]
+    fixture = Path(__file__).with_name("fixtures") / "cli-arguments.txt"
     count = 0
-    for guide in guides:
-        for block in re.findall(r"```sh\n(.*?)```", guide.read_text(), re.DOTALL):
-            for line in block.replace("\\\n", " ").splitlines():
-                if line.startswith("rs-key-lab "):
-                    lab.parse(shlex.split(line)[1:])
-                    count += 1
+    for line in fixture.read_text().splitlines():
+        if line and not line.startswith("#"):
+            lab.parse(shlex.split(line))
+            count += 1
     assert count >= 20
 
 

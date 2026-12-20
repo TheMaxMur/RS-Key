@@ -41,9 +41,9 @@ build with each baseline.
 
 ## Choose a profile
 
-The [TOML schema](../lab/profile-reference.md) describes the board,
-Cargo features and initial state. Choose the backend, connection and
-input mode each time you launch it. For a test PIN save `pin.toml`.
+A TOML profile selects the board, Cargo features and initial state.
+Choose the backend, connection and input mode each time you launch it.
+For a test PIN save `pin.toml`.
 
 ```toml
 version = 1
@@ -66,10 +66,9 @@ Preparation uses the normal client interface, restarts the key and
 verifies the settings. Repeat `prepare` with `--backend picoem` and
 a different destination for a firmware seed. A one-off run can take
 `--profile` and `--secrets` directly. Use a new store with a profile.
-FIDO and display setup can run on a configured host. For PIV, OpenPGP
-or OATH provisioning use [Lab preparation](../lab/profiles.md) in a
-Linux guest. Private file permissions for PIN input require a host
-that supports the mode check.
+A configured host can prepare FIDO and display settings. PIV, OpenPGP
+and OATH provisioning require a Linux guest. PIN input requires a host
+that can check private file permissions.
 
 To inspect the bundled build, run `rsk-emu build --backend picoem`.
 For a custom feature, run the following from the matching Nix checkout.
@@ -123,9 +122,7 @@ delivery. Check the result in your application. Durations and intervals
 are in milliseconds. Native uses host time. Picoem measures programmed
 pulses on the virtual board clock. The gap between pulses is host time.
 
-The virtual keyboard cannot type OTPs on the workstation. To test keyboard
-reports, explicitly enable `--free-button --otp-hid --type-otp` in a
-managed Lab guest. Use only disposable test data.
+The virtual keyboard cannot type OTPs on the workstation.
 
 ## Use the local API without a library
 
@@ -151,9 +148,8 @@ with socket.socket(socket.AF_UNIX) as connection:
 
 Use one connection per request. On Windows the path identifies a local
 named pipe restricted to the owner. The [device clients](sdk.md) handle
-framing. Keep the path private. [Control API v1](../lab/control.md)
-describes events, leases and prompt IDs. An attached controller can
-operate the same key without importing USB twice. Run
+framing. Keep the path private. An attached controller can operate the
+same key without importing USB twice. Run
 `rsk-emu stop --control control/key` when finished.
 
 ## External USB consumer
@@ -161,8 +157,8 @@ operate the same key without importing USB twice. Run
 `rsk-emu start --export-only` publishes a loopback USB/IP export.
 Use `export_port` from the response. For a Unix socket use
 `rsk-emu start --usbredir control/usb --auto` with a private parent directory.
-Point [your own QEMU](../lab/external.md) at that socket. The VM owner
-manages attachment and guest drivers. A listening export alone says
+Point QEMU at that socket. The VM owner manages attachment and guest
+drivers. A listening export alone says
 nothing about guest HID or PC/SC readiness. Use the guest application
 to check those interfaces.
 

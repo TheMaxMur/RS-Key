@@ -157,7 +157,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `device export --usbredir PATH` use this listener. USB/IP remains the
   default guest transport.
 
-- [RS-Key Lab 2.0.0](tools/lab/README.md) runs your own commands and OCI
+- RS-Key Lab 2.0.0 runs your own commands and OCI
   images with a virtual key. Use `--wait-pcsc` for smart card applications.
   The 1.x test commands have moved to the
   [RS-Key compatibility suite](tools/compat/README.md). Scripts using them

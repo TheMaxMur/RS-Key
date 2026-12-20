@@ -87,7 +87,7 @@ Keep the pinned picoem checkout intact. Its board tests load the ROM and
 checksum from `roms/rp2350` in that checkout. A standalone `cargo vendor`
 directory omits those files. When running a packaged firmware image,
 pass `--rom` explicitly. Importing the export into Windows requires a
-separate [USB/IP client](../../docs/lab/compatibility.md#windows-host-experiments).
+separate [USB/IP client](../../docs/emulator/overview.md#windows-folder).
 
 ## Running the on-device suites against it
 
@@ -154,8 +154,7 @@ The latter leaves both TCP clients off unless you set their ports.
 With `RSK_EMU_EVENTS=1`, stdout carries `{"usbredir":"listening"}`,
 `{"usbredir":"attached"}` and `{"usbredir":"detached"}` alongside touch
 events. After stopping a standalone emulator, remove its socket before
-reusing that path. [Lab](../../docs/lab/development.md#attach-to-your-own-vm)
-handles socket cleanup for you.
+reusing that path.
 
 A USB bus reset cancels outstanding transfers and revokes transport
 authorization. The device stays powered. Set `RSK_EMU_EVENTS=2` to

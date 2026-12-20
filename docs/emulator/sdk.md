@@ -3,10 +3,8 @@
 
 # RS-Key SDK
 
-One SDK gives you two ways to work. Use `Emulator` to start a single key
-or attach to one. Use `Lab` to manage commands, environments and results.
-Both give you the same `Device` type, so a helper that confirms a prompt
-works in either workflow. Install one package for your language.
+Use `Emulator` to start a virtual key or attach to a running one.
+Both paths give you a `Device`. Install one package for your language.
 
 Keep your existing test runner and USB library. Put
 [`rsk-emu` on PATH](overview.md). Use a client to control the virtual
@@ -52,7 +50,7 @@ in your app, then run the test below while the request is pending.
 
 ```python
 from pathlib import Path
-from rs_key import Device, Emulator, Lab
+from rs_key import Device, Emulator
 
 def confirm(key: Device):
     key.presence().touch()
@@ -111,44 +109,16 @@ try {
 
 Use `await Emulator.attach(controlPath)` for a borrowed client.
 `close()` then releases the client only. Type declarations ship in the
-tarball. In a TypeScript test, the same helper can take a device from
-either owner. Wait for a prompt in your own application before calling it.
+tarball. In a TypeScript test, the same helper can take a new or
+attached device. Wait for a prompt in your application before calling it.
 
 ```ts
-import { Emulator, Lab, type Device } from "@rs-key/sdk"
+import type { Device } from "@rs-key/sdk"
 
 async function confirm(key: Device) {
   await key.presence().touch()
 }
 ```
-
-## Let Lab manage a command
-
-Choose `nix shell .#rs-key-lab-host` for direct Linux or macOS runs.
-For a fresh key per command, run `rs-key-lab with-key -- make test`.
-To run against the same connected key as the window, use
-
-```sh
-rs-key-lab --attach control/key with-key -- make test
-```
-
-A borrowed command inherits the current profile, connection and input
-policy. Lab reports a lost attachment if the owner reconnects during the
-command. It leaves the key running after the command exits.
-
-To hand the next run to [Lab](../lab/sdk.md), keep the same SDK and
-reuse `confirm` above. Start a registration in your app once the new
-key is attached.
-
-```python
-with Lab().environment() as env:
-    key = env.add_key("login", manual=True)
-    confirm(key)
-```
-
-Use `env.attach_key("login", Path("control/key"))` to borrow the window's
-key instead. Choose [the full Lab launcher](../lab/install.md) when
-your test needs an isolated guest or an OCI image.
 
 ## Install only what you use
 
@@ -156,9 +126,7 @@ your test needs an isolated guest or an OCI image.
 |---|---|
 | Start a key | The SDK, `rsk-emu` and the OS USB client for host attachment |
 | Control an existing key | The SDK and access to its local control endpoint |
-| Run a command with Lab | The same SDK and `rs-key-lab` |
-| Use a managed guest | The full Lab environment or its Docker launcher |
-| Use framework fixtures | Add [pytest](../lab/pytest.md) or [Playwright](../lab/node.md) separately |
+| Use framework fixtures | Install pytest or Playwright separately |
 
 ## Upgrade a local preview
 

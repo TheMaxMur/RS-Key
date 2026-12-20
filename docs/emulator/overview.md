@@ -11,26 +11,23 @@ the operating system over USB. Your project stays in its own directory.
 |---|---|
 | Approve requests yourself, test a desktop app or debug the firmware | Emulator with the window or terminal controls |
 | Press the button, select prompts and reconnect the device from your test | Emulator and the optional [RS-Key SDK](sdk.md) |
-| Run a command with a fresh key, collect results, coordinate clients or isolate a test in a guest | [RS-Key Lab](../lab/quickstart.md) with its bundled emulator |
 
 [![The application uses the workstation's USB stack. The window, CLI and optional SDK share one local controller and one virtual device.](../images/emulator.svg)](../images/emulator.svg)
 
 The workstation and every application on it can see the virtual key.
 Use an isolated test account and a test site. Keep real credentials and
 unrelated physical keys away from tests that select the first device.
-For a dedicated USB bus use a [managed guest](../lab/architecture.md).
 
 ## Set up the workstation once
 
 | System | Required for direct attachment |
 |---|---|
-| [Linux](../lab/linux.md#before-attaching) | `usbip`, `vhci_hcd`, permission to attach and read the virtual HID devices. For cards, configure pcscd and libccid. |
-| [macOS](../lab/macos.md#before-the-first-run) | MacUSBIP. Install the signed app in Applications or set `RSK_LAB_MACUSBIP` to its executable in the launching shell. |
+| Linux | `usbip`, `vhci_hcd`, permission to attach and read the virtual HID devices. For cards, configure pcscd and libccid. |
+| macOS | MacUSBIP. Install the signed app in Applications or set `RSK_LAB_MACUSBIP` to its executable in the launching shell. |
 | [Windows 11 x64](#windows-folder) | The signed usbip-win2 client and driver, Python with Tk and the local emulator folder. |
 
 The emulator does not install drivers. You can leave Docker stopped.
-For a host without a USB/IP client, use [Lab in Docker](../lab/docker.md)
-to run your test in Linux or [export to your own VM](control.md#external-usb-consumer).
+If your host lacks a USB/IP client, [export the key to your VM](control.md#external-usb-consumer).
 
 ## Start from a checkout on Linux or macOS
 
@@ -79,9 +76,9 @@ switch to your own project in the same terminal. The SDK locates
 `rsk-emu.cmd` and runs the adjacent `emulator.py` directly. You can
 also pass the full path to that script as `launcher`.
 
-The [Windows checks](../lab/compatibility.md#windows-host-experiments)
-cover headless attachment and Python control. Interactive desktop use,
-ARM64 and a clean installation still need testing.
+Windows testing covered headless attachment on x64 and control from
+Python and Node.js. Interactive desktop use, ARM64 and a clean installation
+still need testing.
 
 ## Work in a terminal
 

@@ -11,20 +11,10 @@ your OS USB client. Your own tests can use the key without Lab, Docker,
 QEMU or pytest.
 
 ```python
-from rs_key import Emulator, Lab
+from rs_key import Emulator
 
 with Emulator() as key:
     print(key.status().hid)
-```
-
-To run commands in a managed guest, put the matching `rs-key-lab`
-launcher on PATH. Use the same package and imports.
-
-```python
-with Lab().session(backend="both") as session:
-    for result in session.exec(["ls", "/dev"]).wait():
-        print(result.backend, result.stdout.decode())
-        result.check()
 ```
 
 The [SDK guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk.md)

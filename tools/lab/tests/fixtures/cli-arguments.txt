@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+--backend both --features strong-pin build
+--backend both --features strong-pin version
+--backend both --out files --results runs run --docker-archive tests.tar
+--backend both --profile display.toml --secrets ~/.lab/test.toml prepare ~/.lab/ready
+--backend both --profile pin.toml --secrets ~/.lab/secrets.toml prepare ~/.lab/pair
+--backend both --restore ~/.lab/pair exec -- sh -c 'echo "$RSK_LAB_BACKEND $RSK_LAB_HID"'
+--backend both --wait-pcsc exec -- python3 -c "$(cat select_pgp.py)"
+--backend both run my-fido
+--backend both version
+--backend both with-key -- ./check-key
+--backend picoem --restore ~/.lab/ready --ui run my-fido -- uv
+--backend picoem --wait-pcsc with-key -- make test
+--backend picoem exec -- python3 -c "$(cat login.py)"
+--backend picoem run c-fido
+--backend picoem run my-fido
+--control sockets/ctl device export --usbredir sockets/key
+--control sockets/key --kind confirmation device wait-for-prompt
+--control sockets/key --kind pin device wait-for-prompt
+--control sockets/key --kind presence device wait-for-prompt
+--control sockets/key --profile display.toml --secrets ~/.lab/secrets.toml run my-tests
+--control sockets/key --request ID --choice skip device select
+--control sockets/key --request ID device approve
+--control sockets/key --request ID device enter-pin
+--control sockets/key --transport usbredir exec -- sleep 300
+--control sockets/key device connect
+--control sockets/key device disconnect
+--control sockets/key device prompt
+--control sockets/key device reset
+--control sockets/key device status
+--control sockets/key device touch
+--emulator ./new --restore backup --input exported/native run my-fido -- verify
+--emulator ./new --restore backup --input exported/native run verify-key -- verify
+--emulator ./old --store original --out exported run my-fido -- enroll
+--emulator ./old --store original --out exported run verify-key -- enroll
+--features strong-pin build
+--guest-channel channel guest
+--input exported/native run my-fido -- verify
+--input fixtures --out exported run my-tests
+--input fixtures --out results run my-tests
+--language pytest codegen run1/native/1/trace.zip
+--manual --control sockets/key exec -- python3 -c "$(cat login.py)"
+--offline --backend both --features strong-pin    --profile pin.toml --secrets ~/.lab/secrets.toml    exec -- python3 -c "$(cat pin_status.py)"
+--offline --features strong-pin exec -- python3 -c "$(cat check.py)"
+--offline --restore ~/.lab/ready --control sockets/key exec -- python3 -c "$(cat check.py)" uv
+--otp-hid exec -- python3 -c "$(cat status.py)"
+--otp-hid run keyboard-report
+--out exported --results runs exec -- sh -c 'echo "$RSK_LAB_HID" | tee /out/files/device'
+--out output --results runs run my-lab-test
+--profile display.toml --secrets ~/.lab/secrets.toml --ui shell
+--profile pin.toml --secrets ~/.lab/secrets.toml exec -- python3 -c "$(cat pin_status.py)"
+--profile screen.toml --ui --wait-pcsc exec -- python3 -c "$(cat reader.py)"
+--repeat 3 --out files --results attempts run my-fido
+--restore backup --input exported/native run my-fido -- verify
+--restore ~/.lab/ready --ui exec -- python3 -c "$(cat check.py)" uv
+--results probe exec -- true
+--results refused exec -- sh -c 'exit 125'
+--results run1 --trace on with-key -- make test
+--results runs exec -- true
+--store key --input exported/native run my-fido -- verify
+--store key --out exported run my-fido -- enroll
+--store key snapshot backup
+--store original snapshot backup
+--transport usbip exec -- python3 -c "$(cat login.py)"
+--transport usbredir exec -- python3 -c "$(cat login.py)"
+--transport usbredir exec -- sh -c 'ls -l "$RSK_LAB_HID"'
+--usb exec -- python3 -c "$(cat interfaces.py)"
+--wait-pcsc exec -- python3 -c "$(cat reader.py)"
+--wait-pcsc exec -- python3 -c "$(cat select_card.py)"
+--wait-pcsc run my-card-tests
+--wait-pcsc run select-card
+device connect
+device disconnect
+device export --usbredir "$PWD/sockets/key"
+device start
+device status
+device stop
+doctor
+exec -- ls /dev
+exec -- python3 -c "$(cat check.py)"
+exec -- python3 -c "$(cat login.py)"
+exec -- sh -c 'echo "$RSK_LAB_BACKEND $RSK_LAB_HID"'
+exec -- sh -c 'echo "$RSK_LAB_BACKEND"; ls -l "$RSK_LAB_HID"'
+exec -- sh -c 'ls -l "$RSK_LAB_HID"'
+exec -- true
+run c-fido
+run my-fido
+run my-tests
+run my-tests -- pytest -q
+show-trace run1/native/1/trace.zip
+version
+with-key -- make check
+with-key -- make test
+with-key -- sh -c 'fido2-token -I "ioreg://$RSK_LAB_HID"'

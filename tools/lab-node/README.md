@@ -10,27 +10,13 @@ Set up the OS USB client and put `rsk-emu` on PATH for a single key.
 Your own tests can use it without Lab, Docker, QEMU or Playwright.
 
 ```js
-import { Emulator, Lab } from "@rs-key/sdk"
+import { Emulator } from "@rs-key/sdk"
 
 const owner = await Emulator.start()
 try {
   console.log((await owner.device.status()).hid)
 } finally {
   await owner.close()
-}
-```
-
-Use the same package and imports to run a command in a managed guest.
-Put the matching `rs-key-lab` launcher on PATH first.
-
-```js
-const session = await new Lab().session()
-try {
-  const run = await session.exec(["ls", "/dev"])
-  const [result] = await run.toSucceed()
-  console.log(result.stdout.toString())
-} finally {
-  await session.close()
 }
 ```
 

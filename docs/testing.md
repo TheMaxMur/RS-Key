@@ -159,13 +159,8 @@ Reports identify the emulator and images by hash.
 
 ### USB/IP
 
-[RS-Key Lab](lab/quickstart.md) starts a Linux shell with a virtual USB
-key attached. Supply a client image with Docker or Nix to test without
-setting up USB/IP on the host. The RS-Key client suite lives in `tools/compat`.
-
-Use `rs-key-lab --transport usbredir` to connect QEMU directly to
-`rsk-emu` over a Unix socket. You can also
-[attach your own VM](lab/development.md#attach-to-your-own-vm).
+To connect a virtual key to your own VM, see
+[External USB consumer](emulator/control.md#external-usb-consumer).
 
 `rsk-emu --usbip` exports a USB device to Linux. A guest using `vhci_hcd`
 can run libusb, HID and PC/SC clients through the normal OS stack.
