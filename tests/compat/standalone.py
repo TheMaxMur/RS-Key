@@ -6,16 +6,67 @@
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import os
+import sys
+from threading import Event
 
 from fido2.ctap2 import ClientPin, Ctap2
-from fido2.hid import open_device
+from fido2.hid import CtapHidDevice, get_descriptor, open_connection, open_device
 
 RP = "virtual.example"
 
 
+class SharedHid:
+    """IOHID delivers other clients' reports to the same reader on macOS."""
+
+    INIT = bytes.fromhex("ffffffff860011")
+
+    def __init__(self, connection):
+        self.connection = connection
+        self.nonce = None
+        self.channel = None
+        self.other = set()
+
+    def write_packet(self, packet):
+        if packet.startswith(bytes.fromhex("ffffffff860008")):
+            self.nonce = packet[7:15]
+        self.connection.write_packet(packet)
+
+    def read_packet(self):
+        # Only filter channels observed in a distinct broadcast allocation.
+        # python-fido2 still checks our nonce, channel, sequence and response.
+        for _ in range(256):
+            packet = self.connection.read_packet()
+            if packet.startswith(self.INIT) and len(packet) >= 24:
+                assigned = packet[15:19]
+                if packet[7:15] == self.nonce:
+                    self.channel = assigned
+                elif self.channel and assigned != self.channel and assigned not in (
+                        bytes(4), bytes.fromhex("ffffffff")):
+                    self.other.add(assigned)
+                    continue
+            if packet[:4] not in self.other:
+                return packet
+        raise OSError("no reply on our HID channel after 256 other reports")
+
+    def close(self):
+        self.connection.close()
+
+
+def client(path):
+    if sys.platform != "darwin":
+        return open_device(path.encode() if os.name == "nt" else path)
+    descriptor = get_descriptor(path)
+    connection = SharedHid(open_connection(descriptor))
+    try:
+        return CtapHidDevice(descriptor, connection)
+    except BaseException:
+        connection.close()
+        raise
+
+
 def transaction(path, pin=None):
     """Use one ordinary client through the exact OS path advertised by the key."""
-    with open_device(path.encode() if os.name == "nt" else path) as hid:
+    with client(path) as hid:
         ctap = Ctap2(hid)
 
         def authorize(permission, challenge):
@@ -44,8 +95,18 @@ def transaction(path, pin=None):
 
 
 def manual(key):
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(transaction, key.wait().hid)
+    cancel = Event()
+
+    def confirm():
         for _ in range(2):
-            key.touch(key.wait_for_touch(timeout=90))
-        future.result(timeout=90)
+            key.touch(key.wait_for_touch(timeout=90, cancel=cancel))
+
+    # Keep HID on the calling thread. Propagate a failed open immediately
+    # instead of waiting for a touch that the client never requested.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(confirm)
+        try:
+            transaction(key.wait().hid)
+            future.result(timeout=90)
+        finally:
+            cancel.set()

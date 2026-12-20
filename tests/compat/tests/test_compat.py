@@ -190,3 +190,25 @@ source "$@"
     assert result.returncode == (91 if failure else 0), result.stderr
     assert "--transport usbip" in result.stdout
     assert ("--transport usbredir" in result.stdout) == (failure != "usbip")
+
+
+def test_mac_shared_hid_only_skips_observed_foreign_allocations():
+    from standalone import SharedHid
+
+    nonce = b"our test"
+    ours, other = (i.to_bytes(4, "big") for i in (1, 2))
+    allocated = SharedHid.INIT + nonce + ours + bytes(5)
+    unknown = bytes.fromhex("00000003900001")
+    response = ours + bytes.fromhex("900001")
+    packets = iter([
+        allocated, SharedHid.INIT + b"external" + other + bytes(5),
+        other + bytes.fromhex("900001"), response, unknown,
+    ])
+    sent = []
+    hid = SharedHid(SimpleNamespace(write_packet=sent.append, read_packet=packets.__next__))
+    request = bytes.fromhex("ffffffff860008") + nonce
+    hid.write_packet(request)
+    assert hid.read_packet() == allocated
+    assert hid.read_packet() == response
+    assert hid.read_packet() == unknown
+    assert sent == [request]
