@@ -169,7 +169,7 @@ class Control:
     def __init__(self, device, args):
         self.device = device
         local = args.command == "with-key" or (args.command, args.subject) == ("device", "serve")
-        self.host = host_usb(device, args.sudo_usbip) if local else None
+        self.host = host_usb(device, args.sudo_usbip) if local and not getattr(args, "export_only", False) else None
         self.address = (args.control or rskey.default_socket()).absolute()
         self.delegated = args.touch_control
         self.enabled = bool(args.control or args.command == "device" or args.manual or args.ui)
@@ -187,6 +187,8 @@ class Control:
         self.restarting = device.restarting
         self.results = args.results
         self.persistent = args.command == "device"
+        self.standalone = getattr(args, "standalone", False)
+        self.build = getattr(args, "builds", {}).get(device.backend)
         self.guest = None
         if args.command in ("run", "exec", "guest", "shell") and args.repeat == 1:
             from link import GuestUSB
@@ -202,7 +204,8 @@ class Control:
             if self.device.backend == "native":
                 actions.append("deny")
         if not limited:
-            actions.append("step")
+            if not self.standalone:
+                actions.append("step")
             if self.observer:
                 actions.append("observe")
             actions.append("stop" if self.persistent else "cancel")
@@ -225,9 +228,10 @@ class Control:
                         transport="usbredir" if device.redir else "usbip",
                         attachment=live.attachment, ready=live.attached, waiting=bool(live.pending),
                         request=live.pending, actions=self.actions(limited),
-                        interfaces=[] if device.external else ["hid"] + (["reader"] if device.pcsc else []),
+                        build=self.build, interfaces=[] if device.external or not (self.host or self.guest) else ["hid"] + (["reader"] if device.pcsc else []),
                         process=device.child is not None and device.child.poll() is None,
-                        listening=device.available, usb=live.attached, hid=live.hid, reader=live.reader)
+                        listening=device.available, export_port=getattr(device, "usb", None),
+                        usb=live.attached, hid=live.hid, reader=live.reader)
 
     def change(self, name):
         device, live = self.device, self.device.live

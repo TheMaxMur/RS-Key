@@ -82,6 +82,9 @@
           firmware.packages
           // apps'.packages
           // {
+            rsk-emu = lab.emulator false;
+            rsk-emu-ui = lab.emulator true;
+            rs-key-lab-host = lab.hostLauncher;
             rs-key-lab-ui = pkgs.writeShellScriptBin "rs-key-lab" ''
               export RSK_LAB_TK=${pkgs.python3.withPackages (ps: [ ps.tkinter ])}/bin/python
               exec ${self.packages.${system}.rs-key-lab}/bin/rs-key-lab "$@"

@@ -70,6 +70,7 @@ def provision(resources, args, settings, backend, seed, session):
             raise ValueError("card profile preparation requires the Linux guest")
         options.command = "with-key"
         options.local_setup = True
+        options.export_only = False
     for phase in ("apply", "verify"):
         with tempfile.TemporaryDirectory(prefix="rsk-init-") as directory:
             work = Path(directory)

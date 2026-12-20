@@ -237,25 +237,15 @@ def doctor(resources):
 
 
 def session(device, args, image, out, resources):
-    from control import controller
-    with device.running(args.timeout, defer=device.display):
-        if getattr(args, "onboard", None):
-            from panel import Panel
-            pin, verify = args.onboard
-            Panel(device.work / "screen", device.live).setup(pin, verify)
-        with controller(device, args) as control:
-            if getattr(args, "local_setup", False):
-                import provision
-                try:
-                    provision.prepare(control.host.hid, args.setup, args.argv[-1] == "verify")
-                except Exception as error:
-                    raise RuntimeError(f"host preparation failed ({type(error).__name__})") from None
-                return 0
-            if args.command == "with-key":
-                return control.execute(args.argv, args.timeout)
-            if args.command == "device":
-                return control.serve()
-            return machine.boot(resources, device, args, image, out, control)
+    from runtime import connected, provision_host
+    if getattr(args, "local_setup", False):
+        return provision_host(device, args, image, out, resources)
+    with connected(device, args) as control:
+        if args.command == "with-key":
+            return control.execute(args.argv, args.timeout)
+        if args.command == "device":
+            return control.serve()
+        return machine.boot(resources, device, args, image, out, control)
 
 
 def run(args, resources):
@@ -320,8 +310,10 @@ def execute(args, resources):
         print(json.dumps(dict(resources["manifest"], capabilities=RUNTIME_CAPABILITIES,
                               sha256=hashes, builds=args.builds), indent=2))
         return 0
+    if args.command in ("run", "guest", "exec", "shell") and resources.get("host_only"):
+        raise ValueError("use the full Linux rs-key-lab package for a managed guest")
     if args.command == "doctor":
-        if args.subject == "host":
+        if args.subject == "host" or "guest" not in resources:
             from control import doctor_host
             doctor_host(resources)
             return 0

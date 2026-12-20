@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+builds.py
+configuration.py
+control.py
+device.py
+emulator.py
+macusb.py
+panel.py
+pixels.py
+preparation.py
+profiles.py
+provision.py
+reader.py
+rskey.py
+runtime.py
+state.py
+window.py

@@ -151,16 +151,17 @@ let
   source = builtins.unsafeDiscardStringContext (
     builtins.hashString "sha256" (toString device.drvPath + toString elf.drvPath)
   );
-  resources = pkgs.writeText "rs-key-lab.json" (
+  makeResources = local: pkgs.writeText "rs-key-lab.json" (
     builtins.toJSON ({
       inherit arch;
+      host_only = local || darwin;
       manifest = {
         inherit arch version;
         api = 1;
         emulator = emu.package.version;
         firmware = elf.version;
         picoem = emu.dependencies.rp2350-emu.rev;
-        qemu = if darwin then null else pkgs.qemu_kvm.version;
+        qemu = if darwin || local then null else pkgs.qemu_kvm.version;
       };
       inherit supported;
       graph = lib.genAttrs supported (name: fw.features.${name} ++ (fido.features.${name} or [ ]));
@@ -171,6 +172,8 @@ let
       rom = "${device}/share/bootrom.bin";
     } // (if darwin then {
       pcsclite = "/System/Library/Frameworks/PCSC.framework/PCSC";
+    } else if local then {
+      pcsclite = "${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1";
     } else {
       inherit guest;
       pcsclite = "${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1";
@@ -178,6 +181,27 @@ let
       qemu = "${pkgs.qemu_kvm}/bin/qemu-system-${arch}";
     }))
   );
+  resources = makeResources false;
+  hostResources = makeResources true;
+  hostPython = pkgs.python3.withPackages (ps: [ ps.fido2 ]);
+  hostLauncher = pkgs.writeShellScriptBin "rs-key-lab" ''
+    export RSK_LAB_FONT=${../third_party/ibm-plex/font_data.rs}
+    export RSK_LAB_RESOURCES=${hostResources}
+    exec ${hostPython}/bin/python -B ${runtime}/lab.py "$@"
+  '';
+  emulator = ui: pkgs.writeShellScriptBin "rsk-emu" ''
+    export RSK_LAB_FONT=${../third_party/ibm-plex/font_data.rs}
+    export RSK_LAB_RESOURCES=${hostResources}
+    exec ${if ui then pkgs.python3.withPackages (ps: [ ps.fido2 ps.tkinter ]) else hostPython}/bin/python -B ${emulatorRuntime}/emulator.py "$@"
+  '';
+  emulatorRuntime = lib.fileset.toSource {
+    root = ../tools/lab;
+    fileset = lib.fileset.unions (
+      map (name: ../tools/lab + "/${name}") (
+        lib.filter (lib.hasSuffix ".py") (lib.splitString "\n" (builtins.readFile ../tools/lab/emulator.files))
+      )
+    );
+  };
   runtime = import ./lab-runtime.nix { inherit lib; };
   launcher = pkgs.writeShellScriptBin "rs-key-lab" ''
     export RSK_LAB_FONT=${../third_party/ibm-plex/font_data.rs}
@@ -188,6 +212,8 @@ in
 {
   inherit
     device
+    emulator
+    hostLauncher
     resources
     guest
     launcher

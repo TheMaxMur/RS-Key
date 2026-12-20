@@ -92,6 +92,10 @@ def resolve(args, resources, profile, backends):
     if (args.image or args.emulator) and features:
         raise ValueError("cannot attest features of a supplied binary")
     args.display = board != "default" and not args.panel
+    if getattr(args, "standalone", False):
+        if args.display and (args.free_button or args.auto):
+            raise ValueError("button options require a button board")
+        args.manual = not (args.auto or args.display)
     if args.ui and not args.display:
         args.manual = True
     if args.display and args.stack:
