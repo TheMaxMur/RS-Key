@@ -117,8 +117,10 @@ After a denial, wait for the page to report the result and confirm that
 the RP created neither a registration nor a session. Check the current
 prompt before starting another operation. Reconnecting can return the
 display to onboarding. A new USB attachment does not tell you whether
-the browser has reopened it. See [the browser results](compatibility.md)
-for the Chromium timeout after an immediate reconnect.
+the browser has reopened it. In a controlled OCI run, Lab refreshes
+the kernel names visible to the browser. If you manage your own
+container, a bind mount of one HID node can still refer to the removed
+device. See [the browser results](compatibility.md).
 
 
 ## Timeouts

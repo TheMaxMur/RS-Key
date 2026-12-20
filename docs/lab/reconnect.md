@@ -37,7 +37,10 @@ sequenceDiagram
 ## Guest application
 
 Save the first file as `check.py`. It uses `RSK_LAB_LIVE_HID` for a
-controlled OCI session. The client treats a completed first registration
+controlled OCI session. Lab refreshes both that path and the kernel
+names visible to applications that discover HID devices themselves.
+After a disconnect, close existing handles even if the device returns
+under the same name. The client treats a completed first registration
 as a failed test. It waits up to 90 seconds for the device path to return.
 
 ```python

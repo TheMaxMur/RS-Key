@@ -89,9 +89,12 @@ UP and UV. These runs used the emulator's USB device.
 
 After a denial the RP saw no registration or session. In Firefox a new
 navigation and a fresh request succeeded after handling onboarding again.
-In Chromium an immediate unplug and replug after denial restored the
-device but the next request in the same browser timed out. A successful
-run with a different order does not cover this case.
+Chromium initially timed out on the next request after an immediate
+unplug and replug. In the test container, opening the old HID name
+returned a permission error even though the guest saw the new device.
+With the refreshed device directory the same browser completed a new
+registration and sign-in after the denial and immediate replug. The
+test used a new navigation and verified the signed result at the RP.
 
 ## Windows host experiments
 

@@ -57,10 +57,10 @@ def configure(config, hid, entrypoint, args, output, source, interfaces=None):
                                  "options": ["bind", "rw" if writable else "ro"]})
 
     if interfaces and interfaces.live:
+        # Replace the default tmpfs in place, before its pts/shm submounts.
+        dev, = [mount for mount in config["mounts"] if mount["destination"] == "/dev"]
+        dev.update(type="bind", source=str(interfaces.view), options=["bind", "ro", "noexec", "nosuid"])
         bind(str(interfaces.directory))
-        # Enumerating libraries still look for the original kernel names.
-        for path in interfaces.original.values():
-            bind(path, writable=True)
         task["env"].append("RSK_LAB_LIVE_HID=" + nodes["RSK_LAB_HID"])
         task["env"] = ["RSK_LAB_HID=" + hid if field.startswith("RSK_LAB_HID=") else field
                        for field in task["env"]]

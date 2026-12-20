@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- During a controlled OCI run Lab replaces the selected device nodes after
+  reconnect. A browser or HID library can reopen the kernel device name
+  as an unprivileged user even when Linux reuses the same number.
+
 - The Python SDK respects the Windows temporary directory. On Python
   builds without Unix sockets, plain client runs can collect results
   through a compatible launcher. Live control reports an explicit error.

@@ -20,7 +20,7 @@ guest for that attachment. Never carry it to another job.
 |---|---|
 | `RSK_LAB_BACKEND` | Selected backend for this invocation. Even with `both` the client sees only one name at a time. |
 | `RSK_LAB_HID` | FIDO interface for the current client. |
-| `RSK_LAB_LIVE_HID` | Reopen this path after a controlled replug in an OCI client. The original kernel name is retained for enumeration. |
+| `RSK_LAB_LIVE_HID` | Reopen this path after a controlled replug in an OCI client. Clients that enumerate devices can rediscover the current kernel name. |
 | `RSK_LAB_READER` | PC/SC reader name with `--wait-pcsc`. Pass the whole name to the client library. |
 | `RSK_LAB_OTP_HID` | Matching OTP keyboard in the guest with `--otp-hid`. |
 | `RSK_LAB_USB` | Raw USB device in the guest with `--usb`. |
@@ -29,7 +29,12 @@ guest for that attachment. Never carry it to another job.
 An OCI image's existing `RSK_LAB_` entries are cleared before Lab provides
 its values. A running process keeps its environment across a disconnect.
 Close old handles, wait for the [new attachment](lifecycle.md) and reopen
-the live path. Use [files and mounts](files.md) for application data.
+the live path. A controlled OCI run also updates the selected device
+names under `/dev`. Libraries that enumerate HID devices must enumerate
+again because the kernel can assign a different number. Lab exposes
+standard container devices and the selected interfaces. Other guest
+devices stay outside this directory. Use [files and mounts](files.md)
+for application data.
 
 ## Launcher environment
 
