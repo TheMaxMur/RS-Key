@@ -96,6 +96,7 @@ class Event:
     session: str | None = None
     hid: str | None = None
     reader: str | None = None
+    step: int | None = None
 
 
 @dataclass(frozen=True)
@@ -178,11 +179,14 @@ class Device:
     def capabilities(self) -> Capabilities:
         return self.status().capabilities
 
+    def step(self) -> int:
+        return self.request("step")["step"]
+
     def events(self, session: str, after: int, timeout: float = 0) -> list[Event]:
         rows = self.request("events", session=session, after=after, timeout=timeout)
         return [Event(row["seq"], row["attachment"], row["event"], row.get("request"),
                       row.get("kind"), row.get("purpose"), session,
-                      row.get("hid"), row.get("reader")) for row in rows]
+                      row.get("hid"), row.get("reader"), row.get("step")) for row in rows]
 
     def on(self, event: str, callback: Callable[[Event], None]) -> Subscription:
         from .waits import Subscription

@@ -252,7 +252,7 @@ def test_owner_exiting_during_startup_reports_exit_instead_of_truncated_frame(mo
     from rs_key_lab import Device, Lab, ProtocolError
     import subprocess
 
-    def incomplete(self, *args):
+    def incomplete(self, *args, **kwargs):
         raise ProtocolError("frame", "truncated reply")
 
     owner = SimpleNamespace(wait=lambda timeout: 125, poll=lambda: 125, returncode=125)
@@ -326,3 +326,45 @@ def test_async_late_event_and_blocked_socket(owner, monkeypatch):
             await asyncio.wait_for(task, 0.4)
 
     asyncio.run(run())
+
+def test_async_environment_and_scheduled_action(owner, monkeypatch):
+    import asyncio
+    from rs_key_lab import async_api
+
+    api, key, _ = owner
+    sent = []
+    original = api.request
+
+    def request(action, **kw):
+        if action == "disconnect":
+            sent.append(kw)
+            return
+        return original(action, **kw)
+
+    monkeypatch.setattr(api, "request", request)
+    monkeypatch.setattr(api, "capabilities", lambda: SimpleNamespace(actions=["disconnect"]))
+
+    async def exercise():
+        lab = async_api.Lab()
+        async with lab.environment() as env:
+            assert env.impl.launcher == "rs-key-lab"
+        async with lab.session() as session:
+            assert session.device
+        device = async_api.Device(api)
+        async with async_api.after(device, "connected", "disconnect", timeout=1) as sub:
+            key.live.publish("connected")
+        assert sub.transition.action == "disconnect"
+        assert sent == [dict(session=sub.value.session, attachment=sub.value.attachment)]
+        with pytest.raises(TimeoutError):
+            async with async_api.after(device, "connected", "disconnect", delay=2, timeout=0.15):
+                key.live.publish("connected")
+        assert len(sent) == 1
+
+    asyncio.run(exercise())
+
+def test_owner_assigns_step_numbers(owner):
+    api, key, server = owner
+    before = api.status()
+    assert "step" not in server.actions(limited=True)
+    assert [api.step(), api.step()] == [1, 2]
+    assert [row.step for row in api.events(before.session, before.seq)] == [1, 2]

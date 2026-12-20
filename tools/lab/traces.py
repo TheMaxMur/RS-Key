@@ -7,6 +7,7 @@ import html
 import json
 from pathlib import Path
 import re
+import tempfile
 import threading
 import time
 from zipfile import BadZipFile, ZipFile
@@ -15,7 +16,7 @@ from zipfile import BadZipFile, ZipFile
 LIMIT = 4096
 MAX_BYTES = 2 * 1024 * 1024
 EVENTS = {
-    "start", "prepare", "launch", "connected", "ready", "waiting", "disconnected", "power-cycle",
+    "start", "step", "prepare", "launch", "connected", "ready", "waiting", "disconnected", "power-cycle",
     "reset", "host-reset", "prompt", "prompt-closed", "cancelled", "denied", "confirmed",
     "input", "unsupported-input", "complete", "failed", "overflow",
 }
@@ -48,6 +49,9 @@ def clean(event, values):
     return row
 
 
+FINAL = {"complete", "failed"}
+
+
 class Timeline:
     def __init__(self, backend, transport, build=None):
         self.start = time.monotonic_ns()
@@ -67,9 +71,11 @@ class Timeline:
             return
         with self.lock:
             rows = self.data["events"]
-            if len(rows) >= LIMIT:
+            if rows and rows[-1]["event"] in FINAL:
                 return
-            if len(rows) == LIMIT - 1:
+            if event not in FINAL and len(rows) >= LIMIT - 2:
+                if rows[-1]["event"] == "overflow":
+                    return
                 row = dict(event="overflow")
             row["ms"] = (time.monotonic_ns() - self.start) // 1_000_000
             rows.append(row)
@@ -80,14 +86,17 @@ class Timeline:
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.add("complete" if not status and kind == "client" else "failed", outcome=kind, code=status)
         report = render(self.data)
-        with ZipFile(root / "trace.zip", "x") as archive:
-            archive.writestr("trace.json", json.dumps(self.data))
-            archive.writestr("index.html", report)
-        with (root / "trace.html").open("x") as stream:
-            stream.write(report)
+        with tempfile.TemporaryDirectory(dir=root) as work:
+            folder = Path(work)
+            with ZipFile(folder / "trace.zip", "x") as archive:
+                archive.writestr("trace.json", json.dumps(self.data))
+                archive.writestr("index.html", report)
+            (folder / "trace.html").write_text(report, encoding="utf-8")
+            for name in ("trace.zip", "trace.html"):
+                (root / name).hardlink_to(folder / name)
 
 
-def load(path):
+def load(path, *, diagnostic=False):
     try:
         with ZipFile(path) as archive:
             if len(archive.infolist()) != 2 or set(archive.namelist()) != {"trace.json", "index.html"}:
@@ -108,7 +117,9 @@ def load(path):
             if clean(row["event"], row) != row or row["ms"] < last:
                 raise ValueError("unknown or unordered event")
             last = row["ms"]
-        if rows[-1]["event"] not in ("complete", "failed"):
+        if any(row["event"] in FINAL for row in rows[:-1]):
+            raise ValueError("events after final status")
+        if not diagnostic and rows[-1]["event"] not in FINAL:
             raise ValueError("incomplete trace")
         return data
     except (BadZipFile, EOFError, KeyError, TypeError, RecursionError, AttributeError) as error:
@@ -123,20 +134,69 @@ def lines(data):
         previous = row["ms"]
 
 
+def warning(rows):
+    if rows[-1]["event"] not in FINAL:
+        return "incomplete history · outcome unknown"
+    if any(row["event"] == "overflow" for row in rows):
+        return "truncated history · intermediate events missing"
+    return ""
+
+
 def render(data):
+    rows = data["events"]
     title = f"RS-Key Lab · {data['backend']} / {data['transport']}"
-    return ('<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" '
-            'content="default-src \'none\'"><title>Lab trace</title><h1>' + html.escape(title) +
-            '</h1><p>Elapsed and delta in milliseconds on the launcher clock.</p><pre>' +
-            html.escape("\n".join(lines(data))) + '</pre>')
+    document = [
+        '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" '
+        'content="default-src \'none\'; style-src \'unsafe-inline\'"><title>Lab trace</title>',
+        '<style>body{font:16px system-ui;max-width:70rem;margin:auto;padding:1em;color-scheme:light dark}'
+        'details{padding:.6em;border-left:3px solid #888}details:target{border-color:#168abb;background:#168abb23}'
+        'summary{font:14px monospace;white-space:pre-wrap;cursor:pointer}a{color:inherit;margin-right:1em}'
+        'header{position:sticky;top:0;background:Canvas;padding:.4em}details{scroll-margin:10em}</style>',
+        '<header id="top"><b>' + html.escape(title) + '</b> · ' + html.escape(warning(rows)),
+        '<p>Launcher clock · elapsed and delta in ms · open a row for observed state</p>',
+        f'<a href="#s1">Start</a><a href="#s{len(rows)}">Outcome</a></header>',
+    ]
+    state = {}
+    for i, (row, line) in enumerate(zip(rows, lines(data)), 1):
+        before = describe(state)
+        event = row["event"]
+        if event == "overflow":
+            state.clear()
+        if event in ("connected", "disconnected"):
+            state.clear()
+            state["USB"] = event
+        for key in ("attachment", "hid", "reader", "step"):
+            if key in row:
+                state[key] = row[key]
+        if event in ("prompt", "waiting"):
+            state["prompt"] = row.get("kind", "presence") + " " + row.get("purpose", "")
+        if event in ("prompt-closed", "cancelled", "denied", "confirmed"):
+            state.pop("prompt", None)
+        document.extend([
+            f'<details id="s{i}"><summary>{i} · {html.escape(line)}</summary>',
+            f'<p>Before · {before}<br>After · {describe(state)}</p>',
+            f'<a href="#s{i - 1}">Previous</a>' if i > 1 else "",
+            f'<a href="#s{i + 1}">Next</a>' if i < len(rows) else "",
+            '</details>',
+        ])
+    return "\n".join(document)
+
+
+def describe(state):
+    return html.escape(" · ".join(f"{key}={value}" for key, value in state.items()) or "unknown")
 
 
 def show(path, language=None):
-    data = load(Path(path))
+    data = load(Path(path), diagnostic=not language)
+    note = warning(data["events"])
     if language:
         from recording import generate
+        if note:
+            raise ValueError(note)
         print(generate(data["events"], language))
     else:
         print(data["backend"], data["transport"], "· monotonic milliseconds")
+        if note:
+            print(note)
         print(*lines(data), sep="\n")
     return 0

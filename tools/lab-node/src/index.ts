@@ -46,8 +46,8 @@ class Owner {
   child: ChildProcess
   done: Promise<number>
   ended = false
-  constructor(args: string[]) {
-    this.child = spawn(args[0], args.slice(1), {stdio: "ignore"})
+  constructor(args: string[], env?: NodeJS.ProcessEnv) {
+    this.child = spawn(args[0], args.slice(1), {env, stdio: env ? "inherit" : "ignore"})
     this.done = new Promise((resolve, reject) => {
       this.child.once("error", reject)
       this.child.once("close", code => resolve(code ?? 130))
@@ -192,6 +192,18 @@ export class Session {
   }
 
   withKey(argv: string[]) { return this.launch(["with-key", "--", ...argv]) }
+  execMany(commands: string[][]) {
+    if (!Array.isArray(commands) || !commands.length || commands.some(
+      cmd => !Array.isArray(cmd) || !cmd.length || cmd.some(arg => typeof arg !== "string")))
+      throw new LabError("invalid", "expected non-empty argument lists")
+    const script = [
+      "import json, subprocess, sys",
+      "for argv in json.loads(sys.argv[1]):",
+      "    code = subprocess.call(argv)",
+      "    if code: sys.exit(code if code > 0 else 128 - code)"
+    ].join("\n")
+    return this.exec(["python3", "-c", script, JSON.stringify(commands)])
+  }
   exec(argv: string[]) { return this.launch(["exec", "--", ...argv]) }
   run(image: string, argv: string[] = [], repeat = 1) {
     return this.launch(["--repeat", String(repeat), "run", image, ...(argv.length ? ["--", ...argv] : [])], repeat)
@@ -215,14 +227,57 @@ export class Session {
   }
 }
 
+export class Lab {
+  constructor(readonly launcher = "rs-key-lab") {}
+  session(settings: Settings = {}) { return Session.create({...settings,launcher:this.launcher}) }
+  environment() { return new Environment(this.launcher) }
+}
+
 export class Environment {
+  constructor(private launcher?: string) {}
+  private clients = new Set<Owner>()
+  key(name: string) {
+    const session = this.sessions.get(name)
+    if (!session || this.closed) throw new LabError("state", "unknown key or closed environment")
+    return session.device
+  }
+  async start(argv: string[], name: string, options: Options = {}) {
+    const key = this.key(name)
+    const status = await key.status(options.signal)
+    if (this.closed || !status.usb || !status.hid) throw new LabError("state", "key disconnected")
+    const env: NodeJS.ProcessEnv = {...process.env, RSK_LAB_HID: status.hid,
+      RSK_LAB_BACKEND: status.backend, RSK_LAB_CONTROL: key.socket}
+    for (const field of ["RSK_LAB_READER","RSK_LAB_LIVE_HID","RSK_LAB_OTP_HID","RSK_LAB_USB"])
+      delete env[field]
+    if (status.reader) env.RSK_LAB_READER = status.reader
+    const client = new Owner(argv, env)
+    this.clients.add(client)
+    const forget = () => this.clients.delete(client)
+    client.done.then(forget, forget)
+    return client
+  }
+  async run(argv: string[], name: string, options: Options = {}) {
+    const timeout = AbortSignal.timeout(options.timeout ?? 180000)
+    const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
+    const client = await this.start(argv, name, {signal})
+    const cancel = () => client.child.kill("SIGTERM")
+    signal.addEventListener("abort", cancel, {once:true})
+    try {
+      signal.throwIfAborted()
+      return await Promise.race([client.done, new Promise<never>((_, reject) =>
+        signal.addEventListener("abort", () => reject(signal.reason), {once:true}))])
+    } finally {
+      signal.removeEventListener("abort", cancel)
+      await client.cancel()
+    }
+  }
   tracePath(name: string) { return this.sessions.get(name)?.tracePath }
   private sessions = new Map<string, Session>()
   private closed = false
   async addKey(name: string, settings: Settings = {}, options: Options = {}) {
     if (this.closed) throw new LabError("state", "environment closed")
     if (!name || this.sessions.has(name)) throw new LabError("invalid", "duplicate or empty key name")
-    const session = await Session.create(settings)
+    const session = await Session.create({launcher:this.launcher, ...settings})
     if (this.closed || this.sessions.has(name)) {
       await session.close()
       throw new LabError("state", "environment closed or key name already taken")
@@ -233,7 +288,8 @@ export class Environment {
   }
   async close() {
     this.closed = true
-    const outcomes = await Promise.allSettled([...this.sessions.values()].map(s => s.close()))
+    const clients = await Promise.allSettled([...this.clients].map(client => client.cancel()))
+    const outcomes = [...clients, ...await Promise.allSettled([...this.sessions.values()].map(s => s.close()))]
     this.sessions.clear()
     const failed = outcomes.find(r => r.status === "rejected")
     if (failed) throw failed.reason

@@ -19,8 +19,18 @@ queues and panel sampling add delay. Use the timeline to establish event order.
 Each backend and round has its own archive. Setup can fail before the
 first round, in which case look under `setup`. The last event records
 the session outcome. Inspect [the client report](results.md) separately
-for individual exit codes and durations. Overflow and partial archives
-fail validation.
+for individual exit codes and durations. Open any row to inspect the last
+observed state before and after that event. Use Previous or Next to move
+between rows. Unknown state stays unknown until observed again.
+
+Call `key.step()` in Python or Node.js, or `rs-key-lab device step` on the
+owner socket, just before each application operation. Lab numbers the
+markers starting at one. No test names or arguments enter the archive.
+
+Lab reserves space within 4096 events for an overflow marker and the
+outcome. The viewer warns about missing history. For older archives that
+end early it reports an unknown outcome. Code generation requires a
+complete history. Corrupt archives and unknown fields still fail validation.
 
 ## Keep a failure
 
@@ -41,7 +51,9 @@ application response before drawing conclusions.
 
 Connect `rs-key-lab inspect` to the same `--control` path as the launcher.
 In Python use `key.pause()`. The window shows the prompt, available
-actions and matching selector. Return control before continuing.
+actions and matching selector. Select the Python locator or the CLI
+command and use Copy. Place `key.pause()` at each breakpoint and click
+Continue test to return control until the next one.
 Deadlines still run. The SDK rejects a changed request after resuming.
 Interactive pauses are disabled with `CI` set.
 

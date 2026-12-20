@@ -145,7 +145,7 @@ def parse(argv=None):
             and (args.command, args.subject) != ("doctor", "host")):
         parser.error("unexpected argument")
     if args.command == "device" and not args.subject:
-        parser.error("choose start, status, capabilities, events, prompt, wait-for-prompt, enter-pin, "
+        parser.error("choose start, status, capabilities, events, step, prompt, wait-for-prompt, enter-pin, "
                      "select, approve, touch, deny, stop, connect, disconnect, reset, host-reset or power-cycle")
     if args.backend == "both" and args.command in ("shell", "device"):
         parser.error("a persistent session needs one backend")

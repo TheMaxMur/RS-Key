@@ -7,6 +7,9 @@ import { setTimeout as sleep } from "node:timers/promises"
 export type Backend = "native" | "picoem"
 export type Transport = "usbip" | "usbredir"
 export type Options = { timeout?: number, signal?: AbortSignal }
+type TransportAction = "disconnect" | "connect" | "power-cycle" | "host-reset" | "reset" | "cancel"
+type Schedule = { action: TransportAction, delay: number }
+
 export interface Status {
   session: string
   seq: number
@@ -27,6 +30,7 @@ export interface Event {
   seq: number
   attachment: number
   event: string
+  step?: number
   kind?: string
   purpose?: string
   request?: string
@@ -96,6 +100,10 @@ export class Device {
     })
   }
 
+  async step(signal?: AbortSignal) {
+    return (await this.request<{step:number}>("step", {}, signal)).step
+  }
+
   async status(signal?: AbortSignal) {
     if (!this.ownerAlive()) throw new LabError("ended", "owner exited")
     const row = await this.request<Status>("status", {}, signal)
@@ -147,7 +155,7 @@ export class Device {
     }
   }
 
-  async expectEvent(name: string, action: (signal: AbortSignal) => unknown, options: Options & {kind?: string, purpose?: string} = {}) {
+  async expectEvent(name: string, action: (signal: AbortSignal) => unknown, options: Options & {kind?: string, purpose?: string} = {}, schedule?: Schedule) {
     const stop = new AbortController()
     const timeout = options.timeout ?? defaultTimeout
     const end = performance.now() + timeout
@@ -157,7 +165,18 @@ export class Device {
     const waiting = async (start: Status) => {
       for await (const row of this.events(start, {signal, timeout})) {
         if (row.event === name && (!options.kind || row.kind === options.kind)
-            && (!options.purpose || row.purpose === options.purpose)) return row
+            && (!options.purpose || row.purpose === options.purpose)) {
+          if (schedule) {
+            if (schedule.delay) await sleep(schedule.delay, undefined, {signal})
+            const now = await this.status(signal)
+            const {session, attachment} = row
+            if (now.session !== session || now.attachment !== attachment)
+              throw new LabError("stale", "scheduled action belongs to a previous attachment")
+            if (performance.now() >= end) throw expired
+            await this.request(schedule.action, {session, attachment}, signal)
+          }
+          return row
+        }
       }
       throw new LabError("lost", "event stream ended")
     }
@@ -167,6 +186,11 @@ export class Device {
       const start = await this.status(signal)
       signal.throwIfAborted()
       if (performance.now() >= end) throw expired
+      if (schedule && (!Number.isFinite(schedule.delay) || schedule.delay < 0 ||
+          !["disconnect","connect","power-cycle","host-reset","reset","cancel"].includes(schedule.action)))
+        throw new LabError("invalid", "invalid transport action or delay")
+      if (schedule && !start.actions.includes(schedule.action))
+        throw new LabError("unsupported", "owner cannot perform this action")
       const aborted = new Promise<never>((_, reject) =>
         signal.addEventListener("abort", () => reject(signal.reason), {once:true}))
       const [event] = await Promise.race([
@@ -180,6 +204,11 @@ export class Device {
       stop.abort()
     }
   }
+}
+
+export function after(key: Device, event: string, action: TransportAction,
+                      trigger: (signal: AbortSignal) => unknown, options: Options & {delay?: number} = {}) {
+  return key.expectEvent(event, trigger, options, {action, delay: options.delay ?? 0})
 }
 
 export class Locator {

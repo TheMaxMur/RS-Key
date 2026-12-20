@@ -159,3 +159,31 @@ test("consume v1 extensions and validate mandatory fields", async t => {
     await assert.rejects(read({...examples.round,...change}), {code:"launcher"})
   await assert.rejects(read(examples.round, {...examples.session, status:true}), {code:"launcher"})
 })
+
+test("schedule against the matching attachment once and bound the delay", async t => {
+  const {after} = await import("@rs-key/lab")
+  const sent = []
+  const key = await controller(t, row => {
+    if (row.action === "status") return {result:{...examples.status, actions:["disconnect"]}}
+    if (row.action === "events") return {result:[{...examples.event,event:"ready"}]}
+    sent.push(row)
+    return {result:{}}
+  })
+  const step = await after(key, "ready", "disconnect", () => {}, {timeout: 1000})
+  assert.equal(step.attachment, 1)
+  assert.equal(sent[0].session, examples.status.session)
+  await assert.rejects(after(key, "ready", "disconnect", () => {}, {timeout:100, delay:500}), {name:"TimeoutError"})
+  assert.equal(sent.length, 1)
+})
+
+test("execMany stops at the first failing command in one invocation", async t => {
+  const s = await Session.create()
+  t.after(() => s.close())
+  s.exec = args => args
+  const args = s.execMany([["true"],["false"],["echo","unreachable"]])
+  const {spawnSync} = await import("node:child_process")
+  const child = spawnSync(args[0],args.slice(1))
+  assert.equal(child.status,1)
+  assert.equal(child.stdout.length,0)
+  assert.throws(() => s.execMany([[]]))
+})

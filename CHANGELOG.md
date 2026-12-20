@@ -42,6 +42,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   features before starting guest clients. Python and Node.js apply one
   deadline to an event and its action, and accept extensions to v1
   reports while checking the required fields.
+- Lab traces retain the outcome after overflow. Inspect before and after
+  states in the offline HTML report and mark actions with `device step`.
+  Async Python and Node.js support host environments, scheduled actions
+  and command batches.
 
 - Lab finishes a pending panel action before removing the virtual host
   key when a client exits. This keeps a quick refusal from appearing as

@@ -193,6 +193,7 @@ class Control:
         self.guest = GuestUSB(device) if args.command in ("run", "exec", "shell") and args.repeat == 1 else None
         self.operations = threading.Lock()
         self.repeat = args.repeat
+        self.step = 0
 
     def actions(self, limited):
         actions = ["status", "capabilities", "events"]
@@ -201,6 +202,7 @@ class Control:
             if self.device.backend == "native":
                 actions.append("deny")
         if not limited:
+            actions.append("step")
             if self.observer:
                 actions.append("observe")
             actions.append("stop" if self.persistent else "cancel")
@@ -321,6 +323,10 @@ class Control:
                 if name == "prompt":
                     return None
                 raise Fault("stale", "session ended")
+            if name == "step":
+                self.step += 1
+                device.live.publish("step", step=self.step)
+                return dict(step=self.step)
             if self.lease and time.monotonic() >= self.lease_until:
                 self.abandon_input()
             if name == "claim":

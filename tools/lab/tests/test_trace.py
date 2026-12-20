@@ -68,3 +68,54 @@ def test_inspector_refuses_ci(monkeypatch):
     monkeypatch.setenv("CI", "true")
     with pytest.raises(ValueError, match="CI"):
         lab.run(lab.parse(["inspect"]), {})
+
+@pytest.mark.parametrize("code", [0, 125])
+def test_truncated_trace_retains_outcome(tmp_path, code, capsys):
+    timeline = traces.Timeline("native", "usbip")
+    for step in range(traces.LIMIT + 10):
+        timeline.add("ready", step=step, hid="/private")
+    timeline.finish(tmp_path, "client", code)
+    path = tmp_path / "trace.zip"
+    rows = traces.load(path)["events"]
+    assert len(rows) == traces.LIMIT
+    assert rows[-2]["event"] == "overflow"
+    assert rows[-1]["code"] == code
+    assert rows[-1]["event"] == ("failed" if code else "complete")
+    assert traces.show(path) == 0
+    assert "truncated" in capsys.readouterr().out
+    with pytest.raises(ValueError, match="truncated"):
+        traces.show(path, "python")
+    report = (tmp_path / "trace.html").read_text()
+    assert "truncated" in report and "/private" not in report and 'href="#s2"' in report
+
+
+def test_archived_incomplete_trace_is_diagnostic_only(tmp_path, capsys):
+    path = tmp_path / "old.zip"
+    timeline = traces.Timeline("native", "usbip")
+    timeline.add("overflow")
+    with ZipFile(path, "x") as archive:
+        archive.writestr("trace.json", json.dumps(timeline.data))
+        archive.writestr("index.html", "ignored")
+    with pytest.raises(ValueError, match="incomplete"):
+        traces.load(path)
+    assert traces.show(path) == 0
+    assert "incomplete" in capsys.readouterr().out
+    with pytest.raises(ValueError):
+        traces.show(path, "python")
+
+def test_failed_archive_does_not_leave_private_or_partial_files(tmp_path, monkeypatch):
+    marker = "CLIENT-PRIVATE-SENTINEL"
+    timeline = traces.Timeline("native", "usbip")
+    timeline.add("input", pin=marker, choice=marker, action="enter-pin", frame=marker)
+    original = ZipFile.writestr
+
+    def interrupt(archive, name, data):
+        assert marker not in data and marker not in name
+        original(archive, name, data)
+        if name == "index.html":
+            raise OSError("no space")
+
+    monkeypatch.setattr(ZipFile, "writestr", interrupt)
+    with pytest.raises(OSError, match="no space"):
+        timeline.finish(tmp_path, "lost", 125)
+    assert not list(tmp_path.iterdir())

@@ -129,3 +129,24 @@ await key.expectEvent("disconnected", signal => key.disconnect(signal), {timeout
 An action that ignores the signal can keep running after the rejection.
 The locator waits for a busy input lease while the same request remains
 active. It sends a tap or PIN only once.
+
+## Choose when to change the connection
+
+Use `after` to arm a transition before the application starts. The
+trigger and transition share a deadline. Timeouts and delays are in
+milliseconds. The transition checks the attachment again before sending.
+
+```ts
+import { after } from "@rs-key/lab"
+
+await after(key, "waiting", "disconnect", signal => runClient(signal),
+            { delay: 150, timeout: 5000 })
+```
+
+`new Lab().environment()` owns host keys and their clients. Use
+`await env.addKey("left")`, `env.key("left")` and
+`await env.run(["my-client"], "left")`. For concurrent applications use
+`await env.start(argv, name)`, then await the returned client's `done`
+promise. Close the environment in `finally`. For a fixed batch inside one
+guest, `await session.execMany([["true"], ["false"]])` returns one run
+that stops on the first failure.

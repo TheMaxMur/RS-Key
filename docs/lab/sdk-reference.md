@@ -135,3 +135,14 @@ A busy input lease can be claimed again while the same prompt is active.
 The SDK sends the input once. After a timeout, check the device and
 application before starting another operation. The owner might have
 received the input. Cleanup has its own short deadline.
+
+### Async host applications
+
+Import `Lab` and `after` from `rs_key_lab.async_api`. Use
+`async with Lab().environment() as env`. Await `env.add_key(name)`,
+`env.start(argv, key=name)` and `env.run(argv, key=name)`. A started
+client exposes `await client.wait()` and `await client.cancel()`.
+Look up an existing device with `env.key(name)`. Use
+`async with after(key, "waiting", "disconnect", delay=0.15, timeout=5)`
+around the triggering action. Delay and timeout are in seconds. Both
+Python APIs check the deadline and attachment before acting.

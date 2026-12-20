@@ -73,6 +73,16 @@ def show(api, *, inspect=False):
     if inspect:
         detail = tk.Label(root, pady=6, justify="left")
         detail.pack()
+        selectors = tk.Listbox(root, height=2, width=76, exportselection=False)
+        selectors.pack(fill="x")
+
+        def copy_selector():
+            selected = selectors.curselection()
+            if selected:
+                root.clipboard_clear()
+                root.clipboard_append(selectors.get(selected[0]))
+
+        tk.Button(root, text="Copy selected locator or command", command=copy_selector).pack(fill="x")
         tk.Label(root, text="Client and key deadlines continue during inspection.").pack()
     state = api.status()
     actions = state["actions"]
@@ -171,11 +181,17 @@ def show(api, *, inspect=False):
             if inspect:
                 prompt = api.request("prompt")
                 description = f"Attachment {row['attachment']} · event {row['seq']} · HID {bool(row['hid'])} · PC/SC {bool(row['reader'])}"
+                items = ()
                 if prompt:
                     kind, purpose = prompt["kind"], prompt["purpose"]
                     selector = "presence()" if kind == "presence" else f'{kind}("{purpose}")'
                     description += f"\nkey.{selector}  ·  " + ", ".join(prompt["actions"])
-                    description += f"\nrs-key-lab --kind {kind} --purpose {purpose} device wait-for-prompt"
+                    items = (f"key.{selector}", f"rs-key-lab --kind {kind} --purpose {purpose} device wait-for-prompt")
+                if selectors.get(0, "end") != items:
+                    selectors.delete(0, "end")
+                    if items:
+                        selectors.insert("end", *items)
+                        selectors.selection_set(0)
                 detail.config(text=description)
             if display:
                 screen.image = tk.PhotoImage(data=picture(api), format="PPM").zoom(2)
@@ -198,6 +214,9 @@ def show(api, *, inspect=False):
         except (OSError, RuntimeError, ValueError):
             updated = 0
             reports = None
+            if inspect:
+                selectors.delete(0, "end")
+                detail.config(text="Prompt unavailable")
             status.config(text="Device unavailable · stale view")
             release()
         root.after(100, refresh)

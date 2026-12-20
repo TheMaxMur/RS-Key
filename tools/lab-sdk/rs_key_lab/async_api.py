@@ -13,7 +13,7 @@ from . import sync_api as sync
 from .device import Capabilities, Event, LabError, Prompt, ProtocolError, StaleRequest, Status
 from .session import Result, RunError
 
-__all__ = ["Capabilities", "Device", "Event", "LabError", "Locator", "Prompt", "ProtocolError",
+__all__ = ["Lab", "Environment", "after", "Capabilities", "Device", "Event", "LabError", "Locator", "Prompt", "ProtocolError",
            "Result", "Run", "RunError", "Session", "StaleRequest", "Status", "Subscription", "expect"]
 
 
@@ -32,6 +32,10 @@ class Subscription:
     def __init__(self, subscribe):
         self.subscribe = subscribe
         self.impl = None
+
+    @property
+    def transition(self):
+        return getattr(self.impl, "transition", None)
 
     @property
     def value(self) -> Event | None:
@@ -189,6 +193,80 @@ class Session:
 
     async def prepare(self, destination, **options):
         await _call(self.impl.prepare, destination, **options)
+
+
+def after(key: Device, event: str, action: str, **options) -> Subscription:
+    return Subscription(partial(sync.after, key.impl, event, action, **options))
+
+
+class Lab:
+    def __init__(self, launcher="rs-key-lab"):
+        self.launcher = launcher
+
+    def session(self, **options):
+        return Session(launcher=self.launcher, **options)
+
+    def environment(self):
+        return Environment(self.launcher)
+
+
+class Client:
+    def __init__(self, process):
+        self.process = process
+
+    async def cancel(self):
+        await _call(sync.Environment._terminate, self.process)
+
+    async def wait(self, timeout=None):
+        return await _call(self.process.wait, timeout,
+                           interrupt=partial(sync.Environment._terminate, self.process))
+
+
+class Environment:
+    def __init__(self, launcher="rs-key-lab"):
+        self.impl = sync.Environment(launcher)
+        self.lock = asyncio.Lock()
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        await self.close(*exc)
+
+    async def close(self, *exc):
+        async with self.lock:
+            await _call(self.impl.close, *exc)
+
+    def key(self, name):
+        return Device(self.impl.key(name))
+
+    async def add_key(self, name, **options):
+        stop = threading.Event()
+        async with self.lock:
+            return Device(await _call(self.impl.add_key, name, cancel=stop, interrupt=stop.set, **options))
+
+    async def start(self, argv, **options):
+        async with self.lock:
+            child = None
+
+            def launch():
+                nonlocal child
+                child = self.impl.start(argv, **options)
+
+            try:
+                await _call(launch)
+            except asyncio.CancelledError:
+                if child:
+                    await Client(child).cancel()
+                raise
+            return Client(child)
+
+    async def run(self, argv, *, timeout=180, **options):
+        client = await self.start(argv, **options)
+        try:
+            return await client.wait(timeout)
+        finally:
+            await client.cancel()
 
 
 class _Expect:
