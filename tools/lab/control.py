@@ -5,7 +5,6 @@
 
 from contextlib import contextmanager, ExitStack
 from pathlib import Path
-import fcntl
 import getpass
 import uuid
 import json
@@ -119,6 +118,7 @@ class LocalUSB:
         bus = int((self.node / "busnum").read_text())
         dev = int((self.node / "devnum").read_text())
         with open(f"/dev/bus/usb/{bus:03d}/{dev:03d}", "rb+") as usb:
+            import fcntl
             fcntl.ioctl(usb, 0x5514)  # USBDEVFS_RESET in linux/usbdevice_fs.h
 
     def check(self, force=False):
@@ -127,6 +127,9 @@ class LocalUSB:
 
 
 def host_usb(device, sudo):
+    if sys.platform == "win32":
+        from winusb import WindowsUSB
+        return WindowsUSB(device)
     if sys.platform == "darwin":
         from macusb import MacUSB
         if sudo:
@@ -138,7 +141,11 @@ def host_usb(device, sudo):
 def doctor_host(resources):
     from device import native_binary
     native_binary(Path(resources["emu"]))
-    if sys.platform == "darwin":
+    if sys.platform == "win32":
+        from winusb import usbip
+        usbip("port")
+        print("Windows usbip-win2 controller available")
+    elif sys.platform == "darwin":
         import plistlib
         from macusb import executable, registry
         client = executable()
@@ -178,11 +185,11 @@ class Control:
         self.button = getattr(device, "button", None)
         self.screen = None
         if getattr(device, "display", False):
-            from panel import Panel
+            from runtime import panel_for
             override = args.emulator if device.backend == "native" else args.image
             # The first picoem boot exports descriptors. Import starts a fresh device.
             managed = device.backend == "picoem" and not device.external
-            self.screen = Panel(device.work / "screen", device.live, not override, wait_for_host=managed)
+            self.screen = panel_for(device, known=not override, wait_for_host=managed)
         self.observer = threading.Event() if getattr(args, "await_observer", False) else None
         self.stopped = threading.Event()
         self.restarting = device.restarting
@@ -232,7 +239,7 @@ class Control:
                         attachment=live.attachment, ready=live.attached, waiting=bool(live.pending),
                         request=live.pending, actions=self.actions(limited),
                         build=self.build, button=self.button.down if self.button else None,
-                        keyboard=getattr(device, "typing", False),
+                        keyboard=getattr(device, "typing", False), otp_hid=getattr(self.host, "otp", None),
                         interfaces=[] if device.external or not (self.host or self.guest)
                         else ["hid"] + (["reader"] if device.pcsc else []),
                         process=device.child is not None and device.child.poll() is None,
@@ -455,40 +462,51 @@ class Control:
 class Handler(socketserver.StreamRequestHandler):
     def handle(self):
         self.connection.settimeout(4)
-        identity = None
-        try:
-            frame = self.rfile.readline(rskey.LIMIT + 1)
-            if len(frame) > rskey.LIMIT or not frame.endswith(b"\n"):
-                raise Fault("invalid", "invalid frame size")
-            request = json.loads(frame)
-            if not isinstance(request, dict) or type(request.get("id")) is not int:
-                raise Fault("invalid", "expected an integer id")
-            identity = request["id"]
-            if type(request.get("v")) is not int or request["v"] != 1:
-                raise Fault("version", "expected control API v1")
-            if not isinstance(request.get("action"), str):
-                raise Fault("invalid", "missing action")
-            result = self.server.control.action(request["action"], request, self.server.limited)
-            reply = dict(result=result)
-        except Fault as error:
-            reply = dict(error=dict(code=error.code, message=str(error)))
-        except (ValueError, KeyError, TypeError, RecursionError) as error:
-            reply = dict(error=dict(code="invalid", message=str(error)))
-        except (RuntimeError, OSError, subprocess.SubprocessError) as error:
-            code = "timeout" if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)) else "runtime"
-            reply = dict(error=dict(code=code, message=str(error)))
-        data = json.dumps(dict(v=1, id=identity, **reply)).encode() + b"\n"
-        if len(data) > rskey.LIMIT:
-            data = json.dumps(dict(v=1, id=identity, error=dict(code="size", message="response too large"))).encode() + b"\n"
-        try:
-            self.wfile.write(data)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        handle_frame(self.rfile, self.wfile, self.server.control, self.server.limited)
+
+
+def pipe_frame(stream, control, limited):
+    handle_frame(stream, stream, control, limited)
+
+
+def handle_frame(reader, writer, control, limited):
+    identity = None
+    try:
+        frame = reader.readline(rskey.LIMIT + 1)
+        if len(frame) > rskey.LIMIT or not frame.endswith(b"\n"):
+            raise Fault("invalid", "invalid frame size")
+        request = json.loads(frame)
+        if not isinstance(request, dict) or type(request.get("id")) is not int:
+            raise Fault("invalid", "expected an integer id")
+        identity = request["id"]
+        if type(request.get("v")) is not int or request["v"] != 1:
+            raise Fault("version", "expected control API v1")
+        if not isinstance(request.get("action"), str):
+            raise Fault("invalid", "missing action")
+        result = control.action(request["action"], request, limited)
+        reply = dict(result=result)
+    except Fault as error:
+        reply = dict(error=dict(code=error.code, message=str(error)))
+    except (ValueError, KeyError, TypeError, RecursionError) as error:
+        reply = dict(error=dict(code="invalid", message=str(error)))
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+        code = "timeout" if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)) else "runtime"
+        reply = dict(error=dict(code=code, message=str(error)))
+    data = json.dumps(dict(v=1, id=identity, **reply)).encode() + b"\n"
+    if len(data) > rskey.LIMIT:
+        data = json.dumps(dict(v=1, id=identity, error=dict(code="size", message="response too large"))).encode() + b"\n"
+    try:
+        writer.write(data)
+    except (BrokenPipeError, ConnectionResetError):
+        pass
 
 
 def start_server(control, stack, delegated=None):
     path = delegated or control.address
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name == "nt":
+        from winpipe import serve
+        return serve(path, control, stack, delegated is not None, pipe_frame)
     st = path.parent.stat()
     if st.st_uid != os.getuid() or st.st_mode & 0o077:
         raise ValueError("the control socket needs a private directory (0700)")
@@ -527,7 +545,11 @@ def controller(device, args):
             stack.callback(control.window.wait, timeout=5)
             stack.callback(control.window.terminate)
         if getattr(device, "display", False) and not device.available:
-            device.wait_export(args.timeout)
+            if control.screen and getattr(args, "panel_ready", None):
+                args.panel_ready(control)
+            device.wait_export(args.timeout, cancel=control.stopped)
+            if control.stopped.is_set():
+                raise InterruptedError("session cancelled")
         if control.host:
             stack.push(control.detach_host)
             control.host.connect()

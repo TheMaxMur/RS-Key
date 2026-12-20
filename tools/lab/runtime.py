@@ -15,7 +15,8 @@ import preparation
 
 def panel_for(device, **options):
     from panel import Panel
-    return Panel(device.work / "screen", device.live, **options)
+    path = (lambda: device.child) if getattr(device, "panel_stdio", False) else device.work / "screen"
+    return Panel(path, device.live, **options)
 
 
 @contextmanager

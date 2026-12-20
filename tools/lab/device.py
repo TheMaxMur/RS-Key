@@ -4,7 +4,6 @@
 """One emulator process. No dependency on a guest, client or test suite."""
 
 from contextlib import contextmanager, ExitStack
-import fcntl
 import json
 import os
 import platform
@@ -43,7 +42,13 @@ def storage(path):
     elif any(path.iterdir()):
         raise ValueError("use an empty directory or a lab store")
     with marker.open("rb" if marker.exists() else "xb") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(1024)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield path
 
 
@@ -109,14 +114,14 @@ def process(args, log, *, terminal=False, pipe=False, button=False, typing=False
             yield child
         finally:
             if child.poll() is None:
-                if terminal:
+                if terminal or os.name == "nt":
                     child.terminate()
                 else:
                     os.killpg(child.pid, signal.SIGTERM)
                 try:
                     child.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    if terminal:
+                    if terminal or os.name == "nt":
                         child.kill()
                     else:
                         os.killpg(child.pid, signal.SIGKILL)
@@ -127,9 +132,11 @@ def process(args, log, *, terminal=False, pipe=False, button=False, typing=False
                 child.stdin.close()
 
 
-def wait_for_export(child, port, log, timeout):
+def wait_for_export(child, port, log, timeout, cancel=None):
     deadline = time.monotonic() + timeout
     while child.poll() is None:
+        if cancel and cancel.is_set():
+            raise InterruptedError("session cancelled")
         if time.monotonic() >= deadline:
             raise TimeoutError("USB/IP export did not become ready")
         try:
@@ -190,12 +197,14 @@ def check_image(path):
 
 def native_binary(path, *, display=False):
     path = path.resolve(strict=True)
-    arch = {"arm64": "aarch64"}.get(platform.machine(), platform.machine())
+    arch = {"arm64": "aarch64", "ARM64": "aarch64", "AMD64": "x86_64"}.get(platform.machine(), platform.machine())
     machine = {"x86_64": 62, "aarch64": 183}.get(arch)
     with path.open("rb") as stream:
         header = stream.read(20)
     darwin = platform.system() == "Darwin"
-    if darwin:
+    if os.name == "nt":
+        valid = header[:2] == b"MZ"
+    elif darwin:
         valid = (header[:4] == b"\xcf\xfa\xed\xfe" and int.from_bytes(header[4:8], "little")
                  == {"x86_64": 0x01000007, "aarch64": 0x0100000C}.get(arch))
     else:
@@ -204,7 +213,7 @@ def native_binary(path, *, display=False):
         raise ValueError(f"--emulator needs an executable {platform.system()} {arch} binary")
     caps = json.loads(subprocess.check_output([path, "--capabilities"], timeout=10))
     if (not isinstance(caps, dict) or caps.get("api") != 1 or caps.get("events") != 2 or
-            caps.get("os") != ("macos" if darwin else "linux") or caps.get("arch") != arch):
+            caps.get("os") != ("macos" if darwin else "windows" if os.name == "nt" else "linux") or caps.get("arch") != arch):
         raise ValueError("incompatible rsk-emu capabilities")
     if display and caps.get("panel") != 1:
         raise ValueError("this emulator does not support a headless panel")
@@ -246,8 +255,10 @@ class Device:
             self.command = [executable, "--usbredir", self.redir]
         else:
             self.command = [executable, "--usbip", f"127.0.0.1:{self.usb}", "--ccid-port", "0", "--fido-port", "0"]
+        self.panel_stdio = self.display and os.name == "nt"
         if self.display:
-            self.command += ["--display", "--headless", "--panel-socket", work / "screen"]
+            self.command += ["--display", "--headless"]
+            self.command += ["--panel-stdio"] if self.panel_stdio else ["--panel-socket", work / "screen"]
         if args.manual or self.auto:
             self.command.append("--touch")
         if args.touch_delay is not None:
@@ -288,8 +299,10 @@ class Device:
         if self.redir:
             prepare_socket(self.redir)
         self.child = self.processes.enter_context(process(
-            cmd, log, pipe=self.manual or self.auto or bool(self.redir),
+            cmd, log, pipe=self.manual or self.auto or self.panel_stdio or bool(self.redir),
             button=bool(self.button), typing=self.typing))
+        if defer and self.panel_stdio:
+            return
         if defer:
             deadline = time.monotonic() + min(timeout, 180)
             while not (self.work / "screen").is_socket():
@@ -299,7 +312,7 @@ class Device:
             return
         self.wait_export(timeout)
 
-    def wait_export(self, timeout):
+    def wait_export(self, timeout, cancel=None):
         log = self.work / "device.log"
         if self.redir:
             # Opening the socket to probe readiness would claim the only USB connection.
@@ -310,9 +323,9 @@ class Device:
                 raise RuntimeError("usbredir startup failed: " + log.read_text(errors="replace")[-512:])
             self.processes.callback(remove_socket, self.redir, self.redir.lstat())
         else:
-            wait_for_export(self.child, self.usb, log, min(180, timeout))
+            wait_for_export(self.child, self.usb, log, min(180, timeout), cancel)
         self.available = True
-        if self.child.stdout:
+        if self.child.stdout and not self.panel_stdio:
             listener = threading.Thread(target=self.events, args=(self.child.stdout,), daemon=True)
             listener.start()
 

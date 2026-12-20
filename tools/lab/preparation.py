@@ -64,6 +64,7 @@ def provision(resources, args, settings, backend, seed, session):
     options.require_action = []
     options.usb = bool(settings.keys() & {"piv", "openpgp", "oath"})
     options.free_button = options.type_otp = False
+    options.panel_ready = None
     options.repeat = 1
     options.setup = {k: v for k, v in settings.items() if k != "device"}
     if "guest" not in resources and "pcsclite" in resources:
@@ -123,6 +124,6 @@ def activate(root, profile, args):
     if args.restore or args.profile:
         (root / MANIFEST).unlink(missing_ok=True)
         (root / ".rs-key-lab").write_bytes(b"")
-    if args.profile or args.restore or args.features is not None:
+    if args.profile or args.restore or args.features is not None or getattr(args, "board", None):
         (root / ".build.json").write_text(json.dumps(
             dict(board=profile.board, features=list(profile.features))))

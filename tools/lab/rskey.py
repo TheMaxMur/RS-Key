@@ -15,7 +15,25 @@ LIMIT = 65536
 IDS = itertools.count(1)
 
 
+def open_pipe(path):
+    import re
+    address = Path(path).read_text(encoding="ascii")
+    if not re.fullmatch(r"\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}", address):
+        raise ValueError("invalid private control pipe")
+    deadline = time.monotonic() + 3
+    while True:
+        try:
+            return open(address, "r+b", buffering=0)
+        except OSError as error:
+            if getattr(error, "winerror", None) != 231 or time.monotonic() > deadline:
+                raise
+            time.sleep(0.01)
+
+
 def default_socket():
+    if os.name == "nt":
+        import tempfile
+        return Path(tempfile.gettempdir()) / "rsk-emu" / "default.sock"
     return Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / f"rs-key-{os.getuid()}" / "control"
 
 
@@ -25,12 +43,18 @@ class Device:
 
     def request(self, action, **fields):
         identity = next(IDS)
-        with socket.socket(socket.AF_UNIX) as sock:
-            sock.settimeout(420)
-            sock.connect(str(self.socket))
-            sock.sendall(json.dumps(dict(v=1, id=identity, action=action, **fields)).encode() + b"\n")
-            with sock.makefile("rb") as stream:
+        data = json.dumps(dict(v=1, id=identity, action=action, **fields)).encode() + b"\n"
+        if os.name == "nt":
+            with open_pipe(self.socket) as stream:
+                stream.write(data)
                 reply = json.loads(stream.readline(LIMIT))
+        else:
+            with socket.socket(socket.AF_UNIX) as sock:
+                sock.settimeout(420)
+                sock.connect(str(self.socket))
+                sock.sendall(data)
+                with sock.makefile("rb") as stream:
+                    reply = json.loads(stream.readline(LIMIT))
         if reply.get("id") != identity or reply.get("v") != 1:
             raise RuntimeError("invalid control reply")
         if "error" in reply:

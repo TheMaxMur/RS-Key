@@ -3,7 +3,6 @@
 
 """Resolve the two targets up front. Build inputs never contain provisioning data."""
 
-import fcntl
 import hashlib
 import json
 import os
@@ -45,6 +44,9 @@ def compile_target(resources, spec, output):
 
 
 def cached(args, resources, spec):
+    if os.name == "nt":
+        raise ValueError("prepare custom builds with Nix and pass --image or --emulator")
+    import fcntl
     root = args.cache or Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "rs-key-lab"
     key = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()
     directory = root / key

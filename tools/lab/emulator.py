@@ -57,6 +57,7 @@ def parse(argv):
     for option in ("offline", "sudo-usbip", "wait-pcsc", "auto", "free-button", "export-only"):
         parser.add_argument("--" + option, action="store_true")
     parser.add_argument("--features")
+    parser.add_argument("--board", choices=("default", "display"))
     parser.add_argument("--timeout", type=int, default=420, help="startup timeout in seconds")
     parser.add_argument("--after", type=int, default=0)
     parser.add_argument("--session")
@@ -73,6 +74,8 @@ def parse(argv):
         parser.error("check the argument for " + op)
     if args.timeout <= 0 or args.auto and args.free_button:
         parser.error("use a positive timeout and one input mode")
+    if args.board and (args.profile or args.restore):
+        parser.error("profile and snapshot already select a board")
     if args.profile and args.restore or args.secrets and not args.profile:
         parser.error("select either --profile [--secrets] or --restore")
     if args.image and args.backend != "picoem" or args.emulator and args.backend != "native":
@@ -93,6 +96,7 @@ def parse(argv):
     args.command = op if op in ("prepare", "build") else "device"
     args.destination = Path(args.value) if op == "prepare" else None
     args.subject = "serve"
+    args.panel_ready = None
     args.standalone = True
     args.transport = "usbip"
     args.repeat = 1
@@ -193,11 +197,13 @@ def launch(argv, resources):
     if op not in ("serve", "prepare", "build"):
         return client(args)
     from runtime import instance
+    if op == "serve":
+        args.panel_ready = lambda control: print(json.dumps(dict(control.status(), control=str(args.control))), flush=True)
     with instance(args, resources) as owner:
         if op != "serve":
             return owner
-        ready = dict(owner.status(), control=str(args.control))
-        print(json.dumps(ready), flush=True)
+        if not owner.screen:
+            args.panel_ready(owner)
         return owner.serve()
 
 
@@ -208,11 +214,16 @@ def interrupt(signum, frame):
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, interrupt)
     try:
-        resources = json.loads(Path(os.environ["RSK_LAB_RESOURCES"]).read_text())
+        manifest = Path(os.getenv("RSK_LAB_RESOURCES", Path(__file__).with_name("resources.json")))
+        resources = json.loads(manifest.read_text())
+        if (manifest.parent / "font_data.rs").is_file():
+            os.environ["RSK_LAB_FONT"] = str(manifest.parent / "font_data.rs")
+        for field in ("emu", "image", "displayImage", "rom"):
+            resources[field] = str(manifest.resolve().parent / resources[field])
         result = launch(sys.argv[1:], resources)
         if isinstance(result, int):
             sys.exit(result)
-        if result is not None:
+        if result is not None or sys.argv[1:2] == ["prompt"]:
             print(json.dumps(result))
     except KeyboardInterrupt:
         sys.exit(130)

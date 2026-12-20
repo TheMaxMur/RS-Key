@@ -18,3 +18,5 @@ rskey.py
 runtime.py
 state.py
 window.py
+winpipe.py
+winusb.py

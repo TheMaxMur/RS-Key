@@ -50,7 +50,7 @@ class Profile:
         build = value.pop("build", {})
         if not isinstance(build, dict) or build.keys() - {"board", "features"}:
             raise ValueError("invalid build section")
-        board = build.get("board", "default")
+        board = build.get("board", DISPLAY if getattr(args, "board", None) == "display" else "default")
         if board not in BOARDS:
             raise ValueError(f"unknown build.board (choose from {', '.join(BOARDS)})")
         if args.features is not None and "features" in build:

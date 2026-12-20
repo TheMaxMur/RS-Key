@@ -61,3 +61,30 @@ def test_exclusive_store_and_copy(tmp_path):
     snapshot(source, copy)
     (copy / "native.store").write_bytes(b"modified")
     assert (source / "native.store").read_bytes() == b"seed"
+
+
+def test_windows_usb_only_matches_children_of_the_selected_parent():
+    from winusb import interfaces
+    root = r"USB\VID_1209&PID_F1D2\RS-KEY-EMU"
+    tree = {root: dict(ready=True, parent="controller")}
+    for owner in (root, "other"):
+        for i in range(3):
+            name = rf"USB\VID_1209&PID_F1D2&MI_0{i}\{owner}"
+            tree[name] = dict(ready=True, parent=owner)
+            if i != 2:
+                tree[name.replace("USB", "HID", 1)] = dict(ready=True, parent=name)
+    fido, otp, ccid = interfaces(tree, root)
+    assert "mi_01" in fido and "mi_00" in otp and "MI_02" in ccid
+    tree[ccid]["ready"] = False
+    assert interfaces(tree, root) is None
+
+
+def test_windows_folder_contains_only_standalone_sources(tmp_path):
+    import package_windows
+    for name in ("rsk-emu.exe", "SDL2.dll", "firmware.elf", "display.elf", "bootrom-combined.bin"):
+        (tmp_path / name).write_bytes(b"fixture")
+    out = tmp_path / "package"
+    package_windows.assemble(tmp_path, out)
+    assert (out / "rsk-emu.cmd").exists()
+    assert (out / "emulator.py").exists()
+    assert not (out / "lab.py").exists()

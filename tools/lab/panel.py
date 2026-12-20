@@ -42,6 +42,7 @@ def describe(frame):
 class Panel:
     def __init__(self, path, live, known=True, *, wait_for_host=False):
         self.path, self.live, self.known = path, live, known
+        self.io = threading.Lock()
         self.wait_for_host = wait_for_host
         self.current = self.identity = self.consumed = None
         self.candidate = None
@@ -50,12 +51,19 @@ class Panel:
         self.interrupted = threading.Event()
 
     def send(self, line):
-        with socket.socket(socket.AF_UNIX) as sock:
-            sock.settimeout(4)
-            sock.connect(str(self.path))
-            sock.sendall(line.encode() + b"\n")
-            with sock.makefile("rb") as stream:
-                reply = stream.readline(2 * SIZE + 5)
+        if callable(self.path):
+            with self.io:
+                child = self.path()
+                child.stdin.write(line.encode() + b"\n")
+                child.stdin.flush()
+                reply = child.stdout.readline(2 * SIZE + 5)
+        else:
+            with socket.socket(socket.AF_UNIX) as sock:
+                sock.settimeout(4)
+                sock.connect(str(self.path))
+                sock.sendall(line.encode() + b"\n")
+                with sock.makefile("rb") as stream:
+                    reply = stream.readline(2 * SIZE + 5)
         if not reply.startswith(b"ok ") or not reply.endswith(b"\n"):
             raise Fault("panel", "panel unavailable or busy")
         return reply[3:-1].decode("ascii")

@@ -17,7 +17,7 @@ def python():
 
 
 def available():
-    if sys.platform != "darwin" and not os.getenv("DISPLAY"):
+    if sys.platform not in ("darwin", "win32") and not os.getenv("DISPLAY"):
         raise ValueError("no graphical display, use --control without --ui")
     if python() != sys.executable and not os.getenv("RSK_LAB_WINDOW_CHILD"):
         return None
@@ -53,6 +53,68 @@ def waiting_for_sample(first, sensor, elapsed):
             and elapsed < 2)
 
 
+def launcher(args, argv):
+    from emulator import start
+    tk = available()
+    if not tk:
+        raise ValueError("use the graphical rsk-emu-ui package")
+    if len(argv) == 1:
+        from tkinter import filedialog, ttk
+        root = tk.Tk()
+        root.title("RS-Key Emulator")
+        pane = ttk.Frame(root, padding=22)
+        pane.pack()
+        backend = tk.StringVar(value="native")
+        board = tk.StringVar(value="default")
+        profile, store, restore, secret = (tk.StringVar() for _ in range(4))
+        free = tk.BooleanVar()
+        options = []
+        ttk.Label(pane, text="Connect a USB key", font=("TkDefaultFont", 17, "bold")).grid(
+            row=0, columnspan=3, sticky="w", pady=(0, 14))
+        for index, (title, var, choices) in enumerate((
+                ("Backend", backend, ("native", "picoem")), ("Board", board, ("default", "display"))), 1):
+            ttk.Label(pane, text=title).grid(row=index, column=0, sticky="w")
+            ttk.Combobox(pane, values=choices, textvariable=var, state="readonly").grid(
+                row=index, column=1, sticky="ew", pady=4)
+        for index, (title, var) in enumerate((("Profile", profile), ("Test secrets", secret),
+                                              ("Restore copy", restore), ("Save changes in", store)), 3):
+            choose = filedialog.askdirectory if index > 4 else filedialog.askopenfilename
+            ttk.Label(pane, text=title).grid(row=index, column=0, sticky="w", padx=(0, 10))
+            ttk.Entry(pane, textvariable=var, width=34).grid(row=index, column=1)
+            ttk.Button(pane, text="Browse", command=lambda v=var, pick=choose: v.set(pick() or v.get())).grid(
+                row=index, column=2)
+        ttk.Label(pane, text="Leave paths blank for a temporary key. A profile or snapshot selects its board.").grid(
+            row=7, columnspan=3, pady=10)
+        ttk.Checkbutton(pane, text="Allow free button presses (keyboard output off)", variable=free).grid(
+            row=8, columnspan=3, sticky="w")
+
+        def connect():
+            options.extend(["--backend", backend.get()])
+            if not any(v.get() for v in (profile, restore, store)):
+                options.extend(["--board", board.get()])
+            for flag, var in (("profile", profile), ("secrets", secret), ("store", store), ("restore", restore)):
+                if var.get():
+                    options.extend(["--" + flag, var.get()])
+            if free.get():
+                options.append("--free-button")
+            root.destroy()
+
+        ttk.Button(pane, text="Connect", command=connect).grid(row=9, columnspan=3, sticky="ew", pady=(18, 0))
+        root.mainloop()
+        if not options:
+            return 0
+        from emulator import parse
+        argv = ["gui", *options]
+        args = parse(argv)
+    initial = start(args, argv)
+    api = rskey.Device(args.control)
+    try:
+        return show(api)
+    finally:
+        if args.control.exists() and api.status()["session"] == initial["session"]:
+            api.request("stop", session=initial["session"], attachment=api.status()["attachment"])
+
+
 def show(api, *, inspect=False):
     if inspect and os.getenv("CI"):
         raise ValueError("interactive inspection is disabled in CI, use show-trace")
@@ -64,7 +126,7 @@ def show(api, *, inspect=False):
         root = tk.Tk()
     except tk.TclError:
         raise RuntimeError("cannot open a display, use --control without --ui") from None
-    root.title("RS-Key Lab · Inspector" if inspect else "RS-Key Lab")
+    root.title("RS-Key Lab · Inspector" if inspect else "RS-Key Emulator")
     root.resizable(False, False)
     heading = tk.Label(root, pady=10)
     heading.pack()
@@ -90,7 +152,11 @@ def show(api, *, inspect=False):
     if not display and "touch" not in actions:
         root.destroy()
         raise ValueError("start the key with --manual or a display board")
-    token = api.request("claim")["lease"]
+    physical = "button" in actions
+    try:
+        token = api.request("claim")["lease"]
+    except RuntimeError:
+        token = None
     renew_at = time.monotonic() + 0.5
     held = False
     current = None
@@ -108,7 +174,10 @@ def show(api, *, inspect=False):
     def release(event=None):
         nonlocal held, contact
         if held:
-            send("release")
+            if physical:
+                send("button", gesture="up", session=state["session"], attachment=state["attachment"])
+            else:
+                send("release")
         contact = None
         held = False
 
@@ -158,13 +227,37 @@ def show(api, *, inspect=False):
         tk.Button(root, text="Wake", command=lambda: token and send("wake")).pack(fill="x")
     else:
         buttons = []
+        if physical:
+            pad = tk.Label(root, width=28, height=6, text="Hold to press", relief="raised")
+            pad.pack(fill="x")
+
+            def down(event):
+                nonlocal held
+                if token and not held and state["usb"]:
+                    held = bool(send("button", gesture="down", session=state["session"],
+                                     attachment=state["attachment"]))
+
+            pad.bind("<ButtonPress-1>", down)
+            pad.bind("<ButtonRelease-1>", release)
+            pad.bind("<Leave>", release)
+            root.bind("<KeyPress-space>", down)
+            root.bind("<KeyRelease-space>", release)
+            root.bind("<FocusOut>", release)
+        else:
+            root.bind("<KeyPress-space>", lambda event: token and current and send("touch", request=current))
         for action in ("touch", "deny"):
             if action in actions:
                 button = tk.Button(root, text=action.capitalize(), width=24, height=2, state="disabled",
                                    command=lambda verb=action: send(verb, request=current))
                 button.pack()
                 buttons.append(button)
-    transfer = tk.Button(root, text="Return control", command=toggle)
+    transport = tk.Frame(root)
+    transport.pack(fill="x")
+    for action, title in (("connect", "Connect"), ("disconnect", "Disconnect"), ("power-cycle", "Restart")):
+        if action in actions:
+            tk.Button(transport, text=title, command=lambda verb=action: token and send(verb)).pack(
+                side="left", fill="x", expand=True)
+    transfer = tk.Button(root, text="Return control" if token else "Take control", command=toggle)
     transfer.pack(fill="x")
 
     def refresh():
@@ -176,8 +269,15 @@ def show(api, *, inspect=False):
                     transfer.config(text="Take control")
                 renew_at = time.monotonic() + 0.5
             row = api.status()
+            if row["session"] != state["session"]:
+                raise RuntimeError("owner changed")
+            state.update(row)
+            if physical:
+                pad.config(text="Pressed" if row["button"] else "Hold to press · Space",
+                           relief="sunken" if row["button"] else "raised")
             heading.config(text=f"{row['backend']} · {row['transport']} · " +
-                           ("USB connected" if row["usb"] else "USB disconnected"))
+                           ("USB connected" if row["usb"] else "USB disconnected") +
+                           (" · Keyboard output ON" if row.get("keyboard") else ""))
             if inspect:
                 prompt = api.request("prompt")
                 description = f"Attachment {row['attachment']} · event {row['seq']} · HID {bool(row['hid'])} · PC/SC {bool(row['reader'])}"

@@ -21,7 +21,7 @@ def open_key():
     path = os.environ.get("RSK_LAB_LIVE_HID") or os.environ.get("RSK_LAB_HID")
     if not path or (sys.platform.startswith("linux") and not Path(path).exists()):
         sys.exit("No virtual HID")
-    return open_device(path)
+    return open_device(path.encode() if os.name == "nt" else path)
 
 
 def authorization(client, permission, challenge):

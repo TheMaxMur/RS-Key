@@ -17,7 +17,7 @@ def fido(hid, config, check):
     from fido2.ctap2 import Ctap2, ClientPin, Config
     from fido2.hid import open_device
 
-    with open_device(hid) as device:
+    with open_device(hid.encode() if os.name == "nt" else hid) as device:
         client = Ctap2(device)
         if not check:
             if client.info.options.get("clientPin") is not False:

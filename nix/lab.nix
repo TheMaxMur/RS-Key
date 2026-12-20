@@ -80,7 +80,8 @@ let
         }" "$out/bin/rsk-emu"
         remove-references-to -t ${toolchain} "$out/bin/rsk-emu"
       '';
-      disallowedReferences = lib.optional (!darwin) toolchain;
+      RUSTFLAGS = lib.optionalString darwin "--remap-path-prefix=${toolchain}=/rust";
+      disallowedReferences = [ toolchain ];
       buildPhase = ''
         cargo build --frozen --release \
           --target ${host} ${
