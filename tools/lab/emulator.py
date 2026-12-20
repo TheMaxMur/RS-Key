@@ -223,7 +223,7 @@ if __name__ == "__main__":
         result = launch(sys.argv[1:], resources)
         if isinstance(result, int):
             sys.exit(result)
-        if result is not None or sys.argv[1:2] == ["prompt"]:
+        if result is not None or sys.argv[1:2] in (["prompt"], ["snapshot"]):
             print(json.dumps(result))
     except KeyboardInterrupt:
         sys.exit(130)

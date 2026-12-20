@@ -135,6 +135,7 @@ class Run:
 class Session:
     def __init__(self, backend: str = "native", transport: str = "usbip", *,
                  manual: bool = False, pcsc: bool = False, store: Path | None = None,
+                 free_button: bool = False,
                  restore: Path | None = None, artifacts: Path | None = None,
                  profile: Path | None = None, secrets: Path | None = None,
                  features: Sequence[str] | None = None, cache: Path | None = None,
@@ -143,7 +144,7 @@ class Session:
                  launcher: str = "rs-key-lab", socket: Path | None = None):
         if (profile and restore) or (secrets and not profile) or (restore and features is not None):
             raise ValueError("choose a profile, a snapshot or a fresh build")
-        if socket and (profile or restore or store or secrets or features is not None or ui or cache or offline):
+        if socket and (free_button or profile or restore or store or secrets or features is not None or ui or cache or offline):
             raise ValueError("an attached session inherits the existing configuration")
         if trace not in ("off", "on", "retain-on-failure"):
             raise ValueError("invalid trace policy")
@@ -163,7 +164,8 @@ class Session:
             self.build_options.extend(["--features", ",".join(features)])
         self.ui = ui
         self.backend, self.transport = backend, transport
-        self.manual, self.pcsc, self.launcher = manual, pcsc, launcher
+        self.free_button = free_button
+        self.manual, self.pcsc, self.launcher = manual or free_button, pcsc, launcher
         self._tmp = tempfile.TemporaryDirectory(prefix="rsk-", dir=None if sys.platform == "win32" else "/tmp")
         self.root = Path(self._tmp.name)
         self.store = store or self.root / "key"
@@ -335,7 +337,9 @@ class Session:
             env = dict(os.environ, RSK_LAB_SDK_CONTROL=os.fspath(self.device.socket))
         elif supports_control():
             args.extend(["--control", os.fspath(self.device.socket)])
-        if self.manual:
+        if self.free_button:
+            args.append("--free-button")
+        elif self.manual:
             args.append("--manual")
         if self.pcsc:
             args.append("--wait-pcsc")

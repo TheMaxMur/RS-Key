@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
+import { readFileSync } from "node:fs"
 import { createConnection } from "node:net"
 import { setTimeout as sleep } from "node:timers/promises"
 
@@ -24,6 +25,10 @@ export interface Status {
   request: string | null
   actions: string[]
   interfaces?: string[]
+  button?: boolean | null
+  keyboard?: boolean
+  otp_hid?: string | null
+  build?: Record<string, unknown>
 }
 export interface Event {
   session: string
@@ -31,6 +36,7 @@ export interface Event {
   attachment: number
   event: string
   step?: number
+  down?: boolean
   kind?: string
   purpose?: string
   request?: string
@@ -62,6 +68,7 @@ export function deadline(options: Options) {
 }
 
 export class Device {
+  readonly button = new Button(this)
   constructor(readonly socket: string, private readonly ownerAlive = () => true) {}
 
   request<T>(action: string, fields: Record<string, unknown> = {}, signal?: AbortSignal): Promise<T> {
@@ -70,7 +77,13 @@ export class Device {
     if (Buffer.byteLength(frame) > limit) throw new LabError("size", "frame too large")
     signal?.throwIfAborted()
     return new Promise((resolve, reject) => {
-      const conn = createConnection({ path: this.socket, signal })
+      let path = this.socket
+      if (process.platform === "win32") {
+        path = readFileSync(path, "ascii")
+        if (!/^\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}$/.test(path))
+          throw new LabError("role", "invalid private pipe")
+      }
+      const conn = createConnection({ path, signal })
       let bytes: Buffer = Buffer.alloc(0)
       function fail(error: Error) { conn.destroy(); reject(error) }
       conn.setTimeout(420000, () => fail(new LabError("timeout", "controller did not respond")))
@@ -267,4 +280,54 @@ export class Locator {
   approve(options: Options = {}) { return this.act("approve", {}, options) }
   deny(options: Options = {}) { return this.act("deny", {}, options) }
   touch(options: Options = {}) { return this.act("touch", {}, options) }
+}
+
+export class Button {
+  private lease?: string
+  private target?: { session: string, attachment: number }
+  constructor(private key: Device) {}
+
+  private async address(signal?: AbortSignal) {
+    const { actions, session, attachment } = await this.key.status(signal)
+    if (!actions.includes("button")) throw new LabError("unsupported", "enable freeButton on a button board")
+    return { session, attachment }
+  }
+  async pressed(signal?: AbortSignal) {
+    const { button } = await this.key.status(signal)
+    if (typeof button !== "boolean") throw new LabError("unsupported", "button unavailable")
+    return button
+  }
+  async down(signal?: AbortSignal) {
+    if (this.lease) {
+      await this.key.request("claim", {...this.target, lease: this.lease}, signal)
+      return
+    }
+    const target = await this.address(signal)
+    const {lease} = await this.key.request<{lease:string}>("claim", target, signal)
+    this.target = target
+    this.lease = lease
+    try { await this.key.request("button", {...target, lease, gesture:"down"}, signal) }
+    catch (error) { await this.close(); throw error }
+  }
+  async up(signal?: AbortSignal) {
+    if (!this.lease) throw new LabError("stale", "no held button")
+    try { await this.key.request("button", {...this.target, lease:this.lease, gesture:"up"}, signal) }
+    finally { await this.close() }
+  }
+  async close() {
+    const lease = this.lease
+    this.lease = undefined
+    if (!lease) return
+    try { await this.key.request("yield", {...this.target, lease}, AbortSignal.timeout(leaseCleanup)) }
+    catch (error) {
+      if (!(error instanceof LabError && ["busy","stale"].includes(error.code))) throw error
+    }
+  }
+  async click(options: {count?:number, duration?:number, interval?:number, signal?:AbortSignal} = {}) {
+    const {signal, count=1, duration=120, interval=160} = options
+    await this.key.request("button", {...await this.address(signal), gesture:"click", count, duration, interval}, signal)
+  }
+  async hold(duration: number, signal?: AbortSignal) {
+    await this.key.request("button", {...await this.address(signal), gesture:"hold", duration}, signal)
+  }
 }

@@ -7,6 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rs-key-lab"
+dependencies = ["rs-key-emu==3.0.0rc2"]
 version = "3.0.0rc2"
 description = "Local RS-Key Lab command and device control"
 requires-python = ">=3.10"

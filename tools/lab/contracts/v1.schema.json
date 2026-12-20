@@ -18,12 +18,14 @@
       "properties":{
         "v":{"const":1},"id":{"type":"integer"},
         "action":{"enum":["status","capabilities","events","step","observe","prompt","claim","yield","touch","deny",
-          "approve","select","enter-pin","panel","frame","press","release","wake",
+          "button","approve","select","enter-pin","panel","frame","press","release","wake",
           "disconnect","connect","power-cycle","host-reset","reset","cancel","stop"]},
         "request":{"type":"string"},"session":{"type":"string"},"lease":{"type":"string"},
         "attachment":{"$ref":"#/$defs/index"},"after":{"$ref":"#/$defs/index"},
         "timeout":{"type":"number","minimum":0,"maximum":30},"offset":{"$ref":"#/$defs/index"},
         "safe":{"type":"boolean"},"pin":{"type":"string"},"choice":{"type":"string"},
+        "gesture":{"enum":["down","up","click","hold"]},"count":{"type":"integer","minimum":1,"maximum":10},
+        "interval":{"type":"integer","minimum":20,"maximum":5000},
         "x":{"type":"integer"},"y":{"type":"integer"},"duration":{"type":"integer"}
       },
       "allOf":[
@@ -31,6 +33,7 @@
         {"if":{"properties":{"action":{"const":"observe"}}},"then":{"required":["session"]}},
         {"if":{"properties":{"action":{"const":"select"}}},"then":{"required":["choice"]}},
         {"if":{"properties":{"action":{"const":"enter-pin"}}},"then":{"required":["pin"]}},
+        {"if":{"properties":{"action":{"const":"button"}}},"then":{"required":["gesture"]}},
         {"if":{"properties":{"action":{"const":"press"}}},"then":{"required":["x","y","duration"]}},
         {"if":{"properties":{"action":{"const":"yield"}}},"then":{"required":["lease"]}},
         {"if":{"properties":{"action":{"enum":["touch","deny","approve","select","enter-pin"]}}},
@@ -53,6 +56,8 @@
         "session":{"type":"string"},"seq":{"$ref":"#/$defs/index"},"attachment":{"$ref":"#/$defs/index"},
         "backend":{"$ref":"#/$defs/backend"},"transport":{"$ref":"#/$defs/transport"},
         "process":{"type":"boolean"},"listening":{"type":"boolean"},"usb":{"type":"boolean"},
+        "button":{"type":["boolean","null"]},"keyboard":{"type":"boolean"},"otp_hid":{"$ref":"#/$defs/optional"},
+        "build":{"type":["object","null"]},
         "hid":{"$ref":"#/$defs/optional"},"reader":{"$ref":"#/$defs/optional"},
         "request":{"$ref":"#/$defs/optional"},"actions":{"$ref":"#/$defs/names"},"interfaces":{"$ref":"#/$defs/names"}
       }
@@ -60,7 +65,7 @@
     "event": {
       "type":"object","required":["seq","attachment","event"],
       "properties":{"seq":{"$ref":"#/$defs/index"},"attachment":{"$ref":"#/$defs/index"},"event":{"type":"string"},
-        "step":{"type":"integer","minimum":1},"request":{"$ref":"#/$defs/optional"},"kind":{"type":"string"},"purpose":{"type":"string"}}
+        "down":{"type":"boolean"},"step":{"type":"integer","minimum":1},"request":{"$ref":"#/$defs/optional"},"kind":{"type":"string"},"purpose":{"type":"string"}}
     },
     "prompt": {
       "type":"object","required":["request","kind","purpose"],

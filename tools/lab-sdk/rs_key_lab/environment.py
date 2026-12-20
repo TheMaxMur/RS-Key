@@ -33,7 +33,7 @@ class Lab:
 class Environment:
     def __init__(self, launcher: str = "rs-key-lab"):
         self.launcher = launcher
-        self._keys: dict[str, tuple[Session, subprocess.Popen]] = {}
+        self._keys: dict[str, tuple[Session, subprocess.Popen | None]] = {}
         self._clients = ExitStack()
         self._owners = ExitStack()
         self._closed = False
@@ -43,6 +43,14 @@ class Environment:
 
     def __exit__(self, *exc):
         self.close(*exc)
+
+    def attach_key(self, name: str, control: Path) -> Device:
+        if self._closed or not name or name in self._keys:
+            raise ValueError("use a unique key name in an open environment")
+        session = self._owners.enter_context(Session.attach(control))
+        session.device.name = name
+        self._keys[name] = session, None
+        return session.device
 
     def add_key(self, name: str, *, backend: str = "native", timeout: int = 180, cancel=None, **options) -> Device:
         if self._closed or not name or name in self._keys or backend not in ("native", "picoem"):
@@ -58,7 +66,9 @@ class Environment:
                     "--timeout", str(timeout), "--store", str(session.store), *session._options()]
             for action in session.require:
                 args.extend(["--require-action", action])
-            if session.manual:
+            if session.free_button:
+                args.append("--free-button")
+            elif session.manual:
                 args.append("--manual")
             if session.pcsc:
                 args.append("--wait-pcsc")

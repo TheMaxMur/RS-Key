@@ -88,3 +88,33 @@ def test_windows_folder_contains_only_standalone_sources(tmp_path):
     assert (out / "rsk-emu.cmd").exists()
     assert (out / "emulator.py").exists()
     assert not (out / "lab.py").exists()
+
+
+def test_sdk_observation_never_takes_ownership(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT.parent / "lab-sdk"))
+    from rs_key_emu import Device, Emulator
+    from rs_key_lab import Environment, Device as LabDevice
+    from rs_key_lab.async_api import Device as AsyncLabDevice
+    from rs_key_emu.async_api import Device as AsyncDevice
+
+    calls = []
+
+    def request(self, action, **args):
+        calls.append((action, args))
+        if action == "claim":
+            return {"lease": "owned"}
+        if action == "status":
+            return dict(session="same", attachment=4, backend="native", transport="usbip",
+                        actions=["button"], seq=1, request=None, process=True, listening=True,
+                        usb=True, hid="test", reader=None)
+
+    assert LabDevice is Device and AsyncDevice is AsyncLabDevice
+    monkeypatch.setattr(Device, "request", request)
+    with Emulator.attach(tmp_path / "key") as key:
+        key.button.down()
+    assert calls[-1] == ("yield", dict(lease="owned", session="same", attachment=4))
+    with Environment() as env:
+        borrowed = env.attach_key("key", tmp_path / "key")
+        assert env.key("key") is borrowed
+        borrowed.button.hold(500)
+    assert all(action != "stop" for action, _ in calls)

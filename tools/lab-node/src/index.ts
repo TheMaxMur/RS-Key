@@ -13,6 +13,7 @@ export interface Settings {
   backend?: Backend
   transport?: Transport
   manual?: boolean
+  freeButton?: boolean
   pcsc?: boolean
   profile?: string
   secrets?: string
@@ -154,7 +155,8 @@ export class Session {
     const args = [s.launcher ?? "rs-key-lab", "--control", this.device.socket, "--backend", s.backend ?? "native",
                   "--transport", s.transport ?? "usbip", "--store", s.store ?? join(this.root, "key")]
     if (s.timeout !== undefined) args.push("--timeout", String(Math.ceil(s.timeout / 1000)))
-    if (s.manual) args.push("--manual")
+    if (s.freeButton) args.push("--free-button")
+    else if (s.manual) args.push("--manual")
     if (s.pcsc) args.push("--wait-pcsc")
     for (const action of s.require ?? []) args.push("--require-action", action)
     if (!this.owner) {
@@ -290,6 +292,16 @@ export class Environment {
   tracePath(name: string) { return this.sessions.get(name)?.tracePath }
   private sessions = new Map<string, Session>()
   private closed = false
+  async attachKey(name: string, control: string) {
+    if (!name || this.closed || this.sessions.has(name)) throw new LabError("state", "unavailable key name")
+    const session = await Session.attach(control)
+    if (this.closed || this.sessions.has(name)) {
+      await session.close()
+      throw new LabError("state", "environment closed or key name already taken")
+    }
+    this.sessions.set(name, session)
+    return session.device
+  }
   async addKey(name: string, settings: Settings = {}, options: Options = {}) {
     if (this.closed) throw new LabError("state", "environment closed")
     if (!name || this.sessions.has(name)) throw new LabError("invalid", "duplicate or empty key name")

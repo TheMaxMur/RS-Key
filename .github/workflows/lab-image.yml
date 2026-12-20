@@ -78,12 +78,13 @@ jobs:
           work=$(mktemp -d)
           git archive HEAD:tools/lab/examples | tar -x -C "$work"
           nix build .#rs-key-lab -o "$work/launcher"
+          nix build '.#rs-key-emu-sdk^dist' -o "$work/emu-wheel"
           nix build '.#rs-key-lab-sdk^dist' -o "$work/sdk-wheel"
           cd "$work"
           python3 -m venv venv
           export PATH="$PWD/venv/bin:$PWD/launcher/bin:$PATH"
           wheel=(sdk-wheel-dist/*.whl)
-          python -I -m pip install "${wheel[0]}[pytest]"
+          python -I -m pip install emu-wheel-dist/*.whl "${wheel[0]}[pytest]"
           python -I "$GITHUB_WORKSPACE/tools/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"
           for file in */Dockerfile; do
             name=${file%/Dockerfile}

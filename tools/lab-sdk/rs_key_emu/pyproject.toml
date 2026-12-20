@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rs-key-emu"
+version = "3.0.0rc2"
+description = "Standalone RS-Key Emulator device control"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+
+[tool.setuptools]
+packages = ["rs_key_emu"]
+package-dir = {rs_key_emu = "."}
+
+[tool.setuptools.package-data]
+rs_key_emu = ["py.typed"]

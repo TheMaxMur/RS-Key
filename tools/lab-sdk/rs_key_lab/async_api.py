@@ -17,120 +17,7 @@ __all__ = ["Lab", "Environment", "after", "Capabilities", "Device", "Event", "La
            "Result", "Run", "RunError", "Session", "StaleRequest", "Status", "Subscription", "expect"]
 
 
-async def _call(fn, *args, interrupt=None, **kwargs):
-    task = asyncio.create_task(asyncio.to_thread(fn, *args, **kwargs))
-    try:
-        return await asyncio.shield(task)
-    except asyncio.CancelledError:
-        if interrupt:
-            await asyncio.to_thread(interrupt)
-        await asyncio.gather(task, return_exceptions=True)
-        raise
-
-
-class Subscription:
-    def __init__(self, subscribe):
-        self.subscribe = subscribe
-        self.impl = None
-
-    @property
-    def transition(self):
-        return getattr(self.impl, "transition", None)
-
-    @property
-    def value(self) -> Event | None:
-        return self.impl.value if self.impl else None
-
-    async def __aenter__(self):
-        def start():
-            self.impl = self.subscribe()
-        try:
-            await _call(start)
-        except asyncio.CancelledError:
-            await self.unsubscribe()
-            raise
-        return self
-
-    async def __aexit__(self, exc, value, traceback):
-        if exc or not self.impl.once:
-            await self.unsubscribe()
-        else:
-            await self.wait()
-
-    async def wait(self, timeout=None) -> Event:
-        return await _call(self.impl.wait, timeout, interrupt=self.impl.unsubscribe)
-
-    async def unsubscribe(self):
-        if self.impl:
-            await _call(self.impl.unsubscribe)
-
-
-class Locator:
-    def __init__(self, impl):
-        self.impl = impl
-
-    async def _invoke(self, method, *args, **options):
-        stop = threading.Event()
-        return await _call(method, *args, cancel=stop, interrupt=stop.set, **options)
-
-    async def wait(self, **options) -> Prompt:
-        return await self._invoke(self.impl.wait, **options)
-
-    async def enter(self, pin: str, **options):
-        await self._invoke(self.impl.enter, pin, **options)
-
-    async def choose(self, choice: str, **options):
-        await self._invoke(self.impl.choose, choice, **options)
-
-    async def approve(self, **options):
-        await self._invoke(self.impl.approve, **options)
-
-    async def hold(self, **options):
-        await self._invoke(self.impl.hold, **options)
-
-    async def deny(self, **options):
-        await self._invoke(self.impl.deny, **options)
-
-    async def touch(self, **options):
-        await self._invoke(self.impl.touch, **options)
-
-
-class Device:
-    def __init__(self, path):
-        self.impl = path if isinstance(path, sync.Device) else sync.Device(path)
-
-    def pin(self, purpose: str) -> Locator:
-        return Locator(self.impl.pin(purpose))
-
-    def selection(self, purpose: str) -> Locator:
-        return Locator(self.impl.selection(purpose))
-
-    def confirmation(self, purpose: str) -> Locator:
-        return Locator(self.impl.confirmation(purpose))
-
-    def presence(self) -> Locator:
-        return Locator(self.impl.presence())
-
-    def expect_prompt(self, kind: str, **options) -> Subscription:
-        return Subscription(partial(self.impl.expect_prompt, kind, **options))
-
-    def expect_event(self, event: str, **options) -> Subscription:
-        return Subscription(partial(self.impl.expect_event, event, **options))
-
-    async def on(self, event, callback) -> Subscription:
-        return await Subscription(partial(self.impl.on, event, callback)).__aenter__()
-
-    async def once(self, event, callback) -> Subscription:
-        return await Subscription(partial(self.impl.once, event, callback)).__aenter__()
-
-    def __getattr__(self, name):
-        if name.startswith("_"):
-            raise AttributeError(name)
-        member = getattr(self.impl, name)
-        if name in ("wait", "wait_for_touch", "wait_for_prompt"):
-            stop = threading.Event()
-            return partial(_call, member, cancel=stop, interrupt=stop.set)
-        return partial(_call, member) if callable(member) else member
+from rs_key_emu.async_api import Device, Locator, Subscription, _call
 
 
 class Run:
@@ -269,6 +156,10 @@ class Environment:
 
     def key(self, name):
         return Device(self.impl.key(name))
+
+    async def attach_key(self, name, control):
+        async with self.lock:
+            return Device(await _call(self.impl.attach_key, name, control))
 
     async def add_key(self, name, **options):
         stop = threading.Event()

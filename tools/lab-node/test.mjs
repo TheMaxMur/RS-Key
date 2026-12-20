@@ -209,3 +209,20 @@ test("guest separates a client 125 from owner loss and cancels pending work", as
   await assert.rejects(pending,{code:"lost"})
   assert.equal(cancelled,1)
 })
+
+test("a borrowed emulator releases only its own button lease", async t => {
+  const {Emulator} = await import("@rs-key/lab/emulator")
+  const commands = []
+  const key = await controller(t, request => {
+    commands.push(request)
+    if (request.action === "status") return {result:{...examples.status, actions:["button"]}}
+    if (request.action === "claim") return {result:{lease:"owner"}}
+    return {result:{}}
+  })
+  const ref = await Emulator.attach(key.socket)
+  await ref.device.button.down()
+  await ref.close()
+  assert.deepEqual(commands.slice(-3).map(row => row.action), ["claim","button","yield"])
+  assert.equal(commands.at(-2).attachment, examples.status.attachment)
+  assert.equal(commands.at(-1).lease, "owner")
+})
