@@ -2,6 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { createConnection } from "node:net"
 import { setTimeout as sleep } from "node:timers/promises"
 
@@ -29,6 +30,11 @@ export interface Status {
   keyboard?: boolean
   otp_hid?: string | null
   build?: Record<string, unknown>
+  name?: string
+  ready?: boolean
+  record?: string | null
+  export_port?: number | null
+  panel?: boolean
 }
 export interface Event {
   session: string
@@ -53,7 +59,7 @@ export interface Prompt {
   actions: string[]
 }
 
-export class LabError extends Error {
+export class DeviceError extends Error {
   constructor(public code: string, message: string) { super(message) }
 }
 
@@ -74,40 +80,40 @@ export class Device {
   request<T>(action: string, fields: Record<string, unknown> = {}, signal?: AbortSignal): Promise<T> {
     const id = ++next
     const frame = JSON.stringify({ ...fields, v: 1, id, action }) + "\n"
-    if (Buffer.byteLength(frame) > limit) throw new LabError("size", "frame too large")
+    if (Buffer.byteLength(frame) > limit) throw new DeviceError("size", "frame too large")
     signal?.throwIfAborted()
     return new Promise((resolve, reject) => {
       let path = this.socket
       if (process.platform === "win32") {
         path = readFileSync(path, "ascii")
         if (!/^\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}$/.test(path))
-          throw new LabError("role", "invalid private pipe")
+          throw new DeviceError("role", "invalid private pipe")
       }
       const conn = createConnection({ path, signal })
       let bytes: Buffer = Buffer.alloc(0)
       function fail(error: Error) { conn.destroy(); reject(error) }
-      conn.setTimeout(420000, () => fail(new LabError("timeout", "controller did not respond")))
+      conn.setTimeout(420000, () => fail(new DeviceError("timeout", "controller did not respond")))
       conn.once("connect", () => conn.write(frame))
       conn.on("error", fail)
-      conn.on("close", () => reject(new LabError("lost", "controller closed the socket")))
+      conn.on("close", () => reject(new DeviceError("lost", "controller closed the socket")))
       conn.on("data", part => {
         bytes = Buffer.concat([bytes, typeof part === "string" ? Buffer.from(part) : part])
-        if (bytes.length > limit) return fail(new LabError("size", "oversized reply"))
+        if (bytes.length > limit) return fail(new DeviceError("size", "oversized reply"))
         if (!bytes.includes(10)) return
         conn.destroy()
         if (signal?.aborted) return fail(signal.reason)
         try {
           const reply = JSON.parse(bytes.toString())
-          if (reply?.v !== 1 || reply.id !== id) throw new LabError("version", "expected matching Control API v1 reply")
+          if (reply?.v !== 1 || reply.id !== id) throw new DeviceError("version", "expected matching Control API v1 reply")
           if ("error" in reply) {
             if ("result" in reply || typeof reply.error?.code !== "string" || typeof reply.error.message !== "string")
-              throw new LabError("frame", "invalid error reply")
-            throw new LabError(reply.error.code, reply.error.message)
+              throw new DeviceError("frame", "invalid error reply")
+            throw new DeviceError(reply.error.code, reply.error.message)
           }
-          if (!("result" in reply)) throw new LabError("frame", "missing result")
+          if (!("result" in reply)) throw new DeviceError("frame", "missing result")
           resolve(reply.result)
         } catch (error) {
-          reject(error instanceof LabError ? error : new LabError("frame", "invalid JSON"))
+          reject(error instanceof DeviceError ? error : new DeviceError("frame", "invalid JSON"))
         }
       })
     })
@@ -118,10 +124,10 @@ export class Device {
   }
 
   async status(signal?: AbortSignal) {
-    if (!this.ownerAlive()) throw new LabError("ended", "owner exited")
+    if (!this.ownerAlive()) throw new DeviceError("ended", "owner exited")
     const row = await this.request<Status>("status", {}, signal)
     signal?.throwIfAborted()
-    if (!row?.session || !Array.isArray(row.actions)) throw new LabError("role", "expected a device socket")
+    if (!row?.session || !Array.isArray(row.actions)) throw new DeviceError("role", "expected a device socket")
     return row
   }
 
@@ -132,6 +138,26 @@ export class Device {
   presence() { return new Locator(this, "presence", "button") }
   disconnect(signal?: AbortSignal) { return this.request<Status>("disconnect", {}, signal) }
   connect(signal?: AbortSignal) { return this.request<Status>("connect", {}, signal) }
+  async startRecording(directory: string, signal?: AbortSignal) {
+    const {session} = await this.status(signal)
+    return (await this.request<{record: string}>("record", {session, directory: resolve(directory)}, signal)).record
+  }
+  async stopRecording(signal?: AbortSignal) {
+    const {session} = await this.status(signal)
+    return (await this.request<{record: string}>("stop-recording", {session}, signal)).record
+  }
+  async cancelCycle(signal?: AbortSignal) {
+    const {session} = await this.status(signal)
+    return this.request<Status>("cancel-cycle", {session}, signal)
+  }
+  async cycle(count = 1, signal?: AbortSignal, intervalMs = 0, timeoutSeconds = 3600) {
+    const {session, attachment} = await this.status(signal)
+    return this.request<Status>("cycle", {session, attachment, count, interval: intervalMs, timeout: timeoutSeconds}, signal)
+  }
+  async restore(signal?: AbortSignal) {
+    const {session, attachment} = await this.status(signal)
+    return this.request<Status>("restore", {session, attachment}, signal)
+  }
   powerCycle(signal?: AbortSignal) { return this.request<Status>("power-cycle", {}, signal) }
 
   async ready(options: Options = {}) {
@@ -141,7 +167,7 @@ export class Device {
         const row = await this.status(signal)
         if (row.hid) return row
         if (row.interfaces && !row.interfaces.includes("hid"))
-          throw new LabError("unsupported", "owner cannot observe HID")
+          throw new DeviceError("unsupported", "owner cannot observe HID")
       } catch (e) {
         if (!["ENOENT", "ECONNREFUSED"].includes((e as NodeJS.ErrnoException).code ?? "")) throw e
       }
@@ -158,12 +184,12 @@ export class Device {
         if (from.actions.includes("frame")) await this.prompt(signal)
         const rows = await this.request<Event[]>("events", { session, after, timeout: 0.1 }, signal)
         for (const row of rows) {
-          if (row.seq !== ++after) throw new LabError("gap", "non-contiguous journal")
+          if (row.seq !== ++after) throw new DeviceError("gap", "non-contiguous journal")
           yield { ...row, session }
         }
       }
     } catch (e) {
-      if (e instanceof LabError && e.code === "gap") await this.status(signal)
+      if (e instanceof DeviceError && e.code === "gap") await this.status(signal)
       throw e
     }
   }
@@ -184,14 +210,14 @@ export class Device {
             const now = await this.status(signal)
             const {session, attachment} = row
             if (now.session !== session || now.attachment !== attachment)
-              throw new LabError("stale", "scheduled action belongs to a previous attachment")
+              throw new DeviceError("stale", "scheduled action belongs to a previous attachment")
             if (performance.now() >= end) throw expired
             await this.request(schedule.action, {session, attachment}, signal)
           }
           return row
         }
       }
-      throw new LabError("lost", "event stream ended")
+      throw new DeviceError("lost", "event stream ended")
     }
     try {
       signal.throwIfAborted()
@@ -201,9 +227,9 @@ export class Device {
       if (performance.now() >= end) throw expired
       if (schedule && (!Number.isFinite(schedule.delay) || schedule.delay < 0 ||
           !["disconnect","connect","power-cycle","host-reset","reset","cancel"].includes(schedule.action)))
-        throw new LabError("invalid", "invalid transport action or delay")
+        throw new DeviceError("invalid", "invalid transport action or delay")
       if (schedule && !start.actions.includes(schedule.action))
-        throw new LabError("unsupported", "owner cannot perform this action")
+        throw new DeviceError("unsupported", "owner cannot perform this action")
       const aborted = new Promise<never>((_, reject) =>
         signal.addEventListener("abort", () => reject(signal.reason), {once:true}))
       const [event] = await Promise.race([
@@ -231,12 +257,12 @@ export class Locator {
     const signal = deadline(options)
     const start = await this.key.status(signal)
     if (!start.actions.includes("prompt") || (this.kind !== "presence" && !start.actions.includes("frame")))
-      throw new LabError("unsupported", "prompt unavailable")
+      throw new DeviceError("unsupported", "prompt unavailable")
     while (true) {
       const prompt = await this.key.prompt(signal)
       const now = await this.key.status(signal)
       if (start.session !== now.session || start.attachment !== now.attachment || !now.usb)
-        throw new LabError("stale", "attachment changed")
+        throw new DeviceError("stale", "attachment changed")
       if (prompt?.kind === this.kind && prompt.purpose === this.purpose) return prompt
       await sleep(75, undefined, { signal })
     }
@@ -246,17 +272,17 @@ export class Locator {
     const signal = deadline(options)
     const target = await this.wait({ signal })
     if (!target.actions.includes(action) || fields.choice && !target.choices?.includes(fields.choice))
-      throw new LabError("unsupported", "action unavailable")
+      throw new DeviceError("unsupported", "action unavailable")
     let lease: string
     while (true) {
       const now = await this.key.prompt(signal)
       if (now?.request !== target.request || now.session !== target.session || now.attachment !== target.attachment)
-        throw new LabError("stale", "prompt changed")
+        throw new DeviceError("stale", "prompt changed")
       try {
         lease = (await this.key.request<{lease:string}>("claim", {}, signal)).lease
         break
       } catch (e) {
-        if (!(e instanceof LabError && e.code === "busy")) throw e
+        if (!(e instanceof DeviceError && e.code === "busy")) throw e
         await sleep(75, undefined, {signal})
       }
     }
@@ -265,7 +291,7 @@ export class Locator {
     } finally {
       try { await this.key.request("yield", {lease}, AbortSignal.timeout(leaseCleanup)) }
       catch (e) {
-        if (!(e instanceof LabError && ["busy", "stale"].includes(e.code))) throw e
+        if (!(e instanceof DeviceError && ["busy", "stale"].includes(e.code))) throw e
       }
     }
     signal.throwIfAborted()
@@ -274,7 +300,7 @@ export class Locator {
   choose(choice: string, options: Options = {}) { return this.act("select", {choice}, options) }
   async hold(options: Options = {}) {
     if (this.kind !== "confirmation" || this.purpose !== "hold")
-      throw new LabError("unsupported", "expected a hold confirmation")
+      throw new DeviceError("unsupported", "expected a hold confirmation")
     await this.approve(options)
   }
   approve(options: Options = {}) { return this.act("approve", {}, options) }
@@ -289,12 +315,12 @@ export class Button {
 
   private async address(signal?: AbortSignal) {
     const { actions, session, attachment } = await this.key.status(signal)
-    if (!actions.includes("button")) throw new LabError("unsupported", "enable freeButton on a button board")
+    if (!actions.includes("button")) throw new DeviceError("unsupported", "enable freeButton on a button board")
     return { session, attachment }
   }
   async pressed(signal?: AbortSignal) {
     const { button } = await this.key.status(signal)
-    if (typeof button !== "boolean") throw new LabError("unsupported", "button unavailable")
+    if (typeof button !== "boolean") throw new DeviceError("unsupported", "button unavailable")
     return button
   }
   async down(signal?: AbortSignal) {
@@ -310,7 +336,7 @@ export class Button {
     catch (error) { await this.close(); throw error }
   }
   async up(signal?: AbortSignal) {
-    if (!this.lease) throw new LabError("stale", "no held button")
+    if (!this.lease) throw new DeviceError("stale", "no held button")
     try { await this.key.request("button", {...this.target, lease:this.lease, gesture:"up"}, signal) }
     finally { await this.close() }
   }
@@ -320,7 +346,7 @@ export class Button {
     if (!lease) return
     try { await this.key.request("yield", {...this.target, lease}, AbortSignal.timeout(leaseCleanup)) }
     catch (error) {
-      if (!(error instanceof LabError && ["busy","stale"].includes(error.code))) throw error
+      if (!(error instanceof DeviceError && ["busy","stale"].includes(error.code))) throw error
     }
   }
   async click(options: {count?:number, duration?:number, interval?:number, signal?:AbortSignal} = {}) {

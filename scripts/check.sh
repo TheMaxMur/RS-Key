@@ -784,7 +784,7 @@ run "pytest (tools/rsk)"       python -m pytest tools/rsk -q \
 # moved maxSerializedLargeBlobArray and nobody noticed until the next two-key run.
 run "pytest (tests/interop)"   python -m pytest tests/interop -q \
   --basetemp="$GATE_PYTEST_TMP/interop" "${GATE_PYTEST_KEEP[@]}"
-run "pytest (tools/lab)"       python -m pytest tools/lab/tests tests/compat/tests tools/rs-key-sdk/python/tests -q \
+run "pytest (tests/compat/guest)"       python -m pytest tests/compat/guest/tests tests/compat/tests tools/rs-key-sdk/python/tests -q \
   --basetemp="$GATE_PYTEST_TMP/lab" "${GATE_PYTEST_KEEP[@]}"
 run "betterleaks (history)"    betterleaks git --config .betterleaks.toml --redact --no-banner
 

@@ -10,9 +10,10 @@
 //! file. What it emulates is behaviour, not the device.
 //!
 //! ```text
-//! rsk-emu --store ./my.store --touch
+//! rsk-emu raw --store ./my.store --touch
 //! ```
 
+mod app;
 mod bcd;
 mod button;
 mod ccid;
@@ -70,7 +71,7 @@ const FLASH_SIZE: u32 = 4 * 1024 * 1024;
 const USAGE: &str = "\
 rsk-emu — RS-Key software emulator (no hardware)
 
-usage: rsk-emu [options]
+usage: rsk-emu raw [options]
 
   --host <addr>       bind address (default 127.0.0.1)
   --fido-port <n>     CTAPHID port, 0 disables (default 7799)
@@ -143,7 +144,24 @@ impl UsbExport {
     }
 }
 
+fn owner_closed() {
+    if std::env::var_os("RSK_EMU_OWNED").is_some() {
+        std::process::exit(0);
+    }
+}
+
 fn main() {
+    let mut args = std::env::args().skip(1).peekable();
+    if args.peek().is_some_and(|s| s == "raw") {
+        args.next();
+        raw(args);
+    } else if let Err(e) = app::launch() {
+        eprintln!("rsk-emu: {e:#}");
+        std::process::exit(1);
+    }
+}
+
+fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
     let mut host = String::from("127.0.0.1");
     let mut fido_port = None;
     let mut ccid_port = None;
@@ -172,7 +190,6 @@ fn main() {
     let mut headless = false;
     let mut panel_socket: Option<PathBuf> = None;
 
-    let mut args = std::env::args().skip(1).peekable();
     while let Some(arg) = args.next() {
         let mut value = |name: &str| {
             args.next()
@@ -268,6 +285,9 @@ fn main() {
     {
         die("--panel-socket requires --display --headless and exclusive input");
     }
+    if !cfg!(feature = "raw-sdl") && cfg.display && !headless {
+        die("use rsk-emu gui --board display, or build raw with raw-sdl");
+    }
     if headless && (!cfg.display || (image.is_none() && panel_socket.is_none())) {
         die("--headless requires --image and --display or --display and --panel-socket");
     }
@@ -346,6 +366,7 @@ fn main() {
                     return;
                 }
             }
+            owner_closed();
         });
         rx
     });
@@ -488,7 +509,7 @@ fn listen_hid(listener: TcpListener, shared: Arc<hid::Shared>) {
 }
 
 fn bind(host: &str, port: u16, what: &str) -> TcpListener {
-    TcpListener::bind((host, port))
+    app::factory_listener(host, port, what)
         .unwrap_or_else(|e| die(&format!("cannot bind the {what} port {host}:{port}: {e}")))
 }
 

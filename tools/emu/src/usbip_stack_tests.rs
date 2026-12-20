@@ -519,7 +519,7 @@ fn on_the_wire<T>(script: impl AsyncFnOnce(&mut Host) -> T) -> T {
         (rsk_usb::ccid::ATR_RSKEY, false),
     );
     let mut usb = builder.build();
-    let (reader, writer) = fido.split();
+    let (reader, writer) = fido.expect("default FIDO interface").split();
     let mut ctap = CtapHid::new(
         reader,
         writer,

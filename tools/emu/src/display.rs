@@ -27,14 +27,16 @@ use embedded_graphics::geometry::{Dimensions, Point as EgPoint, Size};
 use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::Rectangle;
+use embedded_graphics_simulator::SimulatorDisplay;
+#[cfg(feature = "raw-sdl")]
 use embedded_graphics_simulator::sdl2::{Keycode, MouseButton};
-use embedded_graphics_simulator::{
-    OutputSettingsBuilder, SimulatorDisplay, SimulatorEvent, Window,
-};
+#[cfg(feature = "raw-sdl")]
+use embedded_graphics_simulator::{OutputSettingsBuilder, SimulatorEvent, Window};
 
 /// How much bigger than the panel the window is drawn. 240×320 is postage-stamp
 /// sized on a modern display, and the point of this window is that a person can
 /// read the relying party on it.
+#[cfg(feature = "raw-sdl")]
 const SCALE: u32 = 2;
 
 /// How often the on-panel RSA search pushes the panel to the window.
@@ -112,6 +114,7 @@ impl rsk_ui::scene::FrameTarget for Panel {
 /// the RSA prime search — has to reach this or the window stays on the screen
 /// before it.
 struct Presenter {
+    #[cfg(feature = "raw-sdl")]
     win: Option<Window>,
     remote: Option<crate::surface::Remote>,
     panel: Panel,
@@ -135,17 +138,23 @@ impl Presenter {
         taps: Option<TapPad>,
         remote: Option<crate::surface::Remote>,
     ) -> (Touch, Repaint) {
+        #[cfg(feature = "raw-sdl")]
         let out = OutputSettingsBuilder::new().scale(SCALE).build();
         let view = Rc::new(RefCell::new(Self {
+            #[cfg(feature = "raw-sdl")]
             win: remote.is_none().then(|| Window::new("RS-Key", &out)),
             remote,
             panel,
             duty,
         }));
+        #[cfg(not(feature = "raw-sdl"))]
+        let _ = (quit, wake);
         let touch = Touch {
             view: view.clone(),
             held: None,
+            #[cfg(feature = "raw-sdl")]
             quit,
+            #[cfg(feature = "raw-sdl")]
             wake,
             taps,
         };
@@ -155,7 +164,7 @@ impl Presenter {
     /// Push the panel to the window, scaled by the backlight.
     fn present(&mut self) {
         let duty = self.duty.get();
-        let Some(win) = self.win.as_mut() else {
+        {
             if let Some(remote) = &mut self.remote {
                 remote.refresh(duty, || {
                     let src = self.panel.0.borrow();
@@ -170,29 +179,32 @@ impl Presenter {
                     pixels
                 });
             }
-            return;
-        };
-        if duty >= rsk_display::BL_TOP {
-            win.update(&self.panel.0.borrow());
-            return;
         }
-        let src = self.panel.0.borrow();
-        let mut dim: SimulatorDisplay<Rgb565> =
-            SimulatorDisplay::new(Size::new(rsk_ui::PANEL_W as u32, rsk_ui::PANEL_H as u32));
-        let scale = |v: u8, bits: u8| -> u8 {
-            let max = (1u32 << bits) - 1;
-            ((v as u32 * duty as u32) / rsk_display::BL_TOP as u32).min(max) as u8
-        };
-        for y in 0..rsk_ui::PANEL_H as i32 {
-            for x in 0..rsk_ui::PANEL_W as i32 {
-                let p = EgPoint::new(x, y);
-                let c = src.get_pixel(p);
-                let d = Rgb565::new(scale(c.r(), 5), scale(c.g(), 6), scale(c.b(), 5));
-                let _ = dim.draw_iter([Pixel(p, d)]);
+        #[cfg(feature = "raw-sdl")]
+        {
+            let Some(win) = self.win.as_mut() else { return };
+            if duty >= rsk_display::BL_TOP {
+                win.update(&self.panel.0.borrow());
+                return;
             }
+            let src = self.panel.0.borrow();
+            let mut dim: SimulatorDisplay<Rgb565> =
+                SimulatorDisplay::new(Size::new(rsk_ui::PANEL_W as u32, rsk_ui::PANEL_H as u32));
+            let scale = |v: u8, bits: u8| -> u8 {
+                let max = (1u32 << bits) - 1;
+                ((v as u32 * duty as u32) / rsk_display::BL_TOP as u32).min(max) as u8
+            };
+            for y in 0..rsk_ui::PANEL_H as i32 {
+                for x in 0..rsk_ui::PANEL_W as i32 {
+                    let p = EgPoint::new(x, y);
+                    let c = src.get_pixel(p);
+                    let d = Rgb565::new(scale(c.r(), 5), scale(c.g(), 6), scale(c.b(), 5));
+                    let _ = dim.draw_iter([Pixel(p, d)]);
+                }
+            }
+            drop(src);
+            win.update(&dim);
         }
-        drop(src);
-        win.update(&dim);
     }
 }
 
@@ -212,10 +224,12 @@ pub struct Touch {
     /// Where the button is currently held, or `None` when lifted.
     held: Option<EgPoint>,
     /// The window's close button was used; the caller ends the process.
+    #[cfg(feature = "raw-sdl")]
     quit: Rc<Cell<bool>>,
     /// The wake button, held. A board has a real one (BAT_PWR); here it is the
     /// space bar, so the "power button sleeps from any screen" behaviour is
     /// reachable at all.
+    #[cfg(feature = "raw-sdl")]
     wake: Rc<Cell<bool>>,
     /// `--taps`: a scripted finger *instead of* the mouse, so a flow behind the
     /// keypad can be driven without a person. The window still repaints and still
@@ -230,6 +244,7 @@ impl rsk_display::TouchPad for Touch {
         if let Some(remote) = &mut view.remote {
             return remote.sample();
         }
+        #[cfg(feature = "raw-sdl")]
         for ev in view.win.as_mut()?.events() {
             match ev {
                 SimulatorEvent::MouseButtonDown {

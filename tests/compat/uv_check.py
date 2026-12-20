@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Run a disposable Client PIN test on each guest transport with the public SDK."""
+"""Run a disposable Client PIN test on each guest transport with the repository harness."""
 
 import json
 from pathlib import Path
@@ -30,7 +30,8 @@ def check(results, transport):
 
 
 def main(image):
-    from rs_key import Session
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from legacy_sdk import Session
 
     for transport in ("usbip", "usbredir"):
         with Session(backend="both", transport=transport) as session:

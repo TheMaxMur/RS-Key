@@ -18,6 +18,7 @@ const EMU: &str = env!("CARGO_BIN_EXE_rsk-emu");
 /// Run the emulator with `args`; the process must finish on its own.
 fn run(args: &[&str]) -> (i32, String, String) {
     let out = Command::new(EMU)
+        .arg("raw")
         .args(args)
         .output()
         .expect("spawn rsk-emu");
@@ -71,7 +72,10 @@ fn help_exits_zero_with_the_usage_on_stdout() {
     for flag in ["-h", "--help"] {
         let (code, out, err) = run(&[flag]);
         assert_eq!(code, 0, "{flag}: stderr {err}");
-        assert!(out.contains("usage: rsk-emu [options]"), "{flag}: {out}");
+        assert!(
+            out.contains("usage: rsk-emu raw [options]"),
+            "{flag}: {out}"
+        );
     }
 }
 
@@ -80,7 +84,7 @@ fn an_unknown_argument_is_refused_with_the_usage() {
     let (code, _, err) = run(&["--frobnicate"]);
     assert_eq!(code, 2);
     assert!(err.contains("unknown argument \"--frobnicate\""), "{err}");
-    assert!(err.contains("usage: rsk-emu [options]"), "{err}");
+    assert!(err.contains("usage: rsk-emu raw [options]"), "{err}");
 }
 
 #[test]

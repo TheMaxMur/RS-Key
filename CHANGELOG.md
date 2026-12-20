@@ -42,131 +42,22 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   top-level commands keep their paths. Emulator utilities now live in
   `tools/emu/scripts/` and the RS-Key compatibility suite in `tests/compat/`.
 
-- RS-Key Emulator can own a virtual USB key independently of Lab.
-  The CLI and graphical launcher share profiles, persistent stores,
-  snapshots and manual input. Native and picoem support opt-in button
-  gestures with keyboard output disabled on the workstation. The local
-  Windows x64 folder uses usbip-win2 and a private named pipe.
-- Lab cancels held button input before the next `--repeat` round and
-  keeps each USB attachment in its own trace.
-- The RS-Key SDK exposes `Emulator` and `Lab` with a shared `Device` in
-  Python (`rs_key`) and TypeScript (`@rs-key/sdk`). Install one package
-  per language. Both clients live under `tools/rs-key-sdk`. See the
-  [SDK guide](docs/emulator/sdk.md) for installation.
-  On Windows put the folder containing `rsk-emu.cmd` on PATH. The SDK
-  calls the packaged Python entry point directly.
-  The host-only Lab launcher can run `with-key` against an existing
-  attachment and leave the device running.
-
-- During a controlled OCI run Lab replaces the selected device nodes after
-  reconnect. A browser or HID library can reopen the kernel device name
-  as an unprivileged user even when Linux reuses the same number.
-
-- The Python SDK respects the Windows temporary directory. The device
-  client can use a local Windows named pipe without Python Unix sockets.
-- The Windows x64 MSVC emulator links Embassy's host critical sections.
-  Both backends can serve the composite USB/IP device on loopback.
-
-- Lab 3.0.0-rc.2 advertises runtime capabilities and checks requested
-  features before starting guest clients. Python and Node.js apply one
-  deadline to an event and its action, and accept extensions to v1
-  reports while checking the required fields.
-- Lab traces retain the outcome after overflow. Inspect before and after
-  states in the offline HTML report and mark actions with `device step`.
-  Async Python and Node.js support host environments, scheduled actions
-  and command batches.
-- Use `session.guest()` for independent results from processes in the
-  same VM. Playwright can attach to an existing Control API socket.
-  Cancelling a managed guest through the macOS SDK now stops its Docker
-  owner during startup and after attachment.
-
-- Lab finishes a pending panel action before removing the virtual host
-  key when a client exits. This keeps a quick refusal from appearing as
-  a lost display. A client timeout still interrupts pending input.
-
-- The local `@rs-key/sdk` package includes a Node.js client, TypeScript
-  declarations and an optional Playwright Test fixture with USB reports.
-
-- Python Lab SDK 3.0.0rc1 supports shared host environments, independent
-  virtual keys, guest command batches and a pytest matrix in pyproject.toml.
-  Control API v1 and the result and trace formats have JSON schemas.
-
-- Lab can save a filtered local trace, show its timeline, generate
-  unfinished client tests and pause a controller in the inspector.
-
-- The Python Lab SDK adds sync and asyncio clients, ordered event
-  subscriptions, single-use panel actions and assertions over full runs.
-
-- Lab can attach a temporary USB key to macOS with a separately installed
-  MacUSBIP client. Run `rs-key-lab doctor host` before `with-key` or use
-  `Session.with_key()` on Linux and macOS. The guest still runs in Docker on Mac.
-
-- `rsk-emu --panel-stdio` carries display and touch requests over
-  inherited pipes. The USB/IP export now builds past the Unix socket
-  dependencies on Windows targets. The emulator uses the Windows
-  system RNG through `getrandom` there.
-- RS-Key Lab 2.2 defaults to the standard board and uses the same
-  artifact for manual and automatic button input. Remove `--classic`
-  and request additional Cargo features explicitly.
-- Lab can prepare disposable devices from TOML profiles, restore verified
-  snapshots and operate the display through a host window, CLI or Python
-  SDK. The native USB stack supports CCID Secure VERIFY on display keys.
-- The Lab image workflow also builds a separate image for custom builds.
-  The macOS launcher has an experimental Docker control channel.
-- The native display now receives the power button release while sleeping,
-  even when the device has stopped polling the touch sensor.
-- Lab treats a blanked picoem backlight as display sleep and discards
-  prompts from the previous screen.
-- On Linux, Lab waits for USB/IP port listings to become readable after
-  attaching a key. The original discovery deadline still applies.
-- Cancelling a Lab session or disconnecting the virtual key interrupts
-  keypad input and releases the active contact.
-- Slow picoem holds keep working while the panel clock advances. A
-  backwards jump invalidates the input. Custom display builds must
-  write to the screen and poll the sensor before Lab enables touch.
-- The Lab SDK accepts `wait_for_prompt()` without a kind, so a client
-  can handle either onboarding or an immediate host access request.
-
-- Lab checks the card status before starting PC/SC clients, skips the
-  USB permission wait for HID-only clients and reports QEMU exits when
-  the guest fails to return a result.
-- Lab 2.1.1 uses the same picoem timer support in Cargo and Nix builds.
-  The launcher selects USB timing for live guests and cycle timing for
-  stack and display measurements. Session reports record the choice.
-- Lab SDK sessions on macOS can run clients and read results through
-  Docker.
-- The Lab SDK raises `RunError` on incomplete results and late launcher
-  failures. Completed client output remains available on the exception.
-
-- Lab's picoem build keeps both RP2350 timers aligned with USB wall
-  time when a slow CPU delays CCID time extensions. Panel and stack
-  instrumentation retain cycle-based timing.
-
-- The separate `rs-key-lab` Python distribution provides managed sessions,
-  event cursors and optional pytest fixtures for both emulator backends.
-
-- Lab sessions support versioned local control, delegated presence,
-  reconnects in running guests, opt-in virtual USB and keyboard access,
-  restoration into fresh stores and per-round client results.
-
-- Lab 2.1 reports build hashes and checks the selected emulator, USB
-  controller and PC/SC reader. The macOS launcher selects a revision or
-  an explicit Docker image. Manual picoem sessions use the full build.
-
-- QEMU bus reset reaches the device in both emulator backends. It revokes
-  transport state without a power cycle. Scripted touch replies can name
-  their request, and picoem can log USB timing without request data.
-
-- `rsk-emu --usbredir PATH` serves the native and picoem backends directly
-  to QEMU over a Unix socket. Lab's `--transport usbredir` and
-  `device export --usbredir PATH` use this listener. USB/IP remains the
-  default guest transport.
-
-- RS-Key Lab 2.0.0 runs your own commands and OCI
-  images with a virtual key. Use `--wait-pcsc` for smart card applications.
-  The 1.x test commands have moved to the
-  [RS-Key compatibility suite](tests/compat/README.md). Scripts using them
-  need to switch to the new CLI.
+- [RS-Key Emulator](docs/emulator/overview.md) now uses one Rust
+  executable for the desktop and command line. A new key uses manual
+  presence. Choose native or picoem, save a profile, reconnect a key or
+  restore an independent snapshot. Protocol scripts now use `rsk-emu raw`.
+- [Device recordings](docs/emulator/control.md#record-a-device-session)
+  include a local timeline, JSON statistics and a portable archive.
+  Recordings omit credentials and snapshots. Reproduction requires the
+  original inputs and starts a separate disposable key.
+- The [RS-Key SDK](docs/emulator/sdk.md) exposes `Emulator` and `Device`
+  in Python and TypeScript. The optional pytest and Playwright fixtures
+  can retain device reports for failed attempts. Application processes
+  and test results belong to the caller. The former Lab runner is now
+  confined to the repository's Linux guest regression fixtures.
+- Both emulator backends handle QEMU bus reset over usbredir, clear
+  transport state and retain flash. The display accepts panel requests
+  over inherited pipes. The Windows build uses the native executable.
 
 - The picoem USB host controller now limits IN replies to the requested
   transfer length, matching the native emulator for short PC/SC reads.

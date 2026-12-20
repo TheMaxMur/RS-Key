@@ -1,60 +1,37 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""pytest entry point. Only tests requesting a Lab fixture are parametrized."""
+"""Optional pytest fixture. Pytest owns parametrization, retries and verdicts."""
 
 from pathlib import Path
+
 import pytest
 
-from ..session import Session
-from ..matrix import cases, configuration
+from ..emulator import Emulator
 
 
 def pytest_addoption(parser):
-    group = parser.getgroup("rs-key-lab")
-    group.addoption("--rskey-backend", choices=("native", "picoem", "both"))
-    group.addoption("--rskey-transport", choices=("usbip", "usbredir"))
+    group = parser.getgroup("rs-key")
+    group.addoption("--rskey-backend", choices=("native", "picoem", "both"), default="native")
     group.addoption("--rskey-trace", choices=("off", "on", "retain-on-failure"), default="off")
-    group.addoption("--rskey-timeout", type=int)
-    group.addoption("--rskey-require", action="append")
-    group.addoption("--rskey-manual", action="store_true")
-    group.addoption("--rskey-free-button", action="store_true")
-    group.addoption("--rskey-pcsc", action="store_true")
-    group.addoption("--rskey-profile", action="append", type=Path)
+    group.addoption("--rskey-timeout", type=int, default=420)
+    group.addoption("--rskey-require", action="append", default=[])
     group.addoption("--rskey-features")
-    group.addoption("--rskey-offline", action="store_true")
-    for option in ("store", "restore", "artifacts", "socket", "secrets", "cache"):
+    for option in ("auto", "free-button", "pcsc", "export-only"):
+        group.addoption("--rskey-" + option, action="store_true")
+    for option in ("profile", "store", "restore", "artifacts", "socket", "secrets", "image"):
         group.addoption("--rskey-" + option, type=Path)
 
 
 def pytest_configure(config):
-    config.addinivalue_line("markers", "rskey_optional(action, reason): skip only a missing optional action")
-    try:
-        table = configuration(config.rootpath / "pyproject.toml")
-    except ValueError as error:
-        raise pytest.UsageError(str(error)) from error
-    config.rskey_matrix = table
-    limit = table.get("workers")
-    workers = getattr(config.option, "numprocesses", None)
-    if limit and workers and (not isinstance(workers, int) or workers > limit):
-        raise pytest.UsageError(f"Lab matrix allows at most {limit} workers")
-
-
-def requirements(config):
-    return config.option.rskey_require or config.rskey_matrix.get("require", [])
-
-
-def pytest_report_collectionfinish(config, items):
-    if any("rskey_session" in getattr(item, "fixturenames", ()) for item in items):
-        return "Lab actions required: " + (", ".join(requirements(config)) or "none")
+    config.addinivalue_line("markers", "rskey_optional(action, reason): skip a missing optional device action")
 
 
 def pytest_generate_tests(metafunc):
-    if "rskey_session" in metafunc.fixturenames:
-        config = metafunc.config
-        options = config.option
-        matrix = cases(config.rskey_matrix, options.rskey_backend, options.rskey_transport, options.rskey_profile)
-        metafunc.parametrize("rskey_session", list(matrix.values()), indirect=True, ids=list(matrix))
+    if "rskey" in metafunc.fixturenames:
+        choice = metafunc.config.option.rskey_backend
+        backends = ["native", "picoem"] if choice == "both" else [choice]
+        metafunc.parametrize("rskey", backends, indirect=True)
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -62,63 +39,55 @@ def pytest_runtest_makereport(item, call):
     result = yield
     report = result.get_result()
     if report.when == "call":
-        item.rskey_failed = report.failed
+        item.rskey_passed = report.passed
 
 
 @pytest.fixture
-def rskey_session(request, tmp_path):
+def rskey(request, tmp_path):
     options = request.config.option
-    backend, transport, profile = request.param
-    require = requirements(request.config)
-    timeout = options.rskey_timeout or request.config.rskey_matrix.get("timeout", 5400)
+    trace = options.rskey_trace
     worker = getattr(request.config, "workerinput", {}).get("workerid", "main")
-    name = f"{backend}-{transport}"
-    if profile:
-        name += "-" + profile.stem
-    request.node.user_properties.append(("rs-key-lab", name))
+    attempt = getattr(request.node, "execution_count", 1)
+    backend = request.param
+    record = (options.rskey_artifacts or tmp_path) / worker / str(attempt) if trace != "off" else None
     if options.rskey_socket:
-        if (options.rskey_store or options.rskey_restore or profile or options.rskey_features or
-                options.rskey_cache or options.rskey_offline or options.rskey_secrets):
-            raise pytest.UsageError("an attached session cannot own state")
-        with Session.attach(options.rskey_socket) as session:
-            if (session.backend, session.transport) != (backend, transport):
-                pytest.fail(f"{name} requested, attached to {session.backend}-{session.transport}")
-            status = session.device.status()
-            missing = set(require).difference(status.capabilities.actions)
-            if missing:
-                pytest.fail(f"{name} missing required actions {sorted(missing)}")
-            for marker in request.node.iter_markers("rskey_optional"):
-                action, reason = marker.args
-                if action not in status.capabilities.actions:
-                    pytest.skip(f"{action} unavailable: {reason}")
-            if options.rskey_free_button and "button" not in status.capabilities.actions:
-                pytest.fail(f"{name} has no free button")
-            if options.rskey_manual and "touch" not in status.capabilities.actions:
-                pytest.fail(f"{name} does not support manual presence")
-            if options.rskey_pcsc and not status.reader:
-                pytest.fail(f"{name} has no PC/SC reader")
-            yield session
-        return
-    if request.node.get_closest_marker("rskey_optional"):
-        raise pytest.UsageError("optional actions require an attached owner with advertised capabilities")
-    if options.rskey_store and options.rskey_restore:
-        raise pytest.UsageError("choose a reused store or a fresh copy of a snapshot")
-    store = options.rskey_store / worker / name if options.rskey_store else None
-    artifacts = (options.rskey_artifacts or tmp_path) / worker / name
-    if profile and store:
-        raise pytest.UsageError("profiles start with fresh state, use --rskey-restore to reuse a snapshot")
-    with Session(backend, transport, require=require, timeout=timeout, profile=profile, secrets=options.rskey_secrets,
-                 features=options.rskey_features.split(",") if options.rskey_features else None,
-                 offline=options.rskey_offline, cache=options.rskey_cache, manual=options.rskey_manual, pcsc=options.rskey_pcsc,
-                 free_button=options.rskey_free_button, store=store, restore=options.rskey_restore, artifacts=artifacts, trace=options.rskey_trace) as session:
-        try:
-            yield session
-        finally:
-            session._failed = getattr(request.node, "rskey_failed", False)
-    for path in session.traces:
-        request.node.user_properties.append(("rs-key-lab-trace", str(path.with_name("trace.html"))))
-
-
-@pytest.fixture
-def rskey(rskey_session):
-    return rskey_session.device
+        if record or any(getattr(options, "rskey_" + name) for name in
+                         ("store", "restore", "profile", "image", "auto", "secrets", "features", "export_only")):
+            raise pytest.UsageError("an attached key keeps its owner's settings and recording")
+        owner = Emulator.attach(options.rskey_socket)
+    else:
+        store = options.rskey_store / worker / backend if options.rskey_store else None
+        owner = Emulator(backend, timeout=options.rskey_timeout, profile=options.rskey_profile,
+                         features=options.rskey_features, secrets=options.rskey_secrets, image=options.rskey_image,
+                         free_button=options.rskey_free_button, store=store, restore=options.rskey_restore,
+                         auto=options.rskey_auto, pcsc=options.rskey_pcsc, export_only=options.rskey_export_only,
+                         record=record)
+    with owner as key:
+        first = key.status()
+        if first.capabilities.backend != backend:
+            pytest.fail(f"expected {backend}, got {first.capabilities.backend}")
+        missing = set(options.rskey_require).difference(first.capabilities.actions)
+        if missing:
+            pytest.fail(f"key missing required actions {sorted(missing)}")
+        for marker in request.node.iter_markers("rskey_optional"):
+            action, reason = marker.args
+            if action not in first.capabilities.actions:
+                pytest.skip(f"{action} unavailable: {reason}")
+        if options.rskey_pcsc and not first.reader:
+            pytest.fail("key has no PC/SC reader")
+        if options.rskey_free_button and "button" not in first.capabilities.actions:
+            pytest.fail("key has no free button")
+        yield key
+        last = key.status()
+        request.node.user_properties.append(("rs-key", f"{worker}/{attempt}/{first.session}/{first.seq}-{last.seq}"))
+    if record and owner.recording:
+        if trace == "retain-on-failure" and getattr(request.node, "rskey_passed", False):
+            if owner.recording.parent != record.absolute() or owner.recording.name != first.session:
+                pytest.fail("unexpected recording path")
+            for name in ("index.html", "trace.zip", "report.json"):
+                (owner.recording / name).unlink()
+            owner.recording.rmdir()
+        else:
+            report = str(owner.recording / "index.html")
+            request.node.user_properties.append(("rs-key-report", report))
+            request.node.add_report_section("teardown", "RS-Key report", report)

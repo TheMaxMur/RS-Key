@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+//! Match the imported controller before reporting a HID path.
+use super::*;
+use profile::Usb;
+use std::thread::sleep;
+#[cfg(target_os = "macos")]
+mod mac;
+#[cfg(target_os = "macos")]
+use mac as os;
+#[cfg(any(target_os = "linux", windows))]
+mod vhci;
+#[cfg(any(target_os = "linux", windows))]
+use vhci as os;
+
+#[derive(Default, PartialEq, Eq)]
+pub struct Ports {
+    pub hid: Option<String>,
+    pub otp: Option<String>,
+    pub reader: Option<String>,
+}
+
+pub fn doctor() -> Value {
+    let check = os::available();
+    json!({"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"version":env!("CARGO_PKG_VERSION"),
+    "native":true,"picoem":!profile::ELF.is_empty(),"display_image":!profile::SCREEN.is_empty(),
+    "host":check.is_ok(),"diagnosis":check.err().map(|e|e.to_string())})
+}
+fn readers() -> Result<Vec<std::ffi::CString>> {
+    let context = pcsc::Context::establish(pcsc::Scope::System).context("PC/SC unavailable")?;
+    Ok(context.list_readers_owned()?)
+}
+fn card(names: &[std::ffi::CString]) -> Result<Option<String>> {
+    let current = readers()?;
+    let added: Vec<_> = current.iter().filter(|n| !names.contains(n)).collect();
+    ensure!(added.len() <= 1, "ambiguous new PC/SC readers");
+    let Some(name) = added.first() else {
+        return Ok(None);
+    };
+    let ctx = pcsc::Context::establish(pcsc::Scope::System)?;
+    let mut states = [pcsc::ReaderState::new(
+        name.as_c_str(),
+        pcsc::State::UNAWARE,
+    )];
+    if ctx.get_status_change(Duration::ZERO, &mut states).is_err() {
+        return Ok(None);
+    }
+    let bits = states[0].event_state();
+    Ok((bits.contains(pcsc::State::PRESENT)
+        && !bits.intersects(pcsc::State::MUTE | pcsc::State::UNAVAILABLE | pcsc::State::UNKNOWN))
+    .then(|| name.to_string_lossy().into_owned()))
+}
+
+pub struct Host {
+    link: os::Link,
+    pub ports: Ports,
+    usb: Usb,
+    wait_pcsc: bool,
+}
+impl Host {
+    pub fn connect(args: &NewKey, usb: &Usb, port: u16, until: Instant) -> Result<Self> {
+        os::available()?;
+        let wait_pcsc = args.wait_pcsc || (usb.has("ccid") && !usb.has("fido") && !usb.has("otp"));
+        let previous = if wait_pcsc { readers()? } else { vec![] };
+        let link = os::Link::connect(port, args, usb)?;
+        let mut host = Self {
+            link,
+            ports: Ports::default(),
+            usb: usb.clone(),
+            wait_pcsc,
+        };
+        while Instant::now() < until {
+            if let Some(mut found) = host.link.find(usb, wait_pcsc)? {
+                if wait_pcsc {
+                    found.reader = card(&previous)?;
+                    if found.reader.is_none() {
+                        sleep(Duration::from_millis(150));
+                        continue;
+                    }
+                }
+                host.ports = found;
+                return Ok(host);
+            }
+            sleep(Duration::from_millis(100));
+        }
+        bail!("virtual USB interfaces did not become ready")
+    }
+    pub fn check(&mut self) -> Result<()> {
+        let now = self
+            .link
+            .find(&self.usb, self.wait_pcsc)?
+            .context("lost USB controller")?;
+        ensure!(
+            now.hid == self.ports.hid && now.otp == self.ports.otp,
+            "USB interfaces changed"
+        );
+        if let Some(reader) = &self.ports.reader {
+            ensure!(
+                readers()?.iter().any(|r| r.to_string_lossy() == *reader),
+                "lost PC/SC reader"
+            );
+        }
+        Ok(())
+    }
+    pub fn close(&mut self) -> Result<()> {
+        self.link.close()
+    }
+}
+impl Drop for Host {
+    fn drop(&mut self) {
+        let _ = self.close();
+    }
+}

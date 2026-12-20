@@ -69,7 +69,7 @@ def main():
         dev.close()
     fido, ccid, inspection = (laboratory.port() for _ in range(3))
     with (args.work / "cold-boot.log").open("w") as log:
-        process = subprocess.Popen([str(args.emulator.resolve()), "--image", str(args.image.resolve()),
+        process = subprocess.Popen([str(args.emulator.resolve()), "raw", "--image", str(args.image.resolve()),
             "--store", str(store), "--seed", laboratory.SEED, "--fido-port", str(fido),
             "--ccid-port", str(ccid), "--inspect-port", str(inspection)], stdout=log, stderr=log)
         fresh = None

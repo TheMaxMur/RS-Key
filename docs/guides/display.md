@@ -56,7 +56,7 @@ The screens on this page are not photographs — they are what `rsk_ui::render`
 draws, at the panel's own 240×320. The same renderer runs in a window:
 
 ```sh
-cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --display
+cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" --features raw-sdl -- raw --display
 ```
 
 That is the whole flow, not a viewer. The ambient loop, the Approve/Deny hold,
@@ -78,11 +78,11 @@ takes six taps to reach can be replayed instead of performed:
 119,123
 ```
 
-The images themselves are regenerated with `rsk-emu --screenshots docs/images`
+The images themselves are regenerated with `rsk-emu raw --screenshots docs/images`
 when a screen changes.
 
 To run the compiled firmware itself, build the ordinary display image below,
-then launch it with `rsk-emu --image target/trustzone/combined.elf --display`.
+then launch it with `rsk-emu raw --image target/trustzone/combined.elf --display`.
 The window shows pixels captured from the firmware's PIO serial output. Mouse
 contacts become CST328 or CST3530 I2C reports; Space drives the board's wake GPIO. Add
 `--headless` for scripted runs. In image mode, tap-script hold and gap durations

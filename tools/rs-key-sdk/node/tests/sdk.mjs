@@ -7,9 +7,11 @@ import { createServer } from "node:net"
 import { once } from "node:events"
 import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { createInterface } from "node:readline"
-import { Device, Emulator, Lab, Session } from "@rs-key/sdk"
+import { Device, Emulator } from "@rs-key/sdk"
+import { Lab, Session, Environment, Guest, Run } from "../dist/legacy/index.js"
 
 test("the public SDK has one device type and no framework requirement", async () => {
+  assert.equal("Lab" in await import("@rs-key/sdk"), false)
   const session = await new Lab().session()
   try {
     assert.ok(session.device instanceof Device)
@@ -89,7 +91,6 @@ test("reject mismatched response and respect an aborted observation", async t =>
 })
 
 test("failed startup preserves the launch error and releases the name", async () => {
-  const {Environment} = await import("@rs-key/sdk")
   const env = new Environment()
   for (let i=0; i<2; ++i)
     await assert.rejects(env.addKey("A", {launcher: "/does-not-exist/rs-key-lab"}), {code: "ENOENT"})
@@ -99,23 +100,25 @@ test("failed startup preserves the launch error and releases the name", async ()
 
 test("Playwright attaches USB metadata and the trace to their owning steps", async t => {
   const {test: base} = await import("@playwright/test")
-  const {Environment} = await import("@rs-key/sdk")
   const links = []
   t.mock.method(base, "extend", fixtures => fixtures)
   t.mock.method(base, "step", (title, body) => body({
     attach: (name, data) => links.push([title, name, data])
   }))
-  t.mock.method(Environment.prototype, "addKey", async () => ({status: () => examples.status}))
-  t.mock.method(Environment.prototype, "tracePath", () => "trace.zip")
+  t.mock.method(Emulator, "start", async () => ({
+    recording: "reports/session", device: {status: () => examples.status}, close: async () => {}
+  }))
   const {test: fixture} = await import("@rs-key/sdk/playwright")
   const info = {outputPath: () => "reports", workerIndex: 2, retry: 1}
   await fixture.securityKey({keyOptions: {trace: "on"}}, async () => {}, info)
   assert.deepEqual(links.map(([step, name]) => [step, name]), [
-    ["Attach virtual USB key", "rs-key-lab-usb"],
-    ["Detach virtual USB key", "rs-key-lab-trace"]
+    ["Attach virtual USB key", "rs-key-usb"],
+    ["Detach virtual USB key", "rs-key-report"],
+    ["Detach virtual USB key", "rs-key-trace"]
   ])
   assert.equal(JSON.parse(links[0][2].body).firstEvent, examples.status.seq)
-  assert.equal(links[1][2].path, "trace.zip")
+  assert.equal(links[1][2].path, "reports/session/index.html")
+  assert.equal(links[2][2].path, "reports/session/trace.zip")
 })
 
 test("event deadline covers both the request and a slow action", async t => {
@@ -149,7 +152,6 @@ test("busy claim can be retried, input cannot", async t => {
 })
 
 test("consume v1 extensions and validate mandatory fields", async t => {
-  const {Run} = await import("@rs-key/sdk")
   const {mkdir, writeFile} = await import("node:fs/promises")
   const dir = await mkdtemp("/tmp/rs-key-sdk-")
   t.after(() => rm(dir, {recursive:true, force:true}))
@@ -199,7 +201,6 @@ test("execMany stops at the first failing command in one invocation", async t =>
 })
 
 test("guest separates a client 125 from owner loss and cancels pending work", async t => {
-  const {Guest} = await import("@rs-key/sdk")
   const {mkdir, writeFile} = await import("node:fs/promises")
   const path = await mkdtemp("/tmp/rs-key-sdk-")
   t.after(() => rm(path, {recursive:true, force:true}))
@@ -224,9 +225,8 @@ test("the Windows package keeps SDK paths out of the command interpreter", async
   const {writeFile} = await import("node:fs/promises")
   const folder = await mkdtemp("/tmp/RS-Key Emulator ")
   t.after(() => rm(folder, {recursive:true, force:true}))
-  const launcher = folder + "/rsk-emu.cmd"
-  await writeFile(launcher, "")
-  await writeFile(folder + "/emulator.py", "import json, sys; print(json.dumps(sys.argv[1:]))")
+  const launcher = folder + "/rsk-emu.exe"
+  await writeFile(launcher, "#!/usr/bin/env node\nconsole.log(JSON.stringify(process.argv.slice(2)))", {mode:0o700})
   const args = await Emulator.build({launcher, profile:"A & B.toml"})
   assert.equal(args[0], "build")
   assert.equal(args[args.indexOf("--profile")+1], "A & B.toml")

@@ -32,7 +32,7 @@ class Boot(harness.Device):
         self.log = self.log_path.open("w")
         self.image, self.card, self.hid = image, None, None
         command = [
-            str(binary), "--image", str(image), "--store", str(store), "--seed", harness.SEED,
+            str(binary), "raw", "--image", str(image), "--store", str(store), "--seed", harness.SEED,
             "--fido-port", str(self.fido_port), "--ccid-port", str(self.ccid_port),
             "--inspect-port", str(self.inspect_port),
         ]

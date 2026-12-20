@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+use super::*;
+use std::fs::{self, File};
+#[cfg(unix)]
+use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+use tempfile::TempDir;
+
+fn temporary() -> tempfile::Builder<'static, 'static> {
+    let builder = tempfile::Builder::new();
+    #[cfg(unix)]
+    let mut builder = builder;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(fs::Permissions::from_mode(0o700));
+    }
+    builder
+}
+const LOCK: &str = ".rs-key-lab";
+pub fn private(dir: &Path) -> Result<()> {
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    builder.mode(0o700);
+    builder.recursive(true).create(dir)?;
+    let st = fs::symlink_metadata(dir)?;
+    ensure!(st.is_dir(), "expected a private directory");
+    #[cfg(unix)]
+    ensure!(
+        st.uid() == rustix::process::getuid().as_raw() && st.mode() & 0o077 == 0,
+        "directory must belong to this user and have mode 0700"
+    );
+    Ok(())
+}
+pub fn secret_file(path: &Path) -> Result<()> {
+    let meta = fs::symlink_metadata(path)?;
+    ensure!(meta.is_file(), "expected a regular secrets file");
+    #[cfg(unix)]
+    ensure!(
+        meta.mode() & 0o077 == 0 && meta.uid() == rustix::process::getuid().as_raw(),
+        "use a private secrets file (0600)"
+    );
+    Ok(())
+}
+pub fn lock(dir: &Path) -> Result<File> {
+    private(dir)?;
+    let marker = dir.join(LOCK);
+    if !marker.exists() {
+        ensure!(
+            fs::read_dir(dir)?.next().is_none(),
+            "use an empty directory or an emulator store"
+        );
+        File::create_new(&marker)?;
+    }
+    for entry in fs::read_dir(dir)? {
+        ensure!(
+            entry?.file_type()?.is_file(),
+            "store may contain only regular files"
+        )
+    }
+    let f = File::options().read(true).write(true).open(marker)?;
+    f.try_lock().context("device store in use")?;
+    Ok(f)
+}
+pub fn read(path: &Path) -> Result<Value> {
+    Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+fn copy_state(source: &Path, target: &Path) -> Result<()> {
+    for item in fs::read_dir(source)? {
+        let item = item?;
+        let name = item.file_name();
+        let name = name.to_str().context("invalid store filename")?;
+        if matches!(
+            name,
+            "native.store"
+                | "picoem.store"
+                | "picoem.store.otp"
+                | "native.store.otp"
+                | ".build.json"
+                | "manifest.json"
+        ) {
+            ensure!(item.file_type()?.is_file(), "invalid snapshot file");
+            let mut out = File::create_new(target.join(name))?;
+            std::io::copy(&mut File::open(item.path())?, &mut out)?;
+        }
+    }
+    Ok(())
+}
+pub fn snapshot(source: &Path, dest: &Path) -> Result<Value> {
+    ensure!(
+        source.join(LOCK).is_file(),
+        "snapshot requires an existing store"
+    );
+    let _locked = lock(source)?;
+    ensure!(
+        source.join("native.store").is_file() || source.join("picoem.store").is_file(),
+        "empty store"
+    );
+    ensure!(!dest.exists(), "snapshot destination must be new");
+    let parent = std::path::absolute(dest)?;
+    let tmp = temporary()
+        .prefix(".rsk-snapshot-")
+        .tempdir_in(parent.parent().context("missing parent")?)?;
+    private(tmp.path())?;
+    copy_state(source, tmp.path())?;
+    File::create_new(tmp.path().join(LOCK))?;
+    fs::rename(tmp.path(), dest)?;
+    Ok(json!({"snapshot":dest}))
+}
+
+pub struct Workspace {
+    _temp: TempDir,
+    _lock: File,
+    pub root: PathBuf,
+    baseline: Option<TempDir>,
+}
+impl Workspace {
+    pub fn open(args: &NewKey, build: &profile::Build) -> Result<Self> {
+        let temp = temporary().prefix("rsk-").tempdir()?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(temp.path(), fs::Permissions::from_mode(0o700))?;
+        }
+        let root = args.store.clone().unwrap_or_else(|| temp.path().to_owned());
+        let guard = lock(&root)?;
+        let backend = args.backend.name();
+        let filename = format!("{backend}.store");
+        let existing = root.join(".build.json").exists()
+            || root.join("native.store").exists()
+            || root.join("picoem.store").exists();
+        ensure!(
+            !existing || args.profile.is_none() && args.restore.is_none(),
+            "cannot prepare an existing key"
+        );
+        ensure!(
+            !root.join("manifest.json").exists(),
+            "use --restore for prepared snapshots"
+        );
+        if existing {
+            ensure!(
+                root.join(&filename).is_file(),
+                "store belongs to another backend"
+            )
+        }
+        if let Some(src) = &args.restore {
+            ensure!(src.join(LOCK).is_file(), "unmarked snapshot");
+            let _source = lock(src)?;
+            ensure!(src.join(&filename).is_file(), "snapshot missing backend");
+            if src.join("manifest.json").exists() {
+                let m = read(&src.join("manifest.json"))?;
+                ensure!(
+                    m["format"] == "rs-key-lab-store-v1"
+                        && m["version"] == 1
+                        && m["builds"][backend]["sha256"] == build.metadata["sha256"],
+                    "incompatible prepared snapshot"
+                );
+                for (file, hash) in m["state"][backend]
+                    .as_object()
+                    .context("missing file list")?
+                {
+                    ensure!(
+                        file == &filename || *file == format!("{filename}.otp"),
+                        "invalid file in snapshot"
+                    );
+                    ensure!(
+                        hash == &profile::digest(src.join(file))?,
+                        "snapshot changed"
+                    );
+                }
+            }
+            copy_state(src, &root)?;
+            if root.join("manifest.json").exists() {
+                fs::remove_file(root.join("manifest.json"))?;
+            }
+        }
+        let path = root.join(".build.json");
+        if path.exists() {
+            let previous = read(&path)?;
+            ensure!(
+                previous["board"] == build.metadata["board"]
+                    && previous["features"] == build.metadata["features"]
+                    && previous["artifacts"][backend] == build.metadata["sha256"],
+                "incompatible store or build"
+            );
+        }
+        Ok(Self {
+            _temp: temp,
+            _lock: guard,
+            root,
+            baseline: None,
+        })
+    }
+    pub fn commit(&self, build: &profile::Build, args: &NewKey) -> Result<()> {
+        let path = self.root.join(".build.json");
+        if !path.exists() {
+            let backend = args.backend.name();
+            let info = json!({"board":build.metadata["board"],"features":build.metadata["features"],
+                "artifacts":{(backend):build.metadata["sha256"]},"identity":build.identity,"usb":build.usb});
+            serde_json::to_writer(File::create_new(path)?, &info)?;
+        }
+        Ok(())
+    }
+    pub fn freeze(&mut self) -> Result<()> {
+        let tmp = temporary().prefix("rsk-base-").tempdir()?;
+        copy_state(&self.root, tmp.path())?;
+        self.baseline = Some(tmp);
+        Ok(())
+    }
+    pub fn restore(&mut self) -> Result<()> {
+        let initial = self
+            .baseline
+            .as_ref()
+            .context("only disposable keys can restore")?;
+        let tmp = temporary().prefix("rsk-copy-").tempdir()?;
+        let guard = lock(tmp.path())?;
+        copy_state(initial.path(), tmp.path())?;
+        self.root = tmp.path().to_owned();
+        self._lock = guard;
+        self._temp = tmp;
+        Ok(())
+    }
+}

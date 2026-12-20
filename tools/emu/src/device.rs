@@ -414,12 +414,19 @@ pub fn run(
     // is a *type*, not a value — so the split is here and everything below is
     // generic over it. With `--display` it is the trusted screen in a window,
     // driven by the same `rsk_display` flow the board runs.
+    let seconds = rsk_phy::load(&mut fs.borrow_mut())
+        .and_then(|p| p.presence_timeout)
+        .unwrap_or(0);
     if cfg.display {
-        let (parts, quit) = crate::display::open(taps, jobs.queued(), signals.clone(), socket);
+        let (mut parts, quit) = crate::display::open(taps, jobs.queued(), signals.clone(), socket);
         let _ = quit;
+        let timing = rsk_device::presence::Arbiter::new();
+        timing.set_timeout_secs(seconds);
+        rsk_display::Hooks::set_presence_timeout_ms(&mut parts.hooks, timing.timeout_ms());
         serve_display(cfg, jobs, signals, fs, rng, parts);
     } else {
         let presence = RefCell::new(EmuPresence::new(cfg.presence, lines, signals.clone()));
+        presence.borrow().arbiter.set_timeout_secs(seconds);
         let links = PanelLinks::default();
         crate::park::block_on(serve(cfg, jobs, signals, links, fs, rng, &presence));
     }

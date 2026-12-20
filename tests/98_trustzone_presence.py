@@ -30,7 +30,7 @@ def main():
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", port))
     with tempfile.TemporaryFile(mode="w+") as log:
-        proc = subprocess.Popen([str(args.emulator.resolve()), "--image", str(args.image.resolve()),
+        proc = subprocess.Popen([str(args.emulator.resolve()), "raw", "--image", str(args.image.resolve()),
             "--touch", "--fido-port", str(fido), "--ccid-port", str(ccid),
             "--inspect-port", str(inspect)], stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT)
         class Touch:

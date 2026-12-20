@@ -12,7 +12,7 @@
 # the kernel enumerated. So the emulator serves USB/IP here, and a Linux guest
 # with `vhci_hcd` attaches it:
 #
-#   [ this host ]  rsk-emu --usbip  <--- TCP 3240 --->  [ VM ]  vhci_hcd -> /dev/hidraw*
+#   [ this host ]  rsk-emu raw --usbip  <--- TCP 3240 --->  [ VM ]  vhci_hcd -> /dev/hidraw*
 #
 # The emulator stays on THIS side. It is a TCP peer, not a device, so the guest
 # needs nothing but a kernel — which keeps it a fixed appliance and keeps the
@@ -69,7 +69,7 @@ start_emu() { # <tag> <fido port> <ccid port> <usbip port> [extra…]
   # comes, so the host can watch the transport stay live through the wait.
   mkfifo "$WORK/$1.stdin"
   exec {fd}<>"$WORK/$1.stdin" # keep a writer alive for the emulator's lifetime
-  "$EMU" --host 0.0.0.0 --fido-port "$2" --ccid-port "$3" --usbip "0.0.0.0:$4" \
+  "$EMU" raw --host 0.0.0.0 --fido-port "$2" --ccid-port "$3" --usbip "0.0.0.0:$4" \
     --store "$WORK/$1.store" "${@:5}" <"$WORK/$1.stdin" >"$WORK/$1.log" 2>&1 &
   for _ in $(seq 50); do
     grep -q "device ready" "$WORK/$1.log" && return 0

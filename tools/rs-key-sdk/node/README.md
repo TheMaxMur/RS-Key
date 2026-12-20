@@ -7,7 +7,7 @@ Use Node.js 22 or later. Run `npm ci`, `npm test` and `npm pack` in this
 directory. Install the `rs-key-sdk` tarball in the consuming project.
 
 Set up the OS USB client and put `rsk-emu` on PATH for a single key.
-Your own tests can use it without Lab, Docker, QEMU or Playwright.
+Your own tests can use it without Docker, QEMU or Playwright.
 
 ```js
 import { Emulator } from "@rs-key/sdk"

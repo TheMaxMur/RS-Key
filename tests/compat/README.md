@@ -3,10 +3,17 @@
 
 # RS-Key compatibility tests
 
-Build this consumer on Linux for the guest architecture. Install the
-`rs-key-lab` CLI separately.
+For a host USB check, `standalone.py` takes a public SDK device and
+uses its exact HID path with python-fido2. The helper verifies the
+registration, assertion, flags, RP binding and signature.
+
+The existing Linux guest matrix remains a repository regression fixture.
+Its launcher and legacy session tests live here under `guest/` and
+`legacy_sdk/`. They are excluded from the emulator and both SDK packages.
+Build this fixture on Linux for the guest architecture.
 
 ```sh
+nix shell .#rs-key-tests-runner
 nix build .#rs-key-tests -o tests.tar
 python tests/compat/check.py --oci tests.tar --out results
 python tests/compat/check.py report --out results
@@ -22,10 +29,10 @@ and PIV SELECT with both backends. The first failing transport ends the step.
 The image workflow builds each standalone Dockerfile from its own
 directory. It runs `lab-examples.sh` outside the checkout with a fresh
 Python environment and the wheel's pytest extra. This exercises the
-public launcher, automatic plugin discovery and both SDK backends
+guest fixture, installed SDK and both emulator backends
 before the platform image can be published.
 
-The controller uses only the public CLI and files written by this image.
+The guest controller uses the test launcher and files written by this image.
 It compares operations on both emulators and writes report.json and
 junit.xml. The report reader also accepts Lab 1.x reports.
 

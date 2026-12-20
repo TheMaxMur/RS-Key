@@ -3,57 +3,53 @@
 
 import { test as base, type TestType, type PlaywrightTestArgs, type PlaywrightTestOptions,
          type PlaywrightWorkerArgs, type PlaywrightWorkerOptions } from "@playwright/test"
-import { rm } from "node:fs/promises"
-import { Environment, Session, type Device, type Settings } from "../index.js"
+import { rmdir, unlink } from "node:fs/promises"
+import { join, resolve } from "node:path"
+import { Emulator, type Device, type EmulatorOptions } from "../index.js"
 
 type Fixtures = {
   securityKey: Device
-  keyOptions: Settings
+  keyOptions: EmulatorOptions & {trace?: "off" | "on" | "retain-on-failure"}
   keySocket: string | undefined
 }
 
 export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & Fixtures,
                             PlaywrightWorkerArgs & PlaywrightWorkerOptions> = base.extend<Fixtures>({
-  keyOptions: [{manual: true}, {option: true}],
+  keyOptions: [{}, {option: true}],
   keySocket: [undefined, {option: true}],
   securityKey: async ({keyOptions, keySocket}, use, info) => {
-    if (keySocket) {
-      const session = await Session.attach(keySocket)
-      try {
-        const key = session.device
-        await key.ready({timeout: info.timeout || 180000})
-        await use(key)
-      } finally {
-        await session.close()
-      }
-      return
-    }
-    const env = new Environment()
-    const trace = keyOptions.trace
-    const settings = trace && trace !== "off" ? {
-      ...keyOptions, trace: "on" as const, artifacts: info.outputPath("lab")
-    } : keyOptions
+    const {trace = "off", ...options} = keyOptions
+    if (keySocket && (trace !== "off" || Object.keys(options).length))
+      throw new Error("An attached key keeps its owner's configuration")
+    const record = trace !== "off" ? info.outputPath("rs-key") : options.record
+    const owner = keySocket ? await Emulator.attach(keySocket) : await Emulator.start({...options, record})
+    let session: string | undefined
+    let completed = false
     try {
-      const key = await base.step("Attach virtual USB key", async step => {
-        const key = await env.addKey("securityKey", settings, {timeout: info.timeout || 180000})
-        const start = await key.status()
-        const usb = {worker: info.workerIndex, attempt: info.retry, backend: start.backend,
+      await base.step("Attach virtual USB key", async step => {
+        const start = await owner.device.status()
+        session = start.session
+        const usb = {worker: info.workerIndex, attempt: info.retry, backend: start.backend, session,
                      transport: start.transport, firstEvent: start.seq, attachment: start.attachment}
         const report = typeof step?.attach === "function" ? step : info
-        await report.attach("rs-key-lab-usb", {body: Buffer.from(JSON.stringify(usb)), contentType: "application/json"})
-        return key
+        await report.attach("rs-key-usb", {body: Buffer.from(JSON.stringify(usb)), contentType: "application/json"})
       })
-      await use(key)
+      await use(owner.device)
+      completed = true
     } finally {
-      const path = env.tracePath("securityKey")
       await base.step("Detach virtual USB key", async step => {
-        await env.close()
-        if (path && (trace === "on" || info.status !== info.expectedStatus)) {
+        await owner.close()
+        if (!record || !owner.recording || keySocket) return
+        const path = owner.recording
+        if (trace === "retain-on-failure" && completed && info.status === "passed") {
+          if (!session || resolve(record, session) !== resolve(path) || !/^[0-9a-f]{32}$/.test(session))
+            throw new Error("Unexpected recording path")
+          for (const file of ["trace.zip", "index.html", "report.json"]) await unlink(join(path, file))
+          await rmdir(path)
+        } else {
           const report = typeof step?.attach === "function" ? step : info
-          await report.attach("rs-key-lab-trace", {path, contentType: "application/zip"})
-        } else if (path) {
-          await rm(path)
-          await rm(path.replace(/zip$/, "html"))
+          await report.attach("rs-key-report", {path: join(path, "index.html"), contentType: "text/html"})
+          await report.attach("rs-key-trace", {path: join(path, "trace.zip"), contentType: "application/zip"})
         }
       })
     }

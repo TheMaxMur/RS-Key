@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>RS-Key · Device timeline</title>
+<style>
+*{box-sizing:border-box}body{max-width:1060px;margin:6vh auto;padding:0 4vw;background:#10171e;color:#edf2f7;font:16px/1.5 system-ui}
+small,b{color:#74dbbd} h1{font-size:36px;margin:10px 0} header,nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button,input,pre{font:inherit;color:inherit;background:#1a2934;border:1px solid #374553;padding:9px 14px;border-radius:7px}
+button{cursor:pointer} button:hover,[aria-current=true]{border-color:#74dbbd;background:#18443f}pre{font:14px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:1fr 1fr;gap:18px}#rows{overflow:auto;max-height:53vh}#rows button{width:100%;display:flex;justify-content:space-between;font:14px/2 monospace}
+#track{width:100%;accent-color:#74dbbd}#notice{color:#ffc579}@media(max-width:680px){main{grid-template-columns:1fr}}
+</style>
+<small>RS-KEY &nbsp; / &nbsp; EMULATOR</small>
+<h1>Device timeline</h1><header></header><p id="notice"></p>
+<pre id="stats"></pre>
+<nav><input id="filter" type="search" placeholder="Filter events or IDs" aria-label="Filter events"><button id="prev">← Previous</button><button id="next">Next →</button><span id="position"></span></nav>
+<input id="track" type="range" min="0" value="0" aria-label="Event">
+<main><div id="rows"></div><section><b>Before</b><pre id="before"></pre><b>Selected event</b><pre id="detail"></pre><b>After</b><pre id="after"></pre></section></main>
+<details><summary>Device configuration</summary><pre id="build"></pre></details>
+<script type="application/json" id="data">REPORT_JSON</script>
+<script>
+const $=id=>document.getElementById(id), d=JSON.parse($('data').textContent), pretty=o=>JSON.stringify(o,null,2)
+document.querySelector('header').textContent=[d.backend,d.build.board,d.os,d.arch,d.transport,d.duration_ms+' ms'].join('  ·  ')
+$('build').textContent=pretty(d.build)
+$('notice').textContent=[!d.complete?'Incomplete session':'',d.truncated?'History truncated. Statistics cover retained events only.':''].filter(Boolean).join(' · ')
+const timing=(name,t)=>t.n?'\n'+name+' (ms)    median '+t.median+'    p95 '+t.p95+'    max '+t.max+'    n '+t.n:''
+$('stats').textContent=Object.entries(d.stats.counts).map(([k,v])=>k+' '+v).join('   ')+timing('Presence wait',d.stats.presence_ms)+timing('Reconnect',d.stats.reconnect_ms)
+let view=[],i=0
+function select(n){
+ i=Math.min(Math.max(0,n),Math.max(0,view.length-1))
+ $('track').value=i
+ $('position').textContent=(view.length?i+1:0)+' / '+view.length
+ const row=view[i]
+ $('detail').textContent=row?pretty(row):'No matches'
+ $('before').textContent=row?pretty(row.before??'Unavailable'):''
+ $('after').textContent=row?pretty(row.after??'Unavailable'):''
+ const list=$('rows')
+ list.querySelector('[aria-current=true]')?.removeAttribute('aria-current')
+ const button=list.children[i]
+ if(button){button.setAttribute('aria-current','true');button.scrollIntoView({block:'nearest'})}
+}
+function render(){
+ view=d.events.filter(e=>JSON.stringify(e).toLowerCase().includes($('filter').value.toLowerCase()))
+ $('rows').replaceChildren()
+ view.forEach((e,j)=>{
+ const b=document.createElement('button'),at=document.createElement('small')
+ b.textContent=e.event;at.textContent=e.ms+' ms';b.append(at);b.onclick=()=>select(j);$('rows').append(b)
+ })
+ $('track').max=Math.max(0,view.length-1);select(0)
+}
+$('prev').onclick=()=>select(i-1);$('next').onclick=()=>select(i+1)
+$('filter').oninput=render;$('track').oninput=()=>select(+$('track').value);render()
+</script>

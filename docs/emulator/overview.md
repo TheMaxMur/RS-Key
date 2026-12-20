@@ -23,62 +23,64 @@ unrelated physical keys away from tests that select the first device.
 | System | Required for direct attachment |
 |---|---|
 | Linux | `usbip`, `vhci_hcd`, permission to attach and read the virtual HID devices. For cards, configure pcscd and libccid. |
-| macOS | MacUSBIP. Install the signed app in Applications or set `RSK_LAB_MACUSBIP` to its executable in the launching shell. |
-| [Windows 11 x64](#windows-folder) | The signed usbip-win2 client and driver, Python with Tk and the local emulator folder. |
+| macOS | MacUSBIP. Install the signed app in Applications or set `RSK_EMU_MACUSBIP` to its executable in the launching shell. |
+| [Windows 11 x64](#windows-folder) | The usbip-win2 client and its signed driver. |
 
 The emulator does not install drivers. You can leave Docker stopped.
 If your host lacks a USB/IP client, [export the key to your VM](control.md#external-usb-consumer).
 
-## Start from a checkout on Linux or macOS
+## Try a key from the desktop
 
-With Nix and flakes enabled, run this from the repository root.
+1. Open **RS-Key Emulator** in the application menu or open the macOS
+   application bundle. On Windows double-click `rsk-emu.exe`.
+2. Select **Check USB client** in the sidebar. If setup is incomplete,
+   install the client for your OS and check again.
+3. Choose **Native**. Leave the profile, secrets, store and restore fields
+   empty. Click **Start key** and wait for **Connected**.
+4. Register a security key in your test application. When **User presence
+   requested** appears in the emulator, select **Confirm**. Sign in with
+   the new registration and confirm again. To test refusal on a native
+   button key, start another request and choose **Deny**.
+5. Use **Disconnect** to simulate unplugging the device and **Connect**
+   to bring it back. **Stop** ends the key. Closing the window leaves
+   the key running. Reopen the emulator and select it in the sidebar.
+
+For a firmware run, create a new key and select **Picoem**. This boots a
+combined firmware image on an emulated RP2350. Allow extra startup time.
+For either backend, choose **Touchscreen board** to complete setup on the
+emulated display. USB can appear after the first setup screen.
+
+Use **Create profile** to set test values or **Edit a copy** to import the
+profile path in the form. Save the copy under a new filename. The
+**Secrets** field is only needed for named references. **Store** keeps
+changes after shutdown. **Restore** takes an independent copy of a snapshot.
+See [Operating a key](control.md) for the differences.
+
+## Install from a checkout on Linux or macOS
+
+Use Nix with flakes enabled. From the repository root run
 
 ```sh
-nix run .#rsk-emu-ui -- gui
+nix profile install .#rsk-emu
 ```
 
-Choose **native**, leave the board at **default** and click **Connect**.
-The window starts a temporary button key. Register it with your test app.
-When the key asks for presence, click the large button or press Space with
-the window focused. Sign in with the new credential before closing the window.
-
-For another run, `nix run .#rsk-emu-ui -- gui --backend picoem` goes
-straight to the firmware emulator. Allow extra time for the board to boot.
-Choose **display** for a touchscreen. Complete onboarding on the emulated
-screen if it appears before USB enumeration.
-
-The graphical package includes a Linux desktop entry or a macOS application
-bundle. To keep the commands in this guide on PATH for the current shell,
-use `nix shell .#rsk-emu-ui`. On a headless machine use `nix shell .#rsk-emu`.
+The package includes the application bundle on macOS and a desktop entry
+on Linux. For one launch use `nix run .#rsk-emu`. For a temporary shell
+use `nix shell .#rsk-emu`. The same binary handles graphical and terminal
+commands. The Nix build includes the two board images and boot ROM.
 
 ## Windows folder
 
-This checkout provides a local folder builder. Use Python 3.11 or newer
-and a matching x64 MSVC build. Put `rsk-emu.exe`, `SDL2.dll`, the combined
-firmware images `firmware.elf` and `display.elf` and `bootrom-combined.bin`
-in `inputs`. From the repository root in PowerShell run
+Put the native MSVC build of `rsk-emu.exe` in a folder on PATH. The
+USB client lives under `Program Files\USBip\usbip.exe`. Keep driver
+signature enforcement enabled. In a PowerShell opened in the emulator
+folder run `.\rsk-emu.exe doctor`. Check `host` and `picoem` in the result.
+A build without embedded images needs a matching combined ELF for picoem.
+The build guide in `tools/emu/README.md` lists the inputs.
 
-```powershell
-python tools/lab/package_windows.py inputs emulator
-cd emulator
-.\rsk-emu.cmd doctor
-.\rsk-emu.cmd gui
-```
-
-You can also open **RS-Key Emulator.cmd** in the generated folder. Use
-`.\rsk-emu.cmd` in place of `rsk-emu` in the examples. The controller looks
-for `USBip\usbip.exe` under Program Files. Keep driver signature enforcement
-enabled. `usbipd-win` shares USB devices in the opposite direction.
-
-For the [SDK](sdk.md), put the generated folder on PATH. From inside
-that folder, run `$env:Path = "$PWD;$env:Path"` in PowerShell, then
-switch to your own project in the same terminal. The SDK locates
-`rsk-emu.cmd` and runs the adjacent `emulator.py` directly. You can
-also pass the full path to that script as `launcher`.
-
-Windows testing covered headless attachment on x64 and control from
-Python and Node.js. Interactive desktop use, ARM64 and a clean installation
-still need testing.
+The current native controller has been cross-checked for x64 and ARM64.
+An earlier Windows x64 controller connected both devices. A fresh Windows
+installation and USB operation using the new executable still need verification.
 
 ## Work in a terminal
 

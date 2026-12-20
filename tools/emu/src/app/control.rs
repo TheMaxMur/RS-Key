@@ -1,0 +1,700 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+use super::*;
+use engine::Engine;
+use report::Recording;
+use std::collections::VecDeque;
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
+use std::thread::sleep;
+
+struct Series {
+    worker: std::thread::ThreadId,
+    count: u64,
+    completed: u64,
+    started: Instant,
+    next: Instant,
+    deadline: Instant,
+    interval: Duration,
+    cancelled: bool,
+}
+
+pub struct Owner {
+    series: Option<Series>,
+    options: NewKey,
+    build: profile::Build,
+    storage: store::Workspace,
+    host: Option<host::Host>,
+    engine: Option<Engine>,
+    session: String,
+    seq: u64,
+    attachment: u64,
+    connected: bool,
+    pending: Option<String>,
+    automatic: Option<(Instant, u64)>,
+    lease: Option<(String, Instant)>,
+    down: Option<Instant>,
+    queue: VecDeque<Value>,
+    record: Option<Recording>,
+    panel: panel::Panel,
+    stopped: bool,
+    check_at: Instant,
+    save_at: Instant,
+    external: bool,
+    exported: bool,
+}
+
+impl Owner {
+    fn new(options: NewKey) -> Result<Self> {
+        let mut build = profile::resolve(&options)?;
+        build.metadata["factory"] = json!(
+            options.profile.is_none()
+                && options.store.is_none()
+                && options.restore.is_none()
+                && options.image.is_none()
+        );
+        build.metadata["origin"] = json!(if options.restore.is_some() || options.store.is_some() {
+            "snapshot"
+        } else if options.profile.is_some() {
+            "profile"
+        } else {
+            "factory"
+        });
+        build.metadata["custom_image"] = json!(options.image.is_some());
+        build.metadata["host"] = json!(options.usbredir.is_none() && !options.export_only);
+        let mut storage = store::Workspace::open(&options, &build)?;
+        let external = options.export_only || options.usbredir.is_some();
+        if build.settings != json!({}) || build.phy != rsk_phy::PhyData::default() {
+            super::provision::apply(&options, &build, &storage.root)?;
+            build.settings = Value::Null;
+        }
+        storage.commit(&build, &options)?;
+        if options.store.is_none() {
+            storage.freeze()?;
+        }
+        let session = id()?;
+        let transport = if options.usbredir.is_some() {
+            "usbredir"
+        } else {
+            "usbip"
+        };
+        let record = options
+            .record
+            .as_ref()
+            .map(|dir| Recording::new(dir, &session, &build.metadata, transport))
+            .transpose()?;
+        let mut owner = Self {
+            series: None,
+            options,
+            session,
+            build,
+            storage,
+            external,
+            exported: false,
+            record,
+            host: None,
+            engine: None,
+            seq: 0,
+            attachment: 0,
+            connected: false,
+            pending: None,
+            automatic: None,
+            lease: None,
+            down: None,
+            queue: VecDeque::new(),
+            panel: panel::Panel::default(),
+            stopped: false,
+            check_at: Instant::now(),
+            save_at: Instant::now(),
+        };
+        owner.boot()?;
+        Ok(owner)
+    }
+    fn boot(&mut self) -> Result<()> {
+        let engine = Engine::spawn(&self.options, &self.build, &self.storage.root)?;
+        self.engine = Some(engine);
+        self.panel = panel::Panel::new(self.options.image.is_none());
+        self.exported = false;
+        if self.build.display && self.options.backend == Backend::Picoem {
+            self.event("panel-starting", json!({}));
+            return Ok(());
+        }
+        self.attach_export()
+    }
+    fn attach_export(&mut self) -> Result<()> {
+        let deadline = self.deadline();
+        self.engine
+            .as_mut()
+            .context("missing backend")?
+            .ready(deadline, &self.build.usb)?;
+        self.exported = true;
+        self.event("listening", json!({}));
+        if !self.external {
+            self.connect()?
+        }
+        Ok(())
+    }
+    fn deadline(&self) -> Instant {
+        Instant::now() + Duration::from_secs(self.options.timeout)
+    }
+    fn engine(&mut self) -> Result<&mut Engine> {
+        self.engine.as_mut().context("lost: backend is offline")
+    }
+    fn event(&mut self, event: &str, mut row: Value) {
+        self.seq += 1;
+        row["event"] = json!(event);
+        row["seq"] = json!(self.seq);
+        row["attachment"] = json!(self.attachment);
+        row["session"] = json!(self.session);
+        row["usb"] = json!(self.connected);
+        if let Some(active) = &self.series {
+            row["iteration"] = json!(active.completed + 1);
+        }
+        if let Some(record) = &mut self.record {
+            record.add(&row);
+        }
+        if self.queue.len() >= 128 {
+            self.queue.pop_front();
+        }
+        self.queue.push_back(row)
+    }
+    fn pending_end(&mut self, event: &str) {
+        self.automatic = None;
+        if let Some(request) = self.pending.take() {
+            self.event(event, json!({"request":request}));
+        }
+    }
+    fn connection(&mut self, attached: bool) {
+        if self.connected == attached {
+            return;
+        }
+        self.pending_end("cancelled");
+        self.panel.invalidate();
+        self.connected = attached;
+        if attached {
+            self.attachment += 1;
+        }
+        self.event(
+            if attached {
+                "connected"
+            } else {
+                "disconnected"
+            },
+            json!({}),
+        );
+        if attached && let Some(host) = &self.host {
+            self.event(
+                "ready",
+                json!({"hid":host.ports.hid,"reader":host.ports.reader}),
+            );
+        }
+    }
+    fn connect(&mut self) -> Result<()> {
+        ensure!(
+            !self.connected && !self.external && self.exported,
+            "state: cannot connect this key"
+        );
+        let port = self.engine()?.port;
+        self.host = Some(host::Host::connect(
+            &self.options,
+            &self.build.usb,
+            port,
+            self.deadline(),
+        )?);
+        self.connection(true);
+        self.check_at = Instant::now() + Duration::from_secs(2);
+        Ok(())
+    }
+    fn disconnect(&mut self) -> Result<()> {
+        self.release()?;
+        if let Some(mut host) = self.host.take() {
+            host.close()?;
+        }
+        self.connection(false);
+        Ok(())
+    }
+    fn release(&mut self) -> Result<()> {
+        self.lease = None;
+        if self.down.is_some() {
+            self.edge("cancel")?;
+        }
+        Ok(())
+    }
+    fn edge(&mut self, verb: &str) -> Result<()> {
+        self.engine()?.send(&format!("button {verb}"))?;
+        let until = Instant::now() + Duration::from_secs(3);
+        loop {
+            if let Some(row) = self.engine()?.next_event() {
+                self.observe(&row)?;
+                if row["button"] == (verb == "down") {
+                    return Ok(());
+                }
+            }
+            ensure!(
+                Instant::now() < until,
+                "timeout: unacknowledged button edge"
+            );
+            sleep(Duration::from_millis(3));
+        }
+    }
+    fn observe(&mut self, row: &Value) -> Result<()> {
+        if let Some(down) = row["button"].as_bool() {
+            self.down = down.then(Instant::now);
+            self.event("button", json!({"down":down}));
+        } else if self.external
+            && let Some(s) = row["usbredir"].as_str().or(row["usbip"].as_str())
+        {
+            self.connection(s == "attached");
+        } else if let Some(n) = row["request"].as_u64() {
+            let token = format!("{}/{}/{n}", self.session, self.attachment);
+            if row["waiting"] == true && self.connected {
+                self.pending_end("cancelled");
+                self.pending = Some(token.clone());
+                self.event("waiting", json!({"request":token}));
+                self.event("prompt",json!({"request":token,"kind":"presence","purpose":"button","actions":self.actions().into_iter().filter(|a|matches!(*a,"touch"|"deny")).collect::<Vec<_>>()}));
+                if self.options.auto {
+                    let delay = Duration::from_millis(self.options.auto_touch_ms.into());
+                    self.automatic = Some((Instant::now() + delay, n));
+                }
+            } else if self.pending.as_ref() == Some(&token) {
+                self.pending_end(if row["reason"] == "timeout" {
+                    "timeout"
+                } else {
+                    "cancelled"
+                });
+            }
+        }
+        Ok(())
+    }
+    fn tick(&mut self) -> Result<()> {
+        self.engine()?.alive()?;
+        while let Some(row) = self.engine()?.next_event() {
+            self.observe(&row)?;
+        }
+        if let Some((due, n)) = self.automatic
+            && Instant::now() >= due
+        {
+            self.engine()?.send(&format!("touch {n}"))?;
+            self.pending_end("confirmed");
+        }
+        if self.build.display {
+            if !self.exported && self.engine()?.exported() {
+                self.attach_export()?;
+            }
+            let engine = self.engine.as_mut().context("panel offline")?;
+            self.panel.observe(engine, &self.session, self.attachment)?;
+            let current = self.panel.prompt["request"].as_str().map(str::to_owned);
+            if current != self.pending {
+                self.pending_end("prompt-closed");
+                if current.is_some() {
+                    self.event("prompt", self.panel.prompt.clone());
+                }
+                self.pending = current;
+            }
+        }
+        if self
+            .lease
+            .as_ref()
+            .is_some_and(|(_, until)| Instant::now() >= *until)
+            || self
+                .down
+                .is_some_and(|t| t.elapsed() > Duration::from_secs(10))
+        {
+            self.release()?;
+        }
+        if Instant::now() >= self.check_at {
+            if let Some(host) = &mut self.host {
+                host.check()?;
+            }
+            self.check_at = Instant::now() + Duration::from_secs(2);
+        }
+        if Instant::now() >= self.save_at {
+            if let Some(r) = &mut self.record {
+                r.save(false)?;
+            }
+            self.save_at = Instant::now() + Duration::from_secs(2);
+        }
+        Ok(())
+    }
+    fn actions(&self) -> Vec<&'static str> {
+        let mut actions = vec![
+            "status",
+            "capabilities",
+            "record",
+            "stop-recording",
+            "events",
+            "stop",
+            "claim",
+            "yield",
+            "prompt",
+            "step",
+        ];
+        if !self.external {
+            actions.extend([
+                "connect",
+                "disconnect",
+                "power-cycle",
+                "cycle",
+                "cancel-cycle",
+            ]);
+        }
+        if self.options.store.is_none() {
+            actions.push("restore");
+        }
+        if self.build.display {
+            actions.extend([
+                "frame",
+                "panel",
+                "wake",
+                "press",
+                "release",
+                "approve",
+                "select",
+                "enter-pin",
+                "deny",
+            ]);
+        } else if !self.options.auto {
+            actions.push("touch");
+            if self.options.backend == Backend::Native {
+                actions.push("deny");
+            }
+            if self.options.free_button {
+                actions.push("button");
+            }
+        }
+        actions
+    }
+    fn status(&self) -> Value {
+        let ports = self.host.as_ref().map(|h| &h.ports);
+        let mut interfaces = vec![];
+        if !self.external && self.build.usb.has("fido") {
+            interfaces.push("hid");
+        }
+        if self.options.wait_pcsc {
+            interfaces.push("reader");
+        }
+        json!({"control":self.options.target.path(true).ok(),"session":self.session,"seq":self.seq,"attachment":self.attachment,
+        "backend":self.options.backend.name(),"transport":if self.options.usbredir.is_some(){"usbredir"}else{"usbip"},
+        "ready":self.connected && !self.external,"waiting":self.pending.is_some(),"request":self.pending,"actions":self.actions(),
+        "series":self.series.as_ref().map(|s|json!({"completed":s.completed,"count":s.count})),
+        "host":!self.external,"build":self.build.metadata,"interfaces":interfaces,
+        "process":!self.stopped,"listening":self.exported,"panel":self.build.display,"name":self.options.target.name.as_deref().unwrap_or("default"),"export_port":self.engine.as_ref().map(|e|e.port),
+        "usb":self.connected,"hid":ports.and_then(|p|p.hid.as_ref()),"otp_hid":ports.and_then(|p|p.otp.as_ref()),
+        "reader":ports.and_then(|p|p.reader.as_ref()),"keyboard":false,"button":self.options.free_button.then_some(self.down.is_some()),
+        "record":self.record.as_ref().map(|r|&r.directory)})
+    }
+    fn events(&self, q: &Value, start: Instant) -> Result<Option<Value>> {
+        let after = q["after"].as_u64().context("missing cursor")?;
+        let timeout = q["timeout"].as_f64().unwrap_or_default();
+        ensure!((0.0..=30.).contains(&timeout), "invalid timeout");
+        ensure!(
+            q["session"] == self.session
+                && after <= self.seq
+                && self.seq - after <= self.queue.len() as u64,
+            "gap: refresh status and cursor"
+        );
+        if after == self.seq && !self.stopped && start.elapsed().as_secs_f64() < timeout {
+            return Ok(None);
+        }
+        Ok(Some(Value::Array(
+            self.queue
+                .iter()
+                .filter(|e| e["seq"].as_u64().is_some_and(|seq| seq > after))
+                .take(32)
+                .cloned()
+                .collect(),
+        )))
+    }
+    fn advance_series(&mut self) -> Result<Option<Value>> {
+        let mut active = self.series.take().context("no series")?;
+        let now = Instant::now();
+        if active.cancelled || now >= active.deadline {
+            self.event(
+                "cycle-interrupted",
+                json!({"completed":active.completed,"count":active.count}),
+            );
+            bail!(
+                "cancelled: completed {} of {} reconnects",
+                active.completed,
+                active.count
+            )
+        }
+        if now < active.next {
+            self.series = Some(active);
+            return Ok(None);
+        }
+        let started = Instant::now();
+        let count = active.count;
+        self.series = Some(active);
+        self.event("cycle", json!({"count":count}));
+        let result = self.disconnect().and_then(|_| self.connect());
+        active = self.series.take().context("lost series")?;
+        let elapsed = started.elapsed();
+        if let Err(e) = result {
+            self.event(
+                "cycle-failed",
+                json!({"elapsed_ms":elapsed.as_millis(),"iteration":active.completed+1}),
+            );
+            return Err(e);
+        }
+        active.completed += 1;
+        self.event(
+            "cycle-ready",
+            json!({"elapsed_ms":elapsed.as_millis(),"iteration":active.completed}),
+        );
+        if Instant::now() >= active.deadline {
+            self.event("cycle-timeout", json!({"completed":active.completed}));
+            bail!("timeout: reconnect finished after deadline")
+        }
+        if active.count == active.completed {
+            self.event("cycle-finished",json!({"completed":active.completed,"elapsed_ms":active.started.elapsed().as_millis()}));
+            return Ok(Some(self.status()));
+        }
+        active.next = Instant::now() + active.interval;
+        self.series = Some(active);
+        Ok(None)
+    }
+    pub fn apply(&mut self, q: &Value, start: Instant) -> Result<Option<Value>> {
+        let op = q["action"].as_str().context("missing action")?;
+        if op == "events" {
+            return self.events(q, start);
+        }
+        ensure!(!self.stopped, "stale: key has stopped");
+        self.tick()?;
+        if let Some(active) = &self.series {
+            if op == "cycle" && std::thread::current().id() == active.worker {
+                return self.advance_series();
+            }
+            ensure!(
+                matches!(
+                    op,
+                    "stop"
+                        | "cancel-cycle"
+                        | "status"
+                        | "capabilities"
+                        | "prompt"
+                        | "panel"
+                        | "frame"
+                ),
+                "busy: reconnect in progress"
+            );
+        }
+        if matches!(op, "status" | "capabilities") {
+            return Ok(Some(self.status()));
+        }
+        ensure!(
+            self.actions().contains(&op),
+            "unsupported: unavailable for this configuration"
+        );
+        ensure!(
+            (q.get("session").is_none() || q["session"] == self.session)
+                && (q.get("attachment").is_none()
+                    || q["attachment"] == self.attachment && q["session"] == self.session),
+            "stale: key or attachment changed"
+        );
+        if op == "prompt" && self.build.display {
+            return Ok(Some(self.panel.prompt.clone()));
+        }
+        if op == "prompt" {
+            return Ok(Some(self.pending.as_ref().map_or(Value::Null,|request|json!({"kind":"presence","purpose":"button","request":request,
+                "actions":self.actions().into_iter().filter(|a|matches!(*a,"touch"|"deny")).collect::<Vec<_>>(),
+                "session":self.session,"attachment":self.attachment}))));
+        }
+        if op == "claim" {
+            let token = match (&self.lease, q["lease"].as_str()) {
+                (None, None) => id()?,
+                (Some((token, _)), Some(s)) if token == s => token.clone(),
+                (_, Some(_)) => bail!("stale: expired lease"),
+                _ => bail!("busy: another controller owns input"),
+            };
+            self.lease = Some((token.clone(), Instant::now() + Duration::from_secs(15)));
+            return Ok(Some(json!({"lease":token,"seconds":15})));
+        }
+        if !matches!(op, "panel" | "frame" | "stop") {
+            ensure!(
+                self.lease.as_ref().map(|l| l.0.as_str()) == q["lease"].as_str(),
+                "busy: input belongs to another controller"
+            );
+        }
+        match op {
+            "stop" => {
+                self.stopped = true;
+            }
+            "step" => {
+                self.event("step", json!({"step":self.seq+1}));
+                return Ok(Some(json!({"step":self.seq})));
+            }
+            "yield" => self.release()?,
+            "touch" | "deny" if !self.build.display => {
+                let token = self.pending.as_deref().context("stale: no active prompt")?;
+                ensure!(q["request"] == token, "stale: request changed");
+                let line = format!(
+                    "{op} {}",
+                    token.rsplit('/').next().context("invalid request")?
+                );
+                self.engine()?.send(&line)?;
+                self.pending_end(if op == "touch" { "confirmed" } else { "denied" });
+            }
+            "button" => self.button(q)?,
+            "connect" => self.connect()?,
+            "disconnect" => self.disconnect()?,
+            "record" => {
+                ensure!(self.record.is_none(), "busy: recording already active");
+                let dir = Path::new(q["directory"].as_str().context("missing directory")?);
+                ensure!(dir.is_absolute(), "use an absolute recording directory");
+                let transport = if self.options.usbredir.is_some() {
+                    "usbredir"
+                } else {
+                    "usbip"
+                };
+                self.record = Some(Recording::new(
+                    dir,
+                    &self.session,
+                    &self.build.metadata,
+                    transport,
+                )?);
+                self.event("recording", json!({}));
+            }
+            "stop-recording" => {
+                let record = self.record.take().context("no recording")?;
+                let directory = record.directory.clone();
+                record.finish(true)?;
+                return Ok(Some(json!({"record":directory})));
+            }
+            "cancel-cycle" => self.series.as_mut().context("no series")?.cancelled = true,
+            "cycle" => {
+                let number = |field: &str, default: u64| {
+                    q.get(field)
+                        .map_or(Some(default), Value::as_u64)
+                        .context("invalid cycle option")
+                };
+                let count = number("count", 1)?;
+                let interval = number("interval", 0)?;
+                let timeout = number("timeout", 3600)?;
+                ensure!(
+                    (1..=1000).contains(&count)
+                        && self.connected
+                        && interval <= 60000
+                        && (1..=86400).contains(&timeout),
+                    "invalid cycle options or disconnected key"
+                );
+                self.series = Some(Series {
+                    worker: std::thread::current().id(),
+                    started: start,
+                    next: start,
+                    deadline: start + Duration::from_secs(timeout),
+                    interval: Duration::from_millis(interval),
+                    completed: 0,
+                    count,
+                    cancelled: false,
+                });
+                return self.advance_series();
+            }
+            "restore" | "power-cycle" => {
+                self.disconnect()?;
+                self.engine.take();
+                if op == "restore" {
+                    self.storage.restore()?;
+                }
+                self.event(op, json!({}));
+                self.boot()?;
+            }
+            _ => {
+                let engine = self.engine.as_mut().context("backend offline")?;
+                let result = self.panel.action(engine, op, q)?;
+                if !matches!(op, "frame" | "panel") {
+                    self.event("input", json!({"action":op,"request":self.pending}));
+                }
+                return Ok(Some(result));
+            }
+        }
+        Ok(Some(self.status()))
+    }
+    fn button(&mut self, q: &Value) -> Result<()> {
+        ensure!(self.connected, "state: key is disconnected");
+        let gesture = q["gesture"].as_str().context("missing gesture")?;
+        if matches!(gesture, "down" | "up") {
+            ensure!(self.lease.is_some(), "busy: claim input first");
+            if self.down.is_some() != (gesture == "down") {
+                self.edge(gesture)?
+            }
+            return Ok(());
+        }
+        let count = q["count"].as_u64().unwrap_or(1);
+        let duration =
+            q["duration"]
+                .as_u64()
+                .unwrap_or(if gesture == "click" { 120 } else { 1000 });
+        let interval = q["interval"].as_u64().unwrap_or(160);
+        ensure!(
+            matches!(gesture, "click" | "hold")
+                && self.down.is_none()
+                && (1..=10).contains(&count)
+                && (count == 1 || gesture == "click")
+                && (20..=10000).contains(&duration)
+                && (20..=5000).contains(&interval)
+                && duration * count + interval * (count - 1) <= 10000,
+            "invalid gesture or button already held"
+        );
+        for i in 0..count {
+            if i > 0 {
+                sleep(Duration::from_millis(interval))
+            }
+            self.edge("down")?;
+            sleep(Duration::from_millis(duration));
+            self.edge("up")?;
+        }
+        Ok(())
+    }
+    fn finish(&mut self, normal: bool) -> Result<()> {
+        let result = self.disconnect();
+        self.engine.take();
+        if let Some(record) = self.record.take() {
+            record.finish(normal && result.is_ok())?;
+        }
+        result
+    }
+}
+pub fn serve(options: NewKey) -> Result<()> {
+    let stopping = Arc::new(AtomicBool::new(false));
+    #[cfg(unix)]
+    for sig in [signal_hook::consts::SIGINT, signal_hook::consts::SIGTERM] {
+        signal_hook::flag::register(sig, stopping.clone())?;
+    }
+    let (_endpoint, listener) = ipc::bind(&options.target.path(true)?)?;
+    let owner = Owner::new(options)?;
+    let row = owner.status();
+    let shared = Arc::new(Mutex::new(owner));
+    ipc::listen(listener, &shared);
+    println!("{row}");
+    loop {
+        sleep(Duration::from_millis(15));
+        let mut owner = shared
+            .lock()
+            .map_err(|_| anyhow::anyhow!("owner stopped"))?;
+        if owner.stopped || stopping.load(Ordering::Relaxed) {
+            return owner.finish(true);
+        }
+        if let Err(e) = owner.tick() {
+            owner.finish(false)?;
+            return Err(e);
+        }
+    }
+}
+pub fn prepare(mut args: NewKey, dest: &Path) -> Result<Value> {
+    ensure!(
+        args.profile.is_some() && args.store.is_none() && !dest.exists(),
+        "use prepare DEST with a profile and a new destination"
+    );
+    let temp = tempfile::tempdir()?;
+    args.store = Some(temp.path().join("store"));
+    args.export_only = true;
+    let mut key = Owner::new(args)?;
+    key.finish(true)?;
+    let path = key.storage.root.clone();
+    drop(key);
+    store::snapshot(&path, dest)
+}

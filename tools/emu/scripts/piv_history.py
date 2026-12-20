@@ -57,7 +57,7 @@ class Backend:
         for port in range(self.port, self.port + (3 if self.args.image else 2)):
             with socket.socket() as probe:
                 probe.bind(("127.0.0.1", port))
-        command = [str(self.args.emulator), "--store", str(self.directory / "flash.store"),
+        command = [str(self.args.emulator), "raw", "--store", str(self.directory / "flash.store"),
                    "--fido-port", str(self.port), "--ccid-port", str(self.port + 1)]
         if self.args.image:
             command += ["--image", str(self.args.image), "--inspect-port", str(self.port + 2),

@@ -36,8 +36,7 @@ Use private directories. A copy contains the virtual key's credentials.
 
 Use the same backend for a store and its copies. The launcher checks
 recorded board, features and artifact hashes before opening the device.
-Prepared snapshots also carry hashes of the stored data. Keep a matching
-build with each baseline.
+Keep a matching build with each baseline.
 
 ## Choose a profile
 
@@ -49,40 +48,95 @@ For a test PIN save `pin.toml`.
 version = 1
 
 [fido]
-pin = { secret = "login" }
+pin = "04829071"
+min_pin_length = 6
+always_uv = true
 ```
 
-On Linux or macOS create a private TOML file outside the checkout
-with the key `login` and a disposable string value. Give the file mode
-0600. Keep it outside the store and cache. Prepare once, then start as
-many independent copies as needed.
+Use disposable values. Strings preserve leading zeros. To read a separate
+value instead, write `pin = { secret = "login" }` and create a private
+file containing `login = "04829071"`. On Unix give that file mode 0600
+and supply `--secrets path/to/values.toml`. Both sources use the same
+field checks. You can mix them in one profile.
 
 ```sh
-rsk-emu prepare seed --profile pin.toml --secrets "$HOME/test-key.toml"
+rsk-emu prepare seed --profile pin.toml
 rsk-emu start --restore seed
 ```
 
-Preparation uses the normal client interface, restarts the key and
-verifies the settings. Repeat `prepare` with `--backend picoem` and
-a different destination for a firmware seed. A one-off run can take
-`--profile` and `--secrets` directly. Use a new store with a profile.
-A configured host can prepare FIDO and display settings. PIV, OpenPGP
-and OATH provisioning require a Linux guest. PIN input requires a host
-that can check private file permissions.
+Preparation talks to the virtual key locally and verifies its settings
+after restart. Repeat with `--backend picoem` and a new destination for
+the firmware backend. Use `rsk-emu start --profile pin.toml` to prepare a
+fresh key directly. An existing store rejects a second profile.
 
-To inspect the bundled build, run `rsk-emu build --backend picoem`.
-For a custom feature, run the following from the matching Nix checkout.
+| Table | Initial values |
+|---|---|
+| `build` | `board` is `"default"` or `"waveshare-rp2350-touch-lcd-2.8"`. `features` lists Cargo features for the selected backend. |
+| `identity` | `chip_id` is a string of 16 hexadecimal digits. |
+| `usb` | Choose `vidpid = "RSKey"` or `"Yubikey5"`, or a numeric `vid` and `pid` pair. Optional fields include `manufacturer`, `product` and `interfaces`. Only native accepts an explicit `serial` string. |
+| `presence` | `timeout` sets the device's confirmation window in seconds (10–255, default 30). |
+| `device` | `pin` for the display board. You can also configure `fido.pin` on the same board. |
+| `fido` | `pin` for Client PIN, optional `min_pin_length` and `always_uv`. |
+| `piv` | `pin` and `puk`. |
+| `openpgp` | `user_pin` and `admin_pin`. |
+| `oath` | `password`. |
 
-```sh
-export RSK_LAB_SOURCE="git+file://$PWD"
-rsk-emu build --features strong-pin
-rsk-emu start --features strong-pin --offline
+## Select a build
+
+`rsk-emu build --profile pin.toml` reports the selected artifact and its
+hash. Both backends include the default configuration. To add a feature,
+use the matching RS-Key checkout and Nix on Linux or macOS. For example,
+save this as `conformance.toml`.
+
+```toml
+version = 1
+
+[build]
+features = ["fido-conformance"]
 ```
 
-The second command fills the local build cache. The last one requires
-an exact match. A profile can specify `build.features` instead of the
-CLI flag. A custom native executable (`--emulator`) or combined ELF
-(`--backend picoem --image`) must already have the features you need.
+```sh
+rsk-emu build --source . --profile conformance.toml
+rsk-emu start --offline --profile conformance.toml
+```
+
+Add `--backend picoem` to both commands for a firmware build. Only an
+explicit `build --source` can compile a missing artifact. Startup uses the
+installed defaults or a verified cache entry. To keep builds somewhere
+else, pass the same private directory with `--cache` to both commands.
+A different executable, board, backend or feature set needs its own entry.
+
+## Choose which interfaces the OS sees
+
+Save this profile as `fido.toml` to expose only FIDO HID. Add `"ccid"` to enable the card
+reader or `"otp"` for the OTP keyboard. Keep at least one of FIDO and
+CCID so an application can manage the key. Omitting `interfaces` exposes
+all three.
+
+```toml
+version = 1
+
+[usb]
+interfaces = ["fido"]
+
+[presence]
+timeout = 15
+```
+
+The emulator writes the hardware settings to a fresh virtual device,
+reads them back and reopens it. Picoem runs the firmware's own USB stack.
+A custom `--image` needs the default USB identity. The bundled firmware uses
+`rs-key-0001` as its USB serial. Set `identity.chip_id` when creating
+a key to choose the chip ID independently of the USB descriptor.
+
+```sh
+rsk-emu start --profile fido.toml --auto --auto-touch-ms 500
+```
+
+Here the emulator waits half a second before it answers each new button
+request. The key can still time out or receive a cancellation. A timeout
+on an SDK wait only stops that observation. Without `--auto`, approve
+requests manually. Display boards use the on-screen controls.
 
 ## Select the right instance
 
@@ -152,16 +206,111 @@ framing. Keep the path private. An attached controller can operate the
 same key without importing USB twice. Run
 `rsk-emu stop --control control/key` when finished.
 
+## Record a device session
+
+Start with `rsk-emu start --record reports` or use `rsk-emu record reports`
+on an existing key. In the window enter a directory and click **Record**.
+Use `rsk-emu inspect` to see recent events and the pending prompt.
+Run your application in the usual way. For a reconnect stress test run
+
+```sh
+rsk-emu cycle --count 100 --timeout 900
+rsk-emu stop-recording
+rsk-emu stop
+rsk-emu show-report reports
+```
+
+Each reconnect preserves flash. Use `rsk-emu cancel-cycle` from another
+terminal to interrupt the series. Timeouts use seconds and `--interval`
+uses milliseconds. For independent attempts on a disposable key,
+`rsk-emu restore` returns it to its original state. A persistent key
+rejects this operation. Reopen HID or PC/SC after each change.
+
+A recording has its own directory. If there are several, pass the one
+printed by `stop-recording`. Open `index.html` locally to filter events
+by request or iteration and step through the before and after states.
+`report.json` includes counts, elapsed milliseconds, median, p95 and
+maximum. `trace.zip` contains both files and a manifest. A truncated
+recording covers only the retained events. Check `complete` and `truncated`
+before comparing runs. The application or test runner determines success.
+
+## Revisit a failure
+
+Keep profiles, ELF files and private snapshots separately. Copy the
+desired archive to `failure.zip`. For a recording that began from the
+snapshot `seed` use
+
+```sh
+rsk-emu show-trace failure.zip
+rsk-emu codegen failure.zip --language python
+rsk-emu reproduce failure.zip --restore seed --record repeat
+```
+
+Use `--profile pin.toml` for a fresh configuration. This creates new
+credentials. A snapshot can preserve the original credentials. Reuse
+the recorded input mode, platform, transport and build. The command
+starts a separate disposable key and records its source session.
+Run the application steps yourself, then stop that key and run
+`rsk-emu compare failure.zip repeat`. Review the first divergent event,
+configuration and timings. Generated examples are suggestions. The
+emulator never executes instructions from the archive.
+
 ## External USB consumer
 
-`rsk-emu start --export-only` publishes a loopback USB/IP export.
-Use `export_port` from the response. For a Unix socket use
-`rsk-emu start --usbredir control/usb --auto` with a private parent directory.
-Point QEMU at that socket. The VM owner manages attachment and guest
-drivers. A listening export alone says
-nothing about guest HID or PC/SC readiness. Use the guest application
-to check those interfaces.
+To use an existing QEMU VM on the same Unix host, first create a private
+socket directory and start the emulator there.
 
-For protocol suites that speak directly to the Rust emulator,
-`rsk-emu raw --help` lists the low-level flags. Existing flag-only
-invocations such as `rsk-emu --touch` still run the Rust executable.
+```sh
+mkdir -m 700 control
+rsk-emu start --usbredir "$PWD/control/key.sock"
+```
+
+In the HMP monitor of a VM with a USB controller, substitute the absolute
+socket path. The QEMU build needs usbredir support.
+
+```text
+chardev-add socket,id=keylink,path=/absolute/path/control/key.sock
+device_add usb-redir,chardev=keylink,id=testkey
+```
+
+Use the application and USB drivers in the guest. The host can answer a
+request with `rsk-emu touch`. Remove the device with `device_del testkey`.
+Wait until `info usb` no longer lists `testkey`. Check `info chardev`.
+If `keylink` is still present, remove it with `chardev-remove keylink`.
+QEMU can remove it automatically when the device goes away. Repeat the
+two monitor commands to plug the same key back in, or run `rsk-emu stop`
+on the host when finished. The VM keeps running.
+
+Alternatively `rsk-emu start --export-only` listens on loopback. A USB/IP
+client in the same network namespace can import `rsk-emu` on the returned
+`export_port`. A VM needs its own route to this loopback service, such as a
+private forward. Keep the control socket on the emulator host. `listening`
+indicates an export and `usb` indicates an attachment. Only the importing
+OS can confirm its HID and card interfaces.
+
+## Linux container
+
+On Linux, build a local image containing the same executable and resources.
+
+```sh
+nix build .#rsk-emu-image
+docker load < result
+docker run -d --name testkey --network none rsk-emu:local
+docker exec testkey /bin/rsk-emu status
+docker stop testkey
+docker rm testkey
+```
+
+The default process is `serve --export-only`. A client container can
+share its loopback interface with `--network container:testkey`. Reading
+the USB descriptor works without a USB driver. Kernel import still requires
+a suitable controller and permissions in the importing OS. Docker Desktop
+runs Linux in a VM. Starting this image does not attach the device to macOS
+or Windows.
+
+To keep flash, mount a private directory with `-v "$PWD/data:/data"`
+and append `serve --export-only --store /data/key` after the image name.
+Reuse that mount, backend and build next time. Use `docker stop` to signal
+the foreground owner and allow time for cleanup. The loopback export
+ends with the container. For protocol tests, `rsk-emu raw --help` lists
+the separate low-level interface.

@@ -13,6 +13,8 @@ name = "rsk-emu"
 path = "src/main.rs"
 
 [features]
+# Optional, only for the historical low-level SDL panel.
+raw-sdl = ["embedded-graphics-simulator/with-sdl"]
 advertise-pqc = ["rsk-fido/advertise-pqc"]
 composite-pqc = ["rsk-fido/composite-pqc"]
 always-uv = ["rsk-fido/always-uv"]
@@ -34,6 +36,24 @@ security-trace = ["rsk-device/security-trace", "rsk-fido/assurance-trace"]
 # Only the in-tree crates: the emulator is the same applet code the firmware
 # runs, wired to a socket instead of USB. Host dependencies stay here.
 [dependencies]
+# Host-only command line, profiles and the versioned control socket.
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+tempfile = "3"
+getrandom = "0.4.3"
+base64 = "0.22"
+# Reader presence without resetting the smart card.
+pcsc = "2"
+# Factory provisioning uses the normal host PIN and OATH protocols.
+minicbor = { version = "2.3",features = ["std"] }
+pbkdf2 = "0.13"
+sha1 = "0.11"
+# Native window with a dynamically loaded graphics backend, and portable traces.
+eframe = { version = "0.32.3", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 rsk-sdk = { path = "../../crates/rsk-sdk" }
 rsk-fs = { path = "../../crates/rsk-fs" }
 rsk-usb = { path = "../../crates/rsk-usb" }
@@ -67,7 +87,7 @@ sequential-storage = { version = "=8.0.0", features = ["_test"] }
 rsk-display = { path = "../../crates/rsk-display" }
 rsk-ui = { path = "../../crates/rsk-ui" }
 embedded-graphics = "0.8"
-embedded-graphics-simulator = "0.7"
+embedded-graphics-simulator = { version = "0.7", default-features = false }
 # `std` is the feature that makes `Instant::now()` link off-target: it supplies a
 # real time driver, which is why the display flow's 231 deadline/debounce sites
 # needed no host-specific handling at all.
@@ -95,9 +115,16 @@ sha2 = { version = "0.10", features = ["compress"] }
 # Secure VERIFY keeps both the keypad entry and the assembled APDU in wiping buffers.
 rsk-secret = { path = "../../crates/rsk-secret" }
 
+[target.'cfg(unix)'.dependencies]
+signal-hook = "0.3"
+rustix = { version = "1", features = ["process"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Decode the IORegistry tree without parsing display text.
+plist = "1"
+
 [target.'cfg(windows)'.dependencies]
-# Safe access to the Windows system RNG for both host backends and the store.
-getrandom = "0.4.3"
+interprocess = "2"
 
 [dev-dependencies]
 # The OTP tests seed records through the same seals as the device.

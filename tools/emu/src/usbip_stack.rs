@@ -66,13 +66,41 @@ const YUBICO_PID: u16 = 0x0407;
 const YUBICO_MANUFACTURER: &str = "Yubico";
 const YUBICO_PRODUCT: &str = "YubiKey RSK OTP+FIDO+CCID";
 
-/// The four descriptor fields that follow the effective VID.
-const fn identity(yubico: bool) -> (u16, u16, &'static str, &'static str) {
-    if yubico {
+use crate::app::profile::Usb;
+static PROFILE: std::sync::OnceLock<Usb> = std::sync::OnceLock::new();
+fn usb() -> &'static Usb {
+    PROFILE.get_or_init(|| {
+        let Ok(raw) = std::env::var("RSK_EMU_USB_PROFILE") else {
+            return Usb::default();
+        };
+        let value: Usb =
+            serde_json::from_str(&raw).unwrap_or_else(|_| crate::die("invalid USB profile"));
+        value
+            .validate()
+            .unwrap_or_else(|_| crate::die("invalid USB settings"));
+        value
+    })
+}
+fn interfaces() -> Vec<[u8; 3]> {
+    ["otp", "fido", "ccid"]
+        .into_iter()
+        .zip(INTERFACES)
+        .filter_map(|(name, class)| usb().has(name).then_some(class))
+        .collect()
+}
+
+fn identity(yubico: bool) -> (u16, u16, &'static str, &'static str) {
+    let (vid, pid, maker, product) = if yubico {
         (YUBICO_VID, YUBICO_PID, YUBICO_MANUFACTURER, YUBICO_PRODUCT)
     } else {
         (VID, PID, MANUFACTURER, PRODUCT)
-    }
+    };
+    (
+        usb().vid.unwrap_or(vid),
+        usb().pid.unwrap_or(pid),
+        usb().manufacturer.as_deref().unwrap_or(maker),
+        usb().product.as_deref().unwrap_or(product),
+    )
 }
 
 /// Descriptor scratch, sized as the firmware sizes it.
@@ -267,7 +295,7 @@ pub fn device_info(yubico: bool) -> UsbDeviceInfo {
         device_protocol: 0,
         configuration_value: 1,
         num_configurations: 1,
-        num_interfaces: INTERFACES.len() as u8,
+        num_interfaces: interfaces().len() as u8,
     }
 }
 
@@ -302,43 +330,50 @@ fn declare<'d>(
     jobs: &Jobs,
     (atr, display): (&'static [u8], bool),
 ) -> (
-    HidWriter<'d, UsbIpDriver, KBD_RPT_SIZE>,
-    HidReaderWriter<'d, UsbIpDriver, HID_RPT_SIZE, HID_RPT_SIZE>,
-    Ccid<'d, UsbIpDriver, CardJobs>,
+    Option<HidWriter<'d, UsbIpDriver, KBD_RPT_SIZE>>,
+    Option<HidReaderWriter<'d, UsbIpDriver, HID_RPT_SIZE, HID_RPT_SIZE>>,
+    Option<Ccid<'d, UsbIpDriver, CardJobs>>,
 ) {
-    let kbd = HidWriter::new(
-        builder,
-        kbd_state,
-        HidConfig {
-            report_descriptor: rsk_usb::kbd::KEYBOARD_REPORT_DESCRIPTOR,
-            // The OTP frame protocol — the `ykman otp` transport — rides this
-            // interface's feature reports, exactly as on the board.
-            request_handler: otp.map(|h| h as &'d mut dyn embassy_usb::class::hid::RequestHandler),
-            poll_ms: 10,
-            max_packet_size: KBD_RPT_SIZE as u16,
-            hid_subclass: HidSubclass::No,
-            hid_boot_protocol: HidBootProtocol::None,
-        },
-    );
-    let fido = HidReaderWriter::new(
-        builder,
-        fido_state,
-        HidConfig {
-            report_descriptor: FIDO_REPORT_DESCRIPTOR,
-            request_handler: None,
-            poll_ms: 1,
-            max_packet_size: HID_RPT_SIZE as u16,
-            hid_subclass: HidSubclass::No,
-            hid_boot_protocol: HidBootProtocol::None,
-        },
-    );
-    let ccid = Ccid::new(
-        builder,
-        CardJobs(jobs.clone()),
-        atr,
-        u8::from(display),
-        ccid_buffers,
-    );
+    let kbd = usb().has("otp").then(|| {
+        HidWriter::new(
+            builder,
+            kbd_state,
+            HidConfig {
+                report_descriptor: rsk_usb::kbd::KEYBOARD_REPORT_DESCRIPTOR,
+                // The OTP frame protocol — the `ykman otp` transport — rides this
+                // interface's feature reports, exactly as on the board.
+                request_handler: otp
+                    .map(|h| h as &'d mut dyn embassy_usb::class::hid::RequestHandler),
+                poll_ms: 10,
+                max_packet_size: KBD_RPT_SIZE as u16,
+                hid_subclass: HidSubclass::No,
+                hid_boot_protocol: HidBootProtocol::None,
+            },
+        )
+    });
+    let fido = usb().has("fido").then(|| {
+        HidReaderWriter::new(
+            builder,
+            fido_state,
+            HidConfig {
+                report_descriptor: FIDO_REPORT_DESCRIPTOR,
+                request_handler: None,
+                poll_ms: 1,
+                max_packet_size: HID_RPT_SIZE as u16,
+                hid_subclass: HidSubclass::No,
+                hid_boot_protocol: HidBootProtocol::None,
+            },
+        )
+    });
+    let ccid = usb().has("ccid").then(|| {
+        Ccid::new(
+            builder,
+            CardJobs(jobs.clone()),
+            atr,
+            u8::from(display),
+            ccid_buffers,
+        )
+    });
     (kbd, fido, ccid)
 }
 
@@ -347,7 +382,7 @@ fn usb_config(yubico: bool) -> UsbConfig<'static> {
     let mut config = UsbConfig::new(vid, pid);
     config.manufacturer = Some(manufacturer);
     config.product = Some(product);
-    config.serial_number = Some(SERIAL);
+    config.serial_number = Some(usb().serial.as_deref().unwrap_or(SERIAL));
     config.max_power = 100;
     config.max_packet_size_0 = 64;
     config.device_release = crate::bcd::BCD_DEVICE;
@@ -378,7 +413,7 @@ impl Backend for PoweredPort {
     }
 
     fn interfaces(&self) -> Vec<[u8; 3]> {
-        INTERFACES.to_vec()
+        interfaces()
     }
 }
 
@@ -459,16 +494,23 @@ pub fn serve(
         (atr, display),
     );
     let mut usb = builder.build();
-    let (reader, writer) = fido.split();
-    let mut ctap = CtapHid::new(
-        reader,
-        writer,
-        HidJobs(jobs.clone()),
-        up_pending,
-        request_cancel,
-        Box::leak(Box::new(rsk_usb::ctaphid::Buffers::new())),
-    );
+    let ctap_jobs = jobs.clone();
+    let ctap_task = async move {
+        let Some(fido) = fido else {
+            return std::future::pending::<()>().await;
+        };
+        let (reader, writer) = fido.split();
+        let mut ctap = CtapHid::new(
+            reader,
+            writer,
+            HidJobs(ctap_jobs),
+            up_pending,
+            request_cancel,
+            Box::leak(Box::new(rsk_usb::ctaphid::Buffers::new())),
+        );
 
+        ctap.run().await;
+    };
     let port = PoweredPort {
         otp: otp.clone(),
         inner: port,
@@ -479,12 +521,23 @@ pub fn serve(
 
     crate::park::block_on(embassy_futures::join::join4(
         usb.run(),
-        ctap.run(),
-        ccid.run(),
-        embassy_futures::join::join(
-            crate::otp_kbd::run(otp, jobs, signals),
-            crate::otp_kbd::write_keys(&mut kbd),
-        ),
+        ctap_task,
+        async {
+            if let Some(c) = &mut ccid {
+                c.run().await;
+            }
+            std::future::pending::<()>().await
+        },
+        async {
+            if let Some(kbd) = &mut kbd {
+                embassy_futures::join::join(
+                    crate::otp_kbd::run(otp, jobs, signals),
+                    crate::otp_kbd::write_keys(kbd),
+                )
+                .await;
+            }
+            std::future::pending::<()>().await
+        },
     ));
 }
 

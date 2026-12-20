@@ -3,11 +3,11 @@
 
 { lib }:
 lib.fileset.toSource {
-  root = ../tools/lab;
-  fileset = lib.fileset.difference (lib.fileset.fileFilter (f: f.hasExt "py") ../tools/lab) (
+  root = ../tests/compat/guest;
+  fileset = lib.fileset.difference (lib.fileset.fileFilter (f: f.hasExt "py") ../tests/compat/guest) (
     lib.fileset.unions [
-      ../tools/lab/tests
-      ../tools/lab/examples
+      ../tests/compat/guest/tests
+      ../tests/compat/guest/examples
     ]
   );
 }

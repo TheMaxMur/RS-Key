@@ -26,6 +26,7 @@ mod transport;
 mod trng;
 mod usb;
 mod watchdog;
+#[cfg(feature = "raw-sdl")]
 mod window;
 mod xip;
 

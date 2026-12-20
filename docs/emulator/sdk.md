@@ -43,9 +43,9 @@ input lease. The controller releases the button if the lease expires.
 The SDK releases its lease on close. A new USB attachment invalidates
 the old gesture.
 
-For an existing key start `rsk-emu gui --control control/key`. Make
-`control` with mode 0700 first. Use
-**Return control** in the window if it holds input. Start a registration
+For an existing key, use its `control` path from `rsk-emu status`.
+For the example below, first create `control` with mode 0700 and run
+`rsk-emu start --control control/key`. Start a registration
 in your app, then run the test below while the request is pending.
 
 ```python
@@ -59,8 +59,7 @@ with Emulator.attach(Path("control/key")) as key:
     confirm(key)
 ```
 
-Closing a borrowed client leaves the key running. Take control again
-in the window. To manage a persistent key yourself, pass `store=Path("demo")`
+Closing a borrowed client leaves the key running. The desktop can still operate it. To manage a persistent key yourself, pass `store=Path("demo")`
 to `Emulator`. After the context exits, call `owner.snapshot(Path("copy"))`
 on the owner. Pass `restore=Path("copy")` to a new owner to start a copy.
 
@@ -127,3 +126,180 @@ async function confirm(key: Device) {
 | Start a key | The SDK, `rsk-emu` and the OS USB client for host attachment |
 | Control an existing key | The SDK and access to its local control endpoint |
 | Use framework fixtures | Install pytest or Playwright separately |
+
+## Restore a baseline and keep the evidence
+
+Set up a profile once with `rsk-emu prepare seed --profile pin.toml`.
+Use `restore` for independent attempts. Use `cycle` to investigate
+reconnection while keeping changes made since the start.
+
+```python
+from rs_key import Emulator
+
+with Emulator(restore="seed") as key:
+    folder = key.start_recording("reports")
+    try:
+        key.cycle(3)
+        print(key.wait().hid)
+        key.restore()
+        print(key.wait().hid)
+    finally:
+        key.stop_recording()
+    print(folder / "index.html")
+```
+
+For the entire session, pass `record="reports"` when creating the owner.
+In TypeScript pass `{restore: "seed", record: "reports"}` and use
+`await key.cycle(3)` and `await key.restore()`. To record a shorter interval
+use `await key.startRecording("reports")` and `await key.stopRecording()`.
+See [how to compare a repeat with the original](control.md#revisit-a-failure).
+
+## Multiple devices and recordings
+
+Open an independent owner for each key. Use the HID path from each
+device when a client needs to distinguish them. Keep one owner per
+writable store. These two instances start from the same snapshot.
+
+```python
+import json
+from rs_key import Emulator
+
+first = Emulator(restore="seed", auto=True, auto_touch_ms=500, record="reports")
+with first as blue, Emulator(restore="seed") as green:
+    assert blue.wait().hid != green.wait().hid
+    blue.cycle()
+    blue.restore()
+
+report = json.loads((first.recording / "report.json").read_text())
+archive = first.recording / "trace.zip"
+print(report["complete"], archive)
+```
+
+Use `async with` and await each operation in Python's async API.
+In TypeScript close each owner even if the second start fails.
+
+```typescript
+import { Emulator } from "@rs-key/sdk"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+
+const blue = await Emulator.start({restore: "seed", auto: true, autoTouchMs: 500, record: "reports"})
+try {
+  const green = await Emulator.start({restore: "seed"})
+  try {
+    console.log((await blue.device.status()).hid, (await green.device.status()).hid)
+    await blue.device.cycle()
+    await blue.device.restore()
+  } finally {
+    await green.close()
+  }
+} finally {
+  await blue.close()
+}
+const report = JSON.parse(await readFile(join(blue.recording!, "report.json"), "utf8"))
+console.log(report.complete, join(blue.recording!, "trace.zip"))
+```
+
+## pytest
+
+Install the wheel with its `pytest` extra. The plugin supplies a fresh
+`rskey` fixture for each attempt. In a project with an existing test,
+pass `rskey.wait().hid` to the application or let the OS enumerate the
+virtual key. Here is a connection test.
+
+```python
+def test_reconnect(rskey):
+    before = rskey.status()
+    rskey.cycle()
+    after = rskey.wait()
+    assert after.session == before.session
+    assert after.attachment > before.attachment
+```
+
+```sh
+pytest --rskey-backend both --rskey-trace retain-on-failure --rskey-artifacts reports
+```
+
+Use `--rskey-trace on` to keep successful attempts too. The default is
+`off`. The plugin adds the HTML path to the pytest result. Pass
+`--rskey-restore seed` for a baseline matching the selected backend,
+or `--rskey-profile pin.toml` for a new registration each time.
+`--rskey-socket` borrows an existing owner with its original settings.
+
+## Playwright
+
+Install `@playwright/test` in the consuming project. The optional fixture
+uses the real USB path on the same machine as the browser.
+
+```ts
+import { test, expect } from "@rs-key/sdk/playwright"
+
+test.use({keyOptions: {backend: "native", trace: "retain-on-failure"}})
+
+test("USB reconnect", async ({ securityKey }) => {
+  const before = await securityKey.ready()
+  await securityKey.cycle()
+  const after = await securityKey.ready()
+  expect(after.attachment).toBeGreaterThan(before.attachment)
+})
+```
+
+The framework owns the test, retry and browser. Each retained attempt has
+an HTML report and ZIP attachment alongside its USB metadata. This fixture
+also works with a `page` fixture. A complete login test still needs to
+check the application's result at the relying party.
+
+## CI on a workstation or a dedicated runner
+
+Install the OS client and the executable on the runner first. Check that
+its user can import USB and access the HID devices. Keep the application
+steps on the same machine. Give concurrent jobs distinct names and
+record directories. The following snippets only manage the key. Pick
+the test step in your project and keep cleanup in the same job.
+
+**GitHub Actions** on a self-hosted runner
+
+```yaml
+steps:
+  - run: rsk-emu start --name ci --auto --record reports
+  # Insert the application's steps here.
+  - if: always()
+    run: rsk-emu stop --name ci
+```
+
+**GitLab CI** on a shell executor
+
+```yaml
+usb:
+  script:
+    - rsk-emu start --name ci --backend picoem --auto --record reports
+    # Insert the application's steps here.
+  after_script:
+    - rsk-emu stop --name ci
+  artifacts:
+    when: always
+    paths: [reports/]
+```
+
+**Jenkins** on a Unix agent
+
+```groovy
+stage('USB') {
+  steps {
+    sh 'rsk-emu start --name ci --auto --record reports'
+    // Insert the application's steps here.
+  }
+  post {
+    always {
+      sh 'rsk-emu stop --name ci'
+      archiveArtifacts artifacts: 'reports/**'
+    }
+  }
+}
+```
+
+These examples assume an exclusive runner. On a shared machine use
+the returned session ID with `stop --session`, or let the SDK scope the
+owner. A hard-killed agent can miss cleanup. Inspect `rsk-emu list` and
+verify the session before stopping any remaining key. A hosted runner's
+driver support needs separate verification.

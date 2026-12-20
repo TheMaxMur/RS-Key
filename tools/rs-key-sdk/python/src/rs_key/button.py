@@ -3,7 +3,7 @@
 
 """Leased edges and owner-timed gestures on one specific attachment."""
 
-from .device import LabError
+from .device import DeviceError
 
 
 class Button:
@@ -15,13 +15,13 @@ class Button:
     def _address(self):
         row = self.key.status()
         if "button" not in row.capabilities.actions:
-            raise LabError("unsupported", "start a button board with free_button=True")
+            raise DeviceError("unsupported", "start a button board with free_button=True")
         return dict(session=row.session, attachment=row.attachment)
 
     def pressed(self) -> bool:
         row = self.key.status()
         if row.button is None:
-            raise LabError("unsupported", "no button state")
+            raise DeviceError("unsupported", "no button state")
         return row.button
 
     def down(self):
@@ -38,7 +38,7 @@ class Button:
 
     def up(self):
         if not self._lease:
-            raise LabError("stale", "this client has no held button")
+            raise DeviceError("stale", "this client has no held button")
         try:
             self.key.request("button", gesture="up", lease=self._lease, **self._target)
         finally:
@@ -49,7 +49,7 @@ class Button:
         if lease:
             try:
                 self.key.request("yield", lease=lease, **self._target)
-            except LabError as error:
+            except DeviceError as error:
                 if error.code not in ("stale", "busy"):
                     raise
 

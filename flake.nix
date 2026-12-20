@@ -64,7 +64,6 @@
             pkgs
             nixpkgs
             toolchain
-            sdl2
             firmware
             ;
           sourceRoot = self.outPath;
@@ -82,26 +81,9 @@
           firmware.packages
           // apps'.packages
           // {
-            rsk-emu = lab.emulator false;
-            rsk-emu-ui = lab.emulator true;
-            rs-key-lab-host = lab.hostLauncher;
-            rs-key-lab-ui = pkgs.writeShellScriptBin "rs-key-lab" ''
-              export RSK_LAB_TK=${pkgs.python3.withPackages (ps: [ ps.tkinter ])}/bin/python
-              exec ${self.packages.${system}.rs-key-lab}/bin/rs-key-lab "$@"
-            '';
+            rsk-emu = lab.emulator;
             rs-key-sdk = import ./nix/rs-key-sdk.nix { inherit pkgs; };
             ccid-rs-key = import ./nix/ccid.nix { inherit pkgs; };
-          }
-          // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-            rs-key-lab-device = lab.device;
-            rs-key-lab = pkgs.writeShellScriptBin "rs-key-lab" ''
-              export RSK_LAB_REV=${self.rev or ""}
-              export RSK_LAB_FONT=${./third_party/ibm-plex/font_data.rs}
-              export RSK_LAB_RESOURCES=${lab.resources}
-              exec ${pkgs.python3.withPackages (ps: [ ps.fido2 ])}/bin/python -B ${
-                import ./nix/lab-runtime.nix { inherit (pkgs) lib; }
-              }/container.py "$@"
-            '';
           }
           # The guest for the USB-stack suites. Linux only — it exists to own a
           # `vhci_hcd`, and there is no such thing to own elsewhere.
@@ -115,12 +97,20 @@
               inherit (hostTools) rskPython;
               smoke = true;
             };
-            rs-key-lab-device = lab.device;
-            rs-key-lab-elf = lab.imageElf;
-            rs-key-lab-guest = lab.guest;
-            rs-key-lab = lab.launcher;
-            rs-key-lab-image = lab.image;
-            rs-key-lab-builder = lab.builder;
+            # Private regression fixtures for the project's existing guest matrix.
+            rs-key-tests-runner = lab.launcher;
+            rsk-emu-image = pkgs.dockerTools.buildLayeredImage {
+              name = "rsk-emu";
+              tag = "local";
+              contents = [ lab.emulator ];
+              extraCommands = "mkdir -m 1777 tmp";
+              config = {
+                Entrypoint = [ "/bin/rsk-emu" ];
+                Cmd = [ "serve" "--export-only" ];
+              };
+            };
+            rs-key-tests-image = lab.image;
+            rs-key-tests-builder = lab.builder;
             usbip-vm = import ./nix/usbip-vm.nix {
               inherit nixpkgs system sdl2;
               inherit (hostTools) rskPython;
@@ -128,7 +118,7 @@
             };
           };
         lib = firmware.lib // {
-          labBuild = lab.build;
+          emulatorBuild = lab.build;
           labSource = lab.source;
         };
         apps = apps'.apps;

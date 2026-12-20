@@ -7,7 +7,7 @@ Use Python 3.10 or later. Run `python -m pip install .` here or
 install one `rs-key-sdk` wheel. Add the `pytest` extra for fixtures.
 
 To control a single virtual USB key, put `rsk-emu` on PATH and set up
-your OS USB client. Your own tests can use the key without Lab, Docker,
+your OS USB client. Your own tests can use the key without Docker,
 QEMU or pytest.
 
 ```python

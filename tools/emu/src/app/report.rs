@@ -1,0 +1,445 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+//! Device observations only. An application owns its assertions and test verdicts.
+use super::*;
+use std::collections::BTreeMap;
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
+const MAX: usize = 4096;
+const MAX_BYTES: u64 = 4 * 1024 * 1024;
+pub struct Recording {
+    pub directory: PathBuf,
+    data: Value,
+    rows: Vec<Value>,
+    overflow: bool,
+    start: Instant,
+}
+impl Recording {
+    pub fn new(root: &Path, session: &str, build: &Value, transport: &str) -> Result<Self> {
+        let mut directory = std::path::absolute(root)?.join(session);
+        if directory.exists() {
+            directory.set_file_name(id()?);
+        }
+        store::private(&directory)?;
+        ensure!(
+            directory.read_dir()?.next().is_none(),
+            "recording already exists"
+        );
+        let mut data = json!({"version":2,"session":session,"build":build,"transport":transport,
+            "backend":build["backend"],"clock":"monotonic-ms","os":std::env::consts::OS,"arch":std::env::consts::ARCH,
+            "started":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs()});
+        if let Ok(source) = std::env::var("RSK_EMU_SOURCE_SESSION")
+            && source.len() == 32
+            && source.bytes().all(|c| c.is_ascii_hexdigit())
+        {
+            data["source_session"] = json!(source);
+        }
+        let mut r = Self {
+            directory,
+            data,
+            rows: vec![],
+            overflow: false,
+            start: Instant::now(),
+        };
+        r.add(&json!({"event":"start"}));
+        r.save(false)?;
+        Ok(r)
+    }
+    pub fn add(&mut self, row: &Value) {
+        if self.rows.len() >= MAX - 1 {
+            self.overflow = true;
+            return;
+        }
+        let mut item = json!({"ms":self.start.elapsed().as_millis(),"event":row["event"]});
+        for key in [
+            "seq",
+            "attachment",
+            "request",
+            "down",
+            "iteration",
+            "step",
+            "elapsed_ms",
+            "completed",
+            "count",
+            "kind",
+            "purpose",
+            "action",
+            "usb",
+        ] {
+            if let Some(value) = row.get(key) {
+                item[key] = value.clone();
+            }
+        }
+        let before = self
+            .rows
+            .last()
+            .map(|r| r["after"].clone())
+            .unwrap_or_else(|| json!({"usb":false,"attachment":0,"waiting":false}));
+        let mut after = before.clone();
+        for field in ["usb", "attachment", "down"] {
+            if let Some(value) = row.get(field) {
+                after[field] = value.clone();
+            }
+        }
+        match row["event"].as_str() {
+            Some("waiting" | "prompt") => after["waiting"] = json!(true),
+            Some("confirmed" | "cancelled" | "denied" | "timeout" | "prompt-closed") => {
+                after["waiting"] = json!(false)
+            }
+            _ => {}
+        }
+        item["before"] = before;
+        item["after"] = after;
+        self.rows.push(item);
+    }
+    pub fn save(&mut self, complete: bool) -> Result<()> {
+        self.data["complete"] = json!(complete);
+        self.data["truncated"] = json!(self.overflow);
+        self.data["duration_ms"] = json!(self.start.elapsed().as_millis());
+        self.data["stats"] = summary(&self.rows);
+        self.data["events"] = Value::Array(self.rows.clone());
+        let data = serde_json::to_string(&self.data)?;
+        ensure!(
+            data.len() <= MAX_BYTES as usize,
+            "device recording too large"
+        );
+        let html =
+            include_str!("report.html").replace("REPORT_JSON", &data.replace('<', "\\u003c"));
+        let mut archive = ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let manifest = serde_json::to_string(&json!({"format":"rsk-emu","version":2,
+            "files":{"report.json":"device configuration, summary and events","index.html":"offline viewer"},
+            "origin":self.data["build"]["origin"],"custom_image":self.data["build"]["custom_image"],
+            "private_state_included":false}))?;
+        for (name, bytes) in [
+            ("manifest.json", manifest.as_bytes()),
+            ("report.json", data.as_bytes()),
+            ("index.html", html.as_bytes()),
+        ] {
+            if name != "manifest.json" {
+                write(&self.directory, name, bytes)?;
+            }
+            archive.start_file(name, SimpleFileOptions::default())?;
+            archive.write_all(bytes)?;
+        }
+        write(
+            &self.directory,
+            "trace.zip",
+            &archive.finish()?.into_inner(),
+        )?;
+        self.data["events"] = Value::Null;
+        Ok(())
+    }
+    pub fn finish(mut self, normal: bool) -> Result<()> {
+        self.rows.push(
+            json!({"event":if normal{"stopped"}else{"lost"},"ms":self.start.elapsed().as_millis()}),
+        );
+        self.save(normal)
+    }
+}
+fn write(dir: &Path, name: &str, body: &[u8]) -> Result<()> {
+    let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
+    tmp.write_all(body)?;
+    tmp.persist(dir.join(name))?;
+    Ok(())
+}
+fn summary(rows: &[Value]) -> Value {
+    let mut counts = BTreeMap::new();
+    let mut requests = BTreeMap::new();
+    let mut waits = vec![];
+    let mut cycles = vec![];
+    for row in rows {
+        let Some(event) = row["event"].as_str() else {
+            continue;
+        };
+        if event == "cycle-ready"
+            && let Some(n) = row["elapsed_ms"].as_u64()
+        {
+            cycles.push(n);
+        }
+        *counts.entry(event).or_insert(0_u64) += 1;
+        if let (Some(request), Some(ms)) = (row["request"].as_str(), row["ms"].as_u64()) {
+            match event {
+                "waiting" | "prompt" => {
+                    requests.entry(request).or_insert(ms);
+                }
+                "confirmed" | "denied" | "cancelled" | "timeout" | "prompt-closed" => {
+                    if let Some(t) = requests.remove(request) {
+                        waits.push(ms.saturating_sub(t))
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    fn timings(mut values: Vec<u64>) -> Value {
+        values.sort_unstable();
+        let quantile =
+            |percent: usize| values.get((values.len() * percent).div_ceil(100).saturating_sub(1));
+        json!({"n":values.len(),"median":quantile(50),"p95":quantile(95),"max":values.last()})
+    }
+    json!({"counts":counts,"presence_ms":timings(waits),"reconnect_ms":timings(cycles)})
+}
+pub fn load(path: &Path) -> Result<Value> {
+    let mut file = path.to_owned();
+    if path.is_dir() {
+        file = path.join("report.json");
+        if !file.exists() {
+            let found = fs::read_dir(path)?
+                .filter_map(|e| e.ok())
+                .map(|e| e.path().join("report.json"))
+                .filter(|p| p.is_file())
+                .collect::<Vec<_>>();
+            ensure!(found.len() == 1, "select one recording directory");
+            file = found[0].clone();
+        }
+    }
+    let mut data = vec![];
+    let input = File::open(&file)?;
+    if file.extension().is_some_and(|s| s == "zip") {
+        let mut zip = ZipArchive::new(input)?;
+        let name = if zip
+            .file_names()
+            .any(|n| n.is_ok_and(|name| name == "report.json"))
+        {
+            "report.json"
+        } else {
+            "trace.json"
+        };
+        zip.by_name(name)?
+            .take(MAX_BYTES + 1)
+            .read_to_end(&mut data)?;
+    } else {
+        input.take(MAX_BYTES + 1).read_to_end(&mut data)?;
+    }
+    ensure!(data.len() <= MAX_BYTES as usize, "report too large");
+    let value: Value = serde_json::from_slice(&data)?;
+    ensure!(
+        matches!(value["version"].as_u64(), Some(1 | 2)),
+        "unsupported report version"
+    );
+    let rows = value["events"].as_array().context("missing events")?;
+    let mut last = 0;
+    for row in rows {
+        let ms = row["ms"].as_u64().context("missing event timestamp")?;
+        ensure!(
+            row["event"].is_string() && ms >= last,
+            "invalid event order"
+        );
+        last = ms;
+    }
+    ensure!(
+        !rows.is_empty() && rows.len() <= MAX,
+        "invalid timeline size"
+    );
+    Ok(value)
+}
+pub fn show(path: &Path, timeline: bool) -> Result<Value> {
+    let mut data = load(path)?;
+    if !timeline {
+        data["stats"] = summary(data["events"].as_array().context("events")?);
+        data.as_object_mut().context("report")?.remove("events");
+        data["source"] = json!(path);
+    }
+    Ok(data)
+}
+#[derive(Clone, Copy, ValueEnum)]
+pub enum Language {
+    Cli,
+    Python,
+    TypeScript,
+}
+
+fn template(event: &str, lang: Language) -> Option<&'static str> {
+    let lines = match event {
+        "connected" => ["rsk-emu connect", "key.connect()", "await key.connect()"],
+        "disconnected" => [
+            "rsk-emu disconnect",
+            "key.disconnect()",
+            "await key.disconnect()",
+        ],
+        "confirmed" => [
+            "rsk-emu touch",
+            "key.touch(key.wait_for_touch())",
+            "await key.presence().touch()",
+        ],
+        "denied" => [
+            "rsk-emu deny",
+            "key.deny(key.wait_for_touch())",
+            "await key.presence().deny()",
+        ],
+        "restore" => ["rsk-emu restore", "key.restore()", "await key.restore()"],
+        "power-cycle" => [
+            "rsk-emu restart",
+            "key.power_cycle()",
+            "await key.powerCycle()",
+        ],
+        "enter-pin" => [
+            "rsk-emu enter-pin --pin-file <private-file>",
+            "key.pin(purpose).enter(test_pin)",
+            "await key.pin(purpose).enter(testPin)",
+        ],
+        _ => return None,
+    };
+    Some(match lang {
+        Language::Cli => lines[0],
+        Language::Python => lines[1],
+        Language::TypeScript => lines[2],
+    })
+}
+
+pub fn codegen(path: &Path, language: Language) -> Result<()> {
+    let data = load(path)?;
+    let mut disconnected = false;
+    let rows = data["events"].as_array().context("events")?;
+    for (i, row) in rows.iter().enumerate() {
+        let mut event = row["event"].as_str().unwrap_or_default();
+        if event == "disconnected"
+            && rows
+                .get(i + 1)
+                .is_some_and(|next| next["event"] == "stopped")
+        {
+            continue;
+        }
+        if event == "connected" && !disconnected {
+            continue;
+        }
+        if event == "connected" || event == "disconnected" {
+            disconnected = event == "disconnected";
+        }
+        if event == "input" && row["action"] == "enter-pin" {
+            event = "enter-pin";
+        }
+        if let Some(line) = template(event, language) {
+            println!("{line}");
+        }
+    }
+    Ok(())
+}
+
+pub fn compare(original: &Path, repeat: &Path) -> Result<Value> {
+    let a = load(original)?;
+    let b = load(repeat)?;
+    let left = a["events"].as_array().context("events")?;
+    let right = b["events"].as_array().context("events")?;
+    let mut differences = 0;
+    let mut first = None;
+    for i in 0..left.len().max(right.len()) {
+        let l = &a["events"][i];
+        let r = &b["events"][i];
+        if ["event", "action", "purpose", "iteration", "usb", "down"]
+            .iter()
+            .any(|k| l[*k] != r[*k])
+        {
+            differences += 1;
+            first.get_or_insert(i);
+        }
+    }
+    let changed: Vec<_> = ["os", "arch", "transport", "backend", "build"]
+        .into_iter()
+        .filter(|k| a[*k] != b[*k])
+        .collect();
+    Ok(
+        json!({"configuration_changes":changed,"first_difference":first,"different_events":differences,
+        "duration_ms":[a["duration_ms"],b["duration_ms"]],"stats":[summary(left),summary(right)],
+        "full_history":a["complete"]==true && b["complete"]==true && a["truncated"]==false && b["truncated"]==false}),
+    )
+}
+
+pub fn reproduce(path: &Path, mut key: NewKey) -> Result<Value> {
+    let data = load(path)?;
+    ensure!(data["version"] == 2, "legacy trace is view-only");
+    ensure!(
+        key.store.is_none(),
+        "reproduction must use a disposable copy"
+    );
+    let source = data["session"].as_str().context("missing source session")?;
+    ensure!(
+        source.len() == 32 && source.bytes().all(|b| b.is_ascii_hexdigit()),
+        "invalid source session"
+    );
+    ensure!(
+        data["os"] == std::env::consts::OS && data["arch"] == std::env::consts::ARCH,
+        "different platform"
+    );
+    key.backend = match data["backend"].as_str() {
+        Some("native") => Backend::Native,
+        Some("picoem") => Backend::Picoem,
+        _ => bail!("unknown backend"),
+    };
+    let origin = &data["build"]["origin"];
+    ensure!(
+        origin != "snapshot" || key.restore.is_some(),
+        "supply the original --restore snapshot separately"
+    );
+    ensure!(
+        origin != "profile" || key.restore.is_some() || key.profile.is_some(),
+        "supply the original --profile or --restore snapshot separately"
+    );
+    ensure!(
+        data["build"]["custom_image"] != true || key.image.is_some(),
+        "supply the recorded --image separately"
+    );
+    ensure!(
+        origin == "factory" || origin == "snapshot" || origin == "profile",
+        "missing initial configuration"
+    );
+    ensure!(
+        data["transport"]
+            == if key.usbredir.is_some() {
+                "usbredir"
+            } else {
+                "usbip"
+            },
+        "different transport"
+    );
+    ensure!(
+        data["build"]["host"] == (!key.export_only && key.usbredir.is_none()),
+        "different host attachment policy"
+    );
+    if key.profile.is_none()
+        && key.restore.is_none()
+        && key.board.is_none()
+        && data["build"]["board"] == profile::DISPLAY
+    {
+        key.board = Some("display".into());
+    }
+    ensure!(
+        data["build"]["auto_touch_ms"].as_u64().unwrap_or_default() == u64::from(key.auto_touch_ms),
+        "different automatic response delay"
+    );
+    let build = profile::resolve(&key)?;
+    for field in [
+        "version",
+        "sha256",
+        "board",
+        "features",
+        "interfaces",
+        "presence",
+        "vid",
+        "pid",
+    ] {
+        ensure!(
+            data["build"][field] == build.metadata[field],
+            "different build: {field}"
+        );
+    }
+    if key.record.is_none() {
+        key.record = Some(PathBuf::from("artifacts"));
+    }
+    let mut result = spawn_owner(&key, Some(source))?;
+    result["source_session"] = data["session"].clone();
+    result["mode"] = json!(if key.restore.is_some() {
+        "snapshot"
+    } else {
+        "configuration"
+    });
+    result["instructions"] =
+        json!("Open the timeline and perform the application steps again. No input was replayed.");
+    Ok(result)
+}
+
+#[cfg(test)]
+#[path = "report_tests.rs"]
+mod tests;

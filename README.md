@@ -202,34 +202,30 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/testing.md](docs/testing.md).
 
 [RS-Key Emulator](docs/emulator/overview.md) connects a virtual key
 directly to your workstation. After setting up the OS USB client, launch
-the window from a checkout on Linux or macOS and click **Connect**.
+the window from a checkout on Linux or macOS and click **Start key**.
 
 ```sh
-nix run .#rsk-emu-ui -- gui
+nix run .#rsk-emu
 ```
 
-Run your application normally. Choose native for the Rust applets or
-picoem to boot the firmware. See [Windows setup](docs/emulator/overview.md#windows-folder)
-and the [RS-Key SDK](docs/emulator/sdk.md) for your own tests.
-
-`tools/emu` runs the same `crates/rsk-*` applet code a real key runs — FIDO2/U2F,
-PIV, OpenPGP, OATH — over sockets instead of USB, so the protocol test suites
-work with nothing plugged in:
+Run your application normally. Choose **Native** for the Rust applets or
+**Picoem** to boot the firmware. The same executable supports the terminal,
+including on a machine without a graphical session.
 
 ```sh
-nix develop -c ./scripts/testing/emu-suites.sh          # every suite that needs no board
-cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --display
+rsk-emu start
+rsk-emu status
+rsk-emu touch
+rsk-emu stop
 ```
 
-`--display` opens the trusted screen in a window: the whole flow, not a viewer,
-so the Approve/Deny ceremony can be tried with a mouse. On Linux, `--usbip`
-attaches it to the kernel as a *real* USB device, which is how a browser, `ykman`
-or `gpg` reach it.
+Send `touch` while the application is waiting. See [Windows setup](docs/emulator/overview.md#windows-folder),
+[profiles and device recordings](docs/emulator/control.md) and the
+[RS-Key SDK](docs/emulator/sdk.md) for your own tests.
 
-It is **not** a security key: no secure boot, no OTP root, no fuses, and the seed
-sits in a file. It emulates behaviour, not the device. `--image` runs the firmware
-image itself instead, booted through the real bootrom on an emulated RP2350. See
-[`tools/emu/README.md`](tools/emu/README.md).
+Keep this key for testing. Its credentials can be copied with the store.
+The [low-level emulator guide](tools/emu/README.md) covers protocol suites,
+firmware experiments and `rsk-emu raw`.
 
 ## Production / secure boot (irreversible — read first)
 

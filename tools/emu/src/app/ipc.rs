@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+use super::*;
+#[cfg(windows)]
+use interprocess::local_socket::{
+    GenericNamespaced, Listener, ListenerOptions, Stream, prelude::*,
+};
+use std::io::{Read, Write};
+#[cfg(unix)]
+use std::os::unix::net::{UnixListener as Listener, UnixStream as Stream};
+use std::sync::{Arc, Mutex};
+
+const LIMIT: usize = 65536;
+
+fn frame(stream: &mut Stream, _timeout: u64) -> Result<Value> {
+    let mut line = Vec::new();
+    #[cfg(unix)]
+    stream.set_read_timeout(Some(Duration::from_secs(_timeout)))?;
+    BufReader::new(stream.take(LIMIT as u64 + 1)).read_until(b'\n', &mut line)?;
+    ensure!(
+        line.len() <= LIMIT && line.last() == Some(&b'\n'),
+        "invalid control frame"
+    );
+    serde_json::from_slice(&line).context("invalid control JSON")
+}
+
+fn write(stream: &mut Stream, body: &Value) -> Result<()> {
+    let mut wire = serde_json::to_vec(body)?;
+    wire.push(b'\n');
+    ensure!(wire.len() <= LIMIT, "oversized control message");
+    #[cfg(unix)]
+    stream.set_write_timeout(Some(Duration::from_secs(5)))?;
+    stream.write_all(&wire)?;
+    Ok(())
+}
+#[cfg(windows)]
+fn pipe_name(path: &Path) -> Result<String> {
+    let address = std::fs::read_to_string(path)?;
+    let name = address
+        .strip_prefix(r"\\.\pipe\")
+        .filter(|s| {
+            s.starts_with("rsk-emu-")
+                && s.len() == 40
+                && s[8..].bytes().all(|c| c.is_ascii_hexdigit())
+        })
+        .context("invalid pipe")?;
+    Ok(name.to_owned())
+}
+pub fn request(path: &Path, mut body: Value) -> Result<Value> {
+    #[cfg(unix)]
+    let mut stream = Stream::connect(path).context("cannot reach key owner")?;
+    #[cfg(windows)]
+    let mut stream = { Stream::connect(pipe_name(path)?.to_ns_name::<GenericNamespaced>()?)? };
+    body["v"] = json!(1);
+    body["id"] = json!(1);
+    write(&mut stream, &body)?;
+    let wait = if body["action"] == "cycle" {
+        body["timeout"].as_u64().unwrap_or(3600).min(86400) + 60
+    } else {
+        420
+    };
+    let reply = frame(&mut stream, wait)?;
+    ensure!(reply["v"] == 1 && reply["id"] == 1, "unexpected reply");
+    if let Some(err) = reply.get("error") {
+        bail!("{}: {}", err["code"], err["message"])
+    }
+    reply.get("result").cloned().context("missing result")
+}
+
+pub struct Endpoint {
+    path: PathBuf,
+    _owner: Option<std::fs::File>,
+}
+impl Drop for Endpoint {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+// A crash can leave a name behind. Only reclaim entries in our own
+// registry, never a caller-supplied socket in another directory.
+fn reserve_name(path: &Path) -> Result<Option<std::fs::File>> {
+    if path.parent() != Some(directory().as_path()) || path.extension().is_none_or(|s| s != "sock")
+    {
+        return Ok(None);
+    }
+    let guard = std::fs::File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path.with_extension("owner"))?;
+    guard.try_lock().context("control socket already in use")?;
+    if let Ok(meta) = path.symlink_metadata() {
+        #[cfg(unix)]
+        let stale = {
+            use std::os::unix::fs::FileTypeExt;
+            meta.file_type().is_socket()
+                && Stream::connect(path)
+                    .is_err_and(|e| e.kind() == std::io::ErrorKind::ConnectionRefused)
+        };
+        #[cfg(windows)]
+        let stale = meta.is_file()
+            && meta.len() < 128
+            && Stream::connect(pipe_name(path)?.to_ns_name::<GenericNamespaced>()?)
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+        ensure!(stale, "control socket already in use");
+        std::fs::remove_file(path)?;
+    }
+    Ok(Some(guard))
+}
+pub fn bind(path: &Path) -> Result<(Endpoint, Listener)> {
+    store::private(path.parent().context("missing socket directory")?)?;
+    let owner = reserve_name(path)?;
+    #[cfg(unix)]
+    let listener =
+        Listener::bind(path).context("control socket already in use or path too long")?;
+    #[cfg(windows)]
+    let listener = {
+        let name = format!("rsk-emu-{}", id()?);
+        let listener = ListenerOptions::new()
+            .name(name.as_str().to_ns_name::<GenericNamespaced>()?)
+            .create_sync()?;
+        std::fs::File::create_new(path)?.write_all(format!(r"\\.\pipe\{name}").as_bytes())?;
+        listener
+    };
+    Ok((
+        Endpoint {
+            path: path.into(),
+            _owner: owner,
+        },
+        listener,
+    ))
+}
+pub type Shared = Arc<Mutex<control::Owner>>;
+fn reply(state: &Shared, q: &Value) -> Value {
+    let fail = |code: &str, message: &str| json!({"v":1,"id":q["id"],"error":{"code":code,"message":message}});
+    if q["v"] != 1 {
+        return fail("version", "expected Control API v1");
+    }
+    if !q["id"].is_number() || !q["action"].is_string() {
+        return fail("invalid", "expected action and id");
+    }
+    let start = Instant::now();
+    loop {
+        let result = match state.lock() {
+            Ok(mut key) => key.apply(q, start),
+            Err(_) => return fail("lost", "owner stopped"),
+        };
+        match result {
+            Ok(Some(data)) => return json!({"v":1,"id":q["id"],"result":data}),
+            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
+            Err(e) => {
+                let text = e.to_string();
+                let (code, msg) = text.split_once(": ").unwrap_or(("invalid", &text));
+                return fail(code, msg);
+            }
+        }
+    }
+}
+
+pub fn listen(listener: Listener, owner: &Shared) {
+    let weak = Arc::downgrade(owner);
+    std::thread::spawn(move || {
+        let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        for incoming in listener.incoming() {
+            use std::sync::atomic::Ordering::Relaxed;
+            let Ok(mut stream) = incoming else { continue };
+            let Some(state) = weak.upgrade() else { break };
+            if active.load(Relaxed) >= 32 {
+                continue;
+            }
+            let count = active.clone();
+            count.fetch_add(1, Relaxed);
+            std::thread::spawn(move || {
+                let result = match frame(&mut stream, 60) {
+                    Ok(q) => reply(&state, &q),
+                    Err(_) => {
+                        json!({"v":1,"id":null,"error":{"code":"invalid","message":"bad frame"}})
+                    }
+                };
+                let _ = write(&mut stream, &result);
+                count.fetch_sub(1, Relaxed);
+            });
+        }
+    });
+}

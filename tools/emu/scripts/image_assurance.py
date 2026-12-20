@@ -112,7 +112,7 @@ class Device:
         self.fido_port, self.ccid_port, self.inspect_port = ports(3, (usbip, taps_port))
         self.log_path = directory / f"{label}.log"
         self.log = self.log_path.open("w")
-        args = [str(binary), "--store", str(store), "--seed", SEED,
+        args = [str(binary), "raw", "--store", str(store), "--seed", SEED,
                 "--fido-port", str(self.fido_port), "--ccid-port", str(self.ccid_port)]
         if image:
             args += ["--image", str(image), "--inspect-port", str(self.inspect_port)]
@@ -524,7 +524,7 @@ def import_stage_halts(args, work, report):
     fido, ccid, inspector = ports(3)
     with (work / "import-stage.log").open("w") as log:
         process = subprocess.Popen([
-            str(args.emulator), "--image", str(args.import_image), "--store", str(store),
+            str(args.emulator), "raw", "--image", str(args.import_image), "--store", str(store),
             "--seed", SEED, "--fido-port", str(fido), "--ccid-port", str(ccid),
             "--inspect-port", str(inspector),
         ], stdout=log, stderr=log)

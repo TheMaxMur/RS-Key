@@ -184,6 +184,7 @@ pub fn read_touches(chip: Sender<Request>) {
                 return;
             }
         }
+        crate::owner_closed();
     });
 }
 

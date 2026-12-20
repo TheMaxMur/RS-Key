@@ -30,7 +30,7 @@ def probe(image, emulator, base, next_setup, accepted):
                       if line.endswith(" RSK_USB_ADMITTED")), 16)
     assert 0x20000000 <= marker < 0x20070000
     with tempfile.TemporaryFile(mode="w+") as log:
-        proc = subprocess.Popen([str(emulator), "--image", str(image),
+        proc = subprocess.Popen([str(emulator), "raw", "--image", str(image),
             "--fido-port", str(base), "--ccid-port", str(base + 1),
             "--inspect-port", str(base + 2)], stdout=log, stderr=subprocess.STDOUT)
         try:

@@ -1,0 +1,545 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+//! Public commands share one executable and a private control socket per key.
+mod control;
+mod engine;
+mod host;
+mod ipc;
+pub(crate) mod profile;
+mod provision;
+pub(crate) use provision::factory_listener;
+mod panel;
+mod report;
+mod store;
+mod ui;
+
+use anyhow::{Context, Result, bail, ensure};
+use clap::{Args, Parser, Subcommand, ValueEnum};
+use serde_json::{Value, json};
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+#[derive(Parser)]
+#[command(
+    name = "rsk-emu",
+    version,
+    about = "RS-Key virtual USB authenticator. No arguments opens the desktop.",
+    after_help = "Use rsk-emu raw --help for low-level protocol testing."
+)]
+struct Cli {
+    #[command(subcommand)]
+    cmd: Option<Cmd>,
+}
+#[derive(Subcommand)]
+enum Cmd {
+    /// Open the desktop and configure a new key.
+    Gui(NewKey),
+    /// Open an existing key in the desktop.
+    Attach(Target),
+    /// Connect a background key and print its control address.
+    Start(NewKey),
+    /// Keep a key in the foreground.
+    Serve(NewKey),
+    /// List local control endpoints.
+    List,
+    /// Check host USB support.
+    Doctor,
+    /// Resolve the selected build and its fingerprint.
+    Build {
+        /// Build a missing feature selection from this trusted local checkout.
+        #[arg(long, conflicts_with = "offline")]
+        source: Option<PathBuf>,
+        #[command(flatten)]
+        key: NewKey,
+    },
+    /// Create a prepared snapshot.
+    Prepare {
+        destination: PathBuf,
+        #[command(flatten)]
+        key: NewKey,
+    },
+    /// Copy a stopped store into a new snapshot.
+    Snapshot {
+        destination: PathBuf,
+        #[arg(long)]
+        store: PathBuf,
+    },
+    /// Read a recording without opening a device.
+    ShowReport { path: PathBuf },
+    /// Print a saved event timeline.
+    ShowTrace { path: PathBuf },
+    /// Generate device actions for a recording.
+    Codegen {
+        path: PathBuf,
+        #[arg(long, value_enum, default_value = "cli")]
+        language: report::Language,
+    },
+    /// Compare device observations from two recordings.
+    Compare { original: PathBuf, repeat: PathBuf },
+    /// Check recorded prerequisites and restore a separate key.
+    Reproduce {
+        path: PathBuf,
+        #[command(flatten)]
+        key: NewKey,
+    },
+    #[command(flatten)]
+    Device(DeviceCmd),
+}
+
+#[derive(Subcommand)]
+enum DeviceCmd {
+    /// Print device readiness, identifiers and interface paths.
+    Status(Action),
+    /// List the operations available on the current key.
+    Capabilities(Action),
+    /// Read the current state and recent events.
+    Inspect(Action),
+    /// Stop the owner and finalize its recordings.
+    Stop(Action),
+    /// Import the existing USB export on this host.
+    Connect(Action),
+    /// Unplug the device and keep its state.
+    Disconnect(Action),
+    /// Power cycle the key and reconnect it.
+    Restart(Action),
+    /// Confirm the pending presence request.
+    Touch(Action),
+    /// Decline the current request.
+    Deny(Action),
+    /// Reserve the input controls for one client.
+    Claim(Action),
+    /// Release the input lease.
+    Yield(Action),
+    /// Read the current prompt without answering it.
+    Prompt(Action),
+    /// Read events following the specified sequence number.
+    Events(Action),
+    /// Send a physical button gesture.
+    Button(Action),
+    /// Read display and touch readiness.
+    Panel(Action),
+    /// Wake the display.
+    Wake(Action),
+    /// Press a display location.
+    Press(Action),
+    /// Approve a confirmation on the display.
+    Approve(Action),
+    /// Choose an option on the display.
+    Select(Action),
+    /// Enter a PIN from a private file for the pending prompt.
+    EnterPin(Action),
+    /// Cycle the USB connection without changing persistent state.
+    Cycle(Action),
+    /// Cancel the current reconnect series after this iteration.
+    CancelCycle(Action),
+    /// Start a new recording under the specified directory.
+    Record(Action),
+    /// Finalize the current recording without stopping the device.
+    StopRecording(Action),
+    /// Restore the initial state of a disposable key.
+    Restore(Action),
+}
+
+#[derive(Clone, Args, Default)]
+struct Target {
+    #[arg(long, conflicts_with = "control")]
+    name: Option<String>,
+    #[arg(long)]
+    control: Option<PathBuf>,
+}
+#[derive(ValueEnum, Clone, Copy, PartialEq, Eq, Default)]
+enum Backend {
+    #[default]
+    Native,
+    Picoem,
+}
+impl Backend {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Native => "native",
+            Self::Picoem => "picoem",
+        }
+    }
+}
+
+#[derive(Args, Clone)]
+struct NewKey {
+    #[command(flatten)]
+    target: Target,
+    #[arg(long, value_enum, default_value = "native")]
+    backend: Backend,
+    #[arg(long, conflicts_with_all=["restore","board"])]
+    profile: Option<PathBuf>,
+    #[arg(long, requires = "profile")]
+    secrets: Option<PathBuf>,
+    #[arg(long)]
+    store: Option<PathBuf>,
+    #[arg(long, conflicts_with = "board")]
+    restore: Option<PathBuf>,
+    #[arg(long, value_parser=["default","display"])]
+    board: Option<String>,
+    #[arg(long)]
+    features: Option<String>,
+    /// Private cache of custom device builds.
+    #[arg(long)]
+    cache: Option<PathBuf>,
+    /// Require a bundled or previously built artifact.
+    #[arg(long)]
+    offline: bool,
+    #[arg(long)]
+    image: Option<PathBuf>,
+    /// Auto-confirm user presence (manual by default).
+    #[arg(long, conflicts_with = "free_button")]
+    auto: bool,
+    /// Delay each automatic response. The key's own timeout still applies.
+    #[arg(long, requires = "auto", default_value = "0")]
+    auto_touch_ms: u32,
+    #[arg(long)]
+    free_button: bool,
+    #[arg(long)]
+    wait_pcsc: bool,
+    #[arg(long)]
+    sudo_usbip: bool,
+    /// Export USB/IP on loopback without importing it on this host.
+    #[arg(long,conflicts_with_all=["usbredir","wait_pcsc"])]
+    export_only: bool,
+    #[arg(long, conflicts_with = "wait_pcsc")]
+    usbredir: Option<PathBuf>,
+    #[arg(long,default_value="90",value_parser=clap::value_parser!(u64).range(1..=3600))]
+    timeout: u64,
+    /// Keep a device report in a new directory under PATH.
+    #[arg(long)]
+    record: Option<PathBuf>,
+}
+#[derive(Args, Default)]
+struct Action {
+    #[command(flatten)]
+    target: Target,
+    value: Option<String>,
+    #[arg(long)]
+    request: Option<String>,
+    #[arg(long)]
+    session: Option<String>,
+    #[arg(long)]
+    lease: Option<String>,
+    #[arg(long)]
+    after: Option<u64>,
+    #[arg(long)]
+    timeout: Option<u64>,
+    #[arg(long)]
+    count: Option<u32>,
+    #[arg(long)]
+    interval: Option<u32>,
+    #[arg(long)]
+    duration: Option<u32>,
+    #[arg(long)]
+    x: Option<u32>,
+    #[arg(long)]
+    y: Option<u32>,
+    #[arg(long)]
+    pin_file: Option<PathBuf>,
+}
+impl DeviceCmd {
+    fn parts(self) -> (&'static str, Action) {
+        use DeviceCmd::*;
+        match self {
+            Status(v) => ("status", v),
+            Inspect(v) => ("inspect", v),
+            Capabilities(v) => ("capabilities", v),
+            Stop(v) => ("stop", v),
+            Connect(v) => ("connect", v),
+            Disconnect(v) => ("disconnect", v),
+            Restart(v) => ("power-cycle", v),
+            Touch(v) => ("touch", v),
+            Deny(v) => ("deny", v),
+            Claim(v) => ("claim", v),
+            Yield(v) => ("yield", v),
+            Prompt(v) => ("prompt", v),
+            Events(v) => ("events", v),
+            Button(v) => ("button", v),
+            Panel(v) => ("panel", v),
+            Wake(v) => ("wake", v),
+            Press(v) => ("press", v),
+            Approve(v) => ("approve", v),
+            Select(v) => ("select", v),
+            EnterPin(v) => ("enter-pin", v),
+            Cycle(v) => ("cycle", v),
+            CancelCycle(v) => ("cancel-cycle", v),
+            Record(v) => ("record", v),
+            StopRecording(v) => ("stop-recording", v),
+            Restore(v) => ("restore", v),
+        }
+    }
+}
+
+fn id() -> Result<String> {
+    let mut random = [0u8; 16];
+    getrandom::fill(&mut random).map_err(|_| anyhow::anyhow!("system RNG unavailable"))?;
+    Ok(format!("{:032x}", u128::from_le_bytes(random)))
+}
+fn directory() -> PathBuf {
+    #[cfg(unix)]
+    return std::env::var_os("XDG_RUNTIME_DIR")
+        .map_or_else(|| PathBuf::from("/tmp"), PathBuf::from)
+        .join(format!("rsk-emu-{}", rustix::process::getuid().as_raw()));
+    #[cfg(windows)]
+    std::env::temp_dir().join("rsk-emu")
+}
+
+fn endpoints() -> Result<Vec<PathBuf>> {
+    if !directory().exists() {
+        return Ok(vec![]);
+    }
+    store::private(&directory())?;
+    let mut paths = Vec::new();
+    for entry in std::fs::read_dir(directory())? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|ext| ext == "sock") {
+            paths.push(path);
+        }
+    }
+    paths.sort();
+    Ok(paths)
+}
+impl Target {
+    fn path(&self, creating: bool) -> Result<PathBuf> {
+        if let Some(path) = &self.control {
+            return Ok(std::path::absolute(path)?);
+        }
+        if self.name.is_none() && !creating {
+            let paths = endpoints()?;
+            ensure!(
+                paths.len() == 1,
+                "expected one key, choose --name or --control"
+            );
+            return Ok(paths[0].clone());
+        }
+        let name = self.name.as_deref().unwrap_or("default");
+        ensure!(
+            (1..=32).contains(&name.len())
+                && name.as_bytes()[0].is_ascii_alphanumeric()
+                && name
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')),
+            "invalid key name"
+        );
+        Ok(directory().join(format!("{name}.sock")))
+    }
+}
+
+fn start(key: &NewKey) -> Result<Value> {
+    spawn_owner(key, None)
+}
+
+fn spawn_owner(key: &NewKey, source: Option<&str>) -> Result<Value> {
+    let timeout = key.timeout;
+    let mut cmd = Command::new(std::env::current_exe()?);
+    cmd.env_remove("RSK_EMU_SOURCE_SESSION");
+    if let Some(source) = source {
+        cmd.env("RSK_EMU_SOURCE_SESSION", source);
+    }
+    cmd.args([
+        "serve",
+        "--backend",
+        key.backend.name(),
+        "--timeout",
+        &timeout.to_string(),
+    ])
+    .stdin(Stdio::null())
+    .stdout(Stdio::piped());
+    for (flag, value) in [
+        ("--control", &key.target.control),
+        ("--profile", &key.profile),
+        ("--secrets", &key.secrets),
+        ("--store", &key.store),
+        ("--cache", &key.cache),
+        ("--restore", &key.restore),
+        ("--image", &key.image),
+        ("--record", &key.record),
+        ("--usbredir", &key.usbredir),
+    ] {
+        if let Some(value) = value {
+            cmd.arg(flag).arg(value);
+        }
+    }
+    for (flag, value) in [
+        ("--name", &key.target.name),
+        ("--board", &key.board),
+        ("--features", &key.features),
+    ] {
+        if let Some(value) = value {
+            cmd.arg(flag).arg(value);
+        }
+    }
+    if key.auto && key.auto_touch_ms > 0 {
+        cmd.arg("--auto-touch-ms")
+            .arg(key.auto_touch_ms.to_string());
+    }
+    for (flag, yes) in [
+        ("--auto", key.auto),
+        ("--offline", key.offline),
+        ("--free-button", key.free_button),
+        ("--wait-pcsc", key.wait_pcsc),
+        ("--sudo-usbip", key.sudo_usbip),
+        ("--export-only", key.export_only),
+    ] {
+        if yes {
+            cmd.arg(flag);
+        }
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000200);
+    }
+    let log = tempfile::tempfile()?;
+    let mut child = cmd.stderr(log.try_clone()?).spawn()?;
+    let output = child.stdout.take().context("missing readiness channel")?;
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        let _ = BufReader::new(output).read_line(&mut line);
+        let _ = tx.send(line);
+    });
+    let result = rx.recv_timeout(Duration::from_secs(timeout + 5));
+    if let Ok(line) = &result
+        && let Ok(row) = serde_json::from_str::<Value>(line)
+        && row["session"].is_string()
+    {
+        return Ok(row);
+    }
+    let _ = child.kill();
+    child.wait()?;
+    use std::io::{Read, Seek};
+    let mut log = log;
+    log.rewind()?;
+    let mut detail = String::new();
+    log.take(2048).read_to_string(&mut detail)?;
+    if result.is_err() {
+        bail!("key startup timed out")
+    }
+    bail!("owner exited during startup: {}", detail.trim())
+}
+
+fn action(op: &str, a: Action) -> Result<Value> {
+    let path = a.target.path(false)?;
+    ensure!(
+        a.value.is_some() == matches!(op, "button" | "select" | "record"),
+        "check positional arguments for {op}"
+    );
+    let mut q = json!({"action":op,"session":a.session,"request":a.request,"lease":a.lease,
+        "duration":a.duration,"interval":a.interval,"x":a.x,"y":a.y,"count":a.count});
+    if matches!(
+        op,
+        "events"
+            | "button"
+            | "stop"
+            | "cycle"
+            | "cancel-cycle"
+            | "record"
+            | "stop-recording"
+            | "restore"
+            | "connect"
+            | "disconnect"
+            | "power-cycle"
+    ) {
+        let status = ipc::request(&path, json!({"action":"status"}))?;
+        if a.session.is_none() {
+            q["session"] = status["session"].clone();
+        }
+        if op != "events" {
+            q["attachment"] = status["attachment"].clone();
+        }
+    }
+    if op == "events" {
+        q["after"] = json!(a.after.unwrap_or_default());
+        q["timeout"] = json!(a.timeout.unwrap_or_default());
+    }
+    if op == "record" {
+        q["directory"] = json!(std::path::absolute(
+            a.value.as_deref().context("missing path")?
+        )?);
+    }
+    if op == "cycle" {
+        q["timeout"] = json!(a.timeout.unwrap_or(3600));
+    }
+    if op == "button" {
+        q["gesture"] = json!(a.value);
+    }
+    if op == "select" {
+        q["choice"] = json!(a.value);
+    }
+    if op == "enter-pin" {
+        let pin = a.pin_file.context("use --pin-file")?;
+        store::secret_file(&pin)?;
+        q["pin"] = json!(std::fs::read_to_string(pin)?.trim_end());
+    }
+    if matches!(op, "touch" | "deny" | "approve" | "enter-pin" | "select") && a.request.is_none() {
+        q["request"] = ipc::request(&path, json!({"action":"prompt"}))?["request"].clone();
+        ensure!(q["request"].is_string(), "no active request");
+    }
+    if let Some(o) = q.as_object_mut() {
+        o.retain(|_, v| !v.is_null());
+    }
+    if op == "inspect" {
+        let mut row = ipc::request(&path, json!({"action":"status"}))?;
+        let cursor = row["seq"].as_u64().unwrap_or_default().saturating_sub(32);
+        row["events"] = ipc::request(
+            &path,
+            json!({"action":"events","session":row["session"],"after":cursor}),
+        )?;
+        row["prompt"] = ipc::request(&path, json!({"action":"prompt","session":row["session"]}))?;
+        return Ok(row);
+    }
+    let result = ipc::request(&path, q)?;
+    if op == "stop" {
+        let until = Instant::now() + Duration::from_secs(30);
+        while path.exists() {
+            ensure!(Instant::now() < until, "key did not stop");
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+    Ok(result)
+}
+
+pub fn launch() -> Result<()> {
+    let cli = Cli::parse();
+    let result = match cli.cmd {
+        None => return ui::open(None, None),
+        Some(Cmd::Gui(key)) => return ui::open(Some(key), None),
+        Some(Cmd::Attach(target)) => return ui::open(None, Some(target.path(false)?)),
+        Some(Cmd::List) => Value::Array(
+            endpoints()?
+                .iter()
+                .map(|p| json!({"name":p.file_stem(),"control":p}))
+                .collect(),
+        ),
+        Some(Cmd::Doctor) => host::doctor(),
+        Some(Cmd::Build { key, source }) => {
+            profile::resolve_build(&key, source.as_deref())?.metadata
+        }
+        Some(Cmd::Snapshot { store, destination }) => store::snapshot(&store, &destination)?,
+        Some(Cmd::Prepare { key, destination }) => control::prepare(key, &destination)?,
+        Some(Cmd::Start(key)) => start(&key)?,
+        Some(Cmd::Serve(key)) => return control::serve(key),
+        Some(Cmd::Device(cmd)) => {
+            let (op, a) = cmd.parts();
+            action(op, a)?
+        }
+        Some(Cmd::ShowReport { path }) => report::show(&path, false)?,
+        Some(Cmd::ShowTrace { path }) => report::show(&path, true)?,
+        Some(Cmd::Codegen { path, language }) => return report::codegen(&path, language),
+        Some(Cmd::Compare { original, repeat }) => report::compare(&original, &repeat)?,
+        Some(Cmd::Reproduce { path, key }) => report::reproduce(&path, key)?,
+    };
+    println!("{result}");
+    Ok(())
+}

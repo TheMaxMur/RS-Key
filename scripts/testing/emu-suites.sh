@@ -27,7 +27,7 @@ failed=()
 # A blank store per session is what keeps one suite's leftovers out of the next
 # session's assertions.
 start_emu() {
-  "$EMU" --store "$WORK/$1.store" --security-trace "$WORK/$1.security.jsonl" \
+  "$EMU" raw --store "$WORK/$1.store" --security-trace "$WORK/$1.security.jsonl" \
     "${@:2}" >"$WORK/$1.log" 2>&1 &
   for _ in $(seq 50); do
     grep -q "device ready" "$WORK/$1.log" && return 0

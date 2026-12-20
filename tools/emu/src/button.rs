@@ -104,19 +104,19 @@ pub fn wait(
     button: &mut ButtonWait,
     signals: &Signals,
     lines: &Receiver<String>,
+    arbiter: &Arbiter,
 ) -> Result<Outcome, ()> {
-    let arbiter = Arbiter::new();
     let mut board = Native {
         start: Instant::now(),
         signals,
         lines,
-        arbiter: &arbiter,
+        arbiter,
         answer: None,
     };
     if signals.cancelled() {
         return Ok(Outcome::Cancelled);
     }
-    let outcome = button.wait(&arbiter, &mut board);
+    let outcome = button.wait(arbiter, &mut board);
     if board.answer == Some(false) {
         return Err(());
     }

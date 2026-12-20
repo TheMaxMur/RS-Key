@@ -98,7 +98,7 @@ the gate holds the committed file to exactly that.
 # re-freeze, with only that key plugged and in factory state
 nix develop -c python tests/interop/capture.py --label real --baseline \
   --out tests/interop/baseline/yubikey-5.8.0.json
-# what emu-suites.sh runs, against a fresh `rsk-emu --yubico`
+# what emu-suites.sh runs, against a fresh `rsk-emu raw --yubico`
 python tests/emu.py tests/interop/capture.py --label rsk --baseline --out emu.json
 python tests/interop/diff.py tests/interop/baseline/yubikey-5.8.0.json emu.json \
   --cells fido_getinfo,ccid_atr,mgmt_tlv

@@ -90,6 +90,7 @@ pub struct Options {
 /// Why a power-up ended, and so what the next one keeps.
 #[derive(Debug, PartialEq, Eq)]
 enum End {
+    #[cfg(feature = "raw-sdl")]
     Quit,
     /// A reset the image asked for: the watchdog scratch survives it.
     Warm {
@@ -243,6 +244,7 @@ struct CcidFlight {
 
 struct Board {
     timing: bool,
+    #[cfg(feature = "raw-sdl")]
     view: Option<super::window::View>,
     display_input: Option<super::touch::SharedTouch>,
     opts: Options,
@@ -290,6 +292,7 @@ pub fn run(opts: Options) -> Result<(), String> {
         let end = board.serve()?;
         board.unplug()?;
         let scratch = match end {
+            #[cfg(feature = "raw-sdl")]
             End::Quit => return Ok(()),
             End::Warm { .. } => Some(board.chip.scratch()),
             End::PowerCycle => {
@@ -305,10 +308,14 @@ pub fn run(opts: Options) -> Result<(), String> {
 
 impl Board {
     fn new(opts: Options) -> Result<Self, String> {
+        if opts.display && !opts.headless && !cfg!(feature = "raw-sdl") {
+            return Err("use the desktop for interactive display".into());
+        }
         let read = |p: &PathBuf| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()));
         let elf = Arc::new(Elf::parse(&read(&opts.image)?)?);
         let rom = match &opts.rom {
             Some(p) => read(p)?,
+            None if !crate::app::profile::ROM.is_empty() => crate::app::profile::ROM.to_vec(),
             None => rp2350_emu::load_pinned_silicon_bootrom()
                 .map_err(|e| format!("the bootrom picoem pins: {e}"))?,
         };
@@ -350,7 +357,7 @@ impl Board {
 
         let (tx, rx) = mpsc::channel();
         let bind = |port: u16, what: &str| {
-            TcpListener::bind((opts.host.as_str(), port))
+            crate::app::factory_listener(&opts.host, port, what)
                 .map_err(|e| format!("cannot bind the {what} port {}:{port}: {e}", opts.host))
         };
         if opts.fido_port != 0 {
@@ -427,6 +434,7 @@ impl Board {
                 None
             },
             display_input,
+            #[cfg(feature = "raw-sdl")]
             view: (opts.display && !opts.headless).then(super::window::View::new),
             opts,
             rom,
@@ -551,6 +559,7 @@ impl Board {
         let mut next = self.next_event();
         let mut steps = 0u64;
         loop {
+            #[cfg(feature = "raw-sdl")]
             if let Some(view) = &mut self.view
                 && !view.pump(&mut self.chip)
             {

@@ -2,16 +2,33 @@
 
 # rsk-emu — the software emulator
 
-The RS-Key applet stack with no hardware under it. It runs the same
-`crates/rsk-*` code a real key runs — FIDO2/U2F, PIV, OpenPGP, OATH, management,
-rescue — and speaks CTAPHID and APDUs over TCP instead of USB.
+Open `rsk-emu` for the desktop or `rsk-emu start` for a temporary USB
+key with manual presence. Native runs the applet crates on your CPU.
+Picoem boots a combined firmware ELF on the RP2350 model. See
+[workstation setup](../../docs/emulator/overview.md),
+[device controls](../../docs/emulator/control.md) and
+[the SDK](../../docs/emulator/sdk.md).
 
-**It is not a security key.** No secure boot, no OTP root, no fuses, no tamper
-resistance; the seed lives in a file you can read. It exists to run the protocol
-suites without a board and to develop host tools against.
+In a checkout, `nix build .#rsk-emu` produces the application with
+firmware resources included. For a Cargo build set `RSK_EMU_ELF`,
+`RSK_EMU_DISPLAY_ELF` and `RSK_EMU_ROM` to absolute paths to the stock
+combined ELF, touchscreen combined ELF and picoem boot ROM before
+compilation. Without those inputs you can still use native. Check the
+installed executable with `rsk-emu doctor`.
+
+This is a test device. Its flash and credentials can be copied. It
+provides no hardware isolation or physical root of trust.
+
+## Low-level protocol tests
+
+`rsk-emu raw` serves CTAPHID and APDUs over TCP. Its `--store` is a
+flash **file**. Public `start` and `serve` take a private **directory**.
+Raw mode confirms presence automatically unless configured otherwise.
+Build with `--features raw-sdl` for the legacy interactive SDL panel.
+The desktop and CLI work without that feature.
 
 ```bash
-cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --store ./my.store
+cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- raw --store ./my.store
 ```
 
 ```text
@@ -59,7 +76,7 @@ delayed presence like this:
 HOST="$(rustc -vV | sed -n 's/^host: //p')"
 cargo build --manifest-path tools/emu/Cargo.toml --target "$HOST" \
   --features fido-conformance
-tools/emu/target/"$HOST"/debug/rsk-emu \
+tools/emu/target/"$HOST"/debug/rsk-emu raw \
   --store ./conformance.store --fido-port 7799 --ccid-port 7800 \
   --auto-touch-ms 250 --trace
 ```
@@ -69,25 +86,21 @@ uses the authenticator profile intended for the upstream FIDO corpus.
 
 ## Windows targets
 
-On Windows 11 x64 the MSVC debug build runs both backends and exports
-the composite key over loopback USB/IP. ARM64 has only been cross-checked.
-Use `--panel-stdio` with dedicated pipes. Unix socket transport is
-unavailable. The Windows build uses `getrandom` for the OS entropy
-needed by the applets, emulator store and RP2350 model.
-
-Use an x64 Visual Studio developer shell with Rust and SDL2. Put the
-directory containing `SDL2.lib` on `LIB` and the one containing `SDL2.dll`
-on `PATH` for this shell. From the repository root run
+Use an MSVC developer shell and an installed usbip-win2 client for
+direct attachment. Set the three build inputs above, then build the
+native executable. The integration checks for both Windows targets
+also compile the tests. Unix socket export is unavailable on Windows.
 
 ```powershell
+cargo build --release --locked --manifest-path tools/emu/Cargo.toml --target x86_64-pc-windows-msvc
 cargo test --locked --manifest-path tools/emu/Cargo.toml --target x86_64-pc-windows-msvc
 ```
 
-Keep the pinned picoem checkout intact. Its board tests load the ROM and
-checksum from `roms/rp2350` in that checkout. A standalone `cargo vendor`
-directory omits those files. When running a packaged firmware image,
-pass `--rom` explicitly. Importing the export into Windows requires a
-separate [USB/IP client](../../docs/emulator/overview.md#windows-folder).
+Keep the pinned picoem checkout intact for the board tests. The
+`roms/rp2350` directory is absent from a standalone `cargo vendor`
+directory. For a local distribution copy `rsk-emu.exe` or use
+`tools/emu/scripts/package_windows.py`. See
+[Windows setup](../../docs/emulator/overview.md#windows-folder).
 
 ## Running the on-device suites against it
 
@@ -136,7 +149,7 @@ usual to run the firmware on picoem.
 
 ```sh
 mkdir -m 700 sockets
-rsk-emu --usbredir "$PWD/sockets/key"
+rsk-emu raw --usbredir "$PWD/sockets/key"
 ```
 
 From the same directory, add these arguments to a QEMU build with
@@ -178,7 +191,7 @@ network-transparent, so the emulator can stay on a Mac while a Linux VM imports
 it.
 
 ```bash
-cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --usbip 0.0.0.0:3240
+cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- raw --usbip 0.0.0.0:3240
 # then, on a Linux box that can reach it:
 sudo modprobe vhci-hcd
 sudo usbip list -r <host>              # lists rsk-emu and its three interfaces
@@ -217,7 +230,7 @@ the ATR and the OpenPGP AID vendor. `77` also needs `--touch` and a slot
 programmed with one, or there is no wait for it to watch the device let go of:
 
 ```bash
-rsk-emu --store ./emu.store --yubico --touch --usbip 0.0.0.0:3240
+rsk-emu raw --store ./emu.store --yubico --touch --usbip 0.0.0.0:3240
 ykman otp chalresp --touch --force 1 <20-byte-hex>
 python tests/77_otp_touch_wait.py --slot 1
 ```

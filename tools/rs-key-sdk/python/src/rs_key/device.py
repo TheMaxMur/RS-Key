@@ -24,12 +24,12 @@ IDS = itertools.count(1)
 LIMIT = 65536
 MAX_IO = 420
 POLL = 0.1
-_BUDGET = ContextVar("lab_budget", default=(None, None))
+_BUDGET = ContextVar("rs_key_budget", default=(None, None))
 
 
 def remaining(end, cancel):
     if cancel is not None and cancel.is_set():
-        raise LabError("cancelled", "operation cancelled")
+        raise DeviceError("cancelled", "operation cancelled")
     seconds = end - time.monotonic()
     if seconds <= 0:
         raise TimeoutError("operation timed out")
@@ -49,7 +49,7 @@ def bounded(end, cancel, operation, *args, **kwargs):
         _BUDGET.reset(token)
 
 
-class LabError(RuntimeError):
+class DeviceError(RuntimeError):
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
@@ -61,14 +61,14 @@ def supports_control() -> bool:
 
 def require_control() -> None:
     if not supports_control():
-        raise LabError("unsupported", "Live key control requires Unix sockets. Run the SDK and Lab together in WSL2.")
+        raise DeviceError("unsupported", "Live key control requires Unix sockets or Windows named pipes.")
 
 
-class ProtocolError(LabError):
+class ProtocolError(DeviceError):
     pass
 
 
-class StaleRequest(LabError):
+class StaleRequest(DeviceError):
     pass
 
 
@@ -96,6 +96,11 @@ class Status:
     keyboard: bool = False
     otp_hid: str | None = None
     build: dict | None = None
+    name: str | None = None
+    ready: bool = False
+    record: str | None = None
+    export_port: int | None = None
+    panel: bool = False
 
 
 @dataclass(frozen=True)
@@ -182,7 +187,7 @@ class Device:
             if ("result" in reply or not isinstance(error, dict) or
                     not all(isinstance(error.get(k), str) for k in ("code", "message"))):
                 raise ProtocolError("frame", "invalid error reply")
-            cls = StaleRequest if error["code"] == "stale" else LabError
+            cls = StaleRequest if error["code"] == "stale" else DeviceError
             raise cls(error["code"], error["message"])
         if "result" not in reply:
             raise ProtocolError("frame", "missing result")
@@ -196,7 +201,9 @@ class Device:
         return Status(data["session"], data["seq"], data["attachment"], data["request"],
                       data["process"], data["listening"], data["usb"], data["hid"], data["reader"], caps,
                       tuple(data["interfaces"]) if "interfaces" in data else None,
-                      data.get("button"), data.get("keyboard", False), data.get("otp_hid"), data.get("build"))
+                      data.get("button"), data.get("keyboard", False), data.get("otp_hid"), data.get("build"),
+                      data.get("name"), data.get("ready", False), data.get("record"), data.get("export_port"),
+                      data.get("panel", False))
 
     def capabilities(self) -> Capabilities:
         return self.status().capabilities
@@ -250,30 +257,31 @@ class Device:
 
     def pause(self, *, timeout: float = 300) -> None:
         if self.launcher is None:
-            raise LabError("unsupported", "inspection needs a Lab session")
+            raise DeviceError("unsupported", "inspection needs an emulator launcher")
         if os.getenv("CI"):
-            raise LabError("unsupported", "interactive inspection is disabled in CI")
+            raise DeviceError("unsupported", "interactive inspection is disabled in CI")
         initial = self.status()
         pending = self.prompt()
-        subprocess.run([self.launcher, "--control", self.socket, "inspect"], check=True, timeout=timeout)
+        from .emulator import _launcher
+        subprocess.run([*_launcher(self.launcher), "attach", "--control", self.socket], check=True, timeout=timeout)
         current = self.status()
         if ((initial.session, initial.attachment) != (current.session, current.attachment)
                 or pending != self.prompt()):
             raise StaleRequest("stale", "key or request changed during inspection")
 
     def wait(self, interface: str = "hid", timeout: float = 180, *, cancel=None) -> Status:
-        if interface not in ("process", "listening", "usb", "hid", "reader", "request"):
+        if interface not in ("process", "listening", "usb", "hid", "reader", "request", "ready", "otp_hid"):
             raise ValueError(f"unknown interface {interface}")
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if cancel and cancel.is_set():
-                raise LabError("cancelled", "operation cancelled")
+                raise DeviceError("cancelled", "operation cancelled")
             if self._running:
                 self._running()
             try:
                 status = bounded(deadline, cancel, self.status)
                 if interface in ("hid", "reader") and status.interfaces is not None and interface not in status.interfaces:
-                    raise LabError("unsupported", f"owner cannot observe {interface}")
+                    raise DeviceError("unsupported", f"owner cannot observe {interface}")
                 if getattr(status, interface):
                     return status
                 bounded(deadline, cancel, self.events, status.session, status.seq,
@@ -301,7 +309,7 @@ class Device:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if cancel and cancel.is_set():
-                raise LabError("cancelled", "operation cancelled")
+                raise DeviceError("cancelled", "operation cancelled")
             if self._running:
                 self._running()
             try:
@@ -333,7 +341,7 @@ class Device:
         while len(pixels) < 153600:
             part = self.request("frame", offset=len(pixels), frame=identity, safe=safe)
             if safe and part.get("safe") is not True:
-                raise LabError("unsupported", "owner cannot classify frames")
+                raise DeviceError("unsupported", "owner cannot classify frames")
             identity = identity or part["frame"]
             data = base64.b64decode(part["data"], validate=True)
             if (part["frame"] != identity or part["offset"] != len(pixels)
@@ -362,3 +370,28 @@ class Device:
 
     def power_cycle(self) -> None:
         self.request("power-cycle")
+
+    def start_recording(self, directory: str | Path) -> Path:
+        """Start a new interval. The owner returns the unique report directory."""
+        row = self.status()
+        reply = self.request("record", directory=str(Path(directory).absolute()), session=row.session)
+        return Path(reply["record"])
+
+    def stop_recording(self) -> Path:
+        return Path(self.request("stop-recording", session=self.status().session)["record"])
+
+    def cancel_cycle(self) -> None:
+        self.request("cancel-cycle", session=self.status().session)
+
+    def cycle(self, count: int = 1, *, interval_ms: int = 0, timeout: int = 3600) -> Status:
+        """Reconnect USB without rolling back device storage."""
+        row = self.status()
+        self.request("cycle", session=row.session, attachment=row.attachment, count=count,
+                     interval=interval_ms, timeout=timeout)
+        return self.status()
+
+    def restore(self) -> Status:
+        """Reboot a disposable key from its initial private state."""
+        row = self.status()
+        self.request("restore", session=row.session, attachment=row.attachment)
+        return self.status()

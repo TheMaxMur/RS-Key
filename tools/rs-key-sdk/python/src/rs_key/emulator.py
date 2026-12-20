@@ -13,40 +13,39 @@ import sys
 import tempfile
 import time
 
-from .device import Device, LabError
+from .device import Device, DeviceError
 
 
 def _launcher(name):
-    # CreateProcess does not search for a .cmd. Run the package entry point
-    # directly so profile paths remain individual arguments, even with spaces.
     if sys.platform == "win32" and name == "rsk-emu":
-        paths = (Path(folder) / "rsk-emu.cmd" for folder in os.get_exec_path() if Path(folder).is_absolute())
+        paths = (Path(folder) / "rsk-emu.exe" for folder in os.get_exec_path() if Path(folder).is_absolute())
         name = next((path for path in paths if path.is_file()), None)
         if name is None:
-            raise LabError("launcher", "put the Windows folder containing rsk-emu.cmd on PATH")
-    path = Path(name)
-    if path.name.lower() == "rsk-emu.cmd":
-        path = path.with_name("emulator.py")
-    return [sys.executable, "-B", path] if path.suffix == ".py" else [name]
+            raise DeviceError("launcher", "put the Windows folder containing rsk-emu.exe on PATH")
+    return [name]
 
 
 class Emulator:
     def __init__(self, backend="native", *, launcher="rsk-emu", control=None, profile=None, store=None,
-                 restore=None, secrets=None, board=None, features=None, auto=False, pcsc=False,
-                 free_button=False, timeout=420):
+                 restore=None, secrets=None, board=None, features=None, auto=False, auto_touch_ms=None, pcsc=False,
+                 free_button=False, timeout=420, image=None, record=None, export_only=False, usbredir=None,
+                 sudo_usbip=False, cache=None, offline=False):
         self.launcher = launcher
         self.control = Path(control) if control else None
         self.store = store
+        self.recording = None
         self.timeout = timeout
         self.key = self._directory = self._session = None
         if features is not None and not isinstance(features, str):
             features = ",".join(features) or None
         self.options = ["--backend", backend, "--timeout", str(timeout)]
         for field, value in (("profile", profile), ("store", store), ("restore", restore),
-                             ("secrets", secrets), ("board", board), ("features", features)):
+                             ("secrets", secrets), ("board", board), ("features", features),
+                             ("image", image), ("auto-touch-ms", auto_touch_ms), ("cache", cache), ("record", record), ("usbredir", usbredir)):
             if value is not None:
                 self.options.extend(["--" + field, str(value)])
-        for flag, enabled in (("auto", auto), ("wait-pcsc", pcsc), ("free-button", free_button)):
+        for flag, enabled in (("auto", auto), ("offline", offline), ("wait-pcsc", pcsc), ("free-button", free_button),
+                              ("export-only", export_only), ("sudo-usbip", sudo_usbip)):
             if enabled:
                 self.options.append("--" + flag)
         self.borrowed = False
@@ -60,12 +59,12 @@ class Emulator:
     def _command(self, *args):
         process = subprocess.run([*_launcher(self.launcher), *args], capture_output=True, timeout=self.timeout + 60)
         if process.returncode:
-            raise LabError("launcher", process.stderr.decode(errors="replace").strip())
+            raise DeviceError("launcher", process.stderr.decode(errors="replace").strip())
         return json.loads(process.stdout)
 
     def __enter__(self) -> Device:
         if self.key:
-            raise LabError("state", "already open")
+            raise DeviceError("state", "already open")
         if not self.control:
             self._directory = tempfile.TemporaryDirectory(prefix="rsk-")
             self.control = Path(self._directory.name) / "key.sock"
@@ -74,9 +73,11 @@ class Emulator:
                 row = self._command("start", "--control", self.control, *self.options)
                 self._session = row["session"]
             self.key = Device(self.control)
+            self.key.launcher = self.launcher
             row = self.key.status()
             if self._session and row.session != self._session:
-                raise LabError("lost", "key owner changed")
+                raise DeviceError("lost", "key owner changed")
+            self.recording = Path(row.record) if row.record else None
             return self.key
         except BaseException:
             self.close()
@@ -94,13 +95,13 @@ class Emulator:
             if self._session:
                 row = key.status()
                 if row.session != self._session:
-                    raise LabError("lost", "key owner changed")
+                    raise DeviceError("lost", "key owner changed")
                 key.request("stop", session=row.session, attachment=row.attachment)
                 self._session = None
                 end = time.monotonic() + 60
                 while self.control.exists():
                     if time.monotonic() >= end:
-                        raise LabError("timeout", "key did not stop")
+                        raise DeviceError("timeout", "key did not stop")
                     time.sleep(0.05)
             if self._directory:
                 self._directory.cleanup()
@@ -108,11 +109,12 @@ class Emulator:
 
     def snapshot(self, destination):
         if self.borrowed or self.key or not self.store:
-            raise LabError("state", "snapshot requires an owned, stopped store")
+            raise DeviceError("state", "snapshot requires an owned, stopped store")
         self._command("snapshot", destination, "--store", self.store)
 
-    def build(self):
-        return self._command("build", *self.options)
+    def build(self, *, source=None):
+        options = ["--source", source] if source else []
+        return self._command("build", *options, *self.options)
 
     def prepare(self, destination):
         return self._command("prepare", destination, *self.options)

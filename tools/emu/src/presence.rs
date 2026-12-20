@@ -17,10 +17,6 @@ use rsk_sdk::Confirm;
 
 use crate::signals::Signals;
 
-/// How long a prompted touch may go unanswered. The firmware's button wait is
-/// the same order; a client gives up well before this.
-const TOUCH_TIMEOUT: Duration = Duration::from_secs(30);
-
 /// Poll the cancel flag this often while waiting for a line.
 const POLL: Duration = Duration::from_millis(50);
 
@@ -41,6 +37,7 @@ enum Verdict {
 }
 
 pub struct EmuPresence {
+    pub(crate) arbiter: rsk_device::presence::Arbiter,
     button: rsk_device::presence::ButtonWait,
     mode: PresenceMode,
     lines: Option<Receiver<String>>,
@@ -78,6 +75,7 @@ pub(crate) fn current(line: &str) -> bool {
 impl EmuPresence {
     pub fn new(mode: PresenceMode, lines: Option<Receiver<String>>, signals: Arc<Signals>) -> Self {
         Self {
+            arbiter: rsk_device::presence::Arbiter::new(),
             button: rsk_device::presence::ButtonWait::new(),
             mode,
             lines,
@@ -130,14 +128,15 @@ impl EmuPresence {
             .expect("terminal presence requires a stdin receiver");
         if crate::button::enabled() {
             use rsk_device::presence::Outcome;
-            return match crate::button::wait(&mut self.button, &self.signals, lines) {
+            return match crate::button::wait(&mut self.button, &self.signals, lines, &self.arbiter)
+            {
                 Ok(Outcome::Confirmed) => Verdict::Confirmed,
                 Ok(Outcome::Cancelled) => Verdict::Cancelled,
                 Ok(Outcome::Timeout) => Verdict::Timeout,
                 Err(()) => Verdict::Declined,
             };
         }
-        let deadline = Instant::now() + TOUCH_TIMEOUT;
+        let deadline = Instant::now() + Duration::from_millis(self.arbiter.timeout_ms().into());
         loop {
             if self.signals.cancelled() {
                 eprintln!("   … cancelled by the host");

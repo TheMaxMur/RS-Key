@@ -1,0 +1,509 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+mod editor;
+use super::*;
+use eframe::egui;
+use std::sync::mpsc::{self, Receiver};
+
+pub fn open(key: Option<NewKey>, path: Option<PathBuf>) -> Result<()> {
+    let key = key.unwrap_or_else(|| match Cli::parse_from(["rsk-emu", "start"]).cmd {
+        Some(Cmd::Start(k)) => k,
+        _ => unreachable!(),
+    });
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default().with_inner_size([850., 640.]),
+        ..Default::default()
+    };
+    let desktop = Desktop {
+        profile: text(&key.profile),
+        editor: None,
+        secrets: text(&key.secrets),
+        restore: text(&key.restore),
+        cycles: 1,
+        cycle_active: false,
+        filter: String::new(),
+        contact: None,
+        store: text(&key.store),
+        record: text(&key.record),
+        name: key.target.name.clone().unwrap_or_else(|| "default".into()),
+        key,
+        selected: path,
+        doctor: host::doctor(),
+        status: Value::Null,
+        message: String::new(),
+        worker: None,
+        refresh: Instant::now(),
+        screen: None,
+        events: vec![],
+    };
+    eframe::run_native(
+        "RS-Key Emulator",
+        options,
+        Box::new(move |_| Ok(Box::new(desktop))),
+    )
+    .map_err(|e| anyhow::anyhow!("{e}"))
+}
+fn text(p: &Option<PathBuf>) -> String {
+    p.as_ref()
+        .map(|p| p.display().to_string())
+        .unwrap_or_default()
+}
+fn path(s: &str) -> Option<PathBuf> {
+    (!s.is_empty()).then(|| s.into())
+}
+struct Desktop {
+    key: NewKey,
+    name: String,
+    profile: String,
+    editor: Option<editor::Editor>,
+    secrets: String,
+    restore: String,
+    cycles: u32,
+    cycle_active: bool,
+    filter: String,
+    contact: Option<(Instant, egui::Vec2)>,
+    store: String,
+    record: String,
+    doctor: Value,
+    status: Value,
+    selected: Option<PathBuf>,
+    message: String,
+    worker: Option<Receiver<Result<Value>>>,
+    refresh: Instant,
+    screen: Option<egui::TextureHandle>,
+    events: Vec<String>,
+}
+fn read_screen(address: &Path) -> Result<egui::ColorImage> {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    let mut frame = Value::Null;
+    let mut data = Vec::new();
+    while data.len() < 153600 {
+        let reply = ipc::request(
+            address,
+            json!({"action":"frame","offset":data.len(),"frame":frame}),
+        )?;
+        frame = reply["frame"].clone();
+        let bytes = STANDARD.decode(reply["data"].as_str().context("missing pixels")?)?;
+        ensure!(!bytes.is_empty(), "empty image");
+        data.extend(bytes);
+    }
+    ensure!(data.len() == 153600, "invalid panel image");
+    let rgb = data
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .flat_map(|p| {
+            let v = u16::from_be_bytes([p[0], p[1]]);
+            [
+                ((v >> 11) * 255 / 31) as u8,
+                (((v >> 5) & 63) * 255 / 63) as u8,
+                ((v & 31) * 255 / 31) as u8,
+            ]
+        })
+        .collect::<Vec<_>>();
+    Ok(egui::ColorImage::from_rgb([240, 320], &rgb))
+}
+impl Desktop {
+    fn select(&mut self, path: Option<PathBuf>) {
+        self.selected = path;
+        self.screen = None;
+        self.contact = None;
+        self.events.clear();
+        self.status = Value::Null;
+        self.refresh = Instant::now();
+        self.message.clear();
+    }
+    fn task(&mut self, work: impl FnOnce() -> Result<Value> + Send + 'static) {
+        let (tx, rx) = mpsc::channel();
+        self.worker = Some(rx);
+        self.message.clear();
+        std::thread::spawn(move || {
+            let _ = tx.send(work());
+        });
+    }
+    fn send(&mut self, mut q: Value) {
+        if let Some(p) = self.selected.clone() {
+            q["session"] = self.status["session"].clone();
+            q["attachment"] = self.status["attachment"].clone();
+            self.task(move || ipc::request(&p, q));
+        }
+    }
+    fn refresh(&mut self, ctx: &egui::Context) -> Result<()> {
+        if let Some(rx) = &self.worker {
+            let result = match rx.try_recv() {
+                Ok(result) => result,
+                Err(mpsc::TryRecvError::Empty) => return Ok(()),
+                Err(_) => Err(anyhow::anyhow!("operation stopped")),
+            };
+            self.worker = None;
+            self.cycle_active = false;
+            let value = result?;
+            if value["process"] == false {
+                self.select(None);
+            } else if let Some(address) = value["control"].as_str()
+                && self.selected.is_none()
+            {
+                self.select(Some(address.into()));
+            }
+            self.refresh = Instant::now();
+        }
+        let Some(address) = &self.selected else {
+            return Ok(());
+        };
+        if Instant::now() < self.refresh {
+            return Ok(());
+        }
+        self.refresh = Instant::now() + Duration::from_millis(300);
+        let status = ipc::request(address, json!({"action":"status"}))?;
+        let cursor = if self.status["session"] == status["session"] {
+            self.status["seq"].as_u64().unwrap_or_default()
+        } else {
+            0
+        };
+        if status["seq"] != cursor {
+            let after = cursor.max(
+                status["seq"]
+                    .as_u64()
+                    .unwrap_or_default()
+                    .saturating_sub(32),
+            );
+            let rows = ipc::request(
+                address,
+                json!({"action":"events","session":status["session"],"after":after}),
+            )?;
+            for row in rows.as_array().context("invalid timeline")? {
+                let mut line = format!(
+                    "{}   {}",
+                    row["seq"],
+                    row["event"].as_str().unwrap_or_default()
+                );
+                for field in ["iteration", "request", "purpose", "action", "elapsed_ms"] {
+                    if let Some(value) = row.get(field).filter(|v| !v.is_null()) {
+                        line.push_str(&format!("  {field}={value}"));
+                    }
+                }
+                self.events.push(line);
+            }
+            self.events.drain(..self.events.len().saturating_sub(80));
+        }
+        self.status = status;
+        if self.enabled("frame") {
+            self.screen = Some(ctx.load_texture(
+                "panel",
+                read_screen(address)?,
+                egui::TextureOptions::NEAREST,
+            ));
+        }
+        Ok(())
+    }
+    fn enabled(&self, name: &str) -> bool {
+        self.status["actions"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|v| v == name))
+    }
+    fn create(&mut self, ui: &mut egui::Ui) {
+        ui.heading("New security key");
+        ui.add_space(12.);
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut self.key.backend, Backend::Native, "Native");
+            ui.selectable_value(&mut self.key.backend, Backend::Picoem, "Picoem");
+        });
+        egui::Grid::new("config")
+            .spacing([14., 12.])
+            .show(ui, |ui| {
+                for (label, value, hint) in [
+                    ("Name", &mut self.name, "default"),
+                    ("Profile", &mut self.profile, "Optional TOML path"),
+                    (
+                        "Secrets",
+                        &mut self.secrets,
+                        "Optional file with referenced values",
+                    ),
+                    ("Restore", &mut self.restore, "Optional snapshot directory"),
+                    ("Store", &mut self.store, "Leave blank for a temporary key"),
+                    ("Record", &mut self.record, "Optional report directory"),
+                ] {
+                    ui.label(label);
+                    ui.add(
+                        egui::TextEdit::singleline(value)
+                            .desired_width(350.)
+                            .hint_text(hint),
+                    );
+                    ui.end_row();
+                }
+            });
+        ui.horizontal(|ui| {
+            for (label, src) in [
+                ("Create profile", None),
+                ("Edit a copy", path(&self.profile)),
+            ] {
+                if ui
+                    .add_enabled(
+                        src.is_some() || label == "Create profile",
+                        egui::Button::new(label),
+                    )
+                    .clicked()
+                {
+                    match editor::Editor::load(src.as_deref()) {
+                        Ok(form) => self.editor = Some(form),
+                        Err(e) => self.message = e.to_string(),
+                    }
+                }
+            }
+        });
+        let mut lcd = self.key.board.as_deref() == Some("display");
+        if self.profile.is_empty()
+            && self.restore.is_empty()
+            && ui.checkbox(&mut lcd, "Touchscreen board").changed()
+        {
+            self.key.board = lcd.then(|| "display".into());
+        }
+        if !lcd {
+            ui.checkbox(&mut self.key.auto, "Confirm presence automatically");
+            if self.key.auto {
+                ui.add(
+                    egui::DragValue::new(&mut self.key.auto_touch_ms)
+                        .suffix(" ms before confirmation"),
+                );
+            } else {
+                ui.checkbox(&mut self.key.free_button, "Enable physical button gestures");
+            }
+        }
+        ui.checkbox(&mut self.key.export_only, "Export only (USB/IP)");
+        if !self.key.export_only {
+            ui.checkbox(&mut self.key.wait_pcsc, "Wait for PC/SC");
+        }
+        ui.add_space(12.);
+        if ui.button("Start key").clicked() {
+            self.key.profile = path(&self.profile);
+            self.key.store = path(&self.store);
+            self.key.restore = path(&self.restore);
+            self.key.secrets = path(&self.secrets);
+            self.key.record = path(&self.record);
+            if self.key.target.control.is_none() {
+                self.key.target.name = Some(self.name.clone());
+            }
+            let mut k = self.key.clone();
+            if k.profile.is_some() || k.restore.is_some() {
+                k.board = None;
+            }
+            if k.export_only {
+                k.wait_pcsc = false;
+            }
+            if k.board.is_some() {
+                k.auto = false;
+            }
+            if k.auto || k.board.is_some() {
+                k.free_button = false;
+            }
+            self.task(move || start(&k));
+        }
+    }
+    fn manage(&mut self, ui: &mut egui::Ui) {
+        ui.heading(if self.status["ready"] == true {
+            "Connected"
+        } else if self.status["host"] == false && self.status["usb"] == true {
+            "Attached to external USB client"
+        } else if self.status["listening"] == true {
+            "Waiting for USB"
+        } else {
+            "Setting up the key"
+        });
+        ui.label(format!(
+            "{}    attachment {}",
+            self.status["backend"].as_str().unwrap_or_default(),
+            self.status["attachment"]
+        ));
+        ui.collapsing("Device and build", |ui| {
+            ui.label(format!("Session {}", self.status["session"]));
+            ui.label(format!(
+                "Board {} · {}",
+                self.status["build"]["board"], self.status["build"]["presence"]
+            ));
+            ui.label(format!(
+                "USB {} · {}",
+                self.status["transport"], self.status["build"]["interfaces"]
+            ));
+            ui.label(format!("Features {}", self.status["build"]["features"]));
+            ui.monospace(self.status["build"]["sha256"].as_str().unwrap_or_default());
+        });
+        for field in ["hid", "otp_hid", "reader", "record"] {
+            if let Some(value) = self.status[field].as_str() {
+                ui.label(value);
+            }
+        }
+        if self.status["waiting"] == true {
+            ui.strong("User presence requested");
+            for (label, op) in [("Confirm", "touch"), ("Deny", "deny")] {
+                if self.enabled(op) && ui.button(label).clicked() {
+                    self.send(json!({"action":op,"request":self.status["request"]}));
+                }
+            }
+        }
+        ui.horizontal_wrapped(|ui| {
+            for (label, op) in [
+                if self.status["ready"] == true {
+                    ("Disconnect", "disconnect")
+                } else {
+                    ("Connect", "connect")
+                },
+                ("Restart", "power-cycle"),
+                ("Restore initial state", "restore"),
+                ("Wake", "wake"),
+                ("Stop", "stop"),
+            ] {
+                if self.enabled(op) && ui.button(label).clicked() {
+                    self.send(json!({"action":op}));
+                }
+            }
+        });
+        ui.horizontal(|ui| {
+            if self.status["record"].is_string() {
+                if ui.button("Finish recording").clicked() {
+                    self.send(json!({"action":"stop-recording"}));
+                }
+            } else {
+                ui.add(egui::TextEdit::singleline(&mut self.record).hint_text("Report directory"));
+                if ui
+                    .add_enabled(!self.record.is_empty(), egui::Button::new("Record"))
+                    .clicked()
+                {
+                    match std::path::absolute(&self.record) {
+                        Ok(dir) => self.send(json!({"action":"record","directory":dir})),
+                        Err(e) => self.message = e.to_string(),
+                    }
+                }
+            }
+            if self.enabled("cycle") && self.status["ready"] == true {
+                ui.add(egui::DragValue::new(&mut self.cycles).range(1..=1000));
+                if ui.button("Reconnect").clicked() {
+                    self.cycle_active = true;
+                    self.send(json!({"action":"cycle","count":self.cycles}));
+                }
+            }
+        });
+        ui.separator();
+        ui.horizontal_top(|ui| {
+            if let Some(tex) = &self.screen {
+                let image = ui.add(egui::Image::new(tex).sense(egui::Sense::click_and_drag()));
+                if image.is_pointer_button_down_on()
+                    && self.contact.is_none()
+                    && let Some(p) = image.interact_pointer_pos()
+                {
+                    self.contact = Some((Instant::now(), p - image.rect.min));
+                }
+                if !image.is_pointer_button_down_on()
+                    && let Some((at, v)) = self.contact.take()
+                    && image.hovered()
+                {
+                    let duration = at.elapsed().as_millis().clamp(130, 10000);
+                    self.send(
+                        json!({"action":"press","duration":duration,"x":v.x as u32,"y":v.y as u32}),
+                    );
+                } else if image.clicked()
+                    && self.contact.is_none()
+                    && let Some(p) = image.interact_pointer_pos()
+                {
+                    let v = p - image.rect.min;
+                    self.send(
+                        json!({"action":"press","duration":130,"x":v.x as u32,"y":v.y as u32}),
+                    );
+                }
+            }
+            ui.vertical(|ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.filter).hint_text("Filter events or IDs"),
+                );
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    for row in self
+                        .events
+                        .iter()
+                        .rev()
+                        .filter(|r| r.contains(&self.filter))
+                    {
+                        ui.label(row);
+                    }
+                });
+            });
+        });
+    }
+}
+impl eframe::App for Desktop {
+    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        ctx.request_repaint_after(Duration::from_millis(120));
+        if let Err(e) = self.refresh(ctx) {
+            self.message = e.to_string();
+        }
+        if let Some(editor) = &mut self.editor
+            && !editor.show(ctx, &mut self.profile)
+        {
+            self.editor = None;
+        }
+        egui::SidePanel::left("keys")
+            .default_width(195.)
+            .show(ctx, |ui| {
+                ui.heading("RS-Key");
+                ui.label("Virtual USB keys");
+                ui.separator();
+                ui.add_enabled_ui(self.worker.is_none(), |ui| {
+                    if ui.button("+ New key").clicked() {
+                        self.select(None);
+                    }
+                    match endpoints() {
+                        Ok(paths) => {
+                            for p in paths {
+                                if ui
+                                    .selectable_label(
+                                        Some(&p) == self.selected.as_ref(),
+                                        p.file_stem().unwrap_or_default().to_string_lossy(),
+                                    )
+                                    .clicked()
+                                {
+                                    self.select(Some(p));
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            ui.label(e.to_string());
+                        }
+                    }
+                });
+                ui.separator();
+                if ui.button("Check USB client").clicked() {
+                    self.doctor = host::doctor();
+                }
+                ui.label(
+                    self.doctor["diagnosis"]
+                        .as_str()
+                        .unwrap_or("USB client available"),
+                );
+                ui.separator();
+                ui.label("Closing this window leaves running keys connected.");
+            });
+        egui::CentralPanel::default().show(ctx, |ui| {
+            if !self.message.is_empty() {
+                ui.colored_label(egui::Color32::LIGHT_RED, &self.message);
+            }
+            if self.worker.is_some() {
+                ui.spinner();
+                if self.cycle_active
+                    && ui.button("Cancel reconnects").clicked()
+                    && let Some(address) = self.selected.clone()
+                {
+                    let session = self.status["session"].clone();
+                    std::thread::spawn(move || {
+                        ipc::request(&address, json!({"action":"cancel-cycle","session":session}))
+                    });
+                }
+            }
+            ui.add_enabled_ui(self.worker.is_none(), |ui| {
+                if self.selected.is_some() {
+                    self.manage(ui);
+                } else {
+                    self.create(ui);
+                }
+            });
+        });
+    }
+}

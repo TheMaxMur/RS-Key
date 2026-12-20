@@ -207,7 +207,7 @@ CLAIM_ROWS=(
   "^python3? scripts/|gate|"
   "^python3? -m pytest scripts\\b|gate|"
   "^python3? -m pytest tools/rsk\\b|gate|"
-  "^python3? -m pytest tools/lab/tests\\b|gate|host tests of the lab controller use neither a VM nor a board"
+  "^python3? -m pytest tests/compat/guest/tests\\b|gate|host tests of the lab controller use neither a VM nor a board"
   "^python3? -m pytest tests/interop\\b|gate|"
   "^\\./scripts/([a-z_0-9-]+/)*[a-z_0-9-]+\\.sh|gate|"
   "^\\./formal/[a-z_0-9-]+\\.sh|gate|"

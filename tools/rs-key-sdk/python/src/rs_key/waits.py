@@ -10,8 +10,7 @@ import threading
 import time
 from typing import Callable
 
-from .device import POLL, Device, Event, LabError, Prompt, StaleRequest, bounded, remaining
-from .results import Result, Run
+from .device import POLL, Device, Event, DeviceError, Prompt, StaleRequest, bounded, remaining
 
 CLEANUP = 1.0
 RECENT = 4
@@ -27,7 +26,7 @@ def _observation(key, row):
     if row.seq and "events" in row.capabilities.actions:
         try:
             events = key.events(row.session, max(0, row.seq - RECENT))
-        except LabError as error:
+        except DeviceError as error:
             if error.code != "gap":
                 raise
             return description + ", history expired"
@@ -76,7 +75,7 @@ class Subscription:
             if "observe" in actions and self.before is None:
                 bounded(self.end, self.stop, self.key.request, "observe", session=status.session)
             if self.event == "prompt" and "prompt" not in actions:
-                raise LabError("unsupported", "owner cannot observe the panel")
+                raise DeviceError("unsupported", "owner cannot observe the panel")
             while not self.stop.is_set():
                 if self.event in ("prompt", "*") and "frame" in actions:
                     bounded(self.end, self.stop, self.key.prompt)
@@ -86,7 +85,7 @@ class Subscription:
                     if self.stop.is_set():
                         return
                     if row.seq != cursor + 1:
-                        raise LabError("gap", "non-contiguous journal")
+                        raise DeviceError("gap", "non-contiguous journal")
                     cursor = row.seq
                     if self.event not in ("*", row.event):
                         continue
@@ -101,17 +100,17 @@ class Subscription:
                         return
                 if not rows and self.key._running:
                     self.key._running()
-        except LabError as error:
+        except DeviceError as error:
             self.error = error
             if error.code == "gap":
                 try:
                     bounded(self.end, self.stop, self.key.status)
-                except (OSError, LabError):
+                except (OSError, DeviceError):
                     pass
         except TimeoutError as error:
             self.error = error
         except OSError:
-            self.error = LabError("lost", "owner closed the control socket")
+            self.error = DeviceError("lost", "owner closed the control socket")
         except Exception as error:
             self.error = error
         finally:
@@ -134,7 +133,7 @@ class Subscription:
             if self.error:
                 raise self.error
             if not self.value:
-                raise LabError("cancelled", "subscription closed")
+                raise DeviceError("cancelled", "subscription closed")
             return self.value
         finally:
             self.unsubscribe()
@@ -171,9 +170,9 @@ class Locator:
             try:
                 status = bounded(end, cancel, self.key.status)
                 if "prompt" not in status.capabilities.actions:
-                    raise LabError("unsupported", "prompt unavailable on this control channel")
+                    raise DeviceError("unsupported", "prompt unavailable on this control channel")
                 if self.kind != "presence" and "frame" not in status.capabilities.actions:
-                    raise LabError("unsupported", "this key has no display")
+                    raise DeviceError("unsupported", "this key has no display")
                 if status.attachment:
                     current = status.session, status.attachment
                     if not status.usb or generation and generation != current:
@@ -184,11 +183,11 @@ class Locator:
                     raise StaleRequest("stale", "the selected request ended")
                 if prompt and (prompt.kind, prompt.purpose) == (self.kind, self.purpose):
                     if action and action not in prompt.actions:
-                        raise LabError("unsupported", f"{action} unavailable for this request")
+                        raise DeviceError("unsupported", f"{action} unavailable for this request")
                     return prompt
             except (FileNotFoundError, ConnectionRefusedError):
                 if generation or not self.key._owned:
-                    raise LabError("lost", "lost control socket") from None
+                    raise DeviceError("lost", "lost control socket") from None
             time.sleep(min(POLL, max(0, end - time.monotonic())))
 
     def _act(self, action: str, fields: dict, *, timeout: float = 180, request: str | None = None,
@@ -196,7 +195,7 @@ class Locator:
         end = time.monotonic() + timeout
         target = self._find(end, cancel, action, request)
         if action == "select" and fields["choice"] not in target.choices:
-            raise LabError("unsupported", "choice unavailable")
+            raise DeviceError("unsupported", "choice unavailable")
         while True:
             _poll(self.key, end, cancel)
             if bounded(end, cancel, self.key.prompt) != target:
@@ -204,7 +203,7 @@ class Locator:
             try:
                 lease = bounded(end, cancel, self.key.request, "claim")["lease"]
                 break
-            except LabError as error:
+            except DeviceError as error:
                 if error.code != "busy":
                     raise
                 time.sleep(min(POLL, max(0, end - time.monotonic())))
@@ -214,7 +213,7 @@ class Locator:
         finally:
             try:
                 bounded(time.monotonic() + CLEANUP, None, self.key.request, "yield", lease=lease)
-            except LabError as error:
+            except DeviceError as error:
                 # A complete PIN operation can outlast the two-second claim.
                 if error.code not in ("busy", "stale"):
                     raise
@@ -234,7 +233,7 @@ class Locator:
 
     def hold(self, **options) -> None:
         if (self.kind, self.purpose) != ("confirmation", "hold"):
-            raise LabError("unsupported", "expected a hold confirmation")
+            raise DeviceError("unsupported", "expected a hold confirmation")
         self.approve(**options)
 
     def deny(self, **options) -> None:
@@ -258,7 +257,7 @@ class Expect:
                 _poll(key, start + self.timeout, self.cancel)
                 row = bounded(start + self.timeout, self.cancel, key.status)
                 if row.interfaces is not None and name in ("hid", "reader") and name not in row.interfaces:
-                    raise LabError("unsupported", f"owner cannot observe {name}")
+                    raise DeviceError("unsupported", f"owner cannot observe {name}")
                 if getattr(row, name):
                     return
                 if row != previous:
@@ -268,7 +267,7 @@ class Expect:
                 break
             except (FileNotFoundError, ConnectionRefusedError):
                 if not key._owned:
-                    raise LabError("lost", "lost control socket") from None
+                    raise DeviceError("lost", "lost control socket") from None
             time.sleep(min(POLL, max(0, start + self.timeout - time.monotonic())))
         raise AssertionError(f"expected {name} after {time.monotonic() - start:.2f}s, last observed {last}")
 
@@ -283,22 +282,6 @@ class Expect:
 
     def to_be_visible(self) -> None:
         self.value.wait(timeout=self.timeout, cancel=self.cancel)
-
-    def to_succeed(self) -> list[Result]:
-        if not isinstance(self.value, Run):
-            raise TypeError("expected a Run")
-        rows = self.value.wait(self.timeout)
-        for row in rows:
-            if row.kind != "client" or row.code:
-                raise AssertionError(f"expected success, {row.backend}/{row.transport} "
-                                     f"round {row.round} ended {row.kind} {row.code}")
-        return rows
-
-    def to_have_exit_code(self, code: int) -> None:
-        if not isinstance(self.value, Result):
-            raise TypeError("expected a Result")
-        if self.value.kind != "client" or self.value.code != code:
-            raise AssertionError(f"expected client {code}, got {self.value.kind} {self.value.code}")
 
 
 def expect(value, *, timeout: float = 180, cancel: threading.Event | None = None) -> Expect:

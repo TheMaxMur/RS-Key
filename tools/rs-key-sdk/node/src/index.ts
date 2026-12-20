@@ -3,8 +3,3 @@
 
 export * from "./device.js"
 export { Emulator, type EmulatorOptions } from "./emulator.js"
-export { Lab } from "./lab.js"
-export { Environment } from "./environment.js"
-export { Session, type Settings } from "./session.js"
-export { Run, RunError, type Result } from "./results.js"
-export { Guest } from "./guest.js"

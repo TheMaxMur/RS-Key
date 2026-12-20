@@ -31,7 +31,7 @@ def probe(tree, emulator, base_port, fenced):
     ns = tree / "target/trustzone/nonsecure/thumbv8m.main-none-eabihf/release/firmware-ns"
     armed = symbol(ns, " RSK_NS_PROBE_PROGRESS")
     with tempfile.TemporaryFile(mode="w+") as log, tempfile.TemporaryFile(mode="w+") as client_log:
-        proc = subprocess.Popen([str(emulator), "--image", str(image), "--fido-port", str(base_port),
+        proc = subprocess.Popen([str(emulator), "raw", "--image", str(image), "--fido-port", str(base_port),
             "--ccid-port", str(base_port + 1), "--inspect-port", str(base_port + 2)], stdout=log, stderr=subprocess.STDOUT)
         client = None
         try:

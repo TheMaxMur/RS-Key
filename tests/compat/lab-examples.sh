@@ -16,5 +16,5 @@ rs-key-lab --store original snapshot backup
 rs-key-lab --restore backup --input exported/native run --docker-archive upgrade.tar -- verify
 
 python -I -m pytest -v sdk \
-    --rskey-backend=both --rskey-manual --rskey-transport=usbredir \
+    --rskey-backend=both \
     --basetemp="$PWD/runs/sdk-pytest"

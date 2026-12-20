@@ -27,7 +27,7 @@ from ctaphid import Protocol2, decode, write
 
 import sys
 
-sys.path.insert(0, str(a.ROOT / "tools/lab"))
+sys.path.insert(0, str(a.ROOT / "tests/compat/guest"))
 from pixels import (ACCENT, BODY, BODY_STRONG, DANGER, HEADING, HEIGHT, MUTED,
                     SURFACE, WIDTH, confirm, keypad, rgb565)
 

@@ -41,8 +41,15 @@ pub fn serve_attached<R: Read>(
     rets: Sender<Ret>,
 ) -> std::io::Result<()> {
     sink.attach(rets.clone());
+    let observe = std::env::var_os("RSK_EMU_OWNER_EVENTS").is_some();
+    if observe {
+        println!(r#"{{"usbip":"attached"}}"#);
+    }
     let r = read_urbs(sock, sink, &rets);
     sink.detach();
+    if observe {
+        println!(r#"{{"usbip":"detached"}}"#);
+    }
     r
 }
 

@@ -6,7 +6,6 @@
   toolchain,
   nixpkgs,
   ccidOverlay,
-  sdl2,
   revision ? null,
   sourceRoot,
   firmware,
@@ -22,18 +21,6 @@ let
     inherit (emu.dependencies.rp2350-emu) rev;
     hash = "sha256-b1MLsdzS0CsbFt1IKJvA7k0QewKu6s61+p0YYzspWlY=";
   };
-  # The display backend only captures frames. Lab never opens a desktop or audio device.
-  headlessSDL = if darwin then sdl2 else sdl2.override {
-    openglSupport = false;
-    alsaSupport = false;
-    x11Support = false;
-    waylandSupport = false;
-    dbusSupport = false;
-    udevSupport = false;
-    libdecorSupport = false;
-    pipewireSupport = false;
-    pulseaudioSupport = false;
-  };
   vendor = pkgs.rustPlatform.importCargoLock {
     lockFile = ../tools/emu/Cargo.lock;
     outputHashes = {
@@ -44,7 +31,7 @@ let
   mkDevice =
     features:
     pkgs.stdenv.mkDerivation {
-      pname = "rs-key-lab-device";
+      pname = "rsk-emu";
       version = emu.package.version;
       src = lib.fileset.toSource {
         root = ../.;
@@ -54,6 +41,7 @@ let
           ../crates
           ../tools/emu
           ../third_party
+          ../firmware/Cargo.toml
           ../firmware/src/main.rs
         ];
       };
@@ -65,7 +53,10 @@ let
         pkgs.pkg-config
         pkgs.removeReferencesTo
       ] ++ lib.optional (!darwin) pkgs.patchelf;
-      buildInputs = [ headlessSDL ] ++ lib.optionals (!darwin) [
+      RSK_EMU_ELF = "${elf}/firmware.elf";
+      RSK_EMU_DISPLAY_ELF = "${labFirmware firmware.packages.firmware-display}/firmware-display.elf";
+      RSK_EMU_ROM = "${picoem}/roms/rp2350/bootrom-combined.bin";
+      buildInputs = lib.optionals (!darwin) [
         pkgs.udev
         pkgs.pcsclite
       ];
@@ -73,7 +64,14 @@ let
       postFixup = lib.optionalString (!darwin) ''
         patchelf --set-rpath "${
           lib.makeLibraryPath [
-            headlessSDL
+            pkgs.pcsclite
+            pkgs.libxkbcommon
+            pkgs.wayland
+            pkgs.libGL
+            pkgs.libx11
+            pkgs.libxcursor
+            pkgs.libxi
+            pkgs.libxrandr
             pkgs.stdenv.cc.cc.lib
             pkgs.stdenv.cc.libc
           ]
@@ -183,32 +181,14 @@ let
     }))
   );
   resources = makeResources false;
-  hostResources = makeResources true;
-  hostPython = pkgs.python3.withPackages (ps: [ ps.fido2 ]);
-  hostLauncher = pkgs.writeShellScriptBin "rs-key-lab" ''
-    export RSK_LAB_FONT=${../third_party/ibm-plex/font_data.rs}
-    export RSK_LAB_RESOURCES=${hostResources}
-    exec ${hostPython}/bin/python -B ${runtime}/lab.py "$@"
-  '';
-  emulatorCommand = ui: pkgs.writeShellScriptBin "rsk-emu" ''
-    export RSK_LAB_FONT=${../third_party/ibm-plex/font_data.rs}
-    export RSK_LAB_RESOURCES=${hostResources}
-    exec ${if ui then pkgs.python3.withPackages (ps: [ ps.fido2 ps.tkinter ]) else hostPython}/bin/python -B ${emulatorRuntime}/emulator.py "$@"
-  '';
-  emulator = ui:
-    let cli = emulatorCommand ui;
-    in if !ui then cli else pkgs.runCommand "rsk-emu" { meta.mainProgram = "rsk-emu"; } (
+  emulator = pkgs.runCommand "rsk-emu" { meta.mainProgram = "rsk-emu"; } (
       ''
         mkdir -p "$out/bin"
-        ln -s ${cli}/bin/rsk-emu "$out/bin/rsk-emu"
+        ln -s ${device}/bin/rsk-emu "$out/bin/rsk-emu"
       '' + (if darwin then ''
         app="$out/Applications/RS-Key Emulator.app/Contents"
         mkdir -p "$app/MacOS"
-        cat > "$app/MacOS/rsk-emu" <<'EOF'
-        #!${pkgs.runtimeShell}
-        exec ${cli}/bin/rsk-emu gui
-        EOF
-        chmod +x "$app/MacOS/rsk-emu"
+        ln -s "${device}/bin/rsk-emu" "$app/MacOS/rsk-emu"
         cat > "$app/Info.plist" <<'EOF'
         <?xml version="1.0" encoding="UTF-8"?>
         <plist version="1.0"><dict>
@@ -225,18 +205,12 @@ let
         [Desktop Entry]
         Type=Application
         Name=RS-Key Emulator
-        Exec=${cli}/bin/rsk-emu gui
+        Exec=${device}/bin/rsk-emu gui
         Categories=Development;
         Terminal=false
         EOF
       '')
     );
-  emulatorRuntime = lib.fileset.toSource {
-    root = ../tools/lab;
-    fileset = lib.fileset.unions (
-      map (name: ../tools/lab + "/${name}") (builtins.fromTOML (builtins.readFile ../tools/lab/emulator.toml)).modules
-    );
-  };
   runtime = import ./lab-runtime.nix { inherit lib; };
   launcher = pkgs.writeShellScriptBin "rs-key-lab" ''
     export RSK_LAB_FONT=${../third_party/ibm-plex/font_data.rs}
@@ -248,7 +222,6 @@ in
   inherit
     device
     emulator
-    hostLauncher
     resources
     guest
     launcher

@@ -59,7 +59,7 @@ def probe(tree, emulator, base, revoked):
         raise AssertionError(message)
 
     with tempfile.TemporaryFile(mode="w+") as log:
-        proc = subprocess.Popen([str(emulator), "--image", str(image),
+        proc = subprocess.Popen([str(emulator), "raw", "--image", str(image),
             "--fido-port", str(base), "--ccid-port", str(base + 1),
             "--inspect-port", str(base + 2)], stdout=log, stderr=subprocess.STDOUT)
         piv = fresh = hid = None

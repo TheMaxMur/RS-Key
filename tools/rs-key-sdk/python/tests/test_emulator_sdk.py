@@ -5,24 +5,32 @@ import sys
 
 import pytest
 
-from rs_key import Device, Emulator, Lab, LabError, async_api
+import rs_key
+from rs_key import Device, Emulator, DeviceError, async_api
 
 
 def test_device_is_shared_across_the_sdk(tmp_path):
-    with Lab().session() as session:
-        assert type(session.device) is Device
+    assert not set(("Lab", "Run", "Session", "Guest", "Environment")).intersection(vars(rs_key))
     assert type(async_api.Device(tmp_path / "key").impl) is Device
 
 
 def test_windows_sdk_runs_packaged_entrypoint_from_separate_project(tmp_path, monkeypatch):
     package = tmp_path / "RS-Key Emulator"
     package.mkdir()
-    (package / "rsk-emu.cmd").touch()
-    (package / "emulator.py").write_text("import json, sys; print(json.dumps(sys.argv[1:]))")
+    (package / "rsk-emu.exe").touch()
+    import json
+    from types import SimpleNamespace
+
+    def execute(argv, **kwargs):
+        assert argv[0] == package / "rsk-emu.exe"
+        assert not kwargs.get("shell")
+        return SimpleNamespace(returncode=0, stdout=json.dumps(argv[1:]))
+
+    monkeypatch.setattr("subprocess.run", execute)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setenv("PATH", str(tmp_path))
-    with pytest.raises(LabError, match="rsk-emu.cmd"):
+    with pytest.raises(DeviceError, match="rsk-emu.exe"):
         Emulator().build()
     monkeypatch.setenv("PATH", str(package))
     args = Emulator(profile="A & B.toml").build()
@@ -45,9 +53,40 @@ def test_sdk_observation_never_takes_ownership(tmp_path, monkeypatch):
     with Emulator.attach(tmp_path / "key") as key:
         key.button.down()
     assert calls[-1] == ("yield", dict(lease="owned", session="same", attachment=4))
-    with Lab().environment() as env:
-        borrowed = env.attach_key("key", tmp_path / "key")
+    with Emulator.attach(tmp_path / "key") as borrowed:
         assert type(borrowed) is type(key) is Device
-        assert env.key("key") is borrowed
         borrowed.button.hold(500)
     assert all(action != "stop" for action, _ in calls)
+
+
+def test_pause_attaches_to_the_same_key_and_refuses_ci(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    command = []
+    monkeypatch.setattr("subprocess.run", lambda argv, **_: command.extend(argv))
+    monkeypatch.setattr(Device, "status", lambda _: SimpleNamespace(session="owner", attachment=4, record=None))
+    monkeypatch.setattr(Device, "prompt", lambda _: None)
+    with Emulator.attach(tmp_path / "key") as key:
+        monkeypatch.setenv("CI", "true")
+        with pytest.raises(DeviceError, match="disabled in CI"):
+            key.pause()
+        assert not command
+        monkeypatch.delenv("CI")
+        monkeypatch.setattr(sys, "platform", "linux")
+        key.pause()
+    assert command == ["rsk-emu", "attach", "--control", tmp_path / "key"]
+
+
+def test_async_recording_path_survives_detach(tmp_path, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(Device, "status", lambda _: SimpleNamespace(session="owner", record=str(tmp_path)))
+
+    async def observe():
+        owner = async_api.Emulator.attach(tmp_path / "key")
+        async with owner:
+            assert owner.recording == tmp_path
+        assert owner.recording == tmp_path
+
+    asyncio.run(observe())

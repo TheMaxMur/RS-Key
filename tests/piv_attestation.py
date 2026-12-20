@@ -34,7 +34,7 @@ def emulator(binary, store):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     os.environ[emu.ENV_CCID_ADDR] = f"127.0.0.1:{port}"
-    args = [binary, "--store", store, "--yubico", "--fido-port", "0", "--ccid-port", str(port)]
+    args = [binary, "raw", "--store", store, "--yubico", "--fido-port", "0", "--ccid-port", str(port)]
     with subprocess.Popen(args) as process:
         try:
             for _ in range(300):

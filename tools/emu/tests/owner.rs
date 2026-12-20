@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+//! The installed user interface as seen by an application with no desktop,
+//! drivers, Python installation or physical key.
+use serde_json::Value;
+use std::fs;
+#[cfg(unix)]
+use std::path::Path;
+use std::process::{Command, Output};
+
+struct Labless(tempfile::TempDir);
+impl Labless {
+    fn new() -> Self {
+        Self(tempfile::tempdir().unwrap())
+    }
+    fn run(&self, args: &[&str]) -> Output {
+        Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+            .current_dir(self.0.path())
+            .env_remove("DISPLAY")
+            .env_remove("WAYLAND_DISPLAY")
+            .env("XDG_RUNTIME_DIR", self.0.path())
+            .args(args)
+            .output()
+            .unwrap()
+    }
+    fn ok(&self, args: &[&str]) -> Value {
+        let out = self.run(args);
+        assert!(
+            out.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        serde_json::from_slice(&out.stdout).unwrap()
+    }
+    fn fails(&self, args: &[&str], why: &str) {
+        let out = self.run(args);
+        assert!(!out.status.success(), "{args:?}");
+        let msg = String::from_utf8_lossy(&out.stderr);
+        assert!(msg.contains(why) && !msg.contains("panicked"), "{msg}");
+    }
+}
+#[cfg(unix)]
+impl Drop for Labless {
+    fn drop(&mut self) {
+        for name in ["one", "two"] {
+            let _ = self.run(&["stop", "--name", name]);
+        }
+    }
+}
+#[test]
+#[cfg(unix)]
+fn independent_owners_record_and_restore_without_claiming_host_usb() {
+    let app = Labless::new();
+    let first = app.ok(&[
+        "start",
+        "--name",
+        "one",
+        "--export-only",
+        "--record",
+        "reports",
+    ]);
+    assert_eq!(first["ready"], false);
+    assert_eq!(first["listening"], true);
+    assert!(first["export_port"].as_u64().unwrap() > 0);
+    app.fails(
+        &["start", "--name", "one", "--export-only"],
+        "already in use",
+    );
+    let other = app.ok(&["start", "--name", "two", "--export-only"]);
+    assert_ne!(other["session"], first["session"]);
+    app.fails(&["status"], "expected one key");
+    app.fails(
+        &[
+            "stop",
+            "--name",
+            "one",
+            "--session",
+            other["session"].as_str().unwrap(),
+        ],
+        "stale",
+    );
+    let lease = app.ok(&["claim", "--name", "one"]);
+    app.fails(&["claim", "--name", "one"], "busy");
+    app.fails(&["restore", "--name", "one"], "busy");
+    app.ok(&[
+        "yield",
+        "--name",
+        "one",
+        "--lease",
+        lease["lease"].as_str().unwrap(),
+    ]);
+    let restored = app.ok(&["restore", "--name", "one"]);
+    assert_eq!(restored["session"], first["session"]);
+    assert!(restored["seq"].as_u64().unwrap() > first["seq"].as_u64().unwrap());
+    app.ok(&["stop", "--name", "one"]);
+    assert_eq!(app.ok(&["status"])["session"], other["session"]);
+    let path = Path::new(first["record"].as_str().unwrap());
+    let zip = path.join("trace.zip");
+    let events = app.ok(&["show-trace", zip.to_str().unwrap()]);
+    assert_eq!(events, app.ok(&["show-trace", "reports"]));
+    assert_eq!(events["complete"], true);
+    assert_eq!(events["stats"]["counts"]["restore"], 1);
+    let repro = app.ok(&[
+        "reproduce",
+        zip.to_str().unwrap(),
+        "--export-only",
+        "--name",
+        "one",
+    ]);
+    assert_eq!(repro["source_session"], first["session"]);
+    assert_ne!(repro["session"], first["session"]);
+    assert_eq!(repro["ready"], false);
+    let inspected = app.ok(&["inspect", "--name", "one"]);
+    assert!(inspected["events"].is_array());
+    app.ok(&["stop", "--name", "one"]);
+    let repeat = repro["record"].as_str().unwrap();
+    let copy = app.ok(&["show-trace", repeat]);
+    assert_eq!(copy["source_session"], first["session"]);
+    let comparison = app.ok(&["compare", zip.to_str().unwrap(), repeat]);
+    assert_eq!(comparison["full_history"], true);
+    assert!(comparison["first_difference"].is_number());
+    app.fails(
+        &[
+            "reproduce",
+            zip.to_str().unwrap(),
+            "--export-only",
+            "--auto",
+        ],
+        "different build: presence",
+    );
+}
+#[test]
+#[cfg(unix)]
+fn profile_configures_a_fresh_key_once_and_restores_independent_snapshots() {
+    use std::os::unix::fs::PermissionsExt;
+    let app = Labless::new();
+    let root = app.0.path();
+    fs::write(
+        root.join("key.toml"),
+        r#"version = 1
+[identity]
+chip_id = "0123456789abcdef"
+[usb]
+vidpid = "Yubikey5"
+interfaces = ["fido","ccid"]
+[presence]
+timeout = 10
+[fido]
+pin = { secret = "local" }
+min_pin_length = 5
+always_uv = true
+[piv]
+pin = "724195"
+puk = "82503764"
+[openpgp]
+user_pin = "569284"
+admin_pin = "49563817"
+[oath]
+password = { secret = "oath" }
+"#,
+    )
+    .unwrap();
+    let private = root.join("pins.toml");
+    fs::write(&private, "local='765102'\noath='only-for-local-tests'").unwrap();
+    fs::set_permissions(&private, fs::Permissions::from_mode(0o644)).unwrap();
+    app.fails(
+        &[
+            "start",
+            "--profile",
+            "key.toml",
+            "--secrets",
+            "pins.toml",
+            "--export-only",
+        ],
+        "private",
+    );
+    fs::set_permissions(&private, fs::Permissions::from_mode(0o600)).unwrap();
+    app.ok(&[
+        "prepare",
+        "copy",
+        "--profile",
+        "key.toml",
+        "--secrets",
+        "pins.toml",
+    ]);
+    for name in ["one", "two"] {
+        let row = app.ok(&[
+            "start",
+            "--name",
+            name,
+            "--restore",
+            "copy",
+            "--record",
+            "logs",
+            "--export-only",
+        ]);
+        assert_eq!(row["build"]["vid"], 0x1050);
+        app.ok(&["restore", "--name", name]);
+        app.ok(&["stop", "--name", name]);
+        for file in ["report.json", "index.html"] {
+            let text =
+                fs::read_to_string(Path::new(row["record"].as_str().unwrap()).join(file)).unwrap();
+            for private in [
+                "only-for-local-tests",
+                "pins.toml",
+                "key.toml",
+                "0123456789abcdef",
+            ] {
+                assert!(!text.contains(private));
+            }
+        }
+    }
+    app.ok(&[
+        "start",
+        "--name",
+        "one",
+        "--export-only",
+        "--restore",
+        "copy",
+        "--store",
+        "persistent",
+    ]);
+    app.fails(&["snapshot", "busy", "--store", "persistent"], "in use");
+    app.fails(&["restore", "--name", "one"], "unsupported");
+    app.ok(&["stop", "--name", "one"]);
+    app.ok(&["snapshot", "second", "--store", "persistent"]);
+    app.ok(&[
+        "start",
+        "--name",
+        "one",
+        "--export-only",
+        "--store",
+        "persistent",
+    ]);
+}
+#[test]
+fn rejects_project_commands_and_invalid_profiles_before_creating_a_key() {
+    let app = Labless::new();
+    assert_eq!(app.ok(&["build"])["backend"], "native");
+    app.fails(&["build", "--image", "test.elf"], "--image requires picoem");
+    for cmd in ["run", "test", "--yubico"] {
+        assert!(!app.run(&[cmd]).status.success());
+    }
+    for text in [
+        "version=1\n[presence]\ntimeout=9",
+        "version=1\n[usb]\ninterfaces=['otp']",
+        "version=1\n[fido]\npin=''",
+        "version=1\n[usb]\ninterfaces=['fido','fido']",
+        "version=1\n[openpgp]\nuser_pin={secret='absent'}",
+        "version=1\n[project]\ncommand='sensitive-marker'",
+    ] {
+        fs::write(app.0.path().join("bad.toml"), text).unwrap();
+        let out = app.run(&["build", "--profile", "bad.toml"]);
+        assert!(!out.status.success());
+        assert!(!String::from_utf8_lossy(&out.stderr).contains("sensitive-marker"));
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn a_named_owner_can_restart_after_a_crash_without_stealing_a_live_name() {
+    use std::io::{BufRead, BufReader};
+    use std::process::Stdio;
+
+    let app = Labless::new();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+        .current_dir(app.0.path())
+        .env("XDG_RUNTIME_DIR", app.0.path())
+        .args(["serve", "--name", "one", "--export-only"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let first: Value = serde_json::from_str(&line).unwrap();
+    child.kill().unwrap();
+    child.wait().unwrap();
+
+    let args = ["start", "--name", "one", "--export-only"];
+    let next = app.ok(&args);
+    assert_ne!(first["session"], next["session"]);
+    app.fails(&args, "already in use");
+    assert_eq!(
+        app.ok(&["status", "--name", "one"])["session"],
+        next["session"]
+    );
+}

@@ -17,7 +17,12 @@ fn edges_cannot_match_presence_replies() {
 fn closing_the_input_cancels_the_wait() {
     let (_, lines) = std::sync::mpsc::channel();
     assert_eq!(
-        wait(&mut ButtonWait::new(), &Signals::default(), &lines),
+        wait(
+            &mut ButtonWait::new(),
+            &Signals::default(),
+            &lines,
+            &Arbiter::new()
+        ),
         Ok(Outcome::Cancelled)
     );
 }

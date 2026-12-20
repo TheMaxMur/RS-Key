@@ -76,6 +76,7 @@ pub fn listen(
         std::thread::spawn(move || {
             let mut input = std::io::stdin().lock();
             while let Ok(true) = request(&mut input, std::io::stdout(), &submit) {}
+            crate::owner_closed();
         });
         return Ok(());
     }
