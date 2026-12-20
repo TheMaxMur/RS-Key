@@ -8,6 +8,11 @@ state. Choosing `native` runs the Rust applets on your CPU. Choosing
 `picoem` boots the combined firmware ELF on the RP2350 model. Both start
 with the standard button board, default Cargo features and manual input.
 
+Use `rsk-emu --help` to find device, input, configuration and diagnostic
+commands. Check `rsk-emu start --help` for USB export options. Only local
+imports can use `--sudo-usbip` or `--wait-pcsc`. A profile needs the
+corresponding interface enabled for each applet you configure.
+
 ## Keep a key or copy it
 
 Without `--store` each start gets fresh state. To keep a credential,

@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Group emulator commands in the CLI help and reject conflicting USB modes and incompatible provisioning settings before opening a key store.
+
 - Repository scripts are [grouped by task](scripts/README.md). The five
   top-level commands keep their paths. Emulator utilities now live in
   `tools/emu/scripts/` and the RS-Key compatibility suite in `tests/compat/`.

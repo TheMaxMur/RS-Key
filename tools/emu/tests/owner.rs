@@ -324,3 +324,42 @@ fn a_named_owner_can_restart_after_a_crash_without_stealing_a_live_name() {
         next["session"]
     );
 }
+
+#[test]
+fn command_help_and_validation_are_headless() {
+    let app = Labless::new();
+    let out = app.run(&["--help"]);
+    assert!(out.status.success());
+    let help = String::from_utf8(out.stdout).unwrap();
+    for group in [
+        "Device management",
+        "Input",
+        "Configuration",
+        "Diagnostics",
+        "raw --help",
+    ] {
+        assert!(help.contains(group), "{help}");
+    }
+    app.fails(&["--yubico"], "rsk-emu raw");
+    app.fails(
+        &[
+            "start",
+            "--store",
+            "unused",
+            "--profile",
+            "missing.toml",
+            "--export-only",
+            "--sudo-usbip",
+        ],
+        "--export-only",
+    );
+    assert!(!app.0.path().join("unused").exists());
+    for text in [
+        "version=1\n[fido]\npin=123",
+        "version=1\n[fido]\npin={secret='private-marker'}",
+    ] {
+        fs::write(app.0.path().join("bad.toml"), text).unwrap();
+        app.fails(&["prepare", "unused", "--profile", "bad.toml"], "fido.pin");
+        assert!(!app.0.path().join("unused").exists());
+    }
+}

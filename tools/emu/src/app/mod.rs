@@ -27,7 +27,28 @@ use std::time::{Duration, Instant};
     name = "rsk-emu",
     version,
     about = "RS-Key virtual USB authenticator. No arguments opens the desktop.",
-    after_help = "Use rsk-emu raw --help for low-level protocol testing."
+    help_template = "{about}
+
+Usage: {usage}
+
+Device management
+  gui   attach   start   serve   list   status   connect   disconnect   restart   stop
+  cycle   cancel-cycle   restore
+
+Input
+  claim   yield   prompt   touch   deny   button   panel   wake   press   approve
+  select   enter-pin
+
+Configuration
+  build   prepare   snapshot
+
+Diagnostics
+  doctor   capabilities   inspect   events   record   stop-recording
+  show-report   show-trace   codegen   compare   reproduce
+
+{options}
+
+Use rsk-emu <command> --help for options or rsk-emu raw --help for protocol testing."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -40,6 +61,9 @@ enum Cmd {
     /// Open an existing key in the desktop.
     Attach(Target),
     /// Connect a background key and print its control address.
+    #[command(
+        after_help = "Examples\n  rsk-emu start --name demo --profile key.toml\n  rsk-emu start --backend picoem --export-only\n  rsk-emu start --usbredir key.sock"
+    )]
     Start(NewKey),
     /// Keep a key in the foreground.
     Serve(NewKey),
@@ -171,6 +195,7 @@ struct NewKey {
     target: Target,
     #[arg(long, value_enum, default_value = "native")]
     backend: Backend,
+    /// TOML device profile for a new key.
     #[arg(long, conflicts_with_all=["restore","board"])]
     profile: Option<PathBuf>,
     #[arg(long, requires = "profile")]
@@ -201,11 +226,12 @@ struct NewKey {
     free_button: bool,
     #[arg(long)]
     wait_pcsc: bool,
-    #[arg(long)]
+    #[arg(long, conflicts_with_all=["export_only","usbredir"])]
     sudo_usbip: bool,
     /// Export USB/IP on loopback without importing it on this host.
     #[arg(long,conflicts_with_all=["usbredir","wait_pcsc"])]
     export_only: bool,
+    /// Serve a QEMU USB redirection socket instead of importing on this host.
     #[arg(long, conflicts_with = "wait_pcsc")]
     usbredir: Option<PathBuf>,
     #[arg(long,default_value="90",value_parser=clap::value_parser!(u64).range(1..=3600))]
@@ -511,6 +537,12 @@ fn action(op: &str, a: Action) -> Result<Value> {
 }
 
 pub fn launch() -> Result<()> {
+    if let Some(flag) = std::env::args().nth(1)
+        && flag.starts_with('-')
+        && !matches!(flag.as_str(), "-h" | "--help" | "-V" | "--version")
+    {
+        bail!("choose a command first. Use rsk-emu start --help or rsk-emu raw --help");
+    }
     let cli = Cli::parse();
     let result = match cli.cmd {
         None => return ui::open(None, None),

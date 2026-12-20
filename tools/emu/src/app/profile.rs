@@ -167,7 +167,7 @@ pub(super) fn document(text: &str) -> Result<Value> {
 }
 fn settings(p: &mut Profile, source: Option<&Path>) -> Result<Value> {
     let secrets: Value = if let Some(path) = source {
-        store::secret_file(path)?;
+        store::secret_file(path).context("cannot read --secrets file")?;
         parse(&fs::read_to_string(path)?)?
     } else {
         json!({})
@@ -203,7 +203,10 @@ fn settings(p: &mut Profile, source: Option<&Path>) -> Result<Value> {
                 _ => {
                     let value = if let Some(obj) = v.as_object() {
                         ensure!(obj.len() == 1, "invalid reference in {key}");
-                        &secrets[v["secret"].as_str().context("invalid secret reference")?]
+                        &secrets[v["secret"]
+                            .as_str()
+                            .filter(|s| !s.is_empty())
+                            .with_context(|| format!("invalid reference in {key}"))?]
                     } else {
                         v
                     };
@@ -300,6 +303,17 @@ pub(super) fn resolve_build(args: &NewKey, source: Option<&Path>) -> Result<Buil
         );
     }
     p.usb.validate()?;
+    ensure!(
+        p.usb.has("fido") || settings.get("fido").is_none(),
+        "FIDO provisioning needs FIDO HID"
+    );
+    ensure!(
+        p.usb.has("ccid")
+            || ["piv", "openpgp", "oath"]
+                .iter()
+                .all(|k| settings.get(k).is_none()),
+        "card provisioning needs CCID"
+    );
     let phy = if args.profile.is_some() {
         p.usb.phy(p.presence)?
     } else {

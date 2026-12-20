@@ -24,14 +24,6 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
     let card_settings = ["piv", "openpgp", "oath"]
         .iter()
         .any(|k| b.settings.get(*k).is_some());
-    ensure!(
-        !fido || b.usb.has("fido"),
-        "FIDO provisioning needs FIDO HID"
-    );
-    ensure!(
-        !card_settings || b.usb.has("ccid"),
-        "card provisioning needs CCID"
-    );
     let card =
         card_settings || (b.phy != rsk_phy::PhyData::default() && (!verify || b.usb.has("ccid")));
     if verify && !card && !fido && !b.display {
