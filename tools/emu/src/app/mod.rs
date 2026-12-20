@@ -526,7 +526,10 @@ pub fn launch() -> Result<()> {
         Some(Cmd::Build { key, source }) => {
             profile::resolve_build(&key, source.as_deref())?.metadata
         }
-        Some(Cmd::Snapshot { store, destination }) => store::snapshot(&store, &destination)?,
+        Some(Cmd::Snapshot { store, destination }) => {
+            let stopping = control::stop_flag()?;
+            store::snapshot(&store, &destination, &stopping)?
+        }
         Some(Cmd::Prepare { key, destination }) => control::prepare(key, &destination)?,
         Some(Cmd::Start(key)) => start(&key)?,
         Some(Cmd::Serve(key)) => return control::serve(key),

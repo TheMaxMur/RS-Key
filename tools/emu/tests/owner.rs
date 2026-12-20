@@ -259,6 +259,42 @@ fn rejects_project_commands_and_invalid_profiles_before_creating_a_key() {
 
 #[test]
 #[cfg(unix)]
+fn interrupting_preparation_discards_the_working_copy() {
+    use rustix::process::{Pid, Signal, kill_process};
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
+
+    let app = Labless::new();
+    let root = app.0.path();
+    let scratch = root.join("scratch");
+    fs::create_dir(&scratch).unwrap();
+    fs::write(root.join("key.toml"), "version=1\n[presence]\ntimeout=10").unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+        .current_dir(root)
+        .env("TMPDIR", &scratch)
+        .args(["prepare", "snapshot", "--profile", "key.toml"])
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let until = Instant::now() + Duration::from_secs(30);
+    // Interrupt after temporary state exists, not while the process is still starting.
+    while !fs::read_dir(&scratch)
+        .unwrap()
+        .any(|entry| entry.unwrap().path().join("store/.rs-key-lab").is_file())
+    {
+        assert!(child.try_wait().unwrap().is_none() && Instant::now() < until);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    kill_process(Pid::from_child(&child), Signal::INT).unwrap();
+    let result = child.wait_with_output().unwrap();
+    assert!(!result.status.success());
+    assert!(!root.join("snapshot").exists());
+    assert!(fs::read_dir(scratch).unwrap().next().is_none());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("preparation interrupted"));
+}
+
+#[test]
+#[cfg(unix)]
 fn a_named_owner_can_restart_after_a_crash_without_stealing_a_live_name() {
     use std::io::{BufRead, BufReader};
     use std::process::Stdio;

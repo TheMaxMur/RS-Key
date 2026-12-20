@@ -5,6 +5,7 @@ use super::*;
 use std::fs::{self, File};
 #[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+use std::sync::atomic::{AtomicBool, Ordering};
 use tempfile::TempDir;
 
 fn temporary() -> tempfile::Builder<'static, 'static> {
@@ -87,7 +88,8 @@ fn copy_state(source: &Path, target: &Path) -> Result<()> {
     }
     Ok(())
 }
-pub fn snapshot(source: &Path, dest: &Path) -> Result<Value> {
+pub fn snapshot(source: &Path, dest: &Path, stopping: &AtomicBool) -> Result<Value> {
+    ensure!(!stopping.load(Ordering::Relaxed), "preparation interrupted");
     ensure!(
         source.join(LOCK).is_file(),
         "snapshot requires an existing store"
@@ -105,6 +107,7 @@ pub fn snapshot(source: &Path, dest: &Path) -> Result<Value> {
     private(tmp.path())?;
     copy_state(source, tmp.path())?;
     File::create_new(tmp.path().join(LOCK))?;
+    ensure!(!stopping.load(Ordering::Relaxed), "preparation interrupted");
     fs::rename(tmp.path(), dest)?;
     Ok(json!({"snapshot":dest}))
 }

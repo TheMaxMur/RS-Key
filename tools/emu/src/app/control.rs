@@ -658,12 +658,17 @@ impl Owner {
         result
     }
 }
-pub fn serve(options: NewKey) -> Result<()> {
+pub(super) fn stop_flag() -> Result<Arc<AtomicBool>> {
     let stopping = Arc::new(AtomicBool::new(false));
     #[cfg(unix)]
     for sig in [signal_hook::consts::SIGINT, signal_hook::consts::SIGTERM] {
         signal_hook::flag::register(sig, stopping.clone())?;
     }
+    Ok(stopping)
+}
+
+pub fn serve(options: NewKey) -> Result<()> {
+    let stopping = stop_flag()?;
     let (_endpoint, listener) = ipc::bind(&options.target.path(true)?)?;
     let owner = Owner::new(options)?;
     let row = owner.status();
@@ -689,12 +694,19 @@ pub fn prepare(mut args: NewKey, dest: &Path) -> Result<Value> {
         args.profile.is_some() && args.store.is_none() && !dest.exists(),
         "use prepare DEST with a profile and a new destination"
     );
+    // Let the workspace and backend drop normally even when Ctrl+C hits the whole group.
+    let stopping = stop_flag()?;
     let temp = tempfile::tempdir()?;
     args.store = Some(temp.path().join("store"));
     args.export_only = true;
-    let mut key = Owner::new(args)?;
-    key.finish(true)?;
+    let mut key = match Owner::new(args) {
+        Err(e) if stopping.load(Ordering::Relaxed) => {
+            return Err(e.context("preparation interrupted"));
+        }
+        result => result?,
+    };
+    key.finish(!stopping.load(Ordering::Relaxed))?;
     let path = key.storage.root.clone();
     drop(key);
-    store::snapshot(&path, dest)
+    store::snapshot(&path, dest, &stopping)
 }
