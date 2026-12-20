@@ -1,17 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
 """Assemble a local Windows folder from a release binary and matching board images."""
 
 import argparse
 import json
 from pathlib import Path
 import shutil
+import tomllib
 
 
 def assemble(inputs, output):
     root = Path(__file__).resolve().parent
     output.mkdir(mode=0o700)
-    for name in (root / "emulator.files").read_text().splitlines():
-        if name.endswith(".py"):
-            shutil.copyfile(root / name, output / name)
+    for name in tomllib.loads((root / "emulator.toml").read_text())["modules"]:
+        shutil.copyfile(root / name, output / name)
     shutil.copyfile(root.parents[1] / "third_party/ibm-plex/font_data.rs", output / "font_data.rs")
     for name in ("firmware.elf", "display.elf", "bootrom-combined.bin", "SDL2.dll"):
         shutil.copyfile(inputs / name, output / name)

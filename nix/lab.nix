@@ -234,9 +234,7 @@ let
   emulatorRuntime = lib.fileset.toSource {
     root = ../tools/lab;
     fileset = lib.fileset.unions (
-      map (name: ../tools/lab + "/${name}") (
-        lib.filter (lib.hasSuffix ".py") (lib.splitString "\n" (builtins.readFile ../tools/lab/emulator.files))
-      )
+      map (name: ../tools/lab + "/${name}") (builtins.fromTOML (builtins.readFile ../tools/lab/emulator.toml)).modules
     );
   };
   runtime = import ./lab-runtime.nix { inherit lib; };

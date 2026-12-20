@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tomllib
 
 import pytest
 
@@ -19,9 +20,8 @@ from device import storage, snapshot
 
 
 def test_minimal_source_set(tmp_path):
-    for line in (ROOT / "emulator.files").read_text().splitlines():
-        if line.endswith(".py"):
-            shutil.copy(ROOT / line, tmp_path)
+    for name in tomllib.loads((ROOT / "emulator.toml").read_text())["modules"]:
+        shutil.copy(ROOT / name, tmp_path)
     subprocess.run([sys.executable, "-B", "-S", "-c",
                     "import runtime, emulator; assert emulator.parse(['start']).backend == 'native'"],
                    cwd=tmp_path, check=True)
