@@ -2,6 +2,7 @@
 # Copyright (C) 2026 RS-Key contributors
 
 builds.py
+button.py
 configuration.py
 control.py
 device.py

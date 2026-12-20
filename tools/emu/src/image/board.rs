@@ -269,6 +269,7 @@ struct Board {
     ccid: Option<CcidFlight>,
     replugs: Vec<Sender<()>>,
     press_until: Option<u64>,
+    timed_button: bool,
     usbip_info: Option<Arc<Mutex<UsbipInfo>>>,
     boot_mode: BootMode,
     announced: bool,
@@ -452,6 +453,7 @@ impl Board {
             replugs: Vec::new(),
             timing: std::env::var_os("RSK_EMU_USB_TIMING").is_some(),
             press_until: None,
+            timed_button: false,
             usbip_info: None,
             boot_mode: BootMode::Image,
             announced: false,
@@ -526,6 +528,7 @@ impl Board {
         }
         self.configure = Configure::Idle;
         self.press_until = None;
+        self.timed_button = false;
         self.origin = Instant::now();
         Ok(())
     }
@@ -777,6 +780,28 @@ impl Board {
                 return Some(End::PowerCycle);
             }
             Request::Touch(line) => {
+                if crate::button::enabled()
+                    && let Some(ms) = line
+                        .strip_prefix("button pulse ")
+                        .and_then(|n| n.parse::<u64>().ok())
+                        .filter(|n| (20..=10000).contains(n))
+                {
+                    self.chip.press_bootsel(true);
+                    self.press_until = Some(self.chip.now_ns() + ms * 1_000_000);
+                    self.timed_button = true;
+                    crate::button::acknowledge(true);
+                    return None;
+                }
+                if crate::button::enabled()
+                    && let Some(edge) = crate::button::edge(&line)
+                {
+                    let down = edge == crate::button::Edge::Down;
+                    self.press_until = None;
+                    self.timed_button = false;
+                    self.chip.press_bootsel(down);
+                    crate::button::acknowledge(down);
+                    return None;
+                }
                 if !crate::presence::current(&line)
                     || (std::env::var("RSK_EMU_EVENTS").as_deref() == Ok("2") && !self.touch_asked)
                 {
@@ -816,7 +841,8 @@ impl Board {
                         crate::presence::announce(false);
                         self.touch_asked = false;
                     }
-                    if self.press_until.take().is_some() {
+                    self.timed_button = false;
+                    if self.press_until.take().is_some() || crate::button::enabled() {
                         self.chip.press_bootsel(false);
                     }
                 }
@@ -1003,6 +1029,9 @@ impl Board {
         if self.press_until.is_some_and(|t| now >= t) {
             self.chip.press_bootsel(false);
             self.press_until = None;
+            if std::mem::take(&mut self.timed_button) {
+                crate::button::acknowledge(false);
+            }
         }
         for c in self.hc.poll(now, self.chip.cycles()) {
             self.completed(c, now);
@@ -1082,7 +1111,16 @@ impl Board {
                     }
                 }
                 let _ = rets.send(match c.outcome {
-                    Outcome::Done(data) if dir_in => Ret::in_data(seqnum, data),
+                    Outcome::Done(mut data) if dir_in => {
+                        if crate::button::enabled()
+                            && !crate::otp_kbd::typing()
+                            && ep != 0
+                            && !self.device.as_ref().is_some_and(|d| d.host_input(ep))
+                        {
+                            data.fill(0);
+                        }
+                        Ret::in_data(seqnum, data)
+                    }
                     Outcome::Done(_) => Ret::out_done(seqnum, out_len),
                     Outcome::Stall => Ret::stall(seqnum),
                     Outcome::Gone => gone(seqnum),

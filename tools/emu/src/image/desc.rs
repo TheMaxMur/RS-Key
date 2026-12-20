@@ -124,6 +124,14 @@ impl Device {
         ))
     }
 
+    /// Free input must never type through a desktop keyboard endpoint.
+    pub fn host_input(&self, ep: u8) -> bool {
+        self.fido.is_some_and(|(input, _)| input == ep)
+            || self.interfaces.iter().any(|i| {
+                i.class[0] == CLASS_CCID && i.endpoints.iter().any(|e| e.address == ep | EP_DIR_IN)
+            })
+    }
+
     /// Every endpoint but EP0, keyed as the host controller keys its pipes.
     pub fn endpoints(&self) -> Vec<((u8, bool), Endpoint)> {
         let mut out = Vec::new();

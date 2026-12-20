@@ -20,7 +20,7 @@ import rskey
 
 COMMANDS = ("start", "serve", "gui", "attach", "list", "doctor", "prepare", "build", "snapshot",
             "status", "capabilities", "touch", "deny", "connect", "disconnect", "restart", "stop",
-            "prompt", "events", "button", "panel", "approve", "select", "enter-pin", "wake", "press")
+            "claim", "yield", "prompt", "events", "button", "panel", "approve", "select", "enter-pin", "wake", "press")
 
 
 def directory():
@@ -157,7 +157,8 @@ def client(args):
     if action == "press":
         options.update(x=args.x, y=args.y, duration=args.duration or 140)
     if action == "button":
-        options.update(gesture=args.value, count=args.count)
+        status = api.status()
+        options.update(gesture=args.value, count=args.count, session=status["session"], attachment=status["attachment"])
         for field in ("duration", "interval"):
             if getattr(args, field) is not None:
                 options[field] = getattr(args, field)

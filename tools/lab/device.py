@@ -95,13 +95,15 @@ def ports(count):
 
 
 @contextmanager
-def process(args, log, *, terminal=False, pipe=False):
+def process(args, log, *, terminal=False, pipe=False, button=False, typing=False):
+    env = dict(os.environ, RSK_EMU_EVENTS="2", RSK_EMU_BUTTON="1" if button else "0",
+               RSK_EMU_KEYBOARD="isolated" if typing else "off") if pipe else None
     with log.open("wb") as stream:
         child = subprocess.Popen(
             args, stdin=None if terminal else subprocess.PIPE if pipe else subprocess.DEVNULL,
             stdout=None if terminal else subprocess.PIPE if pipe else stream,
             stderr=stream if pipe else subprocess.STDOUT,
-            env=dict(os.environ, RSK_EMU_EVENTS="2") if pipe else None,
+            env=env,
             start_new_session=not terminal)
         try:
             yield child
@@ -220,7 +222,11 @@ class Device:
             self.inspect = ports(1)[0] if args.stack or args.panel else None
         else:
             self.usb, self.inspect = ports(2)
+        from button import Button
         self.manual = args.manual
+        self.button = Button(self) if getattr(args, "free_button", False) else None
+        self.typing = bool(self.button and getattr(args, "type_otp", False) and
+                           args.command in ("guest", "exec", "run", "shell"))
         self.display = getattr(args, "display", False)
         self.auto = backend == "picoem" and not (self.manual or self.display or args.panel)
         self.stack = args.stack
@@ -281,7 +287,9 @@ class Device:
             self.processes.callback((self.work / "screen").unlink, missing_ok=True)
         if self.redir:
             prepare_socket(self.redir)
-        self.child = self.processes.enter_context(process(cmd, log, pipe=self.manual or self.auto or bool(self.redir)))
+        self.child = self.processes.enter_context(process(
+            cmd, log, pipe=self.manual or self.auto or bool(self.redir),
+            button=bool(self.button), typing=self.typing))
         if defer:
             deadline = time.monotonic() + min(timeout, 180)
             while not (self.work / "screen").is_socket():
@@ -320,7 +328,9 @@ class Device:
             if self.child and self.child.stdout is not stream:
                 break
             event = json.loads(line)
-            if "waiting" in event:
+            if "button" in event and self.button:
+                self.button.applied(event["button"])
+            elif "waiting" in event:
                 if self.auto and event["waiting"]:
                     # The emulator rejects a reply after the operation has ended.
                     child = self.child

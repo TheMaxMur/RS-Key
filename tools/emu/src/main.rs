@@ -14,6 +14,7 @@
 //! ```
 
 mod bcd;
+mod button;
 mod ccid;
 mod device;
 mod display;
@@ -338,6 +339,9 @@ fn main() {
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
             for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+                if button::enabled() && button::input(&line) {
+                    continue;
+                }
                 if tx.send(line).is_err() {
                     return;
                 }

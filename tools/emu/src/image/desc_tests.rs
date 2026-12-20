@@ -87,3 +87,15 @@ fn malformed_descriptors_are_refused() {
     let lone_endpoint = hex("09 02 10 00 01 01 00 80 32 07 05 81 03 08 00 0a");
     assert!(parse_config(&lone_endpoint).is_err());
 }
+
+#[test]
+fn desktop_input_preserves_fido_and_ccid_but_silences_keyboard() {
+    let (dd, cfg) = image();
+    let mut device = Device::new(dd, cfg).unwrap();
+    device.fido = device.interfaces[1].interrupt_pair();
+    assert!(!device.host_input(1));
+    assert!(device.host_input(2));
+    assert!(device.host_input(3));
+    assert!(device.host_input(4));
+    assert!(!device.host_input(5));
+}

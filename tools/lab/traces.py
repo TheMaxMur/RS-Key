@@ -18,7 +18,7 @@ MAX_BYTES = 2 * 1024 * 1024
 EVENTS = {
     "start", "step", "command-start", "command-exit", "prepare", "launch", "connected", "ready", "waiting", "disconnected", "power-cycle",
     "reset", "host-reset", "prompt", "prompt-closed", "cancelled", "denied", "confirmed",
-    "input", "unsupported-input", "complete", "failed", "overflow",
+    "button", "input", "unsupported-input", "complete", "failed", "overflow",
 }
 ALLOWED = {
     "kind": {"presence", "selection", "confirmation", "pin"},
@@ -28,7 +28,7 @@ ALLOWED = {
     "outcome": {"setup", "client", "lost", "cancelled", "signal", "timeout", "error"},
 }
 NUMBERS = {"attachment", "code", "step", "command", "ms"}
-FLAGS = {"hid", "reader"}
+FLAGS = {"hid", "reader", "down"}
 
 
 def clean(event, values):

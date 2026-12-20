@@ -175,6 +175,7 @@ class Control:
         self.enabled = bool(args.control or args.command == "device" or args.manual or args.ui)
         self.window = self.lease = None
         self.lease_until = 0
+        self.button = getattr(device, "button", None)
         self.screen = None
         if getattr(device, "display", False):
             from panel import Panel
@@ -204,6 +205,8 @@ class Control:
             if self.device.backend == "native":
                 actions.append("deny")
         if not limited:
+            if self.button:
+                actions.append("button")
             if not self.standalone:
                 actions.append("step")
             if self.observer:
@@ -228,12 +231,17 @@ class Control:
                         transport="usbredir" if device.redir else "usbip",
                         attachment=live.attachment, ready=live.attached, waiting=bool(live.pending),
                         request=live.pending, actions=self.actions(limited),
-                        build=self.build, interfaces=[] if device.external or not (self.host or self.guest) else ["hid"] + (["reader"] if device.pcsc else []),
+                        build=self.build, button=self.button.down if self.button else None,
+                        keyboard=getattr(device, "typing", False),
+                        interfaces=[] if device.external or not (self.host or self.guest)
+                        else ["hid"] + (["reader"] if device.pcsc else []),
                         process=device.child is not None and device.child.poll() is None,
                         listening=device.available, export_port=getattr(device, "usb", None),
                         usb=live.attached, hid=live.hid, reader=live.reader)
 
     def change(self, name):
+        if self.button:
+            self.button.cancel()
         device, live = self.device, self.device.live
         if self.screen:
             if name != "connect":
@@ -275,6 +283,8 @@ class Control:
 
     def release(self):
         self.lease = None
+        if self.button:
+            self.button.cancel()
         if self.screen:
             self.screen.action("release", {})
 
@@ -289,7 +299,7 @@ class Control:
         if not self.lease or not self.operations.acquire(blocking=False):
             return
         try:
-            if self.lease and time.monotonic() >= self.lease_until:
+            if self.lease and (time.monotonic() >= self.lease_until or self.button and self.button.expired()):
                 self.abandon_input()
         finally:
             self.operations.release()
@@ -315,13 +325,14 @@ class Control:
         check_generation()
         # A PIN entry holds operations across every tap. Signal it before
         # waiting for the lock, so the next digit cannot follow a disconnect.
-        interrupt = self.screen and name in INTERRUPTS and (
+        surface = self.screen or self.button
+        interrupt = surface and name in INTERRUPTS and (
             name in ("stop", "cancel") or self.lease == request.get("lease"))
         if interrupt:
-            self.screen.interrupted.set()
+            surface.interrupted.set()
         with self.operations:
             if interrupt:
-                self.screen.interrupted.clear()
+                surface.interrupted.clear()
             check_generation()
             if self.stopped.is_set():
                 if name == "prompt":
@@ -354,6 +365,8 @@ class Control:
             if name not in ("prompt", "panel", "frame", "cancel", "stop"):
                 if self.lease != request.get("lease"):
                     raise Fault("busy", "input belongs to another controller")
+            if name == "button":
+                return self.button.perform(request, bool(self.lease))
             if name == "yield":
                 self.release()
                 return dict(delivered=True)
@@ -361,6 +374,8 @@ class Control:
                                         "enter-pin", "approve", "deny", "select"):
                 return self.screen.action(name, request)
             if name in ("touch", "deny"):
+                if self.button and self.button.down:
+                    raise Fault("busy", "release the button first")
                 device.live.answer(request.get("request"), name, device.child.stdin)
                 if device.live.trace:
                     device.live.trace.add("input", kind="presence", purpose="button", action=name)

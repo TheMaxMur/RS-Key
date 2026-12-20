@@ -449,7 +449,7 @@ pub fn serve(
         Box::leak(Box::new([0u8; CONTROL_BUF_LEN])),
     );
     let otp = crate::otp_kbd::OtpKbd::new();
-    let (_kbd, fido, mut ccid) = declare(
+    let (mut kbd, fido, mut ccid) = declare(
         &mut builder,
         Box::leak(Box::new(HidState::new())),
         Box::leak(Box::new(HidState::new())),
@@ -477,16 +477,14 @@ pub fn serve(
     };
     export.serve(port);
 
-    // One executor, four futures, the way the board arranges them — except that
-    // the board's applets sit on a second executor and here they sit on a second
-    // thread. `_kbd` is only held: a ticket is typed by a button gesture and this
-    // build has no button, so the keyboard's IN endpoint stays silent while its
-    // feature reports carry the frame protocol.
     crate::park::block_on(embassy_futures::join::join4(
         usb.run(),
         ctap.run(),
         ccid.run(),
-        crate::otp_kbd::run(otp, jobs, signals),
+        embassy_futures::join::join(
+            crate::otp_kbd::run(otp, jobs, signals),
+            crate::otp_kbd::write_keys(&mut kbd),
+        ),
     ));
 }
 

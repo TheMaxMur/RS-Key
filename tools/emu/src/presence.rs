@@ -41,6 +41,7 @@ enum Verdict {
 }
 
 pub struct EmuPresence {
+    button: rsk_device::presence::ButtonWait,
     mode: PresenceMode,
     lines: Option<Receiver<String>>,
     signals: Arc<Signals>,
@@ -77,6 +78,7 @@ pub(crate) fn current(line: &str) -> bool {
 impl EmuPresence {
     pub fn new(mode: PresenceMode, lines: Option<Receiver<String>>, signals: Arc<Signals>) -> Self {
         Self {
+            button: rsk_device::presence::ButtonWait::new(),
             mode,
             lines,
             signals,
@@ -121,11 +123,20 @@ impl EmuPresence {
         verdict
     }
 
-    fn wait_for_terminal(&self) -> Verdict {
+    fn wait_for_terminal(&mut self) -> Verdict {
         let lines = self
             .lines
             .as_ref()
             .expect("terminal presence requires a stdin receiver");
+        if crate::button::enabled() {
+            use rsk_device::presence::Outcome;
+            return match crate::button::wait(&mut self.button, &self.signals, lines) {
+                Ok(Outcome::Confirmed) => Verdict::Confirmed,
+                Ok(Outcome::Cancelled) => Verdict::Cancelled,
+                Ok(Outcome::Timeout) => Verdict::Timeout,
+                Err(()) => Verdict::Declined,
+            };
+        }
         let deadline = Instant::now() + TOUCH_TIMEOUT;
         loop {
             if self.signals.cancelled() {

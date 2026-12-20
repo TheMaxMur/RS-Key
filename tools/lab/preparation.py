@@ -63,6 +63,7 @@ def provision(resources, args, settings, backend, seed, session):
     options.wait_pcsc = options.await_observer = False
     options.require_action = []
     options.usb = bool(settings.keys() & {"piv", "openpgp", "oath"})
+    options.free_button = options.type_otp = False
     options.repeat = 1
     options.setup = {k: v for k, v in settings.items() if k != "device"}
     if "guest" not in resources and "pcsclite" in resources:

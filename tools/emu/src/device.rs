@@ -604,6 +604,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
     let mut last_msg_cid: Option<u32> = None;
     // Whether the last pass answered a job, so what that job queued runs before the next one.
     let mut answered = false;
+    let mut clicks = rsk_device::click::Clicks::new();
 
     loop {
         let next = jobs.try_next();
@@ -670,6 +671,18 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
             // Nothing queued: yield, so a display loop selected against this one
             // gets to run. 1 ms keeps the socket latency invisible.
             Err(TryRecvError::Empty) => {
+                if crate::button::enabled() {
+                    let pressed = crate::button::level();
+                    if crate::button::cancelled() {
+                        clicks.consumed_by_ceremony(pressed);
+                    }
+                    let now = links.attach.get().elapsed().as_millis() as u64;
+                    if let Some(slot) = clicks.tick(now, pressed) {
+                        crate::otp_kbd::gesture(|| {
+                            ccid.otp_button_ticket(slot, (now / 1000) as u32)
+                        });
+                    }
+                }
                 embassy_time::Timer::after_millis(1).await;
                 continue;
             }
@@ -867,6 +880,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
                 Some(Vec::new())
             }
         };
+        clicks.consumed_by_ceremony(crate::button::level());
         // Nothing is in flight again, so a wait started from here on is an on-panel
         // flow, which no host may claim or cancel. `firmware/src/worker.rs` lowers
         // the scope at the same point and for the same reason.

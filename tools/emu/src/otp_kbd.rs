@@ -10,9 +10,7 @@
 //! critical-section one, and a task that hands each frame to the device thread
 //! instead of a worker awaiting a `Signal`.
 //!
-//! Typed tickets are **not** here. A ticket is emitted by a button gesture and
-//! this build has no button, so the keyboard's IN endpoint stays silent — which
-//! is also what a real key does until someone presses it.
+//! Gesture tickets have a separate, opt-in queue for isolated guests.
 
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
@@ -41,6 +39,7 @@ pub struct OtpKbd(Arc<Mutex<Shared>>);
 
 impl OtpKbd {
     pub fn reset(&self) {
+        reset_keyboard();
         let mut s = self.0.lock().expect("otp mutex poisoned");
         let _ = s.hid.take_request();
         s.hid.scrub();
@@ -172,3 +171,82 @@ pub async fn run(otp: OtpKbd, jobs: Jobs, signals: Arc<Signals>) {
             .finish_response(status, &out[REPORT_SIZE..]);
     }
 }
+
+type Ticket = ([u8; rsk_otp::ticket::MAX_TICKET], usize, bool);
+
+struct Pending {
+    bytes: rsk_secret::Secret<[u8; rsk_otp::ticket::MAX_TICKET]>,
+    length: usize,
+    encode: bool,
+    position: usize,
+}
+
+static KEYBOARD: Mutex<Option<Pending>> = Mutex::new(None);
+
+pub fn typing() -> bool {
+    static TYPING: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *TYPING.get_or_init(|| {
+        crate::button::enabled() && std::env::var("RSK_EMU_KEYBOARD").as_deref() == Ok("isolated")
+    })
+}
+
+fn reset_keyboard() {
+    *KEYBOARD.lock().expect("keyboard mutex poisoned") = None;
+}
+
+pub fn gesture(make: impl FnOnce() -> Option<Ticket>) {
+    if !typing() {
+        return;
+    }
+    let mut queue = KEYBOARD.lock().expect("keyboard mutex poisoned");
+    if queue.is_none()
+        && let Some((bytes, length, encode)) = make()
+    {
+        *queue = Some(Pending {
+            bytes: rsk_secret::Secret::new(bytes),
+            length,
+            encode,
+            position: 0,
+        });
+    }
+}
+
+fn next_key(queue: &mut Option<Pending>) -> Option<[u8; rsk_usb::kbd::KEYBOARD_REPORT_SIZE]> {
+    let pending = queue.as_mut()?;
+    let result = pending
+        .bytes
+        .expose()
+        .get(pending.position)
+        .and_then(|byte| rsk_usb::kbd::keystroke(*byte, pending.encode));
+    pending.position += 1;
+    if pending.position >= pending.length {
+        *queue = None;
+    }
+    result
+}
+
+pub async fn write_keys(
+    writer: &mut embassy_usb::class::hid::HidWriter<'_, crate::usbip_driver::UsbIpDriver, 8>,
+) {
+    if !typing() {
+        std::future::pending::<()>().await;
+    }
+    loop {
+        embassy_time::Timer::after_millis(10).await;
+        let key = next_key(&mut KEYBOARD.lock().expect("keyboard mutex poisoned"));
+        if let Some(report) = key {
+            if writer.write(&report).await.is_err() {
+                reset_keyboard();
+                continue;
+            }
+            embassy_time::Timer::after_millis(10).await;
+            if writer.write(&[0; 8]).await.is_err() {
+                reset_keyboard();
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "otp_kbd_tests.rs"]
+mod tests;

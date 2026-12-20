@@ -22,11 +22,13 @@ import preparation
 from results import Lost, record
 
 
-RUNTIME_CAPABILITIES = ("await-observer", "require-action", "trace-v1", "guest-session")
+RUNTIME_CAPABILITIES = ("await-observer", "require-action", "trace-v1", "guest-session", "free-button")
 
 
 def required_capabilities(args):
     required = set()
+    if args.free_button:
+        required.add("free-button")
     if args.command == "guest":
         required.add("guest-session")
     if args.await_observer:
@@ -57,6 +59,8 @@ def parse(argv=None):
     parser.add_argument("--wait-pcsc", action="store_true", help="wait for the PC/SC reader as well as HID")
     parser.add_argument("--sudo-usbip", action="store_true", help="use sudo -n only for local attach/detach")
     parser.add_argument("--ui", action="store_true", help="open a local device window")
+    parser.add_argument("--free-button", action="store_true", help="enable independent physical button edges")
+    parser.add_argument("--type-otp", action="store_true", help="enable keyboard output in the managed guest")
     parser.add_argument("--manual", action="store_true", help="wait for a controlled touch")
     parser.add_argument("--touch-delay", type=int, help="native touch delay in milliseconds")
     parser.add_argument("--stack", action="store_true", help="record picoem stack measurements")
@@ -93,6 +97,11 @@ def parse(argv=None):
         parser.error("--classic was removed, omit it for the standard build")
     args = parser.parse_args(raw[:split])
     args.argv = raw[split + 1:]
+    if args.type_otp and (not args.free_button or not args.otp_hid or
+                          args.command not in ("run", "exec", "guest", "shell")):
+        parser.error("--type-otp needs a managed guest, --free-button and --otp-hid")
+    if args.free_button:
+        args.manual = True
     args.archive_format = "oci-archive" if args.oci else "docker-archive"
     local = args.command == "with-key" or (args.command == "device" and args.subject in ("start", "serve"))
     if args.trace != "off" and not args.results:
