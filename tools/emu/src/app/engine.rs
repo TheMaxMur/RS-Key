@@ -4,14 +4,16 @@
 use super::*;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::process::{Child, ChildStdin};
+use std::process::Child;
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
 
 pub struct Engine {
     child: Child,
     pub port: u16,
-    input: ChildStdin,
+    input: mpsc::SyncSender<String>,
+    bridge: bridge::Lifetime,
     output: Receiver<String>,
     events: Receiver<String>,
     socket: Option<PathBuf>,
@@ -20,7 +22,8 @@ pub struct Engine {
 impl Engine {
     pub fn spawn(options: &NewKey, b: &profile::Build, root: &Path) -> Result<Self> {
         let mut cmd = Command::new(&b.executable);
-        cmd.env("RSK_EMU_OWNED", "1")
+        cmd.env_remove("RSK_EMU_OWNER_BUS")
+            .env("RSK_EMU_OWNED", "1")
             .env_remove("RSK_EMU_USB_PROFILE")
             .env_remove("RSK_EMU_OWNER_EVENTS")
             .env_remove("RSK_EMU_FACTORY")
@@ -53,7 +56,11 @@ impl Engine {
                 path.symlink_metadata().is_err(),
                 "USB socket already exists"
             );
-            cmd.arg("--usbredir").arg(path);
+            if b.image.is_some() {
+                cmd.arg("--usbredir").arg(path);
+            }
+            0
+        } else if b.image.is_none() {
             0
         } else {
             let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
@@ -66,41 +73,118 @@ impl Engine {
                 cmd.args(["--clock", "usb"]);
             }
         } else {
-            cmd.env("RSK_EMU_USB_PROFILE", serde_json::to_string(&b.usb)?);
+            cmd.env("RSK_EMU_OWNER_BUS", "1")
+                .env("RSK_EMU_USB_PROFILE", serde_json::to_string(&b.usb)?);
             if b.usb.ids().0 == 0x1050 {
                 cmd.arg("--yubico");
             }
         }
-        Self::launch(cmd, port, options.usbredir.clone())
+        Self::launch(
+            cmd,
+            port,
+            options.usbredir.clone(),
+            b,
+            true,
+            Instant::now() + Duration::from_secs(options.timeout),
+        )
     }
-    pub(super) fn launch(mut cmd: Command, port: u16, socket: Option<PathBuf>) -> Result<Self> {
+    pub(super) fn launch(
+        mut cmd: Command,
+        port: u16,
+        socket: Option<PathBuf>,
+        b: &profile::Build,
+        export: bool,
+        until: Instant,
+    ) -> Result<Self> {
         let log = tempfile::tempfile()?;
         let mut child = cmd
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(log.try_clone()?)
             .spawn()?;
-        let input = child.stdin.take().context("missing input pipe")?;
+        let mut writer = child.stdin.take().context("missing input pipe")?;
         let lines = child.stdout.take().context("missing output pipe")?;
-        let (tx, output) = mpsc::sync_channel(2);
-        let (ev, events) = mpsc::sync_channel(256);
+        let bridge = bridge::Lifetime::default();
+        let (input, requests) = mpsc::sync_channel::<String>(256);
+        let failed = bridge.fail();
         thread::spawn(move || {
-            for line in BufReader::new(lines).lines().map_while(Result::ok) {
-                let send = if line.starts_with('{') { &ev } else { &tx };
-                if send.send(line).is_err() {
+            for line in requests {
+                if writeln!(writer, "{line}")
+                    .and_then(|_| writer.flush())
+                    .is_err()
+                {
+                    failed.store(true, Ordering::Release);
                     break;
                 }
             }
         });
-        Ok(Self {
+        let (tx, output) = mpsc::sync_channel(2);
+        let (ev, events) = mpsc::sync_channel(256);
+        let event_sender = ev.clone();
+        let (reply, bus) = mpsc::sync_channel(256);
+        let failed = bridge.fail();
+        thread::spawn(move || {
+            let mut reader = BufReader::new(lines);
+            loop {
+                let mut line = String::new();
+                if (&mut reader)
+                    .take(crate::native_bus::LIMIT)
+                    .read_line(&mut line)
+                    .is_err()
+                    || !line.ends_with('\n')
+                {
+                    break;
+                }
+                let line = line.trim_end();
+                if let Some(msg) = line.strip_prefix('@') {
+                    let Ok(packet) = serde_json::from_str(msg) else {
+                        break;
+                    };
+                    if reply.try_send(packet).is_err() {
+                        break;
+                    }
+                } else {
+                    let send = if line.starts_with('{') { &ev } else { &tx };
+                    if send.try_send(line.to_owned()).is_err() {
+                        break;
+                    }
+                }
+            }
+            failed.store(true, Ordering::Release);
+        });
+        let mut engine = Self {
             child,
             input,
             output,
             events,
             port,
             log,
-            socket,
-        })
+            socket: None,
+            bridge,
+        };
+        if b.image.is_none() {
+            let line = engine
+                .output
+                .recv_timeout(until.saturating_duration_since(Instant::now()))
+                .context("native handshake failed")?;
+            let actual: Value =
+                serde_json::from_str(line.strip_prefix('!').context("missing native handshake")?)?;
+            ensure!(
+                actual == b.metadata["worker"],
+                "incompatible native worker, rebuild this variant"
+            );
+            if export {
+                engine.port = engine.bridge.export(
+                    socket.as_deref(),
+                    engine.input.clone(),
+                    bus,
+                    event_sender,
+                    until,
+                )?;
+            }
+        }
+        engine.socket = socket;
+        Ok(engine)
     }
     pub fn alive(&mut self) -> Result<()> {
         if let Some(exit) = self.child.try_wait()? {
@@ -114,7 +198,7 @@ impl Engine {
                 .unwrap_or("backend exited");
             bail!("lost: {message} ({exit})")
         }
-        Ok(())
+        self.bridge.check()
     }
     pub fn exported(&self) -> bool {
         if let Some(socket) = &self.socket {
@@ -153,8 +237,10 @@ impl Engine {
         }
     }
     pub fn send(&mut self, line: &str) -> Result<()> {
-        writeln!(self.input, "{line}")?;
-        self.input.flush()?;
+        ensure!(!line.contains(['\n', '\r']), "invalid input frame");
+        self.input
+            .try_send(line.to_owned())
+            .map_err(|_| anyhow::anyhow!("lost: device input unavailable"))?;
         Ok(())
     }
     pub fn next_event(&self) -> Option<Value> {

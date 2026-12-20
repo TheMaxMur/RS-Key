@@ -2,14 +2,14 @@
 // Copyright (C) 2026 RS-Key contributors
 
 //! Public commands share one executable and a private control socket per key.
+mod bridge;
 mod control;
 mod engine;
 mod host;
 mod ipc;
+mod panel;
 pub(crate) mod profile;
 mod provision;
-pub(crate) use provision::factory_listener;
-mod panel;
 mod report;
 mod store;
 mod ui;

@@ -6,19 +6,11 @@
 use super::*;
 use rsk_secret::Secret;
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpStream;
 
 mod card;
 mod fido;
 
-pub(crate) fn factory_listener(host: &str, port: u16, kind: &str) -> std::io::Result<TcpListener> {
-    if std::env::var_os("RSK_EMU_FACTORY").is_none() {
-        return TcpListener::bind((host, port));
-    }
-    let l = TcpListener::bind(("127.0.0.1", 0))?;
-    println!("{kind} {}", l.local_addr()?.port());
-    Ok(l)
-}
 fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Result<()> {
     let fido = b.settings.get("fido").is_some();
     let card_settings = ["piv", "openpgp", "oath"]
@@ -44,6 +36,7 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
             "--ccid-port",
             if card { "1" } else { "0" },
         ])
+        .env_remove("RSK_EMU_OWNER_BUS")
         .env("RSK_EMU_FACTORY", "1")
         .env("RSK_EMU_OWNED", "1")
         .env_remove("RSK_EMU_OWNER_EVENTS")
@@ -72,7 +65,7 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
         command.args(["--display", "--headless", "--panel-stdio"]);
     }
     let until = Instant::now() + Duration::from_secs(args.timeout);
-    let mut factory = engine::Engine::launch(command, 0, None)?;
+    let mut factory = engine::Engine::launch(command, 0, None, b, false, until)?;
     let hid = fido.then(|| factory.endpoint("fido", until)).transpose()?;
     let ccid = card.then(|| factory.endpoint("ccid", until)).transpose()?;
     if b.display

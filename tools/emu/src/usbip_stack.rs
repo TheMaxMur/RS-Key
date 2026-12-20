@@ -66,7 +66,7 @@ const YUBICO_PID: u16 = 0x0407;
 const YUBICO_MANUFACTURER: &str = "Yubico";
 const YUBICO_PRODUCT: &str = "YubiKey RSK OTP+FIDO+CCID";
 
-use crate::app::profile::Usb;
+use crate::usb_profile::Usb;
 static PROFILE: std::sync::OnceLock<Usb> = std::sync::OnceLock::new();
 fn usb() -> &'static Usb {
     PROFILE.get_or_init(|| {
@@ -282,7 +282,7 @@ impl ApduHandler for CardJobs {
 pub fn device_info(yubico: bool) -> UsbDeviceInfo {
     let (vid, pid, _, _) = identity(yubico);
     UsbDeviceInfo {
-        path: "/sys/devices/rsk-emu/usb1/1-1",
+        path: crate::usbip::device_path(),
         busid: crate::usbip::BUSID,
         busnum: 1,
         devnum: 1,

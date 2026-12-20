@@ -86,9 +86,11 @@ impl OpHeader {
 /// usbip_usb_device`. The descriptor fields are the ones `rsk-usb` already
 /// declares; they are repeated here because the kernel reads them *before* it
 /// ever issues a GET_DESCRIPTOR, to size its own device model.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct UsbDeviceInfo {
+    #[serde(skip, default = "device_path")]
     pub path: &'static str,
+    #[serde(skip, default = "device_bus")]
     pub busid: &'static str,
     pub busnum: u32,
     pub devnum: u32,
@@ -265,6 +267,12 @@ pub struct OpReply {
 /// The busid this emulator answers to. One device, one bus, so it is fixed —
 /// `usbip attach -r <host> -b rsk-emu`.
 pub const BUSID: &str = "rsk-emu";
+pub fn device_path() -> &'static str {
+    "/sys/devices/rsk-emu/usb1/1-1"
+}
+fn device_bus() -> &'static str {
+    BUSID
+}
 
 /// Answer one op-phase request.
 ///
@@ -335,7 +343,7 @@ pub fn op_body_len(code: u16) -> usize {
 }
 
 /// One URB the host has submitted and not yet had answered.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Urb {
     pub seqnum: u32,
     /// Endpoint *number* (0..=15). The direction is [`Self::dir_in`], not the
@@ -351,7 +359,7 @@ pub struct Urb {
 }
 
 /// What goes back on the wire once the device has answered.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Ret {
     Submit {
         seqnum: u32,
@@ -425,6 +433,7 @@ pub const EPIPE: i32 = -32;
 pub const ECONNRESET: i32 = -104;
 
 /// `-ESHUTDOWN`, a URB the device went away under.
+#[cfg(any(not(native_worker), test))]
 pub const ESHUTDOWN: i32 = -108;
 
 #[cfg(test)]

@@ -3,6 +3,14 @@
 
 use std::{env, fs, path::PathBuf};
 fn main() {
+    println!("cargo:rustc-check-cfg=cfg(native_worker)");
+    println!("cargo:rustc-env=RSK_HOST={}", env::var("TARGET").unwrap());
+    if env::var("CARGO_PKG_NAME").unwrap() == "rsk-native" {
+        println!("cargo:rustc-cfg=native_worker");
+        println!("cargo:rerun-if-env-changed=RSK_BUILD_ID");
+        println!("cargo:rerun-if-env-changed=RSK_DEVICE_BOARD");
+        return;
+    }
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     for name in ["RSK_EMU_ELF", "RSK_EMU_DISPLAY_ELF", "RSK_EMU_ROM"] {
         println!("cargo:rerun-if-env-changed={name}");

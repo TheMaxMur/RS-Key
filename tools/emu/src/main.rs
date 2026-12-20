@@ -13,14 +13,19 @@
 //! rsk-emu raw --store ./my.store --touch
 //! ```
 
+#[cfg(not(native_worker))]
 mod app;
 mod bcd;
 mod button;
 mod ccid;
+mod commands;
 mod device;
 mod display;
 mod hid;
+#[cfg(not(native_worker))]
 mod image;
+mod native_bus;
+mod native_info;
 mod otp_kbd;
 mod park;
 #[cfg(test)]
@@ -37,6 +42,7 @@ mod store;
 mod surface;
 mod taps;
 mod usb_port;
+mod usb_profile;
 mod usbip;
 mod usbip_driver;
 mod usbip_server;
@@ -44,7 +50,6 @@ mod usbip_stack;
 #[cfg(unix)]
 mod usbredir;
 
-use std::io::BufRead;
 use std::net::TcpListener;
 use std::path::PathBuf;
 use std::sync::mpsc;
@@ -121,6 +126,7 @@ usage: rsk-emu raw [options]
 
 #[derive(Clone)]
 enum UsbExport {
+    Owner,
     Ip(String),
     #[cfg(unix)]
     Redir(PathBuf),
@@ -129,6 +135,7 @@ enum UsbExport {
 impl UsbExport {
     fn serve(self, mut port: impl usbip_server::Backend + Send + 'static) {
         std::thread::spawn(move || match self {
+            Self::Owner => native_bus::install(port),
             Self::Ip(addr) => {
                 if let Err(e) = usbip_server::listen(&addr, &mut port) {
                     eprintln!("emu: cannot serve USB/IP on {addr}: {e}");
@@ -152,10 +159,19 @@ fn owner_closed() {
 
 fn main() {
     let mut args = std::env::args().skip(1).peekable();
+    if args.peek().is_some_and(|s| s == "__native-info") {
+        println!("{}", native_info::identity());
+        return;
+    }
     if args.peek().is_some_and(|s| s == "raw") {
         args.next();
         raw(args);
-    } else if let Err(e) = app::launch() {
+        return;
+    }
+    #[cfg(native_worker)]
+    die("private worker requires rsk-emu");
+    #[cfg(not(native_worker))]
+    if let Err(e) = app::launch() {
         eprintln!("rsk-emu: {e:#}");
         std::process::exit(1);
     }
@@ -165,7 +181,9 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
     let mut host = String::from("127.0.0.1");
     let mut fido_port = None;
     let mut ccid_port = None;
-    let mut usb = None;
+    let mut usb = (std::env::var_os("RSK_EMU_OWNER_BUS").is_some()
+        && std::env::var_os("RSK_EMU_OWNED").is_some())
+    .then_some(UsbExport::Owner);
     let mut cfg = Config {
         store: None,
         presence: PresenceMode::Instant,
@@ -185,6 +203,7 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
     let mut tap_port = None;
     let mut image: Option<PathBuf> = None;
     let mut rom: Option<PathBuf> = None;
+    #[cfg(not(native_worker))]
     let mut clock = image::Clock::Cycles;
     let mut inspect_port = None;
     let mut headless = false;
@@ -251,6 +270,7 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
                 cfg.serial.copy_from_slice(&raw);
             }
             "--image" => image = Some(value("--image").into()),
+            #[cfg(not(native_worker))]
             "--clock" => {
                 clock = match value("--clock").as_str() {
                     "cycles" => image::Clock::Cycles,
@@ -270,6 +290,7 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
     if fido_port == 0 && ccid_port == 0 && usb.is_none() {
         die("all transports are disabled — nothing to serve");
     }
+    #[cfg(not(native_worker))]
     if clock == image::Clock::Usb
         && (image.is_none() || usb.is_none() || cfg.display || inspect_port.is_some())
     {
@@ -315,6 +336,11 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
     if cfg.seed.is_some() {
         eprintln!("emu: DETERMINISTIC SEED — every key this run mints is predictable");
     }
+    #[cfg(native_worker)]
+    if image.is_some() {
+        die("native worker cannot boot firmware")
+    }
+    #[cfg(not(native_worker))]
     if let Some(image) = image {
         refuse_for_image(&cfg, auto_touch.is_some());
         let opts = image::Options {
@@ -349,6 +375,9 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
         die("--inspect-port inspects a firmware image — add --image");
     }
 
+    if std::env::var_os("RSK_EMU_OWNED").is_some() {
+        println!("!{}", native_info::identity());
+    }
     let (jobs_tx, jobs_rx) = device::job_queue();
     let signals = Arc::new(Signals::default());
 
@@ -358,7 +387,9 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
     let lines = (cfg.presence == PresenceMode::Terminal).then(|| {
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
-            for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+            let mut input = std::io::stdin().lock();
+            while let Some(line) = native_bus::read(&mut input) {
+                let line = line.trim_end_matches(['\r', '\n']).to_owned();
                 if button::enabled() && button::input(&line) {
                     continue;
                 }
@@ -458,6 +489,7 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
 
 /// What `--image` has no use for, refused by name: the image carries its own
 /// presence and identity, and the snapshots are the applet backend's.
+#[cfg(not(native_worker))]
 fn refuse_for_image(cfg: &Config, auto_touch: bool) {
     let refused = [
         (
@@ -508,8 +540,16 @@ fn listen_hid(listener: TcpListener, shared: Arc<hid::Shared>) {
     }
 }
 
+pub(crate) fn factory_listener(host: &str, port: u16, kind: &str) -> std::io::Result<TcpListener> {
+    if std::env::var_os("RSK_EMU_FACTORY").is_none() {
+        return TcpListener::bind((host, port));
+    }
+    let l = TcpListener::bind(("127.0.0.1", 0))?;
+    println!("{kind} {}", l.local_addr()?.port());
+    Ok(l)
+}
 fn bind(host: &str, port: u16, what: &str) -> TcpListener {
-    app::factory_listener(host, port, what)
+    factory_listener(host, port, what)
         .unwrap_or_else(|e| die(&format!("cannot bind the {what} port {host}:{port}: {e}")))
 }
 

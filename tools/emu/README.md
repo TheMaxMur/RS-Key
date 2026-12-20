@@ -19,6 +19,24 @@ installed executable with `rsk-emu doctor`.
 This is a test device. Its flash and credentials can be copied. It
 provides no hardware isolation or physical root of trust.
 
+## Native worker
+
+The owner imports USB and serves USB/IP or usbredir. The native child runs
+the USB classes, applets, button and panel. The built-in child uses the
+installed executable. The `rsk-native` Cargo target shares the device
+sources and excludes the desktop and RP2350 model.
+
+The private protocol uses inherited pipes. The first line starts with
+`!` and identifies the worker, target, board, features and protocol.
+The owner checks it before export. Lines starting with `@` carry JSON
+USB messages capped at 1 MiB. Ready carries descriptors, attach assigns
+a generation and submit completes asynchronously. Unlink acknowledges
+a transfer ID. Reset revokes the USB session. Detach drops the reply
+channel. Late replies from previous attachments are discarded.
+Panel commands use request/reply lines. Button events use JSON lines.
+A closed pipe or full queue ends the session without retrying input.
+Control API v1 and the internal protocol have independent versions.
+
 ## Low-level protocol tests
 
 `rsk-emu raw` serves CTAPHID and APDUs over TCP. Its `--store` is a

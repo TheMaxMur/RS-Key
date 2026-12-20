@@ -357,7 +357,7 @@ impl Board {
 
         let (tx, rx) = mpsc::channel();
         let bind = |port: u16, what: &str| {
-            crate::app::factory_listener(&opts.host, port, what)
+            crate::factory_listener(&opts.host, port, what)
                 .map_err(|e| format!("cannot bind the {what} port {}:{port}: {e}", opts.host))
         };
         if opts.fido_port != 0 {

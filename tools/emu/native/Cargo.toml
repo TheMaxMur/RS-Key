@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+[package]
+name = "rsk-native"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+build = "../build.rs"
+
+[[bin]]
+name = "rsk-native"
+path = "../src/main.rs"
+test = false
+bench = false
+
+[features]
+raw-sdl = ["embedded-graphics-simulator/with-sdl"]
+advertise-pqc = ["rsk-fido/advertise-pqc"]
+composite-pqc = ["rsk-fido/composite-pqc"]
+always-uv = ["rsk-fido/always-uv"]
+strong-pin = ["rsk-fido/strong-pin", "rsk-display/strong-pin"]
+pinplus = ["rsk-fido/pinplus", "rsk-display/pinplus"]
+strict-up = ["rsk-fido/strict-up"]
+strict-config = ["rsk-display/strict-config"]
+fips-profile = ["rsk-fido/fips-profile", "rsk-piv/fips-profile", "rsk-display/fips-profile"]
+preview-sign = ["rsk-fido/preview-sign"]
+ea-conformance-rpid = ["rsk-fido/ea-conformance-rpid"]
+fido-conformance = ["rsk-fido/fido-conformance"]
+largeblob-ext = ["rsk-fido/largeblob-ext"]
+security-trace = ["rsk-device/security-trace", "rsk-fido/assurance-trace"]
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+getrandom = "0.4.3"
+base64 = "0.22"
+minicbor = { version = "2.3",features = ["std"] }
+rsk-sdk = { path = "../../../crates/rsk-sdk" }
+rsk-fs = { path = "../../../crates/rsk-fs" }
+rsk-usb = { path = "../../../crates/rsk-usb" }
+rsk-crypto = { path = "../../../crates/rsk-crypto" }
+rsk-fido = { path = "../../../crates/rsk-fido" }
+rsk-led = { path = "../../../crates/rsk-led" }
+rsk-openpgp = { path = "../../../crates/rsk-openpgp" }
+rsk-rsa = { path = "../../../crates/rsk-rsa" }
+rsk-devconf = { path = "../../../crates/rsk-devconf" }
+rsk-mgmt = { path = "../../../crates/rsk-mgmt" }
+rsk-oath = { path = "../../../crates/rsk-oath" }
+rsk-otp = { path = "../../../crates/rsk-otp" }
+rsk-phy = { path = "../../../crates/rsk-phy" }
+rsk-piv = { path = "../../../crates/rsk-piv" }
+rsk-rescue = { path = "../../../crates/rsk-rescue" }
+rsk-vendor = { path = "../../../crates/rsk-vendor" }
+rsk-device = { path = "../../../crates/rsk-device", features = ["display"] }
+rsk-store = { path = "../../../crates/rsk-store" }
+sequential-storage = { version = "=8.0.0", features = ["_test"] }
+rsk-display = { path = "../../../crates/rsk-display" }
+rsk-ui = { path = "../../../crates/rsk-ui" }
+embedded-graphics = "0.8"
+embedded-graphics-simulator = { version = "0.7", default-features = false }
+embassy-time = { git = "https://github.com/embassy-rs/embassy", branch = "main", features = ["std"] }
+embassy-time-queue-utils = { git = "https://github.com/embassy-rs/embassy", branch = "main", features = ["generic-queue-8"] }
+embedded-storage-async = "0.4"
+embassy-futures = { git = "https://github.com/embassy-rs/embassy", branch = "main" }
+critical-section = { version = "1.2", features = ["std"] }
+embassy-usb = { git = "https://github.com/embassy-rs/embassy", branch = "main", default-features = false }
+sha2 = { version = "0.10", features = ["compress"] }
+
+rsk-secret = { path = "../../../crates/rsk-secret" }

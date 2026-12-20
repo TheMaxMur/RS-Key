@@ -3348,6 +3348,49 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsk-native"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "critical-section",
+ "embassy-futures",
+ "embassy-time",
+ "embassy-time-queue-utils",
+ "embassy-usb",
+ "embedded-graphics",
+ "embedded-graphics-simulator",
+ "embedded-storage-async",
+ "getrandom",
+ "minicbor",
+ "rsk-crypto",
+ "rsk-devconf",
+ "rsk-device",
+ "rsk-display",
+ "rsk-fido",
+ "rsk-fs",
+ "rsk-led",
+ "rsk-mgmt",
+ "rsk-oath",
+ "rsk-openpgp",
+ "rsk-otp",
+ "rsk-phy",
+ "rsk-piv",
+ "rsk-rescue",
+ "rsk-rsa",
+ "rsk-sdk",
+ "rsk-secret",
+ "rsk-store",
+ "rsk-ui",
+ "rsk-usb",
+ "rsk-vendor",
+ "sequential-storage",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "rsk-oath"
 version = "0.1.0"
 dependencies = [

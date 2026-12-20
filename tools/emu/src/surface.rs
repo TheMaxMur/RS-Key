@@ -3,7 +3,7 @@
 
 //! Single-owner panel endpoint. Only the device thread touches the display.
 
-use crate::image::inspect::{Command, parse};
+use crate::commands::{Command, parse};
 use std::cell::Cell;
 use std::io::{BufRead, Read, Write};
 #[cfg(unix)]
@@ -75,7 +75,14 @@ pub fn listen(
         // Inherited pipes keep the panel private without a filesystem socket.
         std::thread::spawn(move || {
             let mut input = std::io::stdin().lock();
-            while let Ok(true) = request(&mut input, std::io::stdout(), &submit) {}
+            while let Some(line) = crate::native_bus::read(&mut input) {
+                if !matches!(
+                    request(&mut line.as_bytes(), std::io::stdout(), &submit),
+                    Ok(true)
+                ) {
+                    break;
+                }
+            }
             crate::owner_closed();
         });
         return Ok(());

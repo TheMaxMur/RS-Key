@@ -22,10 +22,7 @@
 const RELEASE_TEXT: &[u8] = b"let device_release: u16 = 0x";
 
 /// The counter the firmware in this checkout carries.
-pub const BCD_DEVICE: u16 = parse(include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../firmware/src/main.rs"
-)));
+pub const BCD_DEVICE: u16 = parse(include_str!("../../../firmware/src/main.rs"));
 
 /// The first non-comment `let device_release: u16 = 0x…` in `src`.
 ///

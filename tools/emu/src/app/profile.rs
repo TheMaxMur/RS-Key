@@ -46,30 +46,9 @@ struct Presence {
     timeout: u8,
 }
 
-#[derive(Default, Deserialize, serde::Serialize, Clone, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-pub struct Usb {
-    vidpid: Option<String>,
-    pub vid: Option<u16>,
-    pub pid: Option<u16>,
-    pub manufacturer: Option<String>,
-    pub product: Option<String>,
-    pub serial: Option<String>,
-    pub interfaces: Option<Vec<String>>,
-}
+use crate::native_info::compiled_features;
+pub use crate::usb_profile::Usb;
 impl Usb {
-    pub fn ids(&self) -> (u16, u16) {
-        if self.vidpid.as_deref() == Some("Yubikey5") {
-            (0x1050, 0x0407)
-        } else {
-            (self.vid.unwrap_or(0x1209), self.pid.unwrap_or(0xf1d2))
-        }
-    }
-    pub fn has(&self, s: &str) -> bool {
-        self.interfaces
-            .as_ref()
-            .is_none_or(|v| v.iter().any(|a| a == s))
-    }
     fn phy(&self, presence: Option<Presence>) -> Result<rsk_phy::PhyData> {
         use rsk_phy::{USB_ITF_CCID, USB_ITF_HID, USB_ITF_KB};
         let mask = self.interfaces.as_ref().map(|_| {
@@ -92,47 +71,7 @@ impl Usb {
             ..Default::default()
         })
     }
-    pub fn validate(&self) -> Result<()> {
-        ensure!(
-            matches!(self.vidpid.as_deref(), None | Some("RSKey" | "Yubikey5")),
-            "unknown usb.vidpid"
-        );
-        ensure!(
-            self.vid.is_some() == self.pid.is_some()
-                && !(self.vid.is_some() && self.vidpid.is_some()),
-            "use usb.vidpid or both usb.vid and usb.pid"
-        );
-        ensure!(
-            self.ids().0 != 0 && self.ids().1 != 0,
-            "invalid USB identity"
-        );
-        for text in [&self.serial, &self.product, &self.manufacturer]
-            .into_iter()
-            .flatten()
-        {
-            ensure!(
-                !text.is_empty()
-                    && text.len() <= 31
-                    && text.encode_utf16().count() <= rsk_phy::USB_STR_MAX
-                    && !text.chars().any(char::is_control),
-                "invalid USB string"
-            );
-        }
-        if let Some(list) = &self.interfaces {
-            ensure!(
-                (self.has("fido") || self.has("ccid"))
-                    && list
-                        .iter()
-                        .enumerate()
-                        .all(|(i, k)| matches!(k.as_str(), "fido" | "ccid" | "otp")
-                            && !list[..i].contains(k)),
-                "invalid USB interfaces"
-            );
-        }
-        Ok(())
-    }
 }
-
 pub struct Build {
     pub executable: PathBuf,
     pub metadata: Value,
@@ -383,11 +322,14 @@ pub(super) fn resolve_build(args: &NewKey, source: Option<&Path>) -> Result<Buil
     };
     let hash = digest(image.as_ref().unwrap_or(&executable))?;
     let enabled = cache::effective(&features)?;
-    let metadata = json!({"version":env!("CARGO_PKG_VERSION"),"backend":args.backend.name(),"sha256":hash,
+    let mut metadata = json!({"version":env!("CARGO_PKG_VERSION"),"backend":args.backend.name(),"sha256":hash,
         "board":board,"features":features,"enabled":enabled,"vid":p.usb.ids().0,"pid":p.usb.ids().1,
         "interfaces":(["fido","ccid","otp"].into_iter().filter(|s|p.usb.has(s)).collect::<Vec<_>>()),
         "auto_touch_ms":if args.auto {args.auto_touch_ms} else {0},
         "presence":if display {"panel"} else if args.auto {"auto"} else if args.free_button {"button"} else {"manual"}});
+    if image.is_none() {
+        metadata["worker"] = crate::native_info::identity();
+    }
     Ok(Build {
         executable,
         metadata,
@@ -399,21 +341,4 @@ pub(super) fn resolve_build(args: &NewKey, source: Option<&Path>) -> Result<Buil
         usb: p.usb,
         identity: p.identity.chip_id,
     })
-}
-fn compiled_features() -> Vec<String> {
-    macro_rules! enabled{($($f:literal),*)=>{[$(($f,cfg!(feature=$f))),*].into_iter().filter(|x|x.1).map(|x|x.0.to_owned()).collect()}}
-    enabled!(
-        "advertise-pqc",
-        "always-uv",
-        "composite-pqc",
-        "ea-conformance-rpid",
-        "fido-conformance",
-        "fips-profile",
-        "largeblob-ext",
-        "pinplus",
-        "preview-sign",
-        "strict-config",
-        "strict-up",
-        "strong-pin"
-    )
 }

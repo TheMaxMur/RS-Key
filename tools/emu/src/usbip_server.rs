@@ -163,38 +163,41 @@ pub fn listen(addr: &str, backend: &mut dyn Backend) -> std::io::Result<()> {
     let l = std::net::TcpListener::bind(addr)?;
     eprintln!("emu: USB/IP on {addr} (attach: usbip attach -r <host> -b {BUSID})");
     for stream in l.incoming() {
-        let Ok(mut s) = stream else { continue };
-        let _ = s.set_nodelay(true);
-        let (device, interfaces) = backend.description();
-        match serve_op(&mut s, &device, &interfaces) {
-            Ok(true) => {}
-            Ok(false) => continue,
-            Err(e) => {
-                eprintln!("emu: USB/IP client dropped: {e}");
-                continue;
-            }
-        }
-        // Attached. Reads and writes are independent from here, so the socket is
-        // split in two: this thread keeps taking URBs in while another pushes
-        // completions out.
-        let Ok(mut w) = s.try_clone() else { continue };
-        let (tx, rx) = std::sync::mpsc::channel();
-        let writer = std::thread::spawn(move || {
-            if let Err(e) = pump_rets(&mut w, &rx) {
-                eprintln!("emu: USB/IP write failed: {e}");
-            }
-        });
-        eprintln!("emu: USB/IP attached");
-        if let Err(e) = serve_attached(&mut s, backend, tx) {
-            eprintln!("emu: USB/IP client dropped: {e}");
-        }
-        // `serve_attached` dropped both ends of the channel, so the writer is on
-        // its way out; joining it is what stops the next client's first bytes
-        // from racing this one's last.
-        let _ = writer.join();
-        eprintln!("emu: USB/IP detached");
+        let Ok(s) = stream else { continue };
+        serve_client(s, backend);
     }
     Ok(())
+}
+pub(crate) fn serve_client(mut s: std::net::TcpStream, backend: &mut dyn Backend) {
+    let _ = s.set_nodelay(true);
+    let (device, interfaces) = backend.description();
+    match serve_op(&mut s, &device, &interfaces) {
+        Ok(true) => {}
+        Ok(false) => return,
+        Err(e) => {
+            eprintln!("emu: USB/IP client dropped: {e}");
+            return;
+        }
+    }
+    // Attached. Reads and writes are independent from here, so the socket is
+    // split in two: this thread keeps taking URBs in while another pushes
+    // completions out.
+    let Ok(mut w) = s.try_clone() else { return };
+    let (tx, rx) = std::sync::mpsc::channel();
+    let writer = std::thread::spawn(move || {
+        if let Err(e) = pump_rets(&mut w, &rx) {
+            eprintln!("emu: USB/IP write failed: {e}");
+        }
+    });
+    eprintln!("emu: USB/IP attached");
+    if let Err(e) = serve_attached(&mut s, backend, tx) {
+        eprintln!("emu: USB/IP client dropped: {e}");
+    }
+    // `serve_attached` dropped both ends of the channel, so the writer is on
+    // its way out; joining it is what stops the next client's first bytes
+    // from racing this one's last.
+    let _ = writer.join();
+    eprintln!("emu: USB/IP detached");
 }
 
 #[cfg(test)]

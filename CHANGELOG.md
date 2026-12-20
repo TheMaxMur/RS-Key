@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Run native USB devices behind a private process boundary. The owner
+  exports USB and verifies the worker before a host can attach.
+
 - Group emulator commands in the CLI help and reject conflicting USB modes and incompatible provisioning settings before opening a key store.
 
 - Repository scripts are [grouped by task](scripts/README.md). The five

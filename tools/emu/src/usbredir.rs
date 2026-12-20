@@ -268,7 +268,7 @@ fn announce(state: &str) {
     }
 }
 
-fn serve(mut socket: UnixStream, port: &mut dyn UrbSink) -> io::Result<()> {
+pub(crate) fn serve(mut socket: UnixStream, port: &mut dyn UrbSink) -> io::Result<()> {
     let timeout = Some(Duration::from_secs(30));
     socket.set_write_timeout(timeout)?;
     socket.set_read_timeout(timeout)?;

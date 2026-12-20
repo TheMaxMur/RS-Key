@@ -363,3 +363,38 @@ fn command_help_and_validation_are_headless() {
         assert!(!app.0.path().join("unused").exists());
     }
 }
+
+#[test]
+#[cfg(unix)]
+fn native_worker_serves_real_usb_descriptors_across_attachments() {
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+    use std::time::Duration;
+    let app = Labless::new();
+    let row = app.ok(&["start", "--name", "one", "--export-only"]);
+    assert_eq!(row["build"]["worker"]["protocol"], 1);
+    let port = u16::try_from(row["export_port"].as_u64().unwrap()).unwrap();
+    for _ in 0..2 {
+        let mut sock = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        sock.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut import = [0u8; 40];
+        import[..4].copy_from_slice(&[1, 17, 128, 3]);
+        import[8..15].copy_from_slice(b"rsk-emu");
+        sock.write_all(&import).unwrap();
+        let mut device = [0; 320];
+        sock.read_exact(&mut device).unwrap();
+        assert_eq!(&device[..8], &[1, 17, 0, 3, 0, 0, 0, 0]);
+        let mut get = [0u8; 48];
+        get[3] = 1;
+        get[7] = 7;
+        get[15] = 1;
+        get[27] = 18;
+        get[40..].copy_from_slice(&[128, 6, 0, 1, 0, 0, 18, 0]);
+        sock.write_all(&get).unwrap();
+        let mut reply = [0; 66];
+        sock.read_exact(&mut reply).unwrap();
+        assert_eq!(&reply[..8], &[0, 0, 0, 3, 0, 0, 0, 7]);
+        assert_eq!(&reply[48..50], &[18, 1]);
+        assert_eq!(&reply[56..60], &[9, 18, 210, 241]);
+    }
+}

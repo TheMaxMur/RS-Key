@@ -131,6 +131,8 @@ interprocess = "2"
 rsk-otp = { path = "../../crates/rsk-otp", features = ["test-util"] }
 
 [workspace]
+members = ["native"]
+default-members = ["."]
 
 # Match the root's dev optimization: fixed no-alloc buffers otherwise acquire
 # debug-only move temporaries large enough to overflow a host test thread.
