@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-path = Path(__file__).resolve().parents[1] / "tests/piv_history.py"
+path = Path(__file__).resolve().parents[3] / "tests/piv_history.py"
 spec = importlib.util.spec_from_file_location("piv_history_model", path)
 history = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = history
@@ -72,7 +72,7 @@ def test_arm_backend_receives_a_full_width_hex_seed(tmp_path, seed):
     import json
     import subprocess
 
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[3]
     image = tmp_path / "image.elf"
     image.write_bytes(b"synthetic image placeholder")
     captured = tmp_path / "arguments.json"
@@ -86,7 +86,7 @@ def test_arm_backend_receives_a_full_width_hex_seed(tmp_path, seed):
     )
     emulator.chmod(0o755)
     result = subprocess.run(
-        [sys.executable, str(root / "tools/diagnostics/piv_history.py"),
+        [sys.executable, str(root / "tools/emu/scripts/piv_history.py"),
          "--emulator", str(emulator), "--image", str(image), "--seed", str(seed),
          "--seeds", "1", "--steps", "1", "--output", str(tmp_path / "history")],
         cwd=root, capture_output=True, text=True,
@@ -102,13 +102,13 @@ def test_arm_backend_receives_a_full_width_hex_seed(tmp_path, seed):
 def test_replay_refuses_a_changed_emulator_transport(tmp_path, monkeypatch, capsys):
     import json
 
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[3]
     monkeypatch.setattr(sys, "path", list(sys.path))
     spec = importlib.util.spec_from_file_location(
-        "piv_history_diagnostic", root / "tools/diagnostics/piv_history.py")
+        "piv_history_diagnostic", root / "tools/emu/scripts/piv_history.py")
     diagnostic = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(diagnostic)
-    for relative in ("tools/diagnostics/piv_history.py", "tools/emu/Cargo.lock",
+    for relative in ("tools/emu/scripts/piv_history.py", "tools/emu/Cargo.lock",
                      "tests/piv_history.py", "tests/piv_history_run.py",
                      "tests/102_piv_factory_reset.py", "tests/80_piv.py", "tests/emu.py"):
         target = tmp_path / relative
@@ -117,7 +117,7 @@ def test_replay_refuses_a_changed_emulator_transport(tmp_path, monkeypatch, caps
     emulator = tmp_path / "emulator"
     emulator.write_bytes(b"unused emulator placeholder")
     monkeypatch.setattr(diagnostic, "ROOT", tmp_path)
-    monkeypatch.setattr(diagnostic, "__file__", str(tmp_path / "tools/diagnostics/piv_history.py"))
+    monkeypatch.setattr(diagnostic, "__file__", str(tmp_path / "tools/emu/scripts/piv_history.py"))
     monkeypatch.setattr(diagnostic.subprocess, "check_output", lambda *args, **kwargs: "fixed-head\n")
     records = []
     monkeypatch.setattr(diagnostic, "run_case", lambda args, directory, seed, operations, identity:
@@ -141,10 +141,10 @@ def test_replay_refuses_a_changed_emulator_transport(tmp_path, monkeypatch, caps
 def test_image_reboots_and_new_seeds_do_not_rebind_retained_listener_ports(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[3]
     monkeypatch.setattr(sys, "path", list(sys.path))
     spec = importlib.util.spec_from_file_location(
-        "piv_history_ports", root / "tools/diagnostics/piv_history.py")
+        "piv_history_ports", root / "tools/emu/scripts/piv_history.py")
     diagnostic = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(diagnostic)
     bound = set()

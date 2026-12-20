@@ -80,11 +80,11 @@ for scenario in "${scenarios[@]}"; do
   if [[ "$scenario" == basic ]]; then
     args+=(--import-image "$WORK/import.elf" --gateway-image "$WORK/gateway.elf")
   fi
-  python tools/emu/image_assurance.py "${args[@]}" \
+  python tools/emu/scripts/image_assurance.py "${args[@]}" \
     --only "$scenario" --work "$WORK/$scenario" 2>&1 | tee "$WORK/$scenario.log"
 done
 if "$platform"; then
-  python tools/emu/image_otp_seal.py --binary "$EMU" --image "$WORK/firmware-pt.elf" \
+  python tools/emu/scripts/image_otp_seal.py --binary "$EMU" --image "$WORK/firmware-pt.elf" \
     --out "$WORK/otp-seal" 2>&1 | tee "$WORK/otp-seal.log"
 fi
 echo "IMAGE SUITES PASSED"

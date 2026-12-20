@@ -774,7 +774,7 @@ run "delete-caller dispositions" python scripts/deleter_gate.py
 # The guards' hand batteries, kept: a fixture workspace, one mutation per case,
 # both directions. The tables marked `assurance` (scripts/conftest.py) run in
 # scripts/check-assurance.sh instead, so an unmarked new one lands here.
-run "pytest (gate scripts)"    python -m pytest scripts -q -m "not assurance" \
+run "pytest (gate scripts)"    python -m pytest scripts -q -m "not assurance" tools/emu/tests \
   --basetemp="$GATE_PYTEST_TMP/gate" "${GATE_PYTEST_KEEP[@]}"
 run "docs constants match code" python scripts/docs_constants.py
 run "pytest (tools/rsk)"       python -m pytest tools/rsk -q \

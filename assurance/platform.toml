@@ -1650,15 +1650,15 @@ covers = ["unsafe:firmware/src/trustzone/usb/control.rs#block:executor-on_interr
 id = "PLAT-TZ-003"
 class = "toolchain"
 statement = "The GCC CMSE veneers validate complete bounded NS RAM spans before the Rust worker implementation converts them to slices. No NS pointer is retained, and ticket and epoch checks precede output release."
-discharge = "READ on 2026-11-03. `firmware/src/trustzone/gateway.c`'s CMSE entries call `rsk_tz_readable_impl`/`rsk_tz_writable_impl` before the Rust body; `firmware/src/trustzone/mod.rs::data_span` requires the complete span in NS RAM, non-zero and without a wrapping add, and `TestTarget::check_range` confirms NS read or read/write. `firmware/src/worker.rs` copies an accepted request into Secure storage before returning and retains no pointer; `rsk_tz_poll_impl` checks header plus length against capacity, releases the ticket before returning and wipes the response when release reports a revoked ticket. The combined gateway-probe image completed: Secure RAM, NS code/MMIO, crossing/wrapping spans, zero capacity and malformed tags were refused, valid NS RAM and empty-input controls reached the worker, and getInfo followed. `tools/emu/image_assurance.py` basic passed on 2026-11-03."
+discharge = "READ on 2026-11-03. `firmware/src/trustzone/gateway.c`'s CMSE entries call `rsk_tz_readable_impl`/`rsk_tz_writable_impl` before the Rust body; `firmware/src/trustzone/mod.rs::data_span` requires the complete span in NS RAM, non-zero and without a wrapping add, and `TestTarget::check_range` confirms NS read or read/write. `firmware/src/worker.rs` copies an accepted request into Secure storage before returning and retains no pointer; `rsk_tz_poll_impl` checks header plus length against capacity, releases the ticket before returning and wipes the response when release reports a revoked ticket. The combined gateway-probe image completed: Secure RAM, NS code/MMIO, crossing/wrapping spans, zero capacity and malformed tags were refused, valid NS RAM and empty-input controls reached the worker, and getInfo followed. `tools/emu/scripts/image_assurance.py` basic passed on 2026-11-03."
 discharge_owner = "contributor"
 status = "discharged"
 evidence = [
   "firmware/src/trustzone/gateway.c",
   "firmware/src/trustzone/mod.rs",
   "firmware/src/worker.rs",
-  "tools/emu/image_assurance.py",
-  "scripts/test_image_assurance.py",
+  "tools/emu/scripts/image_assurance.py",
+  "tools/emu/tests/test_image_assurance.py",
 ]
 revalidated_by = "A change to firmware/src/trustzone/gateway.c, firmware/src/trustzone/mod.rs or firmware/src/worker.rs; a new gateway selector, a changed span check or a changed reply-header bound."
 evidence_commit = "a78ab9553111f6362fea9e5272c046dcd3b6a4b7"
@@ -1699,7 +1699,7 @@ evidence = [
   "firmware/trustzone/nonsecure/src/usb.rs",
   "firmware/src/worker.rs",
   "firmware/src/trustzone/usb.rs",
-  "tools/emu/image_assurance.py",
+  "tools/emu/scripts/image_assurance.py",
 ]
 revalidated_by = "A change to the NS gateway call sites or the Secure selector/span/ticket/epoch checks in firmware/src/worker.rs and firmware/src/trustzone/usb.rs; a new selector or a changed keyboard authorization gate."
 evidence_commit = "a78ab9553111f6362fea9e5272c046dcd3b6a4b7"
@@ -1736,10 +1736,10 @@ status = "discharged"
 evidence = [
   "firmware/trustzone/nonsecure/src/probe.rs",
   "scripts/image-suites.sh",
-  "scripts/test_image_assurance.py",
+  "tools/emu/tests/test_image_assurance.py",
   "tests/97_trustzone_isolation.py",
 ]
-revalidated_by = "A change to firmware/trustzone/nonsecure/src/probe.rs, scripts/image-suites.sh, tests/97_trustzone_isolation.py or scripts/test_image_assurance.py; a changed fault cause/address, marker sequence or fence assertion; or a new disposable control. This row covers the probe mechanism only; each protected resource remains PLAT-TZ-001's."
+revalidated_by = "A change to firmware/trustzone/nonsecure/src/probe.rs, scripts/image-suites.sh, tests/97_trustzone_isolation.py or tools/emu/tests/test_image_assurance.py; a changed fault cause/address, marker sequence or fence assertion; or a new disposable control. This row covers the probe mechanism only; each protected resource remains PLAT-TZ-001's."
 evidence_commit = "a78ab9553111f6362fea9e5272c046dcd3b6a4b7"
 failure_direction = "memory-safety and isolation: an incorrect register range, retained executable stack window or ineffective denial test can hide access to protected state"
 covers = ["unsafe:firmware/trustzone/nonsecure/src/probe.rs#attr:no_mangle-static-rsk_ns_probe_progress-atomicu32", "unsafe:firmware/trustzone/nonsecure/src/probe.rs#attr:no_mangle-static-rsk_ns_probe_target-atomicu32", "unsafe:firmware/trustzone/nonsecure/src/probe.rs#block:xe000_ed94-as-mut-u32-write_volatile-cortex_m"]

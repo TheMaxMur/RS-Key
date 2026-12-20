@@ -1494,7 +1494,7 @@ board with `nix develop -c python tests/105_fido_getinfo_latency.py`.
 #### Display image testing
 
 `--image display.elf --display --headless` runs an ordinary Waveshare display
-build without opening a window. `tools/emu/image_display.py` reads ST7789 pixels and sends
+build without opening a window. `tools/emu/scripts/image_display.py` reads ST7789 pixels and sends
 touches through I2C1. It drives registration, sign-in, cancellation and PIN
 entry over the firmware's USB endpoints. Its shuffled-keypad tests read the
 visible digits, and its SRAM checks include a planted-PIN control. Each run
@@ -1513,7 +1513,7 @@ the firmware's commands. PIO differential tests compare the bulk advance with
 individual system clocks, including divider rewrites, FIFO wake-up, side-set,
 counter wrapping and the fallback for other stalls and active machines.
 
-`tools/emu/image_assurance.py` drives image-only checks through an opt-in
+`tools/emu/scripts/image_assurance.py` drives image-only checks through an opt-in
 `--inspect-port` on loopback: per-command SP high-water, whole-SRAM searches for
 known OATH, FIDO, PIV, OpenPGP and OTP secret material,
 release-to-current persistent-flash upgrades and cuts
@@ -1552,7 +1552,7 @@ each scenario; this checks the copy and retained bytes, not silicon permissions.
 Release upgrades still need an explicit old-image fixture. These checks are
 evidence about the emulator's fault model, not analog flash cells.
 
-`tools/emu/image_picoboot.py` adds a privileged, isolated Linux run with real
+`tools/emu/scripts/image_picoboot.py` adds a privileged, isolated Linux run with real
 `picotool` over USB/IP into the A4 ROM loader. It verifies SRAM/flash transfers,
 full firmware reload and reboot, preserved OATH state, refreshed USB/IP
 descriptors, the KV partition's write refusal, and raw/ECC OTP persistence and
@@ -1568,7 +1568,7 @@ path locally on Linux and keeps
 reports and logs on success or failure; CI uploads that evidence without
 virtual flash or OTP contents. These runs are separate from the `image` job
 and do not validate physical OTP fuses.
-`tools/emu/image_msc.py` leaves the owned kernel mass-storage driver active,
+`tools/emu/scripts/image_msc.py` leaves the owned kernel mass-storage driver active,
 reads the ROM's FAT16 directory and files, checks coexistence with `picotool`,
 refuses a damaged UF2 sector and reloads the complete UF2 through the virtual
 block device. Every payload and unchanged bytes outside the image are checked;

@@ -141,7 +141,7 @@ using a fresh output directory. The example below reruns power cuts. Set
 partitioned ELF.
 
 ```sh
-python tools/emu/image_assurance.py --emulator "$emu" --image "$elf" \
+python tools/emu/scripts/image_assurance.py --emulator "$emu" --image "$elf" \
   --work target/image-cuts --only cuts
 ```
 
@@ -171,7 +171,7 @@ device for electrical behavior, real power cycles and on-device timing.
 
 ### Display image testing
 
-`tools/emu/image_display.py` runs a CST328 (V1) or CST3530 (V2) display
+`tools/emu/scripts/image_display.py` runs a CST328 (V1) or CST3530 (V2) display
 image with the modeled panel and touch input. Its ceremony cases check approve, deny,
 cancel, and a hold too short to approve. Other cases exercise stale touch,
 press and release behavior, deadlines, and on-device PIN entry for FIDO
@@ -193,7 +193,7 @@ Run a single case from the Nix shell with a combined image built for the
 display board and a native `rsk-emu` binary. For example, for a denial:
 
 ```sh
-python tools/emu/image_display.py --emulator "$emu" --image "$elf" \
+python tools/emu/scripts/image_display.py --emulator "$emu" --image "$elf" \
   --work target/display-deny --only ceremonies --case deny
 ```
 

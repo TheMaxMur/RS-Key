@@ -392,7 +392,7 @@ over 500 ms on the image clock, independently of host sampling overhead.
 The standalone runner owns fresh processes, socket ports and flash files:
 
 ```sh
-nix develop -c python tools/emu/image_assurance.py \
+nix develop -c python tools/emu/scripts/image_assurance.py \
   --emulator tools/emu/target/"$HOST"/release/rsk-emu \
   --image current-notouch-pt.elf --release-image v0.4.11-notouch-pt.elf \
   --work /tmp/rsk-image-assurance
@@ -415,7 +415,7 @@ nix develop -c env BOARD=waveshare-touch-lcd LED_KIND=none FLASH_SIZE=16M \
   bash scripts/build.sh --features display
 nix develop -c cargo build --manifest-path tools/emu/Cargo.toml \
   --locked --release --target "$HOST"
-nix develop -c python tools/emu/image_display.py \
+nix develop -c python tools/emu/scripts/image_display.py \
   --emulator "tools/emu/target/$HOST/release/rsk-emu" \
   --image target/trustzone/combined.elf --work /tmp/rsk-display-image --only ceremonies
 ```
@@ -496,7 +496,7 @@ nix develop -c ./scripts/image-suites.sh target/picoboot-fixture
 nix develop
 sudo modprobe vhci-hcd
 sudo env PATH="$PATH" LD_LIBRARY_PATH="$LD_LIBRARY_PATH" \
-  python tools/emu/image_picoboot.py \
+  python tools/emu/scripts/image_picoboot.py \
     --emulator tools/emu/target/x86_64-unknown-linux-gnu/release/rsk-emu \
     --image target/picoboot-fixture/firmware-pt.elf \
     --work target/picoboot-run

@@ -9,7 +9,8 @@ from unittest.mock import Mock, patch
 
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tests"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from image_rsa import SRAM_BASE, factors, generate, public_key
 from image_operations import tlv
 

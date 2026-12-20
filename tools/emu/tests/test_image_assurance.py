@@ -21,14 +21,14 @@ from unittest.mock import MagicMock, Mock, call
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[3]
 
 
 @pytest.fixture
 def laboratory(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "tests"))
-    monkeypatch.syspath_prepend(str(ROOT / "tools/emu"))
-    spec = importlib.util.spec_from_file_location("image_assurance", ROOT / "tools/emu/image_assurance.py")
+    monkeypatch.syspath_prepend(str(ROOT / "tools/emu/scripts"))
+    spec = importlib.util.spec_from_file_location("image_assurance", ROOT / "tools/emu/scripts/image_assurance.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     device = module.Device.__new__(module.Device)
@@ -362,10 +362,10 @@ if args[0] == "tests/97_trustzone_isolation.py":
         sys.exit(f"protected {access} succeeded: post-probe marker reached")
     sys.exit(0)
 assert Path(args[args.index("--image") + 1]).read_bytes() == b"ordinary"
-if args[0] == "tools/emu/image_otp_seal.py":
+if args[0] == "tools/emu/scripts/image_otp_seal.py":
     scenario = "otp-seal"
 else:
-    assert args[0] == "tools/emu/image_assurance.py"
+    assert args[0] == "tools/emu/scripts/image_assurance.py"
     scenario = args[args.index("--only") + 1]
 with open(os.environ["IMAGE_SCENARIOS"], "a") as log:
     log.write(scenario + "\\n")
