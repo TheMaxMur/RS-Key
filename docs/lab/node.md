@@ -113,8 +113,12 @@ Assert a rejection on the server for a denied request. A touch alone
 does not establish UV. A system chooser may require human input. Browser
 virtual-authenticator APIs would test a different device.
 
-The fixture's USB lifecycle and a browser test are separate checks. See
-[the compatibility table](compatibility.md) before selecting a runner.
+After a denial, wait for the page to report the result and confirm that
+the RP created neither a registration nor a session. Check the current
+prompt before starting another operation. Reconnecting can return the
+display to onboarding. A new USB attachment does not tell you whether
+the browser has reopened it. See [the browser results](compatibility.md)
+for the Chromium timeout after an immediate reconnect.
 
 
 ## Timeouts
