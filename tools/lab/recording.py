@@ -40,7 +40,7 @@ def generate(rows, language):
     if language == "cli":
         return "\n".join(["set -eu", *commands, "echo 'TODO verify the application result' >&2", "exit 1"])
     if language == "typescript":
-        return "\n".join(['import type { Device } from "@rs-key/lab"',
+        return "\n".join(['import type { Device } from "@rs-key/sdk"',
                           "export async function replay(key: Device, testPin: string) {",
                           *["  " + item for item in commands],
                           '  throw new Error("TODO verify the application result")', "}"])

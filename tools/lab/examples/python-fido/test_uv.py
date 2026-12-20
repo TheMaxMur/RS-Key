@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import tomllib
 
-from rs_key_lab import StaleRequest, expect
+from rs_key import StaleRequest, expect
 
 
 def skip_onboarding(rskey):

@@ -6,10 +6,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "rs-key-lab"
-dependencies = ["rs-key-emu==3.0.0rc2"]
+name = "rs-key-sdk"
 version = "3.0.0rc2"
-description = "Local RS-Key Lab command and device control"
+description = "RS-Key SDK for virtual keys and Lab sessions"
 requires-python = ">=3.10"
 license = "AGPL-3.0-only"
 readme = "README.md"
@@ -21,7 +20,9 @@ pytest = ["pytest>=7"]
 rs_key_lab = "rs_key_lab.pytest_plugin"
 
 [tool.setuptools]
-packages = ["rs_key_lab"]
+packages = ["rs_key", "rs_key_emu", "rs_key_lab"]
 
 [tool.setuptools.package-data]
+rs_key = ["py.typed"]
+rs_key_emu = ["py.typed"]
 rs_key_lab = ["py.typed"]

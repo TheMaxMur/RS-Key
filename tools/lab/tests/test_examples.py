@@ -49,7 +49,7 @@ def test_image_build_requires_installed_examples(tmp_path, failure):
     program = ROOT / "tools/compat/lab-examples.sh"
     before_push, push, _ = workflow.partition("docker push")
     assert push and str(program.relative_to(ROOT)) in before_push
-    assert "rs-key-lab-sdk^dist" in before_push and "[pytest]" in before_push
+    assert "rs-key-sdk^dist" in before_push and "[pytest]" in before_push
     assert "git archive HEAD:tools/lab/examples" in before_push
     assert "docker build " in before_push and "*/Dockerfile" in before_push
     script = """

@@ -30,7 +30,7 @@ def check(results, transport):
 
 
 def main(image):
-    from rs_key_lab import Session
+    from rs_key import Session
 
     for transport in ("usbip", "usbredir"):
         with Session(backend="both", transport=transport) as session:

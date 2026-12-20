@@ -4,7 +4,7 @@
 # Drive Lab from Python
 
 Put the [launcher](quickstart.md) on PATH. The SDK uses Python
-3.10 or later and the matching `rs-key-emu` package. Build SDK 3.0.0rc2 and the launcher
+3.10 or later. Build SDK 3.0.0rc2 and the launcher
 from the same revision. Run `rs-key-lab version` to inspect the guest
 runtime and `rs-key-lab --host version` to check the local launcher.
 Look for `await-observer`, `trace-v1` and `require-action` in `capabilities`.
@@ -31,23 +31,24 @@ runs guest commands directly. For interactive tests on Windows, install
 both the launcher and Python in the same WSL2 distribution. The device
 socket must be reachable from the Python process.
 
-The [standalone device SDK](../emulator/sdk.md) can also use named
+The [Emulator client in this SDK](../emulator/sdk.md) can also use named
 pipes with a Windows owner. Installing a wheel does not install a USB
 driver or the full Lab launcher.
 
-From the checkout, install both packages into your test environment.
+From the checkout, install the SDK into your test environment.
 
 ```sh
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install ./tools/lab-sdk/rs_key_emu './tools/lab-sdk[pytest]'
+python -m pip install './tools/lab-sdk[pytest]'
 python -m pytest --help | grep rskey
 ```
 
-Omit `[pytest]` to use the libraries on their own. To move the SDK to
-a different machine, [build both wheels with Nix](checkout.md#install-the-matching-python-package).
-The Lab wheel depends on the matching device wheel. Both versions here
-are 3.0.0rc2. They run without a source checkout.
+Omit `[pytest]` to run the SDK by itself. To move the SDK to
+a different machine, [build the wheel with Nix](checkout.md#install-the-matching-python-package).
+The same wheel provides `Emulator` and `Lab`. It runs without a source
+checkout. See [upgrading a preview](../emulator/sdk.md#upgrade-a-local-preview)
+if you installed earlier wheels.
 
 ## Own a session
 
@@ -56,7 +57,7 @@ one list of device nodes per backend and a `reports/run-*` directory.
 
 ```python
 from pathlib import Path
-from rs_key_lab import Session
+from rs_key import Session
 
 with Session(backend="both", artifacts=Path("reports")) as lab:
     for result in lab.exec(["ls", "/dev"]).wait():
@@ -84,7 +85,7 @@ Replace `my-registration-test` with its name. For an image that performs
 both registration and sign-in you need to handle both requests.
 
 ```python
-from rs_key_lab import Session
+from rs_key import Session
 
 with Session(manual=True, transport="usbredir") as lab:
     run = lab.run("my-registration-test")
@@ -105,7 +106,7 @@ use the files from [the display tutorial](sign-in.md#set-up-the-display-key).
 
 ```python
 from pathlib import Path
-from rs_key_lab import Session
+from rs_key import Session
 
 with Session(backend="both", profile=Path("display.toml"),
              secrets=Path.home() / ".lab" / "test.toml") as lab:
@@ -134,7 +135,7 @@ Use the launcher and SDK from the same checkout for the observer handshake.
 can open the exact device named by `RSK_LAB_HID`.
 
 ```python
-from rs_key_lab import Session, expect
+from rs_key import Session, expect
 
 with Session(manual=True) as lab:
     key = lab.device
@@ -173,7 +174,7 @@ does not verify a signature. Keep the protocol assertions in your client.
 ## Async controllers
 
 ```python
-from rs_key_lab.async_api import Session, expect
+from rs_key.async_api import Session, expect
 
 async def check():
     async with Session(manual=True) as lab:
@@ -183,6 +184,6 @@ async def check():
         await expect(run).to_succeed()
 ```
 
-The blocking imports also live in `rs_key_lab.sync_api`. With asyncio,
+The blocking imports also live in `rs_key`. With asyncio,
 use `async with await Session.attach(path)` to observe a separate owner.
 Closing an observer leaves the owner's application running.

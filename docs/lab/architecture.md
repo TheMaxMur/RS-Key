@@ -6,7 +6,7 @@
 ## Who owns the key?
 
 [Emulator](../emulator/overview.md) owns the virtual hardware, state
-and input for one device. The [device SDK](../emulator/sdk.md) is a
+and input for one device. The [RS-Key SDK](../emulator/sdk.md) is a
 client of the same Control API as the window. Lab can create devices,
 run a command or a whole matrix, then collect results and clean up.
 A host command can also [borrow a connected key](../emulator/sdk.md#let-lab-manage-a-command).

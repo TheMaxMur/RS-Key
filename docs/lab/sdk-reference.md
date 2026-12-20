@@ -3,7 +3,7 @@
 
 # Python SDK reference
 
-All public types are imported from `rs_key_lab`. Python runs on the host.
+All public types are imported from `rs_key`. Python runs on the host.
 Pass filesystem locations as `pathlib.Path` objects and command arguments
 as lists, with one element per argument. See [installation and a first
 script](sdk.md) for a complete example.
@@ -71,7 +71,7 @@ and leaves the process running. `cancel()` terminates it and waits.
 `check()` accepts only `kind == "client"` with code zero.
 
 ```python
-from rs_key_lab import RunError
+from rs_key import RunError
 
 def verify(run):
     try:
@@ -142,7 +142,7 @@ received the input. Cleanup has its own short deadline.
 
 ### Async host applications
 
-Import `Lab` and `after` from `rs_key_lab.async_api`. Use
+Import `Lab` and `after` from `rs_key.async_api`. Use
 `async with Lab().environment() as env`. Await `env.add_key(name)`,
 `env.start(argv, key=name)` and `env.run(argv, key=name)`. A started
 client exposes `await client.wait()` and `await client.cancel()`.

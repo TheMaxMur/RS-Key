@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 import pytest
-from rs_key_lab import StaleRequest
+from rs_key import StaleRequest
 
 
 def test_reconnect(rskey_session, rskey):

@@ -10,7 +10,7 @@ the operating system over USB. Your project stays in its own directory.
 | What do you want to do? | What to install |
 |---|---|
 | Approve requests yourself, test a desktop app or debug the firmware | Emulator with the window or terminal controls |
-| Press the button, select prompts and reconnect the device from your test | Emulator and the optional [device client](sdk.md) |
+| Press the button, select prompts and reconnect the device from your test | Emulator and the optional [RS-Key SDK](sdk.md) |
 | Run a command with a fresh key, collect results, coordinate clients or isolate a test in a guest | [RS-Key Lab](../lab/quickstart.md) with its bundled emulator |
 
 [![The application uses the workstation's USB stack. The window, CLI and optional SDK share one local controller and one virtual device.](../images/emulator.svg)](../images/emulator.svg)

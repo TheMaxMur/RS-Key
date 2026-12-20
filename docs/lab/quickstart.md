@@ -6,7 +6,7 @@
 **Just need a key in an existing desktop application?** Start with
 [RS-Key Emulator](../emulator/overview.md). Lab adds command execution,
 isolated environments, test fixtures and reports. The
-[device SDK](../emulator/sdk.md) also works with your own test runner.
+[RS-Key SDK](../emulator/sdk.md) also works with your own test runner.
 
 Run your application against a virtual USB security key. The bundled
 Linux guest sees a FIDO authenticator, a smart card reader and an OTP

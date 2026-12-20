@@ -1,7 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
 
-# Automate a key in your own tests
+# RS-Key SDK
+
+One SDK gives you two ways to work. Use `Emulator` to start a single key
+or attach to one. Use `Lab` to manage commands, environments and results.
+Both give you the same `Device` type, so a helper that confirms a prompt
+works in either workflow. Install one package for your language.
 
 Keep your existing test runner and USB library. Put
 [`rsk-emu` on PATH](overview.md). Use a client to control the virtual
@@ -10,20 +15,19 @@ hardware while your application handles the protocol. You can also use
 
 ## Python
 
-From the checkout, install the device client into your test environment
-with `python -m pip install ./tools/lab-sdk/rs_key_emu`. For a separate
+From the checkout, run `python -m pip install ./tools/lab-sdk`. For a separate
 project, build a wheel and install it with Python 3.10 or later.
 
 ```sh
-nix build '.#rs-key-emu-sdk^dist' -o emu-wheel
-python -m pip install emu-wheel-dist/*.whl
+nix build '.#rs-key-sdk^dist' -o sdk
+python -m pip install sdk-dist/*.whl
 ```
 
 Start a temporary key, check the selected backend and simulate two
 presses followed by a hold. The context manager stops its own key.
 
 ```python
-from rs_key_emu import Emulator
+from rs_key import Emulator
 
 with Emulator("picoem", free_button=True) as key:
     print(key.capabilities().backend)
@@ -48,9 +52,9 @@ in your app, then run the test below while the request is pending.
 
 ```python
 from pathlib import Path
-from rs_key_emu import Emulator
+from rs_key import Device, Emulator, Lab
 
-def confirm(key):
+def confirm(key: Device):
     key.presence().touch()
 
 with Emulator.attach(Path("control/key")) as key:
@@ -66,7 +70,7 @@ For asyncio, use `async with` and await each operation.
 
 ```python
 import asyncio
-from rs_key_emu.async_api import Emulator
+from rs_key.async_api import Emulator
 
 async def main():
     async with Emulator(free_button=True) as key:
@@ -80,19 +84,19 @@ asyncio.run(main())
 
 ## TypeScript and Node.js
 
-With Node.js 22 or later, build the standalone package in `tools/lab-node`.
+With Node.js 22 or later, build the SDK in `tools/lab-node`.
 
 ```sh
 npm ci
-npm run pack:emulator
+npm pack
 ```
 
 Copy the tarball to your project. Run
-`npm install ./rs-key-emu-3.0.0-rc.2.tgz` and save the following as
+`npm install ./rs-key-sdk-3.0.0-rc.2.tgz` and save the following as
 `key.mjs`. Run it with `node key.mjs`.
 
 ```js
-import { Emulator } from "@rs-key/emu"
+import { Emulator } from "@rs-key/sdk"
 
 const owner = await Emulator.start({ freeButton: true })
 try {
@@ -107,8 +111,16 @@ try {
 
 Use `await Emulator.attach(controlPath)` for a borrowed client.
 `close()` then releases the client only. Type declarations ship in the
-tarball. Projects using `@rs-key/lab` can import the same interface from
-`@rs-key/lab/emulator`.
+tarball. In a TypeScript test, the same helper can take a device from
+either owner. Wait for a prompt in your own application before calling it.
+
+```ts
+import { Emulator, Lab, type Device } from "@rs-key/sdk"
+
+async function confirm(key: Device) {
+  await key.presence().touch()
+}
+```
 
 ## Let Lab manage a command
 
@@ -124,13 +136,12 @@ A borrowed command inherits the current profile, connection and input
 policy. Lab reports a lost attachment if the owner reconnects during the
 command. It leaves the key running after the command exits.
 
-With the [Lab SDK](../lab/sdk.md) installed, reuse `confirm` above.
-Start a registration in your app once the new key is attached.
+To hand the next run to [Lab](../lab/sdk.md), keep the same SDK and
+reuse `confirm` above. Start a registration in your app once the new
+key is attached.
 
 ```python
-from rs_key_lab import Environment
-
-with Environment() as env:
+with Lab().environment() as env:
     key = env.add_key("login", manual=True)
     confirm(key)
 ```
@@ -138,3 +149,26 @@ with Environment() as env:
 Use `env.attach_key("login", Path("control/key"))` to borrow the window's
 key instead. Choose [the full Lab launcher](../lab/install.md) when
 your test needs an isolated guest or an OCI image.
+
+## Install only what you use
+
+| Task | What needs to be available |
+|---|---|
+| Start a key | The SDK, `rsk-emu` and the OS USB client for host attachment |
+| Control an existing key | The SDK and access to its local control endpoint |
+| Run a command with Lab | The same SDK and `rs-key-lab` |
+| Use a managed guest | The full Lab environment or its Docker launcher |
+| Use framework fixtures | Add [pytest](../lab/pytest.md) or [Playwright](../lab/node.md) separately |
+
+## Upgrade a local preview
+
+For Python, use a fresh virtual environment or uninstall the old
+`rs-key-emu` and `rs-key-lab` wheels **before** installing `rs-key-sdk`.
+They previously owned some of the same files. Old `rs_key_emu` and
+`rs_key_lab` imports continue to work. Both old Nix SDK names now
+resolve to the same `rs-key-sdk` output.
+
+For Node, switch imports to `@rs-key/sdk` and `@rs-key/sdk/playwright`.
+To keep existing imports, run `npm run pack:compat` in `tools/lab-node`
+and install the three resulting tarballs together. The `@rs-key/emu` and
+`@rs-key/lab` compatibility packages forward to one installed SDK.

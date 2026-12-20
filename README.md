@@ -210,7 +210,8 @@ nix run .#rsk-emu-ui -- gui
 
 Run your application normally. Choose native for the Rust applets or
 picoem to boot the firmware. See [Windows setup](docs/emulator/overview.md#windows-folder)
-and [device automation](docs/emulator/sdk.md) for your own tests.
+and the [RS-Key SDK](docs/emulator/sdk.md) for your own tests. The same
+Python or TypeScript package controls individual keys and Lab sessions.
 
 [RS-Key Lab](docs/lab/quickstart.md) opens a Linux shell with a virtual
 USB key attached. On [Windows with Docker Desktop](docs/lab/docker.md#windows-and-docker-desktop),

@@ -15,7 +15,7 @@ the selected key's `RSK_LAB_HID`. Have the client open that exact device.
 Other physical and virtual devices can still be visible to the OS.
 
 ```python
-from rs_key_lab import Lab
+from rs_key import Lab
 
 with Lab().environment() as env:
     key = env.add_key("primary", backend="native")
@@ -34,7 +34,7 @@ clients before detaching its keys. Use a fresh environment for each test.
 
 ```python
 from pathlib import Path
-from rs_key_lab import Lab, expect
+from rs_key import Lab, expect
 
 with Lab().environment() as env:
     a = env.add_key("A", manual=True, trace="on", artifacts=Path("reports"))
@@ -65,7 +65,7 @@ Schedule the disconnect **before** starting your client. This example
 requires a manual key and a client that waits for presence.
 
 ```python
-from rs_key_lab import after
+from rs_key import after
 
 with after(key, "waiting", "disconnect", delay=0.1) as pending:
     child = env.start(["python", "register.py"], key="primary")
@@ -84,7 +84,7 @@ a new registration explicitly after recovery.
 ## Run several processes in a single Linux guest
 
 ```python
-from rs_key_lab import Session, expect
+from rs_key import Session, expect
 
 with Session(backend="both") as session:
     run = session.exec_many([["uname", "-m"], ["ls", "/dev"]])
@@ -104,7 +104,7 @@ Use one backend per guest. Every invocation starts a new process. The
 guest filesystem, USB connection and key survive until the context ends.
 
 ```python
-from rs_key_lab import Session
+from rs_key import Session
 
 with Session(timeout=300) as session, session.guest() as guest:
     first = guest.exec(["uname", "-m"])

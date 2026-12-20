@@ -7,7 +7,14 @@ import { createServer } from "node:net"
 import { once } from "node:events"
 import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { createInterface } from "node:readline"
-import { Device, Session } from "@rs-key/lab"
+import { Device, Emulator, Lab, Session } from "@rs-key/sdk"
+
+test("the public SDK has one device type and no framework requirement", async () => {
+  const keys = await import("@rs-key/sdk/emulator")
+  assert.equal(Emulator, keys.Emulator)
+  assert.equal(Device, keys.Device)
+  assert.equal(typeof Lab, "function")
+})
 
 const examples = JSON.parse(await readFile(new URL("../lab/contracts/examples.json", import.meta.url)))
 
@@ -79,7 +86,7 @@ test("reject mismatched response and respect an aborted observation", async t =>
 })
 
 test("failed startup preserves the launch error and releases the name", async () => {
-  const {Environment} = await import("@rs-key/lab")
+  const {Environment} = await import("@rs-key/sdk")
   const env = new Environment()
   for (let i=0; i<2; ++i)
     await assert.rejects(env.addKey("A", {launcher: "/does-not-exist/rs-key-lab"}), {code: "ENOENT"})
@@ -89,7 +96,7 @@ test("failed startup preserves the launch error and releases the name", async ()
 
 test("Playwright attaches USB metadata and the trace to their owning steps", async t => {
   const {test: base} = await import("@playwright/test")
-  const {Environment} = await import("@rs-key/lab")
+  const {Environment} = await import("@rs-key/sdk")
   const links = []
   t.mock.method(base, "extend", fixtures => fixtures)
   t.mock.method(base, "step", (title, body) => body({
@@ -97,7 +104,7 @@ test("Playwright attaches USB metadata and the trace to their owning steps", asy
   }))
   t.mock.method(Environment.prototype, "addKey", async () => ({status: () => examples.status}))
   t.mock.method(Environment.prototype, "tracePath", () => "trace.zip")
-  const {test: fixture} = await import("@rs-key/lab/playwright")
+  const {test: fixture} = await import("@rs-key/sdk/playwright")
   const info = {outputPath: () => "reports", workerIndex: 2, retry: 1}
   await fixture.securityKey({keyOptions: {trace: "on"}}, async () => {}, info)
   assert.deepEqual(links.map(([step, name]) => [step, name]), [
@@ -139,7 +146,7 @@ test("busy claim can be retried, input cannot", async t => {
 })
 
 test("consume v1 extensions and validate mandatory fields", async t => {
-  const {Run} = await import("@rs-key/lab")
+  const {Run} = await import("@rs-key/sdk")
   const {mkdir, writeFile} = await import("node:fs/promises")
   const dir = await mkdtemp("/tmp/lab-node-")
   t.after(() => rm(dir, {recursive:true, force:true}))
@@ -161,7 +168,7 @@ test("consume v1 extensions and validate mandatory fields", async t => {
 })
 
 test("schedule against the matching attachment once and bound the delay", async t => {
-  const {after} = await import("@rs-key/lab")
+  const {after} = await import("@rs-key/sdk")
   const sent = []
   const key = await controller(t, row => {
     if (row.action === "status") return {result:{...examples.status, actions:["disconnect"]}}
@@ -189,7 +196,7 @@ test("execMany stops at the first failing command in one invocation", async t =>
 })
 
 test("guest separates a client 125 from owner loss and cancels pending work", async t => {
-  const {Guest} = await import("@rs-key/lab")
+  const {Guest} = await import("@rs-key/sdk")
   const {mkdir, writeFile} = await import("node:fs/promises")
   const path = await mkdtemp("/tmp/lab-node-")
   t.after(() => rm(path, {recursive:true, force:true}))
@@ -211,7 +218,7 @@ test("guest separates a client 125 from owner loss and cancels pending work", as
 })
 
 test("a borrowed emulator releases only its own button lease", async t => {
-  const {Emulator} = await import("@rs-key/lab/emulator")
+  const {Emulator} = await import("@rs-key/sdk/emulator")
   const commands = []
   const key = await controller(t, request => {
     commands.push(request)

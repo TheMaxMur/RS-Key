@@ -69,7 +69,7 @@ jobs:
 
       - name: Check Lab and SDK
         run: |
-          nix build .#rs-key-lab-sdk -o sdk
+          nix build .#rs-key-sdk -o sdk
           nix develop -c python -m pytest tools/lab/tests tools/compat/tests -q \
             --basetemp="$RUNNER_TEMP/lab-tests"
 
@@ -78,13 +78,14 @@ jobs:
           work=$(mktemp -d)
           git archive HEAD:tools/lab/examples | tar -x -C "$work"
           nix build .#rs-key-lab -o "$work/launcher"
-          nix build '.#rs-key-emu-sdk^dist' -o "$work/emu-wheel"
-          nix build '.#rs-key-lab-sdk^dist' -o "$work/sdk-wheel"
+          nix build '.#rs-key-sdk^dist' -o "$work/sdk-wheel"
           cd "$work"
           python3 -m venv venv
           export PATH="$PWD/venv/bin:$PWD/launcher/bin:$PATH"
           wheel=(sdk-wheel-dist/*.whl)
-          python -I -m pip install emu-wheel-dist/*.whl "${wheel[0]}[pytest]"
+          python -I -m pip install --no-index "${wheel[0]}"
+          python -I -c 'from rs_key import Device, Emulator, Lab; import rs_key_emu, rs_key_lab; assert Device is rs_key_emu.Device is rs_key_lab.Device'
+          python -I -m pip install "${wheel[0]}[pytest]"
           python -I "$GITHUB_WORKSPACE/tools/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"
           for file in */Dockerfile; do
             name=${file%/Dockerfile}

@@ -45,9 +45,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   Windows x64 folder uses usbip-win2 and a private named pipe.
 - Lab cancels held button input before the next `--repeat` round and
   keeps each USB attachment in its own trace.
-- Standalone Python and Node.js clients can start a key or attach to a
-  running owner. Install the matching `rs-key-emu` wheel alongside the Lab
-  SDK. The host-only Lab launcher can run `with-key` against an existing
+- The RS-Key SDK exposes `Emulator` and `Lab` with a shared `Device` in
+  Python (`rs_key`) and TypeScript (`@rs-key/sdk`). Install one package
+  per language. Earlier local previews have an [upgrade guide](docs/emulator/sdk.md#upgrade-a-local-preview).
+  The host-only Lab launcher can run `with-key` against an existing
   attachment and leave the device running.
 
 - During a controlled OCI run Lab replaces the selected device nodes after

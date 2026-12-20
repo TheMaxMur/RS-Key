@@ -61,8 +61,11 @@ jobs:
             cd tools/lab-node
             npm ci --no-audit --no-fund --ignore-scripts
             npm test
-            npm pack --pack-destination "$RUNNER_TEMP"
+            npm run pack:compat
+            mv rs-key-*.tgz "$RUNNER_TEMP/"
             cd "$(mktemp -d)"
-            npm install --ignore-scripts --offline "$RUNNER_TEMP"/rs-key-lab-*.tgz
-            node --input-type=module -e "import {Session} from \"@rs-key/lab\"; const s=await Session.create(); await s.close()"
+            npm install --ignore-scripts --offline "$RUNNER_TEMP"/rs-key-sdk-*.tgz
+            node --input-type=module -e 'import {Emulator, Lab, Session} from "@rs-key/sdk"; const s=await Session.create(); await s.close()'
+            npm install --ignore-scripts --offline "$RUNNER_TEMP"/rs-key-{lab,emu}-*.tgz
+            node --input-type=module -e 'import {Device} from "@rs-key/sdk"; for (const name of ["lab","emu"]) if ((await import("@rs-key/"+name)).Device !== Device) throw Error(name)'
           NODE_TEST

@@ -68,7 +68,7 @@
 
 - [Connect a key to your workstation](emulator/overview.md)
 - [Operating a key](emulator/control.md)
-- [Emulator SDK](emulator/sdk.md)
+- [RS-Key SDK](emulator/sdk.md)
 
 # RS-Key Lab
 

@@ -114,10 +114,15 @@ def test_windows_folder_contains_only_standalone_sources(tmp_path):
 
 def test_sdk_observation_never_takes_ownership(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT.parent / "lab-sdk"))
-    from rs_key_emu import Device, Emulator
+    from rs_key import Device, Emulator, Lab, async_api
+    import rs_key_emu
+    import rs_key_lab
+    assert Device is rs_key_emu.Device and Emulator is rs_key_emu.Emulator
+    assert Lab is rs_key_lab.Lab
     from rs_key_lab import Environment, Device as LabDevice
     from rs_key_lab.async_api import Device as AsyncLabDevice
     from rs_key_emu.async_api import Device as AsyncDevice
+    assert async_api.Device is AsyncDevice
 
     calls = []
 

@@ -1,24 +1,31 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
 
-# RS-Key Lab SDK
+# RS-Key SDK for Python
 
-Install both the `rs-key-emu` and `rs-key-lab` wheels and put the matching
-`rs-key-lab` launcher on PATH.
-Build the launcher and this release candidate from the same revision.
-On macOS use Docker for the Linux guest or install MacUSBIP separately
-for host commands. The host command inherits your working directory.
-Python 3.10 or later is required. The device client is also available on its own.
-The optional `pytest` extra installs pytest and registers fixtures automatically.
+Use Python 3.10 or later. Run `python -m pip install .` here or
+install one `rs-key-sdk` wheel. Add the `pytest` extra for fixtures.
+
+To control a single virtual USB key, put `rsk-emu` on PATH and set up
+your OS USB client. Your own tests can use the key without Lab, Docker,
+QEMU or pytest.
 
 ```python
-from rs_key_lab import Session
+from rs_key import Emulator, Lab
 
-with Session(backend="both") as lab:
-    for result in lab.exec(["ls", "/dev"]).wait():
+with Emulator() as key:
+    print(key.status().hid)
+```
+
+To run commands in a managed guest, put the matching `rs-key-lab`
+launcher on PATH. Use the same package and imports.
+
+```python
+with Lab().session(backend="both") as session:
+    for result in session.exec(["ls", "/dev"]).wait():
         print(result.backend, result.stdout.decode())
         result.check()
 ```
 
-See the [SDK guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/lab/sdk.md)
-for control, attachment, persistence and pytest examples.
+The [SDK guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk.md)
+covers asyncio, attachment, persistence and migration from earlier previews.

@@ -1,26 +1,39 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
 
-# @rs-key/lab
+# RS-Key SDK for TypeScript and Node.js
 
-Local TypeScript and Node.js client for RS-Key Lab. Requires Node.js 22+
-and a matching `rs-key-lab` on PATH. From this directory use `npm ci`,
-`npm test` and `npm pack`. Install the tarball in the consuming project.
+Use Node.js 22 or later. Run `npm ci`, `npm test` and `npm pack` in this
+directory. Install the `rs-key-sdk` tarball in the consuming project.
+
+Set up the OS USB client and put `rsk-emu` on PATH for a single key.
+Your own tests can use it without Lab, Docker, QEMU or Playwright.
 
 ```js
-import { Session } from "@rs-key/lab"
+import { Emulator, Lab } from "@rs-key/sdk"
 
-const lab = await Session.create()
+const owner = await Emulator.start()
 try {
-  const run = await lab.exec(["ls", "/dev"])
-  const [result] = await run.toSucceed()
-  console.log(result.stdout.toString())
+  console.log((await owner.device.status()).hid)
 } finally {
-  await lab.close()
+  await owner.close()
 }
 ```
 
-For host attachment install your system's USB/IP client separately.
-The optional `@rs-key/lab/playwright` entry point needs `@playwright/test`.
-See [the guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/lab/node.md)
-for examples and browser limitations.
+Use the same package and imports to run a command in a managed guest.
+Put the matching `rs-key-lab` launcher on PATH first.
+
+```js
+const session = await new Lab().session()
+try {
+  const run = await session.exec(["ls", "/dev"])
+  const [result] = await run.toSucceed()
+  console.log(result.stdout.toString())
+} finally {
+  await session.close()
+}
+```
+
+Only `@rs-key/sdk/playwright` needs `@playwright/test`. See the
+[SDK guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk.md)
+for attachment and migration from earlier previews.

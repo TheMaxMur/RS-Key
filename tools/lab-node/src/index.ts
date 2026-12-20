@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-export * from "./device.js"
+export * from "./emulator.js"
 import { spawn, type ChildProcess } from "node:child_process"
 import { mkdtemp, mkdir, readFile, rm, rename, writeFile, access } from "node:fs/promises"
 import { setTimeout as sleep } from "node:timers/promises"

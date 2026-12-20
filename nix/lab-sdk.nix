@@ -3,12 +3,16 @@
 
 { pkgs }:
 pkgs.python3Packages.buildPythonPackage {
-  pname = "rs-key-lab";
+  pname = "rs-key-sdk";
   version = "3.0.0rc2";
   pyproject = true;
-  dependencies = [ (import ./emu-sdk.nix { inherit pkgs; }) ];
   src = ../tools/lab-sdk;
   build-system = [ pkgs.python3Packages.setuptools ];
-  pythonImportsCheck = [ "rs_key_lab" ];
+  pythonImportsCheck = [
+    "rs_key"
+    "rs_key.async_api"
+    "rs_key_lab"
+    "rs_key_emu"
+  ];
   optional-dependencies.pytest = [ pkgs.python3Packages.pytest ];
 }

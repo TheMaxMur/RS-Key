@@ -5,11 +5,11 @@
 
 Use Node.js 22 or newer and the [launcher](install.md) from the same
 checkout. Both the TypeScript declarations and the ES modules ship in
-`@rs-key/lab`. The package uses the local launcher and Control API v1.
+`@rs-key/sdk`. The package uses the local launcher and Control API v1.
 You can run Node without Playwright or a browser.
 
 For direct control without the Lab launcher, see
-[`@rs-key/emu`](../emulator/sdk.md#typescript-and-nodejs).
+[`Emulator` in the same SDK](../emulator/sdk.md#typescript-and-nodejs).
 To borrow an existing owner in a Lab environment, use
 `await env.attachKey("login", controlPath)`.
 
@@ -26,7 +26,7 @@ npm pack
 Copy the resulting tarball into your own test directory. From there run
 
 ```sh
-npm install --save-dev ./rs-key-lab-3.0.0-rc.2.tgz
+npm install --save-dev ./rs-key-sdk-3.0.0-rc.2.tgz
 ```
 
 ## Run a client
@@ -35,7 +35,7 @@ Save as `check.mjs` and run `node check.mjs`. This starts one managed
 Linux guest, checks the exit status and prints its device list.
 
 ```js
-import { Session } from "@rs-key/lab"
+import { Session } from "@rs-key/sdk"
 
 const lab = await Session.create({ backend: "native" })
 try {
@@ -66,7 +66,7 @@ Install `@playwright/test` separately. This first test needs a working
 host attachment. It exercises the fixture without starting a browser.
 
 ```ts
-import { test, expect } from "@rs-key/lab/playwright"
+import { test, expect } from "@rs-key/sdk/playwright"
 
 test.use({ keyOptions: { backend: "native", manual: true, trace: "on" } })
 
@@ -148,7 +148,7 @@ trigger and transition share a deadline. Timeouts and delays are in
 milliseconds. The transition checks the attachment again before sending.
 
 ```ts
-import { after } from "@rs-key/lab"
+import { after } from "@rs-key/sdk"
 
 await after(key, "waiting", "disconnect", signal => runClient(signal),
             { delay: 150, timeout: 5000 })
@@ -165,7 +165,7 @@ that stops on the first failure.
 ## Keep the guest open
 
 ```ts
-import { Session } from "@rs-key/lab"
+import { Session } from "@rs-key/sdk"
 
 const session = await Session.create({timeout: 300000})
 try {

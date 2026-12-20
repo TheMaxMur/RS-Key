@@ -89,8 +89,9 @@
               export RSK_LAB_TK=${pkgs.python3.withPackages (ps: [ ps.tkinter ])}/bin/python
               exec ${self.packages.${system}.rs-key-lab}/bin/rs-key-lab "$@"
             '';
-            rs-key-emu-sdk = import ./nix/emu-sdk.nix { inherit pkgs; };
-            rs-key-lab-sdk = import ./nix/lab-sdk.nix { inherit pkgs; };
+            rs-key-sdk = import ./nix/lab-sdk.nix { inherit pkgs; };
+            rs-key-emu-sdk = self.packages.${system}.rs-key-sdk;
+            rs-key-lab-sdk = self.packages.${system}.rs-key-sdk;
             ccid-rs-key = import ./nix/ccid.nix { inherit pkgs; };
           }
           // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
