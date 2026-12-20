@@ -32,9 +32,10 @@ def write(path, data):
 
 
 class Channel:
-    def __init__(self, path, incoming, output, backend, transport):
+    def __init__(self, path, incoming, output, backend, transport, trace=None):
         self.path, self.incoming, self.output = path, incoming, output
         self.backend, self.transport = backend, transport
+        self.trace = trace
         self.number = 1
         self.closed = self.waiting = False
         (path / "ready").touch(exist_ok=False)
@@ -52,6 +53,8 @@ class Channel:
             if argv is not None and (not isinstance(argv, list) or not argv or
                                      not all(isinstance(s, str) and "\0" not in s for s in argv)):
                 raise ValueError("expected a non-empty guest argument list")
+            if argv and self.trace:
+                self.trace.add("command-start", command=n)
             write(self.incoming / request.name, raw)
             request.unlink()
             self.closed = argv is None
@@ -74,7 +77,11 @@ class Channel:
         row = dict(backend=self.backend, transport=self.transport, round=n, code=code,
                    kind="client" if code >= 0 else "signal", seconds=seconds, message="",
                    stdout="stdout", stderr="stderr")
+        if self.trace:
+            self.trace.add("command-exit", command=n, outcome=row["kind"], code=code)
         write(folder / "result.json", json.dumps(row).encode())
+        (self.incoming / request.name).unlink()
+        path.unlink()
         self.number += 1
         self.waiting = False
 

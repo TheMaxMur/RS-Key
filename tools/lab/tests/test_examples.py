@@ -21,6 +21,7 @@ def test_documented_commands(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     for name in ("tests.tar", "combined.elf", "rsk-emu", "old", "new"):
         (tmp_path / name).write_bytes(b"\x7fELF")
+    (tmp_path / "channel").mkdir(mode=0o700)
     for directory in ("fixtures", "exported/native", "clients"):
         (tmp_path / directory).mkdir(parents=True)
     guides = [*(ROOT / "docs/lab").glob("*.md"), *(ROOT / "tools/lab/examples").rglob("README.md")]

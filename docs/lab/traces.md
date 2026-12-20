@@ -25,7 +25,10 @@ between rows. Unknown state stays unknown until observed again.
 
 Call `key.step()` in Python or Node.js, or `rs-key-lab device step` on the
 owner socket, just before each application operation. Lab numbers the
-markers starting at one. No test names or arguments enter the archive.
+markers starting at one. A managed guest adds a separate command number
+at submission and records the code when it receives the result. A test
+can handle an expected failure and close the guest successfully. No test
+names or arguments enter the archive.
 
 Lab reserves space within 4096 events for an overflow marker and the
 outcome. The viewer warns about missing history. For older archives that

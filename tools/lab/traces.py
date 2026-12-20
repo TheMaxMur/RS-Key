@@ -16,7 +16,7 @@ from zipfile import BadZipFile, ZipFile
 LIMIT = 4096
 MAX_BYTES = 2 * 1024 * 1024
 EVENTS = {
-    "start", "step", "prepare", "launch", "connected", "ready", "waiting", "disconnected", "power-cycle",
+    "start", "step", "command-start", "command-exit", "prepare", "launch", "connected", "ready", "waiting", "disconnected", "power-cycle",
     "reset", "host-reset", "prompt", "prompt-closed", "cancelled", "denied", "confirmed",
     "input", "unsupported-input", "complete", "failed", "overflow",
 }
@@ -27,7 +27,7 @@ ALLOWED = {
     "choice": {"set", "skip"},
     "outcome": {"setup", "client", "lost", "cancelled", "signal", "timeout", "error"},
 }
-NUMBERS = {"attachment", "code", "step", "ms"}
+NUMBERS = {"attachment", "code", "step", "command", "ms"}
 FLAGS = {"hid", "reader"}
 
 
@@ -168,6 +168,10 @@ def render(data):
         for key in ("attachment", "hid", "reader", "step"):
             if key in row:
                 state[key] = row[key]
+        if event == "command-start":
+            state["command"] = row.get("command", "?")
+        elif event == "command-exit":
+            state.pop("command", None)
         if event in ("prompt", "waiting"):
             state["prompt"] = row.get("kind", "presence") + " " + row.get("purpose", "")
         if event in ("prompt-closed", "cancelled", "denied", "confirmed"):

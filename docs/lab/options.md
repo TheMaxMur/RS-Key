@@ -28,7 +28,8 @@ Use [the command reference](cli.md) for positional arguments.
 | Flag | Default and scope |
 |---|---|
 | `--oci FILE`, `--docker-archive FILE` | Alternative sources for `run`. Omit the positional image name. |
-| `--input DIR` | Existing directory copied to read-only `/input` for `run`. |
+| `--input DIR` | Existing directory copied to read-only `/input` for `run` or `/lab/source` for `guest`. |
+| `--guest-channel DIR` | Empty, private directory (0700) for [one guest](commands.md#drive-a-guest-from-a-second-terminal). Use a separate directory for each session. |
 | `--out DIR` | Export client files. Use a new or empty directory. |
 | `--results DIR` | Capture [reports](results.md) for `exec`, `run` or `with-key`. Use a separate new or empty directory. |
 | `--trace MODE` | [Trace recording](traces.md) with `--results`. Choose `off`, `on` or `retain-on-failure`. |

@@ -125,4 +125,18 @@ def run(argv, args, work):
         finally:
             if owner.poll() is None:
                 owner.terminate()
-                owner.wait(timeout=45)
+                try:
+                    owner.wait(timeout=4)
+                except subprocess.TimeoutExpired:
+                    # Stay inside the SDK's ten-second grace period. Only
+                    # address the ID recorded by this run in its private dir.
+                    try:
+                        if cid.is_file():
+                            identity = cid.read_text().strip()
+                            if len(identity) == 64 and all(c in "0123456789abcdef" for c in identity):
+                                subprocess.run(["docker", "stop", "--timeout", "1", identity],
+                                               timeout=3, check=True, stdout=subprocess.DEVNULL)
+                    finally:
+                        if owner.poll() is None:
+                            owner.kill()
+                            owner.wait(timeout=1)

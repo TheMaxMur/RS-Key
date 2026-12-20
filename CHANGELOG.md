@@ -48,6 +48,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   and command batches.
 - Use `session.guest()` for independent results from processes in the
   same VM. Playwright can attach to an existing Control API socket.
+  Cancelling a managed guest through the macOS SDK now stops its Docker
+  owner during startup and after attachment.
 
 - Lab finishes a pending panel action before removing the virtual host
   key when a client exits. This keeps a quick refusal from appearing as

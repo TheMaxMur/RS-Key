@@ -363,7 +363,12 @@ def test_async_environment_and_scheduled_action(owner, monkeypatch):
     asyncio.run(exercise())
 
 def test_owner_assigns_step_numbers(owner):
+    import json
+
     api, key, server = owner
+    schema = json.loads((Path(__file__).parents[1] / "contracts/v1.schema.json").read_text())
+    actions = schema["$defs"]["request"]["properties"]["action"]["enum"]
+    assert set(server.actions(limited=False)) <= set(actions)
     before = api.status()
     assert "step" not in server.actions(limited=True)
     assert [api.step(), api.step()] == [1, 2]

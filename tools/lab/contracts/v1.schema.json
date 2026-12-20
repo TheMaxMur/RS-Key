@@ -17,7 +17,7 @@
       "type":"object","required":["id","v","action"],
       "properties":{
         "v":{"const":1},"id":{"type":"integer"},
-        "action":{"enum":["status","capabilities","events","observe","prompt","claim","yield","touch","deny",
+        "action":{"enum":["status","capabilities","events","step","observe","prompt","claim","yield","touch","deny",
           "approve","select","enter-pin","panel","frame","press","release","wake",
           "disconnect","connect","power-cycle","host-reset","reset","cancel","stop"]},
         "request":{"type":"string"},"session":{"type":"string"},"lease":{"type":"string"},
@@ -60,7 +60,7 @@
     "event": {
       "type":"object","required":["seq","attachment","event"],
       "properties":{"seq":{"$ref":"#/$defs/index"},"attachment":{"$ref":"#/$defs/index"},"event":{"type":"string"},
-        "request":{"$ref":"#/$defs/optional"},"kind":{"type":"string"},"purpose":{"type":"string"}}
+        "step":{"type":"integer","minimum":1},"request":{"$ref":"#/$defs/optional"},"kind":{"type":"string"},"purpose":{"type":"string"}}
     },
     "prompt": {
       "type":"object","required":["request","kind","purpose"],

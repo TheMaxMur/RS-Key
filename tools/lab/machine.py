@@ -144,7 +144,8 @@ def boot(resources, device, args, image, out, control=None):
                 (output / "go").touch(exist_ok=False)
                 if args.command == "guest":
                     from handoff import Channel
-                    channel = Channel(args.guest_channel, incoming, output, device.backend, args.transport)
+                    channel = Channel(args.guest_channel, incoming, output, device.backend,
+                                      args.transport, device.live.trace)
             if channel:
                 channel.poll()
             if request["capture"] and (output / "capture").exists() and not (incoming / "captured").exists():

@@ -7,12 +7,13 @@ import json
 import os
 import platform
 import re
+import signal
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
-from lab import parse, required_capabilities
+from lab import parse, required_capabilities, stop
 
 
 DEFAULT_IMAGE = "ghcr.io/themaxmur/rs-key-lab"
@@ -156,6 +157,9 @@ def verified_image(image, revision, *, offline=False, required=()):
 
 
 if __name__ == "__main__":
+    # SDK cancellation must unwind the foreground Docker owner, including
+    # startup before the control socket is ready.
+    signal.signal(signal.SIGTERM, stop)
     try:
         with tempfile.TemporaryDirectory() as work:
             flags = launcher_args(sys.argv[1:])
@@ -182,5 +186,7 @@ if __name__ == "__main__":
                 import bridge
                 sys.exit(bridge.run(argv, args, work))
             sys.exit(subprocess.call(argv))
+    except KeyboardInterrupt:
+        sys.exit(130)
     except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
         sys.exit(f"rs-key-lab: {exc}")

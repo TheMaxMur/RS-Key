@@ -3,8 +3,8 @@
 
 # Launcher command reference
 
-Run `rs-key-lab --help` or `rs-key-lab -h` for the installed parser. The checkout adds options
-to the 2.2 runtime. Use a matching launcher and image. Put [launcher options](options.md) before the
+Run `rs-key-lab --help` or `rs-key-lab -h` for the installed parser. Use a matching launcher and image.
+Check `rs-key-lab version` for the runtime capabilities. Put [launcher options](options.md) before the
 command. The separator `--` ends launcher parsing. Everything after it
 is an argument to your application. Brackets below mean optional text.
 
@@ -13,6 +13,7 @@ is an argument to your application. Brackets below mean optional text.
 | Form | What happens |
 |---|---|
 | `rs-key-lab [shell]` | Open an interactive Linux guest with one key. Type `exit` to shut it down. |
+| `rs-key-lab --guest-channel DIR guest` | [Keep one guest running](commands.md#drive-a-guest-from-a-second-terminal) across commands. |
 | `rs-key-lab exec -- COMMAND [ARG…]` | Run a command from the guest system. |
 | `rs-key-lab run IMAGE [-- ARG…]` | Export a local Docker image and start it in the guest. |
 | `rs-key-lab run --docker-archive FILE [-- ARG…]` | Use a single image saved with `docker save`. |
@@ -60,6 +61,7 @@ A USB redirection socket carries USB traffic. A control socket carries
 | `device start`, `device serve` | Attach on Linux or macOS in the background or foreground. |
 | `--usbredir PATH device export` | Serve USB for your own VM in the foreground. |
 | `device status`, `device capabilities` | Read current attachment, interface paths and available actions. |
+| `device step` | Record a numbered application step on the owner socket. |
 | `--session ID --after N device events` | Poll after the last processed sequence. |
 | `device prompt`, `device wait-for-prompt` | Read once or wait for a matching prompt. |
 | `device touch`, `device deny` | Respond to a button request where supported. |

@@ -36,6 +36,9 @@ def test_guest_requires_a_distinct_private_channel(tmp_path):
 
 def test_same_guest_branches_on_result_and_rejects_concurrent_requests(tmp_path, monkeypatch):
     from handoff import Channel, serve
+    from traces import Timeline
+
+    trace = Timeline("native", "usbip")
 
     incoming, output = tmp_path / "in", tmp_path / "out"
     incoming.mkdir()
@@ -64,7 +67,7 @@ def test_same_guest_branches_on_result_and_rejects_concurrent_requests(tmp_path,
 
         def start(command, timeout, options):
             root = Path(options[options.index("--guest-channel") + 1])
-            channels.append(Channel(root, incoming, output, "native", "usbip"))
+            channels.append(Channel(root, incoming, output, "native", "usbip", trace))
             return Dummy()
 
         monkeypatch.setattr(session, "_start", start)
@@ -79,6 +82,10 @@ def test_same_guest_branches_on_result_and_rejects_concurrent_requests(tmp_path,
                                      first.stdout.decode().strip()])
                 second.check()
                 assert second.round == 2 and second.stdout == b"next\n"
+            commands = [row for row in trace.data["events"] if row["event"].startswith("command-")]
+            assert [row["event"] for row in commands] == ["command-start", "command-exit"] * 2
+            assert [(row["command"], row["code"]) for row in commands[1::2]] == [(1, 125), (2, 0)]
+            assert "next" not in str(trace.data)
         finally:
             stop.set()
             broker.join()
@@ -107,3 +114,43 @@ def test_guest_cannot_succeed_after_owner_loss_or_timeout(reason):
         assert stopped and guest.closed
         with pytest.raises(LabError):
             guest.start(["true"])
+
+def test_sdk_termination_reaches_docker_during_guest_startup(tmp_path):
+    import os
+    import subprocess
+
+    docker = tmp_path / "docker"
+    docker.write_text("""#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+import json, platform, signal, sys, time
+from pathlib import Path
+if sys.argv[1] == "image":
+    print("sha256:example")
+elif sys.argv[-1] == "version":
+    arch = "aarch64" if platform.machine() in ("arm64", "aarch64") else "x86_64"
+    print(json.dumps(dict(arch=arch, api=1, version="3.0.0-rc.2", capabilities=["guest-session"])))
+else:
+    assert "--cidfile" in sys.argv
+    def stop(*args):
+        Path("stopped").touch()
+        sys.exit(0)
+    signal.signal(signal.SIGTERM, stop)
+    Path("started").touch()
+    time.sleep(5)
+""")
+    docker.chmod(0o700)
+    env = dict(os.environ, PATH=str(tmp_path) + os.pathsep + os.environ["PATH"], RSK_LAB_IMAGE="local")
+    channel = tmp_path / "channel"
+    channel.mkdir(mode=0o700)
+    cmd = [sys.executable, "-B", container.__file__, "--control", "key",
+           "--guest-channel", str(channel), "guest"]
+    with subprocess.Popen(cmd, cwd=tmp_path, env=env, stdout=subprocess.DEVNULL) as launcher:
+        end = time.monotonic() + 5
+        while not (tmp_path / "started").exists():
+            assert time.monotonic() < end and launcher.poll() is None
+            time.sleep(0.02)
+        launcher.terminate()
+        code = launcher.wait(5)
+        assert (tmp_path / "stopped").exists()
+        assert code == 130
