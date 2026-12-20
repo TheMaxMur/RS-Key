@@ -309,14 +309,24 @@ snapshot `seed` use
 ```sh
 rsk-emu show-trace failure.zip
 rsk-emu codegen failure.zip --language python
+rsk-emu reproduce failure.zip --restore seed --check-only
 rsk-emu reproduce failure.zip --restore seed --record repeat
+rsk-emu follow failure.zip
 ```
 
 Use `--profile pin.toml` for a fresh configuration. This creates new
 credentials. A snapshot can preserve the original credentials. Reuse
 the recorded input mode, platform, transport and build. The command
 starts a separate disposable key and records its source session.
-Run the application steps yourself, then stop that key and run
+Use `--check-only` to validate the recorded build and see the expected
+steps without starting a key. Start `follow` immediately after reproduction
+so the first events are still available. Run your application in another
+terminal. Mark an application action with `rsk-emu step` if you marked
+it in the original run. Respond to prompts yourself. The guide stops
+at the first mismatch or after `--timeout` seconds per step. It leaves
+the device running for inspection. Use `show-trace` for partial histories.
+
+Stop the key with `rsk-emu stop` and run
 `rsk-emu compare failure.zip repeat`. Review the first divergent event,
 configuration and timings. Generated examples are suggestions. The
 emulator never executes instructions from the archive.

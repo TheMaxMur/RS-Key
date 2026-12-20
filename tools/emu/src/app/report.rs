@@ -347,7 +347,10 @@ pub fn compare(original: &Path, repeat: &Path) -> Result<Value> {
     )
 }
 
-pub fn reproduce(path: &Path, mut key: NewKey) -> Result<Value> {
+mod guide;
+pub use guide::follow;
+
+pub fn reproduce(path: &Path, mut key: NewKey, check_only: bool) -> Result<Value> {
     let data = load(path)?;
     ensure!(data["version"] == 2, "legacy trace is view-only");
     ensure!(
@@ -430,6 +433,20 @@ pub fn reproduce(path: &Path, mut key: NewKey) -> Result<Value> {
             data["build"][field] == build.metadata[field],
             "different build: {field}"
         );
+    }
+    for field in ["build_id", "revision", "source_hash", "enabled", "target"] {
+        if let Some(recorded) = data["build"].get(field) {
+            ensure!(
+                *recorded == build.metadata[field],
+                "different build: {field}"
+            );
+        }
+    }
+    if check_only {
+        return Ok(json!({"source_session":source,"backend":key.backend.name(),
+            "transport":data["transport"],"build":build.metadata,"started":false,
+            "mode":if key.restore.is_some() {"snapshot"} else {"configuration"},
+            "steps":guide::plan(&data)?}));
     }
     if key.record.is_none() {
         key.record = Some(PathBuf::from("artifacts"));

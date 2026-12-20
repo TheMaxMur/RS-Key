@@ -43,8 +43,8 @@ Configuration
   build   cache   prepare   snapshot
 
 Diagnostics
-  doctor   capabilities   inspect   events   record   stop-recording
-  show-report   show-trace   codegen   compare   reproduce
+  doctor   capabilities   inspect   events   step   record   stop-recording
+  show-report   show-trace   codegen   compare   reproduce   follow
 
 {options}
 
@@ -120,8 +120,20 @@ enum Cmd {
     /// Check recorded prerequisites and restore a separate key.
     Reproduce {
         path: PathBuf,
+        /// Validate inputs and show the plan without starting a device.
+        #[arg(long)]
+        check_only: bool,
         #[command(flatten)]
         key: NewKey,
+    },
+    /// Guide a reproduction from the first device event. Never send input.
+    Follow {
+        path: PathBuf,
+        #[command(flatten)]
+        target: Target,
+        /// Seconds to wait for each matching device observation.
+        #[arg(long,default_value="90",value_parser=clap::value_parser!(u64).range(1..=3600))]
+        timeout: u64,
     },
     #[command(flatten)]
     Device(DeviceCmd),
@@ -155,6 +167,8 @@ enum DeviceCmd {
     Prompt(Action),
     /// Read events following the specified sequence number.
     Events(Action),
+    /// Mark an application step on the device timeline.
+    Step(Action),
     /// Send a physical button gesture.
     Button(Action),
     /// Read display and touch readiness.
@@ -323,6 +337,7 @@ impl DeviceCmd {
             Yield(v) => ("yield", v),
             Prompt(v) => ("prompt", v),
             Events(v) => ("events", v),
+            Step(v) => ("step", v),
             Button(v) => ("button", v),
             Panel(v) => ("panel", v),
             Wake(v) => ("wake", v),
@@ -506,6 +521,7 @@ fn action(op: &str, a: Action) -> Result<Value> {
     if matches!(
         op,
         "events"
+            | "step"
             | "button"
             | "stop"
             | "cycle"
@@ -641,7 +657,16 @@ pub fn launch() -> Result<()> {
         Some(Cmd::ShowTrace { path }) => report::show(&path, true)?,
         Some(Cmd::Codegen { path, language }) => return report::codegen(&path, language),
         Some(Cmd::Compare { original, repeat }) => report::compare(&original, &repeat)?,
-        Some(Cmd::Reproduce { path, key }) => report::reproduce(&path, key)?,
+        Some(Cmd::Reproduce {
+            path,
+            key,
+            check_only,
+        }) => report::reproduce(&path, key, check_only)?,
+        Some(Cmd::Follow {
+            path,
+            target,
+            timeout,
+        }) => report::follow(&path, &target.path(false)?, timeout)?,
     };
     println!("{result}");
     Ok(())

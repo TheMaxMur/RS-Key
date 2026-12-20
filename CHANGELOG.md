@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Preview device reproduction with `reproduce --check-only`. Use `step`
+  to mark application actions and `follow` to check a live repeat.
+
 - Check build prerequisites, select a device version and start cached
   builds through the Python and TypeScript SDKs.
 

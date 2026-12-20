@@ -511,3 +511,40 @@ fn doctor_rejects_non_firmware_before_a_key_is_started() {
             .contains("invalid firmware ELF")
     );
 }
+
+#[test]
+#[cfg(unix)]
+fn a_guided_repeat_checks_prerequisites_and_observes_without_sending_input() {
+    let app = Labless::new();
+    let first = app.ok(&[
+        "start",
+        "--name",
+        "one",
+        "--export-only",
+        "--record",
+        "reports",
+    ]);
+    app.ok(&["step", "--name", "one"]);
+    app.ok(&["stop", "--name", "one"]);
+    let path = first["record"].as_str().unwrap();
+    let plan = app.ok(&[
+        "reproduce",
+        path,
+        "--export-only",
+        "--check-only",
+        "--name",
+        "one",
+    ]);
+    assert_eq!(plan["started"], false);
+    assert_eq!(plan["steps"][0]["event"], "step");
+    let start = ["reproduce", path, "--export-only", "--name", "one"];
+    let follow = ["follow", path, "--name", "one", "--timeout", "1"];
+    app.ok(&start);
+    app.fails(&follow, "timeout waiting");
+    app.ok(&["step", "--name", "one"]);
+    assert_eq!(app.ok(&follow)["matched"], 1);
+    app.ok(&["stop", "--name", "one"]);
+    app.ok(&start);
+    app.ok(&["restore", "--name", "one"]);
+    app.fails(&follow, "observed");
+}
