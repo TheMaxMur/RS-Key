@@ -17,6 +17,11 @@ pub fn open(key: Option<NewKey>, path: Option<PathBuf>) -> Result<()> {
     };
     let desktop = Desktop {
         profile: text(&key.profile),
+        revision: key.revision.clone().unwrap_or_default(),
+        build_id: key.build_id.clone().unwrap_or_default(),
+        source: String::new(),
+        features: key.features.clone().unwrap_or_default(),
+        details: Value::Null,
         editor: None,
         secrets: text(&key.secrets),
         restore: text(&key.restore),
@@ -52,10 +57,39 @@ fn text(p: &Option<PathBuf>) -> String {
 fn path(s: &str) -> Option<PathBuf> {
     (!s.is_empty()).then(|| s.into())
 }
+fn field(text: &str) -> Option<String> {
+    (!text.trim().is_empty()).then(|| text.trim().to_owned())
+}
+fn show_build(ui: &mut egui::Ui, data: &Value) {
+    if let Some(rows) = data["backends"].as_object() {
+        for (name, row) in rows {
+            ui.label(format!(
+                "{name} · run {} · build {} · {}",
+                row["run_ready"], row["build_ready"], row["source"]
+            ));
+            if let Some(issues) = row["issues"].as_array() {
+                for reason in issues {
+                    ui.label(reason["detail"].as_str().unwrap_or_default());
+                }
+            }
+        }
+    } else {
+        ui.label(format!("{} · {}", data["backend"], data["revision"]));
+        ui.monospace(data["sha256"].as_str().unwrap_or_default());
+    }
+    ui.collapsing("Details", |ui| {
+        ui.monospace(format!("{data:#}"));
+    });
+}
 struct Desktop {
     key: NewKey,
     name: String,
     profile: String,
+    revision: String,
+    build_id: String,
+    source: String,
+    features: String,
+    details: Value,
     editor: Option<editor::Editor>,
     secrets: String,
     restore: String,
@@ -139,7 +173,12 @@ impl Desktop {
             self.worker = None;
             self.cycle_active = false;
             let value = result?;
-            if value["process"] == false {
+            if let Some(info) = value.get("diagnostics") {
+                self.details = info.clone();
+            } else if let Some(artifact) = value.get("artifact") {
+                self.build_id = artifact["build_id"].as_str().unwrap_or_default().into();
+                self.details = artifact.clone();
+            } else if value["process"] == false {
                 self.select(None);
             } else if let Some(address) = value["control"].as_str()
                 && self.selected.is_none()
@@ -275,7 +314,35 @@ impl Desktop {
             ui.checkbox(&mut self.key.wait_pcsc, "Wait for PC/SC");
         }
         ui.add_space(12.);
-        if ui.button("Start key").clicked() {
+        let mut check = false;
+        let mut compile = false;
+        ui.collapsing("Device version and build", |ui|{
+            egui::Grid::new("source").show(ui,|ui|{
+                for (label,field,hint) in [
+                    ("Revision",&mut self.revision,"Bundled, or enter a tag, branch or SHA"),
+                    ("Local source",&mut self.source,"Optional trusted checkout"),
+                    ("Features",&mut self.features,"Comma-separated, or use the profile"),
+                    ("Build ID",&mut self.build_id,"Optional exact cached build"),
+                ] {
+                    ui.label(label);
+                    ui.add(egui::TextEdit::singleline(field).hint_text(hint).desired_width(320.));
+                    ui.end_row();
+                }
+            });
+            ui.checkbox(&mut self.key.offline,"Offline build");
+            ui.label("Only build trusted sources. Cargo scripts and native workers run with your permissions.");
+            ui.horizontal(|ui|{
+                check=ui.button("Check prerequisites").clicked();
+                compile=ui.button("Build from source").clicked();
+            });
+            if !self.details.is_null(){
+                show_build(ui,&self.details);
+            }
+        });
+        if ui.button("Start key").clicked() || check || compile {
+            self.key.revision = field(&self.revision);
+            self.key.build_id = field(&self.build_id);
+            self.key.features = field(&self.features);
             self.key.profile = path(&self.profile);
             self.key.store = path(&self.store);
             self.key.restore = path(&self.restore);
@@ -297,7 +364,17 @@ impl Desktop {
             if k.auto || k.board.is_some() {
                 k.free_button = false;
             }
-            self.task(move || start(&k));
+            let local = path(&self.source);
+            if check {
+                self.task(move || {
+                    Ok(json!({"diagnostics":profile::doctor::check(&k,local.as_deref(),true).0}))
+                });
+            } else if compile {
+                k.build_id = None;
+                self.task(move || Ok(json!({"artifact":profile::build(&k,local.as_deref())?.0})));
+            } else {
+                self.task(move || start(&k));
+            }
         }
     }
     fn manage(&mut self, ui: &mut egui::Ui) {
@@ -325,7 +402,15 @@ impl Desktop {
                 "USB {} · {}",
                 self.status["transport"], self.status["build"]["interfaces"]
             ));
-            ui.label(format!("Features {}", self.status["build"]["features"]));
+            let build = &self.status["build"];
+            ui.label(format!(
+                "Emulator {} · RS-Key {}",
+                build["version"], build["revision"]
+            ));
+            if let Some(id) = build["build_id"].as_str() {
+                ui.monospace(id);
+            }
+            ui.label(format!("Features {}", build["features"]));
             ui.monospace(self.status["build"]["sha256"].as_str().unwrap_or_default());
         });
         for field in ["hid", "otp_hid", "reader", "record"] {
@@ -501,7 +586,7 @@ impl eframe::App for Desktop {
                 if self.selected.is_some() {
                     self.manage(ui);
                 } else {
-                    self.create(ui);
+                    egui::ScrollArea::vertical().show(ui, |ui| self.create(ui));
                 }
             });
         });

@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Select a device revision in an emulator profile. Build a native worker
+  or a firmware ELF from bundled or local sources, check prerequisites
+  with `doctor --build` and reuse a verified build by ID.
+
 - Run native USB devices behind a private process boundary. The owner
   exports USB and verifies the worker before a host can attach.
 

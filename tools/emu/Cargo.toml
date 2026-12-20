@@ -126,6 +126,11 @@ plist = "1"
 [target.'cfg(windows)'.dependencies]
 interprocess = "2"
 
+[build-dependencies]
+# Pack the same device inputs consumed by the offline builder.
+sha2 = "0.10"
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
 [dev-dependencies]
 # The OTP tests seed records through the same seals as the device.
 rsk-otp = { path = "../../crates/rsk-otp", features = ["test-util"] }

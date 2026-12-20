@@ -76,7 +76,7 @@ fresh key directly. An existing store rejects a second profile.
 
 | Table | Initial values |
 |---|---|
-| `build` | `board` is `"default"` or `"waveshare-rp2350-touch-lcd-2.8"`. `features` lists Cargo features for the selected backend. |
+| `build` | `board` is `"default"` or `"waveshare-rp2350-touch-lcd-2.8"`. `features` lists Cargo features for the selected backend. `revision` selects device source. |
 | `identity` | `chip_id` is a string of 16 hexadecimal digits. |
 | `usb` | Choose `vidpid = "RSKey"` or `"Yubikey5"`, or a numeric `vid` and `pid` pair. Optional fields include `manufacturer`, `product` and `interfaces`. Only native accepts an explicit `serial` string. |
 | `presence` | `timeout` sets the device's confirmation window in seconds (10–255, default 30). |
@@ -88,28 +88,89 @@ fresh key directly. An existing store rejects a second profile.
 
 ## Select a build
 
-`rsk-emu build --profile pin.toml` reports the selected artifact and its
-hash. Both backends include the default configuration. To add a feature,
-use the matching RS-Key checkout and Nix on Linux or macOS. For example,
-save this as `conformance.toml`.
+The installed application includes a standard key for each backend. Start
+one immediately with `rsk-emu start` or `rsk-emu start --backend picoem`.
+No compiler or network is needed for either. To try a Cargo feature,
+save this profile as `strict.toml`.
 
 ```toml
 version = 1
 
 [build]
-features = ["fido-conformance"]
+features = ["strict-up"]
 ```
+
+In the window, open **Device version and build** to choose a revision
+or local checkout, check dependencies and build. In a terminal, run
 
 ```sh
-rsk-emu build --source . --profile conformance.toml
-rsk-emu start --offline --profile conformance.toml
+rsk-emu doctor --build --backend both --profile strict.toml
+rsk-emu build --backend both --profile strict.toml
+rsk-emu start --backend native --profile strict.toml
 ```
 
-Add `--backend picoem` to both commands for a firmware build. Only an
-explicit `build --source` can compile a missing artifact. Startup uses the
-installed defaults or a verified cache entry. To keep builds somewhere
-else, pass the same private directory with `--cache` to both commands.
-A different executable, board, backend or feature set needs its own entry.
+Stop the key before trying the same profile with `--backend picoem`.
+The two builds share one source archive. Native produces a worker for
+your computer. Picoem boots a combined TrustZone ELF. Both use the same
+installed GUI and CLI. With `both`, a failed backend gives a nonzero exit.
+Read both entries in the JSON output. A successful build stays available.
+
+### Build prerequisites
+
+Install Cargo and rustc 1.90 or later for your host architecture. Native
+needs the host target and a linker (`cc` or MSVC `link.exe`). Picoem
+also needs the Rust target `thumbv8m.main-none-eabihf`, `flip-link`,
+`arm-none-eabi-objcopy`, `arm-none-eabi-nm` and `picotool`. Put the
+tools on PATH. Cargo dependencies are separate from the bundled sources.
+Use `--offline` once they are cached. You can use a regular development
+environment without installing Nix or Docker.
+
+`doctor --backend native --json` checks launch readiness. Add `--build`
+for tool versions and source availability. Read `run_ready`,
+`artifact_ready`, `build_ready` and `issues` under `backends.native`.
+The exit code reflects the requested check. A toolchain check alone
+cannot guarantee that all crates are available or the final link succeeds.
+Use `--export-only` when another machine will import the USB device.
+
+### Choose the device code
+
+Only build sources you trust. Cargo can run build scripts and a native
+worker runs with your permissions. Opening a profile and starting a key
+use local builds. Only an explicit build can fetch a revision or compile.
+
+```sh
+rsk-emu build --revision develop --backend both
+rsk-emu start --revision develop --offline
+```
+
+To share a choice, put `revision = "develop"` under `[build]`. Use a
+compatible tag or full commit ID for a stable version. A fresh online
+build can move a branch. It retrieves source with Git from the official
+RS-Key repository. Older revisions may lack the worker manifest or
+protocol. Check the actual revision, source hash and `build_id` in the
+result before saving a baseline.
+
+For local changes, point at the root of your checkout. The build uses a
+private copy that includes device changes. If you also select a revision
+it must resolve to the checkout's HEAD.
+
+```sh
+rsk-emu build --source ./RS-Key
+rsk-emu cache list
+rsk-emu cache info BUILD_ID
+rsk-emu start --build-id BUILD_ID
+```
+
+Replace `BUILD_ID` with the full identifier from the build. Use the same
+backend and `--cache` directory throughout. Cached builds survive a restart.
+`rsk-emu cache clean` previews removal. Add a build ID to narrow the list,
+then `--apply` to remove idle builds. Keep the IDs used by saved keys and
+snapshots. Active keys hold a lease, stored copies do not.
+
+For an existing firmware file, use
+`rsk-emu start --backend picoem --image combined.elf`. Select the board
+that matches the image. An external ELF carries no verified feature or
+revision metadata. Omit those fields and use its original USB identity.
 
 ## Choose which interfaces the OS sees
 

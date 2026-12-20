@@ -8,6 +8,7 @@ fn edits_preserve_references_and_leading_zeroes_and_never_overwrite() {
     let dir = tempfile::tempdir().unwrap();
     let dest = dir.path().join("profile.toml");
     let mut editor = Editor::load(None).unwrap();
+    editor.data["build"] = json!({"revision":"develop","features":["strict-up"]});
     editor.data["piv"] = json!({"pin":"001234","puk":{"secret":"unblock"}});
     editor.data["usb"] = json!({"interfaces":["ccid"]});
     editor.destination = dest.display().to_string();

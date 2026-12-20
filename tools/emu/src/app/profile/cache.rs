@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! Only the explicit build command can evaluate a local flake. Device
-//! creation only reads previously built artifacts from a private cache.
+//! Content-addressed device artifacts. Starts never execute a compiler.
 use super::*;
+use std::fs::File;
 use std::io::Write;
 
 pub(super) fn effective(features: &[String]) -> Result<Vec<String>> {
@@ -11,15 +11,31 @@ pub(super) fn effective(features: &[String]) -> Result<Vec<String>> {
     let firmware: toml::Table = toml::from_str(include_str!("../../../../../firmware/Cargo.toml"))?;
     let fido: toml::Table =
         toml::from_str(include_str!("../../../../../crates/rsk-fido/Cargo.toml"))?;
+    closure(features, &emu, &firmware, &fido)
+}
+fn closure(
+    features: &[String],
+    emu: &toml::Table,
+    firmware: &toml::Table,
+    fido: &toml::Table,
+) -> Result<Vec<String>> {
     let mut enabled = features.to_vec();
     let mut i = 0;
     while i < enabled.len() {
         let name = enabled[i].clone();
         ensure!(
-            emu["features"].get(&name).is_some() && firmware["features"].get(&name).is_some(),
+            emu.get("features").and_then(|v| v.get(&name)).is_some()
+                && firmware
+                    .get("features")
+                    .and_then(|v| v.get(&name))
+                    .is_some(),
             "unsupported device feature"
         );
-        if let Some(deps) = fido["features"].get(&name).and_then(toml::Value::as_array) {
+        if let Some(deps) = fido
+            .get("features")
+            .and_then(|v| v.get(&name))
+            .and_then(toml::Value::as_array)
+        {
             for dep in deps.iter().filter_map(toml::Value::as_str) {
                 if fido["features"].get(dep).is_some() && !enabled.iter().any(|s| s == dep) {
                     enabled.push(dep.to_owned());
@@ -33,103 +49,293 @@ pub(super) fn effective(features: &[String]) -> Result<Vec<String>> {
     Ok(enabled)
 }
 
-fn cache_dir(args: &NewKey) -> Result<PathBuf> {
+pub(super) fn cache_dir(args: &NewKey) -> Result<PathBuf> {
     if let Some(path) = &args.cache {
         return Ok(std::path::absolute(path)?);
     }
+    default_dir()
+}
+fn default_dir() -> Result<PathBuf> {
     let home = std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from))
         .or_else(|| std::env::var_os("HOME").map(|v| PathBuf::from(v).join(".cache")))
         .context("provide a private --cache directory")?;
     Ok(home.join("rsk-emu"))
 }
 
-const BUILD: &str = r#"
-let
-  project = builtins.getFlake (builtins.getEnv "RSK_EMU_SOURCE");
-  system = builtins.currentSystem;
-  spec = builtins.fromJSON (builtins.getEnv "RSK_EMU_BUILD");
-  stock = project.packages.${system}.rsk-emu;
-in assert builtins.hashFile "sha256" "${stock}/bin/rsk-emu" == spec.owner;
-   project.lib.${system}.emulatorBuild { inherit (spec) backend board features; }
-"#;
-
-fn checked(dir: &Path) -> Result<PathBuf> {
-    store::private(dir)?;
-    let path = dir.join("artifact");
-    ensure!(
-        path.symlink_metadata()?.is_file()
-            && digest(&path)? == fs::read_to_string(dir.join("sha256"))?,
-        "invalid cached artifact"
-    );
-    Ok(path)
+fn hash(v: &Value) -> String {
+    format!("{:x}", Sha256::digest(v.to_string()))
 }
-
-pub(super) fn artifact(
+pub(super) fn validate_id(id: &str) -> Result<()> {
+    ensure!(
+        id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit()),
+        "expected a full SHA-256 build id"
+    );
+    Ok(())
+}
+pub struct Artifact {
+    pub path: PathBuf,
+    pub manifest: Value,
+    pub lock: File,
+}
+fn artifact_name() -> &'static str {
+    if cfg!(windows) {
+        "artifact.exe"
+    } else {
+        "artifact"
+    }
+}
+fn checked(dir: &Path) -> Result<Artifact> {
+    let id = dir
+        .file_name()
+        .and_then(|v| v.to_str())
+        .context("invalid cache entry")?;
+    validate_id(id)?;
+    ensure!(dir.symlink_metadata()?.is_dir(), "missing build {id}");
+    store::private(dir)?;
+    let lock = File::open(dir.join("lease"))?;
+    lock.try_lock_shared()
+        .context("cache entry being removed")?;
+    let manifest = store::read(&dir.join("manifest.json"))?;
+    let path = dir.join(artifact_name());
+    ensure!(
+        manifest["build_id"] == id
+            && hash(&manifest["plan"]) == id
+            && hash(&manifest) == fs::read_to_string(dir.join("checksum"))?
+            && path.symlink_metadata()?.is_file()
+            && manifest["sha256"] == digest(&path)?,
+        "invalid cached artifact {id}"
+    );
+    Ok(Artifact {
+        path,
+        manifest,
+        lock,
+    })
+}
+pub(super) fn by_id(args: &NewKey, id: &str) -> Result<Artifact> {
+    validate_id(id)?;
+    let root = cache_dir(args)?;
+    let path = root.join("builds").join(id);
+    if path.exists() {
+        store::private(&root)?;
+        store::private(&root.join("builds"))?;
+    }
+    ensure!(
+        path.exists(),
+        "missing exact build {id}, prepare it with rsk-emu build"
+    );
+    checked(&path)
+}
+fn entries(root: &Path) -> Result<Vec<PathBuf>> {
+    let dir = root.join("builds");
+    if !dir.exists() {
+        return Ok(vec![]);
+    }
+    store::private(root)?;
+    store::private(&dir)?;
+    let mut list = vec![];
+    for e in fs::read_dir(dir)? {
+        let p = e?.path();
+        if p.file_name()
+            .and_then(|s| s.to_str())
+            .is_some_and(|id| validate_id(id).is_ok())
+        {
+            list.push(p);
+        }
+    }
+    list.sort();
+    Ok(list)
+}
+fn reference(root: &Path, rev: &str) -> PathBuf {
+    root.join("sources").join(hash(&json!(rev)))
+}
+pub fn source_reference(args: &NewKey, rev: &str) -> Result<Value> {
+    let info = store::read(&reference(&cache_dir(args)?, rev))
+        .context("revision missing offline, run rsk-emu build --revision first")?;
+    ensure!(info["requested"] == rev, "invalid source reference");
+    Ok(info)
+}
+pub(super) fn find(
     args: &NewKey,
     board: &str,
     features: &[String],
-    source: Option<&Path>,
-) -> Result<PathBuf> {
-    let spec=json!({"owner":digest(std::env::current_exe()?)?,"board":board,"backend":args.backend.name(),"features":features}).to_string();
-    let cache = cache_dir(args)?;
-    let key = format!("{:x}", Sha256::digest(spec.as_bytes()));
-    let dir = cache.join(&key);
-    if cache.exists() {
-        store::private(&cache)?;
+    requested: Option<&str>,
+) -> Result<Artifact> {
+    let root = cache_dir(args)?;
+    let mut found = vec![];
+    let latest = requested.map(|s| source_reference(args, s)).transpose()?;
+    for entry in entries(&root)? {
+        let m = store::read(&entry.join("manifest.json"))?;
+        let p = &m["plan"];
+        if p["backend"] != args.backend.name()
+            || p["board"] != board
+            || p["target"] != compiler::target(args.backend)
+            || p["enabled"] != json!(effective(features)?)
+        {
+            continue;
+        }
+        if let Some(ref r) = latest {
+            if p["revision"] != r["revision"] || p["source_hash"] != r["source_hash"] {
+                continue;
+            }
+        } else if p["source_hash"] != source::BUILTIN {
+            continue;
+        }
+        found.push(entry);
     }
-    if dir.exists() {
-        return checked(&dir);
-    }
-    ensure!(!args.offline, "offline build not found");
-    let source = source
-        .context("missing build, use rsk-emu build --source PATH with the matching checkout")?;
     ensure!(
-        !cfg!(windows),
-        "custom builds require Nix on Linux or macOS"
+        !found.is_empty(),
+        "offline build not found, use rsk-emu build --backend {} with the same profile or --build-id",
+        args.backend.name()
     );
-    store::private(&cache)?;
-    let work = tempfile::Builder::new()
-        .prefix("build-")
-        .tempdir_in(&cache)?;
-    let link = work.path().join("result");
-    let src = source.canonicalize()?;
-    ensure!(src.join("flake.nix").is_file(), "expected a local checkout");
-    let status = Command::new("nix")
-        .args([
-            "build",
-            "--impure",
-            "--no-write-lock-file",
-            "--expr",
-            BUILD,
-            "-o",
-        ])
-        .arg(&link)
-        .env("RSK_EMU_SOURCE", format!("git+file://{}", src.display()))
-        .env("RSK_EMU_BUILD", spec)
-        .status()
-        .context("requires Nix with flakes")?;
     ensure!(
-        status.success(),
-        "cannot build selected artifact from this checkout"
+        found.len() == 1,
+        "multiple builds, use rsk-emu cache list and select --build-id"
     );
-    let entry = work.path().join("entry");
-    store::private(&entry)?;
-    let artifact = entry.join("artifact");
-    fs::copy(
-        link.join(match args.backend {
-            Backend::Native => "bin/rsk-emu",
-            Backend::Picoem => "lab-firmware.elf",
-        }),
-        &artifact,
+    checked(&found.remove(0))
+}
+pub(super) fn compile(
+    args: &NewKey,
+    board: &str,
+    features: &[String],
+    src: &source::Sources,
+) -> Result<Artifact> {
+    let root = cache_dir(args)?;
+    let builds = root.join("builds");
+    store::private(&builds)?;
+    let read = |name: &str| -> Result<toml::Table> {
+        Ok(toml::from_str(&fs::read_to_string(
+            src.dir.path().join(name),
+        )?)?)
+    };
+    let enabled = closure(
+        features,
+        &read("tools/emu/native/Cargo.toml")?,
+        &read("firmware/Cargo.toml")?,
+        &read("crates/rsk-fido/Cargo.toml")?,
     )?;
-    fs::File::create_new(entry.join("sha256"))?.write_all(digest(&artifact)?.as_bytes())?;
-    if let Err(e) = fs::rename(&entry, &dir)
-        && !dir.exists()
-    {
-        return Err(e.into());
+    let features = &enabled;
+    let plan = json!({"format":1,"backend":args.backend.name(),"target":compiler::target(args.backend),
+        "source_hash":src.hash,"revision":src.revision,"board":board,"features":features,"enabled":enabled,
+        "protocol":(args.backend==Backend::Native).then_some(crate::native_info::PROTOCOL),
+        "tools":compiler::fingerprint(args.backend)?});
+    let id = hash(&plan);
+    let dest = builds.join(&id);
+    let guard = File::options()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(builds.join(format!("{id}.lock")))?;
+    guard.lock()?;
+    if dest.exists() {
+        return checked(&dest);
     }
-    checked(&dir)
+    eprintln!(
+        "Building {} for {} from {} ({})",
+        args.backend.name(),
+        board,
+        src.revision,
+        src.hash
+    );
+    let binary = compiler::compile(args, src.dir.path(), &plan, &id)?;
+    let work = store::temporary().prefix("staging-").tempdir_in(&builds)?;
+    let dir = work.path();
+    store::private(dir)?;
+    let path = dir.join(artifact_name());
+    fs::copy(&binary, &path)?;
+    File::create_new(dir.join("lease"))?;
+    let mut m = json!({"plan":plan,"build_id":id,"modified":src.modified,"origin":src.origin,"sha256":digest(&path)?,"bytes":path.metadata()?.len()});
+    if args.backend == Backend::Native {
+        let output = Command::new(&path).arg("__native-info").output()?;
+        ensure!(
+            output.status.success(),
+            "native worker did not report its capabilities"
+        );
+        let actual: Value = serde_json::from_slice(&output.stdout)?;
+        let mut expected = crate::native_info::identity();
+        expected["build_id"] = json!(id);
+        expected["revision"] = json!(src.revision);
+        expected["board"] = json!(board);
+        expected["features"] = json!(features);
+        ensure!(
+            actual == expected,
+            "incompatible native worker, verify protocol, revision, board and features"
+        );
+        m["worker"] = actual;
+    }
+    fs::write(dir.join("manifest.json"), m.to_string())?;
+    fs::write(dir.join("checksum"), hash(&m))?;
+    fs::rename(dir, &dest)?;
+    checked(&dest)
+}
+pub(super) fn pin(args: &NewKey, requested: &str, src: &source::Sources) -> Result<()> {
+    let root = cache_dir(args)?;
+    let path = reference(&root, requested);
+    let mut tmp = tempfile::NamedTempFile::new_in(root.join("sources"))?;
+    if let Ok(old) = store::read(&path)
+        && old["revision"] != src.revision
+    {
+        eprintln!(
+            "{requested} moved from {} to {}",
+            old["revision"], src.revision
+        );
+    }
+    write!(
+        tmp,
+        "{}",
+        json!({"requested":requested,"revision":src.revision,"source_hash":src.hash,"origin":src.origin,"modified":src.modified})
+    )?;
+    tmp.persist(path)?;
+    Ok(())
+}
+pub(in crate::app) fn manage(args: CacheArgs) -> Result<Value> {
+    let root = match args.cache {
+        Some(p) => p,
+        None => default_dir()?,
+    };
+    let mut entries_out = vec![];
+    ensure!(
+        !args.apply || args.operation == CacheOp::Clean,
+        "--apply requires cache clean"
+    );
+    ensure!(
+        args.operation != CacheOp::Info || args.id.is_some(),
+        "supply the build id"
+    );
+    if let Some(id) = &args.id {
+        validate_id(id)?
+    }
+    for path in entries(&root)? {
+        if args.id.as_ref().is_some_and(|id| !path.ends_with(id)) {
+            continue;
+        }
+        let Artifact {
+            mut manifest, lock, ..
+        } = checked(&path)?;
+        if args.operation == CacheOp::Clean {
+            drop(lock);
+            let f = File::open(path.join("lease"))?;
+            if f.try_lock().is_err() {
+                manifest["action"] = json!("in-use")
+            } else if args.apply {
+                let trash = tempfile::tempdir_in(&root)?;
+                fs::rename(&path, trash.path().join("entry"))?;
+                drop(f);
+                trash.close()?;
+                manifest["action"] = json!("removed")
+            } else {
+                manifest["action"] = json!("would-remove")
+            }
+        }
+        entries_out.push(manifest);
+    }
+    ensure!(
+        args.id.is_none() || !entries_out.is_empty(),
+        "unknown build"
+    );
+    Ok(json!(entries_out))
 }
 
 #[cfg(test)]

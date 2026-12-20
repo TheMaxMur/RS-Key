@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-mod cache;
+pub(super) mod cache;
+mod compiler;
+pub(super) mod doctor;
+mod source;
 use super::*;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -15,6 +18,7 @@ pub const ROM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/RSK_EMU_ROM"));
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Selection {
+    revision: Option<String>,
     board: Option<String>,
     features: Option<Vec<String>>,
 }
@@ -82,6 +86,7 @@ pub struct Build {
     pub phy: rsk_phy::PhyData,
     pub image: Option<PathBuf>,
     _temp: Option<tempfile::NamedTempFile>,
+    _lease: Option<fs::File>,
 }
 pub fn digest(path: impl AsRef<Path>) -> Result<String> {
     let mut sha = Sha256::new();
@@ -93,8 +98,16 @@ fn parse<T: serde::de::DeserializeOwned>(s: &str) -> Result<T> {
     toml::from_str(s).map_err(|_| anyhow::anyhow!("invalid profile TOML, field or type"))
 }
 pub(super) fn document(text: &str) -> Result<Value> {
-    let p: Profile = parse(text)?;
+    let mut p: Profile = parse(text)?;
     ensure!(p.version == 1, "unsupported profile version");
+    p.usb.validate()?;
+    if let Some(rev) = &p.build.revision {
+        source::validate(rev)?;
+    }
+    if let Some(features) = &p.build.features {
+        cache::effective(features)?;
+    }
+    settings(&mut p, None, true)?;
     let data: Value = parse(text)?;
     for app in ["device", "fido", "piv", "openpgp", "oath"] {
         ensure!(
@@ -104,8 +117,8 @@ pub(super) fn document(text: &str) -> Result<Value> {
     }
     Ok(data)
 }
-fn settings(p: &mut Profile, source: Option<&Path>) -> Result<Value> {
-    let secrets: Value = if let Some(path) = source {
+fn settings(p: &mut Profile, source: Option<&Path>, validate_only: bool) -> Result<Value> {
+    let secrets: Value = if let Some(path) = source.filter(|_| !validate_only) {
         store::secret_file(path).context("cannot read --secrets file")?;
         parse(&fs::read_to_string(path)?)?
     } else {
@@ -142,10 +155,15 @@ fn settings(p: &mut Profile, source: Option<&Path>) -> Result<Value> {
                 _ => {
                     let value = if let Some(obj) = v.as_object() {
                         ensure!(obj.len() == 1, "invalid reference in {key}");
-                        &secrets[v["secret"]
+                        let name = v["secret"]
                             .as_str()
                             .filter(|s| !s.is_empty())
-                            .with_context(|| format!("invalid reference in {key}"))?]
+                            .with_context(|| format!("invalid reference in {key}"))?;
+                        if validate_only {
+                            &v["secret"]
+                        } else {
+                            &secrets[name]
+                        }
                     } else {
                         v
                     };
@@ -169,16 +187,106 @@ fn settings(p: &mut Profile, source: Option<&Path>) -> Result<Value> {
 }
 
 pub(super) fn resolve(args: &NewKey) -> Result<Build> {
-    resolve_build(args, None)
+    resolve_build(args, false, None)
 }
-pub(super) fn resolve_build(args: &NewKey, source: Option<&Path>) -> Result<Build> {
+fn load(args: &NewKey) -> Result<Profile> {
     let txt = match &args.profile {
         Some(path) => fs::read_to_string(path).context("read key profile")?,
         None => "version = 1".into(),
     };
     let mut p: Profile = parse(&txt)?;
     ensure!(p.version == 1, "unsupported profile version");
-    let settings = settings(&mut p, args.secrets.as_deref())?;
+    if let Some(rev) = &args.revision {
+        ensure!(
+            p.build.revision.as_ref().is_none_or(|s| s == rev),
+            "conflicting build.revision and --revision"
+        );
+        p.build.revision = Some(rev.clone());
+    }
+    if let Some(rev) = &p.build.revision {
+        source::validate(rev)?;
+    }
+    Ok(p)
+}
+pub(super) fn build(args: &NewKey, local: Option<&Path>) -> Result<(Value, bool)> {
+    let p = load(args)?;
+    let rev = p.build.revision.as_deref();
+    ensure!(
+        args.image.is_none() || (local.is_none() && rev.is_none()),
+        "cannot select sources for --image"
+    );
+    ensure!(
+        args.image.is_none()
+            || (args.features.is_none() && p.build.features.as_ref().is_none_or(Vec::is_empty)),
+        "cannot attest features of a supplied ELF"
+    );
+    let from_source = args.build_id.is_none()
+        && (local.is_some()
+            || rev.is_some()
+            || args.features.is_some()
+            || p.build.features.as_ref().is_some_and(|f| !f.is_empty())
+            || p.build.board.as_ref().is_some_and(|s| s.ends_with("-v2")));
+    if let Some(flags) = &p.build.features {
+        cache::effective(flags)?;
+    }
+    if let Some(flags) = &args.features {
+        cache::effective(&flags.split(',').map(str::to_owned).collect::<Vec<_>>())?;
+    }
+    let sources = if from_source {
+        eprintln!(
+            "Using {}. Cargo build scripts and native workers run with your permissions.",
+            local
+                .map(|v| v.display().to_string())
+                .unwrap_or_else(|| rev.unwrap_or("bundled sources").to_owned())
+        );
+        Some(source::obtain(args, local, rev)?)
+    } else {
+        None
+    };
+    let mut rows = json!({});
+    let mut success = true;
+    for backend in [Backend::Native, Backend::Picoem] {
+        if args.backend != Backend::Both && args.backend != backend {
+            continue;
+        }
+        let mut key = args.clone();
+        key.backend = backend;
+        match resolve_build(&key, true, sources.as_ref()) {
+            Ok(b) => {
+                if let (Some(rev), Some(src)) = (rev, &sources) {
+                    cache::pin(args, rev, src)?;
+                }
+                rows[backend.name()] = b.metadata;
+            }
+            Err(e) if args.backend == Backend::Both => {
+                success = false;
+                rows[backend.name()] = json!({"error":format!("{e:#}")})
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Ok((
+        if args.backend == Backend::Both {
+            rows
+        } else {
+            rows.take()[args.backend.name()].clone()
+        },
+        success,
+    ))
+}
+fn resolve_build(
+    args: &NewKey,
+    validate_only: bool,
+    source: Option<&source::Sources>,
+) -> Result<Build> {
+    ensure!(
+        args.backend != Backend::Both,
+        "choose native or picoem for one key"
+    );
+    let mut p = load(args)?;
+    let mut exact = args.build_id.clone();
+    let mut saved_revision = None;
+    let settings = settings(&mut p, args.secrets.as_deref(), validate_only)?;
     if let Some(src) = args.restore.as_ref().or(args.store.as_ref())
         && src.join(".rs-key-lab").is_file()
     {
@@ -192,12 +300,40 @@ pub(super) fn resolve_build(args: &NewKey, source: Option<&Path>) -> Result<Buil
                 args.profile.is_none(),
                 "cannot apply a profile over a store"
             );
+            saved_revision = info["revision"].as_str().map(str::to_owned);
+            if let Some(id) = info["build_id"].as_str() {
+                ensure!(
+                    exact.as_deref().is_none_or(|s| s == id),
+                    "stored build_id differs"
+                );
+                exact = Some(id.to_owned());
+            }
+            if let Some(r) = info["requested_revision"].as_str() {
+                ensure!(
+                    p.build.revision.as_deref().is_none_or(|s| s == r),
+                    "stored revision differs"
+                );
+                p.build.revision = Some(r.to_owned());
+            }
             p.build.board = info["board"].as_str().map(str::to_owned);
             p.build.features = Some(serde_json::from_value(info["features"].clone())?);
             if let Some(usb) = info.get("usb") {
                 p.usb = serde_json::from_value(usb.clone())?;
             }
             p.identity.chip_id = info["identity"].as_str().map(str::to_owned);
+        }
+    }
+    let mut cached = exact
+        .as_deref()
+        .map(|id| cache::by_id(args, id))
+        .transpose()?;
+    if let Some(ref entry) = cached {
+        let plan = &entry.manifest["plan"];
+        if p.build.board.is_none() {
+            p.build.board = plan["board"].as_str().map(str::to_owned);
+        }
+        if p.build.features.is_none() && args.features.is_none() {
+            p.build.features = Some(serde_json::from_value(plan["features"].clone())?)
         }
     }
     let board = p
@@ -274,19 +410,70 @@ pub(super) fn resolve_build(args: &NewKey, source: Option<&Path>) -> Result<Buil
         .unwrap_or_default();
     features.sort();
     features.dedup();
+    let requested = p.build.revision.as_deref();
+    let enabled = cache::effective(&features)?;
+    ensure!(
+        args.image.is_none() || (requested.is_none() && exact.is_none() && source.is_none()),
+        "cannot select a revision or a build for --image"
+    );
+    if let Some(src) = source {
+        cached = Some(cache::compile(args, board, &enabled, src)?);
+    } else if cached.is_none()
+        && (requested.is_some()
+            || (args.image.is_none()
+                && (board.ends_with("-v2")
+                    || (!features.is_empty()
+                        && (args.backend == Backend::Picoem
+                            || enabled != cache::effective(&compiled_features())?)))))
+    {
+        cached = Some(cache::find(args, board, &features, requested)?);
+    }
+    if let Some(artifact) = &cached {
+        let plan = &artifact.manifest["plan"];
+        ensure!(
+            plan["backend"] == args.backend.name()
+                && plan["target"] == compiler::target(args.backend)
+                && plan["board"] == board
+                && plan["enabled"] == json!(enabled),
+            "requested settings differ from build"
+        );
+        if let Some(rev) = requested {
+            let pinned = if let Some(saved) = saved_revision.as_ref() {
+                json!(saved)
+            } else if rev.len() == 40 && rev.bytes().all(|b| b.is_ascii_hexdigit()) {
+                json!(rev.to_ascii_lowercase())
+            } else if let Some(src) = source {
+                json!(src.revision)
+            } else {
+                cache::source_reference(args, rev)?["revision"].clone()
+            };
+            ensure!(
+                pinned == plan["revision"],
+                "build.revision conflicts with the selected build id"
+            );
+        }
+        if args.backend == Backend::Native {
+            ensure!(
+                plan["protocol"] == crate::native_info::PROTOCOL,
+                "incompatible worker protocol"
+            )
+        }
+        features = serde_json::from_value(plan["features"].clone())?;
+    }
     let mut executable = std::env::current_exe()?;
     let mut tmp = None;
+    let mut embedded = None;
     let image = match args.backend {
         Backend::Native => {
             ensure!(args.image.is_none(), "--image requires picoem");
-            let compiled = compiled_features();
-            if features.is_empty() {
-                features = compiled;
-            } else if cache::effective(&features)? != cache::effective(&compiled)? {
-                executable = cache::artifact(args, board, &features, source)?;
+            if let Some(ref entry) = cached {
+                executable = entry.path.clone()
+            } else {
+                features = compiled_features();
             }
             None
         }
+        Backend::Both => bail!("choose a single backend"),
         Backend::Picoem => {
             cache::effective(&features)?;
             ensure!(
@@ -302,33 +489,71 @@ pub(super) fn resolve_build(args: &NewKey, source: Option<&Path>) -> Result<Buil
                 "custom ELF must use default USB identity"
             );
             let path = if let Some(path) = &args.image {
-                path.canonicalize()?
-            } else if !features.is_empty() || (display && board != DISPLAY) {
-                cache::artifact(args, board, &features, source)?
+                let path = path.canonicalize()?;
+                let bytes = fs::read(&path)?;
+                let elf = crate::image::elf::Elf::parse(&bytes)
+                    .map_err(anyhow::Error::msg)
+                    .context("invalid firmware ELF")?;
+                ensure!(
+                    bytes.get(18..20) == Some(&40_u16.to_le_bytes()[..])
+                        && !elf.segments.is_empty(),
+                    "expected an ARM ELF with loadable segments"
+                );
+                path
+            } else if let Some(ref entry) = cached {
+                entry.path.clone()
             } else {
                 let bytes = if display { SCREEN } else { ELF };
                 ensure!(
                     !bytes.is_empty(),
                     "no bundled firmware, use --image <combined.elf>"
                 );
-                let file = tempfile::NamedTempFile::new()?;
-                fs::write(file.path(), bytes)?;
-                let path = file.path().to_owned();
-                tmp = Some(file);
-                path
+                if validate_only {
+                    embedded = Some(format!("{:x}", Sha256::digest(bytes)));
+                    PathBuf::new()
+                } else {
+                    let file = tempfile::NamedTempFile::new()?;
+                    fs::write(file.path(), bytes)?;
+                    let path = file.path().to_owned();
+                    tmp = Some(file);
+                    path
+                }
             };
             Some(path)
         }
     };
-    let hash = digest(image.as_ref().unwrap_or(&executable))?;
+    let hash = if let Some(hash) = embedded {
+        hash
+    } else {
+        digest(image.as_ref().unwrap_or(&executable))?
+    };
     let enabled = cache::effective(&features)?;
     let mut metadata = json!({"version":env!("CARGO_PKG_VERSION"),"backend":args.backend.name(),"sha256":hash,
         "board":board,"features":features,"enabled":enabled,"vid":p.usb.ids().0,"pid":p.usb.ids().1,
         "interfaces":(["fido","ccid","otp"].into_iter().filter(|s|p.usb.has(s)).collect::<Vec<_>>()),
         "auto_touch_ms":if args.auto {args.auto_touch_ms} else {0},
         "presence":if display {"panel"} else if args.auto {"auto"} else if args.free_button {"button"} else {"manual"}});
-    if image.is_none() {
-        metadata["worker"] = crate::native_info::identity();
+    metadata["control_api"] = json!(1);
+    metadata["requested_revision"] = json!(requested);
+    metadata["target"] = json!(compiler::target(args.backend));
+    if let Some(entry) = &cached {
+        let m = &entry.manifest;
+        metadata["worker"] = m["worker"].clone();
+        metadata["build_id"] = m["build_id"].clone();
+        metadata["revision"] = m["plan"]["revision"].clone();
+        metadata["source_hash"] = m["plan"]["source_hash"].clone();
+        metadata["source"] = m["origin"].clone();
+        metadata["modified"] = m["modified"].clone();
+    } else if args.image.is_some() {
+        metadata["source"] = json!("external");
+        metadata["revision"] = Value::Null;
+    } else {
+        metadata["source"] = json!("builtin");
+        metadata["revision"] = json!(source::REVISION);
+        metadata["source_hash"] = json!(source::BUILTIN);
+        if image.is_none() {
+            metadata["worker"] = crate::native_info::identity();
+        }
     }
     Ok(Build {
         executable,
@@ -338,6 +563,7 @@ pub(super) fn resolve_build(args: &NewKey, source: Option<&Path>) -> Result<Buil
         phy,
         image,
         _temp: tmp,
+        _lease: cached.map(|entry| entry.lock),
         usb: p.usb,
         identity: p.identity.chip_id,
     })

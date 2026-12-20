@@ -41,8 +41,10 @@ let
           ../crates
           ../tools/emu
           ../third_party
-          ../firmware/Cargo.toml
-          ../firmware/src/main.rs
+          ../firmware
+          ../.cargo
+          ../rsk-wipe
+          ../LICENSE
         ];
       };
       sourceRoot = "source/tools/emu";
@@ -53,6 +55,7 @@ let
         pkgs.pkg-config
         pkgs.removeReferencesTo
       ] ++ lib.optional (!darwin) pkgs.patchelf;
+      RSK_SOURCE_REVISION = if revision == null then "unknown" else revision;
       RSK_EMU_ELF = "${elf}/firmware.elf";
       RSK_EMU_DISPLAY_ELF = "${labFirmware firmware.packages.firmware-display}/firmware-display.elf";
       RSK_EMU_ROM = "${picoem}/roms/rp2350/bootrom-combined.bin";

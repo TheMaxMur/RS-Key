@@ -23,6 +23,7 @@ pub const PROTOCOL: u32 = 1;
 pub fn identity() -> serde_json::Value {
     serde_json::json!({"protocol":PROTOCOL,"target":env!("RSK_HOST"),
         "build_id":option_env!("RSK_BUILD_ID").unwrap_or("builtin"),
+        "revision":option_env!("RSK_DEVICE_REVISION").unwrap_or("builtin"),
         "board":option_env!("RSK_DEVICE_BOARD").unwrap_or("any"),
         "features":compiled_features(),"actions":["urb","reset","button","panel","factory"]})
 }

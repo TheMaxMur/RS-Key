@@ -247,7 +247,6 @@ fn rejects_project_commands_and_invalid_profiles_before_creating_a_key() {
         "version=1\n[usb]\ninterfaces=['otp']",
         "version=1\n[fido]\npin=''",
         "version=1\n[usb]\ninterfaces=['fido','fido']",
-        "version=1\n[openpgp]\nuser_pin={secret='absent'}",
         "version=1\n[project]\ncommand='sensitive-marker'",
     ] {
         fs::write(app.0.path().join("bad.toml"), text).unwrap();
@@ -397,4 +396,118 @@ fn native_worker_serves_real_usb_descriptors_across_attachments() {
         assert_eq!(&reply[48..50], &[18, 1]);
         assert_eq!(&reply[56..60], &[9, 18, 210, 241]);
     }
+}
+
+#[test]
+fn doctor_distinguishes_running_and_building_without_tools() {
+    let app = Labless::new();
+    let run = |extra: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+            .current_dir(app.0.path())
+            .env("PATH", app.0.path())
+            .args([
+                "doctor",
+                "--backend",
+                "native",
+                "--export-only",
+                "--json",
+                "--cache",
+                "empty",
+                "--offline",
+            ])
+            .args(extra)
+            .output()
+            .unwrap();
+        let data: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(out.status.success(), data["ok"]);
+        data["backends"]["native"].clone()
+    };
+    assert_eq!(run(&[])["run_ready"], true);
+    let status = run(&["--build"]);
+    assert_eq!(status["run_ready"], true);
+    assert_eq!(status["build_ready"], false);
+    assert_eq!(status["tools"]["rustc"], Value::Null);
+    assert_eq!(run(&["--revision", "never-fetched"])["run_ready"], false);
+    assert!(!app.0.path().join("empty").exists());
+    assert!(app.0.path().read_dir().unwrap().next().is_none());
+}
+#[test]
+fn a_build_never_requires_the_provisioning_file() {
+    let app = Labless::new();
+    fs::write(
+        app.0.path().join("key.toml"),
+        "version=1\n[fido]\npin={secret='fixture'}",
+    )
+    .unwrap();
+    let row = app.ok(&[
+        "build",
+        "--profile",
+        "key.toml",
+        "--secrets",
+        "missing.toml",
+    ]);
+    assert!(!row.to_string().contains("fixture"));
+    app.fails(&["prepare", "copy", "--profile", "key.toml"], "fido.pin");
+    fs::write(
+        app.0.path().join("rev.toml"),
+        "version=1\n[build]\nrevision='main'",
+    )
+    .unwrap();
+    app.fails(
+        &[
+            "start",
+            "--profile",
+            "rev.toml",
+            "--revision",
+            "develop",
+            "--export-only",
+        ],
+        "build.revision",
+    );
+    app.fails(
+        &["start", "--backend", "both", "--export-only"],
+        "choose native or picoem",
+    );
+    app.fails(
+        &["start", "--build-id", "../elsewhere", "--export-only"],
+        "SHA-256",
+    );
+    app.fails(
+        &[
+            "start",
+            "--backend",
+            "picoem",
+            "--image",
+            "missing.elf",
+            "--profile",
+            "rev.toml",
+            "--export-only",
+        ],
+        "cannot select",
+    );
+}
+
+#[test]
+fn doctor_rejects_non_firmware_before_a_key_is_started() {
+    let app = Labless::new();
+    fs::write(app.0.path().join("bad.elf"), b"plain text").unwrap();
+    let output = app.run(&[
+        "doctor",
+        "--json",
+        "--backend",
+        "picoem",
+        "--export-only",
+        "--image",
+        "bad.elf",
+    ]);
+    assert!(!output.status.success());
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let result = &report["backends"]["picoem"];
+    assert_eq!(result["artifact_ready"], false);
+    assert!(
+        result["issues"][0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("invalid firmware ELF")
+    );
 }

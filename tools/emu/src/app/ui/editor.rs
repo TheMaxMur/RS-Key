@@ -89,15 +89,46 @@ impl Editor {
                     self.data["build"]["board"] =
                         json!(if display { profile::DISPLAY } else { "default" });
                 }
-                if let Some(features) = self.data["build"]["features"].as_array() {
-                    ui.label(format!(
-                        "Build features: {}",
-                        features
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    ));
+                let mut revision = self.data["build"]["revision"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned();
+                let mut features = self.data["build"]["features"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join(",");
+                ui.label("RS-Key revision");
+                if ui
+                    .add(
+                        egui::TextEdit::singleline(&mut revision)
+                            .hint_text("Bundled, tag, branch or commit"),
+                    )
+                    .changed()
+                {
+                    if let Some(value) = super::field(&revision) {
+                        self.data["build"]["revision"] = json!(value);
+                    } else if let Some(table) = self.data["build"].as_object_mut() {
+                        table.remove("revision");
+                    }
+                }
+                ui.label("Cargo features");
+                if ui
+                    .add(
+                        egui::TextEdit::singleline(&mut features)
+                            .hint_text("Separate names with commas"),
+                    )
+                    .changed()
+                {
+                    self.data["build"]["features"] =
+                        json!(features.split(',').map(str::trim).collect::<Vec<_>>());
+                    if features.is_empty()
+                        && let Some(table) = self.data["build"].as_object_mut()
+                    {
+                        table.remove("features");
+                    }
                 }
                 ui.label(
                     "Use test values only. A reference reads a named entry from the secrets file.",

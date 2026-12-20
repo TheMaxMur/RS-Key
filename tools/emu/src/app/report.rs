@@ -409,9 +409,15 @@ pub fn reproduce(path: &Path, mut key: NewKey) -> Result<Value> {
         data["build"]["auto_touch_ms"].as_u64().unwrap_or_default() == u64::from(key.auto_touch_ms),
         "different automatic response delay"
     );
+    if let Some(id) = data["build"]["build_id"].as_str() {
+        ensure!(
+            key.build_id.as_deref().is_none_or(|s| s == id),
+            "different build id"
+        );
+        key.build_id = Some(id.into());
+    }
     let build = profile::resolve(&key)?;
     for field in [
-        "version",
         "sha256",
         "board",
         "features",

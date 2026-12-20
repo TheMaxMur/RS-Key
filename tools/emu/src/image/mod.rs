@@ -9,7 +9,7 @@ mod board;
 mod bootram;
 mod chip;
 mod desc;
-mod elf;
+pub(crate) mod elf;
 mod flash;
 mod hc;
 pub(crate) mod inspect;

@@ -40,7 +40,7 @@ Input
   select   enter-pin
 
 Configuration
-  build   prepare   snapshot
+  build   cache   prepare   snapshot
 
 Diagnostics
   doctor   capabilities   inspect   events   record   stop-recording
@@ -69,12 +69,26 @@ enum Cmd {
     Serve(NewKey),
     /// List local control endpoints.
     List,
-    /// Check host USB support.
-    Doctor,
-    /// Resolve the selected build and its fingerprint.
+    /// Check run readiness or the build toolchain without fetching or installing anything.
+    Doctor {
+        #[arg(long)]
+        build: bool,
+        #[arg(long)]
+        json: bool,
+        #[arg(long, requires = "build")]
+        source: Option<PathBuf>,
+        #[command(flatten)]
+        key: NewKey,
+    },
+    /// List, inspect or remove cached device builds.
+    Cache(CacheArgs),
+    /// Build a trusted device variant, or report the stock build.
+    #[command(
+        after_help = "Examples\n  rsk-emu build --backend both --features strict-up --offline\n  rsk-emu build --source ./RS-Key --profile key.toml\n  rsk-emu build --revision develop\nCargo may execute build scripts. Only use sources you trust."
+    )]
     Build {
-        /// Build a missing feature selection from this trusted local checkout.
-        #[arg(long, conflicts_with = "offline")]
+        /// Copy inputs from this trusted checkout, including local edits.
+        #[arg(long, conflicts_with = "build_id")]
         source: Option<PathBuf>,
         #[command(flatten)]
         key: NewKey,
@@ -179,16 +193,34 @@ enum Backend {
     #[default]
     Native,
     Picoem,
+    Both,
 }
 impl Backend {
     fn name(self) -> &'static str {
         match self {
             Self::Native => "native",
             Self::Picoem => "picoem",
+            Self::Both => "both",
         }
     }
 }
 
+#[derive(ValueEnum, Clone, Copy, PartialEq, Eq)]
+enum CacheOp {
+    List,
+    Info,
+    Clean,
+}
+#[derive(Args)]
+struct CacheArgs {
+    operation: CacheOp,
+    id: Option<String>,
+    #[arg(long)]
+    cache: Option<PathBuf>,
+    /// Actually remove unused entries. Clean defaults to a preview.
+    #[arg(long)]
+    apply: bool,
+}
 #[derive(Args, Clone)]
 struct NewKey {
     #[command(flatten)]
@@ -208,10 +240,16 @@ struct NewKey {
     board: Option<String>,
     #[arg(long)]
     features: Option<String>,
+    /// Select a tag, branch or commit. Only build can fetch it.
+    #[arg(long, conflicts_with = "image")]
+    revision: Option<String>,
+    /// Select a previously prepared variant by its exact id.
+    #[arg(long, conflicts_with = "image")]
+    build_id: Option<String>,
     /// Private cache of custom device builds.
     #[arg(long)]
     cache: Option<PathBuf>,
-    /// Require a bundled or previously built artifact.
+    /// Use local sources and the Cargo cache only.
     #[arg(long)]
     offline: bool,
     #[arg(long)]
@@ -392,6 +430,8 @@ fn spawn_owner(key: &NewKey, source: Option<&str>) -> Result<Value> {
         }
     }
     for (flag, value) in [
+        ("--revision", &key.revision),
+        ("--build-id", &key.build_id),
         ("--name", &key.target.name),
         ("--board", &key.board),
         ("--features", &key.features),
@@ -554,9 +594,37 @@ pub fn launch() -> Result<()> {
                 .map(|p| json!({"name":p.file_stem(),"control":p}))
                 .collect(),
         ),
-        Some(Cmd::Doctor) => host::doctor(),
+        Some(Cmd::Doctor {
+            mut key,
+            build,
+            json,
+            source,
+        }) => {
+            let legacy = std::env::args_os().len() == 2;
+            if !std::env::args_os()
+                .any(|a| a == "--backend" || a.to_string_lossy().starts_with("--backend="))
+            {
+                key.backend = Backend::Both
+            }
+            let (row, ok) = profile::doctor::check(&key, source.as_deref(), build);
+            if legacy || json {
+                println!("{row}")
+            } else {
+                profile::doctor::show(&row)
+            }
+            if !legacy && !ok {
+                bail!("requested prerequisites unavailable")
+            }
+            return Ok(());
+        }
+        Some(Cmd::Cache(args)) => profile::cache::manage(args)?,
         Some(Cmd::Build { key, source }) => {
-            profile::resolve_build(&key, source.as_deref())?.metadata
+            let (rows, ok) = profile::build(&key, source.as_deref())?;
+            if !ok {
+                println!("{rows}");
+                bail!("one or more device builds failed")
+            }
+            rows
         }
         Some(Cmd::Snapshot { store, destination }) => {
             let stopping = control::stop_flag()?;

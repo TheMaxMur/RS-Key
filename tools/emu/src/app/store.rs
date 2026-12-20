@@ -8,7 +8,7 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tempfile::TempDir;
 
-fn temporary() -> tempfile::Builder<'static, 'static> {
+pub(super) fn temporary() -> tempfile::Builder<'static, 'static> {
     let builder = tempfile::Builder::new();
     #[cfg(unix)]
     let mut builder = builder;
@@ -200,7 +200,7 @@ impl Workspace {
         if !path.exists() {
             let backend = args.backend.name();
             let info = json!({"board":build.metadata["board"],"features":build.metadata["features"],
-                "artifacts":{(backend):build.metadata["sha256"]},"identity":build.identity,"usb":build.usb});
+                "build_id":build.metadata["build_id"],"requested_revision":build.metadata["requested_revision"],"revision":build.metadata["revision"],"source_hash":build.metadata["source_hash"],"artifacts":{(backend):build.metadata["sha256"]},"identity":build.identity,"usb":build.usb});
             serde_json::to_writer(File::create_new(path)?, &info)?;
         }
         Ok(())
