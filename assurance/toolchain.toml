@@ -7,7 +7,7 @@
 # Everything else — which pin file each provenance names, what that file says
 # today, which of the criterion's TCB categories the roster reaches, how many
 # tools carry each role, WHICH FFI BOUNDARIES THE TREE HAS and what guards each
-# one — is DERIVED by scripts/toolchain_gate.py and printed into
+# one — is DERIVED by scripts/checks/toolchain_gate.py and printed into
 # docs/supply-chain.md, never stored.
 #
 # `pin` is a VALUE and it is never the authority. Every row also carries a
@@ -118,7 +118,7 @@ name = "cortex-m"
 role = "assembler"
 provenance = "Cargo.lock:cortex-m"
 pin = "8ec610d8f49840a5b376c69663b6369e71f4b34484b9b2eb29fb918d92516cb9"
-statement = "A PREBUILT asm blob, assembled by a 2021 nightly on someone else's machine and shipped as bytes in the crate. It is the second DWARF producer scripts/elf_gate.py counts, and the one producer in the image that no nix input pins."
+statement = "A PREBUILT asm blob, assembled by a 2021 nightly on someone else's machine and shipped as bytes in the crate. It is the second DWARF producer scripts/checks/elf_gate.py counts, and the one producer in the image that no nix input pins."
 
 [[tool]]
 name = "picotool"
@@ -219,7 +219,7 @@ statement = "firmware/memory.x:32. The counter partition's flash offset, fenced 
 [[boundary]]
 id = "import:firmware/src/main.rs:__kvcnt_end"
 provider = "rust-lld"
-statement = "firmware/memory.x:33. The end of the counter partition; scripts/check.sh:265 holds the partition table against __kvmain_start..__kvcnt_end."
+statement = "firmware/memory.x:33. The end of the counter partition; scripts/check.sh:266 holds the partition table against __kvmain_start..__kvcnt_end."
 
 [[boundary]]
 id = "export:firmware/src/trustzone/mod.rs:rsk_tz_readable_impl"

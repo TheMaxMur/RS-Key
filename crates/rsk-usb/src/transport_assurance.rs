@@ -88,7 +88,7 @@ pub const PROBE_CHUNKS: usize = 128;
 /// which under `cfg(kani)` is an INIT plus two continuations. `formal/Transport
 /// .cfg` runs `Cap = 3` and `formal/scopes.txt` records 2 as the FLOOR, so the
 /// harnesses pose the floor — one chunk UNDER the configuration TLC walks.
-/// Rust can read neither file: `scripts/transport_bridge_gate.py` is what holds
+/// Rust can read neither file: `scripts/checks/transport_bridge_gate.py` is what holds
 /// those two numbers to these, and it is a `check.sh` row.
 pub const PROBE_MAX: usize = CTAP_MAX_MESSAGE;
 

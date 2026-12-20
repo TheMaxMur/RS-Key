@@ -31,7 +31,7 @@
 \* tier and runs one channel deliberately, checking `OpAdvancesIsOneActivity`;
 \* holding it to a number measured on `NoAuthorizationBypass` would be a red for
 \* the wrong reason. Everything else -- which constants exist, which module owns
-\* a configuration, what each one assigns -- is derived by scripts/scope_gate.py,
+\* a configuration, what each one assigns -- is derived by scripts/checks/scope_gate.py,
 \* because a hand-kept copy of a derivable fact is the rot this tree has paid for
 \* twice already.
 \*
@@ -118,7 +118,7 @@ RSKeyAdminSurface      Caps                   1   DisabledAppletNeverDispatches
 RSKeyBootHardening     MaxWeak                1   MarkerNeverLies
 \* Not a size. The open RP2350 question (M7-Q1) is a standing assumption now,
 \* two-armed and registered: `assurance/assumptions.toml` carries it and
-\* scripts/assumption_gate.py holds it against the tree. It stays listed here so
+\* scripts/checks/assumption_gate.py holds it against the tree. It stays listed here so
 \* a reader of the scope record is not left thinking it is one.
 RSKeyBootHardening     PowerOnClearsScratch2  -   -
 \* Not a size either, and not a hardware question: whether the record write and

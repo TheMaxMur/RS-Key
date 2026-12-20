@@ -5,7 +5,7 @@
 #
 # `SEC-FIDO-005` `NoUnmanageableCredential`: cfgs=40 mut=3 co=3 kani=0 fuzz=0
 # rust=3 test=0 — the same ten groups, the same floors, the same
-# `scripts/bundle_gate.py` the first two are held to.
+# `scripts/checks/bundle_gate.py` the first two are held to.
 #
 # Three things about it are worth reading before the table:
 #
@@ -13,7 +13,7 @@
 #    `threat_clauses.toml` `[[untraced]]` with the verdict `missing-clause`", and that
 #    the stage-4 exit is therefore unreachable BY DEFINITION. That is STALE.
 #    `assurance/properties.toml:123` roots it at `TM-HOST-CRED-REVOCABLE` today
-#    and `scripts/threat_gate.py` serves the edge; the only `[[untraced]]` row
+#    and `scripts/checks/threat_gate.py` serves the edge; the only `[[untraced]]` row
 #    left is `SEC-FIDO-007`'s. This bundle's first job was to check that, and its
 #    second was the harder question the programme has been burned by — whether
 #    the clause COVERS the property or merely links to it. It covers, and it
@@ -261,7 +261,7 @@ features = "none"
 [[method]]
 obligation = "the code twins: the same three defects injected into production Rust, and whether the tree's own suite catches them"
 method = "mutation"
-artifact = "formal/comutants.toml::BugCredBeforeRp + scripts/comutate.py + crates/rsk-fido/src/credential_tests.rs::a_failed_registration_never_leaves_a_credential_without_its_rp"
+artifact = "formal/comutants.toml::BugCredBeforeRp + scripts/checks/comutate.py + crates/rsk-fido/src/credential_tests.rs::a_failed_registration_never_leaves_a_credential_without_its_rp"
 bound_registered_twins = 3
 stops_registered_twins = "any model switch with no code twin. Three are registered, one per switch targeting this invariant, so the code-level verdict covers the defects somebody wrote patches for"
 bound_patch_hunks = 2
@@ -272,7 +272,7 @@ bound_driven_here = 1
 stops_driven_here = "the other two verdicts as OBSERVATIONS. One of the three was re-driven for this bundle; the other two are transcribed from the register, so their kills are recorded rather than re-measured"
 bound_credited_configurations = 3
 stops_credited_configurations = "what the killing tests are ABOUT. The credit is three because the index reads solo configurations by invariant name; the tests that fall are named for this property's shape and not for the property, and no derived column counts them"
-shipped_relation = "three twins are registered — one per model switch, at formal/comutants.toml:96, :131 and :352 — and all three carry `expect = \"killed\"`, which is a RECORDED verdict per that file's own status vocabulary (:19-21) and not a plan. ONE of the three was re-driven for this bundle, BugCredBeforeRp, whose two hunks defer `bump_rp` past the EF_CRED write in the shipped file; the other two are transcribed from the register and are marked as such in the mutation table. The credit is three because `comutate.solo_index` reads the Solo_ configuration BY INVARIANT NAME (scripts/comutate.py:338-366) and all three switches target this invariant. What the column does NOT say, and the source does: the killing tests are named for this property's shape but not for the property, and no derived column counts them"
+shipped_relation = "three twins are registered — one per model switch, at formal/comutants.toml:96, :131 and :352 — and all three carry `expect = \"killed\"`, which is a RECORDED verdict per that file's own status vocabulary (:19-21) and not a plan. ONE of the three was re-driven for this bundle, BugCredBeforeRp, whose two hunks defer `bump_rp` past the EF_CRED write in the shipped file; the other two are transcribed from the register and are marked as such in the mutation table. The credit is three because `comutate.solo_index` reads the Solo_ configuration BY INVARIANT NAME (scripts/checks/comutate.py:338-366) and all three switches target this invariant. What the column does NOT say, and the source does: the killing tests are named for this property's shape but not for the property, and no derived column counts them"
 cfg = "none"
 features = "none — the slice is `cargo test -p rsk-fido --lib` on the default feature set, with `--target aarch64-apple-darwin` because the workspace default target is the firmware's"
 
@@ -302,7 +302,7 @@ name = "rustc"
 version = "1.96.0 (ac68faa20 2026-05-25)"
 provenance = "flake.lock"
 invocation = "cargo test -p rsk-fido --lib --target aarch64-apple-darwin, in a detached worktree at this commit with the comutant's two hunks applied"
-environment = "nix develop; CARGO_TARGET_DIR pointed at the main tree's cache, which is what scripts/comutate.py:904-906 does for the same reason — only the patched crate recompiles"
+environment = "nix develop; CARGO_TARGET_DIR pointed at the main tree's cache, which is what scripts/checks/comutate.py:904-906 does for the same reason — only the patched crate recompiles"
 
 [[tool]]
 name = "cargo"
@@ -315,7 +315,7 @@ environment = "nix develop"
 name = "python"
 version = "3.13.13"
 provenance = "flake.lock"
-invocation = "python3 scripts/assurance_gate.py, scripts/threat_gate.py and scripts/bundle_gate.py — the three the result group transcribes or rests on"
+invocation = "python3 scripts/checks/assurance_gate.py, scripts/checks/threat_gate.py and scripts/checks/bundle_gate.py — the three the result group transcribes or rests on"
 environment = "nix develop"
 
 # ---- 5. Principal result -----------------------------------------------------
@@ -430,7 +430,7 @@ sha256 = "0a1bc93a320447121b5ab19c9dab6ee8a03a688df2e684b6d9a89097e3e3ee3d"
 # (PLAT-BUILD-001) already claims its id and needs nothing — and four need a new
 # entry. None of it is written here: this bundle may not edit that registry, so
 # every addition and every `covers` extension is PROPOSED, and
-# `scripts/platform_gate.py:1894-1922` derives every id below and fails in BOTH
+# `scripts/checks/platform_gate.py:1894-1922` derives every id below and fails in BOTH
 # directions until an entry claims it.
 #
 # INTEGRATOR: merging the proposals flips four `registered` fields in this file
@@ -445,7 +445,7 @@ id = "AS-CRED-1"
 statement = "`store.cred` and `store.rpent` are SETS of relying parties — one credential per RP — so the EF_RP count byte that `bump_rp` increments and `decrement_rp` decrements does not exist in the model, and neither does any interleaving that needs two credentials of one relying party."
 kind = "model abstraction"
 discharger = "the store slice of stage 5, and until then the two host tests that reach where the model cannot: crates/rsk-fido/src/credmgmt_tests.rs:2333 deleting_one_of_two_credentials_writes_back_to_its_own_rp_slot exists precisely because `decrement_rp`'s write-back path (credmgmt.rs:837) is a fourth EF_RP write that no sole-credential test reaches. The count is where this property's sharpest unmodelled failure would live: a count that under-runs deletes the EF_RP record with a credential still behind it, which is the invariant's forbidden direction, and crates/rsk-fido/src/credential.rs:996-1001 says in its own comment that a 256th credential once recorded 255 and did exactly that (audit run-35)"
-expressible = "no — a cardinality, not a boolean; scripts/assumption_gate.py accepts a boolean CONSTANT and nothing else"
+expressible = "no — a cardinality, not a boolean; scripts/checks/assumption_gate.py accepts a boolean CONSTANT and nothing else"
 registered = "yes — assurance/platform.toml PLAT-MODEL-002, pending, whose statement is this assumption in as many words and whose `supports` already names SEC-FIDO-005. Its `covers` needs `slice:AS-CRED-1` beside the AS-AUTH-6 it holds; an extension, not a new row"
 
 [[assumption]]
@@ -484,7 +484,7 @@ registered = "yes — assurance/platform.toml PLAT-CRED-004, DISCHARGED and re-d
 id = "AS-CRED-6"
 statement = "TLC is sound for this model and the recorded run is the run that produced the verdict; nine of this bundle's ten artifacts are TLC's."
 kind = "tool TCB"
-discharger = "a pinned checker and a recorded artifact. tlaplus 1.7.4 IS pinned by flake.lock and formal/run-tlc.sh:16 records the jar's sha256 prefix; formal/runs.toml keeps the tier's own TLC lines beside the runner's and scripts/run_count_gate.py holds one against the other. What none of that discharges is the checker's own soundness, which is what the entry is for"
+discharger = "a pinned checker and a recorded artifact. tlaplus 1.7.4 IS pinned by flake.lock and formal/run-tlc.sh:16 records the jar's sha256 prefix; formal/runs.toml keeps the tier's own TLC lines beside the runner's and scripts/checks/run_count_gate.py holds one against the other. What none of that discharges is the checker's own soundness, which is what the entry is for"
 expressible = "no — a fact about a tool, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOOL-004, pending, whose `supports` already names SEC-FIDO-005 in its P0-launch roster. Its `covers` needs `slice:AS-CRED-6` beside the AS-RAM-7 it holds; an extension, not a new row"
 
@@ -604,7 +604,7 @@ expected = "the row is refused for having a verdict and no direction, and the ve
 verdict = "2 new findings — `mutation #6: no direction` and `direction None is not one of ('modelled', 'inverse')`. The verdict count did NOT move: the summary still reads `10 mutation verdict(s) and 0 disposed as inverse`"
 fell = "the REQUIRED-field rule and the DIRECTIONS rule — and NOT the verdict floor, which was the half this row was written expecting"
 direction = "modelled"
-reading = "the expectation was half wrong and the measurement is the row. `verdicts = len(named) - inverse` at scripts/bundle_gate.py:1456 counts every row that is not `inverse`, so a row with NO direction at all is still counted as a verdict, and the summary line a reader sees over-reports by one. It is redundant coverage rather than a hole — the DIRECTIONS rule takes the exit to 1 on the same edit — but the printed count is not a count of rows whose direction was read, which is what the group's own docstring says the field is for. Measured on the row this bundle actually drove, so the case is not synthetic."
+reading = "the expectation was half wrong and the measurement is the row. `verdicts = len(named) - inverse` at scripts/checks/bundle_gate.py:1456 counts every row that is not `inverse`, so a row with NO direction at all is still counted as a verdict, and the summary line a reader sees over-reports by one. It is redundant coverage rather than a hole — the DIRECTIONS rule takes the exit to 1 on the same edit — but the printed count is not a count of rows whose direction was read, which is what the group's own docstring says the field is for. Measured on the row this bundle actually drove, so the case is not synthetic."
 
 # ---- 9. Timestamp, freshness and revalidation inputs -------------------------
 

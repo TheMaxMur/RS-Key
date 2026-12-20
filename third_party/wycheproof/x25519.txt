@@ -1,4 +1,4 @@
-# Wycheproof (x25519.txt). Written by scripts/wycheproof_vectors.py; do not edit.
+# Wycheproof (x25519.txt). Written by scripts/generators/wycheproof_vectors.py; do not edit.
 # Source: C2SP/wycheproof 3fa63dd0344abb611f1fb1d77e119938603ea230,
 #   testvectors_v1/x25519_test.json, sha256 35c3f5231cf25cc640b524d403461deee9e49441d5d915a3a25b2c8ff5adbe7d
 # Kept: every case; 518 of 518 cases.

@@ -4,7 +4,7 @@
 (* Copyright (C) 2026 RS-Key contributors                                  *)
 (*                                                                         *)
 (* Replay of emulator raw security snapshots against RSKeySecurityState.   *)
-(* TraceSecurityData is generated independently by scripts/security_trace.py*)
+(* TraceSecurityData is generated independently by scripts/formal/security_trace.py*)
 (* from JSONL. `action_hint` is never used to choose a model transition.    *)
 (***************************************************************************)
 EXTENDS TraceSecurityData, RSKeyTokenView
@@ -139,7 +139,7 @@ R4bEventConsensus ==
 \* `gate.alwaysUv` alone would be false on a display build. It was: step 6.3
 \* UPGRADES a token-less request to built-in UV where there is a pad. The answer
 \* is to record the pad's availability and REFUSE such a boundary rather than to
-\* leave the arm out -- scripts/security_trace.py does that, so this rule holds
+\* leave the arm out -- scripts/formal/security_trace.py does that, so this rule holds
 \* only where it is a function of these two, and the recording it was omitted for
 \* is the one that refutes `pin.set /\ rk` on its own (event 26: alwaysUv on,
 \* rk FALSE, PUAT_REQUIRED, where that rule predicts served). The pad is
@@ -177,7 +177,7 @@ R4cGateAnswers ==
 \* `TraceNext` only advances under `tracePc < TraceSteps`, so it was an
 \* invariant of the transition relation. What it read as promising — that the
 \* replay reached the END of its evidence — is asserted from outside now, by
-\* scripts/security_trace.py holding the reported distinct count to
+\* scripts/formal/security_trace.py holding the reported distinct count to
 \* `TraceSteps + 1`, and by the deadlock check that is no longer suppressed.
 
 =============================================================================

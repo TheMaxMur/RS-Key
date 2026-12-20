@@ -131,8 +131,8 @@ would need a twin for many more.
 **Structurally blind, all nine:** `cargo-audit` on three lockfiles,
 `cargo-deny`, `cargo-vet`, `crate roster`, `crate graph`, `kani roster` and
 `kani shrink roster`. Every one derives its subject from cargo metadata or from
-`.rs` source — `scripts/crate_graph.py` and `scripts/roster_gate.py` from the
-workspace manifests, `scripts/kani_gate.py` from files with an `.rs` suffix —
+`.rs` source — `scripts/checks/crate_graph.py` and `scripts/checks/roster_gate.py` from the
+workspace manifests, `scripts/checks/kani_gate.py` from files with an `.rs` suffix —
 so a C or extracted-C kernel is not a thing they can fail about.
 
 **Would need a twin:** 26 clippy rows, 8 rustdoc rows, 5 fmt rows and 22
@@ -169,9 +169,9 @@ None of these is close. The first two are outside this project's control.
 ## Reproduce
 
 ```sh
-nix develop -c python scripts/toolchain_gate.py     # the roster and its FFI boundaries
-nix develop -c python scripts/release_gate.py       # 15 steps over 6 subjects
-nix develop -c python scripts/docs_constants.py     # MAX_MOD, held against the code
+nix develop -c python scripts/checks/toolchain_gate.py     # the roster and its FFI boundaries
+nix develop -c python scripts/checks/release_gate.py       # 15 steps over 6 subjects
+nix develop -c python scripts/checks/docs_constants.py     # MAX_MOD, held against the code
 
 # the candidate kernels
 wc -l crates/rsk-rsa/src/montgomery.rs

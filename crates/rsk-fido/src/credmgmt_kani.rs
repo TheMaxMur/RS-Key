@@ -431,7 +431,7 @@ fn no_authorization_bypass_rps_begin_at_call_site() {
         "NoAuthorizationBypass/D4: enumerate_rps stopped writing rp_total before load_keydev",
     );
 
-    // Non-vacuity, enforced by `scripts/kani.sh`'s cover row and not by Kani.
+    // Non-vacuity, enforced by `scripts/testing/kani.sh`'s cover row and not by Kani.
     kani::cover!(begin.owner == Some(W_C2)); // an authorized Begin really opens one
     kani::cover!(!begin.authorized && scoped && perms0 & PERM_CM != 0); // refused by the binding
 }

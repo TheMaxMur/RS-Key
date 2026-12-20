@@ -35,7 +35,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
-        run: ./scripts/ci-scope.sh --github >> "$GITHUB_OUTPUT"
+        run: ./scripts/ci/ci-scope.sh --github >> "$GITHUB_OUTPUT"
 
   baseline:
     needs: changes
@@ -52,7 +52,7 @@ jobs:
         env:
           BASE: ${{ needs.changes.outputs.base }}
           HOST_TARGET: x86_64-unknown-linux-gnu
-        run: nix develop -c ./scripts/mutants-all.sh --check-baseline "$BASE"
+        run: nix develop -c ./scripts/mutants/mutants-all.sh --check-baseline "$BASE"
 
   diff:
     needs: changes
@@ -76,7 +76,7 @@ jobs:
           BASE: ${{ needs.changes.outputs.base }}
           POLICY: ${{ github.event_name == 'pull_request' && '--required' || '--advisory' }}
           MUTANTS_SHARD: ${{ matrix.shard }}
-        run: nix develop -c ./scripts/mutants-container.sh --in-diff "$BASE" "$POLICY"
+        run: nix develop -c ./scripts/mutants/mutants-container.sh --in-diff "$BASE" "$POLICY"
 
   # Branch rules use this fixed check name, independent of the shard count.
   mutants-pr:

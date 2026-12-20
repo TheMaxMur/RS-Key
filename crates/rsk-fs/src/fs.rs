@@ -23,7 +23,7 @@ const META_REC_HDR: usize = 4;
 const FID_PRESENT_BYTES: usize = (u16::MAX as usize + 1) / 8;
 /// Three bytes under `cfg(kani)`: a symbolic index into 8 KiB costs CBMC 2.5 to
 /// 13 minutes per writing harness (measured — two of the six were over
-/// `scripts/kani.sh`'s 5-minute FAST cap), while the cache clauses are uniform in
+/// `scripts/testing/kani.sh`'s 5-minute FAST cap), while the cache clauses are uniform in
 /// `fid`, and three bytes keep every within-byte and cross-byte neighbour
 /// reachable. What the shrink stops proving is stated below instead.
 #[cfg(kani)]

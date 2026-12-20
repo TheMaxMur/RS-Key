@@ -9,7 +9,7 @@
 # could run them. This is the job that stops that happening again.
 #
 # On pull requests as well as nightly, because a stale test is cheapest to find
-# in the change that staled it. Gated on `scripts/ci-scope.sh` so an edit that
+# in the change that staled it. Gated on `scripts/ci/ci-scope.sh` so an edit that
 # cannot reach the emulator does not boot one.
 #
 # The jobs follow the backend and transport split:
@@ -22,7 +22,7 @@
 #             GitHub-hosted runner has no way to
 #             provide (no module loading, and no reliable /dev/kvm either). So
 #             they run inside a QEMU guest under software emulation; see
-#             `scripts/usbip-suites.sh`. The guest also runs image PICOBOOT and
+#             `scripts/testing/usbip-suites.sh`. The guest also runs image PICOBOOT and
 #             MSC with its own emulator and fresh virtual flash/OTP.
 
 name: emulator
@@ -61,7 +61,7 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
-        run: ./scripts/ci-scope.sh --github | tee -a "$GITHUB_OUTPUT"
+        run: ./scripts/ci/ci-scope.sh --github | tee -a "$GITHUB_OUTPUT"
 
   sockets:
     needs: changes
@@ -83,7 +83,7 @@ jobs:
           restore-keys: emu-${{ runner.os }}-
 
       - name: the on-device suites + the OpenPGP and ykman suites, against tools/emu
-        run: nix develop -c ./scripts/emu-suites.sh
+        run: nix develop -c ./scripts/testing/emu-suites.sh
         env:
           HOST_TARGET: x86_64-unknown-linux-gnu
 
@@ -124,7 +124,7 @@ jobs:
             image-${{ runner.os }}-
 
       - name: run the firmware image suite
-        run: nix develop -c ./scripts/image-suites.sh target/image-assurance "$IMAGE_SUITE"
+        run: nix develop -c ./scripts/testing/image-suites.sh target/image-assurance "$IMAGE_SUITE"
         env:
           HOST_TARGET: x86_64-unknown-linux-gnu
           IMAGE_SUITE: ${{ matrix.suite }}
@@ -164,7 +164,7 @@ jobs:
           restore-keys: usb-${{ runner.os }}-
 
       - name: the suites that need a real USB stack, in a QEMU guest
-        run: nix develop -c ./scripts/usbip-suites.sh target/usbip-assurance
+        run: nix develop -c ./scripts/testing/usbip-suites.sh target/usbip-assurance
         env:
           HOST_TARGET: x86_64-unknown-linux-gnu
 

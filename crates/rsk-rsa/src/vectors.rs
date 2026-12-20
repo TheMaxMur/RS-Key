@@ -6,7 +6,7 @@
 //! second RSA *implementation* linked into the tree.
 //!
 //! Source: OpenSSL 3.6.2 via python-cryptography 48.0.0. Regenerate with
-//! `scripts/rsa_vectors.py`. **Generated — edit the script, not this file.**
+//! `scripts/generators/rsa_vectors.py`. **Generated — edit the script, not this file.**
 //!
 //! Encryption is randomised, so a ciphertext is frozen here and we have to
 //! decrypt it back; signing is deterministic, so ours must match byte for byte.

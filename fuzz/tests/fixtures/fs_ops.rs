@@ -2,7 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 //! Hand-encoded seed literals mirroring the `rs-key-fs-ops-*` records that
-//! `fs_ops_sequences()` in `scripts/external_corpus.py` generates. They are
+//! `fs_ops_sequences()` in `scripts/fuzz/external_corpus.py` generates. They are
 //! re-encoded here from that generator's source, not imported from Python, so the
 //! Miri replay builds the same non-empty state the corpus does before exercising
 //! the read-clamp, delete, `META_MAX` NoMemory and reboot paths.

@@ -3511,7 +3511,7 @@ fn put_data_judges_the_tag_before_the_body_length() {
     );
 }
 
-// Derived by co-refutation (`scripts/comutate.py`): re-injecting the model's
+// Derived by co-refutation (`scripts/checks/comutate.py`): re-injecting the model's
 // `BugSigPinNotSpent` left every host test green. The one-shot rule was carried
 // by `RSKeyAppletSeams` and by nothing under it.
 #[test]

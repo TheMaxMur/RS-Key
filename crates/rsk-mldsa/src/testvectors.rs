@@ -7,7 +7,7 @@
 //! reason). All fields are hex.
 //!
 //! The cases live in `third_party/acvp/` under NIST's notice, written by
-//! `scripts/acvp_vectors.py`; each file's header names the ACVP-Server commit,
+//! `scripts/generators/acvp_vectors.py`; each file's header names the ACVP-Server commit,
 //! the sha256 of the JSON it came from and the filter. `include_str!` makes a
 //! missing file a build error rather than zero cases, and the tests assert the
 //! counts, so a case lost in a refresh is red too.

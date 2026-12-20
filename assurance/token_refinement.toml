@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-# Human-reviewed δC/Step ownership. scripts/token_refinement_gate.py derives
+# Human-reviewed δC/Step ownership. scripts/checks/token_refinement_gate.py derives
 # domains, flash keys, the Fs write API, the permission set and the module graph,
 # then refuses any unowned writer/outcome producer.
 #

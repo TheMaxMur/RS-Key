@@ -14,7 +14,7 @@
 # both deliberate: RSA-1024 is offered, so old keys keep working, and MSE lets
 # the authentication key decrypt.
 #
-# `scripts/usbip-guest.sh` runs this on the Yubico identity: `ykman --reader`
+# `scripts/testing/usbip-guest.sh` runs this on the Yubico identity: `ykman --reader`
 # refuses the default one's reader ("PID must be provided for non-NFC").
 #
 #   tests/p11test/run.sh <out-dir>   # the JSONs land there, references untouched

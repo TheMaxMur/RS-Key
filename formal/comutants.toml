@@ -9,7 +9,7 @@
 # not is a measured abstraction gap — the exact place where "TLA+ green AND
 # tests green" stops meaning "the same system was checked twice".
 #
-# scripts/comutate.py owns the mechanics: `--lint` (a check-assurance.sh row) holds this
+# scripts/checks/comutate.py owns the mechanics: `--lint` (a check-assurance.sh row) holds this
 # file against the Mut_*.cfg roster in both directions, resolves every patch
 # anchor against the current tree, and floors the pending count; `run` applies
 # a patch in a throwaway worktree, runs the slice, and compares the verdict to

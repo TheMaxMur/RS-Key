@@ -2,7 +2,7 @@
 # Copyright (C) 2026 RS-Key contributors
 #
 # What links a REGISTERED SOURCE OWNER to the combined TrustZone binary, for
-# scripts/owner_binding_gate.py. Stage 11A work 4: a δC/Step owner named in
+# scripts/checks/owner_binding_gate.py. Stage 11A work 4: a δC/Step owner named in
 # assurance/token_refinement.toml is a claim about a function; until something
 # reads the image, nothing says that function is in the firmware that ships.
 #
@@ -63,7 +63,7 @@
 # semantics: an owner can be in the image, at a symbol this gate names, and
 # miscompiled. That obligation belongs to assurance/platform.toml's
 # PLAT-TOOLCHAIN-001, whose status is `pending` and whose discharge sentence
-# reads "Nothing in the tree bridges MIR to the image today"; scripts/release_gate.py
+# reads "Nothing in the tree bridges MIR to the image today"; scripts/checks/release_gate.py
 # refuses the same word off the reproducibility gate for the same reason. Naming
 # this file's subject `source->binary` would have closed that row in a `method`
 # field while the registry still holds it open.

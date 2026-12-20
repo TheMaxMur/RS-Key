@@ -322,10 +322,10 @@ fn reset_probe(data: &[u8]) {
 }
 
 /// One line per exec on stderr when `RSK_POWER_CUT_STATS` is set, for
-/// `scripts/fuzz-dimensions.py` to bucket over a whole corpus.
+/// `scripts/fuzz/fuzz-dimensions.py` to bucket over a whole corpus.
 ///
 /// A diagnostic, not a check. Nothing in this tree gates on fuzz coverage —
-/// `scripts/fuzz-coverage.sh` has no coverage floor at all — and a reporter that
+/// `scripts/fuzz/fuzz-coverage.sh` has no coverage floor at all — and a reporter that
 /// looks like a gate is worse than none, because someone eventually believes it.
 /// Wasefire computes the same log-bucket histograms in Rust; here the axes are
 /// printed and the bucketing is a script, which keeps the histogram testable and

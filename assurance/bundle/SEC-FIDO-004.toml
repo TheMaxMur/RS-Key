@@ -86,7 +86,7 @@ owners_untagged_producer = "crates/rsk-fido/src/seed.rs:342 — `put_sealed32(de
 owners_producer_reading = "the model names it and the code does not. MintPpuat (RSKeySecurityState.tla:726-731) is the ONLY action assigning `gate.ppuat = TRUE`, and its own comment cites `clientpin.rs:458-463, seed.rs:325-336` — so the module points at the two Rust sites, and neither carries a Refines tag of any kind. The sharpest form of it is six lines long: `clear_ppuat`, the function immediately below `ensure_ppuat` in the same file, DOES carry a tag (seed.rs:359, `Refines RSKeySecurityState!NoTokenAfterInvalidation — SEC-FIDO-003`). The producer is untagged next to a tagged destroyer. `git log -S` over seed.rs shows this property's tag was never there"
 # What the `rust` column measures, MEASURED rather than argued — see the two
 # mutation rows that drove it.
-rust_column_reading = "`assurance_gate.grep_word` matches the bare invariant name anywhere in a production file and returns FILE NAMES (scripts/assurance_gate.py:220-222), so `rust = 2` counts files that MENTION the invariant. Driven both ways: a SECOND tag inserted into reset.rs leaves the column at 2, and the tag added to seed.rs takes it to 3. So the missing producer tag costs the column exactly one, and the column is the only derivation in the tree where its absence could ever have shown — and it shows as a number one lower, never as a finding"
+rust_column_reading = "`assurance_gate.grep_word` matches the bare invariant name anywhere in a production file and returns FILE NAMES (scripts/checks/assurance_gate.py:220-222), so `rust = 2` counts files that MENTION the invariant. Driven both ways: a SECOND tag inserted into reset.rs leaves the column at 2, and the tag added to seed.rs takes it to 3. So the missing producer tag costs the column exactly one, and the column is the only derivation in the tree where its absence could ever have shown — and it shows as a number one lower, never as a finding"
 # The files the co-refutation patches touch, which the derived column cannot see.
 owners_co_refuted = ["crates/rsk-fido/src/reset.rs"]
 # The tests that kill the code twin, recorded here because they count in NO
@@ -118,7 +118,7 @@ clause_attribution = "read out of the five recorded counterexamples, not inferre
 
 [build]
 commit = "31c21a771734c1fc87f093c38125bffbee47c558"
-tree_state = "the recorded TLC rows were taken at b819ee5 and `git diff b819ee5..31c21a7 -- formal/*.tla formal/*.cfg formal/*.sh` is EMPTY, so they describe the model at this commit. The working tree was NOT clean while this was written: sibling bundle work was landing uncommitted edits across CHANGELOG.md, assurance/, docs/, scripts/ and formal/ throughout, and the untracked FORMAL_VERIFICATION_ROADMAP.md was present. Two of those touch this bundle's inputs and both were checked rather than assumed. `formal/RSKeySecurityState.tla`'s uncommitted diff is COMMENT-ONLY — two hunks at :45 and :169-170, one and two lines each side, both net-zero and both above line 200 — so nothing in that file shifted, every line number cited here was re-verified against the working tree, and the invariant still begins at :1777. New `PermWideMut_*` configurations arrived in formal/ mid-session and moved the assumption gate's arm counts; none of them names this invariant, so `cfgs` did not move. `formal/gen-configs.sh` gained 69 lines in the same window, and EVERY `gen-configs.sh:<line>` in this file is the WORKING-TREE number — the tree this bundle is committed in — rather than 31c21a7's: `formal/gen-configs.sh:75` and `:106` sit above the first insertion and did not move, while the four past line 200 — `:296-300`, `:305-307`, `:305-306` and `:305` — stood at lines 227-231, 236-238, 236-237 and 236 at that commit, 69 lines earlier in the file, and were re-taken by content. `build.commit` above stays at 31c21a7 all the same, and has to: `scripts/evidence_gate.py:515-546` dates a bundle by a commit git can resolve, and the commit that will carry this file does not exist while it is being written — so the field names the commit the TLC rows and the code twin were taken at, and the citations name the file a reader will open. The visible consequence is intended: once these formal/ inputs land in a commit that is not an ancestor of 31c21a7, the freshness axis reports this bundle behind them, which is that axis working and not a citation rotting. The code twin was driven in a worktree checked out at 31c21a7, not against the working tree. Every line number here was verified by CONTENT first; `scripts/citation_gate.py:368-374` now derives the evidence bundles into its corpus off the directory, so the ones it can resolve — `.rs`, `.sh` and `.txt` — are held by a gate as well"
+tree_state = "the recorded TLC rows were taken at b819ee5 and `git diff b819ee5..31c21a7 -- formal/*.tla formal/*.cfg formal/*.sh` is EMPTY, so they describe the model at this commit. The working tree was NOT clean while this was written: sibling bundle work was landing uncommitted edits across CHANGELOG.md, assurance/, docs/, scripts/ and formal/ throughout, and the untracked FORMAL_VERIFICATION_ROADMAP.md was present. Two of those touch this bundle's inputs and both were checked rather than assumed. `formal/RSKeySecurityState.tla`'s uncommitted diff is COMMENT-ONLY — two hunks at :45 and :169-170, one and two lines each side, both net-zero and both above line 200 — so nothing in that file shifted, every line number cited here was re-verified against the working tree, and the invariant still begins at :1777. New `PermWideMut_*` configurations arrived in formal/ mid-session and moved the assumption gate's arm counts; none of them names this invariant, so `cfgs` did not move. `formal/gen-configs.sh` gained 69 lines in the same window, and EVERY `gen-configs.sh:<line>` in this file is the WORKING-TREE number — the tree this bundle is committed in — rather than 31c21a7's: `formal/gen-configs.sh:75` and `:106` sit above the first insertion and did not move, while the four past line 200 — `:296-300`, `:305-307`, `:305-306` and `:305` — stood at lines 227-231, 236-238, 236-237 and 236 at that commit, 69 lines earlier in the file, and were re-taken by content. `build.commit` above stays at 31c21a7 all the same, and has to: `scripts/checks/evidence_gate.py:515-546` dates a bundle by a commit git can resolve, and the commit that will carry this file does not exist while it is being written — so the field names the commit the TLC rows and the code twin were taken at, and the citations name the file a reader will open. The visible consequence is intended: once these formal/ inputs land in a commit that is not an ancestor of 31c21a7, the freshness axis reports this bundle behind them, which is that axis working and not a citation rotting. The code twin was driven in a worktree checked out at 31c21a7, not against the working tree. Every line number here was verified by CONTENT first; `scripts/checks/citation_gate.py:368-374` now derives the evidence bundles into its corpus off the directory, so the ones it can resolve — `.rs`, `.sh` and `.txt` — are held by a gate as well"
 matrix_column = "firmware"
 cargo_features = "the default workspace feature set, with no feature flag added or removed — the code twin's slice is `cargo test -p rsk-fido` on that default, and no configuration here selects a build"
 board_knobs = "BOARD unset, LED_KIND unset, the default 4 MB layout — and nothing here reads any of the three, which is why the equivalence below is over the whole column set"
@@ -252,14 +252,14 @@ features = "none — the slice is `cargo test -p rsk-fido` on the default featur
 [[method]]
 obligation = "what the tag gate can and cannot see about which site owns this property"
 method = "exhaustive sweep"
-artifact = "scripts/assurance_gate.py over crates/rsk-fido/src/credmgmt.rs::authorized_by_ppuat and crates/rsk-fido/src/reset.rs::is_fido_gate_fid"
+artifact = "scripts/checks/assurance_gate.py over crates/rsk-fido/src/credmgmt.rs::authorized_by_ppuat and crates/rsk-fido/src/reset.rs::is_fido_gate_fid"
 bound_variants = 4
 stops_variants = "nothing by omission — four is every subset of the two tags and the sweep is exhaustive over them. What exhaustiveness cannot reach is a THIRD tag: a site that starts owning this property arrives outside the sweep"
 bound_tags = 2
 stops_tags = "which side of the implication a tag is on. The rule counts to one and the sweep measures that either tag alone clears it, so a tree whose only tag sits on a half that cannot falsify the invariant is still green"
 bound_owner_configurations = 9
 stops_owner_configurations = "any configuration outside the nine the rule reads. A tag is owed only for the invariants those nine check, so an invariant checked nowhere among them owes none"
-shipped_relation = "the sweep is over EVERY subset of the two tags — none, each alone, both — driven through `check_tags`, the gate's own entry point, with `production_rust` pointed at copies rather than at the tree, so nothing was edited. The rule it exercises is scripts/assurance_gate.py:1068-1077: for each of the nine OWNER_CFGS, every invariant that configuration checks must carry a Refines tag SOMEWHERE in production Rust. It is a count-to-one rule and the sweep is what makes that a measurement instead of a reading: either tag alone clears it, and the rule knows nothing about which side of the implication a tag is on"
+shipped_relation = "the sweep is over EVERY subset of the two tags — none, each alone, both — driven through `check_tags`, the gate's own entry point, with `production_rust` pointed at copies rather than at the tree, so nothing was edited. The rule it exercises is scripts/checks/assurance_gate.py:1068-1077: for each of the nine OWNER_CFGS, every invariant that configuration checks must carry a Refines tag SOMEWHERE in production Rust. It is a count-to-one rule and the sweep is what makes that a measurement instead of a reading: either tag alone clears it, and the rule knows nothing about which side of the implication a tag is on"
 cfg = "none"
 features = "none"
 
@@ -288,7 +288,7 @@ name = "rustc"
 version = "1.96.0 (ac68faa20 2026-05-25)"
 provenance = "flake.lock"
 invocation = "cargo test -p rsk-fido --target aarch64-apple-darwin, over a worktree carrying the BugPpuatIsAGate patch"
-environment = "nix develop; CARGO_TARGET_DIR pointed at the main build cache and RUSTFLAGS carrying the three soft-backend cfgs scripts/comutate.py:911-915 sets"
+environment = "nix develop; CARGO_TARGET_DIR pointed at the main build cache and RUSTFLAGS carrying the three soft-backend cfgs scripts/checks/comutate.py:911-915 sets"
 
 [[tool]]
 name = "cargo"
@@ -301,7 +301,7 @@ environment = "nix develop"
 name = "python"
 version = "3.13.13"
 provenance = "flake.lock"
-invocation = "python3 scripts/assurance_gate.py for the vector and the tag sweep; the four other gate lines the result group transcribes are their own scripts' audit() over this tree"
+invocation = "python3 scripts/checks/assurance_gate.py for the vector and the tag sweep; the four other gate lines the result group transcribes are their own scripts' audit() over this tree"
 environment = "nix develop"
 
 # ---- 5. Principal result -----------------------------------------------------
@@ -338,7 +338,7 @@ r_producer = "0 tags on the producer. The sole put_sealed32 of EF_PAUTHTOKEN car
 r_tag_gate = "the tag rule is count-to-one, driven four ways through check_tags: baseline green, credmgmt.rs stripped green, reset.rs stripped green, BOTH stripped RED with `NoAccessibleSecretWithoutGate: checked by Shipped.cfg but has no Refines tag in production Rust`. Narrow OWNER_CFGS by that one name and even the both-stripped arm goes green"
 r_rust_column = "the `rust` column is a file count: a second tag inside reset.rs leaves it at 2, the tag added to seed.rs takes it to 3"
 # THE GHOST LEDGER does not reach this property, and that is a result.
-g_ghost_ledger = "assurance/ghost_actions.toml lists CmBeginViaPpuat — with the why `a persistent grant record whose PIN is gone still opening the management surface -- E77` — but under NoAuthorizationBypass's ghost, because scripts/ghost_gate.py:64 holds one invariant name and says so. The route that writes THIS property's ghost, RSKeySecurityState.tla:1195, is owned by no ledger and held by no gate"
+g_ghost_ledger = "assurance/ghost_actions.toml lists CmBeginViaPpuat — with the why `a persistent grant record whose PIN is gone still opening the management surface -- E77` — but under NoAuthorizationBypass's ghost, because scripts/checks/ghost_gate.py:64 holds one invariant name and says so. The route that writes THIS property's ghost, RSKeySecurityState.tla:1195, is owned by no ledger and held by no gate"
 # WHAT HAS NO MACHINE-CHECKED SOURCE EVIDENCE AT ALL, said plainly.
 k_absent = "no bounded proof, no fuzz target and no tests/*.py exercises this invariant, and the obligation with nothing behind it is clause 3's PRODUCER half: that EF_PAUTHTOKEN cannot reach flash without EF_PIN already there. The tree states the reason itself — crates/rsk-fido/src/state_kani.rs:117-118, `a persistent pcmr grant is out of scope entirely — it lives in flash (EF_PAUTHTOKEN), not here`. What would close it is named and small: crates/rsk-fido/src/reset_assurance.rs:11 imports six FIDs and EF_PAUTHTOKEN is not one, and the delete projection at :173-178 has no arm for it, so ResetPersistentView cannot even represent the antecedent; the typed pair already exists on the other bridge as TokenPersistentView { pin_set, persistent_grant } over TOKEN_PERSISTENT_FIDS (crates/rsk-fido/src/state_assurance.rs:12-22), and no proof asserts the implication over that either"
 
@@ -424,7 +424,7 @@ sha256 = "13928ba3caee7642ada6584f3fcd795c3d23b596f97ec7edbd06c4d81dfca799"
 # slice id at all — and one needs no registry change because it reuses the id
 # SEC-FIDO-007's bundle uses for the same standing assumption. The three new
 # entries are proposed rather than written: `assurance/platform.toml` is not this
-# bundle's file, and `scripts/platform_gate.py:1894-1922` will be RED against every
+# bundle's file, and `scripts/checks/platform_gate.py:1894-1922` will be RED against every
 # `AS-F004-*` id below until the integrator merges them.
 
 [[assumption]]
@@ -471,7 +471,7 @@ registered = "yes — assurance/platform.toml PLAT-GRANT-002, pending. Written B
 id = "AS-F004-6"
 statement = "TLC is sound for this model and the recorded run is the one that ran; every mechanised verdict here except the code twin is TLC's, and none of them was produced for this bundle."
 kind = "tool TCB"
-discharger = "a pinned checker and a recorded artifact, plus a run record that cannot rot by hand. tlaplus 1.7.4 IS pinned by flake.lock and formal/run-tlc.sh records the jar's sha256 prefix; formal/runs.toml keeps each row's TLC-written banner beside the runner's own line and scripts/run_count_gate.py holds one against the other. What none of that discharges is the soundness of the checker, which is why the entry exists. Second half, and it is this bundle's own: the ten TLC artifacts here were COPIED from a byte-identical backup of the tier recorded at b819ee5, and `git diff b819ee5..31c21a7` over formal/*.tla, *.cfg and *.sh is empty, which is what makes them evidence about the model at this commit"
+discharger = "a pinned checker and a recorded artifact, plus a run record that cannot rot by hand. tlaplus 1.7.4 IS pinned by flake.lock and formal/run-tlc.sh records the jar's sha256 prefix; formal/runs.toml keeps each row's TLC-written banner beside the runner's own line and scripts/checks/run_count_gate.py holds one against the other. What none of that discharges is the soundness of the checker, which is why the entry exists. Second half, and it is this bundle's own: the ten TLC artifacts here were COPIED from a byte-identical backup of the tier recorded at b819ee5, and `git diff b819ee5..31c21a7` over formal/*.tla, *.cfg and *.sh is empty, which is what makes them evidence about the model at this commit"
 expressible = "no — a fact about a tool, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOOL-004, pending, whose supports already names SEC-FIDO-004; this bundle proposes extending its covers with slice:AS-F004-6"
 
@@ -564,17 +564,17 @@ reading = "read the assertion text and not the colour: `tear at 10 left a credMg
 [[mutation]]
 level = "gate"
 mutant = "the property's Refines tags removed, one at a time and then both, with `production_rust` pointed at the copies so the tree was never edited"
-invocation = "scripts/assurance_gate.py check_tags, driven four ways over the two tagged files"
+invocation = "scripts/checks/assurance_gate.py check_tags, driven four ways over the two tagged files"
 expected = "the rule to name the property when its owner is gone"
 verdict = "baseline green; credmgmt.rs stripped GREEN; reset.rs stripped GREEN; both stripped EXIT-worthy — `NoAccessibleSecretWithoutGate: checked by Shipped.cfg but has no Refines tag in production Rust`"
-fell = "scripts/assurance_gate.py:1068-1077, the both-ways rule between OWNER_CFGS' checked invariants and the tags in production Rust"
+fell = "scripts/checks/assurance_gate.py:1068-1077, the both-ways rule between OWNER_CFGS' checked invariants and the tags in production Rust"
 direction = "modelled"
 reading = "the two green arms are the result. The rule is count-to-one: either tag alone satisfies it, so it cannot see that one of the two is a consequent test, cannot see that the producer is untagged, and would stay green if the only surviving tag were the wrong one. This is the derivation in which a missing owner was ever going to show, and what it shows is a boolean about a file set."
 
 [[mutation]]
 level = "gate"
 mutant = "OWNER_CFGS narrowed by one name, with both tags already gone"
-invocation = "scripts/assurance_gate.py check_tags with Shipped.cfg dropped from OWNER_CFGS"
+invocation = "scripts/checks/assurance_gate.py check_tags with Shipped.cfg dropped from OWNER_CFGS"
 expected = "the finding to survive, because eight other owner configurations remain"
 verdict = "GREEN — the finding disappears entirely"
 fell = "nothing, which is the verdict: with Shipped.cfg out of the tuple no configuration in OWNER_CFGS checks this invariant, so the rule has nothing to say about it"
@@ -584,10 +584,10 @@ reading = "the whole tag obligation for this property hangs on one entry of a ni
 [[mutation]]
 level = "gate"
 mutant = "the derived `rust` column asked what a tag is worth — a SECOND tag inside an already-counted file, and the same tag on the untagged producer"
-invocation = "scripts/assurance_gate.py derive, with production_rust pointed at copies carrying one extra tag line"
+invocation = "scripts/checks/assurance_gate.py derive, with production_rust pointed at copies carrying one extra tag line"
 expected = "the column to move when an owner is added"
 verdict = "a second tag in reset.rs leaves rust = 2; the tag added to seed.rs takes it to rust = 3"
-fell = "scripts/assurance_gate.py:220-222, grep_word, which matches the bare name anywhere in a file and returns file names"
+fell = "scripts/checks/assurance_gate.py:220-222, grep_word, which matches the bare name anywhere in a file and returns file names"
 direction = "modelled"
 reading = "the column is a file count wearing an owner count's name, and this measures exactly what the missing producer tag costs: one, in a number, in a table, with no finding beside it. It also shows the direction the column cannot be wrong in — adding a tag to a file already counted cannot inflate it — which is why the error this bundle found is an UNDER-count and not a false claim."
 

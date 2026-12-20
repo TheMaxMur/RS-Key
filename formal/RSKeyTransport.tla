@@ -51,7 +51,7 @@
 (* Invalid reports and foreign CANCELs do not abandon the retained reply.    *)
 (* No formal mutation record stands behind these timing checks: the          *)
 (* co-refutation roster excludes liveness switches by design                  *)
-(* (scripts/comutate.py). Stated, not smuggled.                               *)
+(* (scripts/checks/comutate.py). Stated, not smuggled.                               *)
 (*****************************************************************************)
 EXTENDS Naturals
 

@@ -194,7 +194,7 @@ the HMAC-SHA1 + dynamic-truncation engine matches. The same control could not ru
 
 The three vendored suites — pico-fido's, the Gnuk-derived OpenPGP card one and
 ykman's `tests/device` — run on every pull request against `tools/emu`
-(`scripts/emu-suites.sh`), and what they are expected to fail is the ledger
+(`scripts/testing/emu-suites.sh`), and what they are expected to fail is the ledger
 above, entry by entry, rather than prose here. Read a run's own summary for the
 current counts; a number typed onto this page is a number that starts rotting the
 day it is written.

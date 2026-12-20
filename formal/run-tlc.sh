@@ -27,7 +27,7 @@ HEAP=${HEAP:-4g}
 OUT=${TLC_OUT:-out}
 STATES=${TLC_STATES:-states}
 
-# `--tiers` is a pure query -- scripts/assurance_gate.py reads it to hold every
+# `--tiers` is a pure query -- scripts/checks/assurance_gate.py reads it to hold every
 # .cfg against the tier union -- so it must answer without a jar, a JVM or a
 # lint pass. Everything else pays the toll.
 if [ "${1:-}" != "--tiers" ]; then
@@ -72,7 +72,7 @@ invariants_of() {
 # The invariant a MUTATION configuration says it targets, for the rows where
 # floors.txt says nothing: `gen-configs.sh` writes that one first under
 # INVARIANTS because TLC reports the first violated invariant and stops, and
-# scripts/verdict_gate.py reads the same block to decide solo attribution. So
+# scripts/checks/verdict_gate.py reads the same block to decide solo attribution. So
 # this is the generated relation being read, not a second column written by hand.
 derived_inv() { invariants_of "$1" | grep -v '^TypeOK$' | head -1; }
 
@@ -116,7 +116,7 @@ names_a_property() {
 # two `Mut_` rows was any of six and so was barely narrower than nothing.
 #
 # Registering the exception in `floors.txt` instead was tried and is REFUSED by
-# `scripts/verdict_gate.py`: an exact row in front of its class glob is the very
+# `scripts/checks/verdict_gate.py`: an exact row in front of its class glob is the very
 # shape it rejects, because nothing in the tree can tell first-match from
 # last-match. The header of `floors.txt` advertises that mechanism and its own
 # gate forbids it -- the gate wins.
@@ -144,7 +144,7 @@ twin_family() {
 
 # What the armed switches THEMSELVES target: each one's solo twin checks its own
 # invariant and `gen-configs.sh` writes that name first, so `derived_inv` over the
-# twin is the switch's target. It is the twin `scripts/verdict_gate.py` already
+# twin is the switch's target. It is the twin `scripts/checks/verdict_gate.py` already
 # searches for to decide a multi-target RED is attributable at all -- asked here
 # for the name rather than for its existence.
 twin_targets() {
@@ -363,7 +363,7 @@ one() {
 
 # --- the tiers -------------------------------------------------------------
 #
-# Membership lives here and nowhere else, the way scripts/kani.sh owns its own.
+# Membership lives here and nowhere else, the way scripts/testing/kani.sh owns its own.
 # The split is drawn by HEAP, not by taste: everything in `safety` runs at the
 # 4g default, while `Liveness.cfg` needs the 12g `floors.txt` gives it -- and a
 # hosted runner is where kani's `heavy` harness already died twice (19.9 GiB
@@ -373,8 +373,8 @@ one() {
 # `all` is still the union, so a local `./run-tlc.sh all` means what it always did.
 #
 # Each tier is a LIST function, and the run functions iterate it -- so `--tiers`
-# prints exactly what a run would execute, the way scripts/kani.sh does it, and
-# scripts/assurance_gate.py can hold every .cfg against the union without a
+# prints exactly what a run would execute, the way scripts/testing/kani.sh does it, and
+# scripts/checks/assurance_gate.py can hold every .cfg against the union without a
 # second copy of the membership.
 
 list_safety() {
@@ -463,7 +463,7 @@ list_liveness() {
 # holds the last observed run of this tier. No n can beat the heaviest single
 # configuration, which is what bounds the job's cap rather than the tier's sum. A
 # configuration `runs.toml` has never seen weighs 0 and lands in the lightest
-# shard; it is never dropped, which is the property `scripts/test_run_tlc.py`
+# shard; it is never dropped, which is the property `scripts/tests/test_run_tlc.py`
 # holds over the union of the shards.
 TLC_SHARD=${TLC_SHARD:-1/1}
 shard_i=${TLC_SHARD%%/*}

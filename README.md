@@ -217,7 +217,7 @@ PIV, OpenPGP, OATH — over sockets instead of USB, so the protocol test suites
 work with nothing plugged in:
 
 ```sh
-nix develop -c ./scripts/emu-suites.sh          # every suite that needs no board
+nix develop -c ./scripts/testing/emu-suites.sh          # every suite that needs no board
 cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --display
 ```
 

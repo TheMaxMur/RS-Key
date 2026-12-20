@@ -10,13 +10,13 @@
 //! firmware-behaviour change, several times a day here.
 //!
 //! So it is derived from the one place that binds it, which is the same place
-//! `scripts/bcd_gate.py` reads and the same rule: comment lines first, then the
+//! `scripts/checks/bcd_gate.py` reads and the same rule: comment lines first, then the
 //! binding. `tools/emu` is a detached workspace and cannot depend on `firmware`
 //! (thumbv8m-only), so the source is the interface — and a firmware that stops
 //! binding it fails this build with a message saying so, rather than serving a
 //! number nobody has checked since.
 
-/// The binding, character for character as `scripts/bcd_gate.py` writes it —
+/// The binding, character for character as `scripts/checks/bcd_gate.py` writes it —
 /// same name there, so a `git grep RELEASE_TEXT` lands on both readers and a
 /// rename breaks both at once instead of leaving one quietly reading a stale tree.
 const RELEASE_TEXT: &[u8] = b"let device_release: u16 = 0x";

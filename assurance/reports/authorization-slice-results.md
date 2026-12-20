@@ -27,10 +27,10 @@ to a different work item:
   *counts* — `@TraceSecurityActionsMin 22` — without asking which actions.
   A recording that swapped ten reached actions for ten others would pass;
 - **this page is itself the shape it warns about.** Five of its numbers sit in
-  the `` `NAME` (`value`) `` form `scripts/docs_constants.py` holds against the
+  the `` `NAME` (`value`) `` form `scripts/checks/docs_constants.py` holds against the
   code; the other forty-odd — every registry, matrix, threat, verdict, comutant
   and trace total — are copies beside a derivable gate, and no exit criterion
-  protects them. `scripts/citation_gate.py` does not scan `docs/`. Each is
+  protects them. `scripts/checks/citation_gate.py` does not scan `docs/`. Each is
   reproducible from a command named in the section that states it, which is the
   most a design page can offer; making them derived is a sweep this page is not.
 
@@ -43,11 +43,11 @@ present-tense claims are now false, and each was made false deliberately:
 - *"the retry budget, the soft lock, the reset window and the walk owner have no
   ledger anywhere"* — they have one.
   `assurance/token_refinement.toml` gained three **guard** axes beside its three
-  writer axes, derived rather than listed, and `scripts/token_refinement_gate.py`
+  writer axes, derived rather than listed, and `scripts/checks/token_refinement_gate.py`
   holds 4 walk sites, 12 soft-lock sites and 2 reset-window sites both ways. The
   soft-lock scan reaches `crates/rsk-device` and `firmware/` because
   `FidoState::pin_lock` has **zero** callers inside `rsk-fido`;
-- *"nothing in the tree compares the sentence to the set"* — `scripts/ghost_gate.py`
+- *"nothing in the tree compares the sentence to the set"* — `scripts/checks/ghost_gate.py`
   does. 21 actions, 24 routes, and routes rather than names because three actions
   record twice;
 - *"0 of the 67 `slice` invocations run `cargo kani`"* — one does.
@@ -56,7 +56,7 @@ present-tense claims are now false, and each was made false deliberately:
   refused by name rather than counted as a kill.
 
 The raw evidence is `assurance/bundle/SEC-FIDO-001.toml`, held to stage 1A's
-ten-group contract by `scripts/bundle_gate.py`, with every log it points at
+ten-group contract by `scripts/checks/bundle_gate.py`, with every log it points at
 committed beside it under `assurance/bundle/logs/`. Two numbers from it are worth
 repeating here because they answer questions this page could only pose:
 

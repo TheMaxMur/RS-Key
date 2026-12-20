@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
-# NIST ACVP ML-KEM-768 keyGen (FIPS 203). Written by scripts/acvp_vectors.py.
+# NIST ACVP ML-KEM-768 keyGen (FIPS 203). Written by scripts/generators/acvp_vectors.py.
 # Source: usnistgov/ACVP-Server v1.1.0.43 (975de31eb83d87039ec88934fdc47d8c312b892d),
 #   gen-val/json-files/ML-KEM-keyGen-FIPS203/internalProjection.json, sha256 d7a62a2c3476957f56dd8d24f9004ea6776ccfe995ffe71a65bb9506dc9c7b1b.
 # Kept: ML-KEM-768 keyGen/encapsulation/decapsulation; NIST's notice in LICENSE.

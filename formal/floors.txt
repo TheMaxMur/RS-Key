@@ -80,7 +80,7 @@ Lattice.cfg                          GREEN   8306
 \* PIV/OpenPGP retry counters. A third of the measured distinct count is the
 \* floor, the same rule as its siblings; the measurement itself is the results
 \* table's, and is not copied here because at this size a second copy of it is
-\* what the value rule of scripts/run_count_gate.py exists to refuse.
+\* what the value rule of scripts/checks/run_count_gate.py exists to refuse.
 Policies.cfg                         GREEN   110000
 \* The administrative surface (RSKeyAdminSurface): 8 distinct -- a 3-capability
 \* mask whose properties are step ghosts, so the space IS the mask's power set.
@@ -245,7 +245,7 @@ Fairness.cfg                         GREEN   4838141
 \* The reason is compared too, and where these rows say nothing the runner derives
 \* it -- see `run-tlc.sh`. Registering an exception here for the one configuration
 \* the derivation cannot predict was tried and REFUSED: an exact row in front of
-\* its class glob is exactly what `scripts/verdict_gate.py` rejects, because
+\* its class glob is exactly what `scripts/checks/verdict_gate.py` rejects, because
 \* nothing in this tree can tell first-match from last-match. The header above
 \* advertises that mechanism; the gate forbids it, and the gate wins.
 \* THE HISTORICAL FAMILY IS SPELT OUT AND NOT A GLOB, because its members no
@@ -294,7 +294,7 @@ SoloClause_*.cfg                     RED     -
 \* finished, not that it watched anything. Each of these arms ONE switch at that
 \* configuration's own constants, solo-style, and solo is not a preference here:
 \* the runner derives the expected reason only where a single switch is armed,
-\* and scripts/verdict_gate.py otherwise falls back to a TWIN search that would
+\* and scripts/checks/verdict_gate.py otherwise falls back to a TWIN search that would
 \* find the NARROW `Solo_` sibling of the same switch and attribute a run at this
 \* scope to a run at that one. The BootCarryMut_* row below records the same
 \* reasoning for the same shape. There is deliberately no narrow twin at these

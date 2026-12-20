@@ -47,7 +47,7 @@ only `firmware`, `firmware-ns`, `rsk-wipe` and — on the device target, for SRA
 link-section attributes — `rsk-rsa` lift the denial at their crate root. The build scripts
 lift it at their one `set_var` statement. Which file and site inside those
 crates is this page's business, held against the tree by
-`scripts/platform_gate.py`. Every `unsafe` block and `unsafe impl` also carries a
+`scripts/checks/platform_gate.py`. Every `unsafe` block and `unsafe impl` also carries a
 `// SAFETY:` comment, which `clippy::undocumented_unsafe_blocks` refuses to build
 without.
 

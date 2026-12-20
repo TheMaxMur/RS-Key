@@ -28,7 +28,7 @@ the mdBook site.
 | `phy-record.svg` | EF_PHY TLV record + a worked three-record example | original — from `crates/rsk-phy/src/lib.rs` |
 | `cred-box.svg` | FIDO credential box + 42-byte resident id byte layout | original — from `crates/rsk-fido/src/credential.rs` |
 | `boot-flow.svg` | Boot sequence: bootrom → provision (pre-attach) → serve | original — from `firmware/src/main.rs` |
-| `crate-graph.svg` | Crate dependency layers (binaries → composition roots → applets → shared records → platform → crypto facade → algorithms) | **generated** — `python scripts/crate_graph.py`, from the workspace `Cargo.toml` manifests; the gate fails when it is stale |
+| `crate-graph.svg` | Crate dependency layers (binaries → composition roots → applets → shared records → platform → crypto facade → algorithms) | **generated** — `python scripts/checks/crate_graph.py`, from the workspace `Cargo.toml` manifests; the gate fails when it is stale |
 | `otp-fuse-map.svg` | OTP rows RS-Key provisions, by page + write path | original — from `tools/rsk/otp.py` / `secureboot.py` |
 | `secure-boot-chain.svg` | Host sign → BOOTSEL flash → bootrom verify chain | original — from `production.md` / `picotool seal` |
 | `rollback-timeline.svg` | 48-bit rollback thermometer + boot decision | original — from `anti-rollback.md` |

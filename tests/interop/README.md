@@ -81,7 +81,7 @@ Other platforms (move the two keys there and re-run the same three commands):
 
 `baseline/yubikey-5.8.0.json` is a YubiKey 5C NFC, firmware 5.8.0, captured in
 factory state — no FIDO PIN, no resident credentials — and frozen, so the
-differential runs without the key: `scripts/emu-suites.sh` diffs a fresh emulator
+differential runs without the key: `scripts/testing/emu-suites.sh` diffs a fresh emulator
 against it on every run, and a maintainer with only an RS-Key board can diff the
 board against it (capture the board with `--baseline` too, so both sides are
 reduced the same way).

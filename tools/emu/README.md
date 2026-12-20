@@ -231,7 +231,7 @@ because USB/IP is network-transparent.
 
 All of that in one command — including the two identities, since `73`, `77` and
 p11test want the Yubico one and the rest must not have it — is
-`scripts/usbip-suites.sh`, which is also what CI runs. It boots a guest that owns
+`scripts/testing/usbip-suites.sh`, which is also what CI runs. It boots a guest that owns
 a `vhci_hcd` (`nix build .#usbip-vm`) because a GitHub-hosted runner cannot be
 one, and keeps the emulators outside it on the VM host. All seven run: `02`,
 `61`, `65`, `73`, `77`, the pico-fido conformance suite and OpenSC's p11test.
@@ -325,7 +325,7 @@ python tests/emu.py tests/10_fido_getinfo.py
   core is. `--rom` boots another bootrom (the A2's, say); the default is the A4
   one picoem pins, read from its checkout.
 
-Against the tests/emu.py sweep of `scripts/emu-suites.sh` — the default,
+Against the tests/emu.py sweep of `scripts/testing/emu-suites.sh` — the default,
 reset-window, PIN and Yubico-identity sessions — the image passes the same 54
 suites the applet backend passes and refuses the same 11. It is still not
 silicon: each model goes as deep as the bootrom and the image reach, and the
@@ -473,7 +473,7 @@ in both byte orders, for a nontrivial divisor of the returned 2048-, 3072- or
 SRAM dumps and private factors are not saved. All three sizes run in PIV and
 OpenPGP, with independent signature verification after each generation.
 
-`nix develop -c ./scripts/image-suites.sh <new-output-directory>` builds the
+`nix develop -c ./scripts/testing/image-suites.sh <new-output-directory>` builds the
 current no-touch firmware and its partition table, builds the emulator with
 assertions enabled, then runs the TrustZone, `basic`, `stack`, `operations`,
 `cuts` and OTP seal checks.
@@ -492,7 +492,7 @@ Run it in an isolated x86_64 Linux VM as root, with `vhci_hcd` and a matching
 does not install the kernel utilities. Build a no-touch, partitioned fixture:
 
 ```sh
-nix develop -c ./scripts/image-suites.sh target/picoboot-fixture
+nix develop -c ./scripts/testing/image-suites.sh target/picoboot-fixture
 nix develop
 sudo modprobe vhci-hcd
 sudo env PATH="$PATH" LD_LIBRARY_PATH="$LD_LIBRARY_PATH" \
@@ -523,7 +523,7 @@ The host builds the emulator and a partitioned no-touch ELF; the guest owns
 the image processes, loopback USB/IP endpoints and virtual block devices.
 The host stages picoem's pinned A4 ROM after checking its SHA256; both reports
 record that ROM hash.
-`nix develop -c ./scripts/usbip-suites.sh <new-output-directory>` runs the
+`nix develop -c ./scripts/testing/usbip-suites.sh <new-output-directory>` runs the
 same job locally on Linux. Omitting the directory retains evidence under
 `target/`. CI uploads reports and logs, including failures, without flash,
 OTP or executable fixtures. This remains separate from the default `image` job.

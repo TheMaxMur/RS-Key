@@ -60,7 +60,7 @@ single-FID harness can see it.
 
 `FID_PRESENT_BYTES` is 3 under `cfg(kani)`, against a shipped width of one bit
 per FID over the whole `0x0000..=0xFFFF` space — 8 KiB. Measured at that full width, the writing harnesses cost 149 s, 273 s,
-302 s, 520 s and 794 s — two of them over `scripts/kani.sh`'s 5-minute FAST cap,
+302 s, 520 s and 794 s — two of them over `scripts/testing/kani.sh`'s 5-minute FAST cap,
 whose own rule is to move the crate to SLOW rather than raise the cap, and that
 would have taxed the four 0.5-second `powercut` rules for this pilot's
 arithmetic. At three bytes every one of the six runs in 0.04–0.08 s and the whole
@@ -324,7 +324,7 @@ the aborting tree too.
 saying whether its fid can carry a head, and each saying whether discarding the
 answer is an allowed best-effort wipe there or a device reporting success over
 something still in flash. The roster under those decisions is **derived**, not
-stored: `scripts/deleter_gate.py` reads the tree for the sites, the verbs and
+stored: `scripts/checks/deleter_gate.py` reads the tree for the sites, the verbs and
 whether each statement reads or discards the `Result`, and holds the file to that
 in both directions, so a new caller arriving unaudited or a `must-read` site
 quietly becoming a `let _ =` reddens the `delete-caller dispositions` row. It

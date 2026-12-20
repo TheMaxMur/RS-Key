@@ -4,7 +4,7 @@
 # The half of the property × build-configuration matrix no derivation can
 # produce: what each cell's disposition IS. The axes are NOT here — columns come
 # out of nix/firmware.nix, firmware/Cargo.toml and firmware/boards/, rows out of
-# assurance/properties.toml, and scripts/matrix_gate.py derives both on every
+# assurance/properties.toml, and scripts/checks/matrix_gate.py derives both on every
 # run. A roster written down twice is a roster that rots; assurance/crates.toml's
 # header records the draft that enumerated crates from memory and missed four.
 #
@@ -263,7 +263,7 @@ build", and `release-build.yml` refuses to create a release carrying one. \
 #
 # EVERY QUESTION NAMES AN OWNER AND A ROUTE OUT — roadmap §6 stage 0's last exit
 # bullet, which asks for an owner and a decision, or a deferral with a review
-# point. `owner` is scripts/platform_gate.py's four-role vocabulary, borrowed
+# point. `owner` is scripts/checks/platform_gate.py's four-role vocabulary, borrowed
 # rather than re-picked: that file chose it because "someone should look at this"
 # names nobody, which is the same reason it is wanted here, and a second
 # vocabulary would be two answers to one question. `maintainer` is the role that
@@ -423,7 +423,7 @@ against the default door. The run is NAMED here because the sentence it \
 replaces was not: `is 493 passed and 176 FAILED`, present tense, no commit, \
 no date, over a suite that grows most weeks — a measurement written as a \
 property of the column. The commit IS the date and is deliberately the only \
-half written here: git dates a sha exactly, and `scripts/run_count_gate.py` \
+half written here: git dates a sha exactly, and `scripts/checks/run_count_gate.py` \
 refuses a second copy of a day its generated regions already print — the \
 tier-run table of `assurance/reports/assurance-vector.md` prints this one, and typing it \
 again here reddens that row (driven, EXIT=1). Write the target the way \

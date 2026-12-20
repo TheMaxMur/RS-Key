@@ -299,7 +299,7 @@ fn a_code_an_older_build_stored_still_opens_the_applet() {
     assert_eq!(validate(&mut app, &mut fs, &secret), Sw::OK);
 }
 
-// The two below were derived by co-refutation (`scripts/comutate.py`), which
+// The two below were derived by co-refutation (`scripts/checks/comutate.py`), which
 // re-injects each model mutant into the Rust and demands a red slice. Three of
 // this file's rules came back GREEN under the injection: the removal gate and
 // both directions of a refused VALIDATE were held by the model alone.

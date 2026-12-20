@@ -5,7 +5,7 @@
 # exists for: NO CRATE FALLS OUT SILENTLY. The first two drafts of the formal-
 # verification roadmap enumerated subsystems from memory of findings and missed
 # four crates — including the second-largest in the tree. A ledger written from
-# memory is how that happens; scripts/assurance_gate.py holds this one against
+# memory is how that happens; scripts/checks/assurance_gate.py holds this one against
 # Cargo.toml in both directions instead.
 #
 # Classes and what each obliges:
@@ -101,7 +101,7 @@ class = "state-partial"
 model = "RSKeyStore"
 gap = "the Storage contract it implements — atomic append, an enumeration-completeness flag — is taken as RSKeyStore's backend assumption; the two-partition counter/main ring, is_counter_fid routing, wear and page reclaim, and compact are backend mechanics the model abstracts. Storage v2 authentication, complete-set authority, root migration and attended legacy import are outside this model; authenticated_store and native fault tests exercise those concrete mechanisms. Program/erase readback, a committed mutation followed by an error, and multi-fault recovery are held by real-backend controls rather than that model's pre-commit-refusal arm."
 # Which of the six the `gap` sentence names are OBLIGATIONS, one candidate each
-# for scripts/platform_gate.py. The list is here and not there so that deleting a
+# for scripts/checks/platform_gate.py. The list is here and not there so that deleting a
 # `PLAT-STORE-*` row from assurance/platform.toml alone goes red instead of green;
 # a note that anchors nothing is what these were before fff3b38.
 # `wear-and-reclaim` and `compact` are named in the gap and deliberately absent:

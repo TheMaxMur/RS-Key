@@ -3,7 +3,7 @@
 //! Wycheproof's RSA PKCS#1 v1.5 vectors: cases built to break an implementation
 //! rather than confirm it — bad padding in every position, special-case and
 //! malformed ciphertexts, weak parameters. They live in `third_party/wycheproof/`
-//! under Apache-2.0, written by `scripts/wycheproof_vectors.py`, whose header
+//! under Apache-2.0, written by `scripts/generators/wycheproof_vectors.py`, whose header
 //! lines name the upstream commit and what was kept. Dev-only, like
 //! [`crate::vectors`]: this crate's tests sign with them and `rsk-openpgp`'s
 //! decipher with them.

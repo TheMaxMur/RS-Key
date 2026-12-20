@@ -88,7 +88,7 @@ replug. It refuses tests that need raw USB or physical effects, with a reason
 and exit status 77.
 
 ```sh
-nix develop -c ./scripts/emu-suites.sh
+nix develop -c ./scripts/testing/emu-suites.sh
 ```
 
 That runner starts clean stores for separate sessions, runs applicable
@@ -117,7 +117,7 @@ the gateway ABI. Loading an ELF this way leaves production signature
 enforcement and physical bus behavior for board tests.
 
 ```sh
-nix develop -c ./scripts/image-suites.sh
+nix develop -c ./scripts/testing/image-suites.sh
 ```
 
 The runner builds an ordinary no-touch image and separately builds
@@ -164,7 +164,7 @@ To connect a virtual key to your own VM, see
 
 `rsk-emu --usbip` exports a USB device to Linux. A guest using `vhci_hcd`
 can run libusb, HID and PC/SC clients through the normal OS stack.
-`scripts/usbip-suites.sh` runs the USB-dependent suites in that setup.
+`scripts/testing/usbip-suites.sh` runs the USB-dependent suites in that setup.
 This covers host enumeration and client binding that the socket shim
 bypasses. The controller and link are still modeled. Use a physical
 device for electrical behavior, real power cycles and on-device timing.
@@ -338,9 +338,9 @@ whether a rejected command changed state or recovery exposed an object
 that had already been removed.
 
 ```sh
-nix develop .#fuzz -c ./scripts/fuzz-all.sh
-nix develop .#fuzz -c ./scripts/miri-all.sh --smoke
-nix develop .#fuzz -c ./scripts/miri-all.sh
+nix develop .#fuzz -c ./scripts/fuzz/fuzz-all.sh
+nix develop .#fuzz -c ./scripts/testing/miri-all.sh --smoke
+nix develop .#fuzz -c ./scripts/testing/miri-all.sh
 ```
 
 The `fuzz` workflow runs every target for 30 seconds on each push to
@@ -405,7 +405,7 @@ the counts and missing conditions for each profile.
 
 The fuzz union counts each repository source line once when any target
 reaches it. The denominator includes vendored code. With the reports from
-one profile in `fuzz/coverage/`, run `python scripts/fuzz-union.py` to
+one profile in `fuzz/coverage/`, run `python scripts/fuzz/fuzz-union.py` to
 recompute it. Individual target reports also record region coverage.
 
 #### Firmware and native components
@@ -469,7 +469,7 @@ CARGO_TARGET_DIR=target/coverage-branch cargo llvm-cov --branch \
 ```
 
 For condition outcomes, run
-`nix develop .#fuzz -c ./scripts/metrics.sh --coverage`. Set
+`nix develop .#fuzz -c ./scripts/metrics/metrics.sh --coverage`. Set
 `COVERAGE_PROFILE` to a declared feature profile for a separate report.
 The [host-profile audit](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/coverage-current.md)
 records measured counts and accounts for uncovered outcomes, lines and
@@ -484,7 +484,7 @@ an invalid PIN, short-circuiting skips `presence`. A skipped operand gives
 no observed value for that operand.
 
 ```sh
-nix develop -c ./scripts/mcdc.sh
+nix develop -c ./scripts/testing/mcdc.sh
 ```
 
 The script builds the pinned, patched Supercov in a fresh source copy and
@@ -507,7 +507,7 @@ and [source-decision report](https://github.com/TheMaxMur/RS-Key/blob/main/assur
 A mutation deliberately changes a condition or removes a check. A surviving
 mutation prompts a review of whether the changed behavior is observable,
 whether a case is missing, and whether the relevant target even ran.
-`scripts/mutants-container.sh` runs the host mutation suite. For a crate
+`scripts/mutants/mutants-container.sh` runs the host mutation suite. For a crate
 change, `--in-diff HEAD` limits the run to the working diff. On pull requests to
 `develop` and `main`, the `mutants-pr` status requires both mutation checks. The
 baseline check compares the accepted entries against the generated lists on the
@@ -551,8 +551,8 @@ with `cargo install --locked kani-verifier --version <pin>`, then run
 bundle. Run the pull-request tiers from the repository root.
 
 ```sh
-./scripts/kani.sh pr
-./scripts/kani.sh state
+./scripts/testing/kani.sh pr
+./scripts/testing/kani.sh state
 ```
 
 A harness for the APDU dispatcher checks pairs of short APDUs for
@@ -576,7 +576,7 @@ into Rust and expects a named test to fail for the matching reason.
 ```sh
 nix develop -c ./formal/run-tlc.sh safety
 nix develop -c ./formal/run-tlc.sh liveness
-nix develop -c python scripts/comutate.py run
+nix develop -c python scripts/checks/comutate.py run
 ```
 
 ### Formal claims — what is and is not verified

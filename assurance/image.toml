@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 #
-# What the linked combined Secure/Non-secure image may contain, for `scripts/elf_gate.py`.
+# What the linked combined Secure/Non-secure image may contain, for `scripts/checks/elf_gate.py`.
 # HAND-WRITTEN FIELDS ONLY: which ELF, which sections may be writable AND
 # executable, which allocator symbols the image is allowed to define, and which
 # section carries the vector table. Where the segments land, whether they fit the
@@ -41,7 +41,7 @@ vector_section = ".vector_table"
 # names the compiler on the PATH — the one that WOULD build it. Measured on this
 # profile at `9cafee7`: 165 compile units, 164 from the pinned rustc and ONE from
 # a 2021 nightly, the prebuilt `cortex-m` `asm/lib.rs` blob that ships as an
-# object and is never recompiled. `scripts/ct_gate.py` publishes the MAJORITY
+# object and is never recompiled. `scripts/checks/ct_gate.py` publishes the MAJORITY
 # producer as "built by" and claimed the set was held here while nothing held it,
 # so a third compiler could arrive through a dependency and be invisible to both.
 #

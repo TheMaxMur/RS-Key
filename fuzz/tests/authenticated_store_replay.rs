@@ -31,7 +31,7 @@ fn bound_pin_and_hotp_cuts_cover_append_rollover_and_live_replay() {
 }
 
 /// The deterministic `V2H1` histories. They mirror `authenticated_store_sequences`
-/// in `scripts/external_corpus.py`; each reaches one stateful transition in the
+/// in `scripts/fuzz/external_corpus.py`; each reaches one stateful transition in the
 /// v2 store. Not under Miri: `initialize_blank`/`administer` costs minutes per seed.
 #[cfg(not(miri))]
 #[test]

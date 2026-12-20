@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 #
-# The constant-time sites `scripts/ct_gate.py` reads out of the shipped ELF, and
+# The constant-time sites `scripts/checks/ct_gate.py` reads out of the shipped ELF, and
 # what each first-party caller of one IS. HAND-WRITTEN FIELDS ONLY: a site's id,
 # symbol, class and statement, and a caller's symbol and the protocol surface it
 # stands for. Everything else — how many copies of a site the image carries,

@@ -161,7 +161,7 @@ stops_symbolic_booleans = "every field of `FidoState` the projection does not ca
 bound_covers = 1
 stops_covers = "every witness but the one. This harness's single `kani::cover!` says its own antecedent is satisfiable and nothing about any other valuation"
 bound_feature_arms = 1
-stops_feature_arms = "the arm this clause is about. `scripts/kani.sh` selects `-p rsk-fido --features kani-soft`, so the proof runs on the default build only; nothing bounded is proved about the build where the record's presence inverts"
+stops_feature_arms = "the arm this clause is about. `scripts/testing/kani.sh` selects `-p rsk-fido --features kani-soft`, so the proof runs on the default build only; nothing bounded is proved about the build where the record's presence inverts"
 shipped_relation = "AND THE ASSERTION IS IMPLIED BY THE PARENT HARNESS on the tree as it stands, which this bundle says rather than presenting an independent proof: all four harnesses assume `well_formed(pre)`, take the same one symbolic step, and `well_formed` ends in the conjunction (crates/rsk-fido/src/reset_assurance.rs:267), so `well_formed(post)` already gives this clause. What the harness adds is its own cover and a signal if the conjunction ever loses a conjunct. The α is ALSO not the model: its consequent is `persistent.always_uv`, the record's presence, where the TLA+ consequent is the flag — the same fact only while the compiled default is off"
 cfg = "kani"
 features = "kani-soft"
@@ -238,7 +238,7 @@ environment = "nix develop"
 name = "cargo-kani"
 version = "0.67.0"
 provenance = "NOT in flake.lock and not packaged in nixpkgs; installed with `cargo install --locked kani-verifier`, the version being a workflow variable. Measured in the devshell with `cargo kani --version`. PLAT-TOOL-003 is the registry row that says so"
-invocation = "scripts/kani.sh state, whose roster is `STATEFUL=\"rsk-fido rsk-fs\"` at scripts/kani.sh:122 and which selects `--features kani-soft`"
+invocation = "scripts/testing/kani.sh state, whose roster is `STATEFUL=\"rsk-fido rsk-fs\"` at scripts/testing/kani.sh:122 and which selects `--features kani-soft`"
 environment = 'RUSTFLAGS=--cfg sha2_backend="soft" --cfg poly1305_force_soft --cfg sha1_force_soft'
 
 [[tool]]
@@ -252,7 +252,7 @@ environment = "nix develop"
 name = "python"
 version = "3.13.13"
 provenance = "flake.lock; measured in the devshell with `python3 --version`"
-invocation = "python3 scripts/bundle_gate.py and the four sibling gates, and `bundle_gate.gate_corpus()` for the five transcribed lines"
+invocation = "python3 scripts/checks/bundle_gate.py and the four sibling gates, and `bundle_gate.gate_corpus()` for the five transcribed lines"
 environment = "nix develop"
 
 # ---- 5. Principal result -----------------------------------------------------
@@ -347,7 +347,7 @@ sha256 = "7fd0e161123d9a68075df4bc35aa3cced6a78e19672f8f92ffef4038f9b20160"
 # ELEVEN rows, and EIGHT of them reuse an id an entry of assurance/platform.toml
 # already claims — the parent bundle's rule, that a fresh id for a standing
 # assumption creates a candidate no entry claims. THREE are new and specific to
-# this clause: AS-AUV-1, AS-AUV-2, AS-AUV-3. `python3 scripts/platform_gate.py`
+# this clause: AS-AUV-1, AS-AUV-2, AS-AUV-3. `python3 scripts/checks/platform_gate.py`
 # is RED on those three until an integrator registers them; the proposal is in
 # the report accompanying this bundle, and every proposed entry is
 # `discharge_owner = "contributor"`, because a maintainer-owned row would owe a
@@ -432,7 +432,7 @@ registered = "yes — assurance/platform.toml PLAT-TOOL-004, pending, whose cove
 id = "AS-RESET-7"
 statement = "Kani/CBMC is sound for the arithmetic this clause's harness bounds, and the solver that ran is the pinned one — which for cargo-kani means a version number in a workflow file and not a hash in flake.lock."
 kind = "tool TCB"
-discharger = "a pinned toolchain and a recorded tool hash, and the second does not exist: no hash of cargo-kani or of the CBMC/SAT bundle it fetches is written down anywhere. The version was measured in the devshell and is 0.67.0 — and it IS bound, by three KANI_VERSION literals scripts/kani_gate.py holds against assurance/reports/testing-evidence.md:667. `nothing in the tree binds it`, which this field said before, was the retired half of PLAT-TOOL-003 and was false"
+discharger = "a pinned toolchain and a recorded tool hash, and the second does not exist: no hash of cargo-kani or of the CBMC/SAT bundle it fetches is written down anywhere. The version was measured in the devshell and is 0.67.0 — and it IS bound, by three KANI_VERSION literals scripts/checks/kani_gate.py holds against assurance/reports/testing-evidence.md:667. `nothing in the tree binds it`, which this field said before, was the retired half of PLAT-TOOL-003 and was false"
 expressible = "no — a fact about a tool, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOOL-003, pending, whose covers carries slice:AS-RESET-7; its supports names SEC-FIDO-006B now, since this row's BOUNDED status rests on that solver"
 
@@ -515,7 +515,7 @@ reading = "carried as the negative half of ownership: three switches are credite
 [[mutation]]
 level = "code"
 mutant = "BugResetGatesFirst as a source patch: the two `sweep` lines of crates/rsk-fido/src/reset.rs:127-128 exchanged, which is exactly the model switch"
-invocation = "the slice formal/comutants.toml:348 declares — cargo test -p rsk-fido — driven by scripts/comutate.py, not re-driven for this bundle"
+invocation = "the slice formal/comutants.toml:348 declares — cargo test -p rsk-fido — driven by scripts/checks/comutate.py, not re-driven for this bundle"
 expected = "killed, per formal/comutants.toml:349"
 verdict = "recorded `killed`; `assurance_gate.co_refuted` credits it to this clause because SoloClause_ResetKeepsTheAlwaysUvGate.cfg is a solo-style configuration showing it break the clause, which is the whole of this row's `co = 1`"
 fell = "the unit suite of rsk-fido, at whichever tests the recorded run names; this bundle did not re-drive the patch and does not claim to know which assertion fell"

@@ -1,4 +1,4 @@
-# Wycheproof (hkdf-sha512.txt). Written by scripts/wycheproof_vectors.py; do not edit.
+# Wycheproof (hkdf-sha512.txt). Written by scripts/generators/wycheproof_vectors.py; do not edit.
 # Source: C2SP/wycheproof 3fa63dd0344abb611f1fb1d77e119938603ea230,
 #   testvectors_v1/hkdf_sha512_test.json, sha256 bb9a21f4e86041caf5d7792b030349f8ff289087f195b2fbc0fc0afc39deca6f
 # Kept: every case, including output-length overflow; 83 of 83 cases.

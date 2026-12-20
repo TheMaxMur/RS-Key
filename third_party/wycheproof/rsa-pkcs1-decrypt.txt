@@ -1,4 +1,4 @@
-# Wycheproof (rsa-pkcs1-decrypt.txt). Written by scripts/wycheproof_vectors.py; do not edit.
+# Wycheproof (rsa-pkcs1-decrypt.txt). Written by scripts/generators/wycheproof_vectors.py; do not edit.
 # Source: C2SP/wycheproof 3fa63dd0344abb611f1fb1d77e119938603ea230,
 #   testvectors_v1/rsa_pkcs1_2048_test.json, sha256 28466c4390f1f8943754a990ba36397ebbac628117d91b57f87e1ba200b932f3
 #   testvectors_v1/rsa_pkcs1_3072_test.json, sha256 c85a9f9d431789e1b9243bdc7d71bf0160ee5a5b40be2e1ada892b98e21eb4ab

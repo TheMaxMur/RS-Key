@@ -270,7 +270,7 @@ features = "none"
 [[method]]
 obligation = "the code twin: what the `co = 1` column credits, which configuration attributes it, and what the killing assertion is actually about"
 method = "mutation"
-artifact = "formal/comutants.toml::BugStateResetAfterWipe + scripts/comutate.py::solo_invariants + crates/rsk-fido/src/reset_tests.rs::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed"
+artifact = "formal/comutants.toml::BugStateResetAfterWipe + scripts/checks/comutate.py::solo_invariants + crates/rsk-fido/src/reset_tests.rs::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed"
 bound_patch_hunks = 2
 stops_patch_hunks = "any defect the two hunks cannot express. They move one call behind another in the shipped file, which is the historical regression and not the class it belongs to"
 bound_patched_files = 1
@@ -330,7 +330,7 @@ environment = "nix develop"
 name = "python"
 version = "3.13.13"
 provenance = "flake.lock"
-invocation = "python3 over scripts/bundle_gate.py, scripts/assurance_gate.py and scripts/comutate.py — the five gate derivations the result group transcribes, the cfg-exclusion measurement in `owners_tag_reading`, the trace measurement in `t_trace`, and every mutation row of level `gate`"
+invocation = "python3 over scripts/checks/bundle_gate.py, scripts/checks/assurance_gate.py and scripts/checks/comutate.py — the five gate derivations the result group transcribes, the cfg-exclusion measurement in `owners_tag_reading`, the trace measurement in `t_trace`, and every mutation row of level `gate`"
 environment = "nix develop"
 
 [[tool]]
@@ -382,7 +382,7 @@ c_twin_assertion = "and the killing ASSERTION is a sibling's. The falling test a
 # THE TRACE, and it is the finding that most nearly closes itself.
 t_trace = "trace 0 of 0: no TraceSecurity configuration names this invariant. AND THE RECORDING ALREADY CARRIES BOTH HALVES — formal/TraceSecurity.tla:32 maps `pinSet |-> raw.pinRecordLen = 35` and :44 maps `tokenLive |-> raw.tokenInUseRaw`, and :52/:60 map the model side to `pin.set` and `tok.live`, so R4aRawRefinesB equates all four at every boundary. Measured over formal/traces/security-phase4.jsonl: `token_in_use_raw` is TRUE in 24 of 40 pre and 24 of 40 post snapshots and `pin_record_len == 35` in 28 of each, and the pairs where the antecedent is true and the consequent false number ZERO. So the implication already holds over a recorded session with a LIVE antecedent at 48 of 80 boundaries, and nothing asserts it. This is the exact inverse of the counterpart's trace finding, where the field was carried and its true arm never ran"
 k_kani = "kani 0: `crates/*/src/*kani*.rs` declares no harness whose name carries `no_live_token_without_pin_record`, and the reset-family bridge cannot stand in for one — AS-TOK-5 is the row that says why, and it is a scope statement about four existing proofs rather than an unfilled field"
-r_citations = "every `file:line` in this bundle was verified by content rather than by line number, and the `.rs`, `.sh` and `.txt` ones are checked by a gate as well now: `scripts/citation_gate.py:368-374` derives the eleven bundles into the corpus off the directory. What that gate resolves is bounds and drift, never meaning — the `.tla`, `.toml`, `.md` and `.cfg` references here are outside its extension set and remain content-verified only"
+r_citations = "every `file:line` in this bundle was verified by content rather than by line number, and the `.rs`, `.sh` and `.txt` ones are checked by a gate as well now: `scripts/checks/citation_gate.py:368-374` derives the eleven bundles into the corpus off the directory. What that gate resolves is bounds and drift, never meaning — the `.tla`, `.toml`, `.md` and `.cfg` references here are outside its extension set and remain content-verified only"
 
 # The gates this bundle's own work moved, each with the number it now derives.
 gate_ghost = "ghost-gate: ok — 21 action(s) record NoAuthorizationBypass over 24 route(s), consulting 11 guard(s) — unchanged by this bundle, and transcribed because the roster rule demands every gate line whether or not this property moved it. assurance/ghost_actions.toml is about that invariant and no other; this one has no ghost at all, which is why its counterexample carries an empty `viol`"
@@ -450,7 +450,7 @@ sha256 = "d7a2afff0957968c4a41ea7eb2e3efbc247bceccf872007aba82072512fb61ec"
 # one standing assumption, one slice id, so a fresh one would create a candidate
 # no registry entry claims.
 #
-# `registered` is machine-checked and is not free prose: scripts/platform_gate.py
+# `registered` is machine-checked and is not free prose: scripts/checks/platform_gate.py
 # :724-753 compares `registered.startswith("yes")` against whether
 # assurance/platform.toml claims `slice:<id>`. Six of the seven ids below are
 # NEW, so that gate is RED until the integrator merges the entries this bundle
@@ -469,7 +469,7 @@ id = "AS-TOK-2"
 statement = "One `pin.set` boolean stands for one record, and the display build's second PIN verifier `EF_DEVICE_PIN` is not it: a state where the device PIN exists and `EF_PIN` does not is a state this invariant cannot distinguish from a factory-fresh one."
 kind = "model abstraction"
 discharger = "reading the two records apart. crates/rsk-display/src/gates.rs:11 states in as many words that the backing record and the floor differ between the two PINs; crates/rsk-display/src/pin.rs:809 says the FIDO PIN goes to EF_PIN as the same verifier the host uses, and :500 that a host authenticatorReset clears both. Built-in UV verifies EF_PIN and not the device PIN (crates/rsk-fido/src/clientpin.rs:639, :656), so the antecedent's second door is gated on the same record the model has — which is what makes the single boolean sound TODAY and is exactly what a new pad-only issuance path would break"
-expressible = "no — the model has one `pin` record and expressing the alternative needs a second field, and scripts/assumption_gate.py accepts a boolean CONSTANT and nothing else"
+expressible = "no — the model has one `pin` record and expressing the alternative needs a second field, and scripts/checks/assumption_gate.py accepts a boolean CONSTANT and nothing else"
 registered = "yes — assurance/platform.toml PLAT-TOKEN-002, pending, class model-abstraction"
 
 [[assumption]]
@@ -500,7 +500,7 @@ registered = "yes — assurance/platform.toml PLAT-TOKEN-005, pending, class mod
 id = "AS-TOK-6"
 statement = "TLC is sound for this model and the recorded run is the one that ran; the whole of this property's mechanised evidence is five TLC configurations, three of them about a sibling's attribution."
 kind = "tool TCB"
-discharger = "a pinned checker and a recorded artifact. tlaplus 1.7.4 IS pinned by flake.lock and formal/run-tlc.sh:16 records the jar's sha256 prefix, which is the half PLAT-TOOL-003 does not have for cargo-kani; formal/runs.toml keeps the tier's own TLC lines beside the runner's and scripts/run_count_gate.py holds one against the other. It is sharper here than on a row with a proof beside it: with no Kani harness and no device test, a TLC defect would take EVERY verdict in this bundle with it"
+discharger = "a pinned checker and a recorded artifact. tlaplus 1.7.4 IS pinned by flake.lock and formal/run-tlc.sh:16 records the jar's sha256 prefix, which is the half PLAT-TOOL-003 does not have for cargo-kani; formal/runs.toml keeps the tier's own TLC lines beside the runner's and scripts/checks/run_count_gate.py holds one against the other. It is sharper here than on a row with a proof beside it: with no Kani harness and no device test, a TLC defect would take EVERY verdict in this bundle with it"
 expressible = "no — a fact about a tool, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOOL-004, pending, whose `supports` already names SEC-FIDO-008 and whose `covers` this bundle asks to extend with `slice:AS-TOK-6`. Not a new row: the statement is that entry at one site"
 
@@ -572,7 +572,7 @@ mutant = "`comutate.solo_invariant` — the older single-answer attribution — 
 invocation = "python3, in-process: comutate.solo_invariants(root, 'BugStateResetAfterWipe', comutate.solo_index(root)) against comutate.solo_invariant(root, 'BugStateResetAfterWipe'), with assurance_gate.co_refuted(root) read on both sides"
 expected = "the index answers this invariant among others; the single-answer path answers the sibling alone, taking this property's `co` to 0"
 verdict = "driven: the index answers ['ResetNeverWeakensSurvivingState', 'NoLiveTokenWithoutPinRecord', 'RamNeverOutlivesFlashSeed'] and the single-answer path answers ResetNeverWeakensSurvivingState and nothing else. co_refuted credits this property ['BugStateResetAfterWipe'] with the index and an empty list without it"
-fell = "the `co` column for NoLiveTokenWithoutPinRecord, 1 -> 0, and it alone: `cfgs`, `mut`, `kani`, `fuzz` and `test` are unmoved by the same edit. NO GATE EXIT WAS DRIVEN — the derivation was called directly, because driving the exit means editing formal/comutants.toml or scripts/comutate.py, and neither is this bundle's file"
+fell = "the `co` column for NoLiveTokenWithoutPinRecord, 1 -> 0, and it alone: `cfgs`, `mut`, `kani`, `fuzz` and `test` are unmoved by the same edit. NO GATE EXIT WAS DRIVEN — the derivation was called directly, because driving the exit means editing formal/comutants.toml or scripts/checks/comutate.py, and neither is this bundle's file"
 direction = "modelled"
 reading = "the direction that matters is the one that UNDER-credits: a bug whose code twin is killed, standing in a configuration named for this invariant, credited entirely to a sibling. It is the same defect docs/authorization-slice.md:468-479 describes correcting, and this row is what says the correction is still in place for THIS property rather than for the counterpart alone."
 
@@ -665,7 +665,7 @@ artifact = "assurance/bundle/logs/SEC-FIDO-008/tlc-Shipped.log"
 human_minutes = 4
 runner_seconds = 1913
 peak_memory_mb = 2940
-basis = "runner is the recorded tier's own timer at formal/runs.toml:66, which scripts/run_count_gate.py holds against TLC's closing sentence in the same file; human is attended time — RECONSTRUCTED after the fact, not measured — reading the log and its banner. Peak is the sibling bundle's sampled Shipped figure (2940 MiB, which is 3 082 813 440 B), carried as a bound — nothing was sampled here"
+basis = "runner is the recorded tier's own timer at formal/runs.toml:66, which scripts/checks/run_count_gate.py holds against TLC's closing sentence in the same file; human is attended time — RECONSTRUCTED after the fact, not measured — reading the log and its banner. Peak is the sibling bundle's sampled Shipped figure (2940 MiB, which is 3 082 813 440 B), carried as a bound — nothing was sampled here"
 
 [[cost]]
 artifact = "assurance/bundle/logs/SEC-FIDO-008/tlc-AlwaysUv.log"

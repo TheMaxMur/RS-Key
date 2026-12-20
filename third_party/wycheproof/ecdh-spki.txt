@@ -1,4 +1,4 @@
-# Wycheproof (ecdh-spki.txt). Written by scripts/wycheproof_vectors.py; do not edit.
+# Wycheproof (ecdh-spki.txt). Written by scripts/generators/wycheproof_vectors.py; do not edit.
 # Source: C2SP/wycheproof 3fa63dd0344abb611f1fb1d77e119938603ea230,
 #   testvectors_v1/ecdh_secp256k1_test.json, sha256 049fa2be70e9db836a043aba6132b53cd97de4c0de5277bca6d65a2770075cae
 #   testvectors_v1/ecdh_brainpoolP256r1_test.json, sha256 8502c0259d85813d93cba5a664245b2d5ad1cdd3480a77337f3b377b8d63ccf4

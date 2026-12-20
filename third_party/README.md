@@ -37,7 +37,7 @@ unrelated kinds live here:
   and the measurement scope.
 - **Generated font data** — `ibm-plex/`, the four-bit coverage tables the
   trusted display draws its text from, emitted by
-  `scripts/generate_ui_fonts.py` from the Nix-pinned IBM Plex Sans/Mono files
+  `scripts/generators/generate_ui_fonts.py` from the Nix-pinned IBM Plex Sans/Mono files
   (`scripts/check.sh` re-runs the generator and fails when the committed copy
   drifted). Unlike the two above, this one **is compiled into the firmware** —
   the display flavor links it — under **OFL-1.1**, which `ibm-plex/LICENSE.txt`
@@ -46,10 +46,10 @@ unrelated kinds live here:
 - **Test vectors** — `acvp/`, NIST's ACVP-Server ML-DSA keyGen/sigGen/sigVer
   and ML-KEM-768 keyGen/encapsulation/decapsulation
   cases, filtered to what `crates/rsk-mldsa` can express and written one line of
-  hex per case by `scripts/acvp_vectors.py`; and `wycheproof/`, C2SP
+  hex per case by `scripts/generators/acvp_vectors.py`; and `wycheproof/`, C2SP
   Wycheproof's RSA PKCS#1 v1.5 decryption and signing cases and its ECDH and
   X25519 cases, plus AES-256-GCM, HMAC and HKDF cases, written the same way by
-  `scripts/wycheproof_vectors.py`. Read
+  `scripts/generators/wycheproof_vectors.py`. Read
   only by host tests (`include_str!` under `#[cfg(test)]` or `rsk-rsa`'s
   dev-only `test-util`), never by the firmware. ACVP-Server keeps its terms in a
   README notice rather than a licence file, so `acvp/LICENSE` carries that

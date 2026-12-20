@@ -3,7 +3,7 @@
 
 //! Hand-encoded seed literals mirroring the `rs-key-cross-applet-*` records that
 //! `cross_applet_sequences()`, `cross_applet_privileged_sequences()` and
-//! `cross_applet_oath_code_sequences()` in `scripts/external_corpus.py` generate.
+//! `cross_applet_oath_code_sequences()` in `scripts/fuzz/external_corpus.py` generate.
 //! They are re-encoded here from those generators' source, not imported from
 //! Python, so the Miri replay drives the same refused/served/wipe/HMAC paths the
 //! corpus feeds the target.

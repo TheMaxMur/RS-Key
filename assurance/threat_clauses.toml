@@ -9,7 +9,7 @@
 # unnecessary, and neither was visible.
 #
 # A CLAUSE is one addressable unit of that page: any heading, or any list item.
-# That set is DERIVED by `scripts/threat_gate.py` straight from the markdown,
+# That set is DERIVED by `scripts/checks/threat_gate.py` straight from the markdown,
 # and this file must name every unit exactly once — so a new bullet arrives as a
 # clause nobody classified rather than as prose nothing traces to. What cannot be
 # derived is the naming and the judgement, and that is all this file holds:
@@ -88,7 +88,7 @@
 # error is unmeasured — and the clause's three rules are spelled so that the
 # answer does not change them.
 #
-# Every [[untraced]] row also names an `owner`, from scripts/platform_gate.py's
+# Every [[untraced]] row also names an `owner`, from scripts/checks/platform_gate.py's
 # four roles — borrowed rather than re-picked, like the word floor above it, and
 # for its reason: this is a register of obligations and an obligation nobody owns
 # is a wish with a verdict column. What would END the finding is already typed by

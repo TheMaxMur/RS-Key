@@ -104,7 +104,7 @@ with a reason, in both directions. A new evidence runner, a new weekly job, or a
 gate row that starts needing something a checkout has not got lands unclaimed
 and fails the self-test, which is the only thing that stops this page and that
 script from slowly describing a tree that no longer exists. Its mutation table
-is `scripts/test_reproduce.py`.
+is `scripts/tests/test_reproduce.py`.
 
 ---
 

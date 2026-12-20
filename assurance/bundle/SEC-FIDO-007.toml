@@ -7,7 +7,7 @@
 #
 # `SEC-FIDO-007` `RamNeverOutlivesFlashSeed`: cfgs=4 mut=1 co=1 kani=0 fuzz=0
 # rust=2 test=0, against the strong row's 46/11/11/4. Same ten groups, same
-# floors, same gate — `scripts/bundle_gate.py` reads the DIRECTORY now, so this
+# floors, same gate — `scripts/checks/bundle_gate.py` reads the DIRECTORY now, so this
 # file is held to every rule the first one is.
 #
 # Three of its findings are about the contract rather than about the property,
@@ -207,7 +207,7 @@ features = "none"
 [[method]]
 obligation = "the code twin: the same defect injected into production Rust is caught by the tree's own suite"
 method = "mutation"
-artifact = "formal/comutants.toml::BugStateResetAfterWipe + scripts/comutate.py + crates/rsk-fido/src/reset_tests.rs::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed"
+artifact = "formal/comutants.toml::BugStateResetAfterWipe + scripts/checks/comutate.py + crates/rsk-fido/src/reset_tests.rs::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed"
 bound_patch_hunks = 2
 stops_patch_hunks = "any defect the two hunks cannot express. They move one call behind another in the shipped file, which is the historical regression and not the class it belongs to"
 bound_patched_files = 1
@@ -216,7 +216,7 @@ bound_slice_crates = 1
 stops_slice_crates = "any test outside the one crate the slice runs"
 bound_credited_configurations = 1
 stops_credited_configurations = "what the killing TEST is about. The one credit exists only because the index reads solo configurations by invariant name; the test that falls is not a test of this property, and the source says so"
-shipped_relation = "the patch moves `ctx.state.reset()` from ahead of the flash work to behind `ensure_seed` (formal/comutants.toml:373-386) — the E76 regression, in the shipped file, not a model edit — and `expect = \"killed\"` is a RECORDED verdict per that file's own status vocabulary (:19-21), not a plan. The one credited configuration is Solo_RamNeverOutlivesFlashSeed.cfg, which `comutate.solo_index` reads BY INVARIANT NAME (scripts/comutate.py:338-366); without that reading the kill is credited to SEC-FIDO-006 and this row's column is the `co = 0` docs/authorization-slice.md:455-469 describes correcting. What the column does NOT say, and the source says so in as many words, is that the killing TEST is a test of this property"
+shipped_relation = "the patch moves `ctx.state.reset()` from ahead of the flash work to behind `ensure_seed` (formal/comutants.toml:373-386) — the E76 regression, in the shipped file, not a model edit — and `expect = \"killed\"` is a RECORDED verdict per that file's own status vocabulary (:19-21), not a plan. The one credited configuration is Solo_RamNeverOutlivesFlashSeed.cfg, which `comutate.solo_index` reads BY INVARIANT NAME (scripts/checks/comutate.py:338-366); without that reading the kill is credited to SEC-FIDO-006 and this row's column is the `co = 0` docs/authorization-slice.md:455-469 describes correcting. What the column does NOT say, and the source says so in as many words, is that the killing TEST is a test of this property"
 cfg = "none"
 features = "none — the slice is `cargo test -p rsk-fido` on the default feature set"
 
@@ -229,7 +229,7 @@ features = "none — the slice is `cargo test -p rsk-fido` on the default featur
 # formal/RSKeySecurityState.tla, crates/rsk-fido/src/seed.rs, state.rs and
 # lib.rs, plus the two files those three reach that the estimate did not name.
 #
-# `registered` is machine-checked and is not free prose: scripts/platform_gate.py
+# `registered` is machine-checked and is not free prose: scripts/checks/platform_gate.py
 # :491-505 compares `registered.startswith("yes")` against whether
 # assurance/platform.toml claims `slice:<id>`. A `yes` on a fresh id would redden
 # that gate today.
@@ -248,7 +248,7 @@ statement = "One `store.seed` boolean stands for two flash records, so the soft-
 kind = "model abstraction"
 discharger = "reading the two records apart: crates/rsk-fido/src/seed.rs:102 defines the lock as exactly `has_key(EF_KEY_DEV_ENC) && !has_key(EF_KEY_DEV)`, and crates/rsk-fido/src/reset_assurance.rs:18-19 and :173-174 already keep `owner_seed` and `owner_locked_seed` apart on the code side. formal/TraceSecurity.tla:38 collapses them — `seed |-> raw.seedPlainRecord \\/ raw.seedEncryptedRecord`. It matters here and not elsewhere: the locked state is the one where the RAM copy is the ONLY readable seed"
 kind_note = "the same collapse is what makes AS-RAM-3's guard sound, so the two rows are read together or neither is"
-expressible = "no — the model has one `store.seed` field, and expressing the alternative needs a second VARIABLE; scripts/assumption_gate.py accepts a boolean CONSTANT and nothing else"
+expressible = "no — the model has one `store.seed` field, and expressing the alternative needs a second VARIABLE; scripts/checks/assumption_gate.py accepts a boolean CONSTANT and nothing else"
 registered = "yes — assurance/platform.toml PLAT-MODEL-004, pending. Written BY this bundle; PLAT-MODEL-002 was the nearest shape and names SEC-FIDO-001 and -005, not this row"
 
 [[assumption]]
@@ -347,7 +347,7 @@ environment = "nix develop"
 name = "python"
 version = "3.13.13"
 provenance = "flake.lock"
-invocation = "python3 scripts/comutate.py run BugStateResetAfterWipe, and the gate scripts the result group transcribes"
+invocation = "python3 scripts/checks/comutate.py run BugStateResetAfterWipe, and the gate scripts the result group transcribes"
 environment = "nix develop"
 
 # ---- 5. Principal result -----------------------------------------------------
@@ -371,7 +371,7 @@ b_sibling_attribution = "Mut_BugStateResetAfterWipe.cfg RED: ResetNeverWeakensSu
 b_sibling_solo = "Solo_BugStateResetAfterWipe.cfg RED: ResetNeverWeakensSurvivingState — 480 394 states, 68 531 distinct, depth 11, 2 s; the switch's OWN solo configuration, named for the bug, and it too reports the sibling. Both rows are why `co` credited this property nothing until `e456d50` taught the attribution to read the invariant-named configuration"
 
 # THE CODE TWIN. One patch, `expect = \"killed\"`, driven against the real suite.
-c_twin = "`python3 scripts/comutate.py run BugStateResetAfterWipe` -> killed, 17 s: the two hunks move `ctx.state.reset()` from ahead of the flash work to behind `ensure_seed` — the E76 regression, in the shipped file — and `cargo test -p rsk-fido` answers 661 passed; 1 failed"
+c_twin = "`python3 scripts/checks/comutate.py run BugStateResetAfterWipe` -> killed, 17 s: the two hunks move `ctx.state.reset()` from ahead of the flash work to behind `ensure_seed` — the E76 regression, in the shipped file — and `cargo test -p rsk-fido` answers 661 passed; 1 failed"
 c_twin_owner = "the killing test is crates/rsk-fido/src/reset_tests.rs a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed, and it counts in NO derived column: assurance_gate's `rust` axis drops filenames containing `tests`, and its `test` axis reads only tests/**/*.py"
 
 # THE PRODUCTION SIDE, by review. No mechanised owner check exists for this
@@ -463,7 +463,7 @@ reading = "the pair with the row above is the whole content: two configurations 
 [[mutation]]
 level = "code"
 mutant = "the same defect in production Rust: `formal/comutants.toml`'s two hunks over `crates/rsk-fido/src/reset.rs`"
-invocation = "python3 scripts/comutate.py run BugStateResetAfterWipe"
+invocation = "python3 scripts/checks/comutate.py run BugStateResetAfterWipe"
 expected = "killed by the tree's own suite"
 verdict = "killed, 17 s — `cargo test -p rsk-fido` answered 661 passed; 1 failed"
 fell = "reset::tests::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed, and it alone; taken by applying the same two hunks by hand, because the driver prints a verdict and not the name of the test that fell"
@@ -473,7 +473,7 @@ reading = "the test plants the RAM seed copy and asserts it is gone at every tea
 [[mutation]]
 level = "gate"
 mutant = "the bundle roster taken out of the tree — this file deleted"
-invocation = "rm assurance/bundle/SEC-FIDO-007.toml; python scripts/bundle_gate.py"
+invocation = "rm assurance/bundle/SEC-FIDO-007.toml; python scripts/checks/bundle_gate.py"
 expected = "EXIT=1 on the roster floor"
 verdict = "EXIT=1, `assurance/bundle: 1 bundle(s), under the floor of 2`"
 fell = "the roster floor, which is a PARAMETER at the shipped count rather than a global a case patches down"
@@ -483,7 +483,7 @@ reading = "a closed slice whose bundle is gone is a slice that unclosed itself; 
 [[mutation]]
 level = "gate"
 mutant = "`bundle_gate.audit` iterating `[BUNDLE]` instead of the roster — the counter-without-an-audit shape"
-invocation = "python -m pytest scripts/test_bundle_gate.py"
+invocation = "python -m pytest scripts/tests/test_bundle_gate.py"
 expected = "the second bundle is counted and never opened"
 verdict = "3 cases fall: the second bundle is audited, the filename rule, the unreadable-TOML rule"
 fell = "test_a_second_bundle_is_audited_and_not_merely_counted, on a copy broken in exactly one place"
@@ -493,7 +493,7 @@ reading = "this is the mutant the generalisation exists to refuse: a glob for th
 [[mutation]]
 level = "gate"
 mutant = "this bundle copied under a second property's filename"
-invocation = "cp SEC-FIDO-001.toml SEC-FIDO-007.toml; python -m pytest scripts/test_bundle_gate.py"
+invocation = "cp SEC-FIDO-001.toml SEC-FIDO-007.toml; python -m pytest scripts/tests/test_bundle_gate.py"
 expected = "refused: the filename is what the roster is read by"
 verdict = "test_a_bundle_named_for_a_property_it_does_not_carry falls"
 fell = "the `property.id` vs `bundle.stem` rule"
@@ -503,7 +503,7 @@ reading = "the copy clears ten groups, every leaf floor and every artifact diges
 [[mutation]]
 level = "gate"
 mutant = "`assurance_gate.production_rust` back to the filename filter it had before this bundle"
-invocation = "python scripts/assurance_gate.py"
+invocation = "python scripts/checks/assurance_gate.py"
 expected = "EXIT=1, and six owner columns one too high"
 verdict = "EXIT=1 on the stale traceability table; SEC-STORE-001 rust=3, -002/-003/-004/-006 rust=2, SEC-TRANS-003 rust=2 against 1 each"
 fell = "the generated table in formal/README.md, which is the row that carries the columns"
@@ -513,7 +513,7 @@ reading = "the mirror it re-admits is `store_assurance.rs`, `#[cfg(any(kani, tes
 [[mutation]]
 level = "gate"
 mutant = "`PLAT-TOOL-004` removed from assurance/platform.toml — the TLC entry this bundle wrote"
-invocation = "python scripts/platform_gate.py"
+invocation = "python scripts/checks/platform_gate.py"
 expected = "EXIT=1: AS-RAM-7 derived and claimed by no entry"
 verdict = "EXIT=1, two findings: `slice:AS-RAM-7: derived from assurance/bundle/SEC-FIDO-007.toml and claimed by no entry`, and the `registered` field of this bundle contradicting it"
 fell = "the both-ways rule between a bundle's assumption ids and the registry's `covers`"
@@ -523,7 +523,7 @@ reading = "the direction is that an assumption can be WRITTEN and not registered
 [[mutation]]
 level = "gate"
 mutant = "`registered = \"no …\"` on an assumption the registry does claim"
-invocation = "python scripts/platform_gate.py"
+invocation = "python scripts/checks/platform_gate.py"
 expected = "EXIT=1: the field and the registry disagree"
 verdict = "EXIT=1, `assumption AS-RAM-7 says registered='no …' and assurance/platform.toml does claim it`"
 fell = "check_bundles' comparison of `registered.startswith(\"yes\")` against the derived claim"
@@ -583,7 +583,7 @@ artifact = "assurance/bundle/logs/SEC-FIDO-007/comutate-BugStateResetAfterWipe.l
 human_minutes = 11
 runner_seconds = 17
 peak_memory_mb = 929
-basis = "runner and peak are /usr/bin/time -l over `python3 scripts/comutate.py run BugStateResetAfterWipe`, which is the gate's own driver; the LOG beside it is the same patch applied by hand, because the driver prints a verdict and not the name of the test that fell. human is attended time over both"
+basis = "runner and peak are /usr/bin/time -l over `python3 scripts/checks/comutate.py run BugStateResetAfterWipe`, which is the gate's own driver; the LOG beside it is the same patch applied by hand, because the driver prints a verdict and not the name of the test that fell. human is attended time over both"
 
 [[cost]]
 artifact = "the analytical half — groups 1, 3 and 7, which produced no run of their own"
@@ -597,4 +597,4 @@ artifact = "standing up the six registry rows the eight slice assumptions needed
 human_minutes = 84
 runner_seconds = 41
 peak_memory_mb = 3083
-basis = "human is attended time over `assurance/platform.toml`'s six new entries, two extended `covers`, and generalising `scripts/bundle_gate.py` from one path to the directory with its mutation table. runner is the gate and pytest time; peak is the Shipped sample, which bounds every process in this row"
+basis = "human is attended time over `assurance/platform.toml`'s six new entries, two extended `covers`, and generalising `scripts/checks/bundle_gate.py` from one path to the directory with its mutation table. runner is the gate and pytest time; peak is the Shipped sample, which bounds every process in this row"

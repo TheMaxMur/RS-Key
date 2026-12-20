@@ -39,7 +39,7 @@ CI docs job scan Git history with the same [.betterleaks.toml](.betterleaks.toml
 [.betterleaksignore](.betterleaksignore) lists individual false positives
 from past commits. New changes to those files still get scanned.
 
-The hook closes by printing `scripts/impact.py`: for a constant
+The hook closes by printing `scripts/checks/impact.py`: for a constant
 whose *value* changed, the users the commit leaves unread. It never fails the
 commit — it cannot decide whether a site is still correct, only that nobody
 looked.
@@ -200,7 +200,7 @@ stage 3.
   every suite that does not need real USB:
 
   ```sh
-  nix develop -c ./scripts/emu-suites.sh
+  nix develop -c ./scripts/testing/emu-suites.sh
   ```
 
   CI runs exactly that, on every PR. Against a board, flash the **no-touch test

@@ -124,7 +124,7 @@ IMAGE_ONLY = {
 # flag is given, so listing them would claim a capability the emulator has.
 # Defaulting the value is not the fix either — both want a clientPIN already set,
 # which is a fact about the store in front of you and not a constant.
-# `scripts/emu-suites.sh` gives them a session with that PIN; this is for the
+# `scripts/testing/emu-suites.sh` gives them a session with that PIN; this is for the
 # hand-run, and it turns a suite it has not been told about into a skip.
 NEEDS_ARGS = {
     "16_always_uv_gate": "--pin",

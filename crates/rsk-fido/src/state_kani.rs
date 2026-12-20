@@ -234,7 +234,7 @@ fn no_token_after_invalidation() {
         );
     }
 
-    // Non-vacuity, enforced by `scripts/kani.sh`'s cover row and not by Kani,
+    // Non-vacuity, enforced by `scripts/testing/kani.sh`'s cover row and not by Kani,
     // which exits 0 on a cover nothing satisfies: without these the clauses above
     // are satisfied by a sequence alphabet whose interesting states never arise.
     kani::cover!(granted && st.user_verified() && st.paut.permissions != 0);
@@ -434,7 +434,7 @@ fn no_authorization_bypass_walk_owner() {
         check_walk_owner(&st, rp_owner, cred_owner);
     }
 
-    // Non-vacuity, enforced by `scripts/kani.sh`'s cover row and not by Kani: a
+    // Non-vacuity, enforced by `scripts/testing/kani.sh`'s cover row and not by Kani: a
     // walk really is servable to its owner on either channel, and the idle window
     // really does retire one, or B1/B2 hold over a device that walks nothing.
     kani::cover!(rp_owner == Some(C1) && st.cm.may_walk_rps(C1));

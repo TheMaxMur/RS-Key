@@ -5,7 +5,7 @@
 
 Drives one scripted CCID session against the emulator's card socket and writes
 `formal/traces/seams-session.jsonl`: one wire-level event per line, in the
-vocabulary `scripts/trace_map.py` maps onto `RSKeyAppletSeams` actions. The
+vocabulary `scripts/formal/trace_map.py` maps onto `RSKeyAppletSeams` actions. The
 mapped trace is then CHECKED against the model by TLC (`TraceSeams.cfg`): every
 recorded session must be a behavior the model admits, and a divergence is a
 deadlock at the exact step.
@@ -15,7 +15,7 @@ to regenerate the committed trace:
 
     cargo run --manifest-path tools/emu/Cargo.toml --target <host>   # shell 1
     python3 formal/record-seam-trace.py                              # shell 2
-    python3 scripts/trace_map.py --write                             # re-map
+    python3 scripts/formal/trace_map.py --write                             # re-map
     ./formal/run-tlc.sh TraceSeams.cfg                               # re-check
 
 The session deliberately speaks ONLY the mapped vocabulary (SELECT, VERIFY,

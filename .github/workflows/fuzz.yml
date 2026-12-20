@@ -47,7 +47,7 @@ jobs:
       # and a shard only ever fuzzes its own slice of the roster. The slice is
       # positional, so adding a target shifts the ones after it into a
       # neighbouring shard and costs them their accumulated inputs once — see the
-      # comment in scripts/fuzz-all.sh for why balance won that trade. The second
+      # comment in scripts/fuzz/fuzz-all.sh for why balance won that trade. The second
       # restore prefix is the shard's other config: an input is bytes, so a
       # flavours job starting from the default corpus is a head start rather than
       # pollution, and it is what keeps the first run of a new config off empty.
@@ -66,7 +66,7 @@ jobs:
       # calls its script this way, listed 53 targets while this one listed 0 and
       # tripped its own roster floor. The floor did its job; the shape was wrong.
       - name: fuzz this shard's targets
-        run: nix develop .#fuzz -c ./scripts/fuzz-all.sh
+        run: nix develop .#fuzz -c ./scripts/fuzz/fuzz-all.sh
         env:
           FUZZ_SECONDS: ${{ inputs.fuzz_seconds || '30' }}
           FUZZ_SHARD: ${{ matrix.shard }}/4

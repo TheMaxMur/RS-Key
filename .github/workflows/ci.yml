@@ -2,7 +2,7 @@
 # Copyright (C) 2026 RS-Key contributors
 
 # Jobs:
-#   changes — what this change can possibly affect (`scripts/ci-scope.sh`), so a
+#   changes — what this change can possibly affect (`scripts/ci/ci-scope.sh`), so a
 #             documentation edit does not build 24 firmware images. Gating is by
 #             `if:` on the jobs rather than `paths:` on the trigger: a skipped
 #             JOB still reports, a skipped WORKFLOW reports nothing, and the
@@ -18,7 +18,7 @@
 #             `nix develop -c ./scripts/check.sh` (docs/testing.md, "CI parity").
 #             Green locally means green here; no CI-only logic to drift.
 #   proofs  — the Kani harnesses this change can have broken: the fast tier of
-#             `scripts/kani.sh` on any crate edit, plus the security-state tier
+#             `scripts/testing/kani.sh` on any crate edit, plus the security-state tier
 #             (rsk-fido and rsk-fs — twelve minutes, one harness peaking at
 #             9.3 GiB) when the diff reaches the state those sequence proofs are
 #             about. Everything slower — the phy round-trip, the
@@ -32,7 +32,7 @@
 #             trusted-display build, each packaged as a downloadable
 #             firmware-<flavor>.uf2 artifact.
 #   knob-builds — build smokes for the compile-time env knobs (docs/build.md),
-#             five parallel rows over `scripts/ci-knobs.sh`: all VIDPID presets,
+#             five parallel rows over `scripts/ci/ci-knobs.sh`: all VIDPID presets,
 #             FW_VERSION, XOSC_DELAY_MULT, FAKE_* test keys, and a check that the
 #             default build bakes this project's own RS-Key identity while the
 #             opt-in Yubico flavor bakes Yubico's (the vendor-mimicking ids are
@@ -85,7 +85,7 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
-        run: ./scripts/ci-scope.sh --github | tee -a "$GITHUB_OUTPUT"
+        run: ./scripts/ci/ci-scope.sh --github | tee -a "$GITHUB_OUTPUT"
 
   docs:
     runs-on: ubuntu-latest
@@ -177,15 +177,15 @@ jobs:
           cargo kani setup
 
       - name: prove the fast tier
-        run: ./scripts/kani.sh pr
+        run: ./scripts/testing/kani.sh pr
 
       # The expensive half, run only when the change reaches the state it is about
-      # (`scripts/ci-scope.sh`, PROOFS_STATE). A step, not a second job: the Kani
+      # (`scripts/ci/ci-scope.sh`, PROOFS_STATE). A step, not a second job: the Kani
       # install and the build cache above are most of the cost, and paying them
       # twice to skip twelve minutes of solving is the wrong trade.
       - name: prove the security-state crates
         if: needs.changes.outputs.proofs_state == 'true'
-        run: ./scripts/kani.sh state
+        run: ./scripts/testing/kani.sh state
 
   flavors:
     needs: changes
@@ -328,7 +328,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `scripts/ci-knobs.sh --groups` is the list; keep the two in step, since
+        # `scripts/ci/ci-knobs.sh --groups` is the list; keep the two in step, since
         # a group nobody names is a smoke nobody runs. Grouped rather than one row
         # per preset: a public repo gets 20 concurrent runners and `flavors`
         # already wants 24, so past that more rows buy queue time, not wall-clock.
@@ -352,7 +352,7 @@ jobs:
           restore-keys: cargo-knobs-${{ matrix.group }}-${{ runner.os }}-
 
       - name: knobs (${{ matrix.group }})
-        run: nix develop -c ./scripts/ci-knobs.sh ${{ matrix.group }}
+        run: nix develop -c ./scripts/ci/ci-knobs.sh ${{ matrix.group }}
 
   # The name `knobs` is a required status check on `main`, so it has to be
   # reported by *something* whatever the matrix above looks like. Splitting the
@@ -416,4 +416,4 @@ jobs:
           restore-keys: miri-${{ runner.os }}-default-
 
       - name: run the APDU framing tests under Miri
-        run: nix develop .#fuzz -c ./scripts/miri-all.sh --smoke
+        run: nix develop .#fuzz -c ./scripts/testing/miri-all.sh --smoke

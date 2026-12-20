@@ -7,7 +7,7 @@
 # runs it as its own job on every pull request and weekly (docs/testing.md).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-. scripts/gate-lib.sh
+. scripts/ci/gate-lib.sh
 
 # check.sh's `flake.lock in sync` proves the lock is not STALE and nothing
 # proves what it pins is in the TCB at all: `flip-link`, `rust-lld` and
@@ -16,38 +16,38 @@ cd "$(dirname "$0")/.."
 # three times, of which `kani_gate.py` reads one. This holds every tool's
 # recorded pin against the file that pins it and prints the TCB into
 # docs/supply-chain.md.
-run "toolchain TCB registry"   python scripts/toolchain_gate.py
+run "toolchain TCB registry"   python scripts/checks/toolchain_gate.py
 # The same question one register out. docs/verified-compilation.md DECIDES about
 # that TCB — whether a kernel of this firmware should move to a language with a
 # verified compiler — and every reason it gives is a number about this tree. A
 # decision record whose numbers nothing re-derives is a decision that was true
 # the day it was typed, which is what the registry above exists to prevent.
-run "11C decision measurements" python scripts/level11c_gate.py
+run "11C decision measurements" python scripts/checks/level11c_gate.py
 # 267 of the 268 configurations say "do not edit by hand" in their first line,
 # and nothing made that true: deleting a whole mutant family left every row
 # green, because run-tlc.sh lists families with `ls` so the tiers shrank with
 # them. This regenerates into a temp tree and diffs.
-run "generated TLC configs"    python scripts/config_gen_gate.py
+run "generated TLC configs"    python scripts/checks/config_gen_gate.py
 # The shape of check.sh's bcd and SPDX rows, one layer out: the TLA+ model's
 # ~175 `file.rs:line` citations were checked once, by hand, and a model
 # pointing at a line that has moved reads as authoritative while being wrong.
-run "formal citations"         python scripts/citation_gate.py
-run "assurance registry"       python scripts/assurance_gate.py
+run "formal citations"         python scripts/checks/citation_gate.py
+run "assurance registry"       python scripts/checks/assurance_gate.py
 # The registry above says WHAT is claimed; this says of WHICH IMAGE. `nix build`
 # makes nineteen, `largeblob-ext` swaps the CTAP surface with no flake package at
 # all, and four no-touch builds remove the consent gate the authorization
 # properties are about — so a claim proved on the default build was being
 # asserted about eighteen others by silence.
-run "build-configuration matrix" python scripts/matrix_gate.py
+run "build-configuration matrix" python scripts/checks/matrix_gate.py
 # And of WHICH THREAT. The threat model is the root of every evidence chain here
 # and was cited by the file name alone on 33 rows, which names no threat. This
 # derives the page's clauses, holds each P0-family row to one of them, and makes
 # a row with none say which of the two things that is.
-run "threat-model traceability" python scripts/threat_gate.py
+run "threat-model traceability" python scripts/checks/threat_gate.py
 # A model constant that stands for a fact about the world, not a defect switch.
 # `PowerOnClearsScratch2` was TRUE in all seven Boot configurations and read by
 # no action: deleting its `ASSUME` left every run bit-identical.
-run "standing assumptions"     python scripts/assumption_gate.py
+run "standing assumptions"     python scripts/checks/assumption_gate.py
 # And the assumptions no constant can carry, which the row above refuses by
 # construction: a board question, a recorded PASS, emulator fidelity. Their
 # candidates are DERIVED from five sources — the slice bundle's own ids said
@@ -55,15 +55,15 @@ run "standing assumptions"     python scripts/assumption_gate.py
 # is what anchors a store-backend row so deleting one is a diff — and so is how
 # many are discharged: the row prints the live tally on a green run, because the
 # copy typed here read "one of the eighteen" long after both numbers had moved.
-run "platform assumptions"     python scripts/platform_gate.py
+run "platform assumptions"     python scripts/checks/platform_gate.py
 # `floors.txt` catches a run that got smaller; this catches one whose
 # CONSTANTS are too small to express the defect its own mutants rebuild.
 # Two of the twenty-five module mutants go GREEN one element down.
-run "formal scopes"            python scripts/scope_gate.py
+run "formal scopes"            python scripts/checks/scope_gate.py
 # The scope row is a `>=`, so `Cap = 3 -> 4` on the transport configuration
 # clears it and no Rust file mentions Cap at all. This holds the four numbers
 # the chunk-to-byte bridge is proved through against each other.
-run "transport bridge"         python scripts/transport_bridge_gate.py
+run "transport bridge"         python scripts/checks/transport_bridge_gate.py
 # And the abstractions no scope constant can express: the "Narrower than the
 # firmware" roster, ten bullets on formal/README.md that NO script read — a
 # whole one could be deleted at exit 0 on citation, claims, run-count, threat,
@@ -71,21 +71,21 @@ run "transport bridge"         python scripts/transport_bridge_gate.py
 # assurance/abstractions.toml now, and each row's disposition is held to the
 # artifact it rests on: a `closed` needs a mutant a tier runs and floors.txt
 # requires RED, an `open-obligation` reddens when its question is settled.
-run "narrow abstractions"      python scripts/narrow_gate.py
+run "narrow abstractions"      python scripts/checks/narrow_gate.py
 # And `floors.txt` itself, which only the weekly TLC matrix reads — so between
 # two weeklies it could be weakened with every row here green. Measured: the two
 # layers that did reach it name 2 of its 25 wildcard families, and flipping
 # `SeamMut_*.cfg` from RED to GREEN passed all 98 rows. This one derives the
 # verdict from each configuration's own CONSTANTS instead of trusting the column.
-run "TLA verdict registry"     python scripts/verdict_gate.py
-run "comutants lint"           python scripts/comutate.py --lint
-run "seam trace map"           python scripts/trace_map.py
-run "security trace refinement" python scripts/security_trace.py --check-data formal/TraceSecurityData.tla formal/traces/security-phase4.jsonl
+run "TLA verdict registry"     python scripts/checks/verdict_gate.py
+run "comutants lint"           python scripts/checks/comutate.py --lint
+run "seam trace map"           python scripts/formal/trace_map.py
+run "security trace refinement" python scripts/formal/security_trace.py --check-data formal/TraceSecurityData.tla formal/traces/security-phase4.jsonl
 # A `"Name" \notin viol` clause is only as strong as the set of actions that
 # write the name, and this model named that set in a COMMENT that said eleven.
 # It is 21, over 24 routes -- and three of them record TWICE, so a name-set
 # equality stays green over a half-deleted guard. This derives both.
-run "ghost completeness"       python scripts/ghost_gate.py
+run "ghost completeness"       python scripts/checks/ghost_gate.py
 # And the other end of the same question: not what a ghost's writers are, but
 # where a model deliberately stops being about the product. `RSKeyAppletSeams`
 # hard-coded `\/ a = Oath` TWICE -- once to re-lock OATH on a re-SELECT, once to
@@ -98,18 +98,18 @@ run "ghost completeness"       python scripts/ghost_gate.py
 # row whose clause the model no longer has. How many there are and how many still
 # owe a mutant is DERIVED and printed on every green run; the ledger records the
 # debt with the file that would pay it, and holds that the file is not there yet.
-run "model exceptions"         python scripts/model_exception_gate.py
+run "model exceptions"         python scripts/checks/model_exception_gate.py
 # The first closed slice's raw evidence, held to stage 1A's ten-group contract.
 # Ten headings with one line each satisfy "all ten groups are present", so this
 # counts LEAVES and floors them per group — and refuses a cost written as a
 # range, which is an estimate wearing a measurement's field.
-run "slice evidence bundle"    python scripts/bundle_gate.py
+run "slice evidence bundle"    python scripts/checks/bundle_gate.py
 # And the registry's one word, split into the six questions it was mixing. The
 # slice above moved SEC-FIDO-001 from one Kani harness to four and its `status`
 # would have read the same with either, because the word derives from a harness
 # NAME. This derives six axes apart, rebuilds the word from two of them, and
 # writes the public page so a release sentence cannot outrun the axes.
-run "evidence vector"          python scripts/evidence_gate.py
+run "evidence vector"          python scripts/checks/evidence_gate.py
 # And the bundles' OTHER half: the numbers each obligation was measured at. The
 # row above floors them at 2 per method row and 24 per bundle -- on COUNT and
 # TYPE, never on value -- while the scope table a reader actually reads was
@@ -118,7 +118,7 @@ run "evidence vector"          python scripts/evidence_gate.py
 # bundle moved while the docs stood still, a row renamed after a constant that
 # does not exist, a row deleted -- exit 0 on all eight gates. This writes all 295
 # from assurance/bundle/*.toml and refuses a second table anywhere.
-run "bundle bounds table"      python scripts/bounds_gate.py
+run "bundle bounds table"      python scripts/checks/bounds_gate.py
 # And what the pages SAY a run was. Seven were stale the day this row landed --
 # `safety` published as 190 rows against a tier of 195, the model's state space
 # at 63% of the measured count in the paragraph the docs call the one to quote,
@@ -130,7 +130,7 @@ run "bundle bounds table"      python scripts/bounds_gate.py
 # suffix whitelist this said before let a count into a new formal/*.md, a .tla
 # comment, a .github/*.json, SECURITY.md and eighteen more, all driven at
 # exit 0. `formal/runs.toml` itself and CHANGELOG.md are the two carve-outs.
-run "published run-counts"     python scripts/run_count_gate.py
+run "published run-counts"     python scripts/checks/run_count_gate.py
 # And what the pages SAY a property IS. Stage 0 item 3 and the last exit of stage 4
 # are one predicate -- a public claim about a registered id is generated, and one
 # written by hand fails on a docs row -- and this file carried no docs row at all,
@@ -140,7 +140,7 @@ run "published run-counts"     python scripts/run_count_gate.py
 # refused", which would refuse true prose no table replaces: a hand-written
 # status is held to the status the registry HOLDS for the id beside it, so
 # `PROVEN` -- no row's status anywhere -- is refused of every id.
-run "published claims"         python scripts/claims_gate.py
+run "published claims"         python scripts/checks/claims_gate.py
 # And what the pages SAY a RELEASE RUNS. Same shape, one layer out: it was prose
 # transcribed from a workflow nothing held it to -- "rebuilds all fourteen
 # flavors", "builds every artifact reproducibly, hashes it, and signs the
@@ -155,9 +155,9 @@ run "published claims"         python scripts/claims_gate.py
 # off the reproducibility gate -- determinism is not semantic preservation, and
 # PLAT-TOOLCHAIN-001 is the row that owns that gap. It binds to no tag and no
 # artifact: that half needs a release, and the region says so.
-run "release manifest"        python scripts/release_gate.py
-run "token refinement export" ./scripts/token_refinement.sh --check
-run "token refinement completeness" python scripts/token_refinement_gate.py
+run "release manifest"        python scripts/checks/release_gate.py
+run "token refinement export" ./scripts/formal/token_refinement.sh --check
+run "token refinement completeness" python scripts/checks/token_refinement_gate.py
 # The tables behind the rows above: every file marked `assurance`. check.sh
 # collects the same directory with `-m "not assurance"`, so none falls between.
 run "pytest (assurance scripts)" python -m pytest scripts -q -m assurance \

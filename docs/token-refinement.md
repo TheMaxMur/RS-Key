@@ -21,8 +21,8 @@ verification, cross-reset refinement, or liveness.
   over-approximates the no-PIN state when the runtime flag is enabled.
 
 The TLA+ module owns `AStates`, `Ops`, `Outcomes`, and `AllowedRelation`.
-`scripts/export_token_relation.py` only captures TLA+-serialized values;
-`scripts/generate_token_edges.py` generates the Rust enums, `AState`, and exact
+`scripts/formal/export_token_relation.py` only captures TLA+-serialized values;
+`scripts/formal/generate_token_edges.py` generates the Rust enums, `AState`, and exact
 bitset. The exhaustive host test checks all 69,696 tuples. The current export is
 44 states, 12 operations, 3 outcomes, and 1,039 allowed edges; these are printed
 facts, not hand-maintained requirements.
@@ -73,7 +73,7 @@ consensus: one singleton equal to δC. Multiple interpretations are
 `AMBIGUOUS`, never a selected witness; `formal/floors.txt` ratchets their count.
 
 `assurance/token_refinement.toml` and
-`scripts/token_refinement_gate.py` enforce the three completeness axes across
+`scripts/checks/token_refinement_gate.py` enforce the three completeness axes across
 the tree: volatile writers of the token, persistent writers for the keys derived
 from `TokenPersistentView`, and authorization outcome producers. Every vocabulary
 the scan matches on is read out of the tree — the token's own field list, the
@@ -101,10 +101,10 @@ and requires the pristine and poisoned firmware images to be byte-identical.
 ## Reproduce
 
 ```sh
-nix develop -c ./scripts/token_refinement.sh --check
+nix develop -c ./scripts/formal/token_refinement.sh --check
 nix develop -c ./formal/run-tlc.sh TokenRefinement.cfg
 nix develop -c ./formal/run-tlc.sh TokenRefinementOutcome.cfg
-nix develop -c ./scripts/kani.sh state
+nix develop -c ./scripts/testing/kani.sh state
 ```
 
 The state/outcome mutants, wrong generated edge tests, broken-stop test,

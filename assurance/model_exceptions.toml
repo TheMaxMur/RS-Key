@@ -15,7 +15,7 @@
 # the other way.
 #
 # WHICH EXCEPTIONS EXIST IS DERIVED, never stored.
-# scripts/model_exception_gate.py scans every `formal/*.tla` for three shapes —
+# scripts/checks/model_exception_gate.py scans every `formal/*.tla` for three shapes —
 # a narrowing operand or `IF` condition, a set literal that omits what a sibling
 # has, a `CASE` that answers for part of its domain — over each module's OWN
 # vocabulary, resolved through `EXTENDS`. A roster typed here and typed again
@@ -91,7 +91,7 @@
 # closed-world over `SeamMut_*`, so a switch with no host-testable twin cannot
 # land — `pending` is floored at zero and the floor may only go down.
 #
-# How many rows are in each state is DERIVED: scripts/model_exception_gate.py
+# How many rows are in each state is DERIVED: scripts/checks/model_exception_gate.py
 # prints it on every green run. A count typed into this paragraph is the column
 # assurance/platform.toml's header records having got wrong.
 

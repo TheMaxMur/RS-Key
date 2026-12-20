@@ -14,7 +14,7 @@
 # `SEC-*` tag, after three whole files were dropped because their `mod` is
 # cfg-gated in the parent (crates/rsk-fs/src/powercut.rs,
 # crates/rsk-fs/src/store_assurance.rs, crates/rsk-usb/src/transport_assurance.rs).
-# Spans come from scripts/c1_inventory.py, whose own header lists the five ways
+# Spans come from scripts/formal/c1_inventory.py, whose own header lists the five ways
 # it was wrong before this ran. Reproduce the file list with:
 #
 #   grep -rn "SEC-\(FIDO\|STORE\|LAT\|POL\|ADM\|DISP\|BOOT\|TRANS\|SEAM\)-[0-9A-Z]*" \

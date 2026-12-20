@@ -17,7 +17,7 @@
 # and none of them is about the firmware:
 #
 #  * THE PARENT'S GREEN RUNS DO ASSERT ALL THREE CONJUNCTS, and the registry
-#    cannot see it. `scripts/assurance_gate.py:122-142` reads the bare names
+#    cannot see it. `scripts/checks/assurance_gate.py:122-142` reads the bare names
 #    under a configuration's `INVARIANTS` block and never opens the module, so a
 #    conjunction's conjuncts are invisible to it. At `build.commit` each clause
 #    row therefore read `asserted 0 of 1` while the parent read `4 of 40` —
@@ -219,13 +219,13 @@ stops_wipe_steps = "the step boundary the model folds away. The wipe is five ord
 bound_crates = 1
 stops_crates = "a site outside rsk-fido. Every site in the argument is in one crate, so an ordering owner elsewhere would be outside it"
 shipped_relation = "five parent tags in three files, and the column is 3 because `assurance_gate.grep_word` returns FILE names — two tags move nothing, and one of them (`survives_factory_reset`) is about the trusted-display factory wipe, a SECOND reset path the model does not have at all. The gate phase holds five records and the clauses name three; the wipe is five ordered steps and the model has four actions for them, `ResetConfirmed` folding step 1 and step 2 into one. Every site is in one crate, which is what makes `rust = 3` a count of three files of `rsk-fido` and not a spread"
-cfg = "none — every site above is unconditional production code; `reset_assurance.rs` is the exception and is proved absent from every image by `scripts/check.sh:596`"
+cfg = "none — every site above is unconditional production code; `reset_assurance.rs` is the exception and is proved absent from every image by `scripts/check.sh:597`"
 features = "none"
 
 [[method]]
 obligation = "the code twins: each model switch as the real defect in production Rust, killed by the tree's own suite"
 method = "mutation"
-artifact = "formal/comutants.toml::BugResetGatesFirst scripts/comutate.py crates/rsk-fido/src/reset.rs::reset"
+artifact = "formal/comutants.toml::BugResetGatesFirst scripts/checks/comutate.py crates/rsk-fido/src/reset.rs::reset"
 bound_twins = 3
 stops_twins = "any model switch with no code twin, and any defect of the same shape nobody registered"
 bound_patch_hunks = 4
@@ -293,7 +293,7 @@ environment = "nix develop"
 name = "cargo-kani"
 version = "0.67.0"
 provenance = "NOT in flake.lock — not packaged in nixpkgs. Installed with `cargo install --locked kani-verifier --version $KANI_VERSION`, and KANI_VERSION is a workflow variable in .github/workflows/ci.yml and deep-checks.yml. PLAT-TOOL-003 is the registry row that says so"
-invocation = "scripts/kani.sh state, which selects `-p rsk-fido --features kani-soft`; the four harnesses of this property are in that tier's roster"
+invocation = "scripts/testing/kani.sh state, which selects `-p rsk-fido --features kani-soft`; the four harnesses of this property are in that tier's roster"
 environment = 'RUSTFLAGS=--cfg sha2_backend="soft" --cfg poly1305_force_soft --cfg sha1_force_soft'
 
 [[tool]]
@@ -314,7 +314,7 @@ environment = "nix develop"
 name = "python"
 version = "3.13.13"
 provenance = "flake.lock"
-invocation = "python3 scripts/<gate>.py — the five derivations the result group transcribes, and scripts/comutate.py for the three code twins"
+invocation = "python3 scripts/<gate>.py — the five derivations the result group transcribes, and scripts/checks/comutate.py for the three code twins"
 environment = "nix develop"
 
 # ---- 5. Principal result -----------------------------------------------------
@@ -359,12 +359,12 @@ f_fuzz = "`fuzz = 1` counts fuzz/fuzz_targets/power_cut.rs, whose `reset_probe` 
 t_hil = "`test = 1` counts tests/29_reset_power_cut.py, and this property is the only one of the eleven whose test column is not zero. No board run is recorded anywhere: PLAT-FLASH-001's `discharge` is a PASS of exactly that script and its status is `pending`, `hardware` is 0 on the evidence vector, and `build` records no board revision because there is no board result to name one for"
 
 # THE COMPOSITION ARTEFACT, measured on both sides.
-x_vector_before = "at `build.commit` the four registry rows read: SEC-FIDO-006 `4 of 40` asserted, and SEC-FIDO-006A/006B/006C `0 of 1` each — because `assurance_gate.checked_names` (scripts/assurance_gate.py:122-142) collects the bare names under a configuration's INVARIANTS block and never opens the module, so the only configurations naming a clause were the three SoloClause_* mutants, which floors.txt requires to be RED. Each clause therefore read `asserted 0` over a denominator of one row that must fail"
+x_vector_before = "at `build.commit` the four registry rows read: SEC-FIDO-006 `4 of 40` asserted, and SEC-FIDO-006A/006B/006C `0 of 1` each — because `assurance_gate.checked_names` (scripts/checks/assurance_gate.py:122-142) collects the bare names under a configuration's INVARIANTS block and never opens the module, so the only configurations naming a clause were the three SoloClause_* mutants, which floors.txt requires to be RED. Each clause therefore read `asserted 0` over a denominator of one row that must fail"
 x_vector_after = "and the repair is one line per clause in a GREEN configuration's INVARIANTS block, measured rather than argued: with formal/*.cfg copied to a scratch directory and the three names appended to that copy's Shipped.cfg, `checked_names` returns `['Shipped.cfg', 'SoloClause_<clause>.cfg']` for each and the parent's 40 does not move. Driven again against the working tree after a concurrent agent made exactly that edit: the three rows now derive `cfgs = 2` and `1 of 2` asserted. THE EVIDENCE DID NOT MOVE. The same three conjuncts held over the same 77 563 872 distinct states before the edit and after it; what changed is what a line-reading derivation can see"
 x_vector_reading = "assurance/reports/assurance-vector.md already carries the sentence — `for a clause_of row it can be 0 while the parent invariant carrying that clause is asserted` — so the page knows. What it does not carry is the arithmetic: a reader is told the zero may be an artefact and is given nothing to check it with, and the four rows sit adjacent in the table with 4, 0, 0, 0 in the same column"
 
 # A FINDING ABOUT THE TREE, recorded here because building this is what found it.
-readme_stale = "formal/README.md:887 publishes three run counts for the three SoloClause configurations — `RED in 983 327, 2 248 941 and 5 895 at the full constants` — and all three are STALE, more so after the re-run than before it. formal/runs.toml's tier at 9cafee7 gives 928 556, 2 062 588 and 5 346 distinct for the same three (it gave 918 170, 2 063 890 and 5 359 at b185fc3), and formal/README.md:1147's GENERATED row gives the range `5 346 – 2 062 588` two hundred and sixty lines below the prose — the generated half followed the record and the prose did not, twice. The paragraph predates 48 commits to RSKeySecurityState.tla. AND THE APPARATUS ARGUMENT IS STRONGER NOW THAN WHEN IT WAS WRITTEN: `python3 scripts/run_count_gate.py` did not reach this paragraph at HEAD when it exited 1 with 10 provenance findings, and it does not reach it now that it exits 0 with none. Every one of those ten was about the tier being stale against the tree, and re-running and re-recording the tier closed all ten — while leaving this paragraph exactly as wrong as it was. A finding that survives its own gate going green is the cleanest evidence available that the gate was never looking at it. It is invisible for its own two reasons, unchanged: its shape scan is armed by NAMES_A_RUN in the same paragraph (`run-tlc|run_tlc|comutate|safety|liveness|--tiers`) and that paragraph names no run, while its value rule only sees literals a region PRINTS and 983 327 is not one — the module's own docstring says in as many words that a STALE number is what the shape scan is for"
+readme_stale = "formal/README.md:887 publishes three run counts for the three SoloClause configurations — `RED in 983 327, 2 248 941 and 5 895 at the full constants` — and all three are STALE, more so after the re-run than before it. formal/runs.toml's tier at 9cafee7 gives 928 556, 2 062 588 and 5 346 distinct for the same three (it gave 918 170, 2 063 890 and 5 359 at b185fc3), and formal/README.md:1147's GENERATED row gives the range `5 346 – 2 062 588` two hundred and sixty lines below the prose — the generated half followed the record and the prose did not, twice. The paragraph predates 48 commits to RSKeySecurityState.tla. AND THE APPARATUS ARGUMENT IS STRONGER NOW THAN WHEN IT WAS WRITTEN: `python3 scripts/checks/run_count_gate.py` did not reach this paragraph at HEAD when it exited 1 with 10 provenance findings, and it does not reach it now that it exits 0 with none. Every one of those ten was about the tier being stale against the tree, and re-running and re-recording the tier closed all ten — while leaving this paragraph exactly as wrong as it was. A finding that survives its own gate going green is the cleanest evidence available that the gate was never looking at it. It is invisible for its own two reasons, unchanged: its shape scan is armed by NAMES_A_RUN in the same paragraph (`run-tlc|run_tlc|comutate|safety|liveness|--tiers`) and that paragraph names no run, while its value rule only sees literals a region PRINTS and 983 327 is not one — the module's own docstring says in as many words that a STALE number is what the shape scan is for"
 
 # The gates, each with the number it derives, transcribed from a live run.
 gate_ghost = "ghost-gate: ok — 21 action(s) record NoAuthorizationBypass over 24 route(s), consulting 11 guard(s) — unchanged by this bundle, and transcribed because the roster rule demands every gate line whether or not this property moved it. The ghost records a different invariant: no action in this module writes ResetNeverWeakensSurvivingState into `viol`, which is correct, because this property is a state predicate and not a step one"
@@ -430,7 +430,7 @@ sha256 = "c2d9ee1dd4bde62c9622d9cf401783fb2300ab01dc8b4c88c2049df92a095048"
 # standing assumption and a fresh id would create a candidate no registry entry
 # claims. Every `registered` value below names an entry that must be EXTENDED or
 # WRITTEN — the proposals are in the report accompanying this bundle, and
-# `python3 scripts/platform_gate.py` is RED on the eleven `slice:AS-RESET-*`
+# `python3 scripts/checks/platform_gate.py` is RED on the eleven `slice:AS-RESET-*`
 # candidates until an integrator merges them.
 
 [[assumption]]
@@ -445,7 +445,7 @@ registered = "yes — assurance/platform.toml PLAT-FLASH-001, pending, which alr
 id = "AS-RESET-2"
 statement = "The relational pre-state is a GHOST in both tiers — `snap` in the model, `ResetSnapshot` in the Rust α — and no shipped image holds it, so nothing in the firmware can observe or enforce this property at runtime."
 kind = "model fidelity"
-discharger = "nothing to run, and that is the content: the write ORDER is the whole implementation. What supports it is the other direction, and it is machine-checked — scripts/check.sh:596 `assurance-trace image identity` builds the default image twice, poisoning reset_assurance.rs and reset_refinement_kani.rs before the second, and requires the two loadable images byte-identical. A device that had reordered its phases would answer every command exactly as one that had not"
+discharger = "nothing to run, and that is the content: the write ORDER is the whole implementation. What supports it is the other direction, and it is machine-checked — scripts/check.sh:597 `assurance-trace image identity` builds the default image twice, poisoning reset_assurance.rs and reset_refinement_kani.rs before the second, and requires the two loadable images byte-identical. A device that had reordered its phases would answer every command exactly as one that had not"
 expressible = "no — the absence of a runtime check is not something a configuration can assign"
 registered = "yes — assurance/platform.toml PLAT-MODEL-014, accepted-risk. Written BY this bundle as PLAT-MODEL-012 and renumbered on merge, where two sibling bundles proposed that same number: there was no entry for `the property is not observable by the subject of it`, and the nearest shape, PLAT-MODEL-008, is about an action being wider"
 
@@ -477,7 +477,7 @@ registered = "yes — assurance/platform.toml PLAT-MODEL-009, pending, which car
 id = "AS-RESET-6"
 statement = "TLC is sound for the finite configurations it checks, and the verdict recorded for a configuration is the verdict that run produced."
 kind = "tool TCB"
-discharger = "a pinned checker and a recorded artifact. tlaplus 1.7.4 is pinned by flake.lock and formal/run-tlc.sh:16 records the jar's sha256 prefix; formal/runs.toml keeps TLC's own banner and closing sentences beside the runner's, and scripts/run_count_gate.py holds one against the other. What none of that discharges is the soundness of the checker"
+discharger = "a pinned checker and a recorded artifact. tlaplus 1.7.4 is pinned by flake.lock and formal/run-tlc.sh:16 records the jar's sha256 prefix; formal/runs.toml keeps TLC's own banner and closing sentences beside the runner's, and scripts/checks/run_count_gate.py holds one against the other. What none of that discharges is the soundness of the checker"
 expressible = "no — a fact about a tool, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOOL-004, pending, which already supports this property and all three clause rows; its `covers` is `slice:AS-RAM-7`, the sibling bundle's id, and needs `slice:AS-RESET-6` beside it"
 
@@ -485,7 +485,7 @@ registered = "yes — assurance/platform.toml PLAT-TOOL-004, pending, which alre
 id = "AS-RESET-7"
 statement = "Kani/CBMC is sound for the arithmetic the four harnesses bound, and the solver that ran is the pinned one — which for cargo-kani means a version number in a workflow file and not a hash in flake.lock."
 kind = "tool TCB"
-discharger = "the pinned toolchain and a recorded tool hash. The version pin exists — KANI_VERSION 0.67.0, held by scripts/kani_gate.py — and the hash does not, for cargo-kani or for the solver bundle it fetches. It is the one tool on this property's path outside the hermetic shell, which PLAT-TOOL-003 records is not the same claim"
+discharger = "the pinned toolchain and a recorded tool hash. The version pin exists — KANI_VERSION 0.67.0, held by scripts/checks/kani_gate.py — and the hash does not, for cargo-kani or for the solver bundle it fetches. It is the one tool on this property's path outside the hermetic shell, which PLAT-TOOL-003 records is not the same claim"
 expressible = "no — a fact about a tool, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOOL-003, pending, which already supports this property; its `covers` is `slice:AS-AUTH-7` and needs `slice:AS-RESET-7` beside it"
 
@@ -493,7 +493,7 @@ registered = "yes — assurance/platform.toml PLAT-TOOL-003, pending, which alre
 id = "AS-RESET-8"
 statement = "The Kani induction domain is deliberately WIDER than the firmware: `well_formed` constrains `volatile.owner_seed` only while a reset is in progress, and the harnesses draw it as a free `kani::any()` beside an equally free persistent seed."
 kind = "model fidelity"
-discharger = "reading the bridge, and the direction is what has to be said. For the ASSERTIONS the widening is sound — a proof over a superset of the reachable states holds of the subset. For the four `kani::cover!` witnesses it is not: a cover satisfied only from `ram /\\ ~store.seed` reports a reachable antecedent for a state the device cannot be in, and `scripts/kani.sh`'s cover floor would not tell the difference. Narrowing the domain is stage 4's call and changes what all four harnesses prove"
+discharger = "reading the bridge, and the direction is what has to be said. For the ASSERTIONS the widening is sound — a proof over a superset of the reachable states holds of the subset. For the four `kani::cover!` witnesses it is not: a cover satisfied only from `ram /\\ ~store.seed` reports a reachable antecedent for a state the device cannot be in, and `scripts/testing/kani.sh`'s cover floor would not tell the difference. Narrowing the domain is stage 4's call and changes what all four harnesses prove"
 expressible = "no — a scope statement about four existing proofs, not a constant"
 registered = "yes — assurance/platform.toml PLAT-MODEL-007, pending, whose `discharge` already names `the four SEC-FIDO-006 harnesses` while its `covers` carries the sibling's `slice:AS-RAM-8`; it needs `slice:AS-RESET-8` for this side of the same fact"
 
@@ -604,7 +604,7 @@ reading = "three switches, three parent-level RED verdicts, and all three falsif
 [[mutation]]
 level = "code"
 mutant = "the same three defects in production Rust: formal/comutants.toml's four hunks over crates/rsk-fido/src/reset.rs"
-invocation = "python3 scripts/comutate.py run BugResetGatesFirst / BugBackupSealedNotAGate / BugStateResetAfterWipe"
+invocation = "python3 scripts/checks/comutate.py run BugResetGatesFirst / BugBackupSealedNotAGate / BugStateResetAfterWipe"
 expected = "killed by the tree's own `cargo test -p rsk-fido` slice, on all three"
 verdict = "killed on all three — `expect = \"killed\"` is a RECORDED verdict per formal/comutants.toml:19-21, re-driven by the weekly `comutate run` and not by any row of check.sh"
 fell = "a_torn_reset_never_unseals_a_surviving_seed and a_seed_the_medium_kept_stops_the_wipe_before_the_gates for the first two, a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed for the third"
@@ -614,7 +614,7 @@ reading = "the direction is the same at both levels: the tests plant a sealed ow
 [[mutation]]
 level = "code"
 mutant = "BugBackupSealedNotAGate's own verdict, re-measured at the level it is about"
-invocation = "python3 scripts/comutate.py run BugBackupSealedNotAGate, after the row moved from `unreachable` to `patch`"
+invocation = "python3 scripts/checks/comutate.py run BugBackupSealedNotAGate, after the row moved from `unreachable` to `patch`"
 expected = "killed, and by a test that is about the defect rather than about the list"
 verdict = "killed — and the recorded note is that the two tests which fall deterministically both TRANSCRIBE the match arm the patch edits, so on their own they answer `did somebody edit the list`"
 fell = "the_gate_set_defers_every_record_whose_absence_is_permissive and reset_projection_finishes_only_after_every_ordered_phase — both transcribers; the behavioural test that existed, a_seed_the_medium_kept_stops_the_wipe_before_the_gates, falls only about 42% of the time"

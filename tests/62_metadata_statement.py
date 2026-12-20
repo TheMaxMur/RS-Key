@@ -7,7 +7,7 @@
     nix develop -c python tests/62_metadata_statement.py
 
 This is a drift guard for `metadata/rs-key.metadata.json`. Parts A, C and D are
-host-only, so `scripts/emu-suites.sh` sweeps them on every pull request; Part B
+host-only, so `scripts/testing/emu-suites.sh` sweeps them on every pull request; Part B
 needs a device and is the half you run by hand on a board.
 
 Part A (host-only, always runs):

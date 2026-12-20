@@ -13,7 +13,7 @@ Downloaded 2026-10-03. Upstream files are Apache-2.0: each archive preserves its
 LICENSE, and the OpenSK license is the adjacent LICENSE. The archive containers
 were rewritten with the repository prefix removed, mode 0644, zero timestamps
 and uid/gid 0, then gzip-compressed with mtime 0. Input bytes are unchanged.
-`scripts/external_corpus.py` checks the local file hashes before reading seeds.
+`scripts/fuzz/external_corpus.py` checks the local file hashes before reading seeds.
 
 Google's CBOR files contain command parameters, so the adapter prepends the
 corresponding CTAP command byte. Its raw HID inputs go unchanged to `ctaphid`.
@@ -64,5 +64,5 @@ histories. Healthy recovery removes all three code records, clears its retry
 counter and proves the removed code cannot authorize a PW1 reset.
 
 ```sh
-nix develop -c python scripts/external_corpus.py
+nix develop -c python scripts/fuzz/external_corpus.py
 ```

@@ -161,7 +161,7 @@ and retains twelve release-elided debug-assert conditions without pair credit.
 | 2 | The original 996-outcome/27-group review and eighteen-profile audit; all six selected security groups have tool witnesses, real OpenPGP PW1/PW2 pairs and an explicit FIDO UV coupling argument; the extended default closes all 31 feasible new host conditions, and firmware source identities retain measured evidence or explicit current-source dispositions | Literal whole-core 100% remains unestablished; the [source-decision report](mcdc-source-decisions.md), [MC/DC report](mcdc-independence.md) and [residual annex](mcdc-residuals.md) retain raw counts, scopes, coupling and producer assumptions separately |
 | 3 | Persistent write histories plus the bounded read/erase/program, damaged-record, exhaustion, readback and silent-mutation matrix below, now including the selective `Silent` medium, its store read-back oracle, the correlated `Torn` medium (a torn write and the read that answers it), and the 2026-10-21 silent-write-with-refused-read-back and second-cut-during-recovery compositions; the 2026-11-04 slice adds v2 import/rekey/compaction histories with correlated read/write/erase and cut compositions; owner replay and selected NOR byte sweeps include interrupted recovery; the 2026-11-05 repair fixes read-error and incomplete-walk handling in the power-cut oracle | Semantic record-loss detection beyond the current CRC/legacy formats, further correlated-fault histories and longer retained campaigns remain open; the bounded matrix does not close the whole phase |
 | 4 | Semantic controls through host, fuzz, Miri and image runners; the 2026-10-11 critical slice below adds independent crypto boundaries and destructor observations; the 2026-10-12/14 whole-core shard closure below dispositions all 10 887 desired occurrences with no pending survivor | Device C/assembly mutation execution and resource/timing equivalence remain separate obligations |
-| 5 | Independent OATH positions, journal histories, 576 OpenPGP and 288 F9 command/state/fault inputs, plus the 11 cross_applet capability-gate and 6 fs_ops stateful seeds of the 2026-10-14 slice below, replayed through the shipped targets under Miri; the 2026-10-21 slice adds 53 `power_cut` seeds for the credential/config/PIV/reset drivers, 10 `authenticated_store` v2 seeds, and the `cross_applet` OATH record-lifecycle oracle with its 97-byte seed (replayed under Miri); `scripts/fuzz-union.py` makes the union reproducible and the 2026-10-15 campaigns remeasure it at 23062/36301 (63.53%, `default`) and 22699/36182 (62.74%, `flavours`); the 2026-11-04 slice adds the `TOK1` token spend/revocation oracle, the OATH SET CODE/VALIDATE HMAC oracle, 18 v2 lifecycle/fault histories and two-hour campaigns per target; the 2026-11-05 worktree completes two-hour campaigns for `power_cut` and `fs_ops` | Further stateful-surface coverage and the open-ended retained campaign remain, while the finite two-hour campaign queue for the five named targets is complete |
+| 5 | Independent OATH positions, journal histories, 576 OpenPGP and 288 F9 command/state/fault inputs, plus the 11 cross_applet capability-gate and 6 fs_ops stateful seeds of the 2026-10-14 slice below, replayed through the shipped targets under Miri; the 2026-10-21 slice adds 53 `power_cut` seeds for the credential/config/PIV/reset drivers, 10 `authenticated_store` v2 seeds, and the `cross_applet` OATH record-lifecycle oracle with its 97-byte seed (replayed under Miri); `scripts/fuzz/fuzz-union.py` makes the union reproducible and the 2026-10-15 campaigns remeasure it at 23062/36301 (63.53%, `default`) and 22699/36182 (62.74%, `flavours`); the 2026-11-04 slice adds the `TOK1` token spend/revocation oracle, the OATH SET CODE/VALIDATE HMAC oracle, 18 v2 lifecycle/fault histories and two-hour campaigns per target; the 2026-11-05 worktree completes two-hour campaigns for `power_cut` and `fs_ops` | Further stateful-surface coverage and the open-ended retained campaign remain, while the finite two-hour campaign queue for the five named targets is complete |
 | 6 | Eighteen current host-profile maps with finite source-bound residual reviews, including storage v2; fourteen ordinary release-flavour builds with thirteen image protocol passes; the 2026-10-15 host-tool slice adds argument, transport-failure and machine-readable-output contracts for tools/tui, tools/emu and the Python CLI, reported separately; selected real-device suites passed on the 4 MiB RP2350 A2 board on 2026-11-05 | Other declared device/configuration scopes and host interoperability beyond the recorded board setup |
 | 7 | Optimized partitioned images, real presence/CANCEL, resource controls and independently checked crypto; the 2026-11-05 full image laboratory passed, the 2026-11-06 unoptimized laboratory passed basic differential/residue, ML-DSA-87 stack and all interrupted-write points, the 2026-11-07 Rust-O0 follow-up passes all 119 original operation labels under its recorded domain profile, and selected physical crypto/residue/TrustZone and secure-boot observations are recorded | Desktop mouse verification, device C/assembly mutation/resource evidence and the remaining silicon-only measurements |
 | 8 | Local runner controls and source-bound reports; fresh full gates passed in the main checkout on 2026-11-06 after integrating the repair, review and final test additions | Actual CI execution and same-revision release evidence |
@@ -414,12 +414,12 @@ visible under the existing divergence policy; repairing a harness failure
 does not authorize weakening its assertion. Hardware comparisons against a
 YubiKey remain a separate, explicitly authorized lane.
 
-Run `scripts/mutants-container.sh` on changed production lines and the existing full
+Run `scripts/mutants/mutants-container.sh` on changed production lines and the existing full
 weekly shards. Prioritize weakened authorization conjunctions, omitted wipes,
 wrong counter updates, wrong errors and interrupted commit ordering. Classify
 every survivor as a missing oracle, equivalent mutation or unsupported run;
 compile failures are not kills. Read the assertion that failed and confirm its
-direction. Reuse `scripts/mutants-accepted.txt` and the existing co-mutant
+direction. Reuse `scripts/mutants/mutants-accepted.txt` and the existing co-mutant
 apparatus for justified survivors and model/code comparisons.
 
 Extend Kani and TLA+ evidence where a finite invariant or sequence property
@@ -453,7 +453,7 @@ Fuzzing must reach its declared input surface, but a target need not reach all
 source lines reachable by unit tests. Keep authentication, configuration and
 invariant restrictions visible in its residuals.
 
-`scripts/fuzz-union.py` makes the union reproducible: it reads
+`scripts/fuzz/fuzz-union.py` makes the union reproducible: it reads
 `fuzz/coverage/*/coverage.lcov`, keeps repository sources (`crates/`,
 `firmware/`, `third_party/`, `tools/`), unions each distinct `(file, line)` once
 — covered when any target counted it above zero — and prints the number, its
@@ -2459,7 +2459,7 @@ An error is not a rollback receipt.
 | Truncated and corrupt visible security records | The tested distinguishably malformed layouts preserve owner material rather than minting a seed, DEK, factory verifier or F9 key. Their PIN/code gates refuse unauthenticated access; PWS refuses plaintext, counters refuse restart, malformed UIF requires touch and ATTEST refuses padded subject claims. Healthy unrelated PIN and DEC/AUT attestation controls remain usable. Valid legacy/default collisions remain below. | FIDO `seed_damage_tests.rs`, `clientpin_damage_tests.rs`, `config_tests.rs`; PIV `stored_damage_tests.rs`; OpenPGP `init_damage_tests.rs`, `stored_damage_tests.rs`, `attest_damage_tests.rs`; OATH `stored_damage_tests.rs` |
 | CRC-invalid NOR payload | Flip every value payload byte of a current record, with and without an older copy, in both partitions. Damaged bytes never escape as unchecked data; a neighbor survives and an owner replacement remains possible. The permitted old/absent answer has the limitation described below. | `nor_damage_capacity_tests.rs` |
 | Combined faults | Read refusal followed by refused programming, and committed-write readback refusal followed by another failed scan. Both rules must actually fire; a latched first read that masks the second fault is not combination evidence. Clear faults, reopen or rescan and check whole records, neighbors, generation and admission. | `nor_damage_capacity_tests.rs`, `nor_fault_tests.rs` |
-| Verification capture and decoder | PIN and alwaysUv widths 0,1,34,35,36,255,256 and the current maximum remain exact through runtime capture and JSON. Actual TLA Beta classifies present PIN material as configured and malformed present UV overrides as required. Restoring old predicates fails named invariants through the copied existing gate row. | `rsk-device/src/ctap_tests.rs`, `tools/emu/src/security_trace_tests.rs`, `scripts/test_security_trace_damage.py` |
+| Verification capture and decoder | PIN and alwaysUv widths 0,1,34,35,36,255,256 and the current maximum remain exact through runtime capture and JSON. Actual TLA Beta classifies present PIN material as configured and malformed present UV overrides as required. Restoring old predicates fails named invariants through the copied existing gate row. | `rsk-device/src/ctap_tests.rs`, `tools/emu/src/security_trace_tests.rs`, `scripts/tests/test_security_trace_damage.py` |
 
 Five firmware fix groups were reproduced before repair: unchecked NOR success
 and uncertain-write caches (`74b5e8d3d031`), damaged FIDO state
@@ -2627,7 +2627,7 @@ reports zero pending misses and zero pending resource rows. Each module was
 closed with exact host-profile runs (`aarch64-apple-darwin`): frame tests pin the
 `rsk-ui` renderers, unit tests pin the crates' parsers, store decisions and
 transports, and the occurrences that remain are reviewed identities or
-unreachable arms in `scripts/mutants-accepted.txt`, one written reason per class.
+unreachable arms in `scripts/mutants/mutants-accepted.txt`, one written reason per class.
 The four resource-only rows are either re-killed by an assertion (`ctaphid.rs`'s
 bounded continuation walk) or recorded as qualified resource kills with zero
 assertion credit (`pin.rs`'s two non-terminating `*= 1` counters, detectable only
@@ -2642,7 +2642,7 @@ hardware or whole-release claim.
 
 Phase 5's two targets that had no local seed generator now have one:
 `cross_applet_sequences()` and `fs_ops_sequences()` in
-`scripts/external_corpus.py`. Eleven `cross_applet` seeds prepare the cached
+`scripts/fuzz/external_corpus.py`. Eleven `cross_applet` seeds prepare the cached
 capability mask with the target's own `SET_CAPS`, `refresh`, `reset_card` and
 `factory_wipe` opcodes and replay both directions of its SELECT oracle — one
 seed per gated applet (OpenPGP, OATH, OTP, PIV, FIDO2/U2F) that disables the
@@ -2670,7 +2670,7 @@ under Miri. A follow-up does: `cross_applet.rs` and `fs_ops.rs` now expose their
 bodies as `pub(crate) fn exercise(data: &[u8])` with the
 `#[cfg(not(test))] fuzzing::fuzz_target!` tail `fido_session` already used, and
 `fuzz/tests/fixtures/{cross_applet,fs_ops}.rs` hold these same 11 and 6 seeds
-re-encoded by hand from `scripts/external_corpus.py` (not imported from Python).
+re-encoded by hand from `scripts/fuzz/external_corpus.py` (not imported from Python).
 `miri_cross_applet_seeds` and `miri_fs_ops_seeds` in `fuzz/tests/miri.rs` then
 drive each seed through the shipped target, so the refused/served SELECT pair,
 the factory wipe, the clamped read, the `META_MAX` NoMemory boundary and the
@@ -2680,7 +2680,7 @@ Observed on this revision (`aarch64-apple-darwin`, default build, `MIRIFLAGS`
 `-Zmiri-many-seeds=0..8`): both tests pass with no UB. `miri_cross_applet_seeds`
 runs all 11 seeds (~130 s per seed process) and `miri_fs_ops_seeds` all 6
 (~1.2 s), each `1 passed; 0 failed`; the Miri roster rises to 73 tests, over
-`scripts/miri-all.sh`'s 73 floor. The 63.20% union was **not** remeasured: it
+`scripts/testing/miri-all.sh`'s 73 floor. The 63.20% union was **not** remeasured: it
 comes from a long retained campaign, whereas this slice is a bounded replay plus
 two 60-second runs, so Phase 5 stays open on its retained-campaign and union
 criteria.

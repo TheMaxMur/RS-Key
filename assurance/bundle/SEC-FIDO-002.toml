@@ -35,7 +35,7 @@
 #    seven `#[kani::proof]` harnesses and the column reads the two whose names
 #    contain the snake-cased invariant. `docs/authorization-slice.md:90-92` had
 #    the number right already; the gate cannot see it;
-#  * the ghost-completeness gate holds a SIBLING's ghost. `scripts/ghost_gate.py`
+#  * the ghost-completeness gate holds a SIBLING's ghost. `scripts/checks/ghost_gate.py`
 #    fixes `INVARIANT = "NoAuthorizationBypass"` at module level, and this
 #    property's own ghost — two writers, `formal/RSKeySecurityState.tla:432` and
 #    `formal/RSKeySecurityState.tla:445` — is held by no route ledger at all.
@@ -96,13 +96,13 @@ owners_tagged = [
 ]
 # AND THE `rust` COLUMN COUNTS A SECOND FILE THAT CARRIES NO TAG.
 # `grep -c Refines firmware/src/presence.rs` is 0. It is credited because
-# `assurance_gate.grep_word` (scripts/assurance_gate.py:220-222) compiles
+# `assurance_gate.grep_word` (scripts/checks/assurance_gate.py:220-222) compiles
 # `\bNoCrossTransportTouchConsumption\b` and searches the whole file text, and
 # that file's module doc says the arbitration "carries the Kani harnesses for
 # `NoCrossTransportTouchConsumption`" at firmware/src/presence.rs:19. A sentence
 # ABOUT the invariant is indistinguishable to that regex from a tag OWNING it.
-owners_column_reading = "the column is worse here than the same finding on SEC-FIDO-007, and the tell is in the derivation's own output: `grep_word` returns `f.name`, so this property's `rust` list is `['presence.rs', 'presence.rs']` — the two files are `crates/rsk-device/src/presence.rs` and `firmware/src/presence.rs` and their BASENAMES collide, so `rust = 2` is `len()` over a list whose two members are the same string. Anything downstream that de-duplicated it would read 1. The `Refines` regex (scripts/assurance_gate.py:103) belongs to `check_tags`, which VALIDATES a tag and never counts one"
-owners_derivations_disagree = "and the tree's two owner derivations do not agree about this property. `evidence_gate.evidence_inputs` (scripts/evidence_gate.py:468-474) walks the same `production_rust` list but matches through `assurance_gate.TAG`, so its answer is the ONE tagged file; `assurance_gate.derive` (:408) matches the bare word, so its answer is two. Measured both ways in one process. The consequence is not cosmetic: `freshness` watches the inputs `evidence_inputs` derives, so the second file the vector credits as an owner is a file no freshness verdict will ever notice changing"
+owners_column_reading = "the column is worse here than the same finding on SEC-FIDO-007, and the tell is in the derivation's own output: `grep_word` returns `f.name`, so this property's `rust` list is `['presence.rs', 'presence.rs']` — the two files are `crates/rsk-device/src/presence.rs` and `firmware/src/presence.rs` and their BASENAMES collide, so `rust = 2` is `len()` over a list whose two members are the same string. Anything downstream that de-duplicated it would read 1. The `Refines` regex (scripts/checks/assurance_gate.py:103) belongs to `check_tags`, which VALIDATES a tag and never counts one"
+owners_derivations_disagree = "and the tree's two owner derivations do not agree about this property. `evidence_gate.evidence_inputs` (scripts/checks/evidence_gate.py:468-474) walks the same `production_rust` list but matches through `assurance_gate.TAG`, so its answer is the ONE tagged file; `assurance_gate.derive` (:408) matches the bare word, so its answer is two. Measured both ways in one process. The consequence is not cosmetic: `freshness` watches the inputs `evidence_inputs` derives, so the second file the vector credits as an owner is a file no freshness verdict will ever notice changing"
 # The third owner of the cancel decision, which NEITHER derivation credits: the
 # CHANNEL filter, one crate out.
 owners_untagged_third = "crates/rsk-usb/src/ctaphid.rs:104-108 `is_cancel_frame` compares the frame's channel id against the active `cid` BEFORE `request_cancel()` is called at :854, and :835 gates the whole CANCEL watch on `up_pending()`, which is `pending_for(SCOPE_FIDO)`. So the CTAPHID cancel is filtered twice — by channel in `rsk-usb` and by transport in `rsk-device` — and only the second half is tagged. That file carries three `Refines` tags, all of them SEC-TRANS-*"
@@ -121,7 +121,7 @@ owners_of_the_kills = [
 ]
 # The ghost, and who holds it. THE ANSWER IS: this property's mutants, and
 # nothing else.
-clause_ghost = "two writers of the name, formal/RSKeySecurityState.tla:432 (TouchConfirm) and :445 (TouchCancel), and NO route ledger: scripts/ghost_gate.py:62-64 fixes `INVARIANT = \"NoAuthorizationBypass\"` at module level with the comment 'One name, because a second ghost would want…'. What holds this ghost instead is the verdict ratchet on its five mutants — delete TouchConfirm's write and Solo_BugTouchNotSpent.cfg goes GREEN, which `formal/floors.txt:Solo_*.cfg` turns into `!! expected RED` and exit 1. That is per-mutant coverage and not per-route: a ghost route no mutant reaches would be unheld, and today there are two routes and five mutants across them"
+clause_ghost = "two writers of the name, formal/RSKeySecurityState.tla:432 (TouchConfirm) and :445 (TouchCancel), and NO route ledger: scripts/checks/ghost_gate.py:62-64 fixes `INVARIANT = \"NoAuthorizationBypass\"` at module level with the comment 'One name, because a second ghost would want…'. What holds this ghost instead is the verdict ratchet on its five mutants — delete TouchConfirm's write and Solo_BugTouchNotSpent.cfg goes GREEN, which `formal/floors.txt:Solo_*.cfg` turns into `!! expected RED` and exit 1. That is per-mutant coverage and not per-route: a ghost route no mutant reaches would be unheld, and today there are two routes and five mutants across them"
 clause_structural = "the second conjunct, `(pres.granted = \"cancel\") => (pres.cancelBy = pres.scope)` at formal/RSKeySecurityState.tla:1739 — and AS-XT-6 argues it is INERT, because TouchCancel writes the ghost in the same step it sets `granted`. The comment above the invariant (:1732, 'Ghost half: TouchConfirm only') is therefore inaccurate in the direction that matters: the cancel half has a ghost write of its OWN, and the structural conjunct is a backstop for a producer that does not exist"
 
 # ---- 2. Commit, build and features -------------------------------------------
@@ -139,7 +139,7 @@ commit = "31c21a771734c1fc87f093c38125bffbee47c558"
 # constants, and every line citation in this file was re-read against the working
 # tree after those edits landed. The two runs taken HERE (the Kani tier and the
 # co-refutation slice) were taken over that working tree, in a detached worktree
-# at HEAD with the tracked diff carried over, which is `scripts/comutate.py`'s own
+# at HEAD with the tracked diff carried over, which is `scripts/checks/comutate.py`'s own
 # convention.
 tree_state = "HEAD plus the untracked FORMAL_VERIFICATION_ROADMAP.md, this bundle and its log directory, and other contributors' uncommitted work in formal/ and assurance/ that does not reach this property"
 matrix_column = "firmware"
@@ -188,7 +188,7 @@ obligation = "tier B: the other arm of all three registered scope constants, aga
 method = "model-check"
 artifact = "AlwaysUv.cfg PermWide.cfg ForceChange.cfg"
 bound_arms_run = 3
-stops_arms_run = "the fourth standing assumption. Three of the four `scripts/assumption_gate.py` tracks have both arms run against this invariant; PowerOnClearsScratch2 lives in RSKeyBootHardening and no configuration checking this property takes either of its arms, so nothing here says whether a power-on that fails to clear scratch2 can carry a presence decision across a transport"
+stops_arms_run = "the fourth standing assumption. Three of the four `scripts/checks/assumption_gate.py` tracks have both arms run against this invariant; PowerOnClearsScratch2 lives in RSKeyBootHardening and no configuration checking this property takes either of its arms, so nothing here says whether a power-on that fails to clear scratch2 can carry a presence decision across a transport"
 bound_rps = 2
 stops_rps = "a falsifying state that first arises over a third relying party, on all three arms"
 bound_channels = 2
@@ -197,7 +197,7 @@ bound_max_retries = 2
 stops_max_retries = "nothing — the ladder is off this property's path, so eight rungs down to two is free here in a way it is not for SEC-FIDO-001"
 bound_mismatch_limit = 1
 stops_mismatch_limit = "nothing, for the same reason: no clause names the mismatch counter, so one against the shipped three costs this invariant no term"
-shipped_relation = "three configurations, one per constant: AlwaysUvShipped TRUE (formal/AlwaysUv.cfg), WidePerms TRUE (PermWide.cfg, one relying party) and ForceChangeModelled TRUE (ForceChange.cfg). The retry ladder is REDUCED on all three — 8:3 becomes 2:1 — and for THIS invariant that shrink is free in a way it is not for SEC-FIDO-001, because neither constant appears in the property. What the three rows buy is that of the four standing assumptions `scripts/assumption_gate.py` tracks, THREE have both arms run against this property; the fourth, PowerOnClearsScratch2, lives in RSKeyBootHardening and the overlap with the configurations checking this invariant is ZERO. That is a stronger position than SEC-FIDO-001 and SEC-FIDO-007, which each have one such constant"
+shipped_relation = "three configurations, one per constant: AlwaysUvShipped TRUE (formal/AlwaysUv.cfg), WidePerms TRUE (PermWide.cfg, one relying party) and ForceChangeModelled TRUE (ForceChange.cfg). The retry ladder is REDUCED on all three — 8:3 becomes 2:1 — and for THIS invariant that shrink is free in a way it is not for SEC-FIDO-001, because neither constant appears in the property. What the three rows buy is that of the four standing assumptions `scripts/checks/assumption_gate.py` tracks, THREE have both arms run against this property; the fourth, PowerOnClearsScratch2, lives in RSKeyBootHardening and the overlap with the configurations checking this invariant is ZERO. That is a stronger position than SEC-FIDO-001 and SEC-FIDO-007, which each have one such constant"
 cfg = "none"
 features = "none"
 
@@ -254,7 +254,7 @@ features = "kani-soft"
 [[method]]
 obligation = "the production side: which sites own the decision, whether the tagged owners are those sites, and what the derived columns see"
 method = "review"
-artifact = "crates/rsk-device/src/presence.rs::request_cancel crates/rsk-device/src/presence.rs::cancel_otp_wait crates/rsk-device/src/presence.rs::pending_for firmware/src/presence.rs::up_pending scripts/assurance_gate.py"
+artifact = "crates/rsk-device/src/presence.rs::request_cancel crates/rsk-device/src/presence.rs::cancel_otp_wait crates/rsk-device/src/presence.rs::pending_for firmware/src/presence.rs::up_pending scripts/checks/assurance_gate.py"
 bound_tagged_owners = 3
 stops_tagged_owners = "any owner outside the three the tag set names. This is a count of SITES and not a shrink of a shipped constant, because a review has no other unit, so what it covers is exactly the sites that were read"
 bound_cancel_writers = 2
@@ -276,7 +276,7 @@ features = "none"
 [[method]]
 obligation = "the code twin: the same defect in production Rust, driven to the name of every test that fell and the direction each fell in"
 method = "mutation"
-artifact = "formal/comutants.toml scripts/comutate.py crates/rsk-device/src/presence_tests.rs::w4c_no_cancel_crosses_a_transport_boundary"
+artifact = "formal/comutants.toml scripts/checks/comutate.py crates/rsk-device/src/presence_tests.rs::w4c_no_cancel_crosses_a_transport_boundary"
 bound_patch_hunks = 1
 stops_patch_hunks = "any defect the one hunk cannot express. A co-refutation patch is a hunk count and not a shrink of a shipped constant, so what is driven is the defect somebody wrote and not the class it belongs to"
 bound_patched_files = 1
@@ -334,9 +334,9 @@ environment = "nix develop"
 [[tool]]
 name = "cargo-kani"
 version = "0.67.0"
-provenance = "NOT in flake.lock — not packaged in nixpkgs. Installed with `cargo install --locked kani-verifier --version $KANI_VERSION`, and KANI_VERSION is a workflow variable in .github/workflows/ci.yml and deep-checks.yml. It is the one tool on any path in this tree OUTSIDE the hermetic shell — which is not the same as unpinned, and reading it that way is what let the real gap sit unnamed: the version is pinned and scripts/kani_gate.py holds it; what nothing records is the fetched solver bundle (PLAT-TOOL-003)"
+provenance = "NOT in flake.lock — not packaged in nixpkgs. Installed with `cargo install --locked kani-verifier --version $KANI_VERSION`, and KANI_VERSION is a workflow variable in .github/workflows/ci.yml and deep-checks.yml. It is the one tool on any path in this tree OUTSIDE the hermetic shell — which is not the same as unpinned, and reading it that way is what let the real gap sit unnamed: the version is pinned and scripts/checks/kani_gate.py holds it; what nothing records is the fetched solver bundle (PLAT-TOOL-003)"
 invocation = "cargo kani -p rsk-device --features kani-soft -Z unstable-options --harness-timeout 5m"
-environment = "nix develop, with RUSTFLAGS='--cfg sha2_backend=\"soft\" --cfg poly1305_force_soft --cfg sha1_force_soft' — scripts/kani.sh:307's own export, carried by hand because this run selected one crate rather than a tier"
+environment = "nix develop, with RUSTFLAGS='--cfg sha2_backend=\"soft\" --cfg poly1305_force_soft --cfg sha1_force_soft' — scripts/testing/kani.sh:307's own export, carried by hand because this run selected one crate rather than a tier"
 
 [[tool]]
 name = "cbmc"
@@ -350,7 +350,7 @@ name = "rustc"
 version = "1.96.0 (ac68faa20 2026-05-25)"
 provenance = "flake.lock"
 invocation = "cargo test -p rsk-device --target aarch64-apple-darwin, over a detached worktree carrying one comutant patch"
-environment = "nix develop, CARGO_TARGET_DIR set to the main tree's target so the worktree shares the build cache — scripts/comutate.py:904-906's own convention"
+environment = "nix develop, CARGO_TARGET_DIR set to the main tree's target so the worktree shares the build cache — scripts/checks/comutate.py:904-906's own convention"
 
 [[tool]]
 name = "cargo"
@@ -363,7 +363,7 @@ environment = "nix develop"
 name = "python"
 version = "3.13.13"
 provenance = "flake.lock"
-invocation = "python3 scripts/comutate.py for the patch mechanics, and the gate derivations the result group transcribes"
+invocation = "python3 scripts/checks/comutate.py for the patch mechanics, and the gate derivations the result group transcribes"
 environment = "nix develop"
 
 # ---- 5. Principal result -----------------------------------------------------
@@ -394,13 +394,13 @@ c_kani_unsupported = "two constructs were reported unsupported and neither was r
 # THE CODE TWIN, driven by hand to the names and the directions.
 t_code_twin = "`BugUnscopedCancel` — `request_cancel`'s SCOPE_FIDO test deleted, applied to crates/rsk-device/src/presence.rs in a detached worktree at HEAD — killed in 8.20 s: `test result: FAILED. 75 passed; 3 failed`, and the three name themselves"
 t_code_twin_direction = "AND EVERY ONE FELL IN THE BYPASS DIRECTION, which is the half a verdict column hides. `a5_a6_request_cancel_only_bites_under_the_fido_scope`: 'CTAPHID_CANCEL reached a wait scoped to 0', left `true` right `false` — the cancel LANDED where it must not. `w4c_no_cancel_crosses_a_transport_boundary`: 'FidoCancel ended a wait owned by 0', left `Cancelled` right `Timeout` — the wait ENDED where it should have timed out. `a_scope_change_mid_wait_moves_the_advertisement_and_the_cancel_right`: left `Cancelled` right `Timeout`. Not one of the three says 'should have been cancelled and was not', which is the inverse defect and is what 2 of 24 co-refutation patches in this tree scored a kill on"
-t_code_twin_others = "the other four comutants are the recorded `expect = \"killed\"` in formal/comutants.toml and were NOT re-driven here. That is not a bare claim: the `comutants` job of .github/workflows/deep-checks.yml runs `scripts/comutate.py run` over every one WEEKLY as a GATING row — 'every recorded code-level kill must still go red' — and scripts/check-assurance.sh:\"comutants lint\" lints the roster on every pull request. What is not re-driven is the direction of those four, and this bundle does not claim it"
+t_code_twin_others = "the other four comutants are the recorded `expect = \"killed\"` in formal/comutants.toml and were NOT re-driven here. That is not a bare claim: the `comutants` job of .github/workflows/deep-checks.yml runs `scripts/checks/comutate.py run` over every one WEEKLY as a GATING row — 'every recorded code-level kill must still go red' — and scripts/check-assurance.sh:\"comutants lint\" lints the roster on every pull request. What is not re-driven is the direction of those four, and this bundle does not claim it"
 
 # THE PRODUCTION SIDE AND THE DERIVED COLUMNS.
 r_owners = "3 tagged owners, all on the Arbiter and all in one file; both writers of `cancel_requested` are among them, so neither half of the cancel decision is untagged — confirmed rather than assumed. The third filter on the same decision, the CHANNEL test at crates/rsk-usb/src/ctaphid.rs:104-108, is tagged for SEC-TRANS-* and not for this property"
 r_column = "`rust = 2` counts a file with ZERO `Refines` tags. `grep -c Refines firmware/src/presence.rs` is 0; it is credited because `assurance_gate.grep_word` searches the file TEXT for the bare invariant name and that file's module doc mentions it at :19. And the two credited files share a basename, so the derivation's own output for this property is `['presence.rs', 'presence.rs']`"
 r_derivations = "the two owner derivations disagree: `evidence_gate.evidence_inputs` matches through the `Refines` TAG and gets one file, `assurance_gate.derive` matches the bare word and gets two. The freshness axis watches the first list, so the extra file the vector credits is one no freshness verdict will ever notice changing"
-r_ghost = "this property's ghost is held by NO route ledger. scripts/ghost_gate.py:62-64 fixes `INVARIANT = \"NoAuthorizationBypass\"`; the two writers of this name, formal/RSKeySecurityState.tla:432 and :445, are held only by the verdict ratchet on the five mutants that reach them. The invariant's own comment at :1732 says 'Ghost half: TouchConfirm only' and the module has two ghost writers, which is the sentence being wrong in the direction that undersells the cancel half"
+r_ghost = "this property's ghost is held by NO route ledger. scripts/checks/ghost_gate.py:62-64 fixes `INVARIANT = \"NoAuthorizationBypass\"`; the two writers of this name, formal/RSKeySecurityState.tla:432 and :445, are held only by the verdict ratchet on the five mutants that reach them. The invariant's own comment at :1732 says 'Ghost half: TouchConfirm only' and the module has two ghost writers, which is the sentence being wrong in the direction that undersells the cancel half"
 r_tests = "5 unit tests in crates/rsk-device/src/presence_tests.rs are about this property BY NAME and count in no derived column — the `rust` axis drops filenames containing `tests` and the `test` axis reads only tests/**/*.py, which is what `test = 0` is. `w4c_no_cancel_crosses_a_transport_boundary` sweeps every (owner, canceller) pair the two host-reachable cancels can form, which is the code-level shape of the negative obligation over all four owners"
 
 # THE SCOPE STORY — the four `out-of-scope` cells, and what stays open.
@@ -411,7 +411,7 @@ s_board_gaps = "and three board columns move the presence SOURCE off BOOTSEL —
 s_display_gap = "the `display` build is the other open direction and it is the RISK direction rather than the safe one: it compiles ButtonWait out entirely and the panel's own release debounce takes over the `spent` latch (formal/RSKeySecurityState.tla:468-472 states this as NARROWER than the display build). Two columns, firmware-display and waveshare-touch-lcd, are `gap` for this property and no configuration, harness or test in the tree runs that build's version of the rule. AS-XT-4"
 
 # The gates this bundle's own change moved, each with the number it now derives.
-gate_ghost = "ghost-gate: ok — 21 action(s) record NoAuthorizationBypass over 24 route(s), consulting 11 guard(s) — and the name it holds is a SIBLING's: `scripts/ghost_gate.py` fixes `INVARIANT` to `NoAuthorizationBypass` at module level, so this property's own ghost, which has two writers, is held by no route ledger and only by its mutants' verdict ratchet"
+gate_ghost = "ghost-gate: ok — 21 action(s) record NoAuthorizationBypass over 24 route(s), consulting 11 guard(s) — and the name it holds is a SIBLING's: `scripts/checks/ghost_gate.py` fixes `INVARIANT` to `NoAuthorizationBypass` at module level, so this property's own ghost, which has two writers, is held by no route ledger and only by its mutants' verdict ratchet"
 gate_ledger = "token-refinement-gate: GREEN keys=2 api=16 volatile=12/11 persistent=15/5 outcomes=7/6 walk=4 softlock=14 window=2 testonly=3 — the ledger owns the token axes and none of the tagged owners this bundle names is in it; transcribed because the roster rule demands every gate line whether or not this property moved it"
 gate_assumption = "assumption-gate: 5 standing assumption(s) AlwaysUvShipped TRUE=5 FALSE=91 ForceChangeModelled TRUE=3 FALSE=93 PowerOnClearsScratch2 TRUE=11 FALSE=4 RekeyOrderModelled TRUE=2 FALSE=13 WidePerms TRUE=3 FALSE=93 — three of the five have their TRUE arm run against this property, in AlwaysUv.cfg, PermWide.cfg and ForceChange.cfg, which is one more than either predecessor bundle can say; PowerOnClearsScratch2 and RekeyOrderModelled are the two that do not, because both live in RSKeyBootHardening and the overlap with the configurations checking this invariant is empty. Re-derived after `RekeyOrderModelled` entered the registry: it moved the roster without moving that overlap"
 gate_matrix = "matrix-gate: ok — 41 P0-family properties × 38 build configurations = 1558 cells (0 covered, 0 equivalent, 0 conditional, 124 out-of-scope, 1434 gap) — UNCHANGED by this bundle: a recorded model tier, a bounded tier and a host-test slice build no image, so nothing here settles a cell. This property owns four of those out-of-scope cells and they are the only ones in its row"
@@ -492,7 +492,7 @@ bytes = 24999
 sha256 = "aad3d845eaa37169d4e137e8d3f5c3477a8aec3d382ebca9d7bf8a4aabd60a32"
 
 [[artifact]]
-run = "the co-refutation slice by hand: formal/comutants.toml's BugUnscopedCancel hunk applied to crates/rsk-device/src/presence.rs in a detached worktree at HEAD, then `cargo test -p rsk-device --target aarch64-apple-darwin` under /usr/bin/time -l. Unedited, so the three failing tests name themselves AND print the direction each fell in — which `scripts/comutate.py` does not, because it prints a verdict and not a name"
+run = "the co-refutation slice by hand: formal/comutants.toml's BugUnscopedCancel hunk applied to crates/rsk-device/src/presence.rs in a detached worktree at HEAD, then `cargo test -p rsk-device --target aarch64-apple-darwin` under /usr/bin/time -l. Unedited, so the three failing tests name themselves AND print the direction each fell in — which `scripts/checks/comutate.py` does not, because it prints a verdict and not a name"
 path = "assurance/bundle/logs/SEC-FIDO-002/comutate-BugUnscopedCancel.log"
 bytes = 12415
 sha256 = "c72acffb55bcfd24b2fe951054ad1e3056f27db939033ce7c8b2da46618f2a6b"
@@ -559,7 +559,7 @@ registered = "yes — assurance/platform.toml PLAT-PRES-003, pending, class mode
 id = "AS-XT-7"
 statement = "TLC is sound for this model and the recorded verdict for a configuration is the verdict that run produced; fourteen of this property's sixteen mechanised results are TLC's."
 kind = "tool TCB"
-discharger = "a pinned checker and a recorded artifact. tlaplus 1.7.4 IS pinned by flake.lock and formal/run-tlc.sh:16 records the jar's sha256 prefix; formal/runs.toml keeps each tier's own TLC lines beside the runner's and scripts/run_count_gate.py holds one against the other. The eleven logs below are that tier's raw output, byte-for-byte"
+discharger = "a pinned checker and a recorded artifact. tlaplus 1.7.4 IS pinned by flake.lock and formal/run-tlc.sh:16 records the jar's sha256 prefix; formal/runs.toml keeps each tier's own TLC lines beside the runner's and scripts/checks/run_count_gate.py holds one against the other. The eleven logs below are that tier's raw output, byte-for-byte"
 expressible = "no — a fact about a tool, not about the model"
 registered = "yes — an EXTENSION rather than a new row: assurance/platform.toml PLAT-TOOL-004, pending, already `supports` SEC-FIDO-002 and its `covers` gained `slice:AS-XT-7` on merge. A second TLC entry would be two answers about one premise"
 
@@ -575,7 +575,7 @@ registered = "yes — assurance/platform.toml PLAT-THREAT-001, pending, whose `s
 id = "AS-AUTH-7"
 statement = "Kani/CBMC is sound for the harness's arithmetic and the pinned solver is the one that ran."
 kind = "tool TCB"
-discharger = "the pinned toolchain and a recorded tool hash. Half-discharged here and no more: this bundle RECORDS the versions off the run itself — cargo-kani 0.67.0, CBMC 6.8.0 64-bit arm64 macos — where SEC-FIDO-001 transcribed them, but the version in the artifact is a fact about this machine on this day rather than a reproducibility guarantee: flake.lock says nothing about cargo-kani, so the recording is the only thing holding the identity, and the solver bundle underneath it is unhashed. What IS pinned, and what the earlier wording here read as absent, is the version — three KANI_VERSION literals, held by scripts/kani_gate.py"
+discharger = "the pinned toolchain and a recorded tool hash. Half-discharged here and no more: this bundle RECORDS the versions off the run itself — cargo-kani 0.67.0, CBMC 6.8.0 64-bit arm64 macos — where SEC-FIDO-001 transcribed them, but the version in the artifact is a fact about this machine on this day rather than a reproducibility guarantee: flake.lock says nothing about cargo-kani, so the recording is the only thing holding the identity, and the solver bundle underneath it is unhashed. What IS pinned, and what the earlier wording here read as absent, is the version — three KANI_VERSION literals, held by scripts/checks/kani_gate.py"
 expressible = "no — a fact about a tool, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOOL-003, pending, whose `supports` already names SEC-FIDO-002 and whose `covers` already carries `slice:AS-AUTH-7`"
 
@@ -657,14 +657,14 @@ mutant = "the same defect in production Rust: formal/comutants.toml's BugUnscope
 invocation = "cargo test -p rsk-device --target aarch64-apple-darwin, over the patched worktree, under /usr/bin/time -l"
 expected = "killed, and the failures in the BYPASS direction rather than the over-refusal one"
 verdict = "killed, 8.20 s — `test result: FAILED. 75 passed; 3 failed; 0 ignored`"
-fell = "presence::tests::a5_a6_request_cancel_only_bites_under_the_fido_scope, ::w4c_no_cancel_crosses_a_transport_boundary and ::a_scope_change_mid_wait_moves_the_advertisement_and_the_cancel_right — all three named by the log, which is why this was driven by hand: scripts/comutate.py prints a verdict and not the name of the test that fell"
+fell = "presence::tests::a5_a6_request_cancel_only_bites_under_the_fido_scope, ::w4c_no_cancel_crosses_a_transport_boundary and ::a_scope_change_mid_wait_moves_the_advertisement_and_the_cancel_right — all three named by the log, which is why this was driven by hand: scripts/checks/comutate.py prints a verdict and not the name of the test that fell"
 direction = "modelled"
 reading = "the direction is the whole content and the log spells it out three times. `a5_a6` fails with 'CTAPHID_CANCEL reached a wait scoped to 0', left `true` right `false` — the cancel LANDED where it must not; `w4c` with 'FidoCancel ended a wait owned by 0', left `Cancelled` right `Timeout` — the wait ENDED where it should have timed out; the third the same pair. Not one of the three says 'should have been cancelled and was not'. That inverse is the shape 2 of 24 co-refutation patches in this tree scored a kill on, and reading the message rather than the exit code is what tells them apart. Scope `0` is SCOPE_NONE, so the FIRST pair the sweep breaks on is the on-panel one."
 
 [[mutation]]
 level = "code"
 mutant = "the other four comutants of this property — BugPanelCancelable, BugUnscopedOtpCancel, BugNoDropStaleCancelAtEntry, BugTouchNotSpent"
-invocation = "python3 scripts/comutate.py run <Bug>, driven weekly by the `comutants` job of .github/workflows/deep-checks.yml"
+invocation = "python3 scripts/checks/comutate.py run <Bug>, driven weekly by the `comutants` job of .github/workflows/deep-checks.yml"
 expected = "killed by the tree's own suite, `cargo test -p rsk-device`"
 verdict = "killed — the recorded `expect` of all four in formal/comutants.toml, re-driven WEEKLY as a GATING row: 'every recorded code-level kill must still go red, and a new GAP is an abstraction-fidelity finding'"
 fell = "not recorded, and that is the honest gap in this row: the driver prints `killed` and not the name of the test that fell, so the four have a verdict and no assertion behind it"

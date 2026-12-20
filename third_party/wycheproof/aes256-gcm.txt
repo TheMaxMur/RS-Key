@@ -1,4 +1,4 @@
-# Wycheproof (aes256-gcm.txt). Written by scripts/wycheproof_vectors.py; do not edit.
+# Wycheproof (aes256-gcm.txt). Written by scripts/generators/wycheproof_vectors.py; do not edit.
 # Source: C2SP/wycheproof 3fa63dd0344abb611f1fb1d77e119938603ea230,
 #   testvectors_v1/aes_gcm_test.json, sha256 985e5ecc172e181eaf49e89508b9470dcf478002eb7e8559c707eb42dc97dfe7
 # Kept: AES-256, 96-bit nonces and 128-bit tags, the widths the card accepts; 66 of 316 cases.

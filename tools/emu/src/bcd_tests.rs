@@ -39,7 +39,7 @@ fn the_counter_is_the_firmwares_own() {
 /// A number nobody had to remember is worth nothing if the parser can be fooled
 /// by prose. `bcd_gate.py` drops comment lines for exactly this, and a decoy
 /// ahead of the binding is the shape it was bitten by
-/// (`scripts/test_bcd_gate.py`'s own fixture).
+/// (`scripts/tests/test_bcd_gate.py`'s own fixture).
 ///
 /// The decoy is **indented**, as the real one would be: the binding sits inside
 /// `fn main`, so a column-0 decoy leaves the whitespace skip untested — dropping

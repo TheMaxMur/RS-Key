@@ -12,7 +12,7 @@
 # HAND-WRITTEN FIELDS ONLY: id, disposition, cites, why, body. What each
 # citation resolves to, whether a mutant configuration is required RED, whether
 # a platform row is still pending, and the page itself are DERIVED by
-# scripts/narrow_gate.py — a hand-kept copy of a derivable fact is the rot this
+# scripts/checks/narrow_gate.py — a hand-kept copy of a derivable fact is the rot this
 # tree has paid for three times now.
 #
 # `body` is the bullet as the page prints it, and it lives HERE rather than

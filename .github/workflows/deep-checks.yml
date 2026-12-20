@@ -10,10 +10,10 @@
 #
 # DAILY
 #   miri — fuzz/tests/miri.rs: every fuzz target's logic under Miri's UB
-#          checker, sharded (scripts/miri-all.sh). MIRIFLAGS policy comes from
+#          checker, sharded (scripts/testing/miri-all.sh). MIRIFLAGS policy comes from
 #          the .#fuzz dev shell.
 #   fuzz — a timed libFuzzer pass over every cargo-fuzz target, sharded
-#          (scripts/fuzz-all.sh). The corpus is carried between runs via the
+#          (scripts/fuzz/fuzz-all.sh). The corpus is carried between runs via the
 #          actions cache, so its coverage accumulates day over day; crash
 #          artifacts are uploaded.
 #          Both rows run every target twice, `config: [default, flavours]`: the
@@ -24,7 +24,7 @@
 #          config's — the runner minutes and the cache footprint do double, and
 #          the corpus entries are what the 10 GB repo quota evicts first.
 #   fuzz-coverage — per-target libFuzzer region/line coverage over that
-#          accumulated corpus (scripts/fuzz-coverage.sh): a summary table on the
+#          accumulated corpus (scripts/fuzz/fuzz-coverage.sh): a summary table on the
 #          step page and the per-target HTML uploaded. Advisory, not a gate.
 #   repro — `nix build .#firmware` twice (`--rebuild` diffs every output
 #          byte): proves the hermetic image is bit-reproducible and publishes
@@ -37,7 +37,7 @@
 #   mcdc — Supercov witness pairs for selected host security decisions.
 #   kani — every #[kani::proof] harness, one runner per tier: the three `light*`
 #          shards and `heavy`, which together are the `all` roster of
-#          `scripts/kani.sh` (docs/testing.md). The fast tier of that same script runs
+#          `scripts/testing/kani.sh` (docs/testing.md). The fast tier of that same script runs
 #          per-PR in ci.yml; these four owe the whole roster between them. They
 #          are separate jobs for two measured reasons — `rsk-phy`'s
 #          round-trip peaks at 19.9 GiB (2026-08-26; 11.1 GB when this was
@@ -47,12 +47,12 @@
 #          not in nixpkgs and its setup downloads a prebuilt CBMC bundle, so
 #          these jobs are rustup-based, not nix.
 #   mutants — cargo-mutants over the host crates, sharded
-#          (scripts/mutants-all.sh). Coverage says a line ran; this says a test
+#          (scripts/mutants/mutants-all.sh). Coverage says a line ran; this says a test
 #          would notice if it changed. Gating against the accepted survivors,
-#          each under its reason, in scripts/mutants-accepted.txt: a survivor not
+#          each under its reason, in scripts/mutants/mutants-accepted.txt: a survivor not
 #          there fails the shard, and so does an entry a test now kills.
 #   comutants — the semantic model mutants re-injected into production Rust
-#          (`scripts/comutate.py run`). Gating: every recorded code-level kill
+#          (`scripts/checks/comutate.py run`). Gating: every recorded code-level kill
 #          must still go red, and a new GAP is an abstraction-fidelity finding.
 #   formal — TLC over formal/: every configuration `run-tlc.sh safety` lists,
 #          its floor and the vacuity check, each row GREEN or RED as
@@ -71,25 +71,25 @@
 #          the pull request job, because the evidence rows read `git log`.
 #
 # `complexity` used to be here and is gone: scripts/check.sh already runs
-# scripts/complexity_gate.sh on every pull request, so the row re-proved a merge
+# scripts/metrics/complexity_gate.sh on every pull request, so the row re-proved a merge
 # gate a day later.
 #
 # Runs on both schedules, on demand (workflow_dispatch, with a per-target time
 # knob), and self-tests on any push that edits this file — a dispatch or a push
 # runs BOTH cadences, which is what makes an edit here self-testing. Local
 # equivalents:
-#   nix develop .#fuzz -c ./scripts/miri-all.sh   (MIRI_SHARD=2/6 for one shard)
-#   nix develop .#fuzz -c ./scripts/fuzz-all.sh   (FUZZ_SECONDS=30 to shorten,
+#   nix develop .#fuzz -c ./scripts/testing/miri-all.sh   (MIRI_SHARD=2/6 for one shard)
+#   nix develop .#fuzz -c ./scripts/fuzz/fuzz-all.sh   (FUZZ_SECONDS=30 to shorten,
 #                                                  FUZZ_CONFIG=flavours for the
 #                                                  second config both rows run)
-#   nix develop .#fuzz -c ./scripts/fuzz-coverage.sh
-#   ./scripts/kani.sh all   (needs `cargo install kani-verifier` first — not nix)
-#   ./scripts/kani.sh light1   ./scripts/kani.sh heavy   # what the weekly rows run
-#   nix develop -c ./scripts/mutants-all.sh   (MUTANTS_SHARD=2/64 for one shard)
-#   nix develop -c python scripts/comutate.py run
+#   nix develop .#fuzz -c ./scripts/fuzz/fuzz-coverage.sh
+#   ./scripts/testing/kani.sh all   (needs `cargo install kani-verifier` first — not nix)
+#   ./scripts/testing/kani.sh light1   ./scripts/testing/kani.sh heavy   # what the weekly rows run
+#   nix develop -c ./scripts/mutants/mutants-all.sh   (MUTANTS_SHARD=2/64 for one shard)
+#   nix develop -c python scripts/checks/comutate.py run
 #   nix develop -c ./scripts/check-assurance.sh
 #   nix develop -c cargo llvm-cov --summary-only --fail-under-lines 80 --target <host> --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe
-#   nix develop -c ./scripts/mcdc.sh
+#   nix develop -c ./scripts/testing/mcdc.sh
 
 name: deep-checks
 
@@ -110,14 +110,14 @@ on:
         ".github/workflows/fuzz.yml",
         "nix/devshells.nix",
         "nix/firmware.nix",
-        "scripts/fuzz-coverage.sh",
-        "scripts/fuzz-all.sh",
-        "scripts/mcdc.sh",
-        "scripts/miri-all.sh",
+        "scripts/fuzz/fuzz-coverage.sh",
+        "scripts/fuzz/fuzz-all.sh",
+        "scripts/testing/mcdc.sh",
+        "scripts/testing/miri-all.sh",
         "fuzz/Cargo.toml",
-        "scripts/mutants-all.sh",
-        "scripts/comutate.py",
-        "scripts/kani.sh",
+        "scripts/mutants/mutants-all.sh",
+        "scripts/checks/comutate.py",
+        "scripts/testing/kani.sh",
         "third_party/mcdc-supercov-*.patch",
         "formal/**",
       ]
@@ -163,7 +163,7 @@ jobs:
           nix develop .#fuzz -c bash -euo pipefail <<'MIRI'
             [[ "$MIRIFLAGS" == *-Zmiri-many-seeds=0..8* ]]
             export MIRIFLAGS="${MIRIFLAGS/-Zmiri-many-seeds=0..8/-Zmiri-many-seeds=$MIRI_SEEDS}"
-            exec ./scripts/miri-all.sh
+            exec ./scripts/testing/miri-all.sh
           MIRI
         env:
           MIRI_SHARD: ${{ matrix.shard }}/6
@@ -232,7 +232,7 @@ jobs:
             fuzz-corpus-s4-${{ matrix.config }}-
 
       - name: per-target libFuzzer coverage over the accumulated corpus
-        run: nix develop .#fuzz -c ./scripts/fuzz-coverage.sh
+        run: nix develop .#fuzz -c ./scripts/fuzz/fuzz-coverage.sh
         env:
           FUZZ_CONFIG: ${{ matrix.config }}
 
@@ -322,7 +322,7 @@ jobs:
 
       - name: condition coverage and raw evidence for the shipping profile
         if: matrix.measurement == 'conditions'
-        run: nix develop .#fuzz -c ./scripts/metrics.sh --coverage
+        run: nix develop .#fuzz -c ./scripts/metrics/metrics.sh --coverage
         env:
           COVERAGE_PROFILE: ${{ matrix.profile }}
           COVERAGE_OUT: target/coverage-profiles/${{ github.run_id }}-${{ matrix.profile }}
@@ -347,7 +347,7 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
       - name: Measure MC/DC on host security decisions
-        run: nix develop -c ./scripts/mcdc.sh
+        run: nix develop -c ./scripts/testing/mcdc.sh
 
       - name: Retain MC/DC logs and evidence
         if: always()
@@ -394,8 +394,8 @@ jobs:
           sudo swapon /mnt/kani.swap
           free -h
 
-      # The tier names come from the matrix and the crates from `scripts/kani.sh`;
-      # scripts/kani_gate.py resolves the one to reach the other, and refuses a
+      # The tier names come from the matrix and the crates from `scripts/testing/kani.sh`;
+      # scripts/checks/kani_gate.py resolves the one to reach the other, and refuses a
       # `-p` roster written anywhere but that script.
       #
       # The script floors the harness count and the `kani::cover!` count, because
@@ -415,9 +415,9 @@ jobs:
               --setenv="HOME=$HOME" --setenv="PATH=$PATH" \
               --property=MemoryMax=12G --property=MemorySwapMax=22G \
               --property=CPUQuota=300% \
-              ./scripts/kani.sh ${{ matrix.tier }}
+              ./scripts/testing/kani.sh ${{ matrix.tier }}
           else
-            ./scripts/kani.sh ${{ matrix.tier }}
+            ./scripts/testing/kani.sh ${{ matrix.tier }}
           fi
 
   mutants:
@@ -450,7 +450,7 @@ jobs:
       # Whole-file groups spread storage fault sweeps without splitting baseline
       # counts; job-total keeps the runner's denominator equal to the matrix.
       - name: mutants — would a test notice if this line changed?
-        run: nix develop -c ./scripts/mutants-container.sh
+        run: nix develop -c ./scripts/mutants/mutants-container.sh
         env:
           MUTANTS_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           HOST_TARGET: x86_64-unknown-linux-gnu
@@ -508,7 +508,7 @@ jobs:
       - name: co-refutation — inject every semantic defect into production Rust
         run: |
           set -o pipefail
-          nix develop -c python scripts/comutate.py run | tee "$RUNNER_TEMP/comutants.log"
+          nix develop -c python scripts/checks/comutate.py run | tee "$RUNNER_TEMP/comutants.log"
 
       - name: publish the fidelity matrix
         if: always()
@@ -535,7 +535,7 @@ jobs:
   #
   # The row fails on RED (a mutant that should fire and did not, or an invariant
   # that broke), on FLOOR (a GREEN that got smaller than its recorded floor) and
-  # on VACUOUS (a spec nothing enabled). `scripts/test_run_tlc.py`, collected by
+  # on VACUOUS (a spec nothing enabled). `scripts/tests/test_run_tlc.py`, collected by
   # check-assurance.sh, keeps the roadmap's four corruptions: broken jar, a Solo
   # invariant that misses its mutant, one-state VACUOUS, and a muted Mut switch.
   # Direct RED and FLOOR cases make all three job verdict boundaries explicit,

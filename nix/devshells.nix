@@ -52,7 +52,7 @@ rec {
       pkgs.cargo-cyclonedx # CycloneDX SBOM generation (release provenance)
       pkgs.cargo-vet # supply-chain: provenance-of-review (audited dependency set)
       cargoLlvmCov # host-crate line-coverage floor for the daily deep-checks
-      # Mutation testing (scripts/mutants-all.sh, weekly + `--in-diff` by hand).
+      # Mutation testing (scripts/mutants/mutants-all.sh, weekly + `--in-diff` by hand).
       # Coverage says a line ran; this says a test would notice if it changed —
       # which is the property the `require_pin_inputs` gap was invisible to.
       pkgs.cargo-mutants
@@ -96,7 +96,7 @@ rec {
       rskPython
       rskBin
 
-      # Host-only inputs for scripts/generate_ui_fonts.py. The generated 4-bit
+      # Host-only inputs for scripts/generators/generate_ui_fonts.py. The generated 4-bit
       # coverage data is committed, so neither package enters the firmware.
       pkgs.ibm-plex
 
@@ -246,7 +246,7 @@ rec {
       echo "  rustc: $(rustc --version 2>/dev/null)"
       echo "List:   cargo fuzz list"
       echo "Run:    cargo fuzz run <target> -- -max_total_time=30"
-      echo "Cov:    ./scripts/fuzz-coverage.sh [target]   # per-target coverage → fuzz/coverage/"
+      echo "Cov:    ./scripts/fuzz/fuzz-coverage.sh [target]   # per-target coverage → fuzz/coverage/"
       echo "Miri:   cargo miri test --manifest-path fuzz/Cargo.toml"
     '';
   };

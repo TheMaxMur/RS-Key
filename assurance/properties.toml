@@ -5,10 +5,10 @@
 # statement, source (+ ruling for accepted risks, clause_of for clauses).
 # Everything else — which module defines a property, which configurations check
 # it, which mutants target it, which Kani harnesses, fuzz targets, Rust files
-# and device tests carry its name — is DERIVED by scripts/assurance_gate.py and
+# and device tests carry its name — is DERIVED by scripts/checks/assurance_gate.py and
 # printed, never stored. A hand-written copy of derivable evidence rotted in
 # three of six fields before a line of code existed; that experiment is not
-# repeated here. That sentence was prose until `scripts/evidence_gate.py`:
+# repeated here. That sentence was prose until `scripts/checks/evidence_gate.py`:
 # an eighth key on a row, or a table beside [[property]], is refused there now.
 #
 # There is deliberately no `subject` column splitting correctness from
@@ -41,7 +41,7 @@
 # classes — a status rule nothing can trip is a check that cannot fail.
 #
 # `status` is therefore not information: it is `assurance/reports/assurance-vector.md`'s
-# model and kani axes projected onto one word, and `scripts/evidence_gate.py`
+# model and kani axes projected onto one word, and `scripts/checks/evidence_gate.py`
 # rebuilds it here on every run rather than reading it. Six axes move under it
 # independently, and the word moves with two of them.
 #
@@ -50,7 +50,7 @@
 # and not a rendered anchor. The bare file name is refused on a P0-family row:
 # it is what 33 rows said, and "against the threat model" names no threat.
 # A P0-family row with no clause is a finding recorded in that file's
-# `[[untraced]]`, not a silence here (`scripts/threat_gate.py`).
+# `[[untraced]]`, not a silence here (`scripts/checks/threat_gate.py`).
 
 # ---- RSKeySecurityState — the FIDO security state ---------------------------
 

@@ -176,7 +176,7 @@ is unchanged and can reproduce one profile without reuse:
 
 ```sh
 COVERAGE_PROFILE=strict-config COVERAGE_OUT=target/coverage-strict-config-fresh \
-  nix develop .#fuzz -c ./scripts/metrics.sh --coverage
+  nix develop .#fuzz -c ./scripts/metrics/metrics.sh --coverage
 ```
 
 Raw evidence, calibration, source inventories, binary hashes, mutation diagnostics

@@ -35,11 +35,11 @@ gate_cleanup() {
   return 0
 }
 trap gate_cleanup EXIT
-# `run`, the signal traps and the pytest base; scripts/gate-lib.sh says why each.
-. scripts/gate-lib.sh
-# The per-target `-dict=` mapping, shared with scripts/fuzz-all.sh so the
+# `run`, the signal traps and the pytest base; scripts/ci/gate-lib.sh says why each.
+. scripts/ci/gate-lib.sh
+# The per-target `-dict=` mapping, shared with scripts/fuzz/fuzz-all.sh so the
 # liveness row parses the same dictionaries the nightly fuzz row loads.
-. scripts/fuzz-dicts.sh
+. scripts/fuzz/fuzz-dicts.sh
 
 # `cargo test` calls a selection of nothing a pass: a name filter that matches
 # no test prints "0 passed; …; N filtered out" and exits 0. Five rows below take
@@ -331,12 +331,12 @@ release_image_retires_its_unsigned_image_def() {
 # target on the empty file. Liveness only — no sanitizer, no coverage, no
 # fuzzing; those stay in deep-checks.
 #
-# Each target also gets its `-dict=` (scripts/fuzz-dicts.sh): libFuzzer parses a
+# Each target also gets its `-dict=` (scripts/fuzz/fuzz-dicts.sh): libFuzzer parses a
 # dictionary at startup and exits non-zero on a malformed one, so this row fails
 # on a broken dict rather than the nightly fuzz job — the same file it loads.
 #
-# Same floor, and the same reason, as scripts/fuzz-coverage.sh and
-# scripts/fuzz-all.sh: a `for` over an empty word list runs nothing and exits
+# Same floor, and the same reason, as scripts/fuzz/fuzz-coverage.sh and
+# scripts/fuzz/fuzz-all.sh: a `for` over an empty word list runs nothing and exits
 # 0. Lower all three in the commit that removes a target.
 FUZZ_TARGET_FLOOR=54
 fuzz_targets_are_alive() {
@@ -362,7 +362,7 @@ fuzz_targets_are_alive() {
     read -ra dict_args <<<"$(dict_args_for "$name")"
     "$b" ${dict_args[@]+"${dict_args[@]}"} "$empty" >"$log" 2>&1 || { dead="$dead $name"; cat "$log" >&2; }
   done
-  python scripts/external_corpus.py --replay "$manifest"
+  python scripts/fuzz/external_corpus.py --replay "$manifest"
   rm -f "$manifest" "$log" "$empty"
   if [ -n "$dead" ]; then
     echo "FAIL: these fuzz targets die before they read a fuzzer byte:$dead" >&2
@@ -604,11 +604,11 @@ run "sealed image retires its unsigned IMAGE_DEF" release_image_retires_its_unsi
 # display and no-touch builds below overwrite this path, so the same row run with
 # the Python gates would audit the no-touch binary and say nothing about the one
 # that ships.
-run "constant-time sites in the image" python scripts/ct_gate.py
+run "constant-time sites in the image" python scripts/checks/ct_gate.py
 # Same window and the same reason: segments, the memory map, the vector table
 # and the allocator surface of the DEFAULT image, before the three builds below
 # overwrite it with another profile's.
-run "image segments and allocator" python scripts/elf_gate.py
+run "image segments and allocator" python scripts/checks/elf_gate.py
 # Third reader of the same window: 22 of the 47 owners assurance/token_refinement.toml
 # names have NO symbol — they survive only as an inlined call site in this image's
 # DWARF — and three MUST be absent from it. Which profile it reads is the DISPLAY
@@ -621,7 +621,7 @@ run "image segments and allocator" python scripts/elf_gate.py
 # clientpin.rs doors bind, and their `unlinked-crate` rows read as stale
 # exemptions. Recorded rather than handled: the row's window is above that build,
 # and those two absences are absences OF THE DEFAULT IMAGE.
-run "registered owners in the shipped image" python scripts/owner_binding_gate.py
+run "registered owners in the shipped image" python scripts/checks/owner_binding_gate.py
 # Keep the compact backend constructor linked at the existing 2 MiB geometry.
 run "build firmware (2M)"      env FLASH_SIZE=2M KVMAIN=896K bash scripts/build.sh
 run "firmware stack floor (2M)" firmware_stack_floor
@@ -689,8 +689,8 @@ run "one embassy for all"      embassy_revs_match
 # talked round. Driven through THIS row, exit taken with no pipe: each of the
 # three stanzas deleted in turn -> rc 1 naming that manifest; a lock entry given
 # a registry `source` -> rc 1 naming that lock. The table is
-# scripts/test_vendored_fork_gate.py.
-run "vendored fork linked"     python scripts/vendored_fork_gate.py
+# scripts/tests/test_vendored_fork_gate.py.
+run "vendored fork linked"     python scripts/checks/vendored_fork_gate.py
 # No `--ignore`: the tree carries no vulnerability advisory. RUSTSEC-2023-0071
 # (the `rsa` crate, no fixed release) was the last one and left with the crate.
 run "cargo-audit (SCA)"        cargo audit
@@ -716,16 +716,16 @@ run "cargo-vet (supply-chain)" cargo vet --locked
 # The device-wide wipe's phase-2 set is a hand-maintained union across four crates
 # and nothing in the type system notices a missing arm. OATH's was absent for a
 # release (audit run-36); this is the check that would have caught it.
-run "gate-union (device wipe)" python scripts/gate_union.py
+run "gate-union (device wipe)" python scripts/checks/gate_union.py
 # CI skips jobs on these rules, and a wrong one skips a job silently — the one
 # failure direction nothing else would report.
-run "ci scope rules"           ./scripts/ci-scope.sh --self-test
+run "ci scope rules"           ./scripts/ci/ci-scope.sh --self-test
 run "preview publisher"        node --test .github/scripts/publish-preview.test.mjs
 # Deep-checks runs this nightly, which is where it kept being discovered — twice
 # now the tree went red for a hotspot that had been sitting in a commit for hours.
 # It costs ~7 s and needs nothing the shell has not already fetched.
-run "complexity ratchet"       ./scripts/complexity_gate.sh
-run "ci knob groups"           ./scripts/ci-knobs.sh --self-test
+run "complexity ratchet"       ./scripts/metrics/complexity_gate.sh
+run "ci knob groups"           ./scripts/ci/ci-knobs.sh --self-test
 # The reproduction runner an external reviewer is handed. Its own phase list is
 # the thing that rots: a new evidence runner, a new weekly job or a gate row that
 # starts needing something a clean checkout has not got would leave the script
@@ -737,46 +737,46 @@ run "reproduction runner"      ./scripts/reproduce.sh --self-test
 # crate absent from it is simply not proven — `rsk-ui` and `rsk-led` never were,
 # under a row named "prove every harness". Checking the roster is a grep, so it
 # belongs here, where the harness gets written; the solver stays nightly.
-run "kani roster"              python scripts/kani_gate.py
+run "kani roster"              python scripts/checks/kani_gate.py
 # The other half of that roster: production source that means something different
 # under the model checker, so every proof over it says less than its name. The
 # page enumerating those shrinks was hand-kept and rotted twice — "the tree's only
 # one" while there were three, then "one of four" while there were five — so the
 # set is derived from the crates now, in both directions.
-run "kani shrink roster"       python scripts/shrink_gate.py
+run "kani shrink roster"       python scripts/checks/shrink_gate.py
 # Same failure one file closer to home, and the reason the host rows above say
 # `--workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe` rather than naming crates:
 # the list they used to name was written out nine times over four files and had
 # rotted to 16 of 24 in the docs, 20 on the nightly coverage row, 12 in the
 # flake. This holds every copy of that selection to the tree.
-run "crate roster"             python scripts/roster_gate.py
+run "crate roster"             python scripts/checks/roster_gate.py
 # The crate-layer drawing was hand-kept under a footer claiming the manifests
 # were its source: it named 17 of 28 crates, so 57 of the 100 edges had an
 # endpoint it could not draw, and it showed seven applets against eight. It is
 # emitted from the manifests now, and this row notices when it drifts.
-run "crate graph"              python scripts/crate_graph.py --check
+run "crate graph"              python scripts/checks/crate_graph.py --check
 # The panel links committed coverage tables, not the host fonts. Rebuild them
 # from the Nix-pinned IBM Plex files and fail if the checked-in copy drifted.
-run "IBM Plex font data"       python scripts/generate_ui_fonts.py --check
+run "IBM Plex font data"       python scripts/generators/generate_ui_fonts.py --check
 # Three conventions AGENTS.md states and nothing enforced: the `bcdDevice` bump
 # (skipped three times in two days), the CHANGELOG entry that owes it, and the
 # SPDX header on every source file. Ported from Wasefire's `ci-changelog.sh` and
 # `ci-copyright.sh` — their trick is that an artifact is stale when the sources
 # moved after it last did.
-run "bcd bump + CHANGELOG"     python scripts/bcd_gate.py
-run "anti-rollback marker"     python scripts/rollback_marker_gate.py
-run "SPDX headers"             python scripts/spdx_gate.py
+run "bcd bump + CHANGELOG"     python scripts/checks/bcd_gate.py
+run "anti-rollback marker"     python scripts/checks/rollback_marker_gate.py
+run "SPDX headers"             python scripts/checks/spdx_gate.py
 # Every caller of the delete family owes a disposition: allowed best-effort wipe,
 # or a device reporting success over a secret still in flash. The audit that
 # wrote them found `force_delete` hiding a faulted metadata drop on the reset
 # path, behind a doc sentence that named the wrong caller as the only one.
-run "delete-caller dispositions" python scripts/deleter_gate.py
+run "delete-caller dispositions" python scripts/checks/deleter_gate.py
 # The guards' hand batteries, kept: a fixture workspace, one mutation per case,
-# both directions. The tables marked `assurance` (scripts/conftest.py) run in
+# both directions. The tables marked `assurance` (scripts/tests/conftest.py) run in
 # scripts/check-assurance.sh instead, so an unmarked new one lands here.
 run "pytest (gate scripts)"    python -m pytest scripts -q -m "not assurance" tools/emu/tests \
   --basetemp="$GATE_PYTEST_TMP/gate" "${GATE_PYTEST_KEEP[@]}"
-run "docs constants match code" python scripts/docs_constants.py
+run "docs constants match code" python scripts/checks/docs_constants.py
 run "pytest (tools/rsk)"       python -m pytest tools/rsk -q \
   --basetemp="$GATE_PYTEST_TMP/rsk" "${GATE_PYTEST_KEEP[@]}"
 # The interop allow-list is the only thing that tells an expected RS-Key/YubiKey

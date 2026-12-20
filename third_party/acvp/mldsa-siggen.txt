@@ -1,4 +1,4 @@
-# NIST ACVP ML-DSA sigGen (FIPS 204). Written by scripts/acvp_vectors.py; do not edit.
+# NIST ACVP ML-DSA sigGen (FIPS 204). Written by scripts/generators/acvp_vectors.py; do not edit.
 # Source: usnistgov/ACVP-Server v1.1.0.43 (975de31eb83d87039ec88934fdc47d8c312b892d),
 #   gen-val/json-files/ML-DSA-sigGen-FIPS204/internalProjection.json, sha256 72dcaf5f69853ca267ccd16af9cb40949786aca0fcfbf05d1ebeba132b93af22.
 # Kept: signatureInterface="external", preHash="pure", externalMu=false -- 90 of 360 cases, one per line, NIST's notice in LICENSE.

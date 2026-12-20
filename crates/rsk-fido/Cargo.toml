@@ -46,7 +46,7 @@ test-util = []
 # Verification-only α/domain/table surface used by the emulator trace and the
 # phase-5 Kani bridge. Additive and never enabled by the shipping firmware.
 assurance-trace = []
-# `scripts/kani.sh` only: forwards to the dependency that carries the switch.
+# `scripts/testing/kani.sh` only: forwards to the dependency that carries the switch.
 # What it buys, and why the firmware must never turn it on, is in
 # `crates/rsk-crypto/Cargo.toml`.
 kani-soft = ["rsk-crypto/kani-soft"]

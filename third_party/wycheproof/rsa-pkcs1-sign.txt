@@ -1,4 +1,4 @@
-# Wycheproof (rsa-pkcs1-sign.txt). Written by scripts/wycheproof_vectors.py; do not edit.
+# Wycheproof (rsa-pkcs1-sign.txt). Written by scripts/generators/wycheproof_vectors.py; do not edit.
 # Source: C2SP/wycheproof 3fa63dd0344abb611f1fb1d77e119938603ea230,
 #   testvectors_v1/rsa_pkcs1_1024_sig_gen_test.json, sha256 d29bb1d43016e8932937554291e997dc509455373b0d3cfe89ebffaee80ec9cd
 #   testvectors_v1/rsa_pkcs1_1536_sig_gen_test.json, sha256 251da3f00f11cba07f8e89c94363e25ea16ef4b35aaa270063e4f763c283a8bd

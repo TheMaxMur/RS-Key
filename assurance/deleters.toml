@@ -9,7 +9,7 @@
 # stop on one and carry the other to the end of its range. So every caller makes a
 # decision, and this file is where the decision is written down.
 #
-# NOT a roster. `scripts/deleter_gate.py` derives which sites exist, which verb
+# NOT a roster. `scripts/checks/deleter_gate.py` derives which sites exist, which verb
 # each calls and whether each reads or discards the answer, and holds this file
 # to that in both directions. What is stored here is only the judgement a script
 # cannot make: which class the site is in, whether the fid can carry an EF_META

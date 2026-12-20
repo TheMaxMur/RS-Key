@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 #
-# OBSERVED ROSTER RUNS. Written by `python scripts/run_count_gate.py --record
+# OBSERVED ROSTER RUNS. Written by `python scripts/checks/run_count_gate.py --record
 # <log>` over a capture of `formal/run-tlc.sh`, and read back by that gate to
 # emit every run-count the documentation publishes.
 #

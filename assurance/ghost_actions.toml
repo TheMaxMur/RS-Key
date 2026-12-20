@@ -5,7 +5,7 @@
 #
 # `RSKeySecurityState.tla` names the actions in a comment above the invariant and
 # calls the list eleven. It is 21, over 24 routes, and nothing compared the
-# sentence to the set until `scripts/ghost_gate.py`. HAND-WRITTEN FIELD: `why`.
+# sentence to the set until `scripts/checks/ghost_gate.py`. HAND-WRITTEN FIELD: `why`.
 # `name`, `routes` and `policies` are DERIVED from the module and compared both
 # ways -- an action that starts recording arrives here unowned, one that stops
 # arrives as a stale entry, and a route deleted from an action that has two is a

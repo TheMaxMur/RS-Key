@@ -8,7 +8,7 @@
 # violated invariant and stops.
 set -euo pipefail
 # Where to write. Defaults to this directory, so `./gen-configs.sh` still
-# regenerates in place -- but scripts/config_gen_gate.py can regenerate into a
+# regenerates in place -- but scripts/checks/config_gen_gate.py can regenerate into a
 # temp tree and diff, which is the only way to check the 200 files against
 # their generator without overwriting them first.
 out_dir=${1:-$(dirname "$0")}
@@ -1152,10 +1152,10 @@ echo "wrote tier-A gate configs and the unauthorized-edge mutant"
 # runner's own `spec_for` routes `TraceSeamsBad.cfg` to TraceSeamsBad.tla and
 # `TraceSeams.cfg` to TraceSeams.tla -- the divergence that pair of rows is
 # about lives in the modules, which is the same sentence
-# `scripts/verdict_gate.py`'s UNSWITCHED_RED already records for that file. This
+# `scripts/checks/verdict_gate.py`'s UNSWITCHED_RED already records for that file. This
 # sweep cannot ASK that question (the routing lives in the runner, which is not
 # beside this script in every tree it is generated into), so the pair is
-# asserted here and `scripts/config_gen_gate.py` reads this line and checks the
+# asserted here and `scripts/checks/config_gen_gate.py` reads this line and checks the
 # premise against `spec_for` itself. Both directions below: a pair that is no
 # longer a pair is a stale carve-out, and reported as one.
 #

@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Repository scripts are [grouped by task](scripts/README.md). The five
+  top-level commands keep their paths. Emulator utilities now live in
+  `tools/emu/scripts/` and the RS-Key compatibility suite in `tests/compat/`.
+
 - RS-Key Emulator can own a virtual USB key independently of Lab.
   The CLI and graphical launcher share profiles, persistent stores,
   snapshots and manual input. Native and picoem support opt-in button
@@ -47,7 +51,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   keeps each USB attachment in its own trace.
 - The RS-Key SDK exposes `Emulator` and `Lab` with a shared `Device` in
   Python (`rs_key`) and TypeScript (`@rs-key/sdk`). Install one package
-  per language. Both clients live under `tools/rs-key-sdk`. Remove earlier preview packages before installing the [SDK](docs/emulator/sdk.md).
+  per language. Both clients live under `tools/rs-key-sdk`. See the
+  [SDK guide](docs/emulator/sdk.md) for installation.
   On Windows put the folder containing `rsk-emu.cmd` on PATH. The SDK
   calls the packaged Python entry point directly.
   The host-only Lab launcher can run `with-key` against an existing

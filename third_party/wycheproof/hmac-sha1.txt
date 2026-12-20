@@ -1,4 +1,4 @@
-# Wycheproof (hmac-sha1.txt). Written by scripts/wycheproof_vectors.py; do not edit.
+# Wycheproof (hmac-sha1.txt). Written by scripts/generators/wycheproof_vectors.py; do not edit.
 # Source: C2SP/wycheproof 3fa63dd0344abb611f1fb1d77e119938603ea230,
 #   testvectors_v1/hmac_sha1_test.json, sha256 b521c6180a862247986392d3cb49b511fc7fe790e75bee236f84e36ca290c7c0
 # Kept: full-width tags; truncated MAC verification is not the HMAC API; 87 of 170 cases.

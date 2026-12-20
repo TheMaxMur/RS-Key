@@ -2,7 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 //! Wycheproof's ECDH and X25519 cases (`third_party/wycheproof/`, Apache-2.0, from
-//! `scripts/wycheproof_vectors.py`) through [`PrivKey::ecdh`], the agreement both card
+//! `scripts/generators/wycheproof_vectors.py`) through [`PrivKey::ecdh`], the agreement both card
 //! applets run on a host's point. The counts make a case lost in a refresh red.
 
 use super::*;

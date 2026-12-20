@@ -1,4 +1,4 @@
-# Wycheproof (ecdh-ecpoint.txt). Written by scripts/wycheproof_vectors.py; do not edit.
+# Wycheproof (ecdh-ecpoint.txt). Written by scripts/generators/wycheproof_vectors.py; do not edit.
 # Source: C2SP/wycheproof 3fa63dd0344abb611f1fb1d77e119938603ea230,
 #   testvectors_v1/ecdh_secp256r1_ecpoint_test.json, sha256 648f16d077caf2400d02331ca51f44744c72c799830c8d0595d0b18b6dd9f886
 #   testvectors_v1/ecdh_secp384r1_ecpoint_test.json, sha256 ffa7835fe1de359dff762c8f1272b98acebd5578e2f855d969051ff956c6dca3

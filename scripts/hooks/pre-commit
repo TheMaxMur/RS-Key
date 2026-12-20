@@ -36,4 +36,4 @@ cargo clippy -p firmware-ns -- -D warnings # roster: scoped
 # unread. Nothing above can catch that class — the value still type-checks and a
 # test written for the old one still passes — so it is reported, not judged, at
 # the moment the change is being called done.
-python3 "$(git rev-parse --show-toplevel)/scripts/impact.py" || true
+python3 "$(git rev-parse --show-toplevel)/scripts/checks/impact.py" || true

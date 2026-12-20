@@ -137,7 +137,7 @@
           };
           script = ''
             rc=0
-            bash /repo/scripts/usbip-guest.sh || rc=$?
+            bash /repo/scripts/testing/usbip-guest.sh || rc=$?
             echo "$rc" > /out/status
             sync
           '';

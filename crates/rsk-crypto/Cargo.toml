@@ -35,6 +35,6 @@ ml-kem = { workspace = true }
 rsk-mldsa = { workspace = true }
 
 [features]
-# Kani cannot model `cpufeatures` CPU-detection asm. scripts/kani.sh enables
+# Kani cannot model `cpufeatures` CPU-detection asm. scripts/testing/kani.sh enables
 # software hashing for host proofs; .cargo/config.toml keeps firmware compact.
 kani-soft = []

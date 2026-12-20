@@ -32,7 +32,7 @@
 #    measured: deleting `set_pin`'s own `clear_ppuat` leaves all 668 rsk-fido
 #    tests green over three runs;
 #  * THREE CITATIONS ON THIS PROPERTY'S OWN BRIDGE NAME CODE THE PROSE IS NOT
-#    ABOUT, and `scripts/citation_gate.py` is green over all three. One rotted
+#    ABOUT, and `scripts/checks/citation_gate.py` is green over all three. One rotted
 #    and was re-locked at the drifted text; one is written in a spelling the
 #    gate's regex cannot match, so it is read by nothing; one was WRONG THE DAY
 #    IT WAS WRITTEN and has never named the function it claims;
@@ -69,7 +69,7 @@ threat_clause = "docs/threat-model.md#TM-HOST-GATES"
 # of defence CATEGORIES. It states that gates exist; this property is about what
 # happens to a grant AFTER it has passed one. No sentence of it names a
 # revocation, a lifetime, a write order or a power cycle.
-threat_clause_reading = "measured rather than argued: `python3 scripts/threat_gate.py` reports `TM-HOST-GATES  19  SEC-FIDO-001, SEC-FIDO-003, SEC-FIDO-004, …` — nineteen of the forty P0-family rows root on this one three-line bullet, which is the shape of a catch-all anchor and not of a covering clause. For SEC-FIDO-001 it IS the claim: `no protected operation completes without the live authorization its own gate requires` is what `Protocol gates` means. For this property it is the neighbouring subject. What would fix it is a clause naming the grant's lifetime — that an authenticator which retires a grant must leave nothing behind that still opens a door, and that the revoke must land before the new verifier does. TM-HOST-POWER-CUT is the nearest existing clause and is about what an interrupted WRITE leaves behind, which is half of the ordering conjunct and none of the other two"
+threat_clause_reading = "measured rather than argued: `python3 scripts/checks/threat_gate.py` reports `TM-HOST-GATES  19  SEC-FIDO-001, SEC-FIDO-003, SEC-FIDO-004, …` — nineteen of the forty P0-family rows root on this one three-line bullet, which is the shape of a catch-all anchor and not of a covering clause. For SEC-FIDO-001 it IS the claim: `no protected operation completes without the live authorization its own gate requires` is what `Protocol gates` means. For this property it is the neighbouring subject. What would fix it is a clause naming the grant's lifetime — that an authenticator which retires a grant must leave nothing behind that still opens a door, and that the revoke must land before the new verifier does. TM-HOST-POWER-CUT is the nearest existing clause and is about what an interrupted WRITE leaves behind, which is half of the ordering conjunct and none of the other two"
 # The invariant's own text (formal/RSKeySecurityState.tla:1748-1757). THREE
 # conjuncts, and the bundle is organised on them because they have different
 # owners, different mutants and different coverage.
@@ -109,7 +109,7 @@ owners_co_refuted = [
 ]
 # The citations that carry the bridge, read BY CONTENT rather than by the gate.
 citation_reading = "twenty-three references over this property's owners and switches were opened by hand — the twenty that `citation_gate.citations` itself parses out of formal/README.md:99,204,205,206,207,215,223,225 and formal/RSKeySecurityState.tla:63,65,89,122,823,1752,1755, plus three it cannot see. Sixteen land on their subject. Five occurrences of three distinct citations do not: `RSKeySecurityState.tla:65` cites `state.rs:694-709` for `stopUsingPinUvAuthToken` and that span is `retire_sequences_except` plus the head of `expire_stale_token`'s doc comment (written `state.rs:592-607` then, it WAS exactly `stop_using_token` at `250be31`; the function is at `:656-672` today, which the module's own :1751 comment and `formal/README.md:99` both use); `formal/README.md:99` cites `seed.rs:346-347` for `clear_ppuat` and that span is `r.map(|()| tok)` and `}`, the tail of the function ABOVE it — and it was those two lines at `5e3abef`, the commit that introduced the citation, so it has never named `clear_ppuat`; and `clientpin.rs:300-304`, which the module writes bare as `:300-304` three times over (`RSKeySecurityState.tla:89`, `RSKeySecurityState.tla:824`, `RSKeySecurityState.tla:1755`), was four lines short of the `clear_ppuat` call it is cited for at `31c21a7`, stopping at the first line of the comment above it. Two more, `formal/README.md:204` `clientpin.rs:317` and `formal/README.md:215` `clientpin.rs:825`, each name the line AFTER the line the mutant they describe deletes (:315 and :785)"
-citation_gate_reading = "the gate is GREEN over all three, and each is green for a different reason. `state.rs:694-709` and `seed.rs:346-347` are in `formal/citations.lock` AT THE DRIFTED TEXT (rows 445 and 149), and the rule is `only a locked line found ELSEWHERE is reported` — a re-lock makes the rot the baseline, which the gate's own docstring predicts at :115, `a citation wrong the day it was written locks wrong`. The module's bare form of `clientpin.rs:300-304` is in no lock row at all: `CITE` (scripts/citation_gate.py:618-621) matches a continuation only after a backtick, and the module writes its citations as plain TLA+ comment text, so `, :300-304` is not even parsed. Driven rather than argued: running `citation_gate.citations` over the two pages returns twenty citations across the fifteen lines above and not one of the module's three bare occurrences of `clientpin.rs:300-304`, while README:223's backticked `` `:306-310` `` — the twin of the same claim — comes back as a `file=None` continuation, is locked, and followed the code"
+citation_gate_reading = "the gate is GREEN over all three, and each is green for a different reason. `state.rs:694-709` and `seed.rs:346-347` are in `formal/citations.lock` AT THE DRIFTED TEXT (rows 445 and 149), and the rule is `only a locked line found ELSEWHERE is reported` — a re-lock makes the rot the baseline, which the gate's own docstring predicts at :115, `a citation wrong the day it was written locks wrong`. The module's bare form of `clientpin.rs:300-304` is in no lock row at all: `CITE` (scripts/checks/citation_gate.py:618-621) matches a continuation only after a backtick, and the module writes its citations as plain TLA+ comment text, so `, :300-304` is not even parsed. Driven rather than argued: running `citation_gate.citations` over the two pages returns twenty citations across the fifteen lines above and not one of the module's three bare occurrences of `clientpin.rs:300-304`, while README:223's backticked `` `:306-310` `` — the twin of the same claim — comes back as a `file=None` continuation, is locked, and followed the code"
 
 # ---- 2. Commit, build and features -------------------------------------------
 
@@ -226,7 +226,7 @@ bound_configurations = 7
 stops_configurations = "an eighth way for this invariant to fail. Seven switches are seven defects somebody wrote, so non-degeneracy covers those seven and no failure mode nobody modelled"
 bound_conjuncts_falsified = 3
 stops_conjuncts_falsified = "nothing — all three conjuncts are separately falsified, which is the strongest single statement in this bundle, because a conjunction whose clauses are never falsified apart is a conjunction with a passenger. What it does not say is that each clause is falsified in every way it could be"
-shipped_relation = "every one of the seven checks TypeOK and this invariant and NOTHING ELSE (formal/gen-configs.sh:181-184 emits the SOLO block — the WORKING-TREE numbers, re-taken by content after a sibling slice grew that file by 69 lines NET — 72 added and 3 removed, 923 lines to 992; the same four lines stood at :173-176 at this bundle's `build.commit`, which stays where it is because `scripts/evidence_gate.py:515-546` dates a bundle by a commit git can resolve and the one carrying this file does not exist yet), with exactly one Bug* TRUE and every other FALSE, which is what tells a kill from a neighbouring invariant's. `mut = 7` IS this set: `assurance_gate.solo_target_counts` counts single-target Solo_* configurations. All three conjuncts are separately falsified — the ghost by BugPinWriteBeforeRevoke, the session term by four, the persistent term by two — and that is the strongest single statement in this bundle, because a conjunction whose clauses are never falsified apart is a conjunction with a passenger"
+shipped_relation = "every one of the seven checks TypeOK and this invariant and NOTHING ELSE (formal/gen-configs.sh:181-184 emits the SOLO block — the WORKING-TREE numbers, re-taken by content after a sibling slice grew that file by 69 lines NET — 72 added and 3 removed, 923 lines to 992; the same four lines stood at :173-176 at this bundle's `build.commit`, which stays where it is because `scripts/checks/evidence_gate.py:515-546` dates a bundle by a commit git can resolve and the one carrying this file does not exist yet), with exactly one Bug* TRUE and every other FALSE, which is what tells a kill from a neighbouring invariant's. `mut = 7` IS this set: `assurance_gate.solo_target_counts` counts single-target Solo_* configurations. All three conjuncts are separately falsified — the ghost by BugPinWriteBeforeRevoke, the session term by four, the persistent term by two — and that is the strongest single statement in this bundle, because a conjunction whose clauses are never falsified apart is a conjunction with a passenger"
 cfg = "none"
 features = "none"
 
@@ -289,7 +289,7 @@ features = "none"
 [[method]]
 obligation = "the code twins: the same defects injected into production Rust, and the one that could not be"
 method = "mutation"
-artifact = "formal/comutants.toml::BugStopUsingKeepsPerms + scripts/comutate.py + crates/rsk-display/src/gates.rs::local_pin_gate"
+artifact = "formal/comutants.toml::BugStopUsingKeepsPerms + scripts/checks/comutate.py + crates/rsk-display/src/gates.rs::local_pin_gate"
 bound_patched_files = 3
 stops_patched_files = "a defect that has to span files the three do not include. A comutant is a hunk in a file, so a cross-file ordering defect is not something this apparatus can inject"
 bound_patched_crates = 2
@@ -328,9 +328,9 @@ environment = "nix develop"
 [[tool]]
 name = "cargo-kani"
 version = "0.67.0"
-provenance = "NOT in flake.lock — not packaged in nixpkgs. Installed with `cargo install --locked kani-verifier --version $KANI_VERSION`, and KANI_VERSION is a workflow variable at .github/workflows/deep-checks.yml:354 and :446. The one tool on either of this property's paths OUTSIDE the hermetic shell — which is not the same as unpinned: the version is pinned there and scripts/kani_gate.py holds it; what nothing records is the fetched solver bundle (PLAT-TOOL-003)"
-invocation = "scripts/kani.sh state, which resolves to `cargo kani -p rsk-fido … --features kani-soft`; FLOOR_state=29 harnesses, TIMEOUT_state=30m"
-environment = 'RUSTFLAGS=--cfg sha2_backend="soft" --cfg poly1305_force_soft --cfg sha1_force_soft (scripts/kani.sh:307)'
+provenance = "NOT in flake.lock — not packaged in nixpkgs. Installed with `cargo install --locked kani-verifier --version $KANI_VERSION`, and KANI_VERSION is a workflow variable at .github/workflows/deep-checks.yml:354 and :446. The one tool on either of this property's paths OUTSIDE the hermetic shell — which is not the same as unpinned: the version is pinned there and scripts/checks/kani_gate.py holds it; what nothing records is the fetched solver bundle (PLAT-TOOL-003)"
+invocation = "scripts/testing/kani.sh state, which resolves to `cargo kani -p rsk-fido … --features kani-soft`; FLOOR_state=29 harnesses, TIMEOUT_state=30m"
+environment = 'RUSTFLAGS=--cfg sha2_backend="soft" --cfg poly1305_force_soft --cfg sha1_force_soft (scripts/testing/kani.sh:307)'
 
 [[tool]]
 name = "cbmc"
@@ -350,7 +350,7 @@ environment = "nix develop"
 name = "python"
 version = "3.13.13"
 provenance = "flake.lock"
-invocation = "python3 scripts/assurance_gate.py, citation_gate.py, threat_gate.py, matrix_gate.py, assumption_gate.py — the five derivations the result group transcribes"
+invocation = "python3 scripts/checks/assurance_gate.py, citation_gate.py, threat_gate.py, matrix_gate.py, assumption_gate.py — the five derivations the result group transcribes"
 environment = "nix develop"
 
 # ---- 5. Principal result -----------------------------------------------------
@@ -486,7 +486,7 @@ sha256 = "beedae517d84c4e8900a89f584a439ca0e09bc71d81810e6a52857c9f79fee30"
 # SEC-FIDO-007's precedent with AS-AUTH-2 — a fresh id for the same standing
 # assumption creates a candidate no entry claims and reddens platform-gate.
 #
-# `registered` is machine-checked: scripts/platform_gate.py:1894-1922 compares
+# `registered` is machine-checked: scripts/checks/platform_gate.py:1894-1922 compares
 # `registered.startswith("yes")` against whether some assurance/platform.toml
 # entry's `covers` names `slice:<id>`. The seven new ids are RED there until the
 # integrator merges the six new entries and one extension proposed alongside
@@ -543,7 +543,7 @@ registered = "yes — assurance/platform.toml PLAT-MODEL-009, pending, whose `co
 
 [[assumption]]
 id = "AS-NTAI-7"
-statement = "Three of the citations carrying this property's model-to-code bridge name code the surrounding prose is not about, and scripts/citation_gate.py is green over all three."
+statement = "Three of the citations carrying this property's model-to-code bridge name code the surrounding prose is not about, and scripts/checks/citation_gate.py is green over all three."
 kind = "model fidelity"
 discharger = "re-point the three and re-lock, with the git evidence that makes each checkable: `state.rs:592-607` WAS exactly `stop_using_token` at `250be31` and the function is at `:656-672` now; the bare `clientpin.rs:300-304` WAS the §6.5.5.6-step-15 comment through `clear_ppuat(ctx.fs)` at `c9bdc5b` and that block is at `:323-327` now, which formal/README.md writes as `:324-328` for the same claim; and `seed.rs:323-324` was `r.map(|()| tok)` and `}` at `5e3abef`, the commit that introduced it, so it has never named clear_ppuat. The gate cannot be blamed for the third: it says in as many words that whether a citation still MEANS what the prose claims is a review question"
 expressible = "no — a fact about prose in two pages"
@@ -569,7 +569,7 @@ registered = "yes — assurance/platform.toml PLAT-MODEL-001, pending, which cov
 id = "AS-AUTH-7"
 statement = "Kani/CBMC is sound for the harnesses' arithmetic and the pinned solver is the one that ran."
 kind = "tool TCB"
-discharger = "a pinned toolchain and a recorded tool hash. The first exists — cargo-kani 0.67.0 is pinned by three KANI_VERSION literals that scripts/kani_gate.py holds — and the second does not: the two verdicts this bundle quotes were produced by an install nothing in the tree hashes, from a solver bundle `cargo kani setup` fetched. The 442 and 1310 check counts are the shape of what CBMC was asked, and nothing here re-checks them"
+discharger = "a pinned toolchain and a recorded tool hash. The first exists — cargo-kani 0.67.0 is pinned by three KANI_VERSION literals that scripts/checks/kani_gate.py holds — and the second does not: the two verdicts this bundle quotes were produced by an install nothing in the tree hashes, from a solver bundle `cargo kani setup` fetched. The 442 and 1310 check counts are the shape of what CBMC was asked, and nothing here re-checks them"
 expressible = "no — a fact about a tool, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOOL-003, pending. Its `supports` does not yet name this property, which has two harnesses; the widening is proposed alongside this bundle"
 
@@ -681,7 +681,7 @@ reading = "and the received explanation does not hold here. formal/gen-configs.s
 [[mutation]]
 level = "code"
 mutant = "the six code twins: the same defects patched into production Rust across two crates"
-invocation = "python3 scripts/comutate.py run <bug>, for BugTokenSurvivesPinChange, BugStopUsingKeepsPerms, BugWrongPinKeepsToken, BugChangePinKeepsPpuat, BugPinWriteBeforeRevoke and BugLocalPinKeepsToken"
+invocation = "python3 scripts/checks/comutate.py run <bug>, for BugTokenSurvivesPinChange, BugStopUsingKeepsPerms, BugWrongPinKeepsToken, BugChangePinKeepsPpuat, BugPinWriteBeforeRevoke and BugLocalPinKeepsToken"
 expected = "killed by the tree's own suite — `cargo test -p rsk-fido` for five, `cargo test -p rsk-display` for the sixth"
 verdict = "six of six recorded `expect = \"killed\"` in formal/comutants.toml, whose status vocabulary (:20-22) defines that field as the MEASURED verdict and a killed-becoming-gap as a regression"
 fell = "not re-driven here, and the field this bundle can honestly fill is the file's own record rather than a test name — SEC-FIDO-007 took the test name by applying its single patch by hand, and six patches over two crates was a cost this bundle did not spend"
@@ -710,7 +710,7 @@ expires_on_model_change = "RSKeySecurityState's TokenBypass, SetPinClearPpuat, S
 expires_on_feature_change = "the default feature set of firmware/Cargo.toml, or the `kani-soft` feature the two harnesses are built with"
 expires_on_schema_change = "assurance/properties.toml's field set, formal/comutants.toml's status vocabulary, or formal/gen-configs.sh's SOLO block — the last because the whole non-degeneracy argument rests on a Solo_ configuration checking one invariant"
 # AND IT IS ALREADY STALE BY ONE, measured rather than waited for.
-recorded_stale = "`scripts/evidence_gate.py` reads 52 inputs for this property and reports `31c21a7 stale (1 input(s) newer)`. The one input is `formal/PermWideMut_BugStopUsingKeepsPerms.cfg`, a sibling slice's configuration that is UNTRACKED in the working tree — and `freshness` puts a never-committed input in `behind` outright, because no commit can be its ancestor. So this bundle is stale against a file that no history contains, which is the axis behaving correctly and reading strangely; it settles the moment that configuration is committed or removed. Recorded here because a bundle whose own freshness verdict is a surprise is a bundle that should say why"
+recorded_stale = "`scripts/checks/evidence_gate.py` reads 52 inputs for this property and reports `31c21a7 stale (1 input(s) newer)`. The one input is `formal/PermWideMut_BugStopUsingKeepsPerms.cfg`, a sibling slice's configuration that is UNTRACKED in the working tree — and `freshness` puts a never-committed input in `behind` outright, because no commit can be its ancestor. So this bundle is stale against a file that no history contains, which is the axis behaving correctly and reading strangely; it settles the moment that configuration is committed or removed. Recorded here because a bundle whose own freshness verdict is a surprise is a bundle that should say why"
 
 # ---- 10. Measured costs ------------------------------------------------------
 

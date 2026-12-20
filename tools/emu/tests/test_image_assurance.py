@@ -148,7 +148,7 @@ def test_ci_schedules_every_rsa_partition(laboratory):
     assert set(scheduled) == {"platform", *module.image_operations.GROUPS} - {"operations"}, (
         "every operation partition needs its own scheduled image job"
     )
-    assert re.search(r'^        run: nix develop -c \./scripts/image-suites\.sh target/image-assurance "\$IMAGE_SUITE"$',
+    assert re.search(r'^        run: nix develop -c \./scripts/testing/image-suites\.sh target/image-assurance "\$IMAGE_SUITE"$',
                      image, re.MULTILINE), "image job does not run its selected suite"
     assert re.search(r"^          IMAGE_SUITE: \$\{\{ matrix\.suite \}\}$", image, re.MULTILINE), (
         "image job selector does not follow the matrix"
@@ -296,9 +296,9 @@ def test_otp_migration_cut_precedes_the_usb_recovery_deadline(laboratory, tmp_pa
     ("rsa-openpgp-4096", None), ("rsa-openpgp-4096", "rsa-openpgp-4096"),
 ])
 def test_image_suite_requires_its_separate_probe_images(tmp_path, suite, failure):
-    script = tmp_path / "scripts/image-suites.sh"
-    script.parent.mkdir()
-    shutil.copyfile(ROOT / "scripts/image-suites.sh", script)
+    script = tmp_path / "scripts/testing/image-suites.sh"
+    script.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / "scripts/testing/image-suites.sh", script)
     binary = tmp_path / "tools/emu/target/test-host/release/rsk-emu"
     binary.parent.mkdir(parents=True)
     binary.write_bytes(b"emulator")
