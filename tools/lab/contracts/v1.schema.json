@@ -56,7 +56,7 @@
         "session":{"type":"string"},"seq":{"$ref":"#/$defs/index"},"attachment":{"$ref":"#/$defs/index"},
         "backend":{"$ref":"#/$defs/backend"},"transport":{"$ref":"#/$defs/transport"},
         "process":{"type":"boolean"},"listening":{"type":"boolean"},"usb":{"type":"boolean"},
-        "button":{"type":["boolean","null"]},"keyboard":{"type":"boolean"},"otp_hid":{"$ref":"#/$defs/optional"},
+        "host":{"type":"boolean"},"button":{"type":["boolean","null"]},"keyboard":{"type":"boolean"},"otp_hid":{"$ref":"#/$defs/optional"},
         "build":{"type":["object","null"]},
         "hid":{"$ref":"#/$defs/optional"},"reader":{"$ref":"#/$defs/optional"},
         "request":{"$ref":"#/$defs/optional"},"actions":{"$ref":"#/$defs/names"},"interfaces":{"$ref":"#/$defs/names"}

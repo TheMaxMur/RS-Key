@@ -18,6 +18,7 @@ def pytest_addoption(parser):
     group.addoption("--rskey-timeout", type=int)
     group.addoption("--rskey-require", action="append")
     group.addoption("--rskey-manual", action="store_true")
+    group.addoption("--rskey-free-button", action="store_true")
     group.addoption("--rskey-pcsc", action="store_true")
     group.addoption("--rskey-profile", action="append", type=Path)
     group.addoption("--rskey-features")
@@ -90,6 +91,8 @@ def rskey_session(request, tmp_path):
                 action, reason = marker.args
                 if action not in status.capabilities.actions:
                     pytest.skip(f"{action} unavailable: {reason}")
+            if options.rskey_free_button and "button" not in status.capabilities.actions:
+                pytest.fail(f"{name} has no free button")
             if options.rskey_manual and "touch" not in status.capabilities.actions:
                 pytest.fail(f"{name} does not support manual presence")
             if options.rskey_pcsc and not status.reader:
@@ -107,7 +110,7 @@ def rskey_session(request, tmp_path):
     with Session(backend, transport, require=require, timeout=timeout, profile=profile, secrets=options.rskey_secrets,
                  features=options.rskey_features.split(",") if options.rskey_features else None,
                  offline=options.rskey_offline, cache=options.rskey_cache, manual=options.rskey_manual, pcsc=options.rskey_pcsc,
-                 store=store, restore=options.rskey_restore, artifacts=artifacts, trace=options.rskey_trace) as session:
+                 free_button=options.rskey_free_button, store=store, restore=options.rskey_restore, artifacts=artifacts, trace=options.rskey_trace) as session:
         try:
             yield session
         finally:

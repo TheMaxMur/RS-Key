@@ -191,13 +191,14 @@ def test_local_usb_waits_for_a_readable_port_listing_after_attach(monkeypatch, t
     monkeypatch.setattr(control, "Path", lambda path: tmp_path)
     monkeypatch.setattr(control.os, "access", lambda *args: True)
     monkeypatch.setattr(control.subprocess, "check_output", usbip)
-    monkeypatch.setattr(control, "discover", lambda driver: [hid])
+    monkeypatch.setattr(control, "discover", lambda driver, keyboard=False: ["otp"] if keyboard else [hid])
     monkeypatch.setattr(control, "usb_parent", lambda path: tmp_path / "1-3")
     clock = iter((0, 0, 1, 46))
     monkeypatch.setattr(control, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _: None))
     if recovers:
         key.connect()
         assert key.hid == hid
+        assert key.otp == "otp"
     else:
         with pytest.raises(RuntimeError, match="usbip port failed: vhci not ready"):
             key.connect()

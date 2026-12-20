@@ -49,7 +49,8 @@ def card_interface(dev):
                for client in descendants(interface))
 
 
-def identity(controllers, pid, *, pcsc=False):
+def identity(controllers, pid, *, pcsc=False, keyboard=False):
+    usage = (1, 6) if keyboard else (0xF1D0, 1)
     # The firmware's USB serial may be identical to one on a physical board.
     found = []
     for owner in controllers:
@@ -63,7 +64,7 @@ def identity(controllers, pid, *, pcsc=False):
                 continue
             for hid in descendants(dev):
                 if (hid.get("IOObjectClass") == "AppleUserHIDDevice" and
-                        (hid.get("PrimaryUsagePage"), hid.get("PrimaryUsage")) == (0xF1D0, 1)):
+                        (hid.get("PrimaryUsagePage"), hid.get("PrimaryUsage")) == usage):
                     found.append((dev["IORegistryEntryID"], str(hid["IORegistryEntryID"])))
     if len(found) > 1:
         raise RuntimeError("ambiguous virtual HID on the MacUSBIP controller")
@@ -74,7 +75,7 @@ class MacUSB:
     def __init__(self, device):
         self.device = device
         self.client = None
-        self.hid = self.reader = self.entry = None
+        self.hid = self.reader = self.entry = self.otp = None
         self.attached = False
         self.next_check = 0
 
@@ -89,9 +90,12 @@ class MacUSB:
         try:
             end = time.monotonic() + 45
             while self.client.poll() is None:
-                found = identity(registry(), self.client.pid, pcsc=bool(self.device.pcsc))
+                devices = registry()
+                found = identity(devices, self.client.pid, pcsc=bool(self.device.pcsc))
                 if found:
                     self.entry, self.hid = found
+                    keyboard = identity(devices, self.client.pid, keyboard=True)
+                    self.otp = keyboard[1] if keyboard and keyboard[0] == self.entry else None
                     if self.device.pcsc:
                         self.reader = wait_for_reader(self.device.pcsc)
                     self.attached = True
@@ -144,4 +148,4 @@ class MacUSB:
             if self.reader:
                 wait_removed(self.device.pcsc, self.reader)
         finally:
-            self.client = self.hid = self.reader = self.entry = None
+            self.client = self.hid = self.reader = self.entry = self.otp = None

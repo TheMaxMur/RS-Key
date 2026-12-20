@@ -271,6 +271,20 @@ class Session:
     def with_key(self, argv: Sequence[str], *, timeout: int | None = None, options: Sequence[str] = ()) -> Run:
         if self.transport != "usbip":
             raise ValueError("host attachment requires USB/IP")
+        if not self._owned:
+            if self._closed or options:
+                raise LabError("forbidden", "attached sessions inherit their device configuration")
+            if self._run and self._run.process.poll() is None:
+                raise LabError("busy", "wait for the previous command")
+            self.artifacts.mkdir(mode=0o700, parents=True, exist_ok=True)
+            directory = Path(tempfile.mkdtemp(dir=self.artifacts, prefix="run-"))
+            args = [self.launcher, "--attach", self.device.socket, "--timeout", str(timeout or self.timeout),
+                    "--results", directory / "results", "with-key", "--", *argv]
+            with (directory / "launcher.log").open("wb") as error:
+                child = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=error)
+            self._run = Run(child, directory, (self.backend,), 1, self.transport)
+            self._runs.append(self._run)
+            return self._run
         return self._start(["with-key", "--", *argv], timeout, options)
 
     def guest(self, *, timeout: int | None = None, options: Sequence[str] = ()):

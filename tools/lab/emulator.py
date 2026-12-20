@@ -56,6 +56,7 @@ def parse(argv):
         parser.add_argument("--" + option, type=Path)
     for option in ("offline", "sudo-usbip", "wait-pcsc", "auto", "free-button", "export-only"):
         parser.add_argument("--" + option, action="store_true")
+    parser.add_argument("--usbredir", type=Path, help="export to an external VM on a private socket")
     parser.add_argument("--features")
     parser.add_argument("--board", choices=("default", "display"))
     parser.add_argument("--timeout", type=int, default=420, help="startup timeout in seconds")
@@ -98,9 +99,13 @@ def parse(argv):
     args.subject = "serve"
     args.panel_ready = None
     args.standalone = True
-    args.transport = "usbip"
+    if args.usbredir:
+        if os.name == "nt" or args.export_only or op not in ("start", "serve", "gui"):
+            parser.error("--usbredir requires a Unix key owner and one USB destination")
+        args.export_only = True
+    args.transport = "usbredir" if args.usbredir else "usbip"
     args.repeat = 1
-    args.usbredir = args.touch_delay = args.results = args.touch_control = None
+    args.touch_delay = args.results = args.touch_control = None
     args.stack = args.panel = args.ui = args.manual = False
     return args
 

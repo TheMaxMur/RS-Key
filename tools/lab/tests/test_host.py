@@ -58,7 +58,7 @@ def test_mac_host_commands_skip_docker():
 
 def test_host_client_does_not_inherit_another_keys_paths(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from control import Control
+    from hostrun import owned
 
     fields = ("RSK_LAB_LIVE_HID", "RSK_LAB_READER", "RSK_LAB_OTP_HID", "RSK_LAB_USB", "RSK_LAB_CONTROL")
     for field in fields:
@@ -68,7 +68,7 @@ def test_host_client_does_not_inherit_another_keys_paths(tmp_path, monkeypatch):
                             host=host, enabled=False, results=None, check_process=lambda: None)
     program = ("import os; assert os.environ['RSK_LAB_HID']=='owned'; "
                f"assert not set({fields!r}).intersection(os.environ)")
-    assert Control.execute(owner, [sys.executable, "-c", program], 10) == 0
+    assert owned(owner, [sys.executable, "-c", program], 10) == 0
 
 
 @pytest.mark.parametrize("failed", [False, True])
@@ -104,3 +104,39 @@ def test_host_waits_for_last_panel_action(tmp_path, monkeypatch, failed):
         pending.result(timeout=3)
     assert owner.screen.interrupted.is_set() is failed
     assert detached.is_set()
+
+
+def test_borrowing_does_not_create_or_stop_a_key(tmp_path, monkeypatch):
+    import lab
+    import rskey
+    import json
+    calls = []
+
+    def request(self, action, **fields):
+        calls.append(action)
+        return dict(backend="native", host=True, usb=True, hid="test-hid", reader=None, session="first",
+                    actions=["touch"], attachment=2)
+
+    monkeypatch.setattr(rskey.Device, "request", request)
+    args = parse(["--attach", str(tmp_path / "key"), "--results", str(tmp_path / "results"),
+                  "with-key", "--", sys.executable, "-c",
+                  "import os; assert os.environ['RSK_LAB_HID']=='test-hid'; raise SystemExit(7)"])
+    assert lab.run(args, {}) == 7
+    assert set(calls) == {"status"}
+    report = json.loads((tmp_path / "results/native/1/result.json").read_text())
+    assert report["kind"] == "client" and report["code"] == 7
+
+
+def test_replacement_is_an_infrastructure_error(monkeypatch, tmp_path):
+    import hostrun
+    import rskey
+    from state import Lost
+
+    row = dict(host=True, usb=True, hid="test", reader=None, session="new", attachment=1, actions=[])
+    monkeypatch.setattr(rskey.Device, "status", lambda self: row)
+    args = parse(["--attach", "key", "with-key", "--", "true"])
+    with pytest.raises(Lost):
+        hostrun.borrowed(args, tmp_path, dict(row, session="old"))
+    for option in (["--store", "other"], ["--manual"], ["--ui"], ["--control", "duplicate"]):
+        with pytest.raises(SystemExit):
+            parse(["--attach", "key", *option, "with-key", "--", "true"])

@@ -38,7 +38,7 @@ class LocalUSB:
         self.sudo = sudo
         self.reader = None
         self.hid = None
-        self.node = None
+        self.node = self.otp = None
         self.attached = False
 
     def usbip(self, *args):
@@ -87,6 +87,11 @@ class LocalUSB:
                 if os.access(hid, os.R_OK | os.W_OK):
                     self.node = usb_parent(hid)
                     self.hid = hid
+                    keyboards = [candidate for candidate in discover("vhci_hcd", keyboard=True)
+                                 if usb_parent(candidate) == self.node]
+                    if len(keyboards) > 1:
+                        raise RuntimeError("ambiguous virtual keyboard")
+                    self.otp = keyboards[0] if keyboards else None
                     if self.device.pcsc:
                         from reader import wait_for_reader
                         self.reader = wait_for_reader(self.device.pcsc, node=self.node)
@@ -110,7 +115,7 @@ class LocalUSB:
                 time.sleep(0.1)
             if self.reader:
                 wait_removed(self.device.pcsc, self.reader)
-            self.hid = self.node = self.reader = None
+            self.hid = self.node = self.reader = self.otp = None
 
     def reset(self):
         if not self.node or peer_port(self.usbip("port"), self.device.usb) is None:
@@ -199,8 +204,7 @@ class Control:
         self.build = getattr(args, "builds", {}).get(device.backend)
         self.guest = None
         if args.command in ("run", "exec", "guest", "shell") and args.repeat == 1:
-            from link import GuestUSB
-            self.guest = GuestUSB(device)
+            self.guest = args.guest_factory(device)
         self.operations = threading.Lock()
         self.repeat = args.repeat
         self.step = 0
@@ -238,7 +242,7 @@ class Control:
                         transport="usbredir" if device.redir else "usbip",
                         attachment=live.attachment, ready=live.attached, waiting=bool(live.pending),
                         request=live.pending, actions=self.actions(limited),
-                        build=self.build, button=self.button.down if self.button else None,
+                        host=self.host is not None, build=self.build, button=self.button.down if self.button else None,
                         keyboard=getattr(device, "typing", False), otp_hid=getattr(self.host, "otp", None),
                         interfaces=[] if device.external or not (self.host or self.guest)
                         else ["hid"] + (["reader"] if device.pcsc else []),
@@ -412,46 +416,6 @@ class Control:
             self.screen.interrupted.set()
         with self.operations:
             self.host.disconnect()
-
-    def execute(self, argv, timeout):
-        env = dict(os.environ, RSK_LAB_HID=self.host.hid,
-                   RSK_LAB_BACKEND=self.device.backend)
-        for field in ("RSK_LAB_LIVE_HID", "RSK_LAB_READER", "RSK_LAB_OTP_HID", "RSK_LAB_USB", "RSK_LAB_CONTROL"):
-            env.pop(field, None)
-        if self.enabled:
-            env["RSK_LAB_CONTROL"] = str(self.delegated or self.address)
-        if self.host.reader:
-            env["RSK_LAB_READER"] = self.host.reader
-        output = self.device.work / "output"
-        output.mkdir()
-        with ExitStack() as stack:
-            streams = {}
-            if self.results:
-                for key in ("stdout", "stderr"):
-                    streams[key] = stack.enter_context((output / key).open("wb"))
-            child = stack.enter_context(subprocess.Popen(argv, env=env, **streams))
-            try:
-                end = time.monotonic() + timeout
-                while child.poll() is None:
-                    if time.monotonic() > end:
-                        raise TimeoutError("host command timed out")
-                    self.check_process()
-                    time.sleep(0.1)
-            finally:
-                if child.poll() is None:
-                    child.terminate()
-                    try:
-                        child.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        child.kill()
-        if self.results:
-            from machine import forward
-            (output / "round-1").write_text(json.dumps(dict(code=child.returncode)))
-            forward(output, "stdout", sys.stdout.buffer)
-            forward(output, "stderr", sys.stderr.buffer)
-        self.check_process()
-        self.host.check(force=True)
-        return child.returncode if child.returncode >= 0 else 128 - child.returncode
 
     def serve(self):
         while not self.stopped.wait(0.2):

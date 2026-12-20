@@ -17,9 +17,11 @@ import time
 
 from device import Device, snapshot, storage
 import machine
+import hostrun
 import configuration
 import preparation
 from results import Lost, record
+from link import GuestUSB
 
 
 RUNTIME_CAPABILITIES = ("await-observer", "require-action", "trace-v1", "guest-session", "free-button")
@@ -82,6 +84,7 @@ def parse(argv=None):
     parser.add_argument("--usb", action="store_true", help="expose the virtual raw USB node")
     parser.add_argument("--otp-hid", action="store_true", help="expose the virtual OTP keyboard")
     parser.add_argument("--await-observer", action="store_true", help="wait for a Control API observer before launch")
+    parser.add_argument("--attach", type=Path, help="borrow an existing connected host key for with-key")
     parser.add_argument("--control", type=Path, help="local device control socket")
     parser.add_argument("--usbredir", type=Path, help="USB socket for an external VM")
     parser.add_argument("--input", type=Path, help="read-only project files for /input")
@@ -96,12 +99,19 @@ def parse(argv=None):
     if "--classic" in raw[:split]:
         parser.error("--classic was removed, omit it for the standard build")
     args = parser.parse_args(raw[:split])
+    args.guest_factory = GuestUSB
     args.argv = raw[split + 1:]
     if args.type_otp and (not args.free_button or not args.otp_hid or
                           args.command not in ("run", "exec", "guest", "shell")):
         parser.error("--type-otp needs a managed guest, --free-button and --otp-hid")
     if args.free_button:
         args.manual = True
+    if args.attach and (args.command != "with-key" or args.transport != "usbip" or
+                        args.manual or args.ui or args.control or args.touch_delay or args.touch_control or
+                        args.profile or args.restore or args.store or args.secrets or args.features or
+                        args.emulator or args.image or args.backend == "both" or args.trace != "off" or
+                        args.await_observer or args.sudo_usbip):
+        parser.error("--attach is only for with-key and inherits all device settings")
     args.archive_format = "oci-archive" if args.oci else "docker-archive"
     local = args.command == "with-key" or (args.command == "device" and args.subject in ("start", "serve"))
     if args.trace != "off" and not args.results:
@@ -251,7 +261,7 @@ def session(device, args, image, out, resources):
         return provision_host(device, args, image, out, resources)
     with connected(device, args) as control:
         if args.command == "with-key":
-            return control.execute(args.argv, args.timeout)
+            return hostrun.owned(control, args.argv, args.timeout)
         if args.command == "device":
             return control.serve()
         return machine.boot(resources, device, args, image, out, control)
@@ -298,7 +308,14 @@ def execute(args, resources):
         snapshot(args.store, Path(args.subject))
         return 0
     backends = ("native", "picoem") if args.backend == "both" else (args.backend,)
-    if args.command != "doctor" and (args.command != "device" or args.subject in ("serve", "export")):
+    if args.attach:
+        from profiles import Profile
+        initial = hostrun.identify(args)
+        args.backend = initial["backend"]
+        backends = (args.backend,)
+        args.builds = {args.backend: initial.get("build") or {}}
+        profile, restored = Profile("default", (), {}), None
+    elif args.command != "doctor" and (args.command != "device" or args.subject in ("serve", "export")):
         profile, resources, restored = configuration.select(args, resources, backends)
         if args.command == "prepare":
             preparation.prepare(resources, args, profile, backends, Path(args.subject), session)
@@ -361,10 +378,13 @@ def execute(args, resources):
                     timeline.add("launch")
                     args.traces = [timeline]
                 try:
-                    device = Device(resources, backend, args, work, state or work)
-                    if args.trace != "off":
-                        device.live.trace = timeline
-                    status = session(device, args, image, out, resources)
+                    if args.attach:
+                        status = hostrun.borrowed(args, work, initial)
+                    else:
+                        device = Device(resources, backend, args, work, state or work)
+                        if args.trace != "off":
+                            device.live.trace = timeline
+                        status = session(device, args, image, out, resources)
                 except KeyboardInterrupt:
                     kind, message = "cancelled", "launcher interrupted"
                     raise
