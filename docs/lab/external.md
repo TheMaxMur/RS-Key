@@ -48,7 +48,15 @@ during boot. For an external VM, `device status` reports the USB connection.
 Check PC/SC inside your VM. Run `rs-key-lab device stop` after the VM exits
 to stop the emulator and remove its socket.
 
-If you already have `rsk-emu` on Unix, you can also start it directly
+For a [standalone controller](../emulator/control.md#external-usb-consumer),
+run `rsk-emu start --usbredir "$PWD/sockets/key" --auto` instead of
+the Lab exporter. Stop it with `rsk-emu stop`. Let the guest finish
+enumeration before opening the card. On a cold picoem boot, opening
+a reader as soon as its name appeared returned `0x80100009`. Waiting
+for PC/SC to report a present, responsive card before connecting passed
+PIV SELECT and FIDO registration and assertion on both backends.
+
+For a low-level Rust process on Unix, start it directly
 with `rsk-emu --usbredir "$PWD/sockets/key"`. The same QEMU arguments
 work for both backends. Remove the socket after stopping the standalone
 emulator before using that path again.

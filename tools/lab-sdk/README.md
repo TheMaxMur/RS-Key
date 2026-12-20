@@ -3,11 +3,12 @@
 
 # RS-Key Lab SDK
 
-Install the wheel and put the matching `rs-key-lab` launcher on PATH.
+Install both the `rs-key-emu` and `rs-key-lab` wheels and put the matching
+`rs-key-lab` launcher on PATH.
 Build the launcher and this release candidate from the same revision.
 On macOS use Docker for the Linux guest or install MacUSBIP separately
 for host commands. The host command inherits your working directory.
-Python 3.10 or later is required. The base package uses the standard library.
+Python 3.10 or later is required. The device client is also available on its own.
 The optional `pytest` extra installs pytest and registers fixtures automatically.
 
 ```python

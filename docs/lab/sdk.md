@@ -4,7 +4,7 @@
 # Drive Lab from Python
 
 Put the [launcher](quickstart.md) on PATH. The SDK uses Python
-3.10 or later and the standard library. Build SDK 3.0.0rc2 and the launcher
+3.10 or later and the matching `rs-key-emu` package. Build SDK 3.0.0rc2 and the launcher
 from the same revision. Run `rs-key-lab version` to inspect the guest
 runtime and `rs-key-lab --host version` to check the local launcher.
 Look for `await-observer`, `trace-v1` and `require-action` in `capabilities`.
@@ -31,37 +31,23 @@ runs guest commands directly. For interactive tests on Windows, install
 both the launcher and Python in the same WSL2 distribution. The device
 socket must be reachable from the Python process.
 
-Native Windows Python uses its own temporary directory. If your Python
-build lacks `AF_UNIX`, a compatible launcher can still return reports
-from `run` and `exec` without a live device socket. Manual input,
-subscriptions, the window and host attachment require live control. The
-SDK reports `LabError` with code `unsupported` for these operations.
-The wheel does not install a native Windows launcher or USB driver.
+The [standalone device SDK](../emulator/sdk.md) can also use named
+pipes with a Windows owner. Installing a wheel does not install a USB
+driver or the full Lab launcher.
 
-Put the [Nix launcher](install.md#nix-launcher) on PATH first. Choose
-a revision that contains the matching SDK. Replace `REV` in the URL
-with that Git commit.
+From the checkout, install both packages into your test environment.
 
 ```sh
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install \
-  'rs-key-lab[pytest] @ git+https://github.com/TheMaxMur/RS-Key.git@REV#subdirectory=tools/lab-sdk'
-python -c 'from rs_key_lab import Session; print(Session)'
+python -m pip install ./tools/lab-sdk/rs_key_emu './tools/lab-sdk[pytest]'
+python -m pytest --help | grep rskey
 ```
 
-Omit `[pytest]` if you only need the library. If you already have a
-checkout and the Python build frontend, you can build a wheel locally.
-The SDK needs no firmware sources or physical-key CLI at runtime.
-
-```sh
-python -m build tools/lab-sdk
-python -m pip install tools/lab-sdk/dist/*.whl
-```
-
-Alternatively use `uv pip install tools/lab-sdk/dist/*.whl` or build the
-[wheel with Nix](checkout.md#install-the-matching-python-package). For
-a direct installation from the checkout use `python -m pip install 'tools/lab-sdk[pytest]'`.
+Omit `[pytest]` to use the libraries on their own. To move the SDK to
+a different machine, [build both wheels with Nix](checkout.md#install-the-matching-python-package).
+The Lab wheel depends on the matching device wheel. Both versions here
+are 3.0.0rc2. They run without a source checkout.
 
 ## Own a session
 

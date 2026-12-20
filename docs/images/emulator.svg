@@ -1,0 +1,50 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="526" viewBox="0 0 960 526" role="img" aria-labelledby="title summary">
+  <title id="title">One virtual key on your workstation</title>
+  <desc id="summary">The application uses its operating system's USB interfaces. The window, terminal or SDK controls the same key over a separate private channel. The emulator runs one backend and owns its state.</desc>
+  <defs>
+    <style>
+      text { font: 600 19px system-ui, sans-serif; fill: #a4d5ff; text-anchor: middle; }
+      .title { font-size: 22px; fill: #f0f3f5; }
+      .label { font-weight: 500; fill: #f0f3f5; }
+      .note { font: 16px system-ui, sans-serif; fill: #c8cfd5; }
+      .small { font-size: 17px; }
+      .frame { fill: #202020; stroke: #414141; }
+      .group { fill: #262626; stroke: #484848; }
+      .node { fill: #00294c; stroke: #315572; stroke-width: 1.3; }
+      .line { fill: none; stroke: #b2b8bf; stroke-width: 1.65; stroke-linejoin: round; }
+      .one { marker-end: url(#arrow); }
+      .both { marker-start: url(#arrow); marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto-start-reverse">
+      <path d="M1 1L7 4.5L1 8" fill="none" stroke="#b2b8bf" stroke-linejoin="round" stroke-width="1.25"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="524" rx="14" fill="#191919" stroke="#494949"/>
+  <text class="title" x="480" y="41">Your workstation · Linux, macOS or Windows</text>
+  <rect class="node" x="40" y="68" width="420" height="60" rx="12"/>
+  <text x="250" y="105">Your application or test suite</text>
+  <rect class="node" x="500" y="68" width="420" height="60" rx="12"/>
+  <text x="710" y="105">Window, terminal or device SDK</text>
+  <path class="line both" d="M250 131V174 M710 131V174"/>
+  <rect class="group" x="40" y="177" width="420" height="82" rx="12"/>
+  <text class="label" x="250" y="211">Operating system USB stack</text>
+  <text class="note" x="250" y="238">FIDO HID · OTP HID · PC/SC</text>
+  <rect class="group" x="500" y="177" width="420" height="82" rx="12"/>
+  <text class="label" x="710" y="211">Private Control API v1</text>
+  <text class="note" x="710" y="238">Status · events · button · touchscreen</text>
+  <path class="line both" d="M250 262V331 M710 262V331"/>
+  <text class="note" x="360" y="303">USB/IP on loopback</text>
+  <text class="note" x="824" y="303">Local socket or pipe</text>
+  <rect class="frame" x="40" y="334" width="880" height="164" rx="12"/>
+  <text class="title" x="480" y="371">RS-Key Emulator · one virtual USB key</text>
+  <rect class="node" x="64" y="395" width="514" height="80" rx="10"/>
+  <text x="321" y="427">Choose one backend</text>
+  <text class="note" x="321" y="452">Native Rust applets or picoem with firmware ELF</text>
+  <path class="line both" d="M581 435H619"/>
+  <rect class="node" x="622" y="395" width="274" height="80" rx="10"/>
+  <text x="759" y="427">Device state</text>
+  <text class="note" x="759" y="452">Temporary or persistent</text>
+</svg>

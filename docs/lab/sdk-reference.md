@@ -11,7 +11,7 @@ script](sdk.md) for a complete example.
 ## Session
 
 ```text
-Session(backend="native", transport="usbip", *, manual=False, pcsc=False,
+Session(backend="native", transport="usbip", *, manual=False, pcsc=False, free_button=False,
         store=None, restore=None, artifacts=None, profile=None, secrets=None,
         features=None, cache=None, offline=False, ui=False,
         trace="off", require=(), timeout=5400,
@@ -22,6 +22,7 @@ Session(backend="native", transport="usbip", *, manual=False, pcsc=False,
 |---|---|
 | `backend`, `transport` | `native`, `picoem` or `both`. `usbip` or `usbredir`. Use a single backend to drive a particular key. |
 | `manual`, `pcsc`, `ui` | Wait for button input, wait for a reader, open the window. See [combinations](compatibility.md). |
+| `free_button` | Enable [button gestures](../emulator/control.md#answer-a-request-or-press-the-button) on a manual button key. |
 | `store`, `artifacts` | Persistent directory for key state, parent for per-command reports. Omitted paths are temporary. |
 | `profile`, `secrets` | Device TOML and a private input file for that profile. Use a fresh store. |
 | `features`, `cache`, `offline` | Sequence of feature names, build cache directory and cached builds only. Use `["strong-pin"]` for one feature. |
@@ -33,7 +34,9 @@ Session(backend="native", transport="usbip", *, manual=False, pcsc=False,
 A context manager calls `close()` on exit, cancelling any live command it
 owns and removing temporary data. Only one command can run per owner.
 An attached session inherits backend and transport and exposes `device`.
-Closing the attachment leaves the original command alone.
+Closing the attachment leaves the original command alone. On a connected
+host key, `Session.attach(path).with_key(argv)` borrows the current USB
+attachment. The new command inherits its configuration.
 
 | Method | Effect |
 |---|---|

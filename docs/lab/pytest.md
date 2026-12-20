@@ -41,6 +41,7 @@ shows this with a real registration and assertion.
 |---|---|
 | `--rskey-backend` | `native` by default, `picoem` or `both`. |
 | `--rskey-transport` | `usbip` by default or `usbredir`. Use a project matrix to cover both. |
+| `--rskey-free-button` | Enable physical gestures with `rskey.button` on a button board. |
 | `--rskey-manual`, `--rskey-pcsc` | Ask for manual button control or reader readiness. |
 | `--rskey-profile FILE` | Repeat for one test per profile and backend pair. Each profile starts fresh. |
 | `--rskey-secrets FILE` | Private preparation inputs for the selected profile. |

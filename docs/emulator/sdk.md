@@ -1,0 +1,140 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+
+# Automate a key in your own tests
+
+Keep your existing test runner and USB library. Put
+[`rsk-emu` on PATH](overview.md). Use a client to control the virtual
+hardware while your application handles the protocol. You can also use
+[JSON directly](control.md#use-the-local-api-without-a-library).
+
+## Python
+
+From the checkout, install the device client into your test environment
+with `python -m pip install ./tools/lab-sdk/rs_key_emu`. For a separate
+project, build a wheel and install it with Python 3.10 or later.
+
+```sh
+nix build '.#rs-key-emu-sdk^dist' -o emu-wheel
+python -m pip install emu-wheel-dist/*.whl
+```
+
+Start a temporary key, check the selected backend and simulate two
+presses followed by a hold. The context manager stops its own key.
+
+```python
+from rs_key_emu import Emulator
+
+with Emulator("picoem", free_button=True) as key:
+    print(key.capabilities().backend)
+    key.button.click(count=2)
+    key.button.hold(duration=1500)
+    key.button.down()
+    try:
+        assert key.button.pressed()
+    finally:
+        key.button.up()
+```
+
+Use `hold` for a timed gesture. Separate `down` and `up` take a short
+input lease. The controller releases the button if the lease expires.
+The SDK releases its lease on close. A new USB attachment invalidates
+the old gesture.
+
+For an existing key start `rsk-emu gui --control control/key`. Make
+`control` with mode 0700 first. Use
+**Return control** in the window if it holds input. Start a registration
+in your app, then run the test below while the request is pending.
+
+```python
+from pathlib import Path
+from rs_key_emu import Emulator
+
+def confirm(key):
+    key.presence().touch()
+
+with Emulator.attach(Path("control/key")) as key:
+    confirm(key)
+```
+
+Closing a borrowed client leaves the key running. Take control again
+in the window. To manage a persistent key yourself, pass `store=Path("demo")`
+to `Emulator`. After the context exits, call `owner.snapshot(Path("copy"))`
+on the owner. Pass `restore=Path("copy")` to a new owner to start a copy.
+
+For asyncio, use `async with` and await each operation.
+
+```python
+import asyncio
+from rs_key_emu.async_api import Emulator
+
+async def main():
+    async with Emulator(free_button=True) as key:
+        await key.button.click()
+        await key.disconnect()
+        await key.connect()
+        assert (await key.status()).usb
+
+asyncio.run(main())
+```
+
+## TypeScript and Node.js
+
+With Node.js 22 or later, build the standalone package in `tools/lab-node`.
+
+```sh
+npm ci
+npm run pack:emulator
+```
+
+Copy the tarball to your project. Run
+`npm install ./rs-key-emu-3.0.0-rc.2.tgz` and save the following as
+`key.mjs`. Run it with `node key.mjs`.
+
+```js
+import { Emulator } from "@rs-key/emu"
+
+const owner = await Emulator.start({ freeButton: true })
+try {
+  const key = owner.device
+  console.log((await key.status()).backend)
+  await key.button.click({ count: 2 })
+  await key.button.hold(1500)
+} finally {
+  await owner.close()
+}
+```
+
+Use `await Emulator.attach(controlPath)` for a borrowed client.
+`close()` then releases the client only. Type declarations ship in the
+tarball. Projects using `@rs-key/lab` can import the same interface from
+`@rs-key/lab/emulator`.
+
+## Let Lab manage a command
+
+Choose `nix shell .#rs-key-lab-host` for direct Linux or macOS runs.
+For a fresh key per command, run `rs-key-lab with-key -- make test`.
+To run against the same connected key as the window, use
+
+```sh
+rs-key-lab --attach control/key with-key -- make test
+```
+
+A borrowed command inherits the current profile, connection and input
+policy. Lab reports a lost attachment if the owner reconnects during the
+command. It leaves the key running after the command exits.
+
+With the [Lab SDK](../lab/sdk.md) installed, reuse `confirm` above.
+Start a registration in your app once the new key is attached.
+
+```python
+from rs_key_lab import Environment
+
+with Environment() as env:
+    key = env.add_key("login", manual=True)
+    confirm(key)
+```
+
+Use `env.attach_key("login", Path("control/key"))` to borrow the window's
+key instead. Choose [the full Lab launcher](../lab/install.md) when
+your test needs an isolated guest or an OCI image.

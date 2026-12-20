@@ -3,7 +3,8 @@
 
 # Control API v1
 
-The launcher owns the emulator. Your command can run in a VM while
+Standalone [Emulator](../emulator/control.md) and Lab speak the same
+protocol. In the example below Lab owns the emulator. Your command can run in a VM while
 a second terminal controls the key. Start with an automatic key.
 
 ```sh
@@ -33,6 +34,7 @@ isolate processes running with the same account.
 |---|---|
 | Owner | `step` records a numbered test marker and returns its number. |
 | Any controller | `status`, `capabilities`, `events` |
+| Free button on a full endpoint | `button` with the requested `gesture` |
 | Manual button | `touch`, also `deny` on native |
 | Full endpoint with manual input or screen | `prompt`, `claim`, `yield` |
 | Known display layout | Semantic input plus panel operations listed below |
@@ -44,9 +46,27 @@ Use the returned `actions` list for this socket. The touch-only socket
 cannot operate the display, change USB attachment or cancel a session.
 `wait-for-prompt` is a CLI polling helper. A wire client polls `prompt`.
 
+## Free button input
+
+Check for `button` in `actions`. Start a button key with `--free-button`.
+Send the current `session` and `attachment` with each gesture.
+
+```json
+{"v":1,"id":2,"action":"button","session":"abc","attachment":1,"gesture":"click","count":2,"duration":120,"interval":160}
+```
+
+`click` accepts 1–10 presses. Durations range from 20 to 10000 ms and
+intervals from 20 to 5000 ms, with a 10000 ms total budget. `hold` defaults
+to 1000 ms. For `down` and `up` first `claim` input and supply the returned
+`lease` on both edges. Renew with `claim` before expiry and `yield` when
+finished. Losing the lease releases the button. Read `button` events
+and the current `button` level in `status`. Keep using `touch` with the
+active request ID for a single presence response.
+
 ## Frames
 
-Use one Unix stream connection per request. Send one UTF-8 JSON object
+Use one local stream connection per request. Unix owners use a Unix
+socket. Standalone Windows owners use a private named pipe. Send one UTF-8 JSON object
 terminated by LF and read one line. The limit in both directions is
 65,536 bytes including LF. Use an integer `id`, API version `v` and an
 `action`. Check the echoed version and ID. Ignore unknown fields in v1.

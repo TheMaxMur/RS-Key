@@ -38,13 +38,22 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- RS-Key Emulator can own a virtual USB key independently of Lab.
+  The CLI and graphical launcher share profiles, persistent stores,
+  snapshots and manual input. Native and picoem support opt-in button
+  gestures with keyboard output disabled on the workstation. The local
+  Windows x64 folder uses usbip-win2 and a private named pipe.
+- Standalone Python and Node.js clients can start a key or attach to a
+  running owner. Install the matching `rs-key-emu` wheel alongside the Lab
+  SDK. The host-only Lab launcher can run `with-key` against an existing
+  attachment and leave the device running.
+
 - During a controlled OCI run Lab replaces the selected device nodes after
   reconnect. A browser or HID library can reopen the kernel device name
   as an unprivileged user even when Linux reuses the same number.
 
-- The Python SDK respects the Windows temporary directory. On Python
-  builds without Unix sockets, plain client runs can collect results
-  through a compatible launcher. Live control reports an explicit error.
+- The Python SDK respects the Windows temporary directory. The device
+  client can use a local Windows named pipe without Python Unix sockets.
 - The Windows x64 MSVC emulator links Embassy's host critical sections.
   Both backends can serve the composite USB/IP device on loopback.
 

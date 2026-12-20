@@ -64,6 +64,12 @@
   - [Store refinement pilot](store-refinement.md)
   - [Verified compilation decision](verified-compilation.md)
 
+# RS-Key Emulator
+
+- [Connect a key to your workstation](emulator/overview.md)
+- [Operating a key](emulator/control.md)
+- [Emulator SDK](emulator/sdk.md)
+
 # RS-Key Lab
 
 - [Overview](lab/quickstart.md)

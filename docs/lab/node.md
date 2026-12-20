@@ -8,6 +8,11 @@ checkout. Both the TypeScript declarations and the ES modules ship in
 `@rs-key/lab`. The package uses the local launcher and Control API v1.
 You can run Node without Playwright or a browser.
 
+For direct control without the Lab launcher, see
+[`@rs-key/emu`](../emulator/sdk.md#typescript-and-nodejs).
+To borrow an existing owner in a Lab environment, use
+`await env.attachKey("login", controlPath)`.
+
 ## Install from a local checkout
 
 In `tools/lab-node` run

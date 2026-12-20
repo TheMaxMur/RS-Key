@@ -18,7 +18,12 @@ can be ahead of released images. In that case [run the checkout](checkout.md).
 Docker Desktop provides the Linux environment on Windows. The same
 image runs locally from PowerShell. This route has yet to be verified
 on Windows. It runs the client in Lab's NixOS guest. If your application
-needs the Windows USB stack, see [choosing a guest OS](external.md#choose-a-guest-os).
+needs the Windows USB stack, use [the Windows emulator folder](../emulator/overview.md#windows-folder)
+or [your own guest OS](external.md#choose-a-guest-os).
+
+For host commands alone, `nix shell .#rs-key-lab-host` provides
+`rs-key-lab with-key` on Linux or macOS without the QEMU guest.
+For a window or direct control start with [Emulator](../emulator/overview.md).
 
 The managed guest uses QEMU software emulation. It needs no physical
 key, kernel module on the host, KVM, privileged container or USB pass-through.

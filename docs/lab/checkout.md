@@ -92,17 +92,18 @@ prepared snapshot. A dirty checkout may have no revision tag at all.
 
 ## Install the matching Python package
 
-Build a wheel in the checkout. Install it into your client's active
+Build both wheels in the checkout. Install them into your client's active
 virtual environment. Use the same environment for pytest.
 
 ```sh
+nix build '.#rs-key-emu-sdk^dist' -o emu-wheel
 nix build '.#rs-key-lab-sdk^dist' -o lab-wheel
-python -m pip install lab-wheel/*.whl pytest
+python -m pip install emu-wheel-dist/*.whl lab-wheel-dist/*.whl pytest
 python -m pytest --help | grep rskey
 ```
 
 You should see `--rskey-backend` and the other [plugin flags](pytest.md).
-To install on another machine, copy the wheel itself. The installed
+To install on another machine, copy both wheels. The installed
 package calls the launcher on PATH. It needs no checkout at runtime.
 Continue with [your first client](first-login.md) or
 [the Python quick test](sdk.md#own-a-session).

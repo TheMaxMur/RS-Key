@@ -26,10 +26,11 @@ The PowerShell workflow still needs a run on Windows.
 
 You can start Lab from Windows without a separate Linux machine. That
 does not attach a device to Windows itself. The managed guest owns the
-virtual USB controller. To test a Windows **client**, supply a compatible
-Windows guest in [your own QEMU](external.md#choose-a-guest-os).
+virtual USB controller. For a Windows **client** use
+[standalone Emulator](../emulator/overview.md#windows-folder) on Windows
+or a Windows guest in [your own QEMU](external.md#choose-a-guest-os).
 
-The project currently provides no native Windows launcher. The macOS
+The full Lab launcher has no native Windows build. The macOS
 wrapper handles image export, host paths and interactive control over
 `docker exec`. Running the image directly from PowerShell does not provide
 that wrapper. See [the two Docker workflows](docker.md).
@@ -116,26 +117,16 @@ Its socket module lacked `AF_UNIX`. With the SDK and launcher together in
 WSL2, a live session kept the guest after client exit 125 and verified
 an assertion in the next command.
 
-These checks stop before Windows Plug and Play. Windows WebAuthn, WinSCard,
-the OTP keyboard and driver installation remain unverified. The tested
-machine had `usbipd-win`, which shares devices in the opposite direction.
-ARM64 MSVC has only been checked by cross-compilation and linting.
+The standalone x64 release build was also tested on Windows 11 with
+[usbip-win2](https://github.com/vadimgrn/usbip-win2) already installed.
+Both backends imported the virtual key into Windows over loopback.
+Tests followed the PnP interfaces after a replug, opened the card reader,
+identified OTP HID and verified a FIDO assertion through a real HID client.
+A separate display test answered an onboarding choice on each backend.
+The standalone Python client controlled both through a local named pipe,
+including on a Python build without `AF_UNIX`.
 
-On an isolated Windows test machine with a suitable signed
-[usbip-win2](https://github.com/vadimgrn/usbip-win2) client already
-installed, a maintainer can test discovery independently. First run the
-emulator on loopback in WSL2. Verify localhost forwarding and the
-installed client's help. Only attach if the list identifies the expected
-test device. Use a single import and record its assigned port.
-
-```powershell
-usbip.exe list -r 127.0.0.1
-usbip.exe attach -r 127.0.0.1 -b rsk-emu --once
-```
-
-Check the new device in Device Manager, test the HID and smart card
-interfaces, then detach only that port according to the installed client's
-help. Keep driver signature enforcement enabled. WSL2 provides the server
-in this experiment. To test a native Windows process, stop the WSL2
-exporter and repeat against the native emulator's loopback address.
-Lab does not install or manage Windows drivers.
+These runs used a headless account. Windows WebAuthn dialogs, interactive
+Tk input, keyboard typing, Node on Windows and fresh driver installation
+still need separate checks. ARM64 MSVC has only been checked by
+cross-compilation and linting. Keep driver signature enforcement enabled.
