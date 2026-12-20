@@ -692,6 +692,17 @@ def test_pr_roster_counts_missing_copies_and_ignores_inherited_drift(tree):
     assert "no missing accepted mutants" in out
 
 
+def test_pr_roster_reads_the_accepted_list_before_the_directory_move(tree):
+    current = "scripts/mutants/mutants-accepted.txt"
+    previous = "scripts/mutants-accepted.txt"
+    tree.git("mv", current, previous)
+    tree.git("commit", "-qm", "old layout")
+    tree.git("mv", previous, current)
+    code, out = tree.run("--check-baseline", "HEAD")
+    assert code == 0, out
+    assert "no missing accepted mutants" in out
+
+
 def test_pr_roster_fails_when_the_list_fails(tree):
     (tree.fake / "list-fails").touch()
     code, out = tree.run("--check-baseline", "HEAD")

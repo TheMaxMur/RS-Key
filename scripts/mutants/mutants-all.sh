@@ -125,6 +125,10 @@ if "$roster_only"; then
   (
     cd "$tmp/base"
     list_roster "$tmp/base-list"
+    # The merge base may predate the scripts/mutants/ directory.
+    if [[ ! -f "$ACCEPTED" && -f scripts/mutants-accepted.txt ]]; then
+      ACCEPTED=scripts/mutants-accepted.txt
+    fi
     read_accepted "$ACCEPTED" > "$tmp/base-accepted"
   )
   list_roster "$tmp/list"
