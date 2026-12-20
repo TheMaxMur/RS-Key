@@ -523,6 +523,23 @@ fn packed(att_stmt: &[u8]) -> (Vec<u8>, Vec<Vec<u8>>) {
     (sig, certs)
 }
 
+/// A packed self statement's `sig`: `{alg, sig}`, no x5c.
+fn packed_self(att_stmt: &[u8]) -> Vec<u8> {
+    let mut d = Decoder::new(att_stmt);
+    assert_eq!(d.map().unwrap(), Some(2));
+    assert_eq!(d.str().unwrap(), "alg");
+    assert_eq!(d.i64().unwrap(), ALG_ES256);
+    assert_eq!(d.str().unwrap(), "sig");
+    d.bytes().unwrap().to_vec()
+}
+
+/// The ES256 credential key in a makeCredential authData.
+fn credential_key(auth_data: &[u8]) -> VerifyingKey {
+    let (x, y) = crate::conformance::credential_pubkey(auth_data);
+    let point = p256::Sec1Point::from_bytes(&crate::ec::sec1_uncompressed(x, y)).unwrap();
+    VerifyingKey::from_sec1_point(&point).unwrap()
+}
+
 /// An assertion's authData and its previewSign signature, if it carries one.
 fn asserted(resp: &[u8]) -> (Vec<u8>, Option<Vec<u8>>, Vec<String>) {
     let mut d = Decoder::new(resp);
@@ -1455,16 +1472,15 @@ fn registration_returns_an_arkg_seed_beside_the_credential() {
     assert_eq!(ad.len(), 316, "fits AUTH_DATA_MAX with room");
     assert!(ad.len() <= AUTH_DATA_MAX);
 
-    // The credential is attested by the device key; its signing key by nothing.
+    // The ES256 credential attests itself; its signing key is attested by nothing.
     assert_eq!((reg.fmt.as_str(), key.fmt.as_str()), ("packed", "none"));
     assert_eq!(key.att_stmt, [0xA0], "an empty map");
-    let (outer_sig, _) = packed(&reg.att_stmt);
+    let outer_sig = packed_self(&reg.att_stmt);
     let mut outer = reg.auth_data.clone();
     outer.extend_from_slice(&CDH);
-    board
-        .attestation_key()
+    credential_key(&reg.auth_data)
         .verify(&outer, &Signature::from_der(&outer_sig).unwrap())
-        .expect("the device key attests the credential");
+        .expect("the credential key self-attests the credential");
 
     // Pins the seed this fixed device mints; the reference vectors are for it.
     assert_eq!(
@@ -1574,7 +1590,7 @@ fn an_enterprise_request_over_a_cut_chain_attests_no_signing_key() {
 
 /// The other half: with the org key installed but enterprise attestation not asked
 /// for, the org key vouches for nothing, since a signature under it names the
-/// organisation to the site: the device's key attests the credential, none its key.
+/// organisation to the site: the ES256 credential self-attests, none its key.
 #[test]
 fn a_registration_without_enterprise_attestation_keeps_the_org_key_out() {
     let (mut board, org, chain) = enterprise_board();
@@ -1585,10 +1601,15 @@ fn a_registration_without_enterprise_attestation_keeps_the_org_key_out() {
             .unwrap(),
     );
     assert!(!reg.fields.contains(&4), "epAtt: {:?}", reg.fields);
-    let (sig, x5c) = packed(&reg.att_stmt);
-    assert_ne!(x5c, chain, "the org chain rode a registration without EA");
+    let sig = packed_self(&reg.att_stmt);
+    assert!(!chain.is_empty(), "the org chain is installed");
     assert!(!attests(&org_key(&org), &reg.auth_data, &sig));
-    assert!(attests(&board.attestation_key(), &reg.auth_data, &sig));
+    assert!(!attests(&board.attestation_key(), &reg.auth_data, &sig));
+    assert!(attests(
+        &credential_key(&reg.auth_data),
+        &reg.auth_data,
+        &sig
+    ));
     let key = attested_key(reg.att_obj.as_deref().unwrap());
     assert_eq!(key.fmt, "none");
     assert_eq!(key.att_stmt, [0xA0], "an empty map");

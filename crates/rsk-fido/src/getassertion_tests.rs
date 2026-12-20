@@ -35,7 +35,7 @@ impl Rng for SeqRng {
 
 const CDH: [u8; 32] = [0xCD; 32];
 
-// Every makeCredential ships packed basic attestation with the device x5c.
+// Every makeCredential ships packed attestation (self for ES256, basic otherwise).
 const ATT_FMT: &str = "packed";
 
 fn dev() -> Device<'static> {

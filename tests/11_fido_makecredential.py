@@ -7,16 +7,15 @@
     nix develop -c python tests/11_fido_makecredential.py
 
 Registers a resident ES256 credential and checks the makeCredential response
-(status, fmt, authData fields, attStmt). Every credential ships packed basic
-attestation, so the statement is ES256 with the device certificate as its x5c
-leaf; this verifies that signature under the leaf's public key (the signature
-maths is also unit-tested — this confirms a well-formed response over real USB).
+(status, fmt, authData fields, attStmt). An ES256 credential ships packed self
+attestation, so the statement is {alg, sig} with no x5c; this verifies that
+signature under the credential's own COSE key (the signature maths is also
+unit-tested — this confirms a well-formed response over real USB).
 """
 import hashlib
 import os
 import sys
 
-from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 
@@ -173,17 +172,16 @@ def main():
         cose = decode(ad[55 + cred_len:])
         assert cose[1] == 2 and cose[3] == -7, f"COSE key {cose}"
 
-        # Packed basic attestation: {alg, sig, x5c}, ES256 by the device key.
+        # Packed self attestation: {alg, sig}, ES256 by the credential key.
         att = m[3]
+        assert set(att) == {"alg", "sig"}, f"self attStmt has no x5c: {att}"
         assert att["alg"] == -7 and isinstance(att["sig"], bytes), f"attStmt {att}"
-        assert len(att["x5c"]) == 1, f"x5c carries one cert, got {len(att['x5c'])}"
-        leaf = x509.load_der_x509_certificate(att["x5c"][0])
-        subject = leaf.subject.rfc4514_string()
-        assert "OU=Authenticator Attestation" in subject, subject
-        leaf.public_key().verify(att["sig"], ad + client_data_hash,
-                                 ec.ECDSA(hashes.SHA256()))
+        cred_key = ec.EllipticCurvePublicNumbers(
+            int.from_bytes(cose[-2], "big"), int.from_bytes(cose[-3], "big"),
+            ec.SECP256R1()).public_key()
+        cred_key.verify(att["sig"], ad + client_data_hash, ec.ECDSA(hashes.SHA256()))
         print(f"makeCredential ok: fmt=packed credId={cred_len}B "
-              f"sig={len(att['sig'])}B x5c={len(att['x5c'][0])}B verified under {subject}")
+              f"sig={len(att['sig'])}B self attestation verified under the credential key")
         print("\nPASS")
     finally:
         dev.close()

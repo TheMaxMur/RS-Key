@@ -335,6 +335,21 @@ pub(crate) fn packed_att_stmt(body: &[u8]) -> (i64, Vec<u8>, Vec<u8>) {
     (alg, sig, d.bytes().unwrap().to_vec())
 }
 
+/// The `(alg, sig)` of a packed self attestation statement (key 3), asserting the
+/// `{alg, sig}` shape: no x5c, so the signature is the credential key's.
+pub(crate) fn packed_self_att_stmt(body: &[u8]) -> (i64, Vec<u8>) {
+    let mut d = field_at(body, 3).expect("attStmt (0x03) present");
+    assert_eq!(
+        d.map().unwrap().unwrap(),
+        2,
+        "self-attestation attStmt is {{alg, sig}}"
+    );
+    assert_eq!(d.str().unwrap(), "alg");
+    let alg = d.i64().unwrap();
+    assert_eq!(d.str().unwrap(), "sig");
+    (alg, d.bytes().unwrap().to_vec())
+}
+
 /// The uncompressed P-256 point `(x, y)` out of a certificate's
 /// SubjectPublicKeyInfo — the key an RP verifies a packed x5c attestation under.
 pub(crate) fn att_leaf_pubkey(cert: &[u8]) -> ([u8; 32], [u8; 32]) {
@@ -354,7 +369,7 @@ pub(crate) fn att_leaf_pubkey(cert: &[u8]) -> ([u8; 32], [u8; 32]) {
 
 /// The credential COSE public key `(x, y)` embedded in a makeCredential authData
 /// (`{1:2, 3:alg, -1:crv, -2:x, -3:y}` after the attested-credential-data header).
-fn credential_pubkey(ad: &[u8]) -> ([u8; 32], [u8; 32]) {
+pub(crate) fn credential_pubkey(ad: &[u8]) -> ([u8; 32], [u8; 32]) {
     let cred_len = u16::from_be_bytes([ad[53], ad[54]]) as usize;
     let mut d = Decoder::new(&ad[55 + cred_len..]);
     assert_eq!(d.map().unwrap().unwrap(), 5);

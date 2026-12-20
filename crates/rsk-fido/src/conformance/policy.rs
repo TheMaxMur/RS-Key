@@ -143,10 +143,10 @@ fn catalog_extension_policy(complexity: bool) {
         extension(&r, true, "uvm"),
         Some(vec![0x82, 0x83, 1, 2, 4, 0x83, 0x19, 8, 0, 2, 4])
     );
-    let (alg, sig, leaf) = packed_att_stmt(&r.body);
+    let (alg, sig) = packed_self_att_stmt(&r.body);
     assert_eq!(alg, ALG_ES256);
-    let (x, y) = att_leaf_pubkey(&leaf);
     let mut message = field_at(&r.body, 2).unwrap().bytes().unwrap().to_vec();
+    let (x, y) = credential_pubkey(&message);
     message.extend_from_slice(&CDH);
     verify_p256(&x, &y, &message, &sig);
     assert_ok_empty(&a.send(CTAP_RESET, &[]));

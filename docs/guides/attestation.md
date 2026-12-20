@@ -1,20 +1,25 @@
 # Enterprise attestation (org provisioning)
 
-Out of the box, ordinary `makeCredential` returns packed **basic** attestation:
+Out of the box, an ordinary ES256 `makeCredential` returns packed **self**
+attestation: `{alg: -7, sig}`, signed by the credential key itself, with no
+`x5c`. Relying parties that request `attestation: "direct"` and require a trusted
+chain for any `x5c` (Keeper, for one) refuse a self-signed leaf but accept self
+attestation, which needs no trust anchor.
+
+Every other credential algorithm, and any request that carries an
+`enterpriseAttestation` field, returns packed **basic** attestation:
 an ES256 signature by the device key over `authData ‖ clientDataHash`, with the
 device's own certificate as the `x5c` leaf. That certificate is a per-device
 P-256 X.509 leaf (subject `C=XX, O=RS-Key, OU=Authenticator Attestation,
 CN=RS-Key FIDO2`) built over the seed at first boot, and U2F registration
 presents the same one.
 
-The two alternatives were both tried and both break clients. `fmt:"none"` with
-an empty statement is rejected by OpenSSH below 10.0, which hands every
-credential without a certificate to libfido2's `fido_cred_verify_self()`
-regardless of format. Packed **self**-attestation signs with the credential key
-and so inherits its algorithm, and an Ed25519 statement fails on Windows
-WinHello, which broke `ed25519-sk` enrollment (issue #26). Basic attestation
-signs with ES256 whatever the credential algorithm is, so neither path is
-reached.
+`fmt:"none"` with an empty statement is rejected by OpenSSH below 10.0, which
+hands every credential without a certificate to libfido2's
+`fido_cred_verify_self()` regardless of format; an ES256 self statement passes
+that check. Self attestation inherits the credential's algorithm, and an Ed25519
+statement fails on Windows WinHello, which broke `ed25519-sk` enrollment
+(issue #26) — so non-ES256 credentials keep basic attestation.
 
 Because the leaf is per-device it is a stable identifier: every relying party
 that asks for attestation sees the same certificate, and two of them can tell
@@ -143,12 +148,13 @@ spec:
 
 | EA level | Without org key | With org key |
 |---|---|---|
-| (absent / 0) | basic, device cert | basic, device cert |
+| (absent) | self for ES256, else basic, device cert | self for ES256, else basic, device cert |
+| 0 | basic, device cert | basic, device cert |
 | 1 — vendor-facilitated, RP **listed** | basic, device cert, `ep` flag | full org attestation |
 | 1 — vendor-facilitated, RP **not listed** | basic, device cert, no `ep` flag | basic, device cert, no `ep` flag |
 | 2 — platform-managed | basic, device cert, `ep` flag | full org attestation |
 
-Without an org key every level answers with the same per-device basic
+Without an org key every level present answers with the same per-device basic
 attestation; what an EA request adds is the org chain and the `ep` response
 flag. The device key and that self-signed cert are the same pair U2F register
 uses.

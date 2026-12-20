@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! `authenticatorMakeCredential`: every credential ships packed **basic**
-//! attestation — ES256 over authData ‖ clientDataHash by the device key, with the
-//! per-device cert as the x5c leaf. Self-attestation and `fmt:"none"` were both
-//! tried and both break clients: an empty statement is rejected by OpenSSH < 10.0
-//! and a packed EdDSA self-attestation fails on Windows/WinHello (issue #26).
+//! `authenticatorMakeCredential`: an ES256 credential ships packed **self**
+//! attestation (signed by the credential key, no x5c), which RPs asking for
+//! "direct" accept without a trust root; every other algorithm ships packed
+//! **basic** attestation — ES256 by the device key, with the per-device cert as
+//! the x5c leaf. `fmt:"none"` is rejected by OpenSSH < 10.0 and a packed EdDSA
+//! self-attestation fails on Windows/WinHello (issue #26).
 //! Resident keys (rk) are stored; non-resident credentials carry the full box in
 //! authData. A configured PIN requires a verified `pinUvAuthParam`
 //! (`enforce_pin`), which sets the `uv` flag — except for a non-discoverable
@@ -842,20 +843,24 @@ fn make_credential_inner<S: Storage, R: Rng>(
     // An org key whose chain does not read back whole cannot give the enterprise
     // attestation it was installed for: the device's own stands in, with no `ep`.
     let ea_performed = ea_requested && !matches!(org, OrgAtt::Cut);
-    // Every credential ships packed **basic** attestation: the device key signs and
-    // the x5c leaf is its cert. Both alternatives break clients — an empty
-    // `fmt:"none"` statement is rejected by OpenSSH < 10.0, which verifies any
-    // x5c-less credential unconditionally, and a packed EdDSA self-attestation fails
-    // on Windows/WinHello (issue #26). Basic attestation signs with ES256 whatever
-    // the credential algorithm is, so neither path is reached.
+    // A non-ES256 credential ships packed **basic** attestation (device key, x5c
+    // leaf its cert): a packed EdDSA self-attestation fails on WinHello (issue #26)
+    // and an empty `fmt:"none"` statement is rejected by OpenSSH < 10.0.
     // CTAP 2.2 `attestationFormatsPreference` of exactly ["none"]: the platform
     // asked for no attestation, so none is *computed* — the ES256 signature and the
     // cert read are skipped, not produced and dropped. Enterprise attestation still
     // wins when it was actually performed: it is explicitly configured and strictly
     // stronger, and answering it with an empty statement would discard it.
     let omit_att = req.att_fmt_pref == AttFmtPref::NoneOnly && !ea_performed;
+    // An ES256 credential self-attests (WebAuthn §8.2: `alg` = the credential's,
+    // no x5c): RPs that ask for "direct" refuse a self-signed x5c they cannot chain
+    // to a trust root (Keeper). Any enterprise request keeps x5c (conformance F-6).
+    let self_att = req.enterprise_attestation.is_none() && req.sel_alg == ALG_ES256;
     let (sig_len, chain_len, certs) = if omit_att {
         (0, 0, 0)
+    } else if self_att {
+        let signed = ad.get(..ad_len + 32).ok_or(CtapError::Other)?;
+        (key.sign(signed, ctx.rng, &mut att.sig), 0, 0)
     } else {
         let signed = ad.get(..ad_len + 32).ok_or(CtapError::Other)?;
         make_attestation(ctx, seed, signed, &org, &mut att)?
@@ -973,8 +978,8 @@ struct AttShape {
 /// Encode the makeCredential response: `{1: fmt, 2: authData, 3: attStmt
 /// [, 4: ep] [, 5: largeBlobKey] [, 6: unsignedExtensionOutputs]}`.
 ///
-/// `fmt` is `"packed"` with attStmt `{alg, sig, x5c}` — basic attestation with the
-/// device cert, or the org chain when EA was performed — unless the request asked
+/// `fmt` is `"packed"` with attStmt `{alg, sig}` (self, `certs == 0`) or `{alg, sig,
+/// x5c}` — the device cert, or the org chain when EA was performed — unless it asked
 /// for `none`, which is `fmt:"none"` and an EMPTY attStmt. The empty map is written,
 /// not omitted: field 3 is required, and a reader that finds no attStmt at all sees
 /// an incomplete attestation object rather than a none-format one. The three keys
@@ -1015,12 +1020,14 @@ fn encode_mc_response(
         enc.map(0).map_err(|_| CtapError::Other)?;
     } else {
         let sig = att.sig.get(..shape.sig_len).ok_or(CtapError::Other)?;
-        enc.map(3)
+        enc.map(if shape.certs == 0 { 2 } else { 3 })
             .and_then(|e| e.str("alg")?.i64(ALG_ES256))
             .and_then(|e| e.str("sig")?.bytes(sig))
             .map_err(|_| CtapError::Other)?;
-        let chain = att.chain.get(..shape.chain_len).ok_or(CtapError::Other)?;
-        encode_x5c(&mut enc, chain, shape.certs)?;
+        if shape.certs > 0 {
+            let chain = att.chain.get(..shape.chain_len).ok_or(CtapError::Other)?;
+            encode_x5c(&mut enc, chain, shape.certs)?;
+        }
     }
     if shape.ea_performed {
         enc.u8(4)
