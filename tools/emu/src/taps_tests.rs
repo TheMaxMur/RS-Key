@@ -196,7 +196,9 @@ fn the_socket_pad_answers_a_line_only_once_the_panel_has_room() {
     std::thread::spawn(move || serve(listener, tx));
 
     let mut sock = TcpStream::connect(addr).expect("the pad's socket");
-    let mut answers = BufReader::new(sock.try_clone().unwrap());
+    // Winsock can keep timeout options local to the handle used for reads.
+    let reading = sock.try_clone().unwrap();
+    let mut answers = BufReader::new(&reading);
     let mut answer = || {
         let mut line = String::new();
         answers.read_line(&mut line).map(|_| line)
@@ -206,7 +208,8 @@ fn the_socket_pad_answers_a_line_only_once_the_panel_has_room() {
     assert_eq!(answer().unwrap(), "ok\n", "the first contact has room");
 
     sock.write_all(b"30,40\n").unwrap();
-    sock.set_read_timeout(Some(Duration::from_millis(300)))
+    reading
+        .set_read_timeout(Some(Duration::from_millis(300)))
         .unwrap();
     assert!(
         answer().is_err(),
@@ -214,7 +217,7 @@ fn the_socket_pad_answers_a_line_only_once_the_panel_has_room() {
     );
 
     assert_eq!(rx.recv().unwrap().at, rsk_ui::Point::new(10, 20));
-    sock.set_read_timeout(None).unwrap();
+    reading.set_read_timeout(None).unwrap();
     assert_eq!(
         answer().unwrap(),
         "ok\n",

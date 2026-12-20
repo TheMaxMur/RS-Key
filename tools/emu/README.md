@@ -69,12 +69,25 @@ uses the authenticator profile intended for the upstream FIDO corpus.
 
 ## Windows targets
 
-USB/IP and the headless panel can be type-checked on Windows x64 and
-ARM64. Use `--panel-stdio` with dedicated pipes there. The Unix socket
-transport is unavailable. The Windows build uses `getrandom` for the
-OS entropy needed by the applets, emulator store and RP2350 model.
-Checks on cross targets do not establish that a linked binary runs or
-that Windows imports the key. See [host support](../../docs/lab/compatibility.md).
+On Windows 11 x64 the MSVC debug build runs both backends and exports
+the composite key over loopback USB/IP. ARM64 has only been cross-checked.
+Use `--panel-stdio` with dedicated pipes. Unix socket transport is
+unavailable. The Windows build uses `getrandom` for the OS entropy
+needed by the applets, emulator store and RP2350 model.
+
+Use an x64 Visual Studio developer shell with Rust and SDL2. Put the
+directory containing `SDL2.lib` on `LIB` and the one containing `SDL2.dll`
+on `PATH` for this shell. From the repository root run
+
+```powershell
+cargo test --locked --manifest-path tools/emu/Cargo.toml --target x86_64-pc-windows-msvc
+```
+
+Keep the pinned picoem checkout intact. Its board tests load the ROM and
+checksum from `roms/rp2350` in that checkout. A standalone `cargo vendor`
+directory omits those files. When running a packaged firmware image,
+pass `--rom` explicitly. Importing the export into Windows requires a
+separate [USB/IP client](../../docs/lab/compatibility.md#windows-host-experiments).
 
 ## Running the on-device suites against it
 

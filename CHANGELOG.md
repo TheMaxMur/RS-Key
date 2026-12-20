@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- The Windows x64 MSVC emulator links Embassy's host critical sections.
+  Both backends can serve the composite USB/IP device on loopback.
+
 - Lab 3.0.0-rc.2 advertises runtime capabilities and checks requested
   features before starting guest clients. Python and Node.js apply one
   deadline to an event and its action, and accept extensions to v1
