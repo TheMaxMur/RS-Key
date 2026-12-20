@@ -84,7 +84,7 @@ jobs:
           export PATH="$PWD/venv/bin:$PWD/launcher/bin:$PATH"
           wheel=(sdk-wheel-dist/*.whl)
           python -I -m pip install --no-index "${wheel[0]}"
-          python -I -c 'from rs_key import Device, Emulator, Lab; import rs_key_emu, rs_key_lab; assert Device is rs_key_emu.Device is rs_key_lab.Device'
+          python -I -c 'from rs_key import Device, Emulator, Lab; s = Lab().session(); assert type(s.device) is Device; s.close()'
           python -I -m pip install "${wheel[0]}[pytest]"
           python -I "$GITHUB_WORKSPACE/tools/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"
           for file in */Dockerfile; do

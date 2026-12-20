@@ -12,13 +12,13 @@ from types import SimpleNamespace
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab-sdk"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "rs-key-sdk/python/src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import control
 import device
 import lab
-from rs_key_lab import Session, LabError, StaleRequest
+from rs_key import Session, LabError, StaleRequest
 
 
 @pytest.fixture
@@ -100,7 +100,7 @@ def test_gap_and_ended(owner):
 
 def test_cancel_async_wait_leaves_owner_running(owner):
     import asyncio
-    from rs_key_lab import async_api
+    from rs_key import async_api
     api, key, server = owner
 
     async def scenario():
@@ -140,7 +140,7 @@ def test_lease_expiry_after_input_never_retries(owner, monkeypatch):
 
 
 def test_assertions_fail_on_unobservable_interfaces_and_infrastructure(owner):
-    from rs_key_lab import Result, expect
+    from rs_key import Result, expect
     api, _, _ = owner
     expect(api).to_be_connected()
     expect(api).to_be_ready()
@@ -169,7 +169,7 @@ def test_handoff_requires_matching_session(owner):
 
 
 def test_mask_before_baseline_and_diff(tmp_path):
-    from rs_key_lab.screens import compare
+    from rs_key.screens import compare
     raw = bytes(240 * 320 * 2)
     base = tmp_path / "baseline.ppm"
     masks = [(0, 0, 1, 1)]
@@ -184,7 +184,7 @@ def test_mask_before_baseline_and_diff(tmp_path):
 
 
 def test_matrix_overrides_and_strict_settings(tmp_path):
-    from rs_key_lab.matrix import configuration, cases
+    from rs_key.matrix import configuration, cases
     file = tmp_path / "pyproject.toml"
     file.write_text('[tool.rs-key-lab]\nbackends=["native","picoem"]\ntransports=["usbip","usbredir"]\n'
                     'profiles=["default.toml","client-pin.toml","display.toml"]\nworkers=2\n')
@@ -218,7 +218,7 @@ def test_guest_batch_stops_at_first_failure(monkeypatch, tmp_path):
 
 
 def test_environment_passes_required_actions_and_preserves_startup_error(monkeypatch):
-    from rs_key_lab import Lab
+    from rs_key import Lab
     import subprocess
     calls = []
 
@@ -235,7 +235,7 @@ def test_environment_passes_required_actions_and_preserves_startup_error(monkeyp
 
 
 def test_timeout_context_has_only_safe_recent_events(owner):
-    from rs_key_lab import expect
+    from rs_key import expect
     api, key, _ = owner
     key.live.publish("prompt", request="sensitive", purpose="sensitive")
     key.live.publish("sensitive")
@@ -249,7 +249,7 @@ def test_timeout_context_has_only_safe_recent_events(owner):
 
 
 def test_owner_exiting_during_startup_reports_exit_instead_of_truncated_frame(monkeypatch):
-    from rs_key_lab import Device, Lab, ProtocolError
+    from rs_key import Device, Lab, ProtocolError
     import subprocess
 
     def incomplete(self, *args, **kwargs):
@@ -281,7 +281,7 @@ def test_event_deadline_includes_body(owner, early):
 
 def test_ready_must_finish_before_deadline(owner, monkeypatch):
     import time
-    from rs_key_lab import expect
+    from rs_key import expect
     api, _, _ = owner
     status = api.status()
 
@@ -299,7 +299,7 @@ def test_ready_must_finish_before_deadline(owner, monkeypatch):
 def test_async_late_event_and_blocked_socket(owner, monkeypatch):
     import asyncio
     import time
-    from rs_key_lab import async_api
+    from rs_key import async_api
     api, key, server = owner
 
     async def run():
@@ -333,7 +333,7 @@ def test_async_late_event_and_blocked_socket(owner, monkeypatch):
 
 def test_async_environment_and_scheduled_action(owner, monkeypatch):
     import asyncio
-    from rs_key_lab import async_api
+    from rs_key import async_api
 
     api, key, _ = owner
     sent = []
@@ -370,7 +370,7 @@ def test_owner_assigns_step_numbers(owner):
     import json
 
     api, key, server = owner
-    schema = json.loads((Path(__file__).parents[1] / "contracts/v1.schema.json").read_text())
+    schema = json.loads((Path(__file__).parents[2] / "rs-key-sdk/contracts/v1.schema.json").read_text())
     actions = schema["$defs"]["request"]["properties"]["action"]["enum"]
     assert set(server.actions(limited=False)) <= set(actions)
     before = api.status()

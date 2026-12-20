@@ -47,7 +47,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   keeps each USB attachment in its own trace.
 - The RS-Key SDK exposes `Emulator` and `Lab` with a shared `Device` in
   Python (`rs_key`) and TypeScript (`@rs-key/sdk`). Install one package
-  per language. Earlier local previews have an [upgrade guide](docs/emulator/sdk.md#upgrade-a-local-preview).
+  per language. Both clients live under `tools/rs-key-sdk`. Remove earlier preview packages before installing the [SDK](docs/emulator/sdk.md).
   On Windows put the folder containing `rsk-emu.cmd` on PATH. The SDK
   calls the packaged Python entry point directly.
   The host-only Lab launcher can run `with-key` against an existing
@@ -79,7 +79,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   key when a client exits. This keeps a quick refusal from appearing as
   a lost display. A client timeout still interrupts pending input.
 
-- The local `@rs-key/lab` package includes a Node.js client, TypeScript
+- The local `@rs-key/sdk` package includes a Node.js client, TypeScript
   declarations and an optional Playwright Test fixture with USB reports.
 
 - Python Lab SDK 3.0.0rc1 supports shared host environments, independent

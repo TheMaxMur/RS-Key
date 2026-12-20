@@ -95,8 +95,8 @@ def test_an_mjs_file_with_no_header(tree):
 
 
 def test_a_typescript_file_with_no_header(tree):
-    tree.write("tools/lab-node/src/extra.ts", "export const value = 1;\n")
-    assert only(tree.problems(), "tools/lab-node/src/extra.ts has no")
+    tree.write("tools/rs-key-sdk/node/src/extra.ts", "export const value = 1;\n")
+    assert only(tree.problems(), "tools/rs-key-sdk/node/src/extra.ts has no")
 
 
 def test_a_header_below_the_window(tree):

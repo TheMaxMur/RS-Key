@@ -10,12 +10,12 @@ import time
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab-sdk"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "rs-key-sdk/python/src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import container
 import lab
-from rs_key_lab import Session
+from rs_key import Session
 
 
 def test_guest_requires_a_distinct_private_channel(tmp_path):
@@ -101,7 +101,7 @@ def test_broker_rejects_guest_links(tmp_path):
 @pytest.mark.parametrize("reason", ["timeout", "lost"])
 def test_guest_cannot_succeed_after_owner_loss_or_timeout(reason):
     from types import SimpleNamespace
-    from rs_key_lab import LabError
+    from rs_key import LabError
 
     with Session(timeout=1) as session:
         guest = session.guest()

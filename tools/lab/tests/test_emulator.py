@@ -112,58 +112,6 @@ def test_windows_folder_contains_only_standalone_sources(tmp_path):
     assert not (out / "lab.py").exists()
 
 
-def test_windows_sdk_runs_packaged_entrypoint_from_separate_project(tmp_path, monkeypatch):
-    monkeypatch.syspath_prepend(str(ROOT.parent / "lab-sdk"))
-    from rs_key import Emulator, LabError
-    package = tmp_path / "RS-Key Emulator"
-    package.mkdir()
-    (package / "rsk-emu.cmd").touch()
-    (package / "emulator.py").write_text("import json, sys; print(json.dumps(sys.argv[1:]))")
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "platform", "win32")
-    monkeypatch.setenv("PATH", str(tmp_path))
-    with pytest.raises(LabError, match="rsk-emu.cmd"):
-        Emulator().build()
-    monkeypatch.setenv("PATH", str(package))
-    args = Emulator(profile="A & B.toml").build()
-    assert args[0] == "build" and args[args.index("--profile") + 1] == "A & B.toml"
-
-
-def test_sdk_observation_never_takes_ownership(tmp_path, monkeypatch):
-    monkeypatch.syspath_prepend(str(ROOT.parent / "lab-sdk"))
-    from rs_key import Device, Emulator, Lab, async_api
-    import rs_key_emu
-    import rs_key_lab
-    assert Device is rs_key_emu.Device and Emulator is rs_key_emu.Emulator
-    assert Lab is rs_key_lab.Lab
-    from rs_key_lab import Environment, Device as LabDevice
-    from rs_key_lab.async_api import Device as AsyncLabDevice
-    from rs_key_emu.async_api import Device as AsyncDevice
-    assert async_api.Device is AsyncDevice
-
-    calls = []
-
-    def request(self, action, **args):
-        calls.append((action, args))
-        if action == "claim":
-            return {"lease": "owned"}
-        if action == "status":
-            return dict(session="same", attachment=4, backend="native", transport="usbip",
-                        actions=["button"], seq=1, request=None, process=True, listening=True,
-                        usb=True, hid="test", reader=None)
-
-    assert LabDevice is Device and AsyncDevice is AsyncLabDevice
-    monkeypatch.setattr(Device, "request", request)
-    with Emulator.attach(tmp_path / "key") as key:
-        key.button.down()
-    assert calls[-1] == ("yield", dict(lease="owned", session="same", attachment=4))
-    with Environment() as env:
-        borrowed = env.attach_key("key", tmp_path / "key")
-        assert env.key("key") is borrowed
-        borrowed.button.hold(500)
-    assert all(action != "stop" for action, _ in calls)
-
-
 def test_window_coalesces_space_repeat_and_cancels_on_blur(monkeypatch):
     from unittest.mock import MagicMock
     import window

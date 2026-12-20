@@ -15,14 +15,14 @@ from types import SimpleNamespace
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab-sdk"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "rs-key-sdk/python/src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import container
 import control
 import device
 import lab
 import results
-from rs_key_lab import LabError, RunError, Session, StaleRequest
+from rs_key import LabError, RunError, Session, StaleRequest
 
 
 def test_attach_does_not_take_ownership():
@@ -214,7 +214,7 @@ def test_owned_control_socket_depends_on_launcher(platform, tmp_path, monkeypatc
 
 def test_windows_without_unix_sockets_uses_temp_and_result_only(monkeypatch, tmp_path):
     import socket
-    from rs_key_lab import Environment
+    from rs_key import Environment
 
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.delattr(socket, "AF_UNIX", raising=False)
@@ -268,7 +268,7 @@ def test_darwin_observer_has_control_before_parsing_the_guest_command(monkeypatc
 
 @pytest.mark.parametrize("bad", [None, "message", "code", "seconds", "stdout", "kind", "status"])
 def test_extensible_v1_reports(launch, bad):
-    examples = json.loads((Path(__file__).parents[1] / "contracts/examples.json").read_text())
+    examples = json.loads((Path(__file__).parents[2] / "rs-key-sdk/contracts/examples.json").read_text())
     job = launch(exit_code=125)
     root = report(job, codes=(125,), status=125)
     row, summary = examples["round"], examples["session"]

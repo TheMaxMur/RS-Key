@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lab-sdk"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "rs-key-sdk/python/src"))
 import builds
 import bridge
 import container
@@ -28,7 +28,7 @@ import reader
 import rskey
 import window
 from profiles import DISPLAY, Profile
-from rs_key_lab import Device, LabError, StaleRequest
+from rs_key import Device, LabError, StaleRequest
 
 
 @pytest.fixture

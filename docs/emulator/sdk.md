@@ -13,7 +13,7 @@ hardware while your application handles the protocol. You can also use
 
 ## Python
 
-From the checkout, run `python -m pip install ./tools/lab-sdk`. For a separate
+From the checkout, run `python -m pip install ./tools/rs-key-sdk/python`. For a separate
 project, build a wheel and install it with Python 3.10 or later.
 
 ```sh
@@ -82,7 +82,7 @@ asyncio.run(main())
 
 ## TypeScript and Node.js
 
-With Node.js 22 or later, build the SDK in `tools/lab-node`.
+With Node.js 22 or later, build the SDK in `tools/rs-key-sdk/node`.
 
 ```sh
 npm ci
@@ -127,16 +127,3 @@ async function confirm(key: Device) {
 | Start a key | The SDK, `rsk-emu` and the OS USB client for host attachment |
 | Control an existing key | The SDK and access to its local control endpoint |
 | Use framework fixtures | Install pytest or Playwright separately |
-
-## Upgrade a local preview
-
-For Python, use a fresh virtual environment or uninstall the old
-`rs-key-emu` and `rs-key-lab` wheels **before** installing `rs-key-sdk`.
-They previously owned some of the same files. Old `rs_key_emu` and
-`rs_key_lab` imports continue to work. Both old Nix SDK names now
-resolve to the same `rs-key-sdk` output.
-
-For Node, switch imports to `@rs-key/sdk` and `@rs-key/sdk/playwright`.
-To keep existing imports, run `npm run pack:compat` in `tools/lab-node`
-and install the three resulting tarballs together. The `@rs-key/emu` and
-`@rs-key/lab` compatibility packages forward to one installed SDK.

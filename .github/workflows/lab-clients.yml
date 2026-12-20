@@ -58,14 +58,12 @@ jobs:
       - name: Test and install the Node package outside the checkout
         run: |
           nix develop -c bash -eu <<'NODE_TEST'
-            cd tools/lab-node
+            cd tools/rs-key-sdk/node
             npm ci --no-audit --no-fund --ignore-scripts
             npm test
-            npm run pack:compat
-            mv rs-key-*.tgz "$RUNNER_TEMP/"
+            npm pack
+            mv rs-key-sdk-*.tgz "$RUNNER_TEMP/"
             cd "$(mktemp -d)"
             npm install --ignore-scripts --offline "$RUNNER_TEMP"/rs-key-sdk-*.tgz
             node --input-type=module -e 'import {Emulator, Lab, Session} from "@rs-key/sdk"; const s=await Session.create(); await s.close()'
-            npm install --ignore-scripts --offline "$RUNNER_TEMP"/rs-key-{lab,emu}-*.tgz
-            node --input-type=module -e 'import {Device} from "@rs-key/sdk"; for (const name of ["lab","emu"]) if ((await import("@rs-key/"+name)).Device !== Device) throw Error(name)'
           NODE_TEST

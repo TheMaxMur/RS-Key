@@ -88,8 +88,8 @@ def test_onboarding_replaced_by_client(monkeypatch, session, attachment, purpose
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    monkeypatch.syspath_prepend(str(ROOT / "tools/lab-sdk"))
-    from rs_key_lab import StaleRequest
+    monkeypatch.syspath_prepend(str(ROOT / "tools/rs-key-sdk/python/src"))
+    from rs_key import StaleRequest
 
     example = runpy.run_path(str(ROOT / "tools/lab/examples/python-fido/test_uv.py"))
     key = Mock()

@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { createServer } from "node:net"
+import { once } from "node:events"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { createInterface } from "node:readline"
+import { Device, Emulator, Lab, Session } from "@rs-key/sdk"
+
+test("the public SDK has one device type and no framework requirement", async () => {
+  const session = await new Lab().session()
+  try {
+    assert.ok(session.device instanceof Device)
+    assert.equal(typeof Emulator.start, "function")
+  } finally {
+    await session.close()
+  }
+})
+
+const examples = JSON.parse(await readFile(new URL("../../contracts/examples.json", import.meta.url)))
+
+async function controller(t, respond) {
+  const dir = await mkdtemp("/tmp/rs-key-sdk-")
+  const server = createServer(conn => {
+    createInterface({input: conn}).once("line", line => {
+      const row = JSON.parse(line)
+      assert.equal(row.v, 1)
+      conn.end(JSON.stringify({id: row.id, v: 1, ...respond(row)}) + "\n")
+    })
+  })
+  t.after(async () => {
+    server.close()
+    await once(server, "close")
+    await rm(dir, {recursive:true, force:true})
+  })
+  server.listen(dir + "/key")
+  await once(server, "listening")
+  return new Device(dir + "/key")
+}
+
+test("an observer never stops another owner", async t => {
+  const key = await controller(t, () => ({result: examples.status}))
+  const observer = await Session.attach(key.socket)
+  await observer.close()
+  assert.equal((await key.status()).future_field, true)
+})
+
+test("one cursor covers the entire action, including an immediate event", async t => {
+  const rows = []
+  const key = await controller(t, row => {
+    if (row.action === "status") return {result: examples.status}
+    if (row.action === "disconnect") {
+      rows.push({...examples.event, event: "disconnected"})
+      return {result: examples.status}
+    }
+    assert.equal(row.after, 2)
+    return {result: rows}
+  })
+  const event = await key.expectEvent("disconnected", () => key.disconnect())
+  assert.equal(event.seq, 3)
+  assert.equal(event.session, examples.status.session)
+})
+
+test("a stale prompt fails without a second input", async t => {
+  let inputs = 0
+  const key = await controller(t, row => {
+    switch (row.action) {
+      case "status": return {result: {...examples.status, actions: ["prompt","claim","frame","yield"]}}
+      case "prompt": return {result: examples.prompt}
+      case "claim": return {result: {lease:"test"}}
+      case "yield": return {result: {}}
+      default:
+        inputs++
+        return {error: examples.error}
+    }
+  })
+  await assert.rejects(key.pin("fido").enter("fixture"), {code:"stale"})
+  assert.equal(inputs,1)
+})
+
+test("reject mismatched response and respect an aborted observation", async t => {
+  const key = await controller(t, () => ({v:2, result: examples.status}))
+  await assert.rejects(key.status(), {code:"version"})
+  const cancel = new AbortController()
+  cancel.abort()
+  await assert.rejects(key.ready({signal:cancel.signal}), {name:"AbortError"})
+})
+
+test("failed startup preserves the launch error and releases the name", async () => {
+  const {Environment} = await import("@rs-key/sdk")
+  const env = new Environment()
+  for (let i=0; i<2; ++i)
+    await assert.rejects(env.addKey("A", {launcher: "/does-not-exist/rs-key-lab"}), {code: "ENOENT"})
+  await env.close()
+  await assert.rejects(env.addKey("A"), {code: "state"})
+})
+
+test("Playwright attaches USB metadata and the trace to their owning steps", async t => {
+  const {test: base} = await import("@playwright/test")
+  const {Environment} = await import("@rs-key/sdk")
+  const links = []
+  t.mock.method(base, "extend", fixtures => fixtures)
+  t.mock.method(base, "step", (title, body) => body({
+    attach: (name, data) => links.push([title, name, data])
+  }))
+  t.mock.method(Environment.prototype, "addKey", async () => ({status: () => examples.status}))
+  t.mock.method(Environment.prototype, "tracePath", () => "trace.zip")
+  const {test: fixture} = await import("@rs-key/sdk/playwright")
+  const info = {outputPath: () => "reports", workerIndex: 2, retry: 1}
+  await fixture.securityKey({keyOptions: {trace: "on"}}, async () => {}, info)
+  assert.deepEqual(links.map(([step, name]) => [step, name]), [
+    ["Attach virtual USB key", "rs-key-lab-usb"],
+    ["Detach virtual USB key", "rs-key-lab-trace"]
+  ])
+  assert.equal(JSON.parse(links[0][2].body).firstEvent, examples.status.seq)
+  assert.equal(links[1][2].path, "trace.zip")
+})
+
+test("event deadline covers both the request and a slow action", async t => {
+  const key = await controller(t, row => ({result: row.action === "status" ? examples.status : [examples.event]}))
+  let calls = 0
+  let signal
+  await assert.rejects(key.expectEvent("prompt", async stop => {
+    calls++
+    signal = stop
+    await new Promise(resolve => setTimeout(resolve, 200))
+  }, {timeout: 80}), {name: "TimeoutError"})
+  assert.equal(calls, 1)
+  assert.ok(signal.aborted)
+})
+
+test("busy claim can be retried, input cannot", async t => {
+  let claims = 0, inputs = 0
+  const key = await controller(t, row => {
+    switch (row.action) {
+      case "status": return {result: {...examples.status, actions: ["prompt","claim","frame","yield"]}}
+      case "prompt": return {result: examples.prompt}
+      case "claim": return ++claims === 1 ? {error:{code:"busy",message:"owned"}} : {result:{lease:"test"}}
+      case "yield": return {result: {}}
+      default: inputs++
+        return {result: {}}
+    }
+  })
+  await key.pin("fido").enter("fixture", {timeout:1000})
+  assert.equal(claims, 2)
+  assert.equal(inputs, 1)
+})
+
+test("consume v1 extensions and validate mandatory fields", async t => {
+  const {Run} = await import("@rs-key/sdk")
+  const {mkdir, writeFile} = await import("node:fs/promises")
+  const dir = await mkdtemp("/tmp/rs-key-sdk-")
+  t.after(() => rm(dir, {recursive:true, force:true}))
+  const folder = dir + "/results/native"
+  await mkdir(folder+"/1", {recursive:true})
+  await writeFile(folder+"/1/stdout", "saved")
+  await writeFile(folder+"/1/stderr", "")
+  const read = async (round, session=examples.session) => {
+    await writeFile(folder+"/1/result.json", JSON.stringify(round))
+    await writeFile(folder+"/session.json", JSON.stringify(session))
+    return new Run({done: Promise.resolve(125)}, dir, "native", "usbip", 1).wait()
+  }
+  const [result] = await read(examples.round)
+  assert.equal(result.code,125)
+  assert.equal(result.stdout.toString(),"saved")
+  for (const change of [{message:undefined},{seconds:-1},{kind:4},{stdout:"other"},{code:true}])
+    await assert.rejects(read({...examples.round,...change}), {code:"launcher"})
+  await assert.rejects(read(examples.round, {...examples.session, status:true}), {code:"launcher"})
+})
+
+test("schedule against the matching attachment once and bound the delay", async t => {
+  const {after} = await import("@rs-key/sdk")
+  const sent = []
+  const key = await controller(t, row => {
+    if (row.action === "status") return {result:{...examples.status, actions:["disconnect"]}}
+    if (row.action === "events") return {result:[{...examples.event,event:"ready"}]}
+    sent.push(row)
+    return {result:{}}
+  })
+  const step = await after(key, "ready", "disconnect", () => {}, {timeout: 1000})
+  assert.equal(step.attachment, 1)
+  assert.equal(sent[0].session, examples.status.session)
+  await assert.rejects(after(key, "ready", "disconnect", () => {}, {timeout:100, delay:500}), {name:"TimeoutError"})
+  assert.equal(sent.length, 1)
+})
+
+test("execMany stops at the first failing command in one invocation", async t => {
+  const s = await Session.create()
+  t.after(() => s.close())
+  s.exec = args => args
+  const args = s.execMany([["true"],["false"],["echo","unreachable"]])
+  const {spawnSync} = await import("node:child_process")
+  const child = spawnSync(args[0],args.slice(1))
+  assert.equal(child.status,1)
+  assert.equal(child.stdout.length,0)
+  assert.throws(() => s.execMany([[]]))
+})
+
+test("guest separates a client 125 from owner loss and cancels pending work", async t => {
+  const {Guest} = await import("@rs-key/sdk")
+  const {mkdir, writeFile} = await import("node:fs/promises")
+  const path = await mkdtemp("/tmp/rs-key-sdk-")
+  t.after(() => rm(path, {recursive:true, force:true}))
+  let cancelled = 0
+  const run = {ended:false, cancel: async () => ++cancelled, toSucceed: async () => []}
+  const guest = new Guest(run,path,"native","usbip")
+  await mkdir(path+"/1")
+  await writeFile(path+"/1/stdout","yes")
+  await writeFile(path+"/1/stderr","")
+  await writeFile(path+"/1/result.json",JSON.stringify(examples.round))
+  const first = await guest.exec(["false"])
+  assert.equal(first.code,125)
+  assert.equal(first.stdout.toString(),"yes")
+  const pending = guest.exec(["true"])
+  await assert.rejects(guest.exec(["true"]), {code:"state"})
+  run.ended = true
+  await assert.rejects(pending,{code:"lost"})
+  assert.equal(cancelled,1)
+})
+
+test("the Windows package keeps SDK paths out of the command interpreter", async t => {
+  const {writeFile} = await import("node:fs/promises")
+  const folder = await mkdtemp("/tmp/RS-Key Emulator ")
+  t.after(() => rm(folder, {recursive:true, force:true}))
+  const launcher = folder + "/rsk-emu.cmd"
+  await writeFile(launcher, "")
+  await writeFile(folder + "/emulator.py", "import json, sys; print(json.dumps(sys.argv[1:]))")
+  const args = await Emulator.build({launcher, profile:"A & B.toml"})
+  assert.equal(args[0], "build")
+  assert.equal(args[args.indexOf("--profile")+1], "A & B.toml")
+})
+
+test("a borrowed emulator releases only its own button lease", async t => {
+  const commands = []
+  const key = await controller(t, request => {
+    commands.push(request)
+    if (request.action === "status") return {result:{...examples.status, actions:["button"]}}
+    if (request.action === "claim") return {result:{lease:"owner"}}
+    return {result:{}}
+  })
+  const ref = await Emulator.attach(key.socket)
+  await ref.device.button.down()
+  await ref.close()
+  assert.deepEqual(commands.slice(-3).map(row => row.action), ["claim","button","yield"])
+  assert.equal(commands.at(-2).attachment, examples.status.attachment)
+  assert.equal(commands.at(-1).lease, "owner")
+})
