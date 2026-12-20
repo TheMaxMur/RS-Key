@@ -3,7 +3,7 @@
 
 """Exercise the socket with an independent JSON client."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from io import BytesIO
 import json
 from pathlib import Path
@@ -117,7 +117,6 @@ def test_round_results_and_client_exit_125(tmp_path):
 
 def test_capture_precedes_guest_shutdown(tmp_path, monkeypatch):
     import machine
-    from contextlib import contextmanager
 
     out = tmp_path / "output"
     events = []
@@ -143,9 +142,9 @@ def test_capture_precedes_guest_shutdown(tmp_path, monkeypatch):
     monkeypatch.setattr(machine, "process", spawn)
     monkeypatch.setattr(machine, "launch", lambda *args: [])
     args = lab.parse(["--backend", "picoem", "--stack", "--out", str(tmp_path), "exec", "--", "true"])
-    device = SimpleNamespace(usb=1, backend="picoem", work=tmp_path, live=State(), stack=True,
+    device = SimpleNamespace(usb=1, backend="picoem", work=tmp_path, stack=True,
                              measure=events.append, capture=lambda path: events.append("capture"))
-    ctl = SimpleNamespace(enabled=False, check_process=lambda: None)
+    ctl = SimpleNamespace(enabled=False, check_process=lambda: None, guest_ready=lambda hid: None)
     machine.boot({"arch": "x86_64"}, device, args, None, tmp_path, ctl)
     assert events == ["begin", "capture", "detach"]
     assert (tmp_path / "input/captured").exists()
@@ -159,3 +158,61 @@ def test_raw_access_preserves_the_reader_group(monkeypatch):
     monkeypatch.setattr("interfaces.os.chown", lambda *args: ownership.append(args))
     nodes.grant(dict(uid=1000, gid=1010))
     assert ownership == [("hid", 1000, 1010), ("reader", 1000, -1)]
+
+
+def test_new_round_resets_held_button_before_starting_a_fresh_key(tmp_path, monkeypatch):
+    import machine
+    from traces import Timeline
+
+    args = lab.parse(["--repeat", "2", "--free-button", "--results", str(tmp_path / "logs"),
+                      "--trace", "on", "run", "sample"])
+    args.builds = {"native": {}}
+    args.traces = [Timeline("native", "usbip")]
+    key = device.Device({"emu": "emu"}, "native", args, tmp_path, tmp_path, trace=args.traces[0])
+    ctl = control.Control(key, args)
+    events = []
+    output = tmp_path / "output"
+
+    def write(line):
+        events.append(line)
+        key.button.applied(line == b"button down\n")
+
+    key.child = SimpleNamespace(poll=lambda: None, stdin=SimpleNamespace(write=write, flush=lambda: None))
+
+    def restart(timeout, *, clean):
+        assert clean
+        events.append("restart")
+        key.live.connection(False)
+
+    def poll():
+        if not (output / "go").exists():
+            return None
+        if not (output / "reset-1").exists():
+            assert ctl.status()["hid"] == "first"
+            lease = ctl.action("claim", {})["lease"]
+            ctl.action("button", dict(gesture="down", lease=lease))
+            (output / "reset-1").touch()
+            return None
+        if ctl.status()["attachment"] == 2:
+            return 0
+        assert (output / "resume-1").exists() and not (output / "attached-1").exists()
+        (output / "attached-1").write_text(json.dumps(dict(hid="second")))
+        return None
+
+    @contextmanager
+    def spawn(*args, **kwargs):
+        (output / "ready").write_text(json.dumps(dict(hid="first")))
+        for stream in ("stdout", "stderr"):
+            (output / stream).touch()
+        (output / "result.json").write_text('{"exit":0}')
+        yield SimpleNamespace(poll=poll, returncode=0)
+
+    monkeypatch.setattr(key, "restart", restart)
+    monkeypatch.setattr(machine, "process", spawn)
+    monkeypatch.setattr(machine, "launch", lambda *args: [])
+    assert machine.boot({"arch": "x86_64"}, key, args, None, None, ctl) == 0
+    assert events == [b"button down\n", b"button cancel\n", "restart"]
+    assert ctl.status()["hid"] == "second" and not ctl.status()["button"]
+    assert len(args.traces) == 2
+    for i, trace in enumerate(args.traces, 1):
+        assert [e["attachment"] for e in trace.data["events"] if e["event"] == "ready"] == [i]

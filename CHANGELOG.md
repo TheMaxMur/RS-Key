@@ -43,6 +43,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   snapshots and manual input. Native and picoem support opt-in button
   gestures with keyboard output disabled on the workstation. The local
   Windows x64 folder uses usbip-win2 and a private named pipe.
+- Lab cancels held button input before the next `--repeat` round and
+  keeps each USB attachment in its own trace.
 - Standalone Python and Node.js clients can start a key or attach to a
   running owner. Install the matching `rs-key-emu` wheel alongside the Lab
   SDK. The host-only Lab launcher can run `with-key` against an existing

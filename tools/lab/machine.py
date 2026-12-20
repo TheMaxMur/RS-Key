@@ -117,6 +117,7 @@ def boot(resources, device, args, image, out, control=None):
     with process(cmd, console, terminal=terminal) as vm:
         channel = None
         next_round = 1
+        attached = 0
         started = None if getattr(device, "display", False) else start
         while vm.poll() is None:
             control.check_process()
@@ -124,19 +125,20 @@ def boot(resources, device, args, image, out, control=None):
                 raise TimeoutError("display guest setup timed out")
             if not terminal and started is not None and time.monotonic() - started > args.timeout:
                 raise TimeoutError("guest command timed out")
-            if next_round < args.repeat and (output / f"reset-{next_round}").exists():
-                if device.live.trace:
+            if attached == next_round < args.repeat and (output / f"reset-{next_round}").exists():
+                trace = None
+                if args.trace != "off":
                     from traces import Timeline
-                    device.live.trace = Timeline(device.backend, args.transport, args.builds[device.backend])
-                    args.traces.append(device.live.trace)
-                device.restart(args.timeout, clean=True)
+                    trace = Timeline(device.backend, args.transport, args.builds[device.backend])
+                    args.traces.append(trace)
+                control.restart_round(args.timeout, trace)
                 (output / f"resume-{next_round}").touch(exist_ok=False)
                 next_round += 1
-            if next_round > 1 and (output / f"attached-{next_round - 1}").exists():
-                if not device.live.attached:
-                    device.live.connection(True, **read_reply(output / f"attached-{next_round - 1}"))
-            if not (output / "go").exists() and (output / "ready").exists():
-                device.live.connection(True, **read_reply(output / "ready"))
+            ready = output / ("ready" if next_round == 1 else f"attached-{next_round - 1}")
+            if attached < next_round and ready.exists():
+                control.guest_ready(**read_reply(ready))
+                attached = next_round
+            if attached == 1 and not (output / "go").exists():
                 if device.stack:
                     device.measure("begin")
                 if started is None:
@@ -145,7 +147,7 @@ def boot(resources, device, args, image, out, control=None):
                 if args.command == "guest":
                     from handoff import Channel
                     channel = Channel(args.guest_channel, incoming, output, device.backend,
-                                      args.transport, device.live.trace)
+                                      args.transport, args.traces[0] if args.trace != "off" else None)
             if channel:
                 channel.poll()
             if request["capture"] and (output / "capture").exists() and not (incoming / "captured").exists():

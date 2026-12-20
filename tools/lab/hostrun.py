@@ -14,15 +14,11 @@ import rskey
 from state import Lost
 
 
-def owned(owner, argv, timeout):
-    def check(force=False):
-        owner.check_process()
-        if force:
-            owner.host.check(force=True)
-
+def owned(owner, work, argv, timeout):
+    row = owner.status()
     address = owner.delegated or owner.address if owner.enabled else None
-    return execute(argv, timeout, owner.device.work, owner.results, check, owner.device.backend,
-                   owner.host.hid, owner.host.reader, address)
+    return execute(argv, timeout, work, owner.results, owner.check_process, row["backend"],
+                   row["hid"], row["reader"], address)
 
 
 def identify(args):

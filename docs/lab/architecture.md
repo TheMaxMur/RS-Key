@@ -59,6 +59,14 @@ The window, SDK and a second terminal can all use the same
 The [platform guide](compatibility.md) explains which launcher provides
 each control path.
 
+When Lab owns the key, it uses the emulator runtime in the same process.
+The guest reports the HID path and optional reader after each import.
+With `--repeat` the owner cancels held input before retiring the old
+attachment, switches to a new trace and starts a fresh copy of the key.
+Only the owner can report guest readiness or start the next round.
+These operations are private to the launcher and never appear on the
+Control API socket.
+
 ## Who starts the VM?
 
 | | Lab starts the VM | You start the VM |

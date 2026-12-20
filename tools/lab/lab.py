@@ -261,7 +261,7 @@ def session(device, args, image, out, resources):
         return provision_host(device, args, image, out, resources)
     with connected(device, args) as control:
         if args.command == "with-key":
-            return hostrun.owned(control, args.argv, args.timeout)
+            return hostrun.owned(control, device.work, args.argv, args.timeout)
         if args.command == "device":
             return control.serve()
         return machine.boot(resources, device, args, image, out, control)
@@ -370,6 +370,7 @@ def execute(args, resources):
                     out.mkdir()
                 start = time.monotonic()
                 kind, status, message = "client", 130, ""
+                timeline = None
                 if args.trace != "off":
                     from traces import Timeline
                     timeline = args.timeline or Timeline(backend, args.transport)
@@ -381,9 +382,7 @@ def execute(args, resources):
                     if args.attach:
                         status = hostrun.borrowed(args, work, initial)
                     else:
-                        device = Device(resources, backend, args, work, state or work)
-                        if args.trace != "off":
-                            device.live.trace = timeline
+                        device = Device(resources, backend, args, work, state or work, trace=timeline)
                         status = session(device, args, image, out, resources)
                 except KeyboardInterrupt:
                     kind, message = "cancelled", "launcher interrupted"

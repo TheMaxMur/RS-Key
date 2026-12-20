@@ -221,7 +221,7 @@ def native_binary(path, *, display=False):
 
 
 class Device:
-    def __init__(self, resources, backend, args, work, state):
+    def __init__(self, resources, backend, args, work, state, *, trace=None):
         self.backend = backend
         self.work = work
         self.external = args.usbredir is not None
@@ -243,6 +243,7 @@ class Device:
         self.pcsc = resources["pcsclite"] if args.wait_pcsc else None
         self.child = None
         self.live = State()
+        self.live.trace = trace
         self.finished = threading.Event()
         self.restarting = threading.Lock()
         self.available = False

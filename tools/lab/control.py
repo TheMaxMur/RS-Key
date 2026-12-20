@@ -250,6 +250,35 @@ class Control:
                         listening=device.available, export_port=getattr(device, "usb", None),
                         usb=live.attached, hid=live.hid, reader=live.reader)
 
+    def guest_ready(self, hid, reader=None):
+        """Called by the VM owner after the guest has found the new interfaces."""
+        with self.operations:
+            self.device.live.connection(True, hid, reader)
+
+    def restart_round(self, timeout, trace):
+        """The guest has detached. Retire its input and trace before replacing the process."""
+        if self.repeat < 2:
+            raise RuntimeError("no repeat session")
+        surface = self.screen or self.button
+        if surface:
+            surface.interrupted.set()
+        with self.operations:
+            if surface:
+                surface.interrupted.clear()
+            if self.stopped.is_set():
+                raise InterruptedError("session cancelled")
+            if self.button:
+                self.button.cancel()
+            if self.screen:
+                self.screen.invalidate()
+                self.screen.frozen = self.screen.frame_id = None
+            live = self.device.live
+            with live.lock:
+                live.connection(False)
+                live.trace = trace
+            with self.restarting:
+                self.device.restart(timeout, clean=True)
+
     def change(self, name):
         if self.button:
             self.button.cancel()
@@ -398,7 +427,7 @@ class Control:
                 self.change(name)
             return self.status(limited)
 
-    def check_process(self):
+    def check_process(self, *, force=False):
         with self.restarting:
             if self.window and self.window.poll() is not None:
                 raise InterruptedError("device window closed")
@@ -407,7 +436,7 @@ class Control:
             if self.device.child.poll() is not None:
                 raise Lost("lost emulator")
             if self.host:
-                self.host.check()
+                self.host.check(force=force)
 
     def detach_host(self, exc_type, exc, traceback):
         # A short client can exit while the panel still samples the last tap.

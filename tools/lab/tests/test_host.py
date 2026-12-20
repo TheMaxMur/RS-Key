@@ -63,12 +63,13 @@ def test_host_client_does_not_inherit_another_keys_paths(tmp_path, monkeypatch):
     fields = ("RSK_LAB_LIVE_HID", "RSK_LAB_READER", "RSK_LAB_OTP_HID", "RSK_LAB_USB", "RSK_LAB_CONTROL")
     for field in fields:
         monkeypatch.setenv(field, "foreign")
-    host = SimpleNamespace(hid="owned", reader=None, check=lambda force: None)
-    owner = SimpleNamespace(device=SimpleNamespace(work=tmp_path, backend="native"),
-                            host=host, enabled=False, results=None, check_process=lambda: None)
+    checks = []
+    owner = SimpleNamespace(status=lambda: dict(backend="native", hid="owned", reader=None),
+                            enabled=False, results=None, check_process=lambda force=False: checks.append(force))
     program = ("import os; assert os.environ['RSK_LAB_HID']=='owned'; "
                f"assert not set({fields!r}).intersection(os.environ)")
-    assert owned(owner, [sys.executable, "-c", program], 10) == 0
+    assert owned(owner, tmp_path, [sys.executable, "-c", program], 10) == 0
+    assert checks[-1] is True
 
 
 @pytest.mark.parametrize("failed", [False, True])
