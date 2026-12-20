@@ -20,6 +20,9 @@ def assemble(inputs, output):
                      pcsclite="winscard", emu="rsk-emu-core.exe", image="firmware.elf",
                      displayImage="display.elf", rom="bootrom-combined.bin")
     (output / "resources.json").write_text(json.dumps(resources), encoding="utf-8")
+    (output / "RS-Key Emulator.cmd").write_text(
+        '@rem SPDX-License-Identifier: AGPL-3.0-only\n@rem Copyright (C) 2026 RS-Key contributors\n'
+        '@call "%~dp0rsk-emu.cmd" gui\n', encoding="ascii", newline="\r\n")
     (output / "rsk-emu.cmd").write_text(
         '@rem SPDX-License-Identifier: AGPL-3.0-only\n@rem Copyright (C) 2026 RS-Key contributors\n'
         '@python -B "%~dp0emulator.py" %*\n', encoding="ascii", newline="\r\n")

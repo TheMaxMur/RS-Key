@@ -27,6 +27,28 @@ def test_minimal_source_set(tmp_path):
                    cwd=tmp_path, check=True)
 
 
+def test_store_cannot_silently_change_device(tmp_path):
+    import preparation
+    from profiles import Profile
+    args = emulator.parse(["start", "--store", str(tmp_path)])
+    args.builds = {"native": {"sha256": "one"}}
+    profile = Profile("default", (), {})
+    key = tmp_path / "native.store"
+    preparation.bind_store(tmp_path, profile, args)
+    key.write_bytes(b"state")
+    args.backend = "picoem"
+    with pytest.raises(ValueError, match="picoem"):
+        preparation.bind_store(tmp_path, profile, args)
+    args.backend = "native"
+    args.builds["native"].clear()
+    with pytest.raises(ValueError, match="missing build"):
+        preparation.bind_store(tmp_path, profile, args)
+    args.builds["native"]["sha256"] = "two"
+    with pytest.raises(ValueError, match="different build"):
+        preparation.bind_store(tmp_path, profile, args)
+    assert key.read_bytes() == b"state"
+
+
 def test_select_instance(tmp_path, monkeypatch):
     monkeypatch.setattr(emulator, "directory", lambda: tmp_path)
     (tmp_path / "a.sock").touch()

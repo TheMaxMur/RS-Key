@@ -50,5 +50,7 @@ def writable(args, resources, profile, backends, root, session, restored):
         if restored and preparation.restored(store, backends) != restored:
             raise ValueError("prepared state changed during restore")
     with storage(store) as state:
+        if getattr(args, "standalone", False):
+            preparation.bind_store(state, profile, args)
         preparation.activate(state, profile, args)
         yield state

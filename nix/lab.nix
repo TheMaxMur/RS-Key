@@ -190,11 +190,47 @@ let
     export RSK_LAB_RESOURCES=${hostResources}
     exec ${hostPython}/bin/python -B ${runtime}/lab.py "$@"
   '';
-  emulator = ui: pkgs.writeShellScriptBin "rsk-emu" ''
+  emulatorCommand = ui: pkgs.writeShellScriptBin "rsk-emu" ''
     export RSK_LAB_FONT=${../third_party/ibm-plex/font_data.rs}
     export RSK_LAB_RESOURCES=${hostResources}
     exec ${if ui then pkgs.python3.withPackages (ps: [ ps.fido2 ps.tkinter ]) else hostPython}/bin/python -B ${emulatorRuntime}/emulator.py "$@"
   '';
+  emulator = ui:
+    let cli = emulatorCommand ui;
+    in if !ui then cli else pkgs.runCommand "rsk-emu" { meta.mainProgram = "rsk-emu"; } (
+      ''
+        mkdir -p "$out/bin"
+        ln -s ${cli}/bin/rsk-emu "$out/bin/rsk-emu"
+      '' + (if darwin then ''
+        app="$out/Applications/RS-Key Emulator.app/Contents"
+        mkdir -p "$app/MacOS"
+        cat > "$app/MacOS/rsk-emu" <<'EOF'
+        #!${pkgs.runtimeShell}
+        exec ${cli}/bin/rsk-emu gui
+        EOF
+        chmod +x "$app/MacOS/rsk-emu"
+        cat > "$app/Info.plist" <<'EOF'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <plist version="1.0"><dict>
+          <key>CFBundleExecutable</key><string>rsk-emu</string>
+          <key>CFBundleName</key><string>RS-Key Emulator</string>
+          <key>CFBundleIdentifier</key><string>org.rs-key.emulator</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>NSHighResolutionCapable</key><true/>
+        </dict></plist>
+        EOF
+      '' else ''
+        mkdir -p "$out/share/applications"
+        cat > "$out/share/applications/rsk-emu.desktop" <<'EOF'
+        [Desktop Entry]
+        Type=Application
+        Name=RS-Key Emulator
+        Exec=${cli}/bin/rsk-emu gui
+        Categories=Development;
+        Terminal=false
+        EOF
+      '')
+    );
   emulatorRuntime = lib.fileset.toSource {
     root = ../tools/lab;
     fileset = lib.fileset.unions (

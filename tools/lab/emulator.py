@@ -73,6 +73,8 @@ def parse(argv):
     op = args.operation
     if (op in ("prepare", "snapshot", "select", "button")) != bool(args.value):
         parser.error("check the argument for " + op)
+    if op == "gui" and args.auto:
+        parser.error("the interactive window needs manual input")
     if args.timeout <= 0 or args.auto and args.free_button:
         parser.error("use a positive timeout and one input mode")
     if args.board and (args.profile or args.restore):

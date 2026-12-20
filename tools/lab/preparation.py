@@ -118,12 +118,37 @@ def build_profile(args, profile):
             raise ValueError("invalid store build settings") from error
 
 
+def bind_store(root, profile, args):
+    if not root:
+        return
+    path = root / ".build.json"
+    files = list(root.glob("*.store"))
+    if files and not (root / f"{args.backend}.store").is_file():
+        raise ValueError(f"store does not contain a {args.backend} key")
+    previous = json.loads(path.read_text()) if path.exists() else {}
+    if files and (previous.get("board", profile.board) != profile.board or
+                  previous.get("features", list(profile.features)) != list(profile.features)):
+        raise ValueError("stored key has a different board or features")
+    if files and args.board and (args.board == "display") != (profile.board != "default"):
+        raise ValueError("requested board differs from the stored key")
+    builds = previous.get("artifacts", {})
+    digest = args.builds.get(args.backend, {}).get("sha256")
+    if not digest:
+        raise ValueError(f"{args.backend}: missing build for this store")
+    if not isinstance(builds, dict):
+        raise ValueError("invalid store build settings")
+    if files and builds.get(args.backend, digest) != digest:
+        raise ValueError("stored key has a different build")
+    builds[args.backend] = digest
+    path.write_text(json.dumps(dict(board=profile.board, features=list(profile.features), artifacts=builds)))
+
+
 def activate(root, profile, args):
     if not root:
         return
     if args.restore or args.profile:
         (root / MANIFEST).unlink(missing_ok=True)
         (root / ".rs-key-lab").write_bytes(b"")
-    if args.profile or args.restore or args.features is not None or getattr(args, "board", None):
+    if not getattr(args, "standalone", False) and (args.profile or args.restore or args.features is not None):
         (root / ".build.json").write_text(json.dumps(
             dict(board=profile.board, features=list(profile.features))))

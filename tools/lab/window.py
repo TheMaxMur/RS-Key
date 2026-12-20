@@ -5,6 +5,7 @@
 
 import base64
 import os
+from pathlib import Path
 import struct
 import sys
 import time
@@ -24,7 +25,7 @@ def available():
     try:
         import tkinter
     except ImportError:
-        raise ValueError("install the Lab window or use --control without --ui") from None
+        raise ValueError("install the graphical package with Tk or use a terminal") from None
     return tkinter
 
 
@@ -59,7 +60,7 @@ def launcher(args, argv):
     if not tk:
         raise ValueError("use the graphical rsk-emu-ui package")
     if len(argv) == 1:
-        from tkinter import filedialog, ttk
+        from tkinter import filedialog, messagebox, ttk
         root = tk.Tk()
         root.title("RS-Key Emulator")
         pane = ttk.Frame(root, padding=22)
@@ -89,8 +90,15 @@ def launcher(args, argv):
             row=8, columnspan=3, sticky="w")
 
         def connect():
+            if profile.get() and restore.get() or secret.get() and not profile.get():
+                messagebox.showerror("Choose a starting state", "Use a profile with optional test secrets, or a snapshot.")
+                return
+            existing = store.get() and (Path(store.get()) / ".build.json").is_file()
+            if free.get() and board.get() == "display" and not (profile.get() or restore.get() or existing):
+                messagebox.showerror("Display board", "Turn off free button presses for a touchscreen.")
+                return
             options.extend(["--backend", backend.get()])
-            if not any(v.get() for v in (profile, restore, store)):
+            if not (profile.get() or restore.get() or existing):
                 options.extend(["--board", board.get()])
             for flag, var in (("profile", profile), ("secrets", secret), ("store", store), ("restore", restore)):
                 if var.get():
@@ -106,16 +114,21 @@ def launcher(args, argv):
         from emulator import parse
         argv = ["gui", *options]
         args = parse(argv)
-    initial = start(args, argv)
+    try:
+        initial = start(args, argv)
+    except (OSError, RuntimeError, ValueError) as error:
+        from tkinter import messagebox
+        messagebox.showerror("Cannot connect RS-Key", str(error))
+        raise
     api = rskey.Device(args.control)
     try:
-        return show(api)
+        return show(api, owns=True)
     finally:
         if args.control.exists() and api.status()["session"] == initial["session"]:
             api.request("stop", session=initial["session"], attachment=api.status()["attachment"])
 
 
-def show(api, *, inspect=False):
+def show(api, *, inspect=False, owns=False):
     if inspect and os.getenv("CI"):
         raise ValueError("interactive inspection is disabled in CI, use show-trace")
     tk = available()
@@ -147,6 +160,11 @@ def show(api, *, inspect=False):
         tk.Button(root, text="Copy selected locator or command", command=copy_selector).pack(fill="x")
         tk.Label(root, text="Client and key deadlines continue during inspection.").pack()
     state = api.status()
+    if not inspect:
+        lifetime = "Closing this window stops the key" if owns else "Attached window · Closing leaves the key running"
+        tk.Label(root, text=lifetime, padx=12, pady=6).pack(side="bottom")
+        interfaces = tk.Label(root, pady=3)
+        interfaces.pack()
     actions = state["actions"]
     display = "frame" in actions
     if not display and "touch" not in actions:
@@ -272,6 +290,10 @@ def show(api, *, inspect=False):
             if row["session"] != state["session"]:
                 raise RuntimeError("owner changed")
             state.update(row)
+            if not inspect:
+                available_now = [name for name, field in (("FIDO HID", "hid"), ("OTP HID", "otp_hid"),
+                                                           ("PC/SC", "reader")) if row.get(field)]
+                interfaces.config(text=" · ".join(available_now) or "No observed interfaces")
             if physical:
                 pad.config(text="Pressed" if row["button"] else "Hold to press · Space",
                            relief="sunken" if row["button"] else "raised")
@@ -310,7 +332,7 @@ def show(api, *, inspect=False):
                 current = row["request"]
                 for button in buttons:
                     button.config(state="normal" if token and current else "disabled")
-                status.config(text="Waiting for touch" if row["waiting"] else "Connected to controller")
+                status.config(text="●  Touch requested" if row["waiting"] else "○  No presence request")
         except (OSError, RuntimeError, ValueError):
             updated = 0
             reports = None
