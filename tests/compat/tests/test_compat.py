@@ -25,7 +25,7 @@ from scenarios import cards, ccid_direct, signatures
 def test_image_job_requires_verified_uv_from_each_backend():
     workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/lab-image.yml").read_text()
     before_push, push, _ = workflow.partition("docker push")
-    assert push and 'tools/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"' in before_push
+    assert push and 'tests/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"' in before_push
 
     def row(backend, **change):
         test = dict(method="client", verified=True, registration=69, assertion=5,

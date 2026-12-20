@@ -43,7 +43,7 @@ def test_standalone_examples_parse():
 @pytest.mark.parametrize("failure", ["", "pcsc.tar", "pytest"])
 def test_image_build_requires_installed_examples(tmp_path, failure):
     workflow = (ROOT / ".github/workflows/lab-image.yml").read_text()
-    program = ROOT / "tools/compat/lab-examples.sh"
+    program = ROOT / "tests/compat/lab-examples.sh"
     before_push, push, _ = workflow.partition("docker push")
     assert push and str(program.relative_to(ROOT)) in before_push
     assert "rs-key-sdk^dist" in before_push and "[pytest]" in before_push

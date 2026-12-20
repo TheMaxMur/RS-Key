@@ -42,7 +42,7 @@ let
     cp ${../tests/_device.py} "$out/tests/_device.py"
     cp ${../tests/71_oath.py} "$out/tests/71_oath.py"
     cp ${../tests/72_yubico_otp.py} "$out/tests/72_yubico_otp.py"
-    ${pkgs.python3}/bin/python ${../tools/compat/fixtures/rfc10073.py} ${rfc} > "$out/tests/rfc10073.json"
+    ${pkgs.python3}/bin/python ${../tests/compat/fixtures/rfc10073.py} ${rfc} > "$out/tests/rfc10073.json"
     ln -s ${versions} "$out/etc/lab/versions.json"
   '';
   files = pkgs.runCommand "rs-key-clients" { } ''
@@ -93,11 +93,11 @@ let
     pathsToLink = [ "/bin" ];
   };
   suite = lib.fileset.toSource {
-    root = ../tools/compat;
+    root = ../tests/compat;
     fileset = lib.fileset.unions [
-      ../tools/compat/reports.py
-      ../tools/compat/scenarios
-      ../tools/compat/suite.py
+      ../tests/compat/reports.py
+      ../tests/compat/scenarios
+      ../tests/compat/suite.py
     ];
   };
   image = pkgs.dockerTools.buildLayeredImage {

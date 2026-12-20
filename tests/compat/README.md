@@ -8,14 +8,14 @@ Build this consumer on Linux for the guest architecture. Install the
 
 ```sh
 nix build .#rs-key-tests -o tests.tar
-python tools/compat/check.py --oci tests.tar --out results
-python tools/compat/check.py report --out results
+python tests/compat/check.py --oci tests.tar --out results
+python tests/compat/check.py report --out results
 ```
 
 For short CI runs, build `.#rs-key-tests-smoke` instead. It includes the
 Python tests and fixtures for FIDO, upgrades, stack, display and vectors.
 Use the full image for the other clients and source builds.
-The image workflow runs `bash tools/compat/smoke.sh IMAGE tests.tar`.
+The image workflow runs `bash tests/compat/smoke.sh IMAGE tests.tar`.
 Each transport must pass FIDO registration and assertion verification
 and PIV SELECT with both backends. The first failing transport ends the step.
 
@@ -30,7 +30,7 @@ It compares operations on both emulators and writes report.json and
 junit.xml. The report reader also accepts Lab 1.x reports.
 
 ```sh
-python tools/compat/check.py upgrade --oci tests.tar --out migration --backend native \
+python tests/compat/check.py upgrade --oci tests.tar --out migration --backend native \
   --old-build old/bin/rsk-emu --new-build new/bin/rsk-emu
 ```
 
@@ -50,7 +50,7 @@ The client requests built-in verification and never supplies a host PIN.
 Use `deny-uv` to check an explicit refusal on the confirmation screen.
 A timeout or a disconnected session fails this check.
 
-With the SDK installed, run `python tools/compat/uv_check.py tests.tar`
+With the SDK installed, run `python tests/compat/uv_check.py tests.tar`
 to verify Client PIN results across both transports and both backends.
 
 Use `webauthn-pin --uv required` with a fresh button key to have the

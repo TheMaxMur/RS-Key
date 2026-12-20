@@ -65,12 +65,12 @@ jobs:
           docker run --rm --network=none rs-key-lab-builder:local --backend both
           test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' rs-key-lab:local)" = "linux/$ARCH"
           nix build .#rs-key-tests-smoke -o tests.tar
-          bash tools/compat/smoke.sh rs-key-lab:local tests.tar
+          bash tests/compat/smoke.sh rs-key-lab:local tests.tar
 
       - name: Check Lab and SDK
         run: |
           nix build .#rs-key-sdk -o sdk
-          nix develop -c python -m pytest tools/lab/tests tools/compat/tests tools/rs-key-sdk/python/tests -q \
+          nix develop -c python -m pytest tools/lab/tests tests/compat/tests tools/rs-key-sdk/python/tests -q \
             --basetemp="$RUNNER_TEMP/lab-tests"
 
       - name: Run standalone clients with the installed wheel
@@ -86,7 +86,7 @@ jobs:
           python -I -m pip install --no-index "${wheel[0]}"
           python -I -c 'from rs_key import Device, Emulator, Lab; s = Lab().session(); assert type(s.device) is Device; s.close()'
           python -I -m pip install "${wheel[0]}[pytest]"
-          python -I "$GITHUB_WORKSPACE/tools/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"
+          python -I "$GITHUB_WORKSPACE/tests/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"
           for file in */Dockerfile; do
             name=${file%/Dockerfile}
             docker build -t "lab-example:$name" "$name"
@@ -96,7 +96,7 @@ jobs:
               docker save -o "$name.tar" "lab-example:$name"
             fi
           done
-          bash "$GITHUB_WORKSPACE/tools/compat/lab-examples.sh"
+          bash "$GITHUB_WORKSPACE/tests/compat/lab-examples.sh"
 
       - name: Push the tested platform image
         env:
