@@ -27,10 +27,20 @@ Guest commands run in Linux. Use `with_key` for direct [Linux](linux.md) or
 The SDK starts `rs-key-lab` as a subprocess. It needs a launcher
 executable on PATH. A shell function cannot provide it. On Windows
 the [Docker Desktop workflow](docker.md#windows-and-docker-desktop)
-runs guest commands directly. Native Windows SDK and window integration
-are outside that workflow. Put the [Nix launcher](install.md#nix-launcher)
-on PATH first. Choose a revision that contains the matching SDK.
-Replace `REV` in the URL with that Git commit.
+runs guest commands directly. For interactive tests on Windows, install
+both the launcher and Python in the same WSL2 distribution. The device
+socket must be reachable from the Python process.
+
+Native Windows Python uses its own temporary directory. If your Python
+build lacks `AF_UNIX`, a compatible launcher can still return reports
+from `run` and `exec` without a live device socket. Manual input,
+subscriptions, the window and host attachment require live control. The
+SDK reports `LabError` with code `unsupported` for these operations.
+The wheel does not install a native Windows launcher or USB driver.
+
+Put the [Nix launcher](install.md#nix-launcher) on PATH first. Choose
+a revision that contains the matching SDK. Replace `REV` in the URL
+with that Git commit.
 
 ```sh
 python -m venv .venv

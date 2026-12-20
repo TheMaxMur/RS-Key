@@ -14,7 +14,7 @@ import subprocess
 import time
 from typing import Sequence
 
-from .device import Device, LabError, ProtocolError, bounded, remaining
+from .device import Device, LabError, ProtocolError, bounded, remaining, require_control
 from .session import Session
 from .waits import Subscription
 
@@ -49,6 +49,7 @@ class Environment:
             raise ValueError("choose a unique name and one backend in an open environment")
         if options.pop("transport", "usbip") != "usbip" or "socket" in options:
             raise ValueError("host keys require an owned USB/IP session")
+        require_control()
         with ExitStack() as stack:
             session = stack.enter_context(Session(backend, launcher=self.launcher, **options))
             key = session.device

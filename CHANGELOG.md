@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- The Python SDK respects the Windows temporary directory. On Python
+  builds without Unix sockets, plain client runs can collect results
+  through a compatible launcher. Live control reports an explicit error.
 - The Windows x64 MSVC emulator links Embassy's host critical sections.
   Both backends can serve the composite USB/IP device on loopback.
 

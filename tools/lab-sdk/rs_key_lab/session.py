@@ -17,7 +17,7 @@ import tempfile
 from types import TracebackType
 from typing import Sequence
 
-from .device import Device, LabError
+from .device import Device, LabError, require_control, supports_control
 
 
 @dataclass(frozen=True)
@@ -55,7 +55,7 @@ def _metadata(data):
 
 
 def _round(path: Path, backend: str, index: int, transport: str) -> Result:
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     _metadata(data)
     for key in ("stdout", "stderr"):
         if data.get(key) != key:
@@ -105,7 +105,7 @@ class Run:
                 except (OSError, ValueError, TypeError, KeyError) as error:
                     errors.append(("launcher", f"{backend} round {index}: {error}"))
             try:
-                summary = json.loads((root / "session.json").read_text())
+                summary = json.loads((root / "session.json").read_text(encoding="utf-8"))
                 _metadata(summary)
                 kind, status = summary["kind"], summary["status"]
                 if type(status) is not int or not isinstance(kind, str):
@@ -164,7 +164,7 @@ class Session:
         self.ui = ui
         self.backend, self.transport = backend, transport
         self.manual, self.pcsc, self.launcher = manual, pcsc, launcher
-        self._tmp = tempfile.TemporaryDirectory(prefix="rsk-", dir="/tmp")
+        self._tmp = tempfile.TemporaryDirectory(prefix="rsk-", dir=None if sys.platform == "win32" else "/tmp")
         self.root = Path(self._tmp.name)
         self.store = store or self.root / "key"
         self.artifacts = artifacts or self.root / "runs"
@@ -302,6 +302,10 @@ class Session:
 
     def _start(self, command: list[str], timeout: int | None, options: Sequence[str], repeat: int = 1) -> Run:
         self._idle()
+        observing = bool(self.device._subscriptions)
+        interactive = self.manual or self.ui or observing or command[0] == "with-key"
+        if interactive:
+            require_control()
         self.artifacts.mkdir(mode=0o700, parents=True, exist_ok=True)
         directory = Path(tempfile.mkdtemp(dir=self.artifacts, prefix="run-"))
         args = [self.launcher, "--backend", self.backend, "--transport", self.transport,
@@ -318,7 +322,6 @@ class Session:
         if self.trace != "off":
             # A test assertion can still fail after the client exits.
             args.extend(["--trace", "on"])
-        observing = bool(self.device._subscriptions)
         if observing:
             if self.backend == "both":
                 raise ValueError("use one session per backend for live subscriptions")
@@ -327,11 +330,10 @@ class Session:
             args.append("--ui")
         self._device._running = self._check_running
         env = None
-        if (sys.platform == "darwin" and command[0] != "with-key"
-                and not (self.manual or self.ui or observing)):
+        if sys.platform == "darwin" and not interactive:
             # A 2.1 Darwin launcher rejects --control even for plain run/exec.
             env = dict(os.environ, RSK_LAB_SDK_CONTROL=os.fspath(self.device.socket))
-        else:
+        elif supports_control():
             args.extend(["--control", os.fspath(self.device.socket)])
         if self.manual:
             args.append("--manual")

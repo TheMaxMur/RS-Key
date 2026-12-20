@@ -212,6 +212,34 @@ def test_owned_control_socket_depends_on_launcher(platform, tmp_path, monkeypatc
                 assert "/tmp/key/control" in docker and str(session.device.socket) not in docker
 
 
+def test_windows_without_unix_sockets_uses_temp_and_result_only(monkeypatch, tmp_path):
+    import socket
+    from rs_key_lab import Environment
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.delattr(socket, "AF_UNIX", raising=False)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    commands = []
+
+    def start(args, **kwargs):
+        commands.append(args)
+        return SimpleNamespace(poll=lambda: 0, wait=lambda: 0)
+
+    monkeypatch.setattr(subprocess, "Popen", start)
+    with Session() as session:
+        assert session.root.parent == tmp_path
+        session.exec(["true"])
+        assert "--control" not in commands[0] and "--results" in commands[0]
+        with pytest.raises(LabError, match="WSL"):
+            session.device.status()
+    with Session(manual=True) as session, Environment() as host:
+        with pytest.raises(LabError, match="WSL"):
+            session.exec(["true"])
+        with pytest.raises(LabError, match="WSL"):
+            host.add_key("key")
+    assert len(commands) == 1
+
+
 def test_darwin_separates_host_control_and_guest_input():
     docker = container.command(["--ui", "--control", "/private/ctl", "exec", "--", "client"], "lab:test")
     assert "/private/ctl" not in docker and "RSK_LAB_HOST_WINDOW=1" in docker

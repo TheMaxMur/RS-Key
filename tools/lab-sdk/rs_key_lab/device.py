@@ -55,6 +55,15 @@ class LabError(RuntimeError):
         self.code = code
 
 
+def supports_control() -> bool:
+    return hasattr(socket, "AF_UNIX")
+
+
+def require_control() -> None:
+    if not supports_control():
+        raise LabError("unsupported", "Live key control requires Unix sockets. Run the SDK and Lab together in WSL2.")
+
+
 class ProtocolError(LabError):
     pass
 
@@ -121,6 +130,7 @@ class Device:
         self._running: Callable[[], None] | None = None
 
     def request(self, action: str, **fields: Any) -> Any:
+        require_control()
         identity = next(IDS)
         message = json.dumps(dict(v=1, id=identity, action=action, **fields)).encode() + b"\n"
         if len(message) > LIMIT:
