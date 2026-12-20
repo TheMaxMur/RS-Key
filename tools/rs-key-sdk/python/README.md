@@ -18,4 +18,4 @@ with Emulator() as key:
 ```
 
 The [SDK guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk.md)
-covers asyncio, attachment, persistence and migration from earlier previews.
+covers asyncio, attachment and persistence.

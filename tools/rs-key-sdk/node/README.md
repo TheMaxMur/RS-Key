@@ -22,4 +22,4 @@ try {
 
 Only `@rs-key/sdk/playwright` needs `@playwright/test`. See the
 [SDK guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk.md)
-for attachment and migration from earlier previews.
+for attachment and TypeScript examples.

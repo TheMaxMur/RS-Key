@@ -8,7 +8,9 @@ on:
     paths:
       - ".github/workflows/lab-clients.yml"
       - "tools/emu/**"
-      - "tools/lab*/**"
+      - "tools/lab/**"
+      - "tools/rs-key-sdk/**"
+      - "nix/rs-key-sdk.nix"
       - "nix/lab*.nix"
       - "flake.nix"
 
