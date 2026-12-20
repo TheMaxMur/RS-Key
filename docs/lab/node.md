@@ -21,7 +21,7 @@ npm pack
 Copy the resulting tarball into your own test directory. From there run
 
 ```sh
-npm install --save-dev ./rs-key-lab-3.0.0-rc.1.tgz
+npm install --save-dev ./rs-key-lab-3.0.0-rc.2.tgz
 ```
 
 ## Run a client
@@ -115,3 +115,17 @@ virtual-authenticator APIs would test a different device.
 
 The fixture's USB lifecycle and a browser test are separate checks. See
 [the compatibility table](compatibility.md) before selecting a runner.
+
+
+## Timeouts
+
+Use milliseconds. `expectEvent` waits for both the event and your action
+within one timeout. Pass its signal through to cancellable work.
+
+```ts
+await key.expectEvent("disconnected", signal => key.disconnect(signal), {timeout: 5000})
+```
+
+An action that ignores the signal can keep running after the rejection.
+The locator waits for a busy input lease while the same request remains
+active. It sends a tap or PIN only once.

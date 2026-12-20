@@ -261,3 +261,68 @@ def test_owner_exiting_during_startup_reports_exit_instead_of_truncated_frame(mo
     with Lab().environment() as env:
         with pytest.raises(LabError, match="owner exited 125"):
             env.add_key("A", pcsc=True)
+
+
+@pytest.mark.parametrize("early", [False, True])
+def test_event_deadline_includes_body(owner, early):
+    import time
+    api, key, _ = owner
+    with pytest.raises(TimeoutError):
+        with api.expect_event("connected", timeout=0.05) as sub:
+            if early:
+                key.live.publish("connected")
+                assert sub.done.wait(1)
+            time.sleep(0.08)
+            if not early:
+                key.live.publish("connected")
+                sub.done.wait(1)
+    assert not sub.thread.is_alive()
+
+
+def test_ready_must_finish_before_deadline(owner, monkeypatch):
+    import time
+    from rs_key_lab import expect
+    api, _, _ = owner
+    status = api.status()
+
+    def slow():
+        time.sleep(0.04)
+        return status
+
+    monkeypatch.setattr(api, "status", slow)
+    with pytest.raises(AssertionError, match="expected hid"):
+        expect(api, timeout=0.01).to_be_ready()
+    with pytest.raises(TimeoutError):
+        api.wait("hid", timeout=0.01)
+
+
+def test_async_late_event_and_blocked_socket(owner, monkeypatch):
+    import asyncio
+    import time
+    from rs_key_lab import async_api
+    api, key, server = owner
+
+    async def run():
+        remote = async_api.Device(api)
+        with pytest.raises(TimeoutError):
+            async with remote.expect_event("connected", timeout=0.05):
+                key.live.publish("connected")
+                await asyncio.sleep(0.1)
+        original = server.action
+
+        def slow(*args):
+            time.sleep(0.7)
+            return original(*args)
+
+        monkeypatch.setattr(server, "action", slow)
+        start = time.monotonic()
+        with pytest.raises(TimeoutError):
+            await remote.wait("hid", timeout=0.05)
+        assert time.monotonic() - start < 0.45
+        task = asyncio.create_task(remote.wait("hid"))
+        await asyncio.sleep(0.03)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(task, 0.4)
+
+    asyncio.run(run())

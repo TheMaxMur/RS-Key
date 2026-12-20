@@ -14,7 +14,7 @@
 let
   inherit (pkgs) lib;
   darwin = pkgs.stdenv.hostPlatform.isDarwin;
-  version = "2.2.0";
+  version = "3.0.0-rc.2";
   host = pkgs.stdenv.hostPlatform.rust.rustcTarget;
   emu = builtins.fromTOML (builtins.readFile ../tools/emu/Cargo.toml);
   picoem = pkgs.fetchgit {

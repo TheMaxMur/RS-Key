@@ -74,8 +74,8 @@ use simple observation for a mixed pair.
 | Consumer | Exercised locally | Still to check |
 |---|---|---|
 | MacUSBIP 0.1.58 on macOS 27.3 arm64 | Host attachment, libfido2, python-fido2, PIV and OpenPGP SELECT on both backends | System browser dialogs, native OpenSSH, OTP keyboard input and other macOS releases |
-| Python 3.0.0rc1 SDK | Host sync, asyncio, pytest, two keys, USB reconnect and snapshots. Linux arm64 guest batches over both transports | Full parallel guest matrix and a clean second machine |
-| Node.js package 3.0.0-rc.1 | Host sessions, cancellation and Playwright Test USB fixture on both backends | Native Windows controller |
+| Python 3.0.0rc2 SDK | Host sync, asyncio, pytest, two keys, USB reconnect and snapshots. Linux arm64 guest batches over both transports | Full parallel guest matrix and a clean second machine |
+| Node.js package 3.0.0-rc.2 | Host sessions, cancellation and Playwright Test USB fixture on both backends | Native Windows controller |
 | OpenSSH 10.6p1 in managed Linux arm64 guest | Signatures, certificates and login with `ecdsa-sk` and `ed25519-sk` on both backends | Host OpenSSH |
 | Browser in managed Linux arm64 guest | Headless Firefox 158.0.1 on both backends. Playwright 1.66.1 Firefox 162.0.1 and Chromium 161.0.8219.4 on both backends | Host browsers and system dialogs |
 

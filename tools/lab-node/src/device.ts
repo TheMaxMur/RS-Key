@@ -48,10 +48,12 @@ export class LabError extends Error {
 }
 
 const limit = 65536
+const defaultTimeout = 180000
+const leaseCleanup = 1000
 let next = 0
 
 function deadline(options: Options) {
-  const timeout = AbortSignal.timeout(options.timeout ?? 180000)
+  const timeout = AbortSignal.timeout(options.timeout ?? defaultTimeout)
   return options.signal ? AbortSignal.any([timeout, options.signal]) : timeout
 }
 
@@ -76,6 +78,7 @@ export class Device {
         if (bytes.length > limit) return fail(new LabError("size", "oversized reply"))
         if (!bytes.includes(10)) return
         conn.destroy()
+        if (signal?.aborted) return fail(signal.reason)
         try {
           const reply = JSON.parse(bytes.toString())
           if (reply?.v !== 1 || reply.id !== id) throw new LabError("version", "expected matching Control API v1 reply")
@@ -96,6 +99,7 @@ export class Device {
   async status(signal?: AbortSignal) {
     if (!this.ownerAlive()) throw new LabError("ended", "owner exited")
     const row = await this.request<Status>("status", {}, signal)
+    signal?.throwIfAborted()
     if (!row?.session || !Array.isArray(row.actions)) throw new LabError("role", "expected a device socket")
     return row
   }
@@ -105,9 +109,9 @@ export class Device {
   confirmation(purpose: string) { return new Locator(this, "confirmation", purpose) }
   selection(purpose: string) { return new Locator(this, "selection", purpose) }
   presence() { return new Locator(this, "presence", "button") }
-  disconnect() { return this.request<Status>("disconnect") }
-  connect() { return this.request<Status>("connect") }
-  powerCycle() { return this.request<Status>("power-cycle") }
+  disconnect(signal?: AbortSignal) { return this.request<Status>("disconnect", {}, signal) }
+  connect(signal?: AbortSignal) { return this.request<Status>("connect", {}, signal) }
+  powerCycle(signal?: AbortSignal) { return this.request<Status>("power-cycle", {}, signal) }
 
   async ready(options: Options = {}) {
     const signal = deadline(options)
@@ -143,22 +147,38 @@ export class Device {
     }
   }
 
-  async expectEvent(name: string, action: () => unknown, options: Options & {kind?: string, purpose?: string} = {}) {
-    const signal = deadline(options)
-    if (name === "prompt") await this.prompt(signal)
-    const start = await this.status(signal)
+  async expectEvent(name: string, action: (signal: AbortSignal) => unknown, options: Options & {kind?: string, purpose?: string} = {}) {
     const stop = new AbortController()
-    const waiting = async () => {
-      for await (const row of this.events(start, {signal: AbortSignal.any([signal, stop.signal])})) {
+    const timeout = options.timeout ?? defaultTimeout
+    const end = performance.now() + timeout
+    const expired = new DOMException("event and action exceeded deadline", "TimeoutError")
+    const timer = setTimeout(() => stop.abort(expired), timeout)
+    const signal = options.signal ? AbortSignal.any([stop.signal, options.signal]) : stop.signal
+    const waiting = async (start: Status) => {
+      for await (const row of this.events(start, {signal, timeout})) {
         if (row.event === name && (!options.kind || row.kind === options.kind)
             && (!options.purpose || row.purpose === options.purpose)) return row
       }
       throw new LabError("lost", "event stream ended")
     }
     try {
-      const [event] = await Promise.all([waiting(), Promise.resolve().then(action)])
+      signal.throwIfAborted()
+      if (name === "prompt") await this.prompt(signal)
+      const start = await this.status(signal)
+      signal.throwIfAborted()
+      if (performance.now() >= end) throw expired
+      const aborted = new Promise<never>((_, reject) =>
+        signal.addEventListener("abort", () => reject(signal.reason), {once:true}))
+      const [event] = await Promise.race([
+        aborted, Promise.all([waiting(start), Promise.resolve().then(() => action(signal))])
+      ])
+      signal.throwIfAborted()
+      if (performance.now() >= end) throw expired
       return event
-    } finally { stop.abort() }
+    } finally {
+      clearTimeout(timer)
+      stop.abort()
+    }
   }
 }
 
@@ -185,19 +205,36 @@ export class Locator {
     const target = await this.wait({ signal })
     if (!target.actions.includes(action) || fields.choice && !target.choices?.includes(fields.choice))
       throw new LabError("unsupported", "action unavailable")
-    if ((await this.key.prompt(signal))?.request !== target.request) throw new LabError("stale", "prompt changed")
-    const {lease} = await this.key.request<{lease:string}>("claim", {}, signal)
+    let lease: string
+    while (true) {
+      const now = await this.key.prompt(signal)
+      if (now?.request !== target.request || now.session !== target.session || now.attachment !== target.attachment)
+        throw new LabError("stale", "prompt changed")
+      try {
+        lease = (await this.key.request<{lease:string}>("claim", {}, signal)).lease
+        break
+      } catch (e) {
+        if (!(e instanceof LabError && e.code === "busy")) throw e
+        await sleep(75, undefined, {signal})
+      }
+    }
     try {
       await this.key.request(action, { ...fields, lease, request: target.request }, signal)
     } finally {
-      try { await this.key.request("yield", {lease}) }
+      try { await this.key.request("yield", {lease}, AbortSignal.timeout(leaseCleanup)) }
       catch (e) {
         if (!(e instanceof LabError && ["busy", "stale"].includes(e.code))) throw e
       }
     }
+    signal.throwIfAborted()
   }
   enter(pin: string, options: Options = {}) { return this.act("enter-pin", {pin}, options) }
   choose(choice: string, options: Options = {}) { return this.act("select", {choice}, options) }
+  async hold(options: Options = {}) {
+    if (this.kind !== "confirmation" || this.purpose !== "hold")
+      throw new LabError("unsupported", "expected a hold confirmation")
+    await this.approve(options)
+  }
   approve(options: Options = {}) { return this.act("approve", {}, options) }
   deny(options: Options = {}) { return this.act("deny", {}, options) }
   touch(options: Options = {}) { return this.act("touch", {}, options) }

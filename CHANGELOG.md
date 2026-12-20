@@ -38,6 +38,11 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Lab 3.0.0-rc.2 advertises runtime capabilities and checks requested
+  features before starting guest clients. Python and Node.js apply one
+  deadline to an event and its action, and accept extensions to v1
+  reports while checking the required fields.
+
 - Lab finishes a pending panel action before removing the virtual host
   key when a client exits. This keeps a quick refusal from appearing as
   a lost display. A client timeout still interrupts pending input.

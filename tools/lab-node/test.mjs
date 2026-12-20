@@ -107,3 +107,55 @@ test("Playwright attaches USB metadata and the trace to their owning steps", asy
   assert.equal(JSON.parse(links[0][2].body).firstEvent, examples.status.seq)
   assert.equal(links[1][2].path, "trace.zip")
 })
+
+test("event deadline covers both the request and a slow action", async t => {
+  const key = await controller(t, row => ({result: row.action === "status" ? examples.status : [examples.event]}))
+  let calls = 0
+  let signal
+  await assert.rejects(key.expectEvent("prompt", async stop => {
+    calls++
+    signal = stop
+    await new Promise(resolve => setTimeout(resolve, 200))
+  }, {timeout: 80}), {name: "TimeoutError"})
+  assert.equal(calls, 1)
+  assert.ok(signal.aborted)
+})
+
+test("busy claim can be retried, input cannot", async t => {
+  let claims = 0, inputs = 0
+  const key = await controller(t, row => {
+    switch (row.action) {
+      case "status": return {result: {...examples.status, actions: ["prompt","claim","frame","yield"]}}
+      case "prompt": return {result: examples.prompt}
+      case "claim": return ++claims === 1 ? {error:{code:"busy",message:"owned"}} : {result:{lease:"test"}}
+      case "yield": return {result: {}}
+      default: inputs++
+        return {result: {}}
+    }
+  })
+  await key.pin("fido").enter("fixture", {timeout:1000})
+  assert.equal(claims, 2)
+  assert.equal(inputs, 1)
+})
+
+test("consume v1 extensions and validate mandatory fields", async t => {
+  const {Run} = await import("@rs-key/lab")
+  const {mkdir, writeFile} = await import("node:fs/promises")
+  const dir = await mkdtemp("/tmp/lab-node-")
+  t.after(() => rm(dir, {recursive:true, force:true}))
+  const folder = dir + "/results/native"
+  await mkdir(folder+"/1", {recursive:true})
+  await writeFile(folder+"/1/stdout", "saved")
+  await writeFile(folder+"/1/stderr", "")
+  const read = async (round, session=examples.session) => {
+    await writeFile(folder+"/1/result.json", JSON.stringify(round))
+    await writeFile(folder+"/session.json", JSON.stringify(session))
+    return new Run({done: Promise.resolve(125)}, dir, "native", "usbip", 1).wait()
+  }
+  const [result] = await read(examples.round)
+  assert.equal(result.code,125)
+  assert.equal(result.stdout.toString(),"saved")
+  for (const change of [{message:undefined},{seconds:-1},{kind:4},{stdout:"other"},{code:true}])
+    await assert.rejects(read({...examples.round,...change}), {code:"launcher"})
+  await assert.rejects(read(examples.round, {...examples.session, status:true}), {code:"launcher"})
+})

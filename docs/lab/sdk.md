@@ -4,10 +4,13 @@
 # Drive Lab from Python
 
 Put the [launcher](quickstart.md) on PATH. The SDK uses Python
-3.10 or later and the standard library. Build SDK 3.0.0rc1 and the launcher
-from the same revision. The runtime version alone (2.2) does not identify
-the new observer, trace or host options. Check `rs-key-lab --help` for
-`--await-observer` before upgrading your tests.
+3.10 or later and the standard library. Build SDK 3.0.0rc2 and the launcher
+from the same revision. Run `rs-key-lab version` to inspect the guest
+runtime and `rs-key-lab --host version` to check the local launcher.
+Look for `await-observer`, `trace-v1` and `require-action` in `capabilities`.
+The Mac launcher checks the selected image before starting a client.
+Older 2.2 images can run ordinary commands. They cannot provide these
+options without advertising them.
 The Control API remains at v1. Older clients can query capabilities
 and use the existing touch operations. Profile and panel commands
 require the new launcher.

@@ -5,8 +5,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 import json
+import math
+import time
 import os
 from pathlib import Path
 import subprocess
@@ -45,11 +47,21 @@ class RunError(LabError):
         self.results = results
 
 
+def _metadata(data):
+    seconds = data.get("seconds") if isinstance(data, dict) else None
+    if (type(seconds) not in (int, float) or seconds < 0 or (type(seconds) is float and not math.isfinite(seconds))
+            or not isinstance(data.get("kind"), str) or not isinstance(data.get("message"), str)):
+        raise ValueError("invalid report metadata")
+
+
 def _round(path: Path, backend: str, index: int, transport: str) -> Result:
     data = json.loads(path.read_text())
+    _metadata(data)
     for key in ("stdout", "stderr"):
+        if data.get(key) != key:
+            raise ValueError(f"invalid {key} reference")
         data[key] = (path.parent / key).read_bytes()
-    row = Result(**data)
+    row = Result(**{field.name: data[field.name] for field in fields(Result)})
     if (row.backend != backend or row.round != index or row.transport != transport
             or type(row.round) is not int or type(row.code) is not int):
         raise ValueError(f"invalid round {index} for {backend}/{transport}")
@@ -66,11 +78,17 @@ class Run:
         self.transport = transport
 
     def cancel(self) -> None:
-        if self.process.poll() is None:
-            self.process.terminate()
-        self.process.wait()
+        if self.process.poll() is not None:
+            return
+        self.process.terminate()
+        try:
+            self.process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait(timeout=5)
 
     def wait(self, timeout: float | None = None) -> list[Result]:
+        end = None if timeout is None else time.monotonic() + timeout
         code = self.process.wait(timeout)
         results: list[Result] = []
         errors: list[tuple[str, str]] = []
@@ -88,6 +106,7 @@ class Run:
                     errors.append(("launcher", f"{backend} round {index}: {error}"))
             try:
                 summary = json.loads((root / "session.json").read_text())
+                _metadata(summary)
                 kind, status = summary["kind"], summary["status"]
                 if type(status) is not int or not isinstance(kind, str):
                     raise ValueError("invalid session.json")
@@ -102,6 +121,8 @@ class Run:
             except (OSError, ValueError, TypeError, KeyError) as error:
                 errors.append(("launcher", f"{backend}: {error}"))
             results.extend(rows)
+        if end is not None and time.monotonic() >= end:
+            raise TimeoutError("reading session results")
         if errors or code != expected or not results:
             kind, detail = errors[0] if errors else ("launcher", f"launcher exited {code}, expected {expected}")
             log = self.directory / "launcher.log"

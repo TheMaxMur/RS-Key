@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-from lab import parse
+from lab import parse, required_capabilities
 
 
 DEFAULT_IMAGE = "ghcr.io/themaxmur/rs-key-lab"
@@ -126,7 +126,7 @@ def build_inputs(args, work, revision):
     return cache
 
 
-def verified_image(image, revision, *, offline=False):
+def verified_image(image, revision, *, offline=False, required=()):
     ref, pull = reference(image, revision)
     if offline:
         pull = "--pull=never"
@@ -140,9 +140,18 @@ def verified_image(image, revision, *, offline=False):
         ["docker", "run", "--pull=never", "--rm", "--network=none", "--cap-drop=ALL",
          identity, "version"]))
     arch = {"arm64": "aarch64", "x86_64": "x86_64"}.get(platform.machine())
-    if (not isinstance(info, dict) or info.get("api") != 1 or info.get("arch") != arch
-            or info.get("version") != "2.2.0"):
-        raise ValueError(f"incompatible Lab image for {arch}, expected 2.2.0 with API 1")
+    if (not arch or not isinstance(info, dict) or type(info.get("api")) is not int
+            or info["api"] != 1 or info.get("arch") != arch):
+        raise ValueError(f"incompatible Lab image for {arch}, expected Control API v1")
+    version = info.get("version")
+    features = info.get("capabilities", [] if version == "2.2.0" else None)
+    if (not isinstance(version, str) or not re.fullmatch(r"2\.2\.0|3\.\d+\.\d+(?:-rc\.\d+)?", version)
+            or not isinstance(features, list) or not all(isinstance(item, str) for item in features)):
+        raise ValueError("incompatible Lab image version or capability list")
+    missing = set(required).difference(features)
+    if missing:
+        raise ValueError(f"Lab image {version} lacks {', '.join(sorted(missing))}. "
+                         "Set RSK_LAB_IMAGE to a build matching your launcher.")
     return identity
 
 
@@ -161,7 +170,7 @@ if __name__ == "__main__":
                 from control import client
                 sys.exit(client(args))
             image = verified_image(os.environ.get("RSK_LAB_IMAGE"), os.environ.get("RSK_LAB_REV", ""),
-                                   offline=args.offline)
+                                   offline=args.offline, required=required_capabilities(args))
             continuing = args.store and (args.store / ".build.json").is_file()
             if not args.cache and (args.offline or args.restore or continuing):
                 flags = ["--cache", str(Path.home() / ".cache/rs-key-lab"), *flags]

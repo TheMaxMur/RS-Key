@@ -23,6 +23,20 @@ from profiles import Profile
 from results import Lost, record
 
 
+RUNTIME_CAPABILITIES = ("await-observer", "require-action", "trace-v1")
+
+
+def required_capabilities(args):
+    required = set()
+    if args.await_observer:
+        required.add("await-observer")
+    if args.require_action:
+        required.add("require-action")
+    if args.trace != "off":
+        required.add("trace-v1")
+    return required
+
+
 def parse(argv=None):
     raw = list(sys.argv[1:] if argv is None else argv)
     split = raw.index("--") if "--" in raw else len(raw)
@@ -309,7 +323,8 @@ def execute(args, resources):
                 path = args.image
             with path.open("rb") as stream:
                 hashes[name] = hashlib.file_digest(stream, "sha256").hexdigest()
-        print(json.dumps(dict(resources["manifest"], sha256=hashes, builds=args.builds), indent=2))
+        print(json.dumps(dict(resources["manifest"], capabilities=RUNTIME_CAPABILITIES,
+                              sha256=hashes, builds=args.builds), indent=2))
         return 0
     if args.command == "doctor":
         if args.subject == "host":

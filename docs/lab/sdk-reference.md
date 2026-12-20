@@ -120,3 +120,18 @@ state and reassess the operation before acting. A wait can raise
 `TimeoutError` or report that the client already ended. Invalid arguments
 can raise `ValueError`. OS and subprocess failures can propagate directly.
 Review errors before sharing them, as a client can write private data to stderr.
+
+
+## Deadlines and cancellation
+
+A timeout in seconds covers the operation, including socket reads and
+input ownership. For `expect_event` and `expect_prompt` the budget starts
+at subscription and covers the body of the context manager. Python
+cannot interrupt arbitrary user code inside `with`. A late exit raises
+`TimeoutError` even if the event arrived early. Give your client its own
+deadline and use a context manager to clean it up.
+
+A busy input lease can be claimed again while the same prompt is active.
+The SDK sends the input once. After a timeout, check the device and
+application before starting another operation. The owner might have
+received the input. Cleanup has its own short deadline.

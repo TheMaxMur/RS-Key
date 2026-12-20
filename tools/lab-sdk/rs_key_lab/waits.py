@@ -10,10 +10,10 @@ import threading
 import time
 from typing import Callable
 
-from .device import Device, Event, LabError, Prompt, StaleRequest
+from .device import POLL, Device, Event, LabError, Prompt, StaleRequest, bounded, remaining
 from .session import Result, Run
 
-POLL = 0.1
+CLEANUP = 1.0
 RECENT = 4
 SAFE_EVENTS = {
     "connected", "ready", "waiting", "disconnected", "power-cycle", "reset", "host-reset",
@@ -43,7 +43,7 @@ class Subscription:
                  purpose: str | None = None):
         self.key, self.event, self.callback, self.once = key, event, callback, once
         self.kind, self.purpose = kind, purpose
-        self.end = time.monotonic() + timeout
+        self.end = time.monotonic() + timeout if once else float("inf")
         self.value: Event | None = None
         self.error: Exception | None = None
         self.stop = threading.Event()
@@ -51,10 +51,10 @@ class Subscription:
         self.ready = threading.Event()
         # Existing owners start at the current cursor. New owners pause before
         # attaching USB until the SDK acknowledges the initial event journal.
-        self.before = None if key._owned and not key.socket.exists() else key.status()
+        self.before = None if key._owned and not key.socket.exists() else bounded(self.end, self.stop, key.status)
         if self.before and event == "prompt" and "prompt" in self.before.capabilities.actions:
-            key.prompt()
-            self.before = key.status()
+            bounded(self.end, self.stop, key.prompt)
+            self.before = bounded(self.end, self.stop, key.status)
         key._subscriptions.add(self)
         self.thread = threading.Thread(target=self._watch, daemon=True)
         self.thread.start()
@@ -63,10 +63,10 @@ class Subscription:
         try:
             status = self.before
             while not status:
-                if self.stop.wait(0.02):
+                if self.stop.wait(min(0.02, remaining(self.end, self.stop))):
                     return
                 try:
-                    status = self.key.status()
+                    status = bounded(self.end, self.stop, self.key.status)
                 except (FileNotFoundError, ConnectionRefusedError):
                     if self.key._running:
                         self.key._running()
@@ -74,13 +74,14 @@ class Subscription:
             actions = status.capabilities.actions
             self.ready.set()
             if "observe" in actions and self.before is None:
-                self.key.request("observe", session=status.session)
+                bounded(self.end, self.stop, self.key.request, "observe", session=status.session)
             if self.event == "prompt" and "prompt" not in actions:
                 raise LabError("unsupported", "owner cannot observe the panel")
             while not self.stop.is_set():
                 if self.event in ("prompt", "*") and "frame" in actions:
-                    self.key.prompt()
-                rows = self.key.events(status.session, cursor, POLL)
+                    bounded(self.end, self.stop, self.key.prompt)
+                rows = bounded(self.end, self.stop, self.key.events, status.session, cursor,
+                               min(POLL, remaining(self.end, self.stop)))
                 for row in rows:
                     if self.stop.is_set():
                         return
@@ -92,6 +93,7 @@ class Subscription:
                     kind, purpose = ("presence", "button") if row.event == "waiting" else (row.kind, row.purpose)
                     if self.kind and self.kind != kind or self.purpose and self.purpose != purpose:
                         continue
+                    remaining(self.end, self.stop)
                     self.value = row
                     if self.callback:
                         self.callback(row)
@@ -103,9 +105,11 @@ class Subscription:
             self.error = error
             if error.code == "gap":
                 try:
-                    self.key.status()
+                    bounded(self.end, self.stop, self.key.status)
                 except (OSError, LabError):
                     pass
+        except TimeoutError as error:
+            self.error = error
         except OSError:
             self.error = LabError("lost", "owner closed the control socket")
         except Exception as error:
@@ -117,11 +121,15 @@ class Subscription:
     def unsubscribe(self) -> None:
         self.stop.set()
         if self.thread is not threading.current_thread():
-            self.thread.join()
+            self.thread.join(timeout=CLEANUP)
+            if self.thread.is_alive():
+                raise TimeoutError("subscription callback did not stop")
 
     def wait(self, timeout: float | None = None) -> Event:
         try:
-            if not self.done.wait(max(0, self.end - time.monotonic()) if timeout is None else timeout):
+            end = min(self.end, time.monotonic() + timeout) if timeout is not None else self.end
+            delay = None if end == float("inf") else max(0, end - time.monotonic())
+            if not self.done.wait(delay) or time.monotonic() >= end:
                 raise TimeoutError(f"waiting for {self.event}")
             if self.error:
                 raise self.error
@@ -142,11 +150,7 @@ class Subscription:
 
 
 def _poll(key: Device, end: float, cancel: threading.Event | None) -> None:
-    remaining = end - time.monotonic()
-    if remaining <= 0:
-        raise TimeoutError("operation timed out")
-    if cancel is not None and cancel.is_set():
-        raise LabError("cancelled", "operation cancelled")
+    remaining(end, cancel)
     if key._running:
         key._running()
 
@@ -165,7 +169,7 @@ class Locator:
         while True:
             _poll(self.key, end, cancel)
             try:
-                status = self.key.status()
+                status = bounded(end, cancel, self.key.status)
                 if "prompt" not in status.capabilities.actions:
                     raise LabError("unsupported", "prompt unavailable on this control channel")
                 if self.kind != "presence" and "frame" not in status.capabilities.actions:
@@ -175,7 +179,7 @@ class Locator:
                     if not status.usb or generation and generation != current:
                         raise StaleRequest("stale", "key detached or replaced")
                     generation = current
-                prompt = self.key.prompt()
+                prompt = bounded(end, cancel, self.key.prompt)
                 if request and (not prompt or prompt.request != request):
                     raise StaleRequest("stale", "the selected request ended")
                 if prompt and (prompt.kind, prompt.purpose) == (self.kind, self.purpose):
@@ -195,10 +199,10 @@ class Locator:
             raise LabError("unsupported", "choice unavailable")
         while True:
             _poll(self.key, end, cancel)
-            if self.key.prompt() != target:
+            if bounded(end, cancel, self.key.prompt) != target:
                 raise StaleRequest("stale", "prompt changed before input")
             try:
-                lease = self.key.request("claim")["lease"]
+                lease = bounded(end, cancel, self.key.request, "claim")["lease"]
                 break
             except LabError as error:
                 if error.code != "busy":
@@ -206,10 +210,10 @@ class Locator:
                 time.sleep(min(POLL, max(0, end - time.monotonic())))
         try:
             _poll(self.key, end, cancel)
-            self.key.request(action, lease=lease, request=target.request, **fields)
+            bounded(end, cancel, self.key.request, action, lease=lease, request=target.request, **fields)
         finally:
             try:
-                self.key.request("yield", lease=lease)
+                bounded(time.monotonic() + CLEANUP, None, self.key.request, "yield", lease=lease)
             except LabError as error:
                 # A complete PIN operation can outlast the two-second claim.
                 if error.code not in ("busy", "stale"):
@@ -217,6 +221,7 @@ class Locator:
             except (FileNotFoundError, ConnectionRefusedError, ConnectionResetError):
                 if not self.key._owned:
                     raise
+        remaining(end, cancel)
 
     def enter(self, pin: str, **options) -> None:
         self._act("enter-pin", {"pin": pin}, **options)
@@ -249,16 +254,18 @@ class Expect:
         last = "owner starting"
         previous = None
         while time.monotonic() - start < self.timeout:
-            _poll(key, start + self.timeout, self.cancel)
             try:
-                row = key.status()
+                _poll(key, start + self.timeout, self.cancel)
+                row = bounded(start + self.timeout, self.cancel, key.status)
                 if row.interfaces is not None and name in ("hid", "reader") and name not in row.interfaces:
                     raise LabError("unsupported", f"owner cannot observe {name}")
                 if getattr(row, name):
                     return
                 if row != previous:
-                    last = _observation(key, row)
+                    last = bounded(start + self.timeout, self.cancel, _observation, key, row)
                     previous = row
+            except TimeoutError:
+                break
             except (FileNotFoundError, ConnectionRefusedError):
                 if not key._owned:
                     raise LabError("lost", "lost control socket") from None

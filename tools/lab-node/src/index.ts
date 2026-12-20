@@ -37,6 +37,11 @@ export class RunError extends LabError {
   constructor(code: string, message: string, public results: Result[]) { super(code, message) }
 }
 
+function metadata(row: Record<string, unknown>) {
+  return typeof row?.kind === "string" && typeof row.message === "string"
+    && typeof row.seconds === "number" && Number.isFinite(row.seconds) && row.seconds >= 0
+}
+
 class Owner {
   child: ChildProcess
   done: Promise<number>
@@ -51,8 +56,14 @@ class Owner {
   }
 
   async cancel() {
-    if (!this.ended) this.child.kill("SIGTERM")
-    await this.done
+    if (this.ended) {
+      await this.done
+      return
+    }
+    this.child.kill("SIGTERM")
+    const timer = setTimeout(() => this.child.kill("SIGKILL"), 10000)
+    try { await this.done }
+    finally { clearTimeout(timer) }
   }
 }
 
@@ -65,7 +76,7 @@ export class Run {
     const signals = options.signal ? [options.signal] : []
     if (options.timeout !== undefined) signals.push(AbortSignal.timeout(options.timeout))
     const stop = AbortSignal.any(signals)
-    const interrupt = () => this.owner.child.kill("SIGTERM")
+    const interrupt = () => { void this.owner.cancel().catch(() => {}) }
     if (stop.aborted) interrupt()
     stop.addEventListener("abort", interrupt)
     let exit
@@ -78,18 +89,22 @@ export class Run {
       for (let i = 1; i <= this.repeat; ++i) {
         const path = join(root, String(i))
         const data = JSON.parse(await readFile(join(path, "result.json"), "utf8"))
-        if (data.backend !== this.backend || data.transport !== this.transport ||
-            data.round !== i || !Number.isInteger(data.code) || typeof data.kind !== "string")
+        if (!metadata(data) || data.stdout !== "stdout" || data.stderr !== "stderr" || data.backend !== this.backend || data.transport !== this.transport ||
+            data.round !== i || !Number.isInteger(data.code))
           throw new RunError("launcher", "invalid round", results)
         results.push({...data, stdout: await readFile(join(path, "stdout")), stderr: await readFile(join(path, "stderr"))})
       }
       const summary = JSON.parse(await readFile(join(root, "session.json"), "utf8"))
+      stop.throwIfAborted()
+      if (!metadata(summary) || !Number.isInteger(summary.status))
+        throw new RunError("launcher", "invalid session", results)
       if (summary.kind !== "client") throw new RunError(summary.kind, "session failed", results)
       const code = results.find(r => r.code)?.code ?? 0
       if (exit !== summary.status || exit !== (code < 0 ? 128 - code : code))
         throw new RunError("launcher", "inconsistent session outcome", results)
       return results
     } catch (e) {
+      stop.throwIfAborted()
       if (e instanceof RunError) throw e
       throw new RunError("launcher", "missing or incomplete reports", results)
     }

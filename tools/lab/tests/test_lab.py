@@ -5,6 +5,7 @@
 
 from contextlib import contextmanager
 from pathlib import Path
+import json
 import sys
 from types import SimpleNamespace
 
@@ -491,3 +492,28 @@ def test_hid_only_does_not_wait_for_pcsc_permissions(monkeypatch):
     assert not calls
     guest.prepare_reader(False, "hid", raw_usb=True)
     assert calls == ["usb"]
+
+
+def test_image_capabilities_precede_client_start(monkeypatch):
+    monkeypatch.setattr(container.platform, "machine", lambda: "arm64")
+    info = dict(arch="aarch64", api=1, version="2.2.0")
+    monkeypatch.setattr(container.subprocess, "check_output",
+                        lambda cmd, **kw: "sha256:test" if "inspect" in cmd else json.dumps(info))
+    assert container.verified_image("my-test", "") == "sha256:test"
+    for capability in ("trace-v1", "await-observer", "require-action", "guest-session"):
+        with pytest.raises(ValueError, match=capability):
+            container.verified_image("my-test", "", required={capability})
+        info.update(version="3.0.0-rc.2", capabilities=[capability])
+        assert container.verified_image("my-test", "", required={capability}) == "sha256:test"
+    info.update(api=True)
+    with pytest.raises(ValueError, match="incompatible"):
+        container.verified_image("my-test", "")
+
+
+def test_runtime_flags_request_their_capabilities():
+    flags = ["--control", "key", "--await-observer", "--require-action", "status",
+             "--trace", "on", "--results", "reports"]
+    request = lab.required_capabilities(lab.parse([*flags, "exec", "--", "true"]))
+    assert request == {"await-observer", "trace-v1", "require-action"}
+    assert request <= set(lab.RUNTIME_CAPABILITIES)
+    assert not lab.required_capabilities(lab.parse(["exec", "--", "true", "--trace"]))

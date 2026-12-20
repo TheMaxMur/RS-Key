@@ -22,7 +22,7 @@ import control
 import device
 import lab
 import results
-from rs_key_lab import LabError, Session, StaleRequest
+from rs_key_lab import LabError, RunError, Session, StaleRequest
 
 
 def test_attach_does_not_take_ownership():
@@ -236,3 +236,25 @@ def test_darwin_observer_has_control_before_parsing_the_guest_command(monkeypatc
             session.exec(["true"])
     cmd, = commands
     assert "--await-observer" in cmd and "/tmp/key/control" in cmd
+
+
+@pytest.mark.parametrize("bad", [None, "message", "code", "seconds", "stdout", "kind", "status"])
+def test_extensible_v1_reports(launch, bad):
+    examples = json.loads((Path(__file__).parents[1] / "contracts/examples.json").read_text())
+    job = launch(exit_code=125)
+    root = report(job, codes=(125,), status=125)
+    row, summary = examples["round"], examples["session"]
+    if bad == "message":
+        del row[bad]
+    elif bad == "status":
+        summary[bad] = True
+    elif bad:
+        row[bad] = {"code": True, "seconds": -1, "stdout": "other", "kind": 4}[bad]
+    (root / "1/result.json").write_text(json.dumps(row))
+    (root / "session.json").write_text(json.dumps(summary))
+    if bad:
+        with pytest.raises(RunError):
+            job.wait()
+    else:
+        result, = job.wait()
+        assert result.kind == "client" and result.code == 125 and result.stdout == b"saved"

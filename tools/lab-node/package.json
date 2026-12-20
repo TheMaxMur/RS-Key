@@ -1,7 +1,7 @@
 {
   "//": "SPDX-License-Identifier: AGPL-3.0-only | Copyright (C) 2026 RS-Key contributors",
   "name": "@rs-key/lab",
-  "version": "3.0.0-rc.1",
+  "version": "3.0.0-rc.2",
   "license": "AGPL-3.0-only",
   "type": "module",
   "files": ["dist"],

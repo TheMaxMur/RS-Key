@@ -4,7 +4,7 @@
 # Install and check Lab
 
 Choose one route. The examples on these pages use the checkout's Lab launcher,
-Python SDK 3.0.0rc1 and Control API v1. Check the version you actually have. A local checkout
+Python SDK 3.0.0rc2 and Control API v1. Check the version you actually have. A local checkout
 can be ahead of released images. In that case [run the checkout](checkout.md).
 
 | I have | Start with | What else do I need? |
@@ -34,7 +34,7 @@ docker run --rm ghcr.io/themaxmur/rs-key-lab doctor
 
 The first command prints JSON with the version, architecture and build
 hashes. The second checks local resources. On an arm64 build expect a line
-like `rs-key-lab 2.2.0 / aarch64 / QEMU TCG`. Neither runs your client.
+like `rs-key-lab 3.0.0-rc.2 / aarch64 / QEMU TCG`. Neither runs your client.
 
 For examples that use `rs-key-lab`, you can define this Bash or Zsh function in the
 current terminal for `exec`, `version` and `doctor`. It runs the image

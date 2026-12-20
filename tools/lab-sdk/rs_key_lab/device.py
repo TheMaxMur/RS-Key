@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass
 import base64
 import itertools
@@ -21,6 +22,31 @@ if TYPE_CHECKING:
 
 IDS = itertools.count(1)
 LIMIT = 65536
+MAX_IO = 420
+POLL = 0.1
+_BUDGET = ContextVar("lab_budget", default=(None, None))
+
+
+def remaining(end, cancel):
+    if cancel is not None and cancel.is_set():
+        raise LabError("cancelled", "operation cancelled")
+    seconds = end - time.monotonic()
+    if seconds <= 0:
+        raise TimeoutError("operation timed out")
+    return seconds
+
+
+def bounded(end, cancel, operation, *args, **kwargs):
+    # Carry the caller's deadline through status/prompt helpers without adding
+    # private fields to the extensible Control API request.
+    remaining(end, cancel)
+    token = _BUDGET.set((end, cancel))
+    try:
+        result = operation(*args, **kwargs)
+        remaining(end, cancel)
+        return result
+    finally:
+        _BUDGET.reset(token)
 
 
 class LabError(RuntimeError):
@@ -98,12 +124,28 @@ class Device:
         message = json.dumps(dict(v=1, id=identity, action=action, **fields)).encode() + b"\n"
         if len(message) > LIMIT:
             raise ProtocolError("size", "frame too large")
+        deadline, cancel = _BUDGET.get()
+        end = time.monotonic() + MAX_IO
+        if deadline is not None:
+            end = min(end, deadline)
         with socket.socket(socket.AF_UNIX) as sock:
-            sock.settimeout(420)
+            sock.settimeout(remaining(end, cancel))
             sock.connect(str(self.socket))
+            sock.settimeout(remaining(end, cancel))
             sock.sendall(message)
-            with sock.makefile("rb") as stream:
-                frame = stream.readline(LIMIT + 1)
+            frame = bytearray()
+            while len(frame) <= LIMIT:
+                left = remaining(end, cancel)
+                sock.settimeout(min(left, POLL) if cancel is not None else left)
+                try:
+                    chunk = sock.recv(LIMIT + 1 - len(frame))
+                except socket.timeout:
+                    remaining(end, cancel)
+                    continue
+                frame.extend(chunk)
+                if not chunk or b"\n" in chunk:
+                    break
+            remaining(end, cancel)
         if len(frame) > LIMIT or not frame.endswith(b"\n"):
             raise ProtocolError("frame", "truncated or oversized reply")
         try:
@@ -200,14 +242,15 @@ class Device:
             if self._running:
                 self._running()
             try:
-                status = self.status()
+                status = bounded(deadline, cancel, self.status)
                 if interface in ("hid", "reader") and status.interfaces is not None and interface not in status.interfaces:
                     raise LabError("unsupported", f"owner cannot observe {interface}")
                 if getattr(status, interface):
                     return status
-                self.events(status.session, status.seq, min(0.1 if cancel else 5, max(0, deadline - time.monotonic())))
+                bounded(deadline, cancel, self.events, status.session, status.seq,
+                        min(POLL if cancel else 5, remaining(deadline, cancel)))
             except (FileNotFoundError, ConnectionRefusedError):
-                time.sleep(0.05)
+                time.sleep(min(POLL, remaining(deadline, cancel)))
         raise TimeoutError(f"waiting for {interface}")
 
     def wait_for_touch(self, timeout: float = 180, *, cancel=None) -> str:
@@ -233,13 +276,13 @@ class Device:
             if self._running:
                 self._running()
             try:
-                prompt = self.prompt()
+                prompt = bounded(deadline, cancel, self.prompt)
                 if prompt and (kind is None or prompt.kind == kind):
                     return prompt
             except (FileNotFoundError, ConnectionRefusedError):
                 if not self._running:
                     raise
-            time.sleep(0.1)
+            time.sleep(min(POLL, remaining(deadline, cancel)))
         raise TimeoutError(f"waiting for {kind or 'a prompt'}")
 
     def enter_pin(self, request: str, pin: str) -> None:

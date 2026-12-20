@@ -27,7 +27,7 @@ your profile, transport, reader and client image one at a time.
 | PowerShell can start a guest but the test archive is missing | Check the current directory and Docker Desktop file sharing. Mount `tests.tar` read-only and use a separate writable directory for reports. |
 | Registry returns `denied` | Check access to the package and whether the tag is available. The guest has not started yet. Use a [local build](checkout.md) for an unpublished revision. |
 | Docker cannot find a matching platform | Check the launcher and image architectures. Select the corresponding Linux build. |
-| macOS rejects the runtime | Compare its `version` output with the launcher. Lab 2.2.0 expects API 1 and a matching Linux architecture. |
+| macOS rejects the runtime | Compare its `version` output with the launcher. Lab 3.0.0-rc.2 expects API 1 and a matching Linux architecture. |
 | Build missing while offline | Use the same backend, board, source and features to [populate the cache](builds.md). Mount the same cache for the offline invocation. |
 | Build works but restore fails | Check the selected build hash against the prepared manifest. Keep the original and prepare a fresh snapshot after a build change. |
 | Guest succeeds, image fails | Check platform, executable, entrypoint and arguments. Put dependencies into the image before starting the offline guest. |

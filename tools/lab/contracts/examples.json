@@ -12,8 +12,8 @@
              "actions":["enter-pin","deny"]},
   "error": {"code":"stale", "message":"no matching panel prompt"},
   "round": {"backend":"native", "transport":"usbip", "round":1, "kind":"client", "code":125,
-            "seconds":1.5, "stdout":"stdout", "stderr":"stderr", "message":""},
-  "session": {"kind":"client", "status":125, "message":"", "clock":"host", "seconds":1.5},
+            "future_field":true, "seconds":1.5, "stdout":"stdout", "stderr":"stderr", "message":""},
+  "session": {"kind":"client", "status":125, "message":"", "clock":"host", "future_field":true, "seconds":1.5},
   "trace": {"version":1, "backend":"native", "transport":"usbip", "clock":"monotonic-ms",
             "events":[{"ms":0,"event":"start"}, {"ms":1500,"event":"failed","code":125,"outcome":"client"}]}
 }
