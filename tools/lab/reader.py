@@ -133,3 +133,16 @@ def wait_for_reader(path, timeout=30, *, node=None):
             detail = "reader missing"
         time.sleep(0.25)
     raise TimeoutError(f"RS-Key PC/SC not ready ({detail}), check the CCID driver for 1209:f1d2")
+
+
+def discover(controller, *, keyboard=False):
+    for node in Path("/sys/class/hidraw").glob("hidraw*"):
+        try:
+            parent = usb_parent(node)
+            if not matches_bus(parent, controller):
+                continue
+            desc = (node / "device/report_descriptor").read_bytes()
+            if (b"\x05\x01\x09\x06" if keyboard else b"\x06\xd0\xf1") in desc:
+                yield "/dev/" + node.name
+        except FileNotFoundError:
+            continue

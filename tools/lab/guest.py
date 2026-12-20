@@ -14,20 +14,7 @@ import time
 import traceback
 
 import oci
-from reader import device_path, matches_bus, usb_parent, wait_for_reader, wait_removed
-
-
-def discover(controller, *, keyboard=False):
-    for node in Path("/sys/class/hidraw").glob("hidraw*"):
-        try:
-            parent = usb_parent(node)
-            if not matches_bus(parent, controller):
-                continue
-            desc = (node / "device/report_descriptor").read_bytes()
-            if (b"\x05\x01\x09\x06" if keyboard else b"\x06\xd0\xf1") in desc:
-                yield "/dev/" + node.name
-        except FileNotFoundError:
-            continue
+from reader import device_path, discover, usb_parent, wait_for_reader, wait_removed
 
 
 def prepare_link():

@@ -15,11 +15,10 @@ import sys
 import tempfile
 import time
 
-from device import Device, check_image, snapshot, storage
+from device import Device, snapshot, storage
 import machine
-import builds
+import configuration
 import preparation
-from profiles import Profile
 from results import Lost, record
 
 
@@ -301,26 +300,7 @@ def execute(args, resources):
         return 0
     backends = ("native", "picoem") if args.backend == "both" else (args.backend,)
     if args.command != "doctor" and (args.command != "device" or args.subject in ("serve", "export")):
-        profile = Profile.load(args)
-        if args.store and preparation.prepared(args.store):
-            raise ValueError("prepared state is immutable, use --restore")
-        if not args.profile:
-            profile = preparation.build_profile(args, profile)
-        restored = preparation.restored(args.restore, backends)
-        if restored:
-            if args.features is not None:
-                raise ValueError("prepared snapshots select their own features")
-            profile, original = restored
-        if args.image:
-            check_image(args.image)
-        resources = builds.resolve(args, resources, profile, backends)
-        if args.emulator:
-            from device import native_binary
-            native_binary(args.emulator, display=args.display)
-        if restored:
-            for name in backends:
-                if original[name].get("sha256") != args.builds[name].get("sha256"):
-                    raise ValueError(f"{name}: incompatible prepared build")
+        profile, resources, restored = configuration.select(args, resources, backends)
         if args.command == "prepare":
             preparation.prepare(resources, args, profile, backends, Path(args.subject), session)
             return 0
@@ -362,20 +342,8 @@ def execute(args, resources):
     code = 0
     with tempfile.TemporaryDirectory(prefix="rsk-") as directory:
         root = Path(directory)
-        store = args.store
-        if args.profile:
-            store = store or root / "store"
-            if store.exists() and any(store.iterdir()):
-                raise ValueError("profile needs a new, empty store")
-            if profile.settings:
-                preparation.prepare(resources, args, profile, backends, store, session)
-        if args.restore:
-            store = store or root / "store"
-            snapshot(args.restore, store)
-            if restored and preparation.restored(store, backends) != restored:
-                raise ValueError("prepared state changed during restore")
-        with storage(store) as state, archive(args, root) as image:
-            preparation.activate(state, profile, args)
+        with (configuration.writable(args, resources, profile, backends, root, session, restored) as state,
+              archive(args, root) as image):
             for backend in backends:
                 work = root / backend
                 work.mkdir(mode=0o700)

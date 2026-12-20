@@ -10,10 +10,7 @@ import time
 
 from device import clock_mode
 from link import read_reply
-
-
-class Lost(RuntimeError):
-    pass
+from state import Lost
 
 
 def copy_range(path, target, limits):

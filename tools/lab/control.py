@@ -19,12 +19,9 @@ import tempfile
 import threading
 import time
 
-from guest import discover
-from reader import usb_parent, wait_removed
+from reader import discover, usb_parent, wait_removed
 import rskey
-from link import GuestUSB
-from state import Fault
-from results import Lost
+from state import Fault, Lost
 
 
 def peer_port(listing, port):
@@ -190,7 +187,10 @@ class Control:
         self.restarting = device.restarting
         self.results = args.results
         self.persistent = args.command == "device"
-        self.guest = GuestUSB(device) if args.command in ("run", "exec", "guest", "shell") and args.repeat == 1 else None
+        self.guest = None
+        if args.command in ("run", "exec", "guest", "shell") and args.repeat == 1:
+            from link import GuestUSB
+            self.guest = GuestUSB(device)
         self.operations = threading.Lock()
         self.repeat = args.repeat
         self.step = 0

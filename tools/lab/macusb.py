@@ -11,7 +11,7 @@ import subprocess
 import time
 
 from reader import CDLL, readers, wait_for_reader, wait_removed
-from results import Lost
+from state import Lost
 
 
 DEFAULT_CLIENT = "/Applications/USBIP Client.app/Contents/MacOS/USBIPMac"

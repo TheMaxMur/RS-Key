@@ -9,6 +9,10 @@ import time
 import uuid
 
 
+class Lost(RuntimeError):
+    pass
+
+
 class Fault(RuntimeError):
     def __init__(self, code, message):
         super().__init__(message)
