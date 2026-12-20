@@ -1242,6 +1242,46 @@ def test_a_package_the_pattern_cannot_see_is_reported(tree, capsys):
     assert "a column that never exists" in said
 
 
+def test_display_board_inherits_the_declared_settings_and_applies_overrides(tree):
+    tree.edit("nix/firmware.nix", "  packages = {", """
+  displayBoard = newer:
+    { flashSize = "8M"; ledKind = "none"; }
+    // lib.optionalAttrs newer { tpChip = "second"; };
+  packages = {
+    panel = mkFirmware (displayBoard false // { name = "panel"; });
+    panel-next = mkFirmware (
+      displayBoard true // {
+        name = "panel-next";
+        flashSize = "16M";
+        cargoFlags = [ "--features" "screen" ];
+      }
+    );""")
+    packages = matrix_gate.packages(tree.root)
+    assert packages["panel"] == (frozenset(), dict(flashSize="8M", ledKind="none", trustzone="false"))
+    assert packages["panel-next"] == (
+        frozenset({"screen"}), dict(flashSize="16M", ledKind="none", tpChip="second", trustzone="false")
+    )
+
+
+@pytest.mark.parametrize("expr", ["displayBoard flag", "unknown true", "displayBoard false"])
+def test_a_display_call_the_reader_cannot_resolve_fails_the_row(tree, capsys, expr):
+    tree.edit("nix/firmware.nix", "  packages = {",
+              '  packages = {\n    extra = mkFirmware (' + expr + ' // { name = "extra"; });')
+    assert "mkFirmware" in red(tree, capsys)
+
+
+@pytest.mark.parametrize("setting,tail,reason", [
+    ("size", "", "must be literal strings"),
+    ('"8M"', " // extraSettings", "unsupported mkFirmware displayBoard"),
+])
+def test_unreadable_display_settings_make_the_matrix_fail(tree, capsys, setting, tail, reason):
+    tree.edit("nix/firmware.nix", "  packages = {", f"""
+  displayBoard = rev: {{ flashSize = {setting}; }} // lib.optionalAttrs rev {{ }};
+  packages = {{
+    panel = mkFirmware (displayBoard false // {{ name = "panel"; }}{tail});""")
+    assert reason in red(tree, capsys)
+
+
 def test_a_package_with_the_call_on_the_next_line_is_still_a_column(tree, capsys):
     """The green direction of the same rule: `attr =` / newline / `mkFirmware {`
     is how this very file already breaks two other bindings, and reading it as

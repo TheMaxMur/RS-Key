@@ -631,6 +631,26 @@ def test_a_no_touch_feature_under_another_name_is_refused(tree):
     assert only(tree.problems(), "would publish ['firmware-testing']")
 
 
+def test_display_board_settings_reach_the_manifest_and_the_release_check(tree):
+    tree.edit(NIX, "    firmware = mkFirmware { name = \"firmware\"; };", """
+    displayBoard = v2: { flashSize="8M"; }
+      // lib.optionalAttrs v2 { tpChip = "new"; };
+    firmware = mkFirmware (displayBoard true // { name = "firmware"; });""")
+    tree.regenerate()
+    assert tree.problems() == []
+    assert '`flashSize = "8M"`' in tree.region()
+    assert '`tpChip = "new"`' in tree.region()
+    tree.edit(NIX, 'tpChip = "new"', 'tpChip = "other"')
+    assert only(tree.problems(), "is not what the generator writes")
+
+
+def test_a_display_selector_that_is_not_literal_cannot_drop_a_package(tree):
+    tree.edit(NIX, "    firmware = mkFirmware { name = \"firmware\"; };",
+              '    firmware = mkFirmware (displayBoard rev // { name = "firmware"; });')
+    assert only(tree.problems(), "calls mkFirmware")
+    assert release_gate.run(tree.root) == 1
+
+
 def test_a_flavor_with_no_nix_package_is_refused(tree):
     tree.edit(NIX, "    firmware-fips = mkFirmware {", "    firmware-fipz = mkFirmware {")
     tree.regenerate()

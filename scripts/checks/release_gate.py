@@ -130,6 +130,7 @@ import tomllib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import claims_gate
+import firmware_packages
 import gate_lines
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -671,29 +672,12 @@ def flavor_loops(job: list[dict]) -> list[tuple[str, list[str]]]:
 
 
 def nix_packages(text: str) -> dict[str, dict[str, str]]:
-    """{package: its `mkFirmware` arguments} out of `nix/firmware.nix`.
-
-    Comments are cut first, so a package named only in the prose above the set —
-    and `nix/firmware.nix` names several — is not read as one that exists.
-    """
-    code = re.sub(r"(?m)^\s*#.*$", "", text)
-    head = re.compile(r"^    (?P<name>[\w-]+) = mkFirmware \{", re.M)
-    arg = re.compile(r'(?P<key>\w+) = (?P<value>"[^"]*"|\[[^\]]*\])\s*;')
-    out = {}
-    for found in head.finditer(code):
-        body, depth, index = None, 0, found.end() - 1
-        while index < len(code):
-            depth += (code[index] == "{") - (code[index] == "}")
-            if depth == 0:
-                body = code[found.end() - 1 : index]
-                break
-            index += 1
-        if body is None:
-            continue
-        out[found["name"]] = {
-            a["key"]: " ".join(a["value"].split()) for a in arg.finditer(body)
-        }
-    return out
+    """Keep Nix quoting for the release manifest."""
+    arg = re.compile(r'(?P<key>\w+)\s*=\s*(?P<value>"[^"]*"|\[[^\]]*\])\s*;')
+    return {
+        name: {a["key"]: " ".join(a["value"].split()) for a in arg.finditer(body)}
+        for name, body in firmware_packages.blocks(text)
+    }
 
 
 def selection(args: dict[str, str]) -> str:
@@ -1549,7 +1533,10 @@ def audit(
     flavor_floor: int = FLAVOR_FLOOR,
 ):
     findings: list[str] = []
-    job, packages, loops, built = read(root)
+    try:
+        job, packages, loops, built = read(root)
+    except ValueError as error:
+        return [str(error)], ""
     check_parser_complete(root, findings)
     check_caller_steps(root, findings)
     check_job(root, findings)
