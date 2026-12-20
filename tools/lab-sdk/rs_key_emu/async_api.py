@@ -18,7 +18,10 @@ from .waits import expect as checking
 async def _call(fn, *args, interrupt=None, **kwargs):
     task = asyncio.create_task(asyncio.to_thread(fn, *args, **kwargs))
     try:
-        return await asyncio.shield(task)
+        # Keep the worker alive for cleanup without shield reporting its expected
+        # cancellation error to the event loop before we collect it.
+        await asyncio.wait((task,))
+        return task.result()
     except asyncio.CancelledError:
         if interrupt:
             await asyncio.to_thread(interrupt)

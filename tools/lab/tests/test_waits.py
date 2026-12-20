@@ -319,13 +319,17 @@ def test_async_late_event_and_blocked_socket(owner, monkeypatch):
         with pytest.raises(TimeoutError):
             await remote.wait("hid", timeout=0.05)
         assert time.monotonic() - start < 0.45
+        unhandled = []
+        asyncio.get_running_loop().set_exception_handler(lambda loop, context: unhandled.append(context["message"]))
         task = asyncio.create_task(remote.wait("hid"))
         await asyncio.sleep(0.03)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await asyncio.wait_for(task, 0.4)
+        assert not unhandled
 
     asyncio.run(run())
+
 
 def test_async_environment_and_scheduled_action(owner, monkeypatch):
     import asyncio
