@@ -548,3 +548,34 @@ fn a_guided_repeat_checks_prerequisites_and_observes_without_sending_input() {
     app.ok(&["restore", "--name", "one"]);
     app.fails(&follow, "observed");
 }
+
+#[test]
+#[cfg(unix)]
+fn offline_doctor_detects_an_empty_cargo_home_without_building_a_key() {
+    let app = Labless::new();
+    let out = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+        .current_dir(app.0.path())
+        .env("CARGO_HOME", app.0.path().join("cargo"))
+        .args([
+            "doctor",
+            "--build",
+            "--offline",
+            "--export-only",
+            "--json",
+            "--backend",
+            "native",
+            "--cache",
+            "device-cache",
+            "--features",
+            "strict-up",
+        ])
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    let row: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        row["backends"]["native"]["dependencies"], "unavailable",
+        "{row}"
+    );
+    assert!(!app.0.path().join("device-cache").exists());
+}

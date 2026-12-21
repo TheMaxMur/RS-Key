@@ -445,7 +445,7 @@ fn resolve_build(
             } else if let Some(src) = source {
                 json!(src.revision)
             } else {
-                cache::source_reference(args, rev)?["revision"].clone()
+                cache::pinned_revision(args, rev, plan)?
             };
             ensure!(
                 pinned == plan["revision"],

@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Check offline Cargo dependencies for each device build and preserve
+  the original revision for a pinned build when a branch moves.
+
 - Wait for a virtual PC/SC reader to leave the system before reconnecting.
   Set `RSK_EMU_MACUSBIP` for a nonstandard MacUSBIP installation.
 

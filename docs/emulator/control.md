@@ -128,8 +128,10 @@ environment without installing Nix or Docker.
 `doctor --backend native --json` checks launch readiness. Add `--build`
 for tool versions and source availability. Read `run_ready`,
 `artifact_ready`, `build_ready` and `issues` under `backends.native`.
-The exit code reflects the requested check. A toolchain check alone
-cannot guarantee that all crates are available or the final link succeeds.
+The exit code reflects the requested check. With `--build --offline`, the emulator also resolves the selected Cargo
+dependencies in a temporary directory. Inspect `dependencies` for
+`resolved`, `unavailable` or `not_checked`. Resolution does not compile
+the code or exercise the final link.
 Use `--export-only` when another machine will import the USB device.
 
 ### Choose the device code

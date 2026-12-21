@@ -11,7 +11,8 @@ pub(in crate::app) fn check(args: &NewKey, local: Option<&Path>, build: bool) ->
     row["native_protocol"] = json!(crate::native_info::PROTOCOL);
     row["bundled_revision"] = json!(source::REVISION);
     row["source_hash"] = json!(source::BUILTIN);
-    row["bootrom"] = json!(!ROM.is_empty());
+    let bootrom = !ROM.is_empty() || rp2350_emu::load_pinned_silicon_bootrom().is_ok();
+    row["bootrom"] = json!(bootrom);
     let mut ok = true;
     for backend in [Backend::Native, Backend::Picoem] {
         if args.backend != Backend::Both && args.backend != backend {
@@ -19,14 +20,14 @@ pub(in crate::app) fn check(args: &NewKey, local: Option<&Path>, build: bool) ->
         }
         let mut key = args.clone();
         key.backend = backend;
-        let result = inspect(&key, local, build, row["host"] == true);
+        let result = inspect(&key, local, build, row["host"] == true, bootrom);
         ok &= result[if build { "build_ready" } else { "run_ready" }] == true;
         row["backends"][backend.name()] = result;
     }
     row["ok"] = json!(ok);
     (row, ok)
 }
-fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool) -> Value {
+fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom: bool) -> Value {
     let mut issues = vec![];
     let mut tools = json!({});
     let mut plan = Value::Null;
@@ -41,6 +42,13 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool) -> Value
             false
         }
     };
+    let boot = bootrom || key.backend != Backend::Picoem;
+    if !boot {
+        issue(
+            "missing_bootrom",
+            "Use an emulator package with the picoem bootrom".into(),
+        );
+    }
     let usb =
         key.export_only || key.usbredir.is_some() && cfg!(unix) || host && key.usbredir.is_none();
     if !usb {
@@ -50,6 +58,7 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool) -> Value
         )
     }
     let mut ready = true;
+    let mut features = Vec::new();
     let origin = match load(key) {
         Ok(mut profile) => {
             if let Err(e) = settings(&mut profile, None, true) {
@@ -61,9 +70,12 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool) -> Value
                 .as_deref()
                 .map(|list| list.split(',').map(str::to_owned).collect::<Vec<_>>());
             let flags = requested.as_ref().or(profile.build.features.as_ref());
+            features = flags.cloned().unwrap_or_default();
             if requested.is_some() && profile.build.features.is_some()
                 || flags.is_some_and(|f| cache::effective(f).is_err())
                 || (key.backend == Backend::Picoem && profile.usb.serial.is_some())
+                || profile.usb.validate().is_err()
+                || key.wait_pcsc && !profile.usb.has("ccid")
                 || profile.build.board.as_deref().is_some_and(|s| {
                     s != "default"
                         && s != DISPLAY
@@ -76,6 +88,16 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool) -> Value
                     "incompatible",
                     "Check build.board, build.features and usb.serial for this backend".into(),
                 );
+            }
+            if key.backend == Backend::Picoem
+                && (key.board.as_deref() == Some("display")
+                    || profile
+                        .build
+                        .board
+                        .as_deref()
+                        .is_some_and(|s| s != "default"))
+            {
+                features.push("display".into());
             }
             if let Some(path) = local {
                 if !path.join("tools/emu/native/Cargo.toml").is_file()
@@ -157,9 +179,55 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool) -> Value
         );
         ready = false;
     }
-    json!({"run_ready":runtime&&usb,"artifact_ready":runtime,"build_ready":build.then_some(ready),
+    let mut dependencies = "not_checked";
+    if ready && build && key.offline {
+        match offline_dependencies(key, local, &features) {
+            Ok(()) => dependencies = "resolved",
+            Err(e) => {
+                ready = false;
+                dependencies = "unavailable";
+                issue(
+                    "offline_dependencies",
+                    format!("Check the local source and Cargo cache: {e:#}"),
+                );
+            }
+        }
+    }
+    json!({"run_ready":runtime&&usb&&boot,"artifact_ready":runtime,"build_ready":build.then_some(ready),
         "source":origin,"target":compiler::target(key.backend),"tools":tools,"build":plan,
-        "offline":key.offline,"dependencies":"not_checked","issues":issues})
+        "offline":key.offline,"dependencies":dependencies,"issues":issues})
+}
+
+// Resolve the lock offline in a private copy. Run Cargo outside that copy so
+// the supplied tree cannot select a rustc wrapper through .cargo/config.toml.
+fn offline_dependencies(key: &NewKey, local: Option<&Path>, features: &[String]) -> Result<()> {
+    let tmp = store::temporary().tempdir()?;
+    let profile = load(key)?;
+    let mut check = key.clone();
+    if local.is_some() || profile.build.revision.is_none() {
+        check.cache = Some(tmp.path().to_owned());
+    }
+    let src = source::obtain(&check, local, profile.build.revision.as_deref())?;
+    let mut cmd = compiler::cargo(key, tmp.path(), "tree");
+    let manifest = match key.backend {
+        Backend::Native => "tools/emu/native/Cargo.toml",
+        Backend::Picoem => "firmware/Cargo.toml",
+        Backend::Both => bail!("choose a single backend"),
+    };
+    cmd.arg("--manifest-path")
+        .arg(src.dir.path().join(manifest))
+        .arg("--frozen")
+        .args(["--depth", "0", "--features", &features.join(",")]);
+    if key.backend == Backend::Picoem {
+        cmd.args(["--target", compiler::target(key.backend)]);
+    }
+    let out = cmd.output()?;
+    ensure!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    Ok(())
 }
 pub(in crate::app) fn show(data: &Value) {
     println!(
@@ -195,5 +263,5 @@ pub(in crate::app) fn show(data: &Value) {
             }
         }
     }
-    println!("Dependency availability is confirmed by the build.");
+    println!("Use --build --offline to check local Cargo dependency resolution.");
 }

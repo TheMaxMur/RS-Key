@@ -53,3 +53,35 @@ fn refs_are_data_and_cannot_override_git_options() {
         assert!(source::validate(name).is_err())
     }
 }
+
+#[test]
+fn moving_a_branch_preserves_the_original_profile_for_an_exact_build() {
+    let root = tempfile::tempdir().unwrap();
+    let cli = Cli::try_parse_from(["rsk-emu", "start", "--cache", root.path().to_str().unwrap()])
+        .unwrap();
+    let Some(Cmd::Start(key)) = cli.cmd else {
+        panic!("start")
+    };
+    store::private(&root.path().join("sources")).unwrap();
+    let mut src = source::Sources {
+        dir: tempfile::tempdir().unwrap(),
+        hash: "a".repeat(64),
+        origin: "local",
+        revision: "1".repeat(40),
+        modified: Some(false),
+    };
+    let original = json!({"revision":src.revision,"source_hash":src.hash});
+    pin(&key, "develop", &src).unwrap();
+    src.revision = "2".repeat(40);
+    src.hash = "b".repeat(64);
+    pin(&key, "develop", &src).unwrap();
+    assert_eq!(
+        source_reference(&key, "develop").unwrap()["revision"],
+        src.revision
+    );
+    assert_eq!(
+        pinned_revision(&key, "develop", &original).unwrap(),
+        original["revision"]
+    );
+    assert!(pinned_revision(&key, "main", &original).is_err());
+}

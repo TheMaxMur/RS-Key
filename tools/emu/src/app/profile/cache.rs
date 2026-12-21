@@ -150,6 +150,26 @@ fn entries(root: &Path) -> Result<Vec<PathBuf>> {
 fn reference(root: &Path, rev: &str) -> PathBuf {
     root.join("sources").join(hash(&json!(rev)))
 }
+fn previous(root: &Path, rev: &str, plan: &Value) -> PathBuf {
+    root.join("sources")
+        .join(hash(&json!([rev, plan["revision"], plan["source_hash"]])))
+}
+
+pub(super) fn pinned_revision(args: &NewKey, rev: &str, plan: &Value) -> Result<Value> {
+    let path = previous(&cache_dir(args)?, rev, plan);
+    if path.try_exists()? {
+        let saved = store::read(&path)?;
+        ensure!(
+            saved["requested"] == rev
+                && saved["revision"] == plan["revision"]
+                && saved["source_hash"] == plan["source_hash"],
+            "invalid revision history"
+        );
+        return Ok(saved["revision"].clone());
+    }
+    Ok(source_reference(args, rev)?["revision"].clone())
+}
+
 pub fn source_reference(args: &NewKey, rev: &str) -> Result<Value> {
     let info = store::read(&reference(&cache_dir(args)?, rev))
         .context("revision missing offline, run rsk-emu build --revision first")?;
@@ -275,18 +295,20 @@ pub(super) fn pin(args: &NewKey, requested: &str, src: &source::Sources) -> Resu
     let path = reference(&root, requested);
     let mut tmp = tempfile::NamedTempFile::new_in(root.join("sources"))?;
     if let Ok(old) = store::read(&path)
-        && old["revision"] != src.revision
+        && (old["revision"] != src.revision || old["source_hash"] != src.hash)
     {
         eprintln!(
-            "{requested} moved from {} to {}",
-            old["revision"], src.revision
+            "{requested} moved from {} ({}) to {} ({})",
+            old["revision"], old["source_hash"], src.revision, src.hash
         );
     }
-    write!(
-        tmp,
-        "{}",
-        json!({"requested":requested,"revision":src.revision,"source_hash":src.hash,"origin":src.origin,"modified":src.modified})
-    )?;
+    let entry = json!({"requested":requested,"revision":src.revision,"source_hash":src.hash,"origin":src.origin,"modified":src.modified});
+    write!(tmp, "{entry}")?;
+    // Record the association before advancing the branch. An explicit build
+    // ID can still satisfy the original profile after a later checkout.
+    let mut history = tempfile::NamedTempFile::new_in(root.join("sources"))?;
+    write!(history, "{entry}")?;
+    history.persist(previous(&root, requested, &entry))?;
     tmp.persist(path)?;
     Ok(())
 }
