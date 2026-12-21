@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Wait for a virtual PC/SC reader to leave the system before reconnecting.
+  Set `RSK_EMU_MACUSBIP` for a nonstandard MacUSBIP installation.
+
 - Preview device reproduction with `reproduce --check-only`. Use `step`
   to mark application actions and `follow` to check a live repeat.
 

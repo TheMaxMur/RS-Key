@@ -104,7 +104,20 @@ impl Host {
         Ok(())
     }
     pub fn close(&mut self) -> Result<()> {
-        self.link.close()
+        self.link.close()?;
+        // PC/SC can retain the reader after the USB controller disappears.
+        // A reconnect must not include our old name among unrelated readers.
+        if let Some(reader) = self.ports.reader.take() {
+            let end = Instant::now() + Duration::from_secs(8);
+            while readers()?.iter().any(|r| r.to_string_lossy() == reader) {
+                ensure!(
+                    Instant::now() < end,
+                    "PC/SC reader still present after USB detach"
+                );
+                sleep(Duration::from_millis(50));
+            }
+        }
+        Ok(())
     }
 }
 impl Drop for Host {

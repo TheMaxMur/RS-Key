@@ -118,7 +118,10 @@ impl Engine {
                 }
             }
         });
-        let (tx, output) = mpsc::sync_channel(2);
+        // A fast factory worker can send its handshake and both endpoints
+        // before the owner has read a single line.
+        const STARTUP_LINES: usize = 3;
+        let (tx, output) = mpsc::sync_channel(STARTUP_LINES);
         let (ev, events) = mpsc::sync_channel(256);
         let event_sender = ev.clone();
         let (reply, bus) = mpsc::sync_channel(256);

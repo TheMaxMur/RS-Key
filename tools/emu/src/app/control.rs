@@ -210,11 +210,9 @@ impl Owner {
     }
     fn disconnect(&mut self) -> Result<()> {
         self.release()?;
-        if let Some(mut host) = self.host.take() {
-            host.close()?;
-        }
+        let result = self.host.take().map(|mut host| host.close()).transpose();
         self.connection(false);
-        Ok(())
+        result.map(|_| ())
     }
     fn release(&mut self) -> Result<()> {
         self.lease = None;

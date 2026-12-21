@@ -6,12 +6,10 @@ use plist::{Dictionary, Value as Plist};
 use std::process::Child;
 
 fn program() -> PathBuf {
-    std::env::var_os("RSK_EMU_MACUSBIP")
-        .or_else(|| std::env::var_os("RSK_LAB_MACUSBIP"))
-        .map_or_else(
-            || PathBuf::from("/Applications/USBIP Client.app/Contents/MacOS/USBIPMac"),
-            PathBuf::from,
-        )
+    std::env::var_os("RSK_EMU_MACUSBIP").map_or_else(
+        || PathBuf::from("/Applications/USBIP Client.app/Contents/MacOS/USBIPMac"),
+        PathBuf::from,
+    )
 }
 pub fn available() -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
