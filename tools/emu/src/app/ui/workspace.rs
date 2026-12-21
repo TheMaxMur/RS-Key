@@ -113,7 +113,15 @@ fn toolbar(ui: &mut Ui, d: &mut Device, r: Rect) {
         } else {
             "detached"
         };
-        let desc = if x < 530. {
+        let desc = if !d.active() {
+            format!(
+                "{}   ·   {}   ·   {}   ·   Last attachment {}",
+                backend(s),
+                board(s),
+                transport(s),
+                value(&s["attachment"])
+            )
+        } else if x < 530. {
             let mode = if auto.is_empty() {
                 board(s)
             } else {
@@ -348,7 +356,9 @@ fn display(ui: &mut Ui, d: &mut Device, r: Rect) {
 fn gestures(ui: &mut Ui, d: &mut Device, r: Rect) {
     header(ui, row(r, 0., 40.), "Physical button");
     let a = inset(r, 16.);
-    if session::enabled(&d.status, "button") {
+    if !d.active() {
+        label(ui, row(a, 50., 30.), "Button unavailable", body(), SUB);
+    } else if session::enabled(&d.status, "button") {
         label(ui, row(a, 50., 30.), "Button gestures", body(), SUB);
         for (i, (name, gesture)) in [("Click", "click"), ("Hold", "hold")]
             .into_iter()
@@ -475,7 +485,18 @@ pub(super) fn show(ui: &mut Ui, d: &mut Device, r: Rect) {
     match d.tab {
         Tab::Workspace => workspace(&mut page, d, a),
         Tab::Events => d.inspector.show(&mut page),
-        Tab::Build => metadata::show(&mut page, &d.status, a),
+        Tab::Build => {
+            if d.active() {
+                metadata::show(&mut page, &d.status, a);
+            } else {
+                warning(
+                    &mut page,
+                    row(a, 0., 28.),
+                    "Last known device and build information",
+                );
+                metadata::show(&mut page, &d.status, below(a, 28.));
+            }
+        }
         Tab::Tests => tests_tab::show(&mut page, d, a),
     }
     if let Some(item) = d.confirm {

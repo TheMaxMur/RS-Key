@@ -31,6 +31,17 @@ fn progress(d: &Device) -> String {
     }
 }
 pub(super) fn compact(ui: &mut Ui, d: &mut Device, r: Rect) {
+    if !d.active() {
+        header(ui, row(r, 0., 40.), "Tests & recordings");
+        label(
+            ui,
+            inset(row(r, 50., 32.), 16.),
+            "Requires a running key.",
+            body(),
+            SUB,
+        );
+        return;
+    }
     header(ui, row(r, 0., 40.), "Tests & recordings");
     let r = inset(below(r, 40.), 16.);
     let stacked = r.width() < 624.;
@@ -261,6 +272,17 @@ fn reconnect_pane(ui: &mut Ui, d: &mut Device, r: Rect) {
     }
 }
 pub(super) fn show(ui: &mut Ui, d: &mut Device, r: Rect) {
+    if !d.active() {
+        header(ui, row(r, 0., 40.), "Tests & recordings");
+        label(
+            ui,
+            inset(row(r, 50., 32.), 16.),
+            "Requires a running key.",
+            body(),
+            SUB,
+        );
+        return;
+    }
     let half = r.width() / 2.;
     let a = cell(r, 0., half);
     recording_pane(ui, d, a);
