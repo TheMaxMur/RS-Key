@@ -3,6 +3,51 @@
 
 use super::*;
 
+#[cfg(unix)]
+fn output(code: i32) -> std::io::Result<std::process::Output> {
+    use std::os::unix::process::ExitStatusExt;
+    Ok(std::process::Output {
+        status: std::process::ExitStatus::from_raw(code << 8),
+        stdout: vec![],
+        stderr: vec![],
+    })
+}
+
+#[cfg(unix)]
+#[test]
+fn temporary_vhci_inventory_failure_does_not_drop_the_owner() {
+    let mut replies = [1, 1, 0].into_iter();
+    let mut delays = vec![];
+    let report = linux_output(
+        &["port"],
+        || output(replies.next().unwrap()),
+        |d| delays.push(d),
+    )
+    .unwrap();
+    assert!(report.status.success());
+    assert_eq!(delays.len(), 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn failed_port_queries_are_bounded_and_mutations_are_never_replayed() {
+    for args in [&["attach", "-r"][..], &["detach", "-p"], &["version"]] {
+        let report = linux_output(args, || output(1), |_| panic!("unexpected retry")).unwrap();
+        assert!(!report.status.success());
+    }
+    let mut elapsed = Duration::ZERO;
+    let report = linux_output(&["port"], || output(1), |d| elapsed += d).unwrap();
+    assert!(!report.status.success());
+    assert!(elapsed > Duration::ZERO && elapsed < Duration::from_secs(2));
+    let err = linux_output(
+        &["port"],
+        || Err(std::io::ErrorKind::NotFound.into()),
+        |_| panic!("missing usbip"),
+    )
+    .unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
+}
+
 #[test]
 fn observed_ports_follow_the_host_readiness_policy() {
     let card = Usb {

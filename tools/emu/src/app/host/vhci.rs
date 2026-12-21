@@ -54,11 +54,17 @@ impl Link {
             }
             cmd
         };
-        let out = cmd.args(args).output()?;
+        cmd.args(args);
+        #[cfg(target_os = "linux")]
+        let out = linux_output(args, || cmd.output(), sleep)?;
+        #[cfg(windows)]
+        let out = cmd.output()?;
         ensure!(
             out.status.success(),
-            "USB/IP {} failed, check driver and permissions",
-            args[0]
+            "USB/IP {} failed ({}): {}",
+            args[0],
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
         );
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     }

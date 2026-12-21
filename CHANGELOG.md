@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Keep Linux virtual keys connected across temporary USB/IP inventory
+  failures. Report the client error if the controller stays unavailable.
+
 - Check offline Cargo dependencies for each device build and preserve
   the original revision for a pinned build when a branch moves.
 

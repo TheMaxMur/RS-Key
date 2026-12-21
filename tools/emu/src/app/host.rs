@@ -49,6 +49,28 @@ pub fn doctor() -> Value {
     "native":true,"picoem":!profile::ELF.is_empty(),"display_image":!profile::SCREEN.is_empty(),
     "host":check.is_ok(),"diagnosis":check.err().map(|e|e.to_string())})
 }
+
+// Linux enumerates every VHCI port for a single lookup. A device arriving
+// on any port can interrupt that snapshot. Never replay a state change.
+#[cfg(any(target_os = "linux", all(unix, test)))]
+fn linux_output(
+    args: &[&str],
+    mut run: impl FnMut() -> std::io::Result<std::process::Output>,
+    mut pause: impl FnMut(Duration),
+) -> std::io::Result<std::process::Output> {
+    let mut out = run()?;
+    if args == ["port"] {
+        for delay in [50, 100, 200, 400, 800] {
+            if out.status.success() {
+                break;
+            }
+            pause(Duration::from_millis(delay));
+            out = run()?;
+        }
+    }
+    Ok(out)
+}
+
 fn readers() -> Result<Vec<std::ffi::CString>> {
     let context = pcsc::Context::establish(pcsc::Scope::System).context("PC/SC unavailable")?;
     Ok(context.list_readers_owned()?)

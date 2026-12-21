@@ -95,6 +95,12 @@ ID. On the button board look for `ready` and `hid`. Add `--wait-pcsc` at
 startup to wait for the matching card reader. For a display, control is
 available early so you can finish setup before the host sees the key.
 
+On Linux, `usbip port` reads the whole controller. If another key is
+connecting, the inventory can briefly fail. The emulator waits up to
+1.55 seconds between retries in total. It checks the exporter again
+before detaching a port. A failed lookup never repeats an attach,
+detach or key press.
+
 Run your application normally. While it waits for presence, run
 `rsk-emu touch`. Repeat when the next request appears. To unplug the key,
 plug it back in and finish the session, use
