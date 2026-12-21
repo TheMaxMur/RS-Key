@@ -38,6 +38,15 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Wake the native panel worker on demand. Sample the picoem display bus
+  less often during reset and between transfers. Keep single-cycle
+  sampling while the LCD receives data.
+- Keep desktop display reads separate from SDK frame transfers. Reject
+  gestures bound to a prompt that has changed.
+- Organize the emulator window around individual keys. Inspect the live
+  framebuffer, follow event changes, compare build metadata and run
+  reconnect tests. Open recordings in a separate read-only view.
+
 - Keep desktop and SDK display reads responsive when the native board
   takes a full polling interval to produce a frame.
 - Wait for a denied display prompt to close before returning from

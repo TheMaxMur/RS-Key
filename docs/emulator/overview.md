@@ -35,20 +35,42 @@ If your host lacks a USB/IP client, [export the key to your VM](control.md#exter
    application bundle. On Windows double-click `rsk-emu.exe`.
 2. Select **Check USB client** in the sidebar. If setup is incomplete,
    install the client for your OS and check again.
-3. Choose **Native**. Leave the profile, secrets, store and restore fields
+3. Click **New key** and choose **Native**. Leave the profile, secrets, store and restore fields
    empty. Click **Start key** and wait for **Connected**.
 4. Register a security key in your test application. When **User presence
    requested** appears in the emulator, select **Confirm**. Sign in with
    the new registration and confirm again. To test refusal on a native
    button key, start another request and choose **Deny**.
 5. Use **Disconnect** to simulate unplugging the device and **Connect**
-   to bring it back. **Stop** ends the key. Closing the window leaves
+   to bring it back. **Actions → Stop** ends the key. Closing the window leaves
    the key running. Reopen the emulator and select it in the sidebar.
 
 For a firmware run, create a new key and select **Picoem**. This boots a
 combined firmware image on an emulated RP2350. Allow extra startup time.
 For either backend, choose **Touchscreen board** to complete setup on the
-emulated display. USB can appear after the first setup screen.
+emulated display. USB can appear after the first setup screen. Click or
+hold on the actual firmware screen. The **Wake** button wakes a sleeping
+display. Choose **Enable physical button gestures** on a button-only board
+to send a click or hold outside a pending request.
+
+To compare two keys, keep the first one running and start a second key
+with a different name. The sidebar identifies which one needs input.
+Select it to see its pending request above the tabs. Each key remembers
+its tab and selected event.
+
+| Tab | What to look for |
+|---|---|
+| Workspace | Operate the key and click an event to see which fields changed. |
+| Events | Filter by event, request or iteration. Select a row to pause live updates to the selection. **Latest** follows the newest match. |
+| Device & build | Check the board, interfaces and revision. Click a value to copy it in full. On macOS, the two HID IDs identify separate FIDO and OTP registry entries. |
+| Tests & recordings | Save the session or run a [reconnect test](control.md#record-a-device-session). |
+
+Choose **Restart** to power-cycle a key while keeping its stored data.
+For a temporary key, **Actions → Restore initial state** discards changes
+and returns to the starting state. Both actions interrupt USB.
+
+You can enter paths directly. On Linux, **Browse** uses Zenity or KDialog
+when installed. On macOS and Windows it opens a system file or folder picker.
 
 Use **Create profile** to set test values or **Edit a copy** to import the
 profile path in the form. Save the copy under a new filename. The

@@ -78,7 +78,7 @@ In the window, choose **Create profile** or enter a TOML path and choose
 **Edit a copy**. Pick a board and open **USB identity and interfaces**
 to set the IDs and channels. **Device presence timeout** controls how
 long the key waits for confirmation. Set the automatic response delay
-separately in **New security key**. **Save and select** writes a new file.
+separately under **New key → Interaction & USB**. **Save and select** writes a new file.
 Use **Preview profile** to check the board, interfaces and configured
 applications without revealing any PINs or reading the secrets file.
 
@@ -118,7 +118,7 @@ version = 1
 features = ["strict-up"]
 ```
 
-In the window, open **Device version and build** to choose a revision
+In the window, open **Device version & build** to choose a revision
 or local checkout, check dependencies and build. In a terminal, run
 
 ```sh
@@ -317,10 +317,21 @@ framing. Keep the path private. An attached controller can operate the
 same key without importing USB twice. Run
 `rsk-emu stop --control control/key` when finished.
 
+For `press` and `button`, pass the observed `session`, `attachment` and
+`request` to bind input to the state you saw. A JSON `null` request means
+there must be no pending prompt. An omitted request leaves the gesture
+independent of a prompt. A changed identity returns `stale`. Read the new
+state before deciding what to do. The desktop uses a separate `preview`
+buffer for chunked `frame` reads so it can stay open alongside the SDK.
+
 ## Record a device session
 
 Start with `rsk-emu start --record reports` or use `rsk-emu record reports`
-on an existing key. In the window enter a directory and click **Record**.
+on an existing key. In **Tests & recordings**, choose a report directory
+and click **Start recording**. Click **Finish recording** before opening
+the saved trace. To measure reconnects in the same tab, set the cycle
+count, interval in milliseconds and time limit in seconds. Click
+**Run reconnect test**. **Cancel reconnects** interrupts an active series.
 Use `rsk-emu inspect` to see recent events and the pending prompt.
 Run your application in the usual way. For a reconnect stress test run
 
@@ -349,11 +360,13 @@ times include the wait for input. A prompt already open when recording
 starts has no measured start. Check `unmatched_ends`, `open_requests`
 and `first_failure` in the summary before interpreting the timings.
 
-In the desktop window, enter a report directory, JSON file or ZIP and
-choose **Open recording**. Use **Previous**, **Next** or the slider to
-inspect a transition. **Latest** follows new events in a live session.
-The window keeps 512 recent events. A gap means the owner no longer
-had every event when the window caught up. Use **Record** for a longer
+Choose **Open recording** in the sidebar and enter a report directory,
+JSON file or ZIP. The recording opens read-only. Use **Previous**, **Next**
+or the slider to inspect a transition. **Copy JSON** copies the selected
+event. Select a live key in the sidebar to return to its controls.
+
+The live window keeps 512 recent events per key. A gap means the owner no longer
+had every event when the window caught up. Use **Start recording** for a longer
 history. The offline HTML also offers event type, iteration and zoom
 controls.
 

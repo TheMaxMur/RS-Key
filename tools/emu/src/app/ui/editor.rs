@@ -14,6 +14,7 @@ pub(super) struct Editor {
     data: Value,
     destination: String,
     error: String,
+    saving: Option<Job<String>>,
 }
 
 impl Editor {
@@ -27,6 +28,7 @@ impl Editor {
             data,
             destination: String::new(),
             error: String::new(),
+            saving: None,
         })
     }
     pub fn preview(&self) -> Preview {
@@ -120,12 +122,23 @@ impl Editor {
     }
     pub fn show(&mut self, ctx: &egui::Context, selected: &mut String) -> bool {
         let mut open = true;
-        let mut close = false;
+        if let Some(result) = Job::take(&mut self.saving) {
+            match result {
+                Ok(file) => {
+                    *selected = file;
+                    return false;
+                }
+                Err(e) => self.error = format!("{e:#}"),
+            }
+        }
         egui::Window::new("Key profile")
             .open(&mut open)
             .collapsible(false)
             .vscroll(true)
             .show(ctx, |ui| {
+                if self.saving.is_some() {
+                    ui.disable();
+                }
                 hardware::show(ui, &mut self.data);
                 let mut revision = self.data["build"]["revision"]
                     .as_str()
@@ -221,18 +234,21 @@ impl Editor {
                         )
                         .clicked()
                     {
-                        match self.save() {
-                            Ok(()) => {
-                                selected.clone_from(&self.destination);
-                                close = true;
-                            }
-                            Err(e) => self.error = e.to_string(),
-                        }
+                        let copy = Self {
+                            data: self.data.clone(),
+                            destination: self.destination.clone(),
+                            error: String::new(),
+                            saving: None,
+                        };
+                        self.saving = Some(Job::spawn(ctx, move || {
+                            copy.save()?;
+                            Ok(copy.destination)
+                        }));
                     }
                 });
                 ui.colored_label(egui::Color32::LIGHT_RED, &self.error);
             });
-        open && !close
+        open || self.saving.is_some()
     }
 }
 
