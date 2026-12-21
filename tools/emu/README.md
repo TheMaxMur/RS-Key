@@ -276,9 +276,12 @@ thing, a wait nobody ever ends.
 ## The firmware image itself (`--image`)
 
 The default `--clock cycles` derives timers from emulated execution.
-With `--usbip` or `--usbredir`, use `--clock usb` to let TIMER0 and TIMER1
-catch up with host time while the guest is attached. CPU instructions and
-DMA work still take emulated cycles. Display and inspection require cycle time.
+With `--usbip` or `--usbredir`, `--clock usb` lets USB deadlines follow
+the attached host. On a button board both timers catch up. On a display
+board only TIMER1 catches up so USB keepalives continue during rendering.
+TIMER0, display sampling and touch holds stay on the image clock.
+CPU instructions and DMA work still take emulated cycles. Inspection
+requires cycle time.
 
 `--image <elf>` serves the firmware's own ELF on the same two ports, in place of
 the applet crates. It cold-boots through the real bootrom on

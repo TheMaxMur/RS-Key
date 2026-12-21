@@ -81,9 +81,7 @@ impl Engine {
             port
         };
         if b.image.is_some() {
-            if !b.display {
-                cmd.args(["--clock", "usb"]);
-            }
+            cmd.args(["--clock", "usb"]);
         } else {
             cmd.env("RSK_EMU_OWNER_BUS", "1")
                 .env("RSK_EMU_USB_PROFILE", serde_json::to_string(&b.usb)?);

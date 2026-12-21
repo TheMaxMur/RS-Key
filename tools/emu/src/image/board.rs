@@ -552,6 +552,22 @@ impl Board {
         u64::try_from(self.origin.elapsed().as_nanos()).unwrap_or(u64::MAX)
     }
 
+    fn live_panel(&self) -> bool {
+        self.opts.display
+            && self.opts.clock == Clock::Usb
+            && matches!(self.owner, Owner::Usbip { .. })
+    }
+
+    // Panel pins need one sample per cycle. The external host still counts
+    // its debounce, reset and packet deadlines in real time.
+    fn bus_ns(&self) -> u64 {
+        if self.live_panel() {
+            self.wall_ns()
+        } else {
+            self.chip.now_ns()
+        }
+    }
+
     /// Run this power-up until it ends. Emulated time never runs ahead of the
     /// wall clock, so every timeout the image keeps means what it means on a desk.
     fn serve(&mut self) -> Result<End, String> {
@@ -579,7 +595,7 @@ impl Board {
             }
             let parked = self.chip.parked();
             if self.opts.clock == Clock::Usb
-                && !parked
+                && (!parked || self.live_panel())
                 && steps.is_multiple_of(CHECK_EVERY)
                 && matches!(self.owner, Owner::Usbip { .. })
             {
@@ -634,7 +650,7 @@ impl Board {
                 || self.chip.program_cut_armed()
             {
                 1
-            } else if parked {
+            } else if parked && !self.live_panel() {
                 let ns = next.saturating_sub(now).clamp(1, PARKED_STEP_NS);
                 u32::try_from(self.chip.cycles_in(ns)).unwrap_or(u32::MAX)
             } else {
@@ -661,7 +677,7 @@ impl Board {
                 }
                 self.drain_log();
             }
-            let now = self.chip.now_ns();
+            let now = self.bus_ns();
             if now >= next {
                 self.poll(now);
                 next = self.next_event();
@@ -670,6 +686,9 @@ impl Board {
     }
 
     fn next_event(&self) -> u64 {
+        if self.live_panel() {
+            return self.hc.next_event();
+        }
         let silence = self
             .ccid
             .as_ref()
@@ -841,7 +860,7 @@ impl Board {
                 self.timing("reset", 0, 0, 0);
                 if let Owner::Usbip { urbs, .. } = &mut self.owner {
                     urbs.clear();
-                    self.hc.reset_port(self.chip.now_ns(), self.chip.cycles());
+                    self.hc.reset_port(self.bus_ns(), self.chip.cycles());
                     if let Some(dev) = &self.device {
                         self.hc.set_endpoints(dev.endpoints());
                     }
@@ -1034,7 +1053,8 @@ impl Board {
         }
     }
 
-    fn poll(&mut self, now: u64) {
+    fn poll(&mut self, bus_ns: u64) {
+        let now = self.chip.now_ns();
         if self.press_until.is_some_and(|t| now >= t) {
             self.chip.press_bootsel(false);
             self.press_until = None;
@@ -1042,7 +1062,7 @@ impl Board {
                 crate::button::acknowledge(false);
             }
         }
-        for c in self.hc.poll(now, self.chip.cycles()) {
+        for c in self.hc.poll(bus_ns, self.chip.cycles()) {
             self.completed(c, now);
         }
         for n in self.hc.notes.drain(..) {

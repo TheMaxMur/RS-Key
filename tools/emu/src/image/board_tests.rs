@@ -8,6 +8,21 @@ fn board() -> Board {
 }
 
 #[test]
+fn live_display_paces_usb_without_advancing_panel_time() {
+    let mut b = board_with_taps(vec![crate::taps::Tap::at(10, 10)]);
+    let chip = b.chip.now_ns();
+    b.origin = Instant::now() - Duration::from_secs(2);
+    b.opts.clock = Clock::Usb;
+    assert_eq!(b.bus_ns(), chip);
+    let (rets, _) = mpsc::channel();
+    b.request(Request::UsbipAttach { rets }, false);
+    assert!(b.bus_ns() >= 2_000_000_000);
+    assert_eq!(b.chip.now_ns(), chip);
+    b.opts.clock = Clock::Cycles;
+    assert_eq!(b.bus_ns(), chip);
+}
+
+#[test]
 fn button_tracks_the_shared_led_and_releases_on_restart() {
     let mut b = board();
     let address = inspect::SRAM_BASE;

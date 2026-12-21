@@ -195,15 +195,38 @@ impl Chip {
     }
 
     // A translated CPU can take seconds of host time to retire 200 ms of
-    // firmware. Keep the two timer domains on USB time while it runs.
+    // firmware. USB keepalives must still reach a live host on time.
     pub fn sync_usb_clock(&mut self, wall_ns: u64) {
-        if self.panel.is_some() || self.stacks.is_some() {
+        use rp2350_emu::peripherals::timer::{
+            PAUSE_OFFSET, TIMER0_BASE, TIMER1_BASE, TIMERAWH_OFFSET, TIMERAWL_OFFSET,
+        };
+        const SYNC_INTERVAL_US: u64 = 1000;
+        if self.stacks.is_some() {
             return;
         }
-        let elapsed_us = wall_ns.saturating_sub(self.now_ns()) / 1000;
-        if elapsed_us >= 1000 {
-            let advance = u32::try_from(elapsed_us).unwrap_or(u32::MAX);
-            self.emu.bus.advance_usb_timers(advance);
+        let elapsed_us = if self.panel.is_some() {
+            let bus = &mut self.emu.bus;
+            let high = bus.read32(TIMER1_BASE + TIMERAWH_OFFSET, 0);
+            let low = bus.read32(TIMER1_BASE + TIMERAWL_OFFSET, 0);
+            (wall_ns / 1000).saturating_sub((u64::from(high) << 32) | u64::from(low))
+        } else {
+            wall_ns.saturating_sub(self.now_ns()) / 1000
+        };
+        if elapsed_us < SYNC_INTERVAL_US {
+            return;
+        }
+        let advance = u32::try_from(elapsed_us).unwrap_or(u32::MAX);
+        let bus = &mut self.emu.bus;
+        if self.panel.is_some() {
+            // Only TIMER1 drives USB. Freeze TIMER0 during the extra ticks
+            // so panel sampling and holds stay cycle timed.
+            let pause = TIMER0_BASE + PAUSE_OFFSET;
+            let previous = bus.read32(pause, 0);
+            bus.write32(pause, 1, 0);
+            bus.advance_usb_timers(advance);
+            bus.write32(pause, previous, 0);
+        } else {
+            bus.advance_usb_timers(advance);
             self.emu_ns += f64::from(advance) * 1000.0;
         }
     }

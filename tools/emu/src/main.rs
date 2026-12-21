@@ -291,10 +291,8 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
         die("all transports are disabled — nothing to serve");
     }
     #[cfg(not(native_worker))]
-    if clock == image::Clock::Usb
-        && (image.is_none() || usb.is_none() || cfg.display || inspect_port.is_some())
-    {
-        die("--clock usb requires --image with USB export and no display or inspection");
+    if clock == image::Clock::Usb && (image.is_none() || usb.is_none() || inspect_port.is_some()) {
+        die("--clock usb requires --image with USB export and no inspection");
     }
     if panel_socket.is_some()
         && (!cfg.display

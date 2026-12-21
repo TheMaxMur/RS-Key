@@ -44,6 +44,26 @@ fn chip(size: u32) -> Chip {
 }
 
 #[test]
+fn live_panel_only_advances_the_nonsecure_usb_timer() {
+    use rp2350_emu::peripherals::timer::{PAUSE_OFFSET, TIMER0_BASE, TIMER1_BASE, TIMERAWL_OFFSET};
+    const RESETS_CLR: u32 = 0x4002_3000;
+    let mut chip = chip(12);
+    chip.enable_panel(super::super::touch::SharedTouch::default())
+        .unwrap();
+    chip.emu.bus.write32(RESETS_CLR, u32::MAX, 0);
+    for paused in [0, 1] {
+        chip.emu.bus.write32(TIMER0_BASE + PAUSE_OFFSET, paused, 0);
+        let us = (1 + paused) * 250_000;
+        chip.sync_usb_clock(u64::from(us) * 1000);
+        chip.sync_usb_clock(u64::from(us) * 1000);
+        assert_eq!(chip.emu.bus.read32(TIMER1_BASE + TIMERAWL_OFFSET, 0), us);
+        assert_eq!(chip.emu.bus.read32(TIMER0_BASE + TIMERAWL_OFFSET, 0), 0);
+        assert_eq!(chip.emu.bus.read32(TIMER0_BASE + PAUSE_OFFSET, 0), paused);
+        assert_eq!(chip.now_ns(), 0);
+    }
+}
+
+#[test]
 fn display_board_releases_wake_and_observes_pwm_instead_of_an_invented_brightness() {
     let mut chip = chip(12);
     chip.enable_panel(super::super::touch::SharedTouch::default())
