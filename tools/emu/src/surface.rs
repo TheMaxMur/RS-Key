@@ -13,6 +13,11 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{
+    Arc, OnceLock,
+    atomic::{AtomicBool, Ordering},
+};
+use std::task::{Poll, Waker};
 use std::time::{Duration, Instant};
 
 type Reply = Sender<Result<String, String>>;
@@ -112,6 +117,33 @@ fn listen_unix(
     Ok(())
 }
 
+/// The panel belongs to one executor. A request can arrive before its first poll.
+#[derive(Default)]
+pub struct Requests {
+    executor: OnceLock<Waker>,
+    pending: AtomicBool,
+}
+
+impl Requests {
+    fn notify(&self) {
+        self.pending.store(true, Ordering::Release);
+        if let Some(waker) = self.executor.get() {
+            waker.wake_by_ref();
+        }
+    }
+
+    pub async fn pump(&self, refresh: impl Fn()) {
+        std::future::poll_fn(|cx| {
+            self.executor.get_or_init(|| cx.waker().clone());
+            if self.pending.swap(false, Ordering::Acquire) {
+                refresh();
+            }
+            Poll::Pending::<()>
+        })
+        .await
+    }
+}
+
 pub struct Remote {
     start: Instant,
     pending: Receiver<(Instant, Command, Reply)>,
@@ -122,10 +154,14 @@ pub struct Remote {
 }
 
 impl Remote {
-    pub fn new(path: &Path, wake: Rc<Cell<bool>>) -> Result<Self, String> {
+    pub fn new(path: &Path, wake: Rc<Cell<bool>>, requests: Arc<Requests>) -> Result<Self, String> {
         let (tx, pending) = mpsc::sync_channel(1);
         listen(path, move |cmd, reply| {
-            tx.try_send((Instant::now(), cmd, reply)).is_ok()
+            if tx.try_send((Instant::now(), cmd, reply)).is_err() {
+                return false;
+            }
+            requests.notify();
+            true
         })?;
         Ok(Self {
             start: Instant::now(),

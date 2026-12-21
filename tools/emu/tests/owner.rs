@@ -701,3 +701,66 @@ fn failed_snapshot_copy_keeps_the_current_key_available() {
     app.ok(&["restore", "--name", "one"]);
     app.ok(&["stop", "--name", "one"]);
 }
+
+#[cfg(unix)]
+fn display_request(app: &Labless, mut message: Value) -> Value {
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::net::UnixStream;
+    let status = app.ok(&["status", "--name", "one"]);
+    let mut stream = UnixStream::connect(status["control"].as_str().unwrap()).unwrap();
+    message["id"] = Value::from(1);
+    message["v"] = Value::from(1);
+    message["attachment"] = status["attachment"].clone();
+    message["session"] = status["session"].clone();
+    writeln!(stream, "{message}").unwrap();
+    let mut line = String::new();
+    BufReader::new(stream).read_line(&mut line).unwrap();
+    serde_json::from_str(&line).unwrap()
+}
+
+#[test]
+#[cfg(unix)]
+fn display_rejects_a_contact_for_a_previous_prompt() {
+    let app = Labless::new();
+    app.ok(&[
+        "start",
+        "--name",
+        "one",
+        "--board",
+        "display",
+        "--export-only",
+    ]);
+    let result = display_request(
+        &app,
+        serde_json::json!({"action":"press","duration":130,"x":1,"y":1,"request":"expired"}),
+    );
+    assert_eq!(result["error"]["code"], "stale", "{result}");
+}
+
+#[test]
+#[cfg(unix)]
+fn display_gui_refresh_does_not_invalidate_an_sdk_frame() {
+    let app = Labless::new();
+    app.ok(&[
+        "start",
+        "--name",
+        "one",
+        "--board",
+        "display",
+        "--export-only",
+    ]);
+    let read = |preview, offset, frame: &Value| {
+        display_request(
+            &app,
+            serde_json::json!({"action":"frame","preview":preview,"offset":offset,"frame":frame}),
+        )
+    };
+    let sdk = read(false, 0, &Value::Null);
+    let gui = read(true, 0, &Value::Null);
+    let id = &sdk["result"]["frame"];
+    assert!(id.is_string());
+    assert_ne!(id, &gui["result"]["frame"]);
+    let part = read(false, 32768, id);
+    assert_eq!(part["result"]["frame"], *id, "{}", part["error"]);
+    assert_eq!(read(true, 32768, id)["error"]["code"], "stale");
+}

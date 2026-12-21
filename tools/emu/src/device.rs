@@ -450,6 +450,7 @@ pub fn serve_display<P, T>(
     // Read off the hooks, not passed in beside them: the panel and the worker must
     // hold one pair, and two that do not match fail nothing.
     let links = parts.hooks.links();
+    let pump = parts.hooks.panel_pump();
     let keys = Box::leak(Box::new(rsk_display::DeviceKeys {
         serial_id: cfg.serial,
         serial_hash: rsk_crypto::sha256(&cfg.serial),
@@ -468,9 +469,10 @@ pub fn serve_display<P, T>(
         cells,
     ))));
     let presence = RefCell::new(rsk_display::TouchPresence::new(ui));
-    crate::park::block_on(embassy_futures::select::select(
+    crate::park::block_on(embassy_futures::select::select3(
         rsk_display::status_loop(ui, cells),
         serve(cfg, jobs, signals, links, fs, rng, &presence),
+        pump,
     ));
 }
 

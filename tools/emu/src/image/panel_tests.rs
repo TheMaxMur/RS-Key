@@ -116,3 +116,20 @@ fn an_invalid_window_or_pixel_format_is_an_explicit_model_error() {
         assert_eq!(panel.writes, 0);
     }
 }
+
+#[test]
+fn sampling_returns_to_one_cycle_for_the_entire_selected_transfer() {
+    let mut p = Panel::default();
+    assert_eq!(p.quantum(64, false, true), 64);
+    assert_eq!(p.quantum(64, false, false), 1);
+    p.sample(RESET | CS);
+    assert_eq!(p.quantum(64, true, false), 64);
+    assert_eq!(p.quantum(64, false, false), 4);
+    assert_eq!(p.quantum(3, false, false), 3);
+    for edge in [0, CLK, 0, CLK] {
+        p.sample(RESET | edge);
+        assert_eq!(p.quantum(64, true, false), 1);
+        assert_eq!(p.quantum(64, false, false), 1);
+    }
+    assert_eq!(p.bits, 2);
+}

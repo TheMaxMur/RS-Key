@@ -331,10 +331,13 @@ impl Chip {
     /// Run `cycles` of emulated time.
     pub fn step(&mut self, cycles: u32) -> Result<(), String> {
         let cycles = cycles.max(1);
+        let parked = self.panel.is_some() && self.parked();
         if let Some(panel) = &mut self.panel {
-            // The 80 MHz serial output can cross several edges in a CPU quantum.
-            self.emu.step_quantum = 1;
-            for _ in 0..cycles {
+            let booting = cycles <= RUN_QUANTUM && !self.emu.bus.pio[0].any_sm_enabled();
+            let mut left = cycles;
+            while left > 0 {
+                self.emu.step_quantum = panel.quantum(left, parked, booting);
+                left -= self.emu.step_quantum;
                 if let Some(touch) = &self.touch {
                     touch.lock().unwrap().now_ns = self.emu_ns as u64;
                 }
@@ -344,7 +347,8 @@ impl Chip {
                 if let Some(touch) = &self.touch {
                     touch.lock().unwrap().sample(pins);
                 }
-                self.emu_ns += 1e9 / f64::from(self.emu.bus.sys_clk_hz());
+                self.emu_ns +=
+                    f64::from(self.emu.step_quantum) * 1e9 / f64::from(self.emu.bus.sys_clk_hz());
                 if let Some(error) = &panel.error {
                     return Err(format!("panel model: {error}"));
                 }

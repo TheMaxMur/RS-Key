@@ -327,6 +327,7 @@ pub struct EmuDisplayHooks {
     /// reach it — `show_success`, the factory-reset notice and the boot splash
     /// paint into spans that poll no hook this build can push from (E301).
     repaint: Repaint,
+    requests: Option<Arc<crate::surface::Requests>>,
     /// The presence flags the ceremonies share with the transports — the same
     /// object `hid.rs`'s keepalive reads and its `CTAPHID_CANCEL` writes. A board
     /// routes the three hooks below into `presence::ARBITER` for the same reason:
@@ -350,14 +351,23 @@ impl EmuDisplayHooks {
             links: PanelLinks::default(),
             queued,
             repaint,
+            requests: None,
             signals,
         }
     }
 
-    /// The cells the worker half shares with the panel. Read from here rather
-    /// than passed in beside the panel, so the two ends cannot be handed different
-    /// ones — a pair that does not match is the defect this seam exists to prevent,
-    /// and it fails nothing.
+    pub fn panel_pump(&self) -> impl std::future::Future<Output = ()> + 'static {
+        let requests = self.requests.clone();
+        let repaint = self.repaint.clone();
+        async move {
+            if let Some(requests) = requests {
+                requests.pump(|| repaint()).await;
+            }
+            std::future::pending().await
+        }
+    }
+
+    /// Both halves must share the same cells.
     pub fn links(&self) -> PanelLinks {
         self.links.clone()
     }
@@ -517,8 +527,11 @@ pub fn open(
     let quit = Rc::new(Cell::new(false));
     let duty = Rc::new(Cell::new(rsk_display::BL_TOP));
     let wake = Rc::new(Cell::new(false));
-    let remote = socket
-        .map(|p| crate::surface::Remote::new(&p, wake.clone()).unwrap_or_else(|e| crate::die(&e)));
+    let requests = Arc::<crate::surface::Requests>::default();
+    let remote = socket.map(|p| {
+        crate::surface::Remote::new(&p, wake.clone(), requests.clone())
+            .unwrap_or_else(|e| crate::die(&e))
+    });
     let headless = remote.is_some();
     let (touch, repaint) = Presenter::split(
         panel.clone(),
@@ -539,11 +552,13 @@ pub fn open(
         }
         wake.get()
     };
+    let mut hooks = EmuDisplayHooks::new(duty, wake_pressed, queued, signals, repaint);
+    hooks.requests = headless.then_some(requests);
     (
         PanelParts {
             panel,
             touch,
-            hooks: EmuDisplayHooks::new(duty, wake_pressed, queued, signals, repaint),
+            hooks,
         },
         quit,
     )

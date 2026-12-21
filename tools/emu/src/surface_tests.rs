@@ -26,3 +26,29 @@ fn only_panel_commands_reach_the_device() {
         assert!(panel_command(s).is_err(), "{s}");
     }
 }
+
+#[test]
+fn panel_reads_queued_before_and_after_first_poll_wake_the_same_executor() {
+    use std::task::{Context, Wake};
+    #[derive(Default)]
+    struct Signal(AtomicBool);
+    impl Wake for Signal {
+        fn wake(self: Arc<Self>) {
+            self.0.store(true, Ordering::Relaxed);
+        }
+    }
+    let signal = Arc::new(Signal::default());
+    let waker = Waker::from(signal.clone());
+    let mut cx = Context::from_waker(&waker);
+    let requests = Requests::default();
+    let seen = Cell::new(0);
+    requests.notify();
+    let mut pump = std::pin::pin!(requests.pump(|| seen.set(seen.get() + 1)));
+    assert!(pump.as_mut().poll(&mut cx).is_pending());
+    assert_eq!(seen.get(), 1);
+    requests.notify();
+    assert!(signal.0.load(Ordering::Relaxed));
+    assert!(pump.as_mut().poll(&mut cx).is_pending());
+    assert!(pump.as_mut().poll(&mut cx).is_pending());
+    assert_eq!(seen.get(), 2);
+}

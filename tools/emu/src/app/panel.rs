@@ -20,10 +20,17 @@ fn read(engine: &mut Engine) -> Result<Vec<u8>> {
 }
 
 #[derive(Default)]
-pub struct Panel {
+struct Capture {
     id: String,
     frame: Vec<u8>,
     safe: bool,
+}
+
+#[derive(Default)]
+pub struct Panel {
+    // A continuous desktop viewer must not evict an SDK's in-flight chunks.
+    capture: Capture,
+    preview: Capture,
     known: bool,
     current: Option<Screen>,
     candidate: Option<(Screen, u64)>,
@@ -44,7 +51,9 @@ pub fn info(engine: &mut Engine) -> Result<Value> {
         json!(row["writes"].as_str() != Some("0") && row["touch_reports"].as_str() != Some("0"));
     Ok(row)
 }
-const SIZE: usize = 240 * 320 * 2;
+pub(super) const WIDTH: usize = 240;
+pub(super) const HEIGHT: usize = 320;
+pub(super) const SIZE: usize = WIDTH * HEIGHT * 2;
 const STABLE_REPORTS: u64 = 2;
 impl Panel {
     pub fn new(known: bool) -> Self {
@@ -56,7 +65,8 @@ impl Panel {
     pub fn invalidate(&mut self) {
         self.candidate = None;
         self.current = None;
-        self.id.clear();
+        self.capture.id.clear();
+        self.preview.id.clear();
         self.prompt = Value::Null;
         self.next = None;
     }
@@ -85,9 +95,9 @@ impl Panel {
         session: &str,
         attachment: u64,
     ) -> Result<()> {
-        // Reading a native display can itself take the entire poll interval.
-        // Give clients time to fetch the frame before sampling again.
-        self.next = Some(Instant::now() + Duration::from_millis(200));
+        // Prompt recognition reads the whole screen. Leave time for control
+        // clients between samples, even if a read overran the interval.
+        self.next = Some(Instant::now() + Duration::from_millis(50));
         if screen.is_none() {
             self.candidate = None;
             self.consumed = None;
@@ -149,38 +159,43 @@ impl Panel {
             }
             "panel" => return info(engine),
             "frame" => {
+                let capture = if q["preview"] == true {
+                    &mut self.preview
+                } else {
+                    &mut self.capture
+                };
                 let offset = q
                     .get("offset")
                     .map_or(Some(0), Value::as_u64)
                     .context("invalid offset")? as usize;
                 ensure!(offset < SIZE, "invalid frame offset");
                 if offset == 0 {
-                    self.id.clear();
-                    self.frame = read(engine)?;
-                    self.safe = q["safe"] == true;
-                    if self.safe {
+                    capture.id.clear();
+                    capture.frame = read(engine)?;
+                    capture.safe = q["safe"] == true;
+                    if capture.safe {
                         ensure!(
                             self.known
-                                && Frame::from(&self.frame)
+                                && Frame::from(&capture.frame)
                                     .describe()
                                     .is_some_and(|s| s.purpose == "onboarding")
-                                && self.frame == read(engine)?,
+                                && capture.frame == read(engine)?,
                             "forbidden: only stable onboarding may be saved"
                         );
                     }
-                    self.id = id()?;
+                    capture.id = id()?;
                 }
                 ensure!(
-                    q["safe"] != true || self.safe,
+                    q["safe"] != true || capture.safe,
                     "forbidden: unclassified screen"
                 );
                 ensure!(
-                    !self.id.is_empty() && (offset == 0 || q["frame"] == self.id),
+                    !capture.id.is_empty() && (offset == 0 || q["frame"] == capture.id),
                     "stale: frame expired"
                 );
                 return Ok(
-                    json!({"frame":self.id,"safe":self.safe,"width":240,"height":320,"format":"rgb565be","size":SIZE,
-                "offset":offset,"data":STANDARD.encode(&self.frame[offset..(offset+32768).min(SIZE)])}),
+                    json!({"frame":capture.id,"safe":capture.safe,"width":WIDTH,"height":HEIGHT,"format":"rgb565be","size":SIZE,
+                "offset":offset,"data":STANDARD.encode(&capture.frame[offset..(offset+32768).min(SIZE)])}),
                 );
             }
             "wake" => {
@@ -196,7 +211,7 @@ impl Panel {
                     q["duration"].as_u64().context("missing duration")?,
                 );
                 ensure!(
-                    x < 240 && y < 320 && (1..=60000).contains(&ms),
+                    x < WIDTH as u64 && y < HEIGHT as u64 && (1..=60000).contains(&ms),
                     "invalid display contact"
                 );
                 engine.panel(&format!("panel-touch {x} {y} {ms}"))?;
@@ -206,7 +221,8 @@ impl Panel {
             }
             _ => bail!("unsupported: unknown panel action"),
         }
-        self.id.clear();
+        self.capture.id.clear();
+        self.preview.id.clear();
         Ok(json!({"delivered":true}))
     }
 }

@@ -524,6 +524,11 @@ impl Owner {
                     || q["attachment"] == self.attachment && q["session"] == self.session),
             "stale: key or attachment changed"
         );
+        if matches!(op, "press" | "button")
+            && let Some(request) = q.get("request")
+        {
+            ensure!(request == &json!(self.pending), "stale: prompt changed");
+        }
         if op == "prompt" && self.build.display {
             return Ok(Some(self.panel.prompt.clone()));
         }

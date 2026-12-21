@@ -74,6 +74,20 @@ impl Default for Panel {
 }
 
 impl Panel {
+    pub fn quantum(&self, remaining: u32, parked: bool, booting: bool) -> u32 {
+        if (self.previous & RESET == 0 && booting) || (self.previous & CS != 0 && parked) {
+            return remaining;
+        }
+        // RS-Key selects CS, sets D/C and then pushes the PIO FIFO. Check
+        // again before its first rising edge. Sample every selected cycle.
+        const SELECT_SETUP: u32 = 4;
+        if self.previous & (CS | CLK) == CS {
+            remaining.min(SELECT_SETUP)
+        } else {
+            1
+        }
+    }
+
     pub fn sample(&mut self, pins: u64) {
         if pins & RESET == 0 {
             if self.previous & RESET != 0 {
