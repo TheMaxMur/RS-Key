@@ -181,7 +181,7 @@ counts the embedded NS payload once. Its Secure stack floors are
 ## The partition table
 
 The firmware script and `rsk-emu build --backend picoem` both use
-the Rust image builder in `firmware/trustzone/compose.rs` for the Secure
+the Rust image builder in `scripts/build/compose.rs` for the Secure
 import, Non-secure binary, final link and storage fence. The script compiles
 its host entry point with rustc and converts the finished ELF to UF2.
 The emulator consumes the ELF directly.

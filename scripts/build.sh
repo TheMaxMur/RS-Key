@@ -94,7 +94,7 @@ if [[ "${RSK_TZ_NO_TOUCH:-0}" == 1 ]]; then secure_features+=,no-touch; fi
 if [[ "${RSK_TZ_DISPLAY:-0}" == 1 ]]; then secure_features+=,display; fi
 image_tmp=$(mktemp -d "$out/.image.XXXXXX")
 trap 'rm -rf "$image_tmp"' EXIT
-rustc --edition=2024 firmware/trustzone/host.rs -o "$image_tmp/compose"
+rustc --edition=2024 scripts/build/host.rs -o "$image_tmp/compose"
 "$image_tmp/compose" "$out" "$image_tmp" "$secure_features" "$partition_table" "$defaults" \
     "${#cargo_args[@]}" "${cargo_args[@]}" "${resolve_args[@]}"
 picotool uf2 convert -t elf "$image_tmp/combined.elf" "$image_tmp/combined.uf2"

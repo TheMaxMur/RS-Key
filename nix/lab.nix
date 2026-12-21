@@ -42,6 +42,7 @@ let
           ../tools/emu
           ../third_party
           ../firmware
+          ../scripts/build
           ../.cargo
           ../rsk-wipe
           ../LICENSE
@@ -120,6 +121,7 @@ let
           ../Cargo.lock
           ../crates
           ../firmware
+          ../scripts/build
           ../rsk-wipe
           ../scripts/build.sh
           ../third_party

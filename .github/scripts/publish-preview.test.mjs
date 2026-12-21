@@ -177,8 +177,16 @@ test("CI adds the partition table before UF2 conversion", async () => {
   assert.doesNotMatch(buildStep, /--no-partition-table/);
   assert.match(packageStep, /cp target\/trustzone\/combined\.uf2 firmware-\$\{\{ matrix\.name \}\}\.uf2/);
   assert.match(builder, /^partition_table=1$/m);
-  assert.match(builder, /picotool partition create "\$work\/partitions\.json" "\$work\/combined\.elf" "\$firmware" -t elf/);
-  const partition = builder.indexOf('add_partition_table "$firmware" "$image_tmp"');
+  const host = await readFile(new URL("../../scripts/build/host.rs", import.meta.url), "utf8");
+  const composer = await readFile(new URL("../../scripts/build/compose.rs", import.meta.url), "utf8");
+  const compile = builder.indexOf('rustc --edition=2024 scripts/build/host.rs -o "$image_tmp/compose"');
+  const partition = builder.indexOf('"$image_tmp/compose" "$out" "$image_tmp" "$secure_features" "$partition_table"');
+  assert.ok(compile >= 0 && compile < partition);
+  assert.match(host, /partition: partition == "1",[\s\S]*compose::compose\(plan,/);
+  assert.match(composer, /if plan\.partition \{\s*partition\(&image, plan\.work, &combined\)\?/);
+  assert.ok(composer.replace(/\s+/g, "").includes(
+    'Command::new("picotool").args(["partition","create"]).arg(table).arg(combined).arg(image).args(["-t","elf"])'
+  ));
   const convert = builder.indexOf('picotool uf2 convert -t elf "$image_tmp/combined.elf" "$image_tmp/combined.uf2"');
   const publish = builder.indexOf('mv "$image_tmp/combined.elf" "$image_tmp/combined.uf2" "$out/"');
   assert.ok(partition >= 0 && partition < convert && convert < publish);

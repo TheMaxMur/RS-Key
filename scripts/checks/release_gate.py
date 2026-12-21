@@ -156,7 +156,7 @@ PAGES = (PAGE, pathlib.Path("docs/releases.md"))
 #: with one `sha256sum`. Each moves when its file moves and at no other time,
 #: which is the whole of [`stable`]'s requirement.
 PROCEDURE = (CALLER, WORKFLOW, NIX, pathlib.Path("scripts/build.sh"),
-             pathlib.Path("firmware/trustzone/host.rs"), pathlib.Path("firmware/trustzone/compose.rs"))
+             pathlib.Path("scripts/build/host.rs"), pathlib.Path("scripts/build/compose.rs"))
 
 #: The region this script owns inside an otherwise hand-written page. Rule 9 for
 #: why it is a region. The name deliberately does not start `run-count-`: that

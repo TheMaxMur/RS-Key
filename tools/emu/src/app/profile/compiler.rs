@@ -3,7 +3,7 @@
 
 //! Build only the selected device. Work in a private copy even for a local fork.
 use super::*;
-#[path = "../../../../../firmware/trustzone/compose.rs"]
+#[path = "../../../../../scripts/build/compose.rs"]
 mod compose;
 use compose::TARGET as ARM;
 pub fn target(backend: Backend) -> &'static str {
