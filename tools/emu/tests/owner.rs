@@ -48,6 +48,43 @@ impl Drop for Labless {
         }
     }
 }
+#[cfg(windows)]
+#[test]
+fn owner_delivers_stop_to_a_slow_pipe_reader() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::Stdio;
+    use std::time::Duration;
+
+    let app = Labless::new();
+    let control = app.0.path().join("key.sock");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+        .args(["serve", "--export-only", "--offline", "--control"])
+        .arg(&control)
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let status: Value = serde_json::from_str(&line).unwrap();
+    let mut pipe = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(fs::read_to_string(&control).unwrap())
+        .unwrap();
+    writeln!(pipe, r#"{{"v":1,"id":7,"action":"stop"}}"#).unwrap();
+    std::thread::sleep(Duration::from_millis(250));
+    line.clear();
+    BufReader::new(pipe).read_line(&mut line).unwrap();
+    assert!(child.wait().unwrap().success());
+    let reply: Value = serde_json::from_str(&line).expect("missing stop reply");
+    assert_eq!(reply["id"], 7);
+    assert_eq!(reply["result"]["session"], status["session"]);
+    assert_eq!(reply["result"]["process"], false);
+    assert!(!control.exists());
+}
+
 #[test]
 #[cfg(unix)]
 fn independent_owners_record_and_restore_without_claiming_host_usb() {

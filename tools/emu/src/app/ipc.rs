@@ -9,7 +9,7 @@ use interprocess::local_socket::{
 use std::io::{Read, Write};
 #[cfg(unix)]
 use std::os::unix::net::{UnixListener as Listener, UnixStream as Stream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 
 const LIMIT: usize = 65536;
 
@@ -159,7 +159,8 @@ fn reply(state: &Shared, q: &Value) -> Value {
     }
 }
 
-pub fn listen(listener: Listener, owner: &Shared) {
+pub fn listen(listener: Listener, owner: &Shared) -> mpsc::Receiver<()> {
+    let (sent, stopped) = mpsc::channel();
     let weak = Arc::downgrade(owner);
     std::thread::spawn(move || {
         let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -172,16 +173,29 @@ pub fn listen(listener: Listener, owner: &Shared) {
             }
             let count = active.clone();
             count.fetch_add(1, Relaxed);
+            let sent = sent.clone();
             std::thread::spawn(move || {
-                let result = match frame(&mut stream, 60) {
-                    Ok(q) => reply(&state, &q),
+                let request = frame(&mut stream, 60);
+                let result = match &request {
+                    Ok(q) => reply(&state, q),
                     Err(_) => {
                         json!({"v":1,"id":null,"error":{"code":"invalid","message":"bad frame"}})
                     }
                 };
                 let _ = write(&mut stream, &result);
+                if request.is_ok_and(|q| q["action"] == "stop") && result.get("result").is_some() {
+                    // The Windows local-socket flush is a no-op. Its background
+                    // pipe drain dies with the owner process.
+                    #[cfg(windows)]
+                    {
+                        let Stream::NamedPipe(pipe) = &stream;
+                        let _ = pipe.inner().flush();
+                    }
+                    let _ = sent.send(());
+                }
                 count.fetch_sub(1, Relaxed);
             });
         }
     });
+    stopped
 }

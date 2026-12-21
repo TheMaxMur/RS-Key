@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Keep the Windows control pipe open for the final `stop` reply when a
+  key shuts down faster than the client reads.
 - Recognize the MSVC linker help response in Windows build checks and
   point out a conflicting MSYS `link.exe` on PATH.
 - Wait for a stable screen before issuing an input request so a keypad

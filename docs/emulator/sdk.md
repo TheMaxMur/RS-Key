@@ -15,6 +15,8 @@ On Windows the SDK launches `rsk-emu.exe` directly. Python and Node wait
 for the launcher's response and exit even when the running key inherits
 its output handles. Concurrent Python clients can wait for a busy named
 pipe within the request timeout. A command already sent is never replayed.
+On shutdown the owner gives the client up to two seconds to read the
+`stop` reply before closing the Windows pipe.
 
 ## Prepare a device build
 

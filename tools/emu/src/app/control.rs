@@ -668,7 +668,7 @@ pub fn serve(options: NewKey) -> Result<()> {
     let owner = Owner::new(options)?;
     let row = owner.status();
     let shared = Arc::new(Mutex::new(owner));
-    ipc::listen(listener, &shared);
+    let stop_reply = ipc::listen(listener, &shared);
     println!("{row}");
     loop {
         sleep(Duration::from_millis(15));
@@ -676,7 +676,13 @@ pub fn serve(options: NewKey) -> Result<()> {
             .lock()
             .map_err(|_| anyhow::anyhow!("owner stopped"))?;
         if owner.stopped || stopping.load(Ordering::Relaxed) {
-            return owner.finish(true);
+            let result = owner.finish(true);
+            if owner.stopped {
+                // A controller that never reads its reply cannot keep the owner alive.
+                const STOP_REPLY_TIMEOUT: Duration = Duration::from_secs(2);
+                let _ = stop_reply.recv_timeout(STOP_REPLY_TIMEOUT);
+            }
+            return result;
         }
         if let Err(e) = owner.tick() {
             owner.finish(false)?;
