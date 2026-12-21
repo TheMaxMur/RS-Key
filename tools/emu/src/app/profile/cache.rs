@@ -170,10 +170,23 @@ pub(super) fn pinned_revision(args: &NewKey, rev: &str, plan: &Value) -> Result<
     Ok(source_reference(args, rev)?["revision"].clone())
 }
 
+pub(super) fn commit_id(rev: &str) -> bool {
+    rev.len() == 40 && rev.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 pub fn source_reference(args: &NewKey, rev: &str) -> Result<Value> {
+    let canonical = if commit_id(rev) {
+        rev.to_ascii_lowercase()
+    } else {
+        rev.to_owned()
+    };
+    let rev = canonical.as_str();
     let info = store::read(&reference(&cache_dir(args)?, rev))
         .context("revision missing offline, run rsk-emu build --revision first")?;
-    ensure!(info["requested"] == rev, "invalid source reference");
+    ensure!(
+        info["requested"] == rev && (!commit_id(rev) || info["revision"] == rev),
+        "invalid source reference"
+    );
     Ok(info)
 }
 pub(super) fn find(
@@ -215,6 +228,14 @@ pub(super) fn find(
     );
     checked(&found.remove(0))
 }
+fn build_lock(dir: &Path, id: &str) -> Result<File> {
+    Ok(File::options()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(dir.join(format!("{id}.lock")))?)
+}
 pub(super) fn compile(
     args: &NewKey,
     board: &str,
@@ -242,12 +263,7 @@ pub(super) fn compile(
         "tools":compiler::fingerprint(args.backend)?});
     let id = hash(&plan);
     let dest = builds.join(&id);
-    let guard = File::options()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .open(builds.join(format!("{id}.lock")))?;
+    let guard = build_lock(&builds, &id)?;
     guard.lock()?;
     if dest.exists() {
         return checked(&dest);
@@ -291,6 +307,22 @@ pub(super) fn compile(
     checked(&dest)
 }
 pub(super) fn pin(args: &NewKey, requested: &str, src: &source::Sources) -> Result<()> {
+    if commit_id(requested) {
+        ensure!(
+            src.revision.eq_ignore_ascii_case(requested),
+            "resolved source differs from requested commit"
+        );
+        if src.modified != Some(false) {
+            return Ok(());
+        }
+        return store_reference(args, &src.revision, src);
+    }
+    if src.modified == Some(false) && commit_id(&src.revision) {
+        store_reference(args, &src.revision, src)?;
+    }
+    store_reference(args, requested, src)
+}
+fn store_reference(args: &NewKey, requested: &str, src: &source::Sources) -> Result<()> {
     let root = cache_dir(args)?;
     let path = reference(&root, requested);
     let mut tmp = tempfile::NamedTempFile::new_in(root.join("sources"))?;
@@ -333,6 +365,18 @@ pub(in crate::app) fn manage(args: CacheArgs) -> Result<Value> {
         if args.id.as_ref().is_some_and(|id| !path.ends_with(id)) {
             continue;
         }
+        // Keep the entry stable while switching from its shared lease to exclusive cleanup.
+        let _guard = if args.operation == CacheOp::Clean {
+            let id = path
+                .file_name()
+                .and_then(|v| v.to_str())
+                .context("invalid cache entry")?;
+            let guard = build_lock(&root.join("builds"), id)?;
+            guard.try_lock().context("cache entry being built")?;
+            Some(guard)
+        } else {
+            None
+        };
         let Artifact {
             mut manifest, lock, ..
         } = checked(&path)?;

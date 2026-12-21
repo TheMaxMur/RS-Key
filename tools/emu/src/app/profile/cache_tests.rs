@@ -85,3 +85,39 @@ fn moving_a_branch_preserves_the_original_profile_for_an_exact_build() {
     );
     assert!(pinned_revision(&key, "main", &original).is_err());
 }
+
+#[test]
+fn branch_build_can_be_reselected_offline_by_its_resolved_commit() {
+    let dir = tempfile::tempdir().unwrap();
+    let cli =
+        Cli::try_parse_from(["rsk-emu", "start", "--cache", dir.path().to_str().unwrap()]).unwrap();
+    let Some(Cmd::Start(key)) = cli.cmd else {
+        panic!("start")
+    };
+    store::private(&dir.path().join("sources")).unwrap();
+    let mut src = source::Sources {
+        dir: tempfile::tempdir().unwrap(),
+        hash: "a".repeat(64),
+        origin: "official",
+        revision: "b".repeat(40),
+        modified: Some(false),
+    };
+    pin(&key, "develop", &src).unwrap();
+    let revision = src.revision.clone();
+    src.revision = "c".repeat(40);
+    src.hash = "d".repeat(64);
+    pin(&key, "develop", &src).unwrap();
+    assert_eq!(
+        source_reference(&key, &revision).unwrap()["source_hash"],
+        "a".repeat(64)
+    );
+    src.origin = "local";
+    src.modified = Some(true);
+    src.revision = revision.clone();
+    pin(&key, "dev", &src).unwrap();
+    pin(&key, &revision, &src).unwrap();
+    assert_eq!(
+        source_reference(&key, &revision).unwrap()["source_hash"],
+        "a".repeat(64)
+    );
+}

@@ -12,6 +12,7 @@ use std::fs;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub(super) const DISPLAY: &str = "waveshare-rp2350-touch-lcd-2.8";
+pub(super) const DISPLAY_V2: &str = "waveshare-rp2350-touch-lcd-2.8-v2";
 pub const ELF: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/RSK_EMU_ELF"));
 pub const SCREEN: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/RSK_EMU_DISPLAY_ELF"));
 pub const ROM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/RSK_EMU_ROM"));
@@ -98,17 +99,45 @@ pub fn digest(path: impl AsRef<Path>) -> Result<String> {
 fn parse<T: serde::de::DeserializeOwned>(s: &str) -> Result<T> {
     toml::from_str(s).map_err(|_| anyhow::anyhow!("invalid profile TOML, field or type"))
 }
+fn validate_device(p: &Profile, settings: &Value) -> Result<()> {
+    if let Some(id) = &p.identity.chip_id {
+        ensure!(
+            id.len() == 16 && id.bytes().all(|c| c.is_ascii_hexdigit()),
+            "expected 16 hex digits for identity.chip_id"
+        );
+    }
+    p.usb.validate()?;
+    ensure!(
+        p.usb.has("fido") || settings.get("fido").is_none(),
+        "FIDO provisioning needs FIDO HID"
+    );
+    ensure!(
+        p.usb.has("ccid")
+            || ["piv", "openpgp", "oath"]
+                .iter()
+                .all(|k| settings.get(k).is_none()),
+        "card provisioning needs CCID"
+    );
+    if let Some(board) = &p.build.board {
+        ensure!(
+            matches!(board.as_str(), "default" | DISPLAY | DISPLAY_V2),
+            "unknown board"
+        );
+    }
+    Ok(())
+}
 pub(super) fn document(text: &str) -> Result<Value> {
     let mut p: Profile = parse(text)?;
     ensure!(p.version == 1, "unsupported profile version");
-    p.usb.validate()?;
     if let Some(rev) = &p.build.revision {
         source::validate(rev)?;
     }
     if let Some(features) = &p.build.features {
         cache::effective(features)?;
     }
-    settings(&mut p, None, true)?;
+    let configured = settings(&mut p, None, true)?;
+    validate_device(&p, &configured)?;
+    p.usb.phy(p.presence)?;
     let data: Value = parse(text)?;
     for app in ["device", "fido", "piv", "openpgp", "oath"] {
         ensure!(
@@ -355,13 +384,7 @@ fn resolve_build(
         } else {
             "default"
         });
-    ensure!(
-        matches!(
-            board,
-            "default" | DISPLAY | "waveshare-rp2350-touch-lcd-2.8-v2"
-        ),
-        "unknown board"
-    );
+
     let display = board != "default";
     ensure!(
         board == "default" || board == DISPLAY || args.backend == Backend::Picoem,
@@ -381,24 +404,7 @@ fn resolve_build(
         display || settings.get("device").is_none(),
         "device.pin requires display"
     );
-    if let Some(id) = &p.identity.chip_id {
-        ensure!(
-            id.len() == 16 && id.bytes().all(|c| c.is_ascii_hexdigit()),
-            "expected 16 hex digits for identity.chip_id"
-        );
-    }
-    p.usb.validate()?;
-    ensure!(
-        p.usb.has("fido") || settings.get("fido").is_none(),
-        "FIDO provisioning needs FIDO HID"
-    );
-    ensure!(
-        p.usb.has("ccid")
-            || ["piv", "openpgp", "oath"]
-                .iter()
-                .all(|k| settings.get(k).is_none()),
-        "card provisioning needs CCID"
-    );
+    validate_device(&p, &settings)?;
     let phy = if args.profile.is_some() {
         p.usb.phy(p.presence)?
     } else {
@@ -450,7 +456,7 @@ fn resolve_build(
         if let Some(rev) = requested {
             let pinned = if let Some(saved) = saved_revision.as_ref() {
                 json!(saved)
-            } else if rev.len() == 40 && rev.bytes().all(|b| b.is_ascii_hexdigit()) {
+            } else if cache::commit_id(rev) {
                 json!(rev.to_ascii_lowercase())
             } else if let Some(src) = source {
                 json!(src.revision)
@@ -544,6 +550,14 @@ fn resolve_build(
         "auto_touch_ms":if args.auto {args.auto_touch_ms} else {0},
         "presence":if display {"panel"} else if args.auto {"auto"} else if args.free_button {"button"} else {"manual"}});
     metadata["control_api"] = json!(1);
+    metadata["presence_timeout_s"] = json!(phy.presence_timeout);
+    metadata["configured"] = json!(
+        settings
+            .as_object()
+            .into_iter()
+            .flat_map(|o| o.keys())
+            .collect::<Vec<_>>()
+    );
     metadata["requested_revision"] = json!(requested);
     metadata["target"] = json!(compiler::target(args.backend));
     if let Some(entry) = &cached {

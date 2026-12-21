@@ -2,6 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 mod editor;
+mod hardware;
 mod inspector;
 use super::*;
 use eframe::egui;
@@ -24,6 +25,7 @@ pub fn open(key: Option<NewKey>, path: Option<PathBuf>) -> Result<()> {
         features: key.features.clone().unwrap_or_default(),
         details: Value::Null,
         editor: None,
+        preview: None,
         secrets: text(&key.secrets),
         restore: text(&key.restore),
         cycles: 1,
@@ -94,6 +96,7 @@ struct Desktop {
     features: String,
     details: Value,
     editor: Option<editor::Editor>,
+    preview: Option<editor::Preview>,
     secrets: String,
     restore: String,
     cycles: u32,
@@ -223,7 +226,16 @@ impl Desktop {
             .as_array()
             .is_some_and(|a| a.iter().any(|v| v == name))
     }
+    fn preview(&mut self) -> Result<()> {
+        self.preview = path(&self.profile)
+            .map(|p| editor::Editor::load(Some(&p)).map(|form| form.preview()))
+            .transpose()?;
+        Ok(())
+    }
     fn create(&mut self, ui: &mut egui::Ui) {
+        let backend = self.key.backend;
+        let old_profile = self.profile.clone();
+        let old_restore = self.restore.clone();
         ui.heading("New security key");
         ui.add_space(12.);
         ui.horizontal(|ui| {
@@ -254,7 +266,28 @@ impl Desktop {
                     ui.end_row();
                 }
             });
+        if self.profile != old_profile {
+            self.preview = None;
+        }
+        if self.key.backend != backend || self.restore != old_restore || self.profile != old_profile
+        {
+            self.build_id.clear();
+            self.details = Value::Null;
+        }
         ui.horizontal(|ui| {
+            if ui
+                .add_enabled(
+                    !self.profile.is_empty(),
+                    egui::Button::new("Preview profile"),
+                )
+                .clicked()
+            {
+                self.preview = None;
+                match self.preview() {
+                    Ok(()) => self.message.clear(),
+                    Err(e) => self.message = e.to_string(),
+                }
+            }
             for (label, src) in [
                 ("Create profile", None),
                 ("Edit a copy", path(&self.profile)),
@@ -273,11 +306,19 @@ impl Desktop {
                 }
             }
         });
-        let mut lcd = self.key.board.as_deref() == Some("display");
+        if let Some(p) = &self.preview {
+            ui.label(&p.summary);
+        }
+        let mut lcd = self.preview.as_ref().map_or_else(
+            || self.profile.is_empty() && self.key.board.as_deref() == Some("display"),
+            |p| p.display,
+        );
         if self.profile.is_empty()
             && self.restore.is_empty()
             && ui.checkbox(&mut lcd, "Touchscreen board").changed()
         {
+            self.build_id.clear();
+            self.details = Value::Null;
             self.key.board = lcd.then(|| "display".into());
         }
         if !lcd {
@@ -292,22 +333,23 @@ impl Desktop {
             }
         }
         ui.checkbox(&mut self.key.export_only, "Export only (USB/IP)");
-        if !self.key.export_only {
+        if !self.key.export_only && self.preview.as_ref().is_none_or(|p| p.card) {
             ui.checkbox(&mut self.key.wait_pcsc, "Wait for PC/SC");
         }
         ui.add_space(12.);
         let mut check = false;
         let mut compile = false;
+        let mut plan_changed = false;
         ui.collapsing("Device version and build", |ui|{
             egui::Grid::new("source").show(ui,|ui|{
-                for (label,field,hint) in [
-                    ("Revision",&mut self.revision,"Bundled, or enter a tag, branch or SHA"),
-                    ("Local source",&mut self.source,"Optional trusted checkout"),
-                    ("Features",&mut self.features,"Comma-separated, or use the profile"),
-                    ("Build ID",&mut self.build_id,"Optional exact cached build"),
+                for (label,field,hint,affects_build) in [
+                    ("Revision",&mut self.revision,"Bundled, or enter a tag, branch or SHA",true),
+                    ("Local source",&mut self.source,"Optional trusted checkout",true),
+                    ("Features",&mut self.features,"Comma-separated, or use the profile",true),
+                    ("Build ID",&mut self.build_id,"Optional exact cached build",false),
                 ] {
                     ui.label(label);
-                    ui.add(egui::TextEdit::singleline(field).hint_text(hint).desired_width(320.));
+                    if ui.add(egui::TextEdit::singleline(field).hint_text(hint).desired_width(320.)).changed(){ self.details=Value::Null; plan_changed|=affects_build; }
                     ui.end_row();
                 }
             });
@@ -321,6 +363,10 @@ impl Desktop {
                 show_build(ui,&self.details);
             }
         });
+        if plan_changed {
+            self.build_id.clear();
+            self.details = Value::Null;
+        }
         if ui.button("Start key").clicked() || check || compile {
             self.key.revision = field(&self.revision);
             self.key.build_id = field(&self.build_id);
@@ -337,13 +383,20 @@ impl Desktop {
             if k.profile.is_some() || k.restore.is_some() {
                 k.board = None;
             }
-            if k.export_only {
+            if k.profile.is_some()
+                && let Err(e) = self.preview()
+            {
+                self.message = e.to_string();
+                return;
+            }
+            if k.export_only || self.preview.as_ref().is_some_and(|p| !p.card) {
                 k.wait_pcsc = false;
             }
-            if k.board.is_some() {
+            let display = k.board.is_some() || self.preview.as_ref().is_some_and(|p| p.display);
+            if display {
                 k.auto = false;
             }
-            if k.auto || k.board.is_some() {
+            if k.auto || display {
                 k.free_button = false;
             }
             let local = path(&self.source);
@@ -505,10 +558,21 @@ impl eframe::App for Desktop {
         if let Err(e) = self.refresh(ctx) {
             self.message = e.to_string();
         }
+        let previous = self.profile.clone();
         if let Some(editor) = &mut self.editor
             && !editor.show(ctx, &mut self.profile)
         {
             self.editor = None;
+            if self.profile != previous {
+                self.build_id.clear();
+                self.revision.clear();
+                self.features.clear();
+                self.details = Value::Null;
+                self.preview = None;
+                if let Err(e) = self.preview() {
+                    self.message = e.to_string();
+                }
+            }
         }
         egui::SidePanel::left("keys")
             .default_width(195.)

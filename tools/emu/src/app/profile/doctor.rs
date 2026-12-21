@@ -61,7 +61,10 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom:
     let mut features = Vec::new();
     let origin = match load(key) {
         Ok(mut profile) => {
-            if let Err(e) = settings(&mut profile, None, true) {
+            if let Err(e) = settings(&mut profile, None, true)
+                .and_then(|cfg| validate_device(&profile, &cfg))
+                .and_then(|_| profile.usb.phy(profile.presence.take()))
+            {
                 issue("invalid_profile", e.to_string());
                 ready = false;
             }
@@ -79,8 +82,7 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom:
                 || profile.build.board.as_deref().is_some_and(|s| {
                     s != "default"
                         && s != DISPLAY
-                        && !(s == "waveshare-rp2350-touch-lcd-2.8-v2"
-                            && key.backend == Backend::Picoem)
+                        && !(s == DISPLAY_V2 && key.backend == Backend::Picoem)
                 })
             {
                 ready = false;

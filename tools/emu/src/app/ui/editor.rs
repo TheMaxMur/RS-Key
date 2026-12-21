@@ -4,6 +4,12 @@
 use super::*;
 use std::io::Write;
 
+pub(super) struct Preview {
+    pub display: bool,
+    pub card: bool,
+    pub summary: String,
+}
+
 pub(super) struct Editor {
     data: Value,
     destination: String,
@@ -23,8 +29,43 @@ impl Editor {
             error: String::new(),
         })
     }
+    pub fn preview(&self) -> Preview {
+        let board = self.data["build"]["board"].as_str().unwrap_or("default");
+        let apps = ["device", "fido", "piv", "openpgp", "oath"]
+            .into_iter()
+            .filter(|k| self.data[*k].is_object())
+            .collect::<Vec<_>>();
+        let channels = self.data["usb"]["interfaces"].as_array();
+        let interfaces = channels.map_or_else(
+            || "fido, ccid, otp".into(),
+            |items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            },
+        );
+        let functions = if apps.is_empty() {
+            "factory".into()
+        } else {
+            apps.join(", ")
+        };
+        Preview {
+            display: board != "default",
+            card: channels.is_none_or(|a| a.iter().any(|v| v == "ccid")),
+            summary: format!("{board} · USB {interfaces} · Setup {functions}"),
+        }
+    }
     fn save(&self) -> Result<()> {
         let dest = std::path::absolute(&self.destination)?;
+        ensure!(
+            self.data["device"]["pin"].is_null()
+                || self.data["build"]["board"]
+                    .as_str()
+                    .is_some_and(|s| s != "default"),
+            "Choose a touchscreen board for the screen PIN"
+        );
         let text = toml::to_string_pretty(&self.data).context("invalid profile fields")?;
         profile::document(&text)?;
         let mut file =
@@ -47,6 +88,9 @@ impl Editor {
             && let Some(table) = self.data[app].as_object_mut()
         {
             table.remove(field);
+            if app == "fido" && field == "pin" {
+                table.clear();
+            }
             if table.is_empty()
                 && let Some(doc) = self.data.as_object_mut()
             {
@@ -82,13 +126,7 @@ impl Editor {
             .collapsible(false)
             .vscroll(true)
             .show(ctx, |ui| {
-                let mut display = self.data["build"]["board"]
-                    .as_str()
-                    .is_some_and(|s| s != "default");
-                if ui.checkbox(&mut display, "Touchscreen board").changed() {
-                    self.data["build"]["board"] =
-                        json!(if display { profile::DISPLAY } else { "default" });
-                }
+                hardware::show(ui, &mut self.data);
                 let mut revision = self.data["build"]["revision"]
                     .as_str()
                     .unwrap_or_default()
@@ -147,6 +185,20 @@ impl Editor {
                     }
                 });
                 if self.data["fido"].get("pin").is_some() {
+                    let mut min = self.data["fido"]["min_pin_length"].as_u64().unwrap_or(4);
+                    let mut set = self.data["fido"]["min_pin_length"].is_number();
+                    ui.horizontal(|ui| {
+                        if ui.checkbox(&mut set, "Minimum PIN length").changed()
+                            && !set
+                            && let Some(table) = self.data["fido"].as_object_mut()
+                        {
+                            table.remove("min_pin_length");
+                        }
+                        if set {
+                            ui.add(egui::DragValue::new(&mut min).range(4..=63));
+                            self.data["fido"]["min_pin_length"] = json!(min);
+                        }
+                    });
                     let mut uv = self.data["fido"]["always_uv"] == true;
                     if ui
                         .checkbox(&mut uv, "Always require user verification")

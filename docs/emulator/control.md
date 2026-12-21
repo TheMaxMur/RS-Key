@@ -64,6 +64,14 @@ file containing `login = "04829071"`. On Unix give that file mode 0600
 and supply `--secrets path/to/values.toml`. Both sources use the same
 field checks. You can mix them in one profile.
 
+In the window, choose **Create profile** or enter a TOML path and choose
+**Edit a copy**. Pick a board and open **USB identity and interfaces**
+to set the IDs and channels. **Device presence timeout** controls how
+long the key waits for confirmation. Set the automatic response delay
+separately in **New security key**. **Save and select** writes a new file.
+Use **Preview profile** to check the board, interfaces and configured
+applications without revealing any PINs or reading the secrets file.
+
 ```sh
 rsk-emu prepare seed --profile pin.toml
 rsk-emu start --restore seed
@@ -154,7 +162,10 @@ compatible tag or full commit ID for a stable version. A fresh online
 build can move a branch. It retrieves source with Git from the official
 RS-Key repository. Older revisions may lack the worker manifest or
 protocol. Check the actual revision, source hash and `build_id` in the
-result before saving a baseline.
+result before saving a baseline. After building an unmodified branch or
+tag, you can select its full commit ID offline even if the branch moves.
+For changes in a local checkout use the exact build ID. Modified sources
+do not replace the cached reference for a clean commit.
 
 For local changes, point at the root of your checkout. The build uses a
 private copy that includes device changes. If you also select a revision
