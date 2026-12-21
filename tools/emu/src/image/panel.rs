@@ -3,6 +3,8 @@
 
 //! ST7789 GRAM behind the board's PIO serial pins.
 
+use rp2350_emu::{Emulator, pio::PioBlock};
+
 const CLK: u64 = 1 << 10;
 const MOSI: u64 = 1 << 11;
 const CS: u64 = 1 << 13;
@@ -74,8 +76,69 @@ impl Default for Panel {
 }
 
 impl Panel {
-    pub fn quantum(&self, remaining: u32, parked: bool, booting: bool) -> u32 {
-        if (self.previous & RESET == 0 && booting) || (self.previous & CS != 0 && parked) {
+    pub fn idle(&self) -> bool {
+        self.previous & CS != 0 || self.previous & RESET == 0
+    }
+
+    // SM0 runs OUT side 0 / NOP side 1, with one TX word per byte.
+    // Only batch the middle of RAMWR. Keep two words in reserve so
+    // neither the last edge nor the firmware's flush can fall in a batch.
+    fn batch(&self, pio: &mut PioBlock, remaining: u32) -> Option<u32> {
+        const FLEVEL: u32 = 0x00c;
+        const EXECCTRL: u32 = 0x0cc;
+        const STALLED: u32 = 1 << 31;
+        const BYTE_CYCLES: u32 = 2 * u8::BITS;
+        if remaining < BYTE_CYCLES
+            || pio.sm_enabled_mask() != 1
+            || pio.gpio_base() != 0
+            || u64::from(pio.pad_oe) & (CLK | MOSI) != CLK | MOSI
+        {
+            return None;
+        }
+        let queued = pio.read32(FLEVEL) & 0xf;
+        if self.previous & (RESET | CS) == RESET | CS
+            && queued == 0
+            && u64::from(pio.pad_out) & CLK == 0
+            && pio.read32(EXECCTRL) & STALLED != 0
+        {
+            return Some(remaining);
+        }
+        if self.previous & (RESET | CS | DC) == RESET | DC && self.command == RAMWR && queued > 2 {
+            return Some(remaining.min((queued - 2) * BYTE_CYCLES));
+        }
+        None
+    }
+
+    pub fn step_batch(&mut self, emu: &mut Emulator, remaining: u32) -> Result<bool, String> {
+        let pio = &mut emu.bus.pio[0];
+        let Some(n) = self.batch(pio, remaining) else {
+            return Ok(false);
+        };
+        if self.idle() {
+            // A CPU write during this quantum becomes visible on the next
+            // one, after we have sampled chip select and D/C.
+            pio.step_n_with_pins(n, 0);
+        } else {
+            let control = self.previous & !(CLK | MOSI);
+            for _ in 0..n {
+                pio.step_with_pins(0);
+                self.sample(control | (u64::from(pio.pad_out) & (CLK | MOSI)));
+            }
+        }
+        // The CPU and DMA still see the FIFO. Gate the already clocked
+        // state machine for this step only, preserving its output latches.
+        let pads = (pio.pad_out, pio.pad_oe);
+        pio.set_sm_enabled(0, false);
+        (pio.pad_out, pio.pad_oe) = pads;
+        emu.step_quantum = n;
+        let result = emu.step();
+        emu.bus.pio[0].set_sm_enabled(0, true);
+        result.map_err(|e| e.to_string())?;
+        Ok(true)
+    }
+
+    pub fn quantum(&self, remaining: u32, parked: bool, reset_idle: bool) -> u32 {
+        if (self.previous & RESET == 0 && reset_idle) || (self.previous & CS != 0 && parked) {
             return remaining;
         }
         // RS-Key selects CS, sets D/C and then pushes the PIO FIFO. Check

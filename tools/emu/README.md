@@ -283,6 +283,15 @@ TIMER0, display sampling and touch holds stay on the image clock.
 CPU instructions and DMA work still take emulated cycles. Inspection
 requires cycle time.
 
+The managed local USB/IP path for the bundled display image probes
+descriptors and leaves the first configuration to the host. A bus reset
+then suffices for the first attach. Detach and subsequent attaches retain
+the power cycle. During flash polling and firmware delays, the runner can
+advance peripherals for up to 125 µs between polls. It clocks queued LCD
+data in groups while sampling every PIO clock edge. Use `raw --image`
+with `--clock cycles` for instruction traces. External exports and
+user-supplied images keep the original stepping and USB handover.
+
 `--image <elf>` serves the firmware's own ELF on the same two ports, in place of
 the applet crates. It cold-boots through the real bootrom on
 [picoem](https://github.com/TheMaxMur/picoem)'s RP2350 — two Cortex-M33 cores with

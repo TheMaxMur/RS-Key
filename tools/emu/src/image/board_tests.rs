@@ -72,6 +72,36 @@ fn board_with_taps(taps: Vec<crate::taps::Tap>) -> Board {
 }
 
 #[test]
+fn local_display_first_attach_keeps_the_boot_but_detach_still_cycles_power() {
+    let mut b = board_with_taps(vec![crate::taps::Tap::at(10, 10)]);
+    b.opts.clock = Clock::Usb;
+    b.local_display = true;
+    let mut descriptor = vec![0; 18];
+    descriptor[..2].copy_from_slice(&[18, 1]);
+    let dev = Device::new(descriptor, vec![9, 2, 9, 0, 0, 1, 0, 128, 50]).unwrap();
+    b.configure = b.next_report(dev.clone(), Vec::new(), 0);
+    assert!(matches!(b.configure, Configure::AwaitingHost));
+    assert!(b.fido_in.is_none());
+    let (rets, _) = mpsc::channel();
+    assert_eq!(b.request(Request::UsbipAttach { rets }, false), None);
+    assert!(matches!(b.configure, Configure::Idle));
+    assert!(matches!(b.owner, Owner::Usbip { .. }));
+    assert_eq!(b.device.as_ref().unwrap().config, dev.config);
+    assert_eq!(
+        b.request(Request::UsbipDetach, false),
+        Some(End::PowerCycle)
+    );
+    b.power_up(None).unwrap();
+    b.configure = b.next_report(dev, Vec::new(), 0);
+    assert!(matches!(b.configure, Configure::SetConfig { .. }));
+    let (rets, _) = mpsc::channel();
+    assert_eq!(
+        b.request(Request::UsbipAttach { rets }, false),
+        Some(End::PowerCycle)
+    );
+}
+
+#[test]
 fn transport_handover_preserves_bootloader_but_a_replug_cold_boots() {
     let mut board = board();
     for (mode, expected) in [

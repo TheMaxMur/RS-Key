@@ -22,7 +22,7 @@ pub struct Engine {
 impl profile::Build {
     pub fn command(&self) -> Command {
         let mut cmd = Command::new(&self.executable);
-        cmd.arg("raw");
+        cmd.arg("raw").env_remove("RSK_EMU_LOCAL_DISPLAY");
         if let Some(serial) = &self.identity {
             cmd.args(["--serial", serial]);
         }
@@ -78,6 +78,9 @@ impl Engine {
         } else {
             let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
             cmd.args(["--usbip", &format!("127.0.0.1:{port}")]);
+            if b.display && !options.export_only && options.image.is_none() {
+                cmd.env("RSK_EMU_LOCAL_DISPLAY", "1");
+            }
             port
         };
         if b.image.is_some() {

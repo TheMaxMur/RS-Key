@@ -133,6 +133,12 @@ The controller publishes a prompt after its layout and context stay
 consistent across two touch reports. A changed prompt invalidates the
 old request immediately. The emulator never resubmits input to a new one.
 
+When you start a local picoem display key with the bundled firmware,
+the emulator reads the USB descriptors during startup. Your OS resets
+the USB port and configures the same running board. A disconnect still
+power-cycles the key. For instruction timing measurements, use the raw
+image runner with `--clock cycles`.
+
 On Linux, `usbip port` reads the whole controller. If another key is
 connecting, the inventory can briefly fail. The emulator waits up to
 1.55 seconds between retries in total. It checks the exporter again

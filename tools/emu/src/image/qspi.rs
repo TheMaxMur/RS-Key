@@ -209,7 +209,11 @@ impl NorFlash {
     }
 
     pub fn busy(&self, now: u64) -> bool {
-        now < self.busy_until
+        self.busy_cycles(now) != 0
+    }
+
+    pub fn busy_cycles(&self, now: u64) -> u64 {
+        self.busy_until.saturating_sub(now)
     }
 
     pub fn select(&mut self, _now: u64) {

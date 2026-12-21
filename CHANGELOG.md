@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Start locally attached picoem display keys with a single firmware boot.
+  Batch idle waits and queued LCD transfers on the bundled image. The
+  panel still samples every pixel bit, and unplugging still cuts power.
 - Wake the native panel worker on demand. Sample the picoem display bus
   less often during reset and between transfers. Keep single-cycle
   sampling while the LCD receives data.

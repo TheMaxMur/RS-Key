@@ -25,6 +25,9 @@ use super::usb::{self, SharedUsb, UsbCore, UsbDpram, UsbRegs};
 use super::watchdog::{WATCHDOG_BASE, Watchdog};
 use super::xip::{SharedXip, XIP_AUX_BASE, XIP_CTRL_BASE};
 
+#[path = "display_wait.rs"]
+mod display_wait;
+
 /// The quantum while a core runs; a parked chip is stepped in larger ones.
 pub const RUN_QUANTUM: u32 = 64;
 const WATCHDOG_SCRATCH0: u32 = WATCHDOG_BASE + 0x0C;
@@ -81,6 +84,7 @@ pub struct Chip {
     emu_ns: f64,
     stacks: Option<Stacks>,
     pub panel: Option<super::panel::Panel>,
+    wait: display_wait::DisplayWait,
     pub touch: Option<super::touch::SharedTouch>,
 }
 
@@ -171,6 +175,7 @@ impl Chip {
             panic_fn: elf
                 .symbol(&["rust_begin_unwind"])
                 .map(|s| (s.value & !1, s.size)),
+            wait: display_wait::DisplayWait::new(&elf),
             elf,
             bootsel,
             h_psm,
@@ -331,18 +336,25 @@ impl Chip {
 
     /// Run `cycles` of emulated time.
     pub fn step(&mut self, cycles: u32) -> Result<(), String> {
+        self.advance(cycles, false)
+    }
+
+    fn advance(&mut self, cycles: u32, local_display: bool) -> Result<(), String> {
         let cycles = cycles.max(1);
         let parked = self.panel.is_some() && self.parked();
         if let Some(panel) = &mut self.panel {
-            let booting = cycles <= RUN_QUANTUM && !self.emu.bus.pio[0].any_sm_enabled();
+            let reset_idle = (cycles <= RUN_QUANTUM && !self.emu.bus.pio[0].any_sm_enabled())
+                || (local_display && parked);
             let mut left = cycles;
             while left > 0 {
-                self.emu.step_quantum = panel.quantum(left, parked, booting);
-                left -= self.emu.step_quantum;
                 if let Some(touch) = &self.touch {
                     touch.lock().unwrap().now_ns = self.emu_ns as u64;
                 }
-                self.emu.step().map_err(|e| e.to_string())?;
+                if !local_display || parked || !panel.step_batch(&mut self.emu, left)? {
+                    self.emu.step_quantum = panel.quantum(left, parked, reset_idle);
+                    self.emu.step().map_err(|e| e.to_string())?;
+                }
+                left -= self.emu.step_quantum;
                 let pins = self.emu.gpio_read_all();
                 panel.sample(pins);
                 if let Some(touch) = &self.touch {

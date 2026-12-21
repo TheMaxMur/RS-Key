@@ -152,6 +152,7 @@ enum Configure {
         id: u64,
         dev: Device,
     },
+    AwaitingHost,
     Done,
     Failed,
 }
@@ -164,7 +165,7 @@ impl Configure {
             | Self::Config { id, .. }
             | Self::Report { id, .. }
             | Self::SetConfig { id, .. } => *id == done,
-            Self::Idle | Self::Done | Self::Failed => false,
+            Self::Idle | Self::AwaitingHost | Self::Done | Self::Failed => false,
         }
     }
 }
@@ -243,6 +244,7 @@ struct CcidFlight {
 }
 
 struct Board {
+    local_display: bool,
     timing: bool,
     #[cfg(feature = "raw-sdl")]
     view: Option<super::window::View>,
@@ -312,7 +314,18 @@ impl Board {
             return Err("use the desktop for interactive display".into());
         }
         let read = |p: &PathBuf| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()));
-        let elf = Arc::new(Elf::parse(&read(&opts.image)?)?);
+        let image = read(&opts.image)?;
+        let elf = Arc::new(Elf::parse(&image)?);
+        // Only the managed, local USB client can take over an unconfigured
+        // bus. The display timing shortcuts also depend on this exact ELF.
+        let local_display = opts.display
+            && opts.clock == Clock::Usb
+            && opts.rom.is_none()
+            && matches!(opts.usb, Some(crate::UsbExport::Ip(_)))
+            && opts.fido_port == 0
+            && opts.ccid_port == 0
+            && std::env::var_os("RSK_EMU_LOCAL_DISPLAY").is_some()
+            && image == crate::app::profile::SCREEN;
         let rom = match &opts.rom {
             Some(p) => read(p)?,
             None if !crate::app::profile::ROM.is_empty() => crate::app::profile::ROM.to_vec(),
@@ -422,6 +435,7 @@ impl Board {
         }
         let hc = Hc::new(chip.usb.clone());
         Ok(Self {
+            local_display,
             touch_led: if opts.touch && !opts.display {
                 elf.symbol(&["firmware", "led", "LED_STATUS"])
                     .filter(|s| {
@@ -646,18 +660,17 @@ impl Board {
                 eprintln!("emu: power cut {}", self.last_cut);
                 return Ok(End::PowerCycle);
             }
-            let cycles = if self.chip.measuring()
-                || self.cut_at.is_some()
-                || self.chip.program_cut_armed()
-            {
-                1
+            if self.chip.measuring() || self.cut_at.is_some() || self.chip.program_cut_armed() {
+                self.chip.step(1)?;
             } else if parked && !self.live_panel() {
                 let ns = next.saturating_sub(now).clamp(1, PARKED_STEP_NS);
-                u32::try_from(self.chip.cycles_in(ns)).unwrap_or(u32::MAX)
+                self.chip
+                    .step(u32::try_from(self.chip.cycles_in(ns)).unwrap_or(u32::MAX))?;
+            } else if self.local_display && matches!(self.boot_mode, BootMode::Image) {
+                self.chip.step_display(steps, parked)?;
             } else {
-                RUN_QUANTUM
-            };
-            self.chip.step(cycles)?;
+                self.chip.step(RUN_QUANTUM)?;
+            }
             steps += 1;
             if self.cut_at.is_some_and(|at| self.chip.cycles() >= at)
                 || self.chip.program_cut().is_some()
@@ -682,6 +695,26 @@ impl Board {
             if now >= next {
                 self.poll(now);
                 next = self.next_event();
+            }
+        }
+    }
+
+    fn reset_host_port(&mut self) {
+        self.timing("reset", 0, 0, 0);
+        if let Owner::Usbip { urbs, .. } = &mut self.owner {
+            urbs.clear();
+            self.hc.reset_port(self.bus_ns(), self.chip.cycles());
+            if let Some(dev) = &self.device {
+                self.hc.set_endpoints(dev.endpoints());
+            }
+            self.configure = Configure::Idle;
+            if self.touch_asked {
+                crate::presence::announce(false);
+                self.touch_asked = false;
+            }
+            self.timed_button = false;
+            if self.press_until.take().is_some() || crate::button::enabled() {
+                self.chip.press_bootsel(false);
             }
         }
     }
@@ -842,6 +875,10 @@ impl Board {
             Request::UsbipAttach { rets } => {
                 let urbs = HashMap::new();
                 self.owner = Owner::Usbip { rets, urbs };
+                if matches!(self.configure, Configure::AwaitingHost) && !dead {
+                    self.reset_host_port();
+                    return None;
+                }
                 return Some(self.boot_mode.handover());
             }
             Request::Urb(urb) => self.submit_urb(urb, dead),
@@ -857,25 +894,7 @@ impl Board {
                 }
                 let _ = pending.send(found);
             }
-            Request::UsbReset => {
-                self.timing("reset", 0, 0, 0);
-                if let Owner::Usbip { urbs, .. } = &mut self.owner {
-                    urbs.clear();
-                    self.hc.reset_port(self.bus_ns(), self.chip.cycles());
-                    if let Some(dev) = &self.device {
-                        self.hc.set_endpoints(dev.endpoints());
-                    }
-                    self.configure = Configure::Idle;
-                    if self.touch_asked {
-                        crate::presence::announce(false);
-                        self.touch_asked = false;
-                    }
-                    self.timed_button = false;
-                    if self.press_until.take().is_some() || crate::button::enabled() {
-                        self.chip.press_bootsel(false);
-                    }
-                }
-            }
+            Request::UsbReset => self.reset_host_port(),
             Request::UsbipDetach => {
                 if self.touch_asked {
                     self.touch_asked = false;
@@ -1319,7 +1338,8 @@ impl Board {
             }
             Configure::SetConfig { dev, .. } => {
                 self.device = Some(dev);
-                self.ready();
+                self.publish();
+                self.start_pipes();
                 Configure::Done
             }
             _ => Configure::Failed,
@@ -1335,6 +1355,16 @@ impl Board {
     /// once they are all read.
     fn next_report(&mut self, dev: Device, hid: Vec<u8>, i: usize) -> Configure {
         let Some(&iface) = hid.get(i) else {
+            // Only probe descriptors on the first boot. Let the real host
+            // issue SET_CONFIGURATION after its own bus reset.
+            if self.local_display
+                && self.power_ups == 1
+                && matches!(self.boot_mode, BootMode::Image)
+            {
+                self.device = Some(dev);
+                self.publish();
+                return Configure::AwaitingHost;
+            }
             let value = u16::from(dev.configuration_value());
             let id = self.hc.submit(Transfer {
                 ep: 0,
@@ -1358,8 +1388,7 @@ impl Board {
         Configure::Report { id, dev, hid, i }
     }
 
-    /// The socket bridge has a configured device: say so, and start its pipes.
-    fn ready(&mut self) {
+    fn publish(&mut self) {
         let Some(dev) = self.device.clone() else {
             return;
         };
@@ -1394,6 +1423,9 @@ impl Board {
             export.serve(port);
         }
         self.answer_replugs();
+    }
+
+    fn start_pipes(&mut self) {
         self.poll_fido();
         if let Some(ep) = self.fido_out() {
             for r in std::mem::take(&mut self.held) {

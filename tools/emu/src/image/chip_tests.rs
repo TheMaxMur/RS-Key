@@ -44,6 +44,44 @@ fn chip(size: u32) -> Chip {
 }
 
 #[test]
+fn display_wait_runs_the_clock_then_resumes_at_the_polling_instruction() {
+    let mut chip = chip(12);
+    chip.enable_panel(super::super::touch::SharedTouch::default())
+        .unwrap();
+    chip.emu.bus.atomics.set_halted(1);
+    let start = super::super::inspect::SRAM_BASE;
+    chip.plant_sram(start, &[0; 512]);
+    chip.emu.core_mut(0).regs.set_pc(start);
+    chip.wait = display_wait::DisplayWait::new(&Elf {
+        segments: vec![],
+        symbols: vec![Symbol {
+            name: "embassy_time::delay::block_for".into(),
+            value: start | 1,
+            size: 512,
+        }],
+    });
+    chip.step_display(0, false).unwrap();
+    let pc = chip.emu.core(0).regs.pc();
+    assert_ne!(pc, start);
+    let before = chip.cycles();
+    chip.step_display(display_wait::SAMPLE_EVERY, false)
+        .unwrap();
+    assert!(chip.cycles() - before > u64::from(RUN_QUANTUM));
+    assert_eq!(chip.emu.core(0).regs.pc(), pc);
+    assert!(!chip.emu.core(0).is_halted());
+    chip.step_display(display_wait::SAMPLE_EVERY + 1, false)
+        .unwrap();
+    assert_ne!(chip.emu.core(0).regs.pc(), pc);
+    chip.emu.core_mut(1).regs.set_pc(start);
+    chip.emu.bus.atomics.clear_halted(1);
+    let before = chip.cycles();
+    chip.step_display(2 * display_wait::SAMPLE_EVERY, false)
+        .unwrap();
+    assert_eq!(chip.cycles() - before, u64::from(RUN_QUANTUM));
+    assert_ne!(chip.emu.core(1).regs.pc(), start);
+}
+
+#[test]
 fn live_panel_only_advances_the_nonsecure_usb_timer() {
     use rp2350_emu::peripherals::timer::{PAUSE_OFFSET, TIMER0_BASE, TIMER1_BASE, TIMERAWL_OFFSET};
     const RESETS_CLR: u32 = 0x4002_3000;

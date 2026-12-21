@@ -3,6 +3,64 @@
 
 use super::*;
 
+fn display_pio() -> Emulator {
+    let mut emu = Emulator::new(rp2350_emu::Config::default());
+    emu.bus.atomics.set_halted(0);
+    emu.bus.atomics.set_halted(1);
+    const RESETS_CLR: u32 = 0x4002_3000;
+    emu.bus
+        .write32(RESETS_CLR, 1 << rp2350_emu::bus::RESET_PIO0, 0);
+    let pio = &mut emu.bus.pio[0];
+    pio.write32(0x0dc, (2 << 26) | (10 << 5), 0);
+    pio.write32(0x0d8, 0xe083, 0); // SET PINDIRS, 3
+    // Same two-instruction shifter and joined TX FIFO as display_panel.rs.
+    pio.write32(0x048, 0x6001, 0);
+    pio.write32(0x04c, 0xb042, 0);
+    pio.write32(0x0dc, (1 << 29) | (1 << 20) | (10 << 10) | 11, 0);
+    pio.write32(0x0cc, 1 << 12, 0);
+    pio.write32(0x0d0, (1 << 30) | (8 << 25) | (1 << 17), 0);
+    pio.set_sm_enabled(0, true);
+    pio.step_with_pins(0);
+    emu
+}
+
+#[test]
+fn display_batches_keep_every_pio_edge_and_leave_the_tail_to_flush() {
+    let mut emu = display_pio();
+    let mut panel = Panel::default();
+    command(&mut panel, COLMOD, &[RGB565]);
+    command(&mut panel, CASET, &[0, 0, 0, 3]);
+    command(&mut panel, RASET, &[0, 0, 0, 0]);
+    command(&mut panel, RAMWR, &[]);
+    assert!(panel.step_batch(&mut emu, 64).unwrap());
+    let pio = &mut emu.bus.pio[0];
+    for byte in [0xf8_u8, 0, 7, 0xe0, 0, 0x1f, 0xff, 0xff] {
+        pio.write32(0x010, u32::from(byte) << 24, 0);
+    }
+    assert_eq!(panel.batch(pio, 64), None);
+    panel.sample(RESET);
+    assert_eq!(panel.batch(pio, 64), None);
+    panel.sample(RESET | DC);
+    pio.set_sm_enabled(1, true);
+    assert_eq!(panel.batch(pio, 64), None);
+    pio.set_sm_enabled(1, false);
+    assert!(panel.step_batch(&mut emu, 64).unwrap());
+    assert_eq!(emu.step_quantum, 64);
+    assert_eq!(panel.writes, 2);
+    assert!(panel.step_batch(&mut emu, 64).unwrap());
+    assert!(!panel.step_batch(&mut emu, 64).unwrap());
+    assert_eq!(emu.bus.pio[0].sm_enabled_mask(), 1);
+    assert_eq!(panel.writes, 3);
+    emu.step_quantum = 1;
+    for _ in 0..33 {
+        emu.step().unwrap();
+        panel.sample(RESET | DC | (u64::from(emu.bus.pio[0].pad_out) & (CLK | MOSI)));
+    }
+    assert_eq!(&panel.pixels[..4], &[0xf800, 0x07e0, 0x001f, 0xffff]);
+    assert_eq!(panel.writes, 4);
+    assert_eq!(panel.error, None);
+}
+
 fn send(panel: &mut Panel, data: bool, bytes: &[u8]) {
     let pins = RESET | if data { DC } else { 0 };
     panel.sample(pins);
