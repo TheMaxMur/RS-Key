@@ -299,9 +299,10 @@ impl Chip {
             .lock()
             .unwrap();
         Ok(format!(
-            "{panel} backlight={duty} pwm_enabled={} pwm_top={top} touch_reports={} touch_normal={} touch_reset={}",
+            "{panel} backlight={duty} pwm_enabled={} pwm_top={top} touch_reports={} touch_pending={} touch_normal={} touch_reset={}",
             pwm & 1 != 0,
             touch.reports,
+            touch.pending,
             touch.normal,
             touch.reset
         ))

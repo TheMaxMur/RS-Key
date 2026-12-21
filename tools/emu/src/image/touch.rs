@@ -56,12 +56,19 @@ pub struct Touch {
     pub until_ns: u64,
     pub now_ns: u64,
     pub reports: u64,
+    pub pending: bool,
     pub normal: bool,
     pub reset: bool,
     latched: Option<Option<(u16, u16)>>,
 }
 
 impl Touch {
+    pub fn hold(&mut self, x: u16, y: u16, until_ns: u64) {
+        self.point = Some((x, y));
+        self.until_ns = until_ns;
+        self.pending = true;
+    }
+
     pub fn sample(&mut self, pins: u64) {
         let reset = pins & TOUCH_RESET == 0;
         if reset && !self.reset {
@@ -91,6 +98,8 @@ impl Touch {
         } else {
             None
         };
+        // A reset can discard the latched report without lifting the finger.
+        self.pending = point.is_some();
         self.latched = Some(point);
         point
     }

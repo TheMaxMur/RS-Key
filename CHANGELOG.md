@@ -43,6 +43,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   sampling while the LCD receives data.
 - Keep desktop display reads separate from SDK frame transfers. Reject
   gestures bound to a prompt that has changed.
+- Show when the touchscreen is waiting for a release report. Allow the
+  next desktop tap once the controller has sampled the lift on either backend.
 - Organize the emulator window around individual keys. Inspect the live
   framebuffer, follow event changes, compare build metadata and run
   reconnect tests. Open recordings in a separate read-only view.

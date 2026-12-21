@@ -49,8 +49,11 @@ For a firmware run, create a new key and select **Picoem**. This boots a
 combined firmware image on an emulated RP2350. Allow extra startup time.
 For either backend, choose **Touchscreen board** to complete setup on the
 emulated display. USB can appear after the first setup screen. Click or
-hold on the actual firmware screen. The **Wake** button wakes a sleeping
-display. Choose **Enable physical button gestures** on a button-only board
+hold on the actual firmware screen. While the footer reads **Releasing…**,
+wait for the controller to report that the finger has lifted. The next tap
+is available when **RGB565** returns. Early clicks are never queued for a
+later screen. The **Wake** button wakes a sleeping display.
+Choose **Enable physical button gestures** on a button-only board
 to send a click or hold outside a pending request.
 
 To compare two keys, keep the first one running and start a second key

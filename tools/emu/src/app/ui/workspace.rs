@@ -280,12 +280,15 @@ fn display(ui: &mut Ui, d: &mut Device, r: Rect) {
     fill(ui, b, FIELD);
     let foot = footer(r, 36.);
     fill(ui, foot, SIDE);
+    let releasing = d.active() && d.status["touch_pending"] == true;
     label(ui, inset(foot, 16.), "Firmware framebuffer", small(), MUTED);
     right(
         ui,
         inset(foot, 16.),
         if d.contact.is_some() {
             "Holding"
+        } else if releasing {
+            "Releasing…"
         } else {
             "RGB565"
         },
@@ -314,6 +317,9 @@ fn display(ui: &mut Ui, d: &mut Device, r: Rect) {
     );
     if !d.can("press") || d.fault.is_some() {
         d.contact = None;
+        if releasing && ui.rect_contains_pointer(image) {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Wait);
+        }
         return;
     }
     let input = ui

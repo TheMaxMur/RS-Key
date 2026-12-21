@@ -8,8 +8,7 @@ fn register_read_encodes_a_held_finger_then_releases_on_image_time() {
     let touch = SharedTouch::default();
     {
         let mut t = touch.lock().unwrap();
-        t.point = Some((239, 319));
-        t.until_ns = 800_000_000;
+        t.hold(239, 319, 800_000_000);
     }
     let mut bus = I2c::new(touch.clone());
     let ctx = &mut MmioCtx::default();
@@ -20,6 +19,7 @@ fn register_read_encodes_a_held_finger_then_releases_on_image_time() {
     }
     for now in [0, 799_999_999, 800_000_000] {
         touch.lock().unwrap().now_ns = now;
+        assert!(touch.lock().unwrap().pending);
         for byte in [0xD0, 0] {
             bus.write(DATA_CMD, byte, 4, 0, ctx);
         }
@@ -33,6 +33,7 @@ fn register_read_encodes_a_held_finger_then_releases_on_image_time() {
             );
         }
         let report: Vec<_> = (0..7).map(|_| bus.read(DATA_CMD, 4, ctx) as u8).collect();
+        assert_eq!(touch.lock().unwrap().pending, now < 800_000_000);
         assert_eq!(
             rsk_ui::touch::parse_cst328(&report),
             if now < 800_000_000 {

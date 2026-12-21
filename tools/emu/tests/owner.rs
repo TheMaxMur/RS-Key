@@ -720,6 +720,33 @@ fn display_request(app: &Labless, mut message: Value) -> Value {
 
 #[test]
 #[cfg(unix)]
+fn display_contact_stays_pending_until_the_controller_reports_release() {
+    let app = Labless::new();
+    app.ok(&[
+        "start",
+        "--name",
+        "one",
+        "--board",
+        "display",
+        "--export-only",
+    ]);
+    let result = display_request(
+        &app,
+        serde_json::json!({"action":"press","duration":60000,"x":1,"y":1}),
+    );
+    assert_eq!(result["result"]["delivered"], true, "{result}");
+    let pending = || app.ok(&["status", "--name", "one"])["touch_pending"].clone();
+    assert_eq!(pending(), true);
+    display_request(&app, serde_json::json!({"action":"release"}));
+    let start = std::time::Instant::now();
+    while pending() != false {
+        assert!(start.elapsed().as_secs() < 5, "contact never lifted");
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+}
+
+#[test]
+#[cfg(unix)]
 fn display_rejects_a_contact_for_a_previous_prompt() {
     let app = Labless::new();
     app.ok(&[

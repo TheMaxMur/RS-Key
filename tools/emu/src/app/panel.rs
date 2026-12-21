@@ -36,6 +36,7 @@ pub struct Panel {
     candidate: Option<(Screen, u64)>,
     consumed: Option<Screen>,
     pub prompt: Value,
+    pub touch_pending: bool,
     next: Option<Instant>,
 }
 pub fn info(engine: &mut Engine) -> Result<Value> {
@@ -75,6 +76,7 @@ impl Panel {
             return Ok(());
         }
         let state = info(engine)?;
+        self.touch_pending = state["touch_pending"] == "true";
         let screen = if state["sleeping"] == "false" && state["input_ready"] == true {
             Frame::from(&read(engine)?).describe()
         } else {
@@ -215,6 +217,7 @@ impl Panel {
                     "invalid display contact"
                 );
                 engine.panel(&format!("panel-touch {x} {y} {ms}"))?;
+                self.touch_pending = true;
             }
             "release" => {
                 engine.panel("panel-release")?;

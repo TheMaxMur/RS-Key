@@ -181,12 +181,13 @@ impl Remote {
             }
             let data = match cmd {
                 Command::Panel => format!(
-                    "width={} height={} sleeping={} enabled=true writes={} backlight={duty} touch_reports={} emulated_ns={}",
+                    "width={} height={} sleeping={} enabled=true writes={} backlight={duty} touch_reports={} touch_pending={} emulated_ns={}",
                     rsk_ui::PANEL_W,
                     rsk_ui::PANEL_H,
                     duty == 0,
                     self.frame,
                     self.reports,
+                    self.point.is_some(),
                     self.start.elapsed().as_nanos()
                 ),
                 Command::PanelRead => pixels(),
@@ -198,7 +199,9 @@ impl Remote {
                     "held=touch".into()
                 }
                 Command::PanelRelease => {
-                    self.point = None;
+                    if let Some((_, until)) = &mut self.point {
+                        *until = Instant::now();
+                    }
                     "released=touch".into()
                 }
                 Command::PanelWake(down) => {
@@ -213,9 +216,9 @@ impl Remote {
 
     pub fn sample(&mut self) -> Option<rsk_ui::Point> {
         self.reports += 1;
-        self.point
-            .filter(|(_, until)| Instant::now() < *until)
-            .map(|(p, _)| p)
+        // A new screen arms on an empty report, not when the hold timer expires.
+        self.point = self.point.filter(|(_, until)| Instant::now() < *until);
+        self.point.map(|(p, _)| p)
     }
 }
 

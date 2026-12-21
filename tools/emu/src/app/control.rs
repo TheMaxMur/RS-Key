@@ -401,6 +401,7 @@ impl Owner {
         "ready":self.connected && !self.external,"waiting":self.pending.is_some(),"request":self.pending,"actions":self.actions(),
         "series":self.series.as_ref().map(|s|json!({"completed":s.completed,"count":s.count})),
         "host":!self.external,"build":self.build.metadata,"interfaces":interfaces,
+        "touch_pending":self.panel.touch_pending,
         "process":!self.stopped,"listening":self.exported,"panel":self.build.display,"name":self.options.target.name.as_deref().unwrap_or("default"),"export_port":self.engine.as_ref().map(|e|e.port),
         "usb":self.connected,"hid":ports.and_then(|p|p.hid.as_ref()),"otp_hid":ports.and_then(|p|p.otp.as_ref()),
         "reader":ports.and_then(|p|p.reader.as_ref()),"keyboard":false,"button":self.options.free_button.then_some(self.down.is_some()),

@@ -247,7 +247,10 @@ impl Device {
         self.refreshing || self.command.is_some() || self.status["series"].is_object()
     }
     pub fn can(&self, name: &str) -> bool {
-        self.active() && !self.busy() && enabled(&self.status, name)
+        self.active()
+            && !self.busy()
+            && enabled(&self.status, name)
+            && !(name == "press" && self.status["touch_pending"] == true)
     }
     pub fn send(&mut self, ctx: &egui::Context, label: &'static str, q: Value) {
         let Some(op) = q["action"].as_str() else {

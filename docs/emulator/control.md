@@ -324,6 +324,12 @@ independent of a prompt. A changed identity returns `stale`. Read the new
 state before deciding what to do. The desktop uses a separate `preview`
 buffer for chunked `frame` reads so it can stay open alongside the SDK.
 
+A successful `press` starts a contact. For separate taps, wait until
+`status.touch_pending` is false before sending the next one. This includes
+the first empty touch report after the hold. A new picture can arrive before
+that report, and Picoem measures the hold in device time. Raw clients can
+still move or release a contact while it is down.
+
 ## Record a device session
 
 Start with `rsk-emu start --record reports` or use `rsk-emu record reports`

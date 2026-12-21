@@ -4,6 +4,16 @@
 use super::*;
 
 #[test]
+fn display_contact_waits_for_release_without_freezing_the_workspace() {
+    let mut device = Device::new("one".into());
+    device.status = json!({"process":true,"actions":["press","frame","stop"],"touch_pending":true});
+    assert!(!device.can("press"));
+    assert!(device.can("frame") && device.can("stop"));
+    device.status["touch_pending"] = json!(false);
+    assert!(device.can("press"));
+}
+
+#[test]
 fn export_is_distinct_from_a_local_or_external_attachment() {
     for (s, state) in [
         (

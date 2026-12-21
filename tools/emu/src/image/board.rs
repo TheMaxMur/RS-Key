@@ -504,6 +504,7 @@ impl Board {
             if self.opts.panel_socket.is_some() {
                 input.point = None;
                 input.until_ns = 0;
+                input.pending = false;
             }
         }
         let rows = self.chip.otp_rows();
@@ -902,8 +903,7 @@ impl Board {
                 if touch.pad.is_some() {
                     return Err("scripted pad owns the touch input".into());
                 }
-                touch.point = Some((x, y));
-                touch.until_ns = self.chip.now_ns() + hold_ms * 1_000_000;
+                touch.hold(x, y, self.chip.now_ns() + hold_ms * 1_000_000);
                 Ok("held=touch".into())
             }
             Command::PanelRelease => {

@@ -139,7 +139,12 @@ fn panel_distinguishes_the_export_boot_from_the_usb_host_boot() {
     assert!(before.contains("usb_host=false power_ups=1"));
     b.opts.panel_socket = Some("screen".into());
     let input = b.display_input.clone().unwrap();
-    input.lock().unwrap().point = Some((10, 10));
+    input.lock().unwrap().hold(10, 10, u64::MAX);
+    assert!(
+        b.inspect(Command::Panel, false)
+            .unwrap()
+            .contains("touch_pending=true")
+    );
     let (rets, _) = mpsc::channel();
     assert_eq!(
         b.request(Request::UsbipAttach { rets }, false),
@@ -148,6 +153,7 @@ fn panel_distinguishes_the_export_boot_from_the_usb_host_boot() {
     b.power_up(None).unwrap();
     let after = b.inspect(Command::Panel, false).unwrap();
     assert!(after.contains("usb_host=true power_ups=2"));
+    assert!(after.contains("touch_pending=false"));
     assert_eq!(input.lock().unwrap().point, None);
 }
 
