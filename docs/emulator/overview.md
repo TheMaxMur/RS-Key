@@ -111,6 +111,13 @@ connecting, the inventory can briefly fail. The emulator waits up to
 before detaching a port. A failed lookup never repeats an attach,
 detach or key press.
 
+If Linux requires elevated USB/IP permissions, use `rsk-emu start --sudo-usbip`.
+The emulator stays under your account. The USB/IP client needs noninteractive
+sudo for `port`, `attach` and `detach`. The same account must read the import
+record to verify which port belongs to the key. Startup checks inventory
+access before attaching. Your user still needs read and write access to
+the virtual HID nodes.
+
 Run your application normally. While it waits for presence, run
 `rsk-emu touch`. Repeat when the next request appears. To unplug the key,
 plug it back in and finish the session, use

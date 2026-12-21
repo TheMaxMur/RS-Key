@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- On Linux, `--sudo-usbip` checks port inventory access before attaching
+  and reads the controller records as the importing account.
 - Keep Windows screen input responsive while checking the USB controller,
   HID interfaces and PC/SC reader in the background.
 - Keep picoem USB deadlines on host time during display rendering while

@@ -50,26 +50,16 @@ pub struct Link {
 impl Link {
     fn run(&self, args: &[&str]) -> Result<String> {
         #[cfg(target_os = "linux")]
-        let mut cmd = {
-            let mut cmd = if self.sudo && args != ["port"] {
-                let mut cmd = Command::new("sudo");
-                cmd.args(["-n", "usbip"]);
-                cmd
-            } else {
-                Command::new("usbip")
-            };
-            cmd.arg(format!("--tcp-port={}", self.port));
-            cmd
-        };
+        let mut cmd = linux_command(self.sudo, self.port, args);
         #[cfg(windows)]
         let mut cmd = {
             let mut cmd = Command::new(client());
             if args.starts_with(&["attach"]) {
                 cmd.args(["-t", &self.port.to_string()]);
             }
+            cmd.args(args);
             cmd
         };
-        cmd.args(args);
         #[cfg(target_os = "linux")]
         let out = linux_output(args, || cmd.output(), sleep)?;
         #[cfg(windows)]
@@ -112,6 +102,9 @@ impl Link {
                 local: None,
                 sudo: args.sudo_usbip,
             };
+            if link.sudo {
+                link.run(&["port"])?;
+            }
             link.run(&["attach", "-r", "127.0.0.1", "-b", "rsk-emu"])?;
             Ok(link)
         }

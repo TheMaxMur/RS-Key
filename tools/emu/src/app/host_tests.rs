@@ -4,6 +4,21 @@
 use super::*;
 
 #[test]
+fn linux_inventory_uses_the_importing_account() {
+    for action in ["port", "attach", "detach"] {
+        let user = linux_command(false, 3210, &[action]);
+        assert_eq!(user.get_program(), "usbip");
+        assert!(user.get_args().eq(["--tcp-port=3210", action]));
+        let sudo = linux_command(true, 3210, &[action]);
+        assert_eq!(sudo.get_program(), "sudo");
+        assert!(
+            sudo.get_args()
+                .eq(["-n", "usbip", "--tcp-port=3210", action])
+        );
+    }
+}
+
+#[test]
 fn slow_usb_inventory_keeps_control_free_and_reports_loss() {
     let mut probe = Probe::default();
     let (release, wait) = std::sync::mpsc::channel();

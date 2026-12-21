@@ -50,6 +50,21 @@ pub fn doctor() -> Value {
     "host":check.is_ok(),"diagnosis":check.err().map(|e|e.to_string())})
 }
 
+// The importing account owns the USB/IP port records. An unprivileged
+// lookup can succeed but omit the exporter URL needed to verify ownership.
+#[cfg(any(target_os = "linux", test))]
+fn linux_command(sudo: bool, port: u16, args: &[&str]) -> Command {
+    let mut cmd = if sudo {
+        let mut cmd = Command::new("sudo");
+        cmd.args(["-n", "usbip"]);
+        cmd
+    } else {
+        Command::new("usbip")
+    };
+    cmd.arg(format!("--tcp-port={port}")).args(args);
+    cmd
+}
+
 // Linux enumerates every VHCI port for a single lookup. A device arriving
 // on any port can interrupt that snapshot. Never replay a state change.
 #[cfg(any(target_os = "linux", all(unix, test)))]
