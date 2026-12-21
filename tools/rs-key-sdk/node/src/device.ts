@@ -258,11 +258,17 @@ export class Locator {
     const start = await this.key.status(signal)
     if (!start.actions.includes("prompt") || (this.kind !== "presence" && !start.actions.includes("frame")))
       throw new DeviceError("unsupported", "prompt unavailable")
+    let attachment = start.attachment
     while (true) {
       const prompt = await this.key.prompt(signal)
       const now = await this.key.status(signal)
-      if (start.session !== now.session || start.attachment !== now.attachment || !now.usb)
+      // Firmware can expose its panel before it enumerates on USB.
+      if (start.panel && attachment === 0 && now.attachment === 1) attachment = 1
+      if (start.session !== now.session || attachment !== now.attachment ||
+          (!now.usb && !(start.panel && attachment === 0)))
         throw new DeviceError("stale", "attachment changed")
+      if (prompt && (prompt.session !== now.session || prompt.attachment !== attachment))
+        throw new DeviceError("stale", "prompt belongs to a previous attachment")
       if (prompt?.kind === this.kind && prompt.purpose === this.purpose) return prompt
       await sleep(75, undefined, { signal })
     }

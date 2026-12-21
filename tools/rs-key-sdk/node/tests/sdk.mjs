@@ -81,6 +81,35 @@ test("one cursor covers the entire action, including an immediate event", async 
   assert.equal(event.session, examples.status.session)
 })
 
+test("a panel can start before its first USB attachment", async t => {
+  let polls = 0, inputs = 0
+  const key = await controller(t, row => {
+    switch (row.action) {
+      case "status":
+        return {result: {...examples.status, panel:true, usb:polls >= 2, attachment:polls >= 2 ? 1 : 0,
+                         actions:["prompt","frame","claim","yield"]}}
+      case "prompt": return {result: ++polls >= 2 ? examples.prompt : null}
+      case "claim": return {result:{lease:"test"}}
+      case "yield": return {result:{}}
+      case "enter-pin": inputs++; return {result:{}}
+    }
+  })
+  await key.pin("fido").enter("fixture", {timeout: 2000})
+  assert.equal(inputs, 1)
+})
+
+test("a prompt cannot cross a reconnect or an owner change", async t => {
+  for (const change of [{attachment:2}, {session:"new"}, {usb:false}]) {
+    let queries = 0
+    const key = await controller(t, row => {
+      if (row.action === "prompt") return {result:examples.prompt}
+      assert.equal(row.action, "status")
+      return {result:{...examples.status, actions:["prompt","frame"], ...(++queries > 1 ? change : {})}}
+    })
+    await assert.rejects(key.pin("fido").enter("fixture"), {code:"stale"})
+  }
+})
+
 test("a stale prompt fails without a second input", async t => {
   let inputs = 0
   const key = await controller(t, row => {

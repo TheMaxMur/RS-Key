@@ -22,10 +22,21 @@ For a slow first boot, use `Emulator("picoem", timeout=600)` in Python
 or `await Emulator.start({backend: "picoem", timeoutSeconds: 600})` in
 TypeScript. Both settings take whole seconds from 1 to 3600. Python
 defaults to 420 seconds. Node follows the CLI defaults of 90 seconds for
-native and 420 for picoem. On a display board, handle first-use prompts
-before waiting for the local USB device. In Node, `await key.ready({timeout:
-120000})` waits up to two minutes. Device action timeouts in Node use
-milliseconds.
+native and 420 for picoem.
+
+On a display board, the control socket can appear before the first USB
+connection. If your profile starts at the welcome screen, handle it
+before opening the browser page. Wait for the local USB interface before
+asking the browser to register a credential. Node uses milliseconds for
+these two waits.
+
+```ts
+await key.selection("onboarding").choose("skip", {timeout: 180000})
+await key.ready({timeout: 120000})
+```
+
+Once attached, a disconnect or a different device session invalidates
+the current prompt. Read the new prompt before deciding whether to act.
 
 ## Prepare a device build
 
