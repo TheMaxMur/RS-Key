@@ -320,7 +320,9 @@ Each reconnect preserves flash. Use `rsk-emu cancel-cycle` from another
 terminal to interrupt the series. Timeouts use seconds and `--interval`
 uses milliseconds. For independent attempts on a disposable key,
 `rsk-emu restore` returns it to its original state. A persistent key
-rejects this operation. Reopen HID or PC/SC after each change.
+rejects this operation. If copying the snapshot fails, the current key
+stays available and the timeline records `restore-failed`. After a
+successful restore, reopen HID or PC/SC.
 
 A recording has its own directory. If there are several, pass the one
 printed by `stop-recording`. Open `index.html` locally to filter events

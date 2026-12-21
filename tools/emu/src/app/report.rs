@@ -192,7 +192,12 @@ fn summary(rows: &[Value]) -> Value {
         if first_failure.is_none()
             && matches!(
                 event,
-                "cycle-failed" | "cycle-timeout" | "connect-failed" | "disconnect-failed" | "lost"
+                "restore-failed"
+                    | "cycle-failed"
+                    | "cycle-timeout"
+                    | "connect-failed"
+                    | "disconnect-failed"
+                    | "lost"
             )
         {
             first_failure = Some(

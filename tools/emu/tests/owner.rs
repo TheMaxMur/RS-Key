@@ -659,3 +659,45 @@ fn offline_doctor_detects_an_empty_cargo_home_without_building_a_key() {
     );
     assert!(!app.0.path().join("device-cache").exists());
 }
+
+#[cfg(unix)]
+#[test]
+fn failed_snapshot_copy_keeps_the_current_key_available() {
+    let app = Labless::new();
+    let scratch = app.0.path().join("scratch");
+    fs::create_dir(&scratch).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+        .current_dir(app.0.path())
+        .env("XDG_RUNTIME_DIR", app.0.path())
+        .env("TMPDIR", &scratch)
+        .args(["start", "--name", "one", "--export-only", "--offline"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let before: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let base = fs::read_dir(&scratch)
+        .unwrap()
+        .map(|p| p.unwrap().path())
+        .find(|p| {
+            p.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("rsk-base-")
+        })
+        .unwrap();
+    let invalid = base.join("picoem.store");
+    fs::create_dir(&invalid).unwrap();
+    app.fails(&["restore", "--name", "one"], "invalid snapshot file");
+    fs::remove_dir(invalid).unwrap();
+    let current = app.ok(&["status", "--name", "one"]);
+    assert_eq!(current["session"], before["session"]);
+    assert_eq!(current["export_port"], before["export_port"]);
+    assert_eq!(current["listening"], true);
+    app.ok(&["step", "--name", "one"]);
+    app.ok(&["restore", "--name", "one"]);
+    app.ok(&["stop", "--name", "one"]);
+}

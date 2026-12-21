@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Keep the running virtual key available if restoring its initial
+  snapshot fails during the copy.
 - Configure USB, presence timeout, PIN policy and board in the desktop
   profile editor. Reuse an unmodified branch build offline by commit ID.
 - Keep SDK event intervals on skipped pytest setup and label an

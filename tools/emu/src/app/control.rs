@@ -627,10 +627,22 @@ impl Owner {
                 return self.advance_series();
             }
             "restore" | "power-cycle" => {
+                // A failed copy must leave the current USB attachment and worker intact.
+                let prepared = if op == "restore" {
+                    match self.storage.prepare_restore() {
+                        Ok(copy) => Some(copy),
+                        Err(error) => {
+                            self.event("restore-failed", json!({}));
+                            return Err(error);
+                        }
+                    }
+                } else {
+                    None
+                };
                 self.disconnect()?;
                 self.engine.take();
-                if op == "restore" {
-                    self.storage.restore()?;
+                if let Some(copy) = prepared {
+                    self.storage.install(copy);
                 }
                 self.event(op, json!({}));
                 self.boot()?;

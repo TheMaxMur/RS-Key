@@ -112,6 +112,11 @@ pub fn snapshot(source: &Path, dest: &Path, stopping: &AtomicBool) -> Result<Val
     Ok(json!({"snapshot":dest}))
 }
 
+pub(super) struct Restore {
+    guard: File,
+    directory: TempDir,
+}
+
 pub struct Workspace {
     _temp: TempDir,
     _lock: File,
@@ -211,7 +216,7 @@ impl Workspace {
         self.baseline = Some(tmp);
         Ok(())
     }
-    pub fn restore(&mut self) -> Result<()> {
+    pub fn prepare_restore(&self) -> Result<Restore> {
         let initial = self
             .baseline
             .as_ref()
@@ -219,9 +224,14 @@ impl Workspace {
         let tmp = temporary().prefix("rsk-copy-").tempdir()?;
         let guard = lock(tmp.path())?;
         copy_state(initial.path(), tmp.path())?;
-        self.root = tmp.path().to_owned();
-        self._lock = guard;
-        self._temp = tmp;
-        Ok(())
+        Ok(Restore {
+            guard,
+            directory: tmp,
+        })
+    }
+    pub fn install(&mut self, restore: Restore) {
+        self.root = restore.directory.path().to_owned();
+        self._lock = restore.guard;
+        self._temp = restore.directory;
     }
 }
