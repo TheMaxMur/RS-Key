@@ -106,7 +106,7 @@ rec {
       sdl2
     ];
 
-    buildInputs = [ sdl2 ];
+    buildInputs = [ sdl2 ] ++ pkgs.lib.optional pkgs.stdenv.isLinux pkgs.pcsclite;
 
     # Cargo may prefer rustup's subcommand shims in ~/.cargo/bin over PATH.
     RUSTUP_TOOLCHAIN = "${toolchain}";
@@ -139,6 +139,7 @@ rec {
             sdl2
           ]
           ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
+            pkgs.pcsclite
             # check.sh's fuzz-liveness row executes the libFuzzer binaries, whose
             # runtime is C++, and this shell — not `.#fuzz`, which already names
             # it — is where that row runs. Without it every target dies on
