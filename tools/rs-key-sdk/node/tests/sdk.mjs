@@ -264,3 +264,11 @@ test("a borrowed emulator releases only its own button lease", async t => {
   assert.equal(commands.at(-2).attachment, examples.status.attachment)
   assert.equal(commands.at(-1).lease, "owner")
 })
+
+test("readiness follows the selected interfaces, including a card-only key", async t => {
+  const status = {...examples.status, ready: true, interfaces: ["reader"], reader: "card", hid: null}
+  const key = await controller(t, () => ({result: status}))
+  assert.equal((await key.ready({timeout: 1000})).reader, "card")
+  Object.assign(status, {ready: false, interfaces: [], reader: null})
+  await assert.rejects(key.ready({timeout: 1000}), {code: "unsupported"})
+})

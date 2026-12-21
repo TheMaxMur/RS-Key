@@ -291,7 +291,7 @@ def test_ready_must_finish_before_deadline(owner, monkeypatch):
         return status
 
     monkeypatch.setattr(api, "status", slow)
-    with pytest.raises(AssertionError, match="expected hid"):
+    with pytest.raises(AssertionError, match="expected ready"):
         expect(api, timeout=0.01).to_be_ready()
     with pytest.raises(TimeoutError):
         api.wait("hid", timeout=0.01)

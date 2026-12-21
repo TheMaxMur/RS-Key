@@ -367,13 +367,10 @@ impl Owner {
     }
     fn status(&self) -> Value {
         let ports = self.host.as_ref().map(|h| &h.ports);
-        let mut interfaces = vec![];
-        if !self.external && self.build.usb.has("fido") {
-            interfaces.push("hid");
-        }
-        if self.options.wait_pcsc {
-            interfaces.push("reader");
-        }
+        let interfaces = self
+            .build
+            .usb
+            .observed_interfaces(self.external, self.options.wait_pcsc);
         json!({"control":self.options.target.path(true).ok(),"session":self.session,"seq":self.seq,"attachment":self.attachment,
         "backend":self.options.backend.name(),"transport":if self.options.usbredir.is_some(){"usbredir"}else{"usbip"},
         "ready":self.connected && !self.external,"waiting":self.pending.is_some(),"request":self.pending,"actions":self.actions(),

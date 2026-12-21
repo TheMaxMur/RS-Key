@@ -181,6 +181,12 @@ reader or `"otp"` for the OTP keyboard. Keep at least one of FIDO and
 CCID so an application can manage the key. Omitting `interfaces` exposes
 all three.
 
+A CCID-only key waits for a PC/SC reader automatically. With FIDO or OTP
+enabled, add `--wait-pcsc` if you need the reader before startup returns.
+The `interfaces` field in `status` lists the paths the owner can observe
+(`hid`, `reader`, `otp_hid`). Exporting the device to another host leaves
+that list empty. See `build.interfaces` for the USB functions on the key.
+
 ```toml
 version = 1
 

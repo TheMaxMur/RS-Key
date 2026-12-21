@@ -256,8 +256,7 @@ class Expect:
             try:
                 _poll(key, start + self.timeout, self.cancel)
                 row = bounded(start + self.timeout, self.cancel, key.status)
-                if row.interfaces is not None and name in ("hid", "reader") and name not in row.interfaces:
-                    raise DeviceError("unsupported", f"owner cannot observe {name}")
+                row._require_interface(name)
                 if getattr(row, name):
                     return
                 if row != previous:
@@ -272,7 +271,7 @@ class Expect:
         raise AssertionError(f"expected {name} after {time.monotonic() - start:.2f}s, last observed {last}")
 
     def to_be_ready(self) -> None:
-        self._interface("hid")
+        self._interface("ready")
 
     def to_have_reader(self) -> None:
         self._interface("reader")

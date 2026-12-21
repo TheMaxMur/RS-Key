@@ -77,6 +77,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   unexpected failures, including failed cleanup. Application processes
   and test results belong to the caller. The former Lab runner is now
   confined to the repository's Linux guest regression fixtures.
+- CCID-only keys report their automatically selected reader to both SDKs.
+  Readiness follows the configured interfaces. Python rejects a wait for
+  an unavailable OTP keyboard immediately.
 - Both emulator backends handle QEMU bus reset over usbredir, clear
   transport state and retain flash. The display accepts panel requests
   over inherited pipes. The Windows build uses the native executable.

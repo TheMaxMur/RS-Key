@@ -265,6 +265,11 @@ const report = JSON.parse(await readFile(join(blue.recording!, "report.json"), "
 console.log(report.complete, join(blue.recording!, "trace.zip"))
 ```
 
+For CCID-only profiles, Python's `expect(key).to_be_ready()` and Node's
+`await key.ready()` wait for the card reader. In Python, use
+`key.wait("reader")` for the PC/SC path or `key.wait("otp_hid")` for the
+OTP keyboard. A bare `key.wait()` specifically requests FIDO HID.
+
 ## pytest
 
 Install the wheel with its `pytest` extra. The plugin supplies a fresh

@@ -165,9 +165,9 @@ export class Device {
     while (true) {
       try {
         const row = await this.status(signal)
-        if (row.hid) return row
-        if (row.interfaces && !row.interfaces.includes("hid"))
-          throw new DeviceError("unsupported", "owner cannot observe HID")
+        if (row.ready ?? Boolean(row.hid)) return row
+        if (row.interfaces?.length === 0)
+          throw new DeviceError("unsupported", "owner cannot observe host readiness")
       } catch (e) {
         if (!["ENOENT", "ECONNREFUSED"].includes((e as NodeJS.ErrnoException).code ?? "")) throw e
       }

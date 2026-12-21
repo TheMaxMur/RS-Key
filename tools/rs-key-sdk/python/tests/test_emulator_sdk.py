@@ -106,3 +106,19 @@ def test_version_and_preflight_are_explicit_in_both_apis(monkeypatch):
     assert command[command.index("--revision") + 1] == "release/old"
     assert command[command.index("--build-id") + 1] == "a" * 64
     assert command == asyncio.run(async_api.Emulator(**settings).doctor(build=True))
+
+
+def test_card_only_key_is_ready_without_hid(monkeypatch, tmp_path):
+    key = Device(tmp_path / "key")
+    row = dict(session="one", seq=1, attachment=1, backend="native", transport="usbip",
+               process=True, listening=True, ready=True, usb=True, hid=None, reader="card",
+               request=None, interfaces=["reader"], actions=["status"])
+    monkeypatch.setattr(key, "request", lambda action: row)
+    assert key.wait("reader").reader == "card"
+    rs_key.expect(key, timeout=1).to_be_ready()
+    for interface in ("hid", "otp_hid"):
+        with pytest.raises(DeviceError, match=interface):
+            key.wait(interface, timeout=1)
+    row.update(interfaces=[], ready=False, reader=None)
+    with pytest.raises(DeviceError, match="ready"):
+        key.wait("ready", timeout=1)

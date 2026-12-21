@@ -21,6 +21,28 @@ pub struct Ports {
     pub reader: Option<String>,
 }
 
+impl Usb {
+    fn observe_reader(&self, requested: bool) -> bool {
+        self.has("ccid") && (requested || !(self.has("fido") || self.has("otp")))
+    }
+
+    pub fn observed_interfaces(&self, external: bool, pcsc: bool) -> Vec<&'static str> {
+        let mut ports = vec![];
+        if !external {
+            if self.has("fido") {
+                ports.push("hid");
+            }
+            if self.observe_reader(pcsc) {
+                ports.push("reader");
+            }
+            if self.has("otp") {
+                ports.push("otp_hid");
+            }
+        }
+        ports
+    }
+}
+
 pub fn doctor() -> Value {
     let check = os::available();
     json!({"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"version":env!("CARGO_PKG_VERSION"),
@@ -61,7 +83,7 @@ pub struct Host {
 impl Host {
     pub fn connect(args: &NewKey, usb: &Usb, port: u16, until: Instant) -> Result<Self> {
         os::available()?;
-        let wait_pcsc = args.wait_pcsc || (usb.has("ccid") && !usb.has("fido") && !usb.has("otp"));
+        let wait_pcsc = usb.observe_reader(args.wait_pcsc);
         let previous = if wait_pcsc { readers()? } else { vec![] };
         let link = os::Link::connect(port, args, usb)?;
         let mut host = Self {
@@ -125,3 +147,7 @@ impl Drop for Host {
         let _ = self.close();
     }
 }
+
+#[cfg(test)]
+#[path = "host_tests.rs"]
+mod tests;

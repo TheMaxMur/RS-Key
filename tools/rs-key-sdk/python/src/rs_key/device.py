@@ -102,6 +102,18 @@ class Status:
     export_port: int | None = None
     panel: bool = False
 
+    def _require_interface(self, name: str) -> None:
+        if self.interfaces is None:
+            return
+        if name == "ready":
+            supported = bool(self.interfaces)
+        elif name in ("hid", "reader", "otp_hid"):
+            supported = name in self.interfaces or getattr(self, name) is not None
+        else:
+            return
+        if not supported:
+            raise DeviceError("unsupported", f"owner cannot observe {name}")
+
 
 @dataclass(frozen=True)
 class Event:
@@ -202,7 +214,7 @@ class Device:
                       data["process"], data["listening"], data["usb"], data["hid"], data["reader"], caps,
                       tuple(data["interfaces"]) if "interfaces" in data else None,
                       data.get("button"), data.get("keyboard", False), data.get("otp_hid"), data.get("build"),
-                      data.get("name"), data.get("ready", False), data.get("record"), data.get("export_port"),
+                      data.get("name"), data.get("ready", bool(data["hid"])), data.get("record"), data.get("export_port"),
                       data.get("panel", False))
 
     def capabilities(self) -> Capabilities:
@@ -280,8 +292,7 @@ class Device:
                 self._running()
             try:
                 status = bounded(deadline, cancel, self.status)
-                if interface in ("hid", "reader") and status.interfaces is not None and interface not in status.interfaces:
-                    raise DeviceError("unsupported", f"owner cannot observe {interface}")
+                status._require_interface(interface)
                 if getattr(status, interface):
                     return status
                 bounded(deadline, cancel, self.events, status.session, status.seq,
