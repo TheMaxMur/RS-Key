@@ -13,6 +13,19 @@ type Fixtures = {
   keySocket: string | undefined
 }
 
+async function finishRecording(report: Pick<import("@playwright/test").TestInfo, "attach">,
+                               root: string, path: string, session: string | undefined, discard: boolean) {
+  if (discard) {
+    if (!session || resolve(root, session) !== resolve(path) || !/^[0-9a-f]{32}$/.test(session))
+      throw new Error("Unexpected recording path")
+    for (const file of ["trace.zip", "index.html", "report.json"]) await unlink(join(path, file))
+    await rmdir(path)
+    return
+  }
+  await report.attach("rs-key-report", {path: join(path, "index.html"), contentType: "text/html"})
+  await report.attach("rs-key-trace", {path: join(path, "trace.zip"), contentType: "application/zip"})
+}
+
 export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & Fixtures,
                             PlaywrightWorkerArgs & PlaywrightWorkerOptions> = base.extend<Fixtures>({
   keyOptions: [{}, {option: true}],
@@ -25,12 +38,15 @@ export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & Fixture
     const owner = keySocket ? await Emulator.attach(keySocket) : await Emulator.start({...options, record})
     let session: string | undefined
     let completed = false
+    const attempt = {testId: info.testId, worker: info.workerIndex, attempt: info.retry}
+    let firstEvent: number | undefined
     try {
       await base.step("Attach virtual USB key", async step => {
         const start = await owner.device.status()
         session = start.session
-        const usb = {worker: info.workerIndex, attempt: info.retry, backend: start.backend, session,
-                     transport: start.transport, firstEvent: start.seq, attachment: start.attachment}
+        firstEvent = start.seq
+        const usb = {...attempt, backend: start.backend, session,
+                     transport: start.transport, firstEvent, attachment: start.attachment}
         const report = typeof step?.attach === "function" ? step : info
         await report.attach("rs-key-usb", {body: Buffer.from(JSON.stringify(usb)), contentType: "application/json"})
       })
@@ -38,18 +54,32 @@ export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & Fixture
       completed = true
     } finally {
       await base.step("Detach virtual USB key", async step => {
-        await owner.close()
-        if (!record || !owner.recording || keySocket) return
-        const path = owner.recording
-        if (trace === "retain-on-failure" && completed && info.status === "passed") {
-          if (!session || resolve(record, session) !== resolve(path) || !/^[0-9a-f]{32}$/.test(session))
-            throw new Error("Unexpected recording path")
-          for (const file of ["trace.zip", "index.html", "report.json"]) await unlink(join(path, file))
-          await rmdir(path)
-        } else {
-          const report = typeof step?.attach === "function" ? step : info
-          await report.attach("rs-key-report", {path: join(path, "index.html"), contentType: "text/html"})
-          await report.attach("rs-key-trace", {path: join(path, "trace.zip"), contentType: "application/zip"})
+        const report = typeof step?.attach === "function" ? step : info
+        let closed = false
+        try {
+          try {
+            if (session) {
+              const last = await owner.device.status()
+              if (last.session !== session) throw new Error("Key changed during the test")
+              const interval = {...attempt, session, firstEvent, lastEvent: last.seq}
+              await report.attach("rs-key-interval", {
+                body: Buffer.from(JSON.stringify(interval)), contentType: "application/json"
+              })
+            }
+          } finally {
+            await owner.close()
+          }
+          closed = true
+        } finally {
+          if (record && owner.recording && !keySocket) {
+            const expected = info.status === info.expectedStatus || info.status === "skipped"
+            const discard = trace === "retain-on-failure" && completed && closed && expected
+            try {
+              await finishRecording(report, record, owner.recording, session, discard)
+            } catch (error) {
+              info.annotations.push({type: "rs-key-export-error", description: String(error)})
+            }
+          }
         }
       })
     }

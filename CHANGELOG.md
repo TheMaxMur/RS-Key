@@ -73,7 +73,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   original inputs and starts a separate disposable key.
 - The [RS-Key SDK](docs/emulator/sdk.md) exposes `Emulator` and `Device`
   in Python and TypeScript. The optional pytest and Playwright fixtures
-  can retain device reports for failed attempts. Application processes
+  link event intervals to each attempt and retain device reports on
+  unexpected failures, including failed cleanup. Application processes
   and test results belong to the caller. The former Lab runner is now
   confined to the repository's Linux guest regression fixtures.
 - Both emulator backends handle QEMU bus reset over usbredir, clear

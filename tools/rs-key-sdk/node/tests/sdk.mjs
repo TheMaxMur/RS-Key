@@ -109,16 +109,29 @@ test("Playwright attaches USB metadata and the trace to their owning steps", asy
     recording: "reports/session", device: {status: () => examples.status}, close: async () => {}
   }))
   const {test: fixture} = await import("@rs-key/sdk/playwright")
-  const info = {outputPath: () => "reports", workerIndex: 2, retry: 1}
+  const info = {outputPath: () => "reports", testId: "usb", workerIndex: 2, retry: 1, annotations: []}
   await fixture.securityKey({keyOptions: {trace: "on"}}, async () => {}, info)
   assert.deepEqual(links.map(([step, name]) => [step, name]), [
     ["Attach virtual USB key", "rs-key-usb"],
+    ["Detach virtual USB key", "rs-key-interval"],
     ["Detach virtual USB key", "rs-key-report"],
     ["Detach virtual USB key", "rs-key-trace"]
   ])
   assert.equal(JSON.parse(links[0][2].body).firstEvent, examples.status.seq)
-  assert.equal(links[1][2].path, "reports/session/index.html")
-  assert.equal(links[2][2].path, "reports/session/trace.zip")
+  assert.deepEqual(JSON.parse(links[1][2].body), {
+    testId: "usb", worker: 2, attempt: 1, session: examples.status.session,
+    firstEvent: examples.status.seq, lastEvent: examples.status.seq
+  })
+  assert.equal(links[2][2].path, "reports/session/index.html")
+  assert.equal(links[3][2].path, "reports/session/trace.zip")
+  links.length = 0
+  Emulator.start.mock.mockImplementation(async () => ({
+    recording: "reports/session", device: {status: () => examples.status},
+    close: async () => { throw new Error("cleanup failed") }
+  }))
+  await assert.rejects(fixture.securityKey({keyOptions: {trace: "retain-on-failure"}},
+    async () => {}, info), /cleanup failed/)
+  assert.equal(links.at(-1)[1], "rs-key-trace")
 })
 
 test("event deadline covers both the request and a slow action", async t => {

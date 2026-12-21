@@ -286,7 +286,12 @@ pytest --rskey-backend both --rskey-trace retain-on-failure --rskey-artifacts re
 ```
 
 Use `--rskey-trace on` to keep successful attempts too. The default is
-`off`. The plugin adds the HTML path to the pytest result. Pass
+`off`. The plugin waits for teardown before deciding which reports to
+keep. A setup or cleanup failure retains the HTML report and ZIP archive.
+A skip or expected failure alone leaves neither. Inspect the
+`rs-key-report` and `rs-key-trace` properties on the test result.
+Use `--rskey-revision` or `--rskey-build-id` to select a prepared build
+and `--rskey-cache` to locate it on a runner. Pass
 `--rskey-restore seed` for a baseline matching the selected backend,
 or `--rskey-profile pin.toml` for a new registration each time.
 `--rskey-socket` borrows an existing owner with its original settings.
@@ -310,7 +315,12 @@ test("USB reconnect", async ({ securityKey }) => {
 ```
 
 The framework owns the test, retry and browser. Each retained attempt has
-an HTML report and ZIP attachment alongside its USB metadata. This fixture
+an HTML report and ZIP attachment alongside its USB metadata. A passing
+retry leaves the first failure intact. `rs-key-interval` links the test ID,
+worker and retry to the device session and event sequence numbers. When a
+test borrows a key, read events after `firstEvent` through `lastEvent`.
+Only the owner can start a recording. Both plugins report export problems
+separately as `rs-key-export-error`. This fixture
 also works with a `page` fixture. A complete login test still needs to
 check the application's result at the relying party.
 

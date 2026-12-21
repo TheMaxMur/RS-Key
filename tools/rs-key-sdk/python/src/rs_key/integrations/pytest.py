@@ -17,7 +17,10 @@ def pytest_addoption(parser):
     group.addoption("--rskey-timeout", type=int, default=420)
     group.addoption("--rskey-require", action="append", default=[])
     group.addoption("--rskey-features")
-    for option in ("auto", "free-button", "pcsc", "export-only"):
+    group.addoption("--rskey-revision")
+    group.addoption("--rskey-build-id")
+    group.addoption("--rskey-cache", type=Path)
+    for option in ("auto", "free-button", "pcsc", "export-only", "offline"):
         group.addoption("--rskey-" + option, action="store_true")
     for option in ("profile", "store", "restore", "artifacts", "socket", "secrets", "image"):
         group.addoption("--rskey-" + option, type=Path)
@@ -37,9 +40,37 @@ def pytest_generate_tests(metafunc):
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     result = yield
-    report = result.get_result()
-    if report.when == "call":
-        item.rskey_passed = report.passed
+    _finish_attempt(item, result.get_result())
+
+
+def _finish_attempt(item, report):
+    if not hasattr(item, "_rskey_record"):
+        return
+    if report.when == "setup":
+        item._rskey_failed = False
+    item._rskey_failed |= report.outcome not in ("passed", "skipped")
+    if report.when != "teardown":
+        return
+    trace, root, session, path = item._rskey_record
+    del item._rskey_record
+    # Teardown can fail after the fixture's own finalizer has run.
+    try:
+        if path.parent != root.absolute() or path.name != session or path.is_symlink():
+            raise ValueError("unexpected recording path")
+        if trace == "retain-on-failure" and not item._rskey_failed:
+            for name in ("index.html", "trace.zip", "report.json"):
+                (path / name).unlink()
+            path.rmdir()
+            return
+        for name, file in (("rs-key-report", "index.html"), ("rs-key-trace", "trace.zip")):
+            artifact = path / file
+            if not artifact.is_file():
+                raise FileNotFoundError(artifact)
+            report.user_properties.append((name, str(artifact)))
+            report.sections.append((name, str(artifact)))
+    except (OSError, ValueError) as error:
+        report.user_properties.append(("rs-key-export-error", str(error)))
+        report.sections.append(("RS-Key export failed", str(error)))
 
 
 @pytest.fixture
@@ -52,7 +83,8 @@ def rskey(request, tmp_path):
     record = (options.rskey_artifacts or tmp_path) / worker / str(attempt) if trace != "off" else None
     if options.rskey_socket:
         if record or any(getattr(options, "rskey_" + name) for name in
-                         ("store", "restore", "profile", "image", "auto", "secrets", "features", "export_only")):
+                         ("store", "restore", "profile", "image", "auto", "secrets", "features", "export_only",
+                          "revision", "build_id", "cache", "offline")):
             raise pytest.UsageError("an attached key keeps its owner's settings and recording")
         owner = Emulator.attach(options.rskey_socket)
     else:
@@ -61,9 +93,14 @@ def rskey(request, tmp_path):
                          features=options.rskey_features, secrets=options.rskey_secrets, image=options.rskey_image,
                          free_button=options.rskey_free_button, store=store, restore=options.rskey_restore,
                          auto=options.rskey_auto, pcsc=options.rskey_pcsc, export_only=options.rskey_export_only,
-                         record=record)
+                         revision=options.rskey_revision, build_id=options.rskey_build_id,
+                         cache=options.rskey_cache, offline=options.rskey_offline, record=record)
     with owner as key:
         first = key.status()
+        if record and owner.recording:
+            request.node._rskey_record = (trace, record, first.session, owner.recording)
+        interval = f"{worker}/{attempt}/{first.session}"
+        request.node.user_properties.append(("rs-key-start", f"{interval}/{first.seq}"))
         if first.capabilities.backend != backend:
             pytest.fail(f"expected {backend}, got {first.capabilities.backend}")
         missing = set(options.rskey_require).difference(first.capabilities.actions)
@@ -79,15 +116,6 @@ def rskey(request, tmp_path):
             pytest.fail("key has no free button")
         yield key
         last = key.status()
-        request.node.user_properties.append(("rs-key", f"{worker}/{attempt}/{first.session}/{first.seq}-{last.seq}"))
-    if record and owner.recording:
-        if trace == "retain-on-failure" and getattr(request.node, "rskey_passed", False):
-            if owner.recording.parent != record.absolute() or owner.recording.name != first.session:
-                pytest.fail("unexpected recording path")
-            for name in ("index.html", "trace.zip", "report.json"):
-                (owner.recording / name).unlink()
-            owner.recording.rmdir()
-        else:
-            report = str(owner.recording / "index.html")
-            request.node.user_properties.append(("rs-key-report", report))
-            request.node.add_report_section("teardown", "RS-Key report", report)
+        if last.session != first.session:
+            pytest.fail("key changed during the test")
+        request.node.user_properties.append(("rs-key", f"{interval}/{first.seq}-{last.seq}"))
