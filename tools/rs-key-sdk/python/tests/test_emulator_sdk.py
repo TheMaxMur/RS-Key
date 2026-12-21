@@ -37,6 +37,62 @@ def test_windows_sdk_runs_packaged_entrypoint_from_separate_project(tmp_path, mo
     assert args[0] == "build" and args[args.index("--profile") + 1] == "A & B.toml"
 
 
+@pytest.mark.parametrize("code", [0, 1])
+def test_windows_start_does_not_wait_for_owner_to_close_inherited_pipes(monkeypatch, code):
+    import subprocess
+
+    def launch(argv, **kwargs):
+        assert argv[1] == "start" and not kwargs.get("capture_output")
+        kwargs["stdout"].write(b'{"session":"test"}\n')
+        kwargs["stderr"].write(b"startup failed")
+        return subprocess.CompletedProcess(argv, code)
+
+    monkeypatch.setattr(subprocess, "run", launch)
+    monkeypatch.setattr(sys, "platform", "win32")
+    owner = Emulator(launcher="test.exe")
+    if code:
+        with pytest.raises(DeviceError, match="startup failed"):
+            owner._command("start")
+    else:
+        assert owner._command("start") == {"session": "test"}
+
+
+@pytest.mark.parametrize("failure", ["busy", "open", "write"])
+def test_pipe_retries_only_busy_opens(tmp_path, monkeypatch, failure):
+    import importlib.util
+    import time
+    from unittest.mock import Mock
+
+    win = Mock(GENERIC_READ=1, GENERIC_WRITE=2, ERROR_PIPE_BUSY=231)
+    error = OSError("pipe")
+    error.winerror = 5 if failure == "open" else win.ERROR_PIPE_BUSY
+    win.CreateFile.side_effect = [error, 37]
+    win.WriteFile.return_value = (2, 0)
+    if failure == "write":
+        win.WriteFile.side_effect = error
+    win.PeekNamedPipe.return_value = (3, 0)
+    win.ReadFile.return_value = (b"{}\n", 0)
+    monkeypatch.setitem(sys.modules, "_winapi", win)
+    spec = importlib.util.find_spec("rs_key.pipe")
+    pipe = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pipe)
+    path = tmp_path / "key"
+    path.write_text(r"\\.\pipe\rsk-emu-" + "0" * 32, encoding="ascii")
+    if failure == "busy":
+        assert pipe.exchange(path, b"{}", time.monotonic() + 1, None) == b"{}\n"
+    else:
+        with pytest.raises(OSError, match="pipe"):
+            pipe.exchange(path, b"{}", time.monotonic() + 1, None)
+    if failure == "open":
+        assert win.CreateFile.call_count == 1
+        win.WriteFile.assert_not_called()
+        win.CloseHandle.assert_not_called()
+    else:
+        assert win.CreateFile.call_count == 2
+        win.WriteFile.assert_called_once_with(37, b"{}")
+        win.CloseHandle.assert_called_once_with(37)
+
+
 def test_sdk_observation_never_takes_ownership(tmp_path, monkeypatch):
     calls = []
 

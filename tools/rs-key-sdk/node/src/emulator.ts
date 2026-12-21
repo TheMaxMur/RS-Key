@@ -74,8 +74,20 @@ export class Emulator {
     }
     const executable = launcher(s.launcher)
     try {
-      const {stdout} = await execute(executable, [operation, ...args],
-                                    {timeout: 480000, windowsHide: true, maxBuffer: 8 * 1024 * 1024})
+      const result = execute(executable, [operation, ...args],
+                             {timeout: 480000, windowsHide: true, maxBuffer: 8 * 1024 * 1024})
+      if (operation === "start") {
+        // The owner can inherit both pipe handles on Windows. The launcher
+        // emits exactly one JSON line. Still wait for its exit status.
+        const {stdout, stderr} = result.child
+        stdout?.on("data", chunk => {
+          if (chunk.includes("\n")) {
+            stdout.destroy()
+            stderr?.destroy()
+          }
+        })
+      }
+      const {stdout} = await result
       return stdout.trim() ? JSON.parse(stdout) : undefined
     } catch (error) {
       if (error instanceof Error && "stdout" in error && typeof error.stdout === "string" && error.stdout.trim()) {

@@ -5,7 +5,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createServer } from "node:net"
 import { once } from "node:events"
-import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { createInterface } from "node:readline"
 import { Device, Emulator } from "@rs-key/sdk"
 import { Lab, Session, Environment, Guest, Run } from "../dist/legacy/index.js"
@@ -22,6 +22,20 @@ test("the public SDK has one device type and no framework requirement", async ()
 })
 
 const examples = JSON.parse(await readFile(new URL("../../contracts/examples.json", import.meta.url)))
+
+test("start waits for launcher exit but not for inherited output handles", {skip: process.platform === "win32"}, async t => {
+  const dir = await mkdtemp("/tmp/rs-key-launcher-")
+  t.after(() => rm(dir, {recursive:true, force:true}))
+  const exe = dir + "/launcher"
+  await writeFile(exe, `#!/bin/sh
+sleep 4 &
+printf '{"session":"owner"}\\n'
+exit 9
+`, {mode:0o700})
+  const start = performance.now()
+  await assert.rejects(Emulator.start({launcher:exe}), error => error.code === 9)
+  assert.ok(performance.now() - start < 3000, "waited for the owner")
+})
 
 async function controller(t, respond) {
   const dir = await mkdtemp("/tmp/rs-key-sdk-")

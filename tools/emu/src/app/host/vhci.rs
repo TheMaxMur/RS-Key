@@ -10,6 +10,20 @@ fn client() -> PathBuf {
     PathBuf::from(std::env::var_os("ProgramFiles").unwrap_or_else(|| r"C:\Program Files".into()))
         .join(r"USBip\usbip.exe")
 }
+
+#[cfg(windows)]
+pub(super) fn reader_present() -> Result<bool> {
+    // In a Windows service session WinSCard can return a Win32 error
+    // instead of SCARD_E_NO_READERS_AVAILABLE for the empty inventory.
+    let script = r#"$ErrorActionPreference='Stop'
+Get-PnpDevice -PresentOnly | Where-Object { $_.Class -eq 'SmartCardReader' } | Select-Object -First 1 -ExpandProperty InstanceId"#;
+    let output = Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .output()?;
+    ensure!(output.status.success(), "PnP reader lookup failed");
+    Ok(!output.stdout.is_empty())
+}
+
 pub fn available() -> Result<()> {
     #[cfg(target_os = "linux")]
     ensure!(

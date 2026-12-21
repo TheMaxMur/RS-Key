@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Start keys from the Python and Node SDKs on Windows without waiting for
+  the owner to exit. Handle busy Python control pipes and an empty PC/SC
+  reader list in Windows service sessions.
 - Keep Linux virtual keys connected across temporary USB/IP inventory
   failures. Report the client error if the controller stays unavailable.
 

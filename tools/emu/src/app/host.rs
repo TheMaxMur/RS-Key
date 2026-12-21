@@ -73,7 +73,13 @@ fn linux_output(
 
 fn readers() -> Result<Vec<std::ffi::CString>> {
     let context = pcsc::Context::establish(pcsc::Scope::System).context("PC/SC unavailable")?;
-    Ok(context.list_readers_owned()?)
+    #[cfg(windows)]
+    if !os::reader_present()? {
+        return Ok(vec![]);
+    }
+    context
+        .list_readers_owned()
+        .context("cannot list PC/SC readers")
 }
 fn card(names: &[std::ffi::CString]) -> Result<Option<String>> {
     let current = readers()?;

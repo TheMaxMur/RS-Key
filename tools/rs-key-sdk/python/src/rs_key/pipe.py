@@ -3,8 +3,7 @@
 
 """Windows Control API byte stream with the caller's monotonic budget."""
 
-import ctypes
-import msvcrt
+import _winapi as win
 import re
 import time
 
@@ -16,28 +15,34 @@ def exchange(path, message, end, cancel):
     if not re.fullmatch(r"\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}", address):
         raise ProtocolError("role", "invalid local pipe address")
     while True:
+        remaining(end, cancel)
         try:
-            stream = open(address, "r+b", buffering=0)
+            # The CRT maps ERROR_PIPE_BUSY to EINVAL, losing the distinction
+            # between contention and an invalid name. Retry only before write.
+            handle = win.CreateFile(address, win.GENERIC_READ | win.GENERIC_WRITE, 0,
+                                    win.NULL, win.OPEN_EXISTING, 0, win.NULL)
             break
         except OSError as error:
-            if getattr(error, "winerror", None) != 231:
+            if getattr(error, "winerror", None) != win.ERROR_PIPE_BUSY:
                 raise
             time.sleep(min(0.01, remaining(end, cancel)))
-    with stream:
+    try:
         remaining(end, cancel)
-        stream.write(message)
-        handle = ctypes.c_void_p(msvcrt.get_osfhandle(stream.fileno()))
-        count = ctypes.c_ulong()
+        written, _ = win.WriteFile(handle, message)
+        if written != len(message):
+            raise ProtocolError("role", "short control write")
         frame = bytearray()
         while len(frame) <= LIMIT:
             left = remaining(end, cancel)
-            if not ctypes.windll.kernel32.PeekNamedPipe(handle, None, 0, None, ctypes.byref(count), None):
-                raise ctypes.WinError()
-            if not count.value:
+            count = win.PeekNamedPipe(handle)[0]
+            if not count:
                 time.sleep(min(left, 0.01))
                 continue
-            frame.extend(stream.read(min(count.value, LIMIT + 1 - len(frame))))
+            data, _ = win.ReadFile(handle, min(count, LIMIT + 1 - len(frame)))
+            frame.extend(data)
             if frame.endswith(b"\n"):
                 break
         remaining(end, cancel)
         return frame
+    finally:
+        win.CloseHandle(handle)

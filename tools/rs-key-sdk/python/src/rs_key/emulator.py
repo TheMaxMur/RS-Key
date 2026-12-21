@@ -58,7 +58,18 @@ class Emulator:
         return owner
 
     def _command(self, *args):
-        process = subprocess.run([*_launcher(self.launcher), *args], capture_output=True, timeout=self.timeout + 60)
+        command = [*_launcher(self.launcher), *args]
+        timeout = self.timeout + 60
+        # A Windows owner can inherit the launcher's pipe handles. Waiting for
+        # EOF would block until the very key we are starting has been stopped.
+        if sys.platform == "win32" and args[0] == "start":
+            with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+                process = subprocess.run(command, stdout=out, stderr=err, timeout=timeout)
+                out.seek(0)
+                err.seek(0)
+                process.stdout, process.stderr = out.read(), err.read()
+        else:
+            process = subprocess.run(command, capture_output=True, timeout=timeout)
         if process.returncode and args[0] == "doctor" and process.stdout:
             return json.loads(process.stdout)
         if process.returncode and args[0] == "build" and process.stdout:

@@ -11,6 +11,11 @@ Keep your existing test runner and USB library. Put
 hardware while your application handles the protocol. You can also use
 [JSON directly](control.md#use-the-local-api-without-a-library).
 
+On Windows the SDK launches `rsk-emu.exe` directly. Python and Node wait
+for the launcher's response and exit even when the running key inherits
+its output handles. Concurrent Python clients can wait for a busy named
+pipe within the request timeout. A command already sent is never replayed.
+
 ## Prepare a device build
 
 For a standard key, skip this step. To use different device code, read
