@@ -64,7 +64,6 @@ impl Panel {
         if self.next.is_some_and(|t| t > Instant::now()) {
             return Ok(());
         }
-        self.next = Some(Instant::now() + Duration::from_millis(200));
         let state = info(engine)?;
         let screen = if state["sleeping"] == "false" && state["input_ready"] == true {
             Frame::from(&read(engine)?).describe()
@@ -86,6 +85,9 @@ impl Panel {
         session: &str,
         attachment: u64,
     ) -> Result<()> {
+        // Reading a native display can itself take the entire poll interval.
+        // Give clients time to fetch the frame before sampling again.
+        self.next = Some(Instant::now() + Duration::from_millis(200));
         if screen.is_none() {
             self.candidate = None;
             self.consumed = None;

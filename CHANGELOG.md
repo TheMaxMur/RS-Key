@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Keep desktop and SDK display reads responsive when the native board
+  takes a full polling interval to produce a frame.
 - Wait for a denied display prompt to close before returning from
   `deny`. A second identical request can now get its own request ID.
 - Let the Node SDK wait for the display during the first USB connection.

@@ -14,6 +14,16 @@ fn pin(footer: u8) -> Screen {
 }
 
 #[test]
+fn a_completed_sample_leaves_time_for_frame_chunks() {
+    let mut panel = Panel::default();
+    let read_finished = std::time::Instant::now();
+    panel.sample(None, 1, "test", 1).unwrap();
+    assert!(panel.next.is_some_and(|due| due > read_finished));
+    panel.invalidate();
+    assert!(panel.next.is_none());
+}
+
+#[test]
 fn a_partial_pin_frame_never_gets_a_request_id() {
     let mut panel = Panel::default();
     for (footer, reports) in [(0, 3), (1, 5), (1, 5), (1, 6)] {
