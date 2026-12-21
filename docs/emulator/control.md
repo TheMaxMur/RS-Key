@@ -199,6 +199,9 @@ timeout = 15
 
 The emulator writes the hardware settings to a fresh virtual device,
 reads them back and reopens it. Picoem runs the firmware's own USB stack.
+For example, set `vidpid = "Yubikey5"` in `[usb]` to test that identity with
+either backend. The firmware reads the setting when it restarts. The
+`raw --yubico` switch applies only to the native backend.
 A custom `--image` needs the default USB identity. The bundled firmware uses
 `rs-key-0001` as its USB serial. Set `identity.chip_id` when creating
 a key to choose the chip ID independently of the USB descriptor.

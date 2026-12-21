@@ -80,6 +80,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - CCID-only keys report their automatically selected reader to both SDKs.
   Readiness follows the configured interfaces. Python rejects a wait for
   an unavailable OTP keyboard immediately.
+- Picoem can prepare a `Yubikey5` profile using the firmware's persistent
+  USB settings. Only the native worker receives the `--yubico` switch.
 - Both emulator backends handle QEMU bus reset over usbredir, clear
   transport state and retain flash. The display accepts panel requests
   over inherited pipes. The Windows build uses the native executable.

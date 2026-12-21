@@ -19,24 +19,37 @@ pub struct Engine {
     socket: Option<PathBuf>,
     log: std::fs::File,
 }
+impl profile::Build {
+    pub fn command(&self) -> Command {
+        let mut cmd = Command::new(&self.executable);
+        cmd.arg("raw");
+        if let Some(serial) = &self.identity {
+            cmd.args(["--serial", serial]);
+        }
+        // The firmware reads its USB identity from EF_PHY after provisioning.
+        if let Some(path) = &self.image {
+            cmd.arg("--image").arg(path);
+        } else if self.usb.ids().0 == 0x1050 {
+            cmd.arg("--yubico");
+        }
+        cmd
+    }
+}
+
 impl Engine {
     pub fn spawn(options: &NewKey, b: &profile::Build, root: &Path) -> Result<Self> {
-        let mut cmd = Command::new(&b.executable);
+        let mut cmd = b.command();
         cmd.env_remove("RSK_EMU_OWNER_BUS")
             .env("RSK_EMU_OWNED", "1")
             .env_remove("RSK_EMU_USB_PROFILE")
             .env_remove("RSK_EMU_OWNER_EVENTS")
             .env_remove("RSK_EMU_FACTORY")
-            .arg("raw")
             .arg("--store")
             .arg(root.join(format!("{}.store", options.backend.name())))
             .args(["--fido-port", "0", "--ccid-port", "0"])
             .env("RSK_EMU_EVENTS", "2")
             .env_remove("RSK_EMU_BUTTON")
             .env_remove("RSK_EMU_TYPE_OTP");
-        if let Some(serial) = &b.identity {
-            cmd.args(["--serial", serial]);
-        }
         if b.display {
             cmd.args(["--display", "--headless", "--panel-stdio"]);
         } else {
@@ -67,17 +80,13 @@ impl Engine {
             cmd.args(["--usbip", &format!("127.0.0.1:{port}")]);
             port
         };
-        if let Some(path) = &b.image {
-            cmd.arg("--image").arg(path);
+        if b.image.is_some() {
             if !b.display {
                 cmd.args(["--clock", "usb"]);
             }
         } else {
             cmd.env("RSK_EMU_OWNER_BUS", "1")
                 .env("RSK_EMU_USB_PROFILE", serde_json::to_string(&b.usb)?);
-            if b.usb.ids().0 == 0x1050 {
-                cmd.arg("--yubico");
-            }
         }
         Self::launch(
             cmd,
@@ -282,3 +291,7 @@ impl Drop for Engine {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "engine_tests.rs"]
+mod tests;

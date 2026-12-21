@@ -25,9 +25,8 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
         let mut engine = engine::Engine::spawn(&opts, b, root)?;
         return engine.ready(Instant::now() + Duration::from_secs(args.timeout), &b.usb);
     }
-    let mut command = Command::new(&b.executable);
+    let mut command = b.command();
     command
-        .arg("raw")
         .arg("--store")
         .arg(root.join(format!("{}.store", args.backend.name())))
         .args([
@@ -44,15 +43,6 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
         .env_remove("RSK_EMU_BUTTON")
         .env_remove("RSK_EMU_TYPE_OTP")
         .env_remove("RSK_EMU_USB_PROFILE");
-    if let Some(serial) = &b.identity {
-        command.args(["--serial", serial]);
-    }
-    if let Some(image) = &b.image {
-        command.arg("--image").arg(image);
-    }
-    if b.usb.ids().0 == 0x1050 {
-        command.arg("--yubico");
-    }
     let button = !b.display && b.image.is_some() && !verify && b.phy != rsk_phy::PhyData::default();
     if button {
         command.arg("--touch");
