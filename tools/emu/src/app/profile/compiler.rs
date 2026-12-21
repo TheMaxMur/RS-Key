@@ -73,8 +73,24 @@ pub fn inspect(name: &str) -> Result<String> {
     let output = cmd
         .output()
         .with_context(|| format!("install {name} and check PATH"))?;
-    ensure!(output.status.success(), "cannot run {name}");
     let info = String::from_utf8_lossy(&output.stdout);
+    inspect_version(name, output.status.code(), &info)
+}
+
+fn inspect_version(name: &str, code: Option<i32>, info: &str) -> Result<String> {
+    // MSVC 14.44 returns 1100 after printing help. The MSYS namesake
+    // reports a missing operand instead.
+    const MSVC_HELP: i32 = 1100;
+    if name == "link" && code != Some(0) {
+        ensure!(
+            code == Some(MSVC_HELP)
+                && info.starts_with("Microsoft (R) Incremental Linker")
+                && info.contains("/OUT:"),
+            "use the MSVC Developer Command Prompt and check where.exe link"
+        );
+    } else {
+        ensure!(code == Some(0), "cannot run {name}");
+    }
     let version = info.lines().next().context("missing version")?;
     if matches!(name, "cargo" | "rustc") {
         let mut parts = version
@@ -100,6 +116,11 @@ pub fn inspect(name: &str) -> Result<String> {
     }
     Ok(version.to_owned())
 }
+
+#[cfg(test)]
+#[path = "compiler_tests.rs"]
+mod tests;
+
 pub fn check_target(backend: Backend) -> Result<()> {
     let t = target(backend);
     let out = Command::new(program("rustc")?)

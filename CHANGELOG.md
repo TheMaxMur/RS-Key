@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Recognize the MSVC linker help response in Windows build checks and
+  point out a conflicting MSYS `link.exe` on PATH.
 - Wait for a stable screen before issuing an input request so a keypad
   still being drawn cannot receive a PIN for a different prompt.
 - On Linux, `--sudo-usbip` checks port inventory access before attaching

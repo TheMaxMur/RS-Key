@@ -125,6 +125,10 @@ tools on PATH. Cargo dependencies are separate from the bundled sources.
 Use `--offline` once they are cached. You can use a regular development
 environment without installing Nix or Docker.
 
+On Windows, build from the Visual Studio Developer Command Prompt for
+your target architecture. Run `where.exe link` and check that the MSVC
+linker comes first. MSYS also ships a program named `link.exe`.
+
 `doctor --backend native --json` checks launch readiness. Add `--build`
 for tool versions and source availability. Read `run_ready`,
 `artifact_ready`, `build_ready` and `issues` under `backends.native`.
