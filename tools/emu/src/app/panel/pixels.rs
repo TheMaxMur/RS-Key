@@ -58,6 +58,10 @@ pub struct Screen {
     context: [u8; 32],
 }
 pub struct Frame(Vec<u16>);
+#[cfg(test)]
+#[path = "pixels_tests.rs"]
+mod tests;
+
 impl Frame {
     pub fn from(data: &[u8]) -> Self {
         Self(

@@ -5,7 +5,7 @@ use super::*;
 use pixels::{Frame, Screen};
 use std::thread::sleep;
 
-fn metric(info: &Value, field: &str) -> Result<u64> {
+pub(super) fn metric(info: &Value, field: &str) -> Result<u64> {
     Ok(info[field]
         .as_str()
         .context("missing display counter")?
@@ -56,7 +56,7 @@ fn digits(engine: &mut Engine, pin: &str, purpose: &str) -> Result<()> {
     } else {
         purpose
     };
-    advance(engine, "touch_reports", 2)?;
+    advance(engine, "touch_reports", STABLE_REPORTS)?;
     for ch in pin.bytes().map(Some).chain([None]) {
         let pad = Frame::from(&read(engine)?)
             .describe()
@@ -69,7 +69,7 @@ fn digits(engine: &mut Engine, pin: &str, purpose: &str) -> Result<()> {
     Ok(())
 }
 pub fn apply(engine: &mut Engine, screen: &Screen, op: &str, q: &Value) -> Result<()> {
-    advance(engine, "touch_reports", 2)?;
+    advance(engine, "touch_reports", STABLE_REPORTS)?;
     ensure!(
         Frame::from(&read(engine)?).describe().as_ref() == Some(screen),
         "stale: prompt changed"
@@ -102,7 +102,7 @@ pub fn prepare(engine: &mut Engine, pin: &str, verify: bool) -> Result<()> {
         frame.describe().is_some_and(|s| s.purpose == expected)
     })
     .context("initial display")?;
-    advance(engine, "touch_reports", 2)?;
+    advance(engine, "touch_reports", STABLE_REPORTS)?;
     if verify {
         digits(engine, pin, "unlock")?;
     } else {

@@ -104,6 +104,9 @@ available early so you can finish setup before the host sees the key.
 With picoem the USB controller and firmware USB timer follow the attached
 host even during display updates. The screen and touch sensor still advance
 with the simulated board. Wait for the next prompt before sending input.
+The controller publishes a prompt after its layout and context stay
+consistent across two touch reports. A changed prompt invalidates the
+old request immediately. The emulator never resubmits input to a new one.
 
 On Linux, `usbip port` reads the whole controller. If another key is
 connecting, the inventory can briefly fail. The emulator waits up to

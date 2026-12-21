@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Wait for a stable screen before issuing an input request so a keypad
+  still being drawn cannot receive a PIN for a different prompt.
 - On Linux, `--sudo-usbip` checks port inventory access before attaching
   and reads the controller records as the importing account.
 - Keep Windows screen input responsive while checking the USB controller,

@@ -26,6 +26,7 @@ pub struct Panel {
     safe: bool,
     known: bool,
     current: Option<Screen>,
+    candidate: Option<(Screen, u64)>,
     consumed: Option<Screen>,
     pub prompt: Value,
     next: Option<Instant>,
@@ -44,6 +45,7 @@ pub fn info(engine: &mut Engine) -> Result<Value> {
     Ok(row)
 }
 const SIZE: usize = 240 * 320 * 2;
+const STABLE_REPORTS: u64 = 2;
 impl Panel {
     pub fn new(known: bool) -> Self {
         Self {
@@ -52,6 +54,7 @@ impl Panel {
         }
     }
     pub fn invalidate(&mut self) {
+        self.candidate = None;
         self.current = None;
         self.id.clear();
         self.prompt = Value::Null;
@@ -68,7 +71,23 @@ impl Panel {
         } else {
             None
         };
+        self.sample(
+            screen,
+            input::metric(&state, "touch_reports")?,
+            session,
+            attachment,
+        )
+    }
+
+    fn sample(
+        &mut self,
+        screen: Option<Screen>,
+        reports: u64,
+        session: &str,
+        attachment: u64,
+    ) -> Result<()> {
         if screen.is_none() {
+            self.candidate = None;
             self.consumed = None;
         }
         if self.current == screen {
@@ -76,9 +95,19 @@ impl Panel {
         }
         self.current = None;
         self.prompt = Value::Null;
+        let candidate = self.candidate.take();
         if let Some(screen) = screen
             && Some(&screen) != self.consumed.as_ref()
         {
+            // A partial redraw can already have a readable keypad while the
+            // footer still belongs to the previous prompt.
+            let since = candidate
+                .filter(|(prior, at)| *prior == screen && *at <= reports)
+                .map_or(reports, |(_, at)| at);
+            if reports - since < STABLE_REPORTS {
+                self.candidate = Some((screen, since));
+                return Ok(());
+            }
             let (actions, choices) = match screen.kind {
                 "pin" if screen.purpose == "unlock" => (vec!["enter-pin"], vec![]),
                 "pin" => (vec!["enter-pin", "deny"], vec![]),
