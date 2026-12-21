@@ -286,8 +286,9 @@ struct NewKey {
     /// Serve a QEMU USB redirection socket instead of importing on this host.
     #[arg(long, conflicts_with = "wait_pcsc")]
     usbredir: Option<PathBuf>,
-    #[arg(long,default_value="90",value_parser=clap::value_parser!(u64).range(1..=3600))]
-    timeout: u64,
+    /// Device startup limit in seconds (native 90, picoem 420).
+    #[arg(long,value_parser=clap::value_parser!(u64).range(1..=3600))]
+    timeout: Option<u64>,
     /// Keep a device report in a new directory under PATH.
     #[arg(long)]
     record: Option<PathBuf>,
@@ -409,12 +410,22 @@ impl Target {
     }
 }
 
+impl NewKey {
+    fn timeout_seconds(&self) -> u64 {
+        // Preparing a PIN on an emulated display can take several firmware boots.
+        self.timeout.unwrap_or(match self.backend {
+            Backend::Native => 90,
+            Backend::Picoem | Backend::Both => 420,
+        })
+    }
+}
+
 fn start(key: &NewKey) -> Result<Value> {
     spawn_owner(key, None)
 }
 
 fn spawn_owner(key: &NewKey, source: Option<&str>) -> Result<Value> {
-    let timeout = key.timeout;
+    let timeout = key.timeout_seconds();
     let mut cmd = Command::new(std::env::current_exe()?);
     cmd.env_remove("RSK_EMU_SOURCE_SESSION");
     if let Some(source) = source {

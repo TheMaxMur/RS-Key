@@ -18,6 +18,15 @@ pipe within the request timeout. A command already sent is never replayed.
 On shutdown the owner gives the client up to two seconds to read the
 `stop` reply before closing the Windows pipe.
 
+For a slow first boot, use `Emulator("picoem", timeout=600)` in Python
+or `await Emulator.start({backend: "picoem", timeoutSeconds: 600})` in
+TypeScript. Both settings take whole seconds from 1 to 3600. Python
+defaults to 420 seconds. Node follows the CLI defaults of 90 seconds for
+native and 420 for picoem. On a display board, handle first-use prompts
+before waiting for the local USB device. In Node, `await key.ready({timeout:
+120000})` waits up to two minutes. Device action timeouts in Node use
+milliseconds.
+
 ## Prepare a device build
 
 For a standard key, skip this step. To use different device code, read

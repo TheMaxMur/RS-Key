@@ -35,3 +35,19 @@ fn factory_and_runtime_use_the_image_identity_instead_of_native_flags() {
         ]
     );
 }
+
+#[test]
+fn firmware_provisioning_allows_a_cold_boot_but_obeys_an_explicit_deadline() {
+    let parse = |args: &[&str]| {
+        let Some(Cmd::Start(key)) = Cli::try_parse_from(args).unwrap().cmd else {
+            panic!("start")
+        };
+        key.timeout_seconds()
+    };
+    assert_eq!(parse(&["rsk-emu", "start"]), 90);
+    assert_eq!(parse(&["rsk-emu", "start", "--backend", "picoem"]), 420);
+    assert_eq!(
+        parse(&["rsk-emu", "start", "--backend", "picoem", "--timeout", "3"]),
+        3
+    );
+}

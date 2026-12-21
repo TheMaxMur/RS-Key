@@ -28,6 +28,8 @@ test("start waits for launcher exit but not for inherited output handles", {skip
   t.after(() => rm(dir, {recursive:true, force:true}))
   const exe = dir + "/launcher"
   await writeFile(exe, `#!/bin/sh
+[ "$2" = "--control" ] || exit 1
+touch "$3"
 sleep 4 &
 printf '{"session":"owner"}\\n'
 exit 9
@@ -297,4 +299,16 @@ test("readiness follows the selected interfaces, including a card-only key", asy
   assert.equal((await key.ready({timeout: 1000})).reader, "card")
   Object.assign(status, {ready: false, interfaces: [], reader: null})
   await assert.rejects(key.ready({timeout: 1000}), {code: "unsupported"})
+})
+
+test("the launcher receives the requested device timeout in seconds", {skip: process.platform === "win32"}, async t => {
+  const dir = await mkdtemp("/tmp/rs-key-launcher-")
+  t.after(() => rm(dir, {recursive:true, force:true}))
+  const exe = dir + "/launcher"
+  await writeFile(exe, `#!/bin/sh
+printf '{"args":"%s"}\\n' "$*"
+`, {mode:0o700})
+  const result = await Emulator.doctor({launcher:exe, backend:"picoem", timeoutSeconds:320})
+  assert.match(result.args, /--timeout 320\b/)
+  await assert.rejects(Emulator.doctor({launcher:exe, timeoutSeconds:0}), /timeoutSeconds/)
 })

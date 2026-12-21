@@ -140,7 +140,7 @@ impl Owner {
         Ok(())
     }
     fn deadline(&self) -> Instant {
-        Instant::now() + Duration::from_secs(self.options.timeout)
+        Instant::now() + Duration::from_secs(self.options.timeout_seconds())
     }
     fn engine(&mut self) -> Result<&mut Engine> {
         self.engine.as_mut().context("lost: backend is offline")

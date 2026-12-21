@@ -13,6 +13,16 @@ commands. Check `rsk-emu start --help` for USB export options. Only local
 imports can use `--sudo-usbip` or `--wait-pcsc`. A profile needs the
 corresponding interface enabled for each applet you configure.
 
+Allow extra time for a cold firmware boot. The default startup limit
+is 90 seconds for native and 420 seconds for picoem. Override it with
+`rsk-emu start --backend picoem --timeout 600` (1–3600 seconds).
+This leaves the device's confirmation window unchanged.
+
+On a picoem display board the control endpoint can open while the
+firmware is still starting. Complete any first-use prompts, then check
+`rsk-emu status` for `ready: true` before using a local USB client.
+An exported key reports `listening` instead. Its importer checks USB readiness.
+
 ## Keep a key or copy it
 
 Without `--store` each start gets fresh state. To keep a credential,

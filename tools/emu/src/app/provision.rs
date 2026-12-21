@@ -23,7 +23,10 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
         opts.usbredir = None;
         opts.export_only = true;
         let mut engine = engine::Engine::spawn(&opts, b, root)?;
-        return engine.ready(Instant::now() + Duration::from_secs(args.timeout), &b.usb);
+        return engine.ready(
+            Instant::now() + Duration::from_secs(args.timeout_seconds()),
+            &b.usb,
+        );
     }
     let mut command = b.command();
     command
@@ -54,7 +57,7 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
         );
         command.args(["--display", "--headless", "--panel-stdio"]);
     }
-    let until = Instant::now() + Duration::from_secs(args.timeout);
+    let until = Instant::now() + Duration::from_secs(args.timeout_seconds());
     let mut factory = engine::Engine::launch(command, 0, None, b, false, until)?;
     let hid = fido.then(|| factory.endpoint("fido", until)).transpose()?;
     let ccid = card.then(|| factory.endpoint("ccid", until)).transpose()?;

@@ -3,7 +3,7 @@
 
 import { execFile } from "node:child_process"
 import { existsSync } from "node:fs"
-import { mkdtemp, rmdir, stat } from "node:fs/promises"
+import { mkdtemp, rm, rmdir, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { delimiter, isAbsolute, join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
@@ -45,6 +45,8 @@ export interface EmulatorOptions {
   usbredir?: string
   exportOnly?: boolean
   sudoUsbip?: boolean
+  /** Startup and device preparation budget, in whole seconds. */
+  timeoutSeconds?: number
 }
 
 export class Emulator {
@@ -58,6 +60,11 @@ export class Emulator {
     const s = this.settings
     if (operation !== "snapshot") {
       args.push("--backend", s.backend ?? "native")
+      if (s.timeoutSeconds !== undefined) {
+        if (!Number.isInteger(s.timeoutSeconds) || s.timeoutSeconds < 1 || s.timeoutSeconds > 3600)
+          throw new RangeError("timeoutSeconds must be an integer from 1 to 3600")
+        args.push("--timeout", String(s.timeoutSeconds))
+      }
       for (const name of ["revision","profile","board","store","restore","secrets","image","cache","record","usbredir"] as const) {
         const value = s[name]
         if (value) args.push("--" + name, value)
@@ -74,8 +81,9 @@ export class Emulator {
     }
     const executable = launcher(s.launcher)
     try {
+      const timeout = (Math.max(420, s.timeoutSeconds ?? 0) + 60) * 1000
       const result = execute(executable, [operation, ...args],
-                             {timeout: 480000, windowsHide: true, maxBuffer: 8 * 1024 * 1024})
+                             {timeout, windowsHide: true, maxBuffer: 8 * 1024 * 1024})
       if (operation === "start") {
         // The owner can inherit both pipe handles on Windows. The launcher
         // emits exactly one JSON line. Still wait for its exit status.
@@ -110,7 +118,13 @@ export class Emulator {
       owner.key = new Device(socket)
       return owner
     } catch (error) {
-      await rmdir(owner.root)
+      // A killed launcher may leave a socket in this instance's private directory.
+      try {
+        await rm(socket, {force: true})
+        await rmdir(owner.root)
+      } catch (cleanup) {
+        if (error instanceof Error) Object.assign(error, {cleanup})
+      }
       throw error
     }
   }

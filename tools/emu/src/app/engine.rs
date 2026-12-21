@@ -92,7 +92,7 @@ impl Engine {
             options.usbredir.clone(),
             b,
             true,
-            Instant::now() + Duration::from_secs(options.timeout),
+            Instant::now() + Duration::from_secs(options.timeout_seconds()),
         )
     }
     pub(super) fn launch(

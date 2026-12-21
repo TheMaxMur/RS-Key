@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Allow 420 seconds by default to start a picoem key, including first
+  boot and profile setup. The Node SDK accepts `timeoutSeconds` and
+  preserves launcher errors when a failed start leaves a control socket.
 - Keep the running virtual key available if restoring its initial
   snapshot fails during the copy.
 - Configure USB, presence timeout, PIN policy and board in the desktop
