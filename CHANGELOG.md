@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Keep SDK event intervals on skipped pytest setup and label an
+  unobserved final event in pytest and Playwright diagnostics.
 - Inspect recorded sessions in the emulator window. Report missing events,
   unfinished prompts, host USB timings and the first reconnect error.
   Reconnects past the deadline no longer count as successful samples.

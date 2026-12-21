@@ -146,6 +146,18 @@ test("Playwright attaches USB metadata and the trace to their owning steps", asy
   await assert.rejects(fixture.securityKey({keyOptions: {trace: "retain-on-failure"}},
     async () => {}, info), /cleanup failed/)
   assert.equal(links.at(-1)[1], "rs-key-trace")
+  links.length = 0
+  let reads = 0, closed = false
+  Emulator.start.mock.mockImplementation(async () => ({
+    device: {status() {
+      if (++reads === 2) throw new Error("owner disappeared")
+      return examples.status
+    }}, close: async () => { closed = true }
+  }))
+  await assert.rejects(fixture.securityKey({keyOptions: {}}, async () => {}, info), /owner disappeared/)
+  assert.equal(closed, true)
+  assert.equal(links.at(-1)[1], "rs-key-interval")
+  assert.equal(JSON.parse(links.at(-1)[2].body).lastEvent, null)
 })
 
 test("event deadline covers both the request and a slow action", async t => {

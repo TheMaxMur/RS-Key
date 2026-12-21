@@ -59,12 +59,22 @@ export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & Fixture
         try {
           try {
             if (session) {
-              const last = await owner.device.status()
-              if (last.session !== session) throw new Error("Key changed during the test")
-              const interval = {...attempt, session, firstEvent, lastEvent: last.seq}
-              await report.attach("rs-key-interval", {
-                body: Buffer.from(JSON.stringify(interval)), contentType: "application/json"
-              })
+              let lastEvent: number | null = null
+              try {
+                const last = await owner.device.status()
+                if (last.session !== session || firstEvent === undefined || last.seq < firstEvent)
+                  throw new Error("Key changed during the test")
+                lastEvent = last.seq
+              } finally {
+                const interval = {...attempt, session, firstEvent, lastEvent}
+                try {
+                  await report.attach("rs-key-interval", {
+                    body: Buffer.from(JSON.stringify(interval)), contentType: "application/json"
+                  })
+                } catch (error) {
+                  info.annotations.push({type: "rs-key-export-error", description: String(error)})
+                }
+              }
             }
           } finally {
             await owner.close()

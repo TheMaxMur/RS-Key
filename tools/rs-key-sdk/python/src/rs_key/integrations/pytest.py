@@ -3,6 +3,7 @@
 
 """Optional pytest fixture. Pytest owns parametrization, retries and verdicts."""
 
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -95,27 +96,44 @@ def rskey(request, tmp_path):
                          auto=options.rskey_auto, pcsc=options.rskey_pcsc, export_only=options.rskey_export_only,
                          revision=options.rskey_revision, build_id=options.rskey_build_id,
                          cache=options.rskey_cache, offline=options.rskey_offline, record=record)
+    # Parameter IDs may contain the test's input values.
+    test_id = sha256(request.node.nodeid.encode()).hexdigest()
+    request.node.user_properties.append(("rs-key-test", test_id))
     with owner as key:
         first = key.status()
         if record and owner.recording:
             request.node._rskey_record = (trace, record, first.session, owner.recording)
         interval = f"{worker}/{attempt}/{first.session}"
         request.node.user_properties.append(("rs-key-start", f"{interval}/{first.seq}"))
-        if first.capabilities.backend != backend:
-            pytest.fail(f"expected {backend}, got {first.capabilities.backend}")
-        missing = set(options.rskey_require).difference(first.capabilities.actions)
-        if missing:
-            pytest.fail(f"key missing required actions {sorted(missing)}")
-        for marker in request.node.iter_markers("rskey_optional"):
-            action, reason = marker.args
-            if action not in first.capabilities.actions:
-                pytest.skip(f"{action} unavailable: {reason}")
-        if options.rskey_pcsc and not first.reader:
-            pytest.fail("key has no PC/SC reader")
-        if options.rskey_free_button and "button" not in first.capabilities.actions:
-            pytest.fail("key has no free button")
-        yield key
+        prepared = False
+        try:
+            if first.capabilities.backend != backend:
+                pytest.fail(f"expected {backend}, got {first.capabilities.backend}")
+            missing = set(options.rskey_require).difference(first.capabilities.actions)
+            if missing:
+                pytest.fail(f"key missing required actions {sorted(missing)}")
+            for marker in request.node.iter_markers("rskey_optional"):
+                action, reason = marker.args
+                if action not in first.capabilities.actions:
+                    pytest.skip(f"{action} unavailable: {reason}")
+            if options.rskey_pcsc and not first.reader:
+                pytest.fail("key has no PC/SC reader")
+            if options.rskey_free_button and "button" not in first.capabilities.actions:
+                pytest.fail("key has no free button")
+            prepared = True
+            yield key
+        finally:
+            _end_interval(request.node, key, first, interval, prepared)
+
+
+def _end_interval(node, key, first, interval, prepared):
+    try:
         last = key.status()
-        if last.session != first.session:
-            pytest.fail("key changed during the test")
-        request.node.user_properties.append(("rs-key", f"{interval}/{first.seq}-{last.seq}"))
+        if last.session != first.session or last.seq < first.seq:
+            raise RuntimeError("key changed during the test")
+    except Exception:
+        node.user_properties.append(("rs-key", f"{interval}/{first.seq}-unknown"))
+        if prepared:
+            raise
+    else:
+        node.user_properties.append(("rs-key", f"{interval}/{first.seq}-{last.seq}"))

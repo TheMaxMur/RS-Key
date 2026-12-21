@@ -331,6 +331,11 @@ an HTML report and ZIP attachment alongside its USB metadata. A passing
 retry leaves the first failure intact. `rs-key-interval` links the test ID,
 worker and retry to the device session and event sequence numbers. When a
 test borrows a key, read events after `firstEvent` through `lastEvent`.
+If the key disappears, `lastEvent` is null. Do not extend that interval
+into the next test. In pytest, the `rs-key` property uses
+`worker/attempt/session/start-end`, with `unknown` for a missing end.
+The `rs-key-test` property holds a digest of the pytest node ID so the
+device metadata does not repeat parameter values.
 Only the owner can start a recording. Both plugins report export problems
 separately as `rs-key-export-error`. This fixture
 also works with a `page` fixture. A complete login test still needs to
