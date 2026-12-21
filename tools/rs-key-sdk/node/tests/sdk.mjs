@@ -98,6 +98,23 @@ test("a panel can start before its first USB attachment", async t => {
   assert.equal(inputs, 1)
 })
 
+test("a long locator action does not inherit a shorter nested wait", async t => {
+  const timer = AbortSignal.timeout.bind(AbortSignal)
+  // Compress only the default wait. The requested budget and cleanup stay real.
+  t.mock.method(AbortSignal, "timeout", ms => timer(ms === 180000 ? 1 : ms))
+  let polls = 0
+  const key = await controller(t, row => {
+    switch (row.action) {
+      case "status": return {result:{...examples.status, actions:["prompt","frame","claim","yield"]}}
+      case "prompt": return {result: ++polls === 1 ? null : examples.prompt}
+      case "claim": return {result:{lease:"test"}}
+      case "yield": return {result:{}}
+      case "enter-pin": return {result:{}}
+    }
+  })
+  await key.pin("fido").enter("fixture", {timeout: 240000})
+})
+
 test("a prompt cannot cross a reconnect or an owner change", async t => {
   for (const change of [{attachment:2}, {session:"new"}, {usb:false}]) {
     let queries = 0

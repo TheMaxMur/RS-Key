@@ -40,6 +40,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - Let the Node SDK wait for the display during the first USB connection.
   Prompts from an earlier connection or session still fail as stale.
+  A locator action keeps its requested timeout while waiting for a prompt.
 - Allow 420 seconds by default to start a picoem key, including first
   boot and profile setup. The Node SDK accepts `timeoutSeconds` and
   preserves launcher errors when a failed start leaves a control socket.

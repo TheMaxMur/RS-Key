@@ -37,6 +37,9 @@ await key.ready({timeout: 120000})
 
 Once attached, a disconnect or a different device session invalidates
 the current prompt. Read the new prompt before deciding whether to act.
+An action's timeout includes the wait for the matching prompt and for
+input ownership. Increasing it above the default three minutes also
+extends the wait for the prompt.
 
 ## Prepare a device build
 

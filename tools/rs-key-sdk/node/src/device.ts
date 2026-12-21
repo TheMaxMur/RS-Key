@@ -254,7 +254,10 @@ export class Locator {
   constructor(private key: Device, readonly kind: string, readonly purpose: string) {}
 
   async wait(options: Options = {}) {
-    const signal = deadline(options)
+    return this.find(deadline(options))
+  }
+
+  private async find(signal: AbortSignal) {
     const start = await this.key.status(signal)
     if (!start.actions.includes("prompt") || (this.kind !== "presence" && !start.actions.includes("frame")))
       throw new DeviceError("unsupported", "prompt unavailable")
@@ -276,7 +279,7 @@ export class Locator {
 
   private async act(action: string, fields: Record<string, string>, options: Options) {
     const signal = deadline(options)
-    const target = await this.wait({ signal })
+    const target = await this.find(signal)
     if (!target.actions.includes(action) || fields.choice && !target.choices?.includes(fields.choice))
       throw new DeviceError("unsupported", "action unavailable")
     let lease: string
