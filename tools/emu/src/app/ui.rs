@@ -371,7 +371,10 @@ impl Desktop {
                 });
             } else if compile {
                 k.build_id = None;
-                self.task(move || Ok(json!({"artifact":profile::build(&k,local.as_deref())?.0})));
+                self.task(move || {
+                    let (artifact, _) = profile::build(&k, local.as_deref(), &Default::default())?;
+                    Ok(json!({"artifact": artifact}))
+                });
             } else {
                 self.task(move || start(&k));
             }

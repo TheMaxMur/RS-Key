@@ -258,6 +258,49 @@ fn rejects_project_commands_and_invalid_profiles_before_creating_a_key() {
 
 #[test]
 #[cfg(unix)]
+fn interrupting_build_discards_sources_and_skips_the_next_backend() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let app = Labless::new();
+    let root = app.0.path();
+    let scratch = root.join("scratch");
+    fs::create_dir(&scratch).unwrap();
+    // Interrupt at the first compiler probe, while the unpacked sources are live.
+    let probe = root.join("rustc");
+    fs::write(
+        &probe,
+        "#!/bin/sh\necho probe >> calls\nkill -INT \"$PPID\"\nexit 1\n",
+    )
+    .unwrap();
+    fs::set_permissions(probe, fs::Permissions::from_mode(0o700)).unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+        .current_dir(root)
+        .env("TMPDIR", &scratch)
+        .env("PATH", root)
+        .args([
+            "build",
+            "--backend",
+            "both",
+            "--features",
+            "strict-up",
+            "--offline",
+            "--cache",
+            "cache",
+        ])
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+    assert_eq!(fs::read_to_string(root.join("calls")).unwrap(), "probe\n");
+    assert_eq!(fs::read_dir(scratch).unwrap().count(), 0);
+    assert!(String::from_utf8_lossy(&result.stderr).contains("build interrupted"));
+    assert_eq!(
+        app.ok(&["cache", "list", "--cache", "cache"]),
+        serde_json::json!([])
+    );
+}
+
+#[test]
+#[cfg(unix)]
 fn interrupting_preparation_discards_the_working_copy() {
     use rustix::process::{Pid, Signal, kill_process};
     use std::process::Stdio;

@@ -82,6 +82,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   an unavailable OTP keyboard immediately.
 - Picoem can prepare a `Yubikey5` profile using the firmware's persistent
   USB settings. Only the native worker receives the `--yubico` switch.
+- Interrupting an emulator build with Ctrl+C on Unix cleans up its
+  temporary sources and skips the remaining backend.
 - Both emulator backends handle QEMU bus reset over usbredir, clear
   transport state and retain flash. The display accepts panel requests
   over inherited pipes. The Windows build uses the native executable.

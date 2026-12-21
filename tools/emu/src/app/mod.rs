@@ -635,7 +635,8 @@ pub fn launch() -> Result<()> {
         }
         Some(Cmd::Cache(args)) => profile::cache::manage(args)?,
         Some(Cmd::Build { key, source }) => {
-            let (rows, ok) = profile::build(&key, source.as_deref())?;
+            let stopping = control::stop_flag()?;
+            let (rows, ok) = profile::build(&key, source.as_deref(), &stopping)?;
             if !ok {
                 println!("{rows}");
                 bail!("one or more device builds failed")

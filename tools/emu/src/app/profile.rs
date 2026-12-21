@@ -9,6 +9,7 @@ use super::*;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::fs;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub(super) const DISPLAY: &str = "waveshare-rp2350-touch-lcd-2.8";
 pub const ELF: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/RSK_EMU_ELF"));
@@ -208,7 +209,11 @@ fn load(args: &NewKey) -> Result<Profile> {
     }
     Ok(p)
 }
-pub(super) fn build(args: &NewKey, local: Option<&Path>) -> Result<(Value, bool)> {
+pub(super) fn build(
+    args: &NewKey,
+    local: Option<&Path>,
+    stopping: &AtomicBool,
+) -> Result<(Value, bool)> {
     let p = load(args)?;
     let rev = p.build.revision.as_deref();
     ensure!(
@@ -251,7 +256,12 @@ pub(super) fn build(args: &NewKey, local: Option<&Path>) -> Result<(Value, bool)
         }
         let mut key = args.clone();
         key.backend = backend;
-        match resolve_build(&key, true, sources.as_ref()) {
+        ensure!(!stopping.load(Ordering::Relaxed), "build interrupted");
+        let result = resolve_build(&key, true, sources.as_ref());
+        // Ctrl+C also reaches Cargo. Drop the working copy before returning
+        // instead of treating its exit as a reason to build the other backend.
+        ensure!(!stopping.load(Ordering::Relaxed), "build interrupted");
+        match result {
             Ok(b) => {
                 if let (Some(rev), Some(src)) = (rev, &sources) {
                     cache::pin(args, rev, src)?;

@@ -165,6 +165,10 @@ rsk-emu start --build-id BUILD_ID
 
 Replace `BUILD_ID` with the full identifier from the build. Use the same
 backend and `--cache` directory throughout. Cached builds survive a restart.
+On Unix, press Ctrl+C in the terminal to interrupt a build. Once the active
+tool exits, the emulator discards the temporary checkout and skips any
+remaining backend. Completed builds stay in the cache.
+
 `rsk-emu cache clean` previews removal. Add a build ID to narrow the list,
 then `--apply` to remove idle builds. Keep the IDs used by saved keys and
 snapshots. Active keys hold a lease, stored copies do not.
