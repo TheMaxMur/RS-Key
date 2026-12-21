@@ -257,6 +257,8 @@ class Tree:
         self.write(PAGE, SUPPLY_CHAIN)
         self.write("docs/releases.md", RELEASES)
         self.write("scripts/build.sh", BUILD_SH)
+        self.write("firmware/trustzone/host.rs", "fn main() {}\n")
+        self.write("firmware/trustzone/compose.rs", "fn compose() {}\n")
         self.git("init", "-q")
         # A real commit: the commit-stability rule asks git whether a hex string
         # names one, and a repository with no history answers "no" to everything,

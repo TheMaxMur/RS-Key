@@ -3,7 +3,9 @@
 
 //! Build only the selected device. Work in a private copy even for a local fork.
 use super::*;
-pub const ARM: &str = "thumbv8m.main-none-eabihf";
+#[path = "../../../../../firmware/trustzone/compose.rs"]
+mod compose;
+use compose::TARGET as ARM;
 pub fn target(backend: Backend) -> &'static str {
     if backend == Backend::Native {
         env!("RSK_HOST")
@@ -134,10 +136,10 @@ fn run(c: &mut Command, what: &str) -> Result<()> {
 }
 pub fn cargo(args: &NewKey, root: &Path, operation: &str) -> Command {
     let mut cmd = Command::new("cargo");
-    cmd.current_dir(root)
-        .arg(operation)
-        .arg("--locked")
-        .args(["--target", target(args.backend)]);
+    cmd.current_dir(root).arg(operation);
+    if args.backend == Backend::Native {
+        cmd.arg("--locked").args(["--target", target(args.backend)]);
+    }
     if args.offline {
         cmd.env("RUSTUP_AUTO_INSTALL", "0")
             .env("CARGO_NET_OFFLINE", "true")
@@ -157,6 +159,14 @@ pub fn cargo(args: &NewKey, root: &Path, operation: &str) -> Command {
                     | "BOARD"
                     | "FLASH_SIZE"
                     | "LED_KIND"
+                    | "LED_PIN"
+                    | "LED_ORDER"
+                    | "LED_POWER_PIN"
+                    | "MAX_LEDS"
+                    | "USR_LED_PIN"
+                    | "USR_LED_ACTIVE_HIGH"
+                    | "WAKE_ACTIVE_HIGH"
+                    | "XOSC_DELAY_MULT"
                     | "DISPLAY_TP_CHIP"
                     | "FAKE_DEVK"
                     | "FAKE_MKEK"
@@ -218,123 +228,21 @@ fn firmware(
     if board != "default" {
         features.push("display".into())
     }
-    let secure = out.join("secure");
-    let ns = out.join("nonsecure");
-    let secure_import = out.join("secure-import.a");
-    let ns_import = out.join("ns-import.a");
-    let raw = out.join("nonsecure.bin");
-    let image = secure.join(ARM).join("release/firmware");
-    let build = |stage: &str| {
-        let mut cmd = cargo(args, root, if stage == "tree" { "tree" } else { "build" });
-        let nonsecure = stage == "ns";
-        let dir = if nonsecure { &ns } else { &secure };
-        cmd.env("CARGO_TARGET_DIR", dir)
-            .env(
-                "RSK_TZ_IMPLIB",
-                if nonsecure {
-                    &ns_import
-                } else {
-                    &secure_import
-                },
-            )
-            .env("RSK_TZ_SECURE_MEMORY", out.join("secure-memory.x"))
-            .env("RSK_TZ_NS_MEMORY", out.join("nonsecure-memory.x"));
-        if stage != "tree" {
-            cmd.arg("--release").arg("--target-dir").arg(dir);
-        }
+    let plan = compose::Plan {
+        out,
+        work: out,
+        secure_features: &features.join(","),
+        ns_probes: vec![],
+        partition: true,
+    };
+    Ok(compose::compose(plan, |query| {
+        let mut cmd = cargo(args, root, if query { "tree" } else { "build" });
         if board != "default" {
             cmd.env("FLASH_SIZE", "16M").env("LED_KIND", "none");
         }
         if board.ends_with("-v2") {
             cmd.env("DISPLAY_TP_CHIP", "cst3530");
         }
-        if nonsecure {
-            cmd.args(["-p", "firmware-ns"]);
-        } else {
-            cmd.args(["-p", "firmware", "--features", &features.join(",")]);
-            cmd.env("RSK_TZ_STAGE", stage);
-        }
         cmd
-    };
-    run(&mut build("import"), "secure import")?;
-    fs::copy(&secure_import, &ns_import)?;
-    let tree = build("tree")
-        .args([
-            "--edges",
-            "normal,build",
-            "--invert",
-            "rsk-otp",
-            "--depth",
-            "0",
-            "--prefix",
-            "none",
-            "--format",
-            "{f}",
-            "--color",
-            "never",
-        ])
-        .output()?;
-    ensure!(tree.status.success(), "failed to resolve OTP configuration");
-    let mut nonsecure = build("ns");
-    if String::from_utf8(tree.stdout)?
-        .trim()
-        .split(',')
-        .any(|s| s == "strict-config")
-    {
-        nonsecure.args(["--features", "strict-config"]);
-    }
-    run(&mut nonsecure, "non-secure link")?;
-    run(
-        Command::new("arm-none-eabi-objcopy")
-            .args(["-O", "binary"])
-            .arg(ns.join(ARM).join("release/firmware-ns"))
-            .arg(&raw),
-        "non-secure image extraction",
-    )?;
-    run(
-        build("final").env("RSK_TZ_NS_IMAGE", &raw),
-        "secure final link",
-    )?;
-    ensure!(
-        fs::read(ns_import)? == fs::read(secure_import)?,
-        "TrustZone gateway mismatch"
-    );
-    let symbols = Command::new("arm-none-eabi-nm").arg(&image).output()?;
-    ensure!(symbols.status.success(), "cannot read storage bounds");
-    let text = String::from_utf8(symbols.stdout)?;
-    let address = |name: &str| -> Result<u64> {
-        let row = text
-            .lines()
-            .find(|row| row.split_whitespace().nth(2) == Some(name))
-            .context("missing KV partition symbol")?;
-        Ok(u64::from_str_radix(
-            row.split_whitespace().next().context("missing address")?,
-            16,
-        )?)
-    };
-    let start = address("__kvmain_start")?;
-    let end = address("__kvcnt_end")?;
-    ensure!(
-        start > 0 && end > start && start.is_multiple_of(4096) && end.is_multiple_of(4096),
-        "invalid KV partition bounds"
-    );
-    let table = out.join("partitions.json");
-    fs::write(&table,json!({"version":[1,0],"unpartitioned":{"families":["absolute"],"permissions":{"secure":"rw","nonsecure":"","bootloader":"rw"}},
-    "partitions":[{"name":"RS-Key Firmware","id":0,"start":0,"size":start,"families":["rp2350-arm-s"],"permissions":{"secure":"rw","nonsecure":"rw","bootloader":"rw"}},
-    {"name":"RS-Key Store","id":1,"start":start,"size":end-start,"families":["data"],"permissions":{"secure":"rw","nonsecure":"","bootloader":""},"link":["owner",0],"ignored_during_arm_boot":true,"ignored_during_riscv_boot":true}]}).to_string())?;
-    let combined = out.join("combined.elf");
-    let result = Command::new("picotool")
-        .args(["partition", "create"])
-        .arg(&table)
-        .arg(&combined)
-        .arg(image)
-        .args(["-t", "elf"])
-        .output()?;
-    ensure!(
-        result.status.success(),
-        "partition table: {} {}",
-        String::from_utf8_lossy(&result.stdout),
-        String::from_utf8_lossy(&result.stderr)
-    );
-    Ok(combined)
+    })?)
 }

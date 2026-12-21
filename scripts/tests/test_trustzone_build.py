@@ -41,6 +41,10 @@ def build(tmp_path):
     script = tmp_path / "scripts/build.sh"
     script.parent.mkdir(parents=True)
     shutil.copyfile(ROOT / "scripts/build.sh", script)
+    host = tmp_path / "firmware/trustzone"
+    host.mkdir(parents=True)
+    for name in ("host.rs", "compose.rs"):
+        shutil.copyfile(ROOT / "firmware/trustzone" / name, host / name)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     tool = bin_dir / "cargo"
