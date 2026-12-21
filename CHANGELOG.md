@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Keep Windows screen input responsive while checking the USB controller,
+  HID interfaces and PC/SC reader in the background.
 - Keep picoem USB deadlines on host time during display rendering while
   preserving the board clock for touch and screen updates.
 - Start keys from the Python and Node SDKs on Windows without waiting for

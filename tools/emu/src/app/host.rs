@@ -14,7 +14,7 @@ mod vhci;
 #[cfg(any(target_os = "linux", windows))]
 use vhci as os;
 
-#[derive(Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct Ports {
     pub hid: Option<String>,
     pub otp: Option<String>,
@@ -102,11 +102,39 @@ fn card(names: &[std::ffi::CString]) -> Result<Option<String>> {
     .then(|| name.to_string_lossy().into_owned()))
 }
 
+// A Windows Plug and Play query can take longer than an input lease.
+// Only one observer may run, and it must finish before the port is reused.
+#[cfg(any(windows, test))]
+#[derive(Default)]
+struct Probe(Option<std::thread::JoinHandle<Result<()>>>);
+
+#[cfg(any(windows, test))]
+impl Probe {
+    fn schedule(&mut self, check: impl FnOnce() -> Result<()> + Send + 'static) -> Result<()> {
+        if self.0.as_ref().is_some_and(|job| !job.is_finished()) {
+            return Ok(());
+        }
+        self.finish()?;
+        self.0 = Some(std::thread::Builder::new().spawn(check)?);
+        Ok(())
+    }
+
+    fn finish(&mut self) -> Result<()> {
+        if let Some(job) = self.0.take() {
+            job.join()
+                .map_err(|_| anyhow::anyhow!("USB observer stopped"))??;
+        }
+        Ok(())
+    }
+}
+
 pub struct Host {
     link: os::Link,
     pub ports: Ports,
     usb: Usb,
     wait_pcsc: bool,
+    #[cfg(windows)]
+    probe: Probe,
 }
 impl Host {
     pub fn connect(args: &NewKey, usb: &Usb, port: u16, until: Instant) -> Result<Self> {
@@ -119,6 +147,8 @@ impl Host {
             ports: Ports::default(),
             usb: usb.clone(),
             wait_pcsc,
+            #[cfg(windows)]
+            probe: Probe::default(),
         };
         while Instant::now() < until {
             if let Some(mut found) = host.link.find(usb, wait_pcsc)? {
@@ -137,15 +167,25 @@ impl Host {
         bail!("virtual USB interfaces did not become ready")
     }
     pub fn check(&mut self) -> Result<()> {
-        let now = self
-            .link
-            .find(&self.usb, self.wait_pcsc)?
-            .context("lost USB controller")?;
+        #[cfg(windows)]
+        {
+            let mut link = self.link.clone();
+            let usb = self.usb.clone();
+            let ports = self.ports.clone();
+            let pcsc = self.wait_pcsc;
+            self.probe
+                .schedule(move || Self::verify(&mut link, &usb, pcsc, &ports))
+        }
+        #[cfg(not(windows))]
+        Self::verify(&mut self.link, &self.usb, self.wait_pcsc, &self.ports)
+    }
+    fn verify(link: &mut os::Link, usb: &Usb, pcsc: bool, ports: &Ports) -> Result<()> {
+        let now = link.find(usb, pcsc)?.context("lost USB controller")?;
         ensure!(
-            now.hid == self.ports.hid && now.otp == self.ports.otp,
+            now.hid == ports.hid && now.otp == ports.otp,
             "USB interfaces changed"
         );
-        if let Some(reader) = &self.ports.reader {
+        if let Some(reader) = &ports.reader {
             ensure!(
                 readers()?.iter().any(|r| r.to_string_lossy() == *reader),
                 "lost PC/SC reader"
@@ -154,6 +194,8 @@ impl Host {
         Ok(())
     }
     pub fn close(&mut self) -> Result<()> {
+        #[cfg(windows)]
+        let observed = self.probe.finish();
         self.link.close()?;
         // PC/SC can retain the reader after the USB controller disappears.
         // A reconnect must not include our old name among unrelated readers.
@@ -167,6 +209,8 @@ impl Host {
                 sleep(Duration::from_millis(50));
             }
         }
+        #[cfg(windows)]
+        observed?;
         Ok(())
     }
 }

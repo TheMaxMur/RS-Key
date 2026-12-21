@@ -3,6 +3,26 @@
 
 use super::*;
 
+#[test]
+fn slow_usb_inventory_keeps_control_free_and_reports_loss() {
+    let mut probe = Probe::default();
+    let (release, wait) = std::sync::mpsc::channel();
+    probe
+        .schedule(move || {
+            wait.recv_timeout(Duration::from_secs(5))?;
+            bail!("reader disappeared")
+        })
+        .unwrap();
+    probe.schedule(|| panic!("overlapping queries")).unwrap();
+    release.send(()).unwrap();
+    assert_eq!(
+        probe.finish().unwrap_err().to_string(),
+        "reader disappeared"
+    );
+    probe.schedule(|| Ok(())).unwrap();
+    probe.finish().unwrap();
+}
+
 #[cfg(unix)]
 fn output(code: i32) -> std::io::Result<std::process::Output> {
     use std::os::unix::process::ExitStatusExt;

@@ -82,7 +82,9 @@ On Windows 11 x64 both native and picoem have been exercised through
 usbip-win2 with HID and PC/SC, including reconnects. In an SSH session
 Windows can report an error for an empty reader list. The emulator checks
 Plug and Play before asking WinSCard for names. An unavailable service or
-failed device query still stops startup with `--wait-pcsc`.
+failed device query still stops startup with `--wait-pcsc`. Once connected,
+Windows monitors the interfaces in the background so a slow inventory
+query does not block button presses or screen input.
 Windows ARM64 has only been cross-checked. A clean installation still
 needs verification.
 

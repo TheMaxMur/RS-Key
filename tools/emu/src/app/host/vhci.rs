@@ -38,6 +38,7 @@ pub fn available() -> Result<()> {
     );
     Ok(())
 }
+#[cfg_attr(windows, derive(Clone))]
 pub struct Link {
     port: u16,
     local: Option<u32>,
