@@ -59,7 +59,8 @@ def run(ops):
 
     def create(seed):
         response = dev.ctap(1, {1: CDH, 2: {"id": RP}, 3: {"id": b"backup"},
-                               4: [{"alg": -7, "type": "public-key"}], 7: {"rk": True}})
+                               # ES384: an ES256 credential self-attests, with no cert to check.
+                               4: [{"alg": -35, "type": "public-key"}], 7: {"rk": True}})
         auth, attestation = response[2], response[3]
         cert = x509.load_der_x509_certificate(attestation["x5c"][0])
         key = cert.public_key()

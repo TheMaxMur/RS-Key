@@ -22,7 +22,7 @@ use rsk_crypto::sha256;
 
 const RP_ID: &str = "example.com";
 
-/// Every makeCredential ships packed basic attestation with the device x5c.
+/// Every makeCredential ships packed attestation: self for ES256, basic otherwise.
 const ATT_FMT: &str = "packed";
 
 /// A minimal single-algorithm makeCredential request over `RP_ID` (keys 1–4:
@@ -156,11 +156,13 @@ fn makecred_authdata_structure() {
 #[test]
 fn makecred_attestation_statement() {
     let r = make_es256();
-    // Basic attestation is {alg, sig, x5c}, signed by the device key.
-    let (alg, sig, leaf) = super::packed_att_stmt(&r.body);
-    assert_eq!(alg, ALG_ES256, "the device key is P-256");
+    // An ES256 credential self-attests: {alg, sig}, no x5c, alg the credential's.
+    let (alg, sig) = super::packed_self_att_stmt(&r.body);
+    assert_eq!(
+        alg, ALG_ES256,
+        "self attestation carries the credential alg"
+    );
     assert!(!sig.is_empty(), "attStmt signature must be present");
-    assert_eq!(leaf[0], 0x30, "the x5c entry is a DER certificate");
 }
 
 /// GitHub issue #26: OpenSSH (via libfido2) rejected RS-Key's packed **EdDSA**
@@ -232,19 +234,13 @@ fn makecred_attestation_signature_verifies() {
         let mut d = field_at(&r.body, 2).expect("authData (0x02) present");
         d.bytes().unwrap().to_vec()
     };
-    let (_, sig, leaf) = super::packed_att_stmt(&r.body);
-    // Packed basic attestation signs authData ‖ clientDataHash with the device key,
-    // so it verifies under the x5c leaf and *not* under the credential key.
+    let (_, sig) = super::packed_self_att_stmt(&r.body);
+    // Packed self attestation signs authData ‖ clientDataHash with the credential
+    // key — the one in authData, which is all an RP has to verify it under.
     let mut signed = ad.clone();
     signed.extend_from_slice(&[0xCD; 32]);
-    let (x, y) = super::att_leaf_pubkey(&leaf);
-    super::verify_p256(&x, &y, &signed, &sig);
     let (cx, cy) = super::credential_pubkey(&ad);
-    assert_ne!(
-        (cx, cy),
-        (x, y),
-        "the attestation key must not be the credential key"
-    );
+    super::verify_p256(&cx, &cy, &signed, &sig);
 }
 
 // ---- Request validation: the CTAP 2.3 conformance cases ----

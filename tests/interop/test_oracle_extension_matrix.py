@@ -3,16 +3,13 @@
 
 """Owned blobs, signed payment outputs and certificate selection have separate state."""
 import copy
-import datetime
 import hashlib
 
 import pytest
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from cryptography.x509.oid import NameOID
 
 import oracle
 from oracle_lib import codec, extension_matrix, fido
@@ -25,11 +22,6 @@ from test_oracle_info_matrix import Card
 class Peer(StorePeer):
     def __init__(self, defect=None):
         super().__init__(defect)
-        self.attest = ec.generate_private_key(ec.SECP256R1())
-        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Offline Oracle Attestation")])
-        now = datetime.datetime.now(datetime.timezone.utc)
-        self.certificate = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(self.attest.public_key()).serial_number(1)
-            .not_valid_before(now - datetime.timedelta(days=1)).not_valid_after(now + datetime.timedelta(days=1)).sign(self.attest, hashes.SHA256()).public_bytes(serialization.Encoding.DER))
         self.local_token, self.orphan = False, None
 
     def reopen(self, operator):
@@ -65,7 +57,7 @@ class Peer(StorePeer):
         if self.defect == "reused-slot-discloses-blob" and self.orphan is not None:
             self.records[identifier]["large"] = self.orphan
         if preferences != ["none"] or self.defect == "ignores-none-format":
-            value[1], value[3] = "packed", {"alg": -7, "x5c": [self.certificate], "sig": self.attest.sign(value[2] + fields[1], ec.ECDSA(hashes.SHA256()))}
+            value[1], value[3] = "packed", {"alg": -7, "sig": self.records[identifier]["key"].sign(value[2] + fields[1], ec.ECDSA(hashes.SHA256()))}
         return status, value
 
     def credential_management(self, fields):

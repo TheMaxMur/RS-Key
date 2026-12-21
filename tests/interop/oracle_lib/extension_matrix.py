@@ -4,10 +4,9 @@
 """Extension output products and blob lifetime checks use owned credential state."""
 from itertools import product
 
-from cryptography import x509
 
 from . import codec
-from .fido import auth_data, authorize, info, token_mac, verified
+from .fido import auth_data, authorize, info, public_key, token_mac, verified
 from .fido_fixtures import credential
 from .fido_extensions import supported
 from .lifecycle import Action, change
@@ -38,9 +37,9 @@ def formats(session):
                 if expected == "none":
                     session.check("none format has exactly an empty statement", statement, {})
                 else:
-                    session.check("packed basic attestation carries a nonempty DER chain", isinstance(statement.get("x5c"), list) and bool(statement["x5c"]))
-                    certificates = [x509.load_der_x509_certificate(raw) for raw in statement["x5c"]]
-                    verified(session, "chosen attestation certificate signs the registration", certificates[0].public_key(), statement["alg"], statement["sig"], fixture.registration[2] + fixture.challenge)
+                    session.check("packed ES256 self attestation carries no x5c", set(statement), {"alg", "sig"})
+                    key = public_key(auth_data(fixture.registration[2])["cose"])
+                    verified(session, "the credential key self-attests the registration", key, statement["alg"], statement["sig"], fixture.registration[2] + fixture.challenge)
                 fixture.assertion(session)
 
 

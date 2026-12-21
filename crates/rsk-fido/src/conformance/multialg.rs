@@ -11,7 +11,7 @@
 //! prove the curves at the module and command-fn level; this proves them across
 //! the full dispatcher, the surface a host actually observes.
 
-use super::{Authr, assert_ok, field_at, int_map_keys, packed_att_stmt};
+use super::{Authr, assert_ok, field_at, int_map_keys, packed_att_stmt, packed_self_att_stmt};
 use crate::consts::{
     ALG_EDDSA, ALG_ES256, ALG_ES384, ALG_ES512, CTAP_GET_ASSERTION, CTAP_MAKE_CREDENTIAL,
     CURVE_ED25519, CURVE_P256, CURVE_P384, CURVE_P521, FLAG_AT, FLAG_UP,
@@ -70,6 +70,7 @@ const EDDSA: AlgSpec = AlgSpec {
 };
 
 /// A parsed credential public key, enough to verify a signature under it.
+#[derive(Clone)]
 enum CoseKey {
     Ec2 { x: Vec<u8>, y: Vec<u8> },
     Okp { x: [u8; 32] },
@@ -141,20 +142,36 @@ fn cert_pubkey(cert: &[u8]) -> CoseKey {
     }
 }
 
-/// Assert and verify the attestation every credential algorithm gets: fmt "packed"
-/// with an ES256 statement that verifies under the x5c leaf, whatever the
-/// credential's own algorithm is. That independence is what keeps a credential
-/// algorithm out of the attestation verify path (issue #26).
-fn verify_basic_attestation(body: &[u8], ad: &[u8], name: &str) {
+/// The ES256 statement's signature and the key it verifies under: an ES256
+/// credential self-attests (its own key, no x5c); every other algorithm gets basic
+/// attestation under the x5c leaf, keeping its alg out of the verify path (#26).
+fn attestation_sig_and_key(body: &[u8], spec: &AlgSpec, key: &CoseKey) -> (Vec<u8>, CoseKey) {
+    if spec.alg == ALG_ES256 {
+        let (att_alg, att_sig) = packed_self_att_stmt(body);
+        assert_eq!(att_alg, ALG_ES256, "{}: self attestation alg", spec.name);
+        (att_sig, key.clone())
+    } else {
+        let (att_alg, att_sig, leaf) = packed_att_stmt(body);
+        assert_eq!(
+            att_alg, ALG_ES256,
+            "{}: attestation alg is ES256",
+            spec.name
+        );
+        (att_sig, cert_pubkey(&leaf))
+    }
+}
+
+/// Assert fmt "packed" and verify the attestation signature over authData.
+fn verify_attestation(body: &[u8], ad: &[u8], spec: &AlgSpec, key: &CoseKey) {
     let mut f = field_at(body, 1).expect("fmt (0x01) present");
-    assert_eq!(f.str().unwrap(), "packed", "{name}: fmt is packed");
-    let (att_alg, att_sig, leaf) = packed_att_stmt(body);
-    assert_eq!(att_alg, ALG_ES256, "{name}: attestation alg is ES256");
+    assert_eq!(f.str().unwrap(), "packed", "{}: fmt is packed", spec.name);
+    let (att_sig, att_key) = attestation_sig_and_key(body, spec, key);
     let mut signed = ad.to_vec();
     signed.extend_from_slice(&CDH);
     assert!(
-        verifies(ALG_ES256, &cert_pubkey(&leaf), &signed, &att_sig),
-        "{name}: attestation signature must verify under the x5c leaf"
+        verifies(ALG_ES256, &att_key, &signed, &att_sig),
+        "{}: attestation signature must verify",
+        spec.name
     );
 }
 
@@ -263,7 +280,7 @@ fn create_and_assert(spec: &AlgSpec) {
     );
     let ad = authdata(&mc.body);
     let key = cose_key(spec, &ad);
-    verify_basic_attestation(&mc.body, &ad, spec.name);
+    verify_attestation(&mc.body, &ad, spec, &key);
 
     let cred_id = cred_id_of(&ad);
     let ga = a.send(CTAP_GET_ASSERTION, &ga_request(&cred_id));
@@ -322,13 +339,14 @@ fn tampered_authdata_fails_for_every_algorithm() {
         let mc = a.send(CTAP_MAKE_CREDENTIAL, &mc_request(spec.alg));
         assert_ok(&mc);
         let ad = authdata(&mc.body);
-        verify_basic_attestation(&mc.body, &ad, spec.name);
-        let (_, att_sig, leaf) = packed_att_stmt(&mc.body);
+        let key = cose_key(spec, &ad);
+        verify_attestation(&mc.body, &ad, spec, &key);
+        let (att_sig, att_key) = attestation_sig_and_key(&mc.body, spec, &key);
         let mut tampered = ad.clone();
         tampered[32] ^= FLAG_UP;
         tampered.extend_from_slice(&CDH);
         assert!(
-            !verifies(ALG_ES256, &cert_pubkey(&leaf), &tampered, &att_sig),
+            !verifies(ALG_ES256, &att_key, &tampered, &att_sig),
             "{}: signature must not verify over mutated authData",
             spec.name
         );
