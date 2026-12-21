@@ -267,6 +267,11 @@ presence request once. Use `--request ID` to target a specific one.
 Check `rsk-emu capabilities` before using `deny`. For a firmware button
 without denial support, let the client cancel or reach its deadline.
 
+On a display board, `deny` waits for the prompt to disappear. You can
+then start the same operation again and answer it with a new request ID.
+If the display stops responding, inspect the device before continuing.
+The emulator sends the denial only once.
+
 For physical button testing, start a separate key in free input mode.
 
 ```sh

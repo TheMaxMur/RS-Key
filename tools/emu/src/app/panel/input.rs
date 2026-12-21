@@ -22,6 +22,20 @@ fn wait(engine: &mut Engine, condition: impl Fn(&Frame) -> bool) -> Result<()> {
     }
 }
 pub fn advance(engine: &mut Engine, field: &str, n: u64) -> Result<()> {
+    advance_until(engine, field, n, |_| Ok(true))
+}
+pub(super) fn dismissed(engine: &mut Engine, previous: &Screen) -> Result<()> {
+    advance_until(engine, "touch_reports", STABLE_REPORTS, |engine| {
+        let next = Frame::from(&read(engine)?).describe();
+        Ok(next.is_none_or(|s| s.kind != previous.kind || s.purpose != previous.purpose))
+    })
+}
+fn advance_until(
+    engine: &mut Engine,
+    field: &str,
+    n: u64,
+    ready: impl Fn(&mut Engine) -> Result<bool>,
+) -> Result<()> {
     let until = Instant::now() + Duration::from_secs(60);
     let start = info(engine)?;
     let target = metric(&start, field)?.saturating_add(n);
@@ -33,9 +47,13 @@ pub fn advance(engine: &mut Engine, field: &str, n: u64) -> Result<()> {
             "stale: display rebooted"
         );
         if metric(&current, field)? >= target {
-            return Ok(());
+            if ready(engine)? {
+                return Ok(());
+            }
+            ensure!(Instant::now() < until, "denied prompt did not close");
+        } else {
+            ensure!(Instant::now() < until, "touch controller did not advance");
         }
-        ensure!(Instant::now() < until, "touch controller did not advance");
     }
 }
 fn tap(engine: &mut Engine, x: u32, y: u32, ms: u64) -> Result<()> {

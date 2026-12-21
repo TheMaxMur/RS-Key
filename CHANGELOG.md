@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Wait for a denied display prompt to close before returning from
+  `deny`. A second identical request can now get its own request ID.
 - Let the Node SDK wait for the display during the first USB connection.
   Prompts from an earlier connection or session still fail as stale.
   A locator action keeps its requested timeout while waiting for a prompt.

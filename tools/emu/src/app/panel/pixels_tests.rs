@@ -34,3 +34,34 @@ fn a_partial_pin_frame_never_gets_a_request_id() {
     panel.sample(Some(pin(2)), 14, "test", 2).unwrap();
     assert!(panel.prompt.is_null());
 }
+
+#[test]
+fn denial_waits_for_dismissal_before_accepting_an_identical_prompt() {
+    let mut panel = Panel::default();
+    for reports in [1, 3] {
+        panel.sample(Some(pin(1)), reports, "test", 1).unwrap();
+    }
+    let first = panel.prompt["request"].clone();
+    assert!(first.is_string());
+    let mut observed = false;
+    panel
+        .consume("deny", |previous| {
+            assert!(*previous == pin(1));
+            observed = true;
+            Ok(())
+        })
+        .unwrap();
+    assert!(observed && panel.prompt.is_null());
+    panel.sample(Some(pin(1)), 7, "test", 1).unwrap();
+    assert!(panel.prompt.is_null());
+    panel.sample(Some(pin(1)), 9, "test", 1).unwrap();
+    assert!(panel.prompt["request"].is_string());
+    assert_ne!(panel.prompt["request"], first);
+
+    let result = panel.consume("deny", |_| anyhow::bail!("display offline"));
+    assert!(result.is_err());
+    for reports in [12, 14] {
+        panel.sample(Some(pin(1)), reports, "test", 1).unwrap();
+        assert!(panel.prompt.is_null());
+    }
+}

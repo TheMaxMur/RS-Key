@@ -119,6 +119,21 @@ impl Panel {
         }
         Ok(())
     }
+    fn consume(
+        &mut self,
+        op: &str,
+        wait_for_dismissal: impl FnOnce(&Screen) -> Result<()>,
+    ) -> Result<()> {
+        self.consumed = self.current.take();
+        self.invalidate();
+        // A second identical request can arrive before the first redraw.
+        // Keep the old prompt spent even if the display stops responding.
+        if op == "deny" {
+            wait_for_dismissal(self.consumed.as_ref().context("missing prompt")?)?;
+            self.consumed = None;
+        }
+        Ok(())
+    }
     pub fn action(&mut self, engine: &mut Engine, op: &str, q: &Value) -> Result<Value> {
         match op {
             "select" | "enter-pin" | "approve" | "deny" => {
@@ -128,8 +143,7 @@ impl Panel {
                     "stale: prompt changed"
                 );
                 input::apply(engine, screen, op, q)?;
-                self.consumed = self.current.take();
-                self.invalidate();
+                self.consume(op, |previous| input::dismissed(engine, previous))?;
             }
             "panel" => return info(engine),
             "frame" => {
