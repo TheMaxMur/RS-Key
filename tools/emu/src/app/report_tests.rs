@@ -45,3 +45,51 @@ fn partial_history_and_forward_compatible_extensions_are_readable() {
     fs::write(&broken, b"truncated").unwrap();
     assert!(load(&broken).is_err());
 }
+
+#[test]
+fn closing_a_recording_during_a_prompt_keeps_the_observed_state() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = Recording::new(tmp.path(), "session", &json!({}), "usbip").unwrap();
+    r.add(&json!({"event":"waiting","request":"a","usb":true}));
+    r.add(&json!({"event":"prompt","request":"a","usb":true}));
+    r.finish(true).unwrap();
+    let data = load(tmp.path()).unwrap();
+    assert_eq!(data["stats"]["open_requests"], 1);
+    assert_eq!(data["stats"]["presence_ms"]["n"], 0);
+    assert_eq!(data["events"][3]["before"]["waiting"], true);
+    assert_eq!(data["events"][3]["after"]["usb"], true);
+}
+
+#[test]
+fn deadline_misses_are_not_successful_reconnects() {
+    let rows = [
+        json!({"event":"connected","elapsed_ms":20}),
+        json!({"event":"disconnected","elapsed_ms":6}),
+        json!({"event":"cycle-ready","elapsed_ms":26,"iteration":1}),
+        json!({"event":"cycle-timeout","elapsed_ms":72,"iteration":2}),
+        json!({"event":"cycle-failed","elapsed_ms":2,"iteration":1}),
+    ];
+    let stats = summary(&rows);
+    assert_eq!(stats["reconnect_ms"]["n"], 1);
+    assert_eq!(stats["connect_ms"]["max"], 20);
+    assert_eq!(stats["disconnect_ms"]["median"], 6);
+    assert_eq!(stats["first_failure"]["event"], "cycle-timeout");
+    assert_eq!(stats["first_failure"]["iteration"], 2);
+}
+
+#[test]
+fn wait_times_skip_partial_intervals_and_count_paired_prompts_once() {
+    let mut rows = vec![json!({"event":"confirmed","request":"old","ms":1})];
+    for duration in 1..=20 {
+        rows.push(json!({"event":"waiting","request":"r","ms":100*duration}));
+        rows.push(json!({"event":"prompt","request":"r","ms":100*duration}));
+        rows.push(json!({"event":"denied","request":"r","ms":101*duration}));
+    }
+    let stats = summary(&rows);
+    assert_eq!(stats["unmatched_ends"], 1);
+    assert_eq!(stats["open_requests"], 0);
+    assert_eq!(
+        stats["presence_ms"],
+        json!({"median":10,"p95":19,"max":20,"n":20})
+    );
+}

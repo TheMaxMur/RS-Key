@@ -30,6 +30,7 @@ pub struct Owner {
     host: Option<host::Host>,
     engine: Option<Engine>,
     session: String,
+    created: Instant,
     seq: u64,
     attachment: u64,
     connected: bool,
@@ -97,6 +98,7 @@ impl Owner {
             record,
             host: None,
             engine: None,
+            created: Instant::now(),
             seq: 0,
             attachment: 0,
             connected: false,
@@ -146,6 +148,7 @@ impl Owner {
     fn event(&mut self, event: &str, mut row: Value) {
         self.seq += 1;
         row["event"] = json!(event);
+        row["ms"] = json!(self.created.elapsed().as_millis());
         row["seq"] = json!(self.seq);
         row["attachment"] = json!(self.attachment);
         row["session"] = json!(self.session);
@@ -167,7 +170,7 @@ impl Owner {
             self.event(event, json!({"request":request}));
         }
     }
-    fn connection(&mut self, attached: bool) {
+    fn connection(&mut self, attached: bool, started: Option<Instant>) {
         if self.connected == attached {
             return;
         }
@@ -177,13 +180,17 @@ impl Owner {
         if attached {
             self.attachment += 1;
         }
+        let mut detail = json!({});
+        if let Some(at) = started {
+            detail["elapsed_ms"] = json!(at.elapsed().as_millis());
+        }
         self.event(
             if attached {
                 "connected"
             } else {
                 "disconnected"
             },
-            json!({}),
+            detail,
         );
         if attached && let Some(host) = &self.host {
             self.event(
@@ -198,20 +205,38 @@ impl Owner {
             "state: cannot connect this key"
         );
         let port = self.engine()?.port;
-        self.host = Some(host::Host::connect(
-            &self.options,
-            &self.build.usb,
-            port,
-            self.deadline(),
-        )?);
-        self.connection(true);
+        let started = Instant::now();
+        let deadline = self
+            .series
+            .as_ref()
+            .map_or_else(|| self.deadline(), |s| self.deadline().min(s.deadline));
+        self.host = Some(
+            match host::Host::connect(&self.options, &self.build.usb, port, deadline) {
+                Ok(host) => host,
+                Err(e) => {
+                    self.event(
+                        "connect-failed",
+                        json!({"elapsed_ms":started.elapsed().as_millis()}),
+                    );
+                    return Err(e);
+                }
+            },
+        );
+        self.connection(true, Some(started));
         self.check_at = Instant::now() + Duration::from_secs(2);
         Ok(())
     }
     fn disconnect(&mut self) -> Result<()> {
         self.release()?;
+        let started = Instant::now();
         let result = self.host.take().map(|mut host| host.close()).transpose();
-        self.connection(false);
+        if result.is_err() {
+            self.event(
+                "disconnect-failed",
+                json!({"elapsed_ms":started.elapsed().as_millis()}),
+            );
+        }
+        self.connection(false, result.is_ok().then_some(started));
         result.map(|_| ())
     }
     fn release(&mut self) -> Result<()> {
@@ -245,7 +270,7 @@ impl Owner {
         } else if self.external
             && let Some(s) = row["usbredir"].as_str().or(row["usbip"].as_str())
         {
-            self.connection(s == "attached");
+            self.connection(s == "attached", None);
         } else if let Some(n) = row["request"].as_u64() {
             let token = format!("{}/{}/{n}", self.session, self.attachment);
             if row["waiting"] == true && self.connected {
@@ -408,11 +433,16 @@ impl Owner {
         let now = Instant::now();
         if active.cancelled || now >= active.deadline {
             self.event(
-                "cycle-interrupted",
-                json!({"completed":active.completed,"count":active.count}),
+                if active.cancelled{"cycle-interrupted"}else{"cycle-timeout"},
+                json!({"completed":active.completed,"count":active.count,"iteration":active.completed+1,"elapsed_ms":active.started.elapsed().as_millis()}),
             );
             bail!(
-                "cancelled: completed {} of {} reconnects",
+                "{}: completed {} of {} reconnects",
+                if active.cancelled {
+                    "cancelled"
+                } else {
+                    "timeout"
+                },
                 active.completed,
                 active.count
             )
@@ -428,6 +458,13 @@ impl Owner {
         let result = self.disconnect().and_then(|_| self.connect());
         active = self.series.take().context("lost series")?;
         let elapsed = started.elapsed();
+        if Instant::now() >= active.deadline {
+            self.event("cycle-timeout",json!({"completed":active.completed,"iteration":active.completed+1,"elapsed_ms":elapsed.as_millis()}));
+            if let Err(e) = result {
+                bail!("timeout: reconnect failed at deadline: {e}")
+            }
+            bail!("timeout: reconnect finished after deadline")
+        }
         if let Err(e) = result {
             self.event(
                 "cycle-failed",
@@ -440,10 +477,7 @@ impl Owner {
             "cycle-ready",
             json!({"elapsed_ms":elapsed.as_millis(),"iteration":active.completed}),
         );
-        if Instant::now() >= active.deadline {
-            self.event("cycle-timeout", json!({"completed":active.completed}));
-            bail!("timeout: reconnect finished after deadline")
-        }
+
         if active.count == active.completed {
             self.event("cycle-finished",json!({"completed":active.completed,"elapsed_ms":active.started.elapsed().as_millis()}));
             return Ok(Some(self.status()));
@@ -551,7 +585,7 @@ impl Owner {
                     &self.build.metadata,
                     transport,
                 )?);
-                self.event("recording", json!({}));
+                self.event("recording", json!({"request":self.pending,"waiting":self.pending.is_some(),"down":self.down.is_some()}));
             }
             "stop-recording" => {
                 let record = self.record.take().context("no recording")?;
@@ -575,6 +609,10 @@ impl Owner {
                         && interval <= 60000
                         && (1..=86400).contains(&timeout),
                     "invalid cycle options or disconnected key"
+                );
+                self.event(
+                    "cycle-started",
+                    json!({"count":count,"interval_ms":interval,"timeout_s":timeout}),
                 );
                 self.series = Some(Series {
                     worker: std::thread::current().id(),
@@ -645,6 +683,9 @@ impl Owner {
         Ok(())
     }
     fn finish(&mut self, normal: bool) -> Result<()> {
+        if let Some(s) = self.series.take() {
+            self.event("cycle-interrupted",json!({"completed":s.completed,"count":s.count,"iteration":s.completed+1,"elapsed_ms":s.started.elapsed().as_millis()}));
+        }
         let result = self.disconnect();
         self.engine.take();
         if let Some(record) = self.record.take() {

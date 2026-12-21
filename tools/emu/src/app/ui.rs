@@ -2,6 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 mod editor;
+mod inspector;
 use super::*;
 use eframe::egui;
 use std::sync::mpsc::{self, Receiver};
@@ -27,7 +28,9 @@ pub fn open(key: Option<NewKey>, path: Option<PathBuf>) -> Result<()> {
         restore: text(&key.restore),
         cycles: 1,
         cycle_active: false,
-        filter: String::new(),
+        interval: 0,
+        timeout: 3600,
+        report_path: String::new(),
         contact: None,
         store: text(&key.store),
         record: text(&key.record),
@@ -40,7 +43,7 @@ pub fn open(key: Option<NewKey>, path: Option<PathBuf>) -> Result<()> {
         worker: None,
         refresh: Instant::now(),
         screen: None,
-        events: vec![],
+        inspector: Default::default(),
     };
     eframe::run_native(
         "RS-Key Emulator",
@@ -95,7 +98,9 @@ struct Desktop {
     restore: String,
     cycles: u32,
     cycle_active: bool,
-    filter: String,
+    interval: u32,
+    timeout: u32,
+    report_path: String,
     contact: Option<(Instant, egui::Vec2)>,
     store: String,
     record: String,
@@ -106,7 +111,7 @@ struct Desktop {
     worker: Option<Receiver<Result<Value>>>,
     refresh: Instant,
     screen: Option<egui::TextureHandle>,
-    events: Vec<String>,
+    inspector: inspector::Inspector,
 }
 fn read_screen(address: &Path) -> Result<egui::ColorImage> {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -143,7 +148,7 @@ impl Desktop {
         self.selected = path;
         self.screen = None;
         self.contact = None;
-        self.events.clear();
+        self.inspector = Default::default();
         self.status = Value::Null;
         self.refresh = Instant::now();
         self.message.clear();
@@ -195,37 +200,14 @@ impl Desktop {
         }
         self.refresh = Instant::now() + Duration::from_millis(300);
         let status = ipc::request(address, json!({"action":"status"}))?;
-        let cursor = if self.status["session"] == status["session"] {
-            self.status["seq"].as_u64().unwrap_or_default()
-        } else {
-            0
-        };
-        if status["seq"] != cursor {
-            let after = cursor.max(
-                status["seq"]
-                    .as_u64()
-                    .unwrap_or_default()
-                    .saturating_sub(32),
-            );
-            let rows = ipc::request(
-                address,
-                json!({"action":"events","session":status["session"],"after":after}),
-            )?;
-            for row in rows.as_array().context("invalid timeline")? {
-                let mut line = format!(
-                    "{}   {}",
-                    row["seq"],
-                    row["event"].as_str().unwrap_or_default()
-                );
-                for field in ["iteration", "request", "purpose", "action", "elapsed_ms"] {
-                    if let Some(value) = row.get(field).filter(|v| !v.is_null()) {
-                        line.push_str(&format!("  {field}={value}"));
-                    }
-                }
-                self.events.push(line);
-            }
-            self.events.drain(..self.events.len().saturating_sub(80));
+        if self.status["session"] != status["session"]
+            || self.status["attachment"] != status["attachment"]
+            || self.status["request"] != status["request"]
+        {
+            self.contact = None;
+            self.screen = None;
         }
+        self.inspector.refresh(address, &status)?;
         self.status = status;
         if self.enabled("frame") {
             self.screen = Some(ctx.load_texture(
@@ -413,7 +395,17 @@ impl Desktop {
             if let Some(id) = build["build_id"].as_str() {
                 ui.monospace(id);
             }
-            ui.label(format!("Features {}", build["features"]));
+            ui.label(format!(
+                "Requested {} · Active features {}",
+                build["requested_revision"], build["enabled"]
+            ));
+            ui.label(format!(
+                "Control API {} · Target {}",
+                build["control_api"], build["target"]
+            ));
+            if let Some(worker) = build.get("worker") {
+                ui.monospace(worker.to_string());
+            }
             ui.monospace(self.status["build"]["sha256"].as_str().unwrap_or_default());
         });
         for field in ["hid", "otp_hid", "reader", "record"] {
@@ -463,11 +455,15 @@ impl Desktop {
                     }
                 }
             }
+        });
+        ui.horizontal_wrapped(|ui|{
             if self.enabled("cycle") && self.status["ready"] == true {
-                ui.add(egui::DragValue::new(&mut self.cycles).range(1..=1000));
+                ui.add(egui::DragValue::new(&mut self.cycles).range(1..=1000).suffix(" cycles"));
+                ui.add(egui::DragValue::new(&mut self.interval).range(0..=60000).suffix(" ms apart"));
+                ui.add(egui::DragValue::new(&mut self.timeout).range(1..=86400).suffix(" s limit"));
                 if ui.button("Reconnect").clicked() {
                     self.cycle_active = true;
-                    self.send(json!({"action":"cycle","count":self.cycles}));
+                    self.send(json!({"action":"cycle","count":self.cycles,"interval":self.interval,"timeout":self.timeout}));
                 }
             }
         });
@@ -499,21 +495,7 @@ impl Desktop {
                     );
                 }
             }
-            ui.vertical(|ui| {
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.filter).hint_text("Filter events or IDs"),
-                );
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    for row in self
-                        .events
-                        .iter()
-                        .rev()
-                        .filter(|r| r.contains(&self.filter))
-                    {
-                        ui.label(row);
-                    }
-                });
-            });
+            ui.vertical(|ui| self.inspector.show(ui));
         });
     }
 }
@@ -538,6 +520,21 @@ impl eframe::App for Desktop {
                     if ui.button("+ New key").clicked() {
                         self.select(None);
                     }
+                    ui.separator();
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.report_path)
+                            .hint_text("Directory, JSON or ZIP"),
+                    );
+                    if ui.button("Open recording").clicked() {
+                        match inspector::Inspector::from_report(Path::new(&self.report_path)) {
+                            Ok(view) => {
+                                self.select(None);
+                                self.inspector = view;
+                            }
+                            Err(e) => self.message = e.to_string(),
+                        }
+                    }
+                    ui.separator();
                     match endpoints() {
                         Ok(paths) => {
                             for p in paths {
@@ -586,7 +583,9 @@ impl eframe::App for Desktop {
                 }
             }
             ui.add_enabled_ui(self.worker.is_none(), |ui| {
-                if self.selected.is_some() {
+                if self.inspector.saved() {
+                    self.inspector.show(ui);
+                } else if self.selected.is_some() {
                     self.manage(ui);
                 } else {
                     egui::ScrollArea::vertical().show(ui, |ui| self.create(ui));

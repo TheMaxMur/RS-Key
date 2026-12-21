@@ -8,33 +8,40 @@
 <style>
 *{box-sizing:border-box}body{max-width:1060px;margin:6vh auto;padding:0 4vw;background:#10171e;color:#edf2f7;font:16px/1.5 system-ui}
 small,b{color:#74dbbd} h1{font-size:36px;margin:10px 0} header,nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-button,input,pre{font:inherit;color:inherit;background:#1a2934;border:1px solid #374553;padding:9px 14px;border-radius:7px}
+button,input,select,pre{font:inherit;color:inherit;background:#1a2934;border:1px solid #374553;padding:9px 14px;border-radius:7px}
 button{cursor:pointer} button:hover,[aria-current=true]{border-color:#74dbbd;background:#18443f}pre{font:14px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-main{display:grid;grid-template-columns:1fr 1fr;gap:18px}#rows{overflow:auto;max-height:53vh}#rows button{width:100%;display:flex;justify-content:space-between;font:14px/2 monospace}
+main{display:grid;grid-template-columns:1fr 1fr;gap:18px}#rows{overflow:auto;max-height:53vh}#rows button{width:100%;display:flex;justify-content:space-between;font:var(--zoom,14px)/2 monospace}
 #track{width:100%;accent-color:#74dbbd}#notice{color:#ffc579}@media(max-width:680px){main{grid-template-columns:1fr}}
 </style>
 <small>RS-KEY &nbsp; / &nbsp; EMULATOR</small>
 <h1>Device timeline</h1><header></header><p id="notice"></p>
 <pre id="stats"></pre>
-<nav><input id="filter" type="search" placeholder="Filter events or IDs" aria-label="Filter events"><button id="prev">← Previous</button><button id="next">Next →</button><span id="position"></span></nav>
+<nav><select id="type" aria-label="Event type"><option value="">All events</option></select>
+<input id="iteration" type="number" min="1" max="1000" placeholder="Cycle" aria-label="Iteration">
+<input id="filter" type="search" placeholder="Filter events or IDs" aria-label="Filter events">
+<label>Zoom <input id="zoom" type="range" min="12" max="24" value="14"></label></nav>
+<nav><button id="prev">← Previous</button><button id="next">Next →</button><span id="position"></span></nav>
 <input id="track" type="range" min="0" value="0" aria-label="Event">
 <main><div id="rows"></div><section><b>Before</b><pre id="before"></pre><b>Selected event</b><pre id="detail"></pre><b>After</b><pre id="after"></pre></section></main>
 <details><summary>Device configuration</summary><pre id="build"></pre></details>
 <script type="application/json" id="data">REPORT_JSON</script>
 <script>
 const $=id=>document.getElementById(id), d=JSON.parse($('data').textContent), pretty=o=>JSON.stringify(o,null,2)
-document.querySelector('header').textContent=[d.backend,d.build.board,d.os,d.arch,d.transport,d.duration_ms+' ms'].join('  ·  ')
+document.querySelector('header').textContent=[d.session,d.backend,d.build.board,d.os,d.arch,d.transport,d.duration_ms+' ms'].join('  ·  ')
 $('build').textContent=pretty(d.build)
-$('notice').textContent=[!d.complete?'Incomplete session':'',d.truncated?'History truncated. Statistics cover retained events only.':''].filter(Boolean).join(' · ')
+$('notice').textContent=[!d.complete?'Incomplete session':'',d.truncated?'History truncated. '+d.omitted+' events omitted. Statistics cover retained events only.':''].filter(Boolean).join(' · ')
 const timing=(name,t)=>t.n?'\n'+name+' (ms)    median '+t.median+'    p95 '+t.p95+'    max '+t.max+'    n '+t.n:''
-$('stats').textContent=Object.entries(d.stats.counts).map(([k,v])=>k+' '+v).join('   ')+timing('Presence wait',d.stats.presence_ms)+timing('Reconnect',d.stats.reconnect_ms)
+$('stats').textContent=Object.entries(d.stats.counts).map(([k,v])=>k+' '+v).join('   ')+timing('USB connect',d.stats.connect_ms)+timing('USB disconnect',d.stats.disconnect_ms)+timing('Presence wait',d.stats.presence_ms)+timing('Reconnect',d.stats.reconnect_ms)
+if(d.stats.open_requests||d.stats.unmatched_ends)$('stats').textContent+='\nRequests without an observed end '+d.stats.open_requests+' · Ends without a start '+d.stats.unmatched_ends
+if(d.stats.first_failure)$('stats').textContent+='\nFirst failure  '+d.stats.first_failure.event+' at '+d.stats.first_failure.ms+' ms'
+for(const name of [...new Set(d.events.map(e=>e.event))].sort())$('type').add(new Option(name,name))
 let view=[],i=0
 function select(n){
  i=Math.min(Math.max(0,n),Math.max(0,view.length-1))
  $('track').value=i
  $('position').textContent=(view.length?i+1:0)+' / '+view.length
  const row=view[i]
- $('detail').textContent=row?pretty(row):'No matches'
+ $('detail').textContent=row?pretty(Object.fromEntries(Object.entries(row).filter(([k])=>!['before','after'].includes(k)))):'No matches'
  $('before').textContent=row?pretty(row.before??'Unavailable'):''
  $('after').textContent=row?pretty(row.after??'Unavailable'):''
  const list=$('rows')
@@ -43,14 +50,15 @@ function select(n){
  if(button){button.setAttribute('aria-current','true');button.scrollIntoView({block:'nearest'})}
 }
 function render(){
- view=d.events.filter(e=>JSON.stringify(e).toLowerCase().includes($('filter').value.toLowerCase()))
+ view=d.events.filter(e=>(!$('type').value||e.event===$('type').value)&&(!$('iteration').value||e.iteration===+$('iteration').value)&&JSON.stringify(e).toLowerCase().includes($('filter').value.toLowerCase()))
  $('rows').replaceChildren()
  view.forEach((e,j)=>{
  const b=document.createElement('button'),at=document.createElement('small')
- b.textContent=e.event;at.textContent=e.ms+' ms';b.append(at);b.onclick=()=>select(j);$('rows').append(b)
+ b.textContent=(e.iteration?'#'+e.iteration+'  ':'')+e.event;at.textContent=e.ms+' ms';b.append(at);b.onclick=()=>select(j);$('rows').append(b)
  })
  $('track').max=Math.max(0,view.length-1);select(0)
 }
 $('prev').onclick=()=>select(i-1);$('next').onclick=()=>select(i+1)
-$('filter').oninput=render;$('track').oninput=()=>select(+$('track').value);render()
+$('zoom').oninput=()=>document.documentElement.style.setProperty('--zoom',$('zoom').value+'px')
+$('type').onchange=render;$('iteration').oninput=render;$('filter').oninput=render;$('track').oninput=()=>select(+$('track').value);render()
 </script>

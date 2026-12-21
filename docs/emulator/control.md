@@ -315,7 +315,21 @@ A recording has its own directory. If there are several, pass the one
 printed by `stop-recording`. Open `index.html` locally to filter events
 by request or iteration and step through the before and after states.
 `report.json` includes counts, elapsed milliseconds, median, p95 and
-maximum. `trace.zip` contains both files and a manifest. A truncated
+maximum. USB connect and disconnect times measure the host operations.
+Reconnect measures a full pair completed before the deadline. Prompt
+times include the wait for input. A prompt already open when recording
+starts has no measured start. Check `unmatched_ends`, `open_requests`
+and `first_failure` in the summary before interpreting the timings.
+
+In the desktop window, enter a report directory, JSON file or ZIP and
+choose **Open recording**. Use **Previous**, **Next** or the slider to
+inspect a transition. **Latest** follows new events in a live session.
+The window keeps 512 recent events. A gap means the owner no longer
+had every event when the window caught up. Use **Record** for a longer
+history. The offline HTML also offers event type, iteration and zoom
+controls.
+
+`trace.zip` contains both files and a manifest. A truncated
 recording covers only the retained events. Check `complete` and `truncated`
 before comparing runs. The application or test runner determines success.
 

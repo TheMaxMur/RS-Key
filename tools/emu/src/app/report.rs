@@ -13,7 +13,7 @@ pub struct Recording {
     pub directory: PathBuf,
     data: Value,
     rows: Vec<Value>,
-    overflow: bool,
+    omitted: u64,
     start: Instant,
 }
 impl Recording {
@@ -40,7 +40,7 @@ impl Recording {
             directory,
             data,
             rows: vec![],
-            overflow: false,
+            omitted: 0,
             start: Instant::now(),
         };
         r.add(&json!({"event":"start"}));
@@ -49,54 +49,19 @@ impl Recording {
     }
     pub fn add(&mut self, row: &Value) {
         if self.rows.len() >= MAX - 1 {
-            self.overflow = true;
+            self.omitted += 1;
             return;
         }
-        let mut item = json!({"ms":self.start.elapsed().as_millis(),"event":row["event"]});
-        for key in [
-            "seq",
-            "attachment",
-            "request",
-            "down",
-            "iteration",
-            "step",
-            "elapsed_ms",
-            "completed",
-            "count",
-            "kind",
-            "purpose",
-            "action",
-            "usb",
-        ] {
-            if let Some(value) = row.get(key) {
-                item[key] = value.clone();
-            }
-        }
-        let before = self
-            .rows
-            .last()
-            .map(|r| r["after"].clone())
-            .unwrap_or_else(|| json!({"usb":false,"attachment":0,"waiting":false}));
-        let mut after = before.clone();
-        for field in ["usb", "attachment", "down"] {
-            if let Some(value) = row.get(field) {
-                after[field] = value.clone();
-            }
-        }
-        match row["event"].as_str() {
-            Some("waiting" | "prompt") => after["waiting"] = json!(true),
-            Some("confirmed" | "cancelled" | "denied" | "timeout" | "prompt-closed") => {
-                after["waiting"] = json!(false)
-            }
-            _ => {}
-        }
-        item["before"] = before;
-        item["after"] = after;
-        self.rows.push(item);
+        self.rows.push(sample(
+            row,
+            self.rows.last(),
+            self.start.elapsed().as_millis(),
+        ));
     }
     pub fn save(&mut self, complete: bool) -> Result<()> {
         self.data["complete"] = json!(complete);
-        self.data["truncated"] = json!(self.overflow);
+        self.data["truncated"] = json!(self.omitted != 0);
+        self.data["omitted"] = json!(self.omitted);
         self.data["duration_ms"] = json!(self.start.elapsed().as_millis());
         self.data["stats"] = summary(&self.rows);
         self.data["events"] = Value::Array(self.rows.clone());
@@ -132,11 +97,70 @@ impl Recording {
         Ok(())
     }
     pub fn finish(mut self, normal: bool) -> Result<()> {
-        self.rows.push(
-            json!({"event":if normal{"stopped"}else{"lost"},"ms":self.start.elapsed().as_millis()}),
-        );
+        let mut terminal =
+            json!({"event":if normal{"stopped"}else{"lost"},"ms":self.start.elapsed().as_millis()});
+        if self.omitted == 0 {
+            terminal = sample(
+                &terminal,
+                self.rows.last(),
+                self.start.elapsed().as_millis(),
+            );
+        } else {
+            terminal["gap"] = json!(self.omitted);
+        }
+        self.rows.push(terminal);
         self.save(normal)
     }
+}
+pub(super) fn sample(row: &Value, previous: Option<&Value>, ms: u128) -> Value {
+    let mut item = json!({"ms":ms,"event":row["event"]});
+    for key in [
+        "seq",
+        "attachment",
+        "request",
+        "down",
+        "iteration",
+        "step",
+        "elapsed_ms",
+        "completed",
+        "count",
+        "kind",
+        "purpose",
+        "action",
+        "usb",
+        "waiting",
+        "interval_ms",
+        "timeout_s",
+    ] {
+        if let Some(value) = row.get(key) {
+            item[key] = value.clone();
+        }
+    }
+    let before = previous
+        .map(|r| r["after"].clone())
+        .unwrap_or_else(|| json!({"usb":false,"attachment":0,"waiting":false}));
+    let mut after = before.clone();
+    for field in ["usb", "attachment", "down", "waiting"] {
+        if let Some(value) = row.get(field) {
+            after[field] = value.clone();
+        }
+    }
+    match row["event"].as_str() {
+        Some("waiting" | "prompt") => {
+            after["waiting"] = json!(true);
+            after["request"] = row["request"].clone();
+        }
+        Some("confirmed" | "cancelled" | "denied" | "timeout" | "prompt-closed") => {
+            after["waiting"] = json!(false);
+            after["request"] = Value::Null;
+        }
+        Some("recording") => after["request"] = row["request"].clone(),
+        _ => {}
+    }
+    item["before"] = before;
+    item["after"] = after;
+
+    item
 }
 fn write(dir: &Path, name: &str, body: &[u8]) -> Result<()> {
     let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
@@ -149,14 +173,31 @@ fn summary(rows: &[Value]) -> Value {
     let mut requests = BTreeMap::new();
     let mut waits = vec![];
     let mut cycles = vec![];
+    let mut connects = vec![];
+    let mut disconnects = vec![];
+    let mut unmatched = 0_u64;
+    let mut first_failure = None;
     for row in rows {
         let Some(event) = row["event"].as_str() else {
             continue;
         };
-        if event == "cycle-ready"
-            && let Some(n) = row["elapsed_ms"].as_u64()
+        if let Some(n) = row["elapsed_ms"].as_u64() {
+            match event {
+                "cycle-ready" => cycles.push(n),
+                "connected" => connects.push(n),
+                "disconnected" => disconnects.push(n),
+                _ => {}
+            }
+        }
+        if first_failure.is_none()
+            && matches!(
+                event,
+                "cycle-failed" | "cycle-timeout" | "connect-failed" | "disconnect-failed" | "lost"
+            )
         {
-            cycles.push(n);
+            first_failure = Some(
+                json!({"event":event,"ms":row["ms"],"iteration":row["iteration"],"seq":row["seq"]}),
+            );
         }
         *counts.entry(event).or_insert(0_u64) += 1;
         if let (Some(request), Some(ms)) = (row["request"].as_str(), row["ms"].as_u64()) {
@@ -167,6 +208,8 @@ fn summary(rows: &[Value]) -> Value {
                 "confirmed" | "denied" | "cancelled" | "timeout" | "prompt-closed" => {
                     if let Some(t) = requests.remove(request) {
                         waits.push(ms.saturating_sub(t))
+                    } else {
+                        unmatched += 1;
                     }
                 }
                 _ => {}
@@ -179,7 +222,8 @@ fn summary(rows: &[Value]) -> Value {
             |percent: usize| values.get((values.len() * percent).div_ceil(100).saturating_sub(1));
         json!({"n":values.len(),"median":quantile(50),"p95":quantile(95),"max":values.last()})
     }
-    json!({"counts":counts,"presence_ms":timings(waits),"reconnect_ms":timings(cycles)})
+    json!({"counts":counts,"connect_ms":timings(connects),"disconnect_ms":timings(disconnects),
+        "first_failure":first_failure,"open_requests":requests.len(),"unmatched_ends":unmatched,"presence_ms":timings(waits),"reconnect_ms":timings(cycles)})
 }
 pub fn load(path: &Path) -> Result<Value> {
     let mut file = path.to_owned();
