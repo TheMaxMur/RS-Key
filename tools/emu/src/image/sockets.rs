@@ -56,10 +56,6 @@ pub enum Request {
         seqnum: u32,
         pending: Sender<bool>,
     },
-    #[cfg_attr(
-        not(any(unix, test)),
-        expect(dead_code, reason = "only usbredir delivers bus resets")
-    )]
     UsbReset,
     UsbipDetach,
 }

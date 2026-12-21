@@ -20,10 +20,6 @@ pub trait UrbSink {
     fn unlink(&mut self, seqnum: u32) -> bool;
 
     /// Revoke the current USB session without disconnecting or cycling power.
-    #[cfg_attr(
-        not(any(unix, test)),
-        expect(dead_code, reason = "only usbredir delivers bus resets")
-    )]
     fn reset(&mut self);
 
     /// The host went away. Fail anything still pending and forget the channel.
