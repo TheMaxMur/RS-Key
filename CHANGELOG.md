@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Keep OTP keystrokes disabled on host attachment, even with an inherited
+  test setting. Report the actual keyboard permission on isolated exports.
+  Time Picoem button pulses on the virtual board clock.
+
 - List stopped and running saved keys separately from temporary keys in
   the sidebar. Reopen the last saved selection without starting the key
   and filter snapshots by their source device.

@@ -44,7 +44,7 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
         .env_remove("RSK_EMU_OWNER_EVENTS")
         .env_remove("RSK_EMU_EVENTS")
         .env_remove("RSK_EMU_BUTTON")
-        .env_remove("RSK_EMU_TYPE_OTP")
+        .env_remove(crate::otp_kbd::KEYBOARD_ENV)
         .env_remove("RSK_EMU_USB_PROFILE");
     let button = !b.display
         && b.image.is_some()

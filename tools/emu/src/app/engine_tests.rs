@@ -51,3 +51,35 @@ fn firmware_provisioning_allows_a_cold_boot_but_obeys_an_explicit_deadline() {
         3
     );
 }
+
+#[test]
+fn keyboard_opt_in_only_reaches_a_free_button_on_an_exported_otp_interface() {
+    let Some(Cmd::Start(mut key)) = Cli::try_parse_from(["rsk-emu", "start", "--free-button"])
+        .unwrap()
+        .cmd
+    else {
+        panic!("start")
+    };
+    let check = |key: &NewKey, usb: &profile::Usb, requested, expected| {
+        let mut cmd = Command::new("worker");
+        cmd.env(crate::otp_kbd::KEYBOARD_ENV, "isolated");
+        assert_eq!(configure_keyboard(&mut cmd, key, usb, requested), expected);
+        assert_eq!(
+            cmd.get_envs()
+                .any(|(name, val)| name == crate::otp_kbd::KEYBOARD_ENV && val.is_some()),
+            expected
+        );
+    };
+    let mut usb = profile::Usb::default();
+    check(&key, &usb, true, false);
+    key.export_only = true;
+    check(&key, &usb, false, false);
+    check(&key, &usb, true, true);
+    key.export_only = false;
+    key.usbredir = Some("test.sock".into());
+    check(&key, &usb, true, true);
+    usb.interfaces = Some(vec!["ccid".into()]);
+    check(&key, &usb, true, false);
+    key.free_button = false;
+    check(&key, &profile::Usb::default(), true, false);
+}

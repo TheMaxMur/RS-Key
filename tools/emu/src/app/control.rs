@@ -278,11 +278,14 @@ impl Owner {
     }
     fn edge(&mut self, verb: &str) -> Result<()> {
         self.engine()?.send(&format!("button {verb}"))?;
-        let until = Instant::now() + Duration::from_secs(3);
+        self.wait_edge(verb == "down", Duration::from_secs(3))
+    }
+    fn wait_edge(&mut self, down: bool, timeout: Duration) -> Result<()> {
+        let until = Instant::now() + timeout;
         loop {
             if let Some(row) = self.engine()?.next_event() {
                 self.observe(&row)?;
-                if row["button"] == (verb == "down") {
+                if row["button"] == down {
                     return Ok(());
                 }
             }
@@ -535,7 +538,7 @@ impl Owner {
         "touch_pending":self.panel.touch_pending,"interrupted":self.interrupted,
         "device_id":self.options.device,"controller":self.controller,"paused":self.paused,"fault":self.fault,"process":!self.stopped,"listening":self.exported,"panel":self.build.display,"name":self.options.target.name.as_deref().unwrap_or("default"),"export_port":self.engine.as_ref().map(|e|e.port),
         "usb":self.connected,"hid":ports.and_then(|p|p.hid.as_ref()),"otp_hid":ports.and_then(|p|p.otp.as_ref()),
-        "reader":ports.and_then(|p|p.reader.as_ref()),"keyboard":false,"button":self.options.free_button.then_some(self.down.is_some()),
+        "reader":ports.and_then(|p|p.reader.as_ref()),"keyboard":self.engine.as_ref().is_some_and(|e| e.keyboard),"button":self.options.free_button.then_some(self.down.is_some()),
         "record":self.record.as_ref().map(|r|&r.directory)})
     }
     fn events(&self, q: &Value, start: Instant) -> Result<Option<Value>> {
@@ -888,9 +891,22 @@ impl Owner {
             if i > 0 {
                 sleep(Duration::from_millis(interval))
             }
-            self.edge("down")?;
-            sleep(Duration::from_millis(duration));
-            self.edge("up")?;
+            let hold = Duration::from_millis(duration);
+            if self.options.backend == Backend::Picoem {
+                // Both edges belong to the board clock, even on a translated CPU.
+                self.engine()?.send(&format!("button pulse {duration}"))?;
+                let edges = self
+                    .wait_edge(true, Duration::from_secs(3))
+                    .and_then(|()| self.wait_edge(false, hold + Duration::from_secs(5)));
+                if let Err(e) = edges {
+                    self.edge("cancel")?;
+                    return Err(e);
+                }
+            } else {
+                self.edge("down")?;
+                sleep(hold);
+                self.edge("up")?;
+            }
         }
         Ok(())
     }

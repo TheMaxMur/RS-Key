@@ -12,6 +12,7 @@ use std::thread;
 pub struct Engine {
     child: Child,
     pub port: u16,
+    pub keyboard: bool,
     input: mpsc::SyncSender<String>,
     bridge: bridge::Lifetime,
     output: Receiver<String>,
@@ -36,6 +37,22 @@ impl profile::Build {
     }
 }
 
+fn configure_keyboard(
+    cmd: &mut Command,
+    key: &NewKey,
+    usb: &profile::Usb,
+    requested: bool,
+) -> bool {
+    let enabled = requested
+        && key.free_button
+        && usb.has("otp")
+        && (key.export_only || key.usbredir.is_some());
+    if !enabled {
+        cmd.env_remove(crate::otp_kbd::KEYBOARD_ENV);
+    }
+    enabled
+}
+
 impl Engine {
     pub fn spawn(options: &NewKey, b: &profile::Build, root: &Path) -> Result<Self> {
         let mut cmd = b.command();
@@ -49,8 +66,8 @@ impl Engine {
             .arg(root.join(format!("{}.store", options.backend.name())))
             .args(["--fido-port", "0", "--ccid-port", "0"])
             .env("RSK_EMU_EVENTS", "2")
-            .env_remove("RSK_EMU_BUTTON")
-            .env_remove("RSK_EMU_TYPE_OTP");
+            .env_remove("RSK_EMU_BUTTON");
+        let keyboard = configure_keyboard(&mut cmd, options, &b.usb, crate::otp_kbd::requested());
         if b.display {
             cmd.args(["--display", "--headless", "--panel-stdio"]);
         } else {
@@ -90,14 +107,16 @@ impl Engine {
             cmd.env("RSK_EMU_OWNER_BUS", "1")
                 .env("RSK_EMU_USB_PROFILE", serde_json::to_string(&b.usb)?);
         }
-        Self::launch(
+        let mut engine = Self::launch(
             cmd,
             port,
             options.usbredir.clone(),
             b,
             true,
             Instant::now() + Duration::from_secs(options.timeout_seconds()),
-        )
+        )?;
+        engine.keyboard = keyboard;
+        Ok(engine)
     }
     pub(super) fn launch(
         mut cmd: Command,
@@ -177,6 +196,7 @@ impl Engine {
             events,
             port,
             log,
+            keyboard: false,
             socket: None,
             bridge,
         };

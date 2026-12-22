@@ -400,7 +400,15 @@ delivery. Check the result in your application. Durations and intervals
 are in milliseconds. Native uses host time. Picoem measures programmed
 pulses on the virtual board clock. The gap between pulses is host time.
 
-The virtual keyboard cannot type OTPs on the workstation.
+Host attachment disables OTP keystrokes, including when a parent process
+has enabled them for a test. You can still read OTP configuration over HID.
+
+For a keyboard test, use an isolated USB consumer that reads reports
+directly. Set `RSK_EMU_KEYBOARD=isolated` for that single launch, select
+`--export-only` or `--usbredir` and enable `--free-button` on a button
+board with OTP HID. Confirm `status.keyboard` before sending a gesture.
+The setting allows keystrokes on the exported interface. Keep it away
+from any desktop USB importer and use a disposable test seed.
 
 ## Use the local API without a library
 

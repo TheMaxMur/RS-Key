@@ -183,11 +183,15 @@ struct Pending {
 
 static KEYBOARD: Mutex<Option<Pending>> = Mutex::new(None);
 
+pub(super) const KEYBOARD_ENV: &str = "RSK_EMU_KEYBOARD";
+
+pub(super) fn requested() -> bool {
+    std::env::var(KEYBOARD_ENV).as_deref() == Ok("isolated")
+}
+
 pub fn typing() -> bool {
     static TYPING: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *TYPING.get_or_init(|| {
-        crate::button::enabled() && std::env::var("RSK_EMU_KEYBOARD").as_deref() == Ok("isolated")
-    })
+    *TYPING.get_or_init(|| crate::button::enabled() && requested())
 }
 
 fn reset_keyboard() {

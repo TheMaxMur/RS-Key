@@ -14,16 +14,17 @@ impl Labless {
     fn new() -> Self {
         Self(tempfile::tempdir().unwrap())
     }
-    fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
-            .current_dir(self.0.path())
+    fn command(&self) -> Command {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_rsk-emu"));
+        cmd.current_dir(self.0.path())
             .env_remove("DISPLAY")
             .env_remove("WAYLAND_DISPLAY")
             .env("XDG_RUNTIME_DIR", self.0.path())
-            .env("RSK_EMU_HOME", self.0.path().join("lib"))
-            .args(args)
-            .output()
-            .unwrap()
+            .env("RSK_EMU_HOME", self.0.path().join("lib"));
+        cmd
+    }
+    fn run(&self, args: &[&str]) -> Output {
+        self.command().args(args).output().unwrap()
     }
     fn ok(&self, args: &[&str]) -> Value {
         let out = self.run(args);
@@ -962,11 +963,30 @@ slot1 = "3132333435363738393031323334353637383930"
 enabled = ["fido","otp","piv"]
 "#;
     std::fs::write(app.0.path().join("setup.toml"), profile).unwrap();
-    app.ok(&["create", "configured", "--profile", "setup.toml"]);
+    app.ok(&["create", "one", "--profile", "setup.toml"]);
     std::fs::write(
         app.0.path().join("setup.toml"),
         profile.replace("50", "256"),
     )
     .unwrap();
     app.fails(&["profile", "validate", "setup.toml"], "brightness");
+    fs::remove_file(app.0.path().join("setup.toml")).unwrap();
+    for (mode, enabled) in [("isolated", true), ("", false)] {
+        let out = app
+            .command()
+            .env("RSK_EMU_KEYBOARD", mode)
+            .args(["start", "one", "--free-button", "--export-only"])
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let initial: Value = serde_json::from_slice(&out.stdout).unwrap();
+        let live = app.ok(&["status", "one"]);
+        app.ok(&["stop", "one"]);
+        assert_eq!(initial["keyboard"], enabled);
+        assert_eq!(live["keyboard"], enabled);
+    }
 }
