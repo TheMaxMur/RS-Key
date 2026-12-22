@@ -6,13 +6,14 @@
 from __future__ import annotations
 
 from contextvars import ContextVar
+from contextlib import contextmanager
+import threading
 from dataclasses import dataclass
 import base64
 import itertools
 import json
 from pathlib import Path
 import socket
-import subprocess
 import os
 import time
 from typing import Any, Callable, TYPE_CHECKING
@@ -101,6 +102,10 @@ class Status:
     record: str | None = None
     export_port: int | None = None
     panel: bool = False
+    controller: str | None = None
+    paused: bool = False
+    fault: bool = False
+    device_id: str | None = None
 
     def _require_interface(self, name: str) -> None:
         if self.interfaces is None:
@@ -150,11 +155,20 @@ class Device:
         self.trace: Path | None = None
         self._subscriptions: set[Subscription] = set()
         self._owned = False
+        self._lease = self._session = self._record = None
         self.launcher = None
         self._running: Callable[[], None] | None = None
 
     def request(self, action: str, **fields: Any) -> Any:
         require_control()
+        if self._session and action != "status":
+            fields.setdefault("session", self._session)
+        if action == "claim":
+            fields.setdefault("client", "python")
+        if self._lease and action not in ("status", "events", "prompt", "frame", "panel", "take-control"):
+            if action == "yield":
+                return None
+            fields.setdefault("lease", self._lease)
         identity = next(IDS)
         message = json.dumps(dict(v=1, id=identity, action=action, **fields)).encode() + b"\n"
         if len(message) > LIMIT:
@@ -209,13 +223,16 @@ class Device:
         data = self.request("status")
         if "session" not in data:
             raise ProtocolError("role", "expected a device socket")
+        if self._session and data["session"] != self._session:
+            raise StaleRequest("stale", "key owner changed")
         caps = Capabilities(data["backend"], data["transport"], tuple(data["actions"]))
         return Status(data["session"], data["seq"], data["attachment"], data["request"],
                       data["process"], data["listening"], data["usb"], data["hid"], data["reader"], caps,
                       tuple(data["interfaces"]) if "interfaces" in data else None,
                       data.get("button"), data.get("keyboard", False), data.get("otp_hid"), data.get("build"),
                       data.get("name"), data.get("ready", bool(data["hid"])), data.get("record"), data.get("export_port"),
-                      data.get("panel", False))
+                      data.get("panel", False), data.get("controller"), data.get("paused", False),
+                      data.get("fault", False), data.get("device_id"))
 
     def capabilities(self) -> Capabilities:
         return self.status().capabilities
@@ -267,19 +284,73 @@ class Device:
         from .waits import Locator
         return Locator(self, "presence", "button")
 
-    def pause(self, *, timeout: float = 300) -> None:
-        if self.launcher is None:
-            raise DeviceError("unsupported", "inspection needs an emulator launcher")
+    @contextmanager
+    def control(self):
+        """Keep input exclusive until exit or explicit manual takeover."""
+        if self._lease:
+            raise DeviceError("busy", "already controlling the device")
+        lease = self.request("claim")["lease"]
+        self._lease = lease
+        done = threading.Event()
+        failures = []
+
+        def renew():
+            while not done.wait(5):
+                try:
+                    bounded(time.monotonic() + 3, done, self.request, "claim", lease=lease)
+                except Exception as error:
+                    if not done.is_set():
+                        failures.append(error)
+                    break
+
+        worker = threading.Thread(target=renew, daemon=True)
+        worker.start()
+        success = False
+        try:
+            yield self
+            success = True
+        finally:
+            done.set()
+            worker.join(timeout=3)
+            self._lease = None
+            try:
+                bounded(time.monotonic() + 3, None, self.request, "yield", lease=lease)
+            except Exception:
+                if success:
+                    raise
+            if success and failures:
+                raise failures[0]
+
+    def take_control(self):
+        row = self.status()
+        return self.request("take-control", session=row.session, attachment=row.attachment)
+
+    def resume(self):
+        return self.request("resume")
+
+    def pause(self, *, timeout: float = 300, cancel=None) -> None:
+        """Wait for Resume in an attached Inspector or CLI."""
         if os.getenv("CI"):
             raise DeviceError("unsupported", "interactive inspection is disabled in CI")
-        initial = self.status()
-        pending = self.prompt()
-        from .emulator import _launcher
-        subprocess.run([*_launcher(self.launcher), "attach", "--control", self.socket], check=True, timeout=timeout)
-        current = self.status()
-        if ((initial.session, initial.attachment) != (current.session, current.attachment)
-                or pending != self.prompt()):
-            raise StaleRequest("stale", "key or request changed during inspection")
+        end = time.monotonic() + timeout
+        initial = bounded(end, cancel, self.status)
+        bounded(end, cancel, self.request, "pause", session=initial.session, attachment=initial.attachment)
+        try:
+            while True:
+                current = bounded(end, cancel, self.status)
+                if (initial.session, initial.attachment, initial.request) != (
+                        current.session, current.attachment, current.request):
+                    raise StaleRequest("stale", "key or request changed during inspection")
+                if not current.paused:
+                    return
+                time.sleep(min(0.05, remaining(end, cancel)))
+        except BaseException:
+            try:
+                bounded(time.monotonic() + 1, None, self.request, "resume",
+                        session=initial.session, attachment=initial.attachment)
+            except Exception:
+                pass
+            raise
 
     def wait(self, interface: str = "hid", timeout: float = 180, *, cancel=None) -> Status:
         if interface not in ("process", "listening", "usb", "hid", "reader", "request", "ready", "otp_hid"):
@@ -386,10 +457,15 @@ class Device:
         """Start a new interval. The owner returns the unique report directory."""
         row = self.status()
         reply = self.request("record", directory=str(Path(directory).absolute()), session=row.session)
-        return Path(reply["record"])
+        self._record = reply["record"]
+        return Path(self._record)
 
     def stop_recording(self) -> Path:
-        return Path(self.request("stop-recording", session=self.status().session)["record"])
+        if not self._record:
+            raise DeviceError("state", "this client did not start a recording")
+        reply = self.request("stop-recording", session=self.status().session, record=self._record)
+        self._record = None
+        return Path(reply["record"])
 
     def cancel_cycle(self) -> None:
         self.request("cancel-cycle", session=self.status().session)

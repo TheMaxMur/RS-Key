@@ -9,7 +9,7 @@ import { Emulator, type Device, type EmulatorOptions } from "../index.js"
 
 type Fixtures = {
   securityKey: Device
-  keyOptions: EmulatorOptions & {trace?: "off" | "on" | "retain-on-failure"}
+  keyOptions: EmulatorOptions & {trace?: "off" | "on" | "retain-on-failure" | "on-first-retry"}
   keySocket: string | undefined
 }
 
@@ -34,7 +34,8 @@ export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & Fixture
     const {trace = "off", ...options} = keyOptions
     if (keySocket && (trace !== "off" || Object.keys(options).length))
       throw new Error("An attached key keeps its owner's configuration")
-    const record = trace !== "off" ? info.outputPath("rs-key") : options.record
+    const enabled = trace === "on-first-retry" ? info.retry === 1 : trace !== "off"
+    const record = enabled ? info.outputPath("rs-key") : options.record
     const owner = keySocket ? await Emulator.attach(keySocket) : await Emulator.start({...options, record})
     let session: string | undefined
     let completed = false

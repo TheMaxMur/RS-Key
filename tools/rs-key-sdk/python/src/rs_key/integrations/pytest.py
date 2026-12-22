@@ -14,10 +14,11 @@ from ..emulator import Emulator
 def pytest_addoption(parser):
     group = parser.getgroup("rs-key")
     group.addoption("--rskey-backend", choices=("native", "picoem", "both"), default="native")
-    group.addoption("--rskey-trace", choices=("off", "on", "retain-on-failure"), default="off")
+    group.addoption("--rskey-trace", choices=("off", "on", "retain-on-failure", "on-first-retry"), default="off")
     group.addoption("--rskey-timeout", type=int, default=420)
     group.addoption("--rskey-require", action="append", default=[])
     group.addoption("--rskey-features")
+    group.addoption("--rskey-snapshot")
     group.addoption("--rskey-revision")
     group.addoption("--rskey-build-id")
     group.addoption("--rskey-cache", type=Path)
@@ -80,17 +81,19 @@ def rskey(request, tmp_path):
     trace = options.rskey_trace
     worker = getattr(request.config, "workerinput", {}).get("workerid", "main")
     attempt = getattr(request.node, "execution_count", 1)
+    if trace == "on-first-retry" and attempt != 2:
+        trace = "off"
     backend = request.param
     record = (options.rskey_artifacts or tmp_path) / worker / str(attempt) if trace != "off" else None
     if options.rskey_socket:
-        if record or any(getattr(options, "rskey_" + name) for name in
-                         ("store", "restore", "profile", "image", "auto", "secrets", "features", "export_only",
+        if record or any(getattr(options, "rskey_" + name, None) for name in
+                         ("store", "restore", "snapshot", "profile", "image", "auto", "secrets", "features", "export_only",
                           "revision", "build_id", "cache", "offline")):
             raise pytest.UsageError("an attached key keeps its owner's settings and recording")
         owner = Emulator.attach(options.rskey_socket)
     else:
         store = options.rskey_store / worker / backend if options.rskey_store else None
-        owner = Emulator(backend, timeout=options.rskey_timeout, profile=options.rskey_profile,
+        owner = Emulator(backend, timeout=options.rskey_timeout, profile=options.rskey_profile, snapshot=options.rskey_snapshot,
                          features=options.rskey_features, secrets=options.rskey_secrets, image=options.rskey_image,
                          free_button=options.rskey_free_button, store=store, restore=options.rskey_restore,
                          auto=options.rskey_auto, pcsc=options.rskey_pcsc, export_only=options.rskey_export_only,

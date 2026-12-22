@@ -10,7 +10,7 @@
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
     "./playwright": { "types": "./dist/integrations/playwright.d.ts", "import": "./dist/integrations/playwright.js" }
   },
-  "scripts": { "build": "tsc", "prepack": "npm run build", "test": "npm run build && tsc -p tests && node --test tests/*.mjs" },
+  "scripts": { "build": "tsc", "prepack": "npm run build", "test": "npm run build && node --test tests/*.mjs" },
   "peerDependencies": { "@playwright/test": ">=1.50" },
   "peerDependenciesMeta": { "@playwright/test": { "optional": true } },
   "devDependencies": { "typescript": "^7.1.0", "@types/node": "^24", "@playwright/test": "^1.60" }

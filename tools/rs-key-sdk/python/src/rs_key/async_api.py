@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from functools import partial
 import threading
 
@@ -13,7 +14,7 @@ import rs_key as sync
 from .device import Capabilities, Event, DeviceError, Prompt, ProtocolError, StaleRequest, Status
 
 __all__ = [
-    "Capabilities", "Device", "Emulator", "Event", "DeviceError", "Locator",
+    "Capabilities", "Device", "Emulator", "Library", "SavedDevice", "Snapshot", "Event", "DeviceError", "Locator",
     "Prompt", "ProtocolError", "StaleRequest", "Status",
     "Subscription", "after", "expect",
 ]
@@ -108,6 +109,19 @@ class Device:
     def button(self):
         return _Async(self.impl.button)
 
+    @asynccontextmanager
+    async def control(self):
+        scope = self.impl.control()
+        try:
+            await _call(scope.__enter__)
+        except asyncio.CancelledError:
+            await _call(scope.__exit__, None, None, None)
+            raise
+        try:
+            yield self
+        finally:
+            await _call(scope.__exit__, None, None, None)
+
     def pin(self, purpose: str) -> Locator:
         return Locator(self.impl.pin(purpose))
 
@@ -136,7 +150,7 @@ class Device:
         if name.startswith("_"):
             raise AttributeError(name)
         member = getattr(self.impl, name)
-        if name in ("wait", "wait_for_touch", "wait_for_prompt"):
+        if name in ("wait", "wait_for_touch", "wait_for_prompt", "pause"):
             stop = threading.Event()
             return partial(_call, member, cancel=stop, interrupt=stop.set)
         return partial(_call, member) if callable(member) else member
@@ -153,15 +167,64 @@ class _Async:
         return partial(_call, member) if callable(member) else member
 
 
+class _Reference(_Async):
+    def __getattr__(self, name):
+        member = super().__getattr__(name)
+        if not callable(member):
+            return member
+        async def call(*args, **kwargs):
+            result = await member(*args, **kwargs)
+            if isinstance(result, sync.Snapshot):
+                return Snapshot(result)
+            if isinstance(result, sync.SavedDevice):
+                return SavedDevice(result)
+            return result
+        return call
+
+
+class SavedDevice(_Reference):
+    def start(self, **options):
+        return Emulator._wrap(self.value.start(**options))
+
+
+class Snapshot(_Reference):
+    def fork(self, **options):
+        return Emulator._wrap(self.value.fork(**options))
+
+
+class Library(_Reference):
+    def start(self, **options):
+        return Emulator._wrap(self.value.start(**options))
+
+    def __init__(self, **options):
+        super().__init__(sync.Library(**options))
+
+    @classmethod
+    def temporary(cls, **options):
+        result = cls(**options)
+        result.value = sync.Library.temporary(**options)
+        return result
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        await self.close()
+
+
 class Emulator(_Async):
     def __init__(self, *args, **options):
         super().__init__(sync.Emulator(*args, **options))
 
     @classmethod
-    def attach(cls, control):
-        owner = cls()
-        owner.value = sync.Emulator.attach(control)
+    def _wrap(cls, value):
+        owner = cls.__new__(cls)
+        owner.value = value
         return owner
+
+    @classmethod
+    def attach(cls, control=None, **options):
+        return cls._wrap(sync.Emulator.attach(control, **options))
 
     async def __aenter__(self):
         try:

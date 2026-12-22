@@ -5,10 +5,12 @@
 
 from .device import Capabilities, Device, Event, DeviceError, Prompt, ProtocolError, StaleRequest, Status
 from .emulator import Emulator
+from .library import Library, SavedDevice, Snapshot
 from .schedule import after
 from .waits import Locator, Subscription, expect
 
 __all__ = [
+    "Library", "SavedDevice", "Snapshot",
     "Capabilities", "Device", "Emulator", "Event", "DeviceError", "Locator", "Prompt", "ProtocolError",
     "StaleRequest", "Status", "Subscription", "after", "expect",
 ]

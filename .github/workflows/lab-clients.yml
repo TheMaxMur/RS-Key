@@ -9,6 +9,7 @@ on:
       - ".github/workflows/lab-clients.yml"
       - "tools/emu/**"
       - "tests/compat/guest/**"
+      - "tests/compat/library_check.*"
       - "tools/rs-key-sdk/**"
       - "nix/rs-key-sdk.nix"
       - "nix/lab*.nix"
@@ -56,7 +57,7 @@ jobs:
 
   node:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +65,7 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - name: Test and install the Node package outside the checkout
         run: |
+          nix build .#rsk-emu -o "$RUNNER_TEMP/emulator"
           nix develop -c bash -eu <<'NODE_TEST'
             cd tools/rs-key-sdk/node
             npm ci --no-audit --no-fund --ignore-scripts
@@ -73,4 +75,6 @@ jobs:
             cd "$(mktemp -d)"
             npm install --ignore-scripts --offline "$RUNNER_TEMP"/rs-key-sdk-*.tgz
             node --input-type=module -e 'import {Emulator, Device} from "@rs-key/sdk"; if (!Emulator.start || !Device.prototype.restore) process.exit(1)'
+            cp "$GITHUB_WORKSPACE/tests/compat/library_check.mjs" "$GITHUB_WORKSPACE/tools/rs-key-sdk/contracts/library.json" .
+            PATH="$RUNNER_TEMP/emulator/bin:$PATH" node library_check.mjs
           NODE_TEST

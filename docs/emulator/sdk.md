@@ -222,6 +222,83 @@ async function confirm(key: Device) {
 | Control an existing key | The SDK and access to its local control endpoint |
 | Use framework fixtures | Install pytest or Playwright separately |
 
+## Work with a library
+
+Use `Emulator(device="personal")` to start a saved device. Use
+`Emulator.attach(name="personal")` to borrow it when it is already
+running. The TypeScript equivalents are `Emulator.start({device: "personal"})`
+and `Emulator.attach({name: "personal"})`. The library also accepts a
+stable ID. Save that ID if a user may rename the device.
+
+To prepare one state for a test suite, use a temporary library. All
+attempts below start with the same persistent state. Any changes to the
+copy, such as a PIN retry or a new resident credential, stay in that
+attempt. Use the same backend as the snapshot. Its build must be available.
+
+```python
+from rs_key import Library
+
+with Library.temporary() as library:
+    saved = library.create("source", profile="pin.toml")
+    baseline = saved.snapshot("prepared")
+    saved.delete(confirm=True)
+    for _ in range(2):
+        with baseline.fork() as key:
+            print(key.wait().hid)
+```
+
+For a registered credential, start the source with `with saved.start() as key:`
+and register it with your client before calling `saved.snapshot()`.
+To keep a copy, call `baseline.create("debugging")`. Use a regular
+`Library()` for objects that should outlive the test suite.
+
+```python
+import asyncio
+from rs_key import async_api
+
+async def main():
+    async with async_api.Library.temporary() as library:
+        saved = await library.create("source")
+        baseline = await saved.snapshot("prepared")
+        async with baseline.fork() as key:
+            print((await key.wait()).hid)
+
+asyncio.run(main())
+```
+
+```ts
+import { Library } from "@rs-key/sdk"
+
+const library = await Library.temporary()
+try {
+  const saved = await library.create("source")
+  const baseline = await saved.snapshot("prepared")
+  const owner = await baseline.fork()
+  try {
+    console.log((await owner.device.ready()).hid)
+  } finally {
+    await owner.close()
+  }
+} finally {
+  await library.close()
+}
+```
+
+### Hand input to another client
+
+A second client can read status while a test controls input. Hold
+`with key.control():` in Python, `async with key.control():` in asyncio,
+or `await key.control(async () => { /* input */ })` in TypeScript to
+reserve input across several actions. The SDK renews the lease and
+releases it when the block ends. Taking control from the desktop
+invalidates that lease. Read the current prompt again before responding.
+
+For interactive debugging, call `key.pause(timeout=60)` outside the
+control block. Open the key in the desktop and choose **Resume**, or run
+`rsk-emu resume personal` for a named key. Pause waits in the client.
+The firmware clock keeps running. A different session, USB attachment or
+request invalidates the paused step. Interactive pauses are disabled in CI.
+
 ## Restore a baseline and keep the evidence
 
 Set up a profile once with `rsk-emu prepare seed --profile pin.toml`.
@@ -320,7 +397,9 @@ def test_reconnect(rskey):
 pytest --rskey-backend both --rskey-trace retain-on-failure --rskey-artifacts reports
 ```
 
-Use `--rskey-trace on` to keep successful attempts too. The default is
+Use `--rskey-trace on` to keep successful attempts too. Use
+`on-first-retry` with a retry plugin that supplies `execution_count` to
+record only the first retry. Playwright uses its own retry number. The default is
 `off`. The plugin waits for teardown before deciding which reports to
 keep. A setup or cleanup failure retains the HTML report and ZIP archive.
 A skip or expected failure alone leaves neither. Inspect the
@@ -328,7 +407,9 @@ A skip or expected failure alone leaves neither. Inspect the
 Use `--rskey-revision` or `--rskey-build-id` to select a prepared build
 and `--rskey-cache` to locate it on a runner. Pass
 `--rskey-restore seed` for a baseline matching the selected backend,
-or `--rskey-profile pin.toml` for a new registration each time.
+`--rskey-profile pin.toml` for a new key each time, or
+`--rskey-snapshot prepared` for a named baseline. In Playwright the
+corresponding option is `keyOptions: {snapshot: "prepared"}`.
 `--rskey-socket` borrows an existing owner with its original settings.
 
 ## Playwright
@@ -359,7 +440,7 @@ into the next test. In pytest, the `rs-key` property uses
 `worker/attempt/session/start-end`, with `unknown` for a missing end.
 The `rs-key-test` property holds a digest of the pytest node ID so the
 device metadata does not repeat parameter values.
-Only the owner can start a recording. Both plugins report export problems
+Use the same SDK client to start and finish a recording. Both plugins report export problems
 separately as `rs-key-export-error`. This fixture
 also works with a `page` fixture. A complete login test still needs to
 check the application's result at the relying party.

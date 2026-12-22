@@ -115,12 +115,13 @@ def test_sdk_observation_never_takes_ownership(tmp_path, monkeypatch):
     assert all(action != "stop" for action, _ in calls)
 
 
-def test_pause_attaches_to_the_same_key_and_refuses_ci(tmp_path, monkeypatch):
+def test_pause_uses_same_session_and_refuses_ci(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     command = []
-    monkeypatch.setattr("subprocess.run", lambda argv, **_: command.extend(argv))
-    monkeypatch.setattr(Device, "status", lambda _: SimpleNamespace(session="owner", attachment=4, record=None))
+    monkeypatch.setattr(Device, "request", lambda _, op, **fields: command.append((op, fields)))
+    monkeypatch.setattr(Device, "status", lambda _: SimpleNamespace(
+        session="owner", attachment=4, record=None, request=None, paused=False))
     monkeypatch.setattr(Device, "prompt", lambda _: None)
     with Emulator.attach(tmp_path / "key") as key:
         monkeypatch.setenv("CI", "true")
@@ -130,7 +131,7 @@ def test_pause_attaches_to_the_same_key_and_refuses_ci(tmp_path, monkeypatch):
         monkeypatch.delenv("CI")
         monkeypatch.setattr(sys, "platform", "linux")
         key.pause()
-    assert command == ["rsk-emu", "attach", "--control", tmp_path / "key"]
+    assert command == [("pause", {"session": "owner", "attachment": 4})]
 
 
 def test_async_recording_path_survives_detach(tmp_path, monkeypatch):

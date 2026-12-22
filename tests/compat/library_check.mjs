@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 RS-Key contributors
+
+import assert from "node:assert/strict"
+import {readFile, stat} from "node:fs/promises"
+import {join} from "node:path"
+import {Emulator, Library} from "@rs-key/sdk"
+
+const contract = JSON.parse(await readFile(new URL("library.json", import.meta.url), "utf8"))
+assert.ok(contract.variants.length)
+for (const {backend, board, panel} of contract.variants) {
+  const library = await Library.temporary()
+  try {
+    const base = await library.create("source", {backend, board})
+    assert.equal((await library.get("source")).id, base.id)
+    const snap = await base.snapshot("registered")
+    await snap.describe("prepared for test")
+    assert.equal((await library.snapshot(snap.id)).info.description, "prepared for test")
+    await base.delete(true)
+    assert.deepEqual(await library.list(), [])
+    const saved = await snap.create("persistent")
+    const owner = await saved.start({exportOnly: true})
+    let session
+    try {
+      const row = await owner.device.status()
+      session = row.session
+      assert.equal(row.device_id, saved.id)
+      assert.equal(row.fault, false)
+      assert.equal(row.backend, backend)
+      assert.equal(row.panel, panel)
+      if (panel) assert.equal((await owner.device.frame()).length, contract.frame_bytes)
+      const observer = await Emulator.attach({name: "persistent", home: library.options.home})
+      try {
+        assert.equal((await observer.device.status()).session, session)
+        const folder = await owner.device.startRecording(join(library.options.home, "reports"))
+        await assert.rejects(observer.device.stopRecording(), {code: contract.observer_stop_recording})
+        assert.equal(await owner.device.stopRecording(), folder)
+        assert.ok((await stat(join(folder, "report.json"))).isFile())
+        await owner.device.control(async () => {
+          assert.equal((await observer.device.status()).controller, "node")
+          await assert.rejects(observer.device.control(async () => {}), {code: contract.second_controller})
+        })
+        assert.equal((await observer.device.status()).controller, null)
+      } finally { await observer.close() }
+      assert.equal((await owner.device.status()).session, session)
+    } finally { await owner.close() }
+    assert.ok((await saved.restore("registered", true)).backup.name)
+    const file = join(library.options.home, "key.rsk")
+    await snap.export(file)
+    await library.importState(file, "copy")
+    await snap.delete(true)
+    const copy = await (await library.snapshot("copy")).fork({exportOnly: true})
+    try {
+      assert.notEqual((await copy.device.status()).session, session)
+    } finally { await copy.close() }
+    console.log("node", backend, board, "ok")
+  } finally { await library.close() }
+}

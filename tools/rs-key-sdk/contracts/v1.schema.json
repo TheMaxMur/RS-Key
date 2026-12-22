@@ -1,7 +1,7 @@
 {
   "$comment": "SPDX-License-Identifier: AGPL-3.0-only | Copyright (C) 2026 RS-Key contributors",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "RS-Key Lab Control API v1, reports v1 and trace v1",
+  "title": "RS-Key Emulator Control API v1 and legacy guest reports and traces",
   "anyOf": [
     {"$ref":"#/$defs/request"}, {"$ref":"#/$defs/reply"}, {"$ref":"#/$defs/status"},
     {"$ref":"#/$defs/event"}, {"$ref":"#/$defs/prompt"}, {"$ref":"#/$defs/round"},
@@ -19,13 +19,16 @@
         "v":{"const":1},"id":{"type":"integer"},
         "action":{"enum":["status","capabilities","events","step","observe","prompt","claim","yield","touch","deny",
           "button","approve","select","enter-pin","panel","frame","press","release","wake",
+          "record","stop-recording","pause","resume","take-control","snapshot","restore","cycle","cancel-cycle",
           "disconnect","connect","power-cycle","host-reset","reset","cancel","stop"]},
         "request":{"type":"string"},"session":{"type":"string"},"lease":{"type":"string"},
         "attachment":{"$ref":"#/$defs/index"},"after":{"$ref":"#/$defs/index"},
-        "timeout":{"type":"number","minimum":0,"maximum":30},"offset":{"$ref":"#/$defs/index"},
+        "timeout":{"type":"number","minimum":0},"offset":{"$ref":"#/$defs/index"},
+        "local_details":{"type":"boolean"},"name":{"type":"string"},"client":{"type":"string"},
+        "directory":{"type":"string"},"record":{"type":"string"},
         "safe":{"type":"boolean"},"pin":{"type":"string"},"choice":{"type":"string"},
-        "gesture":{"enum":["down","up","click","hold"]},"count":{"type":"integer","minimum":1,"maximum":10},
-        "interval":{"type":"integer","minimum":20,"maximum":5000},
+        "gesture":{"enum":["down","up","click","hold"]},"count":{"type":"integer","minimum":1},
+        "interval":{"$ref":"#/$defs/index"},
         "x":{"type":"integer"},"y":{"type":"integer"},"duration":{"type":"integer"}
       },
       "allOf":[
@@ -34,6 +37,12 @@
         {"if":{"properties":{"action":{"const":"select"}}},"then":{"required":["choice"]}},
         {"if":{"properties":{"action":{"const":"enter-pin"}}},"then":{"required":["pin"]}},
         {"if":{"properties":{"action":{"const":"button"}}},"then":{"required":["gesture"]}},
+        {"if":{"properties":{"action":{"const":"cycle"}}},
+         "then":{"properties":{"count":{"maximum":1000},"interval":{"maximum":60000},"timeout":{"type":"integer","minimum":1,"maximum":86400}}},
+         "else":{"properties":{"count":{"maximum":10},"interval":{"minimum":20,"maximum":5000},"timeout":{"maximum":30}}}},
+        {"if":{"properties":{"action":{"const":"record"}}},"then":{"required":["directory"]}},
+        {"if":{"properties":{"action":{"const":"snapshot"}}},"then":{"required":["name"]}},
+        {"if":{"properties":{"action":{"const":"take-control"}}},"then":{"required":["session","attachment"]}},
         {"if":{"properties":{"action":{"const":"press"}}},"then":{"required":["x","y","duration"]}},
         {"if":{"properties":{"action":{"const":"yield"}}},"then":{"required":["lease"]}},
         {"if":{"properties":{"action":{"enum":["touch","deny","approve","select","enter-pin"]}}},
@@ -57,7 +66,9 @@
         "backend":{"$ref":"#/$defs/backend"},"transport":{"$ref":"#/$defs/transport"},
         "process":{"type":"boolean"},"listening":{"type":"boolean"},"usb":{"type":"boolean"},
         "host":{"type":"boolean"},"button":{"type":["boolean","null"]},"keyboard":{"type":"boolean"},"otp_hid":{"$ref":"#/$defs/optional"},
-        "build":{"type":["object","null"]},
+        "build":{"type":["object","null"]},"name":{"type":"string"},"panel":{"type":"boolean"},
+        "device_id":{"$ref":"#/$defs/optional"},"controller":{"$ref":"#/$defs/optional"},
+        "paused":{"type":"boolean"},"fault":{"type":"boolean"},"record":{"$ref":"#/$defs/optional"},
         "hid":{"$ref":"#/$defs/optional"},"reader":{"$ref":"#/$defs/optional"},
         "request":{"$ref":"#/$defs/optional"},"actions":{"$ref":"#/$defs/names"},"interfaces":{"$ref":"#/$defs/names"}
       }
@@ -65,6 +76,8 @@
     "event": {
       "type":"object","required":["seq","attachment","event"],
       "properties":{"seq":{"$ref":"#/$defs/index"},"attachment":{"$ref":"#/$defs/index"},"event":{"type":"string"},
+        "protocol":{"type":"string"},"operation":{"type":"string"},"length":{"$ref":"#/$defs/index"},
+        "rp_id":{"type":"string"},"raw":{"type":"string"},"masked":{"type":"boolean"},
         "down":{"type":"boolean"},"step":{"type":"integer","minimum":1},"request":{"$ref":"#/$defs/optional"},"kind":{"type":"string"},"purpose":{"type":"string"}}
     },
     "prompt": {

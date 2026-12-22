@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
+import { readFile,writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { createConnection } from "node:net"
@@ -34,6 +35,11 @@ export interface Status {
   ready?: boolean
   record?: string | null
   export_port?: number | null
+  controller?: string | null
+  control?: string
+  paused?: boolean
+  fault?: boolean
+  device_id?: string | null
   panel?: boolean
 }
 export interface Event {
@@ -77,7 +83,107 @@ export class Device {
   readonly button = new Button(this)
   constructor(readonly socket: string, private readonly ownerAlive = () => true) {}
 
+  private lease?: string
+  private session?: string
+  private recording?: string
+  bind(session: string, recording?: string) {
+    this.session = session
+    this.recording = recording
+  }
+  async control<T>(fn: (key: Device) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (this.lease) throw new DeviceError("busy","already controlling input")
+    const {lease} = await this.request<{lease:string}>("claim",{},signal)
+    this.lease = lease
+    let failure: unknown
+    let completed = false
+    const renewal = setInterval(() => {
+      this.request("claim",{lease},AbortSignal.timeout(3000)).catch(e => { failure = e })
+    },5000)
+    try {
+      const result = await fn(this)
+      if (failure) throw failure
+      signal?.throwIfAborted()
+      completed = true
+      return result
+    } finally {
+      clearInterval(renewal)
+      this.lease = undefined
+      try { await this.request("yield",{lease},AbortSignal.timeout(3000)) }
+      catch (e) { if (completed) throw e }
+    }
+  }
+  async takeControl(signal?: AbortSignal) {
+    const {session,attachment} = await this.status(signal)
+    return this.request<Status>("take-control",{session,attachment},signal)
+  }
+  resume(signal?: AbortSignal) { return this.request<Status>("resume",{},signal) }
+  async pause(options: Options = {}) {
+    if (process.env.CI) throw new DeviceError("unsupported","inspection disabled in CI")
+    const signal=deadline(options)
+    const start=await this.status(signal)
+    await this.request("pause",{session:start.session,attachment:start.attachment},signal)
+    try {
+      for (;;) {
+      const current=await this.status(signal)
+      if (current.session!==start.session || current.attachment!==start.attachment || current.request!==start.request)
+        throw new DeviceError("stale","key or request changed during inspection")
+      if (!current.paused) return
+      await sleep(50,undefined,{signal})
+      }
+    } catch (e) {
+      await this.request("resume", {session:start.session,attachment:start.attachment}, AbortSignal.timeout(1000)).catch(()=>{})
+      throw e
+    }
+  }
+  async frame(safe=false,signal?:AbortSignal) {
+    const pixels=Buffer.alloc(240*320*2)
+    let offset=0
+    let frame:string|undefined
+    while(offset<pixels.length){
+      const part=await this.request<{data:string,offset:number,frame:string,size:number,safe:boolean}>("frame",{offset,frame,safe},signal)
+      if(safe&&part.safe!==true)throw new DeviceError("unsupported","owner cannot classify frames")
+      const chunk=Buffer.from(part.data,"base64")
+      frame??=part.frame
+      if(!frame||part.frame!==frame||part.size!==pixels.length||part.offset!==offset||!chunk.length||offset+chunk.length>pixels.length)
+        throw new DeviceError("frame","inconsistent panel frame")
+      offset+=chunk.copy(pixels,offset)
+    }
+    return pixels
+  }
+  async compareScreen(path:string,options:{update?:boolean,diff?:string,masks?:number[][],signal?:AbortSignal}={}){
+    const raw=await this.frame(true,options.signal)
+    const head=Buffer.from("P6\n240 320\n255\n")
+    const image=Buffer.alloc(240*320*3)
+    for(let i=0;i<240*320;i++){
+      const p=raw.readUInt16BE(2*i)
+      image[3*i]=(p>>11)*255/31
+      image[3*i+1]=((p>>5)&63)*255/63
+      image[3*i+2]=(p&31)*255/31
+    }
+    for(const mask of options.masks??[]){
+      const [x,y,w,h]=mask
+      if(mask.length!==4||!mask.every(Number.isInteger)||x<0||y<0||w<=0||h<=0||x+w>240||y+h>320)throw new RangeError("mask outside screen")
+      for(let j=y;j<y+h;j++)image.fill(0,3*(240*j+x),3*(240*j+x+w))
+    }
+    if(options.update)return writeFile(path,Buffer.concat([head,image]))
+    const expected=await readFile(path)
+    if(expected.length!==head.length+image.length||!expected.subarray(0,head.length).equals(head)) throw new DeviceError("frame","invalid screen baseline")
+    if(!expected.subarray(head.length).equals(image)){
+      if(options.diff){
+        for(let i=0;i<image.length;i++)image[i]=Math.abs(image[i]-expected[head.length+i])
+        await writeFile(options.diff,Buffer.concat([head,image]),{flag:"wx"})
+      }
+      throw new DeviceError("mismatch","onboarding screen differs from the baseline")
+    }
+  }
+
   request<T>(action: string, fields: Record<string, unknown> = {}, signal?: AbortSignal): Promise<T> {
+    if(this.session&&action!=="status")fields={session:this.session,...fields}
+    if(action==="claim")fields={client:"node",...fields}
+    if(this.lease){
+      if(action==="yield")return Promise.resolve(undefined as T)
+      fields={lease:this.lease,...fields}
+    }
     const id = ++next
     const frame = JSON.stringify({ ...fields, v: 1, id, action }) + "\n"
     if (Buffer.byteLength(frame) > limit) throw new DeviceError("size", "frame too large")
@@ -127,6 +233,7 @@ export class Device {
     if (!this.ownerAlive()) throw new DeviceError("ended", "owner exited")
     const row = await this.request<Status>("status", {}, signal)
     signal?.throwIfAborted()
+    if(this.session&&row.session!==this.session)throw new DeviceError("stale","owner changed")
     if (!row?.session || !Array.isArray(row.actions)) throw new DeviceError("role", "expected a device socket")
     return row
   }
@@ -140,11 +247,17 @@ export class Device {
   connect(signal?: AbortSignal) { return this.request<Status>("connect", {}, signal) }
   async startRecording(directory: string, signal?: AbortSignal) {
     const {session} = await this.status(signal)
-    return (await this.request<{record: string}>("record", {session, directory: resolve(directory)}, signal)).record
+    const result = await this.request<{record: string}>("record", {session, directory: resolve(directory)}, signal)
+    this.recording = result.record
+    return result.record
   }
   async stopRecording(signal?: AbortSignal) {
+    const record = this.recording
+    if (!record) throw new DeviceError("state", "this client did not start a recording")
     const {session} = await this.status(signal)
-    return (await this.request<{record: string}>("stop-recording", {session}, signal)).record
+    const result = await this.request<{record: string}>("stop-recording", {session, record}, signal)
+    this.recording = undefined
+    return result.record
   }
   async cancelCycle(signal?: AbortSignal) {
     const {session} = await this.status(signal)
