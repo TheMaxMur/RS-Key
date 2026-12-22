@@ -24,7 +24,34 @@ impl Labless {
         cmd
     }
     fn run(&self, args: &[&str]) -> Output {
-        self.command().args(args).output().unwrap()
+        self.capture(self.command(), args)
+    }
+    fn capture(&self, mut cmd: Command, args: &[&str]) -> Output {
+        cmd.args(args);
+        // A Windows owner can inherit the caller's pipes. Match the SDK and
+        // wait for the launcher to exit, without waiting for the key to stop.
+        if cfg!(windows) && args.first() == Some(&"start") {
+            use std::io::{Read, Seek};
+            let read = |mut file: fs::File| {
+                let mut bytes = Vec::new();
+                file.rewind().unwrap();
+                file.read_to_end(&mut bytes).unwrap();
+                bytes
+            };
+            let out = tempfile::tempfile_in(self.0.path()).unwrap();
+            let err = tempfile::tempfile_in(self.0.path()).unwrap();
+            let status = cmd
+                .stdout(out.try_clone().unwrap())
+                .stderr(err.try_clone().unwrap())
+                .status()
+                .unwrap();
+            return Output {
+                status,
+                stdout: read(out),
+                stderr: read(err),
+            };
+        }
+        cmd.output().unwrap()
     }
     fn ok(&self, args: &[&str]) -> Value {
         let out = self.run(args);
@@ -972,12 +999,9 @@ enabled = ["fido","otp","piv"]
     app.fails(&["profile", "validate", "setup.toml"], "brightness");
     fs::remove_file(app.0.path().join("setup.toml")).unwrap();
     for (mode, enabled) in [("isolated", true), ("", false)] {
-        let out = app
-            .command()
-            .env("RSK_EMU_KEYBOARD", mode)
-            .args(["start", "one", "--free-button", "--export-only"])
-            .output()
-            .unwrap();
+        let mut cmd = app.command();
+        cmd.env("RSK_EMU_KEYBOARD", mode);
+        let out = app.capture(cmd, &["start", "one", "--free-button", "--export-only"]);
         assert!(
             out.status.success(),
             "{}",

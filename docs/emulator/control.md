@@ -23,6 +23,11 @@ firmware is still starting. Complete any first-use prompts, then check
 `rsk-emu status` for `ready: true` before using a local USB client.
 An exported key reports `listening` instead. Its importer checks USB readiness.
 
+When scripting `start` on Windows, capture stdout and stderr in temporary
+files and read them after the launcher exits. The running key can inherit
+pipe handles and keep a reader waiting for EOF until the key stops. The
+Python and TypeScript SDKs handle this for you.
+
 ## Recover an interrupted session
 
 After an unexpected exit, look for **Interrupted** in **Library** or
