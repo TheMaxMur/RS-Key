@@ -79,7 +79,7 @@ def test_qemu_exit_requires_a_guest_result(tmp_path, monkeypatch, exit_code):
         yield SimpleNamespace(poll=lambda: exit_code, returncode=exit_code)
 
     monkeypatch.setattr(machine, "process", spawn)
-    monkeypatch.setattr(machine, "command", lambda *args: [])
+    monkeypatch.setattr("vm.command", lambda *args: [])
     key = SimpleNamespace(usb=1, backend="native", work=tmp_path)
     with pytest.raises(RuntimeError, match=f"without a valid result .*QEMU exit {exit_code}"):
         machine.boot({"arch": "x86_64"}, key, lab.parse(["exec", "--", "true"]), None, None)

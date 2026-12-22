@@ -50,18 +50,10 @@ def test_image_build_requires_installed_examples(tmp_path, failure):
     assert "git archive HEAD:tests/compat/guest/examples" in before_push
     assert "docker build " in before_push and "*/Dockerfile" in before_push
     script = """
-rs-key-lab() {
-    echo "$@"
-    [[ -z "$FAILED" || "$*" != *"$FAILED"* ]] || return 91
-    if [[ "$*" == *"hello.tar"* ]]; then
-        mkdir -p output/native runs/native/1
-        echo device > output/native/device
-        echo '{}' > runs/native/1/result.json
-    fi
-}
 python() {
     echo "$@"
-    [[ "$FAILED" != pytest ]] || return 92
+    [[ "$FAILED" != pytest || "$*" != *pytest* ]] || return 92
+    [[ "$FAILED" != pcsc.tar || "$*" != *pcsc.tar* ]] || return 91
 }
 source "$1"
 """

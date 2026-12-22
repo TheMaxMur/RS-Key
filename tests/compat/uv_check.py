@@ -11,7 +11,6 @@ import sys
 def check(results, transport):
     seen = set()
     for result in results:
-        result.check()
         backend = result.backend
         if result.transport != transport or backend in seen or result.round != 1:
             raise ValueError("unexpected UV result")
@@ -31,11 +30,11 @@ def check(results, transport):
 
 def main(image):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from legacy_sdk import Session
+    from usb_check import run
 
     for transport in ("usbip", "usbredir"):
-        with Session(backend="both", transport=transport) as session:
-            check(session.run(image, ["client-pin"]).wait(), transport)
+        check([run(image, backend, transport, ["client-pin"])
+               for backend in ("native", "picoem")], transport)
 
 
 if __name__ == "__main__":

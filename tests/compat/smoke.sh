@@ -3,10 +3,7 @@
 
 set -euo pipefail
 
-image=${1:?expected a local Lab image}
-tests=$(realpath "${2:?expected an OCI archive}")
+tests=$(realpath "${1:?expected an OCI archive}")
 for transport in usbip usbredir; do
-  docker run --rm --pull=never --network none --cap-drop=ALL \
-    --mount "type=bind,src=$tests,dst=/tests.tar,readonly" \
-    "$image" --transport "$transport" --wait-pcsc --backend both run --oci /tests.tar -- smoke
+  python -I "$(dirname "${BASH_SOURCE[0]}")/usb_check.py" "$transport" "$tests"
 done

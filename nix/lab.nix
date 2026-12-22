@@ -7,7 +7,6 @@
   nixpkgs,
   ccidOverlay,
   revision ? null,
-  sourceRoot,
   firmware,
 }:
 let
@@ -109,7 +108,7 @@ let
       ccidOverlay
       ;
   };
-  # A change in the consumer's tests must not rebuild Lab's firmware.
+  # Changing the USB fixtures should leave the firmware build intact.
   labFirmware =
     drv:
     drv.overrideAttrs {
@@ -155,7 +154,7 @@ let
   source = builtins.unsafeDiscardStringContext (
     builtins.hashString "sha256" (toString device.drvPath + toString elf.drvPath)
   );
-  makeResources = local: pkgs.writeText "rs-key-lab.json" (
+  makeResources = local: pkgs.writeText "rs-key-test-vm.json" (
     builtins.toJSON ({
       inherit arch;
       host_only = local || darwin;
@@ -216,12 +215,7 @@ let
         EOF
       '')
     );
-  runtime = import ./lab-runtime.nix { inherit lib; };
-  launcher = pkgs.writeShellScriptBin "rs-key-lab" ''
-    export RSK_LAB_FONT=${../third_party/ibm-plex/font_data.rs}
-    export RSK_LAB_RESOURCES=${resources}
-    exec ${pkgs.python3}/bin/python -B ${runtime}/lab.py "$@"
-  '';
+
 in
 {
   inherit
@@ -229,18 +223,8 @@ in
     emulator
     resources
     guest
-    launcher
     build
     source
     ;
-  builder = import ./lab-builder.nix {
-    inherit
-      pkgs
-      version
-      launcher
-      sourceRoot
-      ;
-  };
   imageElf = elf;
-  image = import ./lab-image.nix { inherit pkgs launcher version; };
 }

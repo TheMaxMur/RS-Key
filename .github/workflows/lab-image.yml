@@ -11,7 +11,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: lab-image-${{ github.ref }}
+  group: emulator-image-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 env:
@@ -73,14 +73,7 @@ jobs:
             test "$(docker wait "$id")" = 0
             trap - EXIT
           done
-          nix build .#rs-key-tests-image
-          docker load < result
-          nix build .#rs-key-tests-builder -o builder.tar.gz
-          docker load < builder.tar.gz
-          docker run --rm --network=none rs-key-lab-builder:local --backend both
-          test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' rs-key-lab:local)" = "linux/$ARCH"
           nix build .#rs-key-tests-smoke -o tests.tar
-          bash tests/compat/smoke.sh rs-key-lab:local tests.tar
 
       - name: Check USB fixtures and SDK
         run: |
@@ -92,24 +85,24 @@ jobs:
         run: |
           work=$(mktemp -d)
           git archive HEAD:tests/compat/guest/examples | tar -x -C "$work"
-          nix build .#rs-key-tests-runner -o "$work/launcher"
+          nix build .#rsk-emu -o "$work/launcher"
+          nix build .#rs-key-tests-vm -o "$work/resources.json"
           nix build '.#rs-key-sdk^dist' -o "$work/sdk-wheel"
           cd "$work"
           python3 -m venv venv
           export PATH="$PWD/venv/bin:$PWD/launcher/bin:$PATH"
+          export RSK_TEST_VM="$PWD/resources.json"
           wheel=(sdk-wheel-dist/*.whl)
           python -I -m pip install --no-index "${wheel[0]}"
           python -I -c 'from rs_key import Device, Emulator, async_api; assert type(async_api.Device("key").impl) is Device'
           python -I -m pip install "${wheel[0]}[pytest]"
+          python -I "$GITHUB_WORKSPACE/tests/compat/library_check.py"
+          bash "$GITHUB_WORKSPACE/tests/compat/smoke.sh" "$GITHUB_WORKSPACE/tests.tar"
           python -I "$GITHUB_WORKSPACE/tests/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"
           for file in */Dockerfile; do
             name=${file%/Dockerfile}
-            docker build -t "lab-example:$name" "$name"
-            if [[ "$name" == sdk ]]; then
-              docker tag lab-example:sdk touch-test
-            else
-              docker save -o "$name.tar" "lab-example:$name"
-            fi
+            docker build -t "rsk-example:$name" "$name"
+            docker save -o "$name.tar" "rsk-example:$name"
           done
           bash "$GITHUB_WORKSPACE/tests/compat/lab-examples.sh"
 

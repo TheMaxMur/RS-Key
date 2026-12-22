@@ -66,7 +66,6 @@
             toolchain
             firmware
             ;
-          sourceRoot = self.outPath;
           revision = self.rev or null;
           ccidOverlay = self.overlays.ccid-rs-key;
         };
@@ -97,8 +96,6 @@
               inherit (hostTools) rskPython;
               smoke = true;
             };
-            # Private regression fixtures for the project's existing guest matrix.
-            rs-key-tests-runner = lab.launcher;
             rsk-emu-image = pkgs.dockerTools.buildLayeredImage {
               name = "rsk-emu";
               tag = "local";
@@ -109,8 +106,7 @@
                 Cmd = [ "serve" "--export-only" ];
               };
             };
-            rs-key-tests-image = lab.image;
-            rs-key-tests-builder = lab.builder;
+            rs-key-tests-vm = lab.resources;
             usbip-vm = import ./nix/usbip-vm.nix {
               inherit nixpkgs system sdl2;
               inherit (hostTools) rskPython;

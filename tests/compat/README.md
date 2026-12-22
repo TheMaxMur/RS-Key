@@ -7,34 +7,51 @@ For a host USB check, `standalone.py` takes a public SDK device and
 uses its exact HID path with python-fido2. The helper verifies the
 registration, assertion, flags, RP binding and signature.
 
-The existing Linux guest matrix remains a repository regression fixture.
-Its launcher and legacy session tests live here under `guest/` and
-`legacy_sdk/`. They are excluded from the emulator and both SDK packages.
-Build this fixture on Linux for the guest architecture.
+With an installed SDK and launcher, run `python tests/compat/library_check.py`
+to exercise saved devices and independent snapshots without a kernel USB
+import. For a live host USB test, run `python tests/compat/snapshot_usb.py`.
+It registers a credential, deletes the disposable original and verifies
+a fresh signed assertion on each of two independent copies.
+
+The Python sync, asyncio and Node checks share the variants and expected
+errors in `tools/rs-key-sdk/contracts/library.json`. To test the installed
+packages outside this checkout, copy that file, `library_check.py` and
+`library_check.mjs` to a directory with the npm package installed.
+Run `python -I library_check.py` and `node library_check.mjs` there.
+Each creates temporary libraries, reads real display frames, checks input
+ownership, creates a backup during restore and imports an independent snapshot.
+
+## Guest USB matrix
+
+The runner uses the installed `rs_key` package and `rsk-emu` on Linux.
+QEMU boots the repository's guest kernel for the target architecture.
+The host needs no USB driver. Run from the root of the checkout.
 
 ```sh
-nix shell .#rs-key-tests-runner
-nix build .#rs-key-tests -o tests.tar
-python tests/compat/check.py --oci tests.tar --out results
+nix build .#rs-key-tests-vm -o resources.json
+nix build .#rs-key-tests-smoke -o tests.tar
+export RSK_TEST_VM="$PWD/resources.json"
+python tests/compat/check.py smoke --oci tests.tar --out results
 python tests/compat/check.py report --out results
 ```
 
-For short CI runs, build `.#rs-key-tests-smoke` instead. It includes the
-Python tests and fixtures for FIDO, upgrades, stack, display and vectors.
-Use the full image for the other clients and source builds.
-The image workflow runs `bash tests/compat/smoke.sh IMAGE tests.tar`.
-Each transport must pass FIDO registration and assertion verification
-and PIV SELECT with both backends. The first failing transport ends the step.
+Add `--transport usbredir` for the second USB path. Build `.#rs-key-tests`
+for external clients and source builds. For suites that request additional
+algorithms, prepare the matching emulator builds with
+`rsk-emu build --backend both --features advertise-pqc,composite-pqc`.
+For `stack`, pass the matching combined ELF with `--image`. Board
+instrumentation and firmware upgrades use `rsk-emu raw` so they can
+inspect the CPU or reuse the same test flash with two different builds.
 
-The image workflow builds each standalone Dockerfile from its own
-directory. It runs `lab-examples.sh` outside the checkout with a fresh
-Python environment and the wheel's pytest extra. This exercises the
-guest fixture, installed SDK and both emulator backends
-before the platform image can be published.
+The image workflow runs `bash tests/compat/smoke.sh tests.tar`.
+Each transport must pass registration, assertion verification and PIV
+SELECT on both backends. It runs the client PIN matrix separately.
+It also builds each example Dockerfile and runs `lab-examples.sh` with
+the installed wheel. The older session and SDK unit tests under `guest/`
+and `legacy_sdk/` still cover the historical contracts.
 
-The guest controller uses the test launcher and files written by this image.
-It compares operations on both emulators and writes report.json and
-junit.xml. The report reader also accepts Lab 1.x reports.
+The controller saves report.json and junit.xml. The reader also accepts
+Lab 1.x reports.
 
 ```sh
 python tests/compat/check.py upgrade --oci tests.tar --out migration --backend native \

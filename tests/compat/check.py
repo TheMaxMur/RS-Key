@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""RS-Key test controller. Lab is an installed executable, including in our CI."""
+"""Run RS-Key compatibility suites using the installed emulator and SDK."""
 
 import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import time
@@ -33,28 +32,29 @@ def measured(directory, suite):
 
 
 def invoke(args, backend, path, *, state=None, phase=None, source=None):
-    cmd = [args.lab, "--backend", backend, "--transport", args.transport, "--out", path]
-    if state:
-        cmd.extend(["--store", state])
-    if source:
-        cmd.extend(["--input", source])
-    if phase:
-        flag = "--image" if backend == "picoem" else "--emulator"
-        build = args.old_build if phase == "classic" else args.new_build
-        cmd.extend([flag, build])
+    from usb_check import run as guest
+
+    options = {}
+    argv = [args.suite, "--clients", args.clients]
+    fixture = None
+    if phase or args.suite in ("display", "stack"):
+        image, emulator = args.image, None
+        if phase:
+            argv.extend(["--phase", phase])
+            build = args.old_build if phase == "classic" else args.new_build
+            if backend == "picoem":
+                image = build
+            else:
+                emulator = build
+        fixture = argparse.Namespace(suite=args.suite, image=image, emulator=emulator, state=state)
     elif args.image and backend == "picoem":
-        cmd.extend(["--image", args.image])
-    elif args.suite in ("all", "composite", "pqc", "vectors", "stack", "libfido2", "openssh", "replay"):
-        cmd.extend(["--features", "advertise-pqc,composite-pqc"])
-    if args.suite == "smoke":
-        cmd.append("--wait-pcsc")
-    if args.suite in ("display", "stack"):
-        cmd.append("--panel" if args.suite == "display" else "--stack")
-    cmd.extend(["run", "--oci", args.oci, "--", args.suite, "--clients", args.clients])
-    if phase:
-        cmd.extend(["--phase", phase])
-    status = subprocess.run(cmd).returncode
+        options["image"] = args.image
+    elif args.suite in ("all", "composite", "pqc", "vectors", "libfido2", "openssh", "replay"):
+        options["features"] = "advertise-pqc,composite-pqc"
     directory = path / backend
+    result = guest(args.oci, backend, args.transport, argv, pcsc=args.suite == "smoke",
+                   source=source, export=directory, options=options, fixture=fixture)
+    status = result.code
     if not (directory / "report.json").is_file():
         raise RuntimeError(f"session exited {status} without a report")
     report = json.loads((directory / "report.json").read_text())
@@ -110,7 +110,6 @@ def parse(argv):
     parser.add_argument("suite", nargs="?", default="all")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--oci", type=Path)
-    parser.add_argument("--lab", default="rs-key-lab")
     parser.add_argument("--input", type=Path)
     parser.add_argument("--image", type=Path)
     parser.add_argument("--old-build", type=Path)
@@ -126,6 +125,8 @@ def parse(argv):
         parser.error("upgrade needs one backend, --old-build and --new-build")
     if args.suite in ("display", "stack") and args.backend != "picoem":
         parser.error("select --backend picoem")
+    if args.suite == "stack" and not args.image:
+        parser.error("stack requires --image with the matching instrumented firmware")
     return args
 
 

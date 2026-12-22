@@ -178,18 +178,18 @@ def test_image_publish_step_stops_on_failure(failure, tmp_path):
     program = Path(__file__).resolve().parents[1] / "smoke.sh"
     env = dict(os.environ, FAILED=failure or "")
     script = """
-docker() {
+python() {
     echo "$@"
-    [[ "$*" == *"--wait-pcsc --backend both run --oci /tests.tar -- smoke"* ]] || return 92
-    [[ -z "$FAILED" || "$*" != *"--transport $FAILED "* ]] || return 91
+    [[ "$*" == *"usb_check.py "*"app.tar" ]] || return 92
+    [[ -z "$FAILED" || "$*" != *" $FAILED "* ]] || return 91
 }
 source "$@"
 """
-    result = subprocess.run(["bash", "-c", script, "--", program, "image", archive],
+    result = subprocess.run(["bash", "-c", script, "--", program, archive],
                             env=env, text=True, capture_output=True)
     assert result.returncode == (91 if failure else 0), result.stderr
-    assert "--transport usbip" in result.stdout
-    assert ("--transport usbredir" in result.stdout) == (failure != "usbip")
+    assert "usb_check.py usbip" in result.stdout
+    assert ("usb_check.py usbredir" in result.stdout) == (failure != "usbip")
 
 
 def test_mac_shared_hid_only_skips_observed_foreign_allocations():

@@ -38,6 +38,16 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Manage persistent virtual keys, imported profiles and independent named
+  snapshots from the desktop, `rsk-emu` and the Python and TypeScript SDKs.
+  Restore a saved key with a backup or start a disposable copy for a test.
+- Inspect incoming CTAPHID and CCID requests in the live Events view. The
+  inspector decodes the operation and shows masked hex. Recordings omit
+  the hex and site names.
+- Choose firmware features in the profile editor and provision LED brightness,
+  HOTP slots and enabled applications. Keep the owner available for restart
+  if its worker exits unexpectedly.
+
 - Keep the tab and applet rendering stacks separate so opening Apps fits
   the display board's stack budget. **bcdDevice → 0x0C02**.
 - Poll touch more frequently on the idle Home screen. When switching tabs,
