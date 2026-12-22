@@ -97,7 +97,19 @@ renamed or deleted. Keep the matching device build available.
 | Import as another named snapshot | `rsk-emu import baseline.rsk imported` |
 | Remove the imported copy | `rsk-emu snapshot delete imported --yes` |
 
-The library accepts a name or stable object ID. Identical copies share
+Use a name or the stable object ID from `rsk-emu list`. Names are
+case-insensitive across all hosts. Use 1–32 ASCII letters, digits,
+hyphens or underscores, starting with a letter or digit. Windows device
+names such as `NUL` and `COM1` and 32-digit hexadecimal IDs are reserved.
+
+The `state` column in JSON distinguishes a stopped key, an owner still
+starting, an active USB connection, a disconnected key, a pending prompt
+and a backend fault. An exported key becomes `external` once an external
+USB client connects. A private endpoint selected with `--control` stays
+outside discovery. A locked saved device without a public endpoint appears
+as `reserved`. Use `--control` again to reach it.
+
+Identical copies share
 the same USB identity and credentials. Use them one at a time on a host.
 A snapshot of a running device briefly disconnects USB and restarts the
 worker. Finish any input and detach external consumers first. Use a stopped

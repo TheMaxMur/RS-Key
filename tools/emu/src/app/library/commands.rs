@@ -107,7 +107,7 @@ pub(in crate::app) fn snapshots(a: SnapArgs) -> Result<Value> {
 pub(in crate::app) fn snapshot(device: &str, name: &str) -> Result<Value> {
     let cat = Catalog::open()?;
     let e = cat.find(Device, device)?;
-    let path = directory().join(format!("{}.sock", e.name()));
+    let path = named_path(e.name());
     if path.exists() && !ipc::abandoned(&path) {
         drop(cat);
         let s = ipc::request(&path, json!({"action":"status"}))?;
@@ -146,8 +146,33 @@ pub(in crate::app) fn devices() -> Result<Value> {
     let mut rows: Vec<Value> = serde_json::from_value(list(Device)?)?;
     for r in &mut rows {
         r["process"] = json!(false);
+        r["state"] = json!(if r["unavailable"] == true {
+            "fault"
+        } else if r["reserved"] == true {
+            "reserved"
+        } else if r["interrupted"] == true {
+            "interrupted"
+        } else {
+            "stopped"
+        });
     }
     for path in endpoints()? {
+        if ipc::starting(&path) {
+            let name = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .context("invalid key endpoint")?;
+            if let Some(entry) = rows.iter_mut().find(|r| {
+                r["name"]
+                    .as_str()
+                    .is_some_and(|s| s.eq_ignore_ascii_case(name))
+            }) {
+                entry["state"] = json!("starting");
+            } else {
+                rows.push(json!({"name":name,"state":"starting","process":false,"reserved":true}));
+            }
+            continue;
+        }
         let Ok(s) = ipc::request(&path, json!({"action":"status"})) else {
             continue;
         };
@@ -162,6 +187,7 @@ pub(in crate::app) fn devices() -> Result<Value> {
                 "ready",
                 "session",
                 "controller",
+                "state",
                 "fault",
                 "interrupted",
                 "waiting",

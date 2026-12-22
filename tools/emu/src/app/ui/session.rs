@@ -35,37 +35,7 @@ pub(super) enum Tab {
     Tests,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum State {
-    Starting,
-    Ready,
-    Waiting,
-    Disconnected,
-    Export,
-    External,
-    Stopped,
-    Unavailable,
-}
 impl State {
-    pub(super) fn from_status(s: &Value) -> Self {
-        if s["process"] == false {
-            Self::Stopped
-        } else if s["fault"] == true {
-            Self::Unavailable
-        } else if s["waiting"] == true {
-            Self::Waiting
-        } else if s["ready"] == true {
-            Self::Ready
-        } else if s["host"] == false && s["usb"] == true {
-            Self::External
-        } else if s["host"] == false && s["listening"] == true {
-            Self::Export
-        } else if s["listening"] == true && s["usb"] == false {
-            Self::Disconnected
-        } else {
-            Self::Starting
-        }
-    }
     pub fn caption(self) -> (&'static str, egui::Color32) {
         match self {
             Self::Starting => ("Starting", SUB),

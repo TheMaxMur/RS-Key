@@ -19,7 +19,8 @@ mod workspace;
 use super::*;
 use eframe::egui;
 use egui::{Rect, Ui, vec2};
-use session::{Device, Job, State, Tab};
+use session::{Device, Job, Tab};
+use state::State;
 use std::collections::BTreeMap;
 use style::*;
 

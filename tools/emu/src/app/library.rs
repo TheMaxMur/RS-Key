@@ -43,7 +43,16 @@ pub(super) fn root() -> Result<PathBuf> {
 }
 
 pub(super) fn valid(name: &str) -> bool {
-    (1..=32).contains(&name.len())
+    // Even with a socket extension, DOS device names do not identify files.
+    let upper = name.to_ascii_uppercase();
+    let reserved = matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || matches!(
+            upper.as_bytes(),
+            [b'C', b'O', b'M', b'1'..=b'9'] | [b'L', b'P', b'T', b'1'..=b'9']
+        );
+    !reserved
+        && !object_id(name)
+        && (1..=32).contains(&name.len())
         && name.as_bytes()[0].is_ascii_alphanumeric()
         && name
             .bytes()
@@ -160,6 +169,7 @@ impl Catalog {
         }
         store::private(&dir)?;
         let mut entries = vec![];
+        let mut names = std::collections::BTreeSet::new();
         for item in fs::read_dir(dir)? {
             let item = item?;
             let key = item.file_name();
@@ -174,6 +184,11 @@ impl Catalog {
                     && info["kind"] == kind.folder()
                     && info["name"].as_str().is_some_and(valid),
                 "invalid catalog entry"
+            );
+            let display = info["name"].as_str().context("missing name")?;
+            ensure!(
+                names.insert(display.to_ascii_lowercase()),
+                "ambiguous library name"
             );
             entries.push(Entry {
                 dir: item.path(),
@@ -191,8 +206,8 @@ impl Catalog {
     }
     fn available(&self, kind: Kind, name: &str) -> Result<()> {
         ensure!(
-            valid(name) && !object_id(name),
-            "use 1-32 letters, digits, hyphens or underscores, starting with a letter or digit"
+            valid(name),
+            "use 1-32 letters, digits, hyphens or underscores, starting with a letter or digit, excluding object IDs and reserved Windows names"
         );
         ensure!(
             !self

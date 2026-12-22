@@ -98,8 +98,25 @@ pub fn request(path: &Path, mut body: Value) -> Result<Value> {
 
 pub struct Endpoint {
     path: PathBuf,
-    _owner: Option<std::fs::File>,
+    owner: Option<std::fs::File>,
 }
+impl Endpoint {
+    pub(super) fn ready(&self) -> Result<()> {
+        if let Some(guard) = &self.owner {
+            guard.set_len(0)?;
+        }
+        Ok(())
+    }
+}
+
+// A socket can already exist while firmware boots. Listing keys must not
+// block on a request to an owner which has not started its listener yet.
+pub(super) fn starting(path: &Path) -> bool {
+    path.with_extension("owner")
+        .symlink_metadata()
+        .is_ok_and(|m| m.is_file() && m.len() == 1)
+}
+
 impl Drop for Endpoint {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.path);
@@ -140,17 +157,22 @@ fn reserve_name(path: &Path) -> Result<Option<std::fs::File>> {
     {
         return Ok(None);
     }
+    let marker = path.with_extension("owner");
+    if let Ok(meta) = marker.symlink_metadata() {
+        ensure!(meta.is_file(), "invalid owner file");
+    }
     let guard = std::fs::File::options()
         .read(true)
         .write(true)
         .create(true)
         .truncate(false)
-        .open(path.with_extension("owner"))?;
+        .open(marker)?;
     guard.try_lock().context("control socket already in use")?;
     if let Ok(meta) = path.symlink_metadata() {
         ensure!(stale_socket(path, &meta)?, "control socket already in use");
         std::fs::remove_file(path)?;
     }
+    guard.set_len(1)?;
     Ok(Some(guard))
 }
 pub fn bind(path: &Path) -> Result<(Endpoint, Listener)> {
@@ -180,7 +202,7 @@ pub fn bind(path: &Path) -> Result<(Endpoint, Listener)> {
     Ok((
         Endpoint {
             path: path.into(),
-            _owner: owner,
+            owner,
         },
         listener,
     ))

@@ -1129,3 +1129,75 @@ fn public_control_frames_and_leases() {
     assert_eq!(late["error"]["code"], "stale");
     assert_eq!(release["result"]["controller"], Value::Null);
 }
+
+#[test]
+fn portable_library_names_cannot_shadow_an_id_or_private_owner() {
+    let app = Labless::new();
+    for invalid in [
+        "nul",
+        "PrN",
+        "COM1",
+        "lpt9",
+        "a/b",
+        "a\\b",
+        "abcdef0123456789abcdef0123456789",
+    ] {
+        app.fails(&["create", invalid], "use 1-32");
+    }
+    let entry = app.ok(&["create", "One"]);
+    let id = entry["id"].as_str().unwrap();
+    let live = app.ok(&["start", id, "--export-only"]);
+    let status = app.ok(&["status", "oNe"]);
+    app.fails(&["start", "--name", "ONE", "--export-only"], "saved key");
+    app.fails(&["rename", id, "different"], "busy");
+    let list = app.ok(&["list"]);
+    assert_eq!(list[0]["state"], "exported");
+    assert_eq!(list[0]["id"], id);
+    assert_eq!(status["session"], live["session"]);
+    app.ok(&["stop", "ONE"]);
+    assert_eq!(app.ok(&["list"])[0]["state"], "stopped");
+    app.ok(&["rename", id, "Two"]);
+    let next = app.ok(&["create", "one"]);
+    assert_ne!(next["id"], id);
+    let next = app.ok(&["start", "one", "--export-only"]);
+    let first = app.ok(&["start", "two", "--export-only"]);
+    assert_eq!(app.ok(&["status", id])["session"], first["session"]);
+    app.fails(&["status"], "expected one key");
+    app.fails(
+        &[
+            "stop",
+            "one",
+            "--session",
+            live["session"].as_str().unwrap(),
+        ],
+        "stale",
+    );
+    assert_eq!(app.ok(&["status", "one"])["session"], next["session"]);
+    app.ok(&["stop", "two"]);
+    app.ok(&["stop", "one"]);
+    let private = app.ok(&["start", "--control", "private/key", "--export-only"]);
+    assert_eq!(
+        app.ok(&["status", "--control", "private/key"])["session"],
+        private["session"]
+    );
+    assert!(
+        app.ok(&["list"])
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| row["process"] == false)
+    );
+    app.ok(&["stop", "--control", "private/key"]);
+}
+
+#[test]
+fn portable_temporary_instances_reserve_names_even_without_saved_devices() {
+    let app = Labless::new();
+    app.ok(&["start", "--name", "One", "--export-only"]);
+    app.fails(
+        &["start", "--name", "one", "--export-only"],
+        "already in use",
+    );
+    app.fails(&["create", "ONE"], "active instance");
+    app.ok(&["stop", "one"]);
+}

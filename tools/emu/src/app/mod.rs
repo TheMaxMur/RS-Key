@@ -13,6 +13,7 @@ pub(crate) mod profile;
 mod provision;
 mod report;
 pub(crate) mod requests;
+mod state;
 mod store;
 mod ui;
 
@@ -414,6 +415,10 @@ fn endpoints() -> Result<Vec<PathBuf>> {
     paths.sort();
     Ok(paths)
 }
+fn named_path(name: &str) -> PathBuf {
+    directory().join(format!("{}.sock", name.to_ascii_lowercase()))
+}
+
 impl Target {
     fn path(&self, creating: bool) -> Result<PathBuf> {
         if let Some(path) = &self.control {
@@ -429,23 +434,12 @@ impl Target {
         }
         let mut name = self.name.as_deref().unwrap_or("default");
         let entry;
-        if !creating
-            && name.len() == 32
-            && name.bytes().all(|b| b.is_ascii_hexdigit())
-            && !directory().join(format!("{name}.sock")).exists()
-        {
+        if !creating && library::object_id(name) {
             entry = library::Catalog::open()?.find(library::Kind::Device, name)?;
             name = entry.name();
         }
-        ensure!(
-            (1..=32).contains(&name.len())
-                && name.as_bytes()[0].is_ascii_alphanumeric()
-                && name
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')),
-            "invalid key name"
-        );
-        Ok(directory().join(format!("{name}.sock")))
+        ensure!(library::valid(name), "invalid key name");
+        Ok(named_path(name))
     }
 }
 
@@ -717,7 +711,7 @@ pub fn launch() -> Result<()> {
         Some(Cmd::Gui(mut key)) => {
             if let Some(name) = key.device.as_deref() {
                 let entry = library::Catalog::open()?.find(library::Kind::Device, name)?;
-                let path = directory().join(format!("{}.sock", entry.name()));
+                let path = named_path(entry.name());
                 if path.exists() && !ipc::abandoned(&path) {
                     let row = ipc::request(&path, json!({"action":"status"}))?;
                     ensure!(

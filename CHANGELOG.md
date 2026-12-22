@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Resolve saved and live names consistently across filesystems. Reserve
+  Windows device names and object IDs. List a starting key without waiting
+  for firmware boot and report the current state in status and list.
+
 - Bind desktop takeovers and breakpoint cleanup to the controller and
   pause that the client observed. Show Events when a test pauses. Report
   uncertain input delivery across the CLI and SDKs without replaying it.

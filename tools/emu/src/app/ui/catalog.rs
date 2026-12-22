@@ -124,7 +124,7 @@ impl Browser {
                                 self.name.clear();
                             }
                             ui.label(if v["process"] == true {
-                                session::State::from_status(v).caption().0
+                                State::from_status(v).caption().0
                             } else if self.tab == 0 {
                                 sidebar::idle(v).0
                             } else {

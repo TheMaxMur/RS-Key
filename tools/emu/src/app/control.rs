@@ -540,7 +540,7 @@ impl Owner {
             .build
             .usb
             .observed_interfaces(self.external, self.options.wait_pcsc);
-        json!({"control":self.options.target.path(true).ok(),"session":self.session,"seq":self.seq,"attachment":self.attachment,
+        let mut row = json!({"control":self.options.target.path(true).ok(),"session":self.session,"seq":self.seq,"attachment":self.attachment,
         "backend":self.options.backend.name(),"transport":if self.options.usbredir.is_some(){"usbredir"}else{"usbip"},
         "ready":self.connected && !self.external,"waiting":self.pending.is_some(),"request":self.pending,"actions":self.actions(),
         "series":self.series.as_ref().map(|s|json!({"completed":s.completed,"count":s.count})),
@@ -549,7 +549,9 @@ impl Owner {
         "device_id":self.options.device,"controller":self.controller,"control_epoch":self.control_epoch,"pause_id":self.pause_id,"paused":self.pause_id.is_some(),"fault":self.fault,"process":!self.stopped,"listening":self.exported,"panel":self.build.display,"name":self.options.target.name.as_deref().unwrap_or("default"),"export_port":self.engine.as_ref().map(|e|e.port),
         "usb":self.connected,"hid":ports.and_then(|p|p.hid.as_ref()),"otp_hid":ports.and_then(|p|p.otp.as_ref()),
         "reader":ports.and_then(|p|p.reader.as_ref()),"keyboard":self.engine.as_ref().is_some_and(|e| e.keyboard),"button":self.options.free_button.then_some(self.down.is_some()),
-        "record":self.record.as_ref().map(|r|&r.directory)})
+        "record":self.record.as_ref().map(|r|&r.directory)});
+        row["state"] = json!(state::State::from_status(&row).label());
+        row
     }
     fn events(&self, q: &Value, start: Instant) -> Result<Option<Value>> {
         let after = q["after"].as_u64().context("missing cursor")?;
@@ -995,18 +997,24 @@ pub fn serve(mut options: NewKey) -> Result<()> {
     }
     let mut guard = library::select(&mut options)?;
     let mut check = Instant::now();
-    if options.device.is_none() && options.target.control.is_none() && library::root()?.exists() {
+    // Serialize the name check and socket reservation with saved-key publication.
+    let catalog = if options.device.is_none() && options.target.control.is_none() {
+        let catalog = library::Catalog::open()?;
         let name = options.target.name.as_deref().unwrap_or("default");
         ensure!(
-            !library::Catalog::open()?
+            !catalog
                 .entries(library::Kind::Device)?
                 .iter()
                 .any(|e| e.name().eq_ignore_ascii_case(name)),
             "name belongs to a saved key"
         );
-    }
+        Some(catalog)
+    } else {
+        None
+    };
     let stopping = stop_flag()?;
-    let (_endpoint, listener) = ipc::bind(&options.target.path(true)?)?;
+    let (endpoint, listener) = ipc::bind(&options.target.path(true)?)?;
+    drop(catalog);
     let owner = Owner::new(options)?;
     if owner.options.device.is_none() {
         guard.take();
@@ -1015,6 +1023,7 @@ pub fn serve(mut options: NewKey) -> Result<()> {
     let row = owner.status();
     let shared = Arc::new(Mutex::new(owner));
     let stop_reply = ipc::listen(listener, &shared);
+    endpoint.ready()?;
     println!("{row}");
     loop {
         sleep(Duration::from_millis(15));
