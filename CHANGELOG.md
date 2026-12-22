@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Run compatibility tests through the installed emulator and SDK. Retire
+  the Lab test runner and use `RSK_TEST_*` inside the private guest fixtures.
+  Reject inconsistent guest results and links in exported artifacts.
+
 - Link pytest and Playwright attempts to Inspector events. Show changes
   in control ownership and backend health alongside pending requests.
 

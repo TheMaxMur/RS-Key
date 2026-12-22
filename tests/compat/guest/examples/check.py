@@ -6,4 +6,4 @@
 import os
 import subprocess
 
-subprocess.run(["fido2-token", "-I", os.environ["RSK_LAB_HID"]], check=True)
+subprocess.run(["fido2-token", "-I", os.environ["RSK_TEST_HID"]], check=True)

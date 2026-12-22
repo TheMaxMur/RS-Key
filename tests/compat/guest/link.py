@@ -37,9 +37,9 @@ def plug(work, connected):
             if connected:
                 address = dict(type="unix", data=dict(path=str(work / "usb.sock")))
                 send("chardev-add", id="key", backend=dict(type="socket", data=dict(addr=address, server=False)))
-                send("device_add", driver="usb-redir", bus="labusb.0", chardev="key", id="labkey")
+                send("device_add", driver="usb-redir", bus="rskusb.0", chardev="key", id="rskkey")
             else:
-                send("device_del", id="labkey")
+                send("device_del", id="rskkey")
 
 
 class GuestUSB:

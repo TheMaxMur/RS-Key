@@ -12,7 +12,6 @@
 let
   inherit (pkgs) lib;
   darwin = pkgs.stdenv.hostPlatform.isDarwin;
-  version = "3.0.0-rc.2";
   host = pkgs.stdenv.hostPlatform.rust.rustcTarget;
   emu = builtins.fromTOML (builtins.readFile ../tools/emu/Cargo.toml);
   picoem = pkgs.fetchgit {
@@ -54,10 +53,11 @@ let
         toolchain
         pkgs.pkg-config
         pkgs.removeReferencesTo
-      ] ++ lib.optional (!darwin) pkgs.patchelf;
+      ]
+      ++ lib.optional (!darwin) pkgs.patchelf;
       RSK_SOURCE_REVISION = if revision == null then "unknown" else revision;
       RSK_EMU_ELF = "${elf}/firmware.elf";
-      RSK_EMU_DISPLAY_ELF = "${labFirmware firmware.packages.firmware-display}/firmware-display.elf";
+      RSK_EMU_DISPLAY_ELF = "${testFirmware firmware.packages.firmware-display}/firmware-display.elf";
       RSK_EMU_ROM = "${picoem}/roms/rp2350/bootrom-combined.bin";
       buildInputs = lib.optionals (!darwin) [
         pkgs.udev
@@ -101,7 +101,7 @@ let
       '';
     };
   device = mkDevice [ ];
-  guest = import ./lab-guest.nix {
+  guest = import ./compat-guest.nix {
     inherit
       pkgs
       nixpkgs
@@ -109,7 +109,7 @@ let
       ;
   };
   # Changing the USB fixtures should leave the firmware build intact.
-  labFirmware =
+  testFirmware =
     drv:
     drv.overrideAttrs {
       src = lib.fileset.toSource {
@@ -127,9 +127,8 @@ let
         ];
       };
     };
-  elf = labFirmware firmware.packages.firmware;
+  elf = testFirmware firmware.packages.firmware;
   fw = builtins.fromTOML (builtins.readFile ../firmware/Cargo.toml);
-  fido = builtins.fromTOML (builtins.readFile ../crates/rsk-fido/Cargo.toml);
   supported = builtins.attrNames (builtins.intersectAttrs fw.features emu.features);
   build =
     {
@@ -141,10 +140,10 @@ let
     if backend == "native" then
       mkDevice features
     else
-      labFirmware (
+      testFirmware (
         firmware.lib.mkFirmware (
           {
-            name = "lab-firmware";
+            name = "test-firmware";
             features = lib.concatStringsSep "," (features ++ lib.optional (board != "default") "display");
           }
           // lib.optionalAttrs (board != "default") (firmware.lib.displayBoard (lib.hasSuffix "-v2" board))
@@ -154,67 +153,52 @@ let
   source = builtins.unsafeDiscardStringContext (
     builtins.hashString "sha256" (toString device.drvPath + toString elf.drvPath)
   );
-  makeResources = local: pkgs.writeText "rs-key-test-vm.json" (
-    builtins.toJSON ({
-      inherit arch;
-      host_only = local || darwin;
-      manifest = {
-        inherit arch version;
-        api = 1;
-        emulator = emu.package.version;
-        firmware = elf.version;
-        picoem = emu.dependencies.rp2350-emu.rev;
-        qemu = if darwin || local then null else pkgs.qemu_kvm.version;
-      };
-      inherit supported;
-      graph = lib.genAttrs supported (name: fw.features.${name} ++ (fido.features.${name} or [ ]));
-      inherit source revision;
-      emu = "${device}/bin/rsk-emu";
+  resources = pkgs.writeText "rs-key-test-vm.json" (
+    builtins.toJSON {
+      inherit arch guest;
       image = "${elf}/firmware.elf";
-      displayImage = "${labFirmware firmware.packages.firmware-display}/firmware-display.elf";
+      displayImage = "${testFirmware firmware.packages.firmware-display}/firmware-display.elf";
       rom = "${device}/share/bootrom.bin";
-    } // (if darwin then {
-      pcsclite = "/System/Library/Frameworks/PCSC.framework/PCSC";
-    } else if local then {
-      pcsclite = "${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1";
-    } else {
-      inherit guest;
-      pcsclite = "${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1";
       nc = "${pkgs.netcat}/bin/nc";
       qemu = "${pkgs.qemu_kvm}/bin/qemu-system-${arch}";
-    }))
+    }
   );
-  resources = makeResources false;
   emulator = pkgs.runCommand "rsk-emu" { meta.mainProgram = "rsk-emu"; } (
-      ''
-        mkdir -p "$out/bin"
-        ln -s ${device}/bin/rsk-emu "$out/bin/rsk-emu"
-      '' + (if darwin then ''
-        app="$out/Applications/RS-Key Emulator.app/Contents"
-        mkdir -p "$app/MacOS"
-        ln -s "${device}/bin/rsk-emu" "$app/MacOS/rsk-emu"
-        cat > "$app/Info.plist" <<'EOF'
-        <?xml version="1.0" encoding="UTF-8"?>
-        <plist version="1.0"><dict>
-          <key>CFBundleExecutable</key><string>rsk-emu</string>
-          <key>CFBundleName</key><string>RS-Key Emulator</string>
-          <key>CFBundleIdentifier</key><string>org.rs-key.emulator</string>
-          <key>CFBundlePackageType</key><string>APPL</string>
-          <key>NSHighResolutionCapable</key><true/>
-        </dict></plist>
-        EOF
-      '' else ''
-        mkdir -p "$out/share/applications"
-        cat > "$out/share/applications/rsk-emu.desktop" <<'EOF'
-        [Desktop Entry]
-        Type=Application
-        Name=RS-Key Emulator
-        Exec=${device}/bin/rsk-emu gui
-        Categories=Development;
-        Terminal=false
-        EOF
-      '')
-    );
+    ''
+      mkdir -p "$out/bin"
+      ln -s ${device}/bin/rsk-emu "$out/bin/rsk-emu"
+    ''
+    + (
+      if darwin then
+        ''
+          app="$out/Applications/RS-Key Emulator.app/Contents"
+          mkdir -p "$app/MacOS"
+          ln -s "${device}/bin/rsk-emu" "$app/MacOS/rsk-emu"
+          cat > "$app/Info.plist" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>CFBundleExecutable</key><string>rsk-emu</string>
+            <key>CFBundleName</key><string>RS-Key Emulator</string>
+            <key>CFBundleIdentifier</key><string>org.rs-key.emulator</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          EOF
+        ''
+      else
+        ''
+          mkdir -p "$out/share/applications"
+          cat > "$out/share/applications/rsk-emu.desktop" <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=RS-Key Emulator
+          Exec=${device}/bin/rsk-emu gui
+          Categories=Development;
+          Terminal=false
+          EOF
+        ''
+    )
+  );
 
 in
 {

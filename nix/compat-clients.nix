@@ -21,7 +21,7 @@ let
       withFIDO = true;
     }).overrideAttrs
       (old: {
-        pname = "openssh-lab-wip15";
+        pname = "openssh-test-wip15";
         version = "10.6p2";
         src = pkgs.fetchFromGitHub {
           owner = "djmdjm";

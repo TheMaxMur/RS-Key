@@ -6,8 +6,8 @@ import os
 
 # Linux HIDIOCGFEATURE, one report ID byte followed by eight status bytes.
 report = bytearray(9)
-path = os.environ["RSK_LAB_OTP_HID"]
-if path == os.environ["RSK_LAB_HID"]:
+path = os.environ["RSK_TEST_OTP_HID"]
+if path == os.environ["RSK_TEST_HID"]:
     raise SystemExit("Expected a second interface")
 with open(path, "rb+", buffering=0) as keyboard:
     count = fcntl.ioctl(keyboard, 0xC0094807, report)

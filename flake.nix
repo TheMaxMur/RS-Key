@@ -59,7 +59,7 @@
 
         hostTools = import ./nix/host-tools.nix { inherit pkgs; };
         firmware = import ./nix/firmware.nix { inherit pkgs target toolchain; };
-        lab = import ./nix/lab.nix {
+        emulatorTools = import ./nix/emulator.nix {
           inherit
             pkgs
             nixpkgs
@@ -80,7 +80,7 @@
           firmware.packages
           // apps'.packages
           // {
-            rsk-emu = lab.emulator;
+            rsk-emu = emulatorTools.emulator;
             rs-key-sdk = import ./nix/rs-key-sdk.nix { inherit pkgs; };
             ccid-rs-key = import ./nix/ccid.nix { inherit pkgs; };
           }
@@ -99,14 +99,17 @@
             rsk-emu-image = pkgs.dockerTools.buildLayeredImage {
               name = "rsk-emu";
               tag = "local";
-              contents = [ lab.emulator ];
+              contents = [ emulatorTools.emulator ];
               extraCommands = "mkdir -m 1777 tmp";
               config = {
                 Entrypoint = [ "/bin/rsk-emu" ];
-                Cmd = [ "serve" "--export-only" ];
+                Cmd = [
+                  "serve"
+                  "--export-only"
+                ];
               };
             };
-            rs-key-tests-vm = lab.resources;
+            rs-key-tests-vm = emulatorTools.resources;
             usbip-vm = import ./nix/usbip-vm.nix {
               inherit nixpkgs system sdl2;
               inherit (hostTools) rskPython;
@@ -114,8 +117,8 @@
             };
           };
         lib = firmware.lib // {
-          emulatorBuild = lab.build;
-          labSource = lab.source;
+          emulatorBuild = emulatorTools.build;
+          emulatorSource = emulatorTools.source;
         };
         apps = apps'.apps;
 

@@ -1,32 +1,25 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-name: RS-Key Lab
+name: Virtual USB tests
 on: workflow_dispatch
-permissions: {}
-env:
-  LAB_IMAGE: ${{ vars.LAB_IMAGE }}
-  TEST_IMAGE: ${{ vars.TEST_IMAGE }}
+permissions:
+  contents: read
+
+# The runner has rsk-emu, the Python SDK with pytest, and USB/IP access.
 jobs:
-  lab:
-    runs-on: ubuntu-24.04
+  usb:
+    runs-on: [self-hosted, linux, virtual-usb]
     steps:
-      - name: Require immutable images
-        run: |
-          [[ "$LAB_IMAGE" =~ @sha256:[0-9a-f]{64}$ ]]
-          [[ "$TEST_IMAGE" =~ @sha256:[0-9a-f]{64}$ ]]
-      - run: docker pull "$LAB_IMAGE"
-      - run: docker pull "$TEST_IMAGE"
-      - name: Test both emulators
-        run: |
-          mkdir -p lab-results/files lab-results/runs
-          docker save -o tests.tar "$TEST_IMAGE"
-          docker run --pull=never --rm --network none --cap-drop=ALL \
-            -v "$PWD/tests.tar:/tests.tar:ro" \
-            --user "$(id -u):$(id -g)" -v "$PWD/lab-results:/out" \
-            "$LAB_IMAGE" --backend both --out /out/files --results /out/runs run --docker-archive /tests.tar
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: lab-results
-          path: lab-results/
+          persist-credentials: false
+      - run: |
+          RSK_EMU_HOME=$(mktemp -d)
+          export RSK_EMU_HOME
+          python -m pytest --rskey-backend both --rskey-trace retain-on-failure --rskey-artifacts reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: device-reports
+          path: reports/**/trace.zip

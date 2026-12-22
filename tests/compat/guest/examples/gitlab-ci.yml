@@ -1,20 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-rs-key-lab:
-  tags: [rs-key-lab]
+# Shell executor with rsk-emu, the Python SDK with pytest, and USB/IP access.
+usb:
+  tags: [virtual-usb]
   script:
-    - echo "$LAB_IMAGE" | grep -Eq '@sha256:[0-9a-f]{64}$'
-    - echo "$TEST_IMAGE" | grep -Eq '@sha256:[0-9a-f]{64}$'
-    - docker pull "$LAB_IMAGE"
-    - docker pull "$TEST_IMAGE"
-    - mkdir -p lab-results/files lab-results/runs
-    - |
-      docker save -o tests.tar "$TEST_IMAGE"
-      docker run --pull=never --rm --network none --cap-drop=ALL \
-        -v "$PWD/tests.tar:/tests.tar:ro" \
-        --user "$(id -u):$(id -g)" -v "$PWD/lab-results:/out" \
-        "$LAB_IMAGE" --backend both --out /out/files --results /out/runs run --docker-archive /tests.tar
+    - RSK_EMU_HOME=$(mktemp -d)
+    - export RSK_EMU_HOME
+    - python -m pytest --rskey-backend both --rskey-trace retain-on-failure --rskey-artifacts reports
   artifacts:
-    when: always
-    paths: [lab-results/]
+    when: on_failure
+    paths: [reports/**/trace.zip]

@@ -3,6 +3,8 @@
 
 //! Public commands share one executable and a private control socket per key.
 mod bridge;
+#[cfg(test)]
+mod cli_tests;
 mod control;
 mod engine;
 mod host;

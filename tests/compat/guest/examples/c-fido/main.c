@@ -31,7 +31,7 @@ static void random_hash(unsigned char hash[32])
 
 int main(void)
 {
-    const char *path = getenv("RSK_LAB_HID");
+    const char *path = getenv("RSK_TEST_HID");
     const char *rp = "lab.example";
     unsigned char hash[32];
     const unsigned char user[] = {1};

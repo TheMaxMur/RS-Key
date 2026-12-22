@@ -1,35 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Check CLI argument compatibility and standalone examples."""
+"""Check standalone examples."""
 
 import os
 from pathlib import Path
-import shlex
 import subprocess
-import sys
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(ROOT / "tests/compat/guest"))
-import lab
-
-
-def test_cli_arguments(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    for name in ("tests.tar", "combined.elf", "rsk-emu", "old", "new"):
-        (tmp_path / name).write_bytes(b"\x7fELF")
-    (tmp_path / "channel").mkdir(mode=0o700)
-    for directory in ("fixtures", "exported/native", "clients"):
-        (tmp_path / directory).mkdir(parents=True)
-    fixture = Path(__file__).with_name("fixtures") / "cli-arguments.txt"
-    count = 0
-    for line in fixture.read_text().splitlines():
-        if line and not line.startswith("#"):
-            lab.parse(shlex.split(line))
-            count += 1
-    assert count >= 20
 
 
 def test_standalone_examples_parse():
@@ -42,8 +22,8 @@ def test_standalone_examples_parse():
 
 @pytest.mark.parametrize("failure", ["", "pcsc.tar", "pytest"])
 def test_image_build_requires_installed_examples(tmp_path, failure):
-    workflow = (ROOT / ".github/workflows/lab-image.yml").read_text()
-    program = ROOT / "tests/compat/lab-examples.sh"
+    workflow = (ROOT / ".github/workflows/emulator-image.yml").read_text()
+    program = ROOT / "tests/compat/guest-examples.sh"
     before_push, push, _ = workflow.partition("docker push")
     assert push and str(program.relative_to(ROOT)) in before_push
     assert "rs-key-sdk^dist" in before_push and "[pytest]" in before_push

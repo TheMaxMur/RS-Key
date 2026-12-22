@@ -8,7 +8,7 @@
 }:
 let
   inherit (pkgs) lib;
-  preview = import ./lab-clients.nix { inherit pkgs; };
+  preview = import ./compat-clients.nix { inherit pkgs; };
   libs = with pkgs; [
     openssl
     zlib
@@ -38,19 +38,19 @@ let
   };
   fonts = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
   fixtures = pkgs.runCommand "rs-key-fixtures" { } ''
-    mkdir -p "$out"/{tests,etc/lab}
+    mkdir -p "$out"/{tests,etc/rs-key-tests}
     cp ${../tests/_device.py} "$out/tests/_device.py"
     cp ${../tests/71_oath.py} "$out/tests/71_oath.py"
     cp ${../tests/72_yubico_otp.py} "$out/tests/72_yubico_otp.py"
     ${pkgs.python3}/bin/python ${../tests/compat/fixtures/rfc10073.py} ${rfc} > "$out/tests/rfc10073.json"
-    ln -s ${versions} "$out/etc/lab/versions.json"
+    ln -s ${versions} "$out/etc/rs-key-tests/versions.json"
   '';
   files = pkgs.runCommand "rs-key-clients" { } ''
-    mkdir -p "$out"/{etc/lab/preview,bin}
-    ln -s ${preview.libfido2} "$out/etc/lab/preview/libfido2"
-    ln -s ${preview.openssh} "$out/etc/lab/preview/openssh"
-    ln -s ${pkgs.opensc}/lib/opensc-pkcs11.so "$out/etc/lab/opensc-pkcs11.so"
-    ln -s ${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1 "$out/etc/lab/libpcsclite.so"
+    mkdir -p "$out"/{etc/rs-key-tests/preview,bin}
+    ln -s ${preview.libfido2} "$out/etc/rs-key-tests/preview/libfido2"
+    ln -s ${preview.openssh} "$out/etc/rs-key-tests/preview/openssh"
+    ln -s ${pkgs.opensc}/lib/opensc-pkcs11.so "$out/etc/rs-key-tests/opensc-pkcs11.so"
+    ln -s ${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1 "$out/etc/rs-key-tests/libpcsclite.so"
     ln -s ${pkgs.bash}/bin/bash "$out/bin/sh"
     echo '127.0.0.1 localhost' > "$out/etc/hosts"
     echo 'root:x:0:0:root:/root:/bin/sh
@@ -111,7 +111,7 @@ let
       files
     ];
     extraCommands = ''
-      mkdir -p root tmp var/empty var/tmp run/sshd opt/lab
+      mkdir -p root tmp var/empty var/tmp run/sshd opt/rs-key-tests
       chmod 1777 tmp var/tmp
       chmod 0700 root
     '';

@@ -27,11 +27,11 @@ def skip_onboarding(rskey):
 
 def test_display(rskey):
     source = Path(__file__).with_name("check.py").read_text()
-    with Path(os.environ["LAB_TEST_INPUT"]).open("rb") as stream:
+    with Path(os.environ["RSK_TEST_INPUT"]).open("rb") as stream:
         test_pin = tomllib.load(stream)["login"]
     skip_onboarding(rskey)
-    env = dict(os.environ, RSK_LAB_HID=rskey.wait().hid)
-    env.pop("RSK_LAB_LIVE_HID", None)
+    env = dict(os.environ, RSK_TEST_HID=rskey.wait().hid)
+    env.pop("RSK_TEST_LIVE_HID", None)
     with subprocess.Popen([sys.executable, "-c", source, "uv"], env=env, stdout=subprocess.PIPE) as run:
         try:
             for action in ("save", "hold"):

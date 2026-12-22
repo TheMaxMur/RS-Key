@@ -62,9 +62,9 @@ def exchange(fd, endpoints, seq, kind, payload=b""):
 
 
 def run(applet, deny=False):
-    if os.environ.get("RSK_LAB_BACKEND") not in ("native", "picoem"):
+    if os.environ.get("RSK_TEST_BACKEND") not in ("native", "picoem"):
         raise RuntimeError("run inside an RS-Key Lab guest")
-    with open(os.environ["RSK_LAB_USB"], "rb+", buffering=0) as fd:
+    with open(os.environ["RSK_TEST_USB"], "rb+", buffering=0) as fd:
         number, support, endpoints = interface(fd.read(65536))
         if applet == "button":
             if support != 0:

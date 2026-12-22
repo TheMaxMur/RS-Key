@@ -4,7 +4,7 @@
 import os
 from smartcard.System import readers
 
-name = os.environ["RSK_LAB_READER"]
+name = os.environ["RSK_TEST_READER"]
 reader, = [r for r in readers() if str(r) == name]
 connection = reader.createConnection()
 connection.connect()

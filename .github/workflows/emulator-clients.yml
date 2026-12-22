@@ -6,13 +6,14 @@ name: Emulator and SDK
 on:
   pull_request:
     paths:
-      - ".github/workflows/lab-clients.yml"
+      - ".github/workflows/emulator-clients.yml"
       - "tools/emu/**"
       - "tests/compat/guest/**"
       - "tests/compat/library_check.*"
       - "tools/rs-key-sdk/**"
       - "nix/rs-key-sdk.nix"
-      - "nix/lab*.nix"
+      - "nix/compat*.nix"
+      - "nix/emulator.nix"
       - "flake.nix"
 
 permissions:
@@ -41,7 +42,7 @@ jobs:
             rsk-emu stop --name ci
             trap - EXIT
           done
-          nix develop -c python -m pytest tests/compat/guest/tests/test_host.py -q
+          nix develop -c python -m pytest tests/compat/guest/tests tests/compat/tests tools/rs-key-sdk/python/tests -q
 
   windows:
     runs-on: windows-2025

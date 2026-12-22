@@ -79,7 +79,7 @@ jobs:
         run: |
           nix build .#rs-key-sdk -o sdk
           nix develop -c python -m pytest tests/compat/guest/tests tests/compat/tests tools/rs-key-sdk/python/tests -q \
-            --basetemp="$RUNNER_TEMP/lab-tests"
+            --basetemp="$RUNNER_TEMP/emulator-tests"
 
       - name: Run standalone clients with the installed wheel
         run: |
@@ -104,7 +104,7 @@ jobs:
             docker build -t "rsk-example:$name" "$name"
             docker save -o "$name.tar" "rsk-example:$name"
           done
-          bash "$GITHUB_WORKSPACE/tests/compat/lab-examples.sh"
+          bash "$GITHUB_WORKSPACE/tests/compat/guest-examples.sh"
 
       - name: Push the tested platform image
         env:

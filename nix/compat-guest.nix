@@ -83,7 +83,7 @@ let
             services.timesyncd.enable = false;
             environment.systemPackages = clients;
             systemd.services."serial-getty@${tty}".enable = false;
-            systemd.services.rs-key-lab = {
+            systemd.services.rs-key-tests = {
               wantedBy = [ "multi-user.target" ];
               after = [
                 "network-addresses-eth0.service"
@@ -103,12 +103,12 @@ let
               };
               script = ''
                 set -eu
-                mkdir -p /lab /out
-                mount -t 9p -o trans=virtio,version=9p2000.L,ro input /lab
+                mkdir -p /fixture /out
+                mount -t 9p -o trans=virtio,version=9p2000.L,ro input /fixture
                 mount -t 9p -o trans=virtio,version=9p2000.L output /out
                 export HOME=/root PYTHONDONTWRITEBYTECODE=1
-                export RSK_LAB_PCSCLITE=${pkgs.lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1
-                exec ${pkgs.python3}/bin/python -u /lab/guest.py
+                export RSK_TEST_PCSCLITE=${pkgs.lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1
+                exec ${pkgs.python3}/bin/python -u /fixture/guest.py
               '';
             };
             system.stateVersion = "25.05";
@@ -121,10 +121,10 @@ let
   store = pkgs.callPackage (nixpkgs + "/nixos/lib/make-squashfs.nix") {
     storeContents = [ guest ];
     comp = "zstd -Xcompression-level 3";
-    fileName = "rs-key-lab";
+    fileName = "rs-key-tests";
   };
 in
-pkgs.runCommand "rs-key-lab-guest"
+pkgs.runCommand "rs-key-tests-guest"
   {
     # Kernel parameters reference the guest store inside the filesystem image.
     __structuredAttrs = true;

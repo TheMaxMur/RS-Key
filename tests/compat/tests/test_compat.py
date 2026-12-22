@@ -23,7 +23,7 @@ from scenarios import cards, ccid_direct, signatures
 
 
 def test_image_job_requires_verified_uv_from_each_backend():
-    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/lab-image.yml").read_text()
+    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/emulator-image.yml").read_text()
     before_push, push, _ = workflow.partition("docker push")
     assert push and 'tests/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"' in before_push
 
@@ -140,7 +140,7 @@ def test_picoem_requires_a_real_frame_and_stack_bounds(tmp_path):
 def test_image_smoke_requires_both_clients(monkeypatch, failure):
     import suite
     called = []
-    monkeypatch.setenv("RSK_LAB_READER", "owned")
+    monkeypatch.setenv("RSK_TEST_READER", "owned")
     monkeypatch.setattr(suite.Path, "read_text", lambda self: "{}")
 
     def sign(path, name, *args):

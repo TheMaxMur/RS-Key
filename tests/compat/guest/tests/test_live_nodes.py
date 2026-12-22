@@ -16,7 +16,7 @@ import oci
 
 @pytest.fixture
 def dev(tmp_path, monkeypatch):
-    for key in ("RSK_LAB_HID", "RSK_LAB_USB", "RSK_LAB_OTP_HID"):
+    for key in ("RSK_TEST_HID", "RSK_TEST_USB", "RSK_TEST_OTP_HID"):
         monkeypatch.delenv(key, raising=False)
     root = tmp_path / "dev"
     root.mkdir()
@@ -81,3 +81,13 @@ def test_permissions_precede_publication_and_only_selected_nodes_follow_hotplug(
     live.remove()
     for path in (hid, otp, usb):
         assert not (live.view / Path(path).relative_to(dev)).exists()
+
+
+def test_raw_access_preserves_the_reader_group(monkeypatch):
+    from interfaces import Interfaces
+    nodes = Interfaces(dict(controlled=False))
+    nodes.nodes = dict(RSK_TEST_HID="hid", RSK_TEST_USB="reader")
+    ownership = []
+    monkeypatch.setattr("interfaces.os.chown", lambda *args: ownership.append(args))
+    nodes.grant(dict(uid=1000, gid=1010))
+    assert ownership == [("hid", 1000, 1010), ("reader", 1000, -1)]

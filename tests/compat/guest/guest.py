@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Guest side of one Lab session. The caller owns the test and its verdict."""
+"""Guest side of one compatibility test. The caller owns the test and its verdict."""
 
 from pathlib import Path
 import fcntl
@@ -64,7 +64,7 @@ def prepare_reader(required, hid=None, raw_usb=False):
         wait_permissions(node)
     if required:
         options = {"node": node} if node else {}
-        os.environ["RSK_LAB_READER"] = wait_for_reader(os.environ["RSK_LAB_PCSCLITE"], **options)
+        os.environ["RSK_TEST_READER"] = wait_for_reader(os.environ["RSK_TEST_PCSCLITE"], **options)
 
 
 def detach():
@@ -74,32 +74,11 @@ def detach():
     subprocess.run(["usbip", "detach", "-p", str(port)], check=True)
 
 
-def reattach(number, wait_pcsc, raw_usb):
-    detach()
-    end = time.monotonic() + 60
-    while list(discover("vhci_hcd")):
-        if time.monotonic() >= end:
-            raise TimeoutError("USB/IP detach timed out")
-        time.sleep(0.1)
-    if wait_pcsc:
-        wait_removed(os.environ["RSK_LAB_PCSCLITE"], os.environ.pop("RSK_LAB_READER"))
-    Path(f"/out/reset-{number}").touch()
-    while not Path(f"/out/resume-{number}").exists():
-        time.sleep(0.1)
-    hid = attach(False)
-    prepare_reader(wait_pcsc, hid, raw_usb)
-    path = Path(f"/out/attached-{number}")
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(dict(hid=hid, reader=os.environ.get("RSK_LAB_READER"))))
-    tmp.replace(path)
-    return hid
-
-
 def watch(request, interfaces, hid, controller):
     serial = 0
     while True:
         serial += 1
-        path = Path(f"/lab/op-{serial}")
+        path = Path(f"/fixture/op-{serial}")
         while not path.exists():
             time.sleep(0.1)
         try:
@@ -114,7 +93,7 @@ def watch(request, interfaces, hid, controller):
                         raise TimeoutError("virtual USB detach timed out")
                     time.sleep(0.1)
                 if request["wait_pcsc"]:
-                    wait_removed(os.environ["RSK_LAB_PCSCLITE"], os.environ.pop("RSK_LAB_READER"))
+                    wait_removed(os.environ["RSK_TEST_PCSCLITE"], os.environ.pop("RSK_TEST_READER"))
                 result = {}
             elif action == "connect":
                 hid = attach(request["redir"])
@@ -137,24 +116,16 @@ def watch(request, interfaces, hid, controller):
 
 
 def execute(request, hid, interfaces):
-    os.environ["RSK_LAB_HID"] = hid
-    os.environ["RSK_LAB_BACKEND"] = request["backend"]
-    if request["command"] == "shell":
-        print(f"Virtual key attached on {hid}", flush=True)
-        return subprocess.run(["bash", "-i"]).returncode
+    os.environ["RSK_TEST_HID"] = hid
+    os.environ["RSK_TEST_BACKEND"] = request["backend"]
     with open("/out/stdout", "wb") as out, open("/out/stderr", "wb") as err:
         streams = dict(stdout=out, stderr=err, stdin=subprocess.DEVNULL)
-        if request["command"] == "guest":
-            from handoff import serve
-            return serve(Path("/lab"), Path("/out"))
-        if request["command"] == "run":
-            return oci.run(request, hid, streams, reattach, interfaces)
-        return oci.invoke(request["argv"], streams, 1)
+        return oci.run(request, hid, streams, interfaces)
 
 
 def main():
     try:
-        request = json.loads(Path("/lab/request.json").read_text())
+        request = json.loads(Path("/fixture/request.json").read_text())
         hid = attach(request["redir"])
         prepare_reader(request["wait_pcsc"], hid, request["usb"])
         controller = "xhci_hcd" if request["redir"] else "vhci_hcd"
@@ -172,7 +143,7 @@ def main():
         if request["capture"]:
             # Shutting down the USB host ends picoem's current power-up.
             Path("/out/capture").touch()
-            while not Path("/lab/captured").exists():
+            while not Path("/fixture/captured").exists():
                 time.sleep(0.05)
         result = {"exit": status if status >= 0 else 128 - status}
     except Exception as error:

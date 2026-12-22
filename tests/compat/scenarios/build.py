@@ -9,7 +9,7 @@ import shlex
 import shutil
 import subprocess
 
-PREFIX = Path("/opt/lab")
+PREFIX = Path("/opt/rs-key-tests")
 
 
 def execute(root, *command):
@@ -30,12 +30,12 @@ def build(projects):
     if "libfido2" in projects:
         libs.insert(0, prefix + "/lib")
         tree = prepare("libfido2")
-        execute(tree, "cmake", "-S", ".", "-B", "build-lab",
+        execute(tree, "cmake", "-S", ".", "-B", "build-tests",
                 "-DCMAKE_INSTALL_PREFIX=" + prefix, "-DCMAKE_INSTALL_LIBDIR=lib",
                 "-DCMAKE_INSTALL_RPATH=" + ";".join(libs), "-DUSE_PCSC=OFF",
                 "-DBUILD_STATIC_LIBS=OFF", "-DBUILD_EXAMPLES=OFF", "-DBUILD_TESTS=OFF", "-DBUILD_MANPAGES=OFF")
-        execute(tree, "cmake", "--build", "build-lab", "--parallel", "2")
-        execute(tree, "cmake", "--install", "build-lab")
+        execute(tree, "cmake", "--build", "build-tests", "--parallel", "2")
+        execute(tree, "cmake", "--install", "build-tests")
         os.environ["PKG_CONFIG_PATH"] = prefix + "/lib/pkgconfig:" + os.environ["PKG_CONFIG_PATH"]
         os.environ["CPPFLAGS"] = "-I" + prefix + "/include"
         execute(tree, prefix + "/bin/fido2-token", "-L")
@@ -55,4 +55,4 @@ def build(projects):
             (PREFIX / target).mkdir(parents=True, exist_ok=True)
             shutil.copy2(tree / binary, PREFIX / target / binary)
     os.environ["PATH"] = prefix + "/bin:" + os.environ["PATH"]
-    os.environ["RSK_LAB_PREFIX"] = prefix
+    os.environ["RSK_TEST_PREFIX"] = prefix

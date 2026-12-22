@@ -45,14 +45,14 @@ def run(suite):
     reader = wait_reader()
     if suite == "piv":
         select(reader, PIV_AID)
-        slots = checked("pkcs11-tool", "--module", "/etc/lab/opensc-pkcs11.so", "--list-slots")
+        slots = checked("pkcs11-tool", "--module", "/etc/rs-key-tests/opensc-pkcs11.so", "--list-slots")
         require(b"RS-Key" in slots, "OpenSC found no RS-Key slot")
         return {"selected": True, "pkcs11": True}
     if suite == "openpgp":
         select(reader, "d27600012401")
         home = Path("/root/.gnupg")
         home.mkdir(mode=0o700, exist_ok=True)
-        (home / "scdaemon.conf").write_text("disable-ccid\npcsc-driver /etc/lab/libpcsclite.so\n")
+        (home / "scdaemon.conf").write_text("disable-ccid\npcsc-driver /etc/rs-key-tests/libpcsclite.so\n")
         try:
             status = checked("gpg", "--card-status")
             require(b"OpenPGP" in status, "GnuPG did not identify an OpenPGP card")

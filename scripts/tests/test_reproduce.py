@@ -113,7 +113,7 @@ def test_rows_removal_a_deleted_claim_leaves_the_gate_scripts_unrecognised(tree)
     assert "a shape no claim here recognises" in out
 
 
-def test_only_the_lab_host_tests_are_in_the_gate(tree):
+def test_only_the_guest_host_tests_are_in_the_gate(tree):
     line = next(row for row in (tree / SCRIPT).read_text().splitlines()
                 if "-m pytest tests/compat/guest/tests" in row)
     edit(tree, line, "")

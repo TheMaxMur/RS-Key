@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 
-FONT = Path(os.environ["RSK_LAB_FONT"]) if "RSK_LAB_FONT" in os.environ else (
+FONT = Path(os.environ["RSK_TEST_FONT"]) if "RSK_TEST_FONT" in os.environ else (
     Path(__file__).resolve().parents[3] / "third_party/ibm-plex/font_data.rs")
 
 WIDTH, HEIGHT = 240, 320

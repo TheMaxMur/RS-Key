@@ -50,9 +50,28 @@ inspect the CPU or reuse the same test flash with two different builds.
 The image workflow runs `bash tests/compat/smoke.sh tests.tar`.
 Each transport must pass registration, assertion verification and PIV
 SELECT on both backends. It runs the client PIN matrix separately.
-It also builds each example Dockerfile and runs `lab-examples.sh` with
-the installed wheel. The older session and SDK unit tests under `guest/`
-and `legacy_sdk/` still cover the historical contracts.
+It also builds each example Dockerfile and runs `guest-examples.sh` with
+the installed wheel. A VM boots once per invocation. It receives a read-only
+image archive and the explicitly selected input files. The application
+runner owns parameterization, retries and assertions.
+
+## Regression coverage after the Lab migration
+
+| Earlier scenario | Current entry point | Evidence required |
+|---|---|---|
+| Command examples, invalid flag combinations | `rsk-emu` parser and executable | `app/cli_tests.rs` and `tools/emu/tests/owner.rs` check parsing, help, rejected combinations and startup without a desktop. |
+| Host attachment, button, panel, profiles, provisioning | `start`, `doctor`, `prepare`, `profile`, Control API v1 | Owner tests and installed SDK checks cover locked state, stale requests, input handoff and independent copies. The ELF display test reads the real framebuffer. |
+| Old Python session, asyncio and Node clients | `Library`, `Emulator`, `Device` | Python SDK tests, `node/tests/sdk.mjs` and the shared library checks exercise ownership, bounded waits, failure, cancellation and fresh state per attempt. |
+| Session recording and retry | `--record`, pytest and Playwright fixtures | Rust report tests and SDK tests check filtered events, interrupted recordings, links to attempts and retained failure reports. |
+| USB/IP, usbredir and smart cards | `smoke.sh`, `uv_check.py` | The guest selects the matching HID and reader. Each transport must complete registration, signed login and PIV SELECT. |
+| Reconnect while waiting, cancel, stale input | `guest/examples/sdk` with `usb_check.run` | A replaced request is refused, fresh requests work and cancellation reaps the VM. |
+| Guest result, permissions, hotplug and file boundaries | `guest/tests/test_guest.py` and `test_live_nodes.py` | Reject a lost VM even after exit zero, ambiguous readers, symlink exports and stale device nodes. |
+| Upgrades, stack and panel capture | `check.py` with `rsk-emu raw` | Reopen one test store with two builds, collect watermarks or pixels before shutting down the guest. |
+
+The old image wrapper, interactive guest shell and project command runner
+have been retired. The guest scripts are private test fixtures. Variables
+under `RSK_TEST_*` belong to this suite. Consumers obtain the selected HID
+and reader from device status.
 
 The controller saves report.json and junit.xml. The reader also accepts
 Lab 1.x reports.

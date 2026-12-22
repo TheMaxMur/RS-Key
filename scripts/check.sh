@@ -785,7 +785,7 @@ run "pytest (tools/rsk)"       python -m pytest tools/rsk -q \
 run "pytest (tests/interop)"   python -m pytest tests/interop -q \
   --basetemp="$GATE_PYTEST_TMP/interop" "${GATE_PYTEST_KEEP[@]}"
 run "pytest (tests/compat/guest)"       python -m pytest tests/compat/guest/tests tests/compat/tests tools/rs-key-sdk/python/tests -q \
-  --basetemp="$GATE_PYTEST_TMP/lab" "${GATE_PYTEST_KEEP[@]}"
+  --basetemp="$GATE_PYTEST_TMP/compat" "${GATE_PYTEST_KEEP[@]}"
 run "betterleaks (history)"    betterleaks git --config .betterleaks.toml --redact --no-banner
 
 echo

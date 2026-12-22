@@ -23,6 +23,37 @@ from link import GuestUSB, read_reply
 from vm import launch
 
 
+def copy_source(source, destination):
+    # Avoid exposing Git history, local build output or symlink targets.
+    if source.resolve() in destination.resolve().parents:
+        raise ValueError("the source tree contains the guest temporary directory")
+    destination.mkdir()
+    for path in source.iterdir():
+        if path.name in (".git", "build", "target", ".env") or path.is_symlink():
+            continue
+        if path.is_dir():
+            copy_source(path, destination / path.name)
+        elif path.is_file():
+            shutil.copy(path, destination / path.name)
+
+
+def export_files(source, target):
+    if source.is_symlink() or not source.is_dir():
+        raise RuntimeError("invalid guest output directory")
+    for path in source.iterdir():
+        if path.is_symlink():
+            raise RuntimeError("refusing link in exported artifacts")
+        dest = target / path.name
+        if path.is_dir():
+            dest.mkdir()
+            export_files(path, dest)
+        elif path.is_file():
+            with path.open("rb") as src, dest.open("xb") as dst:
+                shutil.copyfileobj(src, dst)
+        else:
+            raise RuntimeError("expected regular artifact files")
+
+
 def reconnect(vm, key, work):
     bus = GuestUSB(SimpleNamespace(work=work, redir=True, finished=threading.Event()))
     old = key.wait_for_touch(timeout=120)
@@ -42,20 +73,16 @@ def reconnect(vm, key, work):
 @contextmanager
 def instrumented(resources, work, backend, transport, fixture):
     # Stack watermarks and firmware migration need raw access to the board.
-    from device import Device, check_image, storage
+    from board import Board, check_image, storage
 
     executable = shutil.which("rsk-emu")
     if not executable:
         raise RuntimeError("install rsk-emu on PATH")
     if fixture.image:
         check_image(fixture.image)
-    options = SimpleNamespace(usbredir=None, transport=transport, manual=False, repeat=1,
-                              stack=fixture.suite == "stack", panel=fixture.suite == "display",
-                              image=fixture.image, emulator=fixture.emulator, touch_delay=None,
-                              wait_pcsc=False)
     state = fixture.state or work / "state"
     with storage(state):
-        board = Device(dict(resources, emu=executable), backend, options, work, state)
+        board = Board(dict(resources, emu=executable), backend, transport, fixture, work, state)
         with board.running(420):
             yield board
 
@@ -82,10 +109,10 @@ def run(image, backend, transport, argv=(), *, name=None, library=None, source=N
         for file in ("guest.py", "oci.py", "reader.py", "interfaces.py"):
             shutil.copyfile(FIXTURE / file, incoming / file)
         if source:
-            shutil.copytree(source, incoming / "source")
+            copy_source(source, incoming / "source")
         shutil.copyfile(image, incoming / "image.tar")
         capture = fixture is not None and fixture.suite in ("stack", "display")
-        request = dict(command="run", argv=list(argv), repeat=1, backend=backend,
+        request = dict(argv=list(argv), backend=backend,
                        redir=redir, export=bool(export), input=bool(source),
                        transport="docker-archive" if docker else "oci-archive",
                        wait_pcsc=pcsc, controlled=manual, otp_hid=otp, usb=False, capture=capture)
@@ -132,6 +159,8 @@ def run(image, backend, transport, argv=(), *, name=None, library=None, source=N
         if not (output / "result.json").exists():
             raise RuntimeError((work / "console").read_bytes()[-2048:])
         result = read_reply(output / "result.json")
+        if not isinstance(result, dict) or "error" in result:
+            raise RuntimeError("guest failed", result)
         status = result.get("exit")
         if type(status) is not int or not 0 <= status <= 255:
             raise RuntimeError("invalid guest exit status")
@@ -139,7 +168,8 @@ def run(image, backend, transport, argv=(), *, name=None, library=None, source=N
             err = output / "stderr"
             raise RuntimeError(result, err.read_bytes()[-2048:] if err.exists() else b"")
         if export:
-            shutil.copytree(output / "files", export)
+            export.mkdir()
+            export_files(output / "files", export)
         print(backend, transport, Path(image).name, *argv, f"exit={status}", flush=True)
         return SimpleNamespace(backend=backend, transport=transport, round=1, code=status,
                                seconds=time.monotonic() - start, stdout=(output / "stdout").read_bytes())

@@ -8,7 +8,7 @@ import time
 from fido2.ctap2 import Ctap2
 from fido2.hid import open_device
 
-path = os.environ["RSK_LAB_LIVE_HID"]
+path = os.environ["RSK_TEST_LIVE_HID"]
 try:
     with open_device(path) as old:
         Ctap2(old).make_credential(os.urandom(32), {"id": "lab.example"}, {"id": b"1"},
