@@ -480,23 +480,37 @@ fn context(v: &Value) -> String {
     .collect::<Vec<_>>()
     .join("   ")
 }
+fn request_field(ui: &mut Ui, name: &str, value: &str) {
+    ui.horizontal_top(|ui| {
+        let (area, _) = ui.allocate_exact_size(vec2(144., 20.), egui::Sense::hover());
+        label(ui, area, name, small(), SUB);
+        ui.add(egui::Label::new(egui::RichText::new(value.trim()).font(mono()).color(INK)).wrap());
+    });
+}
 fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
     let mut inner = child(ui, ("detail", full, v["seq"].as_u64()), inset(r, 16.));
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(&mut inner, |ui| {
             ui.add_space(10.);
-            let head = band(ui, 22.);
-            label(
-                ui,
-                head,
-                number(&v["event"]),
-                egui::FontId::monospace(if full { 16. } else { 14. }),
-                INK,
-            );
+            let title = request_title(v).unwrap_or_else(|| number(&v["event"]));
+            let font = egui::FontId::monospace(if full { 16. } else { 14. });
+            ui.add(egui::Label::new(egui::RichText::new(title).font(font).color(INK)).wrap());
             let category = category(v);
             let meta = band(ui, 26.);
-            let sub = if full {
+            let sub = if v["event"] == "usb-request" {
+                let mut parts = vec![category.to_owned()];
+                if !full {
+                    parts.insert(0, format!("{} ms", number(&v["ms"])));
+                }
+                if let Some(ep) = v["endpoint"].as_u64() {
+                    parts.push(format!("USB OUT {ep}"));
+                }
+                if let Some(bytes) = v["length"].as_u64() {
+                    parts.push(format!("{bytes} bytes"));
+                }
+                parts.join("   ·   ")
+            } else if full {
                 format!("{category}   ·   {}", context(v))
                     .trim_end_matches([' ', '·'])
                     .to_owned()
@@ -511,7 +525,6 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
             ui.add_space(8.);
             if v["event"] == "usb-request" {
                 let operation = v["operation"].as_str().unwrap_or("USB request");
-                ui.strong(request_title(v).unwrap_or_else(|| operation.to_owned()));
                 if let Some(reason) = match operation {
                     "MakeCredential" => Some("Register a new credential for this relying party."),
                     "GetAssertion" => Some("Sign a challenge with an existing credential."),
@@ -522,10 +535,17 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
                     "GetNextAssertion" => Some("Continue listing matching credentials."),
                     "SELECT" => Some("Select a smart card application or file."),
                     "VERIFY" => Some("Verify a reference value such as a card PIN."),
+                    "GET DATA" => Some("Read the requested data object from the card."),
+                    "GENERAL AUTHENTICATE" => {
+                        Some("Perform a cryptographic operation with the selected PIV key.")
+                    }
+                    "CALCULATE" => Some("Request a code for one OATH credential."),
+                    "CALCULATE ALL" => Some("Request codes for all available OATH credentials."),
                     "Reset" => Some("Request a factory reset of the authenticator."),
                     _ => None,
                 } {
                     ui.label(reason);
+                    ui.add_space(8.);
                 }
                 if let Some(algs) = v["algorithms"].as_array() {
                     let names = algs
@@ -540,18 +560,15 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
                         })
                         .collect::<Vec<_>>()
                         .join(", ");
-                    ui.label(format!("Requested algorithms    {names}"));
+                    request_field(ui, "Requested algorithms", &names);
                 }
-                for (field, label) in [
-                    ("protocol", "Protocol"),
+                for (field, name) in [
                     ("rp_id", "Relying party"),
-                    ("length", "Payload bytes"),
-                    ("endpoint", "USB OUT endpoint"),
                     ("header", "CLA INS P1 P2"),
                     ("malformed", "Invalid APDU length"),
                     ("aid", "Requested AID"),
                     ("nc", "Command data bytes"),
-                    ("ne", "Expected response bytes"),
+                    ("ne", "Response limit (bytes)"),
                     (
                         "slot",
                         if v["applet"] == "OTP" {
@@ -577,10 +594,13 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
                         },
                     ),
                 ] {
-                    if !v[field].is_null() {
-                        ui.label(format!("{label}    {}", number(&v[field])));
+                    if field == "ne" && v[field] == 0 {
+                        request_field(ui, name, "Unspecified");
+                    } else if !v[field].is_null() {
+                        request_field(ui, name, &number(&v[field]));
                     }
                 }
+                ui.add_space(6.);
                 if let Some(raw) = v["raw"].as_str() {
                     ui.collapsing("Raw · hex", |ui| {
                         ui.label(if v["protocol"] == "CCID" {

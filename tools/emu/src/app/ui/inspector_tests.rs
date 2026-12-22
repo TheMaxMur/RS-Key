@@ -75,7 +75,7 @@ fn live_request_keeps_the_decoded_fields_beside_masked_bytes_at_both_sizes() {
     let mut view = Inspector::live(&json!({"session":"a"}));
     view.append(&[
         json!({"session":"a","seq":1,"ms":3,"event":"usb-request",
-        "protocol":"CTAPHID","operation":"MakeCredential","rp_id":"virtual.example",
+        "protocol":"CTAPHID","operation":"MakeCredential","rp_id":"virtual.example","endpoint":1,"length":83,
         "raw":"90 01 ** ","masked":true,"algorithms":[-7],"extensions":["credProtect"]}),
         json!({"session":"a","seq":2,"ms":4,"event":"waiting"}),
     ])
@@ -108,6 +108,7 @@ fn live_request_keeps_the_decoded_fields_beside_masked_bytes_at_both_sizes() {
             .join(" ");
         for field in [
             "MakeCredential",
+            "CTAPHID   ·   USB OUT 1   ·   83 bytes",
             "virtual.example",
             "ES256",
             "credProtect",
@@ -115,6 +116,11 @@ fn live_request_keeps_the_decoded_fields_beside_masked_bytes_at_both_sizes() {
         ] {
             assert!(text.contains(field), "{field} at {width}: {text}");
         }
+        assert_eq!(
+            text.matches("MakeCredential").count(),
+            2,
+            "one row and one heading: {text}"
+        );
         assert!(!text.contains("90 01"), "hex starts collapsed");
     }
 }
