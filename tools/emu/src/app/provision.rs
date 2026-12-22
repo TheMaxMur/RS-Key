@@ -13,7 +13,7 @@ mod fido;
 
 fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Result<()> {
     let fido = b.settings.get("fido").is_some();
-    let card_settings = ["piv", "openpgp", "oath"]
+    let card_settings = ["piv", "openpgp", "oath", "led", "otp", "management"]
         .iter()
         .any(|k| b.settings.get(*k).is_some());
     let card =
@@ -46,7 +46,10 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
         .env_remove("RSK_EMU_BUTTON")
         .env_remove("RSK_EMU_TYPE_OTP")
         .env_remove("RSK_EMU_USB_PROFILE");
-    let button = !b.display && b.image.is_some() && !verify && b.phy != rsk_phy::PhyData::default();
+    let button = !b.display
+        && b.image.is_some()
+        && !verify
+        && (card_settings || b.phy != rsk_phy::PhyData::default());
     if button {
         command.arg("--touch");
     }

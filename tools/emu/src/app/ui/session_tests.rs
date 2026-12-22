@@ -100,3 +100,12 @@ fn rgb565_has_no_channel_swap_or_lost_low_bits() {
         ]
     );
 }
+
+#[test]
+fn failed_worker_still_has_a_restart_action_and_is_not_starting() {
+    let mut device = Device::new("recover".into());
+    device.status = json!({"process":true,"fault":true,"actions":["power-cycle","stop"]});
+    assert!(matches!(device.state(), State::Unavailable));
+    assert!(device.can("power-cycle"));
+    assert!(!device.can("press"));
+}

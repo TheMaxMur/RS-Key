@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
+mod catalog;
 mod dialogs;
 mod diff;
 mod editor;
+mod features;
 mod form;
 mod hardware;
 mod inspector;
@@ -37,7 +39,7 @@ pub fn open(key: Option<NewKey>, path: Option<PathBuf>) -> Result<()> {
     )
     .map_err(|e| anyhow::anyhow!("{e}"))
 }
-fn defaults() -> NewKey {
+pub(super) fn defaults() -> NewKey {
     match Cli::parse_from(["rsk-emu", "start"]).cmd {
         Some(Cmd::Start(k)) => k,
         _ => unreachable!(),
@@ -93,12 +95,14 @@ fn warning(ui: &mut Ui, r: Rect, message: &str) {
 enum Page {
     #[default]
     New,
+    Library,
     Key(PathBuf),
     Report,
 }
 #[derive(Default)]
 struct Desktop {
     page: Page,
+    library: catalog::Browser,
     devices: BTreeMap<PathBuf, Device>,
     last: Option<PathBuf>,
     draft: form::Draft,
@@ -111,11 +115,16 @@ struct Desktop {
     next: Option<Instant>,
 }
 impl Desktop {
-    fn new(key: NewKey, initial: Option<PathBuf>) -> Self {
+    fn new(mut key: NewKey, initial: Option<PathBuf>) -> Self {
+        let selected = key.device.take();
         let mut desk = Self {
             draft: form::Draft::from(key),
             ..Default::default()
         };
+        if let Some(id) = selected {
+            desk.page = Page::Library;
+            desk.library.selected = id;
+        }
         if let Some(p) = initial {
             desk.select(p)
         }
@@ -209,11 +218,14 @@ impl Desktop {
         }
         icon(ui, open.left_center() + vec2(20., 0.), Icon::Folder, SUB);
         label(ui, rest(open, 36.), "Open recording", body(), SUB);
-        let h = inset(row(r, 94., 36.), 16.);
+        if button(ui, row(actions, 90., 32.), "Library", Icon::Folder).clicked() {
+            self.page = Page::Library;
+        }
+        let h = inset(row(r, 126., 36.), 16.);
         label(ui, h, "Devices", small(), SUB);
         right(ui, h, &self.devices.len().to_string(), MUTED);
         let mut chosen = None;
-        let mut list = child(ui, "keys", row(r, 130., r.height() - 236.));
+        let mut list = child(ui, "keys", row(r, 162., r.height() - 268.));
         egui::ScrollArea::vertical().show(&mut list, |ui| {
             for (p, d) in &self.devices {
                 let r = band(ui, 54.);
@@ -302,6 +314,15 @@ impl Desktop {
         self.sidebar(ui, cell(main, 0., width));
         let content = rest(main, width);
         match &self.page {
+            Page::Library => {
+                let mut area = child(ui, "library", inset(content.shrink(16.), 8.));
+                if let Some(p) = egui::ScrollArea::vertical()
+                    .show(&mut area, |ui| self.library.show(ui))
+                    .inner
+                {
+                    self.select(p)
+                }
+            }
             Page::New => {
                 if self.draft.show(ui, content, &self.doctor) {
                     if let Some(p) = self.last.clone() {

@@ -20,6 +20,7 @@ impl Labless {
             .env_remove("DISPLAY")
             .env_remove("WAYLAND_DISPLAY")
             .env("XDG_RUNTIME_DIR", self.0.path())
+            .env("RSK_EMU_HOME", self.0.path().join("lib"))
             .args(args)
             .output()
             .unwrap()
@@ -382,6 +383,7 @@ fn a_named_owner_can_restart_after_a_crash_without_stealing_a_live_name() {
     let mut child = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
         .current_dir(app.0.path())
         .env("XDG_RUNTIME_DIR", app.0.path())
+        .env("RSK_EMU_HOME", app.0.path().join("lib"))
         .args(["serve", "--name", "one", "--export-only"])
         .stdout(Stdio::piped())
         .spawn()
@@ -669,6 +671,7 @@ fn failed_snapshot_copy_keeps_the_current_key_available() {
     let out = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
         .current_dir(app.0.path())
         .env("XDG_RUNTIME_DIR", app.0.path())
+        .env("RSK_EMU_HOME", app.0.path().join("lib"))
         .env("TMPDIR", &scratch)
         .args(["start", "--name", "one", "--export-only", "--offline"])
         .output()
@@ -790,4 +793,56 @@ fn display_gui_refresh_does_not_invalidate_an_sdk_frame() {
     let part = read(false, 32768, id);
     assert_eq!(part["result"]["frame"], *id, "{}", part["error"]);
     assert_eq!(read(true, 32768, id)["error"]["code"], "stale");
+}
+
+#[test]
+fn named_snapshot_outlives_the_device_and_clones_keep_independent_state() {
+    let app = Labless::new();
+    app.ok(&["create", "personal"]);
+    app.ok(&["snapshot", "create", "personal", "registered"]);
+    app.ok(&["delete", "personal", "--yes"]);
+    let snap = app.ok(&["snapshot", "describe", "registered", "after enrollment"]);
+    let renamed = app.ok(&["snapshot", "rename", "registered", "ready"]);
+    assert_eq!(renamed["id"], snap["id"]);
+    assert_eq!(renamed["description"], "after enrollment");
+    assert_eq!(renamed["hashes"], snap["hashes"]);
+    app.ok(&["create", "trial", "--snapshot", "ready"]);
+    app.ok(&["clone", "trial", "second"]);
+    app.fails(&["restore", "trial", "--snapshot", "ready"], "confirm");
+    let restored = app.ok(&["restore", "trial", "--snapshot", "ready", "--yes"]);
+    assert!(restored["backup"]["name"].is_string());
+    app.ok(&["export", "ready", "--snapshot", "--output", "state.rsk"]);
+    app.ok(&["snapshot", "delete", "ready", "--yes"]);
+    app.ok(&["import", "state.rsk", "copy"]);
+    let state = app.ok(&["snapshot", "show", "copy"]);
+    let dir = app
+        .0
+        .path()
+        .join("lib/snapshots")
+        .join(state["id"].as_str().unwrap())
+        .join(state["generation"].as_str().unwrap());
+    std::fs::write(dir.join("native.store"), b"broken").unwrap();
+    app.fails(&["create", "wrong", "--snapshot", "copy"], "integrity");
+    assert_eq!(app.ok(&["list"]).as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn provisioning_reopens_led_slots_and_application_mask() {
+    let app = Labless::new();
+    let profile = r#"version = 1
+[led]
+brightness = 50
+[otp]
+slot1 = "3132333435363738393031323334353637383930"
+[management]
+enabled = ["fido","otp","piv"]
+"#;
+    std::fs::write(app.0.path().join("setup.toml"), profile).unwrap();
+    app.ok(&["create", "configured", "--profile", "setup.toml"]);
+    std::fs::write(
+        app.0.path().join("setup.toml"),
+        profile.replace("50", "256"),
+    )
+    .unwrap();
+    app.fails(&["profile", "validate", "setup.toml"], "brightness");
 }

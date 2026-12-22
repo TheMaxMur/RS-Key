@@ -47,6 +47,17 @@ fn toolbar(ui: &mut Ui, d: &mut Device, r: Rect) {
         let menu = cell(row(r, 24., 32.), x - 96., 96.);
         let res = button(ui, menu, "Actions", Icon::More);
         egui::Popup::menu(&res).show(|ui| {
+            if let Some(controller) = d.status["controller"].as_str() {
+                ui.label(format!("Input held by {controller}"));
+                if ui.button("Take control").clicked() {
+                    d.send(ui.ctx(), "Taking control", json!({"action":"take-control"}));
+                    ui.close();
+                }
+            }
+            if d.status["paused"] == true && ui.button("Resume").clicked() {
+                d.send(ui.ctx(), "Resuming", json!({"action":"resume"}));
+                ui.close();
+            }
             for item in [Destructive::Restore, Destructive::Stop] {
                 let (name, op) = item.action();
                 if session::enabled(&d.status, op)

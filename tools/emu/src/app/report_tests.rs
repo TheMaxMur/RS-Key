@@ -93,3 +93,39 @@ fn wait_times_skip_partial_intervals_and_count_paired_prompts_once() {
         json!({"median":10,"p95":19,"max":20,"n":20})
     );
 }
+
+#[test]
+fn live_request_details_stay_out_of_checkpoints_and_final_archives() {
+    use std::io::Read;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record =
+        Recording::new(tmp.path(), "test", &json!({"backend":"native"}), "usbip").unwrap();
+    let dir = record.directory.clone();
+    record.add(&json!({"event":"usb-request","operation":"MakeCredential",
+        "protocol":"CTAPHID","length":120,"rp_id":"private-site.example","raw":"private-hex",
+        "pin":"private-pin","puk":"private-puk","slot1":"private-seed",
+        "channel":"private-channel","header":"private-header","user":"private-user",
+        "extensions":["private-extension"],"algorithms":["private-algorithm"]}));
+    let verify = || {
+        for name in ["index.html", "report.json"] {
+            let text = fs::read_to_string(dir.join(name)).unwrap();
+            assert!(!text.contains("private-"), "{name}");
+            assert!(text.contains("MakeCredential"), "{name}");
+        }
+        let mut archive =
+            zip::ZipArchive::new(fs::File::open(dir.join("trace.zip")).unwrap()).unwrap();
+        assert_eq!(archive.len(), 3);
+        for i in 0..archive.len() {
+            let mut item = archive.by_index(i).unwrap();
+            let mut content = String::new();
+            item.read_to_string(&mut content).unwrap();
+            assert!(!content.contains("private-"));
+        }
+    };
+    record.save(false).unwrap();
+    verify();
+    record.finish(false).unwrap();
+    verify();
+    assert_eq!(load(&dir).unwrap()["complete"], false);
+}

@@ -214,6 +214,12 @@ impl UrbSink for Port {
         self.event("attached");
     }
     fn submit(&mut self, urb: Urb) {
+        if !urb.dir_in && urb.ep != 0 && !urb.out.is_empty() && urb.out.len() <= 16_384 {
+            use base64::{Engine as _, engine::general_purpose::STANDARD};
+            let _ = self
+                .events
+                .try_send(json!({"ep":urb.ep,"out":STANDARD.encode(&urb.out)}).to_string());
+        }
         self.write(Request::Submit(urb))
     }
     fn unlink(&mut self, id: u32) -> bool {

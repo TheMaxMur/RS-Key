@@ -78,6 +78,20 @@ impl Inspector {
                 self.rows.back().filter(|_| gap == 0),
                 u128::from(row["ms"].as_u64().unwrap_or(0)),
             );
+            if row["event"] == "usb-request" {
+                for k in [
+                    "raw",
+                    "rp_id",
+                    "header",
+                    "masked",
+                    "command",
+                    "channel",
+                    "algorithms",
+                    "extensions",
+                ] {
+                    item[k] = row[k].clone();
+                }
+            }
             if gap > 0 || self.cursor == 0 {
                 item["before"] = Value::Null;
                 if gap > 0 {
@@ -112,10 +126,21 @@ impl Inspector {
             .filter_map(|(i, row)| {
                 let kind = category(row);
                 let found = needle.is_empty()
-                    || ["event", "request", "iteration", "kind", "purpose"]
-                        .iter()
-                        .filter_map(|key| row.get(key))
-                        .any(|v| v.to_string().to_ascii_lowercase().contains(&needle));
+                    || [
+                        "event",
+                        "request",
+                        "iteration",
+                        "kind",
+                        "purpose",
+                        "rp_id",
+                        "algorithms",
+                        "extensions",
+                        "operation",
+                        "protocol",
+                    ]
+                    .iter()
+                    .filter_map(|key| row.get(key))
+                    .any(|v| v.to_string().to_ascii_lowercase().contains(&needle));
                 (found && self.category.is_none_or(|k| k == kind)).then_some(i)
             })
             .collect();
@@ -216,9 +241,36 @@ impl Inspector {
         let r = inset(row(r, 8., 28.), 12.);
         if end > 0 {
             ui.place(
-                cell(r, 0., r.width() - 149.),
+                cell(r, 0., (r.width() - 237.).max(20.)),
                 egui::Slider::new(&mut next, 0..=end).show_value(false),
             );
+        }
+        for (x, label, forward) in [(228., "‹ !", false), (186., "! ›", true)] {
+            if button(ui, cell(r, r.width() - x, 36.), label, Icon::None)
+                .on_hover_text(if forward {
+                    "Next error"
+                } else {
+                    "Previous error"
+                })
+                .clicked()
+            {
+                let errors = self
+                    .indices
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, idx)| {
+                        let e = self.rows[**idx]["event"].as_str().unwrap_or_default();
+                        e.ends_with("failed")
+                            || matches!(e, "timeout" | "denied" | "cancelled" | "usb-lost")
+                    })
+                    .map(|(i, _)| i);
+                next = if forward {
+                    errors.into_iter().find(|i| *i > pos)
+                } else {
+                    errors.rev().find(|i| *i < pos)
+                }
+                .unwrap_or(pos);
+            }
         }
         for (x, w, name, to) in [
             (138., 76., "Previous", pos.saturating_sub(1)),
@@ -412,15 +464,22 @@ fn number(v: &Value) -> String {
     metadata::value(v)
 }
 fn context(v: &Value) -> String {
-    ["kind", "purpose", "request", "iteration"]
-        .iter()
-        .filter_map(|k| {
-            v.get(k)
-                .filter(|v| !v.is_null())
-                .map(|v| format!("{k} {}", number(v)))
-        })
-        .collect::<Vec<_>>()
-        .join("   ")
+    [
+        "operation",
+        "rp_id",
+        "kind",
+        "purpose",
+        "request",
+        "iteration",
+    ]
+    .iter()
+    .filter_map(|k| {
+        v.get(k)
+            .filter(|v| !v.is_null())
+            .map(|v| format!("{k} {}", number(v)))
+    })
+    .collect::<Vec<_>>()
+    .join("   ")
 }
 fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
     let mut inner = child(ui, ("detail", full, v["seq"].as_u64()), inset(r, 16.));
@@ -451,6 +510,85 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
             ui.add_space(6.);
             ui.separator();
             ui.add_space(8.);
+            if v["event"] == "usb-request" {
+                let operation = v["operation"].as_str().unwrap_or("USB request");
+                ui.strong(operation);
+                if let Some(reason) = match operation {
+                    "MakeCredential" => Some("Register a new credential for this relying party."),
+                    "GetAssertion" => Some("Sign a challenge with an existing credential."),
+                    "GetInfo" => Some("Read the key’s capabilities and supported options."),
+                    "ClientPIN" => {
+                        Some("Negotiate or use PIN verification. The payload is private.")
+                    }
+                    "GetNextAssertion" => Some("Continue listing matching credentials."),
+                    "SELECT" => Some("Select a smart card application or file."),
+                    "VERIFY" => Some("Verify a reference value such as a card PIN."),
+                    "Reset" => Some("Request a factory reset of the authenticator."),
+                    _ => None,
+                } {
+                    ui.label(reason);
+                }
+                if let Some(algs) = v["algorithms"].as_array() {
+                    let names = algs
+                        .iter()
+                        .map(|n| match n.as_i64() {
+                            Some(-7) => "ES256 (−7)".into(),
+                            Some(-8) => "EdDSA (−8)".into(),
+                            Some(-257) => "RS256 (−257)".into(),
+                            Some(-35) => "ES384 (−35)".into(),
+                            Some(-36) => "ES512 (−36)".into(),
+                            _ => format!("COSE {n}"),
+                        })
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    ui.label(format!("Requested algorithms    {names}"));
+                }
+                for (field, label) in [
+                    ("protocol", "Protocol"),
+                    ("rp_id", "Relying party"),
+                    ("length", "Payload bytes"),
+                    ("endpoint", "USB OUT endpoint"),
+                    ("header", "CLA INS P1 P2"),
+                    ("channel", "Channel"),
+                    ("rk", "Discoverable credential"),
+                    ("up", "User presence"),
+                    ("uv", "User verification"),
+                    ("extensions", "Extensions"),
+                    (
+                        "credential_count",
+                        if operation == "MakeCredential" {
+                            "Excluded credentials"
+                        } else {
+                            "Allowed credentials"
+                        },
+                    ),
+                ] {
+                    if !v[field].is_null() {
+                        ui.label(format!("{label}    {}", number(&v[field])));
+                    }
+                }
+                if let Some(raw) = v["raw"].as_str() {
+                    ui.collapsing("Raw · hex", |ui| {
+                        ui.label(if v["protocol"] == "CCID" {
+                            "CCID message"
+                        } else {
+                            "CTAPHID command and assembled payload"
+                        });
+                        if v["masked"] == true {
+                            ui.label("Sensitive or unsupported payload omitted.");
+                        }
+                        for line in raw.as_bytes().chunks(36) {
+                            ui.monospace(String::from_utf8_lossy(line));
+                        }
+                        if ui.button("Copy hex").clicked() {
+                            ui.ctx().copy_text(raw.into());
+                        }
+                    });
+                } else {
+                    ui.label("Raw bytes available in live sessions only.");
+                }
+                ui.separator();
+            }
             diff::changes(ui, v);
             if full {
                 ui.add_space(14.);
@@ -462,6 +600,8 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
 }
 fn category(v: &Value) -> &'static str {
     match v["event"].as_str().unwrap_or_default() {
+        "usb-request" if v["protocol"] == "CCID" => "CCID",
+        "usb-request" => "CTAPHID",
         s if s.starts_with("cycle-") => "Test",
         s if s.starts_with("prompt") => "Presence",
         "connected" | "disconnected" | "usb-attached" | "usb-detached" | "exported"
@@ -498,7 +638,15 @@ fn event_row(ui: &Ui, r: Rect, v: Option<&Value>) {
             MUTED,
         );
         right(ui, time, &number(&v["ms"]), SUB);
-        label(ui, event, number(&v["event"]), mono(), INK);
+        label(
+            ui,
+            event,
+            v["operation"]
+                .as_str()
+                .map_or_else(|| number(&v["event"]), str::to_owned),
+            mono(),
+            INK,
+        );
         if wide {
             let name = category(v);
             right(ui, r, name, tint(name));
@@ -528,7 +676,7 @@ pub(super) fn events(
         let after = cursor.max(limit.saturating_sub(128));
         let page = ipc::request(
             address,
-            json!({"action":"events","session":session,"after":after}),
+            json!({"action":"events","session":session,"after":after,"local_details":true}),
         )?;
         let items = page.as_array().context("invalid timeline")?;
         let Some(last) = items.last() else { break };

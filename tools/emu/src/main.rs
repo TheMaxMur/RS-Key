@@ -373,7 +373,9 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
         die("--inspect-port inspects a firmware image — add --image");
     }
 
-    if std::env::var_os("RSK_EMU_OWNED").is_some() {
+    if std::env::var_os("RSK_EMU_OWNED").is_some()
+        && std::env::var_os("RSK_EMU_OWNER_BUS").is_none()
+    {
         println!("!{}", native_info::identity());
     }
     let (jobs_tx, jobs_rx) = device::job_queue();

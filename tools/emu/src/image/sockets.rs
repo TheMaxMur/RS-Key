@@ -221,6 +221,18 @@ impl UrbSink for UsbipPort {
     }
 
     fn submit(&mut self, urb: Urb) {
+        if !urb.dir_in
+            && urb.ep != 0
+            && !urb.out.is_empty()
+            && urb.out.len() <= 16_384
+            && std::env::var_os("RSK_EMU_INSPECT_USB").is_some()
+        {
+            use base64::{Engine as _, engine::general_purpose::STANDARD};
+            println!(
+                "{}",
+                serde_json::json!({"ep":urb.ep,"out":STANDARD.encode(&urb.out)})
+            );
+        }
         let _ = self.chip.send(Request::Urb(urb));
     }
 

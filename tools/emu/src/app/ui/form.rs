@@ -39,6 +39,7 @@ pub(super) struct Draft {
     revision: String,
     features: String,
     build_id: String,
+    persistent: bool,
     advanced: bool,
     details: Value,
     preview: Option<editor::Preview>,
@@ -61,6 +62,7 @@ impl From<NewKey> for Draft {
             store: text(&k.store),
             record: text(&k.record),
             secrets: text(&k.secrets),
+            persistent: false,
             advanced: k.revision.is_some()
                 || k.features.is_some()
                 || k.build_id.is_some()
@@ -194,7 +196,11 @@ impl Draft {
         k.store = path(&self.store);
         k.record = path(&self.record);
         k.secrets = path(&self.secrets);
-        k.features = field(&self.features);
+        k.features = self
+            .profile
+            .is_empty()
+            .then(|| field(&self.features))
+            .flatten();
         k.revision = field(&self.revision);
         k.build_id = field(&self.build_id);
         ensure!(
@@ -235,6 +241,16 @@ impl Draft {
             }
         }
         ui.add_space(8.);
+        if self.key.target.control.is_none() && self.store.is_empty() {
+            let r = field_row(ui, "Storage", 30.);
+            toggle(
+                ui,
+                r,
+                &mut self.persistent,
+                "Keep in library after stopping",
+            );
+            ui.add_space(8.);
+        }
         let r = field_row(ui, "Backend", 32.);
         let old = self.key.backend;
         for (x, b, name) in [
@@ -468,14 +484,11 @@ impl Draft {
             "Local source",
             "Optional trusted checkout",
         );
-        let r = field_row(ui, "Features", 32.);
-        changed |= input(
-            ui,
-            r,
-            &mut self.features,
-            "Comma-separated, or use the profile",
-        )
-        .changed();
+        if self.profile.is_empty() {
+            changed |= features::picker(ui, &mut self.features, false);
+        } else {
+            ui.label("Use Edit a copy to choose features in this profile.");
+        }
         if changed {
             self.reset_build();
         }
@@ -620,12 +633,32 @@ impl Draft {
             PRIMARY,
         )
         .clicked()
-            && let Ok(k) = plan
+            && let Ok(mut k) = plan
         {
+            let save = self.persistent && self.store.is_empty();
             self.submit(
                 "Starting key…",
                 Job::spawn(ui.ctx(), move || {
                     let address = k.target.path(true)?;
+                    if save {
+                        let name = k.target.name.clone().context("missing device name")?;
+                        let mut options = k.clone();
+                        options.target = Target::default();
+                        library::create(&name, options)?;
+                        k = NewKey {
+                            device: Some(name),
+                            export_only: k.export_only,
+                            wait_pcsc: k.wait_pcsc,
+                            auto: k.auto,
+                            auto_touch_ms: k.auto_touch_ms,
+                            free_button: k.free_button,
+                            record: k.record,
+                            usbredir: k.usbredir,
+                            sudo_usbip: k.sudo_usbip,
+                            cache: k.cache,
+                            ..defaults()
+                        };
+                    }
                     start(&k)?;
                     Ok(Completion::Started(address))
                 }),

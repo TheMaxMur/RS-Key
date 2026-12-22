@@ -23,9 +23,66 @@ firmware is still starting. Complete any first-use prompts, then check
 `rsk-emu status` for `ready: true` before using a local USB client.
 An exported key reports `listening` instead. Its importer checks USB readiness.
 
+## Use the library
+
+To keep a registration, create a named key and start it. The first
+command prepares a stopped key. The second attaches it to the OS.
+
+```sh
+rsk-emu create personal
+rsk-emu start personal
+rsk-emu gui personal
+```
+
+Register a credential with your application. Confirm on the key and
+close the window. In the terminal, stop the key and save its state.
+
+```sh
+rsk-emu stop personal
+rsk-emu snapshot create personal registered
+rsk-emu snapshot show registered
+rsk-emu start --snapshot registered --name trial
+```
+
+Sign in with the trial key, then run `rsk-emu stop trial`. Starting
+another trial gives you the original credential and counters. Changes
+made during the trial disappear. Snapshots keep a private copy of flash,
+OTP state and build metadata. They remain usable after the original is
+renamed or deleted. Keep the matching device build available.
+
+| Goal | Command |
+|---|---|
+| See saved devices and visible running keys | `rsk-emu list` |
+| Copy a stopped key | `rsk-emu clone personal spare` |
+| Make a persistent key from a snapshot | `rsk-emu create debugging --snapshot registered` |
+| Replace a stopped key and keep its previous state | `rsk-emu restore personal --snapshot registered --yes` |
+| Find the automatic backup | `rsk-emu snapshot list` |
+| Add a local note | `rsk-emu snapshot describe registered "After enrollment"` |
+| Rename the snapshot | `rsk-emu snapshot rename registered baseline` |
+| Export the renamed snapshot | `rsk-emu export baseline --snapshot --output baseline.rsk` |
+| Import as another named snapshot | `rsk-emu import baseline.rsk imported` |
+| Remove the imported copy | `rsk-emu snapshot delete imported --yes` |
+
+The library accepts a name or stable object ID. Identical copies share
+the same USB identity and credentials. Use them one at a time on a host.
+A snapshot of a running device briefly disconnects USB and restarts the
+worker. Finish any input and detach external consumers first. Use a stopped
+device if losing a live connection would interfere with your test.
+
+State archives contain private device data in an unencrypted ZIP.
+Keep them out of source control and test reports. Verify the source
+before importing. File checksums only detect changes relative to the
+included manifest. To export a stopped device, omit `--snapshot`.
+
+Set `RSK_EMU_HOME` to a private absolute directory to isolate a project
+or a CI worker. Use the same setting for every client. The default library
+is `$XDG_DATA_HOME/rsk-emu` (fallback `~/.local/share/rsk-emu`) on Linux,
+`~/Library/Application Support/rsk-emu` on macOS and
+`%LOCALAPPDATA%\rsk-emu` on Windows.
+
 ## Keep a key or copy it
 
-Without `--store` each start gets fresh state. To keep a credential,
+An unnamed start without a store or snapshot gets fresh state. To keep a credential,
 start with an empty directory and register the key in your application.
 
 ```sh
@@ -46,7 +103,7 @@ Use private directories. A copy contains the virtual key's credentials.
 | `disconnect` then `connect` | Unplug and reattach USB. The key process stays alive. Discover the new HID path and reader. |
 | Bus reset | Restart the USB protocol on transports that advertise a reset operation. Flash stays intact. |
 | `restart` | Power cycle the emulated board and reconnect. Volatile state is lost, device storage survives. |
-| `stop` | Finish the owner process. Only an explicit store survives. |
+| `stop` | Finish the owner process. Saved devices and explicit stores survive. |
 | `attach` | Open a window on a running key. Closing this window leaves the owner running. |
 
 Use the same backend for a store and its copies. The launcher checks
@@ -75,8 +132,11 @@ and supply `--secrets path/to/values.toml`. Both sources use the same
 field checks. You can mix them in one profile.
 
 In the window, choose **Create profile** or enter a TOML path and choose
-**Edit a copy**. Pick a board and open **USB identity and interfaces**
-to set the IDs and channels. **Device presence timeout** controls how
+**Edit a copy**. In **Board & USB**, pick a board and open **USB identity
+and interfaces** to set the IDs and channels. **Firmware** shows the
+revision, build options and any automatically selected dependencies.
+**Applications & LED** controls the enabled applets and brightness.
+Use **PINs & secrets** for initial credentials and HOTP seeds. **Device presence timeout** controls how
 long the key waits for confirmation. Set the automatic response delay
 separately under **New key → Interaction & USB**. **Save and select** writes a new file.
 Use **Preview profile** to check the board, interfaces and configured
@@ -103,6 +163,39 @@ fresh key directly. An existing store rejects a second profile.
 | `piv` | `pin` and `puk`. |
 | `openpgp` | `user_pin` and `admin_pin`. |
 | `oath` | `password`. |
+| `led` | `brightness` sets the idle level from 0 to 255. |
+| `otp` | `slot1` and `slot2` accept a 20-byte HOTP seed as 40 hexadecimal digits or a secret reference. |
+| `management` | `enabled` lists the enabled applications from `fido`, `u2f`, `otp`, `oath`, `openpgp` and `piv`. |
+
+For example, add the following settings to a disposable profile. Keep CCID
+enabled for provisioning and OTP HID for the keyboard slot.
+
+```toml
+[led]
+brightness = 50
+
+[otp]
+slot1 = { secret = "demo_hotp" }
+
+[management]
+enabled = ["fido", "piv", "otp"]
+```
+
+To reuse a project profile, import it once. These commands use the original
+`pin.toml` example with its inline test value.
+
+```sh
+rsk-emu profile validate pin.toml
+rsk-emu profile import pin.toml login
+rsk-emu create alice --profile @login
+rsk-emu start alice
+```
+
+Import copies the TOML, including any inline test values. References still
+need `--secrets` when creating a key. Later edits to the file do not change
+a saved key. In the profile editor, expand **Cargo features** to see
+grouped build options, their dependencies and the default selection.
+A custom choice requires a matching build.
 
 ## Select a build
 
@@ -255,7 +348,7 @@ rsk-emu stop --name blue
 rsk-emu stop --name green
 ```
 
-Names select running owners. Use `--store` separately for persistence.
+`start --name blue` names a temporary instance. `start blue` opens a saved key.
 With multiple keys, specify a name or the exact `--control` path. For
 PC/SC, try one key first. Some OS readers cannot be uniquely matched
 when two identical devices are present.
@@ -324,11 +417,48 @@ independent of a prompt. A changed identity returns `stale`. Read the new
 state before deciding what to do. The desktop uses a separate `preview`
 buffer for chunked `frame` reads so it can stay open alongside the SDK.
 
+Read `status.actions` for capabilities, `controller` for the current
+input holder, `paused` for an interactive breakpoint and `fault` for a
+failed worker. Each operation returns a `result` or an `error` with a
+code. Use `status.seq` as a cursor for `events` with `session` and
+`after`. On `gap`, fetch a fresh status. Only a live client explicitly
+requesting `local_details: true` receives the masked packet view.
+
+For exclusive input send `claim`, include the returned `lease` on
+actions and renew it with `claim` before its 15-second expiry. End with
+`yield`. The desktop's **Actions → Take control** or the CLI's
+`take-control` revokes the previous lease. On `stale` or `busy`, recheck
+the current owner and prompt before deciding how to continue. Never
+resend a button press automatically.
+
 A successful `press` starts a contact. For separate taps, wait until
 `status.touch_pending` is false before sending the next one. This includes
 the first empty touch report after the hold. A new picture can arrive before
 that report, and Picoem measures the hold in device time. Raw clients can
 still move or release a contact while it is down.
+
+## Inspect what the application requested
+
+Open **Events** before you register or sign in. Select **CTAPHID**
+for WebAuthn traffic. Search for the site's relying party ID, select
+**MakeCredential** to inspect registration or **GetAssertion** to
+inspect a login. Look at the requested algorithms, the credential list
+size and the presence, verification and discoverability options. An
+absent option means the client omitted it. The key sees the protocol
+request sent by the host. It cannot identify the browser tab or process.
+
+For smart cards, choose **CCID** and inspect the APDU operation and
+`CLA INS P1 P2`. Expand **Raw · hex** to see the assembled command.
+The view masks private fields with `**` and omits sensitive, unsupported
+or oversized bodies. For CTAPHID the first byte is the command and
+the rest is the reassembled payload. HID packet padding is omitted.
+Copying hex or JSON can put site information on your clipboard.
+
+These details are local to the live inspector. Regular event queries,
+recordings and trace archives omit the hex and relying party ID.
+After a worker failure, inspect `status` and `events`. A failed
+recording is marked incomplete. Use `restart` to boot the worker again
+and recheck USB readiness before sending new input.
 
 ## Record a device session
 

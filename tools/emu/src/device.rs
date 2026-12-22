@@ -12,8 +12,8 @@
 //! response is out or on an idle pass) is mirrored from `firmware/src/worker.rs` and
 //! is the one thing still written twice.
 //!
-//! Deliberately absent, because there is no hardware under them: the LED, the OTP
-//! keyboard interface, the vendor applet's LED / core1 / bench arms, the dual-core
+//! The LED configuration is shared by the applets. The physical LED, core1
+//! statistics, timing benches, the dual-core
 //! RSA keygen accelerator (the applets' own single-core path runs instead) and the
 //! watchdog register that carries the clientPIN soft lock across a warm reset.
 
@@ -49,17 +49,52 @@ fn openpgp_mfr(yubico: bool) -> u16 {
     }
 }
 
-/// What the vendor applet can reach here. The counter is portable and runs; the
-/// LED, the second core and the timing benches are hardware this has none of, so
-/// they keep the trait's "not supported". The warm reboot is real — RAM state is
-/// dropped — but there is no bootloader to fall into, so `bootsel` is refused
-/// rather than answered with an OK for a step that never happened.
+/// Both applet handlers see the same live settings and reboot request.
 #[derive(Clone, Default)]
 pub struct EmuVendorPlatform {
     reboot: Rc<Cell<bool>>,
+    led: Rc<Cell<rsk_led::LedConfig>>,
+}
+
+fn led_config(fs: &mut Fs<EmuStore>) -> rsk_led::LedConfig {
+    let mut cfg = rsk_led::LedConfig {
+        steady: false,
+        status: [0, 1, 2, 3].map(rsk_led::default_status),
+    };
+    let mut block = [0; rsk_led::CONF_LEN];
+    if let Some(len) = fs.read(rsk_led::EF_LED_CONF, &mut block) {
+        cfg.apply_block(&block[..len.min(rsk_led::CONF_LEN)]);
+    }
+    cfg.enforce_touch_invariants();
+    cfg
 }
 
 impl rsk_vendor::Platform for EmuVendorPlatform {
+    fn led_block(&self) -> Option<[u8; rsk_led::CONF_LEN]> {
+        Some(self.led.get().encode())
+    }
+
+    fn set_led(
+        &mut self,
+        status: u8,
+        color: u8,
+        brightness: u8,
+        steady: bool,
+        effect: Option<u8>,
+        speed: Option<u8>,
+    ) -> Option<[u8; rsk_led::CONF_LEN]> {
+        let mut cfg = self.led.get();
+        let entry = cfg.status.get_mut(usize::from(status))?;
+        entry.color = color;
+        entry.brightness = brightness;
+        entry.effect = effect.unwrap_or(entry.effect);
+        entry.speed = speed.unwrap_or(entry.speed);
+        cfg.steady = steady;
+        cfg.enforce_touch_invariants();
+        self.led.set(cfg);
+        Some(cfg.encode())
+    }
+
     fn request_reboot(&mut self, bootsel: bool) -> bool {
         if bootsel {
             return false;
@@ -75,12 +110,17 @@ impl rsk_vendor::Platform for EmuVendorPlatform {
 /// and the panel's PIN signal, which it can report on a `--display` run.
 pub struct EmuHooks {
     warm: bool,
+    led: Rc<Cell<rsk_led::LedConfig>>,
     /// Set by `EmuDisplayHooks` when the panel re-keyed or refused the clientPIN.
     local_pin: Rc<Cell<bool>>,
     local_piv: Rc<Cell<bool>>,
 }
 
 impl Hooks<EmuStore> for EmuHooks {
+    fn config_written(&mut self, fs: &mut Fs<EmuStore>) {
+        self.led.set(led_config(fs));
+    }
+
     /// Consumed once, exactly as the firmware swaps its `LOCAL_PIN_CHANGED`: the
     /// token dies before either transport's next FIDO command, not every later one.
     fn local_pin_changed(&mut self) -> bool {
@@ -557,12 +597,14 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
     // The wiring itself: the same two handlers `firmware`'s worker owns. One vendor
     // platform handle, cloned into both, because the reboot they queue is the same
     // device's — one static there, one `Rc<Cell>` here.
+    let vendor_platform = EmuVendorPlatform::default();
+    vendor_platform.led.set(led_config(&mut fs.borrow_mut()));
     let hooks = RefCell::new(EmuHooks {
+        led: vendor_platform.led.clone(),
         warm: false,
         local_pin: links.local_pin,
         local_piv: links.local_piv,
     });
-    let vendor_platform = EmuVendorPlatform::default();
     let reboot_requested = vendor_platform.reboot.clone();
     // One FIDO session state for the whole device, as the firmware worker holds it:
     // the CTAPHID handler and the CCID FIDO applet borrow the same cell.
@@ -586,7 +628,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
         presence,
         &fido_state,
         &platform,
-        vendor_platform,
+        vendor_platform.clone(),
         serial_id,
         serial_hash,
         mkek_source,
@@ -601,6 +643,13 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
     // answer at all, so a replug has to restart it (`usb_attach::elapsed_ms`).
     links.attach.set(Instant::now());
 
+    // A named key may be stopped as soon as the owner receives this line.
+    // Wait for applet initialization even when the USB thread is ready first.
+    if std::env::var_os("RSK_EMU_OWNED").is_some()
+        && std::env::var_os("RSK_EMU_OWNER_BUS").is_some()
+    {
+        println!("!{}", crate::native_info::identity());
+    }
     eprintln!("emu: device ready — serial {}", hex(&serial_id));
 
     // Which channel the last CTAPHID_MSG came in on, as `firmware/src/worker.rs`
@@ -632,6 +681,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
                 || panel_reboot == Some(false)
             {
                 let _ = boot_block();
+                vendor_platform.led.set(led_config(&mut fs.borrow_mut()));
                 hooks.borrow_mut().warm = true;
                 ctap = AppletHandler::new(
                     fs,
@@ -639,9 +689,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
                     &hooks,
                     presence,
                     &fido_state,
-                    EmuVendorPlatform {
-                        reboot: reboot_requested.clone(),
-                    },
+                    vendor_platform.clone(),
                     serial_id,
                     serial_hash,
                     mkek_source,
@@ -656,9 +704,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
                     presence,
                     &fido_state,
                     &platform,
-                    EmuVendorPlatform {
-                        reboot: reboot_requested.clone(),
-                    },
+                    vendor_platform.clone(),
                     serial_id,
                     serial_hash,
                     mkek_source,
@@ -844,6 +890,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
                 // `main.rs` ignores a failed `ensure_seed` too: the next command
                 // answers for whatever store the boot left.
                 let _ = boot_block();
+                vendor_platform.led.set(led_config(&mut fs.borrow_mut()));
                 hooks.borrow_mut().warm = false;
                 ctap = AppletHandler::new(
                     fs,
@@ -851,9 +898,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
                     &hooks,
                     presence,
                     &fido_state,
-                    EmuVendorPlatform {
-                        reboot: reboot_requested.clone(),
-                    },
+                    vendor_platform.clone(),
                     serial_id,
                     serial_hash,
                     mkek_source,

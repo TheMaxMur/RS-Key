@@ -69,3 +69,52 @@ fn filters_keep_visible_selection_and_latest_restores_follow() {
     assert!(view.follow);
     assert_eq!(view.selected, Some(2));
 }
+
+#[test]
+fn live_request_keeps_the_decoded_fields_beside_masked_bytes_at_both_sizes() {
+    let mut view = Inspector::live(&json!({"session":"a"}));
+    view.append(&[
+        json!({"session":"a","seq":1,"ms":3,"event":"usb-request",
+        "protocol":"CTAPHID","operation":"MakeCredential","rp_id":"virtual.example",
+        "raw":"90 01 ** ","masked":true,"algorithms":[-7],"extensions":["credProtect"]}),
+        json!({"session":"a","seq":2,"ms":4,"event":"waiting"}),
+    ])
+    .unwrap();
+    view.filter = "VIRTUAL.EXAMPLE".into();
+    view.category = Some("CTAPHID");
+    for (width, height) in [(1024., 768.), (1440., 900.)] {
+        let ctx = egui::Context::default();
+        let frame = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(width - 218., height - 160.),
+                )),
+                ..Default::default()
+            },
+            |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| view.show(ui));
+            },
+        );
+        assert_eq!(view.indices, [0]);
+        let text = frame
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(t) => Some(t.galley.text()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        for field in [
+            "MakeCredential",
+            "virtual.example",
+            "ES256",
+            "credProtect",
+            "Raw · hex",
+        ] {
+            assert!(text.contains(field), "{field} at {width}: {text}");
+        }
+        assert!(!text.contains("90 01"), "hex starts collapsed");
+    }
+}

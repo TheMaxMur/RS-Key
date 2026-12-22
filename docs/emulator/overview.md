@@ -29,6 +29,31 @@ unrelated physical keys away from tests that select the first device.
 The emulator does not install drivers. You can leave Docker stopped.
 If your host lacks a USB/IP client, [export the key to your VM](control.md#external-usb-consumer).
 
+## How the parts fit together
+
+```text
+Desktop window ─┐
+rsk-emu CLI ────┼── local control ──► owner process for one key
+SDK client ─────┘                        │             │
+                                         │             └── private working state
+                                         ▼
+                             native applets or picoem
+                                         │
+                                    virtual USB
+                                         │
+                            OS drivers ──┴── your application
+```
+
+Your program keeps using the OS USB interfaces. GUI, CLI and SDK clients
+can observe the same session and hand off input. Each running key has its
+own owner. Closing an attached client leaves that owner running. Exiting
+an SDK context that started a key stops that instance.
+
+Open **Library** to browse devices even when they are stopped. A profile
+describes how to create a device. A saved device keeps changing as you
+use it. A named snapshot keeps the exact persistent state you copied.
+[Try the same registration twice](control.md#use-the-library).
+
 ## Try a key from the desktop
 
 1. Open **RS-Key Emulator** in the application menu or open the macOS
@@ -64,7 +89,7 @@ its tab and selected event.
 | Tab | What to look for |
 |---|---|
 | Workspace | Operate the key and click an event to see which fields changed. |
-| Events | Filter by event, request or iteration. Select a row to pause live updates to the selection. **Latest** follows the newest match. |
+| Events | Select a **CTAPHID** or **CCID** request, search for a relying party or command, and expand **Raw · hex**. **Latest** follows the newest match. |
 | Device & build | Check the board, interfaces and revision. Click a value to copy it in full. On macOS, the two HID IDs identify separate FIDO and OTP registry entries. |
 | Tests & recordings | Save the session or run a [reconnect test](control.md#record-a-device-session). |
 
@@ -74,6 +99,12 @@ and returns to the starting state. Both actions interrupt USB.
 
 You can enter paths directly. On Linux, **Browse** uses Zenity or KDialog
 when installed. On macOS and Windows it opens a system file or folder picker.
+
+For a saved device, fill in a name and select **Keep in library after
+stopping** on the new key form. To try an existing registration, select
+the stopped device under **Library → Devices**, enter a snapshot name
+and choose **Save snapshot**. Under **Snapshots**, select it and choose
+**Start temporary copy**.
 
 Use **Create profile** to set test values or **Edit a copy** to import the
 profile path in the form. Save the copy under a new filename. The
@@ -93,6 +124,18 @@ The package includes the application bundle on macOS and a desktop entry
 on Linux. For one launch use `nix run .#rsk-emu`. For a temporary shell
 use `nix shell .#rsk-emu`. The same binary handles graphical and terminal
 commands. The Nix build includes the two board images and boot ROM.
+
+### Build a Linux archive without Nix
+
+On a Linux host with Rust, the PC/SC development files, binutils and
+the usual system build tools, set `RSK_EMU_ELF`, `RSK_EMU_DISPLAY_ELF`
+and `RSK_EMU_ROM` to absolute paths for the matching combined firmware
+images and boot ROM. Run `bash tools/emu/scripts/package_linux.sh`.
+The script checks the dynamic loader and libraries and prints the archive
+checksum. Extract the archive and run `./rsk-emu --version` and
+`./rsk-emu doctor` on the target machine. Choose the oldest glibc you
+intend to support for the build. The target still needs compatible
+system libraries, including PC/SC, and an importer for local USB.
 
 ## Windows folder
 

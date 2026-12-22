@@ -916,6 +916,7 @@ fn the_panel_piv_signal_reaches_the_worker_once_and_preserves_the_fido_signal() 
     let links = panel.links();
     links.local_pin.set(true);
     let mut worker = EmuHooks {
+        led: Default::default(),
         warm: false,
         local_pin: links.local_pin,
         local_piv: links.local_piv,

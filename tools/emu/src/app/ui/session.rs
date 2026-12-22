@@ -47,9 +47,11 @@ pub(super) enum State {
     Unavailable,
 }
 impl State {
-    fn from_status(s: &Value) -> Self {
+    pub(super) fn from_status(s: &Value) -> Self {
         if s["process"] == false {
             Self::Stopped
+        } else if s["fault"] == true {
+            Self::Unavailable
         } else if s["waiting"] == true {
             Self::Waiting
         } else if s["ready"] == true {
@@ -89,7 +91,10 @@ fn observe(path: &Path, session: &Value, cursor: u64, display: bool) -> Result<S
     let s = ipc::request(path, json!({"action":"status"}))?;
     let owner = s["session"].as_str().context("missing session")?;
     let after = if session == owner { cursor } else { 0 };
-    let mut error = None;
+    let mut error = (s["fault"] == true).then(|| {
+        "The device worker stopped. Inspect Events or choose Restart to boot the key again."
+            .to_owned()
+    });
     let rows = if s["series"].is_object() {
         vec![]
     } else {
@@ -249,6 +254,8 @@ impl Device {
     pub fn can(&self, name: &str) -> bool {
         self.active()
             && !self.busy()
+            && (self.status["controller"].is_null()
+                || matches!(name, "take-control" | "resume" | "stop" | "panel" | "frame"))
             && enabled(&self.status, name)
             && !(name == "press" && self.status["touch_pending"] == true)
     }

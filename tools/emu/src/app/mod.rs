@@ -7,10 +7,12 @@ mod control;
 mod engine;
 mod host;
 mod ipc;
+mod library;
 mod panel;
 pub(crate) mod profile;
 mod provision;
 mod report;
+mod requests;
 mod store;
 mod ui;
 
@@ -32,11 +34,11 @@ use std::time::{Duration, Instant};
 Usage: {usage}
 
 Device management
-  gui   attach   start   serve   list   status   connect   disconnect   restart   stop
+  create   clone   rename   delete   export   import   profile\n  gui   attach   start   serve   list   status   connect   disconnect   restart   stop
   cycle   cancel-cycle   restore
 
 Input
-  claim   yield   prompt   touch   deny   button   panel   wake   press   approve
+  claim   yield   take-control   resume   prompt   touch   deny   button   panel   wake   press   approve
   select   enter-pin
 
 Configuration
@@ -56,18 +58,20 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Cmd {
-    /// Open the desktop and configure a new key.
+    #[command(flatten)]
+    Library(library::Operation),
+    /// Open the desktop. Use gui NAME to select a saved key.
     Gui(NewKey),
     /// Open an existing key in the desktop.
     Attach(Target),
     /// Connect a background key and print its control address.
     #[command(
-        after_help = "Examples\n  rsk-emu start --name demo --profile key.toml\n  rsk-emu start --backend picoem --export-only\n  rsk-emu start --usbredir key.sock"
+        after_help = "Examples\n  rsk-emu start personal\n  rsk-emu start --snapshot registered --name trial\n  rsk-emu start --name demo --profile key.toml\n  rsk-emu start --backend picoem --export-only\n  rsk-emu start --usbredir key.sock"
     )]
     Start(NewKey),
     /// Keep a key in the foreground.
     Serve(NewKey),
-    /// List local control endpoints.
+    /// List running instances and saved devices in the selected library.
     List,
     /// Check run readiness or the build toolchain without fetching or installing anything.
     Doctor {
@@ -99,12 +103,8 @@ enum Cmd {
         #[command(flatten)]
         key: NewKey,
     },
-    /// Copy a stopped store into a new snapshot.
-    Snapshot {
-        destination: PathBuf,
-        #[arg(long)]
-        store: PathBuf,
-    },
+    /// snapshot create DEVICE NAME, list, show, rename, delete, or DEST --store PATH.
+    Snapshot(library::SnapArgs),
     /// Read a recording without opening a device.
     ShowReport { path: PathBuf },
     /// Print a saved event timeline.
@@ -191,8 +191,12 @@ enum DeviceCmd {
     Record(Action),
     /// Finalize the current recording without stopping the device.
     StopRecording(Action),
-    /// Restore the initial state of a disposable key.
+    /// Reset a disposable key, or restore DEVICE --snapshot NAME --yes while stopped.
     Restore(Action),
+    /// Revoke an active controller and cancel held input.
+    TakeControl(Action),
+    /// Continue a paused SDK scenario after inspection.
+    Resume(Action),
 }
 
 #[derive(Clone, Args, Default)]
@@ -237,6 +241,14 @@ struct CacheArgs {
 }
 #[derive(Args, Clone)]
 struct NewKey {
+    /// Start an existing library key.
+    #[arg(long, conflicts_with = "snapshot")]
+    device: Option<String>,
+    /// Use a disposable copy of a named snapshot.
+    #[arg(long)]
+    snapshot: Option<String>,
+    #[arg(long, hide = true)]
+    supervised: bool,
     #[command(flatten)]
     target: Target,
     #[arg(long, value_enum, default_value = "native")]
@@ -295,6 +307,10 @@ struct NewKey {
 }
 #[derive(Args, Default)]
 struct Action {
+    #[arg(long)]
+    snapshot: Option<String>,
+    #[arg(long)]
+    yes: bool,
     #[command(flatten)]
     target: Target,
     value: Option<String>,
@@ -325,6 +341,8 @@ impl DeviceCmd {
     fn parts(self) -> (&'static str, Action) {
         use DeviceCmd::*;
         match self {
+            TakeControl(v) => ("take-control", v),
+            Resume(v) => ("resume", v),
             Status(v) => ("status", v),
             Inspect(v) => ("inspect", v),
             Capabilities(v) => ("capabilities", v),
@@ -361,6 +379,15 @@ fn id() -> Result<String> {
     Ok(format!("{:032x}", u128::from_le_bytes(random)))
 }
 fn directory() -> PathBuf {
+    if let Some(home) = std::env::var_os("RSK_EMU_HOME").filter(|h| !h.is_empty()) {
+        use sha2::{Digest, Sha256};
+        let path = std::path::absolute(&home).unwrap_or_else(|_| home.into());
+        let hash = format!("{:x}", Sha256::digest(path.as_os_str().as_encoded_bytes()));
+        return runtime_directory().join(&hash[..16]);
+    }
+    runtime_directory()
+}
+fn runtime_directory() -> PathBuf {
     #[cfg(unix)]
     return std::env::var_os("XDG_RUNTIME_DIR")
         .map_or_else(|| PathBuf::from("/tmp"), PathBuf::from)
@@ -397,7 +424,16 @@ impl Target {
             );
             return Ok(paths[0].clone());
         }
-        let name = self.name.as_deref().unwrap_or("default");
+        let mut name = self.name.as_deref().unwrap_or("default");
+        let entry;
+        if !creating
+            && name.len() == 32
+            && name.bytes().all(|b| b.is_ascii_hexdigit())
+            && !directory().join(format!("{name}.sock")).exists()
+        {
+            entry = library::Catalog::open()?.find(library::Kind::Device, name)?;
+            name = entry.name();
+        }
         ensure!(
             (1..=32).contains(&name.len())
                 && name.as_bytes()[0].is_ascii_alphanumeric()
@@ -421,7 +457,27 @@ impl NewKey {
 }
 
 fn start(key: &NewKey) -> Result<Value> {
-    spawn_owner(key, None)
+    let mut launch = key.clone();
+    if let Some(which) = key.device.as_deref().or(key.snapshot.as_deref()) {
+        let kind = if key.device.is_some() {
+            library::Kind::Device
+        } else {
+            library::Kind::Snapshot
+        };
+        let e = library::Catalog::open()?.find(kind, which)?;
+        launch.backend = if e.info["backend"] == "picoem" {
+            Backend::Picoem
+        } else {
+            Backend::Native
+        };
+        let exact = e.info["id"].as_str().map(str::to_owned);
+        if key.device.is_some() {
+            launch.device = exact
+        } else {
+            launch.snapshot = exact
+        }
+    }
+    spawn_owner(&launch, None)
 }
 
 fn spawn_owner(key: &NewKey, source: Option<&str>) -> Result<Value> {
@@ -456,6 +512,8 @@ fn spawn_owner(key: &NewKey, source: Option<&str>) -> Result<Value> {
         }
     }
     for (flag, value) in [
+        ("--device", &key.device),
+        ("--snapshot", &key.snapshot),
         ("--revision", &key.revision),
         ("--build-id", &key.build_id),
         ("--name", &key.target.name),
@@ -471,6 +529,7 @@ fn spawn_owner(key: &NewKey, source: Option<&str>) -> Result<Value> {
             .arg(key.auto_touch_ms.to_string());
     }
     for (flag, yes) in [
+        ("--supervised", key.supervised),
         ("--auto", key.auto),
         ("--offline", key.offline),
         ("--free-button", key.free_button),
@@ -521,7 +580,24 @@ fn spawn_owner(key: &NewKey, source: Option<&str>) -> Result<Value> {
     bail!("owner exited during startup: {}", detail.trim())
 }
 
-fn action(op: &str, a: Action) -> Result<Value> {
+fn action(op: &str, mut a: Action) -> Result<Value> {
+    if !matches!(op, "button" | "select" | "record")
+        && let Some(n) = a.value.take()
+    {
+        ensure!(
+            a.target.name.is_none() && a.target.control.is_none(),
+            "select one key"
+        );
+        a.target.name = Some(n);
+    }
+    if let Some(s) = a.snapshot {
+        ensure!(
+            op == "restore" && a.yes && a.target.control.is_none(),
+            "confirm with restore DEVICE --snapshot NAME --yes"
+        );
+        return library::Catalog::open()?
+            .restore(a.target.name.as_deref().context("missing device")?, &s);
+    }
     let path = a.target.path(false)?;
     ensure!(
         a.value.is_some() == matches!(op, "button" | "select" | "record"),
@@ -532,6 +608,8 @@ fn action(op: &str, a: Action) -> Result<Value> {
     if matches!(
         op,
         "events"
+            | "take-control"
+            | "resume"
             | "step"
             | "button"
             | "stop"
@@ -610,17 +688,47 @@ pub fn launch() -> Result<()> {
     {
         bail!("choose a command first. Use rsk-emu start --help or rsk-emu raw --help");
     }
-    let cli = Cli::parse();
+    let mut args = std::env::args_os().collect::<Vec<_>>();
+    if matches!(
+        args.get(1).and_then(|s| s.to_str()),
+        Some("start" | "gui" | "attach")
+    ) && args
+        .get(2)
+        .is_some_and(|s| !s.to_string_lossy().starts_with('-'))
+    {
+        let flag = if args[1] == "attach" {
+            "--name"
+        } else {
+            "--device"
+        };
+        args.insert(2, flag.into());
+    }
+    let cli = Cli::parse_from(args);
     let result = match cli.cmd {
         None => return ui::open(None, None),
-        Some(Cmd::Gui(key)) => return ui::open(Some(key), None),
-        Some(Cmd::Attach(target)) => return ui::open(None, Some(target.path(false)?)),
-        Some(Cmd::List) => Value::Array(
-            endpoints()?
-                .iter()
-                .map(|p| json!({"name":p.file_stem(),"control":p}))
-                .collect(),
-        ),
+        Some(Cmd::Gui(mut key)) => {
+            if let Some(name) = key.device.as_deref() {
+                let entry = library::Catalog::open()?.find(library::Kind::Device, name)?;
+                let path = directory().join(format!("{}.sock", entry.name()));
+                if path.exists() {
+                    let row = ipc::request(&path, json!({"action":"status"}))?;
+                    ensure!(
+                        row["device_id"] == entry.info["id"],
+                        "stale: instance changed"
+                    );
+                    return ui::open(None, Some(path));
+                }
+                key.device = entry.info["id"].as_str().map(str::to_owned);
+            }
+            return ui::open(Some(key), None);
+        }
+        Some(Cmd::Attach(target)) => {
+            let path = target.path(false)?;
+            ipc::request(&path, json!({"action":"status"}))?;
+            return ui::open(None, Some(path));
+        }
+        Some(Cmd::List) => library::commands::devices()?,
+        Some(Cmd::Library(op)) => op.execute()?,
         Some(Cmd::Doctor {
             mut key,
             build,
@@ -654,10 +762,7 @@ pub fn launch() -> Result<()> {
             }
             rows
         }
-        Some(Cmd::Snapshot { store, destination }) => {
-            let stopping = control::stop_flag()?;
-            store::snapshot(&store, &destination, &stopping)?
-        }
+        Some(Cmd::Snapshot(args)) => library::snapshots(args)?,
         Some(Cmd::Prepare { key, destination }) => control::prepare(key, &destination)?,
         Some(Cmd::Start(key)) => start(&key)?,
         Some(Cmd::Serve(key)) => return control::serve(key),

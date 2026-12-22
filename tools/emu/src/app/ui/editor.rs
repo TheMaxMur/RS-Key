@@ -10,7 +10,16 @@ pub(super) struct Preview {
     pub summary: String,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Section {
+    Hardware,
+    Firmware,
+    Applications,
+    Credentials,
+}
+
 pub(super) struct Editor {
+    section: Section,
     data: Value,
     destination: String,
     error: String,
@@ -25,6 +34,7 @@ impl Editor {
             json!({"version":1})
         };
         Ok(Self {
+            section: Section::Hardware,
             data,
             destination: String::new(),
             error: String::new(),
@@ -33,10 +43,19 @@ impl Editor {
     }
     pub fn preview(&self) -> Preview {
         let board = self.data["build"]["board"].as_str().unwrap_or("default");
-        let apps = ["device", "fido", "piv", "openpgp", "oath"]
-            .into_iter()
-            .filter(|k| self.data[*k].is_object())
-            .collect::<Vec<_>>();
+        let apps = [
+            "device",
+            "fido",
+            "piv",
+            "openpgp",
+            "oath",
+            "otp",
+            "led",
+            "management",
+        ]
+        .into_iter()
+        .filter(|k| self.data[*k].is_object())
+        .collect::<Vec<_>>();
         let channels = self.data["usb"]["interfaces"].as_array();
         let interfaces = channels.map_or_else(
             || "fido, ccid, otp".into(),
@@ -120,6 +139,158 @@ impl Editor {
         }
         ui.end_row();
     }
+    fn firmware(&mut self, ui: &mut egui::Ui) {
+        ui.strong("Firmware");
+        let mut revision = self.data["build"]["revision"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        let mut features = self.data["build"]["features"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join(",");
+        ui.label("RS-Key revision");
+        if ui
+            .add(
+                egui::TextEdit::singleline(&mut revision)
+                    .hint_text("Bundled, tag, branch or commit"),
+            )
+            .changed()
+        {
+            if let Some(value) = super::field(&revision) {
+                self.data["build"]["revision"] = json!(value);
+            } else if let Some(table) = self.data["build"].as_object_mut() {
+                table.remove("revision");
+            }
+        }
+        if super::features::picker(ui, &mut features, true) {
+            if features.is_empty() {
+                if let Some(build) = self.data["build"].as_object_mut() {
+                    build.remove("features");
+                }
+            } else {
+                self.data["build"]["features"] = json!(features.split(',').collect::<Vec<_>>())
+            }
+        }
+    }
+    fn applications(&mut self, ui: &mut egui::Ui) {
+        ui.strong("Device settings");
+        if !self.preview().card {
+            ui.weak("Enable CCID in Board & USB to provision the LED and application list.");
+            if self.data.get("led").is_none() && self.data.get("management").is_none() {
+                return;
+            }
+        }
+        let mut brightness = self.data["led"]["brightness"].as_u64().unwrap_or(50);
+        let mut set = self.data.get("led").is_some();
+        ui.horizontal(|ui| {
+            if ui.checkbox(&mut set, "Idle LED brightness").changed()
+                && !set
+                && let Some(doc) = self.data.as_object_mut()
+            {
+                doc.remove("led");
+            }
+            if set {
+                ui.add(egui::Slider::new(&mut brightness, 0..=255));
+                self.data["led"]["brightness"] = json!(brightness);
+            }
+        });
+        let mut custom = self.data.get("management").is_some();
+        if ui
+            .checkbox(&mut custom, "Choose enabled applications")
+            .changed()
+        {
+            if custom {
+                self.data["management"]["enabled"] =
+                    json!(profile::APPLICATIONS.map(|(app, _)| app));
+            } else if let Some(doc) = self.data.as_object_mut() {
+                doc.remove("management");
+            }
+        }
+        if let Some(enabled) = self.data["management"]["enabled"].as_array().cloned() {
+            let mut selected = enabled;
+            ui.horizontal_wrapped(|ui| {
+                for (app, _) in profile::APPLICATIONS {
+                    let mut active = selected.iter().any(|v| v == app);
+                    if ui.checkbox(&mut active, app).changed() {
+                        if active {
+                            selected.push(json!(app));
+                        } else {
+                            selected.retain(|v| v != app);
+                        }
+                    }
+                }
+            });
+            self.data["management"]["enabled"] = json!(selected);
+        }
+    }
+    fn credentials(&mut self, ui: &mut egui::Ui) {
+        ui.strong("Initial credentials");
+        ui.label("Use test values only. A reference reads a named entry from the secrets file.");
+        egui::Grid::new("profile fields").show(ui, |ui| {
+            for (app, field, label) in [
+                ("device", "pin", "Screen PIN"),
+                ("fido", "pin", "FIDO Client PIN"),
+                ("piv", "pin", "PIV PIN"),
+                ("piv", "puk", "PIV PUK"),
+                ("openpgp", "user_pin", "OpenPGP user PIN"),
+                ("openpgp", "admin_pin", "OpenPGP admin PIN"),
+                ("oath", "password", "OATH password"),
+                ("otp", "slot1", "HOTP 1 · 40 hex digits"),
+                ("otp", "slot2", "HOTP 2 · 40 hex digits"),
+            ] {
+                let has = |name| {
+                    self.data["usb"]["interfaces"]
+                        .as_array()
+                        .is_none_or(|a| a.iter().any(|v| v == name))
+                };
+                let enabled = match app {
+                    "device" => self.preview().display,
+                    "fido" => has("fido"),
+                    "otp" => has("ccid") && has("otp"),
+                    _ => self.preview().card,
+                };
+                if enabled || !self.data[app][field].is_null() {
+                    self.secret(ui, app, field, label);
+                } else {
+                    ui.weak(label);
+                    ui.weak(match app {
+                        "device" => "Choose a touchscreen",
+                        "fido" => "Enable FIDO HID",
+                        "otp" => "Enable CCID and OTP HID",
+                        _ => "Enable CCID",
+                    });
+                    ui.end_row();
+                }
+            }
+        });
+        if self.data["fido"].get("pin").is_some() {
+            let mut min = self.data["fido"]["min_pin_length"].as_u64().unwrap_or(4);
+            let mut set = self.data["fido"]["min_pin_length"].is_number();
+            ui.horizontal(|ui| {
+                if ui.checkbox(&mut set, "Minimum PIN length").changed()
+                    && !set
+                    && let Some(table) = self.data["fido"].as_object_mut()
+                {
+                    table.remove("min_pin_length");
+                }
+                if set {
+                    ui.add(egui::DragValue::new(&mut min).range(4..=63));
+                    self.data["fido"]["min_pin_length"] = json!(min);
+                }
+            });
+            let mut uv = self.data["fido"]["always_uv"] == true;
+            if ui
+                .checkbox(&mut uv, "Always require user verification")
+                .changed()
+            {
+                self.data["fido"]["always_uv"] = json!(uv);
+            }
+        }
+    }
     pub fn show(&mut self, ctx: &egui::Context, selected: &mut String) -> bool {
         let mut open = true;
         if let Some(result) = Job::take(&mut self.saving) {
@@ -131,7 +302,8 @@ impl Editor {
                 Err(e) => self.error = format!("{e:#}"),
             }
         }
-        egui::Window::new("Key profile")
+        egui::Window::new("Device profile")
+            .default_width(610.)
             .open(&mut open)
             .collapsible(false)
             .vscroll(true)
@@ -139,88 +311,45 @@ impl Editor {
                 if self.saving.is_some() {
                     ui.disable();
                 }
-                hardware::show(ui, &mut self.data);
-                let mut revision = self.data["build"]["revision"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .to_owned();
-                let mut features = self.data["build"]["features"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .collect::<Vec<_>>()
-                    .join(",");
-                ui.label("RS-Key revision");
-                if ui
-                    .add(
-                        egui::TextEdit::singleline(&mut revision)
-                            .hint_text("Bundled, tag, branch or commit"),
-                    )
-                    .changed()
-                {
-                    if let Some(value) = super::field(&revision) {
-                        self.data["build"]["revision"] = json!(value);
-                    } else if let Some(table) = self.data["build"].as_object_mut() {
-                        table.remove("revision");
-                    }
-                }
-                ui.label("Cargo features");
-                if ui
-                    .add(
-                        egui::TextEdit::singleline(&mut features)
-                            .hint_text("Separate names with commas"),
-                    )
-                    .changed()
-                {
-                    self.data["build"]["features"] =
-                        json!(features.split(',').map(str::trim).collect::<Vec<_>>());
-                    if features.is_empty()
-                        && let Some(table) = self.data["build"].as_object_mut()
-                    {
-                        table.remove("features");
-                    }
-                }
-                ui.label(
-                    "Use test values only. A reference reads a named entry from the secrets file.",
-                );
-                egui::Grid::new("profile fields").show(ui, |ui| {
-                    for (app, field, label) in [
-                        ("device", "pin", "Screen PIN"),
-                        ("fido", "pin", "FIDO Client PIN"),
-                        ("piv", "pin", "PIV PIN"),
-                        ("piv", "puk", "PIV PUK"),
-                        ("openpgp", "user_pin", "OpenPGP user PIN"),
-                        ("openpgp", "admin_pin", "OpenPGP admin PIN"),
-                        ("oath", "password", "OATH password"),
+                ui.horizontal_wrapped(|ui| {
+                    for (tab, label) in [
+                        (Section::Hardware, "Board & USB"),
+                        (Section::Firmware, "Firmware"),
+                        (Section::Applications, "Applications & LED"),
+                        (Section::Credentials, "PINs & secrets"),
                     ] {
-                        self.secret(ui, app, field, label);
+                        ui.selectable_value(&mut self.section, tab, label);
                     }
                 });
-                if self.data["fido"].get("pin").is_some() {
-                    let mut min = self.data["fido"]["min_pin_length"].as_u64().unwrap_or(4);
-                    let mut set = self.data["fido"]["min_pin_length"].is_number();
-                    ui.horizontal(|ui| {
-                        if ui.checkbox(&mut set, "Minimum PIN length").changed()
-                            && !set
-                            && let Some(table) = self.data["fido"].as_object_mut()
-                        {
-                            table.remove("min_pin_length");
-                        }
-                        if set {
-                            ui.add(egui::DragValue::new(&mut min).range(4..=63));
-                            self.data["fido"]["min_pin_length"] = json!(min);
-                        }
-                    });
-                    let mut uv = self.data["fido"]["always_uv"] == true;
-                    if ui
-                        .checkbox(&mut uv, "Always require user verification")
-                        .changed()
-                    {
-                        self.data["fido"]["always_uv"] = json!(uv);
-                    }
-                }
                 ui.separator();
+                egui::ScrollArea::vertical()
+                    .id_salt(("editor", self.section))
+                    .max_height(380.)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| match self.section {
+                        Section::Hardware => hardware::show(ui, &mut self.data),
+                        Section::Firmware => self.firmware(ui),
+                        Section::Applications => self.applications(ui),
+                        Section::Credentials => self.credentials(ui),
+                    });
+                ui.separator();
+                ui.strong("Review");
+                ui.label(self.preview().summary);
+                if let Some(build) = self.data["build"]["features"]
+                    .as_array()
+                    .filter(|v| !v.is_empty())
+                {
+                    ui.label(format!(
+                        "Custom firmware    {}",
+                        metadata::value(&json!(build))
+                    ));
+                }
+                let check = toml::to_string(&self.data)
+                    .map_err(anyhow::Error::from)
+                    .and_then(|t| profile::document(&t));
+                if let Err(e) = &check {
+                    ui.colored_label(super::AMBER, e.to_string());
+                }
                 ui.horizontal(|ui| {
                     ui.label("Save as");
                     ui.add(
@@ -229,12 +358,13 @@ impl Editor {
                     );
                     if ui
                         .add_enabled(
-                            !self.destination.is_empty(),
+                            check.is_ok() && !self.destination.is_empty(),
                             egui::Button::new("Save and select"),
                         )
                         .clicked()
                     {
                         let copy = Self {
+                            section: self.section,
                             data: self.data.clone(),
                             destination: self.destination.clone(),
                             error: String::new(),

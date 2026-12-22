@@ -6,12 +6,17 @@ use super::*;
 use std::fs::File;
 use std::io::Write;
 
-pub(super) fn effective(features: &[String]) -> Result<Vec<String>> {
-    let emu: toml::Table = toml::from_str(include_str!("../../../Cargo.toml"))?;
-    let firmware: toml::Table = toml::from_str(include_str!("../../../../../firmware/Cargo.toml"))?;
-    let fido: toml::Table =
-        toml::from_str(include_str!("../../../../../crates/rsk-fido/Cargo.toml"))?;
-    closure(features, &emu, &firmware, &fido)
+pub(in crate::app) fn effective(features: &[String]) -> Result<Vec<String>> {
+    use std::sync::LazyLock;
+    static MANIFESTS: LazyLock<Result<[toml::Table; 3], toml::de::Error>> = LazyLock::new(|| {
+        Ok([
+            toml::from_str(include_str!("../../../Cargo.toml"))?,
+            toml::from_str(include_str!("../../../../../firmware/Cargo.toml"))?,
+            toml::from_str(include_str!("../../../../../crates/rsk-fido/Cargo.toml"))?,
+        ])
+    });
+    let [emu, firmware, fido] = MANIFESTS.as_ref().map_err(|e| anyhow::anyhow!("{e}"))?;
+    closure(features, emu, firmware, fido)
 }
 fn closure(
     features: &[String],
@@ -383,7 +388,13 @@ pub(in crate::app) fn manage(args: CacheArgs) -> Result<Value> {
         if args.operation == CacheOp::Clean {
             drop(lock);
             let f = File::open(path.join("lease"))?;
-            if f.try_lock().is_err() {
+            if f.try_lock().is_err()
+                || crate::app::library::pinned(
+                    path.file_name()
+                        .and_then(|v| v.to_str())
+                        .context("invalid id")?,
+                )?
+            {
                 manifest["action"] = json!("in-use")
             } else if args.apply {
                 let trash = tempfile::tempdir_in(&root)?;

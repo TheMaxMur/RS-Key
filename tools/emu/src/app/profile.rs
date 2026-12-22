@@ -45,6 +45,9 @@ struct Profile {
     openpgp: Option<Value>,
     oath: Option<Value>,
     presence: Option<Presence>,
+    led: Option<Value>,
+    otp: Option<Value>,
+    management: Option<Value>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -113,11 +116,23 @@ fn validate_device(p: &Profile, settings: &Value) -> Result<()> {
     );
     ensure!(
         p.usb.has("ccid")
-            || ["piv", "openpgp", "oath"]
+            || ["piv", "openpgp", "oath", "led", "otp", "management"]
                 .iter()
                 .all(|k| settings.get(k).is_none()),
         "card provisioning needs CCID"
     );
+    ensure!(
+        p.usb.has("otp") || settings.get("otp").is_none(),
+        "HOTP slots require OTP HID"
+    );
+    if let Some(enabled) = settings["management"]["enabled"].as_array() {
+        for app in ["fido", "openpgp", "otp", "oath", "piv"] {
+            ensure!(
+                settings.get(app).is_none() || enabled.iter().any(|name| name == app),
+                "management.enabled excludes configured {app}"
+            );
+        }
+    }
     if let Some(board) = &p.build.board {
         ensure!(
             matches!(board.as_str(), "default" | DISPLAY | DISPLAY_V2),
@@ -139,7 +154,16 @@ pub(super) fn document(text: &str) -> Result<Value> {
     validate_device(&p, &configured)?;
     p.usb.phy(p.presence)?;
     let data: Value = parse(text)?;
-    for app in ["device", "fido", "piv", "openpgp", "oath"] {
+    for app in [
+        "device",
+        "fido",
+        "piv",
+        "openpgp",
+        "oath",
+        "led",
+        "otp",
+        "management",
+    ] {
         ensure!(
             data.get(app).is_none_or(Value::is_object),
             "invalid {app} fields"
@@ -147,6 +171,15 @@ pub(super) fn document(text: &str) -> Result<Value> {
     }
     Ok(data)
 }
+pub(super) const APPLICATIONS: [(&str, u16); 6] = [
+    ("fido", rsk_devconf::CAP_FIDO2),
+    ("u2f", rsk_devconf::CAP_U2F),
+    ("piv", rsk_devconf::CAP_PIV),
+    ("openpgp", rsk_devconf::CAP_OPENPGP),
+    ("otp", rsk_devconf::CAP_OTP),
+    ("oath", rsk_devconf::CAP_OATH),
+];
+
 fn settings(p: &mut Profile, source: Option<&Path>, validate_only: bool) -> Result<Value> {
     let secrets: Value = if let Some(path) = source.filter(|_| !validate_only) {
         store::secret_file(path).context("cannot read --secrets file")?;
@@ -165,12 +198,33 @@ fn settings(p: &mut Profile, source: Option<&Path>, validate_only: bool) -> Resu
         ("device", &["pin"], p.device.take()),
         ("openpgp", &["user_pin", "admin_pin"], p.openpgp.take()),
         ("oath", &["password"], p.oath.take()),
+        ("otp", &["slot1", "slot2"], p.otp.take()),
+        ("led", &["brightness"], p.led.take()),
+        ("management", &["enabled"], p.management.take()),
     ] {
         let Some(table) = table else { continue };
         for (field, v) in table.as_object().context("expected profile table")? {
             ensure!(fields.contains(&field.as_str()), "unknown field in {app}");
             let key = format!("{app}.{field}");
             let value = match field.as_str() {
+                "brightness" => {
+                    ensure!(
+                        v.as_u64().is_some_and(|n| n <= 255),
+                        "led.brightness must be 0 to 255"
+                    );
+                    v
+                }
+                "enabled" => {
+                    let apps = v.as_array().context("management.enabled requires a list")?;
+                    ensure!(
+                        !apps.is_empty()
+                            && apps.iter().all(|n| n
+                                .as_str()
+                                .is_some_and(|s| APPLICATIONS.iter().any(|(app, _)| *app == s))),
+                        "invalid enabled applications"
+                    );
+                    v
+                }
                 "always_uv" => {
                     ensure!(v.is_boolean(), "{key} must be a boolean");
                     v
@@ -203,6 +257,14 @@ fn settings(p: &mut Profile, source: Option<&Path>, validate_only: bool) -> Resu
                             .is_some_and(|s| !s.is_empty() && s.len() <= 127 && !s.contains('\0')),
                         "missing or invalid {key}"
                     );
+                    if app == "otp" && !(validate_only && v.is_object()) {
+                        ensure!(
+                            value.as_str().is_some_and(
+                                |s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit())
+                            ),
+                            "HOTP requires 40 hexadecimal digits"
+                        );
+                    }
                     value
                 }
             };
@@ -221,7 +283,14 @@ pub(super) fn resolve(args: &NewKey) -> Result<Build> {
 }
 fn load(args: &NewKey) -> Result<Profile> {
     let txt = match &args.profile {
-        Some(path) => fs::read_to_string(path).context("read key profile")?,
+        Some(path) => {
+            let path = if let Some(name) = path.to_str().and_then(|s| s.strip_prefix('@')) {
+                super::library::commands::profile_path(name)?
+            } else {
+                path.clone()
+            };
+            fs::read_to_string(path).context("read key profile")?
+        }
         None => "version = 1".into(),
     };
     let mut p: Profile = parse(&txt)?;

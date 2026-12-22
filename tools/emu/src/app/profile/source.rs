@@ -133,8 +133,9 @@ pub fn obtain(args: &NewKey, local: Option<&Path>, revision: Option<&str>) -> Re
                 "build.revision differs from --source HEAD"
             );
         }
-        inputs::pack(&root, &packed)
-            .context("incompatible checkout, expected the RS-Key worker and firmware sources")?;
+        inputs::pack(&root, &packed).context(
+            "could not package the RS-Key worker and firmware sources in the local cache",
+        )?;
         ("local", sha.unwrap_or_else(|| "local".into()))
     } else if let Some(rev) = revision {
         if args.offline {

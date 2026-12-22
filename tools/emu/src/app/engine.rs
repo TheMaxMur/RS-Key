@@ -41,6 +41,7 @@ impl Engine {
         let mut cmd = b.command();
         cmd.env_remove("RSK_EMU_OWNER_BUS")
             .env("RSK_EMU_OWNED", "1")
+            .env("RSK_EMU_INSPECT_USB", "1")
             .env_remove("RSK_EMU_USB_PROFILE")
             .env_remove("RSK_EMU_OWNER_EVENTS")
             .env_remove("RSK_EMU_FACTORY")
@@ -158,6 +159,10 @@ impl Engine {
                     }
                 } else {
                     let send = if line.starts_with('{') { &ev } else { &tx };
+                    if line.starts_with("{\"ep\":") {
+                        let _ = ev.try_send(line.to_owned());
+                        continue;
+                    }
                     if send.try_send(line.to_owned()).is_err() {
                         break;
                     }

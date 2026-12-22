@@ -49,9 +49,18 @@ fn preview_and_redraw_preserve_the_mixed_profile_without_showing_values() {
     editor.destination = dest.display().to_string();
     let expected = editor.data.clone();
     let ctx = egui::Context::default();
-    let _ = ctx.run(Default::default(), |ctx| {
-        assert!(editor.show(ctx, &mut String::new()));
-    });
+    for section in [
+        Section::Hardware,
+        Section::Firmware,
+        Section::Applications,
+        Section::Credentials,
+    ] {
+        editor.section = section;
+        let _ = ctx.run(Default::default(), |ctx| {
+            assert!(editor.show(ctx, &mut String::new()));
+        });
+        assert_eq!(editor.data, expected);
+    }
     editor.save().unwrap();
     let reloaded = Editor::load(Some(&dest)).unwrap();
     assert_eq!(reloaded.data, expected);

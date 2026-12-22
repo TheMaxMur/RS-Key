@@ -36,8 +36,13 @@ pub struct Owner {
     connected: bool,
     pending: Option<String>,
     automatic: Option<(Instant, u64)>,
+    controller: Option<&'static str>,
+    fault: bool,
+    paused: bool,
+    reconnect: bool,
     lease: Option<(String, Instant)>,
     down: Option<Instant>,
+    requests: std::collections::BTreeMap<u8, requests::Requests>,
     queue: VecDeque<Value>,
     record: Option<Recording>,
     panel: panel::Panel,
@@ -104,8 +109,13 @@ impl Owner {
             connected: false,
             pending: None,
             automatic: None,
+            controller: None,
+            fault: false,
+            paused: false,
+            reconnect: true,
             lease: None,
             down: None,
+            requests: Default::default(),
             queue: VecDeque::new(),
             panel: panel::Panel::default(),
             stopped: false,
@@ -133,8 +143,9 @@ impl Owner {
             .context("missing backend")?
             .ready(deadline, &self.build.usb)?;
         self.exported = true;
+        let reconnect = std::mem::replace(&mut self.reconnect, true);
         self.event("listening", json!({}));
-        if !self.external {
+        if !self.external && reconnect {
             self.connect()?
         }
         Ok(())
@@ -175,6 +186,7 @@ impl Owner {
             return;
         }
         self.pending_end("cancelled");
+        self.requests.clear();
         self.panel.invalidate();
         self.connected = attached;
         if attached {
@@ -227,7 +239,9 @@ impl Owner {
         Ok(())
     }
     fn disconnect(&mut self) -> Result<()> {
-        self.release()?;
+        if self.down.is_some() {
+            self.edge("cancel")?;
+        }
         let started = Instant::now();
         let result = self.host.take().map(|mut host| host.close()).transpose();
         if result.is_err() {
@@ -239,8 +253,14 @@ impl Owner {
         self.connection(false, result.is_ok().then_some(started));
         result.map(|_| ())
     }
+    fn revoke_lease(&mut self) {
+        if self.lease.take().is_some() {
+            self.controller = None;
+            self.event("control-released", json!({}));
+        }
+    }
     fn release(&mut self) -> Result<()> {
-        self.lease = None;
+        self.revoke_lease();
         if self.down.is_some() {
             self.edge("cancel")?;
         }
@@ -264,7 +284,18 @@ impl Owner {
         }
     }
     fn observe(&mut self, row: &Value) -> Result<()> {
-        if let Some(down) = row["button"].as_bool() {
+        if let (Some(ep), Some(data)) = (
+            row["ep"].as_u64().and_then(|v| u8::try_from(v).ok()),
+            row["out"].as_str(),
+        ) {
+            use base64::{Engine as _, engine::general_purpose::STANDARD};
+            if let Ok(bytes) = STANDARD.decode(data)
+                && let Some(mut req) = self.requests.entry(ep).or_default().packet(&bytes)
+            {
+                req["endpoint"] = json!(ep);
+                self.event("usb-request", req);
+            }
+        } else if let Some(down) = row["button"].as_bool() {
             self.down = down.then(Instant::now);
             self.event("button", json!({"down":down}));
         } else if self.external
@@ -291,6 +322,74 @@ impl Owner {
             }
         }
         Ok(())
+    }
+    fn refresh(&mut self) -> Result<()> {
+        if self.fault {
+            return Ok(());
+        }
+        match self.tick() {
+            Err(e)
+                if self.engine.is_none()
+                    || self.engine.as_mut().is_some_and(|eng| eng.alive().is_err()) =>
+            {
+                self.fail_backend();
+                Err(e)
+            }
+            result => result,
+        }
+    }
+    fn fail_backend(&mut self) {
+        self.down = None;
+        self.paused = false;
+        self.reconnect = true;
+        self.revoke_lease();
+        self.series = None;
+        let detached = self.disconnect().is_ok();
+        self.engine.take();
+        self.fault = true;
+        self.exported = false;
+        self.event("backend-failed", json!({"detached":detached}));
+        if let Some(record) = self.record.take()
+            && let Err(error) = record.finish(false)
+        {
+            eprintln!("rsk-emu: could not finalize failed recording: {error}");
+        }
+    }
+    fn snapshot(&mut self, q: &Value) -> Result<Value> {
+        ensure!(
+            self.pending.is_none() && self.down.is_none() && (!self.external || !self.connected),
+            "busy: complete the request or stop the device first"
+        );
+        let name = q["name"]
+            .as_str()
+            .filter(|n| library::valid(n))
+            .context("invalid snapshot name")?;
+        let source = self
+            .options
+            .device
+            .clone()
+            .context("requires a saved key")?;
+        self.reconnect = self.connected;
+        self.disconnect()?;
+        self.engine.take();
+        let result = library::save_running(&source, name, &self.storage.root);
+        self.event(
+            if result.is_ok() {
+                "snapshot-saved"
+            } else {
+                "snapshot-failed"
+            },
+            json!({}),
+        );
+        let boot = self.boot();
+        if let Err(e) = boot {
+            self.fail_backend();
+            bail!(
+                "lost: snapshot saved={}, restart failed: {e}",
+                result.is_ok()
+            )
+        }
+        result
     }
     fn tick(&mut self) -> Result<()> {
         self.engine()?.alive()?;
@@ -329,8 +428,11 @@ impl Owner {
             self.release()?;
         }
         if Instant::now() >= self.check_at {
-            if let Some(host) = &mut self.host {
-                host.check()?;
+            if let Some(host) = &mut self.host
+                && host.check().is_err()
+            {
+                self.disconnect()?;
+                self.event("usb-lost", json!({}));
             }
             self.check_at = Instant::now() + Duration::from_secs(2);
         }
@@ -343,6 +445,9 @@ impl Owner {
         Ok(())
     }
     fn actions(&self) -> Vec<&'static str> {
+        if self.fault {
+            return vec!["status", "events", "stop", "power-cycle", "stop-recording"];
+        }
         let mut actions = vec![
             "status",
             "capabilities",
@@ -351,6 +456,9 @@ impl Owner {
             "events",
             "stop",
             "claim",
+            "take-control",
+            "pause",
+            "resume",
             "yield",
             "prompt",
             "step",
@@ -363,6 +471,9 @@ impl Owner {
                 "cycle",
                 "cancel-cycle",
             ]);
+        }
+        if self.options.device.is_some() && (!self.external || !self.connected) {
+            actions.push("snapshot");
         }
         if self.options.store.is_none() {
             actions.push("restore");
@@ -402,7 +513,7 @@ impl Owner {
         "series":self.series.as_ref().map(|s|json!({"completed":s.completed,"count":s.count})),
         "host":!self.external,"build":self.build.metadata,"interfaces":interfaces,
         "touch_pending":self.panel.touch_pending,
-        "process":!self.stopped,"listening":self.exported,"panel":self.build.display,"name":self.options.target.name.as_deref().unwrap_or("default"),"export_port":self.engine.as_ref().map(|e|e.port),
+        "device_id":self.options.device,"controller":self.controller,"paused":self.paused,"fault":self.fault,"process":!self.stopped,"listening":self.exported,"panel":self.build.display,"name":self.options.target.name.as_deref().unwrap_or("default"),"export_port":self.engine.as_ref().map(|e|e.port),
         "usb":self.connected,"hid":ports.and_then(|p|p.hid.as_ref()),"otp_hid":ports.and_then(|p|p.otp.as_ref()),
         "reader":ports.and_then(|p|p.reader.as_ref()),"keyboard":false,"button":self.options.free_button.then_some(self.down.is_some()),
         "record":self.record.as_ref().map(|r|&r.directory)})
@@ -420,14 +531,37 @@ impl Owner {
         if after == self.seq && !self.stopped && start.elapsed().as_secs_f64() < timeout {
             return Ok(None);
         }
-        Ok(Some(Value::Array(
-            self.queue
-                .iter()
-                .filter(|e| e["seq"].as_u64().is_some_and(|seq| seq > after))
-                .take(32)
-                .cloned()
-                .collect(),
-        )))
+        let mut rows = Vec::new();
+        let mut budget = 60_000usize;
+        for row in self
+            .queue
+            .iter()
+            .filter(|e| e["seq"].as_u64().is_some_and(|seq| seq > after))
+            .take(32)
+        {
+            let mut item = row.clone();
+            if q["local_details"] != true
+                && let Some(fields) = item.as_object_mut()
+            {
+                for k in [
+                    "raw",
+                    "rp_id",
+                    "header",
+                    "channel",
+                    "algorithms",
+                    "extensions",
+                ] {
+                    fields.remove(k);
+                }
+            }
+            let size = serde_json::to_vec(&item)?.len() + 1;
+            if size > budget {
+                break;
+            }
+            budget -= size;
+            rows.push(item);
+        }
+        Ok(Some(Value::Array(rows)))
     }
     fn advance_series(&mut self) -> Result<Option<Value>> {
         let mut active = self.series.take().context("no series")?;
@@ -493,7 +627,15 @@ impl Owner {
             return self.events(q, start);
         }
         ensure!(!self.stopped, "stale: key has stopped");
-        self.tick()?;
+        self.refresh()?;
+        if self.fault
+            && !matches!(
+                op,
+                "stop" | "status" | "capabilities" | "stop-recording" | "power-cycle"
+            )
+        {
+            bail!("lost: backend offline, restart the device")
+        }
         if let Some(active) = &self.series {
             if op == "cycle" && std::thread::current().id() == active.worker {
                 return self.advance_series();
@@ -538,7 +680,26 @@ impl Owner {
                 "actions":self.actions().into_iter().filter(|a|matches!(*a,"touch"|"deny")).collect::<Vec<_>>(),
                 "session":self.session,"attachment":self.attachment}))));
         }
+        if op == "take-control" {
+            ensure!(
+                q["session"] == self.session && q["attachment"] == self.attachment,
+                "stale: select current key first"
+            );
+            self.release()?;
+            self.automatic = None;
+            self.event("control-revoked", json!({}));
+            return Ok(Some(self.status()));
+        }
         if op == "claim" {
+            if self.lease.is_none() && q.get("lease").is_none() {
+                self.controller = Some(match q["client"].as_str() {
+                    Some("python") => "python",
+                    Some("node") => "node",
+                    Some("gui") => "gui",
+                    _ => "client",
+                });
+                self.event("control-claimed", json!({}));
+            }
             let token = match (&self.lease, q["lease"].as_str()) {
                 (None, None) => id()?,
                 (Some((token, _)), Some(s)) if token == s => token.clone(),
@@ -548,7 +709,10 @@ impl Owner {
             self.lease = Some((token.clone(), Instant::now() + Duration::from_secs(15)));
             return Ok(Some(json!({"lease":token,"seconds":15})));
         }
-        if !matches!(op, "panel" | "frame" | "stop") {
+        if !matches!(op, "panel" | "frame" | "stop" | "resume") {
+            if self.lease.is_none() && q["lease"].is_string() {
+                bail!("stale: control was released")
+            }
             ensure!(
                 self.lease.as_ref().map(|l| l.0.as_str()) == q["lease"].as_str(),
                 "busy: input belongs to another controller"
@@ -561,6 +725,11 @@ impl Owner {
             "step" => {
                 self.event("step", json!({"step":self.seq+1}));
                 return Ok(Some(json!({"step":self.seq})));
+            }
+            "snapshot" => return self.snapshot(q).map(Some),
+            "pause" | "resume" => {
+                self.paused = op == "pause";
+                self.event(op, json!({}));
             }
             "yield" => self.release()?,
             "touch" | "deny" if !self.build.display => {
@@ -594,6 +763,14 @@ impl Owner {
                 self.event("recording", json!({"request":self.pending,"waiting":self.pending.is_some(),"down":self.down.is_some()}));
             }
             "stop-recording" => {
+                if let Some(expected) = q.get("record") {
+                    ensure!(
+                        self.record
+                            .as_ref()
+                            .is_some_and(|r| json!(r.directory) == *expected),
+                        "stale: recording changed"
+                    );
+                }
                 let record = self.record.take().context("no recording")?;
                 let directory = record.directory.clone();
                 record.finish(true)?;
@@ -651,7 +828,11 @@ impl Owner {
                     self.storage.install(copy);
                 }
                 self.event(op, json!({}));
-                self.boot()?;
+                self.fault = false;
+                if let Err(e) = self.boot() {
+                    self.fail_backend();
+                    return Err(e);
+                }
             }
             _ => {
                 let engine = self.engine.as_mut().context("backend offline")?;
@@ -707,7 +888,7 @@ impl Owner {
         let result = self.disconnect();
         self.engine.take();
         if let Some(record) = self.record.take() {
-            record.finish(normal && result.is_ok())?;
+            record.finish(normal && !self.fault && result.is_ok())?;
         }
         result
     }
@@ -721,10 +902,51 @@ pub(super) fn stop_flag() -> Result<Arc<AtomicBool>> {
     Ok(stopping)
 }
 
-pub fn serve(options: NewKey) -> Result<()> {
+pub(super) fn initialize(options: NewKey) -> Result<()> {
+    let mut key = Owner::new(options)?;
+    if key.build.display {
+        // USB can stay offline until the user completes onboarding.
+        panel::info(key.engine()?)?;
+    }
+    key.finish(true)
+}
+pub fn serve(mut options: NewKey) -> Result<()> {
+    let watch = if options.supervised {
+        Some(
+            options
+                .target
+                .control
+                .as_ref()
+                .context("supervision requires private control")?
+                .with_extension("live"),
+        )
+    } else {
+        None
+    };
+    // A supervised saved key is discoverable by name. Its creator still owns
+    // a separate liveness file, which an observer cannot renew by polling.
+    if options.device.is_some() && options.supervised {
+        options.target.control = None;
+    }
+    let mut guard = library::select(&mut options)?;
+    let mut check = Instant::now();
+    if options.device.is_none() && options.target.control.is_none() && library::root()?.exists() {
+        let name = options.target.name.as_deref().unwrap_or("default");
+        ensure!(
+            !library::Catalog::open()?
+                .entries(library::Kind::Device)?
+                .iter()
+                .any(|e| e.name().eq_ignore_ascii_case(name)),
+            "name belongs to a saved key"
+        );
+    }
     let stopping = stop_flag()?;
     let (_endpoint, listener) = ipc::bind(&options.target.path(true)?)?;
     let owner = Owner::new(options)?;
+    if owner.options.device.is_none() {
+        guard.take();
+    }
+    let _active = guard;
     let row = owner.status();
     let shared = Arc::new(Mutex::new(owner));
     let stop_reply = ipc::listen(listener, &shared);
@@ -734,6 +956,19 @@ pub fn serve(options: NewKey) -> Result<()> {
         let mut owner = shared
             .lock()
             .map_err(|_| anyhow::anyhow!("owner stopped"))?;
+        if let Some(path) = watch.as_ref()
+            && Instant::now() >= check
+        {
+            check = Instant::now() + Duration::from_secs(2);
+            if !path
+                .metadata()
+                .and_then(|m| m.modified())
+                .is_ok_and(|t| t.elapsed().unwrap_or_default() < Duration::from_secs(45))
+            {
+                owner.event("creator-lost", json!({}));
+                return owner.finish(false);
+            }
+        }
         if owner.stopped || stopping.load(Ordering::Relaxed) {
             let result = owner.finish(true);
             if owner.stopped {
@@ -743,7 +978,9 @@ pub fn serve(options: NewKey) -> Result<()> {
             }
             return result;
         }
-        if let Err(e) = owner.tick() {
+        if let Err(e) = owner.refresh()
+            && !owner.fault
+        {
             owner.finish(false)?;
             return Err(e);
         }

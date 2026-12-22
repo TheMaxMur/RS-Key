@@ -5,6 +5,8 @@ use super::*;
 use rsk_crypto::mac::hmac_sha1;
 use rsk_usb::ccid::{CCID_POWER_ON, HEADER, MAX_CCID_MSG, STATUS_TIMEEXT};
 
+mod options;
+
 struct Card {
     stream: TcpStream,
     seq: u8,
@@ -22,6 +24,7 @@ impl Card {
             .write_all(&u32::try_from(payload.len() + HEADER)?.to_be_bytes())?;
         self.stream.write_all(&header)?;
         self.stream.write_all(payload)?;
+        let mut approval = self.approval.as_ref();
         loop {
             let mut size = [0; 4];
             self.stream.read_exact(&mut size)?;
@@ -34,8 +37,9 @@ impl Card {
             if header[7] & 0xc0 == STATUS_TIMEEXT {
                 // A fresh factory key has just requested physical approval
                 // for this write. A subsequent extension gets no second touch.
-                if payload.starts_with(PHY_WRITE)
-                    && let Some(prompt) = self.approval.take()
+                if (payload.starts_with(PHY_WRITE)
+                    || matches!(payload, [0, 0x1c | 0x10 | 0x01, ..]))
+                    && let Some(prompt) = approval.take()
                 {
                     prompt.send(())?;
                 }
@@ -190,5 +194,6 @@ pub fn configure(
     if let Some(pass) = settings["oath"]["password"].as_str() {
         oath(&mut card, pass, verify)?;
     }
+    options::configure(&mut card, settings, verify)?;
     Ok(())
 }

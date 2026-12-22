@@ -67,7 +67,7 @@ pub fn lock(dir: &Path) -> Result<File> {
 pub fn read(path: &Path) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
-fn copy_state(source: &Path, target: &Path) -> Result<()> {
+pub(super) fn copy_state(source: &Path, target: &Path) -> Result<()> {
     for item in fs::read_dir(source)? {
         let item = item?;
         let name = item.file_name();
