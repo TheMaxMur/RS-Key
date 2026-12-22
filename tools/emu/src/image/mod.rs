@@ -11,6 +11,10 @@ mod chip;
 mod desc;
 pub(crate) mod elf;
 mod flash;
+
+pub(crate) fn valid_store_size(bytes: u64, otp_bytes: u64) -> bool {
+    flash::valid_size(bytes) && otp_bytes == (otp::ROWS * 4) as u64
+}
 mod hc;
 pub(crate) mod inspect;
 mod ioqspi;

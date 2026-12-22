@@ -390,7 +390,10 @@ impl Owner {
     }
     fn snapshot(&mut self, q: &Value) -> Result<Value> {
         ensure!(
-            self.pending.is_none() && self.down.is_none() && (!self.external || !self.connected),
+            self.pending.is_none()
+                && self.down.is_none()
+                && !self.panel.touch_pending
+                && (!self.external || !self.connected),
             "busy: complete the request or stop the device first"
         );
         let name = q["name"]
@@ -402,6 +405,8 @@ impl Owner {
             .device
             .clone()
             .context("requires a saved key")?;
+        library::Catalog::open()?.available(library::Kind::Snapshot, name)?;
+        let exported = self.exported;
         self.reconnect = self.connected;
         self.disconnect()?;
         self.engine.take();
@@ -414,13 +419,18 @@ impl Owner {
             },
             json!({}),
         );
-        let boot = self.boot();
+        let boot = self.boot().and_then(|_| {
+            if exported && !self.exported {
+                self.attach_export()?;
+            }
+            Ok(())
+        });
         if let Err(e) = boot {
             self.fail_backend();
-            bail!(
-                "lost: snapshot saved={}, restart failed: {e}",
-                result.is_ok()
-            )
+            match result {
+                Ok(_) => bail!("saved: snapshot {name} saved, restart failed: {e}"),
+                Err(copy) => bail!("lost: snapshot failed: {copy}, restart failed: {e}"),
+            }
         }
         result
     }

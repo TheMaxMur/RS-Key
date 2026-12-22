@@ -19,6 +19,10 @@ pub const XIP_BASE: u32 = 0x1000_0000;
 const XIP_END: u32 = 0x1400_0000;
 const SECTOR: usize = 4096;
 
+pub(super) fn valid_size(bytes: u64) -> bool {
+    bytes.is_power_of_two() && (MIN_FLASH_SIZE as u64..=MAX_FLASH_SIZE as u64).contains(&bytes)
+}
+
 fn capacity(elf: &Elf) -> Result<usize, String> {
     let Some(end) = elf.symbols.iter().find(|s| s.name == "__kvcnt_end") else {
         return Ok(FLASH_SIZE);
@@ -28,7 +32,7 @@ fn capacity(elf: &Elf) -> Result<usize, String> {
     if end == MAX_FLASH_SIZE - SECTOR {
         return Ok(MAX_FLASH_SIZE);
     }
-    if end.is_power_of_two() && (MIN_FLASH_SIZE..=MAX_FLASH_SIZE).contains(&end) {
+    if valid_size(end as u64) {
         return Ok(end);
     }
     Err(format!("unsupported flash boundary __kvcnt_end={end:#x}"))

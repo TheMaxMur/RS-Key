@@ -38,6 +38,11 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Fix snapshots of live devices by excluding the owner marker. Report a
+  successful save separately from a worker restart failure. Verify build
+  identity, flash geometry and OTP before publishing a copy. Restrict
+  Windows libraries and exported state archives to private access.
+
 - Resolve saved and live names consistently across filesystems. Reserve
   Windows device names and object IDs. List a starting key without waiting
   for firmware boot and report the current state in status and list.

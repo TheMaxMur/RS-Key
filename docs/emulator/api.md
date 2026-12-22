@@ -89,6 +89,7 @@ Branch on `code`. Messages are for people and can change.
 | `busy`, `state` | Inspect the controller, operation and connection before continuing. |
 | `forbidden` | Respect the capture restriction. |
 | `timeout`, `cancelled` | Inspect progress before starting another operation. |
+| `saved` | The snapshot was published but the worker failed to restart. Inspect the snapshot by name and check `status.fault`. |
 | `lost` | Check owner and backend status. An explicit power cycle may be available. |
 
 For any unfamiliar error, stop the attempted operation and report the code.

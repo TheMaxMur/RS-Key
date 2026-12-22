@@ -1201,3 +1201,97 @@ fn portable_temporary_instances_reserve_names_even_without_saved_devices() {
     app.fails(&["create", "ONE"], "active instance");
     app.ok(&["stop", "one"]);
 }
+
+#[test]
+fn portable_live_snapshot_excludes_owner_state_and_reopens_a_clean_copy() {
+    let app = Labless::new();
+    let item = app.ok(&["create", "one"]);
+    let before = app.ok(&["start", "one", "--export-only"]);
+    let copied = app.run(&["snapshot", "create", "one", "registered"]);
+    let after = app.ok(&["status", "one"]);
+    app.ok(&["stop", "one"]);
+    assert!(
+        copied.status.success(),
+        "{}",
+        String::from_utf8_lossy(&copied.stderr)
+    );
+    let snap: Value = serde_json::from_slice(&copied.stdout).unwrap();
+    assert_eq!(snap["source_id"], item["id"]);
+    assert!(snap["hashes"].get(".rsk-session").is_none());
+    assert_eq!(before["session"], after["session"]);
+    assert_eq!(after["listening"], true);
+    assert_eq!(after["usb"], false);
+    app.ok(&[
+        "export",
+        "registered",
+        "--snapshot",
+        "--output",
+        "backup.zip",
+    ]);
+    let imported = app.ok(&["import", "backup.zip", "copy"]);
+    assert_eq!(imported["hashes"], snap["hashes"]);
+    app.ok(&["delete", "one", "--yes"]);
+    let row = app.ok(&[
+        "start",
+        "--snapshot",
+        "copy",
+        "--name",
+        "one",
+        "--export-only",
+    ]);
+    app.ok(&["stop", "one"]);
+    assert_eq!(row["interrupted"], false);
+}
+
+#[test]
+fn portable_library_checks_manifest_and_flash_before_copying() {
+    let app = Labless::new();
+    let mut entry = app.ok(&["create", "one"]);
+    let dir = app
+        .0
+        .path()
+        .join("lib/devices")
+        .join(entry["id"].as_str().unwrap());
+    let meta = dir.join("entry.json");
+    let original = fs::read(&meta).unwrap();
+    entry["artifact"] = Value::String("0".repeat(64));
+    fs::write(&meta, serde_json::to_vec(&entry).unwrap()).unwrap();
+    app.fails(&["snapshot", "create", "one", "bad"], "identity");
+    fs::write(meta, original).unwrap();
+    fs::write(
+        dir.join(entry["generation"].as_str().unwrap())
+            .join("native.store"),
+        b"broken",
+    )
+    .unwrap();
+    app.fails(&["snapshot", "create", "one", "bad"], "flash");
+    assert_eq!(app.ok(&["snapshot", "list"]), serde_json::json!([]));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_saved_snapshot_survives_failure_to_restart_the_worker() {
+    let app = Labless::new();
+    let exe = app.0.path().join("owner");
+    fs::copy(env!("CARGO_BIN_EXE_rsk-emu"), &exe).unwrap();
+    app.ok(&["create", "one"]);
+    let mut launch = Command::new(&exe);
+    launch
+        .current_dir(app.0.path())
+        .env("XDG_RUNTIME_DIR", app.0.path())
+        .env("RSK_EMU_HOME", app.0.path().join("lib"));
+    let start = app.capture(launch, &["start", "one", "--export-only"]);
+    assert!(
+        start.status.success(),
+        "{}",
+        String::from_utf8_lossy(&start.stderr)
+    );
+    fs::remove_file(exe).unwrap();
+    app.fails(&["snapshot", "create", "one", "good"], "restart failed");
+    let status = app.ok(&["status", "one"]);
+    assert_eq!(status["fault"], true);
+    assert_eq!(status["state"], "fault");
+    assert_eq!(app.ok(&["snapshot", "show", "good"])["name"], "good");
+    app.ok(&["stop", "one"]);
+    app.ok(&["create", "two", "--snapshot", "good"]);
+}

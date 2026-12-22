@@ -109,15 +109,17 @@ USB client connects. A private endpoint selected with `--control` stays
 outside discovery. A locked saved device without a public endpoint appears
 as `reserved`. Use `--control` again to reach it.
 
-Identical copies share
-the same USB identity and credentials. Use them one at a time on a host.
+Identical copies share the same USB identity and credentials. Use them one at a time on a host.
 A snapshot of a running device briefly disconnects USB and restarts the
 worker. Finish any input and detach external consumers first. Use a stopped
 device if losing a live connection would interfere with your test.
 
 State archives contain private device data in an unencrypted ZIP.
 Keep them out of source control and test reports. Verify the source
-before importing. File checksums only detect changes relative to the
+before importing. The receiving host must have the exact device build.
+A Picoem state can travel with the same firmware hash. Native worker
+binaries for different operating systems generally have different hashes.
+Import never runs an executable from the archive. File checksums only detect changes relative to the
 included manifest. To export a stopped device, omit `--snapshot`.
 
 Set `RSK_EMU_HOME` to a private absolute directory to isolate a project
@@ -142,7 +144,15 @@ rsk-emu start --restore baseline
 Sign in with the copied credential, then run `rsk-emu stop`. Open the
 original with `rsk-emu start --store demo`. Add `--store trial` to a
 restore to keep that copy. Close all writers before taking a snapshot.
-Use private directories. A copy contains the virtual key's credentials.
+To import a copy into the library, run `rsk-emu create personal --restore baseline`.
+Both a prepared snapshot and a stopped store can be used as the source.
+The original stays in place. Use private directories. On Windows, new
+library roots are restricted to your SID. Existing roots must exclude
+other users, apart from SYSTEM and administrators.
+
+If a live snapshot reports `saved` with a restart error, the snapshot
+exists. Check `rsk-emu snapshot show baseline` with the name you chose
+and inspect the key's status before restarting it.
 
 | Operation | What happens |
 |---|---|

@@ -24,6 +24,8 @@ pub(in crate::app) fn export(kind: Kind, which: &str, dest: &Path) -> Result<Val
             .parent()
             .context("missing parent")?,
     )?;
+    #[cfg(windows)]
+    store::windows::restrict(tmp.path())?;
     let mut zip = zip::ZipWriter::new(tmp.as_file_mut());
     let opts =
         zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
@@ -39,7 +41,9 @@ pub(in crate::app) fn export(kind: Kind, which: &str, dest: &Path) -> Result<Val
             std::io::copy(&mut File::open(src)?, &mut zip)?;
         }
     }
-    zip.finish()?.flush()?;
+    let finished = zip.finish()?;
+    finished.flush()?;
+    finished.sync_all()?;
     tmp.persist_noclobber(dest)?;
     Ok(json!({"private":true,"file":dest}))
 }
@@ -66,6 +70,7 @@ pub(in crate::app) fn import(src: &Path, name: &str) -> Result<Value> {
             let mut out = File::create_new(path.join(f.name()?.as_ref()))?;
             let n = std::io::copy(&mut (&mut f).take(MAX_FILE + 1), &mut out)?;
             ensure!(n == f.size(), "state size mismatch");
+            out.sync_all()?;
         }
     }
     let meta = meta.context("missing metadata")?;
@@ -78,19 +83,21 @@ pub(in crate::app) fn import(src: &Path, name: &str) -> Result<Value> {
         Some("snapshots") => Kind::Snapshot,
         _ => bail!("unsupported archive"),
     };
-    File::create_new(path.join(".rs-key-lab"))?;
+    let (backend, stored) = validate_state(&path)?;
+    File::create_new(path.join(store::LOCK))?;
     let mut options = ui::defaults();
-    options.backend = if path.join("picoem.store").exists() {
+    options.backend = if backend == "picoem" {
         Backend::Picoem
     } else {
         Backend::Native
     };
     options.store = Some(path.clone());
-    let build = profile::resolve(&options)?;
+    let build = profile::resolve(&options).with_context(|| {
+        format!("missing compatible {backend} build, check the device revision and build ID")
+    })?;
     ensure!(
-        store::read(&path.join(".build.json"))?["artifacts"][options.backend.name()]
-            == build.metadata["sha256"],
-        "incompatible artifact"
+        stored["artifacts"][backend] == build.metadata["sha256"],
+        "incompatible artifact, install the matching {backend} build on this host"
     );
     c.publish(kind, name, None, stage, &generation)
 }

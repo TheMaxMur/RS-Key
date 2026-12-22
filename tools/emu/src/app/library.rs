@@ -128,9 +128,49 @@ impl Entry {
                 "snapshot integrity check failed"
             );
         }
+        let (backend, meta) = validate_state(&state)?;
+        ensure!(
+            self.info["backend"] == backend
+                && self.info["artifact"] == meta["artifacts"][backend]
+                && ["board", "build_id", "revision", "features"]
+                    .iter()
+                    .all(|k| self.info[*k] == meta[*k]),
+            "library identity does not match stored build"
+        );
         Ok(state)
     }
 }
+fn validate_state(path: &Path) -> Result<(&'static str, Value)> {
+    let meta = store::read(&path.join(".build.json"))?;
+    let size = |name: &str| -> Result<Option<u64>> {
+        match path.join(name).symlink_metadata() {
+            Ok(m) if m.is_file() => Ok(Some(m.len())),
+            Ok(_) => bail!("invalid state file"),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    };
+    let backend = match (
+        size("native.store")?,
+        size("picoem.store")?,
+        size("picoem.store.otp")?,
+    ) {
+        (Some(_), None, None) => {
+            crate::store::check_image(&path.join("native.store"))?;
+            "native"
+        }
+        (None, Some(bytes), Some(otp)) if crate::image::valid_store_size(bytes, otp) => "picoem",
+        _ => bail!("incomplete or inconsistent flash and OTP state"),
+    };
+    ensure!(
+        meta["artifacts"][backend]
+            .as_str()
+            .is_some_and(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit())),
+        "missing build identity"
+    );
+    Ok((backend, meta))
+}
+
 fn hashes(path: &Path) -> Result<Value> {
     let mut out = json!({});
     for item in fs::read_dir(path)? {
@@ -140,7 +180,7 @@ fn hashes(path: &Path) -> Result<Value> {
             .into_string()
             .map_err(|_| anyhow::anyhow!("invalid filename"))?;
         ensure!(item.file_type()?.is_file(), "unexpected state entry");
-        if name != ".rs-key-lab" {
+        if !matches!(name.as_str(), store::LOCK | store::SESSION) {
             out[name] = json!(profile::digest(item.path())?);
         }
     }
@@ -152,6 +192,8 @@ impl Catalog {
         Self::at(root()?)
     }
     fn at(path: PathBuf) -> Result<Self> {
+        #[cfg(windows)]
+        store::windows::library(&path)?;
         store::private(&path)?;
         let f = File::options()
             .read(true)
@@ -204,7 +246,7 @@ impl Catalog {
             .find(|e| e.name().eq_ignore_ascii_case(name) || e.info["id"] == name)
             .context("not found: unknown library name or ID")
     }
-    fn available(&self, kind: Kind, name: &str) -> Result<()> {
+    pub(super) fn available(&self, kind: Kind, name: &str) -> Result<()> {
         ensure!(
             valid(name),
             "use 1-32 letters, digits, hyphens or underscores, starting with a letter or digit, excluding object IDs and reserved Windows names"
@@ -242,22 +284,11 @@ impl Catalog {
         let mut info = json!({"format":1,"id":key,"name":name,"kind":kind.folder(),"created":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs()});
         if let Some(src) = source {
             info["source_id"] = src["id"].clone();
+            info["shared_identity"] = json!(true);
         }
         if kind != Kind::Profile {
             let path = stage.path().join(generation);
-            let meta = store::read(&path.join(".build.json"))?;
-            let backend = match (
-                path.join("native.store").is_file(),
-                path.join("picoem.store").is_file(),
-            ) {
-                (true, false) => "native",
-                (false, true) => "picoem",
-                _ => bail!("expected exactly one device store"),
-            };
-            ensure!(
-                meta["artifacts"][backend].is_string(),
-                "missing build identity"
-            );
+            let (backend, meta) = validate_state(&path)?;
             for field in ["board", "build_id", "revision", "features"] {
                 info[field] = meta[field].clone()
             }
@@ -302,7 +333,7 @@ impl Catalog {
         for key in ["backend", "board", "features", "artifact", "build_id"] {
             ensure!(target.info[key] == snap.info[key], "incompatible {key}");
         }
-        let old = target.state()?;
+        let old = target.verify()?;
         let generation = id()?;
         let next = target.dir.join(&generation);
         store::snapshot(&state, &next, &Default::default())?;
@@ -328,7 +359,12 @@ impl Catalog {
                 return Err(e);
             }
         };
-        let cleaned = fs::remove_dir_all(old).is_ok();
+        // Keep the old generation until the new manifest is durable.
+        #[cfg(unix)]
+        let durable = File::open(&target.dir).and_then(|f| f.sync_all()).is_ok();
+        #[cfg(windows)]
+        let durable = true;
+        let cleaned = durable && fs::remove_dir_all(old).is_ok();
         Ok(json!({"device":target.info,"backup":backup,"cleanup_pending":!cleaned}))
     }
     pub fn describe(&self, which: &str, description: &str) -> Result<Value> {
@@ -363,13 +399,13 @@ impl Catalog {
 pub(super) fn save_running(device: &str, name: &str, state: &Path) -> Result<Value> {
     let c = Catalog::open()?;
     let src = c.find(Kind::Device, device)?;
-    ensure!(src.state()? == state, "stale: device changed");
+    ensure!(src.verify()? == state, "stale: device changed");
     let tmp = store::temporary().tempdir_in(&c.path)?;
     let generation = id()?;
     let path = tmp.path().join(&generation);
     store::private(&path)?;
     store::copy_state(state, &path)?;
-    File::create_new(path.join(".rs-key-lab"))?;
+    File::create_new(path.join(store::LOCK))?;
     ensure!(hashes(&path)? == hashes(state)?, "snapshot copy incomplete");
     c.publish(Kind::Snapshot, name, Some(&src.info), tmp, &generation)
 }

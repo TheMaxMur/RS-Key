@@ -70,6 +70,24 @@ pub struct FlashFile {
     path: Option<Rc<PathBuf>>,
 }
 
+#[cfg(not(native_worker))]
+pub(crate) fn check_image(path: &std::path::Path) -> io::Result<()> {
+    use std::io::Read;
+    let mut file = fs::File::open(path)?;
+    let mut header = [0; MAGIC.len()];
+    let want = MAGIC.len() + PAGES * PAGE_WORDS * WORD;
+    if file.metadata()?.len() != want as u64
+        || file.read_exact(&mut header).is_err()
+        || &header != MAGIC
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid native flash image",
+        ));
+    }
+    Ok(())
+}
+
 impl FlashFile {
     /// Mount the image at `path` (a blank chip when absent), or a purely
     /// in-memory one when `path` is `None`.

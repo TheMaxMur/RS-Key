@@ -789,6 +789,16 @@ pub fn launch() -> Result<()> {
             timeout,
         }) => report::follow(&path, &target.path(false)?, timeout)?,
     };
+    if result["shared_identity"] == true {
+        eprintln!(
+            "Copies share USB identity and credentials. Use separate hosts or attach only one copy at a time."
+        );
+    }
+    if result["private"] == true {
+        eprintln!(
+            "Private device archive contains credentials. Do not attach it to a test report."
+        );
+    }
     println!("{result}");
     Ok(())
 }

@@ -19,7 +19,9 @@ pub(super) fn temporary() -> tempfile::Builder<'static, 'static> {
     }
     builder
 }
-const LOCK: &str = ".rs-key-lab";
+pub(super) const LOCK: &str = ".rs-key-lab";
+#[cfg(windows)]
+pub(super) mod windows;
 #[cfg(windows)]
 pub(super) fn user_sid() -> Result<String> {
     let root = std::env::var_os("SystemRoot").context("missing Windows directory")?;
@@ -89,6 +91,10 @@ pub fn lock(dir: &Path) -> Result<File> {
     Ok(f)
 }
 pub fn read(path: &Path) -> Result<Value> {
+    ensure!(
+        path.symlink_metadata()?.is_file(),
+        "expected a regular metadata file"
+    );
     Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
 pub(super) fn copy_state(source: &Path, target: &Path) -> Result<()> {
@@ -108,6 +114,11 @@ pub(super) fn copy_state(source: &Path, target: &Path) -> Result<()> {
             ensure!(item.file_type()?.is_file(), "invalid snapshot file");
             let mut out = File::create_new(target.join(name))?;
             std::io::copy(&mut File::open(item.path())?, &mut out)?;
+            out.sync_all()?;
+            ensure!(
+                profile::digest(target.join(name))? == profile::digest(item.path())?,
+                "state copy incomplete"
+            );
         }
     }
     Ok(())
@@ -147,7 +158,7 @@ pub struct Workspace {
     pub root: PathBuf,
     baseline: Option<TempDir>,
 }
-const SESSION: &str = ".rsk-session";
+pub(super) const SESSION: &str = ".rsk-session";
 
 pub(super) fn marked(root: &Path) -> Result<bool> {
     match fs::symlink_metadata(root.join(SESSION)) {
@@ -215,10 +226,16 @@ impl Workspace {
                         && m["builds"][backend]["sha256"] == build.metadata["sha256"],
                     "incompatible prepared snapshot"
                 );
-                for (file, hash) in m["state"][backend]
+                let files = m["state"][backend]
                     .as_object()
-                    .context("missing file list")?
-                {
+                    .context("missing file list")?;
+                let otp = format!("{filename}.otp");
+                ensure!(
+                    files.contains_key(&filename)
+                        && files.contains_key(&otp) == src.join(&otp).exists(),
+                    "incomplete prepared snapshot"
+                );
+                for (file, hash) in files {
                     ensure!(
                         file == &filename || *file == format!("{filename}.otp"),
                         "invalid file in snapshot"
@@ -257,7 +274,10 @@ impl Workspace {
             let backend = args.backend.name();
             let info = json!({"board":build.metadata["board"],"features":build.metadata["features"],
                 "build_id":build.metadata["build_id"],"requested_revision":build.metadata["requested_revision"],"revision":build.metadata["revision"],"source_hash":build.metadata["source_hash"],"artifacts":{(backend):build.metadata["sha256"]},"identity":build.identity,"usb":build.usb});
-            serde_json::to_writer(File::create_new(path)?, &info)?;
+            let mut file = tempfile::NamedTempFile::new_in(&self.root)?;
+            serde_json::to_writer(&mut file, &info)?;
+            file.as_file().sync_all()?;
+            file.persist_noclobber(path)?;
         }
         Ok(())
     }
