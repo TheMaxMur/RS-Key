@@ -115,6 +115,7 @@ where
     /// Paint `screen` and remember it as the one on the panel. The pair is never
     /// useful apart: a repaint whose `shown` is not updated repaints for ever, and
     /// a `shown` without the repaint makes the loop believe a frame it never drew.
+    #[inline(never)]
     fn paint(&mut self, screen: Screen) {
         if let (Some(Screen::Home(previous)), Screen::Home(next)) = (self.shown, screen) {
             // Home owns stable status/nav chrome. A typed component repaint avoids
@@ -273,6 +274,8 @@ where
     /// destination, so the user switches tab→tab directly (e.g. Passkeys →
     /// Settings) without a Home detour.
     fn tap_nav(&mut self, p: rsk_ui::Point) {
+        // Keep paint and the three modal entry points out of line. Otherwise
+        // LTO reserves their large scene buffers throughout nested navigation.
         let mut target = rsk_ui::hit_nav(p);
         let opened_tab = matches!(
             target,

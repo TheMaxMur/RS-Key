@@ -66,6 +66,7 @@ where
     /// parked while this synchronous loop runs, so the borrow is safe). Returns the next
     /// nav destination so the firmware's `status_task` dispatcher can switch tabs directly:
     /// `Some(tab)` opens that tab, `None` returns to the idle Home screen.
+    #[inline(never)]
     pub(super) fn run_passkeys(&mut self) -> Option<NavTab> {
         // Snapshot the RP list and render first (so the switch feels instant), then let
         // the opening finger lift. `hashes` parallels `rows` (the UI model carries no
@@ -352,6 +353,7 @@ where
     /// drill-in per applet, the bottom nav for direct tab switches, the power button to
     /// sleep, and a break the moment a host command queues so a browse never starves the
     /// worker. Returns the next nav destination (`None` = back to idle Home).
+    #[inline(never)]
     pub(super) fn run_apps(&mut self) -> Option<NavTab> {
         let view = self.load_apps();
         self.paint_tab(rsk_ui::TabView::Apps(&view));
@@ -366,6 +368,8 @@ where
             if let Some(p) = self.touch.read() {
                 last = Instant::now();
                 if let Some(entry) = rsk_ui::hit_apps(p) {
+                    // Out-of-line applet entry points keep each detail view's
+                    // scene off the stack while the chooser itself is drawn.
                     let leave = match entry {
                         AppEntry::OpenPgp => self.run_openpgp(),
                         AppEntry::Piv => self.run_piv(),
@@ -460,6 +464,7 @@ where
     /// The OpenPGP overview (read-only): the three key slots + a drill-in to each present
     /// slot's detail. Same modal shape as [`Self::run_apps`]; `None` returns to the Apps
     /// chooser, `Some(tab)` leaves the hub to that tab.
+    #[inline(never)]
     fn run_openpgp(&mut self) -> Option<NavTab> {
         let view = self.load_openpgp();
         let _ = rsk_ui::render_openpgp(&mut self.frame(), &view);
@@ -614,6 +619,7 @@ where
 
     /// The PIV overview (read-only): the four primary slots + a drill-in to each populated
     /// slot's detail. Mirrors [`Self::run_openpgp`].
+    #[inline(never)]
     fn run_piv(&mut self) -> Option<NavTab> {
         let view = self.load_piv();
         let _ = rsk_ui::render_piv(&mut self.frame(), &view);
@@ -994,6 +1000,7 @@ where
     /// The OATH list (read-only): one row per stored credential, paged. No code is shown
     /// (the device has no clock for TOTP); the footer points at the host app. Mirrors
     /// [`Self::run_passkeys`] — pager, nav, sleep, host-yield.
+    #[inline(never)]
     fn run_oath(&mut self) -> Option<NavTab> {
         let mut rows = [rsk_ui::OathRow::default(); rsk_ui::PK_ROWS_MAX];
         let mut page: u16 = 0;

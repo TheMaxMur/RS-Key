@@ -126,6 +126,7 @@ where
     /// applet command is serviced — bounded by [`MENU_INACTIVITY_MS`]). Navigates
     /// Root → sub-pages, applies brightness/timeout live, and hands the panel back to
     /// the ambient status loop on Close / Back or after the inactivity timeout.
+    #[inline(never)]
     pub(super) fn run_settings(&mut self) -> Option<NavTab> {
         // Render first (so the switch feels instant), then let the opening finger lift
         // before polling so it isn't read as the first menu tap. The Root page now carries

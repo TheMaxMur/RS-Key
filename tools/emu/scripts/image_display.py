@@ -29,7 +29,7 @@ import sys
 
 sys.path.insert(0, str(a.ROOT / "tests/compat/guest"))
 from pixels import (ACCENT, BODY, BODY_STRONG, DANGER, HEADING, HEIGHT, MUTED,
-                    SURFACE, WIDTH, confirm, keypad, rgb565)
+                    SURFACE, WIDTH, Font, confirm, keypad, rgb565)
 
 HOST_WATCHDOG = 600
 
@@ -268,6 +268,32 @@ def stale_touch(dev, panel, report):
         future.result(timeout=HOST_WATCHDOG)
     report["keepalives"] = progress.keepalives
     print("PASS stale held finger / fresh gesture / independent signature", flush=True)
+
+
+def tabs(dev, panel, report):
+    panel.text("tabs-onboarding", "Set a PIN?")
+    panel.tap(120, 272)
+    panel.text("tabs-home", "Ready", Font("READY"))
+    panel.elapsed(300_000_000)
+    home = panel.frame()
+
+    def open_page(x, y, title, label):
+        panel.tap(x, y)
+        panel.text(f"tabs-{label}", title, fg=ACCENT)
+        panel.elapsed(200_000_000)
+
+    def browse():
+        open_page(90, 302, "Passkeys", "passkeys")
+        open_page(150, 302, "Apps", "apps")
+        for y, title in [(81, "OpenPGP"), (117, "PIV"), (153, "OATH")]:
+            open_page(120, y, title, title.lower())
+            open_page(26, 40, "Apps", f"back-{title.lower()}")
+        open_page(210, 302, "Settings", "settings")
+        panel.tap(30, 302)
+        panel.wait("tabs-return", lambda frame: frame == home)
+
+    dev.measured("tabs-stack", browse, report)
+    print("PASS tab navigation and Home restoration", flush=True)
 
 
 def timeout(dev, panel, report):
@@ -533,7 +559,8 @@ def main():
     parser.add_argument("--emulator", required=True, type=Path)
     parser.add_argument("--image", required=True, type=Path)
     parser.add_argument("--work", required=True, type=Path)
-    parser.add_argument("--only", choices=["ceremonies", "stale", "physical", "timeout", "pin", "fido-pin", "ccid-pin"], default="ceremonies")
+    parser.add_argument("--only", choices=["ceremonies", "stale", "physical", "tabs", "timeout",
+                                           "pin", "fido-pin", "ccid-pin"], default="ceremonies")
     parser.add_argument("--case", choices=["deny", "cancel", "short-hold", "approve"])
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=False)
@@ -559,7 +586,7 @@ def main():
                 if args.only == "ceremonies":
                     ceremonies(dev, panel, report, [args.case] if args.case else None)
                 else:
-                    {"stale": stale_touch, "physical": physical, "timeout": timeout, "pin": device_pin,
+                    {"stale": stale_touch, "physical": physical, "tabs": tabs, "timeout": timeout, "pin": device_pin,
                      "fido-pin": fido_pin, "ccid-pin": ccid_pin}[args.only](dev, panel, report)
             finally:
                 panel.close()

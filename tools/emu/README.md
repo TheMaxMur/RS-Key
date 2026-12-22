@@ -463,6 +463,8 @@ nix develop -c python tools/emu/scripts/image_display.py \
   --image target/trustzone/combined.elf --work /tmp/rsk-display-image --only ceremonies
 ```
 
+`--only tabs` measures stack use while visiting all four tabs and opening
+OpenPGP, PIV and OATH. It compares the final Home frame with the original.
 `--only ceremonies` checks registration refusal/cancellation and approval, then
 tests the sign-in hold and verifies signatures. Registration's **Save** is a
 single tap; sign-in's **Hold to approve** requires 800 ms. `--only stale` checks

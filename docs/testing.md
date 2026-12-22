@@ -183,6 +183,7 @@ returned through the transport.
 |---|---|
 | `ceremonies` | Deny and cancel produce their host statuses. A short hold cannot approve sign-in. Approval returns a usable credential or assertion. |
 | `stale` | A queued touch from an earlier prompt cannot approve a new one. |
+| `tabs` | Visit each tab and the three applet overviews, measure stack use and verify that Home returns pixel for pixel. |
 | `physical` | A slide, lift or cancel from another channel does not authorize the pending request. |
 | `timeout` | The image clock expires the prompt and the host receives the terminal response. |
 | `pin` | Device PIN setup, mismatch, cancellation, retries and recovery across reboot follow policy. |
