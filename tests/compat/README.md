@@ -20,6 +20,10 @@ packages outside this checkout, copy that file, `library_check.py` and
 Run `python -I library_check.py` and `node library_check.mjs` there.
 Each creates temporary libraries, reads real display frames, checks input
 ownership, creates a backup during restore and imports an independent snapshot.
+The suite checks event deadlines, observes shutdown and rejects incompatible
+snapshot options. It resumes and cancels breakpoints locally. With `CI` set
+it checks that interactive inspection fails immediately. The Python suite
+also cross-checks SDK events against CLI commands and raw Control API replies.
 
 ## Guest USB matrix
 

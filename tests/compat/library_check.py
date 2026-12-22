@@ -4,12 +4,114 @@
 """Run against the installed package and binary, without importing host USB."""
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import json
+import os
+import re
+import socket
+import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 from rs_key import DeviceError, Emulator, Library, async_api
+
+
+@contextmanager
+def rejected(kind, code=None):
+    try:
+        yield
+    except kind as exc:
+        if code:
+            assert exc.code == code
+    else:
+        raise AssertionError(f"expected {kind} {code}")
+
+
+def wire(path, action, **fields):
+    message = json.dumps(dict(v=1, id=1, action=action, **fields)).encode() + b"\n"
+    if os.name == "nt":
+        name = path.read_text().strip()
+        assert re.fullmatch(r"\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}", name)
+        with open(name, "r+b", buffering=0) as pipe:
+            pipe.write(message)
+            reply = json.loads(pipe.readline(65536))
+    else:
+        with socket.socket(socket.AF_UNIX) as channel:
+            channel.settimeout(10)
+            channel.connect(str(path))
+            channel.sendall(message)
+            with channel.makefile("rb") as stream:
+                reply = json.loads(stream.readline(65536))
+    assert reply["id"] == reply["v"] == 1
+    return reply
+
+
+def cli(key, action, *options):
+    return json.loads(subprocess.check_output(
+        ["rsk-emu", action, "--control", str(key.socket), *options], timeout=30))
+
+
+def controls(key, observer, deadline):
+    initial = cli(key, "status")
+    session = initial["session"]
+    assert session == wire(key.socket, "status")["result"]["session"]
+    with key.expect_event("step") as event:
+        seq = cli(key, "step")["step"]
+    assert event.value.step == seq
+    assert wire(key.socket, "events", session=session, after=seq - 1)["result"][0]["step"] == seq
+    lease = cli(key, "claim")["lease"]
+    assert wire(key.socket, "claim")["error"]["code"] == "busy"
+    cli(key, "yield", "--lease", lease)
+    with rejected(TimeoutError):
+        with key.expect_event("step", timeout=deadline):
+            observer.step()
+            time.sleep(deadline * 2)
+    if os.getenv("CI"):
+        with rejected(DeviceError, "unsupported"):
+            key.pause()
+        return
+    with ThreadPoolExecutor(1) as pool:
+        for cancel in (False, True):
+            stop = threading.Event()
+            with observer.expect_event("pause"):
+                paused = pool.submit(key.pause, timeout=15, cancel=stop)
+            if cancel:
+                stop.set()
+                with rejected(DeviceError, "cancelled"):
+                    paused.result(10)
+            else:
+                cli(observer, "resume")
+                paused.result(10)
+            assert not observer.status().paused
+
+
+async def async_controls(key, observer, deadline):
+    async with key.expect_event("step") as event:
+        seq = await observer.step()
+    assert event.value.step == seq
+    with rejected(TimeoutError):
+        async with key.expect_event("step", timeout=deadline):
+            await observer.step()
+            await asyncio.sleep(deadline * 2)
+    if os.getenv("CI"):
+        with rejected(DeviceError, "unsupported"):
+            await key.pause()
+        return
+    for cancel in (False, True):
+        async with observer.expect_event("pause"):
+            paused = asyncio.create_task(key.pause(timeout=15))
+        if cancel:
+            paused.cancel()
+            with rejected(asyncio.CancelledError):
+                await paused
+        else:
+            await observer.resume()
+            await paused
+        assert not (await observer.status()).paused
 
 
 def check(contract, backend, board, panel):
@@ -31,6 +133,7 @@ def check(contract, backend, board, panel):
                 assert len(key.frame()) == contract["frame_bytes"]
             with Emulator.attach(name="persistent", home=lib.home) as observer:
                 assert observer.status().session == row.session
+                controls(key, observer, contract["deadline_ms"] / 1000)
                 with tempfile.TemporaryDirectory() as output:
                     folder = key.start_recording(output)
                     try:
@@ -56,6 +159,10 @@ def check(contract, backend, board, panel):
                     raise AssertionError("manual takeover went unnoticed")
                 assert observer.status().controller is None
             assert key.status().session == row.session
+        with rejected((FileNotFoundError, ConnectionRefusedError, DeviceError)):
+            observer.status()
+        with rejected(DeviceError):
+            lib.create("wrong", snapshot="registered", features=["strict-up"])
         assert saved.restore("registered", confirm=True)["backup"]["name"]
         with tempfile.TemporaryDirectory() as output:
             file = Path(output) / "key.rsk"
@@ -86,6 +193,7 @@ async def check_async(contract, backend, board, panel):
                 assert len(await key.frame()) == contract["frame_bytes"]
             async with async_api.Emulator.attach(name="persistent", home=lib.home) as observer:
                 assert (await observer.status()).session == row.session
+                await async_controls(key, observer, contract["deadline_ms"] / 1000)
                 folder = await key.start_recording(lib.home / "reports")
                 try:
                     await observer.stop_recording()
@@ -110,6 +218,10 @@ async def check_async(contract, backend, board, panel):
                     raise AssertionError("manual takeover went unnoticed")
                 assert (await observer.status()).controller is None
             assert (await key.status()).session == row.session
+        with rejected((FileNotFoundError, ConnectionRefusedError, DeviceError)):
+            await observer.status()
+        with rejected(DeviceError):
+            await lib.create("wrong", snapshot="registered", features=["strict-up"])
         assert (await saved.restore("registered", confirm=True))["backup"]["name"]
         file = lib.home / "key.rsk"
         await snap.export(file)

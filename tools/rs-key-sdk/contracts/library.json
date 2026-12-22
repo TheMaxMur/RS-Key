@@ -6,6 +6,8 @@
     {"backend": "picoem", "board": "default", "panel": false},
     {"backend": "picoem", "board": "display", "panel": true}
   ],
+  "owner_closed": ["ended", "lost", "ENOENT", "ECONNREFUSED"],
+  "deadline_ms": 150,
   "frame_bytes": 153600,
   "observer_stop_recording": "state",
   "second_controller": "busy",

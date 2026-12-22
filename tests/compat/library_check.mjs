@@ -3,11 +3,42 @@
 
 import assert from "node:assert/strict"
 import {readFile, stat} from "node:fs/promises"
+import {setTimeout as sleep} from "node:timers/promises"
 import {join} from "node:path"
 import {Emulator, Library} from "@rs-key/sdk"
 
 const contract = JSON.parse(await readFile(new URL("library.json", import.meta.url), "utf8"))
 assert.ok(contract.variants.length)
+
+async function controls(key, observer) {
+  let seq
+  const event = await key.expectEvent("step", async () => { seq = await observer.step() })
+  assert.equal(event.step, seq)
+  await assert.rejects(key.expectEvent("step", async () => {
+    await observer.step()
+    await sleep(contract.deadline_ms * 2)
+  }, {timeout: contract.deadline_ms}), {name: "TimeoutError"})
+  if (process.env.CI) {
+    await assert.rejects(key.pause(), {code: "unsupported"})
+    return
+  }
+  for (const cancel of [false, true]) {
+    const stop = new AbortController()
+    let paused
+    await observer.expectEvent("pause", () => {
+      paused = key.pause({timeout: 15000, signal: stop.signal})
+    })
+    if (cancel) {
+      stop.abort()
+      await assert.rejects(paused, {name: "AbortError"})
+    } else {
+      await observer.resume()
+      await paused
+    }
+    assert.equal((await observer.status()).paused, false)
+  }
+}
+
 for (const {backend, board, panel} of contract.variants) {
   const library = await Library.temporary()
   try {
@@ -20,6 +51,7 @@ for (const {backend, board, panel} of contract.variants) {
     assert.deepEqual(await library.list(), [])
     const saved = await snap.create("persistent")
     const owner = await saved.start({exportOnly: true})
+    const device = owner.device
     let session
     try {
       const row = await owner.device.status()
@@ -34,6 +66,7 @@ for (const {backend, board, panel} of contract.variants) {
       const observer = await Emulator.attach({name: "persistent", home: library.options.home})
       try {
         assert.equal((await observer.device.status()).session, session)
+        await controls(owner.device, observer.device)
         const folder = await owner.device.startRecording(join(library.options.home, "reports"))
         await assert.rejects(observer.device.stopRecording(), {code: contract.observer_stop_recording})
         assert.equal(await owner.device.stopRecording(), folder)
@@ -48,6 +81,8 @@ for (const {backend, board, panel} of contract.variants) {
       } finally { await observer.close() }
       assert.equal((await owner.device.status()).session, session)
     } finally { await owner.close() }
+    await assert.rejects(device.status(), error => contract.owner_closed.includes(error.code))
+    await assert.rejects(library.create("wrong", {snapshot:"registered", features:["strict-up"]}))
     assert.ok((await saved.restore("registered", true)).backup.name)
     const file = join(library.options.home, "key.rsk")
     await snap.export(file)
