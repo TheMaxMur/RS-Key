@@ -804,6 +804,13 @@ impl Scene {
         let last_pixel = pixels.min(u32::from(bottom - y) * u32::from(width));
         let (mut token, mut position) =
             self.raster_seek(checkpoint_start, token_start, width, first_pixel);
+        // Runs and visible row spans are both ordered in source pixel space.
+        // Keep the row across tokens, including runs that cover several rows.
+        let left = x.max(band.x);
+        let span = u32::from((x + width).min(band.x + band.w) - left);
+        let mut row = first_pixel + u32::from(left - x);
+        let mut dst = usize::from(top - band.y) * usize::from(band.w) + usize::from(left - band.x);
+        let out = out.as_chunks_mut::<2>().0;
         while token < end && position < last_pixel {
             let value = self.stream[token];
             token += 1;
@@ -814,38 +821,25 @@ impl Scene {
                 token += 1;
             }
             let color = if palette_index == RASTER_PALETTE {
-                let color = u16::from_be_bytes([self.stream[token], self.stream[token + 1]]);
+                let color = [self.stream[token], self.stream[token + 1]];
                 token += 2;
                 color
             } else {
-                u16::from_be_bytes([
+                [
                     self.stream[palette + palette_index * 2],
                     self.stream[palette + palette_index * 2 + 1],
-                ])
+                ]
             };
             let run_end = position + u32::from(run);
-            let mut visible = position.max(first_pixel);
-            let visible_end = run_end.min(last_pixel);
-            while visible < visible_end {
-                let column = (visible % u32::from(width)) as u16;
-                let length = (visible_end - visible)
-                    .min(u32::from(width - column))
-                    .min(u32::from(u16::MAX)) as u16;
-                paint_command(
-                    Command {
-                        opcode: OP_RASTER,
-                        rect: Rect::new(
-                            x + column,
-                            y + (visible / u32::from(width)) as u16,
-                            length,
-                            1,
-                        ),
-                        color: RawU16::new(color).into(),
-                    },
-                    band,
-                    out,
-                );
-                visible += u32::from(length);
+            while row < run_end.min(last_pixel) {
+                let start = position.saturating_sub(row) as usize;
+                let stop = (run_end - row).min(span) as usize;
+                out[dst + start..dst + stop].fill(color);
+                if stop != span as usize {
+                    break;
+                }
+                row += u32::from(width);
+                dst += usize::from(band.w);
             }
             position = run_end;
         }

@@ -33,8 +33,9 @@ page is recorded once as compact drawing commands. The firmware compares keyed
 128-bit tags for 32×32 visual-state tiles and merges the changed tiles. Typed UI
 components can provide smaller exact damage before composition. Each changed
 rectangle uses two 8-row RGB565 buffers while PIO DMA sends the other buffer.
-Common background rows are copied from raster templates in flash instead of
-being generated for every band.
+The renderer clips each raster to the band once and writes runs of equal
+pixels directly into the buffer. It copies common background rows from
+templates in flash.
 The buffers use the active stack and do not reduce permanent RAM. RLE checkpoints
 and a vertical command index let each band start at its own data. One panel
 address window stays open for each rectangle. Small animations still use direct

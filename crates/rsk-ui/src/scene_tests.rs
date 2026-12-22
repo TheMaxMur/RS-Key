@@ -480,6 +480,42 @@ fn damage_tiles_merge_and_unchanged_frames_are_skipped() {
 }
 
 #[test]
+fn clipped_bands_replay_runs_across_rows_checkpoints_and_a_short_tail() {
+    let mut scene = Scene::default();
+    scene.clear(Rgb565::BLUE).unwrap();
+    let area = Rectangle::new(Point::new(4, 3), Size::new(37, 19));
+    let colors = (0..37 * 18 + 13).map(|i| match i % 139 {
+        0..=89 => Rgb565::RED,
+        90..=95 => Rgb565::GREEN,
+        _ => RawU16::new(i as u16).into(),
+    });
+    scene.fill_contiguous(&area, colors).unwrap();
+    scene.finalize(DAMAGE_KEY).unwrap();
+    let mut reference = Canvas::new();
+    scene.replay(&mut reference).unwrap();
+    for (x, width) in [(0, 47), (4, 37), (5, 1), (12, 16), (39, 6), (0, 10)] {
+        for y in [0, 3, 5, 10, 11, 18, 19, 21] {
+            let rect = Rect::new(x, y, width, BAND_H);
+            let mut out = [0xa5; BAND_BYTES];
+            let len = usize::from(width) * usize::from(BAND_H) * 2;
+            scene.raster_band(rect, y, BAND_H, &mut out[..len]);
+            let mut pixels = out.as_chunks::<2>().0.iter().copied();
+            for row in y..y + BAND_H {
+                for col in x..x + width {
+                    let expected = reference.pixel(col, row).into_storage().to_be_bytes();
+                    assert_eq!(
+                        pixels.next().unwrap(),
+                        expected,
+                        "band {rect:?} at {col},{row}"
+                    );
+                }
+            }
+            assert!(pixels.all(|pixel| pixel == [0xa5; 2]));
+        }
+    }
+}
+
+#[test]
 fn direct_band_raster_matches_retained_replay() {
     let mut scene = Scene::default();
     scene.clear(Rgb565::new(3, 17, 9)).unwrap();

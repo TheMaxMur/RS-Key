@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Render clipped display bands directly from runs of RGB565 pixels.
+  Keep the row position between runs to reduce work during screen changes.
 - Start locally attached picoem display keys with a single firmware boot.
   Batch idle waits and queued LCD transfers on the bundled image. The
   panel still samples every pixel bit, and unplugging still cuts power.
