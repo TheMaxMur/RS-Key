@@ -192,6 +192,7 @@ pub struct UsbipInfo {
 }
 
 pub struct UsbipPort {
+    pub inspection: Option<crate::usb_port::Inspection>,
     pub chip: Sender<Request>,
     pub info: Arc<Mutex<UsbipInfo>>,
 }
@@ -213,6 +214,10 @@ impl Backend for UsbipPort {
 
 impl UrbSink for UsbipPort {
     fn reset(&mut self) {
+        if let Some(i) = &mut self.inspection {
+            i.reset();
+            println!("{}", serde_json::json!({"usb_reset":true}));
+        }
         let _ = self.chip.send(Request::UsbReset);
     }
 
@@ -221,17 +226,8 @@ impl UrbSink for UsbipPort {
     }
 
     fn submit(&mut self, urb: Urb) {
-        if !urb.dir_in
-            && urb.ep != 0
-            && !urb.out.is_empty()
-            && urb.out.len() <= 16_384
-            && std::env::var_os("RSK_EMU_INSPECT_USB").is_some()
-        {
-            use base64::{Engine as _, engine::general_purpose::STANDARD};
-            println!(
-                "{}",
-                serde_json::json!({"ep":urb.ep,"out":STANDARD.encode(&urb.out)})
-            );
+        if let Some(line) = self.inspection.as_mut().and_then(|i| i.observe(&urb)) {
+            println!("{line}");
         }
         let _ = self.chip.send(Request::Urb(urb));
     }
@@ -243,6 +239,9 @@ impl UrbSink for UsbipPort {
     }
 
     fn detach(&mut self) {
+        if let Some(i) = &mut self.inspection {
+            i.reset();
+        }
         let _ = self.chip.send(Request::UsbipDetach);
     }
 }

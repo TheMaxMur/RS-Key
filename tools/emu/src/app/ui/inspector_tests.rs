@@ -118,3 +118,31 @@ fn live_request_keeps_the_decoded_fields_beside_masked_bytes_at_both_sizes() {
         assert!(!text.contains("90 01"), "hex starts collapsed");
     }
 }
+
+#[test]
+fn find_matching_applets_across_card_and_otp_interfaces() {
+    let mut view = Inspector::live(&json!({"session":"a"}));
+    view.append(&[
+        json!({"session":"a","seq":1,"event":"usb-request","protocol":"CCID","applet":"PIV",
+            "operation":"GET DATA","object":"5FC105","raw":"6F 00","ms":1}),
+        json!({"session":"a","seq":2,"event":"usb-request","protocol":"OTP HID","applet":"OTP",
+            "operation":"HMAC challenge · slot 1","slot":"30","ms":2}),
+    ])
+    .unwrap();
+    for (needle, group, seq) in [
+        ("piv", "CCID", 0),
+        ("5fc105", "CCID", 0),
+        ("otp", "OTP HID", 1),
+    ] {
+        view.filter = needle.into();
+        view.category = Some(group);
+        view.dirty = true;
+        view.filter();
+        assert_eq!(view.indices, [seq]);
+    }
+    assert_eq!(
+        request_title(&view.rows[0]).as_deref(),
+        Some("PIV · GET DATA")
+    );
+    assert_eq!(view.rows[0]["raw"], "6F 00");
+}

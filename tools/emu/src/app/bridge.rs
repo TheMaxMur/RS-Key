@@ -83,6 +83,7 @@ impl Lifetime {
             }
         });
         let mut port = Port {
+            inspection: Default::default(),
             input,
             description,
             active,
@@ -167,6 +168,7 @@ impl Drop for Lifetime {
 }
 
 struct Port {
+    inspection: crate::usb_port::Inspection,
     input: SyncSender<String>,
     description: Description,
     active: Active,
@@ -214,11 +216,8 @@ impl UrbSink for Port {
         self.event("attached");
     }
     fn submit(&mut self, urb: Urb) {
-        if !urb.dir_in && urb.ep != 0 && !urb.out.is_empty() && urb.out.len() <= 16_384 {
-            use base64::{Engine as _, engine::general_purpose::STANDARD};
-            let _ = self
-                .events
-                .try_send(json!({"ep":urb.ep,"out":STANDARD.encode(&urb.out)}).to_string());
+        if let Some(line) = self.inspection.observe(&urb) {
+            let _ = self.events.try_send(line);
         }
         self.write(Request::Submit(urb))
     }
@@ -233,9 +232,12 @@ impl UrbSink for Port {
         false
     }
     fn reset(&mut self) {
+        self.inspection.reset();
+        let _ = self.events.try_send(json!({"usb_reset":true}).to_string());
         self.write(Request::Reset)
     }
     fn detach(&mut self) {
+        self.inspection.reset();
         self.write(Request::Detach);
         if let Ok(mut slot) = self.active.lock() {
             *slot = None

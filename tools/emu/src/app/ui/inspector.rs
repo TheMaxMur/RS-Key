@@ -79,17 +79,10 @@ impl Inspector {
                 u128::from(row["ms"].as_u64().unwrap_or(0)),
             );
             if row["event"] == "usb-request" {
-                for k in [
-                    "raw",
-                    "rp_id",
-                    "header",
-                    "masked",
-                    "command",
-                    "channel",
-                    "algorithms",
-                    "extensions",
-                ] {
-                    item[k] = row[k].clone();
+                for &k in requests::LIVE_FIELDS.iter().chain(["masked"].iter()) {
+                    if let Some(value) = row.get(k) {
+                        item[k] = value.clone();
+                    }
                 }
             }
             if gap > 0 || self.cursor == 0 {
@@ -136,6 +129,11 @@ impl Inspector {
                         "algorithms",
                         "extensions",
                         "operation",
+                        "applet",
+                        "aid",
+                        "object",
+                        "slot",
+                        "header",
                         "protocol",
                     ]
                     .iter()
@@ -465,6 +463,7 @@ fn number(v: &Value) -> String {
 }
 fn context(v: &Value) -> String {
     [
+        "applet",
         "operation",
         "rp_id",
         "kind",
@@ -512,7 +511,7 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
             ui.add_space(8.);
             if v["event"] == "usb-request" {
                 let operation = v["operation"].as_str().unwrap_or("USB request");
-                ui.strong(operation);
+                ui.strong(request_title(v).unwrap_or_else(|| operation.to_owned()));
                 if let Some(reason) = match operation {
                     "MakeCredential" => Some("Register a new credential for this relying party."),
                     "GetAssertion" => Some("Sign a challenge with an existing credential."),
@@ -549,6 +548,21 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
                     ("length", "Payload bytes"),
                     ("endpoint", "USB OUT endpoint"),
                     ("header", "CLA INS P1 P2"),
+                    ("malformed", "Invalid APDU length"),
+                    ("aid", "Requested AID"),
+                    ("nc", "Command data bytes"),
+                    ("ne", "Expected response bytes"),
+                    (
+                        "slot",
+                        if v["applet"] == "OTP" {
+                            "OTP command"
+                        } else {
+                            "Key reference"
+                        },
+                    ),
+                    ("algorithm", "Algorithm ID"),
+                    ("object", "Data object"),
+                    ("format", "Code format"),
                     ("channel", "Channel"),
                     ("rk", "Discoverable credential"),
                     ("up", "User presence"),
@@ -571,6 +585,8 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
                     ui.collapsing("Raw · hex", |ui| {
                         ui.label(if v["protocol"] == "CCID" {
                             "CCID message"
+                        } else if v["protocol"] == "OTP HID" {
+                            "OTP HID command byte"
                         } else {
                             "CTAPHID command and assembled payload"
                         });
@@ -598,8 +614,16 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
             }
         });
 }
+fn request_title(v: &Value) -> Option<String> {
+    let op = v["operation"].as_str()?;
+    Some(match v["applet"].as_str() {
+        Some(name) => format!("{name} · {op}"),
+        None => op.to_owned(),
+    })
+}
 fn category(v: &Value) -> &'static str {
     match v["event"].as_str().unwrap_or_default() {
+        "usb-request" if v["protocol"] == "OTP HID" => "OTP HID",
         "usb-request" if v["protocol"] == "CCID" => "CCID",
         "usb-request" => "CTAPHID",
         s if s.starts_with("cycle-") => "Test",
@@ -641,9 +665,7 @@ fn event_row(ui: &Ui, r: Rect, v: Option<&Value>) {
         label(
             ui,
             event,
-            v["operation"]
-                .as_str()
-                .map_or_else(|| number(&v["event"]), str::to_owned),
+            request_title(v).unwrap_or_else(|| number(&v["event"])),
             mono(),
             INK,
         );

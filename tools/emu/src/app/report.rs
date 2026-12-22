@@ -127,6 +127,7 @@ pub(super) fn sample(row: &Value, previous: Option<&Value>, ms: u128) -> Value {
         "kind",
         "purpose",
         "protocol",
+        "applet",
         "operation",
         "length",
         "endpoint",

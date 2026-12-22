@@ -1417,6 +1417,7 @@ impl Board {
             let shared = Arc::new(Mutex::new(info));
             self.usbip_info = Some(shared.clone());
             let port = UsbipPort {
+                inspection: std::env::var_os("RSK_EMU_INSPECT_USB").map(|_| Default::default()),
                 chip: self.tx.clone(),
                 info: shared,
             };

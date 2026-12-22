@@ -284,7 +284,11 @@ impl Owner {
         }
     }
     fn observe(&mut self, row: &Value) -> Result<()> {
-        if let (Some(ep), Some(data)) = (
+        if row["usb_reset"] == true {
+            self.requests.clear();
+        } else if let Some(slot) = row["otp_slot"].as_u64().and_then(|v| u8::try_from(v).ok()) {
+            self.event("usb-request", requests::otp(slot));
+        } else if let (Some(ep), Some(data)) = (
             row["ep"].as_u64().and_then(|v| u8::try_from(v).ok()),
             row["out"].as_str(),
         ) {
@@ -543,14 +547,7 @@ impl Owner {
             if q["local_details"] != true
                 && let Some(fields) = item.as_object_mut()
             {
-                for k in [
-                    "raw",
-                    "rp_id",
-                    "header",
-                    "channel",
-                    "algorithms",
-                    "extensions",
-                ] {
+                for &k in requests::LIVE_FIELDS {
                     fields.remove(k);
                 }
             }

@@ -8,8 +8,28 @@
     clippy::panic,
     clippy::cast_possible_truncation
 )]
+mod card;
+
 use super::*;
 use minicbor::Decoder;
+
+pub(super) const LIVE_FIELDS: &[&str] = &[
+    "raw",
+    "rp_id",
+    "header",
+    "channel",
+    "command",
+    "algorithms",
+    "extensions",
+    "aid",
+    "malformed",
+    "slot",
+    "object",
+    "algorithm",
+    "format",
+    "nc",
+    "ne",
+];
 
 const MAX_HID: usize = 57 + 128 * 59;
 const MAX_CARD: usize = 16384;
@@ -23,6 +43,8 @@ struct Hid {
 #[derive(Default)]
 pub(super) struct Requests {
     hid: Option<Hid>,
+    ccid: card::Selection,
+    msg: card::Selection,
     card: Option<(usize, Vec<u8>)>,
 }
 impl Requests {
@@ -33,7 +55,7 @@ impl Requests {
                 return None;
             }
             let (n, data) = self.card.take()?;
-            return card(data.get(..n)?);
+            return card(&mut self.ccid, data.get(..n)?);
         }
         if let [
             0x62 | 0x63 | 0x65 | 0x6f | 0x69 | 0x6b | 0x6c | 0x61 | 0x72,
@@ -58,7 +80,7 @@ impl Requests {
                 self.card = Some((size + 10, bytes.to_owned()));
                 return None;
             }
-            return card(bytes.get(..10 + size)?);
+            return card(&mut self.ccid, bytes.get(..10 + size)?);
         }
         let channel = bytes.get(..4)?.try_into().ok()?;
         let flag = *bytes.get(4)?;
@@ -81,7 +103,7 @@ impl Requests {
                 self.hid = None;
                 return None;
             }
-            req.next += 1;
+            req.next = req.next.checked_add(1)?;
             req.data.extend_from_slice(bytes.get(5..)?);
         }
         let req = self.hid.as_ref()?;
@@ -90,7 +112,7 @@ impl Requests {
         }
         let mut req = self.hid.take()?;
         req.data.truncate(req.size);
-        Some(decode(&req))
+        Some(decode(&req, &mut self.msg))
     }
 }
 fn hex(input: &[u8]) -> String {
@@ -105,7 +127,7 @@ fn hex(input: &[u8]) -> String {
     clippy::indexing_slicing,
     reason = "Only local JSON objects are indexed by field name."
 )]
-fn card(data: &[u8]) -> Option<Value> {
+fn card(selected: &mut card::Selection, data: &[u8]) -> Option<Value> {
     let cmd = *data.first()?;
     let body = data.get(10..)?;
     let op = match cmd {
@@ -116,43 +138,24 @@ fn card(data: &[u8]) -> Option<Value> {
         0x69 => "Secure PIN",
         _ => "Card command",
     };
-    let mut row =
-        json!({"protocol":"CCID","operation":op,"length":body.len(),"raw":hex(data.get(..10)?)});
-    if cmd == 0x6f
-        && let Some(h) = body.get(..4)
-    {
-        let ins = *h.get(1)?;
-        row["operation"] = json!(match ins {
-            0xa4 => "SELECT",
-            0x20 => "VERIFY",
-            0x24 => "CHANGE REFERENCE DATA",
-            0x2c => "RESET RETRY COUNTER",
-            0x47 => "GENERATE KEY",
-            0x87 => "GENERAL AUTHENTICATE",
-            0x2a => "SECURITY OPERATION",
-            0xca | 0xcb => "GET DATA",
-            0xda | 0xdb => "PUT DATA",
-            0xc0 => "GET RESPONSE",
-            _ => "APDU",
-        });
-        row["header"] = json!(hex(h));
-        let visible = if matches!(ins, 0xa4 | 0xca | 0xcb | 0xc0) {
-            data.len().min(512)
-        } else {
-            14
-        };
-        row["raw"] = json!(hex(data.get(..visible)?));
-        row["masked"] = json!(data.len() > visible);
-    } else {
-        row["masked"] = json!(!body.is_empty())
+    let mut row = json!({"protocol":"CCID","operation":op,"length":body.len()});
+    if matches!(cmd, 0x62 | 0x63) {
+        *selected = card::Selection::default();
     }
+    let visible = if cmd == 0x6f {
+        selected.describe(body, false, &mut row).unwrap_or_default()
+    } else {
+        0
+    };
+    row["raw"] = json!(hex(data.get(..10 + visible)?));
+    row["masked"] = json!(body.len() > visible);
     Some(row)
 }
 #[expect(
     clippy::indexing_slicing,
     reason = "Only local JSON objects are indexed by field name."
 )]
-fn decode(req: &Hid) -> Value {
+fn decode(req: &Hid, selected: &mut card::Selection) -> Value {
     let bytes = &req.data;
     let op = match req.command {
         0x81 => "Ping",
@@ -160,36 +163,27 @@ fn decode(req: &Hid) -> Value {
         0x86 => "Init",
         0x88 => "Wink",
         0x91 => "Cancel",
-        0x90 => match bytes.first() {
-            Some(1) => "MakeCredential",
-            Some(2) => "GetAssertion",
-            Some(4) => "GetInfo",
-            Some(6) => "ClientPIN",
-            Some(7) => "Reset",
-            Some(8) => "GetNextAssertion",
-            Some(9) => "BioEnrollment",
-            Some(10) => "CredentialManagement",
-            Some(11) => "Selection",
-            Some(12) => "LargeBlobs",
-            Some(13) => "Config",
-            _ => "CBOR",
-        },
+        0x90 => cbor_operation(bytes.first().copied()),
+        0xc2 => "Read configuration",
+        0xc3 => "Write configuration",
         _ => "HID command",
     };
     let mut row = json!({"protocol":"CTAPHID","operation":op,"length":bytes.len(),"channel":hex(&req.channel),"command":req.command});
     let mut hidden = Vec::new();
-    let visible = match (req.command, bytes.first()) {
-        (0x90, Some(code @ (1 | 2))) => {
-            let mut d = Decoder::new(bytes.get(1..).unwrap_or_default());
-            if let Ok(true) = fields(&mut d, *code, &mut row, &mut hidden) {
-                bytes.len()
-            } else {
-                1
-            }
+    let visible = match req.command {
+        0x90 => {
+            row["applet"] = json!("FIDO");
+            describe_cbor(bytes, &mut row, &mut hidden)
         }
-        (0x86, _) => bytes.len().min(8),
-        (0x90, Some(_)) => 1,
-        (0x83, _) => bytes.len().min(4),
+        0x86 => {
+            *selected = card::Selection::default();
+            bytes.len().min(8)
+        }
+        0x83 => selected.describe(bytes, true, &mut row).unwrap_or_default(),
+        0xc2 | 0xc3 => {
+            row["applet"] = json!("Management");
+            0
+        }
         _ => 0,
     };
     let limit = visible.min(4096);
@@ -206,6 +200,40 @@ fn decode(req: &Hid) -> Value {
     row["masked"] = json!(!hidden.is_empty() || limit < bytes.len());
     row
 }
+fn cbor_operation(code: Option<u8>) -> &'static str {
+    match code {
+        Some(1) => "MakeCredential",
+        Some(2) => "GetAssertion",
+        Some(4) => "GetInfo",
+        Some(6) => "ClientPIN",
+        Some(7) => "Reset",
+        Some(8) => "GetNextAssertion",
+        Some(9) => "BioEnrollment",
+        Some(10) => "CredentialManagement",
+        Some(11) => "Selection",
+        Some(12) => "LargeBlobs",
+        Some(13) => "Config",
+        _ => "CBOR",
+    }
+}
+
+fn describe_cbor(bytes: &[u8], row: &mut Value, hidden: &mut Vec<std::ops::Range<usize>>) -> usize {
+    if let Some((&code @ (1 | 2), payload)) = bytes.split_first()
+        && let Ok(true) = fields(&mut Decoder::new(payload), code, row, hidden)
+    {
+        bytes.len()
+    } else {
+        bytes.len().min(1)
+    }
+}
+
+pub(super) fn otp(slot: u8) -> Value {
+    // The feature-report payload, CRC and padding never enter the event stream.
+    json!({"protocol":"OTP HID","applet":"OTP","endpoint":0,
+        "operation":card::otp_command(slot),"length":rsk_otp::hid::PAYLOAD_SIZE,
+        "slot":format!("{slot:02X}"),"raw":hex(&[slot]),"masked":true})
+}
+
 fn fields(
     d: &mut Decoder<'_>,
     cmd: u8,

@@ -447,15 +447,40 @@ size and the presence, verification and discoverability options. An
 absent option means the client omitted it. The key sees the protocol
 request sent by the host. It cannot identify the browser tab or process.
 
-For smart cards, choose **CCID** and inspect the APDU operation and
-`CLA INS P1 P2`. Expand **Raw · hex** to see the assembled command.
+For smart cards, choose **CCID** and search for the applet, operation,
+key reference or data object. Open a row to see the APDU header
+(`CLA INS P1 P2`), data length and expected response length.
+
+| Search | Example request |
+|---|---|
+| `PIV` | GENERAL AUTHENTICATE with the digital signature key in slot `9C` |
+| `OpenPGP` | Compute a digital signature or read a data object |
+| `OATH` | List credentials or calculate all codes |
+| `OTP` | Configure a slot or issue an HMAC challenge |
+| `Management` | Read or change the device configuration |
+| `Vendor` | Read or write LED settings |
+| `Rescue` | Read the secure boot status |
+| `FIDO` | GetInfo over CCID or CTAPHID |
+
+The inspector uses the most recent SELECT request on that interface.
+It can identify a unique AID prefix. An unknown or ambiguous AID clears
+the selection. Check the client for the actual result of the command.
+For example, `00 A4 04 00` selects an applet. After selecting OATH,
+`00 A4 00 01` asks for all codes in truncated form.
+
+For the keyboard interface, select **OTP HID**. The inspector shows the
+command byte after the key receives a complete frame with a valid CRC.
+It omits the programming data, challenge and keyboard output.
+
+Expand **Raw · hex** to see the assembled command.
 The view masks private fields with `**` and omits sensitive, unsupported
 or oversized bodies. For CTAPHID the first byte is the command and
 the rest is the reassembled payload. HID packet padding is omitted.
 Copying hex or JSON can put site information on your clipboard.
 
-These details are local to the live inspector. Regular event queries,
-recordings and trace archives omit the hex and relying party ID.
+Regular event queries, recordings and trace archives retain the applet
+and operation. Hex, relying party IDs, AIDs, slot and object details
+are available only in the live inspector and local detail queries.
 After a worker failure, inspect `status` and `events`. A failed
 recording is marked incomplete. Use `restart` to boot the worker again
 and recheck USB readiness before sending new input.

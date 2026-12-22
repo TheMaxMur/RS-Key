@@ -76,7 +76,11 @@
     "event": {
       "type":"object","required":["seq","attachment","event"],
       "properties":{"seq":{"$ref":"#/$defs/index"},"attachment":{"$ref":"#/$defs/index"},"event":{"type":"string"},
-        "protocol":{"type":"string"},"operation":{"type":"string"},"length":{"$ref":"#/$defs/index"},
+        "protocol":{"type":"string"},"applet":{"type":"string"},"operation":{"type":"string"},
+        "length":{"$ref":"#/$defs/index"},"endpoint":{"$ref":"#/$defs/index"},
+        "header":{"type":"string"},"aid":{"type":"string"},"slot":{"type":"string"},
+        "object":{"type":"string"},"algorithm":{"type":"string"},"format":{"type":"string"},
+        "nc":{"$ref":"#/$defs/index"},"ne":{"$ref":"#/$defs/index"},"malformed":{"type":"boolean"},
         "rp_id":{"type":"string"},"raw":{"type":"string"},"masked":{"type":"boolean"},
         "down":{"type":"boolean"},"step":{"type":"integer","minimum":1},"request":{"$ref":"#/$defs/optional"},"kind":{"type":"string"},"purpose":{"type":"string"}}
     },

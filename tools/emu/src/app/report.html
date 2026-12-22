@@ -54,7 +54,8 @@ function render(){
  $('rows').replaceChildren()
  view.forEach((e,j)=>{
  const b=document.createElement('button'),at=document.createElement('small')
- b.textContent=(e.iteration?'#'+e.iteration+'  ':'')+e.event;at.textContent=e.ms+' ms';b.append(at);b.onclick=()=>select(j);$('rows').append(b)
+ const name=e.operation?[e.applet,e.operation].filter(Boolean).join(' · '):e.event
+ b.textContent=(e.iteration?'#'+e.iteration+'  ':'')+name;at.textContent=e.ms+' ms';b.append(at);b.onclick=()=>select(j);$('rows').append(b)
  })
  $('track').max=Math.max(0,view.length-1);select(0)
 }
