@@ -607,6 +607,8 @@ fn command_help_and_validation_are_headless() {
     let help = String::from_utf8(out.stdout).unwrap();
     for group in [
         "Device management",
+        "rsk-emu snapshot create personal baseline",
+        "rsk-emu start --snapshot baseline --name trial",
         "Input",
         "Configuration",
         "Diagnostics",

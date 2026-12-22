@@ -236,27 +236,33 @@ temp folder grants other users access. For a persistent library set
 `RSK_EMU_HOME` to a new path and let the emulator create it. The launcher
 leaves permissions on existing folders alone.
 
-To prepare one state for a test suite, use a temporary library. All
-attempts below start with the same persistent state. Any changes to the
-copy, such as a PIN retry or a new resident credential, stay in that
-attempt. Use the same backend as the snapshot. Its build must be available.
+### Two attempts from one snapshot
+
+These three standalone programs exercise the same workflow. Save one
+as `trial.py` or `trial.mts`. Run it in an empty working directory with
+the SDK installed and `rsk-emu` on PATH. The default device uses native.
+The examples export USB on loopback, so they also work on a runner
+without a USB/IP driver. Expect two distinct session IDs and no saved
+key in your personal library.
+
+Run `python trial.py` for either Python example. For TypeScript use
+`node --experimental-strip-types trial.mts` with Node.js 22.6 or newer.
+To check types separately, install `typescript` and `@types/node` in the
+project and run `npx tsc --strict --target ES2022 --module NodeNext --types node --noEmit trial.mts`.
 
 ```python
 from rs_key import Library
 
 with Library.temporary() as library:
-    saved = library.create("source", profile="pin.toml")
+    saved = library.create("source")
     baseline = saved.snapshot("prepared")
     saved.delete(confirm=True)
     for _ in range(2):
-        with baseline.fork() as key:
-            print(key.wait().hid)
+        with baseline.fork(export_only=True) as key:
+            status = key.status()
+            assert status.listening
+            print(status.session)
 ```
-
-For a registered credential, start the source with `with saved.start() as key:`
-and register it with your client before calling `saved.snapshot()`.
-To keep a copy, call `baseline.create("debugging")`. Use a regular
-`Library()` for objects that should outlive the test suite.
 
 ```python
 import asyncio
@@ -266,8 +272,12 @@ async def main():
     async with async_api.Library.temporary() as library:
         saved = await library.create("source")
         baseline = await saved.snapshot("prepared")
-        async with baseline.fork() as key:
-            print((await key.wait()).hid)
+        await saved.delete(confirm=True)
+        for _ in range(2):
+            async with baseline.fork(export_only=True) as key:
+                status = await key.status()
+                assert status.listening
+                print(status.session)
 
 asyncio.run(main())
 ```
@@ -279,16 +289,38 @@ const library = await Library.temporary()
 try {
   const saved = await library.create("source")
   const baseline = await saved.snapshot("prepared")
-  const owner = await baseline.fork()
-  try {
-    console.log((await owner.device.ready()).hid)
-  } finally {
-    await owner.close()
+  await saved.delete(true)
+  for (let i = 0; i < 2; i++) {
+    const owner = await baseline.fork({exportOnly: true})
+    try {
+      const status = await owner.device.status()
+      if (!status.listening) throw new Error("USB export unavailable")
+      console.log(status.session)
+    } finally {
+      await owner.close()
+    }
   }
 } finally {
   await library.close()
 }
 ```
+
+### Use an existing USB test
+
+1. On a runner with the USB driver, remove `export_only=True` or
+   `{exportOnly: true}`. Choose a backend when creating the source.
+   To prepare a fresh device from your project settings, pass
+   `profile="key.toml"` or `{profile: "key.toml"}` to `create`.
+2. Before taking the snapshot, start the source with `saved.start()`.
+   Wait for `key.wait().hid` in Python or `(await owner.device.ready()).hid`
+   in TypeScript. Register the credential with your application. Stop
+   the source by leaving its context or closing that owner.
+3. Save the matching application test data. Create a snapshot for each
+   backend. Each attempt should use a separate fork and a matching copy
+   of the application data. Wait for the new HID path on each connection.
+4. Let the framework schedule retries. Keep its failure reports outside
+   the temporary library. Use a regular `Library()` and
+   `baseline.create("debugging")` if you want to keep a working copy.
 
 ### Hand input to another client
 

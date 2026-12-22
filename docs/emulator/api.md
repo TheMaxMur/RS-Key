@@ -59,6 +59,20 @@ in `tools/rs-key-sdk/contracts/v1.schema.json` describes the wire types.
    sending input, the outcome is uncertain. Re-read status, prompt and
    events before deciding what to do. Never replay the action automatically.
 
+### Match a test attempt to its events
+
+A recording fixture sends `step` with the one-based attempt number.
+From the first marked step, events carry the same `attempt`. Match steps to
+requests by session, attachment and request ID. `controller`, `control_epoch`
+and `fault` describe the state after the event. A disconnect or backend failure
+can refer back to the request that was pending before it. Older owners can
+omit these fields.
+
+To inspect another client's recording, follow events. Only the client
+that started a recording should stop it. Save the returned directory and
+pass that exact value as `record` so a stale stop cannot end a newer capture.
+If you attach after the first event, preserve that gap in your own log.
+
 ## Operate
 
 Pass the observed `session` and `attachment` on mutations. The latter
@@ -91,11 +105,5 @@ Branch on `code`. Messages are for people and can change.
 | `timeout`, `cancelled` | Inspect progress before starting another operation. |
 | `saved` | The snapshot was published but the worker failed to restart. Inspect the snapshot by name and check `status.fault`. |
 | `lost` | Check owner and backend status. An explicit power cycle may be available. |
-
-From the first marked step, events carry the same `attempt`. Match steps to
-requests by session, attachment and request ID. `controller`, `control_epoch`
-and `fault` describe the state after the event. A disconnect or backend failure
-can refer back to the request that was pending before it. Older owners can
-omit these fields.
 
 For any unfamiliar error, stop the attempted operation and report the code.

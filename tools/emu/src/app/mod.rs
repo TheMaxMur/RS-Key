@@ -53,6 +53,19 @@ Diagnostics
 
 {options}
 
+First session
+  rsk-emu doctor                   Check local USB support
+  rsk-emu start                    Attach a fresh temporary key
+  rsk-emu touch                    Confirm a pending request
+  rsk-emu stop                     Stop the key
+
+Saved devices
+  rsk-emu create personal          Prepare a stopped device
+  rsk-emu start personal           Attach the saved device
+  rsk-emu stop personal            Release its store
+  rsk-emu snapshot create personal baseline
+  rsk-emu start --snapshot baseline --name trial
+
 Use rsk-emu <command> --help for options or rsk-emu raw --help for protocol testing."
 )]
 struct Cli {

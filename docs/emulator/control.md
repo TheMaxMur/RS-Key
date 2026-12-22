@@ -57,6 +57,58 @@ Use an earlier known-good snapshot if the state needs repair.
 **In use** means a process still holds the device lock without a visible
 control endpoint. Wait for startup or use the owner's private control path.
 
+## What survives a restart
+
+```text
+profile.toml ── create ──► saved device ── start ──► running session
+                                ▲                         │
+                                └── writes to its store ──┘
+                                │                         │
+                         snapshot create                record
+                                ▼                         ▼
+                         named snapshot              device report
+                          │          │              events and timing
+                    start a copy   create a copy
+                          ▼          ▼
+                  temporary key    new saved device
+```
+
+| Object | When to use it | What changes |
+|---|---|---|
+| Profile | Set up a fresh device with a board, build and test credentials | Editing the TOML affects future creations. |
+| Store | Keep a key's flash and OTP between boots | Registrations, counters and PIN attempts persist. One owner holds the write lock. |
+| Named snapshot | Try the same starting state more than once | Each fork has its own writes. The snapshot survives deletion of the source. |
+| Report | Inspect what the device did during a session | Each recording gets a new directory. A report cannot restore credentials. |
+
+A snapshot contains private state. Keep it separate from CI reports.
+The application's account database and the browser session live outside
+the key. If the application stores a signature counter, restore its test
+data to the same point or use a separate account per attempt. A restarted
+key has a new session. Open its current USB path and read a new prompt.
+
+## Try a disposable copy
+
+These commands exercise the library without a local USB driver. Start
+in an empty working directory. In a POSIX shell, isolate this example
+from your personal library with `export RSK_EMU_HOME="$PWD/demo-library"`.
+In PowerShell use `$env:RSK_EMU_HOME = Join-Path $PWD 'demo-library'`.
+Let the emulator create that directory.
+
+```sh
+rsk-emu create example
+rsk-emu snapshot create example baseline
+rsk-emu delete example --yes
+rsk-emu start --snapshot baseline --name trial --export-only
+rsk-emu status trial
+rsk-emu stop trial
+rsk-emu snapshot show baseline
+```
+
+Look for `listening` in the status. The copy disappears when stopped.
+The last command shows the saved baseline. Run `rsk-emu snapshot delete
+baseline --yes` to remove it. Open a new shell to return to the default
+library. For a desktop application that needs USB, follow the next example.
+
 ## Use the library
 
 To keep a registration, create a named key and start it. The first

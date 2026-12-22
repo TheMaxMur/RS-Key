@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Explain how to attach multiple clients to a running key and run isolated
+  attempts from one snapshot in the CLI and both SDKs. Show the library
+  and snapshot commands in emulator help.
+
 - Create private temporary SDK libraries on Windows even when the system
   temporary directory grants access to other accounts.
 

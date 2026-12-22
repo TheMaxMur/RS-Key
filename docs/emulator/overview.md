@@ -29,20 +29,41 @@ unrelated physical keys away from tests that select the first device.
 The emulator does not install drivers. You can leave Docker stopped.
 If your host lacks a USB/IP client, [export the key to your VM](control.md#external-usb-consumer).
 
+## First connection
+
+Run `rsk-emu doctor` to check the USB client, then run `rsk-emu` to open
+the desktop. For a terminal session, run `rsk-emu start`. This creates a
+temporary native key with a button. Open your application, request a
+registration and run `rsk-emu touch` while the request is pending.
+Run `rsk-emu stop` when you finish. To keep the registration for tomorrow,
+[start with a saved key](control.md#use-the-library) instead.
+
+If the USB driver is unavailable, you can still
+[try the library from a terminal](control.md#try-a-disposable-copy)
+or [run the installed SDK examples](sdk.md#work-with-a-library).
+Those examples leave the virtual USB endpoint waiting for an importer.
+
 ## How the parts fit together
 
 ```text
 Desktop window ─┐
-rsk-emu CLI ────┼── local control ──► owner process for one key
-SDK client ─────┘                        │             │
-                                         │             └── private working state
-                                         ▼
-                             native applets or picoem
-                                         │
-                                    virtual USB
-                                         │
-                            OS drivers ──┴── your application
+rsk-emu CLI ────┼── local Control API ──► owner process for one key
+SDK client ─────┘                            │             │
+                                             │             └─ storage lock
+                                             ▼
+                                    device worker process
+                                native applets OR picoem + ELF
+                                             │
+                                    virtual USB device
+                                             │
+Your application ◄──► OS USB stack ◄──► USB/IP client
 ```
+
+A saved key can be stopped. Starting it creates a session and a worker.
+The owner manages that session and the worker runs the device code.
+A second terminal or an SDK can attach without starting another worker.
+For an external VM, its USB controller consumes the export instead.
+See [how persistent state moves](control.md#what-survives-a-restart).
 
 Your program keeps using the OS USB interfaces. GUI, CLI and SDK clients
 can observe the same session and hand off input. Each running key has its
