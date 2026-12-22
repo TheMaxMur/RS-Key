@@ -175,12 +175,14 @@ def fido(ops):
             size = int.from_bytes(auth[53:55], "big")
             cose = decode(auth[55 + size:])
             assert cose[3] == alg
-            if alg == -7:  # ES256 self attestation: the credential key signs, no x5c
-                assert "x5c" not in attestation
-                verify_fido(cose, auth + CDH, attestation["sig"])
-            else:
+            assert answer[1] == "packed"
+            if alg in (-8, -50):
+                assert attestation["alg"] == -7 and len(attestation["x5c"]) == 1
                 att_key = x509.load_der_x509_certificate(attestation["x5c"][0]).public_key()
                 att_key.verify(attestation["sig"], auth + CDH, ec.ECDSA(hashes.SHA256()))
+            else:
+                assert set(attestation) == {"alg", "sig"} and attestation["alg"] == alg
+                verify_fido(cose, auth + CDH, attestation["sig"])
             return auth[55:55 + size], cose
 
         cred, cose = ops.run(f"fido_create_{alg}", create, shared)

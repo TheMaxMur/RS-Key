@@ -2,8 +2,8 @@
 // Copyright (C) 2026 RS-Key contributors
 
 //! Minimal allocation-free DER encoder for the device attestation certificate, a
-//! self-signed P-256 X.509 v3 cert. It is the `x5c` leaf of every packed
-//! attestation and the certificate a U2F registration carries. Every field except
+//! self-signed P-256 X.509 v3 cert. It is the default `x5c` leaf for basic
+//! attestation and the default U2F registration certificate. Every field except
 //! the 65-byte subject public key, the 16-byte serial and the signature is fixed,
 //! so the TBSCertificate is a constant-length template (397 content bytes).
 

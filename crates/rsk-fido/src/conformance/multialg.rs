@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! Multi-algorithm create+assert conformance, driven end-to-end through the wire
-//! envelope (`process_cbor`). For each COSE algorithm the authenticator supports
-//! by default (ES256/384/512, EdDSA) this registers a credential, then logs in
-//! with it, and cryptographically verifies both signatures a conformance tool
-//! checks: the packed attestation under its x5c leaf (CTAP 2.1 §6.1, over
-//! authData ‖ CDH) and the assertion under the credential key (§6.2). It also asserts the per-curve COSE public-key shape
-//! (kty/crv/coordinate width). The sibling `ec_tests.rs`/`getassertion_tests.rs`
-//! prove the curves at the module and command-fn level; this proves them across
-//! the full dispatcher, the surface a host actually observes.
+//! Register each classical COSE algorithm over process_cbor and verify the
+//! attestation and assertion with the expected keys. The explicit identifiers
+//! must survive both credential creation and self attestation.
 
 use super::{Authr, assert_ok, field_at, int_map_keys, packed_att_stmt, packed_self_att_stmt};
 use crate::consts::{
-    ALG_EDDSA, ALG_ES256, ALG_ES384, ALG_ES512, CTAP_GET_ASSERTION, CTAP_MAKE_CREDENTIAL,
-    CURVE_ED25519, CURVE_P256, CURVE_P384, CURVE_P521, FLAG_AT, FLAG_UP,
+    ALG_ED25519, ALG_EDDSA, ALG_ES256, ALG_ES256K, ALG_ES384, ALG_ES512, ALG_ESP256, ALG_ESP384,
+    ALG_ESP512, CTAP_GET_ASSERTION, CTAP_MAKE_CREDENTIAL, CURVE_ED25519, CURVE_P256, CURVE_P256K1,
+    CURVE_P384, CURVE_P521, FLAG_AT, FLAG_UP,
 };
 use minicbor::Decoder;
 use minicbor::Encoder;
@@ -142,22 +137,16 @@ fn cert_pubkey(cert: &[u8]) -> CoseKey {
     }
 }
 
-/// The ES256 statement's signature and the key it verifies under: an ES256
-/// credential self-attests (its own key, no x5c); every other algorithm gets basic
-/// attestation under the x5c leaf, keeping its alg out of the verify path (#26).
-fn attestation_sig_and_key(body: &[u8], spec: &AlgSpec, key: &CoseKey) -> (Vec<u8>, CoseKey) {
-    if spec.alg == ALG_ES256 {
-        let (att_alg, att_sig) = packed_self_att_stmt(body);
-        assert_eq!(att_alg, ALG_ES256, "{}: self attestation alg", spec.name);
-        (att_sig, key.clone())
+/// Windows enrollment requires the device leaf for both Ed25519 identifiers.
+fn attestation_sig_and_key(body: &[u8], spec: &AlgSpec, key: &CoseKey) -> (i64, Vec<u8>, CoseKey) {
+    if spec.crv == CURVE_ED25519 {
+        let (alg, sig, leaf) = packed_att_stmt(body);
+        assert_eq!(alg, ALG_ES256, "{}: device signature", spec.name);
+        (alg, sig, cert_pubkey(&leaf))
     } else {
-        let (att_alg, att_sig, leaf) = packed_att_stmt(body);
-        assert_eq!(
-            att_alg, ALG_ES256,
-            "{}: attestation alg is ES256",
-            spec.name
-        );
-        (att_sig, cert_pubkey(&leaf))
+        let (alg, sig) = packed_self_att_stmt(body);
+        assert_eq!(alg, spec.alg, "{}: self attestation alg", spec.name);
+        (alg, sig, key.clone())
     }
 }
 
@@ -165,11 +154,11 @@ fn attestation_sig_and_key(body: &[u8], spec: &AlgSpec, key: &CoseKey) -> (Vec<u
 fn verify_attestation(body: &[u8], ad: &[u8], spec: &AlgSpec, key: &CoseKey) {
     let mut f = field_at(body, 1).expect("fmt (0x01) present");
     assert_eq!(f.str().unwrap(), "packed", "{}: fmt is packed", spec.name);
-    let (att_sig, att_key) = attestation_sig_and_key(body, spec, key);
+    let (att_alg, att_sig, att_key) = attestation_sig_and_key(body, spec, key);
     let mut signed = ad.to_vec();
     signed.extend_from_slice(&CDH);
     assert!(
-        verifies(ALG_ES256, &att_key, &signed, &att_sig),
+        verifies(att_alg, &att_key, &signed, &att_sig),
         "{}: attestation signature must verify",
         spec.name
     );
@@ -226,7 +215,7 @@ fn cose_key(spec: &AlgSpec, ad: &[u8]) -> CoseKey {
 /// raw 64-byte signature over the message.
 fn verifies(alg: i64, key: &CoseKey, msg: &[u8], sig: &[u8]) -> bool {
     match (alg, key) {
-        (ALG_ES256, CoseKey::Ec2 { x, y }) => {
+        (ALG_ES256 | ALG_ESP256, CoseKey::Ec2 { x, y }) => {
             use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
             let pt = p256::Sec1Point::from_bytes(&crate::ec::sec1_uncompressed(x, y)).unwrap();
             let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
@@ -235,7 +224,16 @@ fn verifies(alg: i64, key: &CoseKey, msg: &[u8], sig: &[u8]) -> bool {
             };
             vk.verify(msg, &s).is_ok()
         }
-        (ALG_ES384, CoseKey::Ec2 { x, y }) => {
+        (ALG_ES256K, CoseKey::Ec2 { x, y }) => {
+            use k256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
+            let pt = k256::Sec1Point::from_bytes(&crate::ec::sec1_uncompressed(x, y)).unwrap();
+            let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
+            let Ok(s) = Signature::from_der(sig) else {
+                return false;
+            };
+            vk.verify(msg, &s).is_ok()
+        }
+        (ALG_ES384 | ALG_ESP384, CoseKey::Ec2 { x, y }) => {
             use p384::ecdsa::{Signature, VerifyingKey, signature::Verifier};
             let pt = p384::Sec1Point::from_bytes(&crate::ec::sec1_uncompressed(x, y)).unwrap();
             let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
@@ -244,7 +242,7 @@ fn verifies(alg: i64, key: &CoseKey, msg: &[u8], sig: &[u8]) -> bool {
             };
             vk.verify(msg, &s).is_ok()
         }
-        (ALG_ES512, CoseKey::Ec2 { x, y }) => {
+        (ALG_ES512 | ALG_ESP512, CoseKey::Ec2 { x, y }) => {
             use p521::ecdsa::{Signature, VerifyingKey, signature::Verifier};
             let pt = p521::Sec1Point::from_bytes(&crate::ec::sec1_uncompressed(x, y)).unwrap();
             let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
@@ -253,7 +251,7 @@ fn verifies(alg: i64, key: &CoseKey, msg: &[u8], sig: &[u8]) -> bool {
             };
             vk.verify(msg, &s).is_ok()
         }
-        (ALG_EDDSA, CoseKey::Okp { x }) => {
+        (ALG_EDDSA | ALG_ED25519, CoseKey::Okp { x }) => {
             use ed25519_dalek::{Signature, Verifier, VerifyingKey};
             let vk = VerifyingKey::from_bytes(x).unwrap();
             let Ok(s) = Signature::from_slice(sig) else {
@@ -330,6 +328,46 @@ fn eddsa_create_and_assert() {
 }
 
 #[test]
+fn explicit_curve_ids_create_and_assert() {
+    for spec in [
+        AlgSpec {
+            name: "ESP256",
+            alg: ALG_ESP256,
+            ..ES256
+        },
+        AlgSpec {
+            name: "ESP384",
+            alg: ALG_ESP384,
+            ..ES384
+        },
+        AlgSpec {
+            name: "ESP512",
+            alg: ALG_ESP512,
+            ..ES512
+        },
+        AlgSpec {
+            name: "Ed25519",
+            alg: ALG_ED25519,
+            ..EDDSA
+        },
+    ] {
+        create_and_assert(&spec);
+    }
+}
+
+#[test]
+fn secp256k1_self_attests_when_enabled() {
+    if !cfg!(feature = "fips-profile") {
+        create_and_assert(&AlgSpec {
+            name: "ES256K",
+            alg: ALG_ES256K,
+            crv: CURVE_P256K1,
+            ..ES256
+        });
+    }
+}
+
+#[test]
 fn tampered_authdata_fails_for_every_algorithm() {
     // A verification harness that never rejects would let every positive test
     // pass vacuously. Flipping the UP bit in the signed authData must break the
@@ -341,12 +379,12 @@ fn tampered_authdata_fails_for_every_algorithm() {
         let ad = authdata(&mc.body);
         let key = cose_key(spec, &ad);
         verify_attestation(&mc.body, &ad, spec, &key);
-        let (att_sig, att_key) = attestation_sig_and_key(&mc.body, spec, &key);
+        let (att_alg, att_sig, att_key) = attestation_sig_and_key(&mc.body, spec, &key);
         let mut tampered = ad.clone();
         tampered[32] ^= FLAG_UP;
         tampered.extend_from_slice(&CDH);
         assert!(
-            !verifies(ALG_ES256, &att_key, &tampered, &att_sig),
+            !verifies(att_alg, &att_key, &tampered, &att_sig),
             "{}: signature must not verify over mutated authData",
             spec.name
         );

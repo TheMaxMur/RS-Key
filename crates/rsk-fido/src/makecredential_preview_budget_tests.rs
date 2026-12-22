@@ -50,7 +50,7 @@ fn the_unsigned_preview_output_fits_its_budget_apart_from_certificate_payloads()
         chain_len,
         certs: u8::try_from(cert::ATT_CHAIN_MAX_CERTS).unwrap(),
         ea_performed: false,
-        omitted: false,
+        att_alg: Some(ALG_ES256),
     };
     let mut out = vec![0; previewsign::UNSIGNED_SANS_CHAIN_MAX + chain.len()];
     let mut enc = Encoder::new(Cursor::new(&mut out[..]));

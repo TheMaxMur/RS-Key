@@ -4,18 +4,30 @@ This guide covers FIDO. For a corporate PIV issuer, follow
 [PIV attestation](piv.md#attestation). F9 has its own management key,
 certificate and reset rules.
 
-An ordinary ES256 (`-7`) `makeCredential` returns packed **self attestation**.
-The credential key signs `authData ‖ clientDataHash`. The statement contains
-`alg: -7` and `sig`, with no `x5c`. This lets services such as Keeper accept
-registration when they request direct attestation and would reject a
-self-signed certificate. Self attestation proves possession of the credential
-key. It provides no certificate of device origin.
+## Ordinary registration
 
-Other credential algorithms and valid requests carrying `enterpriseAttestation`
-use packed **basic attestation** by default. The device key signs the same
-data with ES256. Its `x5c` leaf is a per-device P-256 certificate derived
-from the seed at first boot (subject `C=XX, O=RS-Key, OU=Authenticator Attestation,
-CN=RS-Key FIDO2`). U2F registration uses the same certificate by default.
+By default, `makeCredential` returns packed **self attestation**. The credential
+key signs `authData ‖ clientDataHash`. The two fields in `attStmt` are `sig`
+and `alg`, the exact COSE identifier in the credential public key. For example,
+a request that selects ESP384 (`-51`) gets `alg: -51` even though ES384 (`-35`)
+uses the same curve. There is no `x5c` chain for a relying party such as Keeper
+to validate. Self attestation proves possession of the credential key and
+provides no certificate of device origin.
+
+| Credential | COSE identifiers | Packed statement |
+|---|---|---|
+| ECDSA | `-7`, `-9`, `-35`, `-51`, `-36`, `-52`, `-47` | Self |
+| ML-DSA-44 and ML-DSA-65 | `-48`, `-49` | Self |
+| Composites with ML-DSA-44 or ML-DSA-65, including ML-DSA-44 + Ed25519 | `-54`, `-55`, `-56`, `-58` | Self |
+| Standalone Ed25519 | `-8`, `-19` | Basic for Windows Hello compatibility |
+| ML-DSA-87 and ML-DSA-87 + P-384 | `-50`, `-57` | Basic to keep the response within the 7,609-byte CTAPHID limit |
+
+The table applies to algorithms enabled in your build. In **basic attestation**
+the device key signs the same data with ES256 (`alg: -7`). Its `x5c` leaf is a
+per-device P-256 certificate derived from the seed at first boot (subject
+`C=XX, O=RS-Key, OU=Authenticator Attestation, CN=RS-Key FIDO2`). U2F
+registration uses the same certificate by default. A valid request carrying
+`enterpriseAttestation` follows the enterprise rules below.
 
 When the platform sends `attestationFormatsPreference: ["none"]` and the
 device does not perform enterprise attestation, the response has `fmt: "none"`
@@ -117,9 +129,8 @@ rsk fido attestation clear [--pin …]
 - **U2F / CTAP1 registration** attests with the chain's **leaf** instead of the
   self-signed device cert (classic batch attestation: a U2F response carries
   exactly one certificate, so only the leaf travels).
-- **Ordinary makeCredential** keeps the same policy. ES256 self-attests
-  and other algorithms use the device certificate by default. Installing an
-  org chain alone never enables enterprise attestation.
+- **Ordinary makeCredential** follows the [algorithm table](#ordinary-registration).
+  Installing an org chain alone never enables enterprise attestation.
 
 The chain has to read back whole to be used for enterprise attestation. A build
 before 0.4.11 could store one past the cap above, and it now reads back cut. An
@@ -148,7 +159,7 @@ enabled, only levels 1 and 2 are valid. Other values, including 0, return
 
 | EA level | Without org key | With org key |
 |---|---|---|
-| (absent) | self for ES256, else basic, device cert | self for ES256, else basic, device cert |
+| (absent) | [Ordinary registration](#ordinary-registration) | [Ordinary registration](#ordinary-registration) |
 | 1 — vendor-facilitated, RP **listed** | basic, device cert, `ep` flag | full org attestation |
 | 1 — vendor-facilitated, RP **not listed** | basic, device cert, no `ep` flag | basic, device cert, no `ep` flag |
 | 2 — platform-managed | basic, device cert, `ep` flag | full org attestation |
@@ -267,8 +278,8 @@ and chain is the explicit, gated `attestation clear`. Nothing else clears them.
 
 A shared org chain links credentials to the organization across its
 relying parties. The platform must request EA and the device must have
-it enabled. Ordinary ES256 self attestation omits the per-device leaf.
-Other ordinary packed registrations can still expose that leaf.
+it enabled. In ordinary registration, only standalone Ed25519 and the
+two ML-DSA-87 variants expose the per-device leaf.
 
 ## Troubleshooting
 
@@ -279,7 +290,7 @@ Other ordinary packed registrations can still expose that leaf.
   all U2F can carry.
 - `device requires a PIN — pass --pin` (status `0x36`): import/clear are gated;
   set a FIDO PIN first (`rsk fido set-pin`) and pass it.
-- An ES256 registration returns a self attestation. Check whether the
+- A registration unexpectedly self-attests. Check whether the
   platform sent `enterpriseAttestation`. If EA is disabled, a request with
   that field fails. Check `options.ep` and have the managed platform
   re-enable EA if a reset cleared it.

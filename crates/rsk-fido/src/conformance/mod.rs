@@ -306,7 +306,7 @@ fn canonical_lt(a: &str, b: &str) -> bool {
 
 /// Assert an ECDSA P-256 signature (`der_sig`) over `msg` verifies under the
 /// public key `(x, y)` — the cryptographic check a conformance tool performs.
-fn verify_p256(x: &[u8], y: &[u8], msg: &[u8], der_sig: &[u8]) {
+pub(crate) fn verify_p256(x: &[u8], y: &[u8], msg: &[u8], der_sig: &[u8]) {
     let pt = Sec1Point::from_bytes(&crate::ec::sec1_uncompressed(x, y)).unwrap();
     let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
     vk.verify(msg, &Signature::from_der(der_sig).unwrap())

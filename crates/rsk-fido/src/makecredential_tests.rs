@@ -3790,7 +3790,7 @@ fn direct_response_encoding_handles_large_blob_output_in_every_profile() {
                         chain_len: 0,
                         certs: 0,
                         ea_performed: false,
-                        omitted: true,
+                        att_alg: None,
                     },
                     large_blob_key,
                     supported,
@@ -3855,7 +3855,7 @@ fn packed_response_budget_matches_the_encoder_for_the_largest_akp() {
         chain_len: cert::att_chain_pack(&chain, &mut att.chain).unwrap(),
         certs: u8::try_from(cert::ATT_CHAIN_MAX_CERTS).unwrap(),
         ea_performed: false,
-        omitted: false,
+        att_alg: Some(ALG_ES256),
     };
     let ad = [0; AUTH_DATA_HEADER + CRED_BOX_MAX + COSE_AKP_MAX + MC_EXT_MAX];
     let mut out = [0; crate::consts::MAX_MSG_SIZE as usize];

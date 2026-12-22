@@ -38,14 +38,13 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
-- **ES256 passkeys self-attest.** An ordinary ES256 `makeCredential` (no
-  `enterpriseAttestation` field) now returns packed self attestation
-  `{alg: -7, sig}`, signed by the credential key, with no `x5c`. Relying
-  parties that ask for `attestation: "direct"` and require a trusted chain for
-  any `x5c` (Keeper's passkey registration) refused the per-device self-signed
-  leaf. Other algorithms and every enterprise request keep basic attestation
-  (issue #26). The metadata statements add `basic_surrogate`.
-  **bcdDevice → 0x0C03**.
+- **FIDO credentials self-attest by default.** Ordinary packed registrations
+  return `{alg, sig}` signed by the credential key, with the exact selected COSE
+  identifier. This extends the ES256 fix for Keeper (`0x0C03`) to other ECDSA
+  curves, ML-DSA-44, ML-DSA-65 and their composites. Standalone Ed25519 keeps
+  the device certificate for Windows Hello (#26), as do both ML-DSA-87 variants
+  to fit CTAPHID. Enterprise attestation, explicit `none` and U2F are unchanged.
+  The metadata statements include `basic_surrogate`. **bcdDevice → 0x0C04**.
 
 - Update the picoem backend to reduce the cost of memory access checks
   and DMA transfers when running display firmware.

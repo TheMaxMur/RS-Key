@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! `authenticatorMakeCredential`: an ES256 credential ships packed **self**
-//! attestation (signed by the credential key, no x5c), which RPs asking for
-//! "direct" accept without a trust root; every other algorithm ships packed
-//! **basic** attestation — ES256 by the device key, with the per-device cert as
-//! the x5c leaf. `fmt:"none"` is rejected by OpenSSH < 10.0 and a packed EdDSA
-//! self-attestation fails on Windows/WinHello (issue #26).
+//! `authenticatorMakeCredential`: packed self attestation signs with the
+//! credential key and repeats its exact COSE algorithm without an x5c chain.
+//! Standalone Ed25519 credentials use the device's ES256 certificate for
+//! Windows Hello (issue #26). Both ML-DSA-87 variants use it to fit CTAPHID.
+//! Enterprise requests keep certificate-based attestation. An explicit request
+//! for `none` suppresses attestation unless enterprise attestation was performed.
 //! Resident keys (rk) are stored; non-resident credentials carry the full box in
 //! authData. A configured PIN requires a verified `pinUvAuthParam`
 //! (`enforce_pin`), which sets the `uv` flag — except for a non-discoverable
@@ -93,7 +93,7 @@ const _: () = assert!(
     "authData buffer too small for the ML-DSA-87-ES384 worst case",
 );
 
-/// The worst-case makeCredential response **minus** the attestation chain: every
+/// The largest basic makeCredential response **minus** its certificate chain: every
 /// byte the chain must share `maxMsgSize` with. [`cert::ATT_CHAIN_MAX`] subtracts
 /// this from the transport ceiling, so growing any term here shrinks the chain the
 /// device accepts rather than letting it mint a response CTAPHID cannot carry.
@@ -843,27 +843,27 @@ fn make_credential_inner<S: Storage, R: Rng>(
     // An org key whose chain does not read back whole cannot give the enterprise
     // attestation it was installed for: the device's own stands in, with no `ep`.
     let ea_performed = ea_requested && !matches!(org, OrgAtt::Cut);
-    // A non-ES256 credential ships packed **basic** attestation (device key, x5c
-    // leaf its cert): a packed EdDSA self-attestation fails on WinHello (issue #26)
-    // and an empty `fmt:"none"` statement is rejected by OpenSSH < 10.0.
-    // CTAP 2.2 `attestationFormatsPreference` of exactly ["none"]: the platform
-    // asked for no attestation, so none is *computed* — the ES256 signature and the
-    // cert read are skipped, not produced and dropped. Enterprise attestation still
-    // wins when it was actually performed: it is explicitly configured and strictly
-    // stronger, and answering it with an empty statement would discard it.
+    // CTAP 2.2: an explicit ["none"] skips signing and the certificate read.
+    // Only enterprise attestation actually performed takes precedence.
     let omit_att = req.att_fmt_pref == AttFmtPref::NoneOnly && !ea_performed;
-    // An ES256 credential self-attests (WebAuthn §8.2: `alg` = the credential's,
-    // no x5c): RPs that ask for "direct" refuse a self-signed x5c they cannot chain
-    // to a trust root (Keeper). Any enterprise request keeps x5c (conformance F-6).
-    let self_att = req.enterprise_attestation.is_none() && req.sel_alg == ALG_ES256;
-    let (sig_len, chain_len, certs) = if omit_att {
-        (0, 0, 0)
-    } else if self_att {
-        let signed = ad.get(..ad_len + 32).ok_or(CtapError::Other)?;
-        (key.sign(signed, ctx.rng, &mut att.sig), 0, 0)
+    // Every enterprise request keeps x5c, even for an unlisted RP (F-6).
+    // WebAuthn §8.2 requires the exact COSE id in the credential public key,
+    // including curve-explicit aliases that share a signing implementation.
+    let (att_alg, sig_len, chain_len, certs) = if omit_att {
+        (None, 0, 0, 0)
     } else {
         let signed = ad.get(..ad_len + 32).ok_or(CtapError::Other)?;
-        make_attestation(ctx, seed, signed, &org, &mut att)?
+        if req.enterprise_attestation.is_none() && self_attests(&key) {
+            let len = key.sign(signed, ctx.rng, &mut att.sig);
+            // A failed component signer must abort before the resident key is stored.
+            if len == 0 {
+                return Err(CtapError::Other);
+            }
+            (Some(req.sel_alg), len, 0, 0)
+        } else {
+            let (len, chain_len, certs) = make_attestation(ctx, seed, signed, &org, &mut att)?;
+            (Some(ALG_ES256), len, chain_len, certs)
+        }
     };
     // The signing key's attestation object is `none`, as a YubiKey 5.8.0 answers it,
     // unless enterprise attestation was performed: then the credential's signer and chain.
@@ -916,7 +916,7 @@ fn make_credential_inner<S: Storage, R: Rng>(
             chain_len,
             certs,
             ea_performed,
-            omitted: omit_att,
+            att_alg,
         },
         large_blob_key,
         large_blob_supported,
@@ -962,17 +962,31 @@ fn copy_at(buf: &mut [u8], p: &mut usize, bytes: &[u8]) -> Result<(), CtapError>
     Ok(())
 }
 
-/// What shape the attestation statement takes, so the response encoder does not
-/// have to re-derive it: the lengths [`make_attestation`] returned plus whether
-/// enterprise attestation was performed.
+// Windows Hello rejects standalone Ed25519 self attestation (#26). With ML-DSA-87
+// the public key and signature together can exceed CTAPHID's message ceiling.
+fn self_attests(key: &CredKey) -> bool {
+    match key {
+        CredKey::Ed25519(_) | CredKey::MlDsa87(_) => false,
+        #[cfg(feature = "composite-pqc")]
+        CredKey::Composite(key) => matches!(key.suite.pq, CURVE_MLDSA44 | CURVE_MLDSA65),
+        CredKey::P256(_)
+        | CredKey::P384(_)
+        | CredKey::P521(_)
+        | CredKey::K256(_)
+        | CredKey::MlDsa44(_)
+        | CredKey::MlDsa65(_) => true,
+    }
+}
+
+/// The signing algorithm and lengths selected before encoding the response.
 struct AttShape {
     sig_len: usize,
     chain_len: usize,
     certs: u8,
     /// Enterprise attestation was actually performed, so `ep` (field 4) is set.
     ea_performed: bool,
-    /// The platform asked for `none`, so `fmt` is "none" and attStmt is empty.
-    omitted: bool,
+    /// None selects fmt "none" and an empty attStmt.
+    att_alg: Option<i64>,
 }
 
 /// Encode the makeCredential response: `{1: fmt, 2: authData, 3: attStmt
@@ -1007,7 +1021,7 @@ fn encode_mc_response(
             + u64::from(unsigned_outputs),
     )
     .and_then(|e| {
-        e.u8(1)?.str(if shape.omitted {
+        e.u8(1)?.str(if shape.att_alg.is_none() {
             ATT_FMT_NONE
         } else {
             ATT_FMT_PACKED
@@ -1016,18 +1030,18 @@ fn encode_mc_response(
     .and_then(|e| e.u8(2)?.bytes(ad))
     .and_then(|e| e.u8(3))
     .map_err(|_| CtapError::Other)?;
-    if shape.omitted {
-        enc.map(0).map_err(|_| CtapError::Other)?;
-    } else {
+    if let Some(alg) = shape.att_alg {
         let sig = att.sig.get(..shape.sig_len).ok_or(CtapError::Other)?;
         enc.map(if shape.certs == 0 { 2 } else { 3 })
-            .and_then(|e| e.str("alg")?.i64(ALG_ES256))
+            .and_then(|e| e.str("alg")?.i64(alg))
             .and_then(|e| e.str("sig")?.bytes(sig))
             .map_err(|_| CtapError::Other)?;
         if shape.certs > 0 {
             let chain = att.chain.get(..shape.chain_len).ok_or(CtapError::Other)?;
             encode_x5c(&mut enc, chain, shape.certs)?;
         }
+    } else {
+        enc.map(0).map_err(|_| CtapError::Other)?;
     }
     if shape.ea_performed {
         enc.u8(4)
@@ -1127,8 +1141,20 @@ fn attestation_key(seed: &[u8; 32], org: &OrgAtt) -> Result<P256Key, CtapError> 
 
 /// The fields that can ride beside the attestation: `ep` (4), largeBlobKey (5), and
 /// largeBlob's `{"supported": true}` entry in field 6.
-#[cfg(feature = "preview-sign")]
 const MC_OPTIONAL_FIELDS_MAX: usize = (1 + 1) + (1 + 2 + 32) + (10 + 1 + 10 + 1);
+
+#[cfg(feature = "composite-pqc")]
+const SELF_SIG_MAX: usize = rsk_crypto::MLDSA65_SIG_LEN + crate::composite::MAX_TRAD_SIG;
+#[cfg(not(feature = "composite-pqc"))]
+const SELF_SIG_MAX: usize = rsk_crypto::MLDSA65_SIG_LEN;
+
+// The basic envelope overcounts the public key and retains the ES256 signature
+// and x5c headers. That slack covers the longer signature header and CTAP status.
+const _: () = assert!(
+    (MC_RESPONSE_SANS_CHAIN + SELF_SIG_MAX + MC_OPTIONAL_FIELDS_MAX) as u64
+        <= crate::consts::MAX_MSG_SIZE,
+    "packed self attestation exceeds the CTAPHID message ceiling",
+);
 
 /// With previewSign, the response carries a second attestation object on the
 /// same chain — room only a classic credential leaves, which is why an ML-DSA

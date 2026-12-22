@@ -9,7 +9,7 @@ use rsk_secret::Secret;
 pub struct Suite {
     pub alg: i64,
     pub slot: u8,
-    pq: u8,
+    pub(crate) pq: u8,
     ec: u8,
     label: &'static [u8],
 }

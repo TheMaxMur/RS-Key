@@ -252,8 +252,7 @@ fn get_info_fields() {
     assert_eq!(d.u8().unwrap(), 0x15);
     assert_eq!(d.array().unwrap().unwrap(), 0);
 
-    // 0x16 attestationFormats: only ["packed"] — self attestation for ES256,
-    // basic with the device x5c otherwise.
+    // Self and certificate-based statements share the "packed" format.
     assert_eq!(d.u8().unwrap(), 0x16);
     assert_eq!(d.array().unwrap().unwrap(), 1);
     assert_eq!(d.str().unwrap(), "packed");

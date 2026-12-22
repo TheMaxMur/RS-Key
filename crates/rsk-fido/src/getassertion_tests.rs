@@ -35,7 +35,7 @@ impl Rng for SeqRng {
 
 const CDH: [u8; 32] = [0xCD; 32];
 
-// Every makeCredential ships packed attestation (self for ES256, basic otherwise).
+// Registration requests in this suite use the default packed format.
 const ATT_FMT: &str = "packed";
 
 fn dev() -> Device<'static> {
@@ -3545,35 +3545,17 @@ fn parse_mc_akp(resp: &[u8]) -> (std::vec::Vec<u8>, i64, std::vec::Vec<u8>) {
     (cred_id, alg, pk)
 }
 
-// Assert the makeCredential attestation shape: fmt "packed" (field 1) with a
-// three-entry `{alg, sig, x5c}` statement (field 3), whatever the credential
-// algorithm is.
-fn assert_basic_att_stmt(resp: &[u8]) {
-    let mut d = Decoder::new(resp);
-    let fields = d.map().unwrap().unwrap();
-    let mut saw_fmt = false;
-    let mut saw_stmt = false;
-    for _ in 0..fields {
-        match d.u8().unwrap() {
-            1 => {
-                assert_eq!(d.str().unwrap(), ATT_FMT);
-                saw_fmt = true;
-            }
-            3 => {
-                assert_eq!(
-                    d.map().unwrap().unwrap(),
-                    3,
-                    "attStmt carries alg, sig and x5c"
-                );
-                d.skip().unwrap();
-                assert_eq!(d.i64().unwrap(), ALG_ES256, "attestation alg is ES256");
-                saw_stmt = true;
-                break;
-            }
-            _ => d.skip().unwrap(),
-        }
-    }
-    assert!(saw_fmt && saw_stmt);
+fn registration_message(mc: &[u8]) -> std::vec::Vec<u8> {
+    let mut msg = assertion_auth_data(mc);
+    msg.extend_from_slice(&CDH);
+    msg
+}
+
+fn assert_basic_att_stmt(mc: &[u8]) {
+    let (alg, sig, leaf) = crate::conformance::packed_att_stmt(mc);
+    assert_eq!(alg, ALG_ES256);
+    let (x, y) = crate::conformance::att_leaf_pubkey(&leaf);
+    crate::conformance::verify_p256(&x, &y, &registration_message(mc), &sig);
 }
 
 fn mldsa_verify(pk: &[u8], msg: &[u8], sig: &[u8]) -> bool {
@@ -3595,9 +3577,9 @@ fn mldsa44_register_then_login_verifies() {
     let (cred_id, alg, pk) = parse_mc_akp(&mc);
     assert_eq!(alg, ALG_MLDSA44);
     assert_eq!(pk.len(), rsk_crypto::MLDSA44_PK_LEN);
-    // The attestation is ES256 by the device key whatever the credential algorithm
-    // is, so a post-quantum credential changes nothing about the statement.
-    assert_basic_att_stmt(&mc);
+    let (att_alg, sig) = crate::conformance::packed_self_att_stmt(&mc);
+    assert_eq!(att_alg, alg);
+    assert!(mldsa_verify(&pk, &registration_message(&mc), &sig));
 
     // Login with the returned credential id; the assertion signature must
     // verify under the same key.
@@ -3674,9 +3656,9 @@ fn mldsa65_register_then_login_verifies() {
     let (cred_id, alg, pk) = parse_mc_akp(&mc);
     assert_eq!(alg, ALG_MLDSA65);
     assert_eq!(pk.len(), rsk_crypto::MLDSA65_PK_LEN);
-    // The attestation is ES256 by the device key whatever the credential algorithm
-    // is, so a post-quantum credential changes nothing about the statement.
-    assert_basic_att_stmt(&mc);
+    let (att_alg, sig) = crate::conformance::packed_self_att_stmt(&mc);
+    assert_eq!(att_alg, alg);
+    assert!(mldsa65_verify(&pk, &registration_message(&mc), &sig));
 
     // Login with the returned credential id; the assertion signature must
     // verify under the same key.
@@ -5314,7 +5296,6 @@ fn composite_register_then_login_verifies_both_components() {
             .unwrap();
             let (id, selected, pk) = parse_mc_akp(&mc);
             assert_eq!(selected, alg);
-            assert_basic_att_stmt(&mc);
             let ga = call(&mut fs, &mut rng, 20, |ctx, out| {
                 get_assertion(ctx, &ga_request(Some(&id)), out)
             })
@@ -5322,48 +5303,58 @@ fn composite_register_then_login_verifies_both_components() {
             let mut msg = assertion_auth_data(&ga);
             msg.extend_from_slice(&CDH);
             let sig = assertion_sig(&ga);
-            let label = label.as_bytes();
-            let mut rep = b"CompositeAlgorithmSignatures2025".to_vec();
-            rep.extend_from_slice(label);
-            rep.push(0);
-            if alg == -54 {
-                rep.extend_from_slice(&rsk_crypto::sha256(&msg));
-            } else {
-                rep.extend_from_slice(&rsk_crypto::sha512(&msg));
-            }
-            let (pq, trad) = pk.split_at(plen);
-            let (first, second) = sig.split_at(slen);
-            let verify = match alg {
-                -54 | -58 => MlDsa44::verify_with_context,
-                -55 | -56 => MlDsa65::verify_with_context,
-                _ => MlDsa87::verify_with_context,
+            let verify_both = |msg: &[u8], sig: &[u8]| {
+                let label = label.as_bytes();
+                let mut rep = b"CompositeAlgorithmSignatures2025".to_vec();
+                rep.extend_from_slice(label);
+                rep.push(0);
+                if alg == -54 {
+                    rep.extend_from_slice(&rsk_crypto::sha256(msg));
+                } else {
+                    rep.extend_from_slice(&rsk_crypto::sha512(msg));
+                }
+                let (pq, trad) = pk.split_at(plen);
+                let (first, second) = sig.split_at(slen);
+                let verify = match alg {
+                    -54 | -58 => MlDsa44::verify_with_context,
+                    -55 | -56 => MlDsa65::verify_with_context,
+                    _ => MlDsa87::verify_with_context,
+                };
+                assert!(verify(pq, &rep, label, first));
+                assert!(!verify(pq, &rep, &[], first));
+                let mut corrupted = first.to_vec();
+                corrupted[0] ^= 1;
+                assert!(!verify(pq, &rep, label, &corrupted));
+                match alg {
+                    -54 | -55 => {
+                        use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
+                        let pt = p256::Sec1Point::from_bytes(trad).unwrap();
+                        let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
+                        vk.verify(&rep, &Signature::from_der(second).unwrap())
+                            .unwrap();
+                    }
+                    -56 | -57 => {
+                        use p384::ecdsa::{Signature, VerifyingKey, signature::Verifier};
+                        let pt = p384::Sec1Point::from_bytes(trad).unwrap();
+                        let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
+                        vk.verify(&rep, &Signature::from_der(second).unwrap())
+                            .unwrap();
+                    }
+                    _ => {
+                        use ed25519_dalek::{Signature, VerifyingKey};
+                        let vk = VerifyingKey::from_bytes(trad.try_into().unwrap()).unwrap();
+                        vk.verify_strict(&rep, &Signature::from_slice(second).unwrap())
+                            .unwrap();
+                    }
+                }
             };
-            assert!(verify(pq, &rep, label, first));
-            assert!(!verify(pq, &rep, &[], first));
-            let mut corrupted = first.to_vec();
-            corrupted[0] ^= 1;
-            assert!(!verify(pq, &rep, label, &corrupted));
-            match alg {
-                -54 | -55 => {
-                    use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
-                    let pt = p256::Sec1Point::from_bytes(trad).unwrap();
-                    let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
-                    vk.verify(&rep, &Signature::from_der(second).unwrap())
-                        .unwrap();
-                }
-                -56 | -57 => {
-                    use p384::ecdsa::{Signature, VerifyingKey, signature::Verifier};
-                    let pt = p384::Sec1Point::from_bytes(trad).unwrap();
-                    let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
-                    vk.verify(&rep, &Signature::from_der(second).unwrap())
-                        .unwrap();
-                }
-                _ => {
-                    use ed25519_dalek::{Signature, VerifyingKey};
-                    let vk = VerifyingKey::from_bytes(trad.try_into().unwrap()).unwrap();
-                    vk.verify_strict(&rep, &Signature::from_slice(second).unwrap())
-                        .unwrap();
-                }
+            verify_both(&msg, &sig);
+            if alg == -57 {
+                assert_basic_att_stmt(&mc);
+            } else {
+                let (att_alg, sig) = crate::conformance::packed_self_att_stmt(&mc);
+                assert_eq!(att_alg, alg);
+                verify_both(&registration_message(&mc), &sig);
             }
         }
     }

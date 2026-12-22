@@ -588,6 +588,12 @@ RS-Key implements:
   starts with a new tag, as unpredictable as its seed — provisioning and
   `authenticatorReset` derive it from the new seed, a `BACKUP_LOAD` draws one — so a
   reset changes it even over a store nothing had changed (CTAP 2.3 §6.6).
+  **Packed attestation** normally carries `{alg, sig}`. The credential key
+  signs `authData ‖ clientDataHash` with its exact COSE algorithm. Standalone
+  Ed25519 (`-8`, `-19`) and ML-DSA-87 (`-50`, `-57`) use `{alg: -7, sig, x5c}`
+  with the device certificate. ML-DSA-44 + Ed25519 (`-58`) self-attests.
+  See [ordinary registration](guides/attestation.md#ordinary-registration)
+  for all identifiers. Enterprise requests retain certificate-based signing.
   **makeCredential accepts `attestationFormatsPreference` (request
   `0x0B`)**: a list of exactly `["none"]` is answered with `fmt:"none"` and an
   **empty — but present —** `attStmt`, and nothing is signed. Any other list, an
