@@ -69,3 +69,62 @@ fn preview_and_redraw_preserve_the_mixed_profile_without_showing_values() {
     assert!(summary.summary.contains("fido"));
     assert!(!summary.summary.contains("003399") && !summary.summary.contains("private-ref"));
 }
+
+#[test]
+fn profile_fields_fit_the_dialog_and_leave_save_visible() {
+    for size in [vec2(1024., 768.), vec2(1440., 900.)] {
+        let ctx = egui::Context::default();
+        style::configure(&ctx);
+        ctx.memory_mut(|m| m.set_everything_is_visible(true));
+        let mut editor = Editor::load(None).unwrap();
+        editor.data["piv"] = json!({"pin":"001234","puk":{"secret":"unblock"}});
+        for (section, count) in [
+            (Section::Hardware, 5),
+            (Section::Credentials, 3),
+            (Section::Firmware, 2),
+        ] {
+            editor.section = section;
+            let mut draw = || {
+                ctx.run(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, size)),
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        editor.show(ctx, &mut String::new());
+                    },
+                )
+            };
+            for _ in 0..5 {
+                let _ = draw();
+            }
+            let frame = draw();
+            let fields = frame
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Rect(r) if r.fill == FIELD && r.rect.width() > 10. => {
+                        Some((r.rect, s.clip_rect))
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(fields.len(), count, "{fields:?}");
+            let start = fields[0].0.left();
+            for (i, (r, clip)) in fields.into_iter().enumerate() {
+                if i < count - 1 {
+                    assert!((r.left() - start).abs() <= 1., "unaligned fields");
+                }
+                assert!(
+                    r.width() >= 300.
+                        && r.height() >= 31.
+                        && clip.expand(1.).contains_rect(r)
+                        && r.right() <= size.x
+                        && r.left() >= 0.
+                        && r.width() < 680.,
+                    "{r:?} in {clip:?}"
+                );
+            }
+        }
+    }
+}

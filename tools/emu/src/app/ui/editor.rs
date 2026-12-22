@@ -26,6 +26,23 @@ pub(super) struct Editor {
     saving: Option<Job<String>>,
 }
 
+pub(super) fn column(ui: &mut Ui, width: f32, widget: impl egui::Widget) -> egui::Response {
+    ui.allocate_ui(vec2(width, ui.spacing().interact_size.y), |ui| {
+        ui.set_min_width(width);
+        ui.add(widget)
+    })
+    .inner
+}
+
+pub(super) fn input(text: &mut String, width: f32) -> egui::TextEdit<'_> {
+    let width = width.max(120.);
+    egui::TextEdit::singleline(text)
+        .min_size(vec2(120., 32.))
+        .desired_width(width - 16.)
+        .margin(egui::Margin::symmetric(8, 7))
+        .vertical_align(egui::Align::Center)
+}
+
 impl Editor {
     pub fn load(file: Option<&Path>) -> Result<Self> {
         let data = if let Some(path) = file {
@@ -104,7 +121,7 @@ impl Editor {
             .as_str()
             .unwrap_or_default()
             .to_owned();
-        if ui.checkbox(&mut enabled, label).changed()
+        if column(ui, 180., egui::Checkbox::new(&mut enabled, label)).changed()
             && !enabled
             && let Some(table) = self.data[app].as_object_mut()
         {
@@ -123,7 +140,7 @@ impl Editor {
                 text.clear();
             }
             ui.add(
-                egui::TextEdit::singleline(&mut text)
+                input(&mut text, ui.available_width())
                     .password(!reference)
                     .hint_text(if reference {
                         "Reference name"
@@ -137,7 +154,6 @@ impl Editor {
                 json!(text)
             };
         }
-        ui.end_row();
     }
     fn firmware(&mut self, ui: &mut egui::Ui) {
         ui.strong("Firmware");
@@ -155,7 +171,7 @@ impl Editor {
         ui.label("RS-Key revision");
         if ui
             .add(
-                egui::TextEdit::singleline(&mut revision)
+                input(&mut revision, ui.available_width())
                     .hint_text("Bundled, tag, branch or commit"),
             )
             .changed()
@@ -230,43 +246,47 @@ impl Editor {
     fn credentials(&mut self, ui: &mut egui::Ui) {
         ui.strong("Initial credentials");
         ui.label("Use test values only. A reference reads a named entry from the secrets file.");
-        egui::Grid::new("profile fields").show(ui, |ui| {
-            for (app, field, label) in [
-                ("device", "pin", "Screen PIN"),
-                ("fido", "pin", "FIDO Client PIN"),
-                ("piv", "pin", "PIV PIN"),
-                ("piv", "puk", "PIV PUK"),
-                ("openpgp", "user_pin", "OpenPGP user PIN"),
-                ("openpgp", "admin_pin", "OpenPGP admin PIN"),
-                ("oath", "password", "OATH password"),
-                ("otp", "slot1", "HOTP 1 · 40 hex digits"),
-                ("otp", "slot2", "HOTP 2 · 40 hex digits"),
-            ] {
-                let has = |name| {
-                    self.data["usb"]["interfaces"]
-                        .as_array()
-                        .is_none_or(|a| a.iter().any(|v| v == name))
-                };
-                let enabled = match app {
-                    "device" => self.preview().display,
-                    "fido" => has("fido"),
-                    "otp" => has("ccid") && has("otp"),
-                    _ => self.preview().card,
-                };
+
+        for (app, field, label) in [
+            ("device", "pin", "Screen PIN"),
+            ("fido", "pin", "FIDO Client PIN"),
+            ("piv", "pin", "PIV PIN"),
+            ("piv", "puk", "PIV PUK"),
+            ("openpgp", "user_pin", "OpenPGP user PIN"),
+            ("openpgp", "admin_pin", "OpenPGP admin PIN"),
+            ("oath", "password", "OATH password"),
+            ("otp", "slot1", "HOTP 1 · 40 hex digits"),
+            ("otp", "slot2", "HOTP 2 · 40 hex digits"),
+        ] {
+            let has = |name| {
+                self.data["usb"]["interfaces"]
+                    .as_array()
+                    .is_none_or(|a| a.iter().any(|v| v == name))
+            };
+            let enabled = match app {
+                "device" => self.preview().display,
+                "fido" => has("fido"),
+                "otp" => has("ccid") && has("otp"),
+                _ => self.preview().card,
+            };
+            ui.horizontal(|ui| {
                 if enabled || !self.data[app][field].is_null() {
                     self.secret(ui, app, field, label);
                 } else {
-                    ui.weak(label);
+                    column(
+                        ui,
+                        180.,
+                        egui::Label::new(egui::RichText::new(label).weak()),
+                    );
                     ui.weak(match app {
                         "device" => "Choose a touchscreen",
                         "fido" => "Enable FIDO HID",
                         "otp" => "Enable CCID and OTP HID",
                         _ => "Enable CCID",
                     });
-                    ui.end_row();
                 }
-            }
-        });
+            });
+        }
         if self.data["fido"].get("pin").is_some() {
             let mut min = self.data["fido"]["min_pin_length"].as_u64().unwrap_or(4);
             let mut set = self.data["fido"]["min_pin_length"].is_number();
@@ -303,7 +323,10 @@ impl Editor {
             }
         }
         egui::Window::new("Device profile")
-            .default_width(610.)
+            .default_size(vec2(680., 572.))
+            .pivot(egui::Align2::CENTER_CENTER)
+            .default_pos(ctx.screen_rect().center())
+            .min_width(600.)
             .open(&mut open)
             .collapsible(false)
             .vscroll(true)
@@ -324,7 +347,7 @@ impl Editor {
                 ui.separator();
                 egui::ScrollArea::vertical()
                     .id_salt(("editor", self.section))
-                    .max_height(380.)
+                    .max_height(360.)
                     .auto_shrink([false, false])
                     .show(ui, |ui| match self.section {
                         Section::Hardware => hardware::show(ui, &mut self.data),
@@ -353,7 +376,7 @@ impl Editor {
                 ui.horizontal(|ui| {
                     ui.label("Save as");
                     ui.add(
-                        egui::TextEdit::singleline(&mut self.destination)
+                        input(&mut self.destination, ui.available_width() - 146.)
                             .hint_text("New .toml file"),
                     );
                     if ui
@@ -376,7 +399,9 @@ impl Editor {
                         }));
                     }
                 });
-                ui.colored_label(egui::Color32::LIGHT_RED, &self.error);
+                if !self.error.is_empty() {
+                    ui.colored_label(egui::Color32::LIGHT_RED, &self.error);
+                }
             });
         open || self.saving.is_some()
     }

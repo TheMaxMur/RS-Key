@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Give USB identity, credential, firmware revision and filename fields
+  room for full values in the desktop profile editor. The save row is
+  visible when the editor opens at 1024 × 768.
+
 - Manage persistent virtual keys, imported profiles and independent named
   snapshots from the desktop, `rsk-emu` and the Python and TypeScript SDKs.
   Restore a saved key with a backup or start a disposable copy for a test.

@@ -132,8 +132,9 @@ and supply `--secrets path/to/values.toml`. Both sources use the same
 field checks. You can mix them in one profile.
 
 In the window, choose **Create profile** or enter a TOML path and choose
-**Edit a copy**. In **Board & USB**, pick a board and open **USB identity
-and interfaces** to set the IDs and channels. **Firmware** shows the
+**Edit a copy**. In **Board & USB**, pick a board. Under **USB identity
+and interfaces**, choose **Custom** for separate VID and PID fields or keep
+the standard IDs and fill in just the USB strings you need. **Firmware** shows the
 revision, build options and any automatically selected dependencies.
 **Applications & LED** controls the enabled applets and brightness.
 Use **PINs & secrets** for initial credentials and HOTP seeds. **Device presence timeout** controls how

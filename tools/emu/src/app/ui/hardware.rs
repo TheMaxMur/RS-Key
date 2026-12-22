@@ -42,6 +42,7 @@ fn identity(ui: &mut egui::Ui, data: &mut Value) {
     }
     if preset == "Custom" {
         ui.horizontal(|ui| {
+            ui.spacing_mut().interact_size = vec2(80., 32.);
             for key in ["vid", "pid"] {
                 let mut n = data["usb"][key].as_u64().unwrap_or_default();
                 ui.label(key.to_uppercase());
@@ -58,25 +59,28 @@ fn identity(ui: &mut egui::Ui, data: &mut Value) {
             }
         });
     }
-    egui::Grid::new("USB identity").show(ui, |ui| {
-        for (section, key, label) in [
-            ("identity", "chip_id", "Chip ID (16 hex digits)"),
-            ("usb", "manufacturer", "Manufacturer"),
-            ("usb", "product", "Product"),
-            ("usb", "serial", "Serial (native only)"),
-        ] {
-            let mut field = data[section][key].as_str().unwrap_or_default().to_owned();
-            ui.label(label);
-            if ui.text_edit_singleline(&mut field).changed() {
+
+    for (section, key, label) in [
+        ("identity", "chip_id", "Chip ID (16 hex digits)"),
+        ("usb", "manufacturer", "Manufacturer"),
+        ("usb", "product", "Product"),
+        ("usb", "serial", "Serial (native only)"),
+    ] {
+        let mut field = data[section][key].as_str().unwrap_or_default().to_owned();
+        ui.horizontal(|ui| {
+            editor::column(ui, 154., egui::Label::new(label));
+            if ui
+                .add(editor::input(&mut field, ui.available_width()))
+                .changed()
+            {
                 if field.is_empty() {
                     remove(data, section, key);
                 } else {
                     data[section][key] = json!(field);
                 }
             }
-            ui.end_row();
-        }
-    });
+        });
+    }
 }
 
 pub(super) fn show(ui: &mut egui::Ui, data: &mut Value) {
@@ -98,26 +102,28 @@ pub(super) fn show(ui: &mut egui::Ui, data: &mut Value) {
     if board != previous {
         data["build"]["board"] = json!(board);
     }
-    ui.collapsing("USB identity and interfaces", |ui| {
-        identity(ui, data);
-        let mut selected = vec![];
-        let mut changed = false;
-        ui.horizontal(|ui| {
-            for (key, label) in [("fido", "FIDO"), ("ccid", "CCID"), ("otp", "OTP keyboard")] {
-                let mut on = data["usb"]["interfaces"]
-                    .as_array()
-                    .is_none_or(|a| a.iter().any(|v| v == key));
-                changed |= ui.checkbox(&mut on, label).changed();
-                if on {
-                    selected.push(key);
+    egui::CollapsingHeader::new("USB identity and interfaces")
+        .default_open(true)
+        .show(ui, |ui| {
+            identity(ui, data);
+            let mut selected = vec![];
+            let mut changed = false;
+            ui.horizontal(|ui| {
+                for (key, label) in [("fido", "FIDO"), ("ccid", "CCID"), ("otp", "OTP keyboard")] {
+                    let mut on = data["usb"]["interfaces"]
+                        .as_array()
+                        .is_none_or(|a| a.iter().any(|v| v == key));
+                    changed |= ui.checkbox(&mut on, label).changed();
+                    if on {
+                        selected.push(key);
+                    }
                 }
+            });
+            if changed {
+                data["usb"]["interfaces"] = json!(selected);
             }
+            ui.label("Keep FIDO or CCID enabled. Card profiles require CCID.");
         });
-        if changed {
-            data["usb"]["interfaces"] = json!(selected);
-        }
-        ui.label("Keep FIDO or CCID enabled. Card profiles require CCID.");
-    });
     let mut timeout = data["presence"]["timeout"].as_u64().unwrap_or(30);
     let mut custom = data["presence"]["timeout"].is_number();
     ui.horizontal(|ui| {
