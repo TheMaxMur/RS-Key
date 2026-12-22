@@ -122,7 +122,12 @@ def test_pause_uses_same_session_and_refuses_ci(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     command = []
-    monkeypatch.setattr(Device, "request", lambda _, op, **fields: command.append((op, fields)))
+
+    def send(_, op, **fields):
+        command.append((op, fields))
+        return {"pause_id": fields["pause_id"]}
+
+    monkeypatch.setattr(Device, "request", send)
     monkeypatch.setattr(Device, "status", lambda _: SimpleNamespace(
         session="owner", attachment=4, record=None, request=None, paused=False))
     monkeypatch.setattr(Device, "prompt", lambda _: None)
@@ -134,7 +139,33 @@ def test_pause_uses_same_session_and_refuses_ci(tmp_path, monkeypatch):
         monkeypatch.delenv("CI")
         monkeypatch.setattr(sys, "platform", "linux")
         key.pause()
+    assert 2**52 <= command[0][1].pop("pause_id") < 2**53
     assert command == [("pause", {"session": "owner", "attachment": 4, "request": None})]
+
+
+def test_cancel_before_pause_acknowledgement(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from threading import Event
+
+    monkeypatch.delenv("CI", raising=False)
+    key = Device(tmp_path / "key")
+    cancel = Event()
+    calls = []
+
+    def request(action, **fields):
+        calls.append((action, fields))
+        if action == "pause":
+            cancel.set()
+            raise DeviceError("cancelled", "lost reply")
+
+    monkeypatch.setattr(key, "status", lambda: SimpleNamespace(session="one", attachment=4, request=None))
+    monkeypatch.setattr(key, "request", request)
+    with pytest.raises(DeviceError, match="lost reply"):
+        key.pause(cancel=cancel)
+    assert [action for action, _ in calls] == ["pause", "resume"]
+    pause_id = calls[0][1]["pause_id"]
+    assert 2**52 <= pause_id < 2**53
+    assert calls[1][1] == {"session": "one", "attachment": 4, "pause_id": pause_id}
 
 
 def test_async_recording_path_survives_detach(tmp_path, monkeypatch):

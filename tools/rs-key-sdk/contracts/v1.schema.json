@@ -34,6 +34,8 @@
         "x":{"type":"integer"},"y":{"type":"integer"},"duration":{"type":"integer"}
       },
       "allOf":[
+        {"if":{"properties":{"action":{"const":"pause"}}},
+         "then":{"properties":{"pause_id":{"minimum":4503599627370496,"maximum":9007199254740991}}}},
         {"if":{"properties":{"action":{"const":"events"}}},"then":{"required":["session","after"]}},
         {"if":{"properties":{"action":{"const":"observe"}}},"then":{"required":["session"]}},
         {"if":{"properties":{"action":{"const":"select"}}},"then":{"required":["choice"]}},

@@ -14,6 +14,7 @@ import itertools
 import json
 from pathlib import Path
 import socket
+import secrets
 import os
 import time
 from typing import Any, Callable, TYPE_CHECKING
@@ -21,6 +22,7 @@ from typing import Any, Callable, TYPE_CHECKING
 if TYPE_CHECKING:
     from .waits import Locator, Subscription
 
+_CLIENT_PAUSE_BIT = 52
 IDS = itertools.count(1)
 LIMIT = 65536
 INPUT = frozenset({"touch", "deny", "approve", "select", "enter-pin", "button", "wake", "press", "release"})
@@ -370,10 +372,12 @@ class Device:
             raise DeviceError("unsupported", "interactive inspection is disabled in CI")
         end = time.monotonic() + timeout
         initial = bounded(end, cancel, self.status)
-        paused = bounded(end, cancel, self.request, "pause", session=initial.session,
-                         attachment=initial.attachment, request=initial.request)
-        pause_id = (paused or {}).get("pause_id")
+        # An observer may cancel as soon as the event fires, before we see the reply.
+        pause_id = (1 << _CLIENT_PAUSE_BIT) | secrets.randbits(_CLIENT_PAUSE_BIT)
         try:
+            paused = bounded(end, cancel, self.request, "pause", session=initial.session,
+                             attachment=initial.attachment, request=initial.request, pause_id=pause_id)
+            pause_id = paused.get("pause_id") or pause_id
             while True:
                 current = bounded(end, cancel, self.status)
                 if (initial.session, initial.attachment, initial.request) != (

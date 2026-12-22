@@ -19,6 +19,26 @@ test("the public SDK has one device type and no framework requirement", async ()
   else await rm(library.options.home, {recursive:true})
 })
 
+test("cancellation before pause acknowledgement releases only that breakpoint", async t => {
+  const ci = process.env.CI
+  delete process.env.CI
+  t.after(() => { if (ci !== undefined) process.env.CI = ci })
+  const key = new Device("unused")
+  const stop = new AbortController()
+  const calls = []
+  t.mock.method(key, "status", async () => ({session:"one",attachment:4,request:null}))
+  t.mock.method(key, "request", async (action, fields, signal) => {
+    calls.push({action,fields})
+    if (action === "pause") stop.abort(new Error("lost reply"))
+    signal.throwIfAborted()
+  })
+  await assert.rejects(key.pause({signal:stop.signal}), /lost reply/)
+  assert.deepEqual(calls.map(c => c.action), ["pause","resume"])
+  const {pause_id} = calls[0].fields
+  assert.ok(Number.isSafeInteger(pause_id) && pause_id >= 2**52)
+  assert.deepEqual(calls[1].fields, {session:"one",attachment:4,pause_id})
+})
+
 const examples = JSON.parse(await readFile(new URL("../../contracts/examples.json", import.meta.url)))
 
 test("start waits for launcher exit but not for inherited output handles", {skip: process.platform === "win32"}, async t => {

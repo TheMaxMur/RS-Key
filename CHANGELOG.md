@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Release the matching SDK breakpoint when cancellation arrives before
+  the pause reply, including on Windows named pipes.
+
 - Explain how to attach multiple clients to a running key and run isolated
   attempts from one snapshot in the CLI and both SDKs. Show the library
   and snapshot commands in emulator help.

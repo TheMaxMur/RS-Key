@@ -1102,6 +1102,12 @@ fn public_control_frames_and_leases() {
     let expired = send(json!({"v":1,"id":16,"action":"resume","pause_id":0}));
     let current =
         send(json!({"v":1,"id":17,"action":"resume","pause_id":pause["result"]["pause_id"]}));
+    let client_id = 1u64 << 52;
+    let low = send(json!({"v":1,"id":21,"action":"pause","pause_id":client_id - 1}));
+    let high = send(json!({"v":1,"id":22,"action":"pause","pause_id":client_id * 2}));
+    let requested = send(json!({"v":1,"id":23,"action":"pause","pause_id":client_id}));
+    let other = send(json!({"v":1,"id":24,"action":"resume","pause_id":client_id + 1}));
+    let cancelled = send(json!({"v":1,"id":25,"action":"resume","pause_id":client_id}));
     let second = send(json!({"v":1,"id":18,"action":"claim"}));
     let late = send(
         json!({"v":1,"id":19,"action":"take-control","session":status["session"],
@@ -1128,6 +1134,11 @@ fn public_control_frames_and_leases() {
     assert_eq!(blocked["error"]["code"], "busy");
     assert_eq!(expired["error"]["code"], "stale");
     assert_eq!(current["result"]["paused"], false);
+    assert_eq!(low["error"]["code"], "invalid");
+    assert_eq!(high["error"]["code"], "invalid");
+    assert_eq!(requested["result"]["pause_id"], client_id);
+    assert_eq!(other["error"]["code"], "stale");
+    assert_eq!(cancelled["result"]["paused"], false);
     assert_eq!(late["error"]["code"], "stale");
     assert_eq!(release["result"]["controller"], Value::Null);
 }

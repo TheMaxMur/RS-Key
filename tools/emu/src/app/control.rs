@@ -11,6 +11,9 @@ use std::sync::{
 };
 use std::thread::sleep;
 
+// Reserve the top bit of a JSON safe integer for client-selected breakpoints.
+const CLIENT_PAUSE_IDS: std::ops::Range<u64> = (1 << 52)..(1 << 53);
+
 struct Series {
     worker: std::thread::ThreadId,
     count: u64,
@@ -805,7 +808,13 @@ impl Owner {
                     q.get("request").is_none_or(|v| *v == json!(self.pending)),
                     "stale: prompt changed"
                 );
-                self.pause_id = Some(self.seq + 1);
+                self.pause_id = Some(match q.get("pause_id") {
+                    None => self.seq + 1,
+                    Some(id) => id
+                        .as_u64()
+                        .filter(|id| CLIENT_PAUSE_IDS.contains(id))
+                        .context("invalid client pause_id")?,
+                });
                 self.event(op, json!({"request":self.pending,"pause_id":self.pause_id}));
             }
             "resume" => {

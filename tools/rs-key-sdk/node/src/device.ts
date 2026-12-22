@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
+import { randomBytes } from "node:crypto"
 import { readFile,writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { createConnection } from "node:net"
 import { setTimeout as sleep } from "node:timers/promises"
 
+const clientPauseBit = 2 ** 52
 const inputs = new Set(["touch","deny","approve","select","enter-pin","button","wake","press","release"])
 
 export type Backend = "native" | "picoem"
@@ -131,17 +133,20 @@ export class Device {
     if (process.env.CI) throw new DeviceError("unsupported","inspection disabled in CI")
     const signal=deadline(options)
     const start=await this.status(signal)
-    const {pause_id} = await this.request<Status>("pause",{
-      session:start.session, attachment:start.attachment, request:start.request
-    },signal)
+    // Cancellation can arrive after the owner paused but before acknowledgement.
+    let pause_id = clientPauseBit + randomBytes(6).readUIntBE(0,6)
     try {
+      const paused = await this.request<Status>("pause",{
+        session:start.session, attachment:start.attachment, request:start.request, pause_id
+      },signal)
+      pause_id = paused.pause_id ?? pause_id
       for (;;) {
-      const current=await this.status(signal)
-      if (current.session!==start.session || current.attachment!==start.attachment || current.request!==start.request)
-        throw new DeviceError("stale","key or request changed during inspection")
-      if (!current.paused) return
-      if (current.pause_id !== pause_id) throw new DeviceError("stale", "breakpoint changed")
-      await sleep(50,undefined,{signal})
+        const current=await this.status(signal)
+        if (current.session!==start.session || current.attachment!==start.attachment || current.request!==start.request)
+          throw new DeviceError("stale","key or request changed during inspection")
+        if (!current.paused) return
+        if (current.pause_id !== pause_id) throw new DeviceError("stale", "breakpoint changed")
+        await sleep(50,undefined,{signal})
       }
     } catch (e) {
       await this.request("resume", {session:start.session,attachment:start.attachment,pause_id}, AbortSignal.timeout(1000)).catch(()=>{})
