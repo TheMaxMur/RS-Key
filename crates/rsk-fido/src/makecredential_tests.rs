@@ -3857,6 +3857,10 @@ fn packed_response_budget_matches_the_encoder_for_the_largest_akp() {
         ea_performed: false,
         att_alg: Some(ALG_ES256),
     };
+    let with_optional = AttShape {
+        ea_performed: true,
+        ..shape
+    };
     let ad = [0; AUTH_DATA_HEADER + CRED_BOX_MAX + COSE_AKP_MAX + MC_EXT_MAX];
     let mut out = [0; crate::consts::MAX_MSG_SIZE as usize];
     let n = encode_mc_response(
@@ -3872,4 +3876,19 @@ fn packed_response_budget_matches_the_encoder_for_the_largest_akp() {
     .unwrap();
     // The budget allows three bytes for alg. ES256 (-7) takes one.
     assert_eq!(n - chain.len() + 2, MC_RESPONSE_SANS_CHAIN);
+
+    // Exercise both large-blob outputs together to measure the conservative bound.
+    // Field 6's key and map header are already counted in previewSign's budget.
+    let full = encode_mc_response(
+        &mut out,
+        &ad,
+        &att,
+        with_optional,
+        Some([0; 32]),
+        true,
+        #[cfg(feature = "preview-sign")]
+        None,
+    )
+    .unwrap();
+    assert_eq!(full - n, MC_OPTIONAL_FIELDS_MAX + 2);
 }

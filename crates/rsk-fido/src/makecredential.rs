@@ -1144,14 +1144,17 @@ fn attestation_key(seed: &[u8; 32], org: &OrgAtt) -> Result<P256Key, CtapError> 
 const MC_OPTIONAL_FIELDS_MAX: usize = (1 + 1) + (1 + 2 + 32) + (10 + 1 + 10 + 1);
 
 #[cfg(feature = "composite-pqc")]
-const SELF_SIG_MAX: usize = rsk_crypto::MLDSA65_SIG_LEN + crate::composite::MAX_TRAD_SIG;
+const SELF_TRAD_SIG_MAX: usize = crate::composite::MAX_TRAD_SIG;
 #[cfg(not(feature = "composite-pqc"))]
-const SELF_SIG_MAX: usize = rsk_crypto::MLDSA65_SIG_LEN;
+const SELF_TRAD_SIG_MAX: usize = 0;
 
 // The basic envelope overcounts the public key and retains the ES256 signature
 // and x5c headers. That slack covers the longer signature header and CTAP status.
 const _: () = assert!(
-    (MC_RESPONSE_SANS_CHAIN + SELF_SIG_MAX + MC_OPTIONAL_FIELDS_MAX) as u64
+    (MC_RESPONSE_SANS_CHAIN
+        + rsk_crypto::MLDSA65_SIG_LEN
+        + SELF_TRAD_SIG_MAX
+        + MC_OPTIONAL_FIELDS_MAX) as u64
         <= crate::consts::MAX_MSG_SIZE,
     "packed self attestation exceeds the CTAPHID message ceiling",
 );
