@@ -5,6 +5,7 @@ use super::*;
 use library::{Catalog, Kind, commands};
 #[derive(Default)]
 pub(super) struct Browser {
+    pub(super) draft: Option<form::Draft>,
     data: Value,
     tab: usize,
     selected: String,
@@ -27,6 +28,14 @@ impl Browser {
         self.file.clear();
         self.notice.clear();
         self.next = None;
+    }
+    pub(super) fn browse(&mut self, kind: Kind) {
+        self.reset_selection();
+        self.tab = match kind {
+            Kind::Device => 0,
+            Kind::Snapshot => 1,
+            Kind::Profile => 2,
+        };
     }
     pub fn focus(&mut self, id: String) {
         self.reset_selection();
@@ -55,12 +64,19 @@ impl Browser {
                     self.notice = if let Some(backup) = v["backup"]["name"].as_str() {
                         format!("Previous state saved as {backup}")
                     } else {
-                        "Done".to_owned()
+                        if v["valid"] == true {
+                            "Profile is valid".to_owned()
+                        } else {
+                            "Done".to_owned()
+                        }
                     };
                     opened = v["control"].as_str().map(PathBuf::from);
                     self.next = None;
                     self.confirm = false;
-                    self.name.clear();
+                    if v["valid"] != true {
+                        self.name.clear();
+                        self.file.clear();
+                    }
                 }
             }
         }
@@ -146,6 +162,7 @@ impl Browser {
                 ui.strong(row["name"].as_str().unwrap_or_default());
                 ui.monospace(row["id"].as_str().unwrap_or("Temporary instance"));
             });
+            metadata::raw(ui, "Details", row);
             if row["unavailable"] == true {
                 ui.colored_label(AMBER, "Check the device directory and access permissions.");
             }
@@ -197,6 +214,9 @@ impl Browser {
                 {
                     self.related(id.clone());
                 }
+                if kind == Kind::Profile && ui.button("Configure new key").clicked() {
+                    self.draft = Some(form::Draft::from_profile(&id, &self.name));
+                }
                 if let Some(control) = row["control"].as_str() {
                     if ui.button("Open").clicked() {
                         opened = Some(PathBuf::from(control))
@@ -239,11 +259,14 @@ impl Browser {
                 let id = s.to_owned();
                 let name = self.name.clone();
                 ui.add_enabled_ui(!name.is_empty(), |ui| {
-                    if kind == Kind::Profile && ui.button("Create saved key").clicked() {
+                    if kind == Kind::Snapshot && ui.button("Create and start").clicked() {
                         job = Some(Box::new(move || {
+                            let saved =
+                                Catalog::open()?.duplicate(kind, &id, Kind::Device, &name)?;
                             let mut key = defaults();
-                            key.profile = Some(format!("@{id}").into());
-                            library::create(&name, key)
+                            key.device =
+                                Some(saved["id"].as_str().context("missing device ID")?.into());
+                            start(&key).context("Saved in Library. Retry Start there")
                         }));
                     } else if kind == Kind::Device
                         && ui
@@ -272,6 +295,34 @@ impl Browser {
                 .changed()
             {
                 self.confirm = false;
+            }
+            if kind == Kind::Profile {
+                let profile = path(&self.file).or_else(|| {
+                    entry
+                        .as_ref()?
+                        .get("id")?
+                        .as_str()
+                        .map(|id| PathBuf::from(format!("@{id}")))
+                });
+                if ui
+                    .add_enabled(
+                        profile.is_some(),
+                        egui::Button::new(if self.file.is_empty() {
+                            "Validate selected"
+                        } else {
+                            "Validate file"
+                        }),
+                    )
+                    .clicked()
+                    && let Some(file) = profile
+                {
+                    job = Some(Box::new(move || {
+                        library::Operation::Profile {
+                            command: commands::Profiles::Validate { file },
+                        }
+                        .execute()
+                    }));
+                }
             }
             if ui
                 .add_enabled(

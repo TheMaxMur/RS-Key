@@ -232,7 +232,7 @@ impl Operation {
                 Profiles::List => list(Profile),
                 Profiles::Show { name } => Ok(Catalog::open()?.find(Profile, &name)?.info),
                 Profiles::Validate { file } => {
-                    profile::document(&fs::read_to_string(file)?)?;
+                    profile::document(&profile::read_profile(&file)?)?;
                     Ok(json!({"valid":true}))
                 }
                 Profiles::Import { file, name } => {

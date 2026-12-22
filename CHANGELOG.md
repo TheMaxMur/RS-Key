@@ -38,6 +38,11 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Create a stopped device or start it immediately in the desktop app.
+  Validate saved profiles and configure new devices from them. Resolve
+  device features against the selected sources and pin their dependencies
+  in the build cache. Require a build ID for a local checkout in the GUI.
+
 - Fix snapshots of live devices by excluding the owner marker. Report a
   successful save separately from a worker restart failure. Verify build
   identity, flash geometry and OTP before publishing a copy. Restrict

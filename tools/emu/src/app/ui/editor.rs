@@ -24,6 +24,8 @@ pub(super) struct Editor {
     destination: String,
     error: String,
     saving: Option<Job<String>>,
+    available: Option<profile::cache::Features>,
+    checking: Option<Job<profile::cache::Features>>,
 }
 
 pub(super) fn column(ui: &mut Ui, width: f32, widget: impl egui::Widget) -> egui::Response {
@@ -46,7 +48,7 @@ pub(super) fn input(text: &mut String, width: f32) -> egui::TextEdit<'_> {
 impl Editor {
     pub fn load(file: Option<&Path>) -> Result<Self> {
         let data = if let Some(path) = file {
-            profile::document(&std::fs::read_to_string(path)?)?
+            profile::document(&profile::read_profile(path)?)?
         } else {
             json!({"version":1})
         };
@@ -56,6 +58,8 @@ impl Editor {
             destination: String::new(),
             error: String::new(),
             saving: None,
+            available: None,
+            checking: None,
         })
     }
     pub fn preview(&self) -> Preview {
@@ -176,13 +180,44 @@ impl Editor {
             )
             .changed()
         {
+            self.available = None;
+            self.checking = None;
             if let Some(value) = super::field(&revision) {
                 self.data["build"]["revision"] = json!(value);
             } else if let Some(table) = self.data["build"].as_object_mut() {
                 table.remove("revision");
             }
         }
-        if super::features::picker(ui, &mut features, true) {
+        let available = if let Some(rev) = super::field(&revision) {
+            if let Some(result) = Job::take(&mut self.checking) {
+                match result {
+                    Ok(map) => {
+                        self.available = Some(map);
+                        self.error.clear();
+                    }
+                    Err(e) => {
+                        self.error = format!(
+                            "Cannot read cached features. Check the revision and build it first. {e}"
+                        )
+                    }
+                }
+            }
+            if ui
+                .add_enabled(
+                    self.checking.is_none(),
+                    egui::Button::new("Load features from cache"),
+                )
+                .clicked()
+            {
+                self.checking = Some(Job::spawn(ui.ctx(), move || {
+                    profile::doctor::feature_map(&defaults(), None, Some(&rev))
+                }));
+            }
+            self.available.as_ref()
+        } else {
+            profile::cache::bundled().ok()
+        };
+        if super::features::picker(ui, &mut features, true, available) {
             if features.is_empty() {
                 if let Some(build) = self.data["build"].as_object_mut() {
                     build.remove("features");
@@ -392,6 +427,8 @@ impl Editor {
                             destination: self.destination.clone(),
                             error: String::new(),
                             saving: None,
+                            available: None,
+                            checking: None,
                         };
                         self.saving = Some(Job::spawn(ctx, move || {
                             copy.save()?;

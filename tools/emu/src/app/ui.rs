@@ -202,6 +202,12 @@ impl Desktop {
                     .or_insert_with(|| Device::new(p));
             }
         }
+        if let Some(id) = self.draft.created.take()
+            && matches!(self.page, Page::New)
+        {
+            self.library.focus(id);
+            self.page = Page::Library;
+        }
         if let Some(dialog) = self.opening.as_mut() {
             if let Some(report) = dialog.show(ctx) {
                 self.report = Some(report);
@@ -299,6 +305,11 @@ impl Desktop {
                     .inner
                 {
                     self.select(p)
+                } else if let Some(draft) = self.library.draft.take()
+                    && !self.draft.busy()
+                {
+                    self.draft = draft;
+                    self.page = Page::New;
                 }
             }
             Page::New => {
@@ -308,6 +319,9 @@ impl Desktop {
                     } else {
                         self.draft = Default::default();
                     }
+                } else if let Some(kind) = self.draft.browse.take() {
+                    self.library.browse(kind);
+                    self.page = Page::Library;
                 }
             }
             Page::Key(p) => {

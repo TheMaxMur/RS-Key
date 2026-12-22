@@ -147,7 +147,9 @@ pub(super) fn document(text: &str) -> Result<Value> {
     if let Some(rev) = &p.build.revision {
         source::validate(rev)?;
     }
-    if let Some(features) = &p.build.features {
+    if p.build.revision.is_none()
+        && let Some(features) = &p.build.features
+    {
         cache::effective(features)?;
     }
     let configured = settings(&mut p, None, true)?;
@@ -281,16 +283,17 @@ fn settings(p: &mut Profile, source: Option<&Path>, validate_only: bool) -> Resu
 pub(super) fn resolve(args: &NewKey) -> Result<Build> {
     resolve_build(args, false, None)
 }
+pub(super) fn read_profile(path: &Path) -> Result<String> {
+    let path = if let Some(name) = path.to_str().and_then(|s| s.strip_prefix('@')) {
+        super::library::commands::profile_path(name)?
+    } else {
+        path.to_owned()
+    };
+    fs::read_to_string(path).context("read key profile")
+}
 fn load(args: &NewKey) -> Result<Profile> {
     let txt = match &args.profile {
-        Some(path) => {
-            let path = if let Some(name) = path.to_str().and_then(|s| s.strip_prefix('@')) {
-                super::library::commands::profile_path(name)?
-            } else {
-                path.clone()
-            };
-            fs::read_to_string(path).context("read key profile")?
-        }
+        Some(path) => read_profile(path)?,
         None => "version = 1".into(),
     };
     let mut p: Profile = parse(&txt)?;
@@ -329,11 +332,13 @@ pub(super) fn build(
             || args.features.is_some()
             || p.build.features.as_ref().is_some_and(|f| !f.is_empty())
             || p.build.board.as_ref().is_some_and(|s| s.ends_with("-v2")));
-    if let Some(flags) = &p.build.features {
-        cache::effective(flags)?;
-    }
-    if let Some(flags) = &args.features {
-        cache::effective(&flags.split(',').map(str::to_owned).collect::<Vec<_>>())?;
+    if local.is_none() && rev.is_none() && args.build_id.is_none() {
+        if let Some(flags) = &p.build.features {
+            cache::effective(flags)?;
+        }
+        if let Some(flags) = &args.features {
+            cache::effective(&flags.split(',').map(str::to_owned).collect::<Vec<_>>())?;
+        }
     }
     let sources = if from_source {
         eprintln!(
@@ -496,25 +501,26 @@ fn resolve_build(
     features.sort();
     features.dedup();
     let requested = p.build.revision.as_deref();
-    let enabled = cache::effective(&features)?;
     ensure!(
         args.image.is_none() || (requested.is_none() && exact.is_none() && source.is_none()),
         "cannot select a revision or a build for --image"
     );
     if let Some(src) = source {
-        cached = Some(cache::compile(args, board, &enabled, src)?);
+        cached = Some(cache::compile(args, board, &features, src)?);
     } else if cached.is_none()
         && (requested.is_some()
             || (args.image.is_none()
                 && (board.ends_with("-v2")
                     || (!features.is_empty()
                         && (args.backend == Backend::Picoem
-                            || enabled != cache::effective(&compiled_features())?)))))
+                            || cache::effective(&features)?
+                                != cache::effective(&compiled_features())?)))))
     {
         cached = Some(cache::find(args, board, &features, requested)?);
     }
     if let Some(artifact) = &cached {
         let plan = &artifact.manifest["plan"];
+        let enabled = cache::expand(&cache::recorded(&artifact.manifest)?, &features)?;
         ensure!(
             plan["backend"] == args.backend.name()
                 && plan["target"] == compiler::target(args.backend)
@@ -560,7 +566,6 @@ fn resolve_build(
         }
         Backend::Both => bail!("choose a single backend"),
         Backend::Picoem => {
-            cache::effective(&features)?;
             ensure!(
                 features.is_empty() || args.image.is_none(),
                 "cannot attest features of a supplied ELF"
@@ -612,7 +617,11 @@ fn resolve_build(
     } else {
         digest(image.as_ref().unwrap_or(&executable))?
     };
-    let enabled = cache::effective(&features)?;
+    let enabled = if let Some(entry) = &cached {
+        serde_json::from_value(entry.manifest["plan"]["enabled"].clone())?
+    } else {
+        cache::effective(&features)?
+    };
     let mut metadata = json!({"version":env!("CARGO_PKG_VERSION"),"backend":args.backend.name(),"sha256":hash,
         "board":board,"features":features,"enabled":enabled,"vid":p.usb.ids().0,"pid":p.usb.ids().1,
         "interfaces":(["fido","ccid","otp"].into_iter().filter(|s|p.usb.has(s)).collect::<Vec<_>>()),

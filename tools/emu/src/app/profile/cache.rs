@@ -6,17 +6,64 @@ use super::*;
 use std::fs::File;
 use std::io::Write;
 
-pub(in crate::app) fn effective(features: &[String]) -> Result<Vec<String>> {
+pub(in crate::app) type Features = std::collections::BTreeMap<String, Vec<String>>;
+
+pub(in crate::app) fn bundled() -> Result<&'static Features> {
     use std::sync::LazyLock;
-    static MANIFESTS: LazyLock<Result<[toml::Table; 3], toml::de::Error>> = LazyLock::new(|| {
-        Ok([
-            toml::from_str(include_str!("../../../Cargo.toml"))?,
-            toml::from_str(include_str!("../../../../../firmware/Cargo.toml"))?,
-            toml::from_str(include_str!("../../../../../crates/rsk-fido/Cargo.toml"))?,
-        ])
+    static FEATURES: LazyLock<Result<Features>> = LazyLock::new(|| {
+        available(
+            &toml::from_str(include_str!("../../../native/Cargo.toml"))?,
+            &toml::from_str(include_str!("../../../../../firmware/Cargo.toml"))?,
+            &toml::from_str(include_str!("../../../../../crates/rsk-fido/Cargo.toml"))?,
+        )
     });
-    let [emu, firmware, fido] = MANIFESTS.as_ref().map_err(|e| anyhow::anyhow!("{e}"))?;
-    closure(features, emu, firmware, fido)
+    FEATURES.as_ref().map_err(|e| anyhow::anyhow!("{e}"))
+}
+
+pub(super) fn checkout(root: &Path) -> Result<Features> {
+    let read = |name: &str| -> Result<toml::Table> {
+        Ok(toml::from_str(&fs::read_to_string(root.join(name))?)?)
+    };
+    available(
+        &read("tools/emu/native/Cargo.toml")?,
+        &read("firmware/Cargo.toml")?,
+        &read("crates/rsk-fido/Cargo.toml")?,
+    )
+}
+
+fn available(emu: &toml::Table, firmware: &toml::Table, fido: &toml::Table) -> Result<Features> {
+    let names = emu
+        .get("features")
+        .and_then(toml::Value::as_table)
+        .context("missing device features")?;
+    Ok(names
+        .keys()
+        .filter_map(|name| {
+            let deps = closure(std::slice::from_ref(name), emu, firmware, fido).ok()?;
+            Some((name.clone(), deps))
+        })
+        .collect())
+}
+
+pub(in crate::app) fn expand(map: &Features, flags: &[String]) -> Result<Vec<String>> {
+    let mut enabled = Vec::new();
+    for flag in flags {
+        enabled.extend_from_slice(map.get(flag).context("unsupported device feature")?);
+    }
+    enabled.sort();
+    enabled.dedup();
+    Ok(enabled)
+}
+
+pub(super) fn recorded(manifest: &Value) -> Result<Features> {
+    match manifest.get("feature_map") {
+        Some(map) => Ok(serde_json::from_value(map.clone())?),
+        None => Ok(bundled()?.clone()),
+    }
+}
+
+pub(in crate::app) fn effective(features: &[String]) -> Result<Vec<String>> {
+    expand(bundled()?, features)
 }
 fn closure(
     features: &[String],
@@ -209,7 +256,9 @@ pub(super) fn find(
         if p["backend"] != args.backend.name()
             || p["board"] != board
             || p["target"] != compiler::target(args.backend)
-            || p["enabled"] != json!(effective(features)?)
+            || expand(&recorded(&m)?, features)
+                .ok()
+                .is_none_or(|enabled| p["enabled"] != json!(enabled))
         {
             continue;
         }
@@ -250,17 +299,8 @@ pub(super) fn compile(
     let root = cache_dir(args)?;
     let builds = root.join("builds");
     store::private(&builds)?;
-    let read = |name: &str| -> Result<toml::Table> {
-        Ok(toml::from_str(&fs::read_to_string(
-            src.dir.path().join(name),
-        )?)?)
-    };
-    let enabled = closure(
-        features,
-        &read("tools/emu/native/Cargo.toml")?,
-        &read("firmware/Cargo.toml")?,
-        &read("crates/rsk-fido/Cargo.toml")?,
-    )?;
+    let feature_map = checkout(src.dir.path())?;
+    let enabled = expand(&feature_map, features)?;
     let features = &enabled;
     let plan = json!({"format":1,"backend":args.backend.name(),"target":compiler::target(args.backend),
         "source_hash":src.hash,"revision":src.revision,"board":board,"features":features,"enabled":enabled,
@@ -287,7 +327,7 @@ pub(super) fn compile(
     let path = dir.join(artifact_name());
     fs::copy(&binary, &path)?;
     File::create_new(dir.join("lease"))?;
-    let mut m = json!({"plan":plan,"build_id":id,"modified":src.modified,"origin":src.origin,"sha256":digest(&path)?,"bytes":path.metadata()?.len()});
+    let mut m = json!({"feature_map":feature_map,"plan":plan,"build_id":id,"modified":src.modified,"origin":src.origin,"sha256":digest(&path)?,"bytes":path.metadata()?.len()});
     if args.backend == Backend::Native {
         let output = Command::new(&path).arg("__native-info").output()?;
         ensure!(

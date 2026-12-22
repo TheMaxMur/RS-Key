@@ -21,6 +21,7 @@ enum ProfileAction {
 }
 enum Completion {
     Started(PathBuf),
+    Created(String),
     Checked(Value),
     Built(Value),
     Preview(editor::Preview),
@@ -28,6 +29,9 @@ enum Completion {
     Chosen(File, Option<String>),
 }
 pub(super) struct Draft {
+    pub(super) created: Option<String>,
+    pub(super) browse: Option<library::Kind>,
+    available: Option<profile::cache::Features>,
     key: NewKey,
     name: String,
     profile: String,
@@ -56,6 +60,9 @@ impl Default for Draft {
 impl From<NewKey> for Draft {
     fn from(k: NewKey) -> Self {
         Self {
+            created: None,
+            browse: None,
+            available: None,
             name: k.target.name.clone().unwrap_or_else(|| "default".into()),
             profile: text(&k.profile),
             restore: text(&k.restore),
@@ -120,6 +127,17 @@ fn toggle(ui: &mut Ui, r: Rect, value: &mut bool, name: &str) {
     left(ui, r, name, egui::Checkbox::new(value, name));
 }
 impl Draft {
+    pub(super) fn from_profile(id: &str, name: &str) -> Self {
+        Self {
+            profile: format!("@{id}"),
+            persistent: true,
+            name: name.into(),
+            ..Self::default()
+        }
+    }
+    pub(super) fn busy(&self) -> bool {
+        self.task.is_some() || self.editor.is_some()
+    }
     fn reset_build(&mut self) {
         self.error.clear();
         self.build_id.clear();
@@ -137,6 +155,9 @@ impl Draft {
     }
     fn changed(&mut self, which: File) {
         self.error.clear();
+        if which == File::Source {
+            self.available = None;
+        }
         if which == File::Profile {
             self.preview = None;
         }
@@ -158,7 +179,14 @@ impl Draft {
         match result {
             Err(e) => self.error = format!("{e:#}"),
             Ok(Completion::Started(p)) => return Some(p),
-            Ok(Completion::Checked(data)) => self.details = data,
+            Ok(Completion::Created(id)) => self.created = Some(id),
+            Ok(Completion::Checked(data)) => {
+                self.available = serde_json::from_value(
+                    data["backends"][self.key.backend.name()]["available_features"].clone(),
+                )
+                .ok();
+                self.details = data;
+            }
             Ok(Completion::Built(data)) => {
                 self.build_id = data["build_id"].as_str().unwrap_or_default().into();
                 self.details = data;
@@ -333,7 +361,23 @@ impl Draft {
     }
     fn profiles(&mut self, ui: &mut Ui) {
         section(ui, "Profile & state", true);
-        self.file(ui, File::Profile, "Profile", "Choose a profile file");
+        let r = field_row(ui, "Library", 30.);
+        for (x, w, name, kind) in [
+            (0., 90., "Profiles", library::Kind::Profile),
+            (98., 102., "Snapshots", library::Kind::Snapshot),
+            (208., 108., "Import…", library::Kind::Device),
+        ] {
+            if button(ui, cell(r, x, w), name, Icon::None).clicked() {
+                self.browse = Some(kind);
+            }
+        }
+        ui.add_space(8.);
+        self.file(
+            ui,
+            File::Profile,
+            "Profile",
+            "Choose a profile file or @name",
+        );
         let r = field_row(ui, "", 28.);
         for (op, x, w, name) in [
             (ProfileAction::Preview, 0., 108., "Preview profile"),
@@ -370,6 +414,16 @@ impl Draft {
                 .on_hover_text(&p.summary);
         }
         ui.add_space(8.);
+        if !self.profile.is_empty() {
+            let r = field_row(ui, "", 26.);
+            label(
+                ui,
+                r,
+                "Use a new name to apply an updated profile. Saved keys keep their state.",
+                small(),
+                SUB,
+            );
+        }
         self.file(ui, File::Secrets, "Secrets", "Optional secrets file");
         self.file(ui, File::Restore, "Restore", "Optional snapshot directory");
         self.file(ui, File::Store, "Store", "Leave empty for a temporary key");
@@ -468,15 +522,18 @@ impl Draft {
         if !self.advanced {
             return;
         }
-        let mut changed = false;
         let r = field_row(ui, "Revision", 32.);
-        changed |= input(
+        if input(
             ui,
             r,
             &mut self.revision,
             "Bundled, or enter a tag, branch or SHA",
         )
-        .changed();
+        .changed()
+        {
+            self.available = None;
+            self.reset_build();
+        }
         ui.add_space(8.);
         self.file(
             ui,
@@ -485,16 +542,23 @@ impl Draft {
             "Optional trusted checkout",
         );
         if self.profile.is_empty() {
-            changed |= features::picker(ui, &mut self.features, false);
+            let map =
+                if self.source.is_empty() && self.revision.is_empty() && self.build_id.is_empty() {
+                    profile::cache::bundled().ok()
+                } else {
+                    self.available.as_ref()
+                };
+            if features::picker(ui, &mut self.features, false, map) {
+                self.reset_build();
+            }
         } else {
             ui.label("Use Edit a copy to choose features in this profile.");
         }
-        if changed {
-            self.reset_build();
-        }
+
         ui.add_space(8.);
         let r = field_row(ui, "Build ID", 32.);
         if input(ui, r, &mut self.build_id, "Optional exact cached build").changed() {
+            self.available = None;
             self.details = Value::Null;
         }
         ui.add_space(8.);
@@ -565,7 +629,7 @@ impl Draft {
                 self.changed(File::Profile);
             }
         }
-        let busy = self.task.is_some() || self.editor.is_some();
+        let busy = self.busy();
         let mut page = child(ui, "draft", r);
         if busy {
             page.disable();
@@ -594,7 +658,13 @@ impl Draft {
                         separator(ui);
                     });
             });
-        let plan = self.plan();
+        let plan = self.plan().and_then(|k| {
+            ensure!(
+                self.source.is_empty() || k.build_id.is_some(),
+                "Build the selected checkout first or enter an exact build ID"
+            );
+            Ok(k)
+        });
         let mut error = plan
             .as_ref()
             .err()
@@ -612,7 +682,9 @@ impl Draft {
         }
         line(ui, area);
         let bar = inset(footer(r, 56.), 24.);
-        let actions = tail(row(bar, 12., 32.), 188.);
+        let save = self.persistent && self.store.is_empty();
+        let width = if save { 316. } else { 188. };
+        let actions = tail(row(bar, 12., 32.), width);
         let cancel = control(
             &mut page,
             cell(actions, 0., 72.),
@@ -621,50 +693,37 @@ impl Draft {
             egui::Color32::TRANSPARENT,
         )
         .clicked();
-        let mut start_ui = child(&mut page, "start", tail(actions, 108.));
+        let mut start_ui = child(&mut page, "start", rest(actions, 80.));
         if self.task.is_some() || plan.is_err() {
             start_ui.disable();
         }
-        if control(
+        let create =
+            save && button(&mut start_ui, cell(actions, 80., 76.), "Create", Icon::None).clicked();
+        let launch = control(
             &mut start_ui,
-            tail(actions, 108.),
-            "Start key",
+            tail(actions, if save { 152. } else { 108. }),
+            if save {
+                "Create and start"
+            } else {
+                "Start key"
+            },
             Icon::Run,
             PRIMARY,
         )
-        .clicked()
-            && let Ok(mut k) = plan
+        .clicked();
+        if (create || launch)
+            && let Ok(k) = plan
         {
-            let save = self.persistent && self.store.is_empty();
             self.submit(
-                "Starting key…",
-                Job::spawn(ui.ctx(), move || {
-                    let address = k.target.path(true)?;
-                    if save {
-                        let name = k.target.name.clone().context("missing device name")?;
-                        let mut options = k.clone();
-                        options.target = Target::default();
-                        library::create(&name, options)?;
-                        k = NewKey {
-                            device: Some(name),
-                            export_only: k.export_only,
-                            wait_pcsc: k.wait_pcsc,
-                            auto: k.auto,
-                            auto_touch_ms: k.auto_touch_ms,
-                            free_button: k.free_button,
-                            record: k.record,
-                            usbredir: k.usbredir,
-                            sudo_usbip: k.sudo_usbip,
-                            cache: k.cache,
-                            ..defaults()
-                        };
-                    }
-                    start(&k)?;
-                    Ok(Completion::Started(address))
-                }),
+                if create {
+                    "Creating key…"
+                } else {
+                    "Starting key…"
+                },
+                Job::spawn(ui.ctx(), move || finish(k, save, launch)),
             );
         }
-        let summary = cell(bar, 0., bar.width() - 200.);
+        let summary = cell(bar, 0., bar.width() - width - 12.);
         if self.task.is_some() {
             label(ui, summary, self.activity, body(), SUB);
         } else if !error.is_empty() {
@@ -701,6 +760,45 @@ impl Draft {
         cancel
     }
 }
+fn finish(mut key: NewKey, save: bool, launch: bool) -> Result<Completion> {
+    if save {
+        let name = key.target.name.take().context("missing device name")?;
+        let saved = library::create(&name, key.clone())?;
+        let id = saved["id"]
+            .as_str()
+            .context("missing saved device ID")?
+            .to_owned();
+        if !launch {
+            return Ok(Completion::Created(id));
+        }
+        key = NewKey {
+            device: Some(id),
+            export_only: key.export_only,
+            wait_pcsc: key.wait_pcsc,
+            auto: key.auto,
+            auto_touch_ms: key.auto_touch_ms,
+            free_button: key.free_button,
+            record: key.record,
+            usbredir: key.usbredir,
+            sudo_usbip: key.sudo_usbip,
+            cache: key.cache,
+            ..defaults()
+        };
+    }
+    let started = start(&key).with_context(|| {
+        if save {
+            "Saved in Library. Retry Start there"
+        } else {
+            "Could not start key"
+        }
+    })?;
+    Ok(Completion::Started(PathBuf::from(
+        started["control"]
+            .as_str()
+            .context("missing control address")?,
+    )))
+}
+
 fn toggle_row(ui: &mut Ui, x: f32, value: &mut bool, name: &str) {
     let r = rest(band(ui, 28.), x);
     toggle(ui, r, value, name);

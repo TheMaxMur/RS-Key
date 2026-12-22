@@ -111,10 +111,30 @@ its ID in the local library. Reopening the window shows its library entry
 even after a rename. Reusing the name for another key does not select it.
 
 For a saved device, fill in a name and select **Keep in library after
-stopping** on the new key form. To try an existing registration, select
+stopping** on the new key form. **Create** prepares the key and selects
+it in the library. **Create and start** also connects it using the USB
+options on the form. If connection fails after creation, select the saved
+device in **Library** and retry **Start**.
+
+Select **Profiles** to validate a file, import a named copy, or choose
+**Configure new key** for an existing profile. Pick the backend and supply
+the secrets file if needed. To try changes to the original file, choose it
+again under **New key** and use a new device name. Existing devices retain
+their credentials and PINs.
+
+Under **Device version & build**, select your checkout or revision, then
+click **Check prerequisites**. The feature list uses the selected source.
+An uncached revision needs an explicit build before its choices can be
+listed offline. **Build from source** fills in the exact build ID. The
+launcher requires that ID when you select a local checkout.
+
+To try an existing registration, select
 the stopped device under **Library → Devices**, enter a snapshot name
 and choose **Save snapshot**. Under **Snapshots**, select it and choose
-**Start temporary copy**.
+**Start temporary copy**. For a permanent device enter a new name and
+choose **Create copy** or **Create and start**. To move private state,
+select the device or snapshot, enter a file path and confirm **Export
+private copy**. Import requires a path and an unused name.
 
 Use **Create profile** to set test values or **Edit a copy** to import the
 profile path in the form. Save the copy under a new filename. The

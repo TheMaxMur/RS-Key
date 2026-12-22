@@ -121,3 +121,37 @@ fn branch_build_can_be_reselected_offline_by_its_resolved_commit() {
         "a".repeat(64)
     );
 }
+
+#[test]
+fn doctor_reads_feature_dependencies_from_the_selected_checkout() {
+    let dir = tempfile::tempdir().unwrap();
+    for path in ["tools/emu/native", "firmware", "crates/rsk-fido"] {
+        let project = dir.path().join(path);
+        fs::create_dir_all(&project).unwrap();
+        fs::write(
+            project.join("Cargo.toml"),
+            "[features]\ncustom = ['base']\nbase = []\n",
+        )
+        .unwrap();
+    }
+    let cli =
+        Cli::try_parse_from(["rsk-emu", "start", "--export-only", "--features", "custom"]).unwrap();
+    let Some(Cmd::Start(key)) = cli.cmd else {
+        panic!("start")
+    };
+    let (result, _) = doctor::check(&key, Some(dir.path()), false);
+    let native = &result["backends"]["native"];
+    assert_eq!(
+        native["available_features"]["custom"],
+        json!(["base", "custom"])
+    );
+    assert!(native["available_features"].get("strict-up").is_none());
+    assert_eq!(native["run_ready"], false);
+    assert!(
+        !native["issues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|issue| issue["code"] == "incompatible")
+    );
+}

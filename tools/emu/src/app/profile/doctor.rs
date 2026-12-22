@@ -27,6 +27,35 @@ pub(in crate::app) fn check(args: &NewKey, local: Option<&Path>, build: bool) ->
     row["ok"] = json!(ok);
     (row, ok)
 }
+pub(in crate::app) fn feature_map(
+    key: &NewKey,
+    local: Option<&Path>,
+    revision: Option<&str>,
+) -> Result<cache::Features> {
+    if let Some(path) = local {
+        return cache::checkout(path);
+    }
+    if let Some(id) = &key.build_id {
+        return cache::recorded(&cache::by_id(key, id)?.manifest);
+    }
+    if let Some(rev) = revision {
+        source::validate(rev)?;
+        let info = cache::source_reference(key, rev)?;
+        let hash = info["source_hash"]
+            .as_str()
+            .context("missing source hash")?;
+        cache::validate_id(hash)?;
+        let dir = source::unpack(
+            &cache::cache_dir(key)?
+                .join("sources")
+                .join(format!("{hash}.zip")),
+            hash,
+        )?;
+        return cache::checkout(dir.path());
+    }
+    Ok(cache::bundled()?.clone())
+}
+
 fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom: bool) -> Value {
     let mut issues = vec![];
     let mut tools = json!({});
@@ -59,6 +88,7 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom:
     }
     let mut ready = true;
     let mut features = Vec::new();
+    let mut available = None;
     let origin = match load(key) {
         Ok(mut profile) => {
             if let Err(e) = settings(&mut profile, None, true)
@@ -72,10 +102,22 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom:
                 .features
                 .as_deref()
                 .map(|list| list.split(',').map(str::to_owned).collect::<Vec<_>>());
+            match feature_map(key, local, profile.build.revision.as_deref()) {
+                Ok(map) => available = Some(map),
+                Err(e) if local.is_some() || key.build_id.is_some() || key.offline => {
+                    issue("missing_features", e.to_string());
+                    ready = false;
+                }
+                Err(_) => (),
+            }
             let flags = requested.as_ref().or(profile.build.features.as_ref());
             features = flags.cloned().unwrap_or_default();
             if requested.is_some() && profile.build.features.is_some()
-                || flags.is_some_and(|f| cache::effective(f).is_err())
+                || flags.is_some_and(|f| {
+                    available
+                        .as_ref()
+                        .is_some_and(|map| cache::expand(map, f).is_err())
+                })
                 || (key.backend == Backend::Picoem && profile.usb.serial.is_some())
                 || profile.usb.validate().is_err()
                 || key.wait_pcsc && !profile.usb.has("ccid")
@@ -195,7 +237,7 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom:
             }
         }
     }
-    json!({"run_ready":runtime&&usb&&boot,"artifact_ready":runtime,"build_ready":build.then_some(ready),
+    json!({"available_features":available,"run_ready":runtime&&usb&&boot&&local.is_none(),"artifact_ready":runtime&&local.is_none(),"build_ready":build.then_some(ready),
         "source":origin,"target":compiler::target(key.backend),"tools":tools,"build":plan,
         "offline":key.offline,"dependencies":dependencies,"issues":issues})
 }

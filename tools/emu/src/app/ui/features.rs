@@ -2,7 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 use super::*;
-use std::sync::LazyLock;
+use profile::cache::{self, Features};
 
 fn description(name: &str) -> (&'static str, &'static str) {
     match name {
@@ -21,21 +21,18 @@ fn description(name: &str) -> (&'static str, &'static str) {
         _ => ("Other", "Device build option"),
     }
 }
-static FEATURES: LazyLock<Vec<String>> = LazyLock::new(|| {
-    let manifest: toml::Table =
-        toml::from_str(include_str!("../../../Cargo.toml")).unwrap_or_default();
-    let mut list = manifest
-        .get("features")
-        .and_then(toml::Value::as_table)
-        .into_iter()
-        .flat_map(|t| t.keys())
-        .filter(|f| profile::cache::effective(std::slice::from_ref(*f)).is_ok())
-        .cloned()
-        .collect::<Vec<_>>();
-    list.sort_by_key(|s| description(s).0);
-    list
-});
-pub fn picker(ui: &mut Ui, selection: &mut String, expanded: bool) -> bool {
+pub fn picker(ui: &mut Ui, selection: &mut String, expanded: bool, map: Option<&Features>) -> bool {
+    let Some(map) = map else {
+        ui.weak("Check prerequisites or load the revision's sources to list available features.");
+        return ui
+            .add(
+                editor::input(selection, ui.available_width())
+                    .hint_text("Feature names, comma separated"),
+            )
+            .changed();
+    };
+    let mut names: Vec<_> = map.keys().collect();
+    names.sort_by_key(|s| description(s).0);
     let mut explicit: Vec<String> = selection
         .split(',')
         .map(str::trim)
@@ -57,9 +54,15 @@ pub fn picker(ui: &mut Ui, selection: &mut String, expanded: bool) -> bool {
                 changed = true;
             }
             ui.label("Changes apply to new builds. Dependencies are selected automatically.");
-            let deps = profile::cache::effective(&explicit).unwrap_or_default();
+            let deps = cache::expand(map, &explicit).unwrap_or_default();
+            if explicit.iter().any(|flag| !map.contains_key(flag)) {
+                ui.colored_label(
+                    AMBER,
+                    "Selection contains unavailable features. Reset or change sources.",
+                );
+            }
             let mut section = "";
-            for name in FEATURES.iter() {
+            for name in names {
                 let (group, help) = description(name);
                 if group != section {
                     section = group;
