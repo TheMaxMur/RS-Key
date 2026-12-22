@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Link pytest and Playwright attempts to Inspector events. Show changes
+  in control ownership and backend health alongside pending requests.
+
 - Create a stopped device or start it immediately in the desktop app.
   Validate saved profiles and configure new devices from them. Resolve
   device features against the selected sources and pin their dependencies

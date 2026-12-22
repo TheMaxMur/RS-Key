@@ -27,7 +27,7 @@ main{display:grid;grid-template-columns:1fr 1fr;gap:18px}#rows{overflow:auto;max
 <script type="application/json" id="data">REPORT_JSON</script>
 <script>
 const $=id=>document.getElementById(id), d=JSON.parse($('data').textContent), pretty=o=>JSON.stringify(o,null,2)
-document.querySelector('header').textContent=[d.session,d.backend,d.build.board,d.os,d.arch,d.transport,d.duration_ms+' ms'].join('  ·  ')
+document.querySelector('header').textContent=[d.session,...(d.attempt ? [`Attempt ${d.attempt}`] : []),d.backend,d.build.board,d.os,d.arch,d.transport,d.duration_ms+' ms'].join('  ·  ')
 $('build').textContent=pretty(d.build)
 $('notice').textContent=[!d.complete?'Incomplete session':'',d.truncated?'History truncated. '+d.omitted+' events omitted. Statistics cover retained events only.':''].filter(Boolean).join(' · ')
 const timing=(name,t)=>t.n?'\n'+name+' (ms)    median '+t.median+'    p95 '+t.p95+'    max '+t.max+'    n '+t.n:''

@@ -106,6 +106,7 @@ def rskey(request, tmp_path):
         first = key.status()
         if record and owner.recording:
             request.node._rskey_record = (trace, record, first.session, owner.recording)
+            key.request("step", attempt=attempt)
         interval = f"{worker}/{attempt}/{first.session}"
         request.node.user_properties.append(("rs-key-start", f"{interval}/{first.seq}"))
         prepared = False

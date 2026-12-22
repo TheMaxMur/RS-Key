@@ -443,6 +443,11 @@ test("USB reconnect", async ({ securityKey }) => {
 })
 ```
 
+When tracing, the fixtures mark the first attempt as 1, the first retry as
+2, and so on. In Inspector, select a step to compare the controller and
+device state before and after the event. A missing interval is a gap in
+the recording. Avoid inferring a successful action across a gap.
+
 The framework owns the test, retry and browser. Each retained attempt has
 an HTML report and ZIP attachment alongside its USB metadata. A passing
 retry leaves the first failure intact. `rs-key-interval` links the test ID,

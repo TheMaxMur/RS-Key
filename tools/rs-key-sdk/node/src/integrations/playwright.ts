@@ -39,13 +39,14 @@ export const test: TestType<PlaywrightTestArgs & PlaywrightTestOptions & Fixture
     const owner = keySocket ? await Emulator.attach(keySocket) : await Emulator.start({...options, record})
     let session: string | undefined
     let completed = false
-    const attempt = {testId: info.testId, worker: info.workerIndex, attempt: info.retry}
+    const attempt = {testId: info.testId, worker: info.workerIndex, attempt: info.retry + 1}
     let firstEvent: number | undefined
     try {
       await base.step("Attach virtual USB key", async step => {
         const start = await owner.device.status()
         session = start.session
         firstEvent = start.seq
+        if (enabled) await owner.device.request("step", {attempt: attempt.attempt})
         const usb = {...attempt, backend: start.backend, session,
                      transport: start.transport, firstEvent, attachment: start.attachment}
         const report = typeof step?.attach === "function" ? step : info

@@ -136,3 +136,28 @@ fn live_request_details_stay_out_of_checkpoints_and_final_archives() {
     verify();
     assert_eq!(load(&dir).unwrap()["complete"], false);
 }
+
+#[test]
+fn the_attempt_and_control_state_survive_a_backend_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut record = Recording::new(dir.path(), "session", &json!({}), "usbip").unwrap();
+    let path = record.directory.clone();
+    record.add(&json!({"event":"step","step":1,"attempt":2}));
+    record.add(
+        &json!({"event":"control-claimed","controller":"python","control_epoch":3,"request":"q"}),
+    );
+    record.add(
+        &json!({"event":"control-released","controller":null,"control_epoch":4,"request":"q"}),
+    );
+    record.add(&json!({"event":"backend-failed","fault":true,"request":"q"}));
+    record.finish(false).unwrap();
+    let report = load(&path).unwrap();
+    assert_eq!(report["attempt"], 2);
+    let events = &report["events"];
+    assert_eq!(events[3]["before"]["controller"], "python");
+    assert_eq!(events[3]["after"]["controller"], Value::Null);
+    assert_eq!(events[3]["after"]["control_epoch"], 4);
+    assert_eq!(events[4]["after"]["fault"], true);
+    assert_eq!(events[4]["request"], "q");
+    assert_eq!(report["complete"], false);
+}

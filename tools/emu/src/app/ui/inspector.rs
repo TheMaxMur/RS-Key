@@ -131,6 +131,7 @@ impl Inspector {
                     || [
                         "event",
                         "request",
+                        "attempt",
                         "iteration",
                         "kind",
                         "purpose",
@@ -403,7 +404,10 @@ impl Inspector {
             label(
                 ui,
                 row(a, 6., 34.),
-                "Recorded session    ·    Read only",
+                data["attempt"].as_u64().map_or_else(
+                    || "Recorded session    ·    Read only".to_owned(),
+                    |n| format!("Recorded session    ·    Attempt {n}    ·    Read only"),
+                ),
                 title(),
                 INK,
             );

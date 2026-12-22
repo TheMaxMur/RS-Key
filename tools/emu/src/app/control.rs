@@ -32,6 +32,7 @@ pub struct Owner {
     session: String,
     created: Instant,
     seq: u64,
+    attempt: Option<u32>,
     attachment: u64,
     connected: bool,
     pending: Option<String>,
@@ -107,6 +108,7 @@ impl Owner {
             engine: None,
             created: Instant::now(),
             seq: 0,
+            attempt: None,
             attachment: 0,
             connected: false,
             pending: None,
@@ -172,6 +174,12 @@ impl Owner {
         row["attachment"] = json!(self.attachment);
         row["session"] = json!(self.session);
         row["usb"] = json!(self.connected);
+        row["controller"] = json!(self.controller);
+        row["control_epoch"] = json!(self.control_epoch);
+        row["fault"] = json!(self.fault);
+        if let Some(attempt) = self.attempt {
+            row["attempt"] = json!(attempt);
+        }
         if let Some(active) = &self.series {
             row["iteration"] = json!(active.completed + 1);
         }
@@ -193,6 +201,7 @@ impl Owner {
         if self.connected == attached {
             return;
         }
+        let request = self.pending.clone();
         self.pending_end("cancelled");
         if let Some(id) = self.pause_id.take() {
             self.event("pause-interrupted", json!({"pause_id":id}));
@@ -203,7 +212,7 @@ impl Owner {
         if attached {
             self.attachment += 1;
         }
-        let mut detail = json!({});
+        let mut detail = json!({"request":request});
         if let Some(at) = started {
             detail["elapsed_ms"] = json!(at.elapsed().as_millis());
         }
@@ -372,6 +381,7 @@ impl Owner {
         }
     }
     fn fail_backend(&mut self) {
+        let request = self.pending.clone();
         self.down = None;
         self.pause_id = None;
         self.reconnect = true;
@@ -381,7 +391,10 @@ impl Owner {
         self.engine.take();
         self.fault = true;
         self.exported = false;
-        self.event("backend-failed", json!({"detached":detached}));
+        self.event(
+            "backend-failed",
+            json!({"detached":detached,"request":request}),
+        );
         if let Some(record) = self.record.take()
             && let Err(error) = record.finish(false)
         {
@@ -770,7 +783,19 @@ impl Owner {
                 self.stopped = true;
             }
             "step" => {
-                self.event("step", json!({"step":self.seq+1}));
+                if let Some(value) = q.get("attempt") {
+                    let attempt = value
+                        .as_u64()
+                        .and_then(|n| u32::try_from(n).ok())
+                        .filter(|n| *n > 0)
+                        .context("invalid attempt")?;
+                    ensure!(
+                        self.attempt.is_none_or(|n| n == attempt),
+                        "stale: attempt changed"
+                    );
+                    self.attempt = Some(attempt);
+                }
+                self.event("step", json!({"step":self.seq+1,"request":self.pending}));
                 return Ok(Some(json!({"step":self.seq})));
             }
             "snapshot" => return self.snapshot(q).map(Some),
@@ -870,12 +895,13 @@ impl Owner {
                 return self.advance_series();
             }
             "restore" | "power-cycle" => {
+                let request = self.pending.clone();
                 // A failed copy must leave the current USB attachment and worker intact.
                 let prepared = if op == "restore" {
                     match self.storage.prepare_restore() {
                         Ok(copy) => Some(copy),
                         Err(error) => {
-                            self.event("restore-failed", json!({}));
+                            self.event("restore-failed", json!({"request":request}));
                             return Err(error);
                         }
                     }
@@ -887,8 +913,8 @@ impl Owner {
                 if let Some(copy) = prepared {
                     self.storage.install(copy);
                 }
-                self.event(op, json!({}));
                 self.fault = false;
+                self.event(op, json!({"request":request}));
                 if let Err(e) = self.boot() {
                     self.fail_backend();
                     return Err(e);

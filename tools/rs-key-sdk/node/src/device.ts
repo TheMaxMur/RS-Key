@@ -55,6 +55,10 @@ export interface Event {
   event: string
   step?: number
   down?: boolean
+  attempt?: number
+  controller?: string | null
+  control_epoch?: number
+  fault?: boolean
   kind?: string
   purpose?: string
   request?: string

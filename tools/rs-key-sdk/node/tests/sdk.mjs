@@ -157,16 +157,19 @@ test("failed startup preserves the launch error and releases the name", async ()
 test("Playwright attaches USB metadata and the trace to their owning steps", async t => {
   const {test: base} = await import("@playwright/test")
   const links = []
+  const markers = []
+  const request = async (...args) => markers.push(args)
   t.mock.method(base, "extend", fixtures => fixtures)
   t.mock.method(base, "step", (title, body) => body({
     attach: (name, data) => links.push([title, name, data])
   }))
   t.mock.method(Emulator, "start", async () => ({
-    recording: "reports/session", device: {status: () => examples.status}, close: async () => {}
+    recording: "reports/session", device: {status: () => examples.status, request}, close: async () => {}
   }))
   const {test: fixture} = await import("@rs-key/sdk/playwright")
   const info = {outputPath: () => "reports", testId: "usb", workerIndex: 2, retry: 1, annotations: []}
   await fixture.securityKey({keyOptions: {trace: "on"}}, async () => {}, info)
+  assert.deepEqual(markers, [["step", {attempt: 2}]])
   assert.deepEqual(links.map(([step, name]) => [step, name]), [
     ["Attach virtual USB key", "rs-key-usb"],
     ["Detach virtual USB key", "rs-key-interval"],
@@ -175,14 +178,14 @@ test("Playwright attaches USB metadata and the trace to their owning steps", asy
   ])
   assert.equal(JSON.parse(links[0][2].body).firstEvent, examples.status.seq)
   assert.deepEqual(JSON.parse(links[1][2].body), {
-    testId: "usb", worker: 2, attempt: 1, session: examples.status.session,
+    testId: "usb", worker: 2, attempt: 2, session: examples.status.session,
     firstEvent: examples.status.seq, lastEvent: examples.status.seq
   })
   assert.equal(links[2][2].path, "reports/session/index.html")
   assert.equal(links[3][2].path, "reports/session/trace.zip")
   links.length = 0
   Emulator.start.mock.mockImplementation(async () => ({
-    recording: "reports/session", device: {status: () => examples.status},
+    recording: "reports/session", device: {status: () => examples.status, request},
     close: async () => { throw new Error("cleanup failed") }
   }))
   await assert.rejects(fixture.securityKey({keyOptions: {trace: "retain-on-failure"}},

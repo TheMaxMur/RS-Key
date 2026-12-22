@@ -72,7 +72,7 @@ requires the former. Use `prompt` for the allowed actions and opaque
 | `panel`, `wake`, `press`, `release` | Inspect the display, wake it, start a contact at `x`, `y` for `duration` milliseconds, or lift it. For press and button send `request: null` to require an idle key. Omitting it leaves the gesture unbound. |
 | `frame` | Start at byte `offset` 0. Append decoded base64 `data`, then pass the returned `frame` ID and next offset until `size` bytes. Check `format`, `width` and `height`. Restart on stale. `safe: true` requires a recognized onboarding screen. |
 | `claim`, `yield`, `take-control` | Claim returns a private `lease` and lifetime in seconds. Include it on mutations, renew with claim and release with yield. Explicit takeover requires session and attachment, revokes the old lease and cancels held input. Echo `control_epoch` from status to avoid revoking a newer controller. |
-| `step`, `pause`, `resume` | Add an event marker or set and clear a breakpoint. Firmware and USB keep running. On resume echo `pause_id` to select this breakpoint. Check session, attachment and request afterwards. |
+| `step`, `pause`, `resume` | `step` accepts an optional one-based `attempt` (1 to 4294967295). Once set, it stays fixed for that owner session. Add an event marker or set and clear a breakpoint. Firmware and USB keep running. On resume echo `pause_id` to select this breakpoint. Check session, attachment and request afterwards. |
 | `connect`, `disconnect`, `cycle`, `cancel-cycle` | Manage a host attachment. Cycle takes `count` (1–1000), `interval` (0–60000 ms) and `timeout` (1–86400 s). Refresh host paths afterwards. |
 | `power-cycle`, `restore`, `snapshot` | Reboot, reload a temporary key's initial state or save a named snapshot of a saved key with `name`. USB can disconnect briefly. |
 | `record`, `stop-recording` | Start in an absolute `directory`. Pass the original `record` path when stopping your recording. |
@@ -91,5 +91,11 @@ Branch on `code`. Messages are for people and can change.
 | `timeout`, `cancelled` | Inspect progress before starting another operation. |
 | `saved` | The snapshot was published but the worker failed to restart. Inspect the snapshot by name and check `status.fault`. |
 | `lost` | Check owner and backend status. An explicit power cycle may be available. |
+
+From the first marked step, events carry the same `attempt`. Match steps to
+requests by session, attachment and request ID. `controller`, `control_epoch`
+and `fault` describe the state after the event. A disconnect or backend failure
+can refer back to the request that was pending before it. Older owners can
+omit these fields.
 
 For any unfamiliar error, stop the attempted operation and report the code.

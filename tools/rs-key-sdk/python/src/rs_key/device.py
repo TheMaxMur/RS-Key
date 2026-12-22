@@ -138,6 +138,10 @@ class Event:
     reader: str | None = None
     step: int | None = None
     down: bool | None = None
+    attempt: int | None = None
+    controller: str | None = None
+    control_epoch: int | None = None
+    fault: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -273,7 +277,9 @@ class Device:
         rows = self.request("events", session=session, after=after, timeout=timeout)
         return [Event(row["seq"], row["attachment"], row["event"], row.get("request"),
                       row.get("kind"), row.get("purpose"), session,
-                      row.get("hid"), row.get("reader"), row.get("step"), row.get("down")) for row in rows]
+                      row.get("hid"), row.get("reader"), row.get("step"), row.get("down"),
+                      row.get("attempt"), row.get("controller"), row.get("control_epoch"),
+                      row.get("fault")) for row in rows]
 
     def on(self, event: str, callback: Callable[[Event], None]) -> Subscription:
         from .waits import Subscription

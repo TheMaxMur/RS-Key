@@ -23,6 +23,7 @@
           "disconnect","connect","power-cycle","host-reset","reset","cancel","stop"]},
         "request":{"$ref":"#/$defs/optional"},"session":{"type":"string"},"lease":{"type":"string"},
         "attachment":{"$ref":"#/$defs/index"},"after":{"$ref":"#/$defs/index"},
+        "attempt":{"type":"integer","minimum":1,"maximum":4294967295},
         "timeout":{"type":"number","minimum":0},"offset":{"$ref":"#/$defs/index"},
         "control_epoch":{"$ref":"#/$defs/index"},"pause_id":{"$ref":"#/$defs/index"},
         "preview":{"type":"boolean"},"local_details":{"type":"boolean"},"name":{"type":"string"},"client":{"type":"string"},

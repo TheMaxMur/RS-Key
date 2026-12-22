@@ -48,6 +48,9 @@ impl Recording {
         Ok(r)
     }
     pub fn add(&mut self, row: &Value) {
+        if let Some(n) = row["attempt"].as_u64() {
+            self.data["attempt"] = json!(n);
+        }
         if self.rows.len() >= MAX - 1 {
             self.omitted += 1;
             return;
@@ -120,6 +123,10 @@ pub(super) fn sample(row: &Value, previous: Option<&Value>, ms: u128) -> Value {
         "request",
         "down",
         "iteration",
+        "attempt",
+        "controller",
+        "control_epoch",
+        "fault",
         "step",
         "elapsed_ms",
         "elapsed_us",
@@ -154,7 +161,15 @@ pub(super) fn sample(row: &Value, previous: Option<&Value>, ms: u128) -> Value {
         .map(|r| r["after"].clone())
         .unwrap_or_else(|| json!({"usb":false,"attachment":0,"waiting":false}));
     let mut after = before.clone();
-    for field in ["usb", "attachment", "down", "waiting"] {
+    for field in [
+        "usb",
+        "attachment",
+        "down",
+        "waiting",
+        "controller",
+        "control_epoch",
+        "fault",
+    ] {
         if let Some(value) = row.get(field) {
             after[field] = value.clone();
         }
