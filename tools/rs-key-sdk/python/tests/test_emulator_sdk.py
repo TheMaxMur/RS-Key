@@ -78,17 +78,20 @@ def test_pipe_retries_only_busy_opens(tmp_path, monkeypatch, failure):
     spec.loader.exec_module(pipe)
     path = tmp_path / "key"
     path.write_text(r"\\.\pipe\rsk-emu-" + "0" * 32, encoding="ascii")
+    sending = Mock()
     if failure == "busy":
-        assert pipe.exchange(path, b"{}", time.monotonic() + 1, None) == b"{}\n"
+        assert pipe.exchange(path, b"{}", time.monotonic() + 1, None, sending) == b"{}\n"
     else:
         with pytest.raises(OSError, match="pipe"):
-            pipe.exchange(path, b"{}", time.monotonic() + 1, None)
+            pipe.exchange(path, b"{}", time.monotonic() + 1, None, sending)
     if failure == "open":
         assert win.CreateFile.call_count == 1
+        sending.assert_not_called()
         win.WriteFile.assert_not_called()
         win.CloseHandle.assert_not_called()
     else:
         assert win.CreateFile.call_count == 2
+        sending.assert_called_once_with()
         win.WriteFile.assert_called_once_with(37, b"{}")
         win.CloseHandle.assert_called_once_with(37)
 
@@ -131,7 +134,7 @@ def test_pause_uses_same_session_and_refuses_ci(tmp_path, monkeypatch):
         monkeypatch.delenv("CI")
         monkeypatch.setattr(sys, "platform", "linux")
         key.pause()
-    assert command == [("pause", {"session": "owner", "attachment": 4})]
+    assert command == [("pause", {"session": "owner", "attachment": 4, "request": None})]
 
 
 def test_async_recording_path_survives_detach(tmp_path, monkeypatch):
@@ -206,3 +209,44 @@ def test_control_exit_does_not_replace_failure_after_manual_takeover(tmp_path, m
     with pytest.raises(asyncio.CancelledError if cancel else ValueError):
         asyncio.run(scenario())
     assert calls == ["claim", "yield"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Unix socket fault injection")
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_lost_input_reply_is_not_a_rejection(tmp_path, asynchronous):
+    import asyncio
+    import json
+    import socket
+    import threading
+
+    endpoint = tmp_path / "key"
+    received = []
+    with socket.socket(socket.AF_UNIX) as server:
+        server.bind(str(endpoint))
+        server.listen()
+        server.settimeout(2)
+
+        def controller():
+            for _ in range(2):
+                try:
+                    stream, _ = server.accept()
+                except TimeoutError:
+                    return
+                with stream:
+                    row = json.loads(stream.recv(4096))
+                    received.append(row["action"])
+                    if row["action"] == "status":
+                        stream.sendall(json.dumps({"id": row["id"], "v": 1, "result": {}}).encode() + b"\n")
+
+        thread = threading.Thread(target=controller)
+        thread.start()
+        try:
+            with pytest.raises(DeviceError) as caught:
+                if asynchronous:
+                    asyncio.run(async_api.Device(endpoint).request("touch", request="one"))
+                else:
+                    Device(endpoint).request("touch", request="one")
+            assert caught.value.code == "uncertain"
+        finally:
+            thread.join(3)
+    assert received == ["touch", "status"]

@@ -39,7 +39,8 @@ pub struct Owner {
     controller: Option<&'static str>,
     fault: bool,
     interrupted: bool,
-    paused: bool,
+    pause_id: Option<u64>,
+    control_epoch: u64,
     reconnect: bool,
     lease: Option<(String, Instant)>,
     down: Option<Instant>,
@@ -113,7 +114,8 @@ impl Owner {
             controller: None,
             fault: false,
             interrupted: false,
-            paused: false,
+            pause_id: None,
+            control_epoch: 0,
             reconnect: true,
             lease: None,
             down: None,
@@ -192,6 +194,9 @@ impl Owner {
             return;
         }
         self.pending_end("cancelled");
+        if let Some(id) = self.pause_id.take() {
+            self.event("pause-interrupted", json!({"pause_id":id}));
+        }
         self.exchanges.clear();
         self.panel.invalidate();
         self.connected = attached;
@@ -266,7 +271,8 @@ impl Owner {
     fn revoke_lease(&mut self) {
         if self.lease.take().is_some() {
             self.controller = None;
-            self.event("control-released", json!({}));
+            self.control_epoch += 1;
+            self.event("control-released", json!({"request":self.pending}));
         }
     }
     fn release(&mut self) -> Result<()> {
@@ -367,7 +373,7 @@ impl Owner {
     }
     fn fail_backend(&mut self) {
         self.down = None;
-        self.paused = false;
+        self.pause_id = None;
         self.reconnect = true;
         self.revoke_lease();
         self.series = None;
@@ -540,7 +546,7 @@ impl Owner {
         "series":self.series.as_ref().map(|s|json!({"completed":s.completed,"count":s.count})),
         "host":!self.external,"build":self.build.metadata,"interfaces":interfaces,
         "touch_pending":self.panel.touch_pending,"interrupted":self.interrupted,
-        "device_id":self.options.device,"controller":self.controller,"paused":self.paused,"fault":self.fault,"process":!self.stopped,"listening":self.exported,"panel":self.build.display,"name":self.options.target.name.as_deref().unwrap_or("default"),"export_port":self.engine.as_ref().map(|e|e.port),
+        "device_id":self.options.device,"controller":self.controller,"control_epoch":self.control_epoch,"pause_id":self.pause_id,"paused":self.pause_id.is_some(),"fault":self.fault,"process":!self.stopped,"listening":self.exported,"panel":self.build.display,"name":self.options.target.name.as_deref().unwrap_or("default"),"export_port":self.engine.as_ref().map(|e|e.port),
         "usb":self.connected,"hid":ports.and_then(|p|p.hid.as_ref()),"otp_hid":ports.and_then(|p|p.otp.as_ref()),
         "reader":ports.and_then(|p|p.reader.as_ref()),"keyboard":self.engine.as_ref().is_some_and(|e| e.keyboard),"button":self.options.free_button.then_some(self.down.is_some()),
         "record":self.record.as_ref().map(|r|&r.directory)})
@@ -708,9 +714,14 @@ impl Owner {
                 q["session"] == self.session && q["attachment"] == self.attachment,
                 "stale: select current key first"
             );
+            ensure!(
+                q.get("control_epoch")
+                    .is_none_or(|epoch| *epoch == self.control_epoch),
+                "stale: controller changed"
+            );
             self.release()?;
             self.automatic = None;
-            self.event("control-revoked", json!({}));
+            self.event("control-revoked", json!({"request":self.pending}));
             return Ok(Some(self.status()));
         }
         if op == "claim" {
@@ -721,7 +732,8 @@ impl Owner {
                     Some("gui") => "gui",
                     _ => "client",
                 });
-                self.event("control-claimed", json!({}));
+                self.control_epoch += 1;
+                self.event("control-claimed", json!({"request":self.pending}));
             }
             let token = match (&self.lease, q["lease"].as_str()) {
                 (None, None) => id()?,
@@ -750,9 +762,22 @@ impl Owner {
                 return Ok(Some(json!({"step":self.seq})));
             }
             "snapshot" => return self.snapshot(q).map(Some),
-            "pause" | "resume" => {
-                self.paused = op == "pause";
-                self.event(op, json!({}));
+            "pause" => {
+                ensure!(self.pause_id.is_none(), "busy: already paused");
+                ensure!(
+                    q.get("request").is_none_or(|v| *v == json!(self.pending)),
+                    "stale: prompt changed"
+                );
+                self.pause_id = Some(self.seq + 1);
+                self.event(op, json!({"request":self.pending,"pause_id":self.pause_id}));
+            }
+            "resume" => {
+                ensure!(
+                    q.get("pause_id").is_none_or(|v| *v == json!(self.pause_id)),
+                    "stale: breakpoint changed"
+                );
+                let pause_id = self.pause_id.take().context("state: key is not paused")?;
+                self.event(op, json!({"request":self.pending,"pause_id":pause_id}));
             }
             "yield" => self.release()?,
             "touch" | "deny" if !self.build.display => {

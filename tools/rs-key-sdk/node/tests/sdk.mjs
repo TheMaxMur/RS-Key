@@ -350,3 +350,13 @@ printf '{"args":"%s"}\\n' "$*"
   assert.match(result.args, /--timeout 320\b/)
   await assert.rejects(Emulator.doctor({launcher:exe, timeoutSeconds:0}), /timeoutSeconds/)
 })
+
+test("lost input reply triggers a status read without replaying the input", async t => {
+  const commands = []
+  const key = await controller(t, req => {
+    commands.push(req.action)
+    return req.action === "status" ? {result: examples.status} : {}
+  })
+  await assert.rejects(key.request("touch", {request:"one"}), {code:"uncertain"})
+  assert.deepEqual(commands, ["touch", "status"])
+})

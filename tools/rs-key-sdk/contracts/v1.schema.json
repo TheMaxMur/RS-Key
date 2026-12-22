@@ -24,6 +24,7 @@
         "request":{"$ref":"#/$defs/optional"},"session":{"type":"string"},"lease":{"type":"string"},
         "attachment":{"$ref":"#/$defs/index"},"after":{"$ref":"#/$defs/index"},
         "timeout":{"type":"number","minimum":0},"offset":{"$ref":"#/$defs/index"},
+        "control_epoch":{"$ref":"#/$defs/index"},"pause_id":{"$ref":"#/$defs/index"},
         "preview":{"type":"boolean"},"local_details":{"type":"boolean"},"name":{"type":"string"},"client":{"type":"string"},
         "directory":{"type":"string"},"record":{"type":"string"},
         "safe":{"type":"boolean"},"pin":{"type":"string"},"choice":{"type":"string"},
@@ -69,6 +70,7 @@
         "build":{"type":["object","null"]},"name":{"type":"string"},"panel":{"type":"boolean"},
         "device_id":{"$ref":"#/$defs/optional"},"controller":{"$ref":"#/$defs/optional"},
         "interrupted":{"type":"boolean"},"touch_pending":{"type":"boolean"},
+        "control_epoch":{"$ref":"#/$defs/index"},"pause_id":{"type":["integer","null"]},
         "paused":{"type":"boolean"},"fault":{"type":"boolean"},"record":{"$ref":"#/$defs/optional"},
         "hid":{"$ref":"#/$defs/optional"},"reader":{"$ref":"#/$defs/optional"},
         "request":{"$ref":"#/$defs/optional"},"actions":{"$ref":"#/$defs/names"},"interfaces":{"$ref":"#/$defs/names"}

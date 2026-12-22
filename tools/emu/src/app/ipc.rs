@@ -60,8 +60,36 @@ pub fn request(path: &Path, mut body: Value) -> Result<Value> {
     } else {
         420
     };
-    let reply = frame(&mut stream, wait)?;
-    ensure!(reply["v"] == 1 && reply["id"] == 1, "unexpected reply");
+    let reply = frame(&mut stream, wait).and_then(|reply| {
+        ensure!(
+            reply["v"] == 1
+                && reply["id"] == 1
+                && (reply.get("result").is_some() ^ reply.get("error").is_some()),
+            "unexpected reply"
+        );
+        Ok(reply)
+    });
+    let reply = match reply {
+        Err(_)
+            if matches!(
+                body["action"].as_str(),
+                Some(
+                    "button"
+                        | "press"
+                        | "touch"
+                        | "deny"
+                        | "select"
+                        | "approve"
+                        | "enter-pin"
+                        | "release"
+                        | "wake"
+                )
+            ) =>
+        {
+            bail!("uncertain: input may have reached the key, check status before continuing");
+        }
+        other => other?,
+    };
     if let Some(err) = reply.get("error") {
         bail!("{}: {}", err["code"], err["message"])
     }

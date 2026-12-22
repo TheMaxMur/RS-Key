@@ -109,3 +109,31 @@ fn failed_worker_still_has_a_restart_action_and_is_not_starting() {
     assert!(device.can("power-cycle"));
     assert!(!device.can("press"));
 }
+
+#[test]
+fn a_new_breakpoint_opens_events_once_and_binds_takeover_to_the_observed_controller() {
+    let mut device = Device::new("one".into());
+    let ctx = egui::Context::default();
+    let sample = || Sample {
+        status: json!({"process":true,"session":"s","attachment":2,"paused":true,"pause_id":42,
+            "controller":"python","control_epoch":3,"actions":["button","take-control","resume"]}),
+        prompt: Value::Null,
+        rows: vec![],
+        frame: None,
+        error: None,
+    };
+    device.accept(&ctx, sample()).unwrap();
+    assert!(device.tab == Tab::Events);
+    assert!(!device.can("button") && device.can("take-control") && device.can("resume"));
+    assert_eq!(
+        command(&device.status, json!({"action":"take-control"}))["control_epoch"],
+        3
+    );
+    assert_eq!(
+        command(&device.status, json!({"action":"resume"}))["pause_id"],
+        42
+    );
+    device.tab = Tab::Workspace;
+    device.accept(&ctx, sample()).unwrap();
+    assert!(device.tab == Tab::Workspace);
+}

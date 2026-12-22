@@ -293,6 +293,9 @@ impl Device {
             self.clear_frame();
             self.confirm = None;
         }
+        if s["paused"] == true && s["pause_id"] != self.status["pause_id"] {
+            self.tab = Tab::Events;
+        }
         self.status = s;
         self.prompt = sample.prompt;
         self.offline = false;
@@ -393,6 +396,11 @@ impl Device {
 fn command(s: &Value, mut q: Value) -> Value {
     q["session"] = s["session"].clone();
     q["attachment"] = s["attachment"].clone();
+    if q["action"] == "take-control" {
+        q["control_epoch"] = s["control_epoch"].clone();
+    } else if q["action"] == "resume" {
+        q["pause_id"] = s["pause_id"].clone();
+    }
     if matches!(
         q["action"].as_str(),
         Some("touch" | "deny" | "press" | "button")

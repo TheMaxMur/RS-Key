@@ -1095,6 +1095,17 @@ fn public_control_frames_and_leases() {
     let invalid = send(
         json!({"v":1,"id":12,"action":"events","after":0,"session":status["session"],"timeout":"oops"}),
     );
+    let pause = send(json!({"v":1,"id":14,"action":"pause"}));
+    let blocked = send(json!({"v":1,"id":15,"action":"pause"}));
+    let expired = send(json!({"v":1,"id":16,"action":"resume","pause_id":0}));
+    let current =
+        send(json!({"v":1,"id":17,"action":"resume","pause_id":pause["result"]["pause_id"]}));
+    let second = send(json!({"v":1,"id":18,"action":"claim"}));
+    let late = send(
+        json!({"v":1,"id":19,"action":"take-control","session":status["session"],
+        "attachment":status["attachment"],"control_epoch":view["result"]["control_epoch"]}),
+    );
+    let release = send(json!({"v":1,"id":20,"action":"yield","lease":second["result"]["lease"]}));
     let done = send(json!({"v":1,"id":13,"action":"stop","session":status["session"]}));
     assert_eq!(done["result"]["process"], false);
     assert_eq!(stale["error"]["code"], "version");
@@ -1111,4 +1122,10 @@ fn public_control_frames_and_leases() {
     assert_eq!(reclaim["result"]["controller"], Value::Null);
     assert_eq!(revoked["error"]["code"], "stale");
     assert_eq!(invalid["error"]["code"], "invalid");
+    assert_eq!(pause["result"]["paused"], true);
+    assert_eq!(blocked["error"]["code"], "busy");
+    assert_eq!(expired["error"]["code"], "stale");
+    assert_eq!(current["result"]["paused"], false);
+    assert_eq!(late["error"]["code"], "stale");
+    assert_eq!(release["result"]["controller"], Value::Null);
 }

@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Bind desktop takeovers and breakpoint cleanup to the controller and
+  pause that the client observed. Show Events when a test pauses. Report
+  uncertain input delivery across the CLI and SDKs without replaying it.
+
 - Restrict the emulator control pipe to the current Windows user. Reject
   invalid message IDs, leases and event deadlines before changing state.
   Document the local Control API v1 for third-party clients.

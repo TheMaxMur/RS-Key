@@ -629,6 +629,11 @@ fn action(op: &str, mut a: Action) -> Result<Value> {
         if a.session.is_none() {
             q["session"] = status["session"].clone();
         }
+        if op == "take-control" {
+            q["control_epoch"] = status["control_epoch"].clone();
+        } else if op == "resume" {
+            q["pause_id"] = status["pause_id"].clone();
+        }
         if op != "events" {
             q["attachment"] = status["attachment"].clone();
         }

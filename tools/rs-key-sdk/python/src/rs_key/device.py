@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 IDS = itertools.count(1)
 LIMIT = 65536
+INPUT = frozenset({"touch", "deny", "approve", "select", "enter-pin", "button", "wake", "press", "release"})
 MAX_IO = 420
 POLL = 0.1
 _BUDGET = ContextVar("rs_key_budget", default=(None, None))
@@ -108,6 +109,8 @@ class Status:
     device_id: str | None = None
     interrupted: bool = False
     touch_pending: bool = False
+    control_epoch: int | None = None
+    pause_id: int | None = None
 
     def _require_interface(self, name: str) -> None:
         if self.interfaces is None:
@@ -179,14 +182,36 @@ class Device:
         end = time.monotonic() + MAX_IO
         if deadline is not None:
             end = min(end, deadline)
+        sent = False
+
+        def sending():
+            nonlocal sent
+            sent = True
+
+        try:
+            return self._exchange(message, identity, end, cancel, sending)
+        except (OSError, DeviceError) as error:
+            if not sent or action not in INPUT:
+                raise
+            if isinstance(error, DeviceError) and not isinstance(error, ProtocolError) and error.code != "cancelled":
+                raise
+            # A second read can clarify the live state, never prove delivery.
+            try:
+                bounded(min(end, time.monotonic() + 0.5), cancel, self.status)
+            except (OSError, DeviceError, KeyError, TypeError):
+                pass
+            raise DeviceError("uncertain", "input may have reached the key, check status before continuing") from error
+
+    def _exchange(self, message, identity, end, cancel, sending):
         if os.name == "nt":
             from .pipe import exchange
-            frame = exchange(self.socket, message, end, cancel)
+            frame = exchange(self.socket, message, end, cancel, sending)
         else:
             with socket.socket(socket.AF_UNIX) as sock:
                 sock.settimeout(remaining(end, cancel))
                 sock.connect(str(self.socket))
                 sock.settimeout(remaining(end, cancel))
+                sending()
                 sock.sendall(message)
                 frame = bytearray()
                 while len(frame) <= LIMIT:
@@ -235,7 +260,8 @@ class Device:
                       data.get("name"), data.get("ready", bool(data["hid"])), data.get("record"), data.get("export_port"),
                       data.get("panel", False), data.get("controller"), data.get("paused", False),
                       data.get("fault", False), data.get("device_id"),
-                      data.get("interrupted", False), data.get("touch_pending", False))
+                      data.get("interrupted", False), data.get("touch_pending", False),
+                      data.get("control_epoch"), data.get("pause_id"))
 
     def capabilities(self) -> Capabilities:
         return self.status().capabilities
@@ -326,7 +352,8 @@ class Device:
 
     def take_control(self):
         row = self.status()
-        return self.request("take-control", session=row.session, attachment=row.attachment)
+        return self.request("take-control", session=row.session, attachment=row.attachment,
+                            control_epoch=row.control_epoch)
 
     def resume(self):
         return self.request("resume")
@@ -337,7 +364,9 @@ class Device:
             raise DeviceError("unsupported", "interactive inspection is disabled in CI")
         end = time.monotonic() + timeout
         initial = bounded(end, cancel, self.status)
-        bounded(end, cancel, self.request, "pause", session=initial.session, attachment=initial.attachment)
+        paused = bounded(end, cancel, self.request, "pause", session=initial.session,
+                         attachment=initial.attachment, request=initial.request)
+        pause_id = (paused or {}).get("pause_id")
         try:
             while True:
                 current = bounded(end, cancel, self.status)
@@ -346,11 +375,13 @@ class Device:
                     raise StaleRequest("stale", "key or request changed during inspection")
                 if not current.paused:
                     return
+                if current.pause_id != pause_id:
+                    raise StaleRequest("stale", "breakpoint changed")
                 time.sleep(min(0.05, remaining(end, cancel)))
         except BaseException:
             try:
                 bounded(time.monotonic() + 1, None, self.request, "resume",
-                        session=initial.session, attachment=initial.attachment)
+                        session=initial.session, attachment=initial.attachment, pause_id=pause_id)
             except Exception:
                 pass
             raise

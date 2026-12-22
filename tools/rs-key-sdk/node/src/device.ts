@@ -7,6 +7,8 @@ import { resolve } from "node:path"
 import { createConnection } from "node:net"
 import { setTimeout as sleep } from "node:timers/promises"
 
+const inputs = new Set(["touch","deny","approve","select","enter-pin","button","wake","press","release"])
+
 export type Backend = "native" | "picoem"
 export type Transport = "usbip" | "usbredir"
 export type Options = { timeout?: number, signal?: AbortSignal }
@@ -38,6 +40,8 @@ export interface Status {
   controller?: string | null
   control?: string
   paused?: boolean
+  pause_id?: number | null
+  control_epoch?: number
   fault?: boolean
   interrupted?: boolean
   touch_pending?: boolean
@@ -115,25 +119,28 @@ export class Device {
     }
   }
   async takeControl(signal?: AbortSignal) {
-    const {session,attachment} = await this.status(signal)
-    return this.request<Status>("take-control",{session,attachment},signal)
+    const {session,attachment,control_epoch} = await this.status(signal)
+    return this.request<Status>("take-control",{session,attachment,control_epoch},signal)
   }
   resume(signal?: AbortSignal) { return this.request<Status>("resume",{},signal) }
   async pause(options: Options = {}) {
     if (process.env.CI) throw new DeviceError("unsupported","inspection disabled in CI")
     const signal=deadline(options)
     const start=await this.status(signal)
-    await this.request("pause",{session:start.session,attachment:start.attachment},signal)
+    const {pause_id} = await this.request<Status>("pause",{
+      session:start.session, attachment:start.attachment, request:start.request
+    },signal)
     try {
       for (;;) {
       const current=await this.status(signal)
       if (current.session!==start.session || current.attachment!==start.attachment || current.request!==start.request)
         throw new DeviceError("stale","key or request changed during inspection")
       if (!current.paused) return
+      if (current.pause_id !== pause_id) throw new DeviceError("stale", "breakpoint changed")
       await sleep(50,undefined,{signal})
       }
     } catch (e) {
-      await this.request("resume", {session:start.session,attachment:start.attachment}, AbortSignal.timeout(1000)).catch(()=>{})
+      await this.request("resume", {session:start.session,attachment:start.attachment,pause_id}, AbortSignal.timeout(1000)).catch(()=>{})
       throw e
     }
   }
@@ -190,7 +197,8 @@ export class Device {
     const frame = JSON.stringify({ ...fields, v: 1, id, action }) + "\n"
     if (Buffer.byteLength(frame) > limit) throw new DeviceError("size", "frame too large")
     signal?.throwIfAborted()
-    return new Promise((resolve, reject) => {
+    let unconfirmed = false
+    return new Promise<T>((resolve, reject) => {
       let path = this.socket
       if (process.platform === "win32") {
         path = readFileSync(path, "ascii")
@@ -201,7 +209,10 @@ export class Device {
       let bytes: Buffer = Buffer.alloc(0)
       function fail(error: Error) { conn.destroy(); reject(error) }
       conn.setTimeout(420000, () => fail(new DeviceError("timeout", "controller did not respond")))
-      conn.once("connect", () => conn.write(frame))
+      conn.once("connect", () => {
+        unconfirmed = inputs.has(action)
+        conn.write(frame)
+      })
       conn.on("error", fail)
       conn.on("close", () => reject(new DeviceError("lost", "controller closed the socket")))
       conn.on("data", part => {
@@ -216,6 +227,7 @@ export class Device {
           if ("error" in reply) {
             if ("result" in reply || typeof reply.error?.code !== "string" || typeof reply.error.message !== "string")
               throw new DeviceError("frame", "invalid error reply")
+            unconfirmed = false
             throw new DeviceError(reply.error.code, reply.error.message)
           }
           if (!("result" in reply)) throw new DeviceError("frame", "missing result")
@@ -224,6 +236,13 @@ export class Device {
           reject(error instanceof DeviceError ? error : new DeviceError("frame", "invalid JSON"))
         }
       })
+    }).catch(async error => {
+      if (!unconfirmed) throw error
+      if (!signal?.aborted) {
+        const refresh = AbortSignal.timeout(500)
+        await this.status(signal ? AbortSignal.any([signal, refresh]) : refresh).catch(() => {})
+      }
+      throw new DeviceError("uncertain", "input may have reached the key, check status before continuing")
     })
   }
 

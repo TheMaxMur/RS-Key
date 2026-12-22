@@ -10,7 +10,7 @@ import time
 from .device import LIMIT, ProtocolError, remaining
 
 
-def exchange(path, message, end, cancel):
+def exchange(path, message, end, cancel, sending):
     address = path.read_text(encoding="ascii")
     if not re.fullmatch(r"\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}", address):
         raise ProtocolError("role", "invalid local pipe address")
@@ -28,6 +28,7 @@ def exchange(path, message, end, cancel):
             time.sleep(min(0.01, remaining(end, cancel)))
     try:
         remaining(end, cancel)
+        sending()
         written, _ = win.WriteFile(handle, message)
         if written != len(message):
             raise ProtocolError("role", "short control write")

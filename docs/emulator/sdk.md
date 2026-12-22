@@ -293,8 +293,14 @@ reserve input across several actions. The SDK renews the lease and
 releases it when the block ends. Taking control from the desktop
 invalidates that lease. Read the current prompt again before responding.
 
+An input error with code `uncertain` means the key may already have acted.
+The SDK tries a bounded status read when the caller's deadline permits.
+Inspect the prompt and events before deciding what to do next. Neither
+SDK retries input on a broken connection.
+
 For interactive debugging, call `key.pause(timeout=60)` outside the
-control block. Open the key in the desktop and choose **Resume**, or run
+control block. Attached windows switch to **Events** once. Switch back to
+**Workspace** for manual input. Choose **Actions → Resume**, or run
 `rsk-emu resume personal` for a named key. Pause waits in the client.
 The firmware clock keeps running. A different session, USB attachment or
 request invalidates the paused step. Interactive pauses are disabled in CI.
