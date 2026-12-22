@@ -59,7 +59,7 @@ embedded `authenticatorGetInfo` that mirrors exactly what the device returns to
 
 | Field | RS-Key value |
 |---|---|
-| `attestationTypes` | `["basic_full"]`: packed attestation with an `x5c` leaf |
+| `attestationTypes` | `["basic_full", "basic_surrogate"]`: packed self attestation (no `x5c`) for an ordinary ES256 credential, packed with an `x5c` leaf otherwise |
 | `attestationRootCertificates` | `[]`: the leaf is per-device and self-signed, so there is no shareable root; a relying party requiring a trust anchor treats this attestation as untrusted |
 | `legalHeader` | Standard MDS3 text, matching the official tool's Metadata P-36; the statement remains self-published |
 | `authenticationAlgorithms` | secp256r1 / secp384r1 / secp521r1 / ed25519 (ECDSA + EdDSA) |

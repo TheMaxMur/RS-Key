@@ -38,6 +38,15 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **ES256 passkeys self-attest.** An ordinary ES256 `makeCredential` (no
+  `enterpriseAttestation` field) now returns packed self attestation
+  `{alg: -7, sig}`, signed by the credential key, with no `x5c`. Relying
+  parties that ask for `attestation: "direct"` and require a trusted chain for
+  any `x5c` (Keeper's passkey registration) refused the per-device self-signed
+  leaf. Other algorithms and every enterprise request keep basic attestation
+  (issue #26). The metadata statements add `basic_surrogate`.
+  **bcdDevice → 0x0C03**.
+
 - Update the picoem backend to reduce the cost of memory access checks
   and DMA transfers when running display firmware.
 

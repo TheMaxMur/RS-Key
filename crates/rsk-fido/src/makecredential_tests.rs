@@ -44,7 +44,7 @@ impl Rng for SeqRng {
     }
 }
 
-// Every makeCredential ships packed basic attestation with the device x5c.
+// Every makeCredential ships packed attestation (self for ES256, basic otherwise).
 const ATT_FMT: &str = "packed";
 
 #[test]
@@ -521,11 +521,8 @@ fn makecred_cancel_maps_keepalive_cancel() {
     );
 }
 
-// Parse the response and pull out authData. Under `fido-conformance` the
-// attStmt is the packed self-attestation `{alg, sig}`, whose signature is
-// checked against the credential public key embedded in authData; by default
-// the attStmt is empty (fmt "none"), so only that shape is asserted (guarding
-// the issue #26 regression — no fragile EdDSA self-attestation).
+// Parse an ES256 response and pull out authData. Its attStmt is the packed self
+// attestation `{alg, sig}`, checked against the credential key in authData.
 fn verify_response(resp: &[u8], client_data_hash: &[u8; 32]) -> std::vec::Vec<u8> {
     let mut d = Decoder::new(resp);
     // 3 base fields ({1,2,3}); a largeBlobKey credential adds field 0x05.
@@ -541,15 +538,12 @@ fn verify_response(resp: &[u8], client_data_hash: &[u8; 32]) -> std::vec::Vec<u8
     // AT + UP always set; UV may also be set when a pinUvAuthParam was verified.
     assert_eq!(auth_data[32] & (FLAG_AT | FLAG_UP), FLAG_AT | FLAG_UP);
 
-    // Basic attestation: {alg, sig, x5c}, ES256 by the device key.
-    assert_eq!(d.map().unwrap().unwrap(), 3);
+    // Self attestation: {alg, sig}, no x5c, signed by the credential key.
+    assert_eq!(d.map().unwrap().unwrap(), 2);
     assert_eq!(d.str().unwrap(), "alg");
     assert_eq!(d.i64().unwrap(), ALG_ES256);
     assert_eq!(d.str().unwrap(), "sig");
     let sig = d.bytes().unwrap().to_vec();
-    assert_eq!(d.str().unwrap(), "x5c");
-    assert_eq!(d.array().unwrap().unwrap(), 1);
-    let leaf = d.bytes().unwrap().to_vec();
 
     let cred_len = u16::from_be_bytes([auth_data[37 + 16], auth_data[38 + 16]]) as usize;
     let cose_off = 39 + 16 + cred_len;
@@ -564,14 +558,14 @@ fn verify_response(resp: &[u8], client_data_hash: &[u8; 32]) -> std::vec::Vec<u8
     assert_eq!(cd.i8().unwrap(), -1);
     assert_eq!(cd.u8().unwrap(), 1);
     assert_eq!(cd.i8().unwrap(), -2);
-    assert_eq!(cd.bytes().unwrap().len(), 32, "credential x coordinate");
+    let x = cd.bytes().unwrap().to_vec();
+    assert_eq!(x.len(), 32, "credential x coordinate");
     assert_eq!(cd.i8().unwrap(), -3);
-    assert_eq!(cd.bytes().unwrap().len(), 32, "credential y coordinate");
+    let y = cd.bytes().unwrap().to_vec();
+    assert_eq!(y.len(), 32, "credential y coordinate");
 
-    // That COSE key is the *credential* key; basic attestation is signed by the
-    // device key, so it verifies under the x5c leaf instead.
-    let (ax, ay) = crate::conformance::att_leaf_pubkey(&leaf);
-    let pt = Sec1Point::from_bytes(&crate::ec::sec1_uncompressed(ax, ay)).unwrap();
+    // That COSE key is the credential key, the one self attestation verifies under.
+    let pt = Sec1Point::from_bytes(&crate::ec::sec1_uncompressed(&x, &y)).unwrap();
     let vk = VerifyingKey::from_sec1_point(&pt).unwrap();
     let mut signed = auth_data.clone();
     signed.extend_from_slice(client_data_hash);
@@ -3374,7 +3368,7 @@ fn attestation_formats_preference_omits_only_for_none_alone() {
     ] {
         let (fmt, stmt) = att_shape_for(formats);
         assert_eq!(fmt, "packed", "{formats:?} must not change the format");
-        assert_eq!(stmt, 3, "{formats:?} must keep the full {{alg, sig, x5c}}");
+        assert_eq!(stmt, 2, "{formats:?} must keep the ES256 self {{alg, sig}}");
     }
 
     let (fmt, stmt) = att_shape_for(Some(&["none"]));
