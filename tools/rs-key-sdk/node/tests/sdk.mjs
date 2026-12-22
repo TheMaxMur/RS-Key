@@ -15,7 +15,8 @@ test("the public SDK has one device type and no framework requirement", async ()
   assert.equal(typeof library.create, "function")
   assert.equal(typeof Emulator.start, "function")
   assert.ok(Object.isFrozen(library.options))
-  await rm(library.options.home, {recursive:true})
+  if (process.platform === "win32") await library.close()
+  else await rm(library.options.home, {recursive:true})
 })
 
 const examples = JSON.parse(await readFile(new URL("../../contracts/examples.json", import.meta.url)))
@@ -362,4 +363,28 @@ test("lost input reply triggers a status read without replaying the input", asyn
   })
   await assert.rejects(key.request("touch", {request:"one"}), {code:"uncertain"})
   assert.deepEqual(commands, ["touch", "status"])
+})
+
+test("Windows temporary library is created by the emulator in its own directory", async t => {
+  const {access, mkdir} = await import("node:fs/promises")
+  const {dirname} = await import("node:path")
+  const platform = Object.getOwnPropertyDescriptor(process, "platform")
+  t.after(() => Object.defineProperty(process, "platform", platform))
+  Object.defineProperty(process, "platform", {value:"win32"})
+  const roots = []
+  t.mock.method(Library.prototype, "list", async function () {
+    if (!roots.length) {
+      await assert.rejects(access(this.options.home), {code:"ENOENT"})
+      await mkdir(this.options.home)
+      roots.push(this.options.home)
+    }
+    return []
+  })
+  const lib = await Library.temporary()
+  try {
+    assert.deepEqual(roots, [lib.options.home])
+  } finally {
+    await lib.close()
+  }
+  await assert.rejects(access(dirname(roots[0])), {code:"ENOENT"})
 })

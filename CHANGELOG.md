@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Create private temporary SDK libraries on Windows even when the system
+  temporary directory grants access to other accounts.
+
 - Run compatibility tests through the installed emulator and SDK. Retire
   the Lab test runner and use `RSK_TEST_*` inside the private guest fixtures.
   Reject inconsistent guest results and links in exported artifacts.

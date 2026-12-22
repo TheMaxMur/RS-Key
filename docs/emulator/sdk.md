@@ -230,6 +230,12 @@ running. The TypeScript equivalents are `Emulator.start({device: "personal"})`
 and `Emulator.attach({name: "personal"})`. The library also accepts a
 stable ID. Save that ID if a user may rename the device.
 
+On Windows the SDK asks `rsk-emu` to create the temporary library in a
+new subdirectory. This gives it private permissions even when the system
+temp folder grants other users access. For a persistent library set
+`RSK_EMU_HOME` to a new path and let the emulator create it. The launcher
+leaves permissions on existing folders alone.
+
 To prepare one state for a test suite, use a temporary library. All
 attempts below start with the same persistent state. Any changes to the
 copy, such as a PIN retry or a new resident credential, stay in that

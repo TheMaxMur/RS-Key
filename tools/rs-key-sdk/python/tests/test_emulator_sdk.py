@@ -250,3 +250,31 @@ def test_lost_input_reply_is_not_a_rejection(tmp_path, asynchronous):
         finally:
             thread.join(3)
     assert received == ["touch", "status"]
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_windows_temp_library_root_is_created_by_the_emulator(monkeypatch, asynchronous):
+    import asyncio
+
+    roots = []
+
+    def provision(library):
+        if not roots:
+            assert not library.home.exists()
+            library.home.mkdir()
+            roots.append(library.home)
+        return []
+
+    monkeypatch.setattr(rs_key.Library, "list", provision)
+    monkeypatch.setattr(sys, "platform", "win32")
+
+    async def open_async():
+        async with async_api.Library.temporary() as library:
+            assert roots == [library.home]
+
+    if asynchronous:
+        asyncio.run(open_async())
+    else:
+        with rs_key.Library.temporary() as library:
+            assert roots == [library.home]
+    assert not roots[0].parent.exists()

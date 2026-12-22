@@ -224,9 +224,19 @@ export class Library {
   }
 
   static async temporary(options: LibraryOptions = {}) {
-    const home = await mkdtemp(join(tmpdir(), "rskeys-"))
-    const library = new Library({...options, home})
-    library.temporaryHome = home
+    const root = await mkdtemp(join(tmpdir(), "rskeys-"))
+    const windows = process.platform === "win32"
+    const library = new Library({...options, home: windows ? join(root, "keys") : root})
+    library.temporaryHome = root
+    if (windows) {
+      // Let the emulator apply its private ACL when creating the library.
+      try {
+        await library.list()
+      } catch (error) {
+        await rm(root, {recursive: true, force: true})
+        throw error
+      }
+    }
     return library
   }
 

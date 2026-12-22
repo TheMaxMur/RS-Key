@@ -205,10 +205,11 @@ class Library(_Reference):
     @classmethod
     def temporary(cls, **options):
         result = cls(**options)
-        result.value = sync.Library.temporary(**options)
+        result.value = sync.Library._allocate(**options)
         return result
 
     async def __aenter__(self):
+        await _call(self.value._initialize)
         return self
 
     async def __aexit__(self, *exc):

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 from .emulator import Emulator, _launcher
@@ -22,10 +23,27 @@ class Library:
 
     @classmethod
     def temporary(cls, **kwargs):
+        value = cls._allocate(**kwargs)
+        value._initialize()
+        return value
+
+    @classmethod
+    def _allocate(cls, **kwargs):
         temp = tempfile.TemporaryDirectory(prefix="rskeys-")
-        value = cls(home=temp.name, **kwargs)
+        home = Path(temp.name)
+        # Windows Temp can grant inherited access. Only the emulator sets
+        # the private ACL on a new library, never on a caller's directory.
+        value = cls(home=home / "keys" if sys.platform == "win32" else home, **kwargs)
         value._temporary = temp
         return value
+
+    def _initialize(self):
+        if self._temporary and sys.platform == "win32":
+            try:
+                self.list()
+            except BaseException:
+                self._temporary.cleanup()
+                raise
 
     def __enter__(self):
         return self
