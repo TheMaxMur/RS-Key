@@ -89,7 +89,7 @@ its tab and selected event.
 | Tab | What to look for |
 |---|---|
 | Workspace | Operate the key and click an event to see which fields changed. |
-| Events | Select **CTAPHID**, **CCID** or **OTP HID**, search for a relying party, applet or command, and expand **Raw · hex**. **Latest** follows the newest match. |
+| Events | Select a request or response to [inspect both sides](control.md#inspect-requests-and-responses). Search for an applet, GetInfo, a status code or a request number such as `#35`. **Latest** follows the newest match. |
 | Device & build | Check the board, interfaces and revision. Click a value to copy it in full. On macOS, the two HID IDs identify separate FIDO and OTP registry entries. |
 | Tests & recordings | Save the session or run a [reconnect test](control.md#record-a-device-session). |
 

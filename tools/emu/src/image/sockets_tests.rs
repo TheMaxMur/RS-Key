@@ -32,7 +32,6 @@ fn usbip_advertises_the_latest_enumeration_after_bootloader_and_image_reboots() 
     let shared = Arc::new(Mutex::new(firmware.clone()));
     let (chip, _) = mpsc::channel();
     let port = UsbipPort {
-        inspection: None,
         chip,
         info: shared.clone(),
     };

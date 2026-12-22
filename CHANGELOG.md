@@ -41,10 +41,11 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - Manage persistent virtual keys, imported profiles and independent named
   snapshots from the desktop, `rsk-emu` and the Python and TypeScript SDKs.
   Restore a saved key with a backup or start a disposable copy for a test.
-- Inspect incoming CTAPHID, CCID and OTP HID requests in Events. Search
-  by applet or operation and expand masked hex. The inspector tracks
-  SELECT requests so OATH CALCULATE ALL and SELECT have distinct labels.
-  Recordings omit hex, site names and private command details.
+- Inspect CTAPHID, CCID and OTP HID requests and replies together in
+  Events. Search by applet, operation, status or request number. Read
+  the key's GetInfo capabilities across multiple USB packets and APDUs.
+  Expand each side for masked hex. Recordings retain the pairing and
+  status while omitting packet contents, site names and private fields.
 - Choose firmware features in the profile editor and provision LED brightness,
   HOTP slots and enabled applications. Keep the owner available for restart
   if its worker exits unexpectedly.

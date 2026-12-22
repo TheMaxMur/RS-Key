@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
+mod exchange;
 use super::*;
 use std::collections::VecDeque;
 
@@ -78,7 +79,7 @@ impl Inspector {
                 self.rows.back().filter(|_| gap == 0),
                 u128::from(row["ms"].as_u64().unwrap_or(0)),
             );
-            if row["event"] == "usb-request" {
+            if exchange::is_usb(row) {
                 for &k in requests::LIVE_FIELDS.iter().chain(["masked"].iter()) {
                     if let Some(value) = row.get(k) {
                         item[k] = value.clone();
@@ -119,12 +120,23 @@ impl Inspector {
             .filter_map(|(i, row)| {
                 let kind = category(row);
                 let found = needle.is_empty()
+                    || needle
+                        .strip_prefix('#')
+                        .and_then(|s| s.parse::<u64>().ok())
+                        .is_some_and(|seq| {
+                            ["seq", "request_seq", "origin_seq"]
+                                .iter()
+                                .any(|key| row[*key].as_u64() == Some(seq))
+                        })
                     || [
                         "event",
                         "request",
                         "iteration",
                         "kind",
                         "purpose",
+                        "result",
+                        "status_code",
+                        "decoded",
                         "rp_id",
                         "algorithms",
                         "extensions",
@@ -380,7 +392,7 @@ impl Inspector {
             &format!("Selected event    #{}", number(&item["seq"])),
         );
         open |= link(ui, tail(inset(head, 16.), 134.), "Open inspector");
-        details(ui, below(lower, 40.), item, false);
+        details(ui, below(lower, 40.), &self.rows, item, false);
         open
     }
     pub fn show(&mut self, ui: &mut Ui) {
@@ -454,7 +466,7 @@ impl Inspector {
             if button(ui, tail(row(a, 15., 28.), 110.), "Copy JSON", Icon::Copy).clicked() {
                 ui.ctx().copy_text(format!("{v:#}"));
             }
-            details(ui, below(right, 58.), v, true);
+            details(ui, below(right, 58.), &self.rows, v, true);
         }
     }
 }
@@ -480,36 +492,21 @@ fn context(v: &Value) -> String {
     .collect::<Vec<_>>()
     .join("   ")
 }
-fn request_field(ui: &mut Ui, name: &str, value: &str) {
-    ui.horizontal_top(|ui| {
-        let (area, _) = ui.allocate_exact_size(vec2(144., 20.), egui::Sense::hover());
-        label(ui, area, name, small(), SUB);
-        ui.add(egui::Label::new(egui::RichText::new(value.trim()).font(mono()).color(INK)).wrap());
-    });
-}
-fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
+fn details(ui: &mut Ui, r: Rect, rows: &VecDeque<Value>, v: &Value, full: bool) {
     let mut inner = child(ui, ("detail", full, v["seq"].as_u64()), inset(r, 16.));
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(&mut inner, |ui| {
             ui.add_space(10.);
-            let title = request_title(v).unwrap_or_else(|| number(&v["event"]));
+            let pair = exchange::Pair::find(rows, v);
+            let title =
+                request_title(pair.request.unwrap_or(v)).unwrap_or_else(|| number(&v["event"]));
             let font = egui::FontId::monospace(if full { 16. } else { 14. });
             ui.add(egui::Label::new(egui::RichText::new(title).font(font).color(INK)).wrap());
             let category = category(v);
             let meta = band(ui, 26.);
-            let sub = if v["event"] == "usb-request" {
-                let mut parts = vec![category.to_owned()];
-                if !full {
-                    parts.insert(0, format!("{} ms", number(&v["ms"])));
-                }
-                if let Some(ep) = v["endpoint"].as_u64() {
-                    parts.push(format!("USB OUT {ep}"));
-                }
-                if let Some(bytes) = v["length"].as_u64() {
-                    parts.push(format!("{bytes} bytes"));
-                }
-                parts.join("   ·   ")
+            let sub = if exchange::is_usb(v) {
+                pair.summary(v)
             } else if full {
                 format!("{category}   ·   {}", context(v))
                     .trim_end_matches([' ', '·'])
@@ -523,106 +520,8 @@ fn details(ui: &mut Ui, r: Rect, v: &Value, full: bool) {
             ui.add_space(6.);
             ui.separator();
             ui.add_space(8.);
-            if v["event"] == "usb-request" {
-                let operation = v["operation"].as_str().unwrap_or("USB request");
-                if let Some(reason) = match operation {
-                    "MakeCredential" => Some("Register a new credential for this relying party."),
-                    "GetAssertion" => Some("Sign a challenge with an existing credential."),
-                    "GetInfo" => Some("Read the key’s capabilities and supported options."),
-                    "ClientPIN" => {
-                        Some("Negotiate or use PIN verification. The payload is private.")
-                    }
-                    "GetNextAssertion" => Some("Continue listing matching credentials."),
-                    "SELECT" => Some("Select a smart card application or file."),
-                    "VERIFY" => Some("Verify a reference value such as a card PIN."),
-                    "GET DATA" => Some("Read the requested data object from the card."),
-                    "GENERAL AUTHENTICATE" => {
-                        Some("Perform a cryptographic operation with the selected PIV key.")
-                    }
-                    "CALCULATE" => Some("Request a code for one OATH credential."),
-                    "CALCULATE ALL" => Some("Request codes for all available OATH credentials."),
-                    "Reset" => Some("Request a factory reset of the authenticator."),
-                    _ => None,
-                } {
-                    ui.label(reason);
-                    ui.add_space(8.);
-                }
-                if let Some(algs) = v["algorithms"].as_array() {
-                    let names = algs
-                        .iter()
-                        .map(|n| match n.as_i64() {
-                            Some(-7) => "ES256 (−7)".into(),
-                            Some(-8) => "EdDSA (−8)".into(),
-                            Some(-257) => "RS256 (−257)".into(),
-                            Some(-35) => "ES384 (−35)".into(),
-                            Some(-36) => "ES512 (−36)".into(),
-                            _ => format!("COSE {n}"),
-                        })
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    request_field(ui, "Requested algorithms", &names);
-                }
-                for (field, name) in [
-                    ("rp_id", "Relying party"),
-                    ("header", "CLA INS P1 P2"),
-                    ("malformed", "Invalid APDU length"),
-                    ("aid", "Requested AID"),
-                    ("nc", "Command data bytes"),
-                    ("ne", "Response limit (bytes)"),
-                    (
-                        "slot",
-                        if v["applet"] == "OTP" {
-                            "OTP command"
-                        } else {
-                            "Key reference"
-                        },
-                    ),
-                    ("algorithm", "Algorithm ID"),
-                    ("object", "Data object"),
-                    ("format", "Code format"),
-                    ("channel", "Channel"),
-                    ("rk", "Discoverable credential"),
-                    ("up", "User presence"),
-                    ("uv", "User verification"),
-                    ("extensions", "Extensions"),
-                    (
-                        "credential_count",
-                        if operation == "MakeCredential" {
-                            "Excluded credentials"
-                        } else {
-                            "Allowed credentials"
-                        },
-                    ),
-                ] {
-                    if field == "ne" && v[field] == 0 {
-                        request_field(ui, name, "Unspecified");
-                    } else if !v[field].is_null() {
-                        request_field(ui, name, &number(&v[field]));
-                    }
-                }
-                ui.add_space(6.);
-                if let Some(raw) = v["raw"].as_str() {
-                    ui.collapsing("Raw · hex", |ui| {
-                        ui.label(if v["protocol"] == "CCID" {
-                            "CCID message"
-                        } else if v["protocol"] == "OTP HID" {
-                            "OTP HID command byte"
-                        } else {
-                            "CTAPHID command and assembled payload"
-                        });
-                        if v["masked"] == true {
-                            ui.label("Sensitive or unsupported payload omitted.");
-                        }
-                        for line in raw.as_bytes().chunks(36) {
-                            ui.monospace(String::from_utf8_lossy(line));
-                        }
-                        if ui.button("Copy hex").clicked() {
-                            ui.ctx().copy_text(raw.into());
-                        }
-                    });
-                } else {
-                    ui.label("Raw bytes available in live sessions only.");
-                }
+            if exchange::is_usb(v) {
+                pair.show(ui, v, rows);
                 ui.separator();
             }
             diff::changes(ui, v);
@@ -643,9 +542,9 @@ fn request_title(v: &Value) -> Option<String> {
 }
 fn category(v: &Value) -> &'static str {
     match v["event"].as_str().unwrap_or_default() {
-        "usb-request" if v["protocol"] == "OTP HID" => "OTP HID",
-        "usb-request" if v["protocol"] == "CCID" => "CCID",
-        "usb-request" => "CTAPHID",
+        "usb-request" | "usb-response" if v["protocol"] == "OTP HID" => "OTP HID",
+        "usb-request" | "usb-response" if v["protocol"] == "CCID" => "CCID",
+        "usb-request" | "usb-response" => "CTAPHID",
         s if s.starts_with("cycle-") => "Test",
         s if s.starts_with("prompt") => "Presence",
         "connected" | "disconnected" | "usb-attached" | "usb-detached" | "exported"
@@ -685,7 +584,16 @@ fn event_row(ui: &Ui, r: Rect, v: Option<&Value>) {
         label(
             ui,
             event,
-            request_title(v).unwrap_or_else(|| number(&v["event"])),
+            match v["event"].as_str() {
+                Some("usb-response") => format!(
+                    "← #{}  {}  {}",
+                    number(&v["request_seq"]),
+                    number(&v["status_code"]),
+                    number(&v["operation"])
+                ),
+                Some("usb-request") => format!("→ {}", request_title(v).unwrap_or_default()),
+                _ => number(&v["event"]),
+            },
             mono(),
             INK,
         );

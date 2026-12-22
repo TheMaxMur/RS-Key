@@ -54,7 +54,8 @@ function render(){
  $('rows').replaceChildren()
  view.forEach((e,j)=>{
  const b=document.createElement('button'),at=document.createElement('small')
- const name=e.operation?[e.applet,e.operation].filter(Boolean).join(' · '):e.event
+ const op=e.operation?[e.applet,e.operation].filter(Boolean).join(' · '):e.event
+ const name=e.event==='usb-response'?'← #'+e.request_seq+'  '+op+'  '+e.status_code+'  '+e.result:e.event==='usb-request'?'→ #'+e.seq+'  '+op:op
  b.textContent=(e.iteration?'#'+e.iteration+'  ':'')+name;at.textContent=e.ms+' ms';b.append(at);b.onclick=()=>select(j);$('rows').append(b)
  })
  $('track').max=Math.max(0,view.length-1);select(0)

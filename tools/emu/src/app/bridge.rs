@@ -18,7 +18,12 @@ use std::sync::{
 };
 use std::thread;
 
-type Active = Arc<Mutex<Option<(u64, Sender<Ret>)>>>;
+struct Attachment {
+    generation: u64,
+    replies: Sender<Ret>,
+    inspection: crate::usb_port::Inspection,
+}
+type Active = Arc<Mutex<Option<Attachment>>>;
 type Close = Box<dyn FnOnce() + Send>;
 #[derive(Default)]
 struct State {
@@ -62,16 +67,20 @@ impl Lifetime {
         let (ack, unlinked) = mpsc::sync_channel(1);
         let active: Active = Arc::default();
         let routes = active.clone();
+        let observations = events.clone();
         let failed = self.fail();
         thread::spawn(move || {
             for msg in bus {
                 match msg {
                     Reply::Complete(id, ret) => {
-                        if let Ok(guard) = routes.lock()
-                            && let Some((current, to)) = &*guard
-                            && *current == id
+                        if let Ok(mut guard) = routes.lock()
+                            && let Some(connection) = &mut *guard
+                            && connection.generation == id
                         {
-                            let _ = to.send(ret);
+                            if let Some(line) = connection.inspection.complete(&ret) {
+                                let _ = observations.try_send(line);
+                            }
+                            let _ = connection.replies.send(ret);
                         }
                     }
                     Reply::Unlinked(id, value) if ack.try_send((id, value)).is_ok() => (),
@@ -83,7 +92,6 @@ impl Lifetime {
             }
         });
         let mut port = Port {
-            inspection: Default::default(),
             input,
             description,
             active,
@@ -168,7 +176,6 @@ impl Drop for Lifetime {
 }
 
 struct Port {
-    inspection: crate::usb_port::Inspection,
     input: SyncSender<String>,
     description: Description,
     active: Active,
@@ -210,13 +217,20 @@ impl UrbSink for Port {
     fn attach(&mut self, rets: Sender<Ret>) {
         self.generation += 1;
         if let Ok(mut slot) = self.active.lock() {
-            *slot = Some((self.generation, rets))
+            *slot = Some(Attachment {
+                generation: self.generation,
+                replies: rets,
+                inspection: Default::default(),
+            })
         }
         self.write(Request::Attach(self.generation));
         self.event("attached");
     }
     fn submit(&mut self, urb: Urb) {
-        if let Some(line) = self.inspection.observe(&urb) {
+        if let Ok(mut guard) = self.active.lock()
+            && let Some(connection) = &mut *guard
+            && let Some(line) = connection.inspection.observe(&urb)
+        {
             let _ = self.events.try_send(line);
         }
         self.write(Request::Submit(urb))
@@ -226,18 +240,26 @@ impl UrbSink for Port {
         if let Ok((got, ok)) = self.unlinked.recv_timeout(Duration::from_secs(3))
             && got == id
         {
+            if ok
+                && let Ok(mut guard) = self.active.lock()
+                && let Some(connection) = &mut *guard
+            {
+                connection.inspection.unlink(id);
+            }
             return ok;
         }
         self.failed.store(true, Ordering::Release);
         false
     }
     fn reset(&mut self) {
-        self.inspection.reset();
-        let _ = self.events.try_send(json!({"usb_reset":true}).to_string());
+        if let Ok(mut guard) = self.active.lock()
+            && let Some(connection) = &mut *guard
+        {
+            connection.inspection.reset();
+        }
         self.write(Request::Reset)
     }
     fn detach(&mut self) {
-        self.inspection.reset();
         self.write(Request::Detach);
         if let Ok(mut slot) = self.active.lock() {
             *slot = None

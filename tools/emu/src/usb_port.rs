@@ -26,42 +26,5 @@ pub trait UrbSink {
     fn detach(&mut self);
 }
 
-/// Only the OTP command byte crosses the observation channel. Programming
-/// and challenge reports can carry secrets, even in a fragmented transfer.
 #[cfg(not(native_worker))]
-#[derive(Default)]
-pub struct Inspection {
-    otp: rsk_otp::hid::FrameRx,
-}
-
-#[cfg(not(native_worker))]
-impl Inspection {
-    pub fn reset(&mut self) {
-        self.otp.scrub();
-    }
-
-    pub fn observe(&mut self, urb: &Urb) -> Option<String> {
-        use base64::{Engine as _, engine::general_purpose::STANDARD};
-        use rsk_otp::hid::RxOutcome;
-        use serde_json::json;
-
-        if urb.dir_in || urb.out.is_empty() || urb.out.len() > 16_384 {
-            return None;
-        }
-        if urb.ep != 0 {
-            return Some(json!({"ep":urb.ep,"out":STANDARD.encode(&urb.out)}).to_string());
-        }
-        // SET_REPORT, feature report on the OTP keyboard (interface 0).
-        if !matches!(urb.setup, [0x21, 9, _, 3, 0, 0, 8, 0]) {
-            return None;
-        }
-        let mut payload = rsk_secret::Secret::zeroed();
-        let report = urb.out.as_slice().try_into().ok()?;
-        let decoded = self.otp.feed(report, &mut payload);
-        payload.wipe();
-        match decoded {
-            RxOutcome::Frame { slot } => Some(json!({"otp_slot":slot}).to_string()),
-            _ => None,
-        }
-    }
-}
+pub(crate) use crate::app::requests::Inspection;

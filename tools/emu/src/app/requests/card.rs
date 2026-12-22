@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! A request describes intent. Only the device knows whether SELECT succeeded.
+//! Labels describe the application targeted by a command, even when it fails.
 use super::*;
 use rsk_sdk::apdu::{Apdu, INS_GET_RESPONSE};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Applet {
+pub(super) enum Applet {
     Vendor,
     OpenPgp,
     Management,
@@ -202,7 +202,7 @@ pub(super) fn otp_command(slot: u8) -> &'static str {
 }
 
 #[derive(Default)]
-pub(super) struct Selection(Option<Applet>);
+pub(super) struct Selection(pub(super) Option<Applet>);
 
 impl Selection {
     pub fn describe(&mut self, body: &[u8], hid: bool, row: &mut Value) -> Option<usize> {
@@ -250,6 +250,12 @@ impl Selection {
         if a.ins == INS_GET_RESPONSE {
             row["operation"] = json!("GET RESPONSE");
         }
+        if app == Some(Fido)
+            && a.ins == rsk_fido::consts::CTAP_CBOR
+            && a.data == [rsk_fido::consts::CTAP_GET_INFO]
+        {
+            return Some(body.len());
+        }
         // Only a well-formed PIV object selector contains public metadata alone.
         let public = app == Some(Piv) && a.ins == 0xcb && matches!(a.data, [0x5c, 3, _, _, _]);
         Some(if a.nc == 0 || public { body.len() } else { 4 })
@@ -283,6 +289,9 @@ fn detail(app: Applet, a: &Apdu<'_>, row: &mut Value) {
         (Oath, 0xa2 | 0xa4) => row["format"] = json!(if a.p2 == 1 { "Truncated" } else { "Full" }),
         (Otp, 0x01) => row["slot"] = json!(format!("{:02X}", a.p1)),
         (Fido, 0x10) => {
+            if let Some(code) = a.data.first() {
+                row["ctap_command"] = json!(code);
+            }
             describe_cbor(a.data, row, &mut Vec::new());
         }
         _ => (),

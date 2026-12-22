@@ -125,6 +125,7 @@ enum Owner {
     Sockets,
     Usbip {
         rets: Sender<Ret>,
+        inspection: Option<Box<crate::usb_port::Inspection>>,
         /// Transfer id -> the URB's seqnum, direction, OUT length and endpoint.
         urbs: HashMap<u64, (u32, bool, usize, u8)>,
     },
@@ -701,8 +702,14 @@ impl Board {
 
     fn reset_host_port(&mut self) {
         self.timing("reset", 0, 0, 0);
-        if let Owner::Usbip { urbs, .. } = &mut self.owner {
+        if let Owner::Usbip {
+            urbs, inspection, ..
+        } = &mut self.owner
+        {
             urbs.clear();
+            if let Some(i) = inspection {
+                i.reset();
+            }
             self.hc.reset_port(self.bus_ns(), self.chip.cycles());
             if let Some(dev) = &self.device {
                 self.hc.set_endpoints(dev.endpoints());
@@ -874,7 +881,13 @@ impl Board {
             }
             Request::UsbipAttach { rets } => {
                 let urbs = HashMap::new();
-                self.owner = Owner::Usbip { rets, urbs };
+                let inspection =
+                    std::env::var_os("RSK_EMU_INSPECT_USB").map(|_| Default::default());
+                self.owner = Owner::Usbip {
+                    rets,
+                    urbs,
+                    inspection,
+                };
                 if matches!(self.configure, Configure::AwaitingHost) && !dead {
                     self.reset_host_port();
                     return None;
@@ -885,10 +898,16 @@ impl Board {
             Request::Unlink { seqnum, pending } => {
                 self.timing("unlink", seqnum, 0, 0);
                 let mut found = false;
-                if let Owner::Usbip { urbs, .. } = &mut self.owner {
+                if let Owner::Usbip {
+                    urbs, inspection, ..
+                } = &mut self.owner
+                {
                     let id = urbs.iter().find(|(_, u)| u.0 == seqnum).map(|(id, _)| *id);
                     if let Some(id) = id {
                         urbs.remove(&id);
+                        if let Some(i) = inspection {
+                            i.unlink(seqnum);
+                        }
                         found = self.hc.cancel(id);
                     }
                 }
@@ -1037,7 +1056,12 @@ impl Board {
 
     fn submit_urb(&mut self, urb: Urb, dead: bool) {
         self.timing("submit", urb.seqnum, urb.ep, urb.want);
-        let Owner::Usbip { rets, urbs } = &mut self.owner else {
+        let Owner::Usbip {
+            rets,
+            urbs,
+            inspection,
+        } = &mut self.owner
+        else {
             return;
         };
         if dead {
@@ -1050,6 +1074,9 @@ impl Board {
         } else {
             urb.dir_in
         };
+        if let Some(line) = inspection.as_mut().and_then(|i| i.observe(&urb)) {
+            println!("{line}");
+        }
         let out_len = urb.out.len();
         let id = self.hc.submit(Transfer {
             ep: urb.ep,
@@ -1139,7 +1166,12 @@ impl Board {
             };
             self.timing("done", seq, ep, len);
         }
-        if let Owner::Usbip { rets, urbs } = &mut self.owner {
+        if let Owner::Usbip {
+            rets,
+            urbs,
+            inspection,
+        } = &mut self.owner
+        {
             if let Some((seqnum, dir_in, out_len, ep)) = urbs.remove(&c.id) {
                 if self.opts.touch
                     && self.touch_led.is_none()
@@ -1158,7 +1190,7 @@ impl Board {
                         self.touch_asked = pending;
                     }
                 }
-                let _ = rets.send(match c.outcome {
+                let ret = match c.outcome {
                     Outcome::Done(mut data) if dir_in => {
                         if crate::button::enabled()
                             && !crate::otp_kbd::typing()
@@ -1172,7 +1204,11 @@ impl Board {
                     Outcome::Done(_) => Ret::out_done(seqnum, out_len),
                     Outcome::Stall => Ret::stall(seqnum),
                     Outcome::Gone => gone(seqnum),
-                });
+                };
+                if let Some(line) = inspection.as_mut().and_then(|i| i.complete(&ret)) {
+                    println!("{line}");
+                }
+                let _ = rets.send(ret);
             }
             return;
         }
@@ -1417,7 +1453,6 @@ impl Board {
             let shared = Arc::new(Mutex::new(info));
             self.usbip_info = Some(shared.clone());
             let port = UsbipPort {
-                inspection: std::env::var_os("RSK_EMU_INSPECT_USB").map(|_| Default::default()),
                 chip: self.tx.clone(),
                 info: shared,
             };

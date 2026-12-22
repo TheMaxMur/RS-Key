@@ -42,7 +42,7 @@ pub struct Owner {
     reconnect: bool,
     lease: Option<(String, Instant)>,
     down: Option<Instant>,
-    requests: std::collections::BTreeMap<u8, requests::Requests>,
+    exchanges: std::collections::BTreeMap<u64, u64>,
     queue: VecDeque<Value>,
     record: Option<Recording>,
     panel: panel::Panel,
@@ -115,7 +115,7 @@ impl Owner {
             reconnect: true,
             lease: None,
             down: None,
-            requests: Default::default(),
+            exchanges: Default::default(),
             queue: VecDeque::new(),
             panel: panel::Panel::default(),
             stopped: false,
@@ -186,7 +186,7 @@ impl Owner {
             return;
         }
         self.pending_end("cancelled");
-        self.requests.clear();
+        self.exchanges.clear();
         self.panel.invalidate();
         self.connected = attached;
         if attached {
@@ -284,20 +284,26 @@ impl Owner {
         }
     }
     fn observe(&mut self, row: &Value) -> Result<()> {
-        if row["usb_reset"] == true {
-            self.requests.clear();
-        } else if let Some(slot) = row["otp_slot"].as_u64().and_then(|v| u8::try_from(v).ok()) {
-            self.event("usb-request", requests::otp(slot));
-        } else if let (Some(ep), Some(data)) = (
-            row["ep"].as_u64().and_then(|v| u8::try_from(v).ok()),
-            row["out"].as_str(),
-        ) {
-            use base64::{Engine as _, engine::general_purpose::STANDARD};
-            if let Ok(bytes) = STANDARD.decode(data)
-                && let Some(mut req) = self.requests.entry(ep).or_default().packet(&bytes)
+        if let Some(event) = row.get("usb_event") {
+            let mut data = event["data"].clone();
+            if let Some(id) = event["id"].as_u64() {
+                if self.exchanges.len() >= 128 {
+                    self.exchanges.pop_first();
+                }
+                self.exchanges.insert(id, self.seq + 1);
+                self.event("usb-request", data);
+            } else if let Some(seq) = event["reply"]
+                .as_u64()
+                .and_then(|id| self.exchanges.get(&id))
             {
-                req["endpoint"] = json!(ep);
-                self.event("usb-request", req);
+                data["request_seq"] = json!(seq);
+                if let Some(origin) = event["origin"]
+                    .as_u64()
+                    .and_then(|id| self.exchanges.get(&id))
+                {
+                    data["origin_seq"] = json!(origin);
+                }
+                self.event("usb-response", data);
             }
         } else if let Some(down) = row["button"].as_bool() {
             self.down = down.then(Instant::now);

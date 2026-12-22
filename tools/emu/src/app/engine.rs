@@ -159,10 +159,7 @@ impl Engine {
                     }
                 } else {
                     let send = if line.starts_with('{') { &ev } else { &tx };
-                    if line.starts_with("{\"ep\":")
-                        || line.starts_with("{\"otp_slot\":")
-                        || line.starts_with("{\"usb_reset\":")
-                    {
+                    if line.starts_with("{\"usb_event\":") {
                         let _ = ev.try_send(line.to_owned());
                         continue;
                     }

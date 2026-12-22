@@ -152,3 +152,45 @@ fn find_matching_applets_across_card_and_otp_interfaces() {
     );
     assert_eq!(view.rows[0]["raw"], "6F 00");
 }
+
+#[test]
+fn the_filtered_response_shows_both_sides_and_the_assembled_info() {
+    let mut view = Inspector::live(&json!({"session":"a"}));
+    view.append(&[
+        json!({"session":"a","seq":10,"ms":0,"event":"usb-request","applet":"FIDO","operation":"GetInfo","protocol":"CCID","endpoint":2,"length":6,"raw":"80 10 "}),
+        json!({"session":"a","seq":11,"ms":1,"event":"usb-response","request_seq":10,"applet":"FIDO","operation":"GetInfo","protocol":"CCID","status_code":"6100","result":"More data available","length":258,"raw":"80 ** 61 00 "}),
+        json!({"session":"a","seq":12,"ms":2,"event":"usb-request","applet":"FIDO","operation":"GET RESPONSE","protocol":"CCID","raw":"00 C0 "}),
+        json!({"session":"a","seq":13,"ms":3,"event":"usb-response","request_seq":12,"origin_seq":10,"applet":"FIDO","operation":"GET RESPONSE","protocol":"CCID","endpoint":3,"status_code":"9000","result":"Success","length":36,"raw":"80 90 00 ","assembled":"00 A1 ** ","decoded":{"versions":["FIDO_2_3"],"options":{"clientPin":true}}}),
+    ]).unwrap();
+    view.filter = "clientPin".into();
+    view.filter();
+    assert_eq!(view.indices, [3]);
+    let frame = egui::Context::default().run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| view.show(ui));
+    });
+    let text = frame
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) => Some(t.galley.text()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    for label in [
+        "FIDO · GetInfo",
+        "Request #10",
+        "Response #11",
+        "Response #13",
+        "FIDO_2_3",
+        "Enabled options",
+        "Assembled CTAP · hex",
+    ] {
+        assert!(text.contains(label), "{label}: {text}");
+    }
+    assert!(!text.contains("00 A1"));
+    view.filter = "#10".into();
+    view.dirty = true;
+    view.filter();
+    assert_eq!(view.indices, [0, 1, 3]);
+}

@@ -12,7 +12,7 @@ mod panel;
 pub(crate) mod profile;
 mod provision;
 mod report;
-mod requests;
+pub(crate) mod requests;
 mod store;
 mod ui;
 

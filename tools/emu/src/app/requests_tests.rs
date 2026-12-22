@@ -263,7 +263,7 @@ fn otp_feature_reports_emit_only_the_verified_command_byte() {
     let line = inspection.observe(&urb).unwrap();
     assert_eq!(
         serde_json::from_str::<Value>(&line).unwrap(),
-        json!({"otp_slot":0x30})
+        json!({"usb_event":{"id":1,"data":otp(0x30)}})
     );
     let event = otp(0x30);
     assert_eq!(event["raw"], "30 ");
@@ -282,3 +282,6 @@ fn otp_feature_reports_emit_only_the_verified_command_byte() {
         assert!(inspection.observe(&urb).is_none());
     }
 }
+
+#[path = "requests_tests/replies.rs"]
+mod replies;

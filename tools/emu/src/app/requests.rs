@@ -9,12 +9,24 @@
     clippy::cast_possible_truncation
 )]
 mod card;
+mod info;
+pub(super) use info::algorithm;
+mod response;
+mod traffic;
+pub(crate) use traffic::Inspection;
+
+use response::Kind;
+use rsk_usb::ctaphid::*;
+use traffic::Key;
 
 use super::*;
 use minicbor::Decoder;
 
 pub(super) const LIVE_FIELDS: &[&str] = &[
     "raw",
+    "decoded",
+    "assembled",
+    "ctap_command",
     "rp_id",
     "header",
     "channel",
@@ -33,29 +45,42 @@ pub(super) const LIVE_FIELDS: &[&str] = &[
 
 const MAX_HID: usize = 57 + 128 * 59;
 const MAX_CARD: usize = 16384;
+type Packet = rsk_secret::Secret<Vec<u8>>;
+
+fn fragment(size: usize, data: &[u8]) -> Packet {
+    let mut buffer = Vec::with_capacity(size);
+    buffer.extend(data.iter().take(size));
+    Packet::new(buffer)
+}
+
 struct Hid {
     channel: [u8; 4],
     command: u8,
     size: usize,
     next: u8,
-    data: Vec<u8>,
+    data: Packet,
 }
 #[derive(Default)]
-pub(super) struct Requests {
+struct Requests {
     hid: Option<Hid>,
     ccid: card::Selection,
     msg: card::Selection,
-    card: Option<(usize, Vec<u8>)>,
+    card: Option<(usize, Packet)>,
 }
 impl Requests {
-    pub fn packet(&mut self, bytes: &[u8]) -> Option<Value> {
+    #[cfg(test)]
+    fn packet(&mut self, bytes: &[u8]) -> Option<Value> {
+        self.outgoing(bytes).map(|(_, _, row)| row)
+    }
+    fn outgoing(&mut self, bytes: &[u8]) -> Option<(Key, Kind, Value)> {
         if let Some((size, payload)) = &mut self.card {
-            payload.extend_from_slice(bytes);
+            let payload = payload.expose_mut();
+            payload.extend(bytes.iter().take(size.saturating_sub(payload.len())));
             if payload.len() < *size {
                 return None;
             }
             let (n, data) = self.card.take()?;
-            return card(&mut self.ccid, data.get(..n)?);
+            return card(&mut self.ccid, data.expose().get(..n)?);
         }
         if let [
             0x62 | 0x63 | 0x65 | 0x6f | 0x69 | 0x6b | 0x6c | 0x61 | 0x72,
@@ -77,43 +102,57 @@ impl Requests {
                 return None;
             }
             if body.len() < size {
-                self.card = Some((size + 10, bytes.to_owned()));
+                self.card = Some((size + 10, fragment(size + 10, bytes)));
                 return None;
             }
             return card(&mut self.ccid, bytes.get(..10 + size)?);
         }
-        let channel = bytes.get(..4)?.try_into().ok()?;
-        let flag = *bytes.get(4)?;
-        if flag & 128 != 0 {
-            let size = usize::from(u16::from_be_bytes(bytes.get(5..7)?.try_into().ok()?));
-            self.hid = None;
-            if size > MAX_HID {
-                return None;
-            }
-            self.hid = Some(Hid {
-                channel,
-                command: flag,
-                size,
-                next: 0,
-                data: bytes.get(7..)?.to_owned(),
-            });
-        } else {
-            let req = self.hid.as_mut()?;
-            if req.channel != channel || req.next != flag {
-                self.hid = None;
-                return None;
-            }
-            req.next = req.next.checked_add(1)?;
-            req.data.extend_from_slice(bytes.get(5..)?);
-        }
-        let req = self.hid.as_ref()?;
-        if req.data.len() < req.size {
+        let req = assemble(&mut self.hid, bytes)?;
+        let row = decode(&req, &mut self.msg);
+        let kind = match req.command {
+            CTAPHID_CBOR => Kind::Ctap(req.data.expose().first().copied()),
+            CTAPHID_MSG => Kind::apdu(req.data.expose(), self.msg.0.or(Some(card::Applet::Fido))),
+            _ => Kind::Hid(req.command),
+        };
+        Some((Key::Hid(req.channel), kind, row))
+    }
+}
+fn assemble(partial: &mut Option<Hid>, bytes: &[u8]) -> Option<Hid> {
+    let channel = bytes.get(..4)?.try_into().ok()?;
+    let flag = *bytes.get(4)?;
+    if flag & 128 != 0 {
+        let size = usize::from(u16::from_be_bytes(bytes.get(5..7)?.try_into().ok()?));
+        *partial = None;
+        if size > MAX_HID {
             return None;
         }
-        let mut req = self.hid.take()?;
-        req.data.truncate(req.size);
-        Some(decode(&req, &mut self.msg))
+        *partial = Some(Hid {
+            channel,
+            command: flag,
+            size,
+            next: 0,
+            data: fragment(size, bytes.get(7..)?),
+        });
+    } else {
+        let req = partial.as_mut()?;
+        if req.channel != channel || req.next != flag {
+            *partial = None;
+            return None;
+        }
+        req.next = req.next.checked_add(1)?;
+        let payload = req.data.expose_mut();
+        payload.extend(
+            bytes
+                .get(5..)?
+                .iter()
+                .take(req.size.saturating_sub(payload.len())),
+        );
     }
+    let req = partial.as_ref()?;
+    if req.data.expose().len() < req.size {
+        return None;
+    }
+    partial.take()
 }
 fn hex(input: &[u8]) -> String {
     use std::fmt::Write;
@@ -127,7 +166,7 @@ fn hex(input: &[u8]) -> String {
     clippy::indexing_slicing,
     reason = "Only local JSON objects are indexed by field name."
 )]
-fn card(selected: &mut card::Selection, data: &[u8]) -> Option<Value> {
+fn card(selected: &mut card::Selection, data: &[u8]) -> Option<(Key, Kind, Value)> {
     let cmd = *data.first()?;
     let body = data.get(10..)?;
     let op = match cmd {
@@ -149,19 +188,27 @@ fn card(selected: &mut card::Selection, data: &[u8]) -> Option<Value> {
     };
     row["raw"] = json!(hex(data.get(..10 + visible)?));
     row["masked"] = json!(body.len() > visible);
-    Some(row)
+    let kind = if cmd == 0x6f {
+        Kind::apdu(body, selected.0)
+    } else {
+        Kind::Reader(cmd)
+    };
+    Some((Key::Card(*data.get(5)?, *data.get(6)?), kind, row))
 }
 #[expect(
     clippy::indexing_slicing,
     reason = "Only local JSON objects are indexed by field name."
 )]
 fn decode(req: &Hid, selected: &mut card::Selection) -> Value {
-    let bytes = &req.data;
+    let bytes = req.data.expose();
     let op = match req.command {
         0x81 => "Ping",
         0x83 => "U2F message",
         0x86 => "Init",
+        CTAPHID_LOCK => "Lock",
         0x88 => "Wink",
+        CTAPHID_VERSION => "Read version",
+        CTAPHID_UUID => "Read device identifier",
         0x91 => "Cancel",
         0x90 => cbor_operation(bytes.first().copied()),
         0xc2 => "Read configuration",
@@ -173,6 +220,9 @@ fn decode(req: &Hid, selected: &mut card::Selection) -> Value {
     let visible = match req.command {
         0x90 => {
             row["applet"] = json!("FIDO");
+            if let Some(code) = bytes.first() {
+                row["ctap_command"] = json!(code);
+            }
             describe_cbor(bytes, &mut row, &mut hidden)
         }
         0x86 => {

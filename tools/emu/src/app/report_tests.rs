@@ -107,11 +107,18 @@ fn live_request_details_stay_out_of_checkpoints_and_final_archives() {
         "pin":"private-pin","puk":"private-puk","slot1":"private-seed",
         "channel":"private-channel","header":"private-header","user":"private-user",
         "extensions":["private-extension"],"algorithms":["private-algorithm"]}));
+    record.add(&json!({"event":"usb-response","request_seq":2,"origin_seq":1,"operation":"GetInfo",
+        "protocol":"CCID","status_code":"9000","result":"Success","decoded":{"versions":["private-version"]},
+        "raw":"private-reply","assembled":"private-assembled","channel":"private-channel"}));
     let verify = || {
         for name in ["index.html", "report.json"] {
             let text = fs::read_to_string(dir.join(name)).unwrap();
             assert!(!text.contains("private-"), "{name}");
             assert!(text.contains("MakeCredential"), "{name}");
+            assert!(
+                text.contains("request_seq") && text.contains("9000"),
+                "{name}"
+            );
         }
         let mut archive =
             zip::ZipArchive::new(fs::File::open(dir.join("trace.zip")).unwrap()).unwrap();

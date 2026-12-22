@@ -437,7 +437,27 @@ the first empty touch report after the hold. A new picture can arrive before
 that report, and Picoem measures the hold in device time. Raw clients can
 still move or release a contact while it is down.
 
-## Inspect what the application requested
+## Inspect requests and responses
+
+Open **Events** and select either side of an exchange. An arrow pointing
+right marks a request. A left arrow points back to its request number.
+Search for `#35` to find request 35 and its replies. The detail pane
+keeps both sides together even if only one matches your filter.
+**No response captured** means the inspector has no matching completion.
+A client can cancel a read or unplug the key before it reads the answer.
+
+Try **GetInfo**. The response lists the versions, transports, algorithms,
+extensions and options the key actually advertised. Expand **Limits, PIN
+policy and other capabilities** for message sizes and PIN limits.
+Over CCID, a status starting with `61` means more data is available.
+The client sends **GET RESPONSE** to read the next part. Each part keeps
+its request number. The final part shows the assembled GetInfo result.
+
+For a login, compare the requested user verification setting with
+**User verified** in a successful assertion. An error shows its numeric
+code and meaning. For example, CTAP `31` means the PIN was incorrect.
+The inspector reports the reply sent by the virtual key. It cannot tell
+whether a site accepted that reply.
 
 Open **Events** before you register or sign in. Select **CTAPHID**
 for WebAuthn traffic. Search for the site's relying party ID, select
@@ -464,23 +484,36 @@ key reference or data object. Open a row to see the APDU header
 
 The inspector uses the most recent SELECT request on that interface.
 It can identify a unique AID prefix. An unknown or ambiguous AID clears
-the selection. Check the client for the actual result of the command.
+the selection. Check the status word on the SELECT response.
 For example, `00 A4 04 00` selects an applet. After selecting OATH,
 `00 A4 00 01` asks for all codes in truncated form.
 
 For the keyboard interface, select **OTP HID**. The inspector shows the
 command byte after the key receives a complete frame with a valid CRC.
-It omits the programming data, challenge and keyboard output.
+It groups the feature reports returned by the key into one response.
+It omits programming data, challenges, OTP values and keyboard output.
 
-Expand **Raw · hex** to see the assembled command.
+Expand **Raw · hex** for the command or **Response · hex** for its reply.
+A multipart GetInfo response also offers **Assembled CTAP · hex**.
+Use **Copy hex** inside the section you want.
 The view masks private fields with `**` and omits sensitive, unsupported
 or oversized bodies. For CTAPHID the first byte is the command and
 the rest is the reassembled payload. HID packet padding is omitted.
 Copying hex or JSON can put site information on your clipboard.
 
-Regular event queries, recordings and trace archives retain the applet
-and operation. Hex, relying party IDs, AIDs, slot and object details
-are available only in the live inspector and local detail queries.
+In the Control API, match `usb-response.request_seq` to the `seq` of a
+`usb-request` in the same session. A continuation also has `origin_seq`
+for the initial command. `status_code` and `result` give the outcome.
+`elapsed_us` measures each command through USB completion and includes
+time spent waiting for the host to read the reply. A keepalive does
+not complete a command.
+
+Regular event queries, recordings and trace archives keep the links,
+status, applet and operation. Only live queries with `local_details`
+include `decoded`, `raw`, `assembled` and private request details.
+Unknown response bodies stay masked. For example, an OpenPGP decipher
+response shows its status and byte count without exposing the plaintext.
+
 After a worker failure, inspect `status` and `events`. A failed
 recording is marked incomplete. Use `restart` to boot the worker again
 and recheck USB readiness before sending new input.
