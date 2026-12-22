@@ -87,11 +87,11 @@ class Panel:
         self.taps.sendall(f"{x},{y},{hold},{gap}\n".encode())
         assert self.replies.readline() == b"ok\n", "tap source refused a contact"
 
-    def armed(self, future):
+    def armed(self, future=None):
         before = int(a.fields(self.dev.inspect("panel"))["touch_reports"])
         deadline = time.monotonic() + HOST_WATCHDOG
         while int(a.fields(self.dev.inspect("panel"))["touch_reports"]) < before + 2:
-            if future.done():
+            if future is not None and future.done():
                 future.result()
                 raise AssertionError("ceremony completed before its touch polling loop")
             assert time.monotonic() < deadline, "firmware never polled the displayed touch prompt"
@@ -271,16 +271,24 @@ def stale_touch(dev, panel, report):
 
 
 def tabs(dev, panel, report):
-    panel.text("tabs-onboarding", "Set a PIN?")
+    def page(label, title, font=HEADING, **colors):
+        def settled(frame):
+            if not font.find(frame, title, **colors):
+                return False
+            # The title can reach the panel before the lower bands. Require
+            # an unchanged frame across two touch polls after input resumes.
+            panel.armed()
+            return frame == panel.frame()
+
+        return panel.wait(f"tabs-{label}", settled)
+
+    page("onboarding", "Set a PIN?")
     panel.tap(120, 272)
-    panel.text("tabs-home", "Ready", Font("READY"))
-    panel.elapsed(300_000_000)
-    home = panel.frame()
+    home = page("home", "Ready", Font("READY"))
 
     def open_page(x, y, title, label):
         panel.tap(x, y)
-        panel.text(f"tabs-{label}", title, fg=ACCENT)
-        panel.elapsed(200_000_000)
+        page(label, title, fg=ACCENT)
 
     def browse():
         open_page(90, 302, "Passkeys", "passkeys")
