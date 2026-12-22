@@ -88,6 +88,11 @@ where
     /// the view. Clears `shown` so the ambient loop repaints once the menu releases
     /// the panel.
     fn render_settings(&mut self, page: SettingsPage) {
+        if page == SettingsPage::Root {
+            let version = self.info.version;
+            self.paint_tab(rsk_ui::TabView::Settings { version });
+            return;
+        }
         // Read every store-backed flag under ONE borrow: multiple `self.cells.fs.borrow_mut()`
         // temporaries in a single expression all live to the end of the statement, so a
         // second one would panic the RefCell (`already borrowed`).

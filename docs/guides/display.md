@@ -31,7 +31,11 @@ geometry even for controls narrower than their rounded corners.
 It uses retained panel writes without a framebuffer or a heap. A full
 page is recorded once as compact drawing commands. The firmware compares keyed
 128-bit tags for 32×32 visual-state tiles and merges the changed tiles. Typed UI
-components can provide smaller exact damage before composition. Each changed
+components can provide smaller exact damage before composition. Idle Home polls
+for touch every 16 ms, matching the tabs. Switching tabs keeps the status bar
+in place and repaints the area covered by either page and the two navigation
+items that changed. Opening a dialog or blanking the panel discards the saved
+page bounds. The next tab then takes the full rendering path. Each changed
 rectangle uses two 8-row RGB565 buffers while PIO DMA sends the other buffer.
 The renderer clips each raster to the band once and writes runs of equal
 pixels directly into the buffer. It copies common background rows from

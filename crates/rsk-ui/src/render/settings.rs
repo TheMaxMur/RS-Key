@@ -37,6 +37,14 @@ pub(super) fn settings<D: DrawTarget<Color = Rgb565>>(
 /// Apps — no back chevron; the nav is the way out.
 fn settings_root<D: DrawTarget<Color = Rgb565>>(t: &mut D, version: u16) -> Result<(), D::Error> {
     status_bar(t)?;
+    root_body(t, version)?;
+    render_nav(t, NavTab::Settings)
+}
+
+pub(super) fn root_body<D: DrawTarget<Color = Rgb565>>(
+    t: &mut D,
+    version: u16,
+) -> Result<(), D::Error> {
     title_bar(t, "Settings", theme::ACCENT, false)?;
     // Display drills into the brightness / sleep / touch-timeout panel knobs.
     components::rect_card(t, settings_row_rect(0))?;
@@ -64,8 +72,7 @@ fn settings_root<D: DrawTarget<Color = Rgb565>>(t: &mut D, version: u16) -> Resu
         "Firmware",
         Some((str8(&vbuf), theme::FAINT)),
         true,
-    )?;
-    render_nav(t, NavTab::Settings)
+    )
 }
 
 /// The Display sub-page: the three panel/interaction knobs — Brightness, Display sleep, and

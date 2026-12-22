@@ -22,7 +22,10 @@ pub(super) fn home<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Re
     render_nav(t, NavTab::Home)
 }
 
-fn home_body<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
+pub(super) fn home_body<D: DrawTarget<Color = Rgb565>>(
+    t: &mut D,
+    v: &HomeView,
+) -> Result<(), D::Error> {
     if matches!(v.status, StatusKind::Idle) {
         // The design's left-aligned "✓ Ready" header — a calm white headline beside the
         // accent check, not a lone centred accent word.

@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Poll touch more frequently on the idle Home screen. When switching tabs,
+  repaint the body and changed navigation items while keeping the status bar.
+  **bcdDevice → 0x0C01**.
 - Render clipped display bands directly from runs of RGB565 pixels.
   Keep the row position between runs to reduce work during screen changes.
   **bcdDevice → 0x0C00**.

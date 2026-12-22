@@ -161,8 +161,8 @@ pub trait Hooks {
     }
 }
 
-/// Touch poll cadence during a confirm wait; `block_for` keeps interrupts on, so
-/// the high-priority USB executor runs between polls (mirrors the BOOTSEL wait).
+/// Touch poll cadence on Home, in menus and during confirmation. Blocking
+/// waits keep interrupts on so the high-priority USB executor can still run.
 const TOUCH_POLL_MS: u64 = 16;
 /// Status-spinner arc step per ~100ms status-loop tick (≈1.5s per revolution — the
 /// design's ~1.4s request spinner).
@@ -473,6 +473,8 @@ where
     hooks: H,
     /// What is currently on screen, so the status loop only repaints on a change.
     shown: Option<Screen>,
+    /// Only a known root page can carry its unchanged navigation into the next frame.
+    tab: Option<rsk_ui::TabState>,
     /// Whether the panel has been seen *untouched* since the current ambient screen
     /// was painted, so the next contact is a deliberate tap on what is now shown.
     /// The CST328 reports level, not edges: without this, a finger still down when a
@@ -585,6 +587,7 @@ where
             touch,
             hooks,
             shown: None,
+            tab: None,
             touch_armed: false,
             info,
             brightness,
@@ -607,11 +610,18 @@ where
     /// Record and present one full frame. Small animation updates use `panel`
     /// directly and do not rebuild the retained scene.
     pub(crate) fn frame(&mut self) -> rsk_ui::scene::Frame<'_, P> {
+        self.tab = None;
         rsk_ui::scene::Frame::new(&mut self.panel)
+    }
+
+    fn paint_tab(&mut self, view: rsk_ui::TabView<'_>) {
+        self.shown = None;
+        self.tab = Some(view.present(&mut self.panel, self.tab.take()));
     }
 
     /// Record and present one typed component repaint as exact retained damage.
     pub(crate) fn damage_frame(&mut self) -> rsk_ui::scene::DamageFrame<'_, P> {
+        self.tab = None;
         rsk_ui::scene::DamageFrame::new(&mut self.panel)
     }
 }

@@ -47,6 +47,7 @@ mod passkeys;
 mod pin;
 mod reset;
 mod settings;
+mod tabs;
 
 pub use applets::{
     render_apps, render_oath, render_oath_cred, render_oath_page, render_openpgp,
@@ -73,6 +74,7 @@ pub use reset::{
     render_success_circle, render_wipe_failed,
 };
 pub use settings::{render_firmware, render_rebooting};
+pub use tabs::{TabState, TabView};
 
 use boot::{locked, onboard, splash};
 use ceremony::confirm;
@@ -872,7 +874,18 @@ pub fn render_nav<D: DrawTarget<Color = Rgb565>>(
     )
     .into_styled(PrimitiveStyle::with_stroke(theme::HAIRLINE, 1))
     .draw(t)?;
+    nav_items(t, None, active)
+}
+
+fn nav_items<D: DrawTarget<Color = Rgb565>>(
+    t: &mut D,
+    previous: Option<NavTab>,
+    active: NavTab,
+) -> Result<(), D::Error> {
     for (i, &tab) in NAV_TABS.iter().enumerate() {
+        if previous.is_some_and(|old| tab != old && tab != active) {
+            continue;
+        }
         let r = nav_tab_rect(i as u16);
         let color = if tab == active {
             theme::ACCENT

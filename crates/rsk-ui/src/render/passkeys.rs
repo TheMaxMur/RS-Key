@@ -23,9 +23,18 @@ where
 {
     t.clear(BG)?;
     status_bar(t)?;
-    title_bar(t, "Passkeys", theme::ACCENT, false)?;
-    passkeys_body(t, rows, page, total)?;
+    list_body(t, rows, page, total)?;
     render_nav(t, NavTab::Passkeys)
+}
+
+pub(super) fn list_body<D: DrawTarget<Color = Rgb565>>(
+    t: &mut D,
+    rows: &[RpRow],
+    page: u16,
+    total: u16,
+) -> Result<(), D::Error> {
+    title_bar(t, "Passkeys", theme::ACCENT, false)?;
+    passkeys_body(t, rows, page, total)
 }
 
 /// Replace a Passkeys page body while its typed screen identity, title, and active

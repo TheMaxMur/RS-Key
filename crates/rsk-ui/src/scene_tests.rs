@@ -295,6 +295,103 @@ fn empty_damage_frame_does_not_present() {
 }
 
 #[test]
+#[should_panic(expected = "a tab body needs visible content")]
+fn an_empty_tab_body_cannot_be_used_as_damage() {
+    Scene::default().content_bounds();
+}
+
+#[test]
+fn tab_switches_match_complete_frames_and_keep_unchanged_chrome() {
+    use crate::{
+        AppsView, HomeView, RpRow, Screen, SettingsPage, SettingsView, StatusKind, TabView,
+    };
+
+    let rows = [RpRow {
+        id: max_entropy_label(),
+        nick: alternate_max_entropy_label(),
+        accounts: u8::MAX,
+    }; crate::PK_ROWS_MAX];
+    let tabs = [
+        TabView::Home(&HomeView {
+            status: StatusKind::Idle,
+            pin_set: true,
+            passkeys: 10,
+        }),
+        TabView::Home(&HomeView {
+            status: StatusKind::Processing,
+            pin_set: false,
+            passkeys: 0,
+        }),
+        TabView::Passkeys {
+            rows: &rows,
+            page: 0,
+            total: u16::MAX,
+        },
+        TabView::Passkeys {
+            rows: &[],
+            page: 0,
+            total: 0,
+        },
+        TabView::Apps(&AppsView {
+            openpgp_keys: 3,
+            piv_slots: 10,
+            oath_codes: 20,
+        }),
+        TabView::Settings { version: u16::MAX },
+    ];
+    for to in tabs {
+        let mut reference = Canvas::new();
+        match to {
+            TabView::Home(v) => crate::render(&mut reference, &Screen::Home(*v)),
+            TabView::Passkeys { rows, page, total } => {
+                crate::render_passkeys_list(&mut reference, rows, page, total)
+            }
+            TabView::Apps(v) => crate::render_apps(&mut reference, v),
+            TabView::Settings { version } => crate::render(
+                &mut reference,
+                &Screen::Settings(SettingsView {
+                    page: SettingsPage::Root,
+                    brightness: crate::BRIGHTNESS_LEVELS,
+                    timeout_secs: 30,
+                    sleep_secs: 60,
+                    version,
+                    chipid: u64::MAX,
+                    device_pin_set: true,
+                    fido_pin_set: true,
+                    backup_sealed: true,
+                    scramble_pin: true,
+                }),
+            ),
+        }
+        .unwrap();
+        let mut initial = DamageSink::filled(Rgb565::BLUE);
+        let full = to.present(&mut initial, None);
+        let active = full.active;
+        assert!(initial.canvas.pixels == reference.pixels, "{active:?}");
+        for from in tabs {
+            let mut sink = DamageSink::filled(Rgb565::RED);
+            let previous = from.present(&mut sink, None);
+            let old = previous.active;
+            let changed = to.present(&mut sink, Some(previous));
+            assert_eq!(changed, full);
+            assert_eq!(sink.presentations, 1);
+            assert!(
+                sink.canvas.pixels == reference.pixels,
+                "{old:?} to {active:?}"
+            );
+            for rect in sink.rects {
+                assert!(rect.y >= crate::STATUS_BAR_H);
+                for (i, tab) in crate::NAV_TABS.into_iter().enumerate() {
+                    if old == active || (tab != old && tab != active) {
+                        assert!(intersection(rect, crate::nav_tab_rect(i as u16)).is_none());
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn clear_damage_frame_presents_the_whole_panel() {
     let marker = Rgb565::BLUE;
     let mut sink = DamageSink::filled(marker);
@@ -1761,7 +1858,7 @@ mod frames;
 #[should_panic(expected = "scene must be finalized before presentation")]
 fn an_unfinalized_scene_has_no_presentable_records() {
     Scene::default()
-        .record_damage_rects(&mut [Rect::new(0, 0, 0, 0); DAMAGE_RECT_CAPACITY])
+        .record_damage_rects(&mut [Rect::new(0, 0, 0, 0); DAMAGE_RECT_CAPACITY], None)
         .unwrap();
 }
 

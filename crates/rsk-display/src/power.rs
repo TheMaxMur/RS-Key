@@ -31,6 +31,7 @@ where
         }
         self.hooks.set_backlight(0);
         let _ = self.panel.clear(Rgb565::BLACK);
+        self.tab = None;
         self.shown = None;
         self.asleep = true;
     }

@@ -354,8 +354,7 @@ where
     /// worker. Returns the next nav destination (`None` = back to idle Home).
     pub(super) fn run_apps(&mut self) -> Option<NavTab> {
         let view = self.load_apps();
-        let _ = rsk_ui::render_apps(&mut self.frame(), &view);
-        self.shown = None;
+        self.paint_tab(rsk_ui::TabView::Apps(&view));
         self.touch
             .wait_release(Instant::now(), Duration::from_millis(MENU_INACTIVITY_MS));
         let idle_limit = Duration::from_millis(MENU_INACTIVITY_MS);
@@ -381,8 +380,7 @@ where
                     // Back from an applet: re-snapshot (a host op may have run while parked)
                     // and repaint the chooser.
                     let view = self.load_apps();
-                    let _ = rsk_ui::render_apps(&mut self.frame(), &view);
-                    self.shown = None;
+                    self.paint_tab(rsk_ui::TabView::Apps(&view));
                     self.touch.wait_release(Instant::now(), idle_limit);
                     last = Instant::now();
                     continue;
@@ -1122,11 +1120,9 @@ where
         self.end_modal();
     }
 
-    /// Repaint the Passkeys list (a full-frame paint) and mark the panel for the ambient
-    /// loop to refresh once the tab closes.
+    /// Repaint the current page and leave the ambient refresh to tab exit.
     fn render_list(&mut self, rows: &[RpRow], page: u16, total: u16) {
-        let _ = rsk_ui::render_passkeys_list(&mut self.frame(), rows, page, total);
-        self.shown = None;
+        self.paint_tab(rsk_ui::TabView::Passkeys { rows, page, total });
     }
 
     /// Enumerate resident RPs into `rows` (+ their rpIdHashes into `hashes`), returning

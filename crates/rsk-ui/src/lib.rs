@@ -27,8 +27,8 @@ pub mod theme;
 pub mod touch;
 pub use glyph::Glyph;
 pub use render::{
-    PIN_TITLE_BAND, SEED_WORDS_PER_PAGE, STATUS_ARC_START, pin_title_overflows, render,
-    render_add_passkey, render_apps, render_audit_log, render_audit_page, render_backup,
+    PIN_TITLE_BAND, SEED_WORDS_PER_PAGE, STATUS_ARC_START, TabState, TabView, pin_title_overflows,
+    render, render_add_passkey, render_apps, render_audit_log, render_audit_page, render_backup,
     render_backup_format, render_confirm_delete, render_confirm_factory_reset, render_erasing,
     render_firmware, render_hold_button, render_hold_fill, render_home_change,
     render_locked_breathe, render_oath, render_oath_cred, render_oath_page, render_openpgp,

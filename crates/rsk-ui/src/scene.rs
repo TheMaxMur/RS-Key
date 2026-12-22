@@ -123,6 +123,7 @@ struct RasterEncoder {
     run_length: u16,
     pixels: u32,
     checkpoint_pixels: u32,
+    next_checkpoint: u32,
 }
 
 /// A retained, ordered stream of solid rectangles and row-major raster runs.
@@ -194,6 +195,7 @@ impl RasterEncoder {
             run_length: 0,
             pixels: 0,
             checkpoint_pixels,
+            next_checkpoint: checkpoint_pixels,
         }
     }
 
@@ -227,19 +229,24 @@ impl RasterEncoder {
         Ok(())
     }
 
+    #[inline]
     fn push(&mut self, scene: &mut Scene, color: u16) -> Result<(), SceneError> {
-        if self.pixels != 0 && self.pixels.is_multiple_of(self.checkpoint_pixels) {
+        if self.pixels == self.next_checkpoint {
             self.flush_run(scene)?;
             scene.push_checkpoint(self.write - self.token_start)?;
+            self.next_checkpoint += self.checkpoint_pixels;
         }
         self.pixels += 1;
         if self.run_length != 0 && color == self.last_color && self.run_length < u16::MAX {
             self.run_length += 1;
             return Ok(());
         }
+        self.start_run(scene, color)
+    }
+
+    fn start_run(&mut self, scene: &mut Scene, color: u16) -> Result<(), SceneError> {
         self.flush_run(scene)?;
-        let index = self.palette_index(color);
-        self.last_index = index;
+        self.last_index = self.palette_index(color);
         self.last_color = color;
         self.run_length = 1;
         Ok(())
@@ -642,16 +649,35 @@ impl Scene {
         Ok(())
     }
 
+    /// Bounds of everything recorded so far, before adding fixed page chrome.
+    pub(crate) fn content_bounds(&mut self) -> (Rect, usize) {
+        self.flush_pending()
+            .expect("retained scene capacity exceeded");
+        assert!(self.stream_len != 0, "a tab body needs visible content");
+        let (mut bounds, mut offset) = self.record_bounds(0);
+        while offset < usize::from(self.stream_len) {
+            let (rect, end) = self.record_bounds(offset);
+            bounds = enclosing_rect(bounds, rect);
+            offset = end;
+        }
+        (bounds, offset)
+    }
+
     fn record_damage_rects(
         &self,
         out: &mut [Rect; DAMAGE_RECT_CAPACITY],
+        body: Option<(Rect, usize)>,
     ) -> Result<usize, SceneError> {
         assert!(
             self.records_valid,
             "scene must be finalized before presentation"
         );
-        let mut len = 0;
-        let mut offset = 0;
+        let (mut len, mut offset) = if let Some((rect, end)) = body {
+            out[0] = rect;
+            (1, end)
+        } else {
+            (0, 0)
+        };
         while offset < usize::from(self.stream_len) {
             let bytes = &self.stream[offset..usize::from(self.stream_len)];
             match bytes[0] {
@@ -1062,12 +1088,16 @@ fn add_damage_rect(
     Ok(())
 }
 
-fn rectangular_union(a: Rect, b: Rect) -> Option<Rect> {
+pub(crate) fn enclosing_rect(a: Rect, b: Rect) -> Rect {
     let left = a.x.min(b.x);
     let top = a.y.min(b.y);
     let right = (a.x + a.w).max(b.x + b.w);
     let bottom = (a.y + a.h).max(b.y + b.h);
-    let joined = Rect::new(left, top, right - left, bottom - top);
+    Rect::new(left, top, right - left, bottom - top)
+}
+
+fn rectangular_union(a: Rect, b: Rect) -> Option<Rect> {
+    let joined = enclosing_rect(a, b);
     let overlap = intersection(a, b)
         .map(|rect| u32::from(rect.w) * u32::from(rect.h))
         .unwrap_or(0);
@@ -1187,14 +1217,7 @@ impl<'a, P: FrameTarget> Frame<'a, P> {
 
 impl<P: FrameTarget> Drop for Frame<'_, P> {
     fn drop(&mut self) {
-        let key = self.panel.damage_key();
-        self.scene
-            .finalize(key)
-            .expect("retained scene capacity exceeded");
-        assert!(
-            self.panel.present_scene(&self.scene),
-            "retained scene presentation failed"
-        );
+        self.scene.present(self.panel);
     }
 }
 
@@ -1250,19 +1273,36 @@ impl<'a, P: FrameTarget> DamageFrame<'a, P> {
 
 impl<P: FrameTarget> Drop for DamageFrame<'_, P> {
     fn drop(&mut self) {
-        self.scene
-            .finalize_records()
+        self.scene.present_damage(self.panel, None);
+    }
+}
+
+impl Scene {
+    pub(crate) fn present(&mut self, panel: &mut impl FrameTarget) {
+        self.finalize(panel.damage_key())
+            .expect("retained scene capacity exceeded");
+        assert!(
+            panel.present_scene(self),
+            "retained scene presentation failed"
+        );
+    }
+
+    pub(crate) fn present_damage(
+        &mut self,
+        panel: &mut impl FrameTarget,
+        body: Option<(Rect, usize)>,
+    ) {
+        self.finalize_records()
             .expect("retained damage capacity exceeded");
         let mut rects = [Rect::new(0, 0, 0, 0); DAMAGE_RECT_CAPACITY];
         let len = self
-            .scene
-            .record_damage_rects(&mut rects)
+            .record_damage_rects(&mut rects, body)
             .expect("retained damage rectangle capacity exceeded");
         if len == 0 {
             return;
         }
         assert!(
-            self.panel.present_damage(&self.scene, &rects[..len]),
+            panel.present_damage(self, &rects[..len]),
             "retained damage presentation failed"
         );
     }

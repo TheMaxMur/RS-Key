@@ -120,6 +120,8 @@ where
             // Home owns stable status/nav chrome. A typed component repaint avoids
             // rebuilding it when only the status card or activity body changed.
             let _ = rsk_ui::render_home_change(&mut self.damage_frame(), &previous, &next);
+        } else if let Screen::Home(view) = screen {
+            self.paint_tab(rsk_ui::TabView::Home(&view));
         } else {
             let _ = rsk_ui::render(&mut self.frame(), &screen);
         }
@@ -417,6 +419,7 @@ where
         tick = tick.wrapping_add(1);
         // Wrap-safe deadline checks (millis truncated to u32 wrap every ~49 days).
         let now = Instant::now().as_millis() as u32;
+        let mut interval = STATUS_TICK_MS;
         if let Ok(mut u) = ui.try_borrow_mut() {
             let mut u = Local::new(&mut u, cells);
             if u.asleep {
@@ -433,14 +436,26 @@ where
                 if !local_input && !u.asleep {
                     u.tick_deadlines();
                 }
+                if quiet_over {
+                    interval = status_interval(u.shown.as_ref());
+                }
             }
         }
-        Timer::after_millis(STATUS_TICK_MS).await;
+        Timer::after_millis(interval).await;
     }
 }
 
 const STATUS_TICK_MS: u64 = 100;
 const STATUS_BOOT_DELAY_MS: u64 = 600;
+
+// Keep the spinner and locked hint at their animation cadence. Home needs
+// the same touch latency as the other tabs even when there is nothing to draw.
+fn status_interval(shown: Option<&Screen>) -> u64 {
+    match shown {
+        Some(Screen::Home(view)) if view.status == StatusKind::Idle => TOUCH_POLL_MS,
+        _ => STATUS_TICK_MS,
+    }
+}
 
 #[cfg(test)]
 #[path = "status_tests.rs"]

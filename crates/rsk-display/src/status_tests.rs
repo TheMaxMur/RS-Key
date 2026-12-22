@@ -20,6 +20,54 @@ fn home(status: StatusKind, pin_set: bool, passkeys: u16) -> Screen {
 }
 
 #[test]
+fn only_idle_home_uses_the_tab_touch_cadence() {
+    assert_eq!(
+        status_interval(Some(&home(StatusKind::Idle, true, 1))),
+        TOUCH_POLL_MS
+    );
+    for screen in [
+        home(StatusKind::Processing, true, 1),
+        home(StatusKind::Touch, true, 1),
+        Screen::Locked,
+        Screen::Onboard,
+    ] {
+        assert_eq!(status_interval(Some(&screen)), STATUS_TICK_MS);
+    }
+    assert_eq!(status_interval(None), STATUS_TICK_MS);
+}
+
+#[test]
+fn returning_from_a_tab_keeps_the_status_bar_but_a_modal_needs_a_full_frame() {
+    let env = Env::new();
+    let mut ui = env.ui(Pad::taps(&[center(rsk_ui::nav_tab_rect(0))]));
+    ui.onboarding = false;
+    ui.paint(ui.home_screen());
+    let expected = ui.panel.pixels().to_vec();
+    let full = ui.panel.frames;
+    env.local(&mut ui).tap_nav(center(rsk_ui::nav_tab_rect(1)));
+    assert_eq!(ui.panel.frames, full);
+    assert_eq!(ui.panel.damage_presentations, 2);
+    assert!(
+        ui.panel
+            .damage_rects
+            .iter()
+            .all(|rect| rect.y >= rsk_ui::STATUS_BAR_H)
+    );
+    assert!(expected == ui.panel.pixels());
+    ui.paint(Screen::Locked);
+    ui.paint(ui.home_screen());
+    assert_eq!(ui.panel.frames, full + 2);
+    assert!(expected == ui.panel.pixels());
+    ui.enter_sleep();
+    assert!(ui.tab.is_none());
+    let blank = ui.panel.frames;
+    ui.wake();
+    ui.paint(ui.home_screen());
+    assert_eq!(ui.panel.frames, blank + 1);
+    assert!(expected == ui.panel.pixels());
+}
+
+#[test]
 fn status_loop_respects_a_shared_borrow_quiet_handoff_sleep_and_button_wake() {
     use core::future::Future;
     let env = Env::new();

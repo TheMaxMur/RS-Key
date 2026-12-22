@@ -141,12 +141,16 @@ impl TextRaster {
                 continue;
             }
             let row = glyph_y as usize * usize::from(glyph.width);
-            for glyph_x in 0..usize::from(glyph.width) {
-                let screen_x = placed.x + glyph_x as i32;
-                if screen_x >= self.left && screen_x < self.left + self.width as i32 {
-                    let x = (screen_x - self.left) as usize;
-                    self.alpha[x] = self.alpha[x].max(coverage(self.font, glyph, row + glyph_x));
-                }
+            let offset = placed.x - self.left;
+            let first = offset.max(0);
+            let end = (offset + i32::from(glyph.width)).min(self.width as i32);
+            if first >= end {
+                continue;
+            }
+            let start = row + (first - offset) as usize;
+            let span = &mut self.alpha[first as usize..end as usize];
+            for (i, alpha) in span.iter_mut().enumerate() {
+                *alpha = (*alpha).max(coverage(self.font, glyph, start + i));
             }
         }
     }

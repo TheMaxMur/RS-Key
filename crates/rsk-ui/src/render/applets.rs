@@ -176,6 +176,14 @@ where
 {
     t.clear(BG)?;
     status_bar(t)?;
+    apps_body(t, v)?;
+    render_nav(t, NavTab::Apps)
+}
+
+pub(super) fn apps_body<D: DrawTarget<Color = Rgb565>>(
+    t: &mut D,
+    v: &AppsView,
+) -> Result<(), D::Error> {
     title_bar_wide(t, "Apps", theme::ACCENT, false)?;
     let (mut b0, mut b1, mut b2) = ([0u8; 16], [0u8; 16], [0u8; 16]);
     let rows: [(Glyph, &str, &str); 3] = [
@@ -222,7 +230,7 @@ where
             false,
         )?;
     }
-    render_nav(t, NavTab::Apps)
+    Ok(())
 }
 
 /// The OpenPGP overview: the three key slots (Signature / Encryption / Authentication)
