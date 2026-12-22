@@ -314,6 +314,28 @@ def test_wait_pcsc_checks_card_status_after_identification(monkeypatch):
     assert events == ["owner", "status", "release"] * 5
 
 
+def test_guest_unpacks_while_udev_handles_the_new_reader(tmp_path, monkeypatch):
+    import guest
+
+    request = dict(redir=False, transport="oci-archive", wait_pcsc=True, usb=False,
+                   controlled=False, capture=False, backend="picoem")
+    (tmp_path / "request.json").write_text(json.dumps(request))
+    (tmp_path / "go").touch()
+    monkeypatch.setattr(guest, "Path", lambda path: tmp_path / Path(path).name)
+    steps = []
+    monkeypatch.setattr(guest, "attach", lambda redir: steps.append("attach") or "hid")
+    monkeypatch.setattr(oci, "unpack", lambda archive, kind: steps.append("unpack") or ["client"])
+    monkeypatch.setattr(guest, "prepare_reader", lambda *args: steps.append("reader"))
+    monkeypatch.setattr(guest, "discover", lambda *args, **kwargs: [])
+    monkeypatch.setattr(guest, "Interfaces", lambda request: Mock(install=lambda *args: {}))
+    execute = Mock(side_effect=lambda *args: steps.append("execute") or 0)
+    monkeypatch.setattr(guest, "execute", execute)
+    guest.main()
+    assert steps == ["attach", "unpack", "reader", "execute"]
+    assert execute.call_args.args[-1] == ["client"]
+    assert json.loads((tmp_path / "result.json").read_text()) == {"exit": 0}
+
+
 def test_hid_only_does_not_wait_for_pcsc_permissions(monkeypatch):
     import guest
     monkeypatch.setattr(guest, "usb_parent", lambda hid: "usb")

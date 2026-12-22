@@ -74,8 +74,7 @@ def configure(config, hid, entrypoint, args, output, source, interfaces=None):
     return task["user"]
 
 
-def run(request, hid, streams, interfaces):
-    entry = unpack("/fixture/image.tar", request["transport"])
+def run(request, hid, streams, interfaces, entry):
     path = Path("bundle/config.json")
     config = json.loads(path.read_bytes())
     output = Path("/out/files") if request["export"] else None

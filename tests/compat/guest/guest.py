@@ -115,18 +115,21 @@ def watch(request, interfaces, hid, controller):
         tmp.replace(target)
 
 
-def execute(request, hid, interfaces):
+def execute(request, hid, interfaces, entry):
     os.environ["RSK_TEST_HID"] = hid
     os.environ["RSK_TEST_BACKEND"] = request["backend"]
     with open("/out/stdout", "wb") as out, open("/out/stderr", "wb") as err:
         streams = dict(stdout=out, stderr=err, stdin=subprocess.DEVNULL)
-        return oci.run(request, hid, streams, interfaces)
+        return oci.run(request, hid, streams, interfaces, entry)
 
 
 def main():
     try:
         request = json.loads(Path("/fixture/request.json").read_text())
         hid = attach(request["redir"])
+        # On a cold TCG boot udev can still be processing the entire machine.
+        # Let it handle the USB add event while we unpack the client.
+        entry = oci.unpack("/fixture/image.tar", request["transport"])
         prepare_reader(request["wait_pcsc"], hid, request["usb"])
         controller = "xhci_hcd" if request["redir"] else "vhci_hcd"
         interfaces = Interfaces(request)
@@ -139,7 +142,7 @@ def main():
         tmp.replace(path)
         while not Path("/out/go").exists():
             time.sleep(0.05)
-        status = execute(request, hid, interfaces)
+        status = execute(request, hid, interfaces, entry)
         if request["capture"]:
             # Shutting down the USB host ends picoem's current power-up.
             Path("/out/capture").touch()
