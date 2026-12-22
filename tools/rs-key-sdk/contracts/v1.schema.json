@@ -68,6 +68,7 @@
         "host":{"type":"boolean"},"button":{"type":["boolean","null"]},"keyboard":{"type":"boolean"},"otp_hid":{"$ref":"#/$defs/optional"},
         "build":{"type":["object","null"]},"name":{"type":"string"},"panel":{"type":"boolean"},
         "device_id":{"$ref":"#/$defs/optional"},"controller":{"$ref":"#/$defs/optional"},
+        "interrupted":{"type":"boolean"},"touch_pending":{"type":"boolean"},
         "paused":{"type":"boolean"},"fault":{"type":"boolean"},"record":{"$ref":"#/$defs/optional"},
         "hid":{"$ref":"#/$defs/optional"},"reader":{"$ref":"#/$defs/optional"},
         "request":{"$ref":"#/$defs/optional"},"actions":{"$ref":"#/$defs/names"},"interfaces":{"$ref":"#/$defs/names"}

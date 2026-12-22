@@ -407,6 +407,130 @@ fn a_named_owner_can_restart_after_a_crash_without_stealing_a_live_name() {
 }
 
 #[test]
+fn interrupted_saved_owner_is_visible_until_a_clean_shutdown() {
+    use std::io::{BufRead, BufReader, Read};
+    use std::net::TcpStream;
+    use std::process::Stdio;
+    use std::time::Duration;
+
+    let app = Labless::new();
+    let saved = app.ok(&["create", "one"]);
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+        .current_dir(app.0.path())
+        .env("XDG_RUNTIME_DIR", app.0.path())
+        .env("RSK_EMU_HOME", app.0.path().join("lib"))
+        .args([
+            "serve",
+            "--device",
+            "one",
+            "--export-only",
+            "--record",
+            "reports",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let first: Value = serde_json::from_str(&line).unwrap();
+    let other = app.ok(&["start", "--name", "two", "--export-only"]);
+    let mut client = TcpStream::connect(format!("127.0.0.1:{}", first["export_port"])).unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    child.kill().unwrap();
+    child.wait().unwrap();
+    let closed = client.read(&mut [0]);
+    let listing = app.ok(&["list"]);
+    let row = listing
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == saved["id"])
+        .unwrap();
+    let live = app.ok(&["status"]);
+    app.ok(&["stop", "--name", "two"]);
+    assert_eq!(other["session"], live["session"]);
+    assert!(
+        matches!(closed, Ok(0))
+            || closed.is_err_and(|e| e.kind() == std::io::ErrorKind::ConnectionReset)
+    );
+    assert_eq!(row["process"], false);
+    assert_eq!(row["interrupted"], true, "{row}");
+    let report = app
+        .0
+        .path()
+        .join("reports")
+        .join(first["session"].as_str().unwrap())
+        .join("report.json");
+    let trace: Value = serde_json::from_slice(&fs::read(report).unwrap()).unwrap();
+    assert_eq!(trace["complete"], false);
+    app.ok(&["snapshot", "create", "one", "recovered"]);
+    app.ok(&["create", "copy", "--snapshot", "recovered"]);
+    let next = app.ok(&["start", "--device", "one", "--export-only"]);
+    app.ok(&["stop", "--name", "one"]);
+    assert_eq!(next["device_id"], saved["id"]);
+    assert_ne!(first["session"], next["session"]);
+    assert_eq!(next["interrupted"], true);
+    let rows = app.ok(&["list"]);
+    assert_eq!(rows.as_array().unwrap().len(), 2);
+    assert!(
+        rows.as_array()
+            .unwrap()
+            .iter()
+            .all(|row| row["interrupted"] == false),
+        "{rows}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn control_handoff_ends_the_old_display_contact_and_rejects_late_input() {
+    let app = Labless::new();
+    app.ok(&[
+        "start",
+        "--name",
+        "one",
+        "--board",
+        "display",
+        "--export-only",
+    ]);
+    for op in ["take-control", "yield"] {
+        let token = app.ok(&["claim", "--name", "one"])["lease"].clone();
+        let pressed = display_request(
+            &app,
+            serde_json::json!({"action":"press","duration":60000,"x":1,"y":1,"lease":token}),
+        );
+        assert_eq!(pressed["result"]["delivered"], true);
+        if op == "yield" {
+            app.ok(&[op, "--name", "one", "--lease", token.as_str().unwrap()]);
+        } else {
+            app.ok(&[op, "--name", "one"]);
+        }
+        let next = app.ok(&["claim", "--name", "one"]);
+        let late = display_request(&app, serde_json::json!({"action":"release","lease":token}));
+        let start = std::time::Instant::now();
+        while app.ok(&["status", "--name", "one"])["touch_pending"] != false {
+            assert!(
+                start.elapsed().as_secs() < 3,
+                "{op}: the previous contact is still held"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        assert_eq!(late["error"]["code"], "stale", "{late}");
+        app.ok(&[
+            "yield",
+            "--name",
+            "one",
+            "--lease",
+            next["lease"].as_str().unwrap(),
+        ]);
+    }
+}
+
+#[test]
 fn command_help_and_validation_are_headless() {
     let app = Labless::new();
     let out = app.run(&["--help"]);

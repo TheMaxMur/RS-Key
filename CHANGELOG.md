@@ -38,6 +38,12 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Show interrupted saved keys in the library and report the previous
+  interruption on restart. A dead owner's address no longer prevents
+  selecting the remaining live key or saving a recovery snapshot.
+- Release pending screen contacts on control handoff, lease expiry and
+  yield. Late input carrying an old lease returns `stale`.
+
 - Give USB identity, credential, firmware revision and filename fields
   room for full values in the desktop profile editor. The save row is
   visible when the editor opens at 1024 × 768.

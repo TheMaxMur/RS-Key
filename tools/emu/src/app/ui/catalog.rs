@@ -85,6 +85,12 @@ impl Browser {
                             }
                             ui.label(if v["process"] == true {
                                 session::State::from_status(v).caption().0
+                            } else if v["reserved"] == true {
+                                "In use"
+                            } else if v["unavailable"] == true {
+                                "Unavailable"
+                            } else if v["interrupted"] == true {
+                                "Interrupted"
                             } else if self.tab == 0 {
                                 "Stopped"
                             } else {
@@ -104,6 +110,16 @@ impl Browser {
         if let Some(row) = &entry {
             ui.strong(row["name"].as_str().unwrap_or_default());
             ui.monospace(row["id"].as_str().unwrap_or("Temporary instance"));
+            if row["unavailable"] == true {
+                ui.colored_label(AMBER, "Check the device directory and access permissions.");
+            }
+            if row["interrupted"] == true {
+                ui.colored_label(AMBER, "Previous session interrupted. Check the key before continuing or restore a known snapshot.");
+            }
+            if row["reserved"] == true && row["process"] != true {
+                ui.weak("The key is in use. Waiting for the control endpoint.");
+                ui.disable();
+            }
             if let Some(source) = row["source_id"].as_str() {
                 ui.weak(format!("Copied from {source}"));
             }

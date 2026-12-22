@@ -108,7 +108,7 @@ pub(in crate::app) fn snapshot(device: &str, name: &str) -> Result<Value> {
     let cat = Catalog::open()?;
     let e = cat.find(Device, device)?;
     let path = directory().join(format!("{}.sock", e.name()));
-    if path.exists() {
+    if path.exists() && !ipc::abandoned(&path) {
         drop(cat);
         let s = ipc::request(&path, json!({"action":"status"}))?;
         ensure!(s["device_id"] == e.info["id"], "stale: instance changed");
@@ -127,8 +127,19 @@ pub(in crate::app) fn list(kind: Kind) -> Result<Value> {
         Catalog::open()?
             .entries(kind)?
             .into_iter()
-            .map(|e| e.info)
-            .collect(),
+            .map(|mut e| {
+                if kind == Device {
+                    match e.availability() {
+                        Ok((reserved, interrupted)) => {
+                            e.info["reserved"] = json!(reserved);
+                            e.info["interrupted"] = json!(interrupted);
+                        }
+                        Err(_) => e.info["unavailable"] = json!(true),
+                    }
+                }
+                Ok(e.info)
+            })
+            .collect::<Result<Vec<_>>>()?,
     ))
 }
 pub(in crate::app) fn devices() -> Result<Value> {
@@ -152,6 +163,7 @@ pub(in crate::app) fn devices() -> Result<Value> {
                 "session",
                 "controller",
                 "fault",
+                "interrupted",
                 "waiting",
                 "host",
                 "listening",

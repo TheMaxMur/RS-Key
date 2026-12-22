@@ -94,6 +94,14 @@ impl Entry {
         f.persist(self.dir.join("entry.json"))?;
         Ok(())
     }
+    fn availability(&self) -> Result<(bool, bool)> {
+        let guard = File::open(self.dir.join("active"))?;
+        match guard.try_lock_shared() {
+            Ok(()) => Ok((false, store::marked(&self.state()?)?)),
+            Err(std::fs::TryLockError::WouldBlock) => Ok((true, false)),
+            Err(std::fs::TryLockError::Error(e)) => Err(e.into()),
+        }
+    }
     fn idle(&self) -> Result<File> {
         let f = File::options()
             .read(true)
@@ -195,7 +203,10 @@ impl Catalog {
         );
         if kind == Kind::Device {
             ensure!(
-                !directory().join(format!("{name}.sock")).exists(),
+                !endpoints()?.iter().any(|path| path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|s| s.eq_ignore_ascii_case(name))),
                 "active instance uses this name"
             );
         }

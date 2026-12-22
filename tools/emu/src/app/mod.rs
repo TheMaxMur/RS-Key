@@ -404,7 +404,7 @@ fn endpoints() -> Result<Vec<PathBuf>> {
     let mut paths = Vec::new();
     for entry in std::fs::read_dir(directory())? {
         let path = entry?.path();
-        if path.extension().is_some_and(|ext| ext == "sock") {
+        if path.extension().is_some_and(|ext| ext == "sock") && !ipc::abandoned(&path) {
             paths.push(path);
         }
     }
@@ -710,7 +710,7 @@ pub fn launch() -> Result<()> {
             if let Some(name) = key.device.as_deref() {
                 let entry = library::Catalog::open()?.find(library::Kind::Device, name)?;
                 let path = directory().join(format!("{}.sock", entry.name()));
-                if path.exists() {
+                if path.exists() && !ipc::abandoned(&path) {
                     let row = ipc::request(&path, json!({"action":"status"}))?;
                     ensure!(
                         row["device_id"] == entry.info["id"],

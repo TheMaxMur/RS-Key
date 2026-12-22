@@ -123,7 +123,34 @@ pub struct Workspace {
     pub root: PathBuf,
     baseline: Option<TempDir>,
 }
+const SESSION: &str = ".rsk-session";
+
+pub(super) fn marked(root: &Path) -> Result<bool> {
+    match fs::symlink_metadata(root.join(SESSION)) {
+        Ok(m) => {
+            ensure!(m.is_file() && m.len() == 0, "invalid session marker");
+            Ok(true)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e.into()),
+    }
+}
+
 impl Workspace {
+    // Lives in the writable generation. Copies and restored snapshots start clean.
+    pub fn begin_session(&self) -> Result<bool> {
+        if marked(&self.root)? {
+            return Ok(true);
+        }
+        File::create_new(self.root.join(SESSION))?.sync_all()?;
+        Ok(false)
+    }
+
+    pub fn end_session(&self) -> Result<()> {
+        fs::remove_file(self.root.join(SESSION))?;
+        Ok(())
+    }
+
     pub fn open(args: &NewKey, build: &profile::Build) -> Result<Self> {
         let temp = temporary().prefix("rsk-").tempdir()?;
         #[cfg(unix)]

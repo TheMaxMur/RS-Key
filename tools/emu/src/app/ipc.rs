@@ -77,6 +77,34 @@ impl Drop for Endpoint {
         let _ = std::fs::remove_file(&self.path);
     }
 }
+fn stale_socket(path: &Path, meta: &std::fs::Metadata) -> Result<bool> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::FileTypeExt;
+        Ok(meta.file_type().is_socket()
+            && Stream::connect(path)
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::ConnectionRefused))
+    }
+    #[cfg(windows)]
+    {
+        Ok(meta.is_file()
+            && meta.len() < 128
+            && Stream::connect(pipe_name(path)?.to_ns_name::<GenericNamespaced>()?)
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound))
+    }
+}
+
+// Discovery must not remove paths or probe a live owner with an empty request.
+pub(super) fn abandoned(path: &Path) -> bool {
+    let Ok(owner) = std::fs::File::open(path.with_extension("owner")) else {
+        return false;
+    };
+    owner.try_lock_shared().is_ok()
+        && path
+            .symlink_metadata()
+            .is_ok_and(|m| stale_socket(path, &m).unwrap_or(false))
+}
+
 // A crash can leave a name behind. Only reclaim entries in our own
 // registry, never a caller-supplied socket in another directory.
 fn reserve_name(path: &Path) -> Result<Option<std::fs::File>> {
@@ -92,19 +120,7 @@ fn reserve_name(path: &Path) -> Result<Option<std::fs::File>> {
         .open(path.with_extension("owner"))?;
     guard.try_lock().context("control socket already in use")?;
     if let Ok(meta) = path.symlink_metadata() {
-        #[cfg(unix)]
-        let stale = {
-            use std::os::unix::fs::FileTypeExt;
-            meta.file_type().is_socket()
-                && Stream::connect(path)
-                    .is_err_and(|e| e.kind() == std::io::ErrorKind::ConnectionRefused)
-        };
-        #[cfg(windows)]
-        let stale = meta.is_file()
-            && meta.len() < 128
-            && Stream::connect(pipe_name(path)?.to_ns_name::<GenericNamespaced>()?)
-                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
-        ensure!(stale, "control socket already in use");
+        ensure!(stale_socket(path, &meta)?, "control socket already in use");
         std::fs::remove_file(path)?;
     }
     Ok(Some(guard))

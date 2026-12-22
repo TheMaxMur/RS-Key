@@ -23,6 +23,25 @@ firmware is still starting. Complete any first-use prompts, then check
 `rsk-emu status` for `ready: true` before using a local USB client.
 An exported key reports `listening` instead. Its importer checks USB readiness.
 
+## Recover an interrupted session
+
+After an unexpected exit, look for **Interrupted** in **Library** or
+`"interrupted": true` in `rsk-emu list`. The previous owner did not finish
+shutting down. Check its last recording for `complete: false`. Save a
+copy before you try another operation on the key.
+
+```sh
+rsk-emu snapshot create personal after-crash
+rsk-emu start personal
+```
+
+The new session reports `interrupted` and emits
+`previous-session-interrupted`. A clean stop clears the warning. A
+snapshot preserves the current bytes, including any interrupted changes.
+Use an earlier known-good snapshot if the state needs repair.
+**In use** means a process still holds the device lock without a visible
+control endpoint. Wait for startup or use the owner's private control path.
+
 ## Use the library
 
 To keep a registration, create a named key and start it. The first
@@ -428,7 +447,9 @@ requesting `local_details: true` receives the masked packet view.
 For exclusive input send `claim`, include the returned `lease` on
 actions and renew it with `claim` before its 15-second expiry. End with
 `yield`. The desktop's **Actions → Take control** or the CLI's
-`take-control` revokes the previous lease. On `stale` or `busy`, recheck
+`take-control` revokes the previous lease. Yield, expiry and takeover
+cancel a held button and lift a screen contact. An action the firmware
+already accepted cannot be undone. On `stale` or `busy`, recheck
 the current owner and prompt before deciding how to continue. Never
 resend a button press automatically.
 

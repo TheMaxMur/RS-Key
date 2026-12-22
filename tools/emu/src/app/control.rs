@@ -38,6 +38,7 @@ pub struct Owner {
     automatic: Option<(Instant, u64)>,
     controller: Option<&'static str>,
     fault: bool,
+    interrupted: bool,
     paused: bool,
     reconnect: bool,
     lease: Option<(String, Instant)>,
@@ -111,6 +112,7 @@ impl Owner {
             automatic: None,
             controller: None,
             fault: false,
+            interrupted: false,
             paused: false,
             reconnect: true,
             lease: None,
@@ -122,6 +124,10 @@ impl Owner {
             check_at: Instant::now(),
             save_at: Instant::now(),
         };
+        if owner.options.device.is_some() && owner.storage.begin_session()? {
+            owner.interrupted = true;
+            owner.event("previous-session-interrupted", json!({}));
+        }
         owner.boot()?;
         Ok(owner)
     }
@@ -260,6 +266,10 @@ impl Owner {
         }
     }
     fn release(&mut self) -> Result<()> {
+        if self.panel.touch_pending {
+            self.engine()?.panel("panel-release")?;
+            self.event("input", json!({"action":"release","request":self.pending}));
+        }
         self.revoke_lease();
         if self.down.is_some() {
             self.edge("cancel")?;
@@ -522,7 +532,7 @@ impl Owner {
         "ready":self.connected && !self.external,"waiting":self.pending.is_some(),"request":self.pending,"actions":self.actions(),
         "series":self.series.as_ref().map(|s|json!({"completed":s.completed,"count":s.count})),
         "host":!self.external,"build":self.build.metadata,"interfaces":interfaces,
-        "touch_pending":self.panel.touch_pending,
+        "touch_pending":self.panel.touch_pending,"interrupted":self.interrupted,
         "device_id":self.options.device,"controller":self.controller,"paused":self.paused,"fault":self.fault,"process":!self.stopped,"listening":self.exported,"panel":self.build.display,"name":self.options.target.name.as_deref().unwrap_or("default"),"export_port":self.engine.as_ref().map(|e|e.port),
         "usb":self.connected,"hid":ports.and_then(|p|p.hid.as_ref()),"otp_hid":ports.and_then(|p|p.otp.as_ref()),
         "reader":ports.and_then(|p|p.reader.as_ref()),"keyboard":false,"button":self.options.free_button.then_some(self.down.is_some()),
@@ -713,13 +723,13 @@ impl Owner {
             return Ok(Some(json!({"lease":token,"seconds":15})));
         }
         if !matches!(op, "panel" | "frame" | "stop" | "resume") {
-            if self.lease.is_none() && q["lease"].is_string() {
-                bail!("stale: control was released")
+            match (self.lease.as_ref(), q["lease"].as_str()) {
+                (Some((active, _)), Some(token)) if active == token => {}
+                (_, Some(_)) => bail!("stale: control was released"),
+                (Some(_), None) => bail!("busy: input belongs to another controller"),
+                (None, None) if op == "yield" => bail!("stale: no active lease"),
+                (None, None) => {}
             }
-            ensure!(
-                self.lease.as_ref().map(|l| l.0.as_str()) == q["lease"].as_str(),
-                "busy: input belongs to another controller"
-            );
         }
         match op {
             "stop" => {
@@ -893,7 +903,11 @@ impl Owner {
         if let Some(record) = self.record.take() {
             record.finish(normal && !self.fault && result.is_ok())?;
         }
-        result
+        result?;
+        if self.options.device.is_some() {
+            self.storage.end_session()?;
+        }
+        Ok(())
     }
 }
 pub(super) fn stop_flag() -> Result<Arc<AtomicBool>> {
