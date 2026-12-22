@@ -854,11 +854,11 @@ fn make_credential_inner<S: Storage, R: Rng>(
     } else {
         let signed = ad.get(..ad_len + 32).ok_or(CtapError::Other)?;
         if req.enterprise_attestation.is_none() && self_attests(&key) {
-            let len = key.sign(signed, ctx.rng, &mut att.sig);
-            // A failed component signer must abort before the resident key is stored.
-            if len == 0 {
-                return Err(CtapError::Other);
-            }
+            let written = key.sign(signed, ctx.rng, &mut att.sig);
+            // A composite signer reports a failed component with a zero length.
+            let len = core::num::NonZeroUsize::new(written)
+                .ok_or(CtapError::Other)?
+                .get();
             (Some(req.sel_alg), len, 0, 0)
         } else {
             let (len, chain_len, certs) = make_attestation(ctx, seed, signed, &org, &mut att)?;

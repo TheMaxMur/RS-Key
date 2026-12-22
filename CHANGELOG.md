@@ -45,6 +45,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   the device certificate for Windows Hello (#26), as do both ML-DSA-87 variants
   to fit CTAPHID. Enterprise attestation, explicit `none` and U2F are unchanged.
   The metadata statements include `basic_surrogate`. **bcdDevice → 0x0C04**.
+- **bcdDevice → 0x0C05** for a refactor of the self-attestation signature
+  length check. No behavior change. An empty signature still aborts registration
+  before the credential is stored.
 
 - Update the picoem backend to reduce the cost of memory access checks
   and DMA transfers when running display firmware.
