@@ -133,9 +133,18 @@ pub fn bind(path: &Path) -> Result<(Endpoint, Listener)> {
         Listener::bind(path).context("control socket already in use or path too long")?;
     #[cfg(windows)]
     let listener = {
+        use interprocess::os::windows::{
+            local_socket::ListenerOptionsExt, security_descriptor::SecurityDescriptor,
+        };
+        // A pipe name is global even if its discovery file is private.
+        let sid = store::user_sid()?;
+        let acl = SecurityDescriptor::deserialize(&widestring::U16CString::from_str(format!(
+            "D:P(A;;GA;;;{sid})"
+        ))?)?;
         let name = format!("rsk-emu-{}", id()?);
         let listener = ListenerOptions::new()
             .name(name.as_str().to_ns_name::<GenericNamespaced>()?)
+            .security_descriptor(acl)
             .create_sync()?;
         std::fs::File::create_new(path)?.write_all(format!(r"\\.\pipe\{name}").as_bytes())?;
         listener
@@ -150,12 +159,17 @@ pub fn bind(path: &Path) -> Result<(Endpoint, Listener)> {
 }
 pub type Shared = Arc<Mutex<control::Owner>>;
 fn reply(state: &Shared, q: &Value) -> Value {
-    let fail = |code: &str, message: &str| json!({"v":1,"id":q["id"],"error":{"code":code,"message":message}});
+    let id = q.get("id").filter(|v| v.is_u64() || v.is_i64());
+    let fail =
+        |code: &str, message: &str| json!({"v":1,"id":id,"error":{"code":code,"message":message}});
     if q["v"] != 1 {
         return fail("version", "expected Control API v1");
     }
-    if !q["id"].is_number() || !q["action"].is_string() {
+    if id.is_none() || !q["action"].is_string() {
         return fail("invalid", "expected action and id");
+    }
+    if q.get("lease").is_some_and(|lease| !lease.is_string()) {
+        return fail("invalid", "expected a lease token");
     }
     let start = Instant::now();
     loop {
@@ -168,7 +182,25 @@ fn reply(state: &Shared, q: &Value) -> Value {
             Ok(None) => std::thread::sleep(Duration::from_millis(10)),
             Err(e) => {
                 let text = e.to_string();
-                let (code, msg) = text.split_once(": ").unwrap_or(("invalid", &text));
+                let (code, msg) = text
+                    .split_once(": ")
+                    .filter(|(code, _)| {
+                        matches!(
+                            *code,
+                            "busy"
+                                | "stale"
+                                | "unsupported"
+                                | "gap"
+                                | "timeout"
+                                | "cancelled"
+                                | "state"
+                                | "forbidden"
+                                | "lost"
+                                | "uncertain"
+                                | "saved"
+                        )
+                    })
+                    .unwrap_or(("invalid", &text));
                 return fail(code, msg);
             }
         }

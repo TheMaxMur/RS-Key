@@ -125,6 +125,8 @@ plist = "1"
 
 [target.'cfg(windows)'.dependencies]
 interprocess = "2"
+# Pass the owner-only pipe ACL to interprocess without raw Win32 calls.
+widestring = "1"
 
 [build-dependencies]
 # Pack the same device inputs consumed by the offline builder.

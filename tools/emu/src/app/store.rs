@@ -20,6 +20,30 @@ pub(super) fn temporary() -> tempfile::Builder<'static, 'static> {
     builder
 }
 const LOCK: &str = ".rs-key-lab";
+#[cfg(windows)]
+pub(super) fn user_sid() -> Result<String> {
+    let root = std::env::var_os("SystemRoot").context("missing Windows directory")?;
+    let result = Command::new(PathBuf::from(root).join(r"System32\whoami.exe"))
+        .args(["/user", "/fo", "csv", "/nh"])
+        .output()?;
+    ensure!(
+        result.status.success(),
+        "cannot identify the current Windows user"
+    );
+    let csv = String::from_utf8_lossy(&result.stdout);
+    let (_, field) = csv
+        .trim()
+        .rsplit_once(',')
+        .context("missing Windows user SID")?;
+    let sid = field.trim_matches('"');
+    ensure!(
+        sid.strip_prefix("S-1-").is_some_and(|s| s
+            .split('-')
+            .all(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))),
+        "invalid Windows user SID"
+    );
+    Ok(sid.to_owned())
+}
 pub fn private(dir: &Path) -> Result<()> {
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]

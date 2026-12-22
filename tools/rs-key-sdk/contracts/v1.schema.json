@@ -21,10 +21,10 @@
           "button","approve","select","enter-pin","panel","frame","press","release","wake",
           "record","stop-recording","pause","resume","take-control","snapshot","restore","cycle","cancel-cycle",
           "disconnect","connect","power-cycle","host-reset","reset","cancel","stop"]},
-        "request":{"type":"string"},"session":{"type":"string"},"lease":{"type":"string"},
+        "request":{"$ref":"#/$defs/optional"},"session":{"type":"string"},"lease":{"type":"string"},
         "attachment":{"$ref":"#/$defs/index"},"after":{"$ref":"#/$defs/index"},
         "timeout":{"type":"number","minimum":0},"offset":{"$ref":"#/$defs/index"},
-        "local_details":{"type":"boolean"},"name":{"type":"string"},"client":{"type":"string"},
+        "preview":{"type":"boolean"},"local_details":{"type":"boolean"},"name":{"type":"string"},"client":{"type":"string"},
         "directory":{"type":"string"},"record":{"type":"string"},
         "safe":{"type":"boolean"},"pin":{"type":"string"},"choice":{"type":"string"},
         "gesture":{"enum":["down","up","click","hold"]},"count":{"type":"integer","minimum":1},
@@ -46,7 +46,7 @@
         {"if":{"properties":{"action":{"const":"press"}}},"then":{"required":["x","y","duration"]}},
         {"if":{"properties":{"action":{"const":"yield"}}},"then":{"required":["lease"]}},
         {"if":{"properties":{"action":{"enum":["touch","deny","approve","select","enter-pin"]}}},
-         "then":{"required":["request"]}}
+         "then":{"required":["request"],"properties":{"request":{"type":"string"}}}}
       ]
     },
     "error": {

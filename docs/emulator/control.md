@@ -427,6 +427,8 @@ from any desktop USB importer and use a disposable test seed.
 
 ## Use the local API without a library
 
+See [Control API v1](api.md) for all operations, fields and errors.
+
 On Unix, create a private directory and choose the socket yourself.
 
 ```sh

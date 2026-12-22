@@ -3293,6 +3293,7 @@ dependencies = [
  "signal-hook",
  "tempfile",
  "toml",
+ "widestring",
  "zip",
 ]
 

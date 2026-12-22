@@ -1055,3 +1055,60 @@ enabled = ["fido","otp","piv"]
         assert_eq!(live["keyboard"], enabled);
     }
 }
+
+#[test]
+fn public_control_frames_and_leases() {
+    use serde_json::json;
+    use std::io::{BufRead, BufReader, Write};
+    let app = Labless::new();
+    let status = app.ok(&["start", "--name", "one", "--export-only", "--offline"]);
+    let path = status["control"].as_str().unwrap();
+    let send = |q: Value| {
+        #[cfg(unix)]
+        let mut stream = std::os::unix::net::UnixStream::connect(path).unwrap();
+        #[cfg(windows)]
+        let mut stream = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(fs::read_to_string(path).unwrap())
+            .unwrap();
+        writeln!(stream, "{q}").unwrap();
+        let mut line = String::new();
+        BufReader::new(stream).read_line(&mut line).unwrap();
+        let reply: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(reply["v"], 1);
+        assert!(reply.get("error").is_some() ^ reply.get("result").is_some());
+        reply
+    };
+    let stale = send(json!({"v":2,"id":2,"action":"status"}));
+    let fractional = send(json!({"v":1,"id":3.5,"action":"claim"}));
+    let null = send(json!({"v":1,"id":4,"action":"claim","lease":null}));
+    let cap = send(json!({"v":1,"id":5,"action":"capabilities","future":true}));
+    let gap = send(json!({"v":1,"id":6,"action":"events","after":0,"session":"old"}));
+    let first = send(json!({"v":1,"id":7,"action":"claim","client":"python"}));
+    let busy = send(json!({"v":1,"id":8,"action":"claim","client":"gui"}));
+    let view = send(json!({"v":1,"id":9,"action":"status"}));
+    let reclaim = send(
+        json!({"v":1,"id":10,"action":"take-control","session":status["session"],"attachment":status["attachment"]}),
+    );
+    let revoked = send(json!({"v":1,"id":11,"action":"claim","lease":first["result"]["lease"]}));
+    let invalid = send(
+        json!({"v":1,"id":12,"action":"events","after":0,"session":status["session"],"timeout":"oops"}),
+    );
+    let done = send(json!({"v":1,"id":13,"action":"stop","session":status["session"]}));
+    assert_eq!(done["result"]["process"], false);
+    assert_eq!(stale["error"]["code"], "version");
+    assert_eq!(fractional["error"]["code"], "invalid");
+    assert_eq!(fractional["id"], Value::Null);
+    assert_eq!(null["error"]["code"], "invalid");
+    assert_eq!(cap["id"], 5);
+    assert_eq!(cap["result"]["actions"], status["actions"]);
+    assert_eq!(gap["error"]["code"], "gap");
+    assert!(first["result"]["lease"].is_string());
+    assert_eq!(busy["error"]["code"], "busy");
+    assert_eq!(view["result"]["controller"], "python");
+    assert!(view["result"].get("lease").is_none());
+    assert_eq!(reclaim["result"]["controller"], Value::Null);
+    assert_eq!(revoked["error"]["code"], "stale");
+    assert_eq!(invalid["error"]["code"], "invalid");
+}

@@ -547,7 +547,10 @@ impl Owner {
     }
     fn events(&self, q: &Value, start: Instant) -> Result<Option<Value>> {
         let after = q["after"].as_u64().context("missing cursor")?;
-        let timeout = q["timeout"].as_f64().unwrap_or_default();
+        let timeout = q
+            .get("timeout")
+            .map_or(Some(0.0), Value::as_f64)
+            .context("invalid timeout")?;
         ensure!((0.0..=30.).contains(&timeout), "invalid timeout");
         ensure!(
             q["session"] == self.session

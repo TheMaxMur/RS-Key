@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Restrict the emulator control pipe to the current Windows user. Reject
+  invalid message IDs, leases and event deadlines before changing state.
+  Document the local Control API v1 for third-party clients.
+
 - Detach the key's own MacUSBIP client when its owner dies, including
   during attachment. On Windows, wait for Plug and Play to finish
   removing an interrupted key. Native flash writes now update only the affected

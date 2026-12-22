@@ -68,6 +68,7 @@
 
 - [Connect a key to your workstation](emulator/overview.md)
 - [Operating a key](emulator/control.md)
+- [Control API v1](emulator/api.md)
 - [RS-Key SDK](emulator/sdk.md)
 
 # Internals
