@@ -359,7 +359,9 @@ impl Device {
                 }
             }
         }
-        if self.sample.is_some() || (!self.present && self.state() == State::Stopped) {
+        if self.sample.is_some()
+            || (!self.present && (self.state() == State::Stopped || self.offline && !selected))
+        {
             return;
         }
         // An input repaint consumes the previous timer even when no poll is due.

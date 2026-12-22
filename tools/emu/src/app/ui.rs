@@ -11,6 +11,7 @@ mod hardware;
 mod inspector;
 mod metadata;
 mod session;
+mod sidebar;
 mod style;
 mod tests_tab;
 mod workspace;
@@ -34,7 +35,12 @@ pub fn open(key: Option<NewKey>, path: Option<PathBuf>) -> Result<()> {
         options,
         Box::new(move |cc| {
             configure(&cc.egui_ctx);
-            Ok(Box::new(Desktop::new(key.unwrap_or_else(defaults), path)))
+            let resume = key.is_none() && path.is_none();
+            let mut desk = Desktop::new(key.unwrap_or_else(defaults), path);
+            if resume && let Ok(root) = library::root() {
+                desk.resume = sidebar::previous(&root);
+            }
+            Ok(Box::new(desk))
         }),
     )
     .map_err(|e| anyhow::anyhow!("{e}"))
@@ -110,7 +116,9 @@ struct Desktop {
     report: Option<inspector::Inspector>,
     doctor: Value,
     checking: Option<Job<Value>>,
-    scan: Option<Job<Vec<PathBuf>>>,
+    scan: Option<Job<sidebar::Discovery>>,
+    saved: Value,
+    resume: Option<String>,
     scan_error: String,
     next: Option<Instant>,
 }
@@ -123,7 +131,7 @@ impl Desktop {
         };
         if let Some(id) = selected {
             desk.page = Page::Library;
-            desk.library.selected = id;
+            desk.library.focus(id);
         }
         if let Some(p) = initial {
             desk.select(p)
@@ -144,8 +152,12 @@ impl Desktop {
         if let Some(result) = Job::take(&mut self.scan) {
             match result {
                 Err(e) => self.scan_error = e.to_string(),
-                Ok(paths) => {
+                Ok(sidebar::Discovery { paths, saved }) => {
                     self.scan_error.clear();
+                    match saved {
+                        Ok(rows) => self.update_saved(rows),
+                        Err(error) => self.scan_error = error.to_string(),
+                    }
                     for d in self.devices.values_mut() {
                         d.present = false;
                     }
@@ -159,7 +171,7 @@ impl Desktop {
             }
         }
         if self.scan.is_none() && self.next.is_none_or(|t| t <= Instant::now()) {
-            self.scan = Some(Job::spawn(ctx, endpoints));
+            self.scan = Some(Job::spawn(ctx, sidebar::discover));
             let interval = Duration::from_secs(1);
             self.next = Some(Instant::now() + interval);
         }
@@ -219,48 +231,16 @@ impl Desktop {
         icon(ui, open.left_center() + vec2(20., 0.), Icon::Folder, SUB);
         label(ui, rest(open, 36.), "Open recording", body(), SUB);
         if button(ui, row(actions, 90., 32.), "Library", Icon::Folder).clicked() {
+            if let Page::Key(_) = self.page
+                && let Some(id) = self.selected_id().map(str::to_owned)
+            {
+                self.library.focus(id);
+            }
             self.page = Page::Library;
         }
-        let h = inset(row(r, 126., 36.), 16.);
-        label(ui, h, "Devices", small(), SUB);
-        right(ui, h, &self.devices.len().to_string(), MUTED);
-        let mut chosen = None;
-        let mut list = child(ui, "keys", row(r, 162., r.height() - 268.));
+        let mut list = child(ui, "keys", row(r, 126., r.height() - 232.));
         egui::ScrollArea::vertical().show(&mut list, |ui| {
-            for (p, d) in &self.devices {
-                let r = band(ui, 54.);
-                let name = d.name();
-                let res = click(ui, r, p, name);
-                if res.clicked() {
-                    chosen = Some(p.clone());
-                }
-                selected(ui, r, &res, self.current(p));
-                let (state, c) = d.state().caption();
-                let sym = if d.status["panel"] == true {
-                    Icon::Display
-                } else {
-                    Icon::Key
-                };
-                icon(
-                    ui,
-                    r.left_center() + vec2(26., 0.),
-                    sym,
-                    if d.state() == State::Waiting {
-                        AMBER
-                    } else {
-                        SUB
-                    },
-                );
-                let info = rest(r, 48.);
-                label(ui, row(info, 7., 20.), name, body(), INK);
-                let caption = if d.status.is_null() {
-                    state.to_string()
-                } else {
-                    format!("{state}  ·  {}", backend(&d.status))
-                };
-                badge(ui, row(info, 27., 20.), c, &caption);
-                res.on_hover_text(format!("{name}\n{}\n{caption}", p.display()));
-            }
+            self.key_list(ui);
             if self.report.is_some() {
                 let r = band(ui, 40.);
                 let res = click(ui, r, "report", "Recorded session");
@@ -274,9 +254,6 @@ impl Desktop {
                 ui.colored_label(BAD, &self.scan_error);
             }
         });
-        if let Some(p) = chosen {
-            self.select(p);
-        }
         let usb = inset(footer(r, 106.), 16.);
         line(ui, row(r, 0., r.height() - 106.));
         label(ui, row(usb, 9., 24.), "USB client", small(), SUB);
@@ -374,6 +351,14 @@ impl Desktop {
     }
 }
 impl eframe::App for Desktop {
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        if let Some(id) = self.selected_id()
+            && let Err(e) = library::root().and_then(|root| sidebar::remember(&root, id))
+        {
+            eprintln!("rsk-emu: could not remember selected device: {e}");
+        }
+    }
+
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.refresh(ctx);
         egui::CentralPanel::default()

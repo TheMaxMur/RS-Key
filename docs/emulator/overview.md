@@ -100,6 +100,16 @@ and returns to the starting state. Both actions interrupt USB.
 You can enter paths directly. On Linux, **Browse** uses Zenity or KDialog
 when installed. On macOS and Windows it opens a system file or folder picker.
 
+**Saved keys** includes stopped devices. Choose one to open its library
+entry without connecting it to USB. Selecting a running key opens its live
+workspace. Choose **Library → Related snapshots** to see just that key's
+snapshots, then **Show all** to return to the full list. **Temporary keys**
+shows disposable sessions separately.
+
+When you close the window with a saved key selected, the emulator remembers
+its ID in the local library. Reopening the window shows its library entry
+even after a rename. Reusing the name for another key does not select it.
+
 For a saved device, fill in a name and select **Keep in library after
 stopping** on the new key form. To try an existing registration, select
 the stopped device under **Library → Devices**, enter a snapshot name

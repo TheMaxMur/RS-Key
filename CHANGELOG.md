@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- List stopped and running saved keys separately from temporary keys in
+  the sidebar. Reopen the last saved selection without starting the key
+  and filter snapshots by their source device.
+
 - Show interrupted saved keys in the library and report the previous
   interruption on restart. A dead owner's address no longer prevents
   selecting the remaining live key or saving a recovery snapshot.

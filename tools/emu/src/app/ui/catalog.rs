@@ -7,7 +7,8 @@ use library::{Catalog, Kind, commands};
 pub(super) struct Browser {
     data: Value,
     tab: usize,
-    pub selected: String,
+    selected: String,
+    source: Option<String>,
     name: String,
     file: String,
     description: String,
@@ -18,6 +19,32 @@ pub(super) struct Browser {
     next: Option<Instant>,
 }
 impl Browser {
+    fn reset_selection(&mut self) {
+        self.selected.clear();
+        self.source = None;
+        self.confirm = false;
+        self.name.clear();
+        self.file.clear();
+        self.notice.clear();
+        self.next = None;
+    }
+    pub fn focus(&mut self, id: String) {
+        self.reset_selection();
+        self.tab = 0;
+        self.selected = id;
+    }
+    pub fn selected_device(&self) -> Option<&str> {
+        if self.tab == 0 && library::object_id(&self.selected) {
+            Some(&self.selected)
+        } else {
+            self.source.as_deref()
+        }
+    }
+    fn related(&mut self, id: String) {
+        self.reset_selection();
+        self.tab = 1;
+        self.source = Some(id);
+    }
     pub fn show(&mut self, ui: &mut Ui) -> Option<PathBuf> {
         let mut opened = None;
         if let Some(result) = Job::take(&mut self.job) {
@@ -38,19 +65,15 @@ impl Browser {
             }
         }
         let mut job: Option<Box<dyn FnOnce() -> Result<Value> + Send>> = None;
+        ui.spacing_mut().item_spacing.y = 8.;
         ui.heading("Library");
         if self.job.is_some() {
             ui.disable();
         }
-        ui.add_space(10.);
         ui.horizontal(|ui| {
             for (i, title) in ["Devices", "Snapshots", "Profiles"].iter().enumerate() {
                 if ui.selectable_value(&mut self.tab, i, *title).changed() {
-                    self.selected.clear();
-                    self.confirm = false;
-                    self.name.clear();
-                    self.file.clear();
-                    self.notice.clear();
+                    self.reset_selection();
                 }
             }
             if ui.button("Refresh").clicked() {
@@ -59,10 +82,27 @@ impl Browser {
         });
         ui.separator();
         let kind = [Kind::Device, Kind::Snapshot, Kind::Profile][self.tab];
+        if let Some(source) = self.source.clone() {
+            ui.horizontal(|ui| {
+                let name = self.data[0]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|r| r["id"] == source)
+                    .and_then(|r| r["name"].as_str())
+                    .unwrap_or(&source);
+                ui.label(format!("Snapshots of {name}"));
+                if ui.button("Show all").clicked() {
+                    self.reset_selection();
+                }
+            });
+        }
         let rows = self.data[self.tab]
             .as_array()
-            .map(Vec::as_slice)
-            .unwrap_or_default();
+            .into_iter()
+            .flatten()
+            .filter(|v| self.source.as_ref().is_none_or(|id| v["source_id"] == *id))
+            .collect::<Vec<_>>();
         egui::ScrollArea::vertical()
             .id_salt("library list")
             .max_height(ui.available_height() * 0.43)
@@ -75,7 +115,7 @@ impl Browser {
                     .spacing([20., 10.])
                     .striped(true)
                     .show(ui, |ui| {
-                        for v in rows {
+                        for v in &rows {
                             let name = v["name"].as_str().unwrap_or_default();
                             let selected = self.selected == name || v["id"] == self.selected;
                             if ui.selectable_label(selected, name).clicked() {
@@ -85,14 +125,8 @@ impl Browser {
                             }
                             ui.label(if v["process"] == true {
                                 session::State::from_status(v).caption().0
-                            } else if v["reserved"] == true {
-                                "In use"
-                            } else if v["unavailable"] == true {
-                                "Unavailable"
-                            } else if v["interrupted"] == true {
-                                "Interrupted"
                             } else if self.tab == 0 {
-                                "Stopped"
+                                sidebar::idle(v).0
                             } else {
                                 "Saved"
                             });
@@ -104,12 +138,14 @@ impl Browser {
             });
         ui.separator();
         let entry = rows
-            .iter()
+            .into_iter()
             .find(|r| r["name"] == self.selected || r["id"] == self.selected)
             .cloned();
         if let Some(row) = &entry {
-            ui.strong(row["name"].as_str().unwrap_or_default());
-            ui.monospace(row["id"].as_str().unwrap_or("Temporary instance"));
+            ui.horizontal_wrapped(|ui| {
+                ui.strong(row["name"].as_str().unwrap_or_default());
+                ui.monospace(row["id"].as_str().unwrap_or("Temporary instance"));
+            });
             if row["unavailable"] == true {
                 ui.colored_label(AMBER, "Check the device directory and access permissions.");
             }
@@ -131,9 +167,9 @@ impl Browser {
                         self.description = saved.into();
                     }
                     ui.horizontal_wrapped(|ui| {
-                        ui.label("Description");
+                        editor::column(ui, 52., egui::Label::new("Note"));
                         ui.add(
-                            egui::TextEdit::singleline(&mut self.description)
+                            editor::input(&mut self.description, 360.)
                                 .hint_text("Optional note, no secrets"),
                         );
                         if ui
@@ -155,6 +191,12 @@ impl Browser {
             ui.horizontal_wrapped(|ui| {
                 let mut key = defaults();
                 let id = row["id"].as_str().unwrap_or_default().to_owned();
+                if kind == Kind::Device
+                    && !id.is_empty()
+                    && ui.button("Related snapshots").clicked()
+                {
+                    self.related(id.clone());
+                }
                 if let Some(control) = row["control"].as_str() {
                     if ui.button("Open").clicked() {
                         opened = Some(PathBuf::from(control))
@@ -178,15 +220,15 @@ impl Browser {
                     }
                 }
             });
+            if self.tab != 0 && kind == Kind::Device {
+                return None;
+            }
+            ui.separator();
         }
-        ui.add_space(10.);
         ui.horizontal_wrapped(|ui| {
-            ui.label("Name");
+            editor::column(ui, 52., egui::Label::new("Name"));
             if ui
-                .add(
-                    egui::TextEdit::singleline(&mut self.name)
-                        .hint_text("New name or target device"),
-                )
+                .add(editor::input(&mut self.name, 360.).hint_text("New name or target device"))
                 .changed()
             {
                 self.confirm = false;
@@ -221,12 +263,11 @@ impl Browser {
             }
         });
         ui.horizontal_wrapped(|ui| {
-            ui.label("File");
+            editor::column(ui, 52., egui::Label::new("File"));
             if ui
                 .add(
-                    egui::TextEdit::singleline(&mut self.file)
-                        .hint_text("Private .rsk archive or profile .toml")
-                        .desired_width(330.),
+                    editor::input(&mut self.file, 360.)
+                        .hint_text("Private .rsk archive or profile .toml"),
                 )
                 .changed()
             {
