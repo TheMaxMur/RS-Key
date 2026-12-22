@@ -3,6 +3,8 @@
 
 use super::*;
 use plist::{Dictionary, Value as Plist};
+use std::io::{Read, Write};
+use std::os::unix::process::CommandExt;
 use std::process::Child;
 
 fn program() -> PathBuf {
@@ -53,35 +55,86 @@ fn registry() -> Result<Vec<Dictionary>> {
     }
     bail!("IORegistry unavailable")
 }
+// MacUSBIP stays alive after the exporter disappears. Keep it a direct
+// child of a guard whose stdin reaches EOF even if the owner takes SIGKILL.
+pub(crate) fn guard_import(port: u16) -> Result<()> {
+    use rustix::process::{Pid, Signal, kill_process};
+    use std::sync::mpsc;
+
+    let (closed, owner) = mpsc::channel();
+    std::thread::Builder::new().spawn(move || {
+        let _ = closed.send(std::io::stdin().read(&mut [0]));
+    })?;
+    let mut child = Command::new(program())
+        .args([
+            "--usbip-cli",
+            "attach",
+            &format!("127.0.0.1:{port}"),
+            "rsk-emu",
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let announced = writeln!(std::io::stdout(), "{}", child.id());
+    if announced.is_ok() {
+        while let Err(mpsc::RecvTimeoutError::Timeout) =
+            owner.recv_timeout(Duration::from_millis(200))
+        {
+            if child.try_wait()?.is_some() {
+                bail!("MacUSBIP stopped, check USB permissions")
+            }
+        }
+    }
+    // An unreaped child owns its PID. Never signal a PID read from disk.
+    if child.try_wait()?.is_none() {
+        let signal = kill_process(Pid::from_child(&child), Signal::INT);
+        let end = Instant::now() + Duration::from_secs(6);
+        while child.try_wait()?.is_none() {
+            if signal.is_err() || Instant::now() >= end {
+                child.kill()?;
+                child.wait()?;
+                bail!("MacUSBIP did not exit on detach")
+            }
+            sleep(Duration::from_millis(50));
+        }
+    }
+    Ok(announced?)
+}
+
 pub struct Link {
-    client: Option<Child>,
+    guard: Option<Child>,
+    importer: u32,
     entry: Option<u64>,
 }
 impl Link {
     pub fn connect(port: u16, _: &NewKey, _: &Usb) -> Result<Self> {
-        let client = Command::new(program())
-            .args([
-                "--usbip-cli",
-                "attach",
-                &format!("127.0.0.1:{port}"),
-                "rsk-emu",
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
+        let mut guard = Command::new(std::env::current_exe()?)
+            .arg("__mac-import")
+            .arg(port.to_string())
+            .process_group(0)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
             .spawn()?;
+        let mut pid = String::new();
+        let pipe = guard.stdout.take().context("missing MacUSBIP guard pipe")?;
+        if BufReader::new(pipe).read_line(&mut pid).is_err() || pid.is_empty() {
+            guard.wait()?;
+            bail!("MacUSBIP failed to start")
+        }
         Ok(Self {
-            client: Some(client),
+            guard: Some(guard),
+            importer: pid.trim().parse()?,
             entry: None,
         })
     }
     pub fn find(&mut self, usb: &Usb, pcsc: bool) -> Result<Option<Ports>> {
-        let client = self.client.as_mut().context("MacUSBIP detached")?;
+        let guard = self.guard.as_mut().context("MacUSBIP detached")?;
         ensure!(
-            client.try_wait()?.is_none(),
+            guard.try_wait()?.is_none(),
             "MacUSBIP stopped, check USB permissions"
         );
-        let pid = format!("pid {},", client.id());
+        let pid = format!("pid {},", self.importer);
         let mut result = None;
         for controller in registry()? {
             if !string(&controller, "IOUserClientCreator").is_some_and(|s| s.starts_with(&pid)) {
@@ -141,21 +194,9 @@ impl Link {
         Ok(result)
     }
     pub fn close(&mut self) -> Result<()> {
-        if let Some(mut child) = self.client.take() {
-            if child.try_wait()?.is_none() {
-                Command::new("/bin/kill")
-                    .args(["-INT", &child.id().to_string()])
-                    .status()?;
-                let end = Instant::now() + Duration::from_secs(6);
-                while child.try_wait()?.is_none() {
-                    if Instant::now() > end {
-                        child.kill()?;
-                        child.wait()?;
-                        bail!("MacUSBIP did not exit on detach")
-                    }
-                    sleep(Duration::from_millis(50))
-                }
-            }
+        if let Some(mut guard) = self.guard.take() {
+            // wait closes the pipe before waiting for the guard to reap its child.
+            let status = guard.wait()?;
             if let Some(id) = self.entry.take() {
                 let end = Instant::now() + Duration::from_secs(8);
                 while registry()?.iter().any(|owner| {
@@ -168,6 +209,7 @@ impl Link {
                     sleep(Duration::from_millis(50))
                 }
             }
+            ensure!(status.success(), "MacUSBIP guard failed: {status}");
         }
         Ok(())
     }

@@ -18,7 +18,7 @@
 
 use std::cell::RefCell;
 use std::fs;
-use std::io;
+use std::io::{self, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -80,18 +80,22 @@ impl FlashFile {
         // `OnceOnly` refused it and turned PIV RESET into a memory failure; the
         // `power_cut` fuzz target reached the same conclusion first.
         let mut flash = Mock::new(WriteCountCheck::Twice, power_cut_after, true);
-        if let Some(p) = &path
-            && p.exists()
-        {
-            let raw = fs::read(p)?;
-            let want = MAGIC.len() + flash.as_bytes().len();
-            if raw.len() != want || &raw[..MAGIC.len()] != MAGIC {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "not an rsk-emu flash image of this geometry",
-                ));
+        if let Some(p) = &path {
+            if p.try_exists()? {
+                let raw = fs::read(p)?;
+                let want = MAGIC.len() + flash.as_bytes().len();
+                if raw.len() != want || !raw.starts_with(MAGIC) {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "not an rsk-emu flash image of this geometry",
+                    ));
+                }
+                flash.as_bytes_mut().copy_from_slice(&raw[MAGIC.len()..]);
+            } else {
+                let mut file = fs::File::create_new(p)?;
+                file.write_all(MAGIC)?;
+                file.write_all(flash.as_bytes())?;
             }
-            flash.as_bytes_mut().copy_from_slice(&raw[MAGIC.len()..]);
         }
         Ok(Self {
             flash: Rc::new(RefCell::new(flash)),
@@ -99,15 +103,27 @@ impl FlashFile {
         })
     }
 
-    fn persist(&self) {
-        let Some(p) = &self.path else { return };
+    // EOF on the owner's pipe can stop this worker during any write. Never
+    // truncate a mounted chip or rewrite sectors outside this NOR operation.
+    fn persist(&self, offset: u32, len: usize) -> Result<(), MockFlashError> {
+        let Some(p) = &self.path else { return Ok(()) };
         let flash = self.flash.borrow();
-        let mut out = Vec::with_capacity(MAGIC.len() + flash.as_bytes().len());
-        out.extend_from_slice(MAGIC);
-        out.extend_from_slice(flash.as_bytes());
-        if let Err(e) = fs::write(p.as_path(), &out) {
-            eprintln!("emu: cannot write the flash image {}: {e}", p.display());
-        }
+        let bytes = flash
+            .as_bytes()
+            .get(offset as usize..)
+            .and_then(|b| b.get(..len))
+            .ok_or(MockFlashError::OutOfBounds)?;
+        fs::File::options()
+            .write(true)
+            .open(p.as_path())
+            .and_then(|mut file| {
+                file.seek(SeekFrom::Start(MAGIC.len() as u64 + u64::from(offset)))?;
+                file.write_all(bytes)
+            })
+            .map_err(|e| {
+                eprintln!("emu: cannot write the flash image {}: {e}", p.display());
+                MockFlashError::NotWritable(offset)
+            })
     }
 }
 
@@ -130,14 +146,14 @@ impl NorFlash for FlashFile {
     const ERASE_SIZE: usize = <Mock as NorFlash>::ERASE_SIZE;
     async fn erase(&mut self, from: u32, to: u32) -> Result<(), Self::Error> {
         let r = block_on(self.flash.borrow_mut().erase(from, to));
-        self.persist();
+        self.persist(from, (to - from) as usize)?;
         r
     }
     async fn write(&mut self, offset: u32, bytes: &[u8]) -> Result<(), Self::Error> {
         let r = block_on(self.flash.borrow_mut().write(offset, bytes));
         // Persist even on the failure path: a torn write leaves bytes behind, and
         // the whole point of the image is that the next mount sees them.
-        self.persist();
+        self.persist(offset, bytes.len())?;
         r
     }
 }

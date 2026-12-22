@@ -6,6 +6,32 @@ use rsk_fs::Storage;
 use rsk_fs::storage::StorageState;
 
 #[test]
+fn torn_program_preserves_the_rest_of_the_mounted_image() {
+    use std::io::{Seek, SeekFrom, Write};
+    #[repr(align(4))]
+    struct Word([u8; WORD]);
+    let path = std::env::temp_dir().join(format!("rsk-program-{}.store", std::process::id()));
+    let mut file = fs::File::create_new(&path).unwrap();
+    file.write_all(MAGIC).unwrap();
+    file.write_all(&vec![0xff; PAGES * WORD * PAGE_WORDS])
+        .unwrap();
+    let mut flash = FlashFile::open(Some(path.clone()), Some(2)).unwrap();
+    // A canary outside the programmed range detects a whole-image rewrite.
+    file.seek(SeekFrom::End(-1)).unwrap();
+    file.write_all(&[0x5a]).unwrap();
+    let word = Word([0; WORD]);
+    assert!(matches!(
+        block_on(flash.write(SECTOR, &word.0)),
+        Err(MockFlashError::EarlyShutoff(..))
+    ));
+    let saved = fs::read(&path).unwrap();
+    fs::remove_file(path).unwrap();
+    let at = MAGIC.len() + SECTOR as usize;
+    assert_eq!(&saved[at..at + WORD], &[0, 0, 0xff, 0xff]);
+    assert_eq!(saved.last(), Some(&0x5a));
+}
+
+#[test]
 fn existing_legacy_image_migrates_on_open_and_keeps_its_geometry_and_values() {
     let path = std::env::temp_dir().join(format!("rsk-auto-legacy-{}.store", std::process::id()));
     assert!(!path.exists());

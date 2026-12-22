@@ -4,6 +4,24 @@
 use super::*;
 
 #[test]
+fn pnp_recovery_waits_only_for_a_confirmed_removal() {
+    let until = || Instant::now() + Duration::from_secs(3);
+    let mut samples = [true, false].into_iter();
+    wait_for_pnp(until(), || Ok(samples.next().unwrap())).unwrap();
+    assert_eq!(samples.len(), 0);
+    assert!(wait_for_pnp(until(), || bail!("PnP unavailable")).is_err());
+    assert!(wait_for_pnp(Instant::now(), || panic!("expired")).is_err());
+    let end = Instant::now() + Duration::from_millis(10);
+    assert!(
+        wait_for_pnp(end, || {
+            sleep(Duration::from_millis(15));
+            Ok(false)
+        })
+        .is_err()
+    );
+}
+
+#[test]
 fn linux_inventory_uses_the_importing_account() {
     for action in ["port", "attach", "detach"] {
         let user = linux_command(false, 3210, &[action]);

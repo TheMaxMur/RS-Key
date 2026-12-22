@@ -35,14 +35,24 @@ After an unexpected exit, look for **Interrupted** in **Library** or
 shutting down. Check its last recording for `complete: false`. Save a
 copy before you try another operation on the key.
 
+When the owner dies, the worker and its USB connection shut down. On
+macOS a helper stops the MacUSBIP client it started for this key. Other
+keys stay attached. On Windows, restarting an interrupted key waits for
+the previous device to disappear from Plug and Play within the startup
+timeout. If that times out, check for another key with the same USB
+identity. The emulator never detaches a device by serial number alone.
+
 ```sh
 rsk-emu snapshot create personal after-crash
 rsk-emu start personal
 ```
 
+The key keeps its device ID. Reconnect clients with the new session ID.
 The new session reports `interrupted` and emits
-`previous-session-interrupted`. A clean stop clears the warning. A
-snapshot preserves the current bytes, including any interrupted changes.
+`previous-session-interrupted`. A clean stop clears the warning. Native
+flash updates only the programmed or erased range. If a request lost its
+reply, check whether it took effect before repeating it. A snapshot
+preserves the current bytes, including any interrupted changes.
 Use an earlier known-good snapshot if the state needs repair.
 **In use** means a process still holds the device lock without a visible
 control endpoint. Wait for startup or use the owner's private control path.

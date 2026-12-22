@@ -228,6 +228,10 @@ impl Owner {
             .series
             .as_ref()
             .map_or_else(|| self.deadline(), |s| self.deadline().min(s.deadline));
+        #[cfg(windows)]
+        if self.interrupted && self.attachment == 0 {
+            host::wait_for_removal(&self.options, &self.build.usb, deadline)?;
+        }
         self.host = Some(
             match host::Host::connect(&self.options, &self.build.usb, port, deadline) {
                 Ok(host) => host,

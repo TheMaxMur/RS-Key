@@ -38,6 +38,26 @@ pub fn available() -> Result<()> {
     );
     Ok(())
 }
+#[cfg(windows)]
+fn identity(args: &NewKey, usb: &Usb) -> String {
+    let (vid, pid) = usb.ids();
+    let serial = usb
+        .serial
+        .as_deref()
+        .unwrap_or(if args.backend == Backend::Native {
+            "rs-key-emu"
+        } else {
+            "rs-key-0001"
+        });
+    format!(r"USB\VID_{vid:04X}&PID_{pid:04X}\{}", serial.to_uppercase())
+}
+
+#[cfg(windows)]
+pub(crate) fn wait_for_removal(args: &NewKey, usb: &Usb, until: Instant) -> Result<()> {
+    let root = identity(args, usb);
+    wait_for_pnp(until, || Link::present(&root))
+}
+
 #[cfg_attr(windows, derive(Clone))]
 pub struct Link {
     port: u16,
@@ -110,23 +130,13 @@ impl Link {
         }
         #[cfg(windows)]
         {
-            let (vid, pid) = _usb.ids();
-            let serial = _usb
-                .serial
-                .as_deref()
-                .unwrap_or(if args.backend == Backend::Native {
-                    "rs-key-emu"
-                } else {
-                    "rs-key-0001"
-                });
-            let root = format!(r"USB\VID_{vid:04X}&PID_{pid:04X}\{}", serial.to_uppercase());
             let mut link = Self {
                 port,
                 local: None,
-                root,
+                root: identity(args, _usb),
             };
             ensure!(
-                !link.nodes()?.iter().any(|row| row["id"] == link.root),
+                !Self::present(&link.root)?,
                 "device identity already present"
             );
             let reply = link.run(&[
@@ -149,7 +159,11 @@ impl Link {
         }
     }
     #[cfg(windows)]
-    fn nodes(&self) -> Result<Vec<Value>> {
+    fn present(root: &str) -> Result<bool> {
+        Ok(Self::nodes()?.iter().any(|row| row["id"] == root))
+    }
+    #[cfg(windows)]
+    fn nodes() -> Result<Vec<Value>> {
         let script = r#"$ErrorActionPreference='Stop'
 Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -match 'VID_[0-9A-F]{4}&PID_' } | ForEach-Object {
   $parent=(Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName DEVPKEY_Device_Parent).Data
@@ -234,7 +248,7 @@ Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -match 'VID_[0-9A-F]{4
         }
         #[cfg(windows)]
         {
-            let nodes = self.nodes()?;
+            let nodes = Self::nodes()?;
             if !nodes
                 .iter()
                 .any(|r| r["id"] == self.root && r["ready"] == true)

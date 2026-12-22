@@ -434,6 +434,47 @@ fn a_named_owner_can_restart_after_a_crash_without_stealing_a_live_name() {
     );
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn owner_loss_interrupts_the_importer_during_attachment() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::time::{Duration, Instant};
+
+    let app = Labless::new();
+    let helper = app.0.path().join("importer");
+    fs::write(
+        &helper,
+        r#"#!/bin/sh
+trap 'touch detached; exit 0' INT
+touch attaching
+for i in 1 2 3 4 5 6 7 8; do sleep 1; done
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&helper, fs::Permissions::from_mode(0o700)).unwrap();
+    let mut child = app
+        .command()
+        .env("RSK_EMU_MACUSBIP", helper)
+        .args(["serve", "--name", "one"])
+        .spawn()
+        .unwrap();
+    let observed = |name: &str| {
+        let until = Instant::now() + Duration::from_secs(5);
+        while !app.0.path().join(name).exists() {
+            if Instant::now() >= until {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        true
+    };
+    let attaching = observed("attaching");
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert!(attaching, "importer never started");
+    assert!(observed("detached"), "importer outlived its owner");
+}
+
 #[test]
 fn interrupted_saved_owner_is_visible_until_a_clean_shutdown() {
     use std::io::{BufRead, BufReader, Read};

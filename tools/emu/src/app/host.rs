@@ -9,10 +9,14 @@ use std::thread::sleep;
 mod mac;
 #[cfg(target_os = "macos")]
 use mac as os;
+#[cfg(target_os = "macos")]
+pub(super) use mac::guard_import;
 #[cfg(any(target_os = "linux", windows))]
 mod vhci;
 #[cfg(any(target_os = "linux", windows))]
 use vhci as os;
+#[cfg(windows)]
+pub(super) use vhci::wait_for_removal;
 
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Ports {
@@ -84,6 +88,24 @@ fn linux_output(
         }
     }
     Ok(out)
+}
+
+// USB/IP can forget the port before Windows removes its PnP tree. Wait
+// before taking the reader baseline. A matching serial never proves ownership.
+#[cfg(any(windows, test))]
+fn wait_for_pnp(until: Instant, mut present: impl FnMut() -> Result<bool>) -> Result<()> {
+    while Instant::now() < until {
+        let busy = present()?;
+        let remaining = until.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            break;
+        }
+        if !busy {
+            return Ok(());
+        }
+        sleep(remaining.min(Duration::from_millis(250)));
+    }
+    bail!("timeout: waiting for Windows to remove the previous USB device")
 }
 
 fn readers() -> Result<Vec<std::ffi::CString>> {

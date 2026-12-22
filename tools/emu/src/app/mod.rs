@@ -71,6 +71,9 @@ enum Cmd {
     Start(NewKey),
     /// Keep a key in the foreground.
     Serve(NewKey),
+    #[cfg(target_os = "macos")]
+    #[command(hide = true, name = "__mac-import")]
+    MacImport { port: u16 },
     /// List running instances and saved devices in the selected library.
     List,
     /// Check run readiness or the build toolchain without fetching or installing anything.
@@ -766,6 +769,8 @@ pub fn launch() -> Result<()> {
         Some(Cmd::Prepare { key, destination }) => control::prepare(key, &destination)?,
         Some(Cmd::Start(key)) => start(&key)?,
         Some(Cmd::Serve(key)) => return control::serve(key),
+        #[cfg(target_os = "macos")]
+        Some(Cmd::MacImport { port }) => return host::guard_import(port),
         Some(Cmd::Device(cmd)) => {
             let (op, a) = cmd.parts();
             action(op, a)?
