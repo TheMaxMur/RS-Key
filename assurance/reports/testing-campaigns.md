@@ -3269,9 +3269,10 @@ read the shuffled digits from captured frames and retained the USB replies,
 sampled stack bounds and planted-PIN residue controls.
 
 The initial image runs used a local fix for narrow PIO TX FIFO writes in picoem.
-The repeat used the published `rsk-seam` revision (`315bc027`), a locked Cargo
-build and a freshly built 16 MiB display ELF. All seven headless scenario groups
-passed, including timeout, slide and lift, and cancellation on another channel.
+The repeat used [picoem at `315bc027`](https://github.com/TheMaxMur/picoem/commit/315bc027318c60bb2dad335c7bce6cd9b15b6afe),
+a locked Cargo build and a freshly built 16 MiB display ELF. All seven headless
+scenario groups passed, including timeout, slide and lift, and cancellation on
+another channel.
 The SDL window path was also exercised on the same ELF with synthetic events
 queued in SDL2 using its dummy video driver. Mouse clicks denied and approved
 registration, CTAPHID CANCEL ended the prompt, and a short mouse hold left

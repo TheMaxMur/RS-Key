@@ -99,12 +99,13 @@ For single-test commands and emulator options, see the
 
 ### picoem model tests
 
-The picoem fork supplies the RP2350 model for the image backend.
-`tools/emu/Cargo.toml` pins its revision.
+The [picoem fork](https://github.com/TheMaxMur/picoem) supplies the RP2350
+model for the image backend. `tools/emu/Cargo.toml` pins a commit from
+`main`. Nix reads the same revision and verifies the source hash in
+`nix/emulator.nix`.
 `check.sh` runs rustfmt, Clippy and the library tests for `rp2350-emu` and
 `picoem-common` at that revision. These tests check the model itself,
 including instruction execution, interrupts and peripheral behavior.
-[picoem fork](https://github.com/TheMaxMur/picoem)
 
 ### The image itself — `--image`
 

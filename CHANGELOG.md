@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Update the picoem backend to reduce the cost of memory access checks
+  and DMA transfers when running display firmware.
+
 - Release the matching SDK breakpoint when cancellation arrives before
   the pause reply, including on Windows named pipes.
 
