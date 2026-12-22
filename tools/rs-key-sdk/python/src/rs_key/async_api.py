@@ -114,12 +114,15 @@ class Device:
         scope = self.impl.control()
         try:
             await _call(scope.__enter__)
-        except asyncio.CancelledError:
-            await _call(scope.__exit__, None, None, None)
+        except asyncio.CancelledError as exc:
+            await _call(scope.__exit__, type(exc), exc, exc.__traceback__)
             raise
         try:
             yield self
-        finally:
+        except BaseException as exc:
+            await _call(scope.__exit__, type(exc), exc, exc.__traceback__)
+            raise
+        else:
             await _call(scope.__exit__, None, None, None)
 
     def pin(self, purpose: str) -> Locator:

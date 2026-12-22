@@ -39,6 +39,8 @@ export interface Status {
   control?: string
   paused?: boolean
   fault?: boolean
+  interrupted?: boolean
+  touch_pending?: boolean
   device_id?: string | null
   panel?: boolean
 }

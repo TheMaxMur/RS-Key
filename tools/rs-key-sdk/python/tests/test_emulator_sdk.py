@@ -179,3 +179,30 @@ def test_card_only_key_is_ready_without_hid(monkeypatch, tmp_path):
     row.update(interfaces=[], ready=False, reader=None)
     with pytest.raises(DeviceError, match="ready"):
         key.wait("ready", timeout=1)
+
+
+@pytest.mark.parametrize("cancel", [True, False])
+def test_control_exit_does_not_replace_failure_after_manual_takeover(tmp_path, monkeypatch, cancel):
+    import asyncio
+
+    key = async_api.Device(tmp_path / "key")
+    calls = []
+
+    def request(action, **fields):
+        calls.append(action)
+        if action == "claim":
+            return {"lease": "first"}
+        assert action == "yield" and fields == {"lease": "first"}
+        raise DeviceError("stale", "controller changed")
+
+    monkeypatch.setattr(key.impl, "request", request)
+
+    async def scenario():
+        async with key.control():
+            if cancel:
+                raise asyncio.CancelledError
+            raise ValueError("first failure")
+
+    with pytest.raises(asyncio.CancelledError if cancel else ValueError):
+        asyncio.run(scenario())
+    assert calls == ["claim", "yield"]

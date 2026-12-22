@@ -299,6 +299,13 @@ control block. Open the key in the desktop and choose **Resume**, or run
 The firmware clock keeps running. A different session, USB attachment or
 request invalidates the paused step. Interactive pauses are disabled in CI.
 
+Read `interrupted` on the saved key's status to check for an unclean
+previous shutdown. On a display key, check `touch_pending` before starting
+a separate tap. Both values are available through synchronous Python,
+asyncio and TypeScript. Taking control ends the previous hold. A revoked
+scope reports `stale` on exit unless the operation already failed or was
+cancelled, in which case the original error propagates.
+
 ## Restore a baseline and keep the evidence
 
 Set up a profile once with `rsk-emu prepare seed --profile pin.toml`.

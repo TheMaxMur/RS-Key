@@ -25,6 +25,7 @@ def check(contract, backend, board, panel):
         with saved.start(export_only=True) as key:
             row = key.status()
             assert row.device_id == saved.id and not row.fault
+            assert not row.interrupted and not row.touch_pending
             assert row.capabilities.backend == backend and row.panel == panel
             if panel:
                 assert len(key.frame()) == contract["frame_bytes"]
@@ -46,6 +47,13 @@ def check(contract, backend, board, panel):
                             raise AssertionError("concurrent controller admitted")
                     except DeviceError as error:
                         assert error.code == contract["second_controller"]
+                try:
+                    with key.control():
+                        observer.take_control()
+                except DeviceError as error:
+                    assert error.code == contract["revoked_controller"]
+                else:
+                    raise AssertionError("manual takeover went unnoticed")
                 assert observer.status().controller is None
             assert key.status().session == row.session
         assert saved.restore("registered", confirm=True)["backup"]["name"]
@@ -72,6 +80,7 @@ async def check_async(contract, backend, board, panel):
         async with saved.start(export_only=True) as key:
             row = await key.status()
             assert row.device_id == saved.id and not row.fault
+            assert not row.interrupted and not row.touch_pending
             assert row.capabilities.backend == backend and row.panel == panel
             if panel:
                 assert len(await key.frame()) == contract["frame_bytes"]
@@ -92,6 +101,13 @@ async def check_async(contract, backend, board, panel):
                             raise AssertionError("concurrent controller admitted")
                     except DeviceError as error:
                         assert error.code == contract["second_controller"]
+                try:
+                    async with key.control():
+                        await observer.take_control()
+                except DeviceError as error:
+                    assert error.code == contract["revoked_controller"]
+                else:
+                    raise AssertionError("manual takeover went unnoticed")
                 assert (await observer.status()).controller is None
             assert (await key.status()).session == row.session
         assert (await saved.restore("registered", confirm=True))["backup"]["name"]

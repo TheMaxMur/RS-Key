@@ -8,5 +8,6 @@
   ],
   "frame_bytes": 153600,
   "observer_stop_recording": "state",
-  "second_controller": "busy"
+  "second_controller": "busy",
+  "revoked_controller": "stale"
 }

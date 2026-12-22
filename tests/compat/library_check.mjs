@@ -25,6 +25,8 @@ for (const {backend, board, panel} of contract.variants) {
       const row = await owner.device.status()
       session = row.session
       assert.equal(row.device_id, saved.id)
+      assert.equal(row.interrupted, false)
+      assert.equal(row.touch_pending, false)
       assert.equal(row.fault, false)
       assert.equal(row.backend, backend)
       assert.equal(row.panel, panel)
@@ -40,6 +42,8 @@ for (const {backend, board, panel} of contract.variants) {
           assert.equal((await observer.device.status()).controller, "node")
           await assert.rejects(observer.device.control(async () => {}), {code: contract.second_controller})
         })
+        await assert.rejects(owner.device.control(() => observer.device.takeControl()),
+          {code: contract.revoked_controller})
         assert.equal((await observer.device.status()).controller, null)
       } finally { await observer.close() }
       assert.equal((await owner.device.status()).session, session)

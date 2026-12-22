@@ -106,6 +106,8 @@ class Status:
     paused: bool = False
     fault: bool = False
     device_id: str | None = None
+    interrupted: bool = False
+    touch_pending: bool = False
 
     def _require_interface(self, name: str) -> None:
         if self.interfaces is None:
@@ -232,7 +234,8 @@ class Device:
                       data.get("button"), data.get("keyboard", False), data.get("otp_hid"), data.get("build"),
                       data.get("name"), data.get("ready", bool(data["hid"])), data.get("record"), data.get("export_port"),
                       data.get("panel", False), data.get("controller"), data.get("paused", False),
-                      data.get("fault", False), data.get("device_id"))
+                      data.get("fault", False), data.get("device_id"),
+                      data.get("interrupted", False), data.get("touch_pending", False))
 
     def capabilities(self) -> Capabilities:
         return self.status().capabilities
