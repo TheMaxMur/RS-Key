@@ -62,7 +62,10 @@ for (const {backend, board, panel} of contract.variants) {
       assert.equal(row.fault, false)
       assert.equal(row.backend, backend)
       assert.equal(row.panel, panel)
-      if (panel) assert.equal((await owner.device.frame()).length, contract.frame_bytes)
+      if (panel) {
+        await device.selection("onboarding").wait()
+        assert.equal((await device.frame()).length, contract.frame_bytes)
+      }
       const observer = await Emulator.attach({name: "persistent", home: library.options.home})
       try {
         assert.equal((await observer.device.status()).session, session)

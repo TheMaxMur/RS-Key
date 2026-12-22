@@ -130,6 +130,8 @@ def check(contract, backend, board, panel):
             assert not row.interrupted and not row.touch_pending
             assert row.capabilities.backend == backend and row.panel == panel
             if panel:
+                # The first prompt changes the request ID and invalidates a concurrent pause.
+                assert key.wait_for_prompt("selection").purpose == "onboarding"
                 assert len(key.frame()) == contract["frame_bytes"]
             with Emulator.attach(name="persistent", home=lib.home) as observer:
                 assert observer.status().session == row.session
@@ -190,6 +192,7 @@ async def check_async(contract, backend, board, panel):
             assert not row.interrupted and not row.touch_pending
             assert row.capabilities.backend == backend and row.panel == panel
             if panel:
+                assert (await key.wait_for_prompt("selection")).purpose == "onboarding"
                 assert len(await key.frame()) == contract["frame_bytes"]
             async with async_api.Emulator.attach(name="persistent", home=lib.home) as observer:
                 assert (await observer.status()).session == row.session
