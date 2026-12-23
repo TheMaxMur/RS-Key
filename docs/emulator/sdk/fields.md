@@ -1,20 +1,24 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
 
-
 # Options and records
 
-A CI job reports `listening=true` and `ready=false`. Did the key fail
-to start? For a USB/IP server waiting for an external client, those
-values describe a normal startup. For a test about to open a reader,
-they tell you to check the import first.
+A test reports `listening=true` and `ready=false`. On an export-only
+key this can be the expected result for the entire session. A local
+FIDO test needs a usable `hid` path. A test inside a VM must check
+the guest's device list.
+
+[Launch options](#choose-a-launch-option) · [Timeouts](#choose-a-time-budget) ·
+[Directory snapshots](#work-with-a-stopped-directory) · [Build probes](#build-before-starting-a-key) ·
+[Status](#read-a-status-record) · [Events and prompts](#pair-an-event-with-a-prompt) ·
+[Library results](#inspect-a-saved-object) · [Errors](#when-the-control-socket-disappears)
 
 ## Read the owner before opening a client
 
-These two programs use a fresh key without importing USB. Run either
-from a directory with the [Python](python.md) or [Node](node.md) package
-installed. The launcher must be on PATH. The printed session changes
-on each run. No host HID path is expected.
+Run either [complete example](operations.md#run-the-examples) without
+an importer. Both attach a second client to the same live session,
+close it, then check that the owner still responds. The session and
+port change on each run.
 
 ```python
 from rs_key import Emulator
@@ -26,13 +30,15 @@ with owner as key:
     assert s.hid is None
     caps = key.capabilities()
     assert caps.transport == "usbip"
-    print(s.session, s.attachment, caps.backend, s.export_port)
+    assert not s.ready and s.export_port
+    assert (s.build or {}).get("interfaces")
+    print(caps.backend, caps.transport, "listening", s.listening, "ready", s.ready)
     with Emulator.attach(owner.control) as observer:
         assert observer.status().session == s.session
     assert key.status().listening
 ```
 
-```js
+```ts
 import assert from "node:assert/strict"
 import { Emulator, deadline } from "@rs-key/sdk"
 
@@ -43,7 +49,10 @@ try {
   assert.ok(s.process && s.listening && !s.usb)
   assert.equal(s.hid, null)
   assert.equal(s.transport, "usbip")
-  console.log(s.session, s.attachment, s.backend, s.export_port)
+  assert.equal(s.ready, false)
+  assert.ok(s.export_port)
+  assert.ok(Array.isArray(s.build?.interfaces) && s.build.interfaces.length > 0)
+  console.log(s.backend, s.transport, "listening", s.listening, "ready", s.ready)
   const observer = await Emulator.attach(key.socket)
   try {
     assert.equal((await observer.device.status()).session, s.session)
@@ -56,6 +65,11 @@ try {
 }
 ```
 
+Expect `native usbip listening True ready False` in Python and
+`native usbip listening true ready false` in Node. The key has a USB
+configuration in `build.interfaces` even though its owner monitors no
+local paths in `interfaces`.
+
 Python stores `backend`, `transport` and `actions` on
 `s.capabilities`. Node puts them on `s`. In Node the **options** use
 camel case, while the **response** keeps fields such as `export_port`.
@@ -64,24 +78,40 @@ Require positive evidence before opening an interface.
 
 ## Choose a launch option
 
-Each row shows **one** choice. Paths are local to the launching
-process. Submit the choices together in `Emulator(...)` or in the
-object passed to `Emulator.start({...})`. Python asyncio accepts the
-same settings as sync Python. For Node types see
-[EmulatorOptions](typescript-api.md#emulatoroptions).
+Start with no options for a new temporary Native key, manual
+presence on a button board and local USB/IP import. Boolean flags
+default to false. Omit unused paths. Python accepts strings and
+`Path` objects for filesystem paths. TypeScript takes strings.
+Resolve relative paths from the launching process's working directory.
 
-| Python example | Node example | When to set it |
+Pass Python options to `Emulator(...)` in either client. For TypeScript
+pass an [EmulatorOptions](typescript-api.md#emulatoroptions) object to
+`Emulator.start`. Each row below shows a separate choice.
+
+### Executable and storage
+
+| Python example | TypeScript example | When to set it |
 | --- | --- | --- |
-| `launcher="/opt/bin/rsk-emu"` | `launcher: "/opt/bin/rsk-emu"` | Select a particular installation. A missing executable fails before the owner can answer |
-| `home=tmp` | `home: tmp` | Use a job-specific library. Pass it again on lookup and attach by name |
-| `control=path` | Owner chooses its path | Pick a fresh private endpoint. To **join** an owner use `Emulator.attach(path)` instead |
+| `launcher="/opt/bin/rsk-emu"` | `launcher: "/opt/bin/rsk-emu"` | Default `rsk-emu` on PATH. Select an executable, without flags or shell quoting |
+| `home=tmp` | `home: tmp` | Override `RSK_EMU_HOME` for this client. Use the same library for lookup and attach by name |
+| `control=path` | Owner chooses its path | Python only. Omit for a supervised temporary endpoint. Use `Emulator.attach(path)` to join an owner |
 | `device="alice"` | `device: "alice"` | Persist changes in a stopped library entry. A running entry has a writer already |
 | `snapshot="clean"` | `snapshot: "clean"` | Discard changes on close. Choose one of device and snapshot |
 | `store="disk"` | `store: "disk"` | Keep changes in a managed directory until you remove it |
 | `restore="seed"` | `restore: "seed"` | Start from a copy of a prepared directory. Leave the baseline intact |
+
+Use one storage mode at a time. A saved key or snapshot already
+specifies the board, firmware and identity. Use `profile` and `board`
+only when configuring a new key. For directory workflows, see
+[stopped stores](#work-with-a-stopped-directory).
+
+### Firmware and board
+
+| Python example | TypeScript example | What changes |
+| --- | --- | --- |
 | `backend="picoem"` | `backend: "picoem"` | Boot firmware on the emulated RP2350. Default `native` runs applets in a worker |
 | `board="display"` | `board: "display"` | Use the screen on a fresh key. The button board is `default`. A profile or restore supplies its own board |
-| `profile="key.toml"` | `profile: "key.toml"` | Provision initial values. Editing the file cannot change a running device |
+| `profile="key.toml"` | `profile: "key.toml"` | File or `@name` from the library. Implies the board. Editing it cannot change a running device |
 | `secrets="secrets.toml"` | `secrets: "secrets.toml"` | Supply a private TOML file alongside `profile` |
 | `features=["fido-conformance"]` | `features: ["fido-conformance"]` | Select Cargo features. Python also accepts a comma-separated string. Check the dependency closure |
 | `revision=commit` | `revision: commit` | Build from a trusted source revision. A tag can move |
@@ -89,12 +119,22 @@ same settings as sync Python. For Node types see
 | `build_id=chosen` | `buildId: chosen` | Pin a cached build. A missing entry cannot be selected by ID |
 | `offline=True` | `offline: true` | Refuse a network fetch. Supply the source and build dependencies locally |
 | `image=elf` | `image: elf` | Use a matching combined firmware ELF with Picoem. Omit source selectors |
+
+Use `"both"` only for `doctor` and `build`. A start needs one backend.
+Use a [profile](../profiles.md) to share a configuration. The SDK
+forwards choices to the launcher. A type-correct option can still
+conflict with its neighbors.
+
+### Input and transport
+
+| Python example | TypeScript example | What changes |
+| --- | --- | --- |
 | `auto=True` | `auto: true` | Approve presence automatically for this session. Omit in refusal tests |
-| `auto=True, auto_touch_ms=300` | `auto: true, autoTouchMs: 300` | Give the client time to observe pending presence before approval |
-| `free_button=True` | `freeButton: true` | Allow physical gestures outside a named request on a button key |
+| `auto=True, auto_touch_ms=300` | `auto: true, autoTouchMs: 300` | Delay from 0 ms after a pending request. Requires `auto`. The key can still time out |
+| `free_button=True` | `freeButton: true` | Enable gestures on a manual button key. Conflicts with `auto` |
 | `pcsc=True` | `pcsc: true` | Wait for local reader enumeration. Requires CCID and a local import |
 | `sudo_usbip=True` | `sudoUsbip: true` | Use the Linux import helper under sudo. Check privileges before starting an unattended job |
-| `export_only=True` | `exportOnly: true` | Start a USB/IP listener for a separate importer |
+| `export_only=True` | `exportOnly: true` | Serve a separate importer. Omit `pcsc` and `sudo_usbip` for either external transport |
 | `usbredir=socket_path` | `usbredir: socketPath` | Let a VM connect through a private socket. Choose one transport |
 | `timeout=60` | `timeoutSeconds: 60` | Allow 60 seconds for startup. Individual observations have their own deadline |
 | `record=folder` | `record: folder` | Create a recording under a private root. Wait for finalization before collecting it |
@@ -104,6 +144,30 @@ all fail before a useful USB conversation. Check [build selection](../builds.md)
 [profile inputs](../profiles.md) and [host prerequisites](../troubleshooting.md)
 in that order. Avoid retrying a provisioning command on a half-written
 directory. Inspect the error and keep the original copy.
+
+### Choose a time budget
+
+| Operation | Python | TypeScript |
+| --- | --- | --- |
+| Startup and preparation | `timeout=420` seconds on either backend | Omit `timeoutSeconds` for the launcher's 90 s Native or 420 s Picoem. Both clients accept whole seconds from 1 to 3600 |
+| Ready, prompts, locators, one-shot events, assertions | `timeout=180` seconds | `timeout: 180_000` ms for observations. Assertions belong to your test framework |
+| Pause | `timeout=300` seconds | `timeout: 180_000` ms |
+| Event page | `events(..., timeout=0)` returns immediately. Accepts 0–30 seconds | `events(from, options)` polls in 0.1 s pages. `options.timeout` bounds the iterator in ms |
+| Scheduled action | `delay=0` seconds | `delay: 0` ms |
+| Button click | `duration=120, interval=160` ms | `duration: 120, interval: 160` ms |
+| USB series | `cycle(1, interval_ms=0, timeout=3600)` | `cycle(1, undefined, 0, 3600)`. In both, interval in ms, total in seconds |
+
+For a launch command the Python subprocess timeout is `timeout + 60`
+seconds. Node gives the child `max(420, timeoutSeconds) + 60` seconds
+with a minimum of 480. That extra time allows the process to finish
+after the device budget expires.
+
+These budgets apply to different layers. The owner accepts a series
+lasting up to 86,400 seconds. A single Python control exchange has a
+420 s limit and Node sets a 420 s socket inactivity timeout. For long
+jobs run shorter batches and check the owner before restarting an
+interrupted series. A client timeout cannot cancel an accepted input.
+[Cancellation and claims](input.md#set-the-right-deadline)
 
 ## Work with a stopped directory
 
@@ -133,7 +197,7 @@ with TemporaryDirectory() as tmp:
         assert fork.status().listening
 ```
 
-```js
+```ts
 import assert from "node:assert/strict"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -157,13 +221,57 @@ try {
 }
 ```
 
-Here `prepare` provisions a baseline without running the client.
-Supply a profile and an unused destination. A stopped owned store also supports
+Python takes a copy after the first session. The deliberate early
+snapshot must fail with `state`. Node builds a starting point straight
+from a minimal version 1 profile. Both trials start with `restore`.
+A later `key.restore()` resets a disposable trial to its own starting
+point. [Saved-key restore](state.md#restore-and-undo-without-usb)
+instead replaces the files of a stopped library entry.
+
+For `prepare` supply a profile and an unused destination. A stopped owned store also supports
 `await owner.snapshot(path)` after `await owner.close()`. Python
 `owner.snapshot(path)` returns `None` and Node resolves to `void`.
 Attaching a borrowed client never transfers ownership of the store.
 
 ## Build before starting a key
+
+Check the selected variant before provisioning a device. These probes
+inspect both bundled backends with external import. They leave the
+library unchanged. Remove the export-only option to require the
+local import path.
+
+```python
+from rs_key import Emulator
+
+report = Emulator("both", export_only=True).doctor()
+for name in ("native", "picoem"):
+    row = report["backends"][name]
+    print(name, "can start", row["run_ready"])
+    for issue in row["issues"]:
+        print(issue["code"], issue["detail"])
+if not report["ok"]:
+    raise SystemExit("Check the selected artifacts and transport")
+```
+
+```ts
+import assert from "node:assert/strict"
+import { Emulator } from "@rs-key/sdk"
+
+const report = await Emulator.doctor({ backend: "both", exportOnly: true })
+for (const name of ["native", "picoem"]) {
+  const row = report.backends[name]
+  console.log(name, "can start", row.run_ready)
+  for (const issue of row.issues) console.log(issue.code, issue.detail)
+}
+assert.equal(report.ok, true)
+```
+
+`host` describes the local import helper. `diagnosis` can explain
+a missing helper even when export works. Each backend reports
+`artifact_ready` and `run_ready`. Set `build` or pass `source` to
+check `build_ready`. Otherwise it can be null. In build mode `ok`
+summarizes build readiness instead of run readiness. Read
+`issues[].code` for branching and `issues[].detail` for the operator.
 
 A host can run the packaged image and still lack the compiler for a
 custom build. Read `host` and `backends` separately. Use `source` for
@@ -179,8 +287,8 @@ that checkout. It can execute its build scripts.
 
 In Python, a failed build with structured output raises
 `DeviceError` with `code == "build"` and the per-build rows in
-`exc.results`. In Node preserve the original rejection, including
-any launcher output. Keep paths and build logs private. Check
+`exc.results`. In Node a failed build with JSON output adds `results` to the child
+process error. Narrow the caught value before accessing it. Keep paths and build logs private. Check
 [which variant was selected](../builds.md) on the running key too.
 
 ## Read a status record
@@ -194,7 +302,7 @@ a disconnect still describes the old connection.
 | `s.name`, `s.device_id` | Use the name to locate the running key. Match the saved device ID if present. A temporary key can lack a saved ID |
 | `s.session`, `s.attachment`, `s.seq` | Compare session first, then attachment. Use the sequence as a cursor only in that session |
 | `s.process`, `s.listening` | A running owner and an exported USB device are separate milestones. If the endpoint is gone, the status call itself can fail |
-| `s.usb`, `s.ready` | Check local connection and readiness. Verify external import in the other OS |
+| `s.usb`, `s.ready` | `usb` shows a connection, including an external one. `ready` requires a local import. Check the other OS for external access |
 | `s.export_port` | Use the current USB/IP port for an external importer. A usbredir socket uses a path instead |
 | `s.hid`, `s.otp_hid`, `s.reader` | Open the FIDO HID, OTP HID or PC/SC endpoint for this attachment. A null path cannot be opened |
 | `s.interfaces`, `s.keyboard` | Compare expected interfaces with the key's keyboard support. An interface name alone does not establish host access |
@@ -214,6 +322,32 @@ types are `Backend` and `Transport`. For example, check
 `"cycle" in s.capabilities.actions` or `s.actions.includes("cycle")`
 before offering a cycle. The action can still fail if another client
 takes control first.
+
+### Inspect the selected build
+
+Read `s.build` when available. It describes the running instance.
+For example, `s.build["interfaces"]` in Python and `s.build?.interfaces`
+in TypeScript list configured functions such as `fido`, `ccid` and
+`otp`. In TypeScript narrow the field before iterating it.
+
+| Build fields | Use |
+| --- | --- |
+| `backend`, `board`, `target`, `version`, `control_api` | Identify the selected implementation, board, target and runtime contract |
+| `vid`, `pid`, `interfaces` | Compare the USB identity and configured functions with the client's selection criteria |
+| `presence`, `auto_touch_ms`, `presence_timeout_s` | Distinguish `manual`, `auto`, `button` and `panel`. Check the two time units |
+| `features`, `enabled` | Compare requested features with those enabled after resolution |
+| `requested_revision`, `revision`, `source_hash`, `sha256`, `build_id` | Record the source request, resolved revision and artifact identity when provided. A bundled build can lack a cache ID |
+
+### Read an extra field
+
+Both clients expose the decoded `result` of a raw request.
+`key.request("status")` returns a mapping in Python.
+`await key.request<unknown>("status")` in TypeScript requires narrowing.
+For example, a second observer can read `series.completed` and
+`series.count` during `cycle`. A null `series` means there is no
+current series. Keep a separate record of completed trials.
+Use typed `status()` for normal checks because it verifies the bound
+session. A raw status request omits that guard.
 
 ## Pair an event with a prompt
 
@@ -242,11 +376,32 @@ with the trigger and `t.attachment` with the observed connection.
 [The disconnect example](operations.md#trace-a-disconnect) shows
 what the Node helper returns instead.
 
+For a live USB exchange also read `operation` and `request_seq`
+from the [full journal row](operations.md#read-the-full-journal-row).
+These fields are outside the typed `Event` surface. A typed record
+is enough for most state transitions.
+
+## Inspect a saved object
+
 For library inventory, read `entry.id` and `entry.kind` before
 selecting `entry.name`. In Node, `entry.description`, `entry.process`
 and `entry.backend` are optional. In Python a row is a mapping, for
 example `entry["id"]` and `entry.get("description")`. Re-list after
 renaming a snapshot. Mutating a returned row changes only the local copy.
+
+| Source | Shape and lifetime |
+| --- | --- |
+| `list()` | May include running temporary sessions. Use rows with an ID to select a saved key. `process` can change immediately |
+| `profiles()` | Template metadata with `kind="profiles"`. Pass `@name` to provisioning |
+| `snapshots()` | Frozen copies with `kind="snapshots"`. The source can disappear. A description is optional |
+| `get(name)` | A saved entry with `kind="devices"`. A lookup by name can find a different key after a deletion |
+| `saved.restore(...)` | `device.id` stays the same. Keep `backup.id` and inspect `cleanup_pending`. If true, inspect [recovery state](../recovery.md) before starting more work |
+
+Library names are case-insensitive within each kind. Use 1–32 ASCII
+letters, digits, hyphens or underscores, starting with a letter or
+digit. [Reserved names](../library.md) include 32-digit hex IDs and
+Windows device names. A description accepts up to 512 UTF-8 bytes
+without control characters.
 
 ## When the control socket disappears
 

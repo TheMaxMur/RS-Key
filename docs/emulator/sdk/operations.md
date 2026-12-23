@@ -3,9 +3,9 @@
 
 # Choose the right SDK call
 
-Start with the lifetime of the thing you want to test. Alice can keep
-her registration for a week, connect twice in one test and see several
-prompts on each connection. Each has a different identity.
+Which value should a test remember between calls? A USB path can
+stay the same after a disconnect. A saved key can change its name.
+Use the identifier that belongs to the operation.
 
 | What the test needs | Keep | Invalidate it when |
 | --- | --- | --- |
@@ -16,17 +16,41 @@ prompts on each connection. Each has a different identity.
 | Permission to answer once | The actual `request` token | The prompt ends or control changes |
 | The events after a marker | `session` and `seq` | The session changes or a gap loses history |
 
-Examples below use the [installed Python package](python.md) or
-[ES modules](node.md). Run each block as its own program. Save Node
-programs as `.mjs` files. See [TypeScript declarations](typescript-api.md)
-for the corresponding types. The tables show expressions inside
-an existing test. Choose **one** expression per action.
+## Run the examples
+
+| Goal | Needs local USB? | Check |
+| --- | --- | --- |
+| [Keep a baseline](#create-a-baseline-you-can-use-twice) | No | The snapshot survives deleting its source |
+| [Observe a marker](#observe-the-first-event-without-racing-it) | No | The subscriber and the journal agree |
+| [Hold and release a button](#button-levels-and-panel-pixels) | Yes | Check the level before and after release |
+| [Compare display pixels](#compare-two-starts-of-the-display) | No | A fresh key matches a reviewed PPM |
+| [Match real USB replies](#match-real-usb-replies) | Yes | The client verifies a signature and the journal accounts for each command |
+| [Disconnect at a marker](#trace-a-disconnect) | Yes | The session survives and the attachment changes |
+| [Record one interval](#save-a-report-without-stopping-the-owner) | No | A second client can still reach the owner after the report closes |
+
+Install the [Python wheel](python.md#install-in-your-project) or set up
+a [TypeScript project](node.md#install-in-another-project). Put `rsk-emu`
+on PATH. Each complete block is a separate program. For instance, save
+a pair as `example.py` and `example.ts` and run the one you need.
+
+```sh
+python example.py
+```
+
+```sh
+npx tsc --strict --target ES2022 --module NodeNext --types node example.ts
+node example.js
+```
+
+Keep Python assertions enabled. Use a private working directory and
+leave export-only keys unattached. These examples close their owners
+and delete temporary libraries when they finish.
 
 ## Create a baseline you can use twice
 
 A profile describes the initial configuration. A snapshot can include
 a credential created later. Run this in a fresh directory with
-[pin.toml](../profiles.md). It exercises the library without a USB driver.
+[pin.toml](../examples/pin.toml). It exercises the library without a USB driver.
 
 ```python
 from pathlib import Path
@@ -35,7 +59,7 @@ from rs_key import Library
 
 with TemporaryDirectory() as tmp, Library.temporary() as lib:
     lib.import_profile("pin.toml", "login")
-    assert lib.profiles()
+    assert [row["name"] for row in lib.profiles()] == ["login"]
     saved = lib.create("alice", profile="@login")
     lib.delete_profile("login", confirm=True)
     snap = saved.snapshot("baseline")
@@ -46,13 +70,18 @@ with TemporaryDirectory() as tmp, Library.temporary() as lib:
 
     spare = saved.clone("spare")
     restored = spare.restore(snap.id, confirm=True)
+    assert not restored["cleanup_pending"]
+    assert restored["device"]["id"] == spare.id
     assert restored["backup"]["id"] != snap.id
     spare.delete(confirm=True)
     checkpoint = Path(tmp) / "copy.rsk"
     snap.export(checkpoint)
     lib.import_state(checkpoint, "copy")
-    assert len(lib.snapshots()) == 3
+    assert {row["id"] for row in lib.snapshots()} == {
+        snap.id, restored["backup"]["id"], lib.snapshot("copy").id
+    }
 
+    assert lib.snapshot("copy").id != snap.id
     with lib.snapshot("copy").fork(export_only=True) as key:
         assert key.status().listening
     other = snap.create("persistent")
@@ -62,14 +91,17 @@ with TemporaryDirectory() as tmp, Library.temporary() as lib:
     assert lib.snapshot(snap.id).id == snap.id
 ```
 
-```js
+```ts
 import assert from "node:assert/strict"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { Library } from "@rs-key/sdk"
 
 const lib = await Library.temporary()
 try {
   await lib.importProfile("pin.toml", "login")
-  assert.ok((await lib.profiles()).length)
+  assert.deepEqual((await lib.profiles()).map(row => row.name), ["login"])
   const saved = await lib.create("alice", { profile: "@login" })
   await lib.deleteProfile("login", true)
   const snap = await saved.snapshot("baseline")
@@ -79,9 +111,21 @@ try {
   assert.equal((await lib.snapshot("baseline")).id, snap.id)
   const spare = await saved.clone("spare")
   const restored = await spare.restore(snap.id, true)
+  assert.equal(restored.cleanup_pending, false)
+  assert.equal(restored.device.id, spare.id)
   assert.notEqual(restored.backup.id, snap.id)
   await spare.delete(true)
-  const trial = await snap.fork({ exportOnly: true })
+  const tmp = await mkdtemp(join(tmpdir(), "archive-"))
+  try {
+    const file = join(tmp, "copy.rsk")
+    await snap.export(file)
+    await lib.importState(file, "copy")
+  } finally {
+    await rm(tmp, { recursive: true, force: true })
+  }
+  const copy = await lib.snapshot("copy")
+  assert.notEqual(copy.id, snap.id)
+  const trial = await copy.fork({ exportOnly: true })
   try {
     assert.ok((await trial.device.status()).listening)
   } finally {
@@ -91,21 +135,23 @@ try {
   assert.notEqual(other.id, saved.id)
   await other.delete(true)
   await saved.delete(true)
-  assert.equal((await lib.snapshots()).length, 2)
+  assert.equal((await lib.snapshot(snap.id)).id, snap.id)
+  assert.deepEqual(new Set((await lib.snapshots()).map(row => row.id)),
+    new Set([snap.id, restored.backup.id, copy.id]))
 } finally {
   await lib.close()
 }
 ```
 
-Why do two snapshots remain in the Node example? Restoring `spare`
-created a backup before replacing its state. Deleting `spare` left
-both the backup and `baseline`. The Python example also imported
-a third snapshot called `copy`. Inspect `backup` and `cleanup_pending`
-in the restore result before removing any files.
+Both libraries finish with three snapshots. Restoring `spare` created
+an automatic backup. Deleting the two saved keys left that backup,
+`baseline` and the imported `copy`. Inspect `cleanup_pending` before
+continuing and retain the backup ID for [undo](state.md#restore-and-undo-without-usb).
+The launcher copies the profile when creating the key. Deleting the
+template leaves the key usable.
 
-Once you create the key, you can delete the imported profile. Deleting
-the saved key leaves the named snapshot intact. Neither example
-registers a credential. For that, add [one application registration](state.md#include-a-registration)
+The export contains private key state. Keep it out of CI artifacts.
+For a baseline that includes a credential, [register once](state.md#include-a-registration)
 before taking the snapshot.
 
 ### Library calls
@@ -115,7 +161,7 @@ to keep the library on disk. A temporary library removes its files
 on close. Close each owner first. A live entry can make cleanup fail
 with `busy`. A persistent library keeps its files after close.
 
-| Python | Node, with `await` | Result and reason to use it |
+| Python | TypeScript, with `await` | Result and reason to use it |
 | --- | --- | --- |
 | `lib.list()` | `lib.list()` | Current records. Recheck `process` before an operation that needs a stopped key |
 | `lib.profiles()` / `lib.snapshots()` | `lib.profiles()` / `lib.snapshots()` | Separate lists of templates and frozen state |
@@ -135,8 +181,8 @@ the typed calls for operations you can express directly.
 
 ### References to saved keys and snapshots
 
-A reference has `library`, `id` and `info`. Use `saved.info.name` in Node or `saved.info["name"]` in Python for
-display and `saved.id` to find the same key after a rename. Read a
+A reference has `library`, `id` and `info`. Use `saved.info.name` in
+Node or `saved.info["name"]` in Python for display and `saved.id` to find the same key after a rename. Read a
 fresh entry if another process changed it. Do not modify `info` to
 change the device.
 
@@ -145,7 +191,7 @@ change the device.
 | `saved.start()` | Owner for this key | Changes persist. A second writer cannot open it |
 | `saved.clone("spare")` | New saved key | Copies credentials and USB identity |
 | `saved.snapshot("baseline")` | Independent snapshot | Stop the source before capture |
-| `saved.restore(snap.id, confirm=True)` or `await saved.restore(snap.id, true)` | Launcher response | Replaces the stopped key's state. Preserve its previous state first |
+| `saved.restore(snap.id, confirm=True)` or `await saved.restore(snap.id, true)` | Launcher response | Replaces stopped state. Keep the automatic backup ID |
 | `snap.describe("Before login")` | Updates `snap.info` | Changes metadata only |
 | `snap.fork()` | Temporary owner | Writes disappear when the owner stops |
 | `snap.create("spare")` | New saved key | Persists after the owner stops |
@@ -184,7 +230,7 @@ with Emulator(export_only=True) as key:
         sub.unsubscribe()
 ```
 
-```js
+```ts
 import assert from "node:assert/strict"
 import { Emulator, deadline } from "@rs-key/sdk"
 
@@ -209,8 +255,8 @@ try {
 ```
 
 `key.on("step", callback)` watches until you unsubscribe. In sync
-Python, `Subscription(key, "step", callback)` starts the same kind
-of watcher. Use `once=True, timeout=5` for a bounded single match.
+Python, `Subscription(key, "step", callback)` from `rs_key` starts
+the same kind of watcher. Use `once=True, timeout=5` for a bounded single match.
 For prompt events, `kind="selection", purpose="onboarding"` narrows
 the match to the initial choice.
 
@@ -280,10 +326,10 @@ one request. In a negative test, keep the token you saw before the
 disconnect. Answering a new request by mistake can turn a refusal
 test into a successful login.
 
-| Intent | Python | Node, with `await` |
+| Intent | Python | TypeScript, with `await` |
 | --- | --- | --- |
 | Read once, without waiting | `key.prompt()` | `key.prompt()` |
-| Wait for a button | `key.wait_for_touch(timeout=15)` returns the token | `key.presence().wait({timeout: 15000})` returns a prompt |
+| Wait for a button | `key.wait_for_prompt("presence", timeout=15)` checks the kind | `key.presence().wait({timeout: 15000})` returns a prompt |
 | Wait for a screen choice | `key.wait_for_prompt("selection")` | `key.selection("onboarding").wait()` |
 | Require a visible prompt | `expect(key.pin("fido")).to_be_visible()` | `key.pin("fido").wait()` |
 | Approve a button request | `key.presence().touch(request=p.request)` | `key.presence().touch()` |
@@ -292,6 +338,10 @@ test into a successful login.
 | Skip first-use setup | `key.selection("onboarding").choose("skip")` | `key.selection("onboarding").choose("skip")` |
 | Save the credential | `key.confirmation("save").approve()` | `key.confirmation("save").approve()` |
 | Complete a hold | `key.confirmation("hold").hold()` | `key.confirmation("hold").hold()` |
+
+`key.wait_for_touch()` returns the first nonempty `status.request`.
+Use `wait_for_prompt("presence")` if a different prompt would be a
+test failure. To check a specific purpose too, use a locator.
 
 A synchronous Python or Node locator keeps its `kind` and `purpose`.
 Sync Python also exposes the associated `key`. Construct one through the device so it uses the
@@ -330,7 +380,7 @@ generates a physical signal. For the latter, start a connected button
 board with `free_button=True` or `freeButton: true`. Do not mix a
 held button and automatic presence.
 
-| Python | Node, with `await` | Result |
+| Python | TypeScript, with `await` | Result |
 | --- | --- | --- |
 | `key.button.click(count=2, interval=200)` | `key.button.click({count: 2, interval: 200})` | Two 120 ms pulses separated by 200 ms. Set `duration` to change pulse width |
 | `key.button.hold(1500)` | `key.button.hold(1500)` | Holds for 1.5 seconds and releases |
@@ -339,29 +389,83 @@ held button and automatic presence.
 | `key.button.up()` | `key.button.up()` | Releases a level owned by this client. An unmatched release can give `stale` |
 | `key.button.close()` | `key.button.close()` | Relinquishes any held lease during cleanup |
 
-Put `up()` in a `finally` block after a successful `down()`.
-For [a sleeping display](../desktop/input.md#distinguish-a-sleeping-panel-from-a-lost-connection)
-inspect `panel` before sending `wake`.
-
-For a pixel comparison use a fresh display key and the initial
-onboarding prompt. The example creates the baseline inside a temporary
-directory so the first run cannot replace an approved reference.
+These two tests check a held level on a fresh key with local USB
+import. Use a disposable key with no keyboard slots configured.
+Pressing an idle key with a configured slot can type into the active
+window. Put `up()` in `finally` so a failed assertion still releases
+the button. Expect `Released` after both checks.
 
 ```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from rs_key import Emulator, expect
+from rs_key import Emulator
 
-with TemporaryDirectory() as tmp, Emulator(board="display", export_only=True) as key:
-    target = key.selection("onboarding")
-    expect(target, timeout=30).to_be_visible()
-    p = target.wait(timeout=5)
-    assert "skip" in p.choices
-    assert len(key.frame(safe=True)) == 240 * 320 * 2
-    image = Path(tmp) / "onboarding.ppm"
-    key.compare_screen(image, update=True)
-    key.compare_screen(image, diff=Path(tmp) / "difference.ppm")
-    target.choose("skip", request=p.request)
+with Emulator(free_button=True) as key:
+    key.wait("hid", timeout=30)
+    key.button.down()
+    try:
+        assert key.button.pressed()
+    finally:
+        key.button.up()
+    assert not key.button.pressed()
+    print("Released")
+```
+
+```ts
+import assert from "node:assert/strict"
+import { Emulator } from "@rs-key/sdk"
+
+const owner = await Emulator.start({ freeButton: true })
+try {
+  const key = owner.device
+  await key.ready({ timeout: 30_000 })
+  await key.button.down()
+  try {
+    assert.equal(await key.button.pressed(), true)
+  } finally {
+    await key.button.up()
+  }
+  assert.equal(await key.button.pressed(), false)
+  console.log("Released")
+} finally {
+  await owner.close()
+}
+```
+
+If `Emulator.start` fails with `MacUSBIP stopped`, the script has
+not reached `button.down()`. Check the [macOS import](../install/macos.md#trace-a-missing-key)
+and look for the key in the USB tree before debugging input. Run one
+local attachment at a time when keys share the same USB identity.
+
+### Compare two starts of the display
+
+Use [check_panel.py](../examples/check_panel.py) or
+[check-panel.ts](../examples/check-panel.ts). The first run captures
+a safe onboarding screen. Open the PPM in an image viewer and check
+the setup choices before accepting the baseline. The next run starts
+a fresh key and checks every color channel before skipping setup.
+
+```sh
+python check_panel.py native first.ppm --capture
+python check_panel.py native first.ppm
+```
+
+```sh
+npx tsc --strict --target ES2022 --module NodeNext --types node check-panel.ts
+node check-panel.js picoem second.ppm --capture
+node check-panel.js picoem second.ppm
+```
+
+To compare the SDKs, run `node check-panel.js native first.ppm` against
+the Python capture or `python check_panel.py picoem second.ppm` against
+the Node capture. Both should print `Matched` and the filename.
+The programs refuse to replace an existing capture. A comparison
+uses the following calls inside the owner scope.
+
+```python
+{{#include ../examples/check_panel.py:20:30}}
+```
+
+```ts
+{{#include ../examples/check-panel.ts:19:25}}
 ```
 
 `frame(safe=True)` and `await key.frame(true)` return RGB565 bytes
@@ -369,11 +473,79 @@ for an allowed frame. Unrestricted frames may contain private content.
 The comparison writes PPM in RGB888. In Node use
 `await key.compareScreen(file, {update: true})` once and
 `await key.compareScreen(file, {diff: freshFile})` in the test.
-Apply the same `masks` on both runs. A mask such as `[[0, 0, 20, 8]]`
+For a [sleeping panel](../desktop/input.md#distinguish-a-sleeping-panel-from-a-lost-connection)
+inspect `panel` before sending `wake`. Apply the same `masks` on both runs. A mask such as `[[0, 0, 20, 8]]`
 blanks a rectangle in pixels, ordered x, y, width, height. A mismatch
 raises `AssertionError` in Python or `DeviceError` with `mismatch` in
 Node. Use a new diff path and inspect the change before approving a
 replacement.
+
+## Match real USB replies
+
+On a Mac running Picoem, request 20 was `GetInfo` and its reply was
+event 27. Other USB traffic arrived in between. Matching the next row
+would have attributed a different response to the FIDO client.
+
+1. Enable [local USB import](../overview.md#start-here) and
+   [direct FIDO access](../integrations.md#how-the-client-chooses-the-fido-device).
+   Disconnect physical keys and close other clients. These tests use
+   automatic presence on a new disposable key.
+2. Save [check_key.py](../examples/check_key.py) in the working directory.
+   Run `python -m pip install "fido2>=2,<3"` in the active environment.
+   Both drivers call this same client on the exact HID path reported
+   by the emulator. It verifies the RP ID, presence and signature.
+3. Save [trace_login.py](../examples/trace_login.py) or
+   [trace-login.ts](../examples/trace-login.ts) beside it. Node runs
+   `python` from PATH or the interpreter named by `PYTHON`. The Node
+   version only needs Python for the FIDO client.
+
+```sh
+python trace_login.py picoem
+```
+
+```sh
+npx tsc --strict --target ES2022 --module NodeNext --types node trace-login.ts
+node trace-login.js picoem
+```
+
+Replace `picoem` with `native` for the host applets. This is the end
+of one Python run. The numbers vary with host traffic.
+
+```text
+Signature verified
+GetInfo 20 -> 27 OK
+MakeCredential 30 -> 40 OK
+GetAssertion 41 -> 46 OK
+```
+
+### Read the full journal row
+
+The Python `Event` record drops protocol-specific fields. The TypeScript
+`Event` declaration omits them too. Use `key.request("events", ...)`
+when you need `operation`, `request_seq` or `status_code`. This reads the
+ordinary journal without enabling private payload capture.
+
+The drivers bracket the application with two `step()` calls. They
+[read every page](../reference/events.md#advance-a-cursor-without-skipping-rows)
+between those markers and require a continuous sequence on the same
+attachment. A response names its request by sequence number. Here is
+the matching code from each loop.
+
+```python
+{{#include ../examples/trace_login.py:32:42}}
+```
+
+```ts
+{{#include ../examples/trace-login.ts:30:39}}
+```
+
+The drivers expect exactly the three successful FIDO operations above
+from this client. They ignore unrelated smart-card commands. An extra
+`GetInfo`, a missing reply, a nonzero CTAP status or a failed client
+makes the test fail. If another application also uses FIDO, isolate it
+before interpreting the count. The journal identifies exchanges on a
+key and carries no caller PID. For a test with more than 128 events,
+[start a recording](../recordings.md) before the operation.
 
 ## Trace a disconnect
 
@@ -401,7 +573,7 @@ with Emulator(pcsc=True) as key:
     assert current.attachment > before.attachment
 ```
 
-```js
+```ts
 import assert from "node:assert/strict"
 import { Emulator, after } from "@rs-key/sdk"
 
@@ -433,7 +605,7 @@ events with `kind` and `purpose` in the third argument.
 | Remove and reattach | `key.disconnect()` then `key.connect()` | `await key.disconnect()` then `await key.connect()` | Reopen handles. Python returns no value, Node returns status |
 | Reboot | `key.power_cycle()` | `await key.powerCycle()` | Wait for any first-use or unlock prompt again |
 | Repeat twice | `key.cycle(2, interval_ms=500, timeout=60)` | `await key.cycle(2, undefined, 500, 60)` | Status on completion. Interval is in ms, total budget in seconds |
-| Cancel an active series | `key.cancel_cycle()` | `await key.cancelCycle()` | Use a second client. Keep the partial count shown by the first |
+| Cancel an active series | `key.cancel_cycle()` | `await key.cancelCycle()` | Use a second client. Read `series.completed` while the series is active |
 | Revert the running trial | `key.restore()` | `await key.restore()` | Returns status after reloading initial state. Persistent keys reject this |
 | Pause for a person | `key.pause(timeout=60)` | `await key.pause({timeout: 60000})` | Waits for resume. Firmware deadlines continue |
 | Take input | `key.take_control()` | `await key.takeControl()` | Revokes competing control. Check the current epoch before answering |
@@ -463,9 +635,46 @@ with TemporaryDirectory() as tmp, Emulator(export_only=True) as key:
     assert key.status().listening
 ```
 
-In Node use `const path = await key.startRecording(root)` followed by
-`await key.stopRecording()` in `finally`. Both return the session
-directory. Opening another recording while one is active fails.
+The TypeScript version lets an observer verify the interval while it
+is open. The observer remains connected after the writer finalizes
+`trace.zip`. The example deletes the private report after checking it.
+
+```ts
+import assert from "node:assert/strict"
+import { mkdtemp, rm, stat } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { Emulator } from "@rs-key/sdk"
+
+const root = await mkdtemp(join(tmpdir(), "trace-"))
+try {
+  const owner = await Emulator.start({ exportOnly: true })
+  try {
+    const key = owner.device
+    const observer = await Emulator.attach(key.socket)
+    try {
+      const dir = await key.startRecording(root)
+      try {
+        assert.equal((await observer.device.status()).record, dir)
+        await key.step()
+      } finally {
+        assert.equal(await key.stopRecording(), dir)
+      }
+      assert.ok((await stat(join(dir, "trace.zip"))).size > 0)
+      assert.ok((await observer.device.status()).listening)
+    } finally {
+      await observer.close()
+    }
+  } finally {
+    await owner.close()
+  }
+} finally {
+  await rm(root, { recursive: true, force: true })
+}
+```
+
+Both start and stop return the unique recording directory. Opening
+another recording while one is active fails.
 Only the client that started a recording knows which recording it
 can safely stop. A borrowed client can observe the existing path
 through `status.record`.
