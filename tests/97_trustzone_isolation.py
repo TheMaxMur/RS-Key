@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 import time
 
+from emu import connect_inspector
+
 MATRIX_WORKERS = 2
 
 # RP2350 register blocks used by security_policy::configure_bus_masters.
@@ -74,7 +76,7 @@ def arguments():
 
 
 def inspect(port, command):
-    with socket.create_connection(("127.0.0.1", port), timeout=10) as connection:
+    with connect_inspector(port, timeout=10) as connection:
         connection.sendall((command + "\n").encode())
         with connection.makefile("rb") as stream:
             return stream.readline(32768).decode().strip()

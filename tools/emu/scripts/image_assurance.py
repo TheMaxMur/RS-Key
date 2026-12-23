@@ -178,7 +178,7 @@ class Device:
             time.sleep(0.01)
 
     def inspect(self, command):
-        with socket.create_connection(("127.0.0.1", self.inspect_port), timeout=30) as sock:
+        with emu.connect_inspector(self.inspect_port, timeout=30) as sock:
             sock.sendall(command.encode() + b"\n")
             reply = sock.makefile("r").readline().rstrip()
         if not reply.startswith("ok "):
@@ -530,7 +530,7 @@ def import_stage_halts(args, work, report):
         ], stdout=log, stderr=log)
         try:
             def inspect(command):
-                with socket.create_connection(("127.0.0.1", inspector), timeout=10) as sock:
+                with emu.connect_inspector(inspector, timeout=10) as sock:
                     sock.sendall(command.encode() + b"\n")
                     reply = sock.makefile("r").readline().strip()
                 assert reply.startswith("ok "), reply

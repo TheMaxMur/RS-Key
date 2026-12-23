@@ -39,11 +39,43 @@ def laboratory(monkeypatch):
 
 
 @pytest.fixture
-def hostile():
+def hostile(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tests"))
     spec = importlib.util.spec_from_file_location("hostile", ROOT / "tests/97_trustzone_isolation.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.mark.parametrize("matrix", [False, True])
+def test_inspector_reconnects_only_before_sending(laboratory, hostile, monkeypatch, matrix):
+    module, device = laboratory
+    device.inspect_port = 12345
+    inspect = (lambda cmd: hostile.inspect(device.inspect_port, cmd)) if matrix else device.inspect
+    sock = MagicMock()
+    stream = sock.__enter__.return_value
+    stream.makefile.return_value.__enter__.return_value.readline.return_value = b"ok planted\n"
+    stream.makefile.return_value.readline.return_value = "ok planted\n"
+    connect = Mock(side_effect=[TimeoutError(), sock, sock])
+    monkeypatch.setattr(module.socket, "create_connection", connect)
+    assert inspect("plant 20070000 00") == ("ok planted" if matrix else "planted")
+    stream.sendall.assert_called_once_with(b"plant 20070000 00\n")
+    stream.sendall.side_effect = TimeoutError("write timeout")
+    with pytest.raises(TimeoutError, match="write timeout"):
+        inspect("plant 20070000 00")
+    assert connect.call_count == 3
+
+
+def test_inspector_connect_deadline_is_shared_by_attempts(laboratory, monkeypatch):
+    module, device = laboratory
+    device.inspect_port = 12345
+    connect = Mock(side_effect=TimeoutError("connect timed out"))
+    monkeypatch.setattr(module.socket, "create_connection", connect)
+    clock = Mock(side_effect=[0, 29.5, 30])
+    monkeypatch.setattr(module.emu, "time", SimpleNamespace(monotonic=clock))
+    with pytest.raises(TimeoutError, match="connect timed out"):
+        device.inspect("status")
+    assert [attempt.kwargs["timeout"] for attempt in connect.call_args_list] == [1, 0.5]
 
 
 def test_emulator_ports_are_distinct_when_the_kernel_reuses_freed_ports(laboratory, monkeypatch):
