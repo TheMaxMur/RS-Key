@@ -32,11 +32,40 @@ job. Exclude `runs/` from source control and workspace caches.
 
 ## A reusable shell step
 
-Save [with_key.sh](examples/with_key.sh) in your project. It starts a
+Save the following as `with_key.sh` in your project. It starts a
 temporary Native key named `trial` with automatic presence, records the
 session and stops the key when the command exits. Try the small
-[GetInfo client](examples/get_info.py) first, then substitute your own
+[GetInfo client](integrations.md#get-info-py) first, then substitute your own
 command. The wrapper itself needs only Bash and `rsk-emu`.
+
+<a id="with-key-sh"></a>
+
+**`with_key.sh`**
+
+```bash
+# Wrap one application command on a dedicated USB runner.
+set -eu
+umask 077
+test "$#" -gt 0
+mkdir -p runs
+work=$(mktemp -d "$PWD/runs/client.XXXXXX")
+export RSK_EMU_HOME="$work/keys"
+echo "Private output: runs/${work##*/}"
+cleanup() {
+  result=$?
+  trap - EXIT INT TERM
+  if ! rsk-emu stop trial >"$work/stop.json"; then
+    echo "Check key cleanup before reusing this host" >&2
+    if [ "$result" = 0 ]; then result=1; fi
+  fi
+  exit "$result"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+rsk-emu start --name trial --auto --record "$work/record" >"$work/start.json"
+"$@"
+```
 
 ```sh
 python -m pip install 'fido2>=2,<3'
@@ -47,10 +76,6 @@ bash with_key.sh cargo test
 The first client opens the HID path from `rsk-emu status trial`. Expect
 a list of FIDO versions and the Client PIN setting. For a card test add
 `--wait-pcsc` to the start line and use [the reported reader](integrations.md).
-
-```bash
-{{#include examples/with_key.sh:5:}}
-```
 
 Test the failure path once with `bash with_key.sh bash -c 'exit 37'`.
 Check `echo $?` immediately in your interactive shell. It should print
@@ -67,15 +92,49 @@ private until you have finished investigating.
 ## Run both backends
 
 Install [the pytest plugin](sdk/pytest.md) and put the following files in
-your project's root. The consuming project needs no RS-Key checkout once
-the SDK and executable are installed.
+your project's root. Each filename links to the complete code block.
+Once the SDK and executable are installed you can run these checks
+without a checkout of RS-Key.
 
 | File | Purpose |
 | --- | --- |
-| [run_keys.sh](examples/run_keys.sh) | Select the case and collect a new run directory |
-| [key_checks.py](examples/key_checks.py) | Define the event and login tests |
-| [check_key.py](examples/check_key.py) | Speak CTAP through the selected HID path for `usb` |
-| [key_report.py](examples/key_report.py) | Read JUnit and verify that both recordings belong to the run |
+| [run_keys.sh](#run-keys-sh) | Select the case and collect a new run directory |
+| [key_checks.py](sdk/pytest.md#key-checks-py) | Define the event and login tests |
+| [check_key.py](existing-tests.md#check-key-py) | Speak CTAP through the selected HID path for `usb` |
+| [key_report.py](ci/reports.md#key-report-py) | Read JUnit and verify that both recordings belong to the run |
+
+<details id="run-keys-sh">
+<summary><code>run_keys.sh</code> — run one pytest case on both backends and check the recordings</summary>
+
+```bash
+# Run from the project root in a fresh, private CI workspace.
+set -eu
+umask 077
+case "${1:-}" in
+  export) test_id=test_marker; mode=--rskey-export-only ;;
+  usb)    test_id=test_login;  mode=--rskey-auto ;;
+  *) echo "Usage: bash run_keys.sh export|usb" >&2; exit 2 ;;
+esac
+mkdir -p runs
+work=$(mktemp -d "$PWD/runs/key.XXXXXX")
+export RSK_EMU_HOME="$work/keys"
+echo "Private output: runs/${work##*/}"
+rc=0
+python -m pytest -q "key_checks.py::$test_id" "$mode" \
+  --rskey-backend both --rskey-trace on --rskey-artifacts "$work/artifacts" \
+  --junitxml="$work/result.xml" >"$work/pytest.log" 2>&1 || rc=$?
+
+summary() {
+  python key_report.py counts "$work/result.xml" >"$work/counts.tmp" &&
+    mv "$work/counts.tmp" "$work/counts.json" &&
+    cat "$work/counts.json"
+}
+if ! summary 2>"$work/summary.log" && [ "$rc" = 0 ]; then exit 1; fi
+if [ "$rc" != 0 ]; then exit "$rc"; fi
+python key_report.py pair "$work/result.xml" >/dev/null 2>"$work/pair.log"
+```
+
+</details>
 
 Run `bash run_keys.sh export` locally. On a provisioned USB runner
 install `fido2` as above and run `bash run_keys.sh usb`. Each command
@@ -84,10 +143,6 @@ prints its own directory followed by the JUnit totals.
 ```text
 Private output: runs/key.exo0Te
 {"tests": 2, "failures": 0, "errors": 0, "skipped": 0}
-```
-
-```bash
-{{#include examples/run_keys.sh:5:}}
 ```
 
 Open `pytest.log` for test failures, `summary.log` for unreadable JUnit
@@ -177,13 +232,29 @@ the two pytest fixtures have closed.
 
 Prepare the [Playwright project](sdk/playwright.md#set-up-the-project)
 with the display profile and a Chromium executable on this runner. Save
-[run_browser.sh](examples/run_browser.sh) and [key_report.py](examples/key_report.py)
-in that project. Run `bash run_browser.sh` in a fresh workspace.
+the block below as `run_browser.sh` beside [key_report.py](ci/reports.md#key-report-py).
+Run `bash run_browser.sh` in a fresh workspace.
 The same command fits a GitHub `run` step, a GitLab `script` entry or a
 Jenkins `sh` step.
 
+<a id="run-browser-sh"></a>
+
+**`run_browser.sh`**
+
 ```bash
-{{#include examples/run_browser.sh:4:}}
+set -eu
+umask 077
+mkdir -p runs
+mkdir runs/browser
+export RSK_EMU_HOME="$PWD/runs/browser/keys"
+rc=0
+RSK_UV=1 npx playwright test --config=key.config.mjs \
+  >runs/browser/playwright.log 2>&1 || rc=$?
+python key_report.py playwright runs/display/results.json \
+  >runs/browser/attempts.log 2>&1 || {
+    if [ "$rc" = 0 ]; then exit 1; fi
+  }
+exit "$rc"
 ```
 
 Read `runs/browser/playwright.log` for the test verdict and

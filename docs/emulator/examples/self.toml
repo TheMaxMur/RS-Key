@@ -1,7 +1,0 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
-
-version = 1
-
-[build]
-features = ["advertise-pqc", "pqc-self-attestation", "composite-pqc"]

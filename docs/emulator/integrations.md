@@ -11,13 +11,13 @@ key. You can run them independently of the browser demo.
 
 | Check | File | Package |
 | --- | --- | --- |
-| [FIDO](#read-fido-capabilities) | [get_info.py](examples/get_info.py) | `fido2` 2.x |
-| [PIV](#select-piv-with-pcsc) | [select_piv.py](examples/select_piv.py) | `pyscard` |
-| [OTP on Linux](#read-otp-status-on-linux) | [otp_status.py](examples/otp_status.py) | None |
+| [FIDO](#read-fido-capabilities) | [get_info.py](#get-info-py) | `fido2` 2.x |
+| [PIV](#select-piv-with-pcsc) | [select_piv.py](#select-piv-py) | `pyscard` |
+| [OTP on Linux](#read-otp-status-on-linux) | [otp_status.py](#otp-status-py) | None |
 
-Use **Save link as** to download a file, or run it from
-`docs/emulator/examples` in a checkout. Run the client on the same
-host and under the same account as the emulator.
+Choose a file above and copy its code into a file with that name.
+Run the client on the same host and under the same account as the
+emulator.
 
 ## Connect one key
 
@@ -62,7 +62,7 @@ imported into another OS, [select the device there](external-usb.md).
 ## Prepare Python
 
 Use an existing Python 3 environment or create one in the directory
-containing your downloads. Skip this step if your environment already
+where you saved the script. Skip this step if your environment already
 has the dependencies you need.
 
 **Linux and macOS**
@@ -85,8 +85,35 @@ place of `python` below. You can also reuse the environment from
 
 ## Read FIDO capabilities
 
-Install the client and run [get_info.py](examples/get_info.py).
-This request needs no PIN, touch or registration.
+Save this client as `get_info.py`. The request needs no PIN, touch
+or registration.
+
+<a id="get-info-py"></a>
+
+**`get_info.py`**
+
+```python
+"""Read GetInfo from one locally attached RS-Key instance."""
+
+import json
+import os
+import subprocess
+import sys
+
+from fido2.ctap2 import Ctap2
+from fido2.hid import open_device
+
+name = sys.argv[1] if len(sys.argv) > 1 else "alice"
+status = json.loads(subprocess.check_output(["rsk-emu", "status", name]))
+path = status["hid"]
+if not status["ready"] or not path:
+    sys.exit(f"{name} has no ready local FIDO interface")
+
+with open_device(path.encode() if os.name == "nt" else path) as key:
+    info = Ctap2(key).info
+    print("Versions:", ", ".join(info.versions))
+    print("Client PIN:", info.options.get("clientPin", "unsupported"))
+```
 
 ```sh
 python -m pip install "fido2>=2,<3"
@@ -112,10 +139,6 @@ The script prints `unsupported` if the option is absent. See
 `python-fido2` expects bytes. Constructing `Ctap2` already issues
 `GetInfo`, so the example reads the cached `info` property.
 
-```python
-{{#include examples/get_info.py:6:}}
-```
-
 If opening the path fails, check [Linux hidraw permissions](install/linux.md#fix-hid-access)
 or [macOS USB attachment](install/macos.md#trace-a-missing-key).
 On Windows an ordinary browser can work while
@@ -132,8 +155,42 @@ the OS has found a CCID interface.
 
 Check smart card support on [Linux](install/linux.md#use-smart-cards),
 [macOS](install/macos.md#use-smart-cards) or
-[Windows](install/windows.md#use-smart-cards). Install `pyscard` and run
-[select_piv.py](examples/select_piv.py).
+[Windows](install/windows.md#use-smart-cards). Save this client as
+`select_piv.py`.
+
+<a id="select-piv-py"></a>
+
+**`select_piv.py`**
+
+```python
+"""Select PIV on the PC/SC reader of one locally attached RS-Key instance."""
+
+import json
+import subprocess
+import sys
+
+from smartcard.System import readers
+
+name = sys.argv[1] if len(sys.argv) > 1 else "alice"
+status = json.loads(subprocess.check_output(["rsk-emu", "status", name]))
+if not status["ready"] or not status["reader"]:
+    sys.exit(f"{name} needs a local reader. Start with --wait-pcsc")
+
+matches = [reader for reader in readers() if str(reader) == status["reader"]]
+if len(matches) != 1:
+    sys.exit("Expected one matching PC/SC reader. Check the current connection")
+
+card = matches[0].createConnection()
+card.connect()
+try:
+    aid = bytes.fromhex("A000000308000010000100")
+    _, sw1, sw2 = card.transmit([0, 0xA4, 4, 0, len(aid), *aid])
+    print(f"PIV SELECT: {sw1:02X}{sw2:02X}")
+    if (sw1, sw2) != (0x90, 0):
+        sys.exit("PIV selection failed")
+finally:
+    card.disconnect()
+```
 
 ```sh
 python -m pip install pyscard
@@ -143,10 +200,6 @@ python select_piv.py alice
 Expect `PIV SELECT: 9000`. This confirms that the client opened the
 reader, connected to the card and selected PIV. The command needs no PIN
 and leaves the applet's keys unchanged.
-
-```python
-{{#include examples/select_piv.py:6:}}
-```
 
 The command starts with `00 A4 04 00`, followed by the length and
 application identifier (AID). The last two response bytes form the
@@ -158,8 +211,36 @@ service first.
 
 ## Read OTP status on Linux
 
-[otp_status.py](examples/otp_status.py) reads a feature report through
-Linux hidraw. It does not generate or type a one-time password.
+Save the following as `otp_status.py`. It reads a feature report through
+Linux hidraw without generating or typing a one-time password.
+
+<a id="otp-status-py"></a>
+
+**`otp_status.py`**
+
+```python
+"""Read the OTP firmware version through Linux hidraw."""
+
+import fcntl
+import json
+import subprocess
+import sys
+
+HIDIOCGFEATURE_9 = 0xC0094807
+name = sys.argv[1] if len(sys.argv) > 1 else "alice"
+status = json.loads(subprocess.check_output(["rsk-emu", "status", name]))
+path = status["otp_hid"]
+if not status["ready"] or not path or path == status["hid"]:
+    sys.exit(f"{name} needs a separate local OTP interface")
+
+report = bytearray(9)
+with open(path, "rb+", buffering=0) as keyboard:
+    count = fcntl.ioctl(keyboard, HIDIOCGFEATURE_9, report)
+version = report[2:5]
+if count != len(report) or not any(version):
+    sys.exit("Missing OTP firmware version")
+print("Firmware:", ".".join(map(str, version)))
+```
 
 ```sh
 python otp_status.py alice
@@ -168,10 +249,6 @@ python otp_status.py alice
 On the default Linux test key the script printed `Firmware: 5.8.0`.
 This is the version reported by the OTP interface. Use
 `rsk-emu --version` for the application version.
-
-```python
-{{#include examples/otp_status.py:6:}}
-```
 
 The ioctl requests a nine-byte HID feature report, including the
 report ID. The three bytes at offsets 2 through 4 give the firmware

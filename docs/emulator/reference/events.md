@@ -42,7 +42,7 @@ action yet.
 
 Save `session` and `seq` from the same status before the application
 acts. To include a marker, issue `step` **after** saving the cursor.
-The [Node watcher](../examples/watch.mjs) does the polling for you.
+The [Node watcher](../api.md#watch-mjs) does the polling for you.
 Open a terminal in the directory containing the file.
 
 ```sh

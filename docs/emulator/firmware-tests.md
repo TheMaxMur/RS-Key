@@ -25,9 +25,10 @@ dependencies. No host USB import or physical key is involved.
 
 ### Build once and save both IDs
 
-The checkout includes [self.toml](examples/self.toml). The first and last
-features expose additional choices to the client. The middle one changes
-how the two ML-DSA-87 variants attest registrations.
+From the checkout root, run `mkdir -p target` and save the following
+as `target/self.toml`. The first and last features expose additional
+choices to the client. The middle one changes how the two ML-DSA-87
+variants attest registrations.
 
 ```toml
 version = 1
@@ -40,10 +41,9 @@ Run these commands from the repository root in a POSIX shell.
 
 ```sh
 nix develop
-profile=docs/emulator/examples/self.toml
+profile=target/self.toml
 rsk-emu profile validate "$profile"
 rsk-emu doctor --build --backend both --source . --profile "$profile"
-mkdir -p target
 rsk-emu build --source . --backend both --profile "$profile" > target/attestation-builds.json
 ```
 
@@ -56,15 +56,76 @@ dependencies are already available, you can add `--offline` to both
 
 ### Check the advertised list, registration and login
 
-In the same shell, add the checkout's SDK, host tools and test client to
-the Python search path. Keep the entries set by the development shell.
+Save the script as `target/check_attestation.py`. In the same shell,
+add the checkout's SDK, host tools and test client to the Python search
+path. Keep the entries set by the development shell.
+
+<details id="check-attestation-py">
+<summary><code>check_attestation.py</code> — verify the algorithms and signed responses on both builds</summary>
+
+```python
+"""Inspect the two builds from self.toml, then run the repository's RP checks."""
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+from fido2 import cbor
+from rs_key import Emulator
+from scenarios.emulated_hid import Key
+
+
+def advertised(backend, build_id):
+    with Emulator(backend=backend, build_id=build_id, offline=True,
+                  export_only=True, auto=True) as device:
+        with Key(device.status().export_port) as key:
+            reply = key.exchange(0x90, b"\x04")
+            if not reply or reply[0] != 0:
+                raise RuntimeError("GetInfo failed")
+            info = cbor.decode(reply[1:])
+            return [entry["alg"] for entry in info[10]]
+
+
+def check(backend, build_id):
+    algorithms = advertised(backend, build_id)
+    print(backend, "GetInfo", algorithms, flush=True)
+    result = subprocess.check_output([
+        sys.executable, "-m", "scenarios.attestation_run",
+        "--backend", backend, "--build-id", build_id,
+    ], text=True)
+    print("credential   policy   signer   registered   authenticated")
+    rows = [json.loads(line) for line in result.splitlines()]
+    if not rows:
+        raise RuntimeError("No registration results")
+    for row in rows:
+        credential, policy = row["credential"], row["policy"]
+        signer = row["signer"] if row["signer"] is not None else "-"
+        registered, authenticated = row["registered"], row["authenticated"]
+        print(f"{credential:>10}   {policy:>6}   {signer:>6}   "
+              f"{str(registered):>10}   {str(authenticated):>13}")
+        if credential not in algorithms or not registered or not authenticated:
+            raise RuntimeError(f"Check {backend} credential {credential}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("builds", type=Path, help="JSON from rsk-emu build --backend both")
+    args = parser.parse_args()
+    builds = json.loads(args.builds.read_text(encoding="utf-8"))
+    for name in ("native", "picoem"):
+        check(name, builds[name]["build_id"])
+```
+
+</details>
 
 ```sh
 export PYTHONPATH="tools:tests/compat:tools/rs-key-sdk/python/src:${PYTHONPATH:-}"
-python docs/emulator/examples/check_attestation.py target/attestation-builds.json
+python target/check_attestation.py target/attestation-builds.json
 ```
 
-[check_attestation.py](examples/check_attestation.py) reads `GetInfo`
+The script reads `GetInfo`
 from one key, then starts the repository's test relying party (RP) with
 a fresh key from the same build. The RP checks the registration statement,
 keeps the public key and verifies the next assertion with it. The script

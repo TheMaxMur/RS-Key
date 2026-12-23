@@ -56,7 +56,7 @@ person is also using the desktop, agree [who answers the next prompt](desktop/ha
 
 ## What counts as a successful sign-in?
 
-All three examples launch [check_key.py](examples/check_key.py) with
+All three examples launch [check_key.py](existing-tests.md#check-key-py) with
 the HID path of their own key. The client asks for a credential for
 `example.test`, then signs in with it. The SDK handles two touches.
 Here are the events from a Native run with Python.

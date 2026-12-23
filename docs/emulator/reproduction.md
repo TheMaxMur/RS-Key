@@ -50,9 +50,77 @@ Expect `full_history:true`, no `configuration_changes` and
 
 ### Run the whole example from Python
 
-Save [check_replay.py](examples/check_replay.py) and run it with
+Save the following as `check_replay.py` and run it with
 `rsk-emu` on `PATH`. It uses only Python 3 and the CLI. On Windows,
 use `python` in place of `python3`. Each command needs a new directory.
+
+<details id="check-replay-py">
+<summary><code>check_replay.py</code> — record a step and compare two sessions</summary>
+
+```python
+"""Record a marker, repeat it on a fresh key and compare both finished traces."""
+
+import argparse
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import subprocess
+
+
+def check(directory, backend):
+    directory.mkdir(mode=0o700)
+    env = dict(os.environ, RSK_EMU_HOME=str(directory / "library"))
+
+    def run(*args):
+        data = subprocess.check_output(["rsk-emu", *args], env=env)
+        return json.loads(data)
+
+    @contextmanager
+    def recording(output, *command):
+        # A background owner can inherit a captured pipe on Windows.
+        subprocess.run(["rsk-emu", *command, "--name", "demo", "--export-only",
+                        "--record", output], env=env, stdout=subprocess.DEVNULL, check=True)
+        try:
+            yield
+        finally:
+            run("stop", "demo")
+
+    first, second = directory / "original", directory / "repeat"
+    with recording(first, "start", "--backend", backend):
+        run("step", "demo")
+    source = run("show-report", first)
+    if not source["complete"] or source["truncated"]:
+        raise RuntimeError("Incomplete original recording")
+
+    plan = run("reproduce", first, "--export-only", "--check-only")
+    if plan["started"] or plan["steps"] != [{"event": "step"}]:
+        raise RuntimeError("Expected a single marker")
+    with recording(second, "reproduce", first):
+        run("step", "demo")
+        guide = run("follow", first, "--name", "demo", "--timeout", "5")
+        if guide["matched"] != 1:
+            raise RuntimeError("Missing marker")
+
+    repeat = run("show-report", second)
+    diff = run("compare", first, second)
+    if repeat["source_session"] != source["session"] or repeat["session"] == source["session"]:
+        raise RuntimeError("Wrong reproduction session")
+    if not diff["full_history"] or diff["configuration_changes"] or diff["first_difference"] is not None:
+        raise RuntimeError("Check both reports before using this repeat")
+    print(f"{backend}: matched 1 marker, no event differences")
+    print("Inspect both runs in", directory)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, help="new directory for both recordings")
+    parser.add_argument("--backend", choices=["native", "picoem"], default="native")
+    args = parser.parse_args()
+    check(args.directory, args.backend)
+```
+
+</details>
 
 ```sh
 python3 check_replay.py demo-native
@@ -73,7 +141,7 @@ state nor the server database. Prepare both **before** the failure.
 [![Keep the registered account and a private copy of the enrolled key. From that same starting point deny twice and then confirm.](../images/emulator/retry.svg)](../images/emulator/retry.svg)
 
 Use a fresh private directory and a working local USB connection.
-Save [usb.toml](examples/usb.toml) there. This profile exposes FIDO
+Save [usb.toml](reference/profile.md#expose-only-fido) there. This profile exposes FIDO
 alone, which keeps background smart card traffic out of the comparison.
 Use Native with manual input for this exercise. Its button prompt
 supports both `deny` and `touch`.

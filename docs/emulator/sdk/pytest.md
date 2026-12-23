@@ -29,14 +29,44 @@ and remove the trailing backslashes.
 
 ## Start with an event
 
-Save [key_checks.py](../examples/key_checks.py) in a new directory.
-Run just the first test by its node ID. You can do this without a USB
-driver. The `with` block subscribes before the marker is sent. Comparing
-sequence numbers rules out a different step on the same connection.
+Copy both tests into a single file named `key_checks.py` in a new
+directory. Start with `test_marker`. It works without a USB driver
+or the separate client needed for the second test. The `with` block
+subscribes before the marker is sent. Comparing sequence numbers
+rules out a different step on the same connection.
+
+<a id="key-checks-py"></a>
+
+**`key_checks.py`**
 
 ```python
-{{#include ../examples/key_checks.py:13:17}}
+"""Select one test by node ID. Only test_login needs local USB."""
+
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+
+def test_marker(rskey):
+    with rskey.expect_event("step", timeout=5) as event:
+        marker = rskey.step()
+    assert event.value.seq == marker
+    assert rskey.status().listening
+
+
+@pytest.fixture
+def hid_path(rskey):
+    return rskey.wait("hid", timeout=30).hid
+
+
+def test_login(hid_path):
+    client = Path(__file__).with_name("check_key.py")
+    subprocess.run([sys.executable, client, hid_path], check=True, timeout=90)
 ```
+
+Select just the first test by its node ID.
 
 ```sh
 python -m pytest -q key_checks.py::test_marker --rskey-export-only \
@@ -52,7 +82,7 @@ to match them.
 
 ## Test a USB client
 
-Save [check_key.py](../examples/check_key.py) beside `key_checks.py`.
+Save [check_key.py](../existing-tests.md#check-key-py) beside `key_checks.py`.
 On a dedicated host with local USB working, install the client's dependency
 and run the second test. Automatic presence accepts requests from other
 applications too. Keep this worker isolated.
@@ -64,15 +94,9 @@ python -m pytest -q -s key_checks.py::test_login --rskey-auto \
   --rskey-artifacts usb --junitxml=usb.xml
 ```
 
-Here is the second half of `key_checks.py`. Replace the command in
-`subprocess.run` with the one your project uses. Keep `check=True` so a
-nonzero exit fails the test.
-
-```python
-{{#include ../examples/key_checks.py:6:10}}
-
-{{#include ../examples/key_checks.py:20:}}
-```
+In `test_login`, replace the command passed to `subprocess.run` with
+your own client when you are ready. Keep `check=True` so a nonzero
+exit fails the test.
 
 The dependency on `rskey` is indirect. The plugin still parametrizes the
 test for both engines. The client registers a credential, checks the relying
@@ -120,8 +144,33 @@ A missing action then fails setup before the test body runs.
 
 ## Confirm failure retention
 
-Save [phases.py](../examples/phases.py) separately. It deliberately
+Save the next example separately as `phases.py`. It deliberately
 fails in three different places. Select just the test body first.
+
+<a id="phases-py"></a>
+
+**`phases.py`**
+
+```python
+import pytest
+
+
+@pytest.fixture
+def client(rskey, request):
+    if request.param == "setup":
+        pytest.fail("fixture setup")
+    yield rskey, request.param
+    if request.param == "teardown":
+        pytest.fail("fixture teardown")
+
+
+@pytest.mark.parametrize("client", ["setup", "call", "teardown", "pass"], indirect=True)
+def test_phases(client):
+    key, phase = client
+    assert key.status().listening
+    if phase == "call":
+        pytest.fail("test body")
+```
 
 ```sh
 python -m pytest -q phases.py -k call --rskey-export-only \
@@ -144,13 +193,10 @@ from JUnit instead of using the wildcard.
 ## Keep one trace per failed attempt
 
 Install `pytest-xdist` with `python -m pip install pytest-xdist`.
-Run all four cases per backend across two workers. This exercise uses
+Run all four cases in [phases.py](#phases-py) per backend
+across two workers. This exercise uses
 only loopback exporters. Give concurrent USB workers separate hosts or
 isolated USB environments and separate key libraries.
-
-```python
-{{#include ../examples/phases.py:4:}}
-```
 
 ```sh
 python -m pytest -q -n 2 phases.py --rskey-backend both --rskey-export-only \
@@ -176,7 +222,7 @@ happen earlier.
 ### Keep the JUnit file private
 
 The bottom line of the screenshot comes from
-[key_report.py](../examples/key_report.py). Run
+[key_report.py](../ci/reports.md#key-report-py). Run
 `python key_report.py counts phases.xml`. It reads a single pytest suite
 and prints four integers under fixed labels. Our original XML included
 the machine name and twelve absolute paths. Save it on the worker for

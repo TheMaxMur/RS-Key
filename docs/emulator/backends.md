@@ -18,7 +18,7 @@ credential or asking for a touch. This makes it a useful first comparison
 when a browser finds one key but misses the other.
 
 Use a workstation with [local USB working](connections.md). Save
-[get_info.py](examples/get_info.py) and open a terminal in that directory.
+[get_info.py](integrations.md#get-info-py) and open a terminal in that directory.
 Use a [Python environment](integrations.md#prepare-python) with `fido2`
 2.x. Disconnect other authenticators and use a free name for `trial`.
 

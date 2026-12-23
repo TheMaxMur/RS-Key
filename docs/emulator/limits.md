@@ -115,7 +115,7 @@ First run     GetInfo passed. The owner had no reader name.
 Second run    Added --wait-pcsc on a fresh key. PIV SELECT returned 9000.
 ```
 
-[key_status.py](examples/key_status.py) prints a small set of flags,
+[key_status.py](troubleshooting.md#key-status-py) prints a small set of flags,
 the backend, attachment number and configured interfaces. It omits
 paths, names, credentials and request contents. Review the result
 alongside your failing command and exit code. Keep the full diagnostics

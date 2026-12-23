@@ -22,7 +22,7 @@ the client asked to skip it. A browser's preliminary credential check
 can now prompt for a touch. Keep manual confirmation on when comparing
 the two builds.
 
-Save [strict.toml](examples/strict.toml). The same profile works for
+Save this as `strict.toml`. The same profile works for
 both engines.
 
 ```toml

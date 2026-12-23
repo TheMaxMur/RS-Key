@@ -14,10 +14,10 @@ the language runtimes and `rsk-emu` on `PATH`.
 
 ## Connect
 
-Save [control_v1.py](examples/control_v1.py) and [watch.mjs](examples/watch.mjs)
-with **Save link as**, or open `docs/emulator/examples` in a checkout.
-Start a temporary key in the same user account. This example works
-without a USB driver.
+Start a temporary key under your own account. The
+[Python client](#control-v1-py) reads status and can send a marker.
+Use the [Node.js observer](#watch-mjs) to follow events from
+another terminal. Both work without a USB driver.
 
 ```sh
 rsk-emu start --name demo --export-only
@@ -38,6 +38,107 @@ to the launching user. On Windows the pipe name starts with
 is restricted to the launching user. A process running as that user
 can control the key. `export_port` serves USB/IP. Control has no TCP
 listener.
+
+Save the following client as `control_v1.py`. Use the same file on
+Unix and Windows.
+
+<details id="control-v1-py">
+<summary><code>control_v1.py</code> — discover the endpoint, read status and verify a marker</summary>
+
+```python
+"""Read a running key directly. With --mark, add one step and find its event."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import sys
+
+
+LIMIT = 65536
+
+
+def exchange(path, wire):
+    if os.name == "nt":
+        pipe = Path(path).read_text(encoding="ascii")
+        if not re.fullmatch(r"\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}", pipe):
+            raise ValueError("Unexpected local endpoint")
+        with open(pipe, "r+b", buffering=0) as channel:
+            if channel.write(wire) != len(wire):
+                raise OSError("Incomplete request")
+            return channel.readline(LIMIT + 1)
+
+    with socket.socket(socket.AF_UNIX) as channel:
+        channel.settimeout(5)
+        channel.connect(path)
+        channel.sendall(wire)
+        with channel.makefile("rb") as stream:
+            return stream.readline(LIMIT + 1)
+
+
+def call(path, number, action, **fields):
+    request = dict(v=1, id=number, action=action, **fields)
+    wire = json.dumps(request).encode() + b"\n"
+    if len(wire) > LIMIT:
+        raise ValueError("Request too large")
+    line = exchange(path, wire)
+    if len(line) > LIMIT or not line.endswith(b"\n"):
+        raise ValueError("Incomplete or oversized reply")
+    reply = json.loads(line.decode("utf-8"))
+    if (reply["v"], reply["id"]) != (1, number) or ("result" in reply) == ("error" in reply):
+        raise ValueError("Unexpected reply")
+    if "error" in reply:
+        error = reply["error"]
+        raise RuntimeError(f"{error['code']}: {error['message']}")
+    return reply["result"]
+
+
+def main(name, mark):
+    initial = json.loads(subprocess.check_output(["rsk-emu", "status", name], timeout=5))
+    path = initial["control"]
+    state = call(path, 1, "status")
+    session = state["session"]
+    if session != initial["session"]:
+        raise RuntimeError("Owner changed during discovery")
+    print(state["backend"], state["state"], "attachment", state["attachment"])
+    if not mark:
+        return
+    if not {"step", "events"}.issubset(state["actions"]):
+        raise RuntimeError("This key cannot mark and read events")
+    cursor = state["seq"]
+    marker = call(path, 2, "step", session=session, attachment=state["attachment"])["step"]
+    number = 3
+    while cursor < marker:
+        page = call(path, number, "events", session=session, after=cursor)
+        number += 1
+        if not page:
+            raise RuntimeError("No progress towards the marker")
+        for row in page:
+            if row["session"] != session or row["seq"] != cursor + 1:
+                raise RuntimeError("Incomplete history")
+            cursor = row["seq"]
+            if cursor == marker:
+                if row["event"] != "step" or row["step"] != marker:
+                    raise RuntimeError("Unexpected event at marker")
+                print("Verified step", marker)
+                return
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("name")
+    parser.add_argument("--mark", action="store_true")
+    args = parser.parse_args()
+    try:
+        main(args.name, args.mark)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        sys.exit(f"{error}. Check status before trying again.")
+```
+
+</details>
 
 ## Read the current session on Unix
 
@@ -124,13 +225,94 @@ If the previous `status.seq` was 1, read **after 1** to include it.
 ```
 
 Find the row with `event` equal to `step` and `seq` equal to the returned
-marker. [control_v1.py](examples/control_v1.py) checks for intervening
+marker. [control_v1.py](#control-v1-py) checks for intervening
 events and follows additional pages. Save the marker before starting
 the application action you want to observe.
 
 ## Follow one key
 
-In a second terminal with Node.js, run the observer. Wait for
+Save the observer as `watch.mjs`. It starts at the current sequence
+number and reports gaps instead of skipping missing events.
+
+<details id="watch-mjs">
+<summary><code>watch.mjs</code> — watch one session from Node.js</summary>
+
+```js
+// Follow one session without claiming input or requesting raw device traffic.
+import {execFileSync} from "node:child_process"
+import {readFileSync} from "node:fs"
+import {createConnection} from "node:net"
+
+const limit = 65536
+
+function endpoint(control) {
+  if (process.platform !== "win32") return control
+  const pipe = readFileSync(control, "utf8")
+  if (!/^\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}$/.test(pipe)) {
+    throw new Error("Unexpected local endpoint")
+  }
+  return pipe
+}
+
+async function poll(path, session, after, id) {
+  const socket = createConnection(path)
+  const timer = setTimeout(() => socket.destroy(new Error("Reply timed out")), 8000)
+  try {
+    const request = {v: 1, id, action: "events", session, after, timeout: 3}
+    socket.write(JSON.stringify(request) + "\n")
+    let data = Buffer.alloc(0)
+    for await (const part of socket) {
+      if (data.length + part.length > limit) throw new Error("Oversized reply")
+      data = Buffer.concat([data, part])
+      if (!data.includes(10)) continue
+      if (data.indexOf(10) !== data.length - 1) throw new Error("Extra response data")
+      const reply = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(data))
+      if (reply.v !== 1 || reply.id !== id || ("result" in reply) === ("error" in reply)) {
+        throw new Error("Unexpected reply")
+      }
+      if ("error" in reply) throw new Error(reply.error.code + ": " + reply.error.message)
+      if (!Array.isArray(reply.result)) throw new Error("Expected an event page")
+      return reply.result
+    }
+    throw new Error("Incomplete reply")
+  } finally {
+    clearTimeout(timer)
+    socket.destroy()
+  }
+}
+
+async function watch(name) {
+  if (!name) throw new Error("Usage: node watch.mjs NAME")
+  const state = JSON.parse(execFileSync("rsk-emu", ["status", name], {timeout: 5000}))
+  if (!state.actions.includes("events")) throw new Error("Events unavailable")
+  const path = endpoint(state.control)
+  let cursor = state.seq
+  console.log("Watching", state.name, "after", cursor)
+  for (let id = 1; ; id++) {
+    const page = await poll(path, state.session, cursor, id)
+    for (const row of page) {
+      if (row.session !== state.session || row.seq !== cursor + 1) {
+        throw new Error("Incomplete history")
+      }
+      const parts = ["#" + row.seq, row.event]
+      if (row.operation) parts.push(row.operation)
+      if (row.request_seq != null) parts.push("reply to #" + row.request_seq)
+      if (row.status_code != null) parts.push("status", row.status_code)
+      console.log(parts.join(" "))
+      cursor = row.seq
+    }
+  }
+}
+
+watch(process.argv[2]).catch(error => {
+  console.error(error.message)
+  process.exitCode = 1
+})
+```
+
+</details>
+
+Run it in a second terminal with Node.js. Wait for
 `Watching demo after …` before continuing.
 
 ```sh

@@ -162,9 +162,66 @@ Undo also makes a backup. Verify a fresh sign-in before deleting either.
 
 ### Check restore without USB
 
-Save [check_restore.py](examples/check_restore.py) and
-[pin.toml](examples/pin.toml) together. With Python 3 and `rsk-emu` on
+Save `check_restore.py` below and
+[pin.toml](profiles.md#give-alice-a-test-pin) together. With Python 3 and `rsk-emu` on
 your path, run either command.
+
+<details id="check-restore-py">
+<summary><code>check_restore.py</code> — exercise restore and undo in a temporary library</summary>
+
+```python
+"""Restore a stopped test key and undo the change in a throwaway library."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+def check(home, backend):
+    env = dict(os.environ, RSK_EMU_HOME=str(Path(home) / "library"))
+
+    def run(*args):
+        return json.loads(subprocess.check_output(["rsk-emu", *args], env=env))
+
+    def snapshot(key, name):
+        return run("snapshot", "create", key, name)["hashes"]
+
+    profile = Path(__file__).with_name("pin.toml")
+    run("create", "alice", "--backend", backend, "--profile", profile)
+    baseline = snapshot("alice", "with-pin")
+    run("delete", "alice", "--yes")
+
+    target = run("create", "spare", "--backend", backend)
+    original = snapshot("spare", "blank")
+    if original == baseline:
+        raise RuntimeError("Expected two distinct starting states")
+
+    result = run("restore", "spare", "--snapshot", "with-pin", "--yes")
+    backup = result["backup"]
+    if result["device"]["id"] != target["id"] or snapshot("spare", "restored") != baseline:
+        raise RuntimeError("The target ID or restored files differ")
+    if backup["source_id"] != target["id"] or backup["hashes"] != original:
+        raise RuntimeError("Backup does not match the previous target state")
+    print("Restored the snapshot after deleting its source")
+
+    undo = run("restore", "spare", "--snapshot", backup["name"], "--yes")
+    if undo["device"]["id"] != target["id"] or snapshot("spare", "undone") != original:
+        raise RuntimeError("Undo did not recover the original key")
+    print("Restored the backup and verified the original files")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backend", choices=["native", "picoem"], nargs="?", default="native")
+    options = parser.parse_args()
+    with tempfile.TemporaryDirectory() as directory:
+        check(directory, options.backend)
+```
+
+</details>
 
 ```sh
 python check_restore.py native
@@ -197,7 +254,7 @@ If saving succeeded but restart failed, check `snapshot show` before
 ## Work with directories
 
 Use new destination paths under a private directory. The first example
-prepares a baseline from [pin.toml](examples/pin.toml). The second
+prepares a baseline from [pin.toml](profiles.md#give-alice-a-test-pin). The second
 captures the stopped [directory store](library.md#when-your-test-already-manages-a-directory)
 named `work`. Neither creates a named entry under **Snapshots**.
 

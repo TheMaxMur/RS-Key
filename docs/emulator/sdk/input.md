@@ -37,29 +37,56 @@ new request.
 
 ### Python
 
-This is the client driver from [fork_login.py](../examples/fork_login.py).
+This is the client driver from [fork_login.py](state.md#fork-login-py).
 The expectation records the current event position **before** `Popen`.
 Starting the subprocess returns immediately, so the test can answer
 while the client waits for input.
 
 ```python
-{{#include ../examples/fork_login.py:17:32}}
+def run_client(key, registration, *args):
+    status = key.wait("hid", timeout=30)
+    cmd = [sys.executable, here / "fido_counter.py", status.hid, registration, *args]
+    app = None
+    try:
+        with key.expect_prompt("presence", purpose="button", timeout=30) as seen:
+            app = subprocess.Popen(cmd)
+        if not seen.value.request:
+            raise RuntimeError("Missing request token")
+        key.presence().touch(request=seen.value.request, timeout=5)
+        if app.wait(timeout=30):
+            raise subprocess.CalledProcessError(app.returncode, cmd)
+    finally:
+        if app is not None and app.poll() is None:
+            app.kill()
+            app.wait()
 ```
 
 `seen.value` becomes available after the inner block exits. The locator
 checks `request=` against the live prompt. A changed or expired token
-raises `StaleRequest`. With [asyncio](../examples/fork_login_async.py)
+raises `StaleRequest`. With [asyncio](state.md#fork-login-async-py)
 use `async with key.expect_prompt(...)` and await the touch.
 
 ### TypeScript
 
-In [fork-login.ts](../examples/fork-login.ts), `before` is a status
+In [fork-login.ts](state.md#fork-login-ts), `before` is a status
 record read immediately before launching the client. The event stream
 starts after `before.seq`, so it also catches prompts that arrived
 between starting the client and entering the loop.
 
 ```ts
-{{#include ../examples/fork-login.ts:17:29}}
+async function answer(key: Device, before: Status, signal: AbortSignal) {
+  for await (const event of key.events(before, { signal })) {
+    if (event.attachment !== before.attachment) throw new Error("USB changed")
+    if (event.event !== "prompt") continue
+    const { kind, purpose, request } = event
+    if (kind !== "presence" || purpose !== "button" || !request) {
+      throw new Error("Expected a button prompt")
+    }
+    await key.control(k => k.request("touch", { request }, signal), signal)
+    return
+  }
+  throw new Error("No button prompt")
+}
 ```
 
 In Node, `await key.presence().wait()` followed by
@@ -76,13 +103,114 @@ It uses the first screen on a fresh display key. Check that the
 
 [![The first screen offers Set a PIN and Continue without PIN](../../images/emulator/panel.png)](../../images/emulator/panel.png)
 
-Save [handoff.py](../examples/handoff.py) or [handoff.ts](../examples/handoff.ts).
-Run the commands for your language. Substitute `picoem` for `native`
-to use the firmware.
+Choose one language. Save the program under the name shown, then
+run the command below it. Use `picoem` instead of `native` to run the
+firmware.
+
+<details id="handoff-py">
+<summary><code>handoff.py</code> — transfer control between two Python clients</summary>
+
+```python
+"""Hand a display prompt to another client without importing USB."""
+
+import argparse
+
+from rs_key import DeviceError, Emulator
+
+
+def handoff(key, other):
+    setup = key.selection("onboarding")
+    first = setup.wait(timeout=30)
+    with key.control():
+        try:
+            with other.control():
+                raise RuntimeError("Two clients acquired input")
+        except DeviceError as error:
+            if error.code != "busy":
+                raise
+            print("Second client: busy")
+
+    with key.expect_event("prompt-closed", timeout=15):
+        other.selection("onboarding").choose("skip", request=first.request, timeout=10)
+    print("Second client: skipped onboarding")
+
+    # A decision made on the first screen must not reach the next screen.
+    try:
+        setup.choose("set", request=first.request, timeout=5)
+    except DeviceError as error:
+        if error.code != "stale":
+            raise
+        print("Old request: stale")
+    else:
+        raise RuntimeError("Accepted an expired request")
+
+    with key.control():
+        key.step()
+    print("First client: control restored")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backend", choices=["native", "picoem"])
+    backend = parser.parse_args().backend
+    with Emulator(backend, board="display", export_only=True) as key:
+        with Emulator.attach(control=key.socket) as other:
+            handoff(key, other)
+```
+
+</details>
 
 ```sh
 python handoff.py native
 ```
+
+<details id="handoff-ts">
+<summary><code>handoff.ts</code> — transfer control between two TypeScript clients</summary>
+
+```ts
+import assert from "node:assert/strict"
+import { DeviceError, Emulator, type Device } from "@rs-key/sdk"
+
+async function handoff(key: Device, other: Device) {
+  const first = await key.selection("onboarding").wait({ timeout: 30_000 })
+  await key.control(async () => {
+    await assert.rejects(other.control(async () => {}),
+      e => e instanceof DeviceError && e.code === "busy")
+    console.log("Second client: busy")
+  })
+
+  const select = (client: Device, choice: string, signal: AbortSignal) =>
+    client.control(k => k.request("select", { request: first.request, choice }, signal), signal)
+
+  await key.expectEvent("prompt-closed", signal => select(other, "skip", signal),
+    { timeout: 15_000 })
+  console.log("Second client: skipped onboarding")
+
+  // The first client still has a decision for a screen that has closed.
+  await assert.rejects(select(key, "set", AbortSignal.timeout(5_000)),
+    e => e instanceof DeviceError && e.code === "stale")
+  console.log("Old request: stale")
+
+  await key.control(k => k.step())
+  console.log("First client: control restored")
+}
+
+const backend = process.argv[2]
+if (backend !== "native" && backend !== "picoem") throw new Error("Choose native or picoem")
+const owner = await Emulator.start({ backend, board: "display", exportOnly: true })
+try {
+  const other = await Emulator.attach(owner.device.socket)
+  try {
+    await handoff(owner.device, other.device)
+  } finally {
+    await other.close()
+  }
+} finally {
+  await owner.close()
+}
+```
+
+</details>
 
 ```sh
 npx tsc --strict --target ES2022 --module NodeNext --types node handoff.ts
@@ -119,7 +247,7 @@ takeover. Interactive pauses are disabled when `CI` is nonempty.
 
 ## Unlock a display
 
-Save [screen.toml](../examples/screen.toml) in the working directory.
+Save [screen.toml](../verification.md#verify-on-the-display) in the working directory.
 The example uses its disposable **device** PIN. The separate FIDO PIN
 in the same file belongs to a later verification prompt.
 

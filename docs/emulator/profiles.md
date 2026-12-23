@@ -11,18 +11,18 @@ use a [snapshot](snapshots.md).
 
 ## Pick an example
 
-Save a file with **Save link as** or use the copies in
-`docs/emulator/examples`. Run the commands from the directory containing
-the files. All values here are public test data.
+Choose a filename to jump to its TOML block. Copy the block into a
+plain text file with that name, then run the commands in the same
+directory. All values here are public test data.
 
 | File | What you can test |
 | --- | --- |
-| [pin.toml](examples/pin.toml) | A FIDO Client PIN, minimum length and mandatory verification |
-| [shared.toml](examples/shared.toml) | The same policy with [a different PIN per test](#reuse-a-profile-with-different-values) |
-| [usb.toml](examples/usb.toml) | [FIDO HID alone](reference/profile.md#expose-only-fido) with a 15-second presence timeout |
-| [apps.toml](examples/apps.toml) | [Card credentials, HOTP, application selection and the LED](reference/profile.md#provision-several-applets-together) |
-| [screen.toml](examples/screen.toml) | [Unlock the screen and verify a sign-in](verification.md#verify-on-the-display) with different PINs |
-| [strict.toml](examples/strict.toml) | [Build a feature](builds.md#try-a-feature-on-both-backends) for Native and Picoem |
+| [pin.toml](#give-alice-a-test-pin) | A FIDO Client PIN, minimum length and mandatory verification |
+| [shared.toml](#reuse-a-profile-with-different-values) | The same policy with a different PIN per test |
+| [usb.toml](reference/profile.md#expose-only-fido) | FIDO HID alone with a 15-second presence timeout |
+| [apps.toml](reference/profile.md#provision-several-applets-together) | Card credentials, HOTP, application selection and the LED |
+| [screen.toml](verification.md#verify-on-the-display) | Unlock the screen and verify a sign-in with different PINs |
+| [strict.toml](builds.md#try-a-feature-on-both-backends) | Build a feature for Native and Picoem |
 
 A file containing only `version = 1` gives you the factory settings
 for the selected build. Choose Native or Picoem, the USB connection,
@@ -30,7 +30,7 @@ automatic answers and recording options when you start the key.
 
 ## Give Alice a test PIN
 
-Use the editor or save the following as [pin.toml](examples/pin.toml).
+Use the editor or save the following as `pin.toml`.
 Both routes produce the same settings.
 
 ```toml
@@ -58,8 +58,8 @@ accept a touch alone.
    set it to **6** and check **Always require user verification**.
    These settings appear once you enable the Client PIN.
 4. Enter `pin.toml` under **Save as** and choose **Save and select**.
-   Use a new filename in an existing directory. If you already saved
-   the download, select it with **Browse** instead.
+   Use a new filename in an existing directory. If you saved the TOML
+   block above, select that file with **Browse** instead.
 
 [![PINs and secrets scrolled to show a masked FIDO PIN, minimum length 6, Always require user verification and the filename pin.toml](../images/emulator/pin-fields.png)](../images/emulator/pin-fields.png)
 
@@ -141,8 +141,8 @@ back in the New key form.
 
 [![From file is checked next to FIDO Client PIN. The field contains the reference alice_pin and the same two policy settings](../images/emulator/pin-ref.png)](../images/emulator/pin-ref.png)
 
-Save [shared.toml](examples/shared.toml) with the reference in place
-of the inline PIN.
+Save the following as `shared.toml`. The PIN reference goes in the same
+field as the inline value.
 
 ```toml
 version = 1

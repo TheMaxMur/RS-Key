@@ -107,7 +107,7 @@ to obtain a Device. The [SDK sign-in](emulator/sdk-sign-in.svg) uses
 the request, prompt, confirmation and response numbers from the same
 Native recording as `sdk-response`.
 The [two-client handoff](emulator/sdk-handoff.svg) follows the expired
-choice in [handoff.ts](../emulator/examples/handoff.ts). Check the
+choice in [handoff.ts](../emulator/sdk/input.md#handoff-ts). Check the
 [two forks](emulator/fork-counters.svg) against the counters from
 the signed replies in `fork-counters.png`.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
@@ -173,10 +173,10 @@ each status response onto two lines.
 | linux-port, mac-reader, windows-pnp | [Linux VHCI inventory](../emulator/install/linux.md), [Mac reader and HID checks](../emulator/install/macos.md) and [Windows PnP classes](../emulator/install/windows.md) during import and cleanup |
 | reconnect | Compare [three consecutive states](../emulator/connections.md) of one Native key on macOS |
 | cli-demo | Run the [driverless CLI exercise](../emulator/control.md) with Native. Keep the prompt, marker, empty poll and rejected local connect |
-| watch-login | Run [watch.mjs](../emulator/examples/watch.mjs) with the Native key and a Python FIDO client on macOS. Deny a sign-in, mark the retry and approve it. Keep rows 53–69 together with the [sign-in explanation](../emulator/reference/events.md#read-a-sign-in) |
+| watch-login | Run [watch.mjs](../emulator/api.md#watch-mjs) with the Native key and a Python FIDO client on macOS. Deny a sign-in, mark the retry and approve it. Keep rows 53–69 together with the [sign-in explanation](../emulator/reference/events.md#read-a-sign-in) |
 | raw-checks | Follow the [socket tests](../emulator/protocol-tests.md#socket-tests) on Native. Keep the command, selected output and verdict for suites 10, 11 and 34 |
-| attestation-rows | Run [check_attestation.py](../emulator/examples/check_attestation.py) with the two build IDs from [self.toml](../emulator/examples/self.toml). Capture the Native GetInfo line and all eleven rows |
-| linux-otp-check | In the Linux ARM64 VM run [key_status.py](../emulator/examples/key_status.py), GetInfo and OTP status with the FIDO-only profile. Compare with a fresh default Native key after reconnect using reader discovery |
+| attestation-rows | Run [check_attestation.py](../emulator/firmware-tests.md#check-attestation-py) with the two build IDs from [self.toml](../emulator/firmware-tests.md#build-once-and-save-both-ids). Capture the Native GetInfo line and all eleven rows |
+| linux-otp-check | In the Linux ARM64 VM run [key_status.py](../emulator/troubleshooting.md#key-status-py), GetInfo and OTP status with the FIDO-only profile. Compare with a fresh default Native key after reconnect using reader discovery |
 | mac-pcsc-check | On macOS with MacUSBIP run the [reader checks](../emulator/troubleshooting.md#fido-works-but-piv-has-no-reader) on two temporary Native keys, first with default settings and then with --wait-pcsc |
 | windows-reopen | On Windows 11 x64 disconnect and reconnect a Native key started with --wait-pcsc. Keep the failed GetInfo at attachment 1 and both successful probes at attachment 2 |
 | sdk-login | Run [the Python client test](../emulator/sdk/python.md#register-and-sign-in) on Native and [the TypeScript test](../emulator/sdk/node.md#register-and-sign-in) on Picoem. Keep the command and output through signature verification for each |

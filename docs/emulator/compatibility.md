@@ -38,8 +38,8 @@ initial state.
 
 ### Repeat the check
 
-Save [key_status.py](examples/key_status.py), [get_info.py](examples/get_info.py)
-and [select_piv.py](examples/select_piv.py). Use a [Python environment](integrations.md#prepare-python)
+Save [key_status.py](troubleshooting.md#key-status-py), [get_info.py](integrations.md#get-info-py)
+and [select_piv.py](integrations.md#select-piv-py). Use a [Python environment](integrations.md#prepare-python)
 with `fido2` and `pyscard`. On Windows see [direct HID permissions](install/windows.md#use-the-key-with-windows-applications).
 Choose a free name on an isolated USB host. Run the blocks one at a time.
 

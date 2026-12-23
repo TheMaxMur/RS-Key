@@ -25,22 +25,161 @@ python -m pip install 'fido2>=2,<3'
 npx playwright install chromium
 ```
 
-Save the following files together in the project root. If you already
-have a compatible Chrome installation you can skip the browser download
-and set `RSK_CHROME` to the executable's absolute path. That is how
-the local macOS runs on this page used Chrome with MacUSBIP.
+If you already have a compatible Chrome installation you can skip the
+browser download and set `RSK_CHROME` to its absolute executable path.
+The local macOS runs here used Chrome with MacUSBIP.
 
-| File | What it does |
-| --- | --- |
-| [key.config.mjs](../examples/key.config.mjs) | Starts the server, selects Chromium and writes HTML and JSON reports |
-| [login.spec.mjs](../examples/login.spec.mjs) | Uses the SDK fixtures and drives all three steps |
-| [site.py](../examples/site.py) and [site.html](../examples/site.html) | Serve the [local test site](../first-key.md) and verify the WebAuthn response |
-| [screen.toml](../examples/screen.toml) | Adds the display and disposable test PINs for [required UV](#require-user-verification) |
+Save the two files from the [sample site](../first-key.md#start-the-sample-site)
+and the two blocks below in your project root. Add the
+[display profile](../verification.md#verify-on-the-display) for the second run.
 
-Save the HTML source as `site.html`. Leave port 8765 free. The config
-starts a fresh server at `http://localhost:8765` and refuses to reuse
-another process there. The sample holds one account and one challenge
-at a time, so the config uses one worker, one page and zero runner retries.
+```text
+my-project/
+├── package.json
+├── site.py
+├── site.html
+├── key.config.mjs
+├── login.spec.mjs
+└── screen.toml        (display only)
+```
+
+Leave port 8765 free. The config starts a fresh server at
+`http://localhost:8765` and refuses to reuse another process there.
+The sample holds one account and one challenge at a time, so the config
+uses one worker, one page and zero runner retries.
+
+<details id="key-config-mjs">
+<summary><code>key.config.mjs</code> — start the site and collect HTML and JSON reports</summary>
+
+```js
+import { defineConfig } from "@playwright/test"
+
+const uv = process.env.RSK_UV === "1"
+const run = uv ? "display" : "button"
+const url = "http://localhost:8765"
+
+export default defineConfig({
+  testMatch: "login.spec.mjs",
+  workers: 1,
+  retries: 0,
+  timeout: 120_000,
+  outputDir: `runs/${run}/results`,
+  reporter: [
+    ["list"],
+    ["html", { outputFolder: `runs/${run}/html`, open: "never" }],
+    ["json", { outputFile: `runs/${run}/results.json` }],
+  ],
+  webServer: {
+    command: uv ? "python site.py --uv" : "python site.py",
+    url,
+    reuseExistingServer: false,
+  },
+  use: {
+    baseURL: url,
+    browserName: "chromium",
+    launchOptions: { executablePath: process.env.RSK_CHROME },
+  },
+})
+```
+
+</details>
+
+<details id="login-spec-mjs">
+<summary><code>login.spec.mjs</code> — register, refuse one sign-in and verify the next one</summary>
+
+```js
+import { test, expect } from "@rs-key/sdk/playwright"
+
+const uv = process.env.RSK_UV === "1"
+test.use({
+  keyOptions: uv ? { profile: "screen.toml", trace: "on" } : { trace: "on" },
+})
+
+async function account(page) {
+  return page.evaluate(async () => {
+    const reply = await fetch("/status", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+    })
+
+    if (!reply.ok) throw new Error("Cannot read account state")
+    return reply.json()
+  })
+}
+
+async function answerButton(key, decline) {
+  if (!decline) {
+    await key.presence().touch({ timeout: 15_000 })
+    return
+  }
+  await key.expectEvent("denied", signal => key.presence().deny({ signal }),
+    { timeout: 15_000 })
+}
+
+async function answerScreen(key, result, decline) {
+  const seen = new Set()
+  for (let i = 0; i < 6; i++) {
+    let prompt
+    await expect.poll(async () => {
+      prompt = await key.prompt()
+      if (prompt && !seen.has(prompt.request)) return true
+      return /Registered|Signature verified|failed/.test(await result.innerText())
+    }, { timeout: 20_000 }).toBe(true)
+    if (!prompt || seen.has(prompt.request)) break
+    seen.add(prompt.request)
+    const { kind, purpose, actions, request, session, attachment } = prompt
+    const address = { request, session, attachment }
+    const pin = kind === "pin" && purpose === "fido"
+    const confirm = kind === "confirmation" && ["save", "hold"].includes(purpose)
+    if (!pin && !confirm) throw new Error("Unexpected display prompt")
+    const action = pin ? (decline ? "deny" : "enter-pin") : "approve"
+    expect(actions).toContain(action)
+    const fields = action === "enter-pin" ? { ...address, pin: "481930" } : address
+    await key.control(k => k.request(action, fields))
+    if (action === "deny") return
+  }
+  if (decline) throw new Error("No FIDO PIN prompt to decline")
+}
+
+test("Alice can decline and retry", async ({ page, securityKey: key }) => {
+  if (uv) await key.pin("unlock").enter("681902", { timeout: 30_000 })
+  const attached = await key.ready({ timeout: 30_000 })
+  expect(attached.hid).toBeTruthy()
+  await page.goto("/")
+  const result = page.locator("#result")
+  const click = name => page.getByRole("button", { name, exact: true }).click()
+  let assertions = 0
+  page.on("request", r => {
+    if (r.method() === "POST" && new URL(r.url()).pathname === "/asserted") assertions++
+  })
+  await click("Reset")
+  await expect(page.locator("#state")).toContainText("no key")
+
+  for (const phase of ["register", "decline", "login"]) {
+    await test.step(phase, async () => {
+      await key.step()
+      await click(phase === "register" ? "Register" : "Sign in")
+      const decline = phase === "decline"
+      if (uv) await answerScreen(key, result, decline)
+      else await answerButton(key, decline)
+      if (decline) {
+        // A browser can keep searching for a second authenticator after refusal.
+        await page.locator("#cancel").evaluate(b => { if (!b.hidden) b.click() })
+        await expect(result).toContainText("failed")
+        await expect.poll(async () => (await key.status()).request).toBeNull()
+      } else {
+        const label = phase === "register" ? "Registered" : "Signature verified"
+        await expect(result).toContainText(label + " · UP true")
+        if (uv) await expect(result).toContainText("UV true")
+      }
+      const signedIn = phase === "login"
+      expect(await account(page)).toEqual({ registered: true, signedIn })
+      expect(assertions).toBe(signedIn ? 1 : 0)
+    })
+  }
+})
+```
+
+</details>
 
 ## Run the button test
 
@@ -64,16 +203,8 @@ Use that `test` object in your own spec. Request `securityKey` in the
 test arguments to activate the fixture. The default here is a manual
 Native button with recording enabled.
 
-```js
-{{#include ../examples/login.spec.mjs:4:7}}
-```
-
-Here is how the test answers the button. The listener is ready before
-`deny` runs. The signal lets the action share the wait's deadline.
-
-```js
-{{#include ../examples/login.spec.mjs:19:26}}
-```
+In `answerButton`, `expectEvent` starts listening before `deny` runs.
+Passing the signal to the action lets it share the wait's deadline.
 
 Some browsers keep looking for another authenticator after a refusal.
 The test waits for the owner's `denied` event first. It then uses the
@@ -88,7 +219,8 @@ and cancel on the page. Keep that case separate from the test for `deny`.
 
 ## Require user verification
 
-Stop the report viewer with Ctrl+C. Save `screen.toml` next to the spec.
+Stop the report viewer with Ctrl+C. Save [screen.toml](../verification.md#verify-on-the-display)
+next to the spec.
 Select the display for both the server and the key.
 
 **Linux and macOS**
@@ -111,15 +243,11 @@ once with `key.pin("unlock")`. The later `fido` prompt verifies the
 user for the current ceremony. The two PINs come from the disposable
 [display profile](../verification.md#verify-on-the-display).
 
-The helper below polls for a new prompt or a page result. Only the read
-is retried. It checks the actions on the prompt, answers once with the
+The `answerScreen` helper in [login.spec.mjs](#login-spec-mjs)
+polls for a new prompt or a page result. Only the read is retried. It checks the actions on the prompt, answers once with the
 observed session, attachment and request ID, and fails on an unfamiliar
 prompt. A refusal here targets the FIDO PIN prompt. It does not submit
 an incorrect PIN.
-
-```js
-{{#include ../examples/login.spec.mjs:28:51}}
-```
 
 Open `npx playwright show-report runs/display/html`. Check **UP true**
 and **UV true** on both successful operations in the test assertions.

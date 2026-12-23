@@ -47,11 +47,64 @@ the event, so read `seen.value` after the block.
 
 ## Register and sign in
 
-Save [sdk_login_async.py](../examples/sdk_login_async.py) and
-[check_key.py](../examples/check_key.py) in the same directory.
+Save `sdk_login_async.py` below and
+[check_key.py](../existing-tests.md#check-key-py) in the same directory.
 Use a [host with USB access](python.md#register-and-sign-in) and close
 other applications that could ask for a touch. This script answers both
 button prompts on a new key. Keep manual presence enabled.
+
+<details id="sdk-login-async-py">
+<summary><code>sdk_login_async.py</code> — run the client and handle prompts concurrently</summary>
+
+```python
+"""Run a FIDO client and answer its two button prompts concurrently."""
+
+import argparse
+import asyncio
+from pathlib import Path
+import sys
+
+from rs_key.async_api import Emulator
+
+
+async def answer(key):
+    await key.presence().touch(timeout=30)  # Registration
+    await key.presence().touch(timeout=30)  # Sign-in
+
+
+async def check_exit(app):
+    code = await asyncio.wait_for(app.wait(), timeout=90)
+    if code:
+        raise RuntimeError(f"FIDO client exited with {code}")
+
+
+async def login(backend):
+    client = Path(__file__).with_name("check_key.py")
+    async with Emulator(backend=backend, record="runs") as key:
+        status = await key.wait("hid", timeout=30)
+        print(backend, "attachment", status.attachment, flush=True)
+        await key.step()
+        app = await asyncio.create_subprocess_exec(sys.executable, client, status.hid)
+        tasks = [asyncio.create_task(answer(key)), asyncio.create_task(check_exit(app))]
+        try:
+            await asyncio.gather(*tasks)
+        finally:
+            for task in tasks:
+                task.cancel()
+            if app.returncode is None:
+                app.kill()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await app.wait()
+    print("Recording:", status.record)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backend", choices=["native", "picoem"])
+    asyncio.run(login(parser.parse_args().backend))
+```
+
+</details>
 
 ```sh
 python -m pip install "fido2>=2,<3"
@@ -62,10 +115,6 @@ To exercise the firmware, run `python sdk_login_async.py picoem`.
 Both commands use the exact HID path reported for that session.
 Expect `Signature verified` and a [recording directory](python.md#read-the-result)
 under `runs`.
-
-```python
-{{#include ../examples/sdk_login_async.py:6:}}
-```
 
 ### Why two tasks?
 

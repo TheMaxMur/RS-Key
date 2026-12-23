@@ -91,7 +91,7 @@ application access over local USB, launch without `--export-only` or
 
 ### Check a profile before launch
 
-Save [screen.toml](../examples/screen.toml) locally. Use an unused
+Save [screen.toml](../verification.md#verify-on-the-display) locally. Use an unused
 name. To run the same profile on Picoem, stop the first session and
 add `--backend picoem` to `start`.
 

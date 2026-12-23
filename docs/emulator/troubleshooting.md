@@ -41,10 +41,61 @@ rsk-emu status alice
   reopens the desktop on that session. A second `start` creates a
   conflict if the name or store is still in use.
 
-For a short view, save [key_status.py](examples/key_status.py) and run
-`python key_status.py alice` with Python 3. Use `python3` if needed.
-It reads the CLI status without taking control or opening USB. The
-example prints interface **availability** in place of local paths.
+For a short view, save the following as `key_status.py`. It reads
+the CLI status without taking control or opening USB. It prints
+interface **availability** in place of local paths.
+
+<details id="key-status-py">
+<summary><code>key_status.py</code> — summarize the interfaces of one running key</summary>
+
+```python
+"""Summarize one running key without printing paths, names or request data."""
+
+import argparse
+import json
+import subprocess
+
+
+def summary(status):
+    def flag(field):
+        value = status[field]
+        if type(value) is not bool:
+            raise ValueError(field)
+        return "yes" if value else "no"
+
+    backend = status["backend"]
+    attachment = status["attachment"]
+    if backend not in ("native", "picoem") or type(attachment) is not int:
+        raise ValueError("unexpected status")
+    configured = status["build"]["interfaces"]
+    if not isinstance(configured, list):
+        raise ValueError("missing interface list")
+    interfaces = ", ".join(i for i in ("fido", "ccid", "otp") if i in configured)
+    paths = " ".join(f"{key}={'yes' if status[key] else 'no'}" for key in ("hid", "reader", "otp_hid"))
+    return "\n".join([
+        f"{backend} attachment={attachment} configured={interfaces or 'unknown'}",
+        " ".join(f"{key}={flag(key)}" for key in ("host", "listening", "usb", "ready")),
+        paths,
+    ])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("name", help="running key name")
+    args = parser.parse_args()
+    try:
+        data = subprocess.check_output(
+            ["rsk-emu", "status", "--name", args.name], stderr=subprocess.PIPE, timeout=15
+        )
+        print(summary(json.loads(data)))
+    except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError):
+        parser.exit(1, "Cannot read key status. Check rsk-emu list and status locally.\n")
+```
+
+</details>
+
+Run `python key_status.py alice` with Python 3. Use `python3` if needed.
+Here is a key with HID access and no reader name.
 
 ```text
 native attachment=1 configured=fido, ccid, otp
@@ -54,8 +105,8 @@ hid=yes reader=no otp_hid=yes
 
 This key is ready for FIDO. It exposes CCID, but the owner has no reader
 name. To check a real reply, [prepare Python](integrations.md#prepare-python)
-and save [get_info.py](examples/get_info.py) for FIDO or
-[select_piv.py](examples/select_piv.py) for PC/SC in the same directory.
+and save [get_info.py](integrations.md#get-info-py) for FIDO or
+[select_piv.py](integrations.md#select-piv-py) for PC/SC in the same directory.
 
 ## Where is the USB device?
 
@@ -154,14 +205,14 @@ usbip port
 
 ### GetInfo works but the OTP interface is missing
 
-The [FIDO-only profile](examples/usb.toml) produced `ready=yes` and
+The [FIDO-only profile](reference/profile.md#expose-only-fido) produced `ready=yes` and
 `otp_hid=no`. Its `build.interfaces` contained only `fido`. Installing
 a keyboard driver would leave that configuration unchanged.
 
 [![Linux ARM64. The FIDO-only build has no OTP handle. On a separate default key the OTP firmware report reads 5.8.0.](../images/emulator/linux-otp-check.png)](../images/emulator/linux-otp-check.png)
 
 The lower half shows a different temporary key after reconnect. To
-check the default interfaces, save [otp_status.py](examples/otp_status.py)
+check the default interfaces, save [otp_status.py](integrations.md#otp-status-py)
 and use a free name on an isolated test host.
 
 ```sh
@@ -296,7 +347,7 @@ trying another launch.
 - **Python is still waiting for captured output.** In an SSH run, the
   key answered status while the parent waited for EOF. Sending launch
   output to `subprocess.DEVNULL` and reading `status` separately worked.
-  See [the working example](examples/check_replay.py).
+  See [the working example](reproduction.md#check-replay-py).
 - **Access is denied even on an export.** Inspect `$env:TEMP\rsk-emu` and
   the library under the same account as the owner. For a disposable test
   try a fresh child path as described [below](#other-failures).

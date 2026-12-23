@@ -50,7 +50,7 @@ and delete temporary libraries when they finish.
 
 A profile describes the initial configuration. A snapshot can include
 a credential created later. Run this in a fresh directory with
-[pin.toml](../examples/pin.toml). It exercises the library without a USB driver.
+[pin.toml](../profiles.md#give-alice-a-test-pin). It exercises the library without a USB driver.
 
 ```python
 from pathlib import Path
@@ -437,16 +437,85 @@ local attachment at a time when keys share the same USB identity.
 
 ### Compare two starts of the display
 
-Use [check_panel.py](../examples/check_panel.py) or
-[check-panel.ts](../examples/check-panel.ts). The first run captures
+Save the program for your language below. The first run captures
 a safe onboarding screen. Open the PPM in an image viewer and check
 the setup choices before accepting the baseline. The next run starts
 a fresh key and checks every color channel before skipping setup.
+
+<details id="check-panel-py">
+<summary><code>check_panel.py</code> — capture and compare a display in Python</summary>
+
+```python
+"""Capture or check the first-use screen on a disposable display key."""
+
+import argparse
+from pathlib import Path
+
+from rs_key import Emulator, expect
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("backend", choices=["native", "picoem"])
+parser.add_argument("baseline", type=Path)
+parser.add_argument("--capture", action="store_true")
+args = parser.parse_args()
+if args.capture and args.baseline.exists():
+    parser.error("Choose a new baseline file")
+
+with Emulator(args.backend, board="display", export_only=True) as key:
+    target = key.selection("onboarding")
+    expect(target, timeout=30).to_be_visible()
+    prompt = target.wait(timeout=5)
+    if "skip" not in prompt.choices or "select" not in prompt.actions:
+        raise RuntimeError("Missing setup choice")
+    if len(key.frame(safe=True)) != 240 * 320 * 2:
+        raise RuntimeError("Incomplete RGB565 frame")
+    key.compare_screen(args.baseline, update=args.capture,
+                       diff=Path(f"{args.baseline}.diff.ppm"))
+    with key.expect_event("prompt-closed", timeout=15):
+        target.choose("skip", request=prompt.request, timeout=10)
+    print("Captured" if args.capture else "Matched", args.baseline)
+```
+
+</details>
 
 ```sh
 python check_panel.py native first.ppm --capture
 python check_panel.py native first.ppm
 ```
+
+<details id="check-panel-ts">
+<summary><code>check-panel.ts</code> — capture and compare a display in TypeScript</summary>
+
+```ts
+import assert from "node:assert/strict"
+import { existsSync } from "node:fs"
+import { Emulator } from "@rs-key/sdk"
+
+const [backend, path, mode] = process.argv.slice(2)
+if (backend !== "native" && backend !== "picoem") throw new Error("Choose native or picoem")
+if (!path || (mode !== undefined && mode !== "--capture")) {
+  throw new Error("Expected baseline.ppm [--capture]")
+}
+const update = mode === "--capture"
+if (update && existsSync(path)) throw new Error("Choose a new baseline file")
+
+const owner = await Emulator.start({ backend, board: "display", exportOnly: true })
+try {
+  const key = owner.device
+  const target = key.selection("onboarding")
+  const prompt = await target.wait({ timeout: 30_000 })
+  assert.ok(prompt.choices?.includes("skip") && prompt.actions.includes("select"))
+  assert.equal((await key.frame(true)).length, 240 * 320 * 2)
+  await key.compareScreen(path, { update, diff: path + ".diff.ppm" })
+  await key.expectEvent("prompt-closed",
+    signal => target.choose("skip", { signal }), { timeout: 15_000 })
+  console.log(update ? "Captured" : "Matched", path)
+} finally {
+  await owner.close()
+}
+```
+
+</details>
 
 ```sh
 npx tsc --strict --target ES2022 --module NodeNext --types node check-panel.ts
@@ -457,16 +526,7 @@ node check-panel.js picoem second.ppm
 To compare the SDKs, run `node check-panel.js native first.ppm` against
 the Python capture or `python check_panel.py picoem second.ppm` against
 the Node capture. Both should print `Matched` and the filename.
-The programs refuse to replace an existing capture. A comparison
-uses the following calls inside the owner scope.
-
-```python
-{{#include ../examples/check_panel.py:20:30}}
-```
-
-```ts
-{{#include ../examples/check-panel.ts:19:25}}
-```
+The programs refuse to replace an existing capture.
 
 `frame(safe=True)` and `await key.frame(true)` return RGB565 bytes
 for an allowed frame. Unrestricted frames may contain private content.
@@ -490,18 +550,146 @@ would have attributed a different response to the FIDO client.
    [direct FIDO access](../integrations.md#how-the-client-chooses-the-fido-device).
    Disconnect physical keys and close other clients. These tests use
    automatic presence on a new disposable key.
-2. Save [check_key.py](../examples/check_key.py) in the working directory.
+2. Save [check_key.py](../existing-tests.md#check-key-py) in the working directory.
    Run `python -m pip install "fido2>=2,<3"` in the active environment.
    Both drivers call this same client on the exact HID path reported
    by the emulator. It verifies the RP ID, presence and signature.
-3. Save [trace_login.py](../examples/trace_login.py) or
-   [trace-login.ts](../examples/trace-login.ts) beside it. Node runs
+3. Save one of the two drivers below beside the client. Node runs
    `python` from PATH or the interpreter named by `PYTHON`. The Node
    version only needs Python for the FIDO client.
+
+<details id="trace-login-py">
+<summary><code>trace_login.py</code> — match the client's requests and replies in Python</summary>
+
+```python
+"""Match the FIDO client's requests and replies between two test markers."""
+
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+from rs_key import Emulator
+
+
+def exchanges(key, start, cursor, end):
+    pending = {}
+    seen = []
+    while cursor < end:
+        page = key.request("events", session=start.session, after=cursor)
+        if not page:
+            raise RuntimeError("Missing end marker")
+        for row in page:
+            cursor += 1
+            if (row["session"], row["attachment"], row["seq"]) != (
+                start.session, start.attachment, cursor
+            ):
+                raise RuntimeError("Connection changed or events missing")
+            if cursor == end:
+                if row["event"] != "step" or pending:
+                    raise RuntimeError("Incomplete exchange at end marker")
+                return seen
+
+            op = row.get("operation")
+            if row["event"] == "usb-request" and op in (
+                "GetInfo", "MakeCredential", "GetAssertion"
+            ):
+                pending[cursor] = op
+            if row["event"] == "usb-response" and row.get("request_seq") in pending:
+                request = row["request_seq"]
+                if pending.pop(request) != op or row.get("status_code") != "00":
+                    raise RuntimeError(f"Unexpected reply to request {request}")
+                print(f"{op} {request} -> {cursor} OK")
+                seen.append(op)
+
+
+def trace(backend):
+    client = Path(__file__).with_name("check_key.py")
+    with Emulator(backend, auto=True) as key:
+        start = key.wait("hid", timeout=30)
+        begin = key.step()
+        subprocess.run([sys.executable, client, start.hid], check=True, timeout=90)
+        seen = exchanges(key, start, begin, key.step())
+        if seen != ["GetInfo", "MakeCredential", "GetAssertion"]:
+            raise RuntimeError(f"Unexpected FIDO sequence: {seen}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backend", choices=["native", "picoem"])
+    trace(parser.parse_args().backend)
+```
+
+</details>
 
 ```sh
 python trace_login.py picoem
 ```
+
+<details id="trace-login-ts">
+<summary><code>trace-login.ts</code> — match the client's requests and replies in TypeScript</summary>
+
+```ts
+import assert from "node:assert/strict"
+import { execFile } from "node:child_process"
+import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
+import { Emulator, deadline, type Device, type Status } from "@rs-key/sdk"
+
+const expected = ["GetInfo", "MakeCredential", "GetAssertion"]
+
+async function exchanges(key: Device, start: Status, cursor: number, end: number) {
+  const pending = new Map<number, string>()
+  const seen: string[] = []
+  const signal = deadline({ timeout: 5_000 })
+  while (cursor < end) {
+    const page = await key.request<unknown>("events",
+      { session: start.session, after: cursor }, signal)
+    assert.ok(Array.isArray(page) && page.length, "Missing end marker")
+    for (const row of page) {
+      assert.equal(row.session, start.session)
+      assert.equal(row.attachment, start.attachment)
+      assert.equal(row.seq, ++cursor, "Missing event")
+      if (cursor === end) {
+        assert.equal(row.event, "step")
+        assert.equal(pending.size, 0, "Incomplete exchange")
+        return seen
+      }
+
+      if (row.event === "usb-request" && expected.includes(row.operation)) {
+        pending.set(cursor, row.operation)
+      }
+      if (row.event === "usb-response" && pending.has(row.request_seq)) {
+        assert.equal(row.operation, pending.get(row.request_seq))
+        assert.equal(row.status_code, "00")
+        pending.delete(row.request_seq)
+        console.log(row.operation, row.request_seq, "->", cursor, "OK")
+        seen.push(row.operation)
+      }
+    }
+  }
+  throw new Error("Expected two distinct markers")
+}
+
+const backend = process.argv[2]
+if (backend !== "native" && backend !== "picoem") throw new Error("Choose native or picoem")
+const client = fileURLToPath(new URL("./check_key.py", import.meta.url))
+const owner = await Emulator.start({ backend, auto: true })
+try {
+  const key = owner.device
+  const start = await key.ready({ timeout: 30_000 })
+  assert.ok(start.hid, "Missing FIDO path")
+  const begin = await key.step()
+  const { stdout } = await promisify(execFile)(process.env.PYTHON ?? "python",
+    [client, start.hid], { timeout: 90_000 })
+  process.stdout.write(stdout)
+  assert.deepEqual(await exchanges(key, start, begin, await key.step()), expected)
+} finally {
+  await owner.close()
+}
+```
+
+</details>
 
 ```sh
 npx tsc --strict --target ES2022 --module NodeNext --types node trace-login.ts
@@ -528,16 +716,8 @@ ordinary journal without enabling private payload capture.
 The drivers bracket the application with two `step()` calls. They
 [read every page](../reference/events.md#advance-a-cursor-without-skipping-rows)
 between those markers and require a continuous sequence on the same
-attachment. A response names its request by sequence number. Here is
-the matching code from each loop.
-
-```python
-{{#include ../examples/trace_login.py:32:42}}
-```
-
-```ts
-{{#include ../examples/trace-login.ts:30:39}}
-```
+attachment. Match `request_seq` on a response to `seq` on the request.
+The response's own `seq` identifies its place in the journal.
 
 The drivers expect exactly the three successful FIDO operations above
 from this client. They ignore unrelated smart-card commands. An extra

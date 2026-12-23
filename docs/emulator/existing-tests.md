@@ -79,10 +79,56 @@ Your application may still reject the response.
 
 ## Try a complete test without a project
 
-Download [check_key.py](examples/check_key.py). It takes a FIDO HID path
-and uses `python-fido2` directly. The script registers a disposable
+Save the script below as `check_key.py`. It opens the specified HID path
+with `python-fido2`. The script registers a disposable
 credential for `example.test`, requests an assertion and verifies the
 signature with the registered public key. It uses no browser or server.
+
+<details id="check-key-py">
+<summary><code>check_key.py</code> — register and verify a credential over FIDO HID</summary>
+
+```python
+"""Register and verify a credential on a disposable FIDO2 button key."""
+
+import argparse
+import os
+from hashlib import sha256
+
+from fido2.cose import ES256
+from fido2.ctap2 import Ctap2
+from fido2.hid import open_device
+from fido2.webauthn import PublicKeyCredentialType
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("hid", help="HID path of the test key")
+path = parser.parse_args().hid
+rp = "example.test"
+key_type = PublicKeyCredentialType.PUBLIC_KEY
+
+with open_device(path.encode() if os.name == "nt" else path) as key:
+    client = Ctap2(key)
+    print("Register: confirm on the key", flush=True)
+    registration = client.make_credential(
+        os.urandom(32), {"id": rp}, {"id": os.urandom(16)},
+        [{"type": key_type, "alg": ES256.ALGORITHM}],
+    )
+    credential = registration.auth_data.credential_data
+    if credential is None:
+        raise SystemExit("Missing credential")
+
+    print("Sign in: confirm on the key", flush=True)
+    client_data_hash = os.urandom(32)
+    assertion = client.get_assertion(
+        rp, client_data_hash, [{"type": key_type, "id": credential.credential_id}]
+    )
+    for data in (registration.auth_data, assertion.auth_data):
+        if data.rp_id_hash != sha256(rp.encode()).digest() or not data.is_user_present():
+            raise SystemExit("Unexpected relying party or missing user presence")
+    credential.public_key.verify(assertion.auth_data + client_data_hash, assertion.signature)
+    print("Signature verified")
+```
+
+</details>
 
 Use a blank button key with the default profile and no PIN. In Terminal B,
 [prepare Python](integrations.md#prepare-python) and install the client.

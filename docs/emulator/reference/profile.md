@@ -86,7 +86,7 @@ independent of the SDK timeout and the automatic response delay.
 
 ### Expose only FIDO
 
-Save [usb.toml](../examples/usb.toml). In **Board & USB**, clear
+Save this as `usb.toml`. In **Board & USB**, clear
 **CCID** and **OTP keyboard**. Set **Product** and **Device presence
 timeout** as shown.
 
@@ -165,7 +165,7 @@ entries here. Both use the FIDO HID interface.
 
 ## Provision several applets together
 
-Use [apps.toml](../examples/apps.toml) to prepare a test key with
+Save the following as `apps.toml` to prepare a test key with
 independent PIV, OpenPGP and OATH credentials and one programmed
 HOTP slot. The repeated byte is a public test seed. Never enroll it
 with a service.

@@ -1,9 +1,0 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
-
-version = 1
-
-[fido]
-pin = "04829071"
-min_pin_length = 6
-always_uv = true

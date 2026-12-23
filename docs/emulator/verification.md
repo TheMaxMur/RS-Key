@@ -18,7 +18,7 @@ wrong answer.
 
 ## Client PIN
 
-Use [pin.toml](examples/pin.toml) from [Create a device profile](profiles.md).
+Use [pin.toml](profiles.md#give-alice-a-test-pin) from [Create a device profile](profiles.md).
 It sets Client PIN `04829071`, minimum length 6 and `always_uv = true`.
 The site's UV requirement and the key's policy are independent. In
 this exercise both require verification.
@@ -76,10 +76,90 @@ before registering a different device. It keeps one account in memory.
 
 ## Check a wrong PIN and change it
 
-Save [check_pin.py](examples/check_pin.py) and [pin.toml](examples/pin.toml)
+Save `check_pin.py` below and [pin.toml](profiles.md#give-alice-a-test-pin)
 in the same directory. Use the Python environment from the site
 exercise. You need a working local USB connection. Close the site
 and disconnect other test clients before running the script.
+
+<details id="check-pin-py">
+<summary><code>check_pin.py</code> — check a rejected PIN, change it and verify the new PIN</summary>
+
+```python
+"""Exercise the documented test PIN on a new temporary RS-Key."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+
+from fido2.ctap import CtapError
+from fido2.ctap2 import ClientPin, Ctap2
+from fido2.hid import open_device
+
+
+def run(*args):
+    return subprocess.check_output(["rsk-emu", *args])
+
+
+def check(device):
+    ctap = Ctap2(device)
+    info = ctap.info
+    if not (info.options.get("clientPin") and info.options.get("alwaysUv")
+            and info.min_pin_length == 6):
+        raise RuntimeError("Expected the PIN policy from pin.toml")
+
+    pin = ClientPin(ctap)
+
+    def verify(value):
+        pin.get_pin_token(value, ClientPin.PERMISSION.GET_ASSERTION, "localhost")
+
+    before = pin.get_pin_retries()[0]
+    if before < 3:
+        raise RuntimeError("Too few attempts left")
+    try:
+        verify("04829072")
+    except CtapError as error:
+        if error.code != CtapError.ERR.PIN_INVALID:
+            raise
+    else:
+        raise RuntimeError("Unexpected success with the wrong PIN")
+
+    after = pin.get_pin_retries()[0]
+    print(f"PIN_INVALID, retries {before} -> {after}")
+    if after != before - 1:
+        raise RuntimeError("Expected one fewer retry")
+
+    verify("04829071")
+    pin.change_pin("04829071", "57820164")
+    verify("57820164")
+    print("Original PIN accepted, PIN changed, new PIN accepted")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backend", choices=["native", "picoem"], nargs="?", default="native")
+    args = parser.parse_args()
+    name = "pin-" + secrets.token_hex(4)
+    profile = Path(__file__).with_name("pin.toml")
+    run("start", "--name", name, "--backend", args.backend, "--profile", profile, "--auto")
+    try:
+        status = json.loads(run("status", name))
+        path = status["hid"]
+        if not status["ready"] or not path:
+            raise RuntimeError("No local FIDO interface for the temporary key")
+        with open_device(path.encode() if os.name == "nt" else path) as device:
+            check(device)
+    finally:
+        run("stop", name)
+
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
 
 ```sh
 python check_pin.py native
@@ -128,8 +208,8 @@ check that the site remains signed out.
 
 ## Verify on the display
 
-Use [screen.toml](examples/screen.toml) to distinguish the PIN that
-unlocks the device from the PIN that verifies a FIDO operation.
+Save the following as `screen.toml`. The device PIN unlocks the screen.
+The FIDO PIN verifies the user during a FIDO operation.
 
 ```toml
 version = 1

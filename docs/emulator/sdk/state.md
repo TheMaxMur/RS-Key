@@ -37,13 +37,76 @@ session IDs alone would only prove that two sessions ran.
    [direct FIDO access](../integrations.md#how-the-client-chooses-the-fido-device).
    Disconnect physical security keys and close applications that might
    send requests. The test answers button prompts on its own key.
-2. Save [usb.toml](../examples/usb.toml) and
-   [fido_counter.py](../examples/fido_counter.py) together. The profile
-   exposes only FIDO HID. Keep manual touch enabled.
+2. Save [usb.toml](../reference/profile.md#expose-only-fido) and the client below,
+   `fido_counter.py`, together. The profile exposes only FIDO HID.
+   Keep manual touch enabled.
 3. Save **one** of the drivers below in that directory. Use a Python
    environment with `python -m pip install "fido2>=2,<3"` for the sample
    client. The TypeScript driver can use the same client without the
    Python SDK.
+
+<details id="fido-counter-py">
+<summary><code>fido_counter.py</code> — store a registration and check the counter on each sign-in</summary>
+
+```python
+"""Store the public registration once and check a signed counter per sign-in."""
+
+import argparse
+from hashlib import sha256
+import os
+from pathlib import Path
+
+from fido2.cose import ES256
+from fido2.ctap2 import Ctap2
+from fido2.hid import open_device
+from fido2.webauthn import AttestedCredentialData, PublicKeyCredentialType
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("hid")
+parser.add_argument("registration", type=Path)
+action = parser.add_mutually_exclusive_group(required=True)
+action.add_argument("--register", action="store_true")
+action.add_argument("--expect", type=int, help="expected signature counter")
+args = parser.parse_args()
+
+rp = "example.test"
+kind = PublicKeyCredentialType.PUBLIC_KEY
+challenge = os.urandom(32)
+
+
+def check(data):
+    if data.rp_id_hash != sha256(rp.encode()).digest() or not data.is_user_present():
+        raise SystemExit("Unexpected relying party or missing user presence")
+
+
+with open_device(args.hid.encode() if os.name == "nt" else args.hid) as device:
+    client = Ctap2(device)
+    if args.register:
+        result = client.make_credential(
+            challenge, {"id": rp}, {"id": os.urandom(16), "name": "alice"},
+            [{"type": kind, "alg": ES256.ALGORITHM}], options={"rk": True},
+        )
+        check(result.auth_data)
+        credential = result.auth_data.credential_data
+        if credential is None:
+            raise SystemExit("Missing credential")
+        with args.registration.open("xb") as file:
+            file.write(credential)
+        print("Registered one discoverable credential")
+    else:
+        credential = AttestedCredentialData(args.registration.read_bytes())
+        reply = client.get_assertion(
+            rp, challenge, [{"type": kind, "id": credential.credential_id}]
+        )
+        check(reply.auth_data)
+        credential.public_key.verify(reply.auth_data + challenge, reply.signature)
+        count = reply.auth_data.counter
+        if count != args.expect:
+            raise SystemExit(f"Expected counter {args.expect}, got {count}")
+        print("Signature verified, counter", count)
+```
+
+</details>
 
 Each driver owns a temporary library and a separate temporary directory
 for the client's `alice.bin`. This file holds the credential ID and
@@ -52,25 +115,143 @@ public registration data. Both directories disappear on normal exit.
 ## Python
 
 Install the [Python SDK](python.md#install-in-your-project) and save
-[fork_login.py](../examples/fork_login.py).
+this driver as `fork_login.py`.
+
+<details id="fork-login-py">
+<summary><code>fork_login.py</code> — register once and test two independent forks</summary>
+
+```python
+"""Register once, then sign in twice on one fork and once on a fresh fork."""
+
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from rs_key import Library
+
+here = Path(__file__).resolve().parent
+
+
+def run_client(key, registration, *args):
+    status = key.wait("hid", timeout=30)
+    cmd = [sys.executable, here / "fido_counter.py", status.hid, registration, *args]
+    app = None
+    try:
+        with key.expect_prompt("presence", purpose="button", timeout=30) as seen:
+            app = subprocess.Popen(cmd)
+        if not seen.value.request:
+            raise RuntimeError("Missing request token")
+        key.presence().touch(request=seen.value.request, timeout=5)
+        if app.wait(timeout=30):
+            raise subprocess.CalledProcessError(app.returncode, cmd)
+    finally:
+        if app is not None and app.poll() is None:
+            app.kill()
+            app.wait()
+
+
+def test_forks(backend):
+    with TemporaryDirectory() as folder, Library.temporary() as library:
+        registration = Path(folder) / "alice.bin"
+        saved = library.create("alice", backend=backend, profile=here / "usb.toml")
+        with saved.start() as key:
+            run_client(key, registration, "--register")
+
+        snapshot = saved.snapshot("enrolled")
+        for label, counters in [("A", [1, 2]), ("B", [1])]:
+            with snapshot.fork() as key:
+                if key.status().capabilities.backend != backend:
+                    raise RuntimeError("Unexpected backend")
+                print("Fork", label, flush=True)
+                for counter in counters:
+                    run_client(key, registration, "--expect", str(counter))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backend", choices=["native", "picoem"])
+    test_forks(parser.parse_args().backend)
+```
+
+</details>
 
 ```sh
 python fork_login.py native
 ```
 
-This is the part of the driver that manages key state. `run_client`
+In the driver, `run_client`
 [waits for the button request](input.md#python) and checks the process
 exit code. Leaving `saved.start()` stops the key before the snapshot.
 The inner loop deliberately stays on the same live fork.
 
-```python
-{{#include ../examples/fork_login.py:35:49}}
-```
-
 ## asyncio
 
-Save [fork_login_async.py](../examples/fork_login_async.py) with the
-same client and profile. It uses `rs_key.async_api` from the same package.
+Save this as `fork_login_async.py` beside the client and profile.
+It uses `rs_key.async_api` from the same Python package.
+
+<details id="fork-login-async-py">
+<summary><code>fork_login_async.py</code> — test isolated forks with asyncio</summary>
+
+```python
+"""Run two independent sign-in trials with the asyncio SDK."""
+
+import argparse
+import asyncio
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+
+from rs_key.async_api import Library
+
+here = Path(__file__).resolve().parent
+
+
+async def run_client(key, registration, *args):
+    status = await key.wait("hid", timeout=30)
+    app = None
+    try:
+        async with key.expect_prompt("presence", purpose="button", timeout=30) as seen:
+            app = await asyncio.create_subprocess_exec(
+                sys.executable, here / "fido_counter.py", status.hid, registration, *args
+            )
+        if not seen.value.request:
+            raise RuntimeError("Missing request token")
+        await key.presence().touch(request=seen.value.request, timeout=5)
+        code = await asyncio.wait_for(app.wait(), timeout=30)
+        if code:
+            raise RuntimeError(f"FIDO client exited with {code}")
+    finally:
+        if app is not None and app.returncode is None:
+            app.kill()
+            await app.wait()
+
+
+async def test_forks(backend, registration):
+    async with Library.temporary() as library:
+        saved = await library.create("alice", backend=backend, profile=here / "usb.toml")
+        async with saved.start() as key:
+            await run_client(key, registration, "--register")
+
+        snapshot = await saved.snapshot("enrolled")
+        for label, counters in [("A", [1, 2]), ("B", [1])]:
+            async with snapshot.fork() as key:
+                if (await key.status()).capabilities.backend != backend:
+                    raise RuntimeError("Unexpected backend")
+                print("Fork", label, flush=True)
+                for counter in counters:
+                    await run_client(key, registration, "--expect", str(counter))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backend", choices=["native", "picoem"])
+    with TemporaryDirectory() as folder:
+        asyncio.run(test_forks(parser.parse_args().backend, Path(folder) / "alice.bin"))
+```
+
+</details>
 
 ```sh
 python fork_login_async.py native
@@ -81,16 +262,99 @@ you async context managers. Keep the two trials sequential on a shared
 USB host. The application and the button handler can still make
 progress concurrently within one trial.
 
-```python
-{{#include ../examples/fork_login_async.py:37:50}}
-```
-
 ## TypeScript
 
 Set up the [ES module project](node.md#install-in-another-project).
-Save [fork-login.ts](../examples/fork-login.ts). Compile it beside
+Save the driver as `fork-login.ts`. Compile it beside
 `fido_counter.py` and `usb.toml`. If needed, set `PYTHON` to the
 interpreter that has `fido2` installed.
+
+<details id="fork-login-ts">
+<summary><code>fork-login.ts</code> — test isolated forks from TypeScript</summary>
+
+```ts
+import assert from "node:assert/strict"
+import { execFile } from "node:child_process"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
+import { Library, type Device, type Status } from "@rs-key/sdk"
+
+const run = promisify(execFile)
+const client = fileURLToPath(new URL("./fido_counter.py", import.meta.url))
+const profile = fileURLToPath(new URL("./usb.toml", import.meta.url))
+
+async function answer(key: Device, before: Status, signal: AbortSignal) {
+  for await (const event of key.events(before, { signal })) {
+    if (event.attachment !== before.attachment) throw new Error("USB changed")
+    if (event.event !== "prompt") continue
+    const { kind, purpose, request } = event
+    if (kind !== "presence" || purpose !== "button" || !request) {
+      throw new Error("Expected a button prompt")
+    }
+    await key.control(k => k.request("touch", { request }, signal), signal)
+    return
+  }
+  throw new Error("No button prompt")
+}
+
+async function runClient(key: Device, registration: string, ...args: string[]) {
+  const before = await key.ready({ timeout: 30_000 })
+  assert.ok(before.hid)
+  const stop = new AbortController()
+  const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(30_000)])
+  const app = run(process.env.PYTHON ?? "python",
+    [client, before.hid, registration, ...args], { signal })
+  const touch = answer(key, before, signal)
+  try {
+    const [{ stdout }] = await Promise.all([app, touch])
+    process.stdout.write(stdout)
+  } finally {
+    stop.abort()
+    await Promise.allSettled([app, touch])
+  }
+}
+
+const backend = process.argv[2]
+if (backend !== "native" && backend !== "picoem") throw new Error("Choose native or picoem")
+
+const folder = await mkdtemp(join(tmpdir(), "rp-"))
+try {
+  const registration = join(folder, "alice.bin")
+  const library = await Library.temporary()
+  try {
+    const saved = await library.create("alice", { backend, profile })
+    const owner = await saved.start()
+    try {
+      await runClient(owner.device, registration, "--register")
+    } finally {
+      await owner.close()
+    }
+
+    const snapshot = await saved.snapshot("enrolled")
+    for (const [label, counters] of [["A", [1, 2]], ["B", [1]]] as const) {
+      const fork = await snapshot.fork()
+      try {
+        assert.equal((await fork.device.status()).backend, backend)
+        console.log("Fork", label)
+        for (const count of counters) {
+          await runClient(fork.device, registration, "--expect", String(count))
+        }
+      } finally {
+        await fork.close()
+      }
+    }
+  } finally {
+    await library.close()
+  }
+} finally {
+  await rm(folder, { recursive: true, force: true })
+}
+```
+
+</details>
 
 ```sh
 npx tsc --strict --target ES2022 --module NodeNext --types node fork-login.ts
@@ -100,10 +364,6 @@ node fork-login.js native
 `runClient` starts the application and [answers its exact request](input.md#typescript).
 Each `finally` closes the resource created just above it. Closing the
 outer library while a saved key is running can fail with `busy`.
-
-```ts
-{{#include ../examples/fork-login.ts:48:}}
-```
 
 ### Check the outcome
 
@@ -148,7 +408,7 @@ Keep the library private. Copies contain the same credential material.
 ## Restore and undo without USB
 
 Use a disposable library for this exercise. Save
-[pin.toml](../examples/pin.toml) in the working directory. Create one
+[pin.toml](../profiles.md#give-alice-a-test-pin) in the working directory. Create one
 configured key and a blank target. Restore the configured state to
 `spare`, then undo the change using the exact backup ID returned by
 restore. Both programs compare the stored file hashes after **each**
@@ -243,8 +503,78 @@ the first HID device or reader returned by the OS.
 
 ### Open both interfaces from Python
 
-Save [reopen.py](../examples/reopen.py) in a project with the Python
-SDK and [PC/SC support](../integrations.md#select-piv-with-pcsc).
+Save this as `reopen.py` in a project with the Python SDK and [PC/SC support](../integrations.md#select-piv-with-pcsc).
+
+<details id="reopen-py">
+<summary><code>reopen.py</code> — reopen HID and PC/SC after a disconnect</summary>
+
+```python
+"""Reopen the exact FIDO path and PC/SC reader after a local reconnect."""
+
+import argparse
+import os
+import time
+
+from fido2.ctap2 import Ctap2
+from fido2.hid import list_descriptors, open_device
+from rs_key import Emulator
+from smartcard.System import readers
+
+
+def hid_path(status):
+    if not status.hid:
+        raise RuntimeError("Missing FIDO path")
+    return status.hid.encode() if os.name == "nt" else status.hid
+
+
+def probe(status):
+    with open_device(hid_path(status)) as device:
+        if not Ctap2(device).info.versions:
+            raise RuntimeError("Empty GetInfo response")
+
+    matches = [reader for reader in readers() if str(reader) == status.reader]
+    if len(matches) != 1:
+        raise RuntimeError("Expected one matching PC/SC reader")
+    card = matches[0].createConnection()
+    card.connect()
+    try:
+        aid = bytes.fromhex("A000000308000010000100")
+        _, sw1, sw2 = card.transmit([0, 0xA4, 4, 0, len(aid), *aid])
+        if (sw1, sw2) != (0x90, 0):
+            raise RuntimeError(f"PIV SELECT failed: {sw1:02X}{sw2:02X}")
+    finally:
+        card.disconnect()
+    print("Attachment", status.attachment, "GetInfo OK, PIV SELECT 9000")
+
+
+def wait_removed(old):
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        paths = {device.path for device in list_descriptors()}
+        if hid_path(old) not in paths and old.reader not in map(str, readers()):
+            print("Old HID path and reader gone")
+            return
+        time.sleep(0.1)
+    raise TimeoutError("Host still lists an old interface")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backend", choices=["native", "picoem"])
+    with Emulator(parser.parse_args().backend, pcsc=True) as key:
+        first = key.wait("reader", timeout=30)
+        probe(first)
+        with key.expect_event("disconnected", timeout=30):
+            key.disconnect()
+        wait_removed(first)
+        key.connect()
+        next_status = key.wait("reader", timeout=30)
+        if next_status.session != first.session or next_status.attachment <= first.attachment:
+            raise RuntimeError("Expected a new connection to the same key")
+        probe(next_status)
+```
+
+</details>
 
 ```sh
 python -m pip install "fido2>=2,<3" pyscard
