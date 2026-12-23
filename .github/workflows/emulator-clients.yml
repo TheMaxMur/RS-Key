@@ -142,7 +142,7 @@ jobs:
           nix build '.#rs-key-sdk^dist' -o "$work/sdk-wheel"
           cd "$work"
           python3 -m venv venv
-          export PATH="$PWD/venv/bin:$PWD/launcher/bin:$PATH"
+          export PATH="$PWD/venv/bin:$RUNNER_TEMP/launcher/bin:$PATH"
           export RSK_TEST_VM="$PWD/resources.json"
           wheel=(sdk-wheel-dist/*.whl)
           python -I -m pip install --no-index "${wheel[0]}"
