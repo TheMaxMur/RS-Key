@@ -4,23 +4,31 @@
 name: Emulator and SDK
 
 on:
+  push:
+    branches: [develop, main]
+    tags: ["v*"]
   pull_request:
     paths:
       - ".github/workflows/emulator-clients.yml"
       - "tools/emu/**"
-      - "tests/compat/guest/**"
-      - "tests/compat/library_check.*"
+      - "tests/compat/**"
       - "tools/rs-key-sdk/**"
       - "nix/rs-key-sdk.nix"
       - "nix/compat*.nix"
       - "nix/emulator.nix"
       - "flake.nix"
+      - "flake.lock"
 
 permissions:
   contents: read
 
+concurrency:
+  group: emulator-clients-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
 jobs:
   mac:
+    if: github.event_name == 'pull_request'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -45,6 +53,7 @@ jobs:
           nix develop -c python -m pytest tests/compat/guest/tests tests/compat/tests tools/rs-key-sdk/python/tests -q
 
   windows:
+    if: github.event_name == 'pull_request'
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -57,6 +66,7 @@ jobs:
         run: cargo check --locked --manifest-path tools/emu/Cargo.toml --tests --target x86_64-pc-windows-msvc --target aarch64-pc-windows-msvc
 
   node:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -79,3 +89,68 @@ jobs:
             cp "$GITHUB_WORKSPACE/tests/compat/library_check.mjs" "$GITHUB_WORKSPACE/tools/rs-key-sdk/contracts/library.json" .
             PATH="$RUNNER_TEMP/emulator/bin:$PATH" node library_check.mjs
           NODE_TEST
+
+  linux:
+    if: github.event_name == 'pull_request' || (github.repository == 'TheMaxMur/RS-Key' && !github.event.deleted)
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Check both backends without a USB driver
+        run: |
+          nix build .#rsk-emu -o "$RUNNER_TEMP/launcher"
+          export PATH="$RUNNER_TEMP/launcher/bin:$PATH"
+          for backend in native picoem; do
+            rsk-emu serve --backend "$backend" --export-only --name ci &
+            pid=$!
+            trap 'kill "$pid"' EXIT
+            for _ in {1..60}; do
+              if rsk-emu status --name ci > status.json; then break; fi
+              kill -0 "$pid"
+              sleep 1
+            done
+            jq -e --arg b "$backend" '.listening and .backend == $b and .host == false' status.json
+            kill "$pid"
+            wait "$pid"
+            trap - EXIT
+          done
+
+      - name: Check USB fixtures and SDK
+        run: |
+          nix build .#rs-key-tests-smoke -o tests.tar
+          nix build .#rs-key-sdk -o sdk
+          nix develop -c python -m pytest tests/compat/guest/tests tests/compat/tests tools/rs-key-sdk/python/tests -q \
+            --basetemp="$RUNNER_TEMP/emulator-tests"
+
+      - name: Run standalone clients with the installed wheel
+        run: |
+          work=$(mktemp -d)
+          git archive HEAD:tests/compat/guest/examples | tar -x -C "$work"
+          nix build .#rs-key-tests-vm -o "$work/resources.json"
+          nix build '.#rs-key-sdk^dist' -o "$work/sdk-wheel"
+          cd "$work"
+          python3 -m venv venv
+          export PATH="$PWD/venv/bin:$PWD/launcher/bin:$PATH"
+          export RSK_TEST_VM="$PWD/resources.json"
+          wheel=(sdk-wheel-dist/*.whl)
+          python -I -m pip install --no-index "${wheel[0]}"
+          python -I -c 'from rs_key import Device, Emulator, async_api; assert type(async_api.Device("key").impl) is Device'
+          python -I -m pip install "${wheel[0]}[pytest]"
+          python -I "$GITHUB_WORKSPACE/tests/compat/library_check.py"
+          bash "$GITHUB_WORKSPACE/tests/compat/smoke.sh" "$GITHUB_WORKSPACE/tests.tar"
+          python -I "$GITHUB_WORKSPACE/tests/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"
+          for file in */Dockerfile; do
+            name=${file%/Dockerfile}
+            docker build -t "rsk-example:$name" "$name"
+            docker save -o "$name.tar" "rsk-example:$name"
+          done
+          bash "$GITHUB_WORKSPACE/tests/compat/guest-examples.sh"

@@ -863,30 +863,3 @@ client in the same network namespace can import `rsk-emu` on the returned
 private forward. Keep the control socket on the emulator host. `listening`
 indicates an export and `usb` indicates an attachment. Only the importing
 OS can confirm its HID and card interfaces.
-
-## Linux container
-
-On Linux, build a local image containing the same executable and resources.
-
-```sh
-nix build .#rsk-emu-image
-docker load < result
-docker run -d --name testkey --network none rsk-emu:local
-docker exec testkey /bin/rsk-emu status
-docker stop testkey
-docker rm testkey
-```
-
-The default process is `serve --export-only`. A client container can
-share its loopback interface with `--network container:testkey`. Reading
-the USB descriptor works without a USB driver. Kernel import still requires
-a suitable controller and permissions in the importing OS. Docker Desktop
-runs Linux in a VM. Starting this image does not attach the device to macOS
-or Windows.
-
-To keep flash, mount a private directory with `-v "$PWD/data:/data"`
-and append `serve --export-only --store /data/key` after the image name.
-Reuse that mount, backend and build next time. Use `docker stop` to signal
-the foreground owner and allow time for cleanup. The loopback export
-ends with the container. For protocol tests, `rsk-emu raw --help` lists
-the separate low-level interface.

@@ -96,19 +96,6 @@
               inherit (hostTools) rskPython;
               smoke = true;
             };
-            rsk-emu-image = pkgs.dockerTools.buildLayeredImage {
-              name = "rsk-emu";
-              tag = "local";
-              contents = [ emulatorTools.emulator ];
-              extraCommands = "mkdir -m 1777 tmp";
-              config = {
-                Entrypoint = [ "/bin/rsk-emu" ];
-                Cmd = [
-                  "serve"
-                  "--export-only"
-                ];
-              };
-            };
             rs-key-tests-vm = emulatorTools.resources;
             usbip-vm = import ./nix/usbip-vm.nix {
               inherit nixpkgs system sdl2;

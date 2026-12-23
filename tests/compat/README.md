@@ -47,12 +47,13 @@ For `stack`, pass the matching combined ELF with `--image`. Board
 instrumentation and firmware upgrades use `rsk-emu raw` so they can
 inspect the CPU or reuse the same test flash with two different builds.
 
-The image workflow runs `bash tests/compat/smoke.sh tests.tar`.
+The Linux jobs in **Emulator and SDK** run `bash tests/compat/smoke.sh tests.tar`
+on x86-64 and ARM64 with the installed `rsk-emu` executable.
 Each transport must pass registration, assertion verification and PIV
-SELECT on both backends. It runs the client PIN matrix separately.
-It also builds each example Dockerfile and runs `guest-examples.sh` with
-the installed wheel. A VM boots once per invocation. It receives a read-only
-image archive and the explicitly selected input files. The application
+SELECT on both backends. The jobs run the client PIN matrix separately.
+Docker builds the example applications for the guest. The jobs run
+`guest-examples.sh` with the installed SDK wheel. Each invocation boots a
+VM with a read-only image archive and the selected input files. The application
 runner owns parameterization, retries and assertions.
 
 ## Regression coverage after the Lab migration

@@ -26,7 +26,7 @@ unrelated physical keys away from tests that select the first device.
 | macOS | MacUSBIP. Install the signed app in Applications or set `RSK_EMU_MACUSBIP` to its executable in the launching shell. |
 | [Windows 11 x64](#windows-folder) | The usbip-win2 client and its signed driver. |
 
-The emulator does not install drivers. You can leave Docker stopped.
+The emulator does not install drivers.
 If your host lacks a USB/IP client, [export the key to your VM](control.md#external-usb-consumer).
 
 ## First connection

@@ -21,14 +21,17 @@ def test_standalone_examples_parse():
 
 
 @pytest.mark.parametrize("failure", ["", "pcsc.tar", "pytest"])
-def test_image_build_requires_installed_examples(tmp_path, failure):
-    workflow = (ROOT / ".github/workflows/emulator-image.yml").read_text()
+def test_linux_ci_runs_standalone_examples_with_installed_sdk(tmp_path, failure):
+    workflow = (ROOT / ".github/workflows/emulator-clients.yml").read_text()
+    linux = workflow.partition("\n  linux:\n")[2]
     program = ROOT / "tests/compat/guest-examples.sh"
-    before_push, push, _ = workflow.partition("docker push")
-    assert push and str(program.relative_to(ROOT)) in before_push
-    assert "rs-key-sdk^dist" in before_push and "[pytest]" in before_push
-    assert "git archive HEAD:tests/compat/guest/examples" in before_push
-    assert "docker build " in before_push and "*/Dockerfile" in before_push
+    assert "runner: [ubuntu-24.04, ubuntu-24.04-arm]" in linux
+    assert "nix build .#rsk-emu " in linux and "rs-key-sdk^dist" in linux
+    assert "git archive HEAD:tests/compat/guest/examples" in linux
+    assert "tests/compat/library_check.py" in linux and "tests/compat/smoke.sh" in linux
+    assert "docker build " in linux and "*/Dockerfile" in linux
+    examples = str(program.relative_to(ROOT))
+    assert linux.index("[pytest]") < linux.index("docker save") < linux.index(examples)
     script = """
 python() {
     echo "$@"

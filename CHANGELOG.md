@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Retire the `rsk-emu` container image. Linux CI checks the installed
+  emulator and SDK on x86-64 and ARM64.
 - Record each USB SETUP before the controller driver consumes it. A late
   `SET_CONFIGURATION` could otherwise leave a configured key silent on
   the first HID INIT. **bcdDevice → 0x0C07**
