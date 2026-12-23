@@ -1,0 +1,56 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="552" viewBox="0 0 960 552" role="img" aria-labelledby="title description">
+  <title id="title">Two sign-in attempts on the same Native key</title>
+  <desc id="description">Follow the request number on each USB response. The key denied GetAssertion 51. A new request 66 succeeded and the site verified the signature.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+      .reference { stroke-dasharray: 6 5; }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="552" style="fill:#292929;stroke:none"/>
+  <rect class="area" x="16" y="16" width="452" height="520" rx="4"/>
+  <text class="heading" x="242" y="51">First sign-in</text>
+  <rect x="46" y="78" width="324" height="76" rx="9"/>
+  <text x="208" y="110">#51   GetAssertion</text>
+  <text class="note" x="208" y="136">localhost</text>
+  <path d="M208 154v41"/>
+  <rect x="46" y="195" width="324" height="60" rx="9"/>
+  <text x="208" y="232">#56   Denied</text>
+  <path d="M208 255v41"/>
+  <rect x="46" y="296" width="324" height="104" rx="9"/>
+  <text x="208" y="330">#57   Operation denied</text>
+  <text class="note" x="208" y="356">27   ·   1 byte</text>
+  <text class="note" x="208" y="381">request_seq → #51</text>
+  <path class="reference" d="M370 348h52V116H370"/>
+  <path d="M208 400v49"/>
+  <rect x="46" y="449" width="324" height="62" rx="9"/>
+  <text x="208" y="487">Site stays signed out</text>
+  <rect class="area" x="492" y="16" width="452" height="520" rx="4"/>
+  <text class="heading" x="718" y="51">Retry</text>
+  <rect x="522" y="78" width="324" height="76" rx="9"/>
+  <text x="684" y="110">#66   GetAssertion</text>
+  <text class="note" x="684" y="136">localhost</text>
+  <path d="M684 154v41"/>
+  <rect x="522" y="195" width="324" height="60" rx="9"/>
+  <text x="684" y="232">#69   Confirmed</text>
+  <path d="M684 255v41"/>
+  <rect x="522" y="296" width="324" height="104" rx="9"/>
+  <text x="684" y="330">#70   Success</text>
+  <text class="note" x="684" y="356">00   ·   232 bytes</text>
+  <text class="note" x="684" y="381">request_seq → #66</text>
+  <path class="reference" d="M846 348h52V116H846"/>
+  <path d="M684 400v49"/>
+  <rect x="522" y="449" width="324" height="62" rx="9"/>
+  <text x="684" y="487">Site verifies the signature</text>
+</svg>

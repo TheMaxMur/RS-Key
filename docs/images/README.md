@@ -78,6 +78,10 @@ bridge and [compare the two workers](emulator/engines.svg). The
 [session diagram](emulator/session.svg) separates state from build inputs.
 The [connection states](emulator/connection-states.svg) explain which
 OS owns the handles on each [route into a VM](emulator/usb.svg).
+For the desktop guides, match the numbers in [the two sign-ins](emulator/event-outcomes.svg),
+[the split card reply](emulator/card-chain.svg) and [the control handoff](emulator/control-handoff.svg)
+to the events in their respective captures. Keep each sequence together
+if you replace a screenshot.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Edit Mermaid diagrams in the chapters that contain them.
 
@@ -96,7 +100,12 @@ before adding it. Keep the text instructions usable without the images.
 | new, narrow, connected, workspace | Open New key, then start Native with manual presence. Leave a localhost registration pending with another temporary export running |
 | registered, denied, success | Run the [local site](../emulator/first-key.md) in Chrome at 950 × 536. Capture the first registration, sign in and out, deny the next request, cancel the chooser if needed and capture the signed-out state. Capture the verified retry |
 | assertion, info | Select the localhost assertion with masked hex, then filter for GetInfo |
-| piv, continuation, otp | Follow [the exchanges](../emulator/desktop/exchanges.md). Select the PIV version command, the segmented FIDO operation and the OTP configuration request |
+| gestures, stop-check | Start a temporary Native key with physical gestures. Send one click, two clicks and a 1,500 ms hold. Select the last release, then open the Stop confirmation |
+| request-wait, request-denied, previous-error, request-retry | Register on localhost with a Native button key. Filter by the pending sign-in sequence. Pause a second client without a lease, deny in the window and capture the paired error. Clear the filters and jump to the denied row. Repeat the sign-in and approve it |
+| piv, continuation | Filter by PIV and FIDO in turn. Keep SELECT and the following commands visible |
+| openpgp-aid, management-config, otp-status, oath-empty, vendor-led, rescue-config | Send the [applet commands](../emulator/desktop/exchanges.md#compare-the-applets) on an empty Native key over an isolated USB/IP connection. Search by request number and select its response |
+| card-origin, otp | Filter by the first CCID GetInfo request and select the last GET RESPONSE. Switch to the OTP HID configuration request after reading all feature reports |
+| input-lease, resume-test, returned | Follow the [two-terminal handoff](../emulator/desktop/handoff.md). Open Actions during the claim and again during the pause. Resume in the desktop and capture the final release |
 | panel, handoff | Start a fresh display key, then pause automation and open Actions |
 | builder, pin-fields, features | Open the profile editor, PIN controls and firmware feature list on a blank profile |
 | library | Stop the saved key and keep a separate export alive |

@@ -1,0 +1,53 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="514" viewBox="0 0 960 514" role="img" aria-labelledby="title description">
+  <title id="title">One CTAP GetInfo reply over three card exchanges</title>
+  <desc id="description">The card returns 256 bytes with 6100 and 256 with 613E. The last GET RESPONSE retrieves 62 bytes with 9000. The inspector joins the data under origin 35 and reads the CTAP status from the first byte.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="514" style="fill:#292929;stroke:none"/>
+  <rect class="area" x="16" y="16" width="928" height="294" rx="4"/>
+  <text class="heading" x="480" y="51">CCID   /   FIDO selected</text>
+  <rect x="35" y="76" width="272" height="78" rx="9"/>
+  <text x="171" y="109">#35   GetInfo</text>
+  <text class="note" x="171" y="135">80 10 00 00 01 04</text>
+  <path d="M171 154v52"/>
+  <rect x="35" y="206" width="272" height="78" rx="9"/>
+  <text x="171" y="239">#36   61 00</text>
+  <text class="note" x="171" y="265">256 data bytes</text>
+  <path d="M307 245h18V115h19"/>
+  <path d="M171 284V357"/>
+  <rect x="344" y="76" width="272" height="78" rx="9"/>
+  <text x="480" y="109">#37   GET RESPONSE</text>
+  <text class="note" x="480" y="135">00 C0 00 00 00</text>
+  <path d="M480 154v52"/>
+  <rect x="344" y="206" width="272" height="78" rx="9"/>
+  <text x="480" y="239">#38   61 3E</text>
+  <text class="note" x="480" y="265">256 data bytes</text>
+  <path d="M616 245h18V115h19"/>
+  <path d="M480 284V357"/>
+  <rect x="653" y="76" width="272" height="78" rx="9"/>
+  <text x="789" y="109">#39   GET RESPONSE</text>
+  <text class="note" x="789" y="135">00 C0 00 00 3E</text>
+  <path d="M789 154v52"/>
+  <rect x="653" y="206" width="272" height="78" rx="9"/>
+  <text x="789" y="239">#40   90 00</text>
+  <text class="note" x="789" y="265">62 data bytes</text>
+  <path d="M789 284V357"/>
+  <rect x="83" y="357" width="794" height="80" rx="9"/>
+  <text x="480" y="391">Assembled CTAP   ·   origin #35</text>
+  <text class="note" x="480" y="417">256 + 256 + 62 = 574 bytes</text>
+  <text class="caption" x="480" y="481">First byte   00   ·   The remaining 573 bytes describe the key.</text>
+</svg>
