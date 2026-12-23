@@ -20,6 +20,5 @@ try {
 }
 ```
 
-Only `@rs-key/sdk/playwright` needs `@playwright/test`. See the
-[SDK guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk.md)
-for attachment and TypeScript examples.
+Only `@rs-key/sdk/playwright` needs `@playwright/test`.
+See [how to attach to a running key](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk/node.md).

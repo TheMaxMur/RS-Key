@@ -93,7 +93,7 @@ Run `policy-default`, `policy-strong-pin` or `policy-pinplus` on a fresh
 key built with the corresponding settings to check the advertised PIN
 floor and the outcome of setting the PIN.
 For `internal-uv`, prepare a display key with a FIDO PIN. Use the
-[controller](../../docs/emulator/control.md) to answer the prompts on the key.
+[emulator window](../../docs/emulator/desktop/input.md) to answer the prompts on the key.
 The client requests built-in verification and never supplies a host PIN.
 Use `deny-uv` to check an explicit refusal on the confirmation screen.
 A timeout or a disconnected session fails this check.

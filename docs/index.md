@@ -13,9 +13,6 @@ and `git` signing, GPG, PIV, and TOTP codes.
 | **What you need** | Any RP2350 board (from about $5) and a USB cable. No soldering, no programmer, no toolchain. |
 | **What you get** | A USB authenticator your browser, `ssh`, `gpg` and `ykman` already know how to talk to. |
 
-Developing a client without a board? [RS-Key Emulator](emulator/overview.md)
-connects a virtual USB key to your workstation.
-
 ![What RS-Key is: any RP2350 board, plus this firmware, gives you passkey and WebAuthn logins, ssh and git signing, an OpenPGP card for gpg, a PIV smart card, and TOTP codes](images/what-it-is.svg)
 
 > **This project is experimental.** It has had no external security audit. The
@@ -35,10 +32,11 @@ host-side tooling to drive and provision all of it.
   something. No toolchain needed; the images are on the
   [releases page](https://github.com/TheMaxMur/RS-Key/releases/latest) and
   [releases.md](releases.md) says which one to take
-- **No board yet?** The emulator runs the same applet code over sockets, and its
-  `--display` mode opens the trusted screen in a window — the Approve/Deny
-  ceremony can be tried with a mouse before buying anything
-  ([testing.md](testing.md#without-a-board--the-emulator))
+- **[RS-Key Emulator](emulator/overview.md)** connects a virtual key to
+  your OS. [Sign in locally](emulator/first-key.md) or
+  [run existing tests](emulator/existing-tests.md) without a board.
+- **[RS-Key SDK](emulator/sdk.md)** controls the same key from Python,
+  asyncio, Node.js, pytest or Playwright.
 - **[Hardware](hardware.md)**: supported boards and the knobs for them
 - **[Build options](build.md)**: every compile-time flag and environment knob
 - **[Using the device](guides/fido2.md)**: per-feature guides for FIDO2, SSH,

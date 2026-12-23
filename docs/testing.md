@@ -94,8 +94,10 @@ nix develop -c ./scripts/testing/emu-suites.sh
 That runner starts clean stores for separate sessions, runs applicable
 numbered suites, runs upstream card tests, and compares selected public
 descriptors and capabilities against the checked-in YubiKey baseline.
-For single-test commands and emulator options, see the
-[emulator README](https://github.com/TheMaxMur/RS-Key/blob/main/tools/emu/README.md).
+See [RS-Key Emulator](emulator/overview.md) for desktop and OS tests,
+[protocol tests](emulator/protocol-tests.md) for individual sockets and
+image inspection, [USB export](emulator/external-usb.md) for external
+hosts and [firmware builds](emulator/firmware-tests.md) for attestation.
 
 ### picoem model tests
 
@@ -159,9 +161,6 @@ persistence across the firmware change.
 Reports identify the emulator and images by hash.
 
 ### USB/IP
-
-To connect a virtual key to your own VM, see
-[External USB consumer](emulator/control.md#external-usb-consumer).
 
 `rsk-emu raw --usbip` exports a USB device to Linux. A guest using `vhci_hcd`
 can run libusb, HID and PC/SC clients through the normal OS stack.

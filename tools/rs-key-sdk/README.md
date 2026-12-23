@@ -4,7 +4,8 @@
 # RS-Key SDK
 
 Choose [Python](python/) or [TypeScript and Node.js](node/). Each package
-exports `Emulator`, `Lab` and a shared `Device` type. The [contract fixtures](contracts/)
-cover the control protocol and session reports in both clients.
+exports `Emulator` and `Device` for running keys, and `Library`, `SavedDevice`
+and `Snapshot` for persistent state.
 
-For installation and examples see the [SDK guide](../../docs/emulator/sdk.md).
+See [how to automate a touch](../../docs/emulator/sdk.md) in either
+language and the [contract fixtures](contracts/) shared by both clients.

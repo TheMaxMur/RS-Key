@@ -17,5 +17,4 @@ with Emulator() as key:
     print(key.status().hid)
 ```
 
-The [SDK guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk.md)
-covers asyncio, attachment and persistence.
+See [how to attach to a running key](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk/python.md).

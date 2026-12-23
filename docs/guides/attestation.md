@@ -368,7 +368,7 @@ A per-device leaf can link registrations, so limit disclosure to managed RPs.
 ### Test a fully post-quantum path
 
 A PQ credential plus an issued ML-DSA statement can exceed the standard HID
-limit. Use `pqc-long-attestation` only with a [matching test client](../emulator/control.md#attestation-profiles).
+limit. Use `pqc-long-attestation` only with a [matching test client](../emulator/firmware-tests.md#attestation-profiles).
 Verify a fresh ML-DSA login after the pinned CA, leaf and registration
 signature have all passed. A browser, platform authenticator or standard
 HID reader may refuse or truncate the extended registration. Keep this

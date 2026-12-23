@@ -58,3 +58,35 @@ the mdBook site.
 | `board-zero.jpg` | Photo — Waveshare RP2350-Zero (mini USB-C stick) | **Waveshare product photo**, used with attribution |
 | `board-display.jpg` | Photo — Waveshare RP2350-Touch-LCD-2.8 (display board) | **Waveshare product photo**, used with attribution |
 | `board-tenstar.jpg` | Photo — TenStar RP2350-USB (mini USB-A stick) | own device photo, composited on white, EXIF stripped |
+
+## Emulator illustrations
+
+Open the [emulator manual](../emulator/overview.md) for the corresponding
+exercises. The seven SVGs in `emulator/` show the owner, engines, USB
+consumers, build selection, stored state, retry and CI job. Edit the
+labels and paths in the SVGs. Check both book themes at narrow width.
+The other four diagrams are Mermaid source beside the instructions.
+
+Use a clean `RSK_EMU_HOME`, an isolated USB host and disposable credentials.
+Capture the real macOS application at 1440 × 900 logical pixels, or
+1024 × 768 for `narrow`. Export the framebuffer at 1×. Check every
+screenshot for personal paths, physical keys, PINs and account details
+before adding it. Keep the text instructions usable without the images.
+
+| PNG files in `emulator/` | Capture point |
+| --- | --- |
+| new, narrow, connected, workspace | Open New key, then start Native with manual presence. Leave a localhost registration pending with another temporary export running |
+| denied, success | Run the [local site](../emulator/first-key.md) in Chrome. Capture the signed-out refusal and the verified retry |
+| assertion, info | Select the localhost assertion with masked hex, then filter for GetInfo |
+| piv, continuation, otp | Follow [the exchanges](../emulator/desktop/exchanges.md). Select the PIV version command, the segmented FIDO operation and the OTP configuration request |
+| panel, handoff | Start a fresh display key, then pause automation and open Actions |
+| builder, pin-fields, features | Open the profile editor, PIN controls and firmware feature list on a blank profile |
+| library | Stop the saved key and keep a separate export alive |
+| recording, report | Start a recording and open the saved HTML after two reconnects. Select the application step |
+| related, interrupted, recovered | Select Alice and Related snapshots during a fork, then compare the [interrupted and stopped states](../emulator/recovery.md) in a disposable library |
+| pw-site, pw-retries | Run the [sign-in](../emulator/sdk/playwright.md) and [retry](../emulator/ci/reports.md) specs together with the local HTML reporter and one retry. Open each test and expand Attachments |
+| bad-profile, id | Try a non-hex chip ID in the editor. In a separate run start the Native strict-up build and open Device & build |
+| invalid-pin, valid-pin | Filter Events by ClientPIN during the [retry exercise](../emulator/verification.md), once after refusal and again after verification |
+| cycles | Open Tests & recordings, request two cycles in a terminal and wait for cycle-finished |
+| refusal, difference | Follow [the failed sign-in](../emulator/reproduction.md). Filter the original on denied, then select event index 10 of the approved repeat in the offline HTML |
+| screen-save, screen-hold, pair-response | With Native display and a local USB client, skip onboarding, register and assert for localhost. Capture both prompts and expand Response · hex in Events |

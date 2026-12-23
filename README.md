@@ -219,13 +219,13 @@ rsk-emu touch
 rsk-emu stop
 ```
 
-Send `touch` while the application is waiting. See [Windows setup](docs/emulator/overview.md#windows-folder),
-[profiles and device recordings](docs/emulator/control.md) and the
-[RS-Key SDK](docs/emulator/sdk.md) for your own tests.
+Send `touch` while the application is waiting. See the
+[setup instructions](docs/emulator/overview.md#start-here) for your OS or
+[automate a touch](docs/emulator/sdk/input.md) with the SDK.
 
 Keep this key for testing. Its credentials can be copied with the store.
-The [low-level emulator guide](tools/emu/README.md) covers protocol suites,
-firmware experiments and `rsk-emu raw`.
+See [protocol and firmware tests](docs/emulator/protocol-tests.md)
+for `rsk-emu raw`.
 
 ## Production / secure boot (irreversible — read first)
 

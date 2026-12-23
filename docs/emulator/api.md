@@ -3,107 +3,104 @@
 
 # Control API v1
 
-Use this interface to drive one running key from any language. Start with
-[the socket example](control.md#use-the-local-api-without-a-library).
-For saved devices and stopped snapshots use the CLI or the SDK library.
-The worker's panel, inspection and host channels are private.
+Use this API from a language without an SDK. It controls one running
+device. Your application still opens its regular USB interface.
 
 ## Connect
 
-Use the `control` path returned by start or status. On Unix connect to
-that Unix domain socket in a directory owned by your user with mode 0700.
-On Windows read the file as ASCII and open the local named pipe it names
-for duplex byte I/O. Accept only the prefix `\\.\pipe\rsk-emu-` followed
-by 32 lowercase hex digits. The pipe allows the launching user's SID.
-There is no TCP control port. Treat other processes running as your user
-as trusted. The input lease coordinates clients, it grants no OS privileges.
+Start `rsk-emu start --name alice --export-only`. Read `control` from
+`rsk-emu status alice`. On Unix this is a domain socket under a private
+directory. On Windows the file contains the ASCII name of a local pipe
+restricted to the launching user. Reject untrusted paths and pipe names.
+There is no TCP control server. Treat processes running as your user
+as trusted.
 
-Open a fresh connection per request. Write one UTF-8 JSON object and LF,
-read one object through LF, then close. Each line including LF fits in
-65,536 bytes. Send an integer `id` and check both it and `v` in the reply.
-Use a fresh ID for correlation. Repeating an ID does not deduplicate input.
+For each operation open one connection. Write one UTF-8 JSON object
+terminated with LF and read one line, up to 65,536 bytes including LF.
+Close even on error. Use an integer ID per request. A repeated ID has
+no deduplication semantics. The owner accepts up to 32 simultaneous
+connections. Keep long polls short and bound client waits.
 
 ```json
 {"v":1,"id":1,"action":"capabilities"}
 ```
 
-A successful reply has a `result`, which can be null. An error has an
-`error` object instead. Invalid framing or an invalid ID can yield a null ID.
+A response echoes `v` and `id` and contains exactly one of `result`
+(possibly null) and `error`. A malformed envelope may return a null ID.
+Check `result.actions` each time the configuration changes.
 
-```json
-{"v":1,"id":2,"error":{"code":"stale","message":"prompt changed"}}
+## Read the current session on Unix
+
+Save the following as `status.py` and run `python status.py` beside the
+running key. This prints the session and supported actions.
+
+```python
+import json, socket, subprocess
+
+status = json.loads(subprocess.check_output(["rsk-emu", "status", "alice"]))
+with socket.socket(socket.AF_UNIX) as channel:
+    channel.settimeout(5)
+    channel.connect(status["control"])
+    channel.sendall(b'{"v":1,"id":1,"action":"status"}\n')
+    with channel.makefile("rb") as stream:
+        line = stream.readline(65537)
+if len(line) > 65536 or not line.endswith(b"\n"):
+    raise ValueError("Invalid response frame")
+reply = json.loads(line)
+if (reply["v"], reply["id"]) != (1, 1) or "error" in reply:
+    raise RuntimeError(reply.get("error", "Unexpected reply"))
+s = reply["result"]
+if s["session"] != status["session"]:
+    raise RuntimeError("Owner changed")
+print(s["session"], s["actions"])
 ```
 
-Both `capabilities` and `status` return the current status. Check
-`actions` before using an operation and recheck after a fault or reconnect.
-Allow additional response fields and unknown event types. The JSON Schema
-in `tools/rs-key-sdk/contracts/v1.schema.json` describes the wire types.
+## Read the current session on Windows
 
-## Follow one key
+Start the same export-only key in PowerShell. Save this alternative as
+`status.py`. Use a separate process with a deadline for this synchronous
+read. The example uses only the Python standard library.
 
-1. Save `session`, `attachment` and `seq` from status. A saved key also
-   has a stable `device_id`. The session changes when the owner restarts.
-2. Send `events` with that session, `after` equal to your last sequence
-   number and optional `timeout` in seconds from 0 to 30. You receive
-   up to 32 entries in sequence order. Advance to the last received
-   `seq`, keep the cursor on an empty page and fetch again. Clients
-   read independently. For live inspection only, `local_details: true`
-   includes masked [USB exchanges](control.md#inspect-requests-and-responses).
-3. On `gap`, mark the missing interval and fetch status. Check identity
-   before continuing from the new cursor. Never infer confirmation from
-   a missing event.
-4. To cancel a read, close the connection and discard any late result.
-   Keep polls short so the server worker also returns promptly. For an
-   active reconnect series send `cancel-cycle` on a second connection.
-   Closing a stream cannot undo an operation. If a reply is lost after
-   sending input, the outcome is uncertain. Re-read status, prompt and
-   events before deciding what to do. Never replay the action automatically.
+```python
+import json, re, subprocess
+from pathlib import Path
 
-### Match a test attempt to its events
+s = json.loads(subprocess.check_output(["rsk-emu", "status", "alice"]))
+pipe = Path(s["control"]).read_text(encoding="ascii")
+if not re.fullmatch(r"\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}", pipe):
+    raise ValueError("Unexpected local endpoint")
+with open(pipe, "r+b", buffering=0) as channel:
+    message = b'{"v":1,"id":1,"action":"status"}\n'
+    if channel.write(message) != len(message):
+        raise OSError("Incomplete request")
+    data = channel.readline(65537)
+if len(data) > 65536 or not data.endswith(b"\n"):
+    raise ValueError("Invalid response frame")
+reply = json.loads(data)
+if (reply["v"], reply["id"]) != (1, 1) or "error" in reply:
+    raise RuntimeError(reply.get("error", "Unexpected reply"))
+if reply["result"]["session"] != s["session"]:
+    raise RuntimeError("Owner changed")
+print(reply["result"]["backend"], reply["result"]["listening"])
+```
 
-A recording fixture sends `step` with the one-based attempt number.
-From the first marked step, events carry the same `attempt`. Match steps to
-requests by session, attachment and request ID. `controller`, `control_epoch`
-and `fault` describe the state after the event. A disconnect or backend failure
-can refer back to the request that was pending before it. Older owners can
-omit these fields.
+```powershell
+python -c "import subprocess, sys; subprocess.run([sys.executable, 'status.py'], check=True, timeout=8)"
+```
 
-To inspect another client's recording, follow events. Only the client
-that started a recording should stop it. Save the returned directory and
-pass that exact value as `record` so a stale stop cannot end a newer capture.
-If you attach after the first event, preserve that gap in your own log.
+This single-read example assumes an idle pipe. Use the [SDK](sdk.md) for
+concurrent clients and operations with deadlines.
 
-## Operate
+In the Windows x64 check this printed `native True`, then `picoem True`
+when repeated with `--backend picoem`. Stop with `rsk-emu stop alice`
+between runs and after the last check. On a busy pipe or timeout,
+recheck the endpoint and session.
 
-Pass the observed `session` and `attachment` on mutations. The latter
-requires the former. Use `prompt` for the allowed actions and opaque
-`request` token. A null result means no recognized prompt.
+The repository's `tools/rs-key-sdk/contracts/v1.schema.json` includes
+older report formats. Use the <a id="operate"></a>[action table](reference/actions.md)
+and the running owner's capabilities for live calls. <a id="follow-one-key"></a><a id="handle-errors"></a>[Status, cursors
+and error codes](reference/events.md) describe recovery.
 
-| Actions | Request fields and result |
-| --- | --- |
-| `touch`, `approve`, `deny`, `select`, `enter-pin` | Echo the prompt's `request`. Supply `choice` from `choices` or a string `pin` where applicable. Treat input and frame data as private. |
-| `button` | `gesture` is `click`, `hold`, `down` or `up`. Claim before down or up. Duration and interval use milliseconds. |
-| `panel`, `wake`, `press`, `release` | Inspect the display, wake it, start a contact at `x`, `y` for `duration` milliseconds, or lift it. For press and button send `request: null` to require an idle key. Omitting it leaves the gesture unbound. |
-| `frame` | Start at byte `offset` 0. Append decoded base64 `data`, then pass the returned `frame` ID and next offset until `size` bytes. Check `format`, `width` and `height`. Restart on stale. `safe: true` requires a recognized onboarding screen. |
-| `claim`, `yield`, `take-control` | Claim returns a private `lease` and lifetime in seconds. Include it on mutations, renew with claim and release with yield. Explicit takeover requires session and attachment, revokes the old lease and cancels held input. Echo `control_epoch` from status to avoid revoking a newer controller. |
-| `step`, `pause`, `resume` | `step` accepts an optional one-based `attempt` (1 to 4294967295). Once set, it stays fixed for that owner session. Add an event marker or set and clear a breakpoint. Firmware and USB keep running. On resume echo `pause_id` to select this breakpoint. For cancellation before acknowledgement, send a fresh random `pause_id` in the range 2⁵² through 2⁵³ − 1 with `pause`. Use that ID, session and attachment for cleanup even if the reply is lost. If omitted, the owner assigns the ID. Check session, attachment and request afterwards. |
-| `connect`, `disconnect`, `cycle`, `cancel-cycle` | Manage a host attachment. Cycle takes `count` (1–1000), `interval` (0–60000 ms) and `timeout` (1–86400 s). Refresh host paths afterwards. |
-| `power-cycle`, `restore`, `snapshot` | Reboot, reload a temporary key's initial state or save a named snapshot of a saved key with `name`. USB can disconnect briefly. |
-| `record`, `stop-recording` | Start in an absolute `directory`. Pass the original `record` path when stopping your recording. |
-| `stop` | Stop the whole owner. Use only for your own session or after user confirmation. Disconnecting an observer needs no stop. |
+## Related tasks
 
-## Handle errors
-
-Branch on `code`. Messages are for people and can change.
-
-| Code | Response |
-| --- | --- |
-| `version`, `invalid`, `unsupported` | Check the envelope, operation fields and advertised capabilities. |
-| `stale`, `gap` | Refresh the key, prompt, frame or event cursor. Discard old tokens. |
-| `busy`, `state` | Inspect the controller, operation and connection before continuing. |
-| `forbidden` | Respect the capture restriction. |
-| `timeout`, `cancelled` | Inspect progress before starting another operation. |
-| `saved` | The snapshot was published but the worker failed to restart. Inspect the snapshot by name and check `status.fault`. |
-| `lost` | Check owner and backend status. An explicit power cycle may be available. |
-
-For any unfamiliar error, stop the attempted operation and report the code.
+- <a id="match-a-test-attempt-to-its-events"></a>[Match a test attempt to its events](ci/reports.md)

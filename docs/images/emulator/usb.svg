@@ -1,0 +1,37 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="451" viewBox="0 0 960 451" role="img" aria-labelledby="name">
+<title id="name">Where does the application open the key?</title>
+<defs><marker id="end" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#455b69"/></marker></defs>
+<rect width="960" height="451" fill="#f7fafb"/>
+<g font-family="system-ui,sans-serif" text-anchor="middle" fill="#162d3d">
+<text x="480" y="33" font-weight="700" font-size="24">Where does the application open the key?</text>
+<text x="146" y="77" font-size="18" font-weight="600">Emulator host</text>
+<text x="480" y="77" font-size="18" font-weight="600">USB controller</text>
+<text x="814" y="77" font-size="18" font-weight="600">Application OS</text>
+<rect x="29" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="146" y="135" font-weight="650" font-size="20">Local owner</text><text x="146" y="163" font-size="17">default launch</text>
+<path d="M269 146h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="132" font-size="16">USB/IP</text>
+<rect x="363" y="98" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
+<text x="480" y="135" font-weight="650" font-size="20">Local importer</text><text x="480" y="163" font-size="17">host driver</text>
+<path d="M603 146h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="647" y="132" font-size="16">HID</text>
+<rect x="697" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="814" y="135" font-weight="650" font-size="20">Host application</text><text x="814" y="163" font-size="17">or PC</text>
+<rect x="29" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="146" y="250" font-weight="650" font-size="20">Export only</text><text x="146" y="278" font-size="17">loopback listener</text>
+<path d="M269 261h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="247" font-size="16">USB/IP</text>
+<rect x="363" y="213" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
+<text x="480" y="250" font-weight="650" font-size="20">External importer</text><text x="480" y="278" font-size="17">reachable endpoint</text>
+<path d="M603 261h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="647" y="247" font-size="16">USB</text>
+<rect x="697" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="814" y="250" font-weight="650" font-size="20">Consumer OS</text><text x="814" y="278" font-size="17">own device paths</text>
+<rect x="29" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="146" y="365" font-weight="650" font-size="20">Unix host</text><text x="146" y="393" font-size="17">socket in private dir</text>
+<path d="M269 376h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="362" font-size="16">usbredir</text>
+<rect x="363" y="328" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
+<text x="480" y="365" font-weight="650" font-size="20">QEMU xHCI</text><text x="480" y="393" font-size="17">redirected device</text>
+<path d="M603 376h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="647" y="362" font-size="16">USB</text>
+<rect x="697" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="814" y="365" font-weight="650" font-size="20">Guest application</text><text x="814" y="393" font-size="17">guest drivers</text>
+</g>
+</svg>

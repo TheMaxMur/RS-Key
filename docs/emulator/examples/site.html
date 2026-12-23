@@ -1,0 +1,67 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<!doctype html>
+<meta charset="utf-8">
+<title>Local security key test</title>
+<style>
+  body { max-width: 35em; margin: 10vh auto; font: 18px/1.5 system-ui; padding: 1em; color: #172f36 }
+  button { font: inherit; margin: 0 .4em .4em 0; padding: .25em .6em }
+  #state { border-block: 1px solid #9db5b8; padding: .8em 0; font-weight: bold }
+</style>
+<h1>Local security key test</h1>
+<p>Choose your USB security key. Reset removes Alice’s registration from this server.</p>
+<p id="state" aria-live="polite"></p>
+<button id="register">Register</button><button id="login">Sign in</button>
+<button id="logout">Sign out</button><button id="reset">Reset</button>
+<button id="cancel" hidden>Cancel</button>
+<p role="status" id="result"></p>
+<script type="module">
+const state = document.querySelector('#state')
+const result = document.querySelector('#result')
+const buttons = document.querySelectorAll('button:not(#cancel)')
+const cancel = document.querySelector('#cancel')
+async function post(path, body = {}) {
+  const reply = await fetch('/' + path, {method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)})
+  if (!reply.ok) throw new Error('Rejected by server')
+  return reply.json()
+}
+async function refresh() {
+  const s = await post('status')
+  state.textContent = 'Alice · ' + (s.registered ? 'registered' : 'no key') +
+    (s.signedIn ? ' · signed in' : ' · signed out')
+  buttons.forEach(b => b.disabled = ({register:s.registered, login:!s.registered || s.signedIn,
+    logout:!s.signedIn, reset:false})[b.id])
+}
+async function act(op) {
+  buttons.forEach(b => b.disabled = true)
+  result.textContent = ''
+  try {
+    const data = await post(op)
+    if (op === 'register' || op === 'login') {
+      result.textContent = 'Waiting for the USB key…'
+      const create = op === 'register'
+      const publicKey = create ? PublicKeyCredential.parseCreationOptionsFromJSON(data)
+                              : PublicKeyCredential.parseRequestOptionsFromJSON(data)
+      const controller = new AbortController()
+      cancel.hidden = false
+      cancel.onclick = () => controller.abort()
+      const reply = await navigator.credentials[create ? 'create' : 'get']({
+        publicKey, signal: controller.signal
+      })
+      cancel.hidden = true
+      const flags = await post(create ? 'created' : 'asserted', reply)
+      result.textContent = (create ? 'Registered' : 'Signature verified') +
+        ' · UP ' + flags.UP + ' · UV ' + flags.UV
+    }
+  } catch (error) {
+    await post('logout')
+    result.textContent = 'Operation failed or cancelled (' + error.name + ')'
+  } finally {
+    cancel.hidden = true
+    await refresh()
+  }
+}
+buttons.forEach(b => b.onclick = () => act(b.id))
+await refresh()
+</script>

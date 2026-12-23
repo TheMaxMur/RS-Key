@@ -21,7 +21,7 @@ preferred-dark-theme = "ayu"
 site-url = "/RS-Key/"
 git-repository-url = "https://github.com/TheMaxMur/RS-Key"
 edit-url-template = "https://github.com/TheMaxMur/RS-Key/edit/main/{path}"
-additional-js = ["mermaid.min.js", "mermaid-init.js"]
+additional-js = ["mermaid.min.js", "docs/mermaid-init.js"]
 
 [output.html.fold]
 enable = true

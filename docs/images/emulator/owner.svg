@@ -1,0 +1,37 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="451" viewBox="0 0 960 451" role="img" aria-labelledby="name">
+<title id="name">One key stays alive when the window closes</title>
+<defs><marker id="end" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#455b69"/></marker></defs>
+<rect width="960" height="451" fill="#f7fafb"/>
+<g font-family="system-ui,sans-serif" text-anchor="middle" fill="#162d3d">
+<text x="480" y="33" font-weight="700" font-size="24">One key stays alive when the window closes</text>
+<text x="146" y="77" font-size="18" font-weight="600">Client processes</text>
+<text x="480" y="77" font-size="18" font-weight="600">Owner process</text>
+<text x="814" y="77" font-size="18" font-weight="600">Private resources</text>
+<rect x="29" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="146" y="135" font-weight="650" font-size="20">Window · CLI · SDK</text><text x="146" y="163" font-size="17">Close to detach</text>
+<path d="M269 146h88" stroke="#455b69" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="132" font-size="16">API v1</text>
+<rect x="363" y="98" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
+<text x="480" y="135" font-weight="650" font-size="20">Session</text><text x="480" y="163" font-size="17">control endpoint</text>
+<path d="M603 146h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="132" font-size="16">locks</text>
+<rect x="697" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="814" y="135" font-weight="650" font-size="20">Device store</text><text x="814" y="163" font-size="17">flash and OTP</text>
+<rect x="29" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="146" y="250" font-weight="650" font-size="20">OS USB importer</text><text x="146" y="278" font-size="17">opens interfaces</text>
+<path d="M269 261h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="247" font-size="16">USB</text>
+<rect x="363" y="213" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
+<text x="480" y="250" font-weight="650" font-size="20">USB connection</text><text x="480" y="278" font-size="17">lifetime and events</text>
+<path d="M603 261h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="647" y="247" font-size="16">I/O</text>
+<rect x="697" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="814" y="250" font-weight="650" font-size="20">Worker process</text><text x="814" y="278" font-size="17">one implementation</text>
+<rect x="29" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="146" y="365" font-weight="650" font-size="20">Stop command</text><text x="146" y="393" font-size="17">explicit shutdown</text>
+<path d="M269 376h88" stroke="#455b69" stroke-width="2" stroke-dasharray="6 4"  marker-end="url(#end)"/><text x="313" y="362" font-size="16">stop</text>
+<rect x="363" y="328" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
+<text x="480" y="365" font-weight="650" font-size="20">Finalize recording</text><text x="480" y="393" font-size="17">release controls</text>
+<path d="M603 376h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="362" font-size="16">closes</text>
+<rect x="697" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
+<text x="814" y="365" font-weight="650" font-size="20">Worker and lock</text><text x="814" y="393" font-size="17">saved state remains</text>
+</g>
+</svg>

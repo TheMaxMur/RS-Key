@@ -328,7 +328,7 @@ nothing about who signed the registration.
 | Ordinary `-50` or `-57` registration with `pqc-self-attestation` | Credential algorithm, no `x5c` | The credential holder signed. This gives no independent evidence of origin. |
 | [Managed enrollment](attestation.md#enroll-a-post-quantum-enterprise-key) and eligible EA | ML-DSA-44, one `x5c` leaf | The configured issuer certified the signing key, if the RP validates the path. |
 
-For a local exercise, [build a virtual key](../emulator/control.md#attestation-profiles)
+For a local exercise, [build a virtual key](../emulator/firmware-tests.md#attestation-profiles)
 and offer exactly one algorithm, e.g. `-48`. Ask for `packed`, check UP and
 the required UV policy, match the RP ID hash, and verify `attStmt.sig` with
 the public key in the signed data. Check both components for a composite.
