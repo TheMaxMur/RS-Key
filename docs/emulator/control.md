@@ -729,6 +729,8 @@ Use **Copy hex** inside the section you want.
 The view masks private fields with `**` and omits sensitive, unsupported
 or oversized bodies. For CTAPHID the first byte is the command and
 the rest is the reassembled payload. HID packet padding is omitted.
+Events also matches extended MakeCredential replies up to 10,240 bytes
+to the original request. The attestation body stays masked.
 Copying hex or JSON can put site information on your clipboard.
 
 In the Control API, match `usb-response.request_seq` to the `seq` of a

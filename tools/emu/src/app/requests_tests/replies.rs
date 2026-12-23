@@ -49,6 +49,58 @@ fn block(seq: u8, data: &[u8]) -> Vec<u8> {
 }
 
 #[test]
+fn extended_make_credential_replies_match_the_request_and_keep_the_body_private() {
+    let cid = u32::from_le_bytes([0, 0, 0, 1]);
+    for len in [7609, 7610, 9298, 10240, 10241] {
+        let mut trace = Inspection::default();
+        let req = submit(&mut trace, 1, frame(1, CTAPHID_CBOR, &[1, 0xa0]));
+        let mut payload = vec![0, 0xa2, 1, 0x66];
+        payload.extend_from_slice(b"packed");
+        payload.extend_from_slice(&[2, 0x59]);
+        payload.extend_from_slice(&u16::try_from(len - 14).unwrap().to_be_bytes());
+        payload.resize(len, 0xab);
+        let replies: Vec<_> = TxFrames::new(cid, CTAPHID_CBOR, &payload)
+            .filter_map(|pkt| receive(&mut trace, 2, &pkt))
+            .collect();
+        if len > 10240 {
+            assert!(replies.is_empty());
+            continue;
+        }
+        assert_eq!(replies.len(), 1, "reply length {len}");
+        assert_eq!(replies[0]["reply"], req["id"]);
+        let data = &replies[0]["data"];
+        assert_eq!(data["length"], len);
+        assert_eq!(data["decoded"]["Attestation"], "packed");
+        assert_eq!(data["masked"], true);
+        assert!(!data.to_string().contains("AB AB"));
+    }
+}
+
+#[test]
+fn only_make_credential_replies_can_wrap_and_the_next_sequence_must_be_zero() {
+    let cid = u32::from_le_bytes([0, 0, 0, 1]);
+    let payload = vec![0; 7610];
+    let mut trace = Inspection::default();
+    for command in [2, 4] {
+        submit(&mut trace, 1, frame(1, CTAPHID_CBOR, &[command]));
+        for pkt in TxFrames::new(cid, CTAPHID_CBOR, &payload) {
+            assert!(receive(&mut trace, 2, &pkt).is_none());
+        }
+    }
+    submit(&mut trace, 1, frame(1, CTAPHID_CBOR, &[1, 0xa0]));
+    for (i, mut pkt) in TxFrames::new(cid, CTAPHID_CBOR, &payload).enumerate() {
+        if i == 129 {
+            pkt[4] = 1;
+        }
+        assert!(receive(&mut trace, 2, &pkt).is_none());
+    }
+    let mut requests = Requests::default();
+    for pkt in TxFrames::new(cid, CTAPHID_CBOR, &payload) {
+        assert!(requests.packet(&pkt).is_none());
+    }
+}
+
+#[test]
 fn interleaved_reads_and_keepalives_dont_consume_the_wrong_request() {
     let mut trace = Inspection::default();
     trace.observe(&read_urb(2, 777));

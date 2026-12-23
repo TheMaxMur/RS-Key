@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- The emulator inspector pairs extended enterprise MakeCredential replies
+  with their requests, including replies above 7,609 bytes.
 - `rsk` 0.3.62 checks the packed certificate subject and validity period
   before starting an ML-DSA-44 enterprise attestation rotation.
 

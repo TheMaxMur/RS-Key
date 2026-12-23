@@ -43,7 +43,6 @@ pub(super) const LIVE_FIELDS: &[&str] = &[
     "ne",
 ];
 
-const MAX_HID: usize = 57 + 128 * 59;
 const MAX_CARD: usize = 16384;
 type Packet = rsk_secret::Secret<Vec<u8>>;
 
@@ -107,7 +106,7 @@ impl Requests {
             }
             return card(&mut self.ccid, bytes.get(..10 + size)?);
         }
-        let req = assemble(&mut self.hid, bytes)?;
+        let req = assemble(&mut self.hid, bytes, CTAP_MAX_MESSAGE)?;
         let row = decode(&req, &mut self.msg);
         let kind = match req.command {
             CTAPHID_CBOR => Kind::Ctap(req.data.expose().first().copied()),
@@ -117,13 +116,13 @@ impl Requests {
         Some((Key::Hid(req.channel), kind, row))
     }
 }
-fn assemble(partial: &mut Option<Hid>, bytes: &[u8]) -> Option<Hid> {
+fn assemble(partial: &mut Option<Hid>, bytes: &[u8], limit: usize) -> Option<Hid> {
     let channel = bytes.get(..4)?.try_into().ok()?;
     let flag = *bytes.get(4)?;
     if flag & 128 != 0 {
         let size = usize::from(u16::from_be_bytes(bytes.get(5..7)?.try_into().ok()?));
         *partial = None;
-        if size > MAX_HID {
+        if size > limit {
             return None;
         }
         *partial = Some(Hid {
@@ -139,7 +138,7 @@ fn assemble(partial: &mut Option<Hid>, bytes: &[u8]) -> Option<Hid> {
             *partial = None;
             return None;
         }
-        req.next = req.next.checked_add(1)?;
+        req.next = (req.next + 1) & !TYPE_INIT;
         let payload = req.data.expose_mut();
         payload.extend(
             bytes

@@ -9,6 +9,9 @@ use rsk_otp::hid::{FrameRx, REPORT_SIZE, RxOutcome};
 use std::collections::BTreeMap;
 
 const MAX_PENDING: usize = 128;
+// The inspected firmware can enable extended replies independently of
+// the launcher's own Cargo features.
+const MAX_EA_REPLY: usize = 10 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Key {
@@ -215,7 +218,13 @@ impl Inspection {
         if flag & TYPE_INIT != 0 && flag != CTAPHID_ERROR && Some(flag) != order.command {
             return None;
         }
-        let message = assemble(self.hid.entry(channel).or_default(), report)?;
+        let limit = match (order.kind, flag) {
+            (Kind::Ctap(Some(rsk_fido::consts::CTAP_MAKE_CREDENTIAL)), CTAPHID_CBOR) => {
+                MAX_EA_REPLY
+            }
+            _ => CTAP_MAX_MESSAGE,
+        };
+        let message = assemble(self.hid.entry(channel).or_default(), report, limit)?;
         self.hid.remove(&channel);
         let reply = response::hid(order.kind, &message);
         self.finish(key, ep, reply)
