@@ -3,51 +3,162 @@
 
 # Python asyncio
 
-Use [the same Python installation](python.md). Import the asynchronous
-namespace when the application or test already runs an event loop.
+Use `rs_key.async_api` when your test already has an event loop or
+you want to notice a client failure while the key waits for a touch.
+Follow the [Python installation](python.md#install-in-your-project)
+once for both APIs.
+
+## Start a key without a driver
+
+Save as `probe_async.py` and run `python probe_async.py`. Leave the USB
+export unattached. In an existing event loop, replace `asyncio.run(main())`
+with `await main()` inside your coroutine.
 
 ```python
 import asyncio
 from rs_key.async_api import Emulator
 
+
 async def main():
     async with Emulator(export_only=True) as key:
-        first = await key.status()
-        async with key.expect_event("step", timeout=5) as event:
-            await key.step()
-        assert (await event.wait()).seq > first.seq
-        waiter = asyncio.create_task(key.wait_for_touch(timeout=10))
-        await asyncio.sleep(0)
-        waiter.cancel()
-        try:
-            await waiter
-        except asyncio.CancelledError:
-            print("Observation cancelled")
+        status = await key.wait("listening", timeout=5)
+        print(status.capabilities.backend, "ready:", status.ready)
+
+        async with key.expect_event("step", timeout=5) as seen:
+            marker = await key.step()
+        if seen.value.seq != marker:
+            raise RuntimeError("Unexpected marker")
+        print("Observed step", marker)
+
 
 asyncio.run(main())
 ```
 
-The subscription starts on entry. Cancelling a wait interrupts observation.
-It cannot undo an input that has already reached the key. Await cancelled
-tasks before leaving the owner context. Keep concurrent observers separate
-from the one task answering input.
+You should see `native ready: False` and a marker number. The event
+subscription starts on entry to the inner block. Its exit waits for
+the event, so read `seen.value` after the block.
 
-To answer a request on a running key, start this script, then request
-sign-in. In an existing event loop use `await answer()` on the last line.
+| Call | How to use it |
+| --- | --- |
+| `Emulator(...)`, `Emulator.attach(...)` | Use `async with`. Entering opens the session. Leaving closes it |
+| `key.status()`, `key.step()`, `key.wait(...)` | Await the result, then read fields on the returned object |
+| `key.presence()` | Build the locator immediately. Await its `wait()` or `touch()` |
+| `key.expect_event(...)`, `key.control(...)` | Use `async with` to bound the observation or input claim |
+
+## Register and sign in
+
+Save [sdk_login_async.py](../examples/sdk_login_async.py) and
+[check_key.py](../examples/check_key.py) in the same directory.
+Use a [host with USB access](python.md#register-and-sign-in) and close
+other applications that could ask for a touch. This script answers both
+button prompts on a new key. Keep manual presence enabled.
+
+```sh
+python -m pip install "fido2>=2,<3"
+python sdk_login_async.py native
+```
+
+To exercise the firmware, run `python sdk_login_async.py picoem`.
+Both commands use the exact HID path reported for that session.
+Expect `Signature verified` and a [recording directory](python.md#read-the-result)
+under `runs`.
+
+```python
+{{#include ../examples/sdk_login_async.py:6:}}
+```
+
+### Why two tasks?
+
+The FIDO client waits for a touch before it can return. If you await
+`app.wait()` first, the code that presses the button never gets a turn.
+Here `answer` handles registration and sign-in **in order** while
+`check_exit` watches the client. A single task owns both decisions so
+two waiters cannot race for the same prompt.
+
+| What happens | What the caller sees |
+| --- | --- |
+| The client verifies the signature and exits zero | Both tasks finish and the key stops |
+| The client exits 7 | `RuntimeError: FIDO client exited with 7`, even if both touches succeeded |
+| A prompt fails to arrive within 30 seconds | The button wait fails and the script stops the client if it is still running |
+| The client hangs after both touches | The 90-second client deadline expires. It runs from the start of `check_exit` |
+
+`gather` propagates the first exception. The other task might still be
+running. The `finally` block cancels pending tasks, stops a live child
+and awaits both tasks and the process before the session closes.
+Keep this cleanup when replacing `check_key.py` with your executable.
+
+## Cancel a wait and keep the key
+
+Save as `cancel_wait.py` and run `python cancel_wait.py` without a USB
+importer. One wait has a short deadline. The other is explicitly
+cancelled when the first ends.
 
 ```python
 import asyncio
 from rs_key.async_api import Emulator
 
+
+async def main():
+    async with Emulator(export_only=True) as key:
+        pending = asyncio.create_task(key.wait("usb", timeout=30))
+        try:
+            await key.wait("request", timeout=0.5)
+            raise RuntimeError("Unexpected request")
+        except TimeoutError:
+            print("No request in 0.5 seconds")
+        finally:
+            pending.cancel()
+            try:
+                await pending
+            except asyncio.CancelledError:
+                print("USB wait cancelled")
+            else:
+                raise RuntimeError("Unexpected USB import")
+
+        print("Still listening:", (await key.status()).listening)
+
+
+asyncio.run(main())
+```
+
+```text
+No request in 0.5 seconds
+USB wait cancelled
+Still listening: True
+```
+
+A timeout and a cancellation are different outcomes. Await the task
+after calling `cancel()` so its cleanup finishes. This example catches
+`CancelledError` from the task it cancelled. If your test itself is
+cancelled, let cancellation propagate after cleanup. Cancelling an
+observation cannot undo a touch that reached the device. Read
+[the current request](input.md#answer-exactly-once) before acting again.
+
+## Borrow a running key
+
+Start `rsk-emu start --name alice` or keep a manual button key named
+`alice` open in the desktop app. Save as `answer_async.py`.
+
+```python
+import asyncio
+from rs_key.async_api import Emulator
+
+
 async def answer():
     async with Emulator.attach(name="alice") as key:
-        token = await key.wait_for_touch(timeout=30)
-        await key.touch(token)
+        prompt = await key.presence().wait(timeout=30)
+        await key.presence().touch(request=prompt.request, timeout=5)
+        print("Answered one button prompt")
+
 
 asyncio.run(answer())
 ```
 
-Constructors, `attach`, locator factories and context builders return
-objects immediately. Await operations such as `status`, `step` and
-`Library.create`. Use `async with` for the session, control lease and
-event expectations. See [input timeouts](input.md).
+Run `python answer_async.py`, then choose **Register** on the
+[local site](../first-key.md#start-the-sample-site). Run it again for
+**Sign in**. In an existing test, await `answer()` while your client
+is waiting for input. The helper handles one prompt per call.
+
+Check the site result and run `rsk-emu status alice`. The same session
+should still be there. If you started a temporary key for this example,
+stop it with `rsk-emu stop alice`.

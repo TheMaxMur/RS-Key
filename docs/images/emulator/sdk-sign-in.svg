@@ -1,0 +1,78 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="656" viewBox="0 0 960 656" role="img" aria-labelledby="title description">
+  <title id="title">One registration and one verified sign-in</title>
+  <desc id="description">In the Native recording, request 37 creates the credential and request 44 asks for an assertion. The SDK handles prompts 39 and 46. The FIDO client verifies the signature in response 50 against the public key returned in response 43.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="656" style="fill:#292929;stroke:none"/>
+  <rect class="area" x="8" y="8" width="286" height="636" rx="4"/>
+  <text class="heading" x="151" y="40">FIDO client</text>
+  <rect class="area" x="337" y="8" width="286" height="636" rx="4"/>
+  <text class="heading" x="480" y="40">Virtual key</text>
+  <rect class="area" x="666" y="8" width="286" height="636" rx="4"/>
+  <text class="heading" x="809" y="40">SDK test</text>
+  <rect x="21" y="65" width="260" height="78" rx="9"/>
+  <text x="151" y="97">Register</text>
+  <text class="note" x="151" y="124">example.test</text>
+  <rect x="350" y="65" width="260" height="78" rx="9"/>
+  <text x="480" y="97">#37 MakeCredential</text>
+  <text class="note" x="480" y="124">Wait for presence</text>
+  <rect x="679" y="65" width="260" height="78" rx="9"/>
+  <text x="809" y="97">#39 Button prompt</text>
+  <text class="note" x="809" y="124">Touch once</text>
+  <rect x="679" y="213" width="260" height="78" rx="9"/>
+  <text x="809" y="245">#41 Confirmed</text>
+  <text class="note" x="809" y="272">Release input</text>
+  <rect x="350" y="213" width="260" height="78" rx="9"/>
+  <text x="480" y="245">#43 Reply</text>
+  <text class="note" x="480" y="272">Credential created</text>
+  <rect x="21" y="213" width="260" height="78" rx="9"/>
+  <text x="151" y="245">Keep the credential</text>
+  <text class="note" x="151" y="272">ID and public key</text>
+  <rect x="21" y="361" width="260" height="78" rx="9"/>
+  <text x="151" y="393">Sign in</text>
+  <text class="note" x="151" y="420">Fresh client data hash</text>
+  <rect x="350" y="361" width="260" height="78" rx="9"/>
+  <text x="480" y="393">#44 GetAssertion</text>
+  <text class="note" x="480" y="420">Wait for presence</text>
+  <rect x="679" y="361" width="260" height="78" rx="9"/>
+  <text x="809" y="393">#46 Button prompt</text>
+  <text class="note" x="809" y="420">Touch once</text>
+  <rect x="679" y="509" width="260" height="78" rx="9"/>
+  <text x="809" y="541">#48 Confirmed</text>
+  <text class="note" x="809" y="568">Release input</text>
+  <rect x="350" y="509" width="260" height="78" rx="9"/>
+  <text x="480" y="541">#50 Reply</text>
+  <text class="note" x="480" y="568">Signed assertion</text>
+  <rect x="21" y="509" width="260" height="78" rx="9"/>
+  <text x="151" y="541">Verify signature</text>
+  <text class="note" x="151" y="568">Use the public key</text>
+  <path d="M281 104 H348"/>
+  <path d="M610 104 H677"/>
+  <path d="M809 143 V211"/>
+  <path d="M679 252 H612"/>
+  <path d="M350 252 H283"/>
+  <path d="M281 400 H348"/>
+  <path d="M610 400 H677"/>
+  <path d="M809 439 V507"/>
+  <path d="M679 548 H612"/>
+  <path d="M350 548 H283"/>
+  <path d="M151 291 V359"/>
+  <text class="caption" x="480" y="335">Same key and USB attachment</text>
+  <text class="caption" x="151" y="624">Exit with the result</text>
+  <text class="caption" x="480" y="624">USB / FIDO HID</text>
+  <text class="caption" x="809" y="624">Local Control API</text>
+</svg>

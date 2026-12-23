@@ -102,8 +102,11 @@ row from the button profile on both builds.
 The [USB diagnostic](emulator/diagnose-usb.svg) follows a listening
 owner to the OS that can open the key. [Login evidence](emulator/login-evidence.svg)
 uses the request and response numbers in the live Events captures.
+The [SDK lifecycle](emulator/sdk-ownership.svg) follows the two ways
+to obtain a Device. The [SDK sign-in](emulator/sdk-sign-in.svg) uses
+the request, prompt, confirmation and response numbers from the same
+Native recording as `sdk-response`.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
-Edit Mermaid diagrams in the chapters that contain them.
 
 Use a clean `RSK_EMU_HOME`, an isolated USB host and disposable credentials.
 Capture the running app on the indicated OS at 1440 × 900 logical pixels, or
@@ -142,6 +145,7 @@ before adding it. Keep the text instructions usable without the images.
 | interrupted, preserved, recovered | In a [throwaway library](../emulator/recovery.md#rehearse-an-interruption-without-a-usb-driver), interrupt the test owner. Enter after-interruption, save the snapshot, inspect its source ID and capture the same key after a clean stop |
 | recording, cycle-progress, cycles | Open Tests & recordings on the Native key. Set two cycles, a 3000 ms interval, a 120 s timeout and the reports directory. Capture the form, the first reconnect and the completed series |
 | report | Run [two reconnects](../emulator/recordings.md#in-a-terminal) with a 500 ms interval. Open the saved HTML report and select the second cycle-ready event |
+| sdk-response | Run [the Python login](../emulator/sdk/python.md#register-and-sign-in) on Native with MacUSBIP. Open the saved HTML report, select usb-response, filter for FIDO and select GetAssertion. Capture through the selected event |
 | history-cut | Send 4100 step markers during a fresh export-only recording, stop the key and view the gap in the saved report |
 | pw-site, pw-retries | Run the [sign-in](../emulator/sdk/playwright.md) and [retry](../emulator/ci/reports.md) specs together with the local HTML reporter and one retry. Open each test and expand Attachments |
 | bad-profile, id | Try a non-hex chip ID in the editor. In a separate run start the Native strict-up build and open Device & build |
@@ -171,5 +175,7 @@ each status response onto two lines.
 | linux-otp-check | In the Linux ARM64 VM run [key_status.py](../emulator/examples/key_status.py), GetInfo and OTP status with the FIDO-only profile. Compare with a fresh default Native key after reconnect using reader discovery |
 | mac-pcsc-check | On macOS with MacUSBIP run the [reader checks](../emulator/troubleshooting.md#fido-works-but-piv-has-no-reader) on two temporary Native keys, first with default settings and then with --wait-pcsc |
 | windows-reopen | On Windows 11 x64 disconnect and reconnect a Native key started with --wait-pcsc. Keep the failed GetInfo at attachment 1 and both successful probes at attachment 2 |
+| sdk-login | Run [the Python client test](../emulator/sdk/python.md#register-and-sign-in) on Native and [the TypeScript test](../emulator/sdk/node.md#register-and-sign-in) on Picoem. Keep the command and output through signature verification for each |
+| sdk-reconnect | Run [the Node USB test](../emulator/sdk/node.md#test-usb-with-node-alone) with the spec reporter. Include the two results and totals |
 | revision-conflict | Give the [profile and command line](../emulator/builds.md) different revisions. Capture the launcher error |
 | pytest-phases | Run the [two-worker test](../emulator/sdk/pytest.md) and append the artifact count and worker names from the local checker |

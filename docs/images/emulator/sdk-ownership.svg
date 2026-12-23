@@ -1,0 +1,46 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="482" viewBox="0 0 960 482" role="img" aria-labelledby="title description">
+  <title id="title">Who stops the key when the SDK client exits?</title>
+  <desc id="description">A new session belongs to the test. An attached session belongs to the process that started it. Both expose a Device through the control endpoint and can change the live key. Closing the SDK context stops only the session it started.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="482" style="fill:#292929;stroke:none"/>
+  <rect class="area" x="10" y="8" width="454" height="144" rx="4"/>
+  <text class="heading" x="237" y="40">Start a key in the test</text>
+  <rect class="area" x="496" y="8" width="454" height="144" rx="4"/>
+  <text class="heading" x="723" y="40">Use a key that is already running</text>
+  <rect x="39" y="58" width="396" height="78" rx="9"/>
+  <text x="237" y="90">Emulator</text>
+  <text class="note" x="237" y="117">Start a new session</text>
+  <rect x="525" y="58" width="396" height="78" rx="9"/>
+  <text x="723" y="90">Emulator.attach</text>
+  <text class="note" x="723" y="117">Find the session by name or path</text>
+  <path d="M237 136 V174 H350 V203"/>
+  <path d="M723 136 V174 H610 V203"/>
+  <rect x="239" y="204" width="482" height="78" rx="9"/>
+  <text x="480" y="236">Device</text>
+  <text class="note" x="480" y="263">Read status, observe events and answer prompts</text>
+  <path d="M350 282 V312 H237 V379"/>
+  <path d="M610 282 V312 H723 V379"/>
+  <text class="caption" x="348" y="354">Test owns the key</text>
+  <text class="caption" x="612" y="354">Test borrowed it</text>
+  <rect x="39" y="380" width="396" height="78" rx="9"/>
+  <text x="237" y="412">Stop the session</text>
+  <text class="note" x="237" y="439">Close the client and the virtual key</text>
+  <rect x="525" y="380" width="396" height="78" rx="9"/>
+  <text x="723" y="412">Leave the session running</text>
+  <text class="note" x="723" y="439">Close this client only</text>
+</svg>
