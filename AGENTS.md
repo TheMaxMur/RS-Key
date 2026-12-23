@@ -72,9 +72,9 @@ project — see [README.md](README.md) and
   any neighbouring source file).
 - **Don't commit, push, flash, sign, or write OTP fuses unless asked.** The
   maintainer owns git history and everything that touches hardware (see
-  "Maintainer-only"). When you do commit on request, do it from inside
-  `nix develop` — a pre-commit hook (Betterleaks + fmt + clippy) rejects commits
-  made outside the shell.
+  "Maintainer-only"). Commit from inside `nix develop`. The pre-commit hook
+  always runs Betterleaks on the staged diff and stops there for docs-only
+  commits. The [CI docs checks](CONTRIBUTING.md#the-gate) still apply.
 - **Commits follow the repo's prefix style** — see `git log` and CONTRIBUTING.md
   → "Commits and PRs". History reads as a changelog; one topic per change, with
   refactors kept separate from behaviour changes.

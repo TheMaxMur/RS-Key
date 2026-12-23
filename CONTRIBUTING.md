@@ -31,16 +31,15 @@ nix develop
 That is the whole setup: Rust stable with the `thumbv8m.main-none-eabihf`
 target, picotool, Betterleaks, cargo-audit/deny, the Python stack for `rsk` and
 the device tests. Entering the shell also symlinks the repo's pre-commit hook
-into `.git/hooks`. Commit inside the shell. The hook runs Betterleaks on the
-staged diff, then checks formatting and runs Clippy. Both `check.sh` and the
-CI docs job scan Git history with the same [.betterleaks.toml](.betterleaks.toml).
+into `.git/hooks`. Commit inside the shell. The hook runs Betterleaks on every
+staged diff. For [docs-only commits](#the-gate) it stops there. Otherwise it
+also checks formatting, builds the firmware and runs Clippy. Both `check.sh`
+and the CI docs job scan Git history with the same [.betterleaks.toml](.betterleaks.toml).
 [.betterleaksignore](.betterleaksignore) lists individual false positives
 from past commits. New changes to those files still get scanned.
 
-The hook closes by printing `scripts/checks/impact.py`: for a constant
-whose *value* changed, the users the commit leaves unread. It never fails the
-commit — it cannot decide whether a site is still correct, only that nobody
-looked.
+After Clippy, `scripts/checks/impact.py` lists callers left unchanged when
+a constant's value changes. This report is advisory and never blocks a commit.
 
 No Nix? `rust-toolchain.toml` pins the toolchain, target and components for
 rustup, and you're on your own for picotool, Betterleaks and the Python

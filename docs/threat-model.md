@@ -644,8 +644,8 @@ through `SCB::PTR`, a ROM function called through its `ptr()`, and the ROM's
 ## Supply chain & process
 
 - `scripts/check.sh` runs `cargo audit`, `cargo deny` and Betterleaks. The
-  pre-commit hook scans the staged diff with Betterleaks and runs formatting,
-  build and lint checks.
+  pre-commit hook scans every staged diff with Betterleaks. It skips formatting,
+  build and lint checks only for changes CI classifies as documentation-only.
 - Dependencies are pinned in the workspace lockfiles. Firmware Git
   dependencies come from `embassy-rs`. The emulator has its own `picoem` pin.
 - **Advisory exceptions.** `deny.toml` lists exceptions for unmaintained or

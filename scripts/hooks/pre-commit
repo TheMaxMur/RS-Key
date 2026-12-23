@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-# Fast pre-commit gate. Run the full suite with ./scripts/check.sh (or in CI).
+# Fast pre-commit gate. See CONTRIBUTING.md for the checks before a PR.
 set -euo pipefail
 
 if ! command -v betterleaks >/dev/null 2>&1; then
@@ -12,6 +12,12 @@ fi
 
 # Secret detection over the staged diff only.
 betterleaks git --pre-commit --staged --config .betterleaks.toml --redact --no-banner
+
+# Count both sides of a rename, just as CI does when code moves into docs/.
+if git diff --cached --name-only --no-renames | ./scripts/ci/ci-scope.sh |
+    grep -Fx 'docs_only=true' >/dev/null; then
+    exit 0
+fi
 
 # Formatting + lint gate on the workspace (libs + firmware, no test targets).
 cargo fmt --all --check
