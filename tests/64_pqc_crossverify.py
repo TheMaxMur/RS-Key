@@ -12,12 +12,10 @@ accepts a reset only just after power-up (see replug.py).
     nix develop -c python tests/64_pqc_crossverify.py
 
 Needs `hidapi` + `dilithium-py` + `cryptography` >= 44 (OpenSSL >= 3.5 backend
-for ML-DSA); all three are in the nix devshell python. Flash the no-touch build
-built `--features advertise-pqc`.
+for ML-DSA); all three are in the nix devshell python. Use the no-touch build.
 
-The attestation is packed **basic** attestation, ES256 by the device key, so it
-carries no ML-DSA signature to cross-verify; the assertion signature carries the
-cross-verify, including the tamper negative control.
+Both verifiers check the packed self-attestation and assertion signatures
+and reject a one-bit change to each signature.
 """
 import os
 import sys
@@ -25,6 +23,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replug  # noqa: E402
+from pqc_algorithms import self_signature  # noqa: E402
 from ctaphid import decode, enc, find, read, send_cbor, write  # noqa: E402
 
 try:
@@ -93,10 +92,7 @@ def main():
             assert status == 0x00, f"{label} makeCredential {status:#x}"
             cred_id, got_alg, pk, ad, fmt, att = parse_mc(resp)
             assert got_alg == alg and len(pk) == pk_len
-            # Packed basic attestation is ES256 by the device key, so there is no
-            # ML-DSA signature in the statement to cross-verify — only the assertion.
-            assert fmt == "packed", f"{label} fmt={fmt!r}"
-            assert att["alg"] == -7 and att["x5c"], f"{label} attStmt {att}"
+            att_sig = self_signature(fmt, att, alg)
 
             # getAssertion under the same credential.
             status, ga = ctap(dev, cid, 0x02, {1: req[2]["id"], 2: CDH,
@@ -104,8 +100,9 @@ def main():
             assert status == 0x00, f"{label} getAssertion {status:#x}"
             ga_ad, ga_sig = ga[2], ga[3]
 
-            checks = [("assertion", ga_ad + CDH, ga_sig)]
+            checks = [("attestation", ad + CDH, att_sig), ("assertion", ga_ad + CDH, ga_sig)]
             for what, msg, sig in checks:
+                assert len(sig) == sig_len, f"{label} {what}: signature length {len(sig)}"
                 dpy = dil.verify(pk, msg, sig)
                 ossl = openssl_verify(pyca_cls, pk, msg, sig)
                 mark = "OK" if (dpy and ossl) else "FAIL"
@@ -113,13 +110,9 @@ def main():
                 assert dpy, f"{label} {what}: dilithium-py rejected a valid device signature"
                 assert ossl, f"{label} {what}: OpenSSL rejected a valid device signature"
 
-            # Negative control: a one-bit flip in the assertion signature must be
-            # rejected by BOTH verifiers.
-            good_ad, good_sig = ga_ad, ga_sig
-            bad = bytearray(good_sig)
-            bad[100] ^= 0x01
-            assert not dil.verify(pk, good_ad + CDH, bytes(bad)), f"{label} dilithium-py accepted a tampered sig"
-            assert not openssl_verify(pyca_cls, pk, good_ad + CDH, bytes(bad)), f"{label} OpenSSL accepted a tampered sig"
+                bad = bytes([sig[0] ^ 1]) + sig[1:]
+                assert not dil.verify(pk, msg, bad), f"{label} {what}: dilithium-py accepted tamper"
+                assert not openssl_verify(pyca_cls, pk, msg, bad), f"{label} {what}: OpenSSL accepted tamper"
 
         print("PASS (device ML-DSA-44 + -65 signatures verify under dilithium-py AND OpenSSL; tamper rejected)")
     finally:

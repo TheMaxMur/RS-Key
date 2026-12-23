@@ -23,6 +23,7 @@ from cryptography.x509 import load_der_x509_certificate
 from dilithium_py.ml_dsa import ML_DSA_44, ML_DSA_65, ML_DSA_87
 
 from ctaphid import decode, enc
+from pqc_algorithms import self_signature
 
 MAX_GAP_S = 0.5
 DEADLINE_S = 1200
@@ -275,11 +276,21 @@ def check_mldsa(args):
             cred_id = auth_data[55:55 + cred_size]
             cose = decode(auth_data[55 + cred_size:])
             assert cred_size > 0 and cose[1] == 7 and cose[3] == alg and len(cose[-1]) == pk_size
-            assert response[1] == "packed" and response[3]["alg"] == -7
-            attestation = load_der_x509_certificate(response[3]["x5c"][0]).public_key()
-            attestation.verify(response[3]["sig"], auth_data + CLIENT_DATA_HASH, ec.ECDSA(hashes.SHA256()))
-            record(f"{label} makeCredential", {**result, "attestation_verified": True})
             public = public_type.from_public_bytes(cose[-1])
+            statement = response[3]
+            message = auth_data + CLIENT_DATA_HASH
+            if alg == -50:
+                # The default ML-DSA-87 build uses the device certificate to fit CTAPHID.
+                assert response[1] == "packed" and statement["alg"] == -7
+                assert len(statement["x5c"]) == 1
+                issuer = load_der_x509_certificate(statement["x5c"][0]).public_key()
+                issuer.verify(statement["sig"], message, ec.ECDSA(hashes.SHA256()))
+            else:
+                signature = self_signature(response[1], statement, alg)
+                assert len(signature) == sig_size
+                public.verify(signature, message)
+                assert dilithium.verify(cose[-1], message, signature), f"{label}: invalid self-attestation"
+            record(f"{label} makeCredential", {**result, "attestation_verified": True})
             for run in range(args.runs):
                 response, result = hid.ctap(2, {
                     1: rp, 2: CLIENT_DATA_HASH, 3: [{"id": cred_id, "type": "public-key"}],

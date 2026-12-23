@@ -6,22 +6,19 @@
 
     nix develop -c python tests/63_pqc_mldsa65.py
 
-Needs `hidapi` + `dilithium-py` (the nix devshell python has hidapi but not
-dilithium-py; use the .venv-fido python or `pip install dilithium-py`). Flash the
-no-touch build (this tool cannot press the button) built `--features
-advertise-pqc` so getInfo advertises -49.
+Use the no-touch build with hidapi and dilithium-py from the Nix dev shell.
 
   1. reset                        -> clean slate (idempotent; asks for a replug,
                                      CTAP 2.1 §6.6 — see replug.py)
-  2. getInfo                      -> advertise-pqc build: -50, -49, -48;
+  2. getInfo                      -> -49 advertised only with advertise-pqc;
                                      maxMsgSize 7609
   3. makeCredential [-49, -7]     -> the first supported entry is selected:
                                      AKP COSE key {1:7, 3:-49, -1:pub(1952)}; the
                                      packed self-attestation (3309-byte sig)
                                      verifies under dilithium-py ML_DSA_65
   4. makeCredential [-49, -48]    -> list order decides between the ML-DSA sets
-  5. getAssertion (allowList)     -> assertion verifies; sign counter grows
-  6. rk -7 then rk [-7,-49], same rp/user -> the resident slot upgrades to
+  5. getAssertion (allowList)     -> assertion verifies; counter stays zero
+  6. rk -7 then rk [-49,-7], same rp/user -> the resident slot upgrades to
                                      ML-DSA-65; discovery asserts with it
 """
 import os
@@ -30,7 +27,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replug  # noqa: E402
-from pqc_algorithms import GET_INFO_ORDERS  # noqa: E402
+from pqc_algorithms import GET_INFO_ORDERS, self_signature  # noqa: E402
 from ctaphid import decode, enc, find, read, send_cbor, write  # noqa: E402
 
 try:
@@ -53,12 +50,12 @@ def ctap(dev, cid, cmd, fields=None):
 
 
 def parse_make_credential(resp):
-    """-> (credId, alg, pk, authData, attStmt) from a packed mc response."""
+    """-> (credId, alg, pk, authData, fmt, attStmt) from an mc response."""
     auth_data = resp[2]
     cred_len = int.from_bytes(auth_data[53:55], "big")
     cred_id = auth_data[55:55 + cred_len]
     cose = decode(auth_data[55 + cred_len:])
-    return cred_id, cose[3], cose.get(-1), auth_data, resp[3]
+    return cred_id, cose[3], cose.get(-1), auth_data, resp[1], resp[3]
 
 
 def make_credential(dev, cid, algs, uid=b"\x01\x02\x03\x04", rk=False):
@@ -113,21 +110,18 @@ def main():
 
         # 3. ML-DSA-65 registration. CTAP 2.1 §6.1.2 step 3 picks the FIRST
         # supported entry, so -49 must lead the list to be selected.
-        (cred_id, alg, pk, auth_data, att), dt_mc = make_credential(dev, cid, [-49, -7])
+        (cred_id, alg, pk, auth_data, fmt, att), dt_mc = make_credential(dev, cid, [-49, -7])
         assert alg == -49, f"selected alg {alg}, want -49 (first supported)"
         assert len(pk) == PK_LEN, f"pk len {len(pk)}, want {PK_LEN}"
-        # Basic attestation is ES256 by the device key whatever the credential
-        # algorithm is (`makecredential.rs` writes ALG_ES256 unconditionally), so a
-        # PQC credential leaves the statement unchanged — same expectation as
-        # 60_pqc_mldsa. This asserted an ML-DSA-65 SELF-attestation until
-        # 2026-08-08, which no build has ever produced.
-        assert att["alg"] == -7 and att["x5c"], f"attStmt {att}"
+        signature = self_signature(fmt, att, alg)
+        assert len(signature) == SIG_LEN
+        assert ML_DSA_65.verify(pk, auth_data + CDH, signature), "self-attestation signature"
 
         # 4. The same rule decides between the two ML-DSA sets.
-        (_, alg2, _, _, _), _ = make_credential(dev, cid, [-49, -48])
+        (_, alg2, _, _, _, _), _ = make_credential(dev, cid, [-49, -48])
         assert alg2 == -49, f"-49 listed first must win, got {alg2}"
 
-        # 5. Assertion under the step-3 credential; counter must grow.
+        # 5. Assertion under the step-3 credential.
         ad1, sig1, dt_ga = get_assertion(dev, cid, cred_id)
         assert len(sig1) == SIG_LEN
         assert ML_DSA_65.verify(pk, ad1 + CDH, sig1), "assertion sig"
@@ -141,7 +135,7 @@ def main():
         # 6. Classic -> PQC resident upgrade for one rp/user.
         uid = b"\x65\x65"
         make_credential(dev, cid, [-7], uid=uid, rk=True)
-        (_, alg, pk2, _, _), _ = make_credential(dev, cid, [-49, -7], uid=uid, rk=True)
+        (_, alg, pk2, _, _, _), _ = make_credential(dev, cid, [-49, -7], uid=uid, rk=True)
         assert alg == -49
         ad3, sig3, _ = get_assertion(dev, cid)  # discovery, no allowList
         assert len(sig3) == SIG_LEN, "upgraded resident credential signs ML-DSA-65"

@@ -6,9 +6,7 @@
 
     nix develop -c python tests/60_pqc_mldsa.py
 
-Needs `hidapi` + `dilithium-py` (both in the .venv-fido python; the nix devshell
-python has neither dilithium-py nor a recent-enough cryptography ML-DSA backend).
-Flash the no-touch build (firmware-test.uf2) — this tool cannot press the button.
+Use the no-touch build with hidapi and dilithium-py from the Nix dev shell.
 
   1. reset                        -> clean slate (idempotent; asks for a replug,
                                      CTAP 2.1 §6.6 — see replug.py)
@@ -17,10 +15,10 @@ Flash the no-touch build (firmware-test.uf2) — this tool cannot press the butt
                                      -48 follows -50 and -49; maxMsgSize 7609 either way
   3. makeCredential [-48, -7]     -> the first supported entry is selected:
                                      AKP COSE key {1:7, 3:-48, -1:pub(1312)}; the
-                                     attestation stays packed/ES256 by the device
-                                     key whatever the credential algorithm is
-  4. getAssertion (allowList)     -> assertion verifies; sign counter grows
-  5. rk -7 then rk [-7,-48], same rp/user -> the resident slot upgrades to
+                                     packed self-attestation (2420-byte sig)
+                                     verifies under dilithium-py ML_DSA_44
+  4. getAssertion (allowList)     -> assertion verifies; counter stays zero
+  5. rk -7 then rk [-48,-7], same rp/user -> the resident slot upgrades to
                                      ML-DSA-44; discovery asserts with it
 """
 import os
@@ -29,7 +27,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replug  # noqa: E402
-from pqc_algorithms import GET_INFO_ORDERS  # noqa: E402
+from pqc_algorithms import GET_INFO_ORDERS, self_signature  # noqa: E402
 from ctaphid import decode, enc, find, read, send_cbor, write  # noqa: E402
 
 try:
@@ -118,12 +116,11 @@ def main():
         (cred_id, alg, pk, auth_data, fmt, att), dt_mc = make_credential(dev, cid, [-48, -7])
         assert alg == -48, f"selected alg {alg}, want -48 (first supported)"
         assert len(pk) == PK_LEN
-        # Basic attestation is ES256 by the device key whatever the credential
-        # algorithm is, so a PQC credential leaves the statement unchanged.
-        assert fmt == "packed", f"fmt={fmt!r}"
-        assert att["alg"] == -7 and att["x5c"], f"attStmt {att}"
+        signature = self_signature(fmt, att, alg)
+        assert len(signature) == SIG_LEN
+        assert ML_DSA_44.verify(pk, auth_data + CDH, signature), "self-attestation signature"
 
-        # 4. Assertion under the same credential; counter must grow.
+        # 4. Assertion under the same credential.
         ad1, sig1, dt_ga = get_assertion(dev, cid, cred_id)
         assert len(sig1) == SIG_LEN
         assert ML_DSA_44.verify(pk, ad1 + CDH, sig1), "assertion sig"

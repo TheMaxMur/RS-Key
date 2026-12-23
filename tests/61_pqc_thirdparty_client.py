@@ -14,9 +14,8 @@ python-fido2 2.2 has no ML-DSA CoseKey yet — the credential public key parses
 as `UnsupportedKey` (raw COSE map), so the AKP `pub` (-1) bytes are handed to
 OpenSSL directly.
 
-The attestation is packed **basic** attestation, ES256 by the device key, so the
-ML-DSA credential key never signs it; the getAssertion signature carries the
-post-quantum check.
+Verify both the packed self-attestation and the assertion with the credential
+public key and the client data hash for the corresponding ceremony.
 
     python3 -m venv /tmp/fido2-latest
     /tmp/fido2-latest/bin/pip install fido2 cryptography
@@ -31,7 +30,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replug  # noqa: E402
-from pqc_algorithms import GET_INFO_ORDERS  # noqa: E402
+from pqc_algorithms import GET_INFO_ORDERS, self_signature  # noqa: E402
 from _device import find_fido2  # noqa: E402
 
 from cryptography.hazmat.primitives.asymmetric import mldsa
@@ -94,11 +93,8 @@ def main():
     assert cose[1] == 7 and cose[3] == -48, f"COSE key not AKP/ML-DSA-44: {cose.keys()}"
     pub = mldsa.MLDSA44PublicKey.from_public_bytes(bytes(cose[-1]))
 
-    # Packed basic attestation: the statement is ES256 by the device key, so the AKP
-    # credential key signs the assertion below but never the attestation.
-    assert att.fmt == "packed", f"fmt={att.fmt!r}"
-    assert att.att_stmt["alg"] == -7, f"attStmt alg {att.att_stmt['alg']}"
-    assert len(att.att_stmt["x5c"]) == 1, "x5c carries one certificate"
+    signature = self_signature(att.fmt, att.att_stmt, cose[3])
+    pub.verify(signature, bytes(att.auth_data) + reg.response.client_data.hash)
     print(f"registration: AKP key parsed by python-fido2 "
           f"(credId {len(cred_data.credential_id)}B, fmt=packed, "
           f"att sig {len(att.att_stmt['sig'])}B)")
