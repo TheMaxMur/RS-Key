@@ -51,9 +51,9 @@ def guest_vm(tmp_path, monkeypatch):
         if state.reply is not None:
             (out / "result.json").write_text(json.dumps(state.reply))
         (out / "stdout").write_text("ok")
+        (out / "ready").touch()
         if state.request["capture"]:
-            for name in ("ready", "capture"):
-                (out / name).touch()
+            (out / "capture").touch()
 
         def wait(timeout=None):
             if timeout and state.code == "timeout":
@@ -117,6 +117,33 @@ def test_cancel_or_timeout_reaps_only_our_vm(guest_vm, cancel):
     with nullcontext() if cancel else pytest.raises(subprocess.TimeoutExpired):
         usb_check.run(g.image, "native", "usbip", cancel=cancel)
     assert g.killed and not g.alive and not g.work.exists()
+
+
+@pytest.mark.parametrize("cancel", [True, False])
+def test_guest_boot_precedes_the_touch_deadline(guest_vm, monkeypatch, cancel):
+    g = guest_vm
+    ready = False
+
+    def wait(vm, path, deadline):
+        nonlocal ready
+        assert path == g.work / "output/ready"
+        assert not (path.parent / "go").exists()
+        ready = True
+
+    def touch(*args, **kwargs):
+        assert ready and (g.work / "output/go").exists()
+
+    monkeypatch.setattr(usb_check, "wait_marker", wait)
+    reconnect = Mock(side_effect=touch)
+    monkeypatch.setattr(usb_check, "reconnect", reconnect)
+    g.key.wait_for_touch.side_effect = touch
+    usb_check.run(g.image, "native", "usbredir", manual=True, cancel=cancel)
+    assert ready and not g.alive
+    if cancel:
+        g.key.wait_for_touch.assert_called_once_with(timeout=120)
+        reconnect.assert_not_called()
+    else:
+        reconnect.assert_called_once()
 
 
 def test_capture_precedes_guest_shutdown(guest_vm, monkeypatch):

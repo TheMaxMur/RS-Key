@@ -22,6 +22,8 @@ sys.path.insert(0, str(FIXTURE))
 from link import GuestUSB, read_reply
 from vm import launch
 
+VM_TIMEOUT_S = 420
+
 
 def copy_source(source, destination):
     # Avoid exposing Git history, local build output or symlink targets.
@@ -83,7 +85,7 @@ def instrumented(resources, work, backend, transport, fixture):
     state = fixture.state or work / "state"
     with storage(state):
         board = Board(dict(resources, emu=executable), backend, transport, fixture, work, state)
-        with board.running(420):
+        with board.running(VM_TIMEOUT_S):
             yield board
 
 
@@ -112,12 +114,13 @@ def run(image, backend, transport, argv=(), *, name=None, library=None, source=N
             copy_source(source, incoming / "source")
         shutil.copyfile(image, incoming / "image.tar")
         capture = fixture is not None and fixture.suite in ("stack", "display")
+        wait_for_guest = capture or manual or cancel
         request = dict(argv=list(argv), backend=backend,
                        redir=redir, export=bool(export), input=bool(source),
                        transport="docker-archive" if docker else "oci-archive",
                        wait_pcsc=pcsc, controlled=manual, otp_hid=otp, usb=False, capture=capture)
         (incoming / "request.json").write_text(json.dumps(request))
-        if not capture:
+        if not wait_for_guest:
             (output / "go").touch()
         start = time.monotonic()
         opts = dict(usbredir=work / "usb.sock" if redir else None, export_only=not redir,
@@ -136,12 +139,14 @@ def run(image, backend, transport, argv=(), *, name=None, library=None, source=N
             with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=console,
                                   stderr=subprocess.STDOUT) as vm:
                 try:
-                    if capture:
-                        deadline = time.monotonic() + 420
+                    if wait_for_guest:
+                        # Cold TCG boot and OCI unpack can outlast the first touch deadline.
+                        deadline = time.monotonic() + VM_TIMEOUT_S
                         wait_marker(vm, output / "ready", deadline)
-                        if key.stack:
+                        if capture and key.stack:
                             key.measure("begin")
                         (output / "go").touch()
+                    if capture:
                         wait_marker(vm, output / "capture", deadline)
                         key.capture(output / "files")
                         (incoming / "captured").touch()
@@ -150,7 +155,7 @@ def run(image, backend, transport, argv=(), *, name=None, library=None, source=N
                         return None
                     if manual:
                         reconnect(vm, key, work)
-                    if vm.wait(timeout=420):
+                    if vm.wait(timeout=VM_TIMEOUT_S):
                         raise RuntimeError(f"QEMU exited with {vm.returncode}")
                 finally:
                     if vm.poll() is None:
