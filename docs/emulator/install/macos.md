@@ -18,7 +18,15 @@ managed Mac blocks the driver, ask its administrator or use
 rsk-emu doctor
 ```
 
-With `"host":false` read `diagnosis`. The standard executable is
+Read `host` even if the command exits successfully. With the client
+path pointing to a missing executable, the probe returned `"host":false`
+and the following `diagnosis`.
+
+```text
+install MacUSBIP or set RSK_EMU_MACUSBIP to the absolute USBIPMac executable
+```
+
+The standard executable is
 `/Applications/USBIP Client.app/Contents/MacOS/USBIPMac`. For a different
 location set the absolute executable path before starting the emulator.
 
@@ -46,6 +54,45 @@ A Native run on Apple silicon reported `RS-Key RS-Key Security Key (emulator)`
 as the reader. A PIV SELECT returned `9000`. After stop the matching HID
 and reader disappeared. Reader names can change with the profile. Test one
 CCID key at a time if the system cannot distinguish multiple readers.
+
+## Open a bundle built with Nix
+
+After `nix build .#rsk-emu`, the app and the terminal launcher in
+`result` point to the same executable. From the checkout root you can
+pass a nonstandard client path to **one** new instance. Set the
+variable above first.
+
+```sh
+app="$PWD/result/Applications/RS-Key Emulator.app"
+open -n --env "RSK_EMU_MACUSBIP=$RSK_EMU_MACUSBIP" "$app"
+```
+
+This does not change Finder's environment. With the MacUSBIP client
+outside Applications on the test Mac, launching the bundle through
+Launch Services without the override gave `host=false`. With the
+explicit path the same probe gave `host=true`. Both reported
+`native=true` and `picoem=true`. These last two values tell you which
+engines are available even if local USB import is unavailable.
+
+## Trace a missing key
+
+Start in the terminal where you set `RSK_EMU_MACUSBIP`. Run
+`rsk-emu doctor` there, then open a fresh terminal without the export
+and repeat. A change in the host result explains why an app opened
+from Finder can fail to locate the same USB client. Quit the old
+owner with `rsk-emu stop probe` before starting a replacement.
+Opening a window on an existing owner keeps its original environment.
+
+If the host check passes, start `probe`. Compare its `hid` with the
+path reported by [python-fido2](../integrations.md). A visible reader
+only establishes that the smart card interface arrived. If the HID
+path also matches, examine [the pending browser request](../first-key.md#exercise-both-outcomes)
+before changing the USB setup.
+
+[![MacUSBIP test with one FIDO path and one reader between two empty inventories](../../images/emulator/mac-reader.png)](../../images/emulator/mac-reader.png)
+
+The path `4295635825` identified this particular attachment. A reconnect
+can give the same saved key another path.
 
 A run with no other authenticators produced these results. The first
 and last lines count matching HID devices and readers. The middle

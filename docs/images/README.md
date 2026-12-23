@@ -90,3 +90,18 @@ before adding it. Keep the text instructions usable without the images.
 | cycles | Open Tests & recordings, request two cycles in a terminal and wait for cycle-finished |
 | refusal, difference | Follow [the failed sign-in](../emulator/reproduction.md). Filter the original on denied, then select event index 10 of the approved repeat in the offline HTML |
 | screen-save, screen-hold, pair-response | With Native display and a local USB client, skip onboarding, register and assert for localhost. Capture both prompts and expand Response · hex in Events |
+| chooser | Start [registration](../emulator/first-key.md) with no imported key. Capture the prompt from Chrome for Testing 161.0.8219.4 on Linux ARM64 in an isolated 1024 × 768 Xvfb display |
+| sleeping, after-wake | Run the Native screen board. Wait for backlight zero, then use [Wake](../emulator/desktop/input.md) on the same connection |
+| dependent, revision | Open the Native [build editor](../emulator/builds.md). Select the long attestation feature and inspect its required dependency. Enter v0.5.0 in the revision field |
+
+For the terminal images below, replay the indicated lines of local
+test output in xterm.js 5.5.0. Keep identifiers from the same
+attachment together. The reconnect view groups selected fields from
+each status response onto two lines.
+
+| PNG files in `emulator/` | Output source |
+| --- | --- |
+| linux-port, mac-reader, windows-pnp | [Linux VHCI inventory](../emulator/install/linux.md), [Mac reader and HID checks](../emulator/install/macos.md) and [Windows PnP classes](../emulator/install/windows.md) during import and cleanup |
+| reconnect | Compare [three consecutive states](../emulator/connections.md) of one Native key on macOS |
+| revision-conflict | Give the [profile and command line](../emulator/builds.md) different revisions. Capture the launcher error |
+| pytest-phases | Run the [two-worker test](../emulator/sdk/pytest.md) and append the artifact count and worker names from the local checker |

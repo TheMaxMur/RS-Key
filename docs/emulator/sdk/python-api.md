@@ -16,6 +16,44 @@ through their parent objects.
 return annotation means the package leaves the type unspecified. Use
 the [operation table](reference.md) for the result and ownership rules.
 
+[Call examples](operations.md) · [Option values and result fields](fields.md)
+
+## Read the return values
+
+For calls without a return annotation, use the following results.
+`JSON` below means the decoded launcher or control response. Read the
+fields you need and allow extra fields. In asyncio these are the
+results **after** awaiting I/O.
+
+| Object | Calls | Result |
+| --- | --- | --- |
+| `Emulator` | `attach` | Borrowed context. Enter it to obtain a `Device` |
+| `Emulator` | `doctor`, `build`, `prepare` | JSON. The latter two can write a cache entry or baseline |
+| `Emulator` | `snapshot`, `close` | `None`. A snapshot writes a directory |
+| `Device` | `control` | Context manager yielding the same device with an input claim |
+| `Device` | `take_control`, `resume` | JSON from the owner. Refresh status if another client may act |
+| `Device` | `compare_screen` | `None` on success. A difference raises an assertion |
+| `Library` | `temporary` | Temporary library context. In asyncio initialization happens on entry |
+| `Library` | `list`, `snapshots`, `profiles` | Lists of mappings |
+| `Library` | `get`, `create`, `snapshot` | `SavedDevice` for the first two, `Snapshot` for the last |
+| `Library` | `import_state`, `import_profile`, `delete_profile` | JSON. Read back the appropriate list to confirm the mutation |
+| `Library` | `close` | `None`. Temporary cleanup can raise if a writer remains |
+| `Library`, `SavedDevice`, `Snapshot` | `start` where present, or `fork` on a snapshot | Owned `Emulator` context |
+| `SavedDevice`, `Snapshot` | `clone` on a device, `create` on a snapshot | Another `SavedDevice` |
+| `SavedDevice` | `snapshot` | Independent `Snapshot` |
+| Saved references | `delete`, `export`, `restore` where available | JSON. Check the [restore backup](operations.md#create-a-baseline-you-can-use-twice) |
+| Saved references | `rename`, `describe` on a snapshot | `None`. Read updated `info` on the same reference |
+| `Button` | `click`, `hold`, `down`, `up`, `close` | `None`. Read `pressed()` to check a held level |
+| Module | `after` | A scheduled subscription with a `transition` on completion |
+
+The async wrapper supplies `cancel` internally for waits, pause and
+locator actions. Cancel the task instead of passing a second cancellation
+event. Use `await key.once(...)` for registration and
+`async with key.expect_prompt(...)` for a scoped observation.
+A synchronous locator exposes `key`, `kind` and `purpose` directly.
+For a portable check across both Python clients read the returned
+`Prompt` instead of inspecting the locator.
+
 ## Emulator
 
 Use [a launch context](python.md) or attach to a live owner. Construction prepares arguments. Entering the context returns a Device. The owner exposes its control path and recording directory while active. `close()` releases borrowed sessions and stops owned sessions. Build operations invoke the launcher. Inspect its returned JSON before selecting a build.
@@ -160,9 +198,17 @@ wait(*, timeout: float = 180, cancel: threading.Event | None = None) -> Prompt
 
 ## Subscription
 
-Use `on`, `once`, `expect_event` or `expect_prompt`. Read `value` after completion. Unsubscribe long-lived observers before closing the device.
+Use `on`, `once`, `expect_event` or `expect_prompt`. Read `value`
+after completion. Unsubscribe long-lived observers before closing the
+device. The synchronous constructor below starts observation immediately.
+In asyncio use the [device factories](operations.md#observe-from-a-second-asyncio-client)
+so the task can await registration.
 
 ```text
+Subscription(key: Device, event: str, callback: Callable[[Event], None] | None = None,
+    *, once: bool = False, timeout: float = 180, kind: str | None = None,
+    purpose: str | None = None)
+value: Event | None
 unsubscribe() -> None
 wait(timeout: float | None = None) -> Event
 ```

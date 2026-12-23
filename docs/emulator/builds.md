@@ -77,6 +77,61 @@ This export uses the Native build from the example. Compare **Requested
 features** with **Active features**. Use the copy button for the full ID.
 The USB paths remain empty while the export has no consumer.
 
+## Read the selection before building
+
+In **Device profile → Firmware**, select `pqc-long-attestation` on
+a revision that offers it. The editor counts one explicit selection.
+The grey tick beside `pqc-attestation` tells you what Cargo will add.
+
+[![One explicit feature with its dependency checked and labelled Required by another selection](../images/emulator/dependent.png)](../images/emulator/dependent.png)
+
+To remove the grey tick, clear the feature that requires it.
+Changing the revision changes the list. Until the editor has the
+new source metadata, a name in the text field only records a request.
+
+[![Revision v0.5.0 with a feature name awaiting a compatibility check](../images/emulator/revision.png)](../images/emulator/revision.png)
+
+### Resolve a revision conflict
+
+Give the profile and the command line different revisions to reproduce
+this error without fetching source code. Save the following as `old.toml`.
+
+```toml
+version = 1
+[build]
+revision = "v0.5.0"
+```
+
+```sh
+rsk-emu build --revision develop --profile old.toml --offline
+```
+
+[![Build rejected because build.revision and the command line disagree](../images/emulator/revision-conflict.png)](../images/emulator/revision-conflict.png)
+
+The launcher reports `conflicting build.revision and --revision`.
+Choose which revision to test and remove the other selector. Clearing
+the cache cannot resolve that disagreement.
+
+### Check an older checkout
+
+Point `--source` at a separate local checkout of the exact tag.
+Run the command from the directory containing `old.toml`.
+
+```sh
+rsk-emu build --source ../old --profile old.toml --offline
+```
+
+The local `v0.5.0` checkout failed at source packaging on both backends.
+The launcher reported `could not package the RS-Key worker and firmware sources
+in the local cache`. That tree predates the current worker layout.
+No compiler ran for either backend. A matching tag alone cannot
+guarantee that the launcher can package the sources.
+
+If you only need Picoem and already have a compatible combined ELF,
+use the external image route above. Record its hash and board. For a
+Native test, use a checkout with the worker sources and protocol that
+this launcher expects.
+
 On interruption let the active tool exit, check free space, inspect the
 cache entry and retry the same build. [Diagnose failures](troubleshooting.md)
 before deleting anything.

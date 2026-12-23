@@ -9,6 +9,8 @@ See [launch and ownership](node.md), [input and cancellation](input.md),
 [library lifetimes](state.md) and [error codes](reference.md).
 Types without an export modifier describe arguments or returned objects.
 
+[Call examples](operations.md) · [Option values and result fields](fields.md)
+
 ## EmulatorOptions
 
 See the [launch options](reference.md) before combining settings.

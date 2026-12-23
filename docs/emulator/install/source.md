@@ -35,6 +35,21 @@ Cargo. Use the same source revision for both boards.
 | `RSK_EMU_DISPLAY_ELF` | Combined ELF for the touchscreen | `display_image` |
 | `RSK_EMU_ROM` | `roms/rp2350/bootrom-combined.bin` from the Picoem pin in `tools/emu/Cargo.toml` | `bootrom` |
 
+For a manual button build, put the firmware in a dedicated output
+directory. Run these commands in the repository's Nix development
+shell before the Cargo build above.
+
+```sh
+export RSK_TZ_OUT="$PWD/target/emu-button"
+bash scripts/build.sh
+export RSK_EMU_ELF="$RSK_TZ_OUT/combined.elf"
+```
+
+Set the display and ROM paths separately. The full project check ends
+with a `no-touch` firmware build. Reusing that ELF can remove
+the very gesture your test waits for. [Check input behavior](../backends.md#check-a-button-build-before-testing-refusal)
+on a disposable account before saving a baseline.
+
 On Linux and macOS, `nix build .#rsk-emu` assembles the resources.
 Run `./result/bin/rsk-emu doctor`. Keep the Nix store closure with a
 Nix installation. For a portable Linux archive run

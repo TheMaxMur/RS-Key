@@ -40,8 +40,7 @@ state with that saved key selected. The additional export is idle.
 
 [![Alice connected on Native with USB/IP attached and no prompt pending](../images/emulator/connected.png)](../images/emulator/connected.png)
 
-**From a second terminal** you can do the same without opening the window.
-Use just one of these two routes.
+**From the terminal** leave the site running and open another shell. Skip this step if you already started the key in the window.
 
 ```sh
 rsk-emu doctor
@@ -51,6 +50,24 @@ rsk-emu status alice
 
 Look for `"ready":true` and a FIDO `hid` value. Run `rsk-emu attach alice`
 from another terminal if you want to see the same key in the window.
+
+## Recognize the browser prompt
+
+[![Chrome asking for a security key for localhost while Alice is still signed out](../images/emulator/chooser.png)](../images/emulator/chooser.png)
+
+The demo requests a cross-platform authenticator. Chrome for Testing
+161 on Linux went straight to **Use your security key with localhost**.
+Other browsers may ask you to choose a device first. Pick the external
+USB key. A phone QR code leads to a different authenticator.
+
+Here the browser is waiting for a key. The prompt can appear before
+the OS imports any device. In a separate macOS run, **Events** showed
+the [registration reaching the emulator](desktop/events.md). Check
+the RP ID there before confirming. If you see only `GetInfo`, the
+client has discovered a key but has yet to ask it to register Alice.
+
+Use the name shown in the sidebar for the terminal commands below.
+The examples assume `alice`. A temporary key can have another name.
 
 ## Exercise both outcomes
 
@@ -75,6 +92,10 @@ from another terminal if you want to see the same key in the window.
 [![Local test page remains signed out after the denied request is cancelled](../images/emulator/denied.png)](../images/emulator/denied.png)
 
 [![The next sign-in verifies a signature for Alice on localhost](../images/emulator/success.png)](../images/emulator/success.png)
+
+If registration finishes before you touch the button, check for
+automatic confirmation and [identify the running firmware](backends.md#check-a-button-build-before-testing-refusal).
+The server can verify a signature even when no one pressed a button.
 
 **Reset** forgets Alice on the server. Stop the key with **Actions → Stop**
 or `rsk-emu stop alice`. Closing the window alone keeps the key running.

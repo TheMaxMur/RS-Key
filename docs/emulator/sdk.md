@@ -14,6 +14,10 @@ Each language has one SDK and one Device interface. The installed
 `rsk-emu` executable is a separate prerequisite. The base packages
 work without a test framework.
 
+Already have a test? [Match calls across languages](sdk/reference.md),
+[copy a working example](sdk/operations.md) or
+[interpret a status record](sdk/fields.md).
+
 ```mermaid
 flowchart TD
     Start[Start a key] --> Own[Emulator owns the session]

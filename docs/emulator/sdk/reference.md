@@ -9,6 +9,10 @@ give the ESM types and Promise results. These pages follow Python
 `3.0.0rc2` and npm `3.0.0-rc.2`. The executable has its own version and
 speaks Control API v1. Check advertised actions on the running device.
 
+To adapt a working test, start with [call examples](operations.md).
+For a missing interface or a launch setting, see
+[options and records](fields.md).
+
 ## Match the same operation across clients
 
 | Task | Python | asyncio | TypeScript |

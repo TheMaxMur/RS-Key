@@ -337,8 +337,15 @@ virtual flash and OTP. Keep physical devices out of the guest.
   the FAT16 volume, rejects an invalid UF2 sector, writes the test UF2
   through the guest block device and verifies persistence after reboot.
 
-For individual runs, use an isolated x86-64 Linux guest with the
-`vhci_hcd` module, matching `usbip` tools and no occupied virtual ports.
+For individual runs, use an isolated Linux guest with `vhci_hcd`,
+matching `usbip` tools and no occupied virtual ports. MSC also
+needs `usb-storage` and `sd_mod`. Check for `arm-none-eabi-nm` and
+`arm-none-eabi-objcopy` in the guest. The runners read the ELF
+symbols even when the binary was built on another host.
+
+The example uses x86-64 paths. For an ARM64 guest use the corresponding
+`aarch64-unknown-linux-gnu` host executable. See the [measured ARM64
+run](firmware-tests.md#verify-the-fixture-before-writing).
 In a root shell inside that guest, use a fresh output directory for
 each runner.
 
@@ -352,7 +359,20 @@ python tools/emu/scripts/image_picoboot.py \
   --work target/picoboot-run
 ```
 
-The MSC runner takes the same arguments. Each run keeps its logs, hashes
+After PICOBOOT finishes, confirm that `usbip port` has returned to
+its initial state. For MSC use a separate directory.
+
+```sh
+modprobe usb-storage
+modprobe sd_mod
+python tools/emu/scripts/image_msc.py \
+  --emulator tools/emu/target/x86_64-unknown-linux-gnu/release/rsk-emu \
+  --image target/picoboot-fixture/firmware-pt.elf \
+  --work target/msc-run
+usbip port
+```
+
+Each run keeps its logs, hashes
 and `report.json` in the work directory. The runner detaches its virtual
 port on exit.
 

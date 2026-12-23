@@ -58,6 +58,54 @@ HIDClass        OK
 Keyboard        OK
 ```
 
+[![Windows finds the Picoem HID and reader twice, then reports zero matching entries](../../images/emulator/windows-pnp.png)](../../images/emulator/windows-pnp.png)
+
+The three HID rows belong to one composite device. Counting them as
+three keys would make this test fail. Match the interface your application
+opens with the current `status` record. A reader name can stay the same
+when `attachment` changes. Close handles from the first connection
+before opening the reader again.
+
+## Choose the side of the WSL boundary
+
+Start with the process that opens the device. For a Windows executable
+launched from a WSL terminal, run the Windows checks above. For a Linux
+executable, open the target distribution and inspect its kernel.
+
+```sh
+uname -srm
+command -v usbip
+test -d /sys/devices/platform/vhci_hcd.0 && echo "VHCI present"
+```
+
+On the test machine, Windows reported both interfaces. Ubuntu under
+WSL2 reported Linux `6.6.87.2-microsoft-standard-WSL2`, no `usbip` on
+PATH and no active VHCI controller. That shell could not import a key
+as configured. To keep the Windows path, run the test as a Windows
+process. Otherwise prepare the [Linux USB client](linux.md) in the
+distribution first.
+
+We ran the extracted Linux x86-64 archive in that Ubuntu 24.04 distribution.
+The first launch stopped at `libpcsclite.so.1: cannot open shared object file`.
+Supplying the missing library let both engines start with `--export-only`.
+Both returned `listening=true`, `host=false`, `usb=false` and `ready=false`.
+Both accepted a step marker. A Windows browser still had no connection
+to either export.
+
+Reproduce the check from a Linux directory containing the extracted
+executable. Use a fresh name and leave the Windows owner stopped.
+
+```sh
+ldd ./rsk-emu
+./rsk-emu start --backend native --name trial --export-only
+./rsk-emu status trial
+./rsk-emu step trial
+./rsk-emu stop trial
+```
+
+Repeat with `--backend picoem`. A successful `step` proves you can
+control the owner. An application needs a separate USB import.
+
 Windows ARM64 build checks do not establish signed driver support.
 WSL2 has a separate Linux USB stack. To test a Windows browser, launch
 both client and emulator on Windows. To test inside Linux, check the

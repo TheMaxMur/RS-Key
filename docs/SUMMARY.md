@@ -112,6 +112,8 @@
   - [Input, waits and cancellation](emulator/sdk/input.md)
   - [Save and restore state](emulator/sdk/state.md)
 - [SDK reference](emulator/sdk/reference.md)
+  - [Call examples](emulator/sdk/operations.md)
+  - [Options and records](emulator/sdk/fields.md)
   - [Python signatures](emulator/sdk/python-api.md)
   - [TypeScript declarations](emulator/sdk/typescript-api.md)
 - [Test automation](emulator/ci.md)

@@ -13,7 +13,39 @@ This gives the shell both boards and both backends. For a permanent install
 use `nix profile install .#rsk-emu`. See [building an archive](source.md)
 for a system without Nix.
 
+To check the archive before configuring USB, open a shell in the
+extracted directory. The archive used here contains `rsk-emu` and
+`LICENSE`. The following commands need no access to the host USB bus.
+
+```sh
+./rsk-emu --version
+./rsk-emu start --name trial --export-only
+./rsk-emu status trial
+./rsk-emu step trial
+./rsk-emu stop trial
+```
+
+Look for `listening=true` and `ready=false`. The marker should return
+a step number. Repeat with `--backend picoem` on the start line.
+If even `--version` fails, check `ldd` first. In the
+[x86-64 Ubuntu check](windows.md#choose-the-side-of-the-wsl-boundary)
+the loader needed `libpcsclite.so.1` before either backend could run,
+even with USB import disabled.
+
 ## Connect to local applications
+
+Run `usbip port` before starting the key. Keep the output so you can
+identify the new port even if another developer has a device attached.
+Three different permissions matter here.
+
+| Symptom | Check as the user running the application |
+| --- | --- |
+| The attach command fails | Check the kernel module and permission to import a device |
+| The port appears but FIDO enumeration fails | Check the ACL on the specific `hidraw` path |
+| FIDO works but a PIV test cannot open a reader | Check pcscd and the CCID driver in the application's OS |
+
+Giving a service account permission to run the USB/IP importer does
+not grant its tests read and write access to HID.
 
 The importing kernel needs the virtual host controller. In a VM run these
 commands **inside the VM that runs your application**. Install your
@@ -27,7 +59,7 @@ usbip port
 rsk-emu doctor
 ```
 
-Look for `host: true` in the JSON. That checks prerequisites. The actual
+Look for `"host":true` in the JSON. That checks prerequisites. The actual
 attach also needs permission. With a configured non-interactive sudo rule
 for the USB/IP client, run the following as your regular user.
 
@@ -74,6 +106,13 @@ Port 00: <Port in Use> at Full Speed(12Mbps)
 9000
 Firmware 5.8.0
 ```
+
+[![Port 00 and interface results before stop, followed by an empty port list](../../images/emulator/linux-port.png)](../../images/emulator/linux-port.png)
+
+The check used the name `alice`. The loopback port belongs to that
+session. The label `unknown product` comes from the local USB name
+database. The application still received a valid GetInfo response,
+a PIV status word of `9000` and the OTP firmware version.
 
 The measured FIDO path was `/dev/hidraw1`, OTP was `/dev/hidraw0`
 and the reader was `RS-Key (rs-key-emu) 00 00`. Port 00 and the HID

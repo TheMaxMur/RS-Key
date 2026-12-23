@@ -59,6 +59,26 @@ owner on macOS.
 | Disconnected | true | false | false | 1 | null |
 | Reattached | true | true | true | 2 | `4295640117` |
 
+[![One owner remains listening during a disconnect and returns with attachment 2](../images/emulator/reconnect.png)](../images/emulator/reconnect.png)
+
+Read each pair of lines as one status sample. During the gap you
+can still ask the owner for events. The application has no HID device
+to open. Waiting for `listening` alone would let a test race ahead
+while the key was unplugged.
+
+A reconnect test can check the transition without a fixed sleep.
+
+1. Save `session`, `attachment` and the current event cursor `seq`.
+2. Disconnect. Wait for `usb` to become false and release application handles.
+3. Reconnect. Require the same session and a later attachment. Wait for
+   the particular interface the next step opens.
+4. Send a fresh application request. Throw away any prompt token saved
+   before step 2.
+
+A new session means another owner took over. Stop this test and inspect
+[the interruption](recovery.md). Comparing attachment numbers across
+owners cannot prove the original key reconnected.
+
 The PC/SC name was the same after reconnect. The HID identifier changed.
 Close old handles, read status again and reopen the device. Stop with
 `rsk-emu stop trial`. Compare [a guest connection](external-usb.md)

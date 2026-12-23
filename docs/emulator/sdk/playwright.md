@@ -9,6 +9,17 @@ in your Node project. Use a compatible local browser. Run the
 attached key. Close other authenticators. Use one worker and one tab.
 The sample server keeps only one account.
 
+Use the default Native button for this example. The assertion waits
+for a `denied` event from the owner. A Picoem button offers `touch` alone.
+To test [client cancellation](../backends.md#check-a-button-build-before-testing-refusal)
+on a manual Picoem image, replace the `expectEvent("denied", ...)`
+call with `await securityKey.presence().wait({timeout: 15000})`.
+Keep the page cancellation and signed-out checks. Before the next
+sign-in, wait for the owner to release the request with
+`await expect.poll(async () => (await securityKey.status()).request).toBeNull()`.
+A test that requires an explicit refusal should keep its original assertion
+and run on a key that advertises `deny`.
+
 Save as `site.spec.mjs`. The integration supplies the regular `page`
 and the owner-backed `securityKey`. No browser virtual authenticator is
 added. The browser has to discover an actual HID interface.

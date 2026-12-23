@@ -3,7 +3,9 @@
 
 # Answer a prompt
 
-**User presence** (UP) records a physical action such as a touch.
+**User presence** (UP) records the authenticator's decision that
+presence was satisfied. With [automatic approval](../backends.md#check-a-button-build-before-testing-refusal)
+a test can see UP without anyone pressing a button.
 **User verification** (UV) records a successful verification on the
 authenticator. A touch alone need not set UV. Check the [signed
 result](../verification.md) at the relying party.
@@ -69,7 +71,28 @@ USB/IP client.
 Click a choice on the framebuffer. For a hold, keep the pointer down
 until the firmware accepts it, then lift. Wait for **Releasing…** to
 return to **RGB565** before touching again. Early taps are discarded.
-**Wake** brings back a sleeping display.
+**Wake** sends a physical button pulse.
+Check the panel first. On the Native board pressing the button while
+the screen was lit put it to sleep.
+
+## Distinguish a sleeping panel from a lost connection
+
+[![Sleeping Native display with a black framebuffer and USB still attached](../../images/emulator/sleeping.png)](../../images/emulator/sleeping.png)
+
+The left side is dark. The header still shows **Attachment 1**.
+In a terminal run `rsk-emu panel alice` for your named key. In this
+session the panel reported `"sleeping":"true"` and `"backlight":"0"`.
+Those two fields are strings. In Python even `bool("false")` is true.
+
+Press **Wake** once, then read the panel again. In automation, use
+`rsk-emu wake alice` and wait for `input_ready` before sending a touch.
+
+[![Same attachment after Wake with Ready, USB connected and a new input event](../../images/emulator/after-wake.png)](../../images/emulator/after-wake.png)
+
+The second reading showed `"sleeping":"false"`, `"backlight":"255"`
+and `"input_ready":true`. The same USB attachment stayed open.
+If the panel is already awake, check the current prompt before
+sending anything. A second wake pulse can darken the screen again.
 
 Never reuse an answer after a new prompt, disconnect or takeover.
 [Bind programmatic input to the prompt](../sdk/input.md).
