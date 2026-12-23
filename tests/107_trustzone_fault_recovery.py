@@ -13,7 +13,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools/emu"))
+sys.path.insert(0, str(ROOT / "tools/emu/scripts"))
 import image_assurance as laboratory
 
 FAULT_ADDRESS = 0x50110000

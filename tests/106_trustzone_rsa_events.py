@@ -64,7 +64,7 @@ def run(args, root, work, tree):
                        if line.endswith(" RSK_RSA_PAUSE")), 16)
     assert 0x20000000 <= barrier <= 0x2006fffc
     import sys
-    sys.path.insert(0, str(root / "tools/emu"))
+    sys.path.insert(0, str(root / "tools/emu/scripts"))
     import image_assurance as laboratory
     spec = importlib.util.spec_from_file_location("sessions", root / "tests/96_trustzone_sessions.py")
     sessions = importlib.util.module_from_spec(spec)

@@ -54,7 +54,7 @@ class Model:
     physical = False
 
     def __init__(self, emulator, directory, work):
-        sys.path.insert(0, str(hw.ROOT / 'tools/emu'))
+        sys.path.insert(0, str(hw.ROOT / 'tools/emu/scripts'))
         import image_assurance as lab
         self.lab = lab
         self.device = lab.Device(emulator.resolve(), directory / 'combined.elf', work / 'store.bin', work, 'diagnostic')
