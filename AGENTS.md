@@ -21,13 +21,14 @@ project — see [README.md](README.md) and
 
 ## Golden rules
 
-- **The gate is the source of truth, in two layers.** Every commit:
-  `nix develop -c ./scripts/check.sh`, fully green before you call a change
-  done. Once before opening a pull request, not per commit:
-  `nix develop -c ./scripts/check-assurance.sh` (the TLA+ plumbing and the
-  registries held against the prose), and commit what its `--write`/`--relock`
-  asks for in the same PR. CI runs each as its own job on every pull request,
-  with the separate `mutants-pr` check on PRs to `develop` and `main`.
+- **Match the local checks to CI.** When [ci-scope.sh](scripts/ci/ci-scope.sh)
+  reports `docs_only=true` for the whole change, skip `check.sh` and run the
+  [CI docs checks](CONTRIBUTING.md#the-gate) (book and links, Betterleaks
+  history scan, actionlint). For every other commit, including mixed or
+  uncertain changes, run `nix develop -c ./scripts/check.sh` to completion.
+  Run `nix develop -c ./scripts/check-assurance.sh` once before opening any
+  PR, including docs-only PRs. Commit any required `--write`/`--relock`
+  updates in the same PR. CI also runs `mutants-pr` on PRs to `develop` and `main`.
   Don't infer success from a partial build.
 - **Bump `bcdDevice` on a firmware-behaviour change.** `device_release`
   in [firmware/src/main.rs](firmware/src/main.rs), +1 hex. Host-only changes

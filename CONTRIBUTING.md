@@ -13,11 +13,9 @@ One thing before anything else: **exploitable bugs go through
 Using an AI agent (Claude Code, Cursor, Codex, …) to write a patch is fine —
 several already have. Two expectations. **You own the diff:** you understand it
 and can defend it in review; the agent is a tool (a `Co-Authored-By:` trailer is
-welcome), you are the contributor. And **the bar doesn't move:**
-`./scripts/check.sh` green, and `./scripts/check-assurance.sh` before the PR,
-`bcdDevice` bumped if firmware behaviour changed, tests where the change is
-visible, docs in sync. A PR that compiles but skips the gate is more work to
-review than no PR.
+welcome), you are the contributor. Run [the checks for your change](#the-gate),
+bump `bcdDevice` if firmware behaviour changed, test where the change is
+visible and keep the docs in sync.
 
 Point your agent at [AGENTS.md](AGENTS.md) — the condensed rules plus the gotchas
 agents reliably trip on (the `no_std` host-test split, the bcdDevice bump, keeping
@@ -50,25 +48,35 @@ dependencies. It works; it's just more moving parts to keep in sync.
 
 ## The gate
 
+Inside `nix develop`, stage the whole change and check its scope with the
+same script [CI](.github/workflows/ci.yml) uses.
+
 ```sh
-./scripts/check.sh            # every commit
-./scripts/check-assurance.sh  # once, before opening the pull request
+git diff --cached --name-only --no-renames | ./scripts/ci/ci-scope.sh
 ```
 
-Everything that has to be green before a merge. The first: rustfmt, clippy
-twice (embedded and host-test profiles), the host test suite, the fips-profile
-test flavor, both firmware images, the rsk-wipe image, cargo-audit, cargo-deny,
-Betterleaks. The second: the TLA+ plumbing and the registries held against the
-prose, with their tables. CI runs `check.sh` and `check-assurance.sh` as
-separate jobs on every pull request (`.github/workflows/ci.yml`). The PR
-mutation checks are described in [Testing](docs/testing.md#mutation-and-negative-controls).
-The second gate goes red only when a model, a
-registry, a generated page, or code they cite or count moves: run it once
-before opening the PR, not on every commit.
+**If `docs_only=true`**, skip `./scripts/check.sh` and run the three checks
+from the CI `docs` job. [ci-scope.sh](scripts/ci/ci-scope.sh) covers `docs/`,
+`assets/`, root-level `*.md` files, `book.toml` and `.github/workflows/pages.yml`.
+Run the history scan after committing so it includes the new commit.
 
-The default host target is `aarch64-apple-darwin` because that's where
-development happens; on Linux run `HOST_TARGET=x86_64-unknown-linux-gnu
-./scripts/check.sh`.
+```sh
+./scripts/docs.sh check
+betterleaks git --config .betterleaks.toml --redact --no-banner
+actionlint -no-color -oneline
+```
+
+**For every other commit**, including mixed changes or an unknown scope,
+run `./scripts/check.sh`. It checks formatting, Clippy, host tests, the
+FIPS profile, firmware and wipe images, dependencies and Git history.
+The default host target is `aarch64-apple-darwin`. On x86-64 Linux run
+`HOST_TARGET=x86_64-unknown-linux-gnu ./scripts/check.sh`.
+
+**Before opening any PR**, run `./scripts/check-assurance.sh` once. This
+separate job checks the TLA+ models, registries and their documentation,
+including on docs-only PRs. CI classifies the entire PR diff from the merge
+base, so a final docs commit cannot exempt earlier code changes. See
+[Testing](docs/testing.md#mutation-and-negative-controls) for the PR mutation checks.
 
 The standard firmware build is `bash scripts/build.sh` inside the
 dev shell, or `nix build .#firmware`. Both produce a combined Secure/Non-secure
@@ -78,9 +86,7 @@ combined no-touch test image. Rebuild with no test features before flashing;
 the builder outputs are
 `target/trustzone/combined.elf` and `combined.uf2`.
 
-The TUI has a separate shell: `nix develop .#tui`. The full gate enters it for
-TUI checks. CI runs the main gate and image suites on pushes to `develop` and
-`main`, as well as on pull requests.
+The full gate enters `nix develop .#tui` for TUI checks.
 
 ## Code
 
@@ -203,9 +209,10 @@ stage 3.
   nix develop -c ./scripts/testing/emu-suites.sh
   ```
 
-  CI runs exactly that, on every PR. Against a board, flash the **no-touch test
-  build** first (otherwise every makeCredential waits for a finger that never
-  comes). See [docs/testing.md](docs/testing.md) and `tools/emu/README.md`.
+  CI runs this suite for PRs that affect the emulator. Against a board, flash
+  the **no-touch test build** first (otherwise every makeCredential waits for
+  a finger that never comes). See [docs/testing.md](docs/testing.md) and
+  `tools/emu/README.md`.
 - **Fuzzing**: every external-facing parser has a target —
   `nix develop .#fuzz -c cargo fuzz run <target>`. New parser, new target;
   a fuzz target that found nothing is still evidence.
