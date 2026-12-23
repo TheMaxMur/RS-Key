@@ -3,22 +3,21 @@
 
 # What runs where
 
-Your application and tests run where they normally run. The browser asks
-the operating system for a security key. In a separate window you can see
-the request and press the key's button. The browser gets its answer over
-USB even if you press the button from a [Python or TypeScript test](sdk.md).
+Read the diagram from both ends. At the top, the desktop, CLI and
+[SDKs](sdk.md) control the key. At the bottom, your application opens
+the key through its operating system. For example, a test can press
+the button from Python while the browser gets the reply over USB.
 
-## One owner per running key
-
-Start at the top left for USB traffic and at the top right for controls.
-Follow **one** USB route down to the worker. Native uses the solid line
-through the owner. Picoem uses the dashed line on the left. Both use the
-same control path on the right.
-
-[![The OS connects to the owner's Native bridge or directly to the Picoem worker. Control clients reach the owner, which forwards input to the worker and locks its storage.](../images/emulator/owner.svg)](../images/emulator/owner.svg)
+[![Control clients share one owner. It manages input, events and storage and starts a Native or Picoem worker. USB/IP connects the key to a host. A VM can use usbredir.](../images/emulator/owner.svg)](../images/emulator/owner.svg)
 
 [Open the full diagram](../images/emulator/owner.svg) ·
 [Workstation overview](../images/emulator.svg)
+
+## One owner per running key
+
+The top row shows how clients reach a **running** key. To launch one,
+the desktop and SDKs use `rsk-emu`. Once it starts, a client with access
+to its socket or pipe can read status through the [Control API](api.md).
 
 The **owner** (`rsk-emu serve`) holds the device lock, starts the worker
 and manages the local USB attachment. It answers status requests, keeps
@@ -30,6 +29,17 @@ The **worker** executes [one backend](backends.md). The owner starts it
 with the internal `raw` command and talks to it over private pipes.
 A restart replaces the worker. The owner keeps its session and the new
 worker opens the same store.
+
+On the **left**, the [Inspector](desktop/events.md) shows live exchanges.
+A [recording](recordings.md) keeps a timeline you can compare with another
+run. The [device library](library.md) holds the keys and snapshots you
+can use to [repeat the test](reproduction.md).
+
+On the **right**, a [profile](profiles.md) can set the initial device state
+and request Cargo features. A [source build](builds.md) puts a Native
+worker or firmware ELF in the cache. You can also start with the bundled
+build or supply your own combined ELF for Picoem. The installed launcher
+stays the same.
 
 ## How the application reaches the key
 
@@ -48,18 +58,19 @@ A [profile](profiles.md) can limit the interfaces. A working browser sign-in
 tells you the FIDO path works. Check `reader` separately for PC/SC.
 
 **Native.** The owner accepts the USB/IP connection. Its bridge sends USB
-transfers to the worker, where the Rust applets run with host implementations
-of board services. The worker completes the transfers and the bridge returns
-them to the importer. The bridge tracks which attachment submitted each
-transfer so a late reply cannot reach a new connection.
+transfers to the worker over private IPC v1. The Rust applets run there
+with host implementations of board services. The worker completes the
+transfers and the bridge returns them to the importer. Each transfer
+belongs to one attachment, so a late reply cannot reach a new connection.
 
 **Picoem.** The worker accepts the USB/IP connection itself. It boots the
 RP2350 model from ROM and runs the combined firmware ELF. The firmware
 handles USB through the modeled controller. The owner still receives
 events and forwards button presses and screen input.
 
-For a [separate USB consumer](external-usb.md), change the left side of the
-diagram. `--export-only` leaves the loopback port for an importer you manage.
+At the bottom of the diagram, follow **USB/IP** for a local application
+or **usbredir** for a [QEMU guest](external-usb.md). For a USB/IP importer
+you manage yourself, `--export-only` leaves the loopback port available.
 With `--usbredir` on Unix, QEMU connects to a Unix socket and presents the
 key to the guest's USB controller. The application and drivers then run in
 the guest. The owner, worker and controls stay on the host.

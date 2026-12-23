@@ -1,76 +1,96 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="622" viewBox="0 0 980 622" role="img" aria-labelledby="title description">
-  <title id="title">What a session opens, changes and records</title>
-  <desc id="description">A fresh key uses initial settings. A saved key opens its existing store. Starting from a snapshot makes a separate copy. The chosen build runs against one writable store. The owner can write a report of events. A separate snapshot operation copies device state.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="645" viewBox="0 0 1160 645" role="img" aria-labelledby="title description">
+  <title id="title">How a key starts and what survives a session</title>
+  <desc id="description">A new key takes defaults or a profile. A saved key reopens its store. A snapshot provides a copy. The owner checks the build and locks the workspace. The worker changes device state, while recordings collect events. Only a saved store or a separate snapshot preserves credentials after stop.</desc>
   <defs>
     <style>
-      text { font: 18px system-ui, sans-serif; text-anchor: middle; fill: #c9d6e0; }
-      .heading { font-size: 24px; font-weight: 650; fill: #f1f6fa; }
-      .label { font-size: 21px; font-weight: 630; fill: #f1f6fa; }
-      .wire { font-weight: 580; fill: #7ce2db; }
-      .signal { font-weight: 580; fill: #ffc98f; }
-      .boundary { fill: #162434; stroke: #61798d; stroke-width: 1.5; }
-      .usb { fill: #103339; stroke: #37867f; }
-      .control { fill: #342b26; stroke: #986c45; }
-      .inner { fill: #203448; stroke: #486580; }
-      .usb, .control, .inner { stroke-width: 1.4; }
-      .copy, .in, .out { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
-      .in { stroke: #65ddd0; marker-end: url(#teal); }
-      .out { stroke: #ffbc79; marker-end: url(#gold); }
-      .copy { stroke: #adc1d5; marker-end: url(#grey); }
+      text { font: 450 19px system-ui, sans-serif; text-anchor: middle; fill: #e0efff; }
+      .group { fill: #eeeeee; font-weight: 600; }
+      .label { font-size: 17px; fill: #d3d3d3; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #323232; stroke: #474747; }
+      path { fill: none; stroke: #adadad; stroke-width: 1.45; marker-end: url(#arrow); }
+      .both { marker-start: url(#arrow); }
     </style>
-    <marker id="teal" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path fill="#65ddd0" d="M0 0L7 3.5L0 7Z"/></marker>
-    <marker id="gold" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path fill="#ffbc79" d="M0 0L7 3.5L0 7Z"/></marker>
-    <marker id="grey" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path fill="#adc1d5" d="M0 0L7 3.5L0 7Z"/></marker>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#adadad"/>
+    </marker>
   </defs>
+  <rect width="1160" height="645" style="fill:#292929;stroke:none"/>
 
-  <rect x="1" y="1" width="978" height="620" rx="10" fill="#0d1722" stroke="#3b5163"/>
-  <text class="heading" x="30" y="43" style="text-anchor:start">Choose one starting point</text>
+  <!-- Choose one starting point -->
+  <rect x="104.5" y="18" width="173" height="50" rx="11"/>
+  <text x="191" y="49">New key</text>
+  <rect x="477.5" y="18" width="171" height="50" rx="11"/>
+  <text x="563" y="49">Saved key</text>
+  <rect x="839" y="18" width="224" height="50" rx="11"/>
+  <text x="951" y="49">Named snapshot</text>
+  <path d="M162 69V79Q162 87 154 87H101Q93 87 93 95V106"/>
+  <path d="M219 69V79Q219 87 227 87H283Q291 87 291 95V106"/>
+  <path d="M563 69V106"/>
+  <path d="M910 69V79Q910 87 902 87H844Q836 87 836 95V106"/>
+  <path d="M995 69V79Q995 87 1003 87H1057Q1065 87 1065 95V106"/>
+  <rect x="22" y="107" width="142" height="50" rx="11"/>
+  <text x="93" y="138">Defaults</text>
+  <rect x="201.5" y="107" width="179" height="50" rx="11"/>
+  <text x="291" y="138">TOML profile</text>
+  <rect x="459" y="107" width="208" height="50" rx="11"/>
+  <text x="563" y="138">Open in place</text>
+  <rect x="731.5" y="107" width="209" height="50" rx="11"/>
+  <text x="836" y="138">Temporary copy</text>
+  <rect x="986" y="107" width="158" height="50" rx="11"/>
+  <text x="1065" y="138">Saved copy</text>
 
-  <rect class="usb" x="30" y="68" width="284" height="92" rx="6"/>
-  <text class="label" x="172" y="104">New key</text>
-  <text x="172" y="134">Defaults or a TOML profile</text>
-  <rect class="usb" x="348" y="68" width="284" height="92" rx="6"/>
-  <text class="label" x="490" y="104">Saved key</text>
-  <text x="490" y="134">Current state in the library</text>
-  <rect class="usb" x="666" y="68" width="284" height="92" rx="6"/>
-  <text class="label" x="808" y="104">Named snapshot</text>
-  <text x="808" y="134">State at capture time</text>
+  <!-- The owner opens a single writable workspace -->
+  <rect class="area" x="13" y="204" width="1134" height="286"/>
+  <text x="110" y="235" class="group">RS-Key Emulator</text>
+  <path d="M93 158V190Q93 198 101 198H470Q478 198 478 206V232"/>
+  <path d="M291 158V172Q291 180 299 180H512Q520 180 520 188V232"/>
+  <path d="M563 158V232"/>
+  <path d="M836 158V172Q836 180 828 180H614Q606 180 606 188V232"/>
+  <path d="M1065 158V190Q1065 198 1057 198H656Q648 198 648 206V232"/>
+  <rect x="444" y="233" width="238" height="50" rx="11"/>
+  <text x="563" y="264">Instance owner</text>
+  <rect x="211.5" y="233" width="199" height="50" rx="11"/>
+  <text x="311" y="264">Selected build</text>
+  <path d="M412 258H443"/>
+  <rect x="443" y="324" width="240" height="50" rx="11"/>
+  <text x="563" y="355">Locked workspace</text>
+  <path d="M563 284V323"/>
+  <rect x="211" y="324" width="200" height="50" rx="11"/>
+  <text x="311" y="355">Worker process</text>
+  <path d="M412 349H442" class="both"/>
+  <rect x="453.5" y="415" width="219" height="50" rx="11"/>
+  <text x="563" y="446">Flash / OTP</text>
+  <path d="M563 375V414" class="both"/>
+  <rect x="843.5" y="233" width="165" height="50" rx="11"/>
+  <text x="926" y="264">Events</text>
+  <path d="M683 258H842"/>
+  <rect x="834.5" y="324" width="183" height="50" rx="11"/>
+  <text x="926" y="355">Recording</text>
+  <path d="M926 284V323"/>
+  <rect x="834.5" y="415" width="183" height="50" rx="11"/>
+  <text x="926" y="446">trace.zip</text>
+  <path d="M926 375V414"/>
 
-  <path class="in" d="M172 160V192H387V246"/>
-  <text class="wire" x="265" y="222">Initialize</text>
-  <path class="in" d="M490 160V246"/>
-  <text class="wire" x="565" y="191">Reopen</text>
-  <path class="in" d="M808 160V208H593V246"/>
-  <text class="wire" x="767" y="193">Copy</text>
-
-  <rect class="boundary" x="30" y="261" width="247" height="111" rx="6"/>
-  <text class="label" x="153" y="293">Selected build</text>
-  <text x="153" y="323">Native executable</text>
-  <text x="153" y="349">or Picoem firmware</text>
-  <path class="copy" d="M277 316H326"/>
-  <rect class="inner" x="332" y="251" width="316" height="131" rx="6"/>
-  <text class="label" x="490" y="287">Running key</text>
-  <text x="490" y="319">One writable store</text>
-  <text x="490" y="349">Virtual flash and OTP</text>
-  <path class="copy" d="M648 316H697"/>
-  <rect class="boundary" x="703" y="261" width="247" height="111" rx="6"/>
-  <text class="label" x="826" y="293">Owner events</text>
-  <text x="826" y="323">USB exchanges,</text>
-  <text x="826" y="349">input and status</text>
-
-  <path class="out" d="M490 382V424H245V475"/>
-  <text class="signal" x="345" y="411">Save snapshot</text>
-  <path class="out" d="M826 372V475"/>
-  <text class="signal" x="702" y="433">Record session</text>
-
-  <rect class="control" x="30" y="480" width="430" height="111" rx="6"/>
-  <text class="label" x="245" y="513">Independent snapshot</text>
-  <text x="245" y="544">Device state including credentials</text>
-  <text x="245" y="571">Use for a new copy or restore</text>
-  <rect class="control" x="520" y="480" width="430" height="111" rx="6"/>
-  <text class="label" x="735" y="513">Recording</text>
-  <text x="735" y="544">Event timeline and build details</text>
-  <text x="735" y="571">Inspect in report.json or index.html</text>
+  <!-- State and diagnostics have different lifetimes -->
+  <path d="M496 466V471Q496 479 488 479H133Q125 479 125 487V565"/>
+  <path d="M530 466V494Q530 502 522 502H376Q368 502 368 510V565"/>
+  <path d="M610 466V565"/>
+  <text x="186" y="537" class="label">Temporary</text>
+  <text x="411" y="537" class="label">Saved</text>
+  <text x="671" y="537" class="label">On request</text>
+  <rect x="18.5" y="566" width="213" height="50" rx="11"/>
+  <text x="125" y="597">Discard on stop</text>
+  <rect x="271" y="566" width="194" height="50" rx="11"/>
+  <text x="368" y="597">Keep changes</text>
+  <rect x="512.5" y="566" width="195" height="50" rx="11"/>
+  <text x="610" y="597">New snapshot</text>
+  <path d="M898 466V505Q898 513 890 513H833Q825 513 825 521V565"/>
+  <path d="M954 466V505Q954 513 962 513H1043Q1051 513 1051 521V565"/>
+  <rect x="735.5" y="566" width="179" height="50" rx="11"/>
+  <text x="825" y="597">report.json</text>
+  <rect x="961.5" y="566" width="179" height="50" rx="11"/>
+  <text x="1051" y="597">index.html</text>
 </svg>
