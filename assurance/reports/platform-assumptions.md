@@ -168,7 +168,7 @@ That price is worth stating for the `unsafe` rows, because the input is a whole 
 | `PLAT-TIMER-001` | `4f2b659` | **stale** | `Cargo.lock`, `firmware/Cargo.toml`, `firmware/src/main.rs`, `firmware/src/presence.rs` | `PLAT-TIMER-003` |
 | `PLAT-TRNG-001` | `578a924` | **stale** | `Cargo.lock`, `firmware/src/handler.rs`, `firmware/src/main.rs` | `PLAT-TRNG-002` |
 | `PLAT-TZ-001` | `624bfb1` | **stale** | `firmware/src/trustzone/gateway.c`, `tests/97_trustzone_isolation.py` | `PLAT-TZ-009` |
-| `PLAT-TZ-002` | `a78ab95` | **stale** | `firmware/src/trustzone/usb.rs`, `tests/104_trustzone_late_reset.py`, `tests/96_trustzone_sessions.py` | — |
+| `PLAT-TZ-002` | `a78ab95` | **stale** | `firmware/src/trustzone/usb.rs`, `firmware/src/trustzone/usb/control.rs`, `tests/104_trustzone_late_reset.py`, `tests/96_trustzone_sessions.py` | — |
 | `PLAT-TZ-003` | `a78ab95` | **stale** | `firmware/src/trustzone/gateway.c`, `firmware/src/worker.rs`, `tools/emu/scripts/image_assurance.py`, `tools/emu/tests/test_image_assurance.py` | — |
 | `PLAT-TZ-004` | `a78ab95` | **stale** | `firmware/trustzone/nonsecure/src/main.rs`, `tests/104_trustzone_late_reset.py`, `tests/96_trustzone_sessions.py` | — |
 | `PLAT-TZ-005` | `a78ab95` | **stale** | `firmware/src/trustzone/usb.rs`, `firmware/src/worker.rs`, `firmware/trustzone/nonsecure/src/main.rs`, `tools/emu/scripts/image_assurance.py` | — |
