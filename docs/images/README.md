@@ -90,6 +90,9 @@ the two backend results. The [storage choices](emulator/library.svg)
 show what survives a stop. Follow [a registration](emulator/state.svg)
 through two copies and [a failure](emulator/recovery.svg) through the
 library, owner and worker checks.
+The [control clients](emulator/control-clients.svg) share a running
+key. The [event pages](emulator/event-pages.svg) show the boundary
+of the 128-row history with a final sequence of 142.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Edit Mermaid diagrams in the chapters that contain them.
 
@@ -150,5 +153,7 @@ each status response onto two lines.
 | windows-reader | With Native on Windows and `--wait-pcsc`, keep GetInfo, Smart Card service status, the matching reader name, PIV SELECT and the remaining device count after stop |
 | linux-port, mac-reader, windows-pnp | [Linux VHCI inventory](../emulator/install/linux.md), [Mac reader and HID checks](../emulator/install/macos.md) and [Windows PnP classes](../emulator/install/windows.md) during import and cleanup |
 | reconnect | Compare [three consecutive states](../emulator/connections.md) of one Native key on macOS |
+| cli-demo | Run the [driverless CLI exercise](../emulator/control.md) with Native. Keep the prompt, marker, empty poll and rejected local connect |
+| watch-login | Run [watch.mjs](../emulator/examples/watch.mjs) with the Native key and a Python FIDO client on macOS. Deny a sign-in, mark the retry and approve it. Keep rows 53–69 together with the [sign-in explanation](../emulator/reference/events.md#read-a-sign-in) |
 | revision-conflict | Give the [profile and command line](../emulator/builds.md) different revisions. Capture the launcher error |
 | pytest-phases | Run the [two-worker test](../emulator/sdk/pytest.md) and append the artifact count and worker names from the local checker |

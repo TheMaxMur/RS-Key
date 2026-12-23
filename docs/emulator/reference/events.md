@@ -3,8 +3,23 @@
 
 # Status, events and failures
 
-Use [status](../connections.md) for present state and events for changes.
-In a recording or log identify the owner before comparing numbers.
+Run `rsk-emu status alice` to see what the key is doing now. To
+explain how it got there, follow one `session` through the event log.
+For example, a `confirmed` event tells you the user answered. The
+corresponding `usb-response` tells you how the key answered the host.
+Only the application can tell you whether the login succeeded.
+
+## Read status
+
+| Question | Check |
+| --- | --- |
+| Can my local application open the key? | `ready` means a local USB connection is up. Read the required `hid`, `reader` or `otp_hid` path. For a card reader, launch with `--wait-pcsc` |
+| Why does a working export show `ready:false`? | `host:false` means an external consumer owns import. Check `listening` and `usb` here, then enumerate the key inside that consumer |
+| Why is `interfaces` empty? | It lists interfaces the owner monitors on its host. Check `build.interfaces` for the configured USB functions even on an export |
+| Can I reuse an open handle? | Compare `session` **and** `attachment`. Reopen after a generation change even if the path looks identical |
+| Can I answer now? | Read `prompt`. Check its `actions` and `request`, then check `controller`. A visible prompt can belong to a test that holds input |
+
+### Field index
 
 | Field group | Meaning |
 | --- | --- |
@@ -17,22 +32,109 @@ In a recording or log identify the owner before comparing numbers.
 | `controller`, `control_epoch`, `paused`, `pause_id` | Input ownership and breakpoint |
 | `seq`, `record`, `series` | Last event, recording directory and reconnect progress |
 
-A prompt contains `kind`, `purpose`, opaque `request`, `session`,
+A [prompt](actions.md#answer-a-request-or-send-physical-input)
+contains `kind`, `purpose`, opaque `request`, `session`,
 `attachment` and allowed `actions`. A selection can include `choices`.
 Onboarding offers `set` and `skip`. A null prompt means no recognized
 action yet.
 
 ## Subscribe before triggering the application
 
-1. Save `session` and `seq`. Mark the application action with `step`.
-2. Trigger the client. Read `events` with `after` set to the saved
-   sequence. Wait 0–30 seconds per call. Advance only through observed
-   events. An empty page means no change within that poll.
-3. Read again until caught up. The owner retains 128 recent events and
-   returns up to 32 per page within its byte budget. On `gap` record a
-   discontinuity and obtain fresh status. Never infer a missing success.
-4. To cancel, stop polling and close the stream. Discard a late response.
-   After a lost write check status and events without resending the input.
+Save `session` and `seq` from the same status before the application
+acts. To include a marker, issue `step` **after** saving the cursor.
+The [Node watcher](../examples/watch.mjs) does the polling for you.
+Open a terminal in the directory containing the file.
+
+```sh
+node watch.mjs alice
+```
+
+Wait for `Watching alice after …`. In another terminal, run
+`rsk-emu step alice` and trigger a login. Leave the watcher running
+while you answer. Press **Ctrl+C** to close the observer. The owner
+and the application keep running.
+
+### Read a sign-in
+
+We used a Python FIDO client with the [sample site](../first-key.md)
+and a Native button key on macOS. We refused one login and approved
+the next.
+
+[![Event 57 answers 53 with status 27. After marker 58, event 69 answers 65 with status 00.](../../images/emulator/watch-login.png)](../../images/emulator/watch-login.png)
+
+| Rows | Interpretation |
+| --- | --- |
+| 53–57 | `GetAssertion` led to a prompt. We denied it. Reply 57 points to request 53 and reports `27`, operation denied |
+| 58–62 | We marked the retry. Two `GetInfo` exchanges succeeded without asking for input |
+| 63–64 | The client's first assertion had `up:false`. Its `00` reply came before a touch |
+| 65–69 | The next assertion prompted for presence. After confirmation, reply 69 points to 65. The site accepted the signed result |
+
+The first `00` after the marker would give this test a false success.
+Match the operation and its request number. For example, these selected
+fields from event 57 identify the failed exchange.
+
+```json
+{"event":"usb-response","seq":57,"request_seq":53,"operation":"GetAssertion","status_code":"27","result":"Operation denied","elapsed_us":46359}
+```
+
+Keep the identifiers separate.
+
+| Identifier | Scope and use |
+| --- | --- |
+| `id` | Your API request and its immediate reply |
+| `seq` | One event in one session. Also the cursor for the next page |
+| `request_seq` | On a USB reply, the sequence of its USB request in that session. Follow `origin_seq` for [chained transfers](../desktop/events.md) |
+| `request` | Opaque input token. Copy it from the active prompt when sending an answer |
+| `step` | Sequence of the marker you inserted before the application operation |
+
+### Advance a cursor without skipping rows
+
+For a single poll on Linux or macOS, save status **before** the next
+operation. This example writes a marker so you can see the first page
+even without an application.
+
+```sh
+before=$(rsk-emu status alice)
+session=$(printf '%s' "$before" | python3 -c 'import json,sys; print(json.load(sys.stdin)["session"])')
+after=$(printf '%s' "$before" | python3 -c 'import json,sys; print(json.load(sys.stdin)["seq"])')
+rsk-emu step alice --session "$session"
+rsk-emu events alice --session "$session" --after "$after" --timeout 3
+```
+
+In PowerShell, keep the parsed object.
+
+```powershell
+$before = rsk-emu status alice | ConvertFrom-Json
+rsk-emu step alice --session $before.session
+rsk-emu events alice --session $before.session --after $before.seq --timeout 3
+```
+
+For the same poll on the wire, replace `S` with the session and `52`
+with your cursor. In the example above, a cursor of 52 includes event 53.
+
+```json
+{"v":1,"id":7,"action":"events","session":"S","after":52,"timeout":3}
+```
+
+1. Read one page. The owner waits up to `timeout` seconds (0–30,
+   default 0) when caught up. An empty page leaves the cursor unchanged.
+2. Expect each row to have the original session and the next sequence.
+   Process the row before advancing to **its** `seq`. Substituting
+   a newer status cursor can skip unread events.
+3. Poll again on a fresh connection. Each page holds up to 32 rows
+   within a 60,000-byte budget. A short page can have a successor.
+   Keep an overall deadline as well as a per-call timeout.
+4. On `gap`, mark the interval incomplete. Read status to start a new
+   observation. If the test needed the missing events, fail that check.
+
+[![At sequence 142, after 13 loses event 14. After 14 reads four pages ending at 46, 78, 110 and 142.](../../images/emulator/event-pages.svg)](../../images/emulator/event-pages.svg)
+
+The owner retains 128 rows. At sequence 142, `after:14` still works
+because the first needed event is 15. `after:13` fails. A cursor ahead
+of the owner or from a different session also returns `gap`. For a
+longer history, [start a recording](../recordings.md) before the test.
+
+## Event index
 
 Rows carry `event`, `seq`, `session`, `attachment` and elapsed `ms`.
 Allow additional fields and unfamiliar events. A `step` or `attempt`
@@ -58,18 +160,26 @@ describe the state after the transition.
 | `backend-failed`, `creator-lost` | Inspect the fault or supervisor and follow [recovery](../recovery.md) |
 | `snapshot-failed`, `restore-failed` | Preserve the original and inspect the destination |
 
-Live `local_details: true` can include decoded, raw and assembled data
-omitted from ordinary events and traces. Keep these details local.
+By default the owner omits live request details from the event page.
+For a private viewer you can ask for `"local_details":true` on an
+`events` request. This may include decoded fields, raw bytes and
+assembled messages. Keep them out of CI logs and bug reports. The
+[desktop inspector](../desktop/events.md) shows the live exchange
+without adding those extra fields to a recording.
 
 ## Error codes
 
-Branch on `error.code`. `message` is diagnostic text.
+Branch on `error.code`. `message` is diagnostic text. If a call times
+out after sending input, the key may already have acted. Check the
+timeline and the application before another attempt.
 
 | Codes | Response |
 | --- | --- |
 | `version`, `invalid`, `unsupported` | Fix the envelope, parameters or configuration |
-| `busy`, `state` | Check controller, connection and active series |
-| `stale`, `gap` | Refresh the prompt, attachment or cursor |
+| `busy` | Check the current controller, recording, pause or reconnect series. Wait for the owner to release the resource |
+| `state` | Check whether the required state still holds, for example a connected button or a paused test |
+| `stale` | Drop the previous token or selection. Read the session, attachment and prompt again |
+| `gap` | Record missing history and restart observation from fresh status |
 | `timeout`, `cancelled` | Inspect progress before another attempt |
 | `forbidden` | Respect the capture restriction |
 | `saved` | The snapshot exists but restart failed. Look it up before proceeding |

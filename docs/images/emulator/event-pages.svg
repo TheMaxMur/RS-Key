@@ -1,0 +1,49 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="496" viewBox="0 0 960 496" role="img" aria-labelledby="title description">
+  <title id="title">Read a bounded history without skipping events</title>
+  <desc id="description">At sequence 142 the owner retains 15 through 142. After 13 there is a gap. After 14 four pages of 32 rows cover the window. An empty poll leaves the cursor unchanged.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="496" style="fill:#292929;stroke:none"/>
+  <rect class="area" x="16" y="16" width="928" height="162" rx="4"/>
+  <text class="heading" x="480" y="48">One session · latest sequence 142</text>
+  <rect x="46" y="72" width="252" height="78" rx="9"/>
+  <text x="172" y="104">Evicted</text>
+  <text class="note" x="172" y="131">Events 1–14</text>
+  <rect x="332" y="72" width="584" height="78" rx="9"/>
+  <text x="624" y="104">128 events retained</text>
+  <text class="note" x="624" y="131">Events 15–142</text>
+  <path d="M172 151 V236"/>
+  <path d="M624 151 V236"/>
+  <text class="caption" x="240" y="210">after = 13</text>
+  <text class="caption" x="692" y="210">after = 14</text>
+  <rect x="46" y="237" width="252" height="78" rx="9"/>
+  <text x="172" y="269">gap</text>
+  <text class="note" x="172" y="296">Event 14 is missing</text>
+  <rect x="332" y="237" width="584" height="78" rx="9"/>
+  <text x="624" y="269">Read 32 at a time</text>
+  <text class="note" x="624" y="296">15–46     →     47–78     →     79–110     →     111–142</text>
+  <path d="M172 316 V392"/>
+  <path d="M624 316 V392"/>
+  <text class="caption" x="255" y="360">Record the gap</text>
+  <text class="caption" x="696" y="360">after = 142</text>
+  <rect x="46" y="393" width="252" height="78" rx="9"/>
+  <text x="172" y="425">Read status</text>
+  <text class="note" x="172" y="452">Start a new interval</text>
+  <rect x="332" y="393" width="584" height="78" rx="9"/>
+  <text x="624" y="425">No new events before timeout</text>
+  <text class="note" x="624" y="452">An empty page leaves the cursor at 142</text>
+</svg>
