@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+version = 1
+
+[usb]
+interfaces = ["fido", "ccid", "otp"]
+
+[piv]
+pin = "481930"
+puk = "84719263"
+
+[openpgp]
+user_pin = "681902"
+admin_pin = "57620481"
+
+[oath]
+password = "demo"
+
+[otp]
+# Public test seed for an isolated emulator.
+slot1 = "1212121212121212121212121212121212121212"
+
+[led]
+brightness = 50
+
+[management]
+enabled = ["fido", "u2f", "piv", "openpgp", "oath", "otp"]

@@ -1,0 +1,56 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="627" viewBox="0 0 960 627" role="img" aria-labelledby="title description">
+  <title id="title">Decline the PIN request, then sign in again</title>
+  <desc id="description">Native sign-in on localhost. A denied ClientPIN command ends the first attempt before an assertion. A new PIN token and a confirmed assertion let the server verify the signature, user presence and verification.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="627" style="fill:#292929;stroke:none"/>
+  <rect class="area" x="16" y="16" width="444" height="595" rx="4"/>
+  <rect class="area" x="500" y="16" width="444" height="595" rx="4"/>
+  <text class="heading" x="238" y="53">Decline at the first prompt</text>
+  <text class="heading" x="722" y="53">Start a fresh sign-in</text>
+  <rect x="42" y="78" width="392" height="58" rx="9"/>
+  <text x="238" y="114">#62   ClientPIN</text>
+  <path d="M238 136v58"/>
+  <text class="caption" x="334" y="171">#65   Deny</text>
+  <rect x="42" y="194" width="392" height="80" rx="9"/>
+  <text x="238" y="228">#66   27   Operation denied</text>
+  <text class="note" x="238" y="254">The site stays signed out</text>
+  <rect x="526" y="78" width="392" height="58" rx="9"/>
+  <text x="722" y="114">#71   ClientPIN</text>
+  <path d="M722 136v58"/>
+  <text class="caption" x="818" y="171">#74   Confirm</text>
+  <rect x="526" y="194" width="392" height="80" rx="9"/>
+  <text x="722" y="228">#75   00   Success</text>
+  <text class="note" x="722" y="254">The key returns a PIN token</text>
+  <path d="M238 274V353"/>
+  <rect x="42" y="353" width="392" height="83" rx="9"/>
+  <text x="238" y="388.5">No GetAssertion</text>
+  <text class="note" x="238" y="414.5">The client stops here</text>
+  <path d="M722 274V353"/>
+  <text class="caption" x="804" y="305">#78–79</text>
+  <text class="caption" x="816" y="331">Preliminary check</text>
+  <rect x="526" y="353" width="392" height="83" rx="9"/>
+  <text x="722" y="388.5">#80   GetAssertion</text>
+  <text class="note" x="722" y="414.5">#83   Confirm the sign-in</text>
+  <path d="M722 436V494"/>
+  <rect x="526" y="494" width="392" height="96" rx="9"/>
+  <text x="722" y="524">#84   00   Success</text>
+  <text class="note" x="722" y="550">UP true   ·   UV true</text>
+  <text class="note" x="722" y="575">The site verifies the signature</text>
+  <text class="caption" x="238" y="511">A refusal is different from</text>
+  <text class="caption" x="238" y="538">an incorrect PIN (31).</text>
+</svg>

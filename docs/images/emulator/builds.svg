@@ -1,45 +1,63 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-labelledby="name">
-<title id="name">One installed emulator selects the device code</title>
-<defs><marker id="end" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#455b69"/></marker></defs>
-<rect width="960" height="566" fill="#f7fafb"/>
-<g font-family="system-ui,sans-serif" text-anchor="middle" fill="#162d3d">
-<text x="480" y="33" font-weight="700" font-size="24">One installed emulator selects the device code</text>
-<text x="146" y="77" font-size="18" font-weight="600">Input</text>
-<text x="480" y="77" font-size="18" font-weight="600">Resolution</text>
-<text x="814" y="77" font-size="18" font-weight="600">Worker input</text>
-<rect x="29" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="135" font-weight="650" font-size="20">Default profile</text><text x="146" y="163" font-size="17">board selection</text>
-<path d="M269 146h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="313" y="132" font-size="16">checks</text>
-<rect x="363" y="98" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="135" font-weight="650" font-size="20">Bundled resources</text><text x="480" y="163" font-size="17">matching board</text>
-<path d="M603 146h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="132" font-size="16">uses</text>
-<rect x="697" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="135" font-weight="650" font-size="20">Built-in code</text><text x="814" y="163" font-size="17">Native or ELF</text>
-<rect x="29" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="250" font-weight="650" font-size="20">Source + features</text><text x="146" y="278" font-size="17">tag or checkout</text>
-<path d="M269 261h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="313" y="247" font-size="16">builds</text>
-<rect x="363" y="213" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="250" font-weight="650" font-size="20">Private cache</text><text x="480" y="278" font-size="17">source and toolchain</text>
-<path d="M603 261h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="247" font-size="16">pins</text>
-<rect x="697" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="250" font-weight="650" font-size="20">Build ID</text><text x="814" y="278" font-size="17">worker or firmware</text>
-<rect x="29" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="365" font-weight="650" font-size="20">Exact build ID</text><text x="146" y="393" font-size="17">selected in profile UI</text>
-<path d="M269 376h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="313" y="362" font-size="16">looks up</text>
-<rect x="363" y="328" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="365" font-weight="650" font-size="20">Existing artifact</text><text x="480" y="393" font-size="17">check digest</text>
-<path d="M603 376h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="362" font-size="16">uses</text>
-<rect x="697" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="365" font-weight="650" font-size="20">Cached device</text><text x="814" y="393" font-size="17">same target</text>
-<rect x="29" y="443" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="480" font-weight="650" font-size="20">Combined ELF</text><text x="146" y="508" font-size="17">custom image</text>
-<path d="M269 491h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="313" y="477" font-size="16">checks</text>
-<rect x="363" y="443" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="480" font-weight="650" font-size="20">Boot inputs</text><text x="480" y="508" font-size="17">ROM and image</text>
-<path d="M603 491h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="477" font-size="16">boots</text>
-<rect x="697" y="443" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="480" font-weight="650" font-size="20">Picoem</text><text x="814" y="508" font-size="17">firmware</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="737" viewBox="0 0 960 737" role="img" aria-labelledby="title description">
+  <title id="title">How one rsk-emu installation selects a device build</title>
+  <desc id="description">Use the bundled code for a default key. Build a Native worker or Picoem ELF from matching sources for another version or feature set. Select the cached artifact by its profile or exact build ID. Only Picoem accepts an external combined ELF.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="737" style="fill:#292929;stroke:none"/>
+  <rect class="area" x="16" y="16" width="928" height="285" rx="4"/>
+  <text class="heading" x="480" y="49">Prepare custom device code   ·   rsk-emu build</text>
+  <rect x="36" y="74" width="275" height="78" rx="9"/>
+  <text x="173.5" y="107">Bundled sources</text>
+  <text class="note" x="173.5" y="133">Bundled revision</text>
+  <rect x="342" y="74" width="276" height="78" rx="9"/>
+  <text x="480" y="107">Local checkout</text>
+  <text class="note" x="480" y="133">--source</text>
+  <rect x="649" y="74" width="275" height="78" rx="9"/>
+  <text x="786.5" y="107">Git revision</text>
+  <text class="note" x="786.5" y="133">Tag, branch or commit</text>
+  <path d="M173 152V176H256V204"/>
+  <path d="M480 152V204"/>
+  <path d="M787 152V176H704V204"/>
+  <rect x="133" y="204" width="694" height="75" rx="9"/>
+  <text x="480" y="235.5">Build cache   ·   one ID per build</text>
+  <text class="note" x="480" y="261.5">Native worker for the host   /   combined firmware ELF for Picoem</text>
+  <rect class="area" x="16" y="347" width="928" height="374" rx="4"/>
+  <text class="heading" x="187" y="385">rsk-emu start</text>
+  <path d="M480 279V407"/>
+  <rect x="37" y="407" width="276" height="73" rx="9"/>
+  <text x="175" y="437.5">Bundled build</text>
+  <text class="note" x="175" y="463.5">Default board or display</text>
+  <rect x="342" y="407" width="276" height="73" rx="9"/>
+  <text x="480" y="437.5">Cached build</text>
+  <text class="note" x="480" y="463.5">Profile match or --build-id</text>
+  <rect x="647" y="407" width="276" height="73" rx="9"/>
+  <text x="785" y="437.5">External ELF</text>
+  <text class="note" x="785" y="463.5">--image combined.elf</text>
+  <path d="M175 480V524"/>
+  <path d="M480 480V524"/>
+  <rect x="37" y="524" width="581" height="62" rx="9"/>
+  <text x="327.5" y="562">Select the matching backend and board</text>
+  <path d="M185 586V624"/>
+  <path d="M480 586V660H539"/>
+  <path d="M785 480V624"/>
+  <rect x="37" y="624" width="313" height="72" rx="9"/>
+  <text x="193.5" y="654">Native</text>
+  <text class="note" x="193.5" y="680">Host process</text>
+  <rect x="539" y="624" width="385" height="72" rx="9"/>
+  <text x="731.5" y="654">Picoem</text>
+  <text class="note" x="731.5" y="680">Emulated RP2350</text>
 </svg>

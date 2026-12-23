@@ -3,101 +3,183 @@
 
 # Run another device build
 
-Keep the same installed `rsk-emu`. Select a different Native worker or
-combined firmware ELF only when you need different device code.
+Keep the installed `rsk-emu`. Changing a PIN, the LED or the set of
+USB interfaces uses the [profile](profiles.md) at creation. Changing
+a Cargo feature or testing a different revision can require new device
+code. Native runs a host worker. Picoem boots a combined firmware ELF.
 
-[![Select a built-in image, a source build or an exact artifact](../images/emulator/builds.svg)](../images/emulator/builds.svg)
+[![Build from bundled sources, a checkout or a Git revision. At launch select a bundled build, cached artifact or external Picoem ELF](../images/emulator/builds.svg)](../images/emulator/builds.svg)
 
-[![Firmware selection and available Cargo features in the profile editor](../images/emulator/features.png)](../images/emulator/features.png)
+**Build** prepares the device code and puts it in the cache. **Start**
+opens an existing build. A working default key needs no compiler.
+If you are building the desktop application itself, use
+[Build from source](install/source.md).
 
 ## Try a feature on both backends
 
-Save this as `strict.toml`. In **New key → Device version & build** choose
-the matching sources. **Check prerequisites** reports missing tools.
-The feature list follows the selected revision. For example, on this
-revision `fido-conformance` also enables `strict-up`. Inspect the
-effective set before starting.
+The `strict-up` feature requires presence even on an assertion where
+the client asked to skip it. A browser's preliminary credential check
+can now prompt for a touch. Keep manual confirmation on when comparing
+the two builds.
+
+Save [strict.toml](examples/strict.toml). The same profile works for
+both engines.
 
 ```toml
 version = 1
+
 [build]
 features = ["strict-up"]
 ```
 
+### In the desktop
+
+1. Open **New key → Create profile → Firmware**. Leave **RS-Key revision**
+   empty for the bundled sources. Expand [**Cargo features**](../images/emulator/features.png).
+2. Under **Verification**, select **strict-up**. The **Review** line
+   should list `strict-up`. Save the profile as `strict.toml`.
+3. In **New key**, select the backend and expand **Device version & build**.
+   Choose **Check prerequisites**, then **Build from source**.
+   A successful build fills **Build ID**. Start the key and check
+   **Device & build**.
+
+[![The Firmware tab with strict-up checked under Verification and strict-up named in Review](../images/emulator/strict-up.png)](../images/emulator/strict-up.png)
+
+If you already selected a profile, use **Edit a copy** to change its
+features. Without a profile the feature picker appears directly in
+**Device version & build**. Use **Reset to defaults** to clear manual
+feature choices.
+
+[![Device version and build with the revision, local source, build ID and offline build controls visible](../images/emulator/source-form.png)](../images/emulator/source-form.png)
+
+With a profile selected, **Device version & build** points you back to
+**Edit a copy**. You can still choose the source and check prerequisites here.
+
+### In a terminal
+
+Start in the directory containing the profile. Use just `native` or
+`picoem` instead of `both` if you only need one.
+
 ```sh
 rsk-emu doctor --build --backend both --profile strict.toml
-rsk-emu build --backend both --profile strict.toml --offline
-rsk-emu cache list
-rsk-emu start --backend native --profile strict.toml
-rsk-emu stop
-rsk-emu start --backend picoem --profile strict.toml
-rsk-emu stop
 ```
 
-Offline builds need local sources and cached Cargo dependencies.
-Omit `--offline` only when you intend to fetch dependencies. A package
-can include device sources and still need a compiler. Native needs
-Cargo, Rust 1.90 or later, the host target and a linker. Picoem also needs
-`thumbv8m.main-none-eabihf`, `flip-link`, `arm-none-eabi-objcopy`,
-`arm-none-eabi-nm` and `picotool`. Choose one backend when starting.
-If a two-backend build fails, check both results. A successful artifact
-can stay cached.
+On a Mac with a fresh cache, the relevant lines read as follows.
 
-Use **Load features from cache** in the profile editor to read the
-options for a prepared revision. Use **Reset to defaults** to discard
-manual feature changes. Validate the resulting profile before building.
+```text
+native  run false  build true  sources "builtin"
+picoem  run false  build true  sources "builtin"
+```
+
+**Build true** means the build prerequisites passed. **Run false**
+here came with `offline build not found`. The requested feature had
+no cached artifact yet. Other causes include a missing USB client.
+Read the issue under each backend.
+
+```sh
+rsk-emu build --backend both --profile strict.toml
+rsk-emu cache list
+```
+
+Only build sources you trust. Cargo build scripts and Native workers
+run with your permissions. To prevent downloads, add `--offline` to
+**both** the doctor and build commands. Offline doctor checks that
+Cargo can resolve dependencies locally. On a prepared machine these
+commands work without a network connection.
+
+```sh
+rsk-emu doctor --build --backend both --profile strict.toml --offline
+rsk-emu build --backend both --profile strict.toml --offline
+```
+
+The two results have different `build_id` values. Check both even if
+the command failed. One artifact can remain cached when the other
+build fails.
+
+### Check the selected build
+
+Start one key at a time. These commands use an unattached USB export
+so you can inspect the selected build without a host USB driver.
+
+```sh
+rsk-emu start --name trial --backend native --profile strict.toml --export-only
+rsk-emu status trial
+rsk-emu stop trial
+```
+
+```sh
+rsk-emu start --name trial --backend picoem --profile strict.toml --export-only
+rsk-emu status trial
+rsk-emu stop trial
+```
+
+Before stopping, open the key in the desktop to see the same metadata.
+For a browser test, omit `--export-only` and [attach locally](connections.md).
+
+[![Device and build shows the Native build ID and strict-up under both Requested features and Active features](../images/emulator/id.png)](../images/emulator/id.png)
+
+| In **Device & build** | In `status.build` | Check |
+| --- | --- | --- |
+| Requested features | `features` | `["strict-up"]` for this profile |
+| Active features | `enabled` | Includes dependencies. Here it also reads `["strict-up"]` |
+| Build ID | `build_id` | Matches the cache entry for this backend and target |
+| SHA-256 | `sha256` | Digest of the worker or ELF |
+| RS-Key revision | `revision` | The resolved source revision, which may differ from the requested branch name |
+
+Click a value to copy its full text. The missing local reader and HID
+paths in this screenshot are expected for an unattached export.
 
 ## Pin the result
 
+Choose the input that matches what you want to repeat. Replace
+`REF` and `BUILD_ID` with your revision or the full 64-digit hex ID.
+
 | Input | How to select it | What to keep |
 | --- | --- | --- |
-| Bundled board | `rsk-emu start` or add `--backend picoem` | Package and board identity |
-| Tag, branch or commit | `rsk-emu build --revision REF`, then `rsk-emu start --revision REF` | Resolved commit and source hash. Mutable refs can move |
-| Local checkout | `rsk-emu build --source ./RS-Key` | Exact `build_id`, especially for a modified checkout |
-| Cached build | `rsk-emu cache info BUILD_ID` then `rsk-emu start --build-id BUILD_ID` | Matching target and cache directory |
-| Supplied image | `rsk-emu start --backend picoem --image combined.elf` | Matching board and ROM plus ELF hash. Omit revision, custom USB and feature claims |
+| Bundled device | `rsk-emu start` or `rsk-emu start --backend picoem` | Package and board |
+| Git tag, branch or commit | `rsk-emu build --revision REF`, then `rsk-emu start --revision REF` | Resolved revision and source hash. Branches can move |
+| Local checkout | `rsk-emu build --source ./RS-Key` | Build ID and source hash, especially when the checkout has local edits |
+| Cached build | `rsk-emu cache info BUILD_ID`, then `rsk-emu start --build-id BUILD_ID` | Matching backend, host target and cache |
+| Supplied ELF | `rsk-emu start --backend picoem --image combined.elf` | Matching board, ROM and image hash. Omit revision, custom USB settings and feature claims |
 
-Replace the capitalized arguments. Only `build` can fetch a selected
-revision. Combining a checkout and a revision requires that revision
-to resolve to its HEAD. Building executes code from that source.
-Use sources you trust. Older trees may lack the worker manifest or
-protocol. Record the failure with the revision instead of silently
-substituting current code.
+The commands use Native by default. For a cached Picoem ID, include
+`--backend picoem`. A build ID selects the device code. To initialize
+app settings too, include the compatible profile. The launcher checks
+that the selected board, backend, target and features agree.
 
-**Build from source** fills the exact ID in the window. Check **Device &
-build** or `status.build` for requested and effective features. Use
-`--cache PATH` consistently. `cache clean BUILD_ID` previews removal.
-Add `--apply` only after checking that saved keys and snapshots no longer
-need the build. Active workers can hold leases. Stopped copies cannot
-keep an arbitrary cache available.
-
-[![Device and build shows the selected Native build ID, requested strict-up and active strict-up](../images/emulator/id.png)](../images/emulator/id.png)
-
-This export uses the Native build from the example. Compare **Requested
-features** with **Active features**. Use the copy button for the full ID.
-The USB paths remain empty while the export has no consumer.
+A build ID points to a local artifact. Copying that string to a
+different machine does not install the artifact. For CI, keep the
+source revision, profile and toolchain details so the runner can
+rebuild for its target.
 
 ## Read the selection before building
 
-In **Device profile → Firmware**, select `pqc-long-attestation` on
-a revision that offers it. The editor counts one explicit selection.
-The grey tick beside `pqc-attestation` tells you what Cargo will add.
+In **Device profile → Firmware**, try selecting `pqc-long-attestation`
+on a revision that offers it. The editor counts one explicit selection.
+The grey tick beside `pqc-attestation` shows the dependency.
 
-[![One explicit feature with its dependency checked and labelled Required by another selection](../images/emulator/dependent.png)](../images/emulator/dependent.png)
+[![One explicit selection pulls in pqc-attestation, marked Required by another selection](../images/emulator/dependent.png)](../images/emulator/dependent.png)
 
-To remove the grey tick, clear the feature that requires it.
-Changing the revision changes the list. Until the editor has the
-new source metadata, a name in the text field only records a request.
+Clear the feature that requires the dependency to remove the grey
+tick. Another example is `fido-conformance`, which also enables
+`strict-up` on the revision tested here. Run
+`rsk-emu doctor --build --json --profile strict.toml` to inspect
+`backends.native.available_features` and the Picoem equivalent.
 
-[![Revision v0.5.0 with a feature name awaiting a compatibility check](../images/emulator/revision.png)](../images/emulator/revision.png)
+Changing **RS-Key revision** changes the available choices. Use **Load
+features from cache** in the profile editor for a prepared revision.
+Only an explicit build can fetch a revision. Until the editor has the
+source metadata it cannot check a typed feature name against that tree.
+
+[![The Firmware tab with v0.5.0 entered and a feature awaiting a compatibility check](../images/emulator/revision.png)](../images/emulator/revision.png)
 
 ### Resolve a revision conflict
 
-Give the profile and the command line different revisions to reproduce
-this error without fetching source code. Save the following as `old.toml`.
+Save this as `old.toml` to try the conflict without fetching anything.
 
 ```toml
 version = 1
+
 [build]
 revision = "v0.5.0"
 ```
@@ -106,32 +188,43 @@ revision = "v0.5.0"
 rsk-emu build --revision develop --profile old.toml --offline
 ```
 
-[![Build rejected because build.revision and the command line disagree](../images/emulator/revision-conflict.png)](../images/emulator/revision-conflict.png)
+[![The launcher reports conflicting build.revision and --revision before starting a build](../images/emulator/revision-conflict.png)](../images/emulator/revision-conflict.png)
 
-The launcher reports `conflicting build.revision and --revision`.
-Choose which revision to test and remove the other selector. Clearing
-the cache cannot resolve that disagreement.
+Remove one revision selector or make them agree. If the launcher says
+`choose one feature source`, remove either `--features` or the profile's
+`features` line. Clearing the cache cannot fix either disagreement.
 
 ### Check an older checkout
 
-Point `--source` at a separate local checkout of the exact tag.
-Run the command from the directory containing `old.toml`.
+Point `--source` at a trusted checkout of the exact tag. If you also
+request a revision, it must resolve to that checkout's HEAD.
 
 ```sh
 rsk-emu build --source ../old --profile old.toml --offline
 ```
 
 The local `v0.5.0` checkout failed at source packaging on both backends.
-The launcher reported `could not package the RS-Key worker and firmware sources
-in the local cache`. That tree predates the current worker layout.
-No compiler ran for either backend. A matching tag alone cannot
-guarantee that the launcher can package the sources.
+The launcher reported `could not package the RS-Key worker and firmware
+sources in the local cache`. That tree predates the current worker
+layout. No compiler ran. For Picoem, an existing compatible combined
+ELF can still be useful. Native requires the worker sources and the
+protocol expected by the launcher.
 
-If you only need Picoem and already have a compatible combined ELF,
-use the external image route above. Record its hash and board. For a
-Native test, use a checkout with the worker sources and protocol that
-this launcher expects.
+## Diagnose a failed build
 
-On interruption let the active tool exit, check free space, inspect the
-cache entry and retry the same build. [Diagnose failures](troubleshooting.md)
-before deleting anything.
+| Symptom | First check |
+| --- | --- |
+| Native tool missing | Cargo, Rust 1.90 or later, the host target and a linker. Check [the host toolchain](install/source.md) |
+| Picoem tool missing | Also check `thumbv8m.main-none-eabihf`, `flip-link`, `arm-none-eabi-objcopy`, `arm-none-eabi-nm` and `picotool` |
+| Offline dependency failure | Check the selected source and Cargo cache. Bundled device sources can still require downloaded dependencies |
+| More than one match | Compare `cache list` entries. Select the intended artifact with `--build-id` |
+| Interrupted build or full disk | Let the active build exit, check free space in the cache and temporary directory, then retry with the same inputs |
+| A copied or damaged entry fails validation | Check the ID and artifact digest. Rebuild from the recorded sources in a fresh cache before replacing anything |
+
+Use the same `--cache PATH` on build, inspection and startup if you
+override the cache location. Run `rsk-emu cache clean BUILD_ID` to
+preview removal. An unused build shows `would-remove`. A running
+worker, a saved device or a named snapshot can keep it `in-use`.
+Even a stopped saved key held its build in our test. Add `--apply`
+only after checking the preview. Keep any external stores in mind
+before deleting the build they need.

@@ -82,6 +82,11 @@ For the desktop guides, match the numbers in [the two sign-ins](emulator/event-o
 [the split card reply](emulator/card-chain.svg) and [the control handoff](emulator/control-handoff.svg)
 to the events in their respective captures. Keep each sequence together
 if you replace a screenshot.
+The [profile lifecycle](emulator/profile-life.svg) follows the saved
+key after its template is gone. Check [interface requirements](emulator/profile-interfaces.svg)
+against the applet settings, [PIN and UV](emulator/pin-uv.svg) against
+the sign-in events and [build selection](emulator/builds.svg) against
+the two backend results.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Edit Mermaid diagrams in the chapters that contain them.
 
@@ -107,7 +112,12 @@ before adding it. Keep the text instructions usable without the images.
 | card-origin, otp | Filter by the first CCID GetInfo request and select the last GET RESPONSE. Switch to the OTP HID configuration request after reading all feature reports |
 | input-lease, resume-test, returned | Follow the [two-terminal handoff](../emulator/desktop/handoff.md). Open Actions during the claim and again during the pause. Resume in the desktop and capture the final release |
 | panel, handoff | Start a fresh display key, then pause automation and open Actions |
-| builder, pin-fields, features | Open the profile editor, PIN controls and firmware feature list on a blank profile |
+| builder, features | Open Board & USB and expand Cargo features on a blank profile |
+| pin-fields, pin-preview, pin-ref | [Create pin.toml](../emulator/profiles.md) in the editor. Scroll the PIN list to show both policy choices. Save and preview. Open shared.toml and show the reference name |
+| screen-pins, usb-settings, app-led, strict-up | Use Edit a copy on screen.toml, usb.toml, apps.toml and strict.toml. Show the two masked PINs, FIDO alone, LED and app settings, and strict presence respectively |
+| source-form | Select strict.toml in New key, expand Device version & build and scroll down to Check prerequisites |
+| uv-accepted | Run the local relying party with UV required and pin.toml on a Native button key. After a denial, filter by the successful assertion and show both flags |
+| unlock-display, uv-access, uv-keypad, uv-register, uv-sign-in | On Native with screen.toml, capture the locked screen, first host approval, empty FIDO keypad and save prompt. Deny a sign-in at the keypad, then capture the final hold on retry |
 | library | Stop the saved key and keep a separate export alive |
 | recording, report | Start a recording and open the saved HTML after two reconnects. Select the application step |
 | related, interrupted, recovered | Select Alice and Related snapshots during a fork, then compare the [interrupted and stopped states](../emulator/recovery.md) in a disposable library |
