@@ -173,23 +173,53 @@ open its HID interfaces.
 
 ## Connect to local applications
 
-Choose **one** way to start a temporary key. Keep the desktop and your
-application under your own account.
+Choose [the desktop](#start-a-key-in-the-desktop-app) or
+[the terminal](#start-a-key-in-a-terminal) to start one temporary key.
+Run the emulator and your application under your own account. If USB
+import requires `sudo`, use the terminal option to start the key and
+open its window.
 
-- **Desktop** — Run `rsk-emu`. Click **Check USB client**, then **New key**.
-  Leave **Native** selected. Click **Start key** and wait for **Connected**.
-- **Terminal** — If your account can import USB devices, run
-  `rsk-emu start --name alice`.
-- **Terminal with delegated USB access** — If your administrator has
-  enabled non-interactive sudo for the USB/IP client, run
-  `rsk-emu start --name alice --sudo-usbip`. Use `rsk-emu attach alice`
-  to open the same key in the desktop.
+### Start a key in the desktop app
+
+1. Run `rsk-emu` and click **Check USB client** at the bottom left.
+   **Available** means the emulator found the USB/IP client and controller.
+2. Click **New key**. Keep the name `default` and select **Native**.
+   Leave the checkboxes clear for a temporary button key with manual
+   confirmation.
+
+[![New key on Linux with Native selected, USB client available and Start key at the bottom right.](../../images/emulator/linux-start.png)](../../images/emulator/linux-start.png)
+
+Click **Start key**. Wait for **Connected** next to `default` and
+**USB/IP attached** under its name. If the key stays at **Starting**
+but appears in `usbip port`, [check access to both HID nodes](#fix-hid-access).
+
+[![Connected Native key on Linux. Device summary lists FIDO, CCID and OTP. Session events pairs the GetInfo request in row 8 with the reply in row 9.](../../images/emulator/linux-online.png)](../../images/emulator/linux-online.png)
+
+In this screenshot a [FIDO client](../integrations.md#read-fido-capabilities)
+has already queried the key. In **Session events**, the `#8` in row 9
+links the reply to the `GetInfo` request in row 8. Before a client opens
+the key, you may see only `listening`, `connected` and `ready`.
+
+[Try a browser sign-in](../first-key.md#start-the-sample-site) with the
+key already running. Choose **Actions → Stop** when finished. Closing
+the window leaves the key running.
+
+### Start a key in a terminal
+
+If your account can import USB devices directly, run
+`rsk-emu start --name alice`. If your administrator has enabled
+non-interactive sudo for the USB/IP client, use
+`rsk-emu start --name alice --sudo-usbip` instead.
 
 `--sudo-usbip` runs `sudo -n usbip` for port lookup, attach and detach.
-It cannot prompt for a password. If you have no import permission,
+It cannot prompt for a password. Run `rsk-emu attach alice` to open
+the same key in the desktop. If you have no import permission,
 you can [export the key to another consumer](../external-usb.md#usbip).
 
-Use the name shown in the sidebar if it differs from `alice`.
+### Verify the connection
+
+If you started the key in the desktop, replace `alice` with the name
+in the sidebar (`default` in the screenshots).
 
 ```sh
 rsk-emu status alice

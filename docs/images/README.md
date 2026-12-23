@@ -70,13 +70,14 @@ Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Sequence and state diagrams use Mermaid in the chapters they illustrate.
 
 Use a clean `RSK_EMU_HOME`, an isolated USB host and disposable credentials.
-Capture the real macOS application at 1440 × 900 logical pixels, or
+Capture the running app on the indicated OS at 1440 × 900 logical pixels, or
 1024 × 768 for `narrow`. Export the framebuffer at 1×. Check every
 screenshot for personal paths, physical keys, PINs and account details
 before adding it. Keep the text instructions usable without the images.
 
 | PNG files in `emulator/` | Capture point |
 | --- | --- |
+| linux-start, linux-online | On Linux ARM64 under X11, check the USB client in an empty library. Capture New key, start a temporary Native key named default and [read its FIDO capabilities](../emulator/integrations.md#read-fido-capabilities). Capture the connected workspace with the GetInfo reply selected |
 | mac-start, mac-online | On macOS with MacUSBIP available, check the USB client in an empty library. Start a temporary Native key named default and capture its connected workspace |
 | new, narrow, connected, workspace | Open New key, then start Native with manual presence. Leave a localhost registration pending with another temporary export running |
 | denied, success | Run the [local site](../emulator/first-key.md) in Chrome. Capture the signed-out refusal and the verified retry |
