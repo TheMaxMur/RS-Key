@@ -12,6 +12,12 @@ For an emulator running elsewhere, see [external USB](../external-usb.md).
 2. [Set up USB/IP](#set-up-usbip) once so Linux can import the virtual key.
 3. [Start a key](#connect-to-local-applications) and check that your application can open it.
 
+[![The virtual key connects over USB/IP to the Linux vhci_hcd controller. Applications access FIDO and OTP through hidraw and smart cards through PC/SC.](../../images/emulator/linux-usb.svg)](../../images/emulator/linux-usb.svg)
+
+When you start a key, `rsk-emu` runs `usbip attach` for you. The virtual
+host controller (`vhci_hcd`) presents the key to Linux. A browser uses
+FIDO HID, while a smart card application uses PC/SC.
+
 ## Install a Linux archive
 
 Open [GitHub Releases](https://github.com/TheMaxMur/RS-Key/releases) and look
@@ -94,9 +100,8 @@ and the button and touchscreen firmware. On NixOS use the flake and
 
 ## Set up USB/IP
 
-Linux uses the `usbip` client and the `vhci_hcd` kernel module to connect
-to the emulator on loopback. The emulator serves the device itself.
-You can leave `usbipd` off.
+Install the `usbip` client on the same machine as the application.
+The emulator serves the key on loopback. You can leave `usbipd` off.
 
 The Linux archive also loads `libpcsclite.so.1` at startup, even for
 FIDO. Install the packages for your distribution. The [smart card
