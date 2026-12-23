@@ -99,6 +99,9 @@ the recorded decisions. The [test connections](emulator/raw-routes.svg)
 show where the wrapper bypasses the OS USB driver. The
 [attestation example](emulator/attestation-flow.svg) follows the Ed25519
 row from the button profile on both builds.
+The [USB diagnostic](emulator/diagnose-usb.svg) follows a listening
+owner to the OS that can open the key. [Login evidence](emulator/login-evidence.svg)
+uses the request and response numbers in the live Events captures.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Edit Mermaid diagrams in the chapters that contain them.
 
@@ -165,5 +168,8 @@ each status response onto two lines.
 | watch-login | Run [watch.mjs](../emulator/examples/watch.mjs) with the Native key and a Python FIDO client on macOS. Deny a sign-in, mark the retry and approve it. Keep rows 53–69 together with the [sign-in explanation](../emulator/reference/events.md#read-a-sign-in) |
 | raw-checks | Follow the [socket tests](../emulator/protocol-tests.md#socket-tests) on Native. Keep the command, selected output and verdict for suites 10, 11 and 34 |
 | attestation-rows | Run [check_attestation.py](../emulator/examples/check_attestation.py) with the two build IDs from [self.toml](../emulator/examples/self.toml). Capture the Native GetInfo line and all eleven rows |
+| linux-otp-check | In the Linux ARM64 VM run [key_status.py](../emulator/examples/key_status.py), GetInfo and OTP status with the FIDO-only profile. Compare with a fresh default Native key after reconnect using reader discovery |
+| mac-pcsc-check | On macOS with MacUSBIP run the [reader checks](../emulator/troubleshooting.md#fido-works-but-piv-has-no-reader) on two temporary Native keys, first with default settings and then with --wait-pcsc |
+| windows-reopen | On Windows 11 x64 disconnect and reconnect a Native key started with --wait-pcsc. Keep the failed GetInfo at attachment 1 and both successful probes at attachment 2 |
 | revision-conflict | Give the [profile and command line](../emulator/builds.md) different revisions. Capture the launcher error |
 | pytest-phases | Run the [two-worker test](../emulator/sdk/pytest.md) and append the artifact count and worker names from the local checker |

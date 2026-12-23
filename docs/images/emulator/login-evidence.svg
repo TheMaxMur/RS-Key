@@ -1,0 +1,51 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="481" viewBox="0 0 960 481" role="img" aria-labelledby="title description">
+  <title id="title">One key, two attempts, separate verdicts</title>
+  <desc id="description">A Native button key receives two GetAssertion requests. Request 51 is denied and the site stays signed out. The retry at 66 succeeds with presence and without user verification. The server verifies the signature and signs the user in.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="481" style="fill:#292929;stroke:none"/>
+  <text class="heading" x="155" y="40">Client request</text>
+  <text class="heading" x="479" y="40">Key response</text>
+  <text class="heading" x="803" y="40">Server result</text>
+  <rect class="area" x="14" y="62" width="932" height="166" rx="4"/>
+  <text class="heading" x="480" y="94">First attempt · denied at #56</text>
+  <rect x="32.5" y="123" width="245" height="78" rx="9"/>
+  <text x="155" y="155">GetAssertion</text>
+  <text class="note" x="155" y="182">#51</text>
+  <rect x="338" y="123" width="282" height="78" rx="9"/>
+  <text x="479" y="155">#57 · 27 hex</text>
+  <text class="note" x="479" y="182">Operation denied</text>
+  <rect x="680.5" y="123" width="245" height="78" rx="9"/>
+  <text x="803" y="155">Signed out</text>
+  <text class="note" x="803" y="182">No successful login</text>
+  <path d="M278 162 H338"/>
+  <path d="M620 162 H680"/>
+  <rect class="area" x="14" y="247" width="932" height="166" rx="4"/>
+  <text class="heading" x="480" y="279">Retry · confirmed at #69</text>
+  <rect x="32.5" y="308" width="245" height="78" rx="9"/>
+  <text x="155" y="340">GetAssertion</text>
+  <text class="note" x="155" y="367">#66</text>
+  <rect x="338" y="308" width="282" height="78" rx="9"/>
+  <text x="479" y="340">#70 · 00 hex</text>
+  <text class="note" x="479" y="367">UP true · UV false</text>
+  <rect x="680.5" y="308" width="245" height="78" rx="9"/>
+  <text x="803" y="340">Signed in</text>
+  <text class="note" x="803" y="367">Signature verified</text>
+  <path d="M278 347 H338"/>
+  <path d="M620 347 H680"/>
+  <text class="caption" x="480" y="454">A server that requires user verification must also check UV.</text>
+</svg>
