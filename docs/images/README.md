@@ -64,8 +64,9 @@ the mdBook site.
 Open the [emulator manual](../emulator/overview.md) for the corresponding
 exercises. The SVGs in `emulator/` show the owner, session state,
 engines, USB consumers, build selection, snapshots, retries and CI jobs.
-The [Linux](emulator/linux-usb.svg) and [macOS](emulator/macos-usb.svg)
-installation diagrams follow the same key through each OS's USB stack.
+The [Linux](emulator/linux-usb.svg), [macOS](emulator/macos-usb.svg) and
+[Windows](emulator/windows-usb.svg) installation diagrams follow the same
+key through each OS's USB stack.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Sequence and state diagrams use Mermaid in the chapters they illustrate.
 
@@ -79,6 +80,8 @@ before adding it. Keep the text instructions usable without the images.
 | --- | --- |
 | linux-start, linux-online | On Linux ARM64 under X11, check the USB client in an empty library. Capture New key, start a temporary Native key named default and [read its FIDO capabilities](../emulator/integrations.md#read-fido-capabilities). Capture the connected workspace with the GetInfo reply selected |
 | mac-start, mac-online | On macOS with MacUSBIP available, check the USB client in an empty library. Start a temporary Native key named default and capture its connected workspace |
+| windows-start, windows-online | On Windows 11 x64 with usbip-win2, capture New key with Native selected, then the connected workspace for the temporary default key. Use the egui framebuffer at 1× |
+| windows-device-manager | Open Properties for the virtual USB composite device. Select Details and Hardware Ids. Include the two default IDs without the computer name or other devices |
 | new, narrow, connected, workspace | Open New key, then start Native with manual presence. Leave a localhost registration pending with another temporary export running |
 | denied, success | Run the [local site](../emulator/first-key.md) in Chrome. Capture the signed-out refusal and the verified retry |
 | assertion, info | Select the localhost assertion with masked hex, then filter for GetInfo |
@@ -106,6 +109,7 @@ each status response onto two lines.
 | PNG files in `emulator/` | Output source |
 | --- | --- |
 | mac-usb-report | With the Native key connected, keep its product name, location, manufacturer and USB IDs from `system_profiler SPUSBHostDataType` on macOS 27.3. Omit serial numbers and other devices |
+| windows-reader | With Native on Windows and `--wait-pcsc`, keep GetInfo, Smart Card service status, the matching reader name, PIV SELECT and the remaining device count after stop |
 | linux-port, mac-reader, windows-pnp | [Linux VHCI inventory](../emulator/install/linux.md), [Mac reader and HID checks](../emulator/install/macos.md) and [Windows PnP classes](../emulator/install/windows.md) during import and cleanup |
 | reconnect | Compare [three consecutive states](../emulator/connections.md) of one Native key on macOS |
 | revision-conflict | Give the [profile and command line](../emulator/builds.md) different revisions. Capture the launcher error |

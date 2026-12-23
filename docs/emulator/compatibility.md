@@ -22,7 +22,7 @@ a separate consumer project.
 | Linux ARM64 VM | Native and Picoem, button | Extracted ARM64 archive, guest VHCI, python-fido2, pyscard and hidraw | Export, GetInfo, PIV SELECT and OTP firmware report passed. Reconnect advanced attachment to 2. HID and VHCI attachment disappeared after stop |
 | Linux ARM64 guest | Both engines, button | Linux QEMU with usbredir, virtual xHCI | HID and PC/SC smoke tests passed. The local macOS QEMU lacked the usb-redir model |
 | macOS 27.3 ARM64 | Both engines, button | Isolated USB/IP client, custom attestation profile | 11 registrations and verified assertions per engine |
-| Windows 11 x64 | Native and Picoem, button | usbip-win2, PnP and WinSCard discovery | HID and reader present before and after reconnect. Both owners stopped |
+| Windows 11 x64 | Native and Picoem, button | usbip-win2, python-fido2, WinSCard | [GetInfo and PIV SELECT](#windows-11-x64) before and after reconnect. Both keys stopped |
 | Linux x86-64, Intel macOS | Other combinations | Physical host | No fresh host acceptance in this pass |
 | Windows ARM64 | Cross-build checks only | Signed driver and runtime | Unverified |
 | Ubuntu 24.04.2 on WSL2 x86-64 | Both engines, button | Extracted x86-64 archive, export only | After providing `libpcsclite.so.1` both listeners accepted a step and stopped. No Linux USB import in this run |
@@ -32,15 +32,59 @@ a separate consumer project.
 | Linux ARM64 VM | Picoem, button | Same browser and kernel | The local archive completed registration without a gesture. A [separate button ELF](backends.md#check-a-button-build-before-testing-refusal) waited for input and completed verified login. A direct denial returned `unsupported`. Client cancellation cleared the request and a retry verified the signature |
 | macOS ARM64 | Both engines, button | pytest with two xdist workers | [Setup, test and teardown](sdk/pytest.md#keep-one-trace-per-failed-attempt) each retained one trace per engine. Successful cases retained none under the failure-only policy |
 
-The Windows check copied an x64 executable into a fresh folder over
-SSH on Windows 11 build 26200. The signed driver was already installed. The check
-covered neither the graphical driver installer nor Windows Hello. The Linux VM
-has its own kernel. Its test environment supplies system libraries.
-Neither row certifies a clean desktop install. Linux guests can also
-consume [usbredir](external-usb.md). Windows host USB/IP, Linux VHCI
-and MacUSBIP are separate paths.
+The first Windows check copied an x64 executable to a fresh folder
+on a host with a signed driver. The Linux VM has its own kernel and
+its test environment supplies system libraries. Neither check covers a
+clean desktop install. Linux guests can also consume
+[usbredir](external-usb.md). Windows host USB/IP, Linux VHCI and
+MacUSBIP are separate paths.
 
 For a new result record OS and architecture, executable version,
 `status.build`, board, transport, selected interface and client version.
 Record failures and retries separately. Read [limitations](limits.md)
 before generalizing a passing test.
+
+## Windows 11 x64
+
+We built the emulator from `57f7b007` with the x64 MSVC target and a
+local Cargo dependency cache. A plain release build ran Native. A second
+build included previously prepared firmware images and a boot ROM.
+With usbip-win2 0.9.8.1 already installed, an administrator session over
+SSH on build 26200 saw FIDO and OTP HID on both backends. GetInfo worked
+before and after reconnect. With `--wait-pcsc`, both backends also
+returned `9000` for PIV SELECT on both attachments. The matching
+Plug and Play entries disappeared after each stop.
+
+In a separate desktop session without administrator rights we used a
+fresh temporary directory after an access error with the existing one.
+Native timed out at the default 90 seconds and again with 165 seconds.
+With [a 360-second limit](install/windows.md#slow-usb-discovery) the
+CLI started a key in about 189 seconds. We opened it with `rsk-emu attach`
+and saw the connected workspace. The stop command reported `key did not
+stop` after 30 seconds. A later check found no running key, no imported
+port and no matching Plug and Play entries.
+
+A separate GUI build saved the egui framebuffer for the screenshots.
+We did not verify a mouse-only launch from start to finish. Edge loaded
+the local site in a temporary profile. The driver installer and a browser
+sign-in through Windows Security remain untested in this pass.
+
+## WSL2 export
+
+Ubuntu 24.04.2 on WSL2 used kernel `6.6.87.2-microsoft-standard-WSL2`.
+On that installation, `usbip` was missing from PATH and no VHCI
+controller was active. The Linux x86-64 archive first failed to load
+`libpcsclite.so.1`. After supplying the library we ran the following
+in the distribution, then repeated it with `--backend picoem`.
+
+```sh
+./rsk-emu start --backend native --name trial --export-only
+./rsk-emu status trial
+./rsk-emu step trial
+./rsk-emu stop trial
+```
+
+Both backends reported `listening=true`, `host=false`, `usb=false` and
+`ready=false`. A successful step confirmed the control connection.
+Neither OS imported these exports. For a Windows application, follow
+[Install on Windows](install/windows.md).
