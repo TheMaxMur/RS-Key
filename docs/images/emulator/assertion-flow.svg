@@ -1,0 +1,68 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="782" viewBox="0 0 960 782" role="img" aria-labelledby="title description">
+  <title id="title">One GetAssertion through the Native USB bridge</title>
+  <desc id="description">Time runs down the page. A browser requests an assertion. The control client sees event 75, reads a prompt and sends a touch. The worker signs and the owner returns the USB reply. Event 79 links to request 75. Only the site can confirm that sign-in succeeded.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+      .mask { fill: #333; stroke: none; }
+      .guide { stroke: #777; stroke-dasharray: 6 6; marker-end: none; }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="782" style="fill:#292929;stroke:none"/>
+  <rect class="area" x="16" y="16" width="928" height="750" rx="4"/>
+  <rect x="36" y="36" width="198" height="74" rx="9"/>
+  <text x="135" y="67">Browser + OS</text>
+  <text class="note" x="135" y="93">USB/IP</text>
+  <path class="guide" d="M135 112V738"/>
+  <rect x="266" y="36" width="198" height="74" rx="9"/>
+  <text x="365" y="67">Owner</text>
+  <text class="note" x="365" y="93">USB bridge</text>
+  <path class="guide" d="M365 112V738"/>
+  <rect x="496" y="36" width="198" height="74" rx="9"/>
+  <text x="595" y="67">Native worker</text>
+  <text class="note" x="595" y="93">FIDO applet</text>
+  <path class="guide" d="M595 112V738"/>
+  <rect x="726" y="36" width="198" height="74" rx="9"/>
+  <text x="825" y="67">Control client</text>
+  <text class="note" x="825" y="93">Desktop or SDK</text>
+  <path class="guide" d="M825 112V738"/>
+  <!-- An application request and the corresponding input arrive on separate connections. -->
+  <path d="M825 163H365"/>
+  <rect class="mask" x="582" y="132" width="26" height="28" rx="0"/>
+  <text class="caption" x="595" y="153">Read status and save the event cursor</text>
+  <path d="M135 219H365"/>
+  <text class="caption" x="250" y="209">GetAssertion</text>
+  <path d="M365 275H595"/>
+  <text class="caption" x="480" y="265">USB transfers</text>
+  <path d="M595 331H365"/>
+  <text class="caption" x="480" y="321">Presence required</text>
+  <path d="M825 387H365"/>
+  <rect class="mask" x="582" y="356" width="26" height="28" rx="0"/>
+  <text class="caption" x="595" y="377">Poll events and read the prompt</text>
+  <path d="M365 443H825"/>
+  <rect class="mask" x="582" y="412" width="26" height="28" rx="0"/>
+  <text class="caption" x="595" y="433">Request #75 and a separate prompt token</text>
+  <path d="M825 499H365"/>
+  <rect class="mask" x="582" y="468" width="26" height="28" rx="0"/>
+  <text class="caption" x="595" y="489">Touch with the prompt token</text>
+  <path d="M365 555H595"/>
+  <text class="caption" x="480" y="545">Button input</text>
+  <path d="M595 611H365"/>
+  <text class="caption" x="480" y="601">Signed assertion</text>
+  <path d="M365 667H135"/>
+  <text class="caption" x="250" y="657">USB reply</text>
+  <path d="M365 723H825"/>
+  <rect class="mask" x="582" y="692" width="26" height="28" rx="0"/>
+  <text class="caption" x="595" y="713">Next poll returns #79 with request_seq = 75</text>
+</svg>

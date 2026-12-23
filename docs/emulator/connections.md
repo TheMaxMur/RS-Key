@@ -1,85 +1,139 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
 
-# Read the connection state
+# Can my application open the key?
 
-Run `rsk-emu status alice` twice, once after launch and once after your
-client opens the device. Check the fields separately.
+<a id="read-the-connection-state"></a>Run `rsk-emu status alice` with the name of your running key. Look at
+**host** first. It tells you where to check for a device.
 
-| Field | What you can infer |
-| --- | --- |
-| `process` | The device process is present. Check `fault` as well |
-| `listening` | A USB endpoint is available to an importer |
-| `usb` | A USB consumer has attached. It might be external |
-| `host` | The emulator is managing local host attachment |
-| `interfaces` | Which of `hid`, `reader` and `otp_hid` are configured |
-| `ready` | Owner readiness for this mode. Check the particular interface you need |
-| `hid`, `otp_hid` | Local FIDO and OTP handles respectively. They can differ even with one USB identity |
-| `reader` | Current local PC/SC name. This may arrive later than HID |
+- **`host: true`** means the owner manages the local USB/IP connection.
+  Wait for `ready` and read the path your application needs.
+- **`host: false`** means you manage the import. Wait for `usb` and
+  find the device in the [importing OS](external-usb.md). In this mode
+  `ready` stays false, even during a successful sign-in.
 
-An export can be listening while `usb` is false. Once a guest imports
-it, `usb` can be true with no local HID or reader. Query the guest for
-those. A CCID-only key can work with `hid` null.
+[![Local attachment goes from disconnected to connected and sets ready. Manual import goes from exported to external and leaves ready false. Both increment attachment on each import.](../images/emulator/connection-states.svg)](../images/emulator/connection-states.svg)
 
-```mermaid
-stateDiagram-v2
-    [*] --> Stopped: create
-    Stopped --> Starting: start / new session
-    Starting --> Listening: USB endpoint opens
-    Listening --> Imported: consumer attaches
-    Imported --> Ready: requested paths appear
-    Ready --> Listening: disconnect / discard prompt
-    Ready --> Starting: restart / same owner
-    Ready --> Stopped: stop
-    Imported --> Interrupted: owner lost
-    Ready --> Interrupted: owner lost
-    Interrupted --> Starting: inspect then start
+The connection can outlast a change in `state`. For example, the
+label changes from `connected` to `waiting` while
+the button prompt is open. The key is still attached. Read `usb` to
+check the link and [`rsk-emu prompt alice`](desktop/input.md) to see
+what you can do. Older builds can omit the `state` label. The flags
+in the diagram work without it.
+
+## Read the status in order
+
+| Check | What it tells you | If the check fails |
+| --- | --- | --- |
+| `process` is true and `fault` is false | The session is running with no reported backend failure. | Run `rsk-emu list`. If the owner disappeared, [inspect the interrupted session](recovery.md). |
+| `listening` is true | The USB endpoint has opened. It can stay open across detachments. | Check startup, the selected [image](backends.md) and any [screen prompt](desktop/input.md#touchscreen). |
+| `usb` is true | A consumer has attached. | For a managed key check the local USB/IP client. For an export check the external importer. |
+| `ready` is true on a managed key | The owner has discovered the local interfaces it was asked to watch. | Check `interfaces` and the corresponding OS drivers. |
+| The application can open the interface | Your process can use the current OS handle or reader name. | Reopen the current path, check permissions and close clients that still hold the device. |
+
+In `rsk-emu doctor`, `host` answers a different question. It checks
+whether the local USB/IP tools are available. An application can
+still lack permission to open HID. Check the setup for [Linux](install/linux.md),
+[macOS](install/macos.md) or [Windows](install/windows.md).
+
+## Why is my reader null?
+
+A default local launch can return these fields together.
+
+```json
+{
+  "build": { "interfaces": ["fido", "ccid", "otp"] },
+  "interfaces": ["hid", "otp_hid"],
+  "ready": true,
+  "reader": null
+}
 ```
 
-**Disconnect** keeps the key and its persistent state. **Connect** imports
-it again. **Restart** power cycles the device. A USB bus reset belongs to
-the controller and can leave the worker alive. **Stop** ends the owner.
-A temporary key without a store loses its data at stop.
+`build.interfaces` describes the USB configuration. The top-level
+`interfaces` lists the local paths the owner watches. Here the key
+exposes CCID, but the owner only looked up the two HID interfaces.
+Polling the same session for `reader` will keep returning `null`.
+For PC/SC, launch with `--wait-pcsc`. This waits for the reader when
+connecting and again on reconnect.
 
-Compare `session`, `attachment` and `request` before acting. A new
-owner changes the session. A new attachment invalidates paths and held
-input. Each prompt gets its own request token. On any change discard
-old input and [read the new prompt](reference/events.md).
+| Configuration | Local fields to read after attachment |
+| --- | --- |
+| Default | `hid` for FIDO and `otp_hid` for OTP. Each has its own path. |
+| Default with `--wait-pcsc` | Both HID paths and `reader` for PC/SC. |
+| [FIDO only](reference/profile.md) | `hid`. A profile without CCID cannot use `--wait-pcsc`. |
+| CCID only | `reader`. The owner waits for it automatically. Both HID fields are null. |
+| `--export-only` or `--usbredir` | `interfaces` is empty and all three local fields are null. Inspect the consumer's OS. |
+
+The same rule applies across platforms. A FIDO path might be
+`/dev/hidraw1` on Linux, an IORegistry entry ID on macOS or a Windows
+device path. Use the actual value from status. The [interface examples](integrations.md)
+open the selected device and check its reply.
 
 ## Compare a local detach and reconnect
 
-Start a button key with `rsk-emu start --name trial --wait-pcsc`. Read
-`rsk-emu status trial` before and after each of `rsk-emu disconnect trial`
-and `rsk-emu connect trial`. These selected fields came from the same
-owner on macOS.
+Use a free name on a machine with PC/SC configured. For a HID-only
+exercise omit `--wait-pcsc` and skip the reader check. On Linux, keep
+[`--sudo-usbip`](install/linux.md#start-a-key-in-a-terminal) on the start
+command if your setup requires it.
 
-| Phase | listening | usb | ready | attachment | hid |
+```sh
+rsk-emu start --name trial --wait-pcsc
+rsk-emu status trial
+```
+
+Save `session`, `attachment` and `seq`. Close any application handles,
+then unplug the virtual device. The owner should still answer.
+
+```sh
+rsk-emu disconnect trial
+rsk-emu status trial
+```
+
+Plug it back in, then read the new paths before reopening them.
+
+```sh
+rsk-emu connect trial
+rsk-emu status trial
+```
+
+These are three samples from one macOS session. The PC/SC reader
+returned under the same name. The FIDO identifier changed.
+
+| Phase | `listening` | `usb` | `ready` | `attachment` | `hid` |
 | --- | --- | --- | --- | --- | --- |
 | First import | true | true | true | 1 | `4295640077` |
 | Disconnected | true | false | false | 1 | null |
 | Reattached | true | true | true | 2 | `4295640117` |
 
-[![One owner remains listening during a disconnect and returns with attachment 2](../images/emulator/reconnect.png)](../images/emulator/reconnect.png)
+[![Three status samples from the same macOS owner, with attachment increasing from 1 to 2 on reconnect.](../images/emulator/reconnect.png)](../images/emulator/reconnect.png)
 
-Read each pair of lines as one status sample. During the gap you
-can still ask the owner for events. The application has no HID device
-to open. Waiting for `listening` alone would let a test race ahead
-while the key was unplugged.
+For an automated check require the same `session`, a larger `attachment`
+and a fresh response from the application. Use [events after the saved
+sequence](reference/events.md#subscribe-before-triggering-the-application)
+to see the disconnect even if the device has already returned. Release
+old handles and discard any pending input when the attachment changes.
+A new owner can also report attachment 1.
 
-A reconnect test can check the transition without a fixed sleep.
+## Disconnect, reset, restart or stop?
 
-1. Save `session`, `attachment` and the current event cursor `seq`.
-2. Disconnect. Wait for `usb` to become false and release application handles.
-3. Reconnect. Require the same session and a later attachment. Wait for
-   the particular interface the next step opens.
-4. Send a fresh application request. Throw away any prompt token saved
-   before step 2.
+| Action | What changes |
+| --- | --- |
+| `disconnect`, then `connect` | The worker stays alive. Expect `disconnected`, then `connected` and a local `ready` event. The old prompt is cancelled. |
+| USB bus reset | The controller can reset the bus and cancel transfers while the device stays powered. A QEMU reset reaches the device through usbredir. A bus reset alone does not establish a new session or attachment. |
+| `restart` on a connected local key | The owner records `power-cycle`, replaces the worker and opens the store again. Look for `listening` and a fresh attachment in the same session. The export port can change. |
+| `stop` | The owner releases the key. A temporary store is discarded. A [saved key](library.md) retains its changes for the next start. |
 
-A new session means another owner took over. Stop this test and inspect
-[the interruption](recovery.md). Comparing attachment numbers across
-owners cannot prove the original key reconnected.
+Try the last two operations with the same key. On macOS, both
+[Native and Picoem](backends.md) reached attachment 3 after this
+restart. [GetInfo and PIV SELECT](integrations.md) worked again.
 
-The PC/SC name was the same after reconnect. The HID identifier changed.
-Close old handles, read status again and reopen the device. Stop with
-`rsk-emu stop trial`. Compare [a guest connection](external-usb.md)
-where the interface names belong to a different OS.
+```sh
+rsk-emu restart trial
+rsk-emu status trial
+rsk-emu stop trial
+```
+
+An unexpected `usb-lost` means the owner detected a problem with the
+managed connection. Inspect the importer and current status before
+reconnecting. If the owner is gone, follow [recovery](recovery.md).
+For a key in a VM, [disconnect from the consumer](external-usb.md).

@@ -72,8 +72,14 @@ The [source build diagram](emulator/compile.svg) maps the inputs in
 The [two-terminal diagram](emulator/test-process.svg) follows
 [an existing test](../emulator/existing-tests.md) through the host USB
 stack and shows where the user answers a request.
+The [owner map](emulator/owner.svg) shows the process boundaries.
+Follow [one assertion](emulator/assertion-flow.svg) through the Native
+bridge and [compare the two workers](emulator/engines.svg). The
+[session diagram](emulator/session.svg) separates state from build inputs.
+The [connection states](emulator/connection-states.svg) explain which
+OS owns the handles on each [route into a VM](emulator/usb.svg).
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
-Sequence and state diagrams use Mermaid in the chapters they illustrate.
+Edit Mermaid diagrams in the chapters that contain them.
 
 Use a clean `RSK_EMU_HOME`, an isolated USB host and disposable credentials.
 Capture the running app on the indicated OS at 1440 × 900 logical pixels, or

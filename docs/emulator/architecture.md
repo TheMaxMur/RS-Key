@@ -3,189 +3,141 @@
 
 # What runs where
 
-Read the diagram from both ends. At the top, the desktop, CLI and
-[SDKs](sdk.md) control the key. At the bottom, your application opens
-the key through its operating system. For example, a test can press
-the button from Python while the browser gets the reply over USB.
+Your browser and the emulator window can both be talking to the same
+key. They use different connections. Close the window while the browser
+is waiting for a touch and you can still answer from a terminal.
 
-[![Control clients share one owner. It manages input, events and storage and starts a Native or Picoem worker. USB/IP connects the key to a host. A VM can use usbredir.](../images/emulator/owner.svg)](../images/emulator/owner.svg)
+- **From the top**, follow a button press. The desktop, CLI or SDK
+  asks the owner of the running key to deliver input to its worker.
+- **From the bottom**, follow a sign-in. The browser asks its operating
+  system for a security key. The OS sends USB transfers and returns the
+  reply to the browser. The browser never opens the Control API.
+
+[![Control clients reach one instance owner. Its worker runs Native or Picoem. The USB listener belongs to the owner for Native and to the worker for Picoem. An application can use the key locally or in a VM.](../images/emulator/owner.svg)](../images/emulator/owner.svg)
 
 [Open the full diagram](../images/emulator/owner.svg) ·
-[Workstation overview](../images/emulator.svg)
+[See a single workstation](../images/emulator.svg)
 
 ## One owner per running key
 
-The top row shows how clients reach a **running** key. To launch one,
-the desktop and SDKs use `rsk-emu`. Once it starts, a client with access
-to its socket or pipe can read status through the [Control API](api.md).
+`rsk-emu start` launches a background **owner** (`rsk-emu serve`).
+The desktop and [SDKs](sdk.md) can launch one too. The owner locks the
+store, starts a **worker** and keeps a local control endpoint for that
+key. Two keys running side by side have separate owners, sessions and
+USB exports. Opening a second view of a running key adds a client.
 
-The **owner** (`rsk-emu serve`) holds the device lock, starts the worker
-and manages the local USB attachment. It answers status requests, keeps
-a short event history and writes [recordings](recordings.md) when enabled.
-You can close the desktop, check status from a terminal and reopen the
-window without rebooting a key you started there.
+The worker executes one [backend](backends.md). The owner starts it
+with the internal `raw` command. Private pipes carry commands, button
+input, screen data and events. With Native they also carry USB transfers.
+Restarting the device replaces the worker and reopens its state under
+the same owner.
 
-The **worker** executes [one backend](backends.md). The owner starts it
-with the internal `raw` command and talks to it over private pipes.
-A restart replaces the worker. The owner keeps its session and the new
-worker opens the same store.
+### What survives when a client exits
 
-On the **left**, the [Inspector](desktop/events.md) shows live exchanges.
-A [recording](recordings.md) keeps a timeline you can compare with another
-run. The [device library](library.md) holds the keys and snapshots you
-can use to [repeat the test](reproduction.md).
-
-On the **right**, a [profile](profiles.md) can set the initial device state
-and request Cargo features. A [source build](builds.md) puts a Native
-worker or firmware ELF in the cache. You can also start with the bundled
-build or supply your own combined ELF for Picoem. The installed launcher
-stays the same.
+| How you opened the key | What happens when you leave |
+| --- | --- |
+| Desktop or `rsk-emu start` | The key keeps running. Use **Stop** or `rsk-emu stop NAME` to end the session. |
+| `rsk-emu serve` | The terminal runs the owner in the foreground. Stop the key before closing that terminal. |
+| `attach`, `status` or an SDK attached to a running key | Closing this client leaves the original owner in charge. |
+| A key launched for an SDK test | The test controls its lifetime. Close the launching context even when an assertion fails. |
 
 ## How the application reaches the key
 
-The local USB/IP client imports the device from a port on `127.0.0.1`.
-Linux uses its virtual host controller (`vhci_hcd`), macOS uses MacUSBIP
-and Windows uses usbip-win2. Once the OS enumerates the key, each
-application opens the interface it needs.
+By default the owner asks the local USB/IP client to import the key
+from a loopback port. The OS enumerates one USB device. Several drivers
+can bind to different interfaces on that device.
 
-| Application | Path through the OS | What reaches the key |
+| Application | Interface on the application's OS | Example exchange |
 | --- | --- | --- |
-| Browser or FIDO client | System authenticator service or FIDO HID | CTAPHID messages such as a CBOR `GetAssertion` |
-| Smart card tool | PC/SC service and CCID driver | APDUs for the selected applet, such as PIV or OpenPGP |
-| OTP configuration tool | OTP HID interface | HID feature reports |
+| Browser or FIDO library | System authenticator service or FIDO HID | CTAPHID carries a CBOR `GetAssertion` command and the signed assertion. |
+| Smart card tool | PC/SC and a CCID driver | An APDU selects the PIV applet. The status word `9000` means selection succeeded. |
+| OTP configuration tool | OTP HID | The client reads a feature report containing firmware information. |
 
-A [profile](profiles.md) can limit the interfaces. A working browser sign-in
-tells you the FIDO path works. Check `reader` separately for PC/SC.
-
-**Native.** The owner accepts the USB/IP connection. Its bridge sends USB
-transfers to the worker over private IPC v1. The Rust applets run there
-with host implementations of board services. The worker completes the
-transfers and the bridge returns them to the importer. Each transfer
-belongs to one attachment, so a late reply cannot reach a new connection.
-
-**Picoem.** The worker accepts the USB/IP connection itself. It boots the
-RP2350 model from ROM and runs the combined firmware ELF. The firmware
-handles USB through the modeled controller. The owner still receives
-events and forwards button presses and screen input.
-
-At the bottom of the diagram, follow **USB/IP** for a local application
-or **usbredir** for a [QEMU guest](external-usb.md). For a USB/IP importer
-you manage yourself, `--export-only` leaves the loopback port available.
-With `--usbredir` on Unix, QEMU connects to a Unix socket and presents the
-key to the guest's USB controller. The application and drivers then run in
-the guest. The owner, worker and controls stay on the host.
+The default path keeps your project on the workstation. If the application
+already runs in a VM, you can [give the VM the USB connection](external-usb.md).
+The guest then supplies the drivers. You can still press the button and
+inspect events on the emulator host.
 
 ## Follow one sign-in across both paths
 
-In [this capture](../images/emulator/assertion.png), the browser asked a
-Native button key for an assertion in event **75**. The response was event **79**.
-The intervening rows describe input. The arrows below group USB transfers
-into messages and show how a control client can follow that exchange.
+Open [the captured exchange](../images/emulator/assertion.png). The
+browser requested an assertion for `localhost` in event **#75**. The
+key replied in **#79**. The rows between them describe the user input.
+Here is the same exchange grouped into messages for a Native button key.
+Time runs down the page.
 
-```mermaid
-sequenceDiagram
-    participant App as Browser + OS
-    participant O as Owner
-    participant W as Native worker
-    participant C as Desktop or SDK
-    C->>O: Read status before sign-in
-    O-->>C: Session, attachment, last seq
-    App->>O: GetAssertion via USB/IP
-    O->>W: Forward USB transfers
-    W-->>O: Waiting for presence
-    C->>O: Poll events and read prompt
-    O-->>C: Event 75 and prompt token
-    C->>O: Touch with prompt token
-    O->>W: Apply input
-    W-->>O: Signed assertion
-    O-->>App: USB reply
-    C->>O: Read new events
-    O-->>C: Response 79, request_seq 75
-```
+[![The browser sends GetAssertion through USB. A second client reads the prompt and approves it. The signed assertion returns over USB. Response 79 links to request 75.](../images/emulator/assertion-flow.svg)](../images/emulator/assertion-flow.svg)
 
-The client polls the owner's [Control API](api.md) over a Unix socket or
-Windows named pipe. Each call uses a fresh connection. USB keeps flowing
-while the client reads events. A successful `touch` means the owner accepted
-input. Check the **USB response** for the key's result and the **site** for
-the outcome of signature and flag verification.
+The control client opens a fresh connection for each [API call](api.md).
+On Unix it uses a domain socket. On Windows the control file names a
+local pipe. Clients can read events concurrently while one holds an
+[input lease](desktop/handoff.md).
 
-| Question | Field to use |
+| Question | What to check in this example |
 | --- | --- |
-| Am I still talking to this run of the key? | `session` changes with the owner. `attachment` changes when USB reconnects |
-| Which reply belongs to this command? | In the same session, match `usb-response.request_seq` to the `seq` of `usb-request`. Here both are 75 |
-| What can I press now? | Read `prompt` and send its opaque `request` token with the action. That token is separate from event 75 |
-| Can another client answer? | Observers can read concurrently. A lease reserves input. [Hand off control](desktop/handoff.md) if another client holds it |
+| Which command got the reply? | In the same `session`, response #79 has `request_seq` equal to the `seq` of the request, 75. |
+| Which action can I take? | Read `prompt`. Use the opaque `request` token and an action it offers. The number 75 identifies a log entry. |
+| Did the key accept the input? | Check the input event. Discard the prompt if the session or USB `attachment` changes. |
+| Did sign-in succeed? | Check the [decoded USB response](desktop/exchanges.md) for the key's answer. The site still has to verify the assertion and establish the session. |
 
-The owner keeps 128 recent events and returns up to 32 at a time. If you
-see `gap`, read fresh status and the current prompt. A missing row leaves
-the outcome unknown. [Inspect the decoded exchange and hex](desktop/events.md)
-or [resume polling](reference/events.md).
+The owner retains 128 recent events and returns at most 32 per call.
+If a [poll](reference/events.md) reports `gap`, refresh status and read
+the prompt again. You may have missed the reply. A [recording](recordings.md)
+started before the exchange can help reconstruct its timing.
 
 ## Check the boundary without a USB driver
 
-Run these commands in a terminal with an unused name. The first command
-returns while the owner and worker keep running.
+Use a free name. Leave the USB export unclaimed for this exercise.
 
 ```sh
-rsk-emu start --name arch-demo --export-only --backend native
-rsk-emu status arch-demo
-rsk-emu step arch-demo
-rsk-emu status arch-demo
-rsk-emu stop arch-demo
+rsk-emu start --name trial --export-only
+rsk-emu status trial
+rsk-emu step trial
+rsk-emu status trial
+rsk-emu stop trial
 ```
 
-Compare the two status replies. The `session` stays the same and `seq`
-advances past the first reading. With no importer, `process` and `listening`
-are true, `usb` and `ready` are false. You just sent a marker through the
-control path without connecting a USB device. Repeat with `--backend picoem`
-to check the same boundary. For a local application, [attach the key](first-key.md)
-and [check its interface](connections.md).
+Compare the two status replies. The `step` marker advances `seq` in
+the same `session`. Both replies show `process` and `listening` true,
+`usb` and `ready` false. The owner accepted a control command while the
+OS had no USB device to offer your application. For an application test,
+[start with local attachment](first-key.md) and [check the interface](connections.md).
 
 ## Where the state comes from
 
-[![A new profile initializes state, a saved key reopens it and a snapshot supplies a copy. The running key can produce a new snapshot or a recording.](../images/emulator/session.svg)](../images/emulator/session.svg)
+At launch you choose two things. The **store** determines which
+credentials and settings the key already has. The **build** determines
+which code reads them. A [profile](profiles.md) can initialize a fresh
+store and request Cargo features for a [source build](builds.md).
+Editing that profile later leaves saved credentials alone.
 
-A [profile](profiles.md) sets up a fresh key. Editing that file later
-leaves existing registrations and PINs alone. When you reopen a
-[saved key](library.md), the owner checks the [selected build](builds.md)
-against the store. It holds the lock for the session. A second owner cannot
-open the same store under another name.
+[![Fresh state, a saved store or a copy of a snapshot meets a compatible build. Device writes go to the opened store. A recording saves events separately.](../images/emulator/session.svg)](../images/emulator/session.svg)
 
-Suppose you registered `alice` on the local site and saved a
-[snapshot](snapshots.md) named `enrolled`. Choose where the next registration
-will be stored.
+Suppose you registered a [saved key](library.md) named `alice` and took
+a [snapshot](snapshots.md) named `enrolled`. Choose where the next
+registration should go.
 
-| Command | Where changes go |
+| Command | Where the change goes |
 | --- | --- |
-| `rsk-emu start alice` | Back to Alice's store. They survive stop |
-| `rsk-emu start --snapshot enrolled --name trial` | Into a temporary copy. Stop discards it and leaves both Alice and `enrolled` untouched |
+| `rsk-emu start alice` | Into Alice's original store. Stop and start again to reuse the new registration. |
+| `rsk-emu start --snapshot enrolled --name trial` | Into a temporary copy. Stopping `trial` leaves both Alice and `enrolled` as they were. |
+| `rsk-emu create spare --snapshot enrolled` followed by `rsk-emu start spare` | Into a separate saved key. The original snapshot stays available for another trial. |
 
-The site keeps its own account and credential records. A snapshot only
-captures the device side. Keep snapshots private because they contain
-credentials. A [recording](recordings.md) can tell you which exchange
-failed, but it cannot restore a registration.
-
-## What survives when a client exits
-
-| How you started or opened the key | Who stops it |
-| --- | --- |
-| Desktop or `rsk-emu start` | The background owner runs until **Stop** or `rsk-emu stop NAME` |
-| `rsk-emu serve` | The foreground process supervises the key. Stop the key or terminate that process normally |
-| `attach`, `status` or an SDK attached to an existing key | The original owner. Closing an observer leaves the key available |
-| SDK session that launches a key | The launching context. Use a context manager or `finally` |
-
-If USB disappears, first check whether `status` still answers. A lost
-importer can leave the owner alive. If the owner exited unexpectedly,
-[inspect the interrupted session](recovery.md) before starting another copy.
+These copies share credentials and USB identity. Attach one at a time
+and keep the stores and snapshots private. The site has its own account
+database. To [repeat a failure](reproduction.md), restore the site and
+the device separately. A report can show the failed step but cannot
+restore the registration.
 
 ## Find the implementation
 
-Start in `tools/emu/src/`. To trace a missing response, follow a transfer
-in the first two rows, then check whether the owner recorded it.
+Start in `tools/emu/src/`. If the owner no longer answers, check for
+[an interrupted session](recovery.md) before opening another copy.
 
 | Boundary | Source files |
 | --- | --- |
-| Worker launch and choice of USB listener | `app/engine.rs` |
-| USB submission, cancellation and completion | `usb_port.rs`, plus `app/bridge.rs` and `native_bus.rs` for Native |
-| Local API, event numbers and response pairing | `app/ipc.rs` and `app/control.rs` |
-| Device lock, snapshot checks and report output | `app/store.rs` and `app/report.rs` |
+| Owner lifetime, input, event numbers and response pairing | `app/control.rs` and `app/ipc.rs` |
+| Build selection, worker launch and choice of USB listener | `app/profile.rs` and `app/engine.rs` |
+| USB transfers, cancellation and completion | `usb_port.rs`, plus `app/bridge.rs` and `native_bus.rs` for Native |
+| Local import and discovery of OS interfaces | `app/host.rs` and `app/host/` |
+| Store lock, snapshots and reports | `app/store.rs`, `app/library.rs` and `app/report.rs` |
