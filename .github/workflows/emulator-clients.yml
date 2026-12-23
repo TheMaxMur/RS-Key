@@ -110,14 +110,17 @@ jobs:
           nix build .#rsk-emu -o "$RUNNER_TEMP/launcher"
           export PATH="$RUNNER_TEMP/launcher/bin:$PATH"
           for backend in native picoem; do
-            rsk-emu serve --backend "$backend" --export-only --name ci &
+            ready="$RUNNER_TEMP/$backend.ready"
+            rsk-emu serve --backend "$backend" --export-only --name ci > "$ready" &
             pid=$!
             trap 'kill "$pid"' EXIT
             for _ in {1..60}; do
-              if rsk-emu status --name ci > status.json; then break; fi
+              if [[ -s "$ready" ]]; then break; fi
               kill -0 "$pid"
               sleep 1
             done
+            test -s "$ready"
+            rsk-emu status --name ci > status.json
             jq -e --arg b "$backend" '.listening and .backend == $b and .host == false' status.json
             kill "$pid"
             wait "$pid"
