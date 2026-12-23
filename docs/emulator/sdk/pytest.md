@@ -3,176 +3,206 @@
 
 # pytest
 
-In a virtual environment at the checkout root install the optional extra
-with `python -m pip install './tools/rs-key-sdk/python[pytest]'`.
-From the consuming project run `python -m pytest --help` and look for
-`--rskey-backend`. If plugin autoload is disabled, explicitly load
-`-p rs_key.integrations.pytest` once.
+Use the `rskey` fixture to give each test a [Device](python-api.md#device).
+pytest starts a temporary key before the test and closes it afterwards.
+A fixture in your project can request `rskey` and pass just the HID path
+to an existing client. The client can be written in any language.
 
-Save this as `test_key.py`. The fixture starts the owner before the test
-and closes it afterwards. A project fixture can depend on `rskey` and
-pass its current HID path to your existing client.
+## Install the plugin
+
+Activate your project's [virtual environment](python.md#install-in-your-project).
+From the RS-Key checkout root run the following command.
+
+```sh
+python -m pip install './tools/rs-key-sdk/python[pytest]'
+```
+
+If you installed the wheel instead, install `pytest` in that environment.
+Return to your project, run `python -m pytest --help` and look for
+`--rskey-backend`. If plugin autoload is disabled, add
+`-p rs_key.integrations.pytest` once to your pytest invocation.
+An unknown option means the plugin has not loaded. Check the Python
+environment before debugging USB.
+
+The multi-line commands below use Bash. In PowerShell, join the lines
+and remove the trailing backslashes.
+
+## Start with an event
+
+Save [key_checks.py](../examples/key_checks.py) in a new directory.
+Run just the first test by its node ID. You can do this without a USB
+driver. The `with` block subscribes before the marker is sent. Comparing
+sequence numbers rules out a different step on the same connection.
 
 ```python
-def test_virtual_key(rskey):
-    with rskey.expect_event("step", timeout=5) as event:
-        marker = rskey.step()
-    assert event.value.seq == marker
-    assert rskey.status().listening
+{{#include ../examples/key_checks.py:13:17}}
 ```
 
 ```sh
-python -m pytest -q test_key.py --rskey-backend both --rskey-export-only --rskey-trace on --rskey-artifacts artifacts
+python -m pytest -q key_checks.py::test_marker --rskey-export-only \
+  --rskey-backend both --rskey-trace on \
+  --rskey-artifacts markers --junitxml=markers.xml
 ```
 
-Expect two passes. This tests the SDK and the exporter. For a USB
-application remove `--rskey-export-only` and wait for its interface.
+Expect `2 passed`. Use `-v` to see `test_marker[native]` and
+`test_marker[picoem]` separately. `markers.xml` contains the test results.
+The two session directories under `markers/main/1/` contain the device
+recordings. Use [the pair check](../ci/reports.md#find-the-matching-trace)
+to match them.
+
+## Test a USB client
+
+Save [check_key.py](../examples/check_key.py) beside `key_checks.py`.
+On a dedicated host with local USB working, install the client's dependency
+and run the second test. Automatic presence accepts requests from other
+applications too. Keep this worker isolated.
+
+```sh
+python -m pip install 'fido2>=2,<3'
+python -m pytest -q -s key_checks.py::test_login --rskey-auto \
+  --rskey-backend both --rskey-trace on \
+  --rskey-artifacts usb --junitxml=usb.xml
+```
+
+Here is the second half of `key_checks.py`. Replace the command in
+`subprocess.run` with the one your project uses. Keep `check=True` so a
+nonzero exit fails the test.
+
+```python
+{{#include ../examples/key_checks.py:6:10}}
+
+{{#include ../examples/key_checks.py:20:}}
+```
+
+The dependency on `rskey` is indirect. The plugin still parametrizes the
+test for both engines. The client registers a credential, checks the relying
+party hash and user presence, then verifies an assertion with that credential's
+public key. Expect `Signature verified` twice. `-s` lets the client print
+those lines. Keep captured output private if your client prints input values.
+
+A timeout in `hid_path` points to [local attachment](../integrations.md).
+A `CalledProcessError` means the client ran and returned an error. Read
+its output and the matching [USB exchange](../reference/events.md#read-a-sign-in)
+before repeating the operation.
 
 ## Fixture options
 
 | Options | Effect |
 | --- | --- |
-| `--rskey-backend native\|picoem\|both` | Native by default. Both parametrizes each test twice |
-| `--rskey-timeout N` | Startup budget in seconds, default 420 |
-| `--rskey-profile FILE`, `--rskey-secrets FILE` | [Fresh device settings](../profiles.md) |
-| `--rskey-snapshot NAME`, `--rskey-store DIR`, `--rskey-restore DIR` | Named fork, persistent storage under worker/backend or directory baseline. Choose one |
-| `--rskey-features LIST`, `--rskey-revision REF`, `--rskey-build-id ID` | Select device code |
-| `--rskey-cache DIR`, `--rskey-offline`, `--rskey-image ELF` | Select prepared artifacts, local resolution or a Picoem image |
-| `--rskey-free-button`, `--rskey-auto` | Physical button gestures or auto confirmation |
-| `--rskey-pcsc`, `--rskey-export-only` | Wait for a local reader or serve an external client |
-| `--rskey-require ACTION` | Repeat for mandatory actions. For optional features use `@pytest.mark.rskey_optional("deny", "needs explicit refusal")` |
-| `--rskey-socket PATH` | Borrow a running owner. Leave launch and recording options unset |
-| `--rskey-trace MODE`, `--rskey-artifacts DIR` | [Retention policy and output root](../ci/reports.md) |
+| `--rskey-backend native\|picoem\|both` | Native by default. `both` adds a backend parameter to every case that depends on `rskey` |
+| `--rskey-timeout N` | Startup budget in seconds, default 420. The HID and subprocess timeouts above are separate |
+| `--rskey-profile FILE`, `--rskey-secrets FILE` | Start with [profile settings](../profiles.md) and optional external inputs |
+| `--rskey-store DIR` | Reuse mutable state under `DIR/WORKER/BACKEND` across cases and retries |
+| `--rskey-restore DIR`, `--rskey-snapshot NAME` | Start from a directory baseline or a fork of a named snapshot. Choose one state source, including `store` |
+| `--rskey-features LIST`, `--rskey-revision REF`, `--rskey-build-id ID` | Choose device code. Check [build options](fields.md) before combining selectors |
+| `--rskey-cache DIR`, `--rskey-offline`, `--rskey-image ELF` | Select a cache, restrict resolution to local inputs or supply a Picoem image |
+| `--rskey-free-button`, `--rskey-auto` | Enable physical button gestures or automatic presence |
+| `--rskey-pcsc` | Wait for a reader and require it in the first status |
+| `--rskey-export-only` | Start an exporter without local attachment. Leave this off for the HID test |
+| `--rskey-require ACTION` | Fail setup if the key lacks this action. Repeat for multiple requirements |
+| `--rskey-socket PATH` | [Borrow a running owner](#use-a-key-that-someone-else-started) |
+| `--rskey-trace MODE`, `--rskey-artifacts DIR` | [Choose which attempts to record](../ci/reports.md) and a root. Defaults are `off` and pytest's temporary directory |
 
-Use separate libraries and USB namespaces for parallel workers.
-The fixture records failures across setup, test and teardown once a
-recording exists. If startup itself fails, inspect the launcher error.
-Use `pytest -vv` to identify the failing engine and preserve the original
-output even if a rerun succeeds.
-
-## Confirm failure retention
-
-Copy the test to `test_failure.py`, invert the last assertion and run
-
-```sh
-python -m pytest -q test_failure.py --rskey-export-only --rskey-trace retain-on-failure --rskey-artifacts failure
-find failure -name trace.zip
-```
-
-The deliberate failure in a serial run produced the following excerpt.
-The last line is from `find`. Your session directory will differ.
-
-```text
->       assert not rskey.status().listening
-E       AssertionError: assert not True
-test_failure.py:5: AssertionError
-1 failed in 0.28s
-failure/main/1/6e20fb208f465fbc0eee688fa02b1c51/trace.zip
-```
-
-Restore the assertion or remove the deliberate failure before running
-your suite. Inspect the archive with [show-report](../recordings.md)
-and compare [retention modes](../ci/reports.md).
-
-## Keep one trace per failed attempt
-
-Run this exercise in a scratch directory with the SDK, pytest and
-`pytest-xdist` installed. The fixture fails at a different point in
-each case. The fourth case passes. Export-only mode lets two workers
-run at once without sharing a host reader.
-
-Save this as `test_phases.py`.
+For a capability that is optional for your suite, let the marker explain a
+skip. Save as `optional.py` and run `python -m pytest -q -rs optional.py --rskey-export-only --rskey-backend both`.
 
 ```python
 import pytest
 
-@pytest.fixture
-def client(rskey, request):
-    if request.param == "setup":
-        pytest.fail("fixture setup")
-    yield rskey, request.param
-    if request.param == "teardown":
-        pytest.fail("fixture teardown")
+@pytest.mark.rskey_optional("deny", "needs explicit refusal")
+def test_capability(rskey):
+    assert "deny" in rskey.status().capabilities.actions
+```
 
-@pytest.mark.parametrize("client", ["setup", "call", "teardown", "pass"], indirect=True)
-def test_phases(client):
-    key, phase = client
-    assert key.status().listening
-    if phase == "call":
-        pytest.fail("test body")
+With the default button builds, Native passes and Picoem skips. If an
+explicit refusal is a release requirement, use `--rskey-require deny`.
+A missing action then fails setup before the test body runs.
+
+## Confirm failure retention
+
+Save [phases.py](../examples/phases.py) separately. It deliberately
+fails in three different places. Select just the test body first.
+
+```sh
+python -m pytest -q phases.py -k call --rskey-export-only \
+  --rskey-trace retain-on-failure --rskey-artifacts failure --junitxml=failure.xml
+```
+
+Expect exit 1 and `Failed: test body`. In a shell with glob expansion,
+run these commands afterwards in the same fresh directory.
+
+```sh
+rsk-emu show-report failure/main/1/*
+rsk-emu show-trace failure/main/1/*
+```
+
+The key can stop cleanly even when a test fails. The failure text is in
+`failure.xml`. The device report explains what happened on the key.
+For an old directory containing several sessions, take the exact path
+from JUnit instead of using the wildcard.
+
+## Keep one trace per failed attempt
+
+Install `pytest-xdist` with `python -m pip install pytest-xdist`.
+Run all four cases per backend across two workers. This exercise uses
+only loopback exporters. Give concurrent USB workers separate hosts or
+isolated USB environments and separate key libraries.
+
+```python
+{{#include ../examples/phases.py:4:}}
 ```
 
 ```sh
-python -m pytest -q -n 2 test_phases.py --rskey-backend both \
-  --rskey-export-only --rskey-trace retain-on-failure \
-  --rskey-artifacts artifacts --junitxml=phases.xml
+python -m pytest -q -n 2 phases.py --rskey-backend both --rskey-export-only \
+  --rskey-trace retain-on-failure --rskey-artifacts artifacts --junitxml=phases.xml
 ```
 
-Expect exit code 1. Run the next command separately after pytest exits.
+[![pytest reports two failed calls and four fixture errors. JUnit counts eight tests, two failures, four errors and zero skips.](../../images/emulator/pytest-phases.png)](../../images/emulator/pytest-phases.png)
 
-```sh
-find artifacts -name trace.zip
-```
+| Case on each backend | What pytest counted | Archives across both |
+| --- | --- | --- |
+| `setup` | Fixture error before the body ran | 2 |
+| `call` | Failed test body | 2 |
+| `teardown` | Passed body followed by a fixture error | 2 |
+| `pass` | Passed body and clean teardown | 0 |
 
-[![Two call failures, four fixture errors and six retained traces across two pytest workers](../../images/emulator/pytest-phases.png)](../../images/emulator/pytest-phases.png)
-
-There are eight cases. The line `2 failed, 4 passed, 4 errors` counts
-**phases**. In each teardown case the test body passed before cleanup
-failed. The two clean cases leave no trace. The other six leave a
-`trace.zip` beside `index.html` and `report.json`. The last line of the
-capture counts those archives after pytest exits.
-
-In `phases.xml` find the failed node, then its `rs-key` property.
-The first three components identify the worker, attempt and session.
-The last component gives the event interval. For example, a path
-beginning `gw1/1/` belongs to worker 1 on its first attempt. Each
-new session gets a new directory. A missing interval at startup
-means the fixture may never have reached a running owner.
+That explains `2 failed, 4 passed, 4 errors` for eight cases. Run
+`find artifacts -name trace.zip` after the expected exit 1. In a fresh
+directory there should be six archives. Each has `index.html` and
+`report.json` beside it. In this example the client depends on a running
+key, so even its setup failure has a recording. A launcher failure can
+happen earlier.
 
 ### Keep the JUnit file private
 
-In this run `phases.xml` contained the machine name and **twelve
-absolute paths**. Each retained session added an `rs-key-report` path
-and an `rs-key-trace` path. Even with clean device reports, uploading
-the entire output directory would have disclosed the local account
-and checkout location.
-
-If a reviewer only needs the outcome, save the following as
-`phase_counts.py` beside `phases.xml`. Run `python phase_counts.py`
-there. It emits four integers and fixed labels. It leaves out names,
-paths, failure messages and captured output.
-
-```python
-from xml.etree import ElementTree
-import json
-
-suite, = ElementTree.parse("phases.xml").getroot().findall("testsuite")
-fields = ("tests", "failures", "errors", "skipped")
-print(json.dumps({field: int(suite.attrib[field]) for field in fields}))
-```
-
-For the sample, expect 8 tests, 2 failures, 4 errors and 0 skips.
-Keep the original file locally to investigate which phase failed.
-See also [how to check an interrupted archive](../ci/reports.md#did-the-recorder-see-the-end).
-
-If cleanup itself fails, check `rs-key-export-error` and keep the
-test failure too. Never infer success from an empty artifact directory.
-Remove this deliberately failing file before running the rest of the suite.
+The bottom line of the screenshot comes from
+[key_report.py](../examples/key_report.py). Run
+`python key_report.py counts phases.xml`. It reads a single pytest suite
+and prints four integers under fixed labels. Our original XML included
+the machine name and twelve absolute paths. Save it on the worker for
+[matching a case to its trace](../ci/reports.md#find-the-matching-trace).
+Share the counts alone when all you need is a summary.
 
 ## Use a key that someone else started
 
-Start the owner once, then copy its `control` path from
-`rsk-emu status alice`. Use the same backend as that owner. For a
-Native key, return to the original `test_key.py` and run
+Ask the owner for the `control` path from `rsk-emu status alice`.
+To try both roles locally, start a temporary Native key yourself.
 
 ```sh
-python -m pytest -q test_key.py --rskey-socket CONTROL_PATH
+rsk-emu start --name alice --export-only
 rsk-emu status alice
 ```
 
-Replace `CONTROL_PATH` with the absolute path. On Windows this is
-the file that points to the named pipe. For Picoem also pass
-`--rskey-backend picoem`. Leave profile, recording and startup
-options with the owner. The step advances the event cursor. The
-session ID stays the same after pytest releases the client.
-Only the person or process that launched the key should stop it.
+Use the absolute path in place of `CONTROL_PATH`. On Windows this is
+the file pointing to a named pipe. For a Picoem owner add
+`--rskey-backend picoem`.
+
+```sh
+python -m pytest -q key_checks.py::test_marker --rskey-socket CONTROL_PATH
+rsk-emu status alice
+```
+
+Check that the session is unchanged and the sequence has advanced.
+The fixture releases its connection and leaves the owner running.
+Leave launch and recording options with that owner. If you started
+the example key yourself, finish with `rsk-emu stop alice`.
