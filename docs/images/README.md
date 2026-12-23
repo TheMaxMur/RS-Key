@@ -67,6 +67,8 @@ engines, USB consumers, build selection, snapshots, retries and CI jobs.
 The [Linux](emulator/linux-usb.svg), [macOS](emulator/macos-usb.svg) and
 [Windows](emulator/windows-usb.svg) installation diagrams follow the same
 key through each OS's USB stack.
+The [source build diagram](emulator/compile.svg) maps the inputs in
+`tools/emu/build.rs` to the [Cargo build](../emulator/install/source.md).
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Sequence and state diagrams use Mermaid in the chapters they illustrate.
 
