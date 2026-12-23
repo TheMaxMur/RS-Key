@@ -454,9 +454,9 @@ PYTHONPATH="tools:tests/compat:$PYTHONPATH" python -m scenarios.attestation_run 
 The scenario creates an ephemeral export-only device, imports it over
 loopback USB/IP and checks registration and login independently. It uses
 a disposable PIN and in-memory test CA when the build supports enrollment.
-Its loopback reader selects the FIDO HID usage page and waits 100 ms after
-enumeration before the first INIT. This models opening an enumerated device.
-It reports a timeout without resending the registration.
+Its loopback reader selects the FIDO HID usage page and sends INIT as soon
+as enumeration finishes. A timeout fails the scenario on the first attempt.
+The reader neither reconnects nor resends a request.
 It checks both EA levels, a non-listed RP, rotation, rejection of the old CA
 and removal. On a standard issued build the oversized case must fail before
 storage. Only the extended test reader accepts wrapped continuation numbers.

@@ -91,32 +91,30 @@ def test_only_the_fido_usage_page_selects_the_endpoint_pair():
         key._configure_fido(interface(2, 2))
 
 
-def test_initial_timeout_reimports_once_and_discards_the_old_nonce(caplog):
+def test_open_uses_one_import_and_one_init():
     with patch("socket.create_connection") as connect, patch.object(Key, "_enumerate") as enumerate_usb, \
-            patch("os.urandom", side_effect=[b"a" * 8, b"b" * 8]), patch.object(Key, "exchange") as send:
-        send.side_effect = [TimeoutError(), b"b" * 8 + CID + bytes(5)]
+            patch("os.urandom", return_value=b"a" * 8), patch.object(Key, "exchange") as send:
+        send.return_value = b"a" * 8 + CID + bytes(5)
         with Key(1234) as key:
             assert key.cid == CID
-            assert connect.return_value.close.call_count == 1
-        assert connect.call_count == enumerate_usb.call_count == 2
-        assert [c.args for c in send.call_args_list] == [(0x86, b"a" * 8), (0x86, b"b" * 8)]
-        assert "CTAPHID INIT" in caplog.text
+            connect.return_value.close.assert_not_called()
+        assert connect.call_count == enumerate_usb.call_count == connect.return_value.close.call_count == 1
+        assert [c.args for c in send.call_args_list] == [(0x86, b"a" * 8)]
 
 
 @pytest.mark.parametrize("reply, error", [
     (TimeoutError(), TimeoutError),
-    (b"a" * 8 + CID + bytes(5), ValueError),
-    (b"b" * 8 + bytes(9), ValueError),
+    (b"b" * 8 + CID + bytes(5), ValueError),
+    (b"a" * 8 + bytes(9), ValueError),
 ])
-def test_open_aborts_on_second_timeout_stale_nonce_or_reserved_channel(reply, error):
+def test_open_aborts_on_first_timeout_stale_nonce_or_reserved_channel(reply, error):
     with patch("socket.create_connection") as connect, patch.object(Key, "_enumerate"), \
-            patch("os.urandom", side_effect=[b"a" * 8, b"b" * 8]), patch.object(Key, "exchange") as send:
-        send.side_effect = [TimeoutError(), reply]
+            patch("os.urandom", return_value=b"a" * 8), patch.object(Key, "exchange") as send:
+        send.side_effect = [reply, b"a" * 8 + CID + bytes(5)]
         with pytest.raises(error):
             with Key(1234):
                 pytest.fail("unusable channel")
-        assert connect.call_count == send.call_count == connect.return_value.close.call_count == 2
-
+        assert connect.call_count == send.call_count == connect.return_value.close.call_count == 1
 
 
 def test_command_timeout_never_resends_or_allocates_a_channel():

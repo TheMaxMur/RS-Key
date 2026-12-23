@@ -164,6 +164,7 @@ async fn control_task(mut pipe: SendPipe) {
                         match operation & 0xff {
                             abi::CTRL_SETUP => {
                                 let setup = pipe.0.setup().await;
+                                with_controller(|state| state.setup_seen = false);
                                 let Some(output) = packet.get_mut(..8) else {
                                     return INVALID;
                                 };
@@ -235,6 +236,12 @@ async fn control_task(mut pipe: SendPipe) {
                             {
                                 return Poll::Ready(ABANDONED);
                             }
+                            // The HAL clears SETUP_REC when it reads DPRAM. A packet arriving
+                            // after observe() must wake us for a Secure snapshot first.
+                            if operation == abi::CTRL_SETUP && !with_controller(|s| s.setup_seen) {
+                                rp_pac::USB.inte().modify(|v| v.set_setup_req(true));
+                                return Poll::Pending;
+                            }
                             with_controller(|state| {
                                 if state.configuration.arm(ticket) {
                                     rp_pac::USB
@@ -257,9 +264,6 @@ async fn control_task(mut pipe: SendPipe) {
                 };
                 serialized(|| {
                     observe();
-                    if result != ABANDONED && operation & 0xff == abi::CTRL_SETUP {
-                        with_controller(|state| state.setup_seen = false);
-                    }
                     with_command(|command| {
                         if command.session.finish(ticket) {
                             scrub_command(command);

@@ -293,10 +293,10 @@ actual callers. A direct private-state overwrite is not a feasible producer.
 | `firmware/src/trustzone/usb.rs:268` | Main installs IDENTITY before launching NS; no later path clears it. |
 | `firmware/src/trustzone/usb.rs:416`, `firmware/src/trustzone/usb.rs:429` | Packet64 bounds the supplied buffer; the successful endpoint read count cannot exceed that supplied length. |
 | `firmware/src/trustzone/usb/control.rs:27` | The task pool has one slot, START is installed once, and the task never exits. |
-| `firmware/src/trustzone/usb/control.rs:109`, `firmware/src/trustzone/usb/control.rs:175`, `firmware/src/trustzone/usb/control.rs:193` | The sole owned command queue bounds input and capacity to the fixed 64-byte packet. |
-| `firmware/src/trustzone/usb/control.rs:167`, `firmware/src/trustzone/usb/control.rs:190` | The fixed 64-byte packet always contains eight bytes and a first byte; actual OTP OUT traffic executes the latter path. |
-| `firmware/src/trustzone/usb/control.rs:218` | The preceding operation-mask guard bounds the address to 127. |
-| `firmware/src/trustzone/usb/control.rs:287`, `firmware/src/trustzone/usb/control.rs:290` | The prior length check bounds the requested output; HAL bounds received length by the same at-most-64-byte buffer. |
+| `firmware/src/trustzone/usb/control.rs:109`, `firmware/src/trustzone/usb/control.rs:176`, `firmware/src/trustzone/usb/control.rs:194` | The sole owned command queue bounds input and capacity to the fixed 64-byte packet. |
+| `firmware/src/trustzone/usb/control.rs:168`, `firmware/src/trustzone/usb/control.rs:191` | The fixed 64-byte packet always contains eight bytes and a first byte; actual OTP OUT traffic executes the latter path. |
+| `firmware/src/trustzone/usb/control.rs:219` | The preceding operation-mask guard bounds the address to 127. |
+| `firmware/src/trustzone/usb/control.rs:291`, `firmware/src/trustzone/usb/control.rs:294` | The prior length check bounds the requested output; HAL bounds received length by the same at-most-64-byte buffer. |
 | `firmware/src/trustzone/usb/endpoints.rs:47`, `firmware/src/trustzone/usb/endpoints.rs:57` | HAL allocation indices are 1..15 and ENDPOINTS is sixteen. |
 | `firmware/src/trustzone/usb/endpoints.rs:66`, `firmware/src/trustzone/usb/endpoints.rs:87` | The value is masked to 0xff before conversion to u8. |
 | `firmware/src/trustzone/usb/endpoints.rs:128`, `firmware/src/trustzone/usb/endpoints.rs:158` | The preceding allocated-endpoint guard establishes the slot; exclusive ownership prevents intervening removal. |

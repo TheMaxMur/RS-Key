@@ -1425,3 +1425,25 @@ follow-up reproduction attempts. The RESET findings are archived as
 unreproduced, removed from active plans and release blockers. Their cause is
 unknown; no firmware fix is claimed. Do not schedule further reproduction work
 without a fresh failure capture or a reproducible case.
+
+## Secure SETUP sampling at bcdDevice 0x0C07
+
+On Picoem, a SET_CONFIGURATION arriving between the Secure status sample
+and the HAL poll could reach Non-secure while Secure still held the previous
+request. The HAL read the packet and cleared SETUP_REC before the second
+sample. GET_CONFIGURATION returned 1, but the status ticket had never been
+armed. The first HID INIT remained unread in the OUT buffer.
+
+The controller now re-enables the SETUP interrupt and leaves the HAL future
+pending until Secure has captured the request. The HAL consumes the snapshot
+inside the serialized poll. Configuration still requires the matching status
+ACK. The late-SETUP case in `tests/103_trustzone_configuration.py` removes
+the first snapshot once while the real packet is still in DPRAM. A marker
+checks that the case ran. The delayed-ACK and reversed-order controls remain
+separate.
+
+Local USB/IP checks on the button image with `advertise-pqc`, `composite-pqc`
+and `pqc-self-attestation` covered 500 imports across 20 emulator processes
+with INIT and GetInfo, plus 5,000 configuration cycles with INIT. Each INIT
+had to echo a fresh nonce on the first attempt. These are emulator observations.
+No physical board was used.

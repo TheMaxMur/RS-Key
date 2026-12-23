@@ -3,7 +3,6 @@
 
 """Test-only USB/IP host for one locally exported RS-Key, with strict CTAPHID framing."""
 
-import logging
 import os
 import socket
 import struct
@@ -11,7 +10,6 @@ import time
 
 from fido2 import cbor
 
-ENUMERATION_SETTLE_S = 0.1
 INIT_WAIT_S = 5
 
 
@@ -22,12 +20,8 @@ def check(ok, reason):
 
 class Key:
     def __init__(self, port, *, extended=False):
-        self.port = port
         self.limit = 10240 if extended else 7609
-        self._connect()
-
-    def _connect(self):
-        self.socket = socket.create_connection(("127.0.0.1", self.port), timeout=30)
+        self.socket = socket.create_connection(("127.0.0.1", port), timeout=30)
         self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.seq = 0
 
@@ -81,26 +75,14 @@ class Key:
         self._read(312)
         config = self.transfer(0, length=512, setup=struct.pack("<BBHHH", 128, 6, 512, 0, 512))
         self.ep_in, self.ep_out = self._configure_fido(config)
-        time.sleep(ENUMERATION_SETTLE_S)
 
     def __enter__(self):
         try:
-            for attempt in range(2):
-                self._enumerate()
-                self.cid = b"\xff" * 4
-                nonce = os.urandom(8)
-                self.socket.settimeout(INIT_WAIT_S)
-                try:
-                    init = self.exchange(0x86, nonce, timeout=INIT_WAIT_S)
-                    break
-                except TimeoutError:
-                    if attempt:
-                        raise
-                    # Picoem can stop consuming HID OUT. Discard the old port and
-                    # pending reads before a new INIT. Never replay a CTAP request.
-                    self.socket.close()
-                    logging.getLogger(__name__).warning("CTAPHID INIT timed out, reimporting USB/IP once")
-                    self._connect()
+            self._enumerate()
+            self.cid = b"\xff" * 4
+            nonce = os.urandom(8)
+            self.socket.settimeout(INIT_WAIT_S)
+            init = self.exchange(0x86, nonce, timeout=INIT_WAIT_S)
             check(len(init) == 17 and init[:8] == nonce, "INIT nonce mismatch")
             self.cid = init[8:12]
             check(self.cid not in (bytes(4), b"\xff" * 4), "reserved CTAPHID INIT channel")

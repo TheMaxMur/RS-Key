@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- Record each USB SETUP before the controller driver consumes it. A late
+  `SET_CONFIGURATION` could otherwise leave a configured key silent on
+  the first HID INIT. **bcdDevice → 0x0C07**
 - The emulator inspector pairs extended enterprise MakeCredential replies
   with their requests, including replies above 7,609 bytes.
 - `rsk` 0.3.62 checks the packed certificate subject and validity period

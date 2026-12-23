@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-"""Verify EP0 status ACK/SETUP ordering on disposable loopback-only images."""
+"""Verify Secure SETUP sampling and EP0 status ACK ordering on disposable loopback-only images."""
 
 import argparse
 import json
@@ -24,7 +24,7 @@ def inspect(port, command):
         return link.makefile("rb").readline(4096).decode().strip()
 
 
-def probe(image, emulator, base, next_setup, accepted):
+def probe(image, emulator, base, next_setup, accepted, *, late_setup=False):
     symbols = subprocess.check_output(["arm-none-eabi-nm", "-n", str(image)], text=True)
     marker = int(next(line.split()[0] for line in symbols.splitlines()
                       if line.endswith(" RSK_USB_ADMITTED")), 16)
@@ -50,10 +50,14 @@ def probe(image, emulator, base, next_setup, accepted):
                 raise AssertionError("configuration status was never ACKed")
             before = inspect(base + 2, f"read {marker:x} 4")
             assert before == "ok 00000000", "missed the deferred status-completion window"
+            if late_setup:
+                flag = int(next(line.split()[0] for line in symbols.splitlines()
+                                if line.endswith(" RSK_USB_LATE_SETUP")), 16)
+                assert inspect(base + 2, f"read {flag:x} 4") == "ok 01000000", "missed late SETUP"
             if next_setup:
                 result = inspect(base + 2, "usb-control 0003010000000000")
                 assert result == "ok control=accepted", result
-            deadline = time.monotonic() + READY_TIMEOUT_S
+            deadline = time.monotonic() + (5 if late_setup else READY_TIMEOUT_S)
             while time.monotonic() < deadline:
                 admission = inspect(base + 2, f"read {marker:x} 4")
                 if next_setup or admission == "ok 01000000":
@@ -72,7 +76,8 @@ def probe(image, emulator, base, next_setup, accepted):
                 assert len(reply) == 64 and reply[7:15] == nonce, "configured HID did not answer INIT"
             else:
                 assert reply == b"", "removed ACK handling unexpectedly preserved HID"
-            print(json.dumps({"next_SETUP_accepted": next_setup, "Secure_configured": accepted,
+            print(json.dumps({"late_SETUP": late_setup, "next_SETUP_accepted": next_setup,
+                              "Secure_configured": accepted,
                               "HID_INIT_bytes": len(reply)}), flush=True)
         finally:
             proc.terminate()
@@ -119,6 +124,27 @@ def fixture(root, tree):
     control.write_text(body)
 
 
+def late_setup_fixture(tree):
+    # Model SET_CONFIGURATION arriving just after the Secure status sample.
+    # The real SETUP is in DPRAM and the HAL can consume it on this poll.
+    control = tree / "firmware/src/trustzone/usb/control.rs"
+    body = control.read_text()
+    needle = "                            COMMAND_WAKER.register(cx.waker());"
+    assert body.count(needle) == 1
+    control.write_text(body.replace(needle, needle + """
+                            #[unsafe(no_mangle)]
+                            pub static RSK_USB_LATE_SETUP: core::sync::atomic::AtomicU32 =
+                                core::sync::atomic::AtomicU32::new(0);
+                            with_controller(|state| {
+                                if operation == abi::CTRL_SETUP && state.setup_seen
+                                    && state.setup == [0, 9, 1, 0, 0, 0, 0, 0]
+                                    && RSK_USB_LATE_SETUP.swap(1, core::sync::atomic::Ordering::Relaxed) == 0 {
+                                    state.setup_seen = false;
+                                    state.setup = [0; 8];
+                                }
+                            });"""))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--emulator", type=Path, required=True)
@@ -135,8 +161,14 @@ def main():
         fixture(root, tree)
         env = os.environ | {"RSK_TZ_NO_TOUCH": "1", "LED_KIND": "none", "FLASH_SIZE": "4M",
                             "CARGO_BUILD_JOBS": "2"}
-        subprocess.run(["bash", "scripts/build.sh"], cwd=tree, env=env, check=True)
         image = tree / "target/trustzone/combined.elf"
+        control = tree / "firmware/src/trustzone/usb/control.rs"
+        original = control.read_text()
+        late_setup_fixture(tree)
+        subprocess.run(["bash", "scripts/build.sh"], cwd=tree, env=env, check=True)
+        probe(image, emulator, args.base_port, next_setup=False, accepted=True, late_setup=True)
+        control.write_text(original)
+        subprocess.run(["bash", "scripts/build.sh"], cwd=tree, env=env, check=True)
         probe(image, emulator, args.base_port, next_setup=False, accepted=True)
         probe(image, emulator, args.base_port, next_setup=True, accepted=True)
         usb = tree / "firmware/src/trustzone/usb.rs"
@@ -151,7 +183,7 @@ def main():
         subprocess.run(["bash", "scripts/build.sh"], cwd=tree, env=env, check=True)
         probe(image, emulator, args.base_port, next_setup=False, accepted=True)
         probe(image, emulator, args.base_port, next_setup=True, accepted=False)
-    print("PASS: ACK-before-SETUP preserves HID; reversed ordering fails only the raced case.", flush=True)
+    print("PASS: late SETUP and ACK-before-SETUP preserve HID. Reversed ordering loses the raced ACK.", flush=True)
 
 
 if __name__ == "__main__":
