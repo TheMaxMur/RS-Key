@@ -93,6 +93,12 @@ library, owner and worker checks.
 The [control clients](emulator/control-clients.svg) share a running
 key. The [event pages](emulator/event-pages.svg) show the boundary
 of the 128-row history with a final sequence of 142.
+Check the [reconnect times](emulator/reconnect-time.svg) against the
+two-cycle CLI report and [repeat sign-in](emulator/retry.svg) against
+the recorded decisions. The [test connections](emulator/raw-routes.svg)
+show where the wrapper bypasses the OS USB driver. The
+[attestation example](emulator/attestation-flow.svg) follows the Ed25519
+row from the button profile on both builds.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Edit Mermaid diagrams in the chapters that contain them.
 
@@ -131,12 +137,14 @@ before adding it. Keep the text instructions usable without the images.
 | reserved | Open the device list while alice is running on a private control path outside normal discovery |
 | worker-failed, worker-up | On a disposable Native export without an importer, interrupt only its worker. Capture the fault, restart the worker and show the four events together |
 | interrupted, preserved, recovered | In a [throwaway library](../emulator/recovery.md#rehearse-an-interruption-without-a-usb-driver), interrupt the test owner. Enter after-interruption, save the snapshot, inspect its source ID and capture the same key after a clean stop |
-| recording, report | Start a recording and open the saved HTML after two reconnects. Select the application step |
+| recording, cycle-progress, cycles | Open Tests & recordings on the Native key. Set two cycles, a 3000 ms interval, a 120 s timeout and the reports directory. Capture the form, the first reconnect and the completed series |
+| report | Run [two reconnects](../emulator/recordings.md#in-a-terminal) with a 500 ms interval. Open the saved HTML report and select the second cycle-ready event |
+| history-cut | Send 4100 step markers during a fresh export-only recording, stop the key and view the gap in the saved report |
 | pw-site, pw-retries | Run the [sign-in](../emulator/sdk/playwright.md) and [retry](../emulator/ci/reports.md) specs together with the local HTML reporter and one retry. Open each test and expand Attachments |
 | bad-profile, id | Try a non-hex chip ID in the editor. In a separate run start the Native strict-up build and open Device & build |
 | invalid-pin, valid-pin | Filter Events by ClientPIN during the [retry exercise](../emulator/verification.md), once after refusal and again after verification |
-| cycles | Open Tests & recordings, request two cycles in a terminal and wait for cycle-finished |
-| refusal, difference | Follow [the failed sign-in](../emulator/reproduction.md). Filter the original on denied, then select event index 10 of the approved repeat in the offline HTML |
+| refusal, difference | Follow [the failed sign-in](../emulator/reproduction.md). Use Open recording on the two stopped Native sessions. Search for denied in the original and confirmed in the changed attempt |
+| rejected-reply | Open the original HTML report and select the USB response at sequence 19 for request 15. Keep the status code in view |
 | screen-save, screen-hold, pair-response | With Native display and a local USB client, skip onboarding, register and assert for localhost. Capture both prompts and expand Response · hex in Events |
 | chooser | Start [registration](../emulator/first-key.md) with no imported key. Capture the prompt from Chrome for Testing 161.0.8219.4 on Linux ARM64 in an isolated 1024 × 768 Xvfb display |
 | sleeping, after-wake | Run the Native screen board. Wait for backlight zero, then use [Wake](../emulator/desktop/input.md) on the same connection |
@@ -155,5 +163,7 @@ each status response onto two lines.
 | reconnect | Compare [three consecutive states](../emulator/connections.md) of one Native key on macOS |
 | cli-demo | Run the [driverless CLI exercise](../emulator/control.md) with Native. Keep the prompt, marker, empty poll and rejected local connect |
 | watch-login | Run [watch.mjs](../emulator/examples/watch.mjs) with the Native key and a Python FIDO client on macOS. Deny a sign-in, mark the retry and approve it. Keep rows 53–69 together with the [sign-in explanation](../emulator/reference/events.md#read-a-sign-in) |
+| raw-checks | Follow the [socket tests](../emulator/protocol-tests.md#socket-tests) on Native. Keep the command, selected output and verdict for suites 10, 11 and 34 |
+| attestation-rows | Run [check_attestation.py](../emulator/examples/check_attestation.py) with the two build IDs from [self.toml](../emulator/examples/self.toml). Capture the Native GetInfo line and all eleven rows |
 | revision-conflict | Give the [profile and command line](../emulator/builds.md) different revisions. Capture the launcher error |
 | pytest-phases | Run the [two-worker test](../emulator/sdk/pytest.md) and append the artifact count and worker names from the local checker |

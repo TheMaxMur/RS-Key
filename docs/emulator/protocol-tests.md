@@ -3,10 +3,18 @@
 
 # Protocol and firmware tests
 
-Use [a local USB key](overview.md) for a browser, a smart card application
-or an existing USB test. The tests in this chapter run from the RS-Key
-repository root. They use `rsk-emu raw` to control the transport, run a
-particular firmware image or observe activity inside the RP2350 model.
+If the question is “did my application see the key?”, start with
+[a managed USB key](overview.md). To send a CTAP command or a smart
+card APDU directly, start a foreground server with `rsk-emu raw`.
+You can run the same client against Native and a firmware image without
+installing a USB/IP driver.
+
+[![Applications use the OS USB stack. The repository test wrapper speaks CTAPHID or CCID over TCP. Recording commands use a separate control connection.](../images/emulator/raw-routes.svg)](../images/emulator/raw-routes.svg)
+
+The command `rsk-emu step` marks a point in a [managed recording](recordings.md).
+The raw server has no managed name. Save the client output and server log
+for a raw run. To [repeat a sign-in](reproduction.md) with `follow`,
+use `start --record` and connect your application to the imported key.
 
 | What you want to test | Where to start |
 | --- | --- |
@@ -17,56 +25,78 @@ particular firmware image or observe activity inside the RP2350 model.
 | A touch, PIN prompt or rendered screen | [Display tests](#display-tests) |
 | Firmware updates through the boot ROM | [PICOBOOT through USB/IP](#picoboot-through-usbip) |
 
-## Raw options for a test harness
-
-Run `rsk-emu raw --help` for the installed build. Keep raw traffic,
-diagnostics and stores private. Use a disposable device and a free port.
-
-| Option | Effect |
-| --- | --- |
-| `--host ADDR` | Bind the test sockets. Keep the loopback default `127.0.0.1` |
-| `--capabilities` | Print the launcher's compatibility record and exit. For a live managed device query [capabilities](reference/actions.md) |
-| `--serial HEX` | Supply 16 hex digits for the device serial or emulated chip ID |
-| `--power-cut N` | Simulate loss of flash power after N bytes written. Subsequent operations fail. Use a throwaway copy of the store |
-| `--screenshots DIR` | Render display examples as PNG and exit |
-| `--panel-socket PATH`, `--panel-stdio` | Private display and touch channel for a harness, over a protected socket or inherited streams. For applications use [Control API v1](api.md) |
-| `--security-trace FILE` | Internal JSONL security snapshots for formal replay. Keep the file separate from shareable reports |
-
 ## Socket tests
 
-In the first terminal, put the emulator on PATH and start it in the foreground.
+Open two terminals. In the first, start the installed emulator. Leave it
+running until all three tests finish.
 
 ```sh
-nix shell .#rsk-emu
 rsk-emu raw
 ```
 
-Wait for `device ready`. In another terminal at the same repository root, run
+Wait for `device ready`. Check the addresses just above it. The defaults
+are `127.0.0.1:7799` for FIDO and `127.0.0.1:7800` for cards.
+
+In the second terminal, open the RS-Key checkout and enter the development
+shell for the Python dependencies. **Keep `tests/emu.py` in every command.**
+Running a numbered script directly can select a physical device.
 
 ```sh
-nix develop -c python tests/emu.py tests/10_fido_getinfo.py
-nix develop -c python tests/emu.py tests/11_fido_makecredential.py
-nix develop -c python tests/emu.py tests/34_openpgp_rsa.py
+nix develop
+python tests/emu.py tests/10_fido_getinfo.py
+python tests/emu.py tests/11_fido_makecredential.py
+python tests/emu.py tests/34_openpgp_rsa.py
 ```
 
-Use Ctrl+C to stop the server. Native raw mode confirms presence
-automatically and starts with an in-memory store. Use `--touch` for
-a terminal prompt. For persistent state, `raw --store path` takes a flash
-**file**. The managed `start` and `serve` commands take a private
-**directory**. Keep the two formats separate.
+[![Selected output from the three Native runs. GetInfo, credential creation and an OpenPGP signature check each finish with PASS.](../images/emulator/raw-checks.png)](../images/emulator/raw-checks.png)
+
+| Test | What a pass tells you |
+| --- | --- |
+| `10_fido_getinfo` | The FIDO client can read the authenticator's capabilities. |
+| `11_fido_makecredential` | Registration worked. In the captured run the client verified the packed statement with the new credential key. |
+| `34_openpgp_rsa` | The card client verified a signature. This exercises the other TCP port. |
+
+These three commands passed on Native and on the [partitioned test ELF](#image-laboratory)
+under Picoem. To check the boundary, try a suite that reads USB descriptors.
+
+```sh
+python tests/emu.py tests/02_usb_interfaces.py
+```
+
+Expect `SKIP` and exit code **77** on both. The wrapper only delivers
+reports for this interface. Run the [USB suites](#usb-tests) to test
+what the OS enumerates. Count a skip separately from a pass in CI.
+
+Press Ctrl+C in the first terminal. By default, Native confirms presence
+automatically and discards its in-memory state at exit. Use `--touch` to
+answer at the terminal. To keep state between runs, `raw --store PATH`
+takes a flash **file**. The managed `start` and `serve` commands take a
+private **directory**. Keep the two formats separate.
+
+### If the default ports are busy
+
+Choose two free loopback ports. Start a new server in the first terminal.
+
+```sh
+rsk-emu raw --fido-port 17799 --ccid-port 17800
+```
+
+Point the client at the same pair in the second terminal. These assignments
+apply only to this command.
+
+```sh
+RSK_EMU=127.0.0.1:17799 RSK_EMU_CCID=127.0.0.1:17800 \
+  python tests/emu.py tests/34_openpgp_rsa.py
+```
 
 ### Which suites can use sockets?
 
 `tests/emu.py` routes the Python `hid` and `smartcard` modules and the
-power-cycle helper to the emulator. Keep that wrapper in the command.
-Running a numbered script directly can select a physical device.
-
-The wrapper exits with status 77 and a reason when a suite needs a different
-transport, specific hardware, a dedicated image runner or missing arguments.
-See `UNSUPPORTED`, `IMAGE_ONLY` and `NEEDS_ARGS` in `tests/emu.py` for the
-current list. In particular, python-fido2 can open its own HID transport,
-and the OTP keyboard tests need USB feature reports. Use the USB suite
-for those clients.
+power-cycle helper to the emulator. It also skips tests that need a
+specific board, an image runner or extra arguments. See `UNSUPPORTED`,
+`IMAGE_ONLY` and `NEEDS_ARGS` in `tests/emu.py`. Some python-fido2
+clients open HID directly. The OTP keyboard tests need USB feature
+reports. Use the USB suite for those clients.
 
 Tests 16, 28 and 76 require a PIN already set on the key and a matching
 `--pin` argument. Test 30 needs the Yubico identity (`raw --yubico`).
@@ -122,6 +152,21 @@ Opcode `03` simulates a power cycle. It clears volatile state, reopens
 the CTAP reset window and advances the use counter of each plain
 Yubico OTP slot. A card reset and a warm reboot have different effects.
 
+## Raw options for a test harness
+
+Run `rsk-emu raw --help` for the installed build. Keep raw traffic,
+diagnostics and stores private. Use a disposable device and a free port.
+
+| Option | Effect |
+| --- | --- |
+| `--host ADDR` | Bind the test sockets. Keep the loopback default `127.0.0.1` |
+| `--capabilities` | Print the launcher's compatibility record and exit. For a live managed device query [capabilities](reference/actions.md) |
+| `--serial HEX` | Supply 16 hex digits for the device serial or emulated chip ID |
+| `--power-cut N` | Simulate loss of flash power after N bytes written. Subsequent operations fail. Use a throwaway copy of the store |
+| `--screenshots DIR` | Render display examples as PNG and exit |
+| `--panel-socket PATH`, `--panel-stdio` | Private display and touch channel for a harness, over a protected socket or inherited streams. For applications use [Control API v1](api.md) |
+| `--security-trace FILE` | Internal JSONL security snapshots for formal replay. Keep the file separate from shareable reports |
+
 ## USB tests
 
 On Linux, run the USB suites inside a disposable QEMU guest. The
@@ -139,18 +184,30 @@ This covers USB enumeration, third-party FIDO clients, PC/SC and OTP
 keyboard reports. A visible HID device with a missing PC/SC reader
 can indicate a missing libccid device entry. See [Linux setup](../linux.md).
 
-For a manual Linux test on one machine, use
-`rsk-emu raw --usbip --fido-port 0 --ccid-port 0` and import the loopback
-export from another terminal. Use a host where you control the USB/IP
-ports. Check `usbip port` for the port assigned to this import and detach
-only that port at the end.
+### Import a raw key on Linux
+
+On a test host where you control the USB/IP ports, start the server.
+`--usbip` leaves the two TCP ports open by default. Set them to zero
+to expose only USB.
+
+```sh
+rsk-emu raw --usbip --fido-port 0 --ccid-port 0
+```
+
+In a second terminal, compare the port list before and after the import.
 
 ```sh
 sudo modprobe vhci-hcd
+usbip port
 usbip list -r 127.0.0.1
 sudo usbip attach -r 127.0.0.1 -b rsk-emu
 usbip port
 ```
+
+Run the USB client, then find the new port for `127.0.0.1` and bus ID
+`rsk-emu`. Replace `PORT` in `sudo usbip detach -p PORT` with that
+port number. Verify the original list with `usbip port` before stopping
+the server with Ctrl+C.
 
 ### QEMU redirection
 
@@ -195,6 +252,11 @@ cargo run --release --locked --manifest-path tools/emu/Cargo.toml --target "$hos
   raw --image target/trustzone/combined.elf --store target/emu-image.store
 ```
 
+Once the image reports `device ready`, repeat the [three socket tests](#socket-tests)
+from the second terminal. A failure before that message points to the
+server, the image or its files. If only OpenPGP fails, check the CCID
+address and try again with a fresh store.
+
 The [picoem fork](https://github.com/TheMaxMur/picoem) supplies the RP2350
 cores and bus. The model executes the Secure and Non-secure firmware
 through the A4 boot ROM. Keep the pinned checkout available for its
@@ -217,8 +279,9 @@ next power cycle. `--trace` prints peripheral diagnostics and core
 locations. A fixed `--seed` reproduces an entire sequence of boots and
 makes generated keys predictable.
 
-Use the default `--clock cycles` for inspection. With `--usbip` or
-`--usbredir`, `--clock usb` lets USB deadlines follow the host. On a
+Use the default `--clock cycles` for inspection. For an image with
+`--usbip` or `--usbredir`, `--clock usb` lets USB deadlines follow the host.
+The server rejects this mode with `--inspect-port`. On a
 button board both timers catch up. On a display board only TIMER1
 catches up. TIMER0, touch holds and display sampling stay on the
 emulated clock. Measure physical timing and electrical behavior on a board.
@@ -343,16 +406,24 @@ needs `usb-storage` and `sd_mod`. Check for `arm-none-eabi-nm` and
 `arm-none-eabi-objcopy` in the guest. The runners read the ELF
 symbols even when the binary was built on another host.
 
-The example uses x86-64 paths. For an ARM64 guest use the corresponding
-`aarch64-unknown-linux-gnu` host executable. See the [measured ARM64
-run](firmware-tests.md#verify-the-fixture-before-writing).
-In a root shell inside that guest, use a fresh output directory for
-each runner.
+Inside the isolated Linux guest, prepare the [test image](#image-laboratory)
+as an ordinary user in a fresh directory. If you have already run the
+suite, reuse its fixture and adjust the paths below.
 
 ```sh
 nix develop
-modprobe vhci-hcd
 ./scripts/testing/image-suites.sh target/picoboot-fixture
+```
+
+The commands below assume an x86-64 guest. For ARM64 substitute
+`aarch64-unknown-linux-gnu` in both executable paths. See the [measured
+ARM64 run](firmware-tests.md#verify-the-fixture-before-writing).
+Run the following checks from the checkout root in a root shell inside
+the guest with the test dependencies available. Start with no imports.
+
+```sh
+modprobe vhci-hcd
+usbip port
 python tools/emu/scripts/image_picoboot.py \
   --emulator tools/emu/target/x86_64-unknown-linux-gnu/release/rsk-emu \
   --image target/picoboot-fixture/firmware-pt.elf \

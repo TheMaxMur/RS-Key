@@ -1,0 +1,60 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="522" viewBox="0 0 960 522" role="img" aria-labelledby="title description">
+  <title id="title">Which connection does the test exercise?</title>
+  <desc id="description">A USB application uses the host drivers. The test wrapper can instead send reports and messages over two direct sockets. A controller uses the management connection to mark events on a managed key.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="522" style="fill:#292929;stroke:none"/>
+  <rect class="area" x="16" y="16" width="928" height="150" rx="4"/>
+  <text class="heading" x="480" y="48">Application test · can the OS see the key?</text>
+  <rect x="42" y="70" width="244" height="78" rx="9"/>
+  <text x="164" y="102">Browser or card app</text>
+  <text class="note" x="164" y="129">Existing USB client</text>
+  <rect x="346" y="70" width="268" height="78" rx="9"/>
+  <text x="480" y="102">Host USB stack</text>
+  <text class="note" x="480" y="129">HID or PC/SC</text>
+  <rect x="674" y="70" width="244" height="78" rx="9"/>
+  <text x="796" y="102">Managed key</text>
+  <text class="note" x="796" y="129">rsk-emu start</text>
+  <path d="M286 109 H346"/>
+  <path d="M614 109 H674"/>
+  <rect class="area" x="16" y="186" width="928" height="150" rx="4"/>
+  <text class="heading" x="480" y="218">Protocol test · can the key answer a command?</text>
+  <rect x="42" y="240" width="244" height="78" rx="9"/>
+  <text x="164" y="272">tests/emu.py</text>
+  <text class="note" x="164" y="299">Numbered suite</text>
+  <rect x="346" y="240" width="268" height="78" rx="9"/>
+  <text x="480" y="272">Loopback TCP</text>
+  <text class="note" x="480" y="299">FIDO 7799 · CCID 7800</text>
+  <rect x="674" y="240" width="244" height="78" rx="9"/>
+  <text x="796" y="272">rsk-emu raw</text>
+  <text class="note" x="796" y="299">Native or image</text>
+  <path d="M286 279 H346"/>
+  <path d="M614 279 H674"/>
+  <rect class="area" x="16" y="356" width="928" height="150" rx="4"/>
+  <text class="heading" x="480" y="388">Session control · where did the operation start?</text>
+  <rect x="42" y="410" width="244" height="78" rx="9"/>
+  <text x="164" y="442">CLI or SDK</text>
+  <text class="note" x="164" y="469">rsk-emu step</text>
+  <rect x="346" y="410" width="268" height="78" rx="9"/>
+  <text x="480" y="442">Control API v1</text>
+  <text class="note" x="480" y="469">Local connection</text>
+  <rect x="674" y="410" width="244" height="78" rx="9"/>
+  <text x="796" y="442">Managed owner</text>
+  <text class="note" x="796" y="469">Recording timeline</text>
+  <path d="M286 449 H346"/>
+  <path d="M614 449 H674"/>
+</svg>

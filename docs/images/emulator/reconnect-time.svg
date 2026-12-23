@@ -1,0 +1,46 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="380" viewBox="0 0 960 380" role="img" aria-labelledby="title description">
+  <title id="title">Two reconnects in a 1,061 ms series</title>
+  <desc id="description">Recording time 379 to 1440 milliseconds. Reconnects took 315 and 243 milliseconds. The requested 500 millisecond gap and scheduling time count towards the whole series. The initial connect is outside it.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="380" style="fill:#292929;stroke:none"/>
+  <text class="heading" x="480" y="40">Native · one series measured on macOS</text>
+  <text class="caption" x="480" y="74">The initial connection and application marker precede this interval.</text>
+  <g stroke="#c7d5df" stroke-width="1.5" fill="none">
+    <polyline points="54,151 54,129 906,129 906,151"/>
+    <line x1="307" y1="226" x2="307" y2="251"/>
+    <line x1="710" y1="226" x2="710" y2="251"/>
+    <line x1="54" y1="226" x2="54" y2="251"/>
+    <line x1="906" y1="226" x2="906" y2="251"/>
+  </g>
+  <text class="heading" x="480" y="119">cycle-finished · 1,061 ms</text>
+  <rect x="54" y="153" width="253" height="74" rx="6"/>
+  <rect class="area" x="307" y="153" width="403" height="74" rx="6"/>
+  <rect x="710" y="153" width="196" height="74" rx="6"/>
+  <text x="180" y="184">Reconnect 1</text>
+  <text class="note" x="180" y="211">315 ms</text>
+  <text class="heading" x="509" y="184">Between attempts</text>
+  <text class="caption" x="509" y="211">500 ms requested · 502 ms observed</text>
+  <text x="808" y="184">Reconnect 2</text>
+  <text class="note" x="808" y="211">243 ms</text>
+  <text class="caption" x="54" y="276">379</text>
+  <text class="caption" x="307" y="276">694</text>
+  <text class="caption" x="710" y="276">1,196</text>
+  <text class="caption" x="906" y="276">1,440</text>
+  <text class="caption" x="480" y="310">Milliseconds since recording began</text>
+  <text class="caption" x="480" y="352">Only the two blue intervals contribute to stats.reconnect_ms.</text>
+</svg>
