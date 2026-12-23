@@ -20,6 +20,28 @@ def test_standalone_examples_parse():
             subprocess.run(["bash", "-n", path], check=True)
 
 
+def test_sdk_example_waits_for_a_new_hid_node(tmp_path, monkeypatch):
+    import runpy
+    import sys
+    import time
+    from unittest.mock import Mock
+
+    hid = tmp_path / "hid"
+    hid.write_text("disconnected")
+    replacement = tmp_path / "new"
+    replacement.write_text("connected")
+    changes = iter((hid.unlink, lambda: replacement.rename(hid)))
+    monkeypatch.setenv("RSK_TEST_LIVE_HID", str(hid))
+    monkeypatch.setitem(sys.modules, "fido2.hid", Mock(open_device=Mock(side_effect=OSError)))
+    monkeypatch.setitem(sys.modules, "fido2.ctap2", Mock())
+    monkeypatch.setattr(time, "sleep", lambda _: next(changes)())
+    check = runpy.run_path
+    verified = []
+    monkeypatch.setattr(runpy, "run_path", lambda *a, **kw: verified.append(hid.read_text()))
+    check(str(ROOT / "tests/compat/guest/examples/sdk/check.py"))
+    assert verified == ["connected"]
+
+
 @pytest.mark.parametrize("failure", ["", "pcsc.tar", "pytest"])
 def test_linux_ci_runs_standalone_examples_with_installed_sdk(tmp_path, failure):
     workflow = (ROOT / ".github/workflows/emulator-clients.yml").read_text()
