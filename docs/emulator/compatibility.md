@@ -80,12 +80,11 @@ if you get stuck.
 
 ## Test environments
 
-These checks used emulator `0.1.0` and Control API v1. The documentation
-checkout was `2dbe54b6`. The emulator sources match `bdbe2e06`.
-We reused local binaries, including earlier builds. The SHA-256 prefixes
-below identify those test files. For your own comparison keep the full
-hash of the file you ran, `status.build` and the [device code identity](backends.md#identify-the-code-you-tested).
-Two launchers can report the same version and contain different images.
+These checks used `rsk-emu` version `0.1.0` and Control API v1. We reused
+binaries from several local builds. Two launchers can report the same version
+and contain different images. The SHA-256 prefixes below identify the files
+we tested. To compare runs, record the full hash of your file, `status.build`
+and the [device code identity](backends.md#identify-the-code-you-tested).
 
 ### Linux ARM64 VM
 
@@ -119,8 +118,8 @@ matching device.
 
 ### Earlier Windows checks
 
-We also built the emulator from `57f7b007` with the x64 MSVC target and a
-local Cargo dependency cache. A plain release build ran Native. A second
+We built the emulator from source for the x64 MSVC target using a local
+Cargo dependency cache. A plain release build ran Native. A second
 build included previously prepared firmware images and a boot ROM.
 With usbip-win2 0.9.8.1 already installed, an administrator session over
 SSH on build 26200 saw FIDO and OTP HID on both backends. GetInfo worked
