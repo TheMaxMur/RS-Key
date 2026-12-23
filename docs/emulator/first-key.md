@@ -3,106 +3,187 @@
 
 # Register and sign in locally
 
-You need a [host USB client](overview.md#start-here), a browser with the
-WebAuthn JSON methods and a free port 8765. Unplug physical authenticators.
-Keep one virtual key connected. This exercise uses the Native button so
-you can explicitly decline a request.
+Register Alice on a local site, sign in, refuse a second attempt and
+try again. The site verifies the signature in each successful sign-in.
+
+**Already connected a key during installation?** Keep it running.
+Use a Native button key with manual confirmation for this exercise.
+If you have no key yet, [open one](#open-a-key) before clicking
+**Register**. Disconnect physical security keys and use one test tab.
+Without a USB client you can [check the export](#without-a-usb-driver).
 
 ## Start the sample site
 
-Save [site.py](examples/site.py) and [site.html](examples/site.html) (use **Save link as**)
-together, or use `docs/emulator/examples` in the checkout. In that
-directory run the following in a fresh Python environment.
+Save [site.py](examples/site.py) and [site.html](examples/site.html)
+in the same directory with **Save link as**. Keep the filenames.
+If you have a checkout, open `docs/emulator/examples` instead.
+
+The server needs Python 3 and `python-fido2` 2.x. Run these commands
+in the directory containing both files.
+
+**Linux and macOS**
 
 ```sh
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install "fido2>=2,<3"
 python site.py
 ```
 
-In the repository's Nix shell the dependency is already installed.
-Open [localhost on port 8765](http://localhost:8765). Keep the hostname
-`localhost`. The server checks the exact origin. It keeps one test
-registration and one sign-in flag in memory, shared by all tabs. Use one
-tab. This is a local demonstration with no production session management.
+**Windows PowerShell**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install "fido2>=2,<3"
+python site.py
+```
+
+If PowerShell blocks activation, use `.\.venv\Scripts\python.exe` in
+place of `python` on the last two lines. In the repository's Nix
+development shell, run `python site.py` directly.
+Whichever method you use, leave that terminal open. Expect this line.
+
+```text
+http://localhost:8765 UV discouraged
+```
+
+Open [http://localhost:8765](http://localhost:8765) in a browser with
+WebAuthn JSON support. The page should say **Alice · no key · signed out**.
+Use the exact hostname and port. The server checks the origin, so opening
+`site.html` directly or substituting `127.0.0.1` will fail.
 
 ## Open a key
 
-**From the desktop** run `rsk-emu`. Click **Check USB client**, then
-**New key**. Leave **Native** selected and **Keep in library** unchecked.
-Leave automatic confirmation off. Choose **Start key** and wait for
-**Connected**.
+Choose one method. A browser needs the
+[USB client for your OS](overview.md#start-here). If you already see
+**Connected**, [continue to registration](#recognize-the-browser-prompt).
 
-[![New key form with Native selected and the touchscreen and automatic confirmation unchecked](../images/emulator/new.png)](../images/emulator/new.png)
+### In the desktop app
 
-The initial form creates a temporary button key. For repeated runs,
-enable **Keep in library** and name it `alice`. Here is the connected
-state with that saved key selected. The additional export is idle.
+1. Open `rsk-emu` and click **Check USB client**.
+2. Click **New key**. Give the key an unused name such as `alice`.
+   Select **Native** and leave **Touchscreen board**, **Keep in library
+   after stopping**, **Confirm presence automatically** and **Export only**
+   unchecked.
+3. Click **Start key**. Wait for **Connected** and **USB/IP attached**.
 
-[![Alice connected on Native with USB/IP attached and no prompt pending](../images/emulator/connected.png)](../images/emulator/connected.png)
+[![New key in an empty library with Native and manual presence selected](../images/emulator/mac-start.png)](../images/emulator/mac-start.png)
 
-**From the terminal** leave the site running and open another shell. Skip this step if you already started the key in the window.
+The site's account is always Alice. The name in the emulator identifies
+the device. If yours is `default`, use `default` in place of `alice` in
+every command below. You can use the desktop throughout.
+
+### In a second terminal
+
+Run `rsk-emu doctor` and check for `"host":true`. If it is false,
+read `diagnosis` and finish [USB setup](overview.md#start-here).
 
 ```sh
-rsk-emu doctor
 rsk-emu start --name alice
 rsk-emu status alice
 ```
 
-Look for `"ready":true` and a FIDO `hid` value. Run `rsk-emu attach alice`
-from another terminal if you want to see the same key in the window.
+Look for `"ready":true` and a value for `hid`. If the key is missing,
+[check local attachment](troubleshooting.md). On Linux you may need
+[`--sudo-usbip`](install/linux.md#set-up-usbip) on the start command.
+To follow the same key in the window, run `rsk-emu attach alice` in
+another terminal.
 
 ## Recognize the browser prompt
 
-[![Chrome asking for a security key for localhost while Alice is still signed out](../images/emulator/chooser.png)](../images/emulator/chooser.png)
+Click **Register**. If the browser offers a choice, pick **Security key**
+or **USB security key**. Choosing a phone or a system passkey sends the
+request elsewhere.
 
-The demo requests a cross-platform authenticator. Chrome for Testing
-161 on Linux went straight to **Use your security key with localhost**.
-Other browsers may ask you to choose a device first. Pick the external
-USB key. A phone QR code leads to a different authenticator.
+[![Chrome for Testing on Linux asking for a security key for localhost](../images/emulator/chooser.png)](../images/emulator/chooser.png)
 
-Here the browser is waiting for a key. The prompt can appear before
-the OS imports any device. In a separate macOS run, **Events** showed
-the [registration reaching the emulator](desktop/events.md). Check
-the RP ID there before confirming. If you see only `GetInfo`, the
-client has discovered a key but has yet to ask it to register Alice.
+The browser can show this dialog before it finds a device. Switch to
+the emulator and look for **User presence requested**. Under **Events**,
+open `MakeCredential` and check that the relying party is `localhost`.
+`GetInfo` alone means the browser has queried the key's capabilities.
 
-Use the name shown in the sidebar for the terminal commands below.
-The examples assume `alice`. A temporary key can have another name.
+[![The selected key alice shows MakeCredential followed by a prompt, with Deny and Confirm above the workspace](../images/emulator/workspace.png)](../images/emulator/workspace.png)
+
+This capture uses [a library with two keys](../images/emulator/new.png).
+Only [the connected key](../images/emulator/connected.png), `alice`,
+receives the browser request. The idle export `observer` illustrates
+[working with two keys](desktop/workspace.md#work-with-two-keys).
+You only need one for this exercise.
 
 ## Exercise both outcomes
 
-1. Choose **Register** on the sample site. If the browser offers a
-   phone or a system passkey, choose **Security key** or **USB security key**.
-   Check for `MakeCredential` and `localhost` in [Events](desktop/events.md).
-2. Click **Confirm** or run `rsk-emu touch alice` when the key asks.
-   Alice is now registered and still signed out.
-3. Choose **Sign in**, approve the new request and look for **Signature
-   verified** and **signed in**. The server checked the assertion using
-   the public key from registration. **UP true** means presence. This
-   example allows **UV false**.
-4. Choose **Sign out**, then **Sign in** again. At the pending request,
-   choose **Deny** or run `rsk-emu deny alice`. Dismiss any browser retry
-   prompt. If Chrome keeps waiting after the key reports the refusal,
-   close its chooser and use **Cancel** on the page. Check for **signed out**.
-   Confirm the refusal in Events. Browser cancellation can look the same
-   on the page.
-5. Sign in once more and confirm the new request. If the browser never
-   sends it, [check the HID path](troubleshooting.md).
+### Finish registration
 
-[![Local test page remains signed out after the denied request is cancelled](../images/emulator/denied.png)](../images/emulator/denied.png)
+Click **Confirm** in the emulator **or** use the following commands
+to inspect and answer the pending prompt from the terminal.
 
-[![The next sign-in verifies a signature for Alice on localhost](../images/emulator/success.png)](../images/emulator/success.png)
+```sh
+rsk-emu prompt alice
+rsk-emu touch alice
+```
 
-If registration finishes before you touch the button, check for
-automatic confirmation and [identify the running firmware](backends.md#check-a-button-build-before-testing-refusal).
-The server can verify a signature even when no one pressed a button.
+When the site says **registered · signed out**, the server has stored
+the public key. **Sign in** is now available. Keep the virtual key running.
 
-**Reset** forgets Alice on the server. Stop the key with **Actions → Stop**
-or `rsk-emu stop alice`. Closing the window alone keeps the key running.
-Stop the site with Ctrl+C. To keep a registration, use a
-[saved key](snapshots.md) from the start and leave the site running.
+[![Alice has registered a key and can now choose Sign in](../images/emulator/registered.png)](../images/emulator/registered.png)
+
+### Sign in
+
+Click **Sign in** and confirm the new request. The browser asks for
+`GetAssertion`. The key signs a response to a fresh challenge and the
+server verifies it against the public key from registration.
+
+[![The server reports Signature verified and Alice is signed in](../images/emulator/success.png)](../images/emulator/success.png)
+
+Look for **Signature verified** and **signed in**. **UP true** means the
+key reported user presence. The default exercise allows **UV false**.
+To require a PIN or on-device verification, follow
+[PINs and verification](verification.md).
+
+### Refuse a sign-in and retry
+
+1. Choose **Sign out**, then **Sign in**. Wait for a fresh prompt.
+2. Click **Deny** on the Native key or run `rsk-emu deny alice`.
+3. In [Events](desktop/events.md) or `rsk-emu inspect alice`, find the
+   `denied` event and the `GetAssertion` reply with **Operation denied**
+   (`0x27`).
+4. If the browser keeps looking for another key, dismiss its chooser
+   and click **Cancel** on the site. Alice should still be **registered**
+   and **signed out**.
+
+[![After denial and cancellation the registration remains and the site shows signed out](../images/emulator/denied.png)](../images/emulator/denied.png)
+
+**Operation failed or cancelled** also appears if you cancel in the
+browser before the key answers. The event and reply in step 3 tell you
+the key refused the request. Click **Sign in** again and confirm.
+You should get **Signature verified** without registering again.
+
+## If you get stuck
+
+| What you see | Next step |
+| --- | --- |
+| The server cannot bind port 8765 | Check for a copy already running. All tabs share one registration and one pending operation. |
+| No prompt and no `MakeCredential` | Check the selected authenticator and [try GetInfo](integrations.md#read-fido-capabilities) under the same account. |
+| Registration succeeds without a touch | Check automatic confirmation and [the firmware build](backends.md#check-a-button-build-before-testing-refusal). |
+| The site remembers Alice but the key was stopped | A new temporary key has different credentials. Click **Reset** on the site and register the new key. |
+
+## Finish or keep the registration
+
+To continue with the [SDK](sdk/python.md), sign out and leave both
+the server and the key running. To reuse a key after stopping it, choose
+[Keep in library](library.md) when you first create it.
+
+To finish, click **Reset** on the site. This forgets the registration
+on the server. Click **Actions → Stop** in the emulator or run
+`rsk-emu stop alice`. Stopping a temporary key discards its credentials.
+Closing the window leaves the key running. Press Ctrl+C in the site
+terminal to stop the server and clear its in-memory account.
 
 ## Without a USB driver
+
+You can check that the emulator is running before installing the USB
+client. Use a separate temporary key.
 
 ```sh
 rsk-emu start --export-only --name trial
@@ -110,6 +191,7 @@ rsk-emu status trial
 rsk-emu stop trial
 ```
 
-Expect `listening` to be true and `usb` to be false before import.
-Your browser has no local HID to select. [Attach a USB consumer](external-usb.md)
-or [try the SDK](sdk/python.md) while the key waits.
+Before import, `listening` is true and `usb` is false. A local browser
+has no HID interface for this export. To use it elsewhere,
+[attach an external host](external-usb.md). To use your own project on
+this machine, install the host client and [run an existing test](existing-tests.md).

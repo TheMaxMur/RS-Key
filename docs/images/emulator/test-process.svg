@@ -1,0 +1,44 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="402" viewBox="0 0 960 402" role="img" aria-labelledby="title description">
+  <title id="title">Running an existing USB test with a virtual key</title>
+  <desc id="description">On the same computer, Terminal A controls the virtual key over the local Control API. Terminal B runs the project's own tests. The application opens FIDO HID, PC/SC or OTP HID through the operating system. The USB/IP client connects the host to the virtual key over loopback. The test runner reports the result in Terminal B.</desc>
+  <defs>
+    <style>
+      text { font: 500 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; fill: #dedede; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .host { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #b4b4b4; stroke-width: 1.6; marker-start: url(#arrow); marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#b4b4b4"/>
+    </marker>
+  </defs>
+  <rect width="960" height="402" style="fill:#292929;stroke:none"/>
+  <rect class="host" x="16" y="16" width="928" height="370" rx="4"/>
+  <text class="caption" x="480" y="48">One host · Linux, macOS or Windows</text>
+
+  <rect x="38" y="72" width="342" height="89" rx="10"/>
+  <text x="209" y="107">Terminal A · rsk-emu</text>
+  <text class="note" x="209" y="137">Start, inspect, confirm or deny</text>
+  <rect x="580" y="72" width="342" height="89" rx="10"/>
+  <text x="751" y="107">Terminal B · your project</text>
+  <text class="note" x="751" y="137">Run tests and check the result</text>
+
+  <path d="M209 163V258"/>
+  <text class="caption" x="290" y="217">Control API</text>
+  <path d="M751 163V258"/>
+  <text class="caption" x="648" y="217">Device access</text>
+
+  <rect x="38" y="260" width="342" height="102" rx="10"/>
+  <text x="209" y="300">Virtual key process</text>
+  <text class="note" x="209" y="333">Native or Picoem</text>
+  <rect x="580" y="260" width="342" height="102" rx="10"/>
+  <text x="751" y="300">Host USB stack</text>
+  <text class="note" x="751" y="333">FIDO HID · PC/SC · OTP HID</text>
+  <path d="M382 311H578"/>
+  <text class="caption" x="480" y="294">USB/IP</text>
+  <text class="caption" x="480" y="340">Loopback</text>
+</svg>

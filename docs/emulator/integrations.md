@@ -1,86 +1,227 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
 
-# Open the device from an application
+# Use HID and PC/SC
 
-Start `rsk-emu start --name alice --wait-pcsc`. Run these checks as the
-same user in the same OS. They select one interface from the running
-key. Install python-fido2 2.x and pyscard for the Python examples.
-Close other card clients first.
+<a id="open-the-device-from-an-application"></a>One virtual key can expose
+several interfaces. Use FIDO HID to ask what the authenticator supports,
+PC/SC to talk to a card applet, or OTP HID to read a keyboard feature
+report. Each example below opens only the interface named by the running
+key. You can run them independently of the browser demo.
+
+| Check | File | Package |
+| --- | --- | --- |
+| [FIDO](#read-fido-capabilities) | [get_info.py](examples/get_info.py) | `fido2` 2.x |
+| [PIV](#select-piv-with-pcsc) | [select_piv.py](examples/select_piv.py) | `pyscard` |
+| [OTP on Linux](#read-otp-status-on-linux) | [otp_status.py](examples/otp_status.py) | None |
+
+Use **Save link as** to download a file, or run it from
+`docs/emulator/examples` in a checkout. Run the client on the same
+host and under the same account as the emulator.
+
+## Connect one key
+
+If a key is already running, keep it and check `rsk-emu status alice`.
+Use the name shown in the sidebar. For example, run
+`python get_info.py default` if you started `default` in the desktop app.
+The scripts use `alice` when you omit the name.
+
+For a new key, choose **one** start command.
+
+```sh
+rsk-emu start --name alice
+```
+
+If you plan to use PC/SC, use this command instead. It also exposes
+both HID interfaces on the default profile.
+
+```sh
+rsk-emu start --name alice --wait-pcsc
+```
+
+Run `rsk-emu status alice`. Look for `"ready":true` and the field your
+client needs. These values came from one Native key in a Linux VM.
+
+```json
+{
+  "ready": true,
+  "hid": "/dev/hidraw1",
+  "otp_hid": "/dev/hidraw0",
+  "reader": "RS-Key (rs-key-emu) 00 00"
+}
+```
+
+Here `hidraw0` is the keyboard. Opening the first HID node would send
+FIDO traffic to the wrong interface. On macOS, the HID values are
+IORegistry entry IDs. Windows returns device paths. Always read the
+[latest status](connections.md) after reconnecting.
+
+An export with no local attachment has no local handles. For a key
+imported into another OS, [select the device there](external-usb.md).
+
+## Prepare Python
+
+Use an existing Python 3 environment or create one in the directory
+containing your downloads. Skip this step if your environment already
+has the dependencies you need.
+
+**Linux and macOS**
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**Windows PowerShell**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation, use `.\.venv\Scripts\python.exe` in
+place of `python` below. You can also reuse the environment from
+[the sample site](first-key.md#start-the-sample-site).
 
 ## Read FIDO capabilities
 
-```python
-import json, os, subprocess
-from fido2.ctap2 import Ctap2
-from fido2.hid import CtapHidDevice
+Install the client and run [get_info.py](examples/get_info.py).
+This request needs no PIN, touch or registration.
 
-s = json.loads(subprocess.check_output(["rsk-emu", "status", "alice"]))
-key, = [d for d in CtapHidDevice.list_devices()
-        if os.fsdecode(d.descriptor.path) == s["hid"]]
-try:
-    print(Ctap2(key).get_info().versions)
-finally:
-    key.close()
+```sh
+python -m pip install "fido2>=2,<3"
+python get_info.py alice
 ```
 
-Expect FIDO versions including `FIDO_2_1` on the default key. A missing
-match means you should re-read status and check the HID permissions.
-Never fall back to the first device.
+On the default key, expect output like this.
+
+```text
+Versions: U2F_V2, FIDO_2_0, FIDO_2_1, FIDO_2_3
+Client PIN: False
+```
+
+`False` means the key supports Client PIN and has none configured.
+The script prints `unsupported` if the option is absent. See
+[PINs and verification](verification.md) to test a configured key.
+
+[![GetInfo selected in Events with the response decoded into versions, extensions and algorithms](../images/emulator/info.png)](../images/emulator/info.png)
+
+### How the client chooses the FIDO device
+
+`open_device` takes the path from the running instance. On Windows,
+`python-fido2` expects bytes. Constructing `Ctap2` already issues
+`GetInfo`, so the example reads the cached `info` property.
+
+```python
+{{#include examples/get_info.py:6:}}
+```
+
+If opening the path fails, check [Linux hidraw permissions](install/linux.md#fix-hid-access)
+or [macOS USB attachment](install/macos.md#trace-a-missing-key).
+On Windows an ordinary browser can work while
+[direct FIDO HID access](install/windows.md#use-the-key-with-windows-applications)
+requires an elevated diagnostic client. Keep your browser in its
+normal user session.
 
 ## Select PIV with PC/SC
 
-```python
-import json, subprocess
-from smartcard.System import readers
+Start with `--wait-pcsc` or check **Wait for PC/SC** in the desktop.
+Close other smart card clients before opening the reader. With a
+default key started for HID alone, `reader` can be null even when
+the OS has found a CCID interface.
 
-s = json.loads(subprocess.check_output(["rsk-emu", "status", "alice"]))
-reader, = [r for r in readers() if str(r) == s["reader"]]
-card = reader.createConnection()
-card.connect()
-try:
-    aid = bytes.fromhex("A000000308000010000100")
-    _, sw1, sw2 = card.transmit([0, 0xA4, 4, 0, len(aid), *aid])
-    print(f"{sw1:02X}{sw2:02X}")
-    assert (sw1, sw2) == (0x90, 0)
-finally:
-    card.disconnect()
+Check smart card support on [Linux](install/linux.md#use-smart-cards),
+[macOS](install/macos.md#use-smart-cards) or
+[Windows](install/windows.md#use-smart-cards). Install `pyscard` and run
+[select_piv.py](examples/select_piv.py).
+
+```sh
+python -m pip install pyscard
+python select_piv.py alice
 ```
 
-Look for `9000`. If a reader appears before the card is ready, check
-the [connection state](connections.md). Enable CCID and the PIV applet.
+Expect `PIV SELECT: 9000`. This confirms that the client opened the
+reader, connected to the card and selected PIV. The command needs no PIN
+and leaves the applet's keys unchanged.
+
+```python
+{{#include examples/select_piv.py:6:}}
+```
+
+The command starts with `00 A4 04 00`, followed by the length and
+application identifier (AID). The last two response bytes form the
+status word. If you get a different word, check the selected AID,
+[enabled applets](reference/profile.md) and
+[the matching CCID exchange](desktop/exchanges.md#ccid-and-card-applications).
+If the connection failed before SELECT, check the reader and card
+service first.
 
 ## Read OTP status on Linux
 
-This example uses Linux hidraw. It reads a feature report without typing
-a code. Run beside the key owner with permission for the OTP node.
+[otp_status.py](examples/otp_status.py) reads a feature report through
+Linux hidraw. It does not generate or type a one-time password.
 
-```python
-import fcntl, json, subprocess
-
-s = json.loads(subprocess.check_output(["rsk-emu", "status", "alice"]))
-assert s["otp_hid"] and s["otp_hid"] != s["hid"]
-report = bytearray(9)
-with open(s["otp_hid"], "rb+", buffering=0) as keyboard:
-    count = fcntl.ioctl(keyboard, 0xC0094807, report)
-assert count == 9 and any(report[2:5])
-print("Firmware", ".".join(map(str, report[2:5])))
+```sh
+python otp_status.py alice
 ```
 
-Local host attachment suppresses OTP keystrokes. For an isolated consumer
-that reads reports directly, the test-only `RSK_EMU_KEYBOARD=isolated`
-setting also requires external USB, OTP HID and physical button mode.
-Never import that keyboard into an interactive desktop.
+On the default Linux test key the script printed `Firmware: 5.8.0`.
+This is the version reported by the OTP interface. Use
+`rsk-emu --version` for the application version.
+
+```python
+{{#include examples/otp_status.py:6:}}
+```
+
+The ioctl requests a nine-byte HID feature report, including the
+report ID. The three bytes at offsets 2 through 4 give the firmware
+version. Check permissions on `otp_hid` even if FIDO already works.
+
+Local attachment suppresses OTP keystrokes. The test-only
+`RSK_EMU_KEYBOARD=isolated` setting requires an external USB consumer,
+OTP HID and physical button mode. Keep that keyboard isolated from
+interactive desktops.
 
 ## Inspect USB descriptors
 
-On Linux find the exact virtual bus and device with `usbip port` and
-`lsusb`. Run `lsusb -s BUS:DEVICE -v` with those two numbers. Compare
-the interface descriptors with `status.build.interfaces`. When writing
-a direct USB test, avoid claiming a HID or CCID interface already in
-use by the OS. Use a separate [USB/IP consumer](external-usb.md) for
-exclusive enumeration.
+On Linux, start from the current `hid` value. In the example above it
+was `/dev/hidraw1`. Replace `hidraw1` with the last part of your path.
 
-Finish with `rsk-emu stop alice`. The test scripts belong in the
-consumer's project. The checkout's `tests/compat/guest/examples`
-contains stand-alone clients for comparison.
+```sh
+usbip port
+readlink -f /sys/class/hidraw/hidraw1/device
+```
+
+In our Linux VM the path contained `/usb1/1-1/1-1:1.1/`. The parent
+`1-1` matched the port with an export URL ending in `/rsk-emu`.
+Use your own parent in the following commands.
+
+```sh
+cat /sys/bus/usb/devices/1-1/busnum
+cat /sys/bus/usb/devices/1-1/devnum
+cat /sys/bus/usb/devices/1-1:*/bInterfaceClass
+```
+
+The local bus and device numbers were `1` and `2`. With usbutils
+installed, that gives `lsusb -s 001:002 -v`. The **remote bus/dev**
+line in `usbip port` showed `001/001` for the same key. Use the local
+numbers for `lsusb`.
+
+The three classes were `03`, `03` and `0b`. Both FIDO and OTP use HID
+(`03`), so the class alone cannot tell you which path to open. The
+third interface is the smart card reader (`0b`).
+
+Compare these descriptors with `build.interfaces` in the status record.
+A [profile](reference/profile.md) can omit an interface. The top-level
+`interfaces` lists the handles the emulator watches for this connection.
+For exclusive access, use a [separate USB consumer](external-usb.md)
+so your test does not compete with an OS driver.
+
+## Finish or run another check
+
+You can run the examples against the same key in any order. If you
+disconnect it, the scripts stop when the requested interface disappears.
+Reconnect and run the script again to pick up the current path.
+
+To [run your own tests](existing-tests.md), leave the key running.
+When you finish, close client handles and run `rsk-emu stop alice`.

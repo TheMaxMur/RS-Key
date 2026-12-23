@@ -69,6 +69,9 @@ The [Linux](emulator/linux-usb.svg), [macOS](emulator/macos-usb.svg) and
 key through each OS's USB stack.
 The [source build diagram](emulator/compile.svg) maps the inputs in
 `tools/emu/build.rs` to the [Cargo build](../emulator/install/source.md).
+The [two-terminal diagram](emulator/test-process.svg) follows
+[an existing test](../emulator/existing-tests.md) through the host USB
+stack and shows where the user answers a request.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Sequence and state diagrams use Mermaid in the chapters they illustrate.
 
@@ -85,7 +88,7 @@ before adding it. Keep the text instructions usable without the images.
 | windows-start, windows-online | On Windows 11 x64 with usbip-win2, capture New key with Native selected, then the connected workspace for the temporary default key. Use the egui framebuffer at 1× |
 | windows-device-manager | Open Properties for the virtual USB composite device. Select Details and Hardware Ids. Include the two default IDs without the computer name or other devices |
 | new, narrow, connected, workspace | Open New key, then start Native with manual presence. Leave a localhost registration pending with another temporary export running |
-| denied, success | Run the [local site](../emulator/first-key.md) in Chrome. Capture the signed-out refusal and the verified retry |
+| registered, denied, success | Run the [local site](../emulator/first-key.md) in Chrome at 950 × 536. Capture the first registration, sign in and out, deny the next request, cancel the chooser if needed and capture the signed-out state. Capture the verified retry |
 | assertion, info | Select the localhost assertion with masked hex, then filter for GetInfo |
 | piv, continuation, otp | Follow [the exchanges](../emulator/desktop/exchanges.md). Select the PIV version command, the segmented FIDO operation and the OTP configuration request |
 | panel, handoff | Start a fresh display key, then pause automation and open Actions |
