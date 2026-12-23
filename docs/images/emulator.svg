@@ -1,50 +1,68 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="526" viewBox="0 0 960 526" role="img" aria-labelledby="title summary">
-  <title id="title">One virtual key on your workstation</title>
-  <desc id="summary">The application uses its operating system's USB interfaces. The window, terminal or SDK controls the same key over a separate private channel. The emulator runs one backend and owns its state.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="494" viewBox="0 0 1120 494" role="img" aria-labelledby="title description">
+  <title id="title">One virtual key on your computer</title>
+  <desc id="description">The application uses FIDO HID, PC/SC or OTP HID through its operating system. The USB/IP client connects over loopback. The desktop, CLI and SDKs send input and read events over a separate local connection. Both paths lead to one virtual key.</desc>
   <defs>
     <style>
-      text { font: 600 19px system-ui, sans-serif; fill: #a4d5ff; text-anchor: middle; }
-      .title { font-size: 22px; fill: #f0f3f5; }
-      .label { font-weight: 500; fill: #f0f3f5; }
-      .note { font: 16px system-ui, sans-serif; fill: #c8cfd5; }
-      .small { font-size: 17px; }
-      .frame { fill: #202020; stroke: #414141; }
-      .group { fill: #262626; stroke: #484848; }
-      .node { fill: #00294c; stroke: #315572; stroke-width: 1.3; }
-      .line { fill: none; stroke: #b2b8bf; stroke-width: 1.65; stroke-linejoin: round; }
-      .one { marker-end: url(#arrow); }
-      .both { marker-start: url(#arrow); marker-end: url(#arrow); }
+      text { font: 450 19px system-ui, sans-serif; text-anchor: middle; fill: #e0efff; }
+      .group { fill: #eeeeee; font-weight: 600; }
+      .label { font-size: 17px; fill: #d3d3d3; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #323232; stroke: #474747; }
+      path { fill: none; stroke: #adadad; stroke-width: 1.45; marker-end: url(#arrow); }
+      .both { marker-start: url(#arrow); }
     </style>
-    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto-start-reverse">
-      <path d="M1 1L7 4.5L1 8" fill="none" stroke="#b2b8bf" stroke-linejoin="round" stroke-width="1.25"/>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#adadad"/>
     </marker>
   </defs>
+  <rect width="1120" height="494" style="fill:#292929;stroke:none"/>
 
-  <rect x="1" y="1" width="958" height="524" rx="14" fill="#191919" stroke="#494949"/>
-  <text class="title" x="480" y="41">Your workstation · Linux, macOS or Windows</text>
-  <rect class="node" x="40" y="68" width="420" height="60" rx="12"/>
-  <text x="250" y="105">Your application or test suite</text>
-  <rect class="node" x="500" y="68" width="420" height="60" rx="12"/>
-  <text x="710" y="105">Window, terminal or device SDK</text>
-  <path class="line both" d="M250 131V174 M710 131V174"/>
-  <rect class="group" x="40" y="177" width="420" height="82" rx="12"/>
-  <text class="label" x="250" y="211">Operating system USB stack</text>
-  <text class="note" x="250" y="238">FIDO HID · OTP HID · PC/SC</text>
-  <rect class="group" x="500" y="177" width="420" height="82" rx="12"/>
-  <text class="label" x="710" y="211">Private Control API v1</text>
-  <text class="note" x="710" y="238">Status · events · button · touchscreen</text>
-  <path class="line both" d="M250 262V331 M710 262V331"/>
-  <text class="note" x="360" y="303">USB/IP on loopback</text>
-  <text class="note" x="824" y="303">Local socket or pipe</text>
-  <rect class="frame" x="40" y="334" width="880" height="164" rx="12"/>
-  <text class="title" x="480" y="371">RS-Key Emulator · one virtual USB key</text>
-  <rect class="node" x="64" y="395" width="514" height="80" rx="10"/>
-  <text x="321" y="427">Choose one backend</text>
-  <text class="note" x="321" y="452">Native Rust applets or picoem with firmware ELF</text>
-  <path class="line both" d="M581 435H619"/>
-  <rect class="node" x="622" y="395" width="274" height="80" rx="10"/>
-  <text x="759" y="427">Device state</text>
-  <text class="note" x="759" y="452">Temporary or persistent</text>
+  <!-- Local application and control clients -->
+  <rect x="98.5" y="21" width="319" height="50" rx="11"/>
+  <text x="258" y="52">Your application or tests</text>
+  <rect x="500.5" y="21" width="129" height="50" rx="11"/>
+  <text x="565" y="52">Desktop</text>
+  <rect x="653.5" y="21" width="73" height="50" rx="11"/>
+  <text x="690" y="52">CLI</text>
+  <rect x="747.5" y="21" width="145" height="50" rx="11"/>
+  <text x="820" y="52">Python SDK</text>
+  <rect x="915" y="21" width="186" height="50" rx="11"/>
+  <text x="1008" y="52">TypeScript SDK</text>
+  <path d="M171 72V85Q171 93 163 93H102Q94 93 94 101V118" class="both"/>
+  <path d="M258 72V118" class="both"/>
+  <path d="M345 72V85Q345 93 353 93H414Q422 93 422 101V118" class="both"/>
+  <rect x="24.5" y="119" width="139" height="50" rx="11"/>
+  <text x="94" y="150">FIDO HID</text>
+  <rect x="190" y="119" width="136" height="50" rx="11"/>
+  <text x="258" y="150">PC/SC</text>
+  <rect x="354" y="119" width="136" height="50" rx="11"/>
+  <text x="422" y="150">OTP HID</text>
+  <path d="M94 170V186Q94 194 102 194H163Q171 194 171 202V216" class="both"/>
+  <path d="M258 170V216" class="both"/>
+  <path d="M422 170V186Q422 194 414 194H353Q345 194 345 202V216" class="both"/>
+  <rect x="72.5" y="217" width="371" height="50" rx="11"/>
+  <text x="258" y="248">Operating system USB stack</text>
+  <path d="M565 72V127Q565 135 573 135H695Q703 135 703 143V216" class="both"/>
+  <path d="M690 72V96Q690 104 698 104H756Q764 104 764 112V216" class="both"/>
+  <path d="M820 72V216" class="both"/>
+  <path d="M1008 72V127Q1008 135 1000 135H910Q902 135 902 143V216" class="both"/>
+  <rect x="623" y="217" width="360" height="50" rx="11"/>
+  <text x="803" y="248">Unix socket or named pipe</text>
+
+  <!-- One key accepts both USB traffic and user input -->
+  <rect class="area" x="13" y="296" width="1094" height="183"/>
+  <text x="560" y="330" class="group">RS-Key Emulator</text>
+  <path d="M258 268V327" class="both"/>
+  <path d="M803 268V327" class="both"/>
+  <rect x="135" y="328" width="246" height="50" rx="11"/>
+  <text x="258" y="359">USB/IP on loopback</text>
+  <rect x="680" y="328" width="246" height="50" rx="11"/>
+  <text x="803" y="359">Control API v1</text>
+  <path d="M258 379V423Q258 431 266 431H385" class="both"/>
+  <path d="M803 379V423Q803 431 795 431H735" class="both"/>
+  <rect x="386.5" y="396" width="347" height="70" rx="11"/>
+  <text x="560" y="425.5">One virtual key</text>
+  <text x="560" y="448.5">Native or Picoem</text>
 </svg>
