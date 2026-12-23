@@ -150,6 +150,9 @@ The same 40 P0-family rows, counted the other way round: per column rather than 
 | `firmware-strict-config` | package | yes | 3 | 4 |
 | `firmware-token2-pico` | package | yes | 3 | 4 |
 | `composite-pqc` | feature | no | 3 | 4 |
+| `pqc-self-attestation` | feature | no | 0 | 7 |
+| `pqc-attestation` | feature | no | 0 | 7 |
+| `pqc-long-attestation` | feature | no | 0 | 7 |
 | `keygen-bench` | feature | no | 3 | 4 |
 | `core1-stats` | feature | no | 3 | 4 |
 | `bench` | feature | no | 3 | 4 |

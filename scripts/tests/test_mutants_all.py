@@ -447,6 +447,38 @@ def test_a_doc_only_defect_is_still_caught_through_the_shard_row(tree):
 
 
 @pytest.mark.parametrize("build_only", ["", "yes"])
+@pytest.mark.parametrize("package", ["rsk-fido", "rsk-usb"])
+def test_attestation_mutations_must_pass_the_feature_build(tree, build_only, package):
+    tree.accept("[control] the attestation build must catch the mutation\n")
+    (tree.fake / "doc-only-mutant").write_text(f"{F}\n")
+    (tree.fake / "bin/cargo-nextest").write_text(
+        '#!/usr/bin/env bash\necho "$*" >> "$FAKE/profiles"\n'
+        'case "$*" in *pqc-long-attestation*) exit 100;; esac\n'
+    )
+    cargo = tree.fake / "bin/cargo"
+    cargo.write_text("#!/usr/bin/env bash\nexit 0\n")
+    cargo.chmod(0o755)
+    code, out = tree.run(TEST_PACKAGE=f"{package}@0.1.0", OTHER_PACKAGE="rsk-a", BUILD_ONLY=build_only)
+    assert code == 0, out
+    profiles = (tree.fake / "profiles").read_text().splitlines()
+    assert "--features" not in profiles[0]
+    assert "--package=rsk-a" in profiles[0]
+    attestation = profiles[-1]
+    assert f"{package}/pqc-long-attestation" in attestation
+    assert "--package=rsk-a" not in attestation
+    assert f"--package={package}@0.1.0" in attestation
+    assert ("--no-run" in attestation) == bool(build_only)
+    if package == "rsk-fido":
+        assert "rsk-fido/pqc-self-attestation" in attestation
+        assert "rsk-fido/composite-pqc" in attestation
+        assert "rsk-fido/preview-sign" in attestation
+        assert "rsk-fido/advertise-pqc" in attestation
+        assert "rsk-fido/composite-pqc" in profiles[1]
+        assert "pqc-long-attestation" not in profiles[1]
+    assert (tree.root / "target/mutants/mutants.out/caught.txt").read_text() == f"{F}\n"
+
+
+@pytest.mark.parametrize("build_only", ["", "yes"])
 def test_fido_mutations_must_pass_both_builds(tree, build_only):
     tree.accept("[control] the feature build must catch the mutation\n")
     (tree.fake / "doc-only-mutant").write_text(f"{F}\n")

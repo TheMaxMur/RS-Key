@@ -308,7 +308,7 @@ fn the_board_wipe_receives_the_whole_response_including_its_dirty_tail() {
         assert!(bytes.iter().all(|&byte| byte == 0xa5));
         bytes.fill(0);
     });
-    assert_eq!(received, RESP_CAP);
+    assert_eq!(received, SCRATCH_CAP);
     assert!(ctap.resp.iter().all(|&byte| byte == 0));
     assert_eq!(ctap.disp.current(), selected);
 }
@@ -601,3 +601,15 @@ fn a_select_with_a_byte_past_its_le_is_wrong_length_here_too() {
 
 #[path = "ctap_provider_contract_tests.rs"]
 mod provider_contracts;
+
+#[test]
+fn only_make_credential_may_use_a_second_hid_sequence_space() {
+    assert_eq!(RESP_CAP, 7609);
+    for available in [7609, 10240] {
+        assert_eq!(cbor_capacity(&[], available), 7609);
+        for cmd in 0..=u8::MAX {
+            let expected = if cmd == 0x01 { available } else { 7609 };
+            assert_eq!(cbor_capacity(&[cmd, 0x01], available), expected);
+        }
+    }
+}

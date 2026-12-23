@@ -68,6 +68,8 @@ def test_list_records_a_key_whose_chain_the_device_cannot_use(monkeypatch):
     ({"installed": True, "chain_unusable": True},
      "  org attest : installed  chain UNUSABLE (see `rsk fido attestation status`)"),
     ({"installed": False, "chain_unusable": False}, "  org attest : not installed"),
+    ({"installed": False, "chain_unusable": False, "pq_records": True},
+     "  org attest : P-256 not installed  PQ records present"),
 ])
 def test_list_renders_each_org_attestation_state(capsys, att, line):
     inventory._print_record({"transport": "hid", "org_attestation": att})

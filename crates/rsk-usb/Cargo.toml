@@ -12,6 +12,7 @@ publish = false
 workspace = true
 
 [features]
+pqc-long-attestation = []
 # `scripts/testing/kani.sh` only, and empty here — this crate pulls no hashing
 # backend. It exists because `cargo kani` re-invokes cargo once per selected
 # package, so the feature must name something on every crate a tier selects.

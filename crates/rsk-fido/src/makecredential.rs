@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! `authenticatorMakeCredential`: packed self attestation signs with the
-//! credential key and repeats its exact COSE algorithm without an x5c chain.
-//! Standalone Ed25519 credentials use the device's ES256 certificate for
-//! Windows Hello (issue #26). Both ML-DSA-87 variants use it to fit CTAPHID.
-//! Enterprise requests keep certificate-based attestation. An explicit request
-//! for `none` suppresses attestation unless enterprise attestation was performed.
+//! `authenticatorMakeCredential`: packed self attestation preserves the exact
+//! COSE id. Standalone Ed25519 (Windows Hello) and, by default, both ML-DSA-87
+//! variants use basic. Enterprise requests keep a certificate. An explicit
+//! `none` suppresses attestation unless enterprise attestation was performed.
 //! Resident keys (rk) are stored; non-resident credentials carry the full box in
 //! authData. A configured PIN requires a verified `pinUvAuthParam`
 //! (`enforce_pin`), which sets the `uv` flag — except for a non-discoverable
@@ -69,6 +67,10 @@ use crate::previewsign;
 use crate::seed::{AttKey, read_att_key};
 use crate::state::PERM_MC;
 use crate::{Ctx, Rng};
+
+#[path = "makecredential_attestation.rs"]
+mod attestation;
+use attestation::Statement;
 
 const MAX_EXCLUDE: usize = MAX_CREDENTIAL_LIST_LEN;
 
@@ -835,34 +837,49 @@ fn make_credential_inner<S: Storage, R: Rng>(
     let ea_requested = req.enterprise_attestation == Some(2)
         || (req.enterprise_attestation == Some(1) && rp_eligible_for_vendor_ea(ctx.fs, rp_id_hash));
     let mut att = AttBufs::new();
-    let mut org = if ea_requested {
+    #[cfg(feature = "pqc-attestation")]
+    let issued = ea_requested
+        && ctx
+            .fs
+            .try_exists(crate::consts::EF_PQ_ATT_CERT)
+            .map_err(|_| CtapError::Other)?;
+    #[cfg(not(feature = "pqc-attestation"))]
+    let issued = false;
+    #[cfg(feature = "preview-sign")]
+    if issued && preview_key.is_some() {
+        return Err(CtapError::UnsupportedOption);
+    }
+    let mut org = if ea_requested && !issued {
         org_attestation(ctx, &mut att)?
     } else {
         OrgAtt::None
     };
-    // An org key whose chain does not read back whole cannot give the enterprise
-    // attestation it was installed for: the device's own stands in, with no `ep`.
+    // A truncated P-256 chain falls back to the device certificate without `ep`.
     let ea_performed = ea_requested && !matches!(org, OrgAtt::Cut);
-    // CTAP 2.2: an explicit ["none"] skips signing and the certificate read.
-    // Only enterprise attestation actually performed takes precedence.
-    let omit_att = req.att_fmt_pref == AttFmtPref::NoneOnly && !ea_performed;
-    // Every enterprise request keeps x5c, even for an unlisted RP (F-6).
-    // WebAuthn §8.2 requires the exact COSE id in the credential public key,
-    // including curve-explicit aliases that share a signing implementation.
-    let (att_alg, sig_len, chain_len, certs) = if omit_att {
-        (None, 0, 0, 0)
-    } else {
-        let signed = ad.get(..ad_len + 32).ok_or(CtapError::Other)?;
-        if req.enterprise_attestation.is_none() && self_attests(&key) {
-            let written = key.sign(signed, ctx.rng, &mut att.sig);
-            // A composite signer reports a failed component with a zero length.
-            let len = core::num::NonZeroUsize::new(written)
+    let statement = Statement::select(
+        &req.att_fmt_pref,
+        req.enterprise_attestation.is_some(),
+        ea_performed,
+        req.sel_alg,
+        &key,
+    );
+    #[cfg(feature = "pqc-attestation")]
+    let statement = if issued { Statement::Issued } else { statement };
+    let signed = ad.get(..ad_len + 32).ok_or(CtapError::Other)?;
+    let (sig_len, chain_len, certs) = match statement {
+        Statement::None => (0, 0, 0),
+        Statement::Basic => make_attestation(ctx, seed, signed, &org, &mut att)?,
+        #[cfg(feature = "pqc-attestation")]
+        Statement::Issued => {
+            drop(key);
+            crate::pq_attestation::attest(ctx, signed, &mut att.chain, &mut att.sig)?
+        }
+        Statement::SelfSigned { capacity, .. } => {
+            let sl = key.sign(signed, ctx.rng, &mut att.sig);
+            (1..=capacity.unwrap_or(att.sig.len()))
+                .contains(&sl)
+                .then_some((sl, 0, 0))
                 .ok_or(CtapError::Other)?
-                .get();
-            (Some(req.sel_alg), len, 0, 0)
-        } else {
-            let (len, chain_len, certs) = make_attestation(ctx, seed, signed, &org, &mut att)?;
-            (Some(ALG_ES256), len, chain_len, certs)
         }
     };
     // The signing key's attestation object is `none`, as a YubiKey 5.8.0 answers it,
@@ -916,7 +933,7 @@ fn make_credential_inner<S: Storage, R: Rng>(
             chain_len,
             certs,
             ea_performed,
-            att_alg,
+            statement,
         },
         large_blob_key,
         large_blob_supported,
@@ -962,22 +979,6 @@ fn copy_at(buf: &mut [u8], p: &mut usize, bytes: &[u8]) -> Result<(), CtapError>
     Ok(())
 }
 
-// Windows Hello rejects standalone Ed25519 self attestation (#26). With ML-DSA-87
-// the public key and signature together can exceed CTAPHID's message ceiling.
-fn self_attests(key: &CredKey) -> bool {
-    match key {
-        CredKey::Ed25519(_) | CredKey::MlDsa87(_) => false,
-        #[cfg(feature = "composite-pqc")]
-        CredKey::Composite(key) => matches!(key.suite.pq, CURVE_MLDSA44 | CURVE_MLDSA65),
-        CredKey::P256(_)
-        | CredKey::P384(_)
-        | CredKey::P521(_)
-        | CredKey::K256(_)
-        | CredKey::MlDsa44(_)
-        | CredKey::MlDsa65(_) => true,
-    }
-}
-
 /// The signing algorithm and lengths selected before encoding the response.
 struct AttShape {
     sig_len: usize,
@@ -985,22 +986,14 @@ struct AttShape {
     certs: u8,
     /// Enterprise attestation was actually performed, so `ep` (field 4) is set.
     ea_performed: bool,
-    /// None selects fmt "none" and an empty attStmt.
-    att_alg: Option<i64>,
+    statement: Statement,
 }
 
 /// Encode the makeCredential response: `{1: fmt, 2: authData, 3: attStmt
 /// [, 4: ep] [, 5: largeBlobKey] [, 6: unsignedExtensionOutputs]}`.
 ///
-/// `fmt` is `"packed"` with attStmt `{alg, sig}` (self, `certs == 0`) or `{alg, sig,
-/// x5c}` — the device cert, or the org chain when EA was performed — unless it asked
-/// for `none`, which is `fmt:"none"` and an EMPTY attStmt. The empty map is written,
-/// not omitted: field 3 is required, and a reader that finds no attStmt at all sees
-/// an incomplete attestation object rather than a none-format one. The three keys
-/// are already in CTAP2 canonical order. `ep` appears only when EA was actually
-/// performed. Fields 5 and 6 are the two mutually exclusive large-blob
-/// designs, so at most one of them is ever present — except that a
-/// `preview-sign` build also carries previewSign's attestation in field 6.
+/// A packed self statement omits x5c. An explicit none statement still has
+/// field 3, with an empty map. Both use the same canonical field order as basic.
 fn encode_mc_response(
     out: &mut [u8],
     ad: &[u8],
@@ -1010,18 +1003,90 @@ fn encode_mc_response(
     large_blob_supported: bool,
     #[cfg(feature = "preview-sign")] preview: Option<&previewsign::Attested<'_>>,
 ) -> CtapResult {
+    #[cfg(any(feature = "pqc-self-attestation", feature = "pqc-attestation"))]
+    let budget = match shape.statement {
+        Statement::SelfSigned { capacity, .. } => capacity,
+        #[cfg(feature = "pqc-attestation")]
+        Statement::Issued => Some(rsk_crypto::MLDSA44_SIG_LEN),
+        Statement::None | Statement::Basic => None,
+    };
+    #[cfg(any(feature = "pqc-self-attestation", feature = "pqc-attestation"))]
+    if let Some(capacity) = budget {
+        let budget = AttShape {
+            sig_len: capacity,
+            ..shape
+        };
+        let needed = crate::encoded_len::encoded_len(|e| {
+            write_mc_response(
+                e,
+                ad,
+                att,
+                &budget,
+                large_blob_key,
+                large_blob_supported,
+                #[cfg(feature = "preview-sign")]
+                preview,
+            )
+        })?;
+        // process_cbor reserves one byte for the status before dispatch.
+        let ceiling = match shape.statement {
+            #[cfg(feature = "pqc-attestation")]
+            Statement::Issued => crate::consts::MAX_EA_RESPONSE,
+            _ => crate::consts::MAX_MSG_SIZE,
+        };
+        if needed >= ceiling || needed > out.len() as u64 {
+            return Err(CtapError::LimitExceeded);
+        }
+    }
+    let mut enc = Encoder::new(Cursor::new(out));
+    write_mc_response(
+        &mut enc,
+        ad,
+        att,
+        &shape,
+        large_blob_key,
+        large_blob_supported,
+        #[cfg(feature = "preview-sign")]
+        preview,
+    )?;
+    Ok(enc.writer().position())
+}
+
+fn encode_packed<W: Write>(
+    enc: &mut Encoder<W>,
+    att: &AttBufs,
+    len: usize,
+    alg: i64,
+    with_chain: bool,
+) -> Result<(), CtapError> {
+    let sig = att.sig.get(..len).ok_or(CtapError::Other)?;
+    enc.map(if with_chain { 3 } else { 2 })
+        .and_then(|e| e.str("alg")?.i64(alg))
+        .and_then(|e| e.str("sig")?.bytes(sig))
+        .map_err(|_| CtapError::Other)?;
+    Ok(())
+}
+
+fn write_mc_response<W: Write>(
+    enc: &mut Encoder<W>,
+    ad: &[u8],
+    att: &AttBufs,
+    shape: &AttShape,
+    large_blob_key: Option<[u8; 32]>,
+    large_blob_supported: bool,
+    #[cfg(feature = "preview-sign")] preview: Option<&previewsign::Attested<'_>>,
+) -> Result<(), CtapError> {
     #[cfg(feature = "preview-sign")]
     let unsigned_outputs = large_blob_supported || preview.is_some();
     #[cfg(not(feature = "preview-sign"))]
     let unsigned_outputs = large_blob_supported;
-    let mut enc = Encoder::new(Cursor::new(out));
     enc.map(
         3 + u64::from(shape.ea_performed)
             + u64::from(large_blob_key.is_some())
             + u64::from(unsigned_outputs),
     )
     .and_then(|e| {
-        e.u8(1)?.str(if shape.att_alg.is_none() {
+        e.u8(1)?.str(if matches!(shape.statement, Statement::None) {
             ATT_FMT_NONE
         } else {
             ATT_FMT_PACKED
@@ -1030,18 +1095,24 @@ fn encode_mc_response(
     .and_then(|e| e.u8(2)?.bytes(ad))
     .and_then(|e| e.u8(3))
     .map_err(|_| CtapError::Other)?;
-    if let Some(alg) = shape.att_alg {
-        let sig = att.sig.get(..shape.sig_len).ok_or(CtapError::Other)?;
-        enc.map(if shape.certs == 0 { 2 } else { 3 })
-            .and_then(|e| e.str("alg")?.i64(alg))
-            .and_then(|e| e.str("sig")?.bytes(sig))
-            .map_err(|_| CtapError::Other)?;
-        if shape.certs > 0 {
-            let chain = att.chain.get(..shape.chain_len).ok_or(CtapError::Other)?;
-            encode_x5c(&mut enc, chain, shape.certs)?;
+    match shape.statement {
+        Statement::None => {
+            enc.map(0).map_err(|_| CtapError::Other)?;
         }
-    } else {
-        enc.map(0).map_err(|_| CtapError::Other)?;
+        #[cfg(feature = "pqc-attestation")]
+        Statement::Issued => {
+            encode_packed(enc, att, shape.sig_len, ALG_MLDSA44, true)?;
+            let chain = att.chain.get(..shape.chain_len).ok_or(CtapError::Other)?;
+            encode_x5c(enc, chain, shape.certs)?;
+        }
+        Statement::Basic => {
+            encode_packed(enc, att, shape.sig_len, ALG_ES256, true)?;
+            let chain = att.chain.get(..shape.chain_len).ok_or(CtapError::Other)?;
+            encode_x5c(enc, chain, shape.certs)?;
+        }
+        Statement::SelfSigned { alg, .. } => {
+            encode_packed(enc, att, shape.sig_len, alg, false)?;
+        }
     }
     if shape.ea_performed {
         enc.u8(4)
@@ -1056,13 +1127,13 @@ fn encode_mc_response(
     #[cfg(not(feature = "preview-sign"))]
     if large_blob_supported {
         enc.u8(6).map_err(|_| CtapError::Other)?;
-        largeblobext::write_mc_output(&mut enc).map_err(|_| CtapError::Other)?;
+        largeblobext::write_mc_output(enc).map_err(|_| CtapError::Other)?;
     }
     #[cfg(feature = "preview-sign")]
     if unsigned_outputs {
-        encode_unsigned_outputs(&mut enc, large_blob_supported, preview, att, &shape)?;
+        encode_unsigned_outputs(enc, large_blob_supported, preview, att, shape)?;
     }
-    Ok(enc.writer().position())
+    Ok(())
 }
 
 /// Field 6, `unsignedExtensionOutputs`, on a `preview-sign` build: largeBlob's
@@ -1084,8 +1155,9 @@ fn encode_unsigned_outputs<W: Write>(
     }
     if let Some(preview) = preview {
         let chain = att.chain.get(..shape.chain_len).ok_or(CtapError::Other)?;
-        let len =
-            previewsign::encoded_len(|e| encode_preview_att_obj(e, preview, chain, shape.certs))?;
+        let len = crate::encoded_len::encoded_len(|e| {
+            encode_preview_att_obj(e, preview, chain, shape.certs)
+        })?;
         previewsign::write_unsigned_head(enc, len)?;
         encode_preview_att_obj(enc, preview, chain, shape.certs)?;
     }
@@ -1148,8 +1220,8 @@ const SELF_TRAD_SIG_MAX: usize = crate::composite::MAX_TRAD_SIG;
 #[cfg(not(feature = "composite-pqc"))]
 const SELF_TRAD_SIG_MAX: usize = 0;
 
-// The basic envelope overcounts the public key and retains the ES256 signature
-// and x5c headers. That slack covers the longer signature header and CTAP status.
+// Standard builds only. ML-DSA-87 self-attestation needs an exact check
+// before storing the credential, including extensions and the status byte.
 const _: () = assert!(
     (MC_RESPONSE_SANS_CHAIN
         + rsk_crypto::MLDSA65_SIG_LEN
@@ -1191,14 +1263,19 @@ fn encode_x5c<W: Write>(enc: &mut Encoder<W>, chain: &[u8], certs: u8) -> Result
 /// chain, filled in place and then sliced by the returned lengths.
 struct AttBufs {
     sig: [u8; MAX_SIG_LEN],
-    chain: [u8; cert::ATT_CHAIN_REC_MAX],
+    chain: [u8; ATT_SCRATCH],
 }
+
+#[cfg(feature = "pqc-attestation")]
+const ATT_SCRATCH: usize = crate::pq_attestation::RECORD;
+#[cfg(not(feature = "pqc-attestation"))]
+const ATT_SCRATCH: usize = cert::ATT_CHAIN_REC_MAX;
 
 impl AttBufs {
     fn new() -> Self {
         Self {
             sig: [0u8; MAX_SIG_LEN],
-            chain: [0u8; cert::ATT_CHAIN_REC_MAX],
+            chain: [0u8; ATT_SCRATCH],
         }
     }
 }
@@ -1234,9 +1311,11 @@ fn org_attestation<S: Storage, R: Rng>(
         // Installed and not openable here: nothing to attest with, so no `ep` either.
         AttKey::Unopenable => return Ok(OrgAtt::Cut),
     };
-    let read = ctx.fs.try_read(EF_ATT_CHAIN, &mut att.chain[..]);
+    // Storage can return the original length even if the buffer truncated the record.
+    let chain = &mut att.chain[..cert::ATT_CHAIN_REC_MAX];
+    let read = ctx.fs.try_read(EF_ATT_CHAIN, chain);
     Ok(match read.map_err(|_| CtapError::Other)? {
-        Some(len) if att.chain.get(..len).is_some_and(cert::att_chain_intact) => {
+        Some(len) if chain.get(..len).is_some_and(cert::att_chain_intact) => {
             OrgAtt::Chain { key, len }
         }
         _ => OrgAtt::Cut,
@@ -1264,8 +1343,11 @@ fn make_attestation<S: Storage, R: Rng>(
         // Read straight into the chain buffer past its 3-byte header — this runs on
         // every makeCredential now, so a 512-byte scratch cert would be stack the
         // ML-DSA paths cannot spare.
-        let room = att.chain.len() - 3;
-        let cl = match ctx.fs.read(EF_EE_DEV, &mut att.chain[3..]) {
+        let room = cert::ATT_CHAIN_REC_MAX - 3;
+        let cl = match ctx
+            .fs
+            .read(EF_EE_DEV, &mut att.chain[3..cert::ATT_CHAIN_REC_MAX])
+        {
             Some(n) if n > 0 => n.min(room),
             _ => return Err(CtapError::Other),
         };

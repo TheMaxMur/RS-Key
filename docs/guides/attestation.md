@@ -22,7 +22,12 @@ provides no certificate of device origin.
 | Standalone Ed25519 | `-8`, `-19` | Basic for Windows Hello compatibility |
 | ML-DSA-87 and ML-DSA-87 + P-384 | `-50`, `-57` | Basic to keep the response within the 7,609-byte CTAPHID limit |
 
-The table applies to algorithms enabled in your build. In **basic attestation**
+The table describes defaults for the enabled algorithms. With
+[`pqc-self-attestation`](fido2.md#verify-a-post-quantum-registration),
+`-50` and `-57` also self-attest. Large registrations can fail with `0x15`
+before storage. Standalone Ed25519 still uses the device certificate.
+
+In **basic attestation**
 the device key signs the same data with ES256 (`alg: -7`). Its `x5c` leaf is a
 per-device P-256 certificate derived from the seed at first boot (subject
 `C=XX, O=RS-Key, OU=Authenticator Attestation, CN=RS-Key FIDO2`). U2F
@@ -50,6 +55,14 @@ This page is for the team that provisions fleet keys. If you do not work for an
 org that has provisioned yours, it is a no-op: nothing here changes how an
 unprovisioned key behaves, and EA is never served unless a managed platform
 explicitly asks for it.
+
+For the experimental [ML-DSA-44 enrollment flow](#enroll-a-post-quantum-enterprise-key),
+the device generates the key. Use the `pq` subcommands for that flow.
+The P-256 import and U2F instructions below apply to the conventional signer.
+`rsk fido attestation status` and `clear` cover only the P-256 identity.
+Use `rsk fido attestation pq status` to check for a PQ leaf. When both
+identities are present, authorized FIDO2 EA uses the PQ leaf. U2F still
+uses the P-256 configuration.
 
 ## The key + chain model
 
@@ -281,10 +294,87 @@ relying parties. The platform must request EA and the device must have
 it enabled. In ordinary registration, only standalone Ed25519 and the
 two ML-DSA-87 variants expose the per-device leaf.
 
+## Enroll a post-quantum enterprise key
+
+This opt-in experiment needs a build with `pqc-attestation`, a Client PIN,
+a managed RP and an issuer with ML-DSA-44 support. Start with an ES256
+credential to keep the response inside ordinary CTAPHID. The device creates
+a distinct ML-DSA-44 key. Its private seed stays in a sealed slot. Only the
+issuer holds the CA key. U2F, PIV and classical enrollment are unchanged.
+If both enterprise identities are installed, an eligible FIDO2 request uses
+ML-DSA-44. Clearing only the PQ identity restores the configured P-256 signer.
+An unlisted RP asking for level 1 never receives either organization's leaf.
+
+1. Authenticate the device and operator through your inventory process.
+   Have the issuer send 32 fresh random bytes as `challenge.bin`. On a
+   host connected to the intended test key, run the following command and
+   confirm generation on the key.
+
+   ```sh
+   rsk fido attestation pq request --challenge challenge.bin --out request.cbor
+   ```
+
+2. Give the public CBOR file to the issuer. Check the [proof format](../protocol.md#ml-dsa-enterprise-enrollment)
+   against the outstanding challenge, then consume the challenge once.
+   Proof of possession alone cannot establish that the board is genuine
+   or running approved firmware. Issue one DER or PEM leaf directly from
+   the trusted CA. Use the packed subject profile, CA=false, an ML-DSA-44
+   subject key and ML-DSA-44 signature. Keep the DER at most 4,044 bytes.
+   Inspect the issued certificate before proceeding.
+3. Install the leaf. Expect two separate confirmations for staging and
+   activation within two minutes. Configure type 1 only for named RPs.
+
+   ```sh
+   rsk fido attestation pq install --cert leaf.der
+   rsk fido attestation pq status
+   rsk fido attestation set-rpids login.example
+   ```
+
+4. Enable enterprise attestation through the managed platform as described
+   above. Type 2 relies on the platform to authorize disclosure. Installation
+   alone does not enable EA. Require `ep=true` on the direct CTAP result,
+   a packed `alg=-48` statement, and a valid signature over the registration.
+   Validate the leaf against a separately provisioned CA. Check issuer,
+   validity, constraints, subject, key usage and the AAGUID extension if
+   present. Apply your own inventory and revocation policy. Never take
+   the trust anchor from the registration.
+
+### Rotation and recovery
+
+Repeat enrollment with a fresh challenge. A new request replaces the
+pending key. The current identity remains usable until the complete new
+record is committed. A failed transfer needs a fresh install from the
+first fragment. After an interrupted activation, check status and perform
+a fresh registration against the expected issuer and leaf before retiring
+the previous trust entry. Status only reports record presence. An error
+during cleanup can occur after activation.
+
+`authenticatorReset` keeps the organization identity, disables EA and
+clears the RP list. Remove the PQ identity explicitly with
+`rsk fido attestation pq clear`. This also removes pending key material.
+Before [offboarding](fleet.md), clear these records while the Client PIN
+is still available. A pending key alone blocks offboarding even when
+`pq status` reports no active certificate. Check `rsk fido attestation status`
+for the separate PQ records indicator on firmware `0x0C06` and later.
+The separate P-256 configuration and EA enablement are unchanged. Where
+EA is still allowed the conventional signer can be selected again. An RP
+requiring ML-DSA must enforce that requirement on every new enrollment.
+Removing the device certificate does not revoke prior credentials at RPs.
+A per-device leaf can link registrations, so limit disclosure to managed RPs.
+
+### Test a fully post-quantum path
+
+A PQ credential plus an issued ML-DSA statement can exceed the standard HID
+limit. Use `pqc-long-attestation` only with a [matching test client](../emulator/control.md#attestation-profiles).
+Verify a fresh ML-DSA login after the pinned CA, leaf and registration
+signature have all passed. A browser, platform authenticator or standard
+HID reader may refuse or truncate the extended registration. Keep this
+private experiment off deployed keys.
+
 ## Troubleshooting
 
 - `attestation key must be P-256 (got …)`: the `--key` PEM is the wrong curve.
-  RS-Key attests with ECDSA P-256 only. Re-issue the org key on secp256r1.
+  The `import` command needs a secp256r1 organization key.
 - `chain too large (… B, max 2132)`: trim the bundle. You rarely need the root
   CA in `x5c`; leaf + one intermediate is usually enough, and the leaf alone is
   all U2F can carry.

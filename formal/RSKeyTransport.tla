@@ -43,7 +43,7 @@
 (* `Init` is enabled in every state and a mid-transaction takeover is a       *)
 (* takeover, not a splice -- B's fresh buffer holds B's chunks. IN recovery   *)
 (* is a LIVENESS property; this module claims NO liveness proof. Keepalives  *)
-(* retain bounded `write_frames` (crates/rsk-usb/src/ctaphid.rs:1037-1049),    *)
+(* retain bounded `write_frames` (crates/rsk-usb/src/ctaphid.rs:1044-1056),    *)
 (* tested by crates/rsk-usb/src/ctaphid_tests.rs:479,501. Terminal responses  *)
 (* retain a blocked write until delivery or recovery traffic; the async run *)
 (* checks live in crates/rsk-usb/src/ctaphid_tx_tests.rs.                      *)

@@ -71,7 +71,7 @@ unsafe extern "C" {
     fn rsk_tz_control(action: u32, ticket: u32) -> u32;
 }
 
-const FIDO_REPLY_BYTES: usize = rsk_usb::ctaphid::CTAP_MAX_MESSAGE + abi::REPLY_HEADER;
+const FIDO_REPLY_BYTES: usize = rsk_usb::ctaphid::CTAP_MAX_RESPONSE + abi::REPLY_HEADER;
 const CCID_REPLY_BYTES: usize =
     rsk_usb::ccid::MAX_CCID_MSG - rsk_usb::ccid::HEADER + abi::REPLY_HEADER;
 const EXCHANGE_REPLY_BYTES: usize = if FIDO_REPLY_BYTES > CCID_REPLY_BYTES {

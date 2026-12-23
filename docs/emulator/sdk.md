@@ -41,6 +41,46 @@ An action's timeout includes the wait for the matching prompt and for
 input ownership. Increasing it above the default three minutes also
 extends the wait for the prompt.
 
+## Check an attestation build
+
+Use the matching ID from [Attestation profiles](control.md#attestation-profiles).
+The SDK owns the device lifecycle. Your CTAP or WebAuthn client requests
+registration and your RP verifies the signed statement. An enabled feature
+alone cannot tell you which statement the RP received.
+
+```python
+from rs_key import Emulator
+
+with Emulator("native", build_id=native_id, offline=True) as key:
+    assert "pqc-self-attestation" in key.status().build["enabled"]
+    key.wait("hid")
+    # Run the registration and login with your client while this key is attached.
+```
+
+For async Python use `rs_key.async_api.Emulator`, `async with` and
+`await key.status()`. In Node the same feature list is available on
+the device status.
+
+```ts
+import { Emulator } from "@rs-key/sdk"
+
+const owner = await Emulator.start({backend: "native", buildId: nativeId, offline: true})
+try {
+  const status = await owner.device.status()
+  const enabled = status.build?.enabled
+  if (!Array.isArray(enabled) || !enabled.includes("pqc-self-attestation")) {
+    throw new Error("Expected a self-attestation build")
+  }
+  await owner.device.ready()
+  // Keep the owner open for the entire browser ceremony.
+} finally {
+  await owner.close()
+}
+```
+
+In CI without a host USB driver use the export-only example linked above.
+Ordinary HID applications cannot discover a loopback export by themselves.
+
 ## Prepare a device build
 
 For a standard key, skip this step. To use different device code, read

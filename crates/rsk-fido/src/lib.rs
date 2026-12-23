@@ -24,6 +24,12 @@ pub mod cose;
 pub mod credential;
 pub mod credmgmt;
 pub mod ec;
+#[cfg(any(
+    feature = "preview-sign",
+    feature = "pqc-self-attestation",
+    feature = "pqc-attestation"
+))]
+mod encoded_len;
 pub mod error;
 pub mod getassertion;
 pub mod getinfo;
@@ -36,6 +42,8 @@ pub mod makecredential;
 pub mod passkeys;
 mod pinplus;
 mod pinpolicy;
+#[cfg(feature = "pqc-attestation")]
+mod pq_attestation;
 pub mod reset;
 pub mod seed;
 pub mod selection;

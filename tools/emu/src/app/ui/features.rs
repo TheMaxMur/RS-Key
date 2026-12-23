@@ -14,6 +14,12 @@ fn description(name: &str) -> (&'static str, &'static str) {
         "fips-profile" => ("Verification", "Select the FIPS policy profile"),
         "advertise-pqc" => ("Algorithms", "Advertise post-quantum algorithms"),
         "composite-pqc" => ("Algorithms", "Enable composite signatures"),
+        "pqc-attestation" => ("Algorithms", "Provision ML-DSA-44 enterprise attestation"),
+        "pqc-long-attestation" => ("Algorithms", "Experimental long EA replies (custom client)"),
+        "pqc-self-attestation" => (
+            "Algorithms",
+            "Allow self-attestation for both ML-DSA-87 variants",
+        ),
         "preview-sign" => ("Algorithms", "Enable preview signing"),
         "largeblob-ext" => ("Extensions", "CTAP 2.3 largeBlob extension"),
         "ea-conformance-rpid" => ("Conformance", "Enterprise attestation test RP"),

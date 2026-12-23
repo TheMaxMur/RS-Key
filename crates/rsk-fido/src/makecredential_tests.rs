@@ -3,6 +3,10 @@
 
 use super::*;
 
+#[cfg(feature = "pqc-self-attestation")]
+#[path = "makecredential_pq_tests.rs"]
+mod pq;
+
 #[path = "makecredential_mutation_tests.rs"]
 mod mutation;
 
@@ -3790,7 +3794,7 @@ fn direct_response_encoding_handles_large_blob_output_in_every_profile() {
                         chain_len: 0,
                         certs: 0,
                         ea_performed: false,
-                        att_alg: None,
+                        statement: Statement::None,
                     },
                     large_blob_key,
                     supported,
@@ -3855,7 +3859,7 @@ fn packed_response_budget_matches_the_encoder_for_the_largest_akp() {
         chain_len: cert::att_chain_pack(&chain, &mut att.chain).unwrap(),
         certs: u8::try_from(cert::ATT_CHAIN_MAX_CERTS).unwrap(),
         ea_performed: false,
-        att_alg: Some(ALG_ES256),
+        statement: Statement::Basic,
     };
     let with_optional = AttShape {
         ea_performed: true,
@@ -3891,4 +3895,19 @@ fn packed_response_budget_matches_the_encoder_for_the_largest_akp() {
     )
     .unwrap();
     assert_eq!(full - n, MC_OPTIONAL_FIELDS_MAX + 2);
+}
+
+#[test]
+fn the_self_statement_preserves_the_requested_algorithm_alias() {
+    let key = CredKey::from_raw(i64::from(CURVE_P256), &[1; 32]).unwrap();
+    for alg in [ALG_ESP256, ALG_ES256] {
+        assert!(matches!(
+            Statement::select(&AttFmtPref::Packed, false, false, alg, &key),
+            Statement::SelfSigned { alg: chosen, capacity: None } if chosen == alg
+        ));
+        assert!(matches!(
+            Statement::select(&AttFmtPref::Packed, true, false, alg, &key),
+            Statement::Basic
+        ));
+    }
 }

@@ -248,7 +248,7 @@ def _stub_run(monkeypatch, statuses=(0x00,), entries=None):
     monkeypatch.setattr(offboard, "_serial", lambda: ("cafebabe12345678", _Conn()))
     monkeypatch.setattr(offboard.ctaphid, "find", lambda: {"path": b"hid"})
     monkeypatch.setattr(offboard.ctaphid, "find_all", lambda: [{"path": b"hid"}])
-    monkeypatch.setattr(offboard, "_require_journalling", lambda: None)
+    monkeypatch.setattr(offboard, "_audit_state", lambda dev, cid: True)
     monkeypatch.setattr(offboard, "confirm", lambda token: None)
     for step in ("_wipe_otp", "_wipe_oath", "_wipe_piv"):
         monkeypatch.setattr(offboard, step, lambda conn: (True, "ok"))
@@ -274,7 +274,7 @@ def _stub_run(monkeypatch, statuses=(0x00,), entries=None):
     def vendor(dev, cid, fields):
         log["vendor"].append(fields[1])
         if fields[1] == offboard.ATT_STATE:
-            return 0, {}
+            return 0, {1: False}
         if fields[1] == AUDIT_CHECKPOINT:
             head = _fold(EPOCH, entries)
             sig = key.sign(CKPT_TAG + head + SEQ.to_bytes(4, "little") + fields[2][1],
@@ -299,7 +299,7 @@ def test_reset_accepted_first_try_needs_no_replug(tmp_path, monkeypatch, capsys)
     rep = json.loads((tmp_path / "receipt.json").read_text())
     assert log["resets"] == 1
     # The wipe is irreversible, so every bind it makes must refuse to guess.
-    assert log["binds"] == [True]
+    assert log["binds"] == [True, True]
     assert rep["signed"] and rep["reset_attested"]
     assert "device offboarded" in capsys.readouterr().out
 
@@ -342,6 +342,7 @@ def test_abandoned_replug_still_writes_a_receipt(tmp_path, monkeypatch, capsys):
 
 def test_no_receipt_skips_the_journal_the_touch_and_the_file(tmp_path, monkeypatch):
     log = _stub_run(monkeypatch)
+    monkeypatch.setattr(offboard, "_audit_state", lambda *args: pytest.fail("journal probe"))
     offboard.run(_args(tmp_path, no_receipt=True))
     assert not (tmp_path / "receipt.json").exists()
     assert log["journal"] == 0 and AUDIT_CHECKPOINT not in log["vendor"]
@@ -439,3 +440,44 @@ def test_await_replug_aborts_when_the_key_never_returns(monkeypatch):
     monkeypatch.setattr(offboard.ctaphid, "find_all", lambda: [])
     monkeypatch.setattr(offboard.time, "sleep", lambda s: None)
     assert offboard._await_replug() == (None, None)
+
+
+@pytest.mark.parametrize("no_receipt", [False, True])
+@pytest.mark.parametrize("status,reply,reason", [
+    (0, {1: False, 3: True}, "rsk fido attestation pq clear"),
+    (0, {1: True, 3: True}, "rsk fido attestation pq clear"),
+    (0, {}, "attestation state"),
+    (0, {1: False, 3: 0}, "attestation state"),
+    (0x7f, None, "attestation state"),
+])
+def test_offboard_preflights_every_org_slot_before_wiping(
+        tmp_path, monkeypatch, capsys, no_receipt, status, reply, reason):
+    log = _stub_run(monkeypatch)
+    monkeypatch.setattr(offboard, "_vendor", lambda dev, cid, fields: (status, reply))
+    monkeypatch.setattr(offboard, "confirm", lambda token: pytest.fail("offered an incomplete wipe"))
+    with pytest.raises(SystemExit):
+        offboard.run(_args(tmp_path, no_receipt=no_receipt))
+    assert reason in capsys.readouterr().err
+    assert log["resets"] == 0 and log["binds"] == [True]
+    assert not (tmp_path / "receipt.json").exists()
+
+
+def test_a_replugged_key_with_pq_material_cannot_report_success(tmp_path, monkeypatch, capsys):
+    _stub_run(monkeypatch)
+    replies = iter([{1: False}, {1: False, 3: True}])
+    monkeypatch.setattr(offboard, "_vendor", lambda dev, cid, fields: (0, next(replies)))
+    with pytest.raises(SystemExit):
+        offboard.run(_args(tmp_path, no_receipt=True))
+    output = capsys.readouterr()
+    assert "PQ" in output.err
+    assert "device offboarded" not in output.out
+
+
+def test_a_receipt_still_requires_journalling_after_the_slot_check(tmp_path, monkeypatch, capsys):
+    log = _stub_run(monkeypatch)
+    monkeypatch.setattr(offboard, "_audit_state", lambda dev, cid: False)
+    monkeypatch.setattr(offboard, "confirm", lambda token: pytest.fail("offered an unlogged wipe"))
+    with pytest.raises(SystemExit):
+        offboard.run(_args(tmp_path))
+    assert "journalling is OFF" in capsys.readouterr().err
+    assert log["resets"] == 0 and log["binds"] == [True]

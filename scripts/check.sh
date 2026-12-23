@@ -515,6 +515,9 @@ run_tests "test (host)"              cargo test --workspace --exclude firmware -
 # Standalone advertisement and draft composite support are independent.
 run_tests "test (advertise-pqc)"     cargo test -p rsk-fido --features advertise-pqc --target "$HOST" getinfo
 run_tests "test (composite-pqc)"     cargo test -p rsk-fido --features composite-pqc --target "$HOST"
+run_tests "test (PQ attestation)" cargo test -p rsk-fido --features pqc-attestation,pqc-self-attestation --target "$HOST"
+run_tests "test (long PQ attestation)" cargo test -p rsk-fido --features pqc-long-attestation,pqc-self-attestation,composite-pqc,preview-sign --target "$HOST"
+run_tests "test (extended HID replies)" cargo test -p rsk-usb --features pqc-long-attestation --target "$HOST" extended_replies
 run_tests "test (both PQC features)" cargo test -p rsk-fido --features advertise-pqc,composite-pqc --target "$HOST" getinfo
 run_tests "test (composite and previewSign)" cargo test -p rsk-fido --features preview-sign,composite-pqc --target "$HOST" previewsign
 # fido-conformance suppresses the default EdDSA (-8) advertisement (the

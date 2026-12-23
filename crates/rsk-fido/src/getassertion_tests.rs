@@ -3545,6 +3545,19 @@ fn parse_mc_akp(resp: &[u8]) -> (std::vec::Vec<u8>, i64, std::vec::Vec<u8>) {
     (cred_id, alg, pk)
 }
 
+#[cfg(feature = "pqc-self-attestation")]
+#[test]
+fn pq_self_registration_sizes_include_the_status_byte() {
+    for (alg, size) in [(-48, 3868), (-49, 5397), (-50, 7355)] {
+        let (mut fs, mut rng) = setup();
+        let reply = call(&mut fs, &mut rng, 10, |ctx, out| {
+            make_credential(ctx, &mc_request_alg_rk(alg, b"alice"), out)
+        })
+        .unwrap();
+        assert_eq!(reply.len() + 1, size, "algorithm {alg}");
+    }
+}
+
 fn registration_message(mc: &[u8]) -> std::vec::Vec<u8> {
     let mut msg = assertion_auth_data(mc);
     msg.extend_from_slice(&CDH);
@@ -3620,7 +3633,13 @@ fn mldsa87_register_then_login_verifies() {
     let (cred_id, alg, pk) = parse_mc_akp(&mc);
     assert_eq!(alg, ALG_MLDSA87);
     assert_eq!(pk.len(), rsk_crypto::MLDSA87_PK_LEN);
-    assert_basic_att_stmt(&mc);
+    if cfg!(feature = "pqc-self-attestation") {
+        let (att_alg, sig) = crate::conformance::packed_self_att_stmt(&mc);
+        assert_eq!(att_alg, alg);
+        assert!(mldsa87_verify(&pk, &registration_message(&mc), &sig));
+    } else {
+        assert_basic_att_stmt(&mc);
+    }
 
     let ga = call(&mut fs, &mut rng, 20, |ctx, out| {
         get_assertion(ctx, &ga_request(Some(&cred_id)), out)
@@ -5349,7 +5368,7 @@ fn composite_register_then_login_verifies_both_components() {
                 }
             };
             verify_both(&msg, &sig);
-            if alg == -57 {
+            if alg == -57 && !cfg!(feature = "pqc-self-attestation") {
                 assert_basic_att_stmt(&mc);
             } else {
                 let (att_alg, sig) = crate::conformance::packed_self_att_stmt(&mc);

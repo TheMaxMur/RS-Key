@@ -1000,3 +1000,31 @@ fn a_continuation_walk_ends_exactly_at_the_declared_length() {
         "the walk did not stop at the declared length"
     );
 }
+
+#[cfg(feature = "pqc-long-attestation")]
+#[test]
+fn extended_replies_preserve_bytes_while_requests_keep_the_standard_limit() {
+    assert_eq!(CTAP_MAX_RESPONSE, 10_240);
+    for size in [7608, 7609, 7610, CTAP_MAX_RESPONSE, 13725] {
+        let data: Vec<_> = (0..size).map(|i| (i / 59 + i % 59) as u8).collect();
+        let frames: Vec<_> = TxFrames::new(1, CTAPHID_CBOR, &data).collect();
+        let mut reply = frames[0][7..].to_vec();
+        assert_eq!(
+            usize::from(u16::from_be_bytes([frames[0][5], frames[0][6]])),
+            size
+        );
+        for (i, frame) in frames.iter().skip(1).enumerate() {
+            assert_eq!(frame[..4], 1u32.to_le_bytes());
+            assert_eq!(frame[4] as usize, i % 128);
+            reply.extend_from_slice(&frame[5..]);
+        }
+        assert_eq!(reply[..size], data);
+        assert!(reply[size..].iter().all(|b| *b == 0));
+        if size > CTAP_MAX_MESSAGE {
+            assert_eq!(
+                Reassembler::new().feed(&frames[0]),
+                Outcome::Error(1, ERR_INVALID_LEN)
+            );
+        }
+    }
+}

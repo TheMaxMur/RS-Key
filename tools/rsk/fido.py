@@ -59,15 +59,17 @@ def register(sub):
 
     a = g.add_parser("attestation", help="org attestation key/chain (enterprise)")
     ga = a.add_subparsers(dest="acmd", required=True)
-    i = ga.add_parser("import", help="install an org attestation key + cert chain")
+    from . import pq_attestation
+    pq_attestation.register(ga)
+    i = ga.add_parser("import", help="install the P-256 org key and certificate chain")
     i.add_argument("--key", required=True, help="P-256 private key (PEM)")
     i.add_argument("--chain", required=True, help="cert chain, leaf first (PEM or concatenated DER)")
     add_pin_arg(i)
     i.set_defaults(func=att_import)
-    c = ga.add_parser("clear", help="remove the org attestation")
+    c = ga.add_parser("clear", help="remove only the P-256 org attestation")
     add_pin_arg(c)
     c.set_defaults(func=att_clear)
-    ga.add_parser("status", help="show whether an org attestation is installed").set_defaults(
+    ga.add_parser("status", help="show the P-256 org attestation status").set_defaults(
         func=att_status)
     r = ga.add_parser("set-rpids",
                       help="set the RPs that get vendor-facilitated (type 1) EA")
@@ -200,8 +202,7 @@ def list_passkeys(args):
 
 
 # --- org attestation (vendor 0x41 subcommands 0x09-0x0B) ---------------------
-# Provisions the enterprise-attestation key + chain: makeCredential with
-# enterpriseAttestation 1/2 and U2F register then attest under the org chain
+# Provisions the P-256 enterprise key for U2F and classical FIDO2 attestation
 # instead of the per-device self-signed cert. The private key crosses the wire
 # ChaCha20-Poly1305-wrapped on the same MSE channel the seed backup uses.
 
@@ -248,7 +249,7 @@ def att_import(args):
     _die_pin_required(st)
     if st != 0:
         die(f"import failed: {st:#x}")
-    print("org attestation installed ✓ — EA makeCredential and U2F now use the org chain")
+    print("P-256 org attestation installed. An installed PQ identity takes priority for FIDO2 EA.")
 
 
 def att_clear(args):
@@ -263,7 +264,7 @@ def att_clear(args):
     _die_pin_required(st)
     if st != 0:
         die(f"clear failed: {st:#x}")
-    print("org attestation removed ✓ (back to the self-signed device cert)")
+    print("P-256 org attestation removed. PQ records are unchanged.")
 
 
 def att_set_rpids(args):
@@ -297,6 +298,8 @@ def _org_attestation(m):
     installed = bool(m.get(1))
     chain = m.get(2) if installed else None
     att = {"installed": installed, "chain_unusable": installed and not chain}
+    if m.get(3):
+        att["pq_records"] = True
     if chain:
         att["chain_sha256"] = chain.hex()
     return att
@@ -311,8 +314,11 @@ def att_status(args):
     if st != 0:
         die(f"status failed: {st:#x}")
     att = _org_attestation(m)
+    if att.get("pq_records"):
+        print("PQ records present. Check `rsk fido attestation pq status`. The status below covers P-256 only.")
     if not att["installed"]:
-        print("org attestation : not installed (self-signed device cert in use)")
+        print("org attestation : not installed" if att.get("pq_records") else
+              "org attestation : not installed (self-signed device cert in use)")
     elif not att["chain_unusable"]:
         print(f"org attestation : installed\nchain hash      : {att['chain_sha256']}")
     else:

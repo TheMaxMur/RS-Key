@@ -355,7 +355,7 @@ def test_the_persistent_domain_is_derived_from_the_projection(tree: Tree):
             "outcome: unowned",
         ),
         # The whole token replaced under a name that is not `self`, which is what
-        # `crates/rsk-device/src/ctap.rs:122` does at every power-up.
+        # `crates/rsk-device/src/ctap.rs:123` does at every power-up.
         (
             "fn stray(c: &C) { let mut st = c.state.borrow_mut(); *st = FidoState::new(); }\n",
             "volatile: unowned",
@@ -640,7 +640,8 @@ def test_a_caller_that_hands_a_token_fid_to_a_generic_writer_is_a_site(tree: Tre
     assert contains(findings, "persistent: unowned concrete site crates/rsk-fido/src/state.rs::helper")
 
 
-def test_a_fid_handed_through_a_free_function_reaches_every_hop(tree: Tree):
+@pytest.mark.parametrize("visibility", ["", "pub(crate) "])
+def test_a_fid_handed_through_a_free_function_reaches_every_hop(tree: Tree, visibility):
     """The shape the boot re-seal of the grant record arrives in: only the LAST
     hop is a receiver call, so a clause that stops at the first one sees none of
     it. Measured on the checkout 2026-09-16 — `migrate_keydev_boot` →
@@ -648,7 +649,7 @@ def test_a_fid_handed_through_a_free_function_reaches_every_hop(tree: Tree):
     roster refused nothing for."""
     tree.append(
         "crates/rsk-fido/src/state.rs",
-        "fn sealer(fid: u16) { fs.put(fid, &[]); }\n\n"
+        visibility + "fn sealer(fid: u16) { fs.put(fid, &[]); }\n\n"
         "fn relay(fid: u16) { sealer(fid); }\n\n"
         "fn stray() { relay(EF_PIN); }\n",
     )

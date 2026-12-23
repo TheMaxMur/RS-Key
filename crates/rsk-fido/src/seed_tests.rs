@@ -1434,7 +1434,13 @@ fn each_pre_otp_pin_wrapped_slot_keeps_the_boot_migration_pending() {
     wrap_keydev_legacy(&dev(), &mut source, &[0x5a; 32], &[0x99; 16]);
     let mut blob = [0; KEYDEV_F3_LEN];
     assert_eq!(source.read(EF_KEY_DEV.get(), &mut blob), Some(blob.len()));
-    for fid in [EF_KEY_DEV, EF_ATT_KEY, EF_PAUTHTOKEN] {
+    for fid in [
+        EF_KEY_DEV,
+        EF_ATT_KEY,
+        EF_PAUTHTOKEN,
+        crate::consts::EF_PQ_ATT_A,
+        crate::consts::EF_PQ_ATT_B,
+    ] {
         let mut store = fs();
         store.put_key(fid, Sealed::wrap(&blob)).unwrap();
         let generation = store.write_gen();
@@ -1480,3 +1486,32 @@ fn an_absent_global_signature_counter_reads_zero_without_initializing_it() {
 
 #[path = "seed_getinfo_tests.rs"]
 mod getinfo;
+
+#[test]
+fn pq_slots_move_together_while_a_pin_wrapped_legacy_seed_still_blocks_latching() {
+    let mut store = fs();
+    let pin_hash = [0x99; 16];
+    wrap_keydev_legacy(&dev(), &mut store, &[0x5A; 32], &pin_hash);
+    let slots = [
+        (crate::consts::EF_PQ_ATT_A, [0x41; 32]),
+        (crate::consts::EF_PQ_ATT_B, [0x42; 32]),
+    ];
+    for (fid, bytes) in slots {
+        put_sealed32(&dev(), &mut store, fid, &bytes, None).unwrap();
+    }
+    assert_eq!(migrate_keydev_boot(&otp_dev(), &mut store), Ok(true));
+    for (fid, bytes) in slots {
+        let mut raw = [0; KEYDEV_G1_LEN];
+        assert_eq!(store.read_key(fid, &mut raw), Some(KEYDEV_G1_LEN));
+        assert_eq!(raw[0], FORMAT_G1_OTP);
+        let value = try_get_sealed32(&otp_dev(), &mut store, fid)
+            .unwrap()
+            .unwrap();
+        assert_eq!(value.expose(), &bytes);
+        assert!(try_get_sealed32(&dev(), &mut store, fid).is_err());
+    }
+    migrate_keydev_pin(&otp_dev(), &mut store, &pin_hash).unwrap();
+    let generation = store.write_gen();
+    assert_eq!(migrate_keydev_boot(&otp_dev(), &mut store), Ok(false));
+    assert_eq!(store.write_gen(), generation);
+}

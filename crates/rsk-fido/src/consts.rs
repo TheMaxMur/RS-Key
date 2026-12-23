@@ -46,6 +46,16 @@ pub const VENDOR_AUDIT_READ: u64 = 0x07; // export the audit journal window
 pub const VENDOR_AUDIT_CHECKPOINT: u64 = 0x08; // DEVK-signed chain checkpoint
 pub const VENDOR_ATT_IMPORT: u64 = 0x09; // install org attestation key + chain
 pub const VENDOR_ATT_CLEAR: u64 = 0x0A; // remove the org attestation
+#[cfg(feature = "pqc-attestation")]
+pub const VENDOR_PQ_GENERATE: u64 = 0x10;
+#[cfg(feature = "pqc-attestation")]
+pub const VENDOR_PQ_STAGE: u64 = 0x11;
+#[cfg(feature = "pqc-attestation")]
+pub const VENDOR_PQ_INSTALL: u64 = 0x12;
+#[cfg(feature = "pqc-attestation")]
+pub const VENDOR_PQ_CLEAR: u64 = 0x13;
+#[cfg(feature = "pqc-attestation")]
+pub const VENDOR_PQ_STATUS: u64 = 0x14;
 pub const VENDOR_ATT_STATE: u64 = 0x0B; // {present, chain hash} — ungated
 pub const VENDOR_CONFIG_WRITE: u64 = 0x0C; // persist a device-config blob (PIN + touch)
 pub const VENDOR_CONFIG_READ: u64 = 0x0D; // read a device-config record (ungated, for host RMW)
@@ -199,6 +209,10 @@ pub const FIRMWARE_VERSION: u32 = rsk_sdk::FIRMWARE_VERSION_U32;
 /// worker exchange, applet response) holds this. `MAX_FRAGMENT_LENGTH` tracks
 /// it per the spec's `maxMsgSize - 64`.
 pub const MAX_MSG_SIZE: u64 = 7609;
+#[cfg(feature = "pqc-long-attestation")]
+pub const MAX_EA_RESPONSE: u64 = 10 * 1024;
+#[cfg(not(feature = "pqc-long-attestation"))]
+pub const MAX_EA_RESPONSE: u64 = MAX_MSG_SIZE;
 /// Mirrors `credential::CRED_BOX_MAX`: the largest credentialId this device
 /// mints (a non-resident box) — and therefore the largest it will assert.
 pub const MAX_CRED_ID_LENGTH: u64 = crate::credential::CRED_BOX_MAX as u64;
@@ -318,6 +332,12 @@ pub const EF_EA_RPIDS: u16 = 0xCE15;
 /// all-zero**: a store an older build provisioned that nothing has changed since —
 /// this build writes a tag with every new seed.
 pub const EF_CRED_STATE: u16 = 0xCE16;
+
+// Both sealed slots must migrate at boot even on a subsequent classic build.
+pub const EF_PQ_ATT_A: KeyFid = KeyFid::new(0xCE17);
+pub const EF_PQ_ATT_B: KeyFid = KeyFid::new(0xCE18);
+pub const EF_PQ_ATT_CERT: u16 = 0xCE19;
+pub const EF_PQ_ATT_STAGE: u16 = 0xCE1A;
 /// `alwaysUv` state, read via `crate::config::always_uv_enabled` — tri-state:
 /// absent = the compile default (`DEFAULT_ALWAYS_UV`), `[1]` = on, `[0]` = explicit
 /// off. Do NOT probe with `has_data` (a present `[0]` would read as on). Persists
@@ -460,3 +480,12 @@ pub const VENDOR_PROTOTYPE_CONFIG_COMMANDS: [u64; 7] = [
 #[cfg(test)]
 #[path = "consts_tests.rs"]
 mod tests;
+
+/// Offboarding must detect even an interrupted enrollment on a subsequent
+/// classic build. Clear the selector before deleting its signer.
+pub(crate) const PQ_ATT_RECORDS: [u16; 4] = [
+    EF_PQ_ATT_CERT,
+    EF_PQ_ATT_A.get(),
+    EF_PQ_ATT_B.get(),
+    EF_PQ_ATT_STAGE,
+];

@@ -46,6 +46,10 @@ use crate::consts::{
     VENDOR_AUDIT_READ, VENDOR_BACKUP_EXPORT, VENDOR_BACKUP_FINALIZE, VENDOR_BACKUP_LOAD,
     VENDOR_BACKUP_STATE, VENDOR_CONFIG_READ, VENDOR_CONFIG_WRITE, VENDOR_MSE, VENDOR_UNLOCK,
 };
+#[cfg(feature = "pqc-attestation")]
+use crate::consts::{
+    VENDOR_PQ_CLEAR, VENDOR_PQ_GENERATE, VENDOR_PQ_INSTALL, VENDOR_PQ_STAGE, VENDOR_PQ_STATUS,
+};
 use crate::cose::cose_key_ecdh;
 use crate::ec::P256Key;
 use crate::error::{CtapError, CtapResult};
@@ -72,11 +76,10 @@ struct Req<'a> {
     subcommand: u64,
     kax: &'a [u8],
     kay: &'a [u8],
-    /// MSE subCommandParams key 2 (optional): the host's ML-KEM-768 encapsulation
-    /// key (1184 B). When present, the MSE channel is hybrid P-256 + ML-KEM-768.
+    /// Optional MSE key 2 supplies the ML-KEM-768 encapsulation key for hybrid P-256 + ML-KEM.
     mlkem_ek: &'a [u8],
     blob: &'a [u8],
-    /// ATT_IMPORT subCommandParams key 2: the DER cert chain, leaf first.
+    /// Key 2 carries a leaf-first DER chain for ATT_IMPORT or one PQ certificate fragment.
     chain: &'a [u8],
     /// CONFIG_WRITE subCommandParams key 1: which device-config record to write.
     target: u64,
@@ -89,8 +92,7 @@ struct Req<'a> {
 }
 
 /// `{1: subcommand, 2: params, 3: protocol, 4: pinUvAuthParam, 5: exportPublicKey}`.
-/// `subCommandParams` carries either the host COSE key (MSE) or the 60-byte blob
-/// (LOAD); its raw bytes are captured for the pinUvAuth MAC.
+/// Preserve each command's raw params, including certificate fragments, for the pinUvAuth MAC.
 fn parse(data: &[u8]) -> Result<Req<'_>, CtapError> {
     let mut d = Decoder::new(data);
     let mut req = Req::default();
@@ -104,6 +106,21 @@ fn parse(data: &[u8]) -> Result<Req<'_>, CtapError> {
                 let m = def_map(&mut d)?;
                 for _ in 0..m {
                     let sk = cbor(d.i32())?;
+                    #[cfg(feature = "pqc-attestation")]
+                    match (req.subcommand, sk) {
+                        (VENDOR_PQ_GENERATE | VENDOR_PQ_STAGE | VENDOR_PQ_INSTALL, 1) => {
+                            req.blob = cbor(d.bytes())?;
+                            continue;
+                        }
+                        (VENDOR_PQ_GENERATE | VENDOR_PQ_STAGE | VENDOR_PQ_INSTALL, 2) => {
+                            req.chain = cbor(d.bytes())?;
+                            continue;
+                        }
+                        (VENDOR_PQ_GENERATE | VENDOR_PQ_STAGE | VENDOR_PQ_INSTALL, _) => {
+                            return Err(CtapError::InvalidParameter);
+                        }
+                        _ => {}
+                    }
                     if sk == 1 && req.subcommand == VENDOR_MSE {
                         // COSE_Key{1:2, 3:-25, -1:1, -2:x, -3:y}
                         let c = def_map(&mut d)?;
@@ -173,10 +190,16 @@ where
     Ok(enc.writer().position())
 }
 
-/// Whether a subcommand spends the seed-backup channel: [`vendor`] takes it before the
-/// dispatch ([`crate::state::FidoState::take_mse`]), so it never survives the call.
-/// `AUT_ENABLE`'s twin lives in [`crate::config`], which takes it there.
+/// [`vendor`] spends the MSE channel before dispatch, including on rejected enrollment.
+/// `AUT_ENABLE` spends its channel separately in [`crate::config`].
 const fn consumes_mse(subcommand: u64) -> bool {
+    #[cfg(feature = "pqc-attestation")]
+    if matches!(
+        subcommand,
+        VENDOR_PQ_GENERATE | VENDOR_PQ_STAGE | VENDOR_PQ_INSTALL | VENDOR_PQ_CLEAR
+    ) {
+        return true;
+    }
     matches!(
         subcommand,
         VENDOR_BACKUP_EXPORT
@@ -218,6 +241,21 @@ fn dispatch<S: Storage, R: Rng>(
         VENDOR_ATT_IMPORT => att_import(ctx, req, channel),
         VENDOR_ATT_CLEAR => att_clear(ctx, req, channel),
         VENDOR_ATT_STATE => att_state(ctx, out),
+        #[cfg(feature = "pqc-attestation")]
+        VENDOR_PQ_STATUS => {
+            let present = ctx
+                .fs
+                .try_exists(crate::consts::EF_PQ_ATT_CERT)
+                .map_err(|_| CtapError::Other)?;
+            encode(out, |e| {
+                e.map(1)?.u8(1)?.bool(present)?;
+                Ok(())
+            })
+        }
+        #[cfg(feature = "pqc-attestation")]
+        VENDOR_PQ_GENERATE | VENDOR_PQ_STAGE | VENDOR_PQ_INSTALL | VENDOR_PQ_CLEAR => {
+            provision_pq(ctx, req, channel, out)
+        }
         VENDOR_CONFIG_WRITE => config_write(ctx, req),
         VENDOR_CONFIG_READ => config_read(ctx, req, out),
         crate::consts::VENDOR_CONFIG_COMMANDS => config_commands(out),
@@ -377,6 +415,40 @@ fn config_write<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, req: &Req) -> CtapResul
     Ok(0)
 }
 
+#[cfg(feature = "pqc-attestation")]
+fn provision_pq<S: Storage, R: Rng>(
+    ctx: &mut Ctx<S, R>,
+    req: &Req,
+    channel: Option<&MseChannel>,
+    out: &mut [u8],
+) -> CtapResult {
+    use crate::pq_attestation as pq;
+    let title = match req.subcommand {
+        VENDOR_PQ_GENERATE if req.blob.len() == 32 && req.chain.is_empty() => {
+            "New PQ attestation key?"
+        }
+        VENDOR_PQ_STAGE if req.blob.len() == 32 && req.chain.len() == pq::FIRST => {
+            "Stage PQ certificate?"
+        }
+        VENDOR_PQ_INSTALL if req.blob.len() == 32 && (1..=pq::LAST).contains(&req.chain.len()) => {
+            "Install PQ identity?"
+        }
+        VENDOR_PQ_CLEAR if req.raw_subpara.is_empty() => "Clear PQ identity?",
+        _ => return Err(CtapError::InvalidParameter),
+    };
+    if !ctx.fs.try_exists(EF_PIN).map_err(|_| CtapError::Other)? {
+        return Err(CtapError::PuatRequired);
+    }
+    gate(ctx, req, channel, title)?;
+    match req.subcommand {
+        VENDOR_PQ_GENERATE => pq::generate(ctx, req.blob, out),
+        VENDOR_PQ_STAGE => pq::stage(ctx, req.blob, req.chain),
+        VENDOR_PQ_INSTALL => pq::install(ctx, req.blob, req.chain, out),
+        VENDOR_PQ_CLEAR => pq::clear(ctx),
+        _ => Err(CtapError::InvalidParameter),
+    }
+}
+
 /// `ATT_IMPORT`: install an org attestation key + DER chain (leaf first). The
 /// P-256 scalar arrives ChaCha-wrapped on the MSE channel (the same 60-byte
 /// blob as the lock key); the chain is public certificate material and travels
@@ -455,27 +527,27 @@ fn att_clear<S: Storage, R: Rng>(
     Ok(0)
 }
 
-/// `ATT_STATE`: `{1: present, 2: sha256(packed chain)}` — ungated, like
-/// BACKUP_STATE; the chain itself is public.
+/// Ungated inventory. A pending PQ key also blocks a complete offboard.
 fn att_state<S: Storage, R: Rng>(ctx: &mut Ctx<S, R>, out: &mut [u8]) -> CtapResult {
     let mut chain = [0u8; cert::ATT_CHAIN_REC_MAX];
-    let present = ctx.fs.has_key(EF_ATT_KEY);
-    // `Fs::read` answers the record's FULL length, so `n` can exceed the buffer:
-    // `cert::ATT_CHAIN_MAX` is a `min3` whose response term moves with the message
-    // surface, and a key provisioned under a larger cap keeps its longer record.
-    // Refused rather than clamped — a hash of a prefix is a wrong answer wearing a
-    // right one — which is `makeCredential`'s reading of the same record.
-    let n = ctx
-        .fs
+    let fs = &mut *ctx.fs;
+    let present = fs.try_has_key(EF_ATT_KEY).map_err(|_| CtapError::Other)?;
+    let pq = pq_records_remain(fs)?;
+    // An older build can have stored a longer chain. Never hash a prefix.
+    // Fs::read reports the full length even when the buffer was too short.
+    let n = fs
         .read(EF_ATT_CHAIN, &mut chain)
         .filter(|&n| n <= chain.len())
         .unwrap_or(0);
+    let hash = present && n > 0;
     encode(out, |e| {
-        e.map(if present && n > 0 { 2 } else { 1 })?
-            .u8(1)?
-            .bool(present)?;
-        if present && n > 0 {
+        e.map(1 + u64::from(hash) + u64::from(pq))?;
+        e.u8(1)?.bool(present)?;
+        if hash {
             e.u8(2)?.bytes(&sha256(&chain[..n]))?;
+        }
+        if pq {
+            e.u8(3)?.bool(true)?;
         }
         Ok(())
     })
@@ -1115,6 +1187,15 @@ pub(crate) fn dev_conf_error(e: DevConfError) -> CtapError {
         DevConfError::Locked => CtapError::NotAllowed,
         DevConfError::WrongCode | DevConfError::NotConfirmed => CtapError::OperationDenied,
     }
+}
+
+fn pq_records_remain<S: Storage>(fs: &mut rsk_fs::Fs<S>) -> Result<bool, CtapError> {
+    for fid in crate::consts::PQ_ATT_RECORDS {
+        if fs.try_exists(fid).map_err(|_| CtapError::Other)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 #[cfg(test)]

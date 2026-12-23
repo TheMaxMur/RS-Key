@@ -241,6 +241,18 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - Betterleaks scans staged changes in the pre-commit hook and Git history
   in `check.sh` and CI. Re-enter `nix develop` to pick up the new scanner.
 
+- **Experimental ML-DSA-44 enterprise enrollment.** With `pqc-attestation`,
+  `rsk fido attestation pq` requests a key, installs a directly issued
+  certificate, reports its presence or clears it. The separate
+  `pqc-long-attestation` experiment requires a matching test client.
+  Offboarding checks for active or pending PQ records before wiping and
+  after the FIDO reset. Both emulator backends accept these build features. **bcdDevice → 0x0C06**
+
+- **Opt-in self-attestation for both ML-DSA-87 variants.**
+  With `pqc-self-attestation`, ordinary `-50` and `-57` credentials also
+  sign their own registration. A response that cannot fit a standard HID
+  message fails before storage. Enterprise requests retain their certificates.
+
 - The opt-in `composite-pqc` feature enables and advertises five draft composite
   ML-DSA/ECDSA and ML-DSA/Ed25519 algorithms. Released `-pqc` builds exclude them.
   Builds without the feature keep composite credentials in storage and skip

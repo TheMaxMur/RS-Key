@@ -58,6 +58,11 @@ advertise-pqc = []
 # Draft COSE identifiers are opt-in until assigned.
 # Draft: https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-composite-sigs-07
 composite-pqc = []
+# Allow both ML-DSA-87 variants to self-attest when the response fits CTAPHID.
+pqc-self-attestation = []
+# Managed ML-DSA-44 attestation, restricted to enterprise RP policy.
+pqc-attestation = []
+pqc-long-attestation = ["pqc-attestation"]
 # FIPS-style policy profile, OFF by default — the default build changes in no
 # way. When enabled: ES256K (secp256k1) leaves the FIDO menu, the minimum PIN
 # rises to 6 and the vendor seed export is refused. A build profile, not a

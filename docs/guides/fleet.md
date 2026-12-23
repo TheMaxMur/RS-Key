@@ -69,7 +69,7 @@ record carries all of them:
 | `aaguid` | the device AAGUID (hex) |
 | `backup` | `{sealed, has_seed}` — seed-export lifecycle |
 | `lock` | `{locked, unlocked}` — [soft-lock](soft-lock.md) state |
-| `org_attestation` | `{installed, chain_unusable, chain_sha256}` — `chain_unusable` is `true` for an installed key whose chain the device cannot read back whole, which `list` prints as `chain UNUSABLE` ([repair](attestation.md#provisioning)); `chain_sha256` comes only with a usable chain |
+| `org_attestation` | `{installed, chain_unusable, chain_sha256}` for P-256, with `pq_records: true` when the device reports any leftover PQ material. The field `chain_unusable` is `true` for an installed key whose chain the device cannot read back whole, which `list` prints as `chain UNUSABLE` ([repair](attestation.md#provisioning)); `chain_sha256` comes only with a usable chain |
 | `error` | populated if an applet threw mid-read |
 
 A foreign PC/SC reader that does not answer the rescue SELECT is skipped, not
@@ -151,7 +151,7 @@ rsk inventory verify | sed -n 's/^\(serial\|fingerprint\) *: //p'
 ```sh
 rsk offboard                       # guided, typed confirmation, a replug, ~3 touches
 rsk offboard --report ret-42.json  # choose the receipt path
-rsk offboard --no-receipt          # wipe only — no preflight, no receipt file
+rsk offboard --no-receipt          # wipe only — no journal check or receipt
 rsk offboard --verify ret-42.json  # re-check a saved receipt, no device
 ```
 
@@ -162,6 +162,17 @@ signs a final audit checkpoint over the post-wipe journal window and saves it
 as a JSON receipt. It needs **both interfaces** (CCID for the applet wipes,
 FIDO HID for the reset and the signature). If either is missing it refuses
 before touching anything.
+
+**Clear experimental PQ identities before offboarding.** From firmware
+`0x0C06`, even a classic build reports leftover PQ records. An active
+certificate, a pending key or an interrupted installation blocks `offboard`
+before the first wipe, including with `--no-receipt`. Run
+[`rsk fido attestation pq clear`](attestation.md#rotation-and-recovery)
+with the Client PIN and a PQ-capable build, then recheck the inventory.
+After a separate FIDO reset, set a new Client PIN before clearing the PQ
+records. A managed issuer must still revoke the previous certificate.
+Older firmware and older tools cannot make this check. Do not rely on an
+older receipt to establish the absence of PQ records.
 
 **PIV F9 survives offboarding from firmware `0x0BFD`.** The PIV reset
 restores the default management key and leaves the issuer able to attest
@@ -174,7 +185,7 @@ where [journalling](audit.md) was never enabled there is nothing to sign — and
 after the wipe there is no way back. `rsk offboard` therefore probes the journal
 state *before* the confirmation prompt and refuses, pointing at `rsk audit
 enable`. Enable it at provisioning time, or pass `--no-receipt` to wipe with no
-attestation at all — that flag skips the preflight, the checkpoint touch and the
+attestation at all — that flag skips the journal check, the checkpoint touch and the
 receipt file, so the run leaves no record of any kind.
 
 **The wipe is interrupted once, on purpose.** The FIDO reset is only accepted

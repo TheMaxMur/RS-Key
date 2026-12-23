@@ -5,7 +5,7 @@
 //! site** rather than the state predicates behind it.
 //!
 //! Only one of the four token gates can be reached this way. The other three
-//! (`config.rs:245`, `getassertion.rs:452`, `makecredential.rs:613`) are inline
+//! (`config.rs:245`, `getassertion.rs:452`, `makecredential.rs:615`) are inline
 //! in functions that need a `Ctx`, and a `Ctx` drags `p256` into the reachable
 //! set, where Kani 0.67.0 does not merely time out — it aborts in codegen:
 //! `crypto-bigint 0.7.5 UintRef::lowest_u64` panics cprover_bindings' typecheck
@@ -51,7 +51,7 @@ const OP_STOP: u8 = 2;
 /// - **C1** the call site refuses unless the `cm` permission genuinely survived;
 /// - **C2** the replayed MAC still *verifies* — `stop_using_token` and
 ///   `consume_after_user_presence` do not touch the token bytes
-///   (`state.rs:656-672`, `:641-654`). So at this call site, and at
+///   (`state.rs:660-676`, `:645-658`). So at this call site, and at
 ///   `config.rs:245-247`, zeroing `permissions` is not defence in depth: it is
 ///   the only defence. The TLA+ mutation experiment found exactly this by
 ///   failing to catch `BugStopUsingKeepsPerms` under a guard that also tested

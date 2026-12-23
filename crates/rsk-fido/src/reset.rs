@@ -20,8 +20,8 @@ use crate::seed::ensure_seed;
 use crate::{Ctx, Rng};
 
 /// Progress backstop for one [`sweep`] phase: the FIDO predicate spans four
-/// 256-slot ranges and 15 fixed records, so a converging sweep cannot exceed this.
-const RESET_MAX_DELETES: u32 = 4 * MAX_RESIDENT_CREDENTIALS as u32 + 15;
+/// 256-slot ranges and 16 fixed records, so a converging sweep cannot exceed this.
+const RESET_MAX_DELETES: u32 = 4 * MAX_RESIDENT_CREDENTIALS as u32 + 16;
 
 /// Fids one [`sweep`] pass collects before deleting them. Named because the wrap
 /// to a second pass is a code path, and the test that crosses it has to size its
@@ -298,6 +298,7 @@ fn is_fido_fid(fid: u16) -> bool {
                 // torn prefix can only ever revoke type-1 EA early — the rule
                 // `EF_PAUTHTOKEN` is here for, stated below.
                 | EF_EA_RPIDS
+                | crate::consts::EF_PQ_ATT_STAGE
                 | EF_ALWAYS_UV
                 // The trusted-display device PIN: a host reset clears it too, so a
                 // forgotten device PIN is recoverable (the lock gates on-device Settings,
@@ -320,7 +321,11 @@ fn is_fido_fid(fid: u16) -> bool {
 /// display passes this predicate to [`rsk_fs::Fs::factory_wipe`].
 /// Refines `RSKeySecurityState!ResetNeverWeakensSurvivingState` — SEC-FIDO-006.
 pub fn survives_factory_reset(fid: u16) -> bool {
-    fid == EF_ATT_KEY.get() || fid == EF_ATT_CHAIN
+    fid == EF_ATT_KEY.get()
+        || fid == EF_ATT_CHAIN
+        || fid == crate::consts::EF_PQ_ATT_A.get()
+        || fid == crate::consts::EF_PQ_ATT_B.get()
+        || fid == crate::consts::EF_PQ_ATT_CERT
 }
 
 #[cfg(test)]

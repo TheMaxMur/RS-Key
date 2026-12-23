@@ -80,3 +80,26 @@ fn attestation_state_emits_one_complete_map_for_each_key_and_chain_state() {
         assert_eq!(fs.write_gen(), generation);
     }
 }
+
+#[test]
+fn offboarding_detects_each_pq_record_even_on_a_classic_build() {
+    use crate::consts::{EF_PQ_ATT_A, EF_PQ_ATT_B, EF_PQ_ATT_CERT, EF_PQ_ATT_STAGE};
+    let mut req = [0; 16];
+    let len = one_byte_req(&mut req, VENDOR_ATT_STATE);
+    for fid in [
+        EF_PQ_ATT_CERT,
+        EF_PQ_ATT_STAGE,
+        EF_PQ_ATT_A.get(),
+        EF_PQ_ATT_B.get(),
+    ] {
+        let (mut fs, mut rng, mut st) = setup();
+        fs.put(fid, &[0x23; 48]).unwrap();
+        let mut out = [0; 128];
+        let mut up = CountingPresence { calls: 0 };
+        let generation = fs.write_gen();
+        let n = call(&mut fs, &mut rng, &mut st, &mut up, &req[..len], &mut out).unwrap();
+        assert_eq!(&out[..n], &[0xa2, 1, 0xf4, 3, 0xf5]);
+        assert_eq!(up.calls, 0);
+        assert_eq!(generation, fs.write_gen());
+    }
+}

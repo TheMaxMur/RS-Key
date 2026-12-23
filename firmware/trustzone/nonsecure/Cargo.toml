@@ -12,6 +12,7 @@ publish = false
 workspace = true
 
 [features]
+pqc-long-attestation = ["rsk-usb/pqc-long-attestation"]
 strict-config = ["rsk-otp/strict-config"]
 test-hostile-access = []
 test-gateway-probes = []

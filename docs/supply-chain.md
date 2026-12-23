@@ -363,7 +363,7 @@ The files that decide what a release is. A digest here covers the parts the tabl
 | `nix/firmware.nix` | `5a01748dd388a9f2b7aaab20da75adf22776d42dafb399765c48356fe1b4e070` |
 | `scripts/build.sh` | `1886f1d7db3123518eb5e46a6336e29c93b54ac599e8863f0d9e68b2db926a64` |
 | `scripts/build/host.rs` | `00ef70eb51b2a46f915cb2b611ec0b62227fcd96febe10ca2ec78392dc8d8d17` |
-| `scripts/build/compose.rs` | `c8323201bf4c7877676894075719f9471a904dd99c426a5b7b5edd286cf4654c` |
+| `scripts/build/compose.rs` | `68c936b5b4c0a628c0b66bdeedc6952b72eadc087101884cded0bd307d521c32` |
 
 The CI code that runs them, pinned by commit:
 

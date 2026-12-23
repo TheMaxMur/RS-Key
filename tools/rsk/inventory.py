@@ -167,6 +167,8 @@ def _print_record(rec):
             state = "installed  chain UNUSABLE (see `rsk fido attestation status`)"
         else:
             state = f"installed  chain sha256 {att['chain_sha256'][:16]}…"
+        if att.get("pq_records"):
+            state = f"P-256 {state}  PQ records present"
         print(f"  org attest : {state}")
 
 

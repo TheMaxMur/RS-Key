@@ -34,7 +34,7 @@ sys.modules.setdefault("fido2", types.ModuleType("fido2"))
 import pytest  # noqa: E402
 
 from rsk import (audit, backup, ccid, common, fido, hw, inventory, led, lock,  # noqa: E402
-                 offboard, openpgp, otp, storage)
+                 offboard, openpgp, otp, pq_attestation, storage)
 
 PKG = pathlib.Path(__file__).parent
 
@@ -87,7 +87,7 @@ SITES = {
     ],
     "offboard": [
         ("_serial", "ccid.connect", "True"),
-        ("_require_journalling", "connect_fido", "True"),
+        ("_preflight", "connect_fido", "True"),
         ("run", "connect_fido", "True"),
     ],
     "openpgp": [
@@ -96,6 +96,9 @@ SITES = {
     "otp": [
         ("lock_page58", "ccid.connect", "True"),
         ("rollback_require", "ccid.connect", "True"),
+    ],
+    "pq_attestation": [
+        ("manage", "connect_fido", "True"),
     ],
     "status": [
         ("_secure_boot", "ccid.connect", None),
@@ -234,6 +237,8 @@ def bind(monkeypatch):
     # `attestation import` reads both files before it binds; the bind is the subject.
     monkeypatch.setattr(fido, "_att_scalar", lambda p: bytes(32))
     monkeypatch.setattr(fido, "_att_chain", lambda p: b"\x30\x00")
+    monkeypatch.setattr(pq_attestation, "_read", lambda p: bytes(32))
+    monkeypatch.setattr(pq_attestation, "load_leaf", lambda p: bytes(4000))
     return seen
 
 
@@ -263,6 +268,12 @@ DRIVEN = [
     (fido, ["fido", "attestation", "import", "--key", "k.pem", "--chain", "c.pem"],
      ("connect_fido", True)),
     (fido, ["fido", "attestation", "clear"], ("connect_fido", True)),
+    (fido, ["fido", "attestation", "pq", "status"], ("connect_fido", True)),
+    (fido, ["fido", "attestation", "pq", "clear"], ("connect_fido", True)),
+    (pq_attestation, ["pq", "clear"], ("connect_fido", True)),
+    (pq_attestation, ["pq", "install", "--cert", "leaf.pem"], ("connect_fido", True)),
+    (pq_attestation, ["pq", "request", "--challenge", "nonce", "--out", "missing/request.cbor"],
+     ("connect_fido", True)),
     (fido, ["fido", "attestation", "status"], ("connect_fido", False)),
     (hw, ["hw", "--product", "x"], ("ccid.connect", True)),
     (inventory, ["inventory", "verify"], ("connect_fido", True)),

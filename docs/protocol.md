@@ -591,7 +591,7 @@ RS-Key implements:
   **Packed attestation** normally carries `{alg, sig}`. The credential key
   signs `authData ‖ clientDataHash` with its exact COSE algorithm. Standalone
   Ed25519 (`-8`, `-19`) and ML-DSA-87 (`-50`, `-57`) use `{alg: -7, sig, x5c}`
-  with the device certificate. ML-DSA-44 + Ed25519 (`-58`) self-attests.
+  with the device certificate by default. ML-DSA-44 + Ed25519 (`-58`) self-attests.
   See [ordinary registration](guides/attestation.md#ordinary-registration)
   for all identifiers. Enterprise requests retain certificate-based signing.
   **makeCredential accepts `attestationFormatsPreference` (request
@@ -606,8 +606,8 @@ RS-Key implements:
   `ep`, and the preference holds.
   **Vendor-facilitated (type 1) enterprise attestation reads a stored RP list.**
   `enterpriseAttestation: 1` returns `ep` and the org certificate only for an RP on
-  that list; any other RP gets the ordinary `packed` statement with the device's own
-  certificate and no `ep`. The list holds up to **8** `sha256(rpId)` entries and is
+  that list. Other RPs receive the ordinary statement for the active build
+  without `ep`. The list holds up to **8** `sha256(rpId)` entries and is
   **empty until written**, so a device upgraded from firmware without it behaves
   exactly as before; `authenticatorReset` clears it. Write it with
   `authenticatorConfig` (`0x0D`) subCommand `vendorPrototype` (`0xFF`) and
@@ -642,6 +642,28 @@ RS-Key implements:
   carries the id the request selected rather than the classic spelling of the
   same curve.
   (`crates/rsk-fido/src/consts.rs`.)
+- **Optional PQ statements.** `pqc-self-attestation` extends `packed`
+  `{alg, sig}` to ordinary ML-DSA-87 (`-50`) and its P-384 composite (`-57`).
+  The credential signs `authData || clientDataHash`. Use the selected
+  credential algorithm including its composite context. There is no `x5c`.
+  Any enterprise request excludes self-attestation. An unlisted RP at
+  level 1 gets the device's basic statement without `ep`, or `none` if
+  that is its only format preference.
+  `pqc-attestation` selects `{alg: -48, sig, x5c: [leaf DER]}` for an eligible
+  EA request with an installed ML-DSA record. This combination rejects
+  previewSign. A corrupt installed record fails the operation. Without
+  a record the normal EA behavior applies. For either PQ statement the
+  maximum encoded length including the status byte is checked before
+  storing a new credential. Oversize replies fail with `0x15`.
+- **Private extended replies.** `pqc-long-attestation` raises the ceiling
+  only for the issued statement to 10,240 bytes. One outgoing CTAPHID_CBOR
+  message uses the normal 16-bit length and continues after sequence 127
+  at 0 on the same CID. This is outside the standard 128-continuation
+  limit. A test receiver must explicitly opt in, bound allocation, check
+  every sequence and CID, and discard partial messages on loss, timeout
+  or disconnect. No negotiation or retry is implied. Requests, `maxMsgSize`,
+  self-attestation, U2F and CCID retain their usual limits. Losing a reply
+  after registration has committed can leave a resident credential.
 - **CTAP1 / U2F 1.1/1.2.** AUTHENTICATE accepts U2F handles and ES256/P-256
   CTAP2 boxes. Other algorithms and curves return `6A80`, including check-only.
 - **PIV**: NIST SP 800-73 (Yubico PIV extensions for metadata). `GET DATA`
@@ -1442,15 +1464,44 @@ token authentication when the gate requires it (§9.2).
 | `08` | AUDIT_CHECKPOINT | `{1: nonce(bstr, 0–32 bytes)}` | Signed checkpoint (§9.3) | PIN gate + presence. Requires a provisioned DEVK |
 | `09` | ATT_IMPORT | `{1: blob(60), 2: chain(bstr)}` | — | MSE + presence + PIN gate. The DER certificates are concatenated, leaf first. Without a host PIN, also asks “Replace this identity?” |
 | `0A` | ATT_CLEAR | — | — | MSE + presence + PIN gate. Without a host PIN, also asks “Erase this identity?” |
-| `0B` | ATT_STATE | — | `{1: present, 2: sha256(packed_chain)?}` | **Ungated.** Key `2` hashes the device's packed record. It can be absent even when `1` is true if the chain is missing, unreadable or oversized |
+| `0B` | ATT_STATE | — | `{1: present, 2: sha256(packed_chain)?, 3: true?}` | **Ungated.** Keys `1` and `2` describe the P-256 identity. From `0x0C06` key `3` appears only if any PQ slot, certificate or staged fragment remains, even on a classic build. This does not imply a usable signer. Key `2` hashes the device's packed record. It can be absent even when `1` is true if the chain is missing, unreadable or oversized |
 | `0C` | CONFIG_WRITE | `{1: target(uint), 2: blob(bstr)}` — target `0`=DEV_CONF, `1`=PHY, `2`=LED | — | The configuration lock applies to all targets (§6.2). `strict-config` also requires presence and the PIN gate. No MSE |
 | `0D` | CONFIG_READ | `{1: target(uint)}` — target `1`=PHY, `2`=LED | PHY `{1: blob(bstr), 2: {phy_tag: uint}}`, LED `{1: blob(bstr)}` | **Ungated.** An absent record gives an empty blob. A read failure returns `7F` |
 | `0E` | AUDIT_CONFIG | `{1: op(uint)}` — `0`=disable, `1`=enable, `2`=status | `{1: enabled(bool)}` | Setting requires PIN gate + presence. Status (`2`) is ungated |
 | `0F` | CONFIG_COMMANDS | — | `{1: [vendorCommandId(uint), …]}` | **Ungated.** Lists the `authenticatorConfig` `vendorPrototype` (`0xFF`) IDs this build serves (§11). Older builds before `bcdDevice 0x0A80` answer `0x02` |
+| `10` | PQ_GENERATE | `{1: challenge(32)}` | `{1: public key(1312), 2: proof(2420)}` | New pending key |
+| `11` | PQ_STAGE | `{1: SHA-256(DER), 2: first 2048 bytes}` | — | Begin leaf upload |
+| `12` | PQ_INSTALL | `{1: same hash, 2: remaining 1..1996 bytes}` | — | Activate pending key |
+| `13` | PQ_CLEAR | — | — | Delete active and pending PQ identities |
+| `14` | PQ_STATUS | — | `{1: bool}` | Ungated record presence only |
 
 After MSE, an invalid BACKUP_LOAD blob length returns `14`, and an invalid
 authentication tag returns `3D`. UNLOCK and ATT_IMPORT return `02` for an
 invalid encrypted key blob.
+
+### ML-DSA enterprise enrollment
+
+Vendor `0x41` subcommands `0x10–0x14` require `pqc-attestation`.
+Each write requires a configured Client PIN, fresh MSE, the existing
+`acfg` authorization over the exact request and a separate confirmation.
+The public request file adds key `3` containing the original challenge.
+Verify the proof as a pure ML-DSA-44 signature with empty context over
+ASCII `RS-Key ML-DSA-44 enrollment v1`, a zero byte, the 32 challenge
+bytes and SHA-256 of the raw public key, concatenated in that order.
+
+Send the complete DER leaf digest in both parts on the same HID channel.
+The second command consumes the staged transfer, valid for 120 seconds.
+A new upload supersedes it. The device checks the digest, DER envelope,
+[RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html) algorithm identifiers
+with absent parameters and subject key equality. The RP checks the
+certificate and trust path. There is no intermediate or root in `x5c`.
+
+Sealed slots `CE17` and `CE18` hold the two possible 32-byte seeds.
+`CE19` is SHA-256 of the following payload followed by the payload itself,
+`version(01) || slot(00 or 01) || leaf DER`. One record write switches
+the active slot. The digest detects inconsistent reads. Trust still depends
+on certificate and signature verification. `CE1A` holds the public prefix
+only. A reboot loses the in-memory authorization to complete the transfer.
 
 ATT_IMPORT accepts up to four concatenated DER certificates. To compare the
 ATT_STATE digest with a known chain, hash the packed form

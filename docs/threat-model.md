@@ -516,6 +516,15 @@ locked. An organization attestation key shared across a fleet can extend the
 impact beyond one device. See [Ledger Donjon][donjon], [Testing](testing.md#trustzone-on-hardware)
 and [Attestation](guides/attestation.md).
 
+A [PQ enterprise leaf](guides/attestation.md#enroll-a-post-quantum-enterprise-key)
+identifies a device across managed registrations. A host permitted to request
+type 2 EA controls disclosure. Neither proof of possession nor a self-signed
+registration establishes genuine hardware, secure boot, or an approved firmware
+build. A virtual key and its storage can be copied. Test issuers must never be
+trusted in production. The issuer authenticates enrollment, and the RP enforces
+trust anchors, revocation and algorithm policy. Clearing EA on a key does not
+invalidate credentials already enrolled with a server.
+
 [c1]: https://www.raspberrypi.com/news/security-through-transparency-rp2350-hacking-challenge-results-are-in/
 [a4]: https://www.raspberrypi.com/news/rp2350-a4-rp2354-and-a-new-hacking-challenge/
 [c2]: https://www.raspberrypi.com/news/rp2350-hacking-challenge-2-less-randomisation-more-correlation/

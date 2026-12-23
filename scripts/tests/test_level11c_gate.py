@@ -83,8 +83,10 @@ def test_every_rule_ran(audit):
          r"`\[\[boundary\]\]` rows reads '28', the tree says 32"),
         ("15 of the 32 `[[boundary]]`", "10 of the 32 `[[boundary]]`",
          r"linker-symbol boundaries reads '10', the tree says 15"),
-        ("177 of those carry", "178 of those carry",
-         r"`<S: Storage` sites reads '178', the tree says 177"),
+        ("187 of those carry", "177 of those carry",
+         r"`<S: Storage` sites reads '177', the tree says 187"),
+        ("187 of those carry", "188 of those carry",
+         r"`<S: Storage` sites reads '188', the tree says 187"),
         ("13 registered tools", "12 registered tools",
          r"registered tools reads '12', the tree says 13"),
         ("and 1 is\nunpinned", "and 0 is\nunpinned",
@@ -92,6 +94,7 @@ def test_every_rule_ran(audit):
     ],
 )
 def test_a_value_the_tree_does_not_say_is_refused(audit, page, before, after, expect):
+    assert before in page
     findings = audit(page.replace(before, after))
     assert any(re.search(expect, f) for f in findings), findings
 

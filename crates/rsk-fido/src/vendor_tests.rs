@@ -3,6 +3,10 @@
 
 use super::*;
 
+#[cfg(feature = "pqc-attestation")]
+#[path = "vendor_pq_tests.rs"]
+mod pq_tests;
+
 #[path = "vendor_channel_tests.rs"]
 mod channel;
 
@@ -2275,8 +2279,12 @@ fn undefined_vendor_subcommand_is_invalid_parameter() {
     let (mut fs, mut rng, mut st) = setup();
     let mut req = [0u8; 128];
     let mut out = [0u8; 64];
-    // 0x10 is the first id past the last one served (CONFIG_COMMANDS, 0x0F).
-    for subcmd in [0x00u64, 0x10, 0x7F] {
+    let first_unknown = if cfg!(feature = "pqc-attestation") {
+        0x15
+    } else {
+        0x10
+    };
+    for subcmd in [0x00u64, first_unknown, 0x7F] {
         for parameters in [false, true] {
             let mut enc = Encoder::new(Cursor::new(&mut req[..]));
             enc.map(1 + u64::from(parameters))

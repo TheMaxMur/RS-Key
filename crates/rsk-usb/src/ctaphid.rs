@@ -599,17 +599,24 @@ impl Iterator for TxFrames<'_> {
     }
 }
 
+/// Kani bounds the buffer to two continuations. Only full-size host tests cover sequence wrap
+/// for private enterprise replies. The receive limit always stays within one sequence space.
+#[cfg(any(not(feature = "pqc-long-attestation"), kani))]
+pub const CTAP_MAX_RESPONSE: usize = CTAP_MAX_MESSAGE;
+#[cfg(all(feature = "pqc-long-attestation", not(kani)))]
+pub const CTAP_MAX_RESPONSE: usize = 10 * 1024;
+
 /// Large message buffers can be initialized statically without stack copies.
 pub struct Buffers {
     asm: Reassembler,
-    scratch: [u8; CTAP_MAX_MESSAGE],
+    scratch: [u8; CTAP_MAX_RESPONSE],
 }
 
 impl Buffers {
     pub const fn new() -> Self {
         Self {
             asm: Reassembler::new(),
-            scratch: [0; CTAP_MAX_MESSAGE],
+            scratch: [0; CTAP_MAX_RESPONSE],
         }
     }
 }
@@ -628,7 +635,7 @@ pub struct CtapHid<'d, D: Driver<'d>, H: MsgHandler> {
     asm: &'d mut Reassembler,
     /// Response scratch the handler writes into (then framed onto the wire). A full
     /// CTAPHID message worth, so even a max-size response fits.
-    scratch: &'d mut [u8; CTAP_MAX_MESSAGE],
+    scratch: &'d mut [u8; CTAP_MAX_RESPONSE],
     /// Whether the worker is currently blocked waiting for a user-presence touch —
     /// selects the `KEEPALIVE` status byte (`UPNEEDED` vs `PROCESSING`). The firmware
     /// reads its worker flag; a `|| false` stand-in keeps the status at `PROCESSING`.

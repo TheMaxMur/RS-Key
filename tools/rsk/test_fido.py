@@ -184,3 +184,9 @@ def test_an_att_state_answer_names_a_chain_the_device_cannot_use(answer, record)
 ])
 def test_the_other_answers_print_as_before(monkeypatch, capsys, answer, printed):
     assert _status(monkeypatch, capsys, answer) == printed
+
+
+def test_classical_status_does_not_infer_the_signer_from_pq_records(monkeypatch, capsys):
+    text = _status(monkeypatch, capsys, {1: False, 3: True})
+    assert "PQ records present" in text and "P-256 only" in text
+    assert "self-signed device cert in use" not in text

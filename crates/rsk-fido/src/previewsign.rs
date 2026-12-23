@@ -467,7 +467,7 @@ pub(crate) fn write_attested_auth_data<W: Write>(
     enc: &mut Encoder<W>,
     att: &Attested<'_>,
 ) -> Result<(), CtapError> {
-    let len = encoded_len(|e| {
+    let len = crate::encoded_len::encoded_len(|e| {
         write_auth_data(e, att.key, att.rp_id_hash, att.ad_flags).map_err(|_| CtapError::Other)
     })?;
     enc.bytes_len(len).map_err(|_| CtapError::Other)?;
@@ -489,27 +489,6 @@ pub(crate) fn write_unsigned_head<W: Write>(
         .and_then(|e| e.map(1)?.i64(KEY_ATT_OBJ)?.bytes_len(att_obj_len))
         .map_err(|_| CtapError::Other)?;
     Ok(())
-}
-
-/// A writer that keeps nothing and counts what passes through.
-pub(crate) struct Tally(u64);
-
-impl Write for Tally {
-    type Error = core::convert::Infallible;
-
-    fn write_all(&mut self, buf: &[u8]) -> Result<(), Self::Error> {
-        self.0 += buf.len() as u64;
-        Ok(())
-    }
-}
-
-/// How many bytes `write` encodes — a CBOR byte string needs its length first.
-pub(crate) fn encoded_len(
-    write: impl FnOnce(&mut Encoder<Tally>) -> Result<(), CtapError>,
-) -> Result<u64, CtapError> {
-    let mut enc = Encoder::new(Tally(0));
-    write(&mut enc)?;
-    Ok(enc.writer().0)
 }
 
 /// The params a handle carries, once its MAC checked out.

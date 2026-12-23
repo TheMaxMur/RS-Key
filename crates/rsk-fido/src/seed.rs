@@ -470,7 +470,7 @@ fn get_sealed32<S: Storage>(dev: &Device, fs: &mut Fs<S>, fid: KeyFid) -> Option
 /// [`get_sealed32`] keeping a confirmed absence (`Ok(None)`) apart from a read that
 /// failed or a record that will not open under `dev` (`Err`): the OTP root is read per
 /// operation, so either can be one bad read. Mint over `Ok(None)` only.
-fn try_get_sealed32<S: Storage>(
+pub(crate) fn try_get_sealed32<S: Storage>(
     dev: &Device,
     fs: &mut Fs<S>,
     fid: KeyFid,
@@ -494,7 +494,7 @@ pub fn encrypt_keydev_f1<S: Storage>(dev: &Device, fs: &mut Fs<S>, seed: &[u8; 3
 
 /// Seal a 32-byte value under the current arm's ChaCha key and write it to `fid`,
 /// over a pre-OTP copy when `rearmed` says so.
-fn put_sealed32<S: Storage>(
+pub(crate) fn put_sealed32<S: Storage>(
     dev: &Device,
     fs: &mut Fs<S>,
     fid: KeyFid,
@@ -526,7 +526,9 @@ pub fn migrate_keydev_boot<S: Storage>(dev: &Device, fs: &mut Fs<S>) -> Result<b
     let seed = migrate_slot(dev, fs, EF_KEY_DEV)?;
     let att = migrate_slot(dev, fs, EF_ATT_KEY)?;
     let grant = migrate_slot(dev, fs, EF_PAUTHTOKEN)?;
-    Ok(seed || att || grant)
+    let pq_a = migrate_slot(dev, fs, crate::consts::EF_PQ_ATT_A)?;
+    let pq_b = migrate_slot(dev, fs, crate::consts::EF_PQ_ATT_B)?;
+    Ok(seed || att || grant || pq_a || pq_b)
 }
 
 /// Re-seal one slot forward if it is not already current-arm ChaCha. Absent

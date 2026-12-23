@@ -101,6 +101,13 @@ pub fn compose(plan: Plan<'_>, cargo: impl Fn(bool) -> Command) -> io::Result<Pa
     {
         features.push("strict-config");
     }
+    if plan
+        .secure_features
+        .split([',', ' '])
+        .any(|f| f == "pqc-long-attestation")
+    {
+        features.push("pqc-long-attestation");
+    }
     let mut nonsecure = build(false, true);
     if !features.is_empty() {
         nonsecure.arg("--features").arg(features.join(","));

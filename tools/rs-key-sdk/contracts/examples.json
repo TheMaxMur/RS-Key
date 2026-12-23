@@ -5,7 +5,8 @@
   "status": {
     "session":"example", "seq":2, "attachment":1, "backend":"native", "transport":"usbip",
     "process":true, "listening":true, "usb":true, "hid":"/dev/hidraw1", "reader":null, "request":null,
-    "actions":["status","events","prompt"], "future_field":true
+    "actions":["status","events","prompt"], "future_field":true,
+    "build":{"enabled":["advertise-pqc","pqc-self-attestation"],"board":"default"}
   },
   "event": {"seq":3, "attachment":1, "event":"prompt", "request":"example/1/1", "kind":"pin", "purpose":"fido"},
   "prompt": {"session":"example", "attachment":1, "request":"example/1/1", "kind":"pin", "purpose":"fido",

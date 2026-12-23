@@ -9,6 +9,21 @@ import rs_key
 from rs_key import Device, Emulator, DeviceError, async_api
 
 
+def test_attestation_build_is_visible_to_both_clients(tmp_path, monkeypatch):
+    import asyncio
+    import json
+    from pathlib import Path
+
+    examples = Path(__file__).parents[2] / "contracts/examples.json"
+    status = json.loads(examples.read_text())["status"]
+    monkeypatch.setattr(Device, "request", lambda self, action, **kwargs: status)
+    key = Device(tmp_path / "key")
+    for result in (key.status(), asyncio.run(async_api.Device(key).status())):
+        assert result.build["enabled"] == ["advertise-pqc", "pqc-self-attestation"]
+    status.pop("build")
+    assert key.status().build is None
+
+
 def test_device_is_shared_across_the_sdk(tmp_path):
     assert not set(("Lab", "Run", "Session", "Guest", "Environment")).intersection(vars(rs_key))
     assert type(async_api.Device(tmp_path / "key").impl) is Device

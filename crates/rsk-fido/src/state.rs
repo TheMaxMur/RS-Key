@@ -388,6 +388,8 @@ pub struct FidoState {
     /// Export token MACs also bind `device_pub`, since a CID is host-controlled
     /// and a failed consumer can free the slot before the owner's export arrives.
     mse: Option<MseChannel>,
+    #[cfg(feature = "pqc-attestation")]
+    pub(crate) pq_upload: Option<crate::pq_attestation::Upload>,
     /// Soft-lock: the seed decrypted by a vendor `UNLOCK`. RAM-only — held until
     /// power-off, a reset, or an `AUT_DISABLE`; zeroized on `Drop` and on overwrite.
     pub keydev_dec: Option<rsk_secret::Secret<[u8; 32]>>,
@@ -438,6 +440,8 @@ impl FidoState {
             cm: CredMgmtState::new(),
             lba: LargeBlobState::new(),
             mse: None,
+            #[cfg(feature = "pqc-attestation")]
+            pq_upload: None,
             keydev_dec: None,
             devk_source: None,
             audit_boot_logged: false,
@@ -808,6 +812,8 @@ impl Drop for FidoState {
             lba: _,
             // Its key is a Secret: it wipes itself when the state drops.
             mse: _,
+            #[cfg(feature = "pqc-attestation")]
+                pq_upload: _,
             // A Secret: it wipes itself when the state drops.
             keydev_dec: _,
             // How to fetch the DEVK, not the DEVK.

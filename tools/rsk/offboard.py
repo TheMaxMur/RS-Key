@@ -16,7 +16,8 @@ head folds from the recorded window, and that window holds RESET);
 never attests — the journal has no event type for PIV, OATH, OpenPGP or OTP.
 `rsk offboard --verify <receipt.json>` redoes all of it offline, no device.
 
-Deliberately PIN-free: every wipe path is reachable without knowing any
+Remove active or pending ML-DSA identities separately before starting.
+The remaining wipes need no PIN. Each path is reachable without knowing any
 credential (block-then-reset for PIV/OpenPGP, the spec's resetting paths for
 OATH/OTP, touch-gated reset for FIDO), so a key that comes back with unknown
 PINs can still be offboarded. Needs the CCID interface, a typed confirmation,
@@ -239,19 +240,28 @@ def _window_defect(epoch, entries, head, steps=None):
     return None
 
 
-def _require_journalling():
-    """Refuse before the wipe when the journal is not recording: journalling is
-    opt-in and OFF by default, and after the wipe there is no way to produce the
-    RESET event the receipt certifies — and nothing to retry."""
+def _attestation_blocker(status, state):
+    if (status or not isinstance(state, dict) or not isinstance(state.get(1), bool)
+            or not isinstance(state.get(3, False), bool)):
+        return "cannot confirm FIDO attestation state"
+    if state.get(3):
+        return "PQ records remain. Run `rsk fido attestation pq clear` on PQ firmware before offboarding."
+    return None
+
+
+def _preflight(receipt):
+    """FIDO reset removes the Client PIN needed to clear a pending or active PQ key."""
     dev, cid = connect_fido(exclusive=True)
     try:
-        on = _audit_state(dev, cid)
+        reason = _attestation_blocker(*_vendor(dev, cid, {1: ATT_STATE}))
+        if reason:
+            die(reason)
+        if receipt and not _audit_state(dev, cid):
+            die("audit journalling is OFF on this device, so the wipe cannot be "
+                "attested — enable it first (rsk audit enable), or re-run with "
+                "--no-receipt to wipe without a signed receipt")
     finally:
         dev.close()
-    if not on:
-        die("audit journalling is OFF on this device, so the wipe cannot be "
-            "attested — enable it first (rsk audit enable), or re-run with "
-            "--no-receipt to wipe without a signed receipt")
 
 
 def _receipt(dev, cid, serial, steps):
@@ -342,10 +352,7 @@ def run(args):
         return verify(args)
 
     serial, conn = _serial()
-    # Resolve the FIDO half exclusively HERE, before anything is destroyed. The
-    # only other exclusive bind is inside `_require_journalling`, which
-    # `--no-receipt` skips — so that flavour used to wipe OTP, OATH, PIV and
-    # OpenPGP and only then discover it could not tell the keys apart (run-34 #29).
+    # Resolve both interfaces before any wipe, even without a receipt (run-34 #29).
     hid_found = ctaphid.find_all()
     if not hid_found:
         die("no FIDO HID device — offboard needs both interfaces")
@@ -353,12 +360,11 @@ def run(args):
         die(f"{len(hid_found)} FIDO HID devices attached — offboard destroys a "
             "specific key, so it must not guess; unplug the others and retry")
     hid_info = hid_found[0]
-    if not args.no_receipt:
-        _require_journalling()
+    _preflight(not args.no_receipt)
 
     print(f"device serial : {serial}")
     print("\nThis clears OTP slots, OATH credentials, PIV user keys, OpenPGP keys,")
-    print("the FIDO seed, passkeys, PINs and FIDO org attestation.")
+    print("the FIDO seed, passkeys, PINs and P-256 org attestation.")
     print("PIV reset preserves the F9 attestation key and certificate on firmware")
     print("0x0BFD and later. Revoke or replace a managed F9 before reassignment.")
     print("A screenless key will ask to be replugged before the FIDO reset.")
@@ -394,7 +400,10 @@ def run(args):
         record("org_attestation", False, "not attempted — no FIDO session")
     else:
         st, m = _vendor(dev, cid, {1: ATT_STATE})
-        if st == 0 and m.get(1):
+        reason = _attestation_blocker(st, m)
+        if reason:
+            record("org_attestation", False, reason)
+        elif m[1]:
             mse_handshake(dev, cid)
             print("removing the org attestation — touch the device (BOOTSEL)…", file=sys.stderr)
             st, _ = _vendor(dev, cid, _gated(ATT_CLEAR, None, dev, cid, None))

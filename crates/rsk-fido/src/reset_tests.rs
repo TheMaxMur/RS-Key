@@ -415,18 +415,18 @@ fn reset_sweep_fails_when_storage_does_not_converge() {
 /// at all. `deleted` rises a whole batch at a time, so `>` → `==` lets it step PAST
 /// the budget without ever equalling it and the valve stops guarding. But only
 /// when the batch does not DIVIDE the budget: `reset_sweep_fails_when_storage_does_not_converge`
-/// above re-yields ONE fid, and 1 divides everything, so the mutant trips at 1039
-/// instead of 1040 and that test passes it by construction. PIV's
+/// above re-yields ONE fid, and 1 divides everything, so the mutant trips at 1040
+/// instead of 1041 and that test passes it by construction. PIV's
 /// `reset_reports_failure_when_the_sweep_cannot_converge` is the same shape and the
 /// same blindness; OATH and OpenPGP had no runaway at all.
 ///
-/// Five undead records instead — 5 divides none of the four budgets (1039 · 257 ·
+/// Seven undead records instead — 7 divides none of the four budgets (1040 · 257 ·
 /// 768 · 512), so the mutant walks past its own and is stopped only by the
 /// fixture's ceiling. That ceiling is what makes the failure READABLE: without it
 /// the mutation hangs the suite instead of failing it.
 #[test]
 fn a_sweep_that_never_converges_stops_inside_its_delete_budget() {
-    const UNDEAD: u16 = 5;
+    const UNDEAD: u16 = 7;
     // The premise, made checkable rather than argued: `deleted` rises a whole
     // UNDEAD per pass, so a batch that DIVIDES the budget lets `==` fire on the
     // nose and this test stops seeing the valve — silently, suite still green.
@@ -597,8 +597,8 @@ fn a_truncated_enumeration_fails_the_sweep_instead_of_reading_it_as_clear() {
     );
 }
 
-/// `RESET_MAX_DELETES` is written as `4 * MAX_RESIDENT_CREDENTIALS + 15`, and the
-/// 15 is a hand-count of `is_fido_fid`'s fixed arm. Count the predicate instead of
+/// `RESET_MAX_DELETES` is written as `4 * MAX_RESIDENT_CREDENTIALS + 16`, and the
+/// 16 is a hand-count of `is_fido_fid`'s fixed arm. Count the predicate instead of
 /// trusting it: add a record there and the bound silently stops covering the
 /// applet, whose failure mode is a reset that gives up on a FULL device — the one
 /// place a stale constant costs the most.
@@ -1760,3 +1760,17 @@ fn two_resets_in_a_row_leave_two_different_store_tags() {
 
 #[path = "reset_restart_tests.rs"]
 mod restarts;
+
+#[test]
+fn resets_preserve_both_enterprise_slots_but_remove_the_upload() {
+    for fid in [
+        crate::consts::EF_PQ_ATT_A.get(),
+        crate::consts::EF_PQ_ATT_B.get(),
+        crate::consts::EF_PQ_ATT_CERT,
+    ] {
+        assert!(survives_factory_reset(fid));
+        assert!(!is_fido_fid(fid));
+    }
+    assert!(!survives_factory_reset(crate::consts::EF_PQ_ATT_STAGE));
+    assert!(is_fido_fid(crate::consts::EF_PQ_ATT_STAGE));
+}

@@ -26,7 +26,7 @@ use crate::presence::Presence;
 /// an ML-DSA-44 makeCredential response runs ~4 KB, and getInfo advertises
 /// `maxMsgSize` = the transport maximum.
 const REQ_CAP: usize = CTAP_MAX_MESSAGE;
-const RESP_CAP: usize = CTAP_MAX_MESSAGE;
+const RESP_CAP: usize = rsk_usb::ctaphid::CTAP_MAX_RESPONSE;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {

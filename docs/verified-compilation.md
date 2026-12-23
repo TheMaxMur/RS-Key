@@ -32,14 +32,14 @@ subset. RSA and three other candidates fall outside the verified C subset.
 
 | Candidate | Where | Size | Portable to a verified C subset? |
 |---|---|---|---|
-| gate / transition functions | the ten concrete gates `docs/authorization-slice.md` lists, over `crates/rsk-fido/src/state.rs` | 853 lines in `state.rs` alone | **No.** Half are generic over two traits (`<S: Storage, R: Rng>`); the other half take a Rust struct by reference, whose layout Rust owns |
+| gate / transition functions | the ten concrete gates `docs/authorization-slice.md` lists, over `crates/rsk-fido/src/state.rs` | 859 lines in `state.rs` alone | **No.** Half are generic over two traits (`<S: Storage, R: Rng>`); the other half take a Rust struct by reference, whose layout Rust owns |
 | zeroization routines | 16 `scrub` / `wipe_*` sites across `crates/` and `firmware/`, and `rsk_secret`'s drops | 16 sites, 49 files using `zeroize` | **No.** Each is a method on a Rust type, and the drop glue that makes it sound is the compiler's |
 | RSA exponentiation and CRT | Rust with shared host and device Montgomery arithmetic | 349 lines in `montgomery.rs` | Moving the kernels to C would require a source rewrite and a new FFI contract |
 | ML-DSA reductions | `crates/rsk-mldsa/src/reduce.rs`, `ntt.rs`, `round.rs` | 256 lines | **Yes, in principle.** Branch-free integer arithmetic, no generic function in any of the three |
 | linker-generated boundaries | 15 of the 32 `[[boundary]]` rows in `assurance/toolchain.toml` | 15 symbol imports | **Not code.** The datum is a symbol's address; a compiler has nothing to say about it |
 
 The genericity is the load-bearing number. Across the production modules of
-`crates/rsk-fido/src/`, 244 of 484 functions are generic and 177 of those carry
+`crates/rsk-fido/src/`, 257 of 505 functions are generic and 187 of those carry
 `<S: Storage`. C has no traits and no monomorphisation, so "port the gate" means
 "hand-instantiate and rewrite it", and the rewrite is the risk the verification
 was meant to remove.
@@ -124,7 +124,7 @@ checksums, provenance, signing, notes, publication — are language-agnostic.
 
 ## What it costs the gate
 
-`scripts/check.sh` runs 116 rows: 67 invoke `cargo`, 19 are Python, 30 are
+`scripts/check.sh` runs 119 rows: 70 invoke `cargo`, 19 are Python, 30 are
 neither. A kernel outside Rust is invisible to a measured nine of them, and
 would need a twin for many more.
 
@@ -135,7 +135,7 @@ would need a twin for many more.
 workspace manifests, `scripts/checks/kani_gate.py` from files with an `.rs` suffix —
 so a C or extracted-C kernel is not a thing they can fail about.
 
-**Would need a twin:** 26 clippy rows, 8 rustdoc rows, 5 fmt rows and 22
+**Would need a twin:** 26 clippy rows, 8 rustdoc rows, 5 fmt rows and 25
 `cargo test` rows. A second language does not inherit `-D warnings`, a
 formatter the gate can run, a doc build, or a test harness whose empty
 selection is already caught.

@@ -93,6 +93,9 @@ Several features are available as [Nix presets](#nix-build-hermetic-no-dev-shell
 | Feature | Effect |
 |---|---|
 | `advertise-pqc` | Advertises ML-DSA-87, -65 and -44 in FIDO getInfo. makeCredential can negotiate the algorithms with the flag off. |
+| `pqc-self-attestation` | Also self-attest ML-DSA-87 and ML-DSA-87 + P-384 for ordinary registrations that fit CTAPHID. [Self-attestation](guides/fido2.md#verify-a-post-quantum-registration) |
+| `pqc-attestation` | Enable a separately provisioned ML-DSA-44 enterprise signer. Keep standard HID limits. [Enrollment](guides/attestation.md#enroll-a-post-quantum-enterprise-key) |
+| `pqc-long-attestation` | Includes `pqc-attestation`. Enables a private, extended HID reply for issued registrations. Requires a matching test client. |
 | `composite-pqc` | Compiles and advertises five draft composite ML-DSA/EC algorithms. Off by default, including in the `-pqc` releases. Combine with `advertise-pqc` to advertise both sets. |
 | `strong-pin` | Raises the FIDO PIN minimum from four to six code points and rejects common patterns. Also applies to the FIDO PIN policy on the display. |
 | `pinplus` | Token2 PIN+ complexity in place of the `strong-pin` patterns, over the same six-code-point minimum. An all-digit PIN may not step by a constant (`123456`, `000000`), read the same backwards, or repeat a digit more than three times in a row. Any other PIN needs ten code points from at least two of upper case, lower case, digits and symbols. Takes precedence over `strong-pin` and the `fips-profile` PIN rule when combined. |

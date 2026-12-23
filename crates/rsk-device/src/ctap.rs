@@ -16,9 +16,8 @@ use zeroize::Zeroize;
 
 use crate::Hooks;
 
-// Sized to the CTAPHID transport maximum (= getInfo's maxMsgSize): an ML-DSA-44
-// makeCredential response runs ~4 KB.
 const RESP_CAP: usize = rsk_usb::ctaphid::CTAP_MAX_MESSAGE;
+const SCRATCH_CAP: usize = rsk_usb::ctaphid::CTAP_MAX_RESPONSE;
 // getInfo advertises `maxMsgSize` from a LITERAL in `rsk-fido`, which does not
 // depend on `rsk-usb` — this crate is the only one that sees both, so nothing else
 // stops the two drifting. Over-declare it and a conforming platform sends a message
@@ -31,6 +30,8 @@ const RESP_CAP: usize = rsk_usb::ctaphid::CTAP_MAX_MESSAGE;
 // COMPILING, so every harness in the crate goes with it.
 #[cfg(not(kani))]
 const _: () = assert!(rsk_fido::consts::MAX_MSG_SIZE as usize == RESP_CAP);
+#[cfg(not(kani))]
+const _: () = assert!(rsk_fido::consts::MAX_EA_RESPONSE as usize <= SCRATCH_CAP);
 
 /// Raw, non-secret implementation fields exported only by the host emulator.
 /// The phase-4 validator owns β; this type must not pre-interpret the fields as
@@ -89,7 +90,7 @@ pub struct AppletHandler<'a, S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vend
     /// How to read the OTP MKEK, once provisioned — never the key itself, so no
     /// copy of it sits in this applet's memory between operations.
     mkek_source: Option<FusedKey>,
-    resp: [u8; RESP_CAP],
+    resp: [u8; SCRATCH_CAP],
 }
 
 impl<'a, S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform>
@@ -145,7 +146,7 @@ impl<'a, S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform>
             serial_id,
             serial_hash,
             mkek_source,
-            resp: [0; RESP_CAP],
+            resp: [0; SCRATCH_CAP],
         }
     }
 
@@ -392,7 +393,8 @@ impl<S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform> AppletHand
                 now_ms,
                 presence: &mut *presence,
             };
-            rsk_fido::process_cbor(&mut ctx, data, &mut self.resp)
+            let cap = cbor_capacity(data, self.resp.len());
+            rsk_fido::process_cbor(&mut ctx, data, &mut self.resp[..cap])
         };
         // After the dispatch, so the lock handed over is the one this command left — the
         // CCID transport hands its own over the same way.
@@ -401,6 +403,14 @@ impl<S: Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform> AppletHand
         // is outside the file system; re-apply it after the write, as CCID does.
         crate::apply_vendor_config(self.hooks, self.fs, self.fido_state);
         &self.resp[..n]
+    }
+}
+
+fn cbor_capacity(data: &[u8], available: usize) -> usize {
+    if data.first() == Some(&rsk_fido::consts::CTAP_MAKE_CREDENTIAL) {
+        available
+    } else {
+        RESP_CAP
     }
 }
 

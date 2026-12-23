@@ -61,6 +61,22 @@ const DOMAIN: &[u8] = b"CompositeAlgorithmSignatures2025";
 const MAX_REPRESENTATIVE: usize = DOMAIN.len() + 33 + 1 + 64;
 
 pub const MAX_TRAD_SIG: usize = 104;
+impl Suite {
+    // Budget the largest DER signature so a retry never depends on scalar padding.
+    pub(crate) fn signature_capacity(&self) -> usize {
+        let pq = match self.pq {
+            CURVE_MLDSA44 => rsk_crypto::MLDSA44_SIG_LEN,
+            CURVE_MLDSA65 => rsk_crypto::MLDSA65_SIG_LEN,
+            _ => rsk_crypto::MLDSA87_SIG_LEN,
+        };
+        pq + match self.ec {
+            CURVE_ED25519 => 64,
+            CURVE_P256 => crate::ec::MAX_DER_SIG,
+            _ => MAX_TRAD_SIG,
+        }
+    }
+}
+
 pub const MAX_PUBLIC: usize = rsk_crypto::MLDSA87_PK_LEN + 97;
 
 pub struct Key {

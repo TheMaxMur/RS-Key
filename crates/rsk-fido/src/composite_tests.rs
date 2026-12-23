@@ -3,6 +3,22 @@
 
 use super::*;
 
+#[cfg(feature = "pqc-self-attestation")]
+#[test]
+fn self_attestation_reserves_the_largest_signature_of_each_suite() {
+    for suite in SUITES {
+        let expected = match suite.alg {
+            -54 => 2420 + 72,
+            -55 => 3309 + 72,
+            -56 => 3309 + 104,
+            -57 => 4627 + 104,
+            -58 => 2420 + 64,
+            _ => panic!("missing composite attestation budget"),
+        };
+        assert_eq!(suite.signature_capacity(), expected);
+    }
+}
+
 #[test]
 fn stored_slots_keep_their_original_suites() {
     for (slot, alg) in [

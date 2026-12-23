@@ -76,6 +76,14 @@ async function controller(t, respond) {
   return new Device(dir + "/key")
 }
 
+test("attestation build metadata is optional and available to a client", async t => {
+  const status = {...examples.status}
+  const key = await controller(t, () => ({result: status}))
+  assert.deepEqual((await key.status()).build.enabled, ["advertise-pqc", "pqc-self-attestation"])
+  delete status.build
+  assert.equal((await key.status()).build, undefined)
+})
+
 test("an observer never stops another owner", async t => {
   const key = await controller(t, () => ({result: examples.status}))
   const observer = await Emulator.attach(key.socket)

@@ -315,7 +315,7 @@ def parameters(body: str) -> dict[str, str]:
     the token's owner arrives at the board half: `fido_state: &RefCell<FidoState>`
     is what makes `*st = ..` a whole-token write two `let`s later.
     """
-    start = body.find("(")
+    start = body.find("(", head.end() if (head := FN.match(body)) else 0)
     if start < 0:
         return {}
     depth, cursor = 0, start
@@ -583,7 +583,7 @@ def discovered_volatile(
     # `FidoState::reset` is `*self = Self::new()`, which replaces the token
     # wholesale — every abstract bit at once, and not one `.paut.` in sight.
     # `Self` only means the token's owner in the file that declares it; one crate
-    # over the same write names the TYPE, and `crates/rsk-device/src/ctap.rs:122`
+    # over the same write names the TYPE, and `crates/rsk-device/src/ctap.rs:123`
     # is that write at every power-up.
     typed = re.compile(WHOLE_TYPED.format(state=state)) if state else None
     # `mem::replace(st, FidoState::new())` moves the same bits with no `=` in

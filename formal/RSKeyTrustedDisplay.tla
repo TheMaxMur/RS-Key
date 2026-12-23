@@ -33,7 +33,7 @@
 (* (crates/rsk-display/src/presence.rs:82), so no second operation can       *)
 (* repaint the glass mid-wait; card-swap is structurally absent and the one  *)
 (* bit is faithful. The touch controller reports LEVEL, not edges            *)
-(* (crates/rsk-display/src/power.rs:53-63) -- which is exactly why the       *)
+(* (crates/rsk-display/src/power.rs:54-64) -- which is exactly why the       *)
 (* stale-press question exists and is modelled. Timeouts and CTAPHID cancel  *)
 (* collapse into the one Dismiss exit: every non-Allow exit must read the    *)
 (* same, and that collapse IS the third invariant.                           *)
@@ -50,7 +50,7 @@ CONSTANTS
     \* never carry RP data; only the card can. The fix is
     \* `needs_confirm = !up_collected || shows_confirm`
     \* (crates/rsk-fido/src/clientpin.rs:604-605), consumed at
-    \* getassertion.rs:694-695, makecredential.rs:775-776 and u2f.rs:107. The
+    \* getassertion.rs:694-695, makecredential.rs:777-778 and u2f.rs:107. The
     \* switch restores the pre-fix gate.
     BugPadSubstitutesForCard,
     \* Audit run-33, SHIPPED (the onboarding "Continue without PIN" committed by
@@ -58,7 +58,7 @@ CONSTANTS
     \* panel reports contact LEVEL, not edges, so a finger already down when a
     \* screen paints reads as a tap ON that screen. The defence is the release
     \* edge, twice: `Ui::touch_armed` + `armed_touch`
-    \* (crates/rsk-display/src/power.rs:53-63 -- a contact predating this
+    \* (crates/rsk-display/src/power.rs:54-64 -- a contact predating this
     \* screen stays disarmed) and the
     \* ceremony's own `wait_release_ceremony` at card entry
     \* (crates/rsk-display/src/presence.rs:192 -- "a finger already down
@@ -142,7 +142,7 @@ PadDone ==
               /\ UNCHANGED << pending, viol >>
 
 \* The finger lifts: the level-based controller sees no contact, `armed_touch`
-\* re-arms, and the next press is fresh (crates/rsk-display/src/power.rs:54-57).
+\* re-arms, and the next press is fresh (crates/rsk-display/src/power.rs:55-58).
 Lift ==
     /\ shown = Card
     /\ stale

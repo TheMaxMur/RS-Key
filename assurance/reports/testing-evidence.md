@@ -772,7 +772,7 @@ crypto-critical helpers, where a proof genuinely beats a sample:
 Some of that production source means something different under Kani than in the
 shipped build: an array cut to 16 so CBMC does not bit-blast 3 KiB, a file id
 aliased into a 24-bit map. Each such shrink narrows every proof over it, so each
-one says beside itself what it stops proving — and eight `cfg(not(kani))`
+one says beside itself what it stops proving — and nine `cfg(not(kani))`
 compile-time assertions carry the part of that shape a shrunk proof no longer
 can, about the width that ships.
 
@@ -783,6 +783,7 @@ can, about the width that ships.
 | `rsk-device` | `ccid.rs` | `const _` |
 | `rsk-device` | `ccid.rs` | `const _` |
 | `rsk-device` | `ctap.rs` | `const _` |
+| `rsk-device` | `ctap.rs` | `const _` |
 | `rsk-fs` | `fs.rs` | `FID_PRESENT_BYTES` |
 | `rsk-fs` | `fs.rs` | `const _` |
 | `rsk-fs` | `lib.rs` | `EF_META` |
@@ -792,6 +793,7 @@ can, about the width that ships.
 | `rsk-sdk` | `applet.rs` | `RESP_BUILD` |
 | `rsk-sdk` | `applet.rs` | `RESP_CHAIN_CAP` |
 | `rsk-usb` | `ctaphid.rs` | `CTAP_MAX_MESSAGE` |
+| `rsk-usb` | `ctaphid.rs` | `CTAP_MAX_RESPONSE` |
 | `rsk-usb` | `ctaphid.rs` | `const _` |
 
 `scripts/checks/shrink_gate.py` derives that table from the crates and fails the merge

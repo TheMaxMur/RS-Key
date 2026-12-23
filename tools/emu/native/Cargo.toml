@@ -18,6 +18,12 @@ bench = false
 raw-sdl = ["embedded-graphics-simulator/with-sdl"]
 advertise-pqc = ["rsk-fido/advertise-pqc"]
 composite-pqc = ["rsk-fido/composite-pqc"]
+# Allow both ML-DSA-87 variants to self-attest when the response fits CTAPHID.
+pqc-self-attestation = ["rsk-fido/pqc-self-attestation"]
+# Managed ML-DSA-44 attestation, restricted to enterprise RP policy.
+pqc-attestation = ["rsk-fido/pqc-attestation"]
+# Controlled-client experiment. Only the response direction has extra capacity.
+pqc-long-attestation = ["pqc-attestation", "rsk-fido/pqc-long-attestation", "rsk-usb/pqc-long-attestation"]
 always-uv = ["rsk-fido/always-uv"]
 strong-pin = ["rsk-fido/strong-pin", "rsk-display/strong-pin"]
 pinplus = ["rsk-fido/pinplus", "rsk-display/pinplus"]

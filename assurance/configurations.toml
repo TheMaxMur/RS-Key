@@ -607,6 +607,30 @@ swapped surface move any credential-management or authorization transition the \
 P0-launch models name?"""
 
 [[question]]
+column = "pqc-self-attestation"
+owner = "contributor"
+settled_by = "evidence"
+text = """
+Does signing registration with the credential preserve UP and UV transitions,
+including when output sizing prevents resident credential replacement?"""
+
+[[question]]
+column = "pqc-attestation"
+owner = "contributor"
+settled_by = "evidence"
+text = """
+Does each interrupted enterprise enrollment preserve the previous or complete
+new sealed identity, including through reset and a change of sealing root?"""
+
+[[question]]
+column = "pqc-long-attestation"
+owner = "contributor"
+settled_by = "evidence"
+text = """
+Can a cancelled or interrupted extended response expose data across channels
+or change which operation the secure worker authorizes?"""
+
+[[question]]
 column = "composite-pqc"
 owner = "contributor"
 settled_by = "evidence"

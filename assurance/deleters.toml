@@ -290,11 +290,44 @@ answer = "read"
 class = "secret-or-gate"
 metadata = "none"
 disposition = "must-read"
-why = "resetPersistentPinUvAuthToken revokes a capability (SEC-FIDO-003); all four callers map the error to CTAP2_ERR_OTHER rather than report a token cleared. The folded answer is kept deliberately (reviewed 0x0989): the record half here is only ever the shared blob being unreadable, but that is equally true of vendor.rs:441/435 and crates/rsk-openpgp/src/putdata.rs:179/185, and splitting the halves for this caller alone would re-open the swallowed drop 0x0987 closed. One-shot commands lose the command, not a sweep's range."
+why = "resetPersistentPinUvAuthToken revokes a capability (SEC-FIDO-003); all four callers map the error to CTAP2_ERR_OTHER rather than report a token cleared. The folded answer is kept deliberately (reviewed 0x0989): the record half here is only ever the shared blob being unreadable, but that is equally true of vendor.rs:513/435 and crates/rsk-openpgp/src/putdata.rs:179/185, and splitting the halves for this caller alone would re-open the swallowed drop 0x0987 closed. One-shot commands lose the command, not a sweep's range."
+
+[[site]]
+file = "crates/rsk-fido/src/pq_attestation.rs"
+line = 231
+call = ".force_delete(EF_PQ_ATT_STAGE)"
+verb = "force_delete"
+answer = "read"
+class = "secret-or-gate"
+metadata = "none"
+disposition = "must-read"
+why = "Discard the staged fragment before activating the matched certificate. A failed erase aborts installation and leaves the previous selector intact."
+
+[[site]]
+file = "crates/rsk-fido/src/pq_attestation.rs"
+line = 238
+call = ".force_delete(slot.other().key().get())"
+verb = "force_delete"
+answer = "read"
+class = "secret-or-gate"
+metadata = "none"
+disposition = "must-read"
+why = "The selector already names the new key. Report any failure retiring the old sealed key so the operator can check status and finish cleanup."
+
+[[site]]
+file = "crates/rsk-fido/src/pq_attestation.rs"
+line = 246
+call = "ctx.fs.force_delete(fid).map_err(|_| CtapError::Other)?;"
+verb = "force_delete"
+answer = "read"
+class = "secret-or-gate"
+metadata = "none"
+disposition = "must-read"
+why = "Explicit clear removes the selector before both sealed keys and the staging record. A failed erase must be reported so the operator can retry."
 
 [[site]]
 file = "crates/rsk-fido/src/vendor.rs"
-line = 449
+line = 521
 call = ".force_delete(EF_ATT_KEY.get())"
 verb = "force_delete"
 answer = "read"
@@ -305,7 +338,7 @@ why = "ATT_CLEAR, measured: discarding these two reported 'org attestation remov
 
 [[site]]
 file = "crates/rsk-fido/src/vendor.rs"
-line = 452
+line = 524
 call = ".force_delete(EF_ATT_CHAIN)"
 verb = "force_delete"
 answer = "read"
@@ -316,7 +349,7 @@ why = "the chain half of the same erase, ordered after the key so the surviving 
 
 [[site]]
 file = "crates/rsk-fido/src/vendor.rs"
-line = 964
+line = 1036
 call = "if ctx.fs.delete(EF_EE_DEV).is_err() {"
 verb = "delete"
 answer = "read"

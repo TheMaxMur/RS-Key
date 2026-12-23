@@ -313,6 +313,37 @@ available because firmware without `composite-pqc` cannot use these credentials.
 It skips them during sign-in and when listing credentials for a site. They
 still occupy storage and become available again on a compatible build.
 
+## Verify a post-quantum registration
+
+There are two signatures to check. At registration the attestation statement
+covers `authData || clientDataHash`. At login the credential signs new
+authenticator data and a fresh client data hash. An ML-DSA login alone says
+nothing about who signed the registration.
+
+| Build and request | Expected packed statement | What the RP learns |
+|---|---|---|
+| Ordinary ES256 registration | ES256, no `x5c` | The credential signed its own registration. |
+| Ordinary ML-DSA-44, ML-DSA-65 or a composite using either | Credential algorithm, no `x5c` | The credential signed its own registration. |
+| Standard build with ML-DSA-87 or ML-DSA-87 + P-384 | ES256, `x5c` | The device signed with its conventional attestation key. |
+| Ordinary `-50` or `-57` registration with `pqc-self-attestation` | Credential algorithm, no `x5c` | The credential holder signed. This gives no independent evidence of origin. |
+| [Managed enrollment](attestation.md#enroll-a-post-quantum-enterprise-key) and eligible EA | ML-DSA-44, one `x5c` leaf | The configured issuer certified the signing key, if the RP validates the path. |
+
+For a local exercise, [build a virtual key](../emulator/control.md#attestation-profiles)
+and offer exactly one algorithm, e.g. `-48`. Ask for `packed`, check UP and
+the required UV policy, match the RP ID hash, and verify `attStmt.sig` with
+the public key in the signed data. Check both components for a composite.
+Save the credential only after those checks pass. Use a new challenge for
+`getAssertion` and check the returned signature and credential ID. WebAuthn
+clients also need the correct origin, ceremony type and single-use challenge.
+
+A minimal resident self-attestation takes 3,868, 5,397 or 7,355 bytes for
+ML-DSA-44, -65 or -87 respectively, including the status byte. Extra fields
+and a wrapped credential ID can push a registration over 7,609 bytes.
+Expect `CTAP2_ERR_LIMIT_EXCEEDED` in that case. No smaller signature scheme
+is selected automatically. A preference of only `["none"]` still suppresses
+ordinary attestation. Clients can also remove attestation before the RP
+sees it. A policy requiring a signature must reject that result.
+
 ## Extensions supported
 
 getInfo advertises nine extensions:

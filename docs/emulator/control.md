@@ -405,6 +405,115 @@ For an existing firmware file, use
 that matches the image. An external ELF carries no verified feature or
 revision metadata. Omit those fields and use its original USB identity.
 
+## Attestation profiles
+
+ML-DSA-44 and ML-DSA-65 already sign ordinary registrations. To try the
+same with ML-DSA-87, save `self.toml` with the following content. The
+composite feature also makes the ML-DSA-87 + P-384 variant available.
+
+```toml
+version = 1
+
+[build]
+features = ["advertise-pqc", "pqc-self-attestation", "composite-pqc"]
+```
+
+From the checkout containing the features, build both device variants.
+
+```sh
+rsk-emu doctor --build --backend both --profile self.toml
+rsk-emu build --source . --backend both --profile self.toml
+```
+
+Copy the `build_id` under the backend you want. Start one device with
+`rsk-emu start --backend native --build-id BUILD_ID`. Use the Picoem ID
+with `--backend picoem`. Complete any display onboarding before opening
+the HID device. The device build determines which statement is available.
+Check `build.enabled` and confirm the actual statement on the RP. No PIN,
+issuer or private key belongs in this build profile.
+
+For an issued statement add `"pqc-attestation"` to the features and rebuild.
+Use `"pqc-long-attestation"` in its place for the extended test transport.
+Both require [enrollment](../guides/attestation.md#enroll-a-post-quantum-enterprise-key)
+before the enterprise path is exercised. Leave all three attestation features
+out for conventional behavior.
+
+### Exercise the virtual key without a USB driver
+
+Install the [Python SDK](sdk.md) in a development environment with the
+repository's test dependencies. From the repository root, use the Native
+ID printed by the build. Repeat with `--backend picoem` and its own ID.
+Use a default button board for the full scenario. For a fresh display build
+add `--display` to the command. That shorter check skips onboarding, approves
+the save and sign-in prompts by request ID and verifies one ML-DSA-44 login.
+
+```sh
+PYTHONPATH="tools:tests/compat:$PYTHONPATH" python -m scenarios.attestation_run --backend native --build-id BUILD_ID
+```
+
+The scenario creates an ephemeral export-only device, imports it over
+loopback USB/IP and checks registration and login independently. It uses
+a disposable PIN and in-memory test CA when the build supports enrollment.
+Its loopback reader selects the FIDO HID usage page and waits 100 ms after
+enumeration before the first INIT. This models opening an enumerated device.
+It reports a timeout without resending the registration.
+It checks both EA levels, a non-listed RP, rotation, rejection of the old CA
+and removal. On a standard issued build the oversized case must fail before
+storage. Only the extended test reader accepts wrapped continuation numbers.
+These results exercise the firmware and USB paths. Test your OS, browser
+and RP separately before claiming compatibility.
+
+For a second screen test, use `--display-uv` in place of `--display`.
+The runner creates a temporary profile with a random device PIN, unlocks
+the display, then sets a separate FIDO PIN. It refuses the first UV request
+and checks for `OPERATION_DENIED`. Two new FIDO prompts must authorize the
+registration and subsequent login. The RP checks both signed UV flags.
+
+The test RP in `tests/compat/scenarios/attestation.py` keeps one disposable
+account. A failed registration consumes its challenge and leaves the RP
+without a credential. A failed login leaves the session unauthenticated.
+The device may already have written a resident credential when the RP
+rejects it. Close this disposable emulator before the next attempt.
+If you chose persistent storage, use your credential manager to remove
+that test credential or restore the original test snapshot.
+
+### Run the same check in pytest
+
+Save this as `test_packed.py` in the checkout. The fixture starts the selected
+build and exports it on loopback. The CTAP client makes both requests.
+Only the FIDO HID interface is used.
+
+```python
+from scenarios.attestation import roundtrip
+from scenarios.emulated_hid import Key
+
+
+def test_packed(rskey):
+    status = rskey.status()
+    assert "pqc-self-attestation" in status.build["enabled"]
+    with Key(status.export_port) as call:
+        result = roundtrip(call, "rp.example", -48, "self")
+    assert result["signer"] == -48
+    assert result["registered"] and result["authenticated"]
+    assert not result["issuer_trusted"]
+```
+
+Install the [pytest extra](sdk.md#pytest) and use the same test dependencies
+as above. Select a cached build, with automatic presence only on the
+disposable key.
+
+```sh
+PYTHONPATH=tests/compat pytest test_packed.py --rskey-build-id BUILD_ID \
+  --rskey-backend native --rskey-auto --rskey-offline --rskey-export-only
+```
+
+Repeat with `--rskey-backend picoem` and its own build ID. An application
+that uses the OS HID stack instead needs a local attachment. For a browser
+test, use the [Playwright fixture](sdk.md#playwright) on that same machine
+and set `keyOptions.buildId`. Ask your RP for the verified statement and
+the login result. Record any filtering of the statement by the browser
+separately from signature failures.
+
 ## Choose which interfaces the OS sees
 
 Save this profile as `fido.toml` to expose only FIDO HID. Add `"ccid"` to enable the card
