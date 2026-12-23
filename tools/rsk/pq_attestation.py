@@ -3,6 +3,7 @@
 
 """Provision the opt-in ML-DSA-44 enterprise signer. Only public material crosses USB."""
 
+from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -76,6 +77,7 @@ def _read(path):
 
 def load_leaf(path):
     from cryptography import x509
+    from cryptography.exceptions import UnsupportedAlgorithm
     from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
     from cryptography.hazmat.primitives.serialization import Encoding
 
@@ -91,10 +93,18 @@ def load_leaf(path):
             die("expected an ML-DSA-44 issuer signature")
         if leaf.extensions.get_extension_for_class(x509.BasicConstraints).value.ca:
             die("the device certificate must have CA=false")
-        ou = leaf.subject.get_attributes_for_oid(x509.NameOID.ORGANIZATIONAL_UNIT_NAME)
-        if len(ou) != 1 or ou[0].value != "Authenticator Attestation":
-            die("expected the Authenticator Attestation organizational unit")
-    except (ValueError, x509.ExtensionNotFound) as error:
+        if not leaf.not_valid_before_utc <= datetime.now(timezone.utc) <= leaf.not_valid_after_utc:
+            die("the attestation certificate is outside its validity period")
+        # A successful rotation retires the previous signer. Check the packed
+        # subject before asking the operator to stage a replacement.
+        for field, oid in (("C", x509.NameOID.COUNTRY_NAME), ("O", x509.NameOID.ORGANIZATION_NAME),
+                           ("CN", x509.NameOID.COMMON_NAME), ("OU", x509.NameOID.ORGANIZATIONAL_UNIT_NAME)):
+            attrs = leaf.subject.get_attributes_for_oid(oid)
+            if len(attrs) != 1 or not attrs[0].value.strip():
+                die(f"expected exactly one nonempty subject {field} in the attestation certificate")
+            if field == "OU" and attrs[0].value != "Authenticator Attestation":
+                die("expected the Authenticator Attestation organizational unit")
+    except (ValueError, x509.ExtensionNotFound, x509.DuplicateExtension, UnsupportedAlgorithm) as error:
         die(f"invalid attestation certificate ({error})")
     return leaf.public_bytes(Encoding.DER)
 

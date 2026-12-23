@@ -3,6 +3,7 @@
 
 """Public ML-DSA enrollment files and split writes. No device discovery."""
 
+from argparse import Namespace
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import os
@@ -62,3 +63,30 @@ def test_leaf_loading_refuses_ca_or_multiple_certificates(tmp_path):
         path.write_bytes(data)
         with pytest.raises(SystemExit):
             pq.load_leaf(path)
+
+
+@pytest.mark.parametrize("problem", ["C", "O", "OU", "CN", "duplicate", "blank", "wrong-ou", "expired"])
+def test_invalid_replacement_never_starts_enrollment(tmp_path, monkeypatch, problem):
+    from rsk import common
+
+    fields = {
+        "C": (x509.NameOID.COUNTRY_NAME, "DE"),
+        "O": (x509.NameOID.ORGANIZATION_NAME, "Test"),
+        "OU": (x509.NameOID.ORGANIZATIONAL_UNIT_NAME,
+               "Test" if problem == "wrong-ou" else "Authenticator Attestation"),
+        "CN": (x509.NameOID.COMMON_NAME, " " if problem == "blank" else "Test key"),
+    }
+    subject = x509.Name([x509.NameAttribute(*attr) for name, attr in fields.items() if name != problem])
+    if problem == "duplicate":
+        subject = x509.Name([*subject, x509.NameAttribute(x509.NameOID.COMMON_NAME, "Second")])
+    key = mldsa.MLDSA44PrivateKey.generate()
+    now = datetime.now(timezone.utc)
+    leaf = (x509.CertificateBuilder().subject_name(subject).issuer_name(subject)
+            .serial_number(1).public_key(key.public_key()).not_valid_before(now - timedelta(days=2))
+            .not_valid_after(now + timedelta(days=-1 if problem == "expired" else 1))
+            .add_extension(x509.BasicConstraints(False, None), True).sign(key, None))
+    path = tmp_path / "replacement.der"
+    path.write_bytes(leaf.public_bytes(Encoding.DER))
+    monkeypatch.setattr(common, "connect_fido", lambda **kw: pytest.fail("opened device"))
+    with pytest.raises(SystemExit):
+        pq.manage(Namespace(pq_cmd="install", cert=path))

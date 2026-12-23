@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- `rsk` 0.3.62 checks the packed certificate subject and validity period
+  before starting an ML-DSA-44 enterprise attestation rotation.
+
 - **FIDO credentials self-attest by default.** Ordinary packed registrations
   return `{alg, sig}` signed by the credential key, with the exact selected COSE
   identifier. This extends the ES256 fix for Keeper (`0x0C03`) to other ECDSA

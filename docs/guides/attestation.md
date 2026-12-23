@@ -321,7 +321,10 @@ An unlisted RP asking for level 1 never receives either organization's leaf.
    the trusted CA. Use the packed subject profile, CA=false, an ML-DSA-44
    subject key and ML-DSA-44 signature. Keep the DER at most 4,044 bytes.
    Inspect the issued certificate before proceeding.
-3. Install the leaf. Expect two separate confirmations for staging and
+3. Install the leaf. Before opening the device, `rsk` checks the validity
+   period against the host clock and requires one nonempty C, O, CN and OU.
+   The OU must be `Authenticator Attestation`. Verify the issuer separately.
+   Expect two separate confirmations for staging and
    activation within two minutes. Configure type 1 only for named RPs.
 
    ```sh
