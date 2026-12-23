@@ -106,6 +106,10 @@ The [SDK lifecycle](emulator/sdk-ownership.svg) follows the two ways
 to obtain a Device. The [SDK sign-in](emulator/sdk-sign-in.svg) uses
 the request, prompt, confirmation and response numbers from the same
 Native recording as `sdk-response`.
+The [two-client handoff](emulator/sdk-handoff.svg) follows the expired
+choice in [handoff.ts](../emulator/examples/handoff.ts). Check the
+[two forks](emulator/fork-counters.svg) against the counters from
+the signed replies in `fork-counters.png`.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 
 Use a clean `RSK_EMU_HOME`, an isolated USB host and disposable credentials.
@@ -177,5 +181,7 @@ each status response onto two lines.
 | windows-reopen | On Windows 11 x64 disconnect and reconnect a Native key started with --wait-pcsc. Keep the failed GetInfo at attachment 1 and both successful probes at attachment 2 |
 | sdk-login | Run [the Python client test](../emulator/sdk/python.md#register-and-sign-in) on Native and [the TypeScript test](../emulator/sdk/node.md#register-and-sign-in) on Picoem. Keep the command and output through signature verification for each |
 | sdk-reconnect | Run [the Node USB test](../emulator/sdk/node.md#test-usb-with-node-alone) with the spec reporter. Include the two results and totals |
+| fork-counters | Run [the fork test](../emulator/sdk/state.md#include-a-registration) with Python on Native and TypeScript on Picoem. Keep the registration and all three verified counters per run |
+| sdk-reopen | Run [the interface checks](../emulator/sdk/state.md#reopen-after-a-disconnect) with Python on Picoem and TypeScript on Native. Keep both PIV results, the removal check and the attachment numbers |
 | revision-conflict | Give the [profile and command line](../emulator/builds.md) different revisions. Capture the launcher error |
 | pytest-phases | Run the [two-worker test](../emulator/sdk/pytest.md) and append the artifact count and worker names from the local checker |

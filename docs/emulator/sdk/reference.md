@@ -3,102 +3,193 @@
 
 # SDK reference
 
-Use the [Python signatures](python-api.md) for positional arguments,
-keyword defaults and record fields. The [TypeScript declarations](typescript-api.md)
-give the ESM types and Promise results. These pages follow Python
-`3.0.0rc2` and npm `3.0.0-rc.2`. The executable has its own version and
-speaks Control API v1. Check advertised actions on the running device.
+Use the table below to port a test or look up a method on a running
+key. For a first installation, start with the [SDK examples](../sdk.md).
+These pages cover `rs-key-sdk` `3.0.0rc2` and `@rs-key/sdk` `3.0.0-rc.2`.
+The launcher has its own version. Check the actions on the running
+key before sending a [Control API v1](../api.md) request.
 
-To adapt a working test, start with [call examples](operations.md).
-For a missing interface or a launch setting, see
-[options and records](fields.md).
+| I need… | Where to look |
+| --- | --- |
+| Exact parameters, defaults and return types | [Python signatures](python-api.md) and [TypeScript declarations](typescript-api.md) |
+| The order of calls in a test | [Call examples](operations.md), [input and waits](input.md), [saved state](state.md) |
+| A field from a response | [Status](fields.md#read-a-status-record), [events and prompts](fields.md#pair-an-event-with-a-prompt), [owner errors](../reference/events.md#error-codes) |
+| A failing example I can reproduce | [Unsupported interface](#results-and-errors), [busy controller and stale request](input.md#two-clients-one-screen), [wrong counter](state.md#check-the-outcome) |
 
 ## Match the same operation across clients
 
+Import from `rs_key`, `rs_key.async_api` or `@rs-key/sdk`.
+In the tables, `key` is a live `Device`. A Python context gives you
+the device directly. In TypeScript keep the owner and pass
+`owner.device` to your client helper.
+
+### Session and saved state
+
 | Task | Python | asyncio | TypeScript |
 | --- | --- | --- | --- |
-| [Own a key](python.md) | `with Emulator() as key` | `async with Emulator() as key` | `await Emulator.start()` then `owner.device` |
-| [Borrow a key](node.md) | `Emulator.attach(name="alice")` | Same factory with `async with` | `await Emulator.attach({name:"alice"})` |
-| [Library](state.md) | `Library.temporary()` | `async with Library.temporary()` | `await Library.temporary()` |
-| [Inspect](../reference/events.md) | `key.status()`, `key.capabilities()` | Await either | `await key.status()` includes `actions` |
-| [Ready](input.md) | `key.wait("reader")` | `await key.wait("reader")` | `await key.ready()` then check `reader` or pass `pcsc: true` at startup |
-| [Observe](input.md) | `on`, `once`, `expect_event`, `expect_prompt` | Await callback registration, async context for expectations | `events` async iterator, `expectEvent` with a trigger |
-| [Check a condition](input.md) | `expect(key).to_be_ready()` | `await expect(key).to_be_ready()` | Use a runner assertion on status or locator output |
-| [Input](input.md) | `key.presence().touch()` | `await key.presence().touch()` | `await key.presence().touch()` |
-| [Physical controls](../desktop/input.md) | `key.button.click(count=2)` | Await the gesture | `await key.button.click({count:2})` |
-| [Manual takeover](../desktop/handoff.md) | `control`, `pause`, `take_control`, `resume` | Async scope and awaited actions | `control(fn)`, `pause`, `takeControl`, `resume` |
-| [Screen](../desktop/input.md) | `frame(safe=True)`, `compare_screen` | Await both | `frame(true)`, `compareScreen` |
-| [Connection](../connections.md) | `disconnect`, `connect`, `power_cycle` | Await changes | `disconnect`, `connect`, `powerCycle` |
-| [Series](../recordings.md) | `cycle`, `cancel_cycle` | Await both | `cycle`, `cancelCycle` |
-| [Trace](../recordings.md) | `start_recording`, `stop_recording` | Await both | `startRecording`, `stopRecording` |
-| [Transport trigger](../reference/actions.md) | `with after(key, "step", "disconnect")` | `async with after(...)` | `await after(key, "step", "disconnect", trigger)` |
-| [Prepare](../builds.md) | `Emulator().doctor(build=True)`, `build`, `prepare` | Await the operation | Static `Emulator.doctor`, `build`, `prepare` |
-| [Release](../architecture.md) | Leave the context | Leave the async context | `await owner.close()` in `finally` |
+| [Start](python.md#start-a-key-without-a-driver) | `with Emulator() as key:` | `async with Emulator() as key:` | `const owner = await Emulator.start()` |
+| [Attach](node.md#join-a-desktop-session) | `with Emulator.attach(name="alice") as key:` | `async with Emulator.attach(name="alice") as key:` | `const client = await Emulator.attach({name: "alice"})` |
+| [Create a temporary library](state.md) | `with Library.temporary() as lib:` | `async with Library.temporary() as lib:` | `const lib = await Library.temporary()` |
+| Find a saved key | `saved = lib.get("alice")` | `saved = await lib.get("alice")` | `const saved = await lib.get("alice")` |
+| [Take a snapshot](state.md#include-a-registration) | `snap = saved.snapshot("enrolled")` | `snap = await saved.snapshot("enrolled")` | `const snap = await saved.snapshot("enrolled")` |
+| Start a disposable copy | `with snap.fork() as key:` | `async with snap.fork() as key:` | `const fork = await snap.fork()` |
+| [Restore a stopped key](state.md#restore-and-undo-without-usb) | `saved.restore(snap.id, confirm=True)` | `await saved.restore(snap.id, confirm=True)` | `await saved.restore(snap.id, true)` |
+| Release resources | Leave each `with` | Leave each `async with` | `await fork.close()` in `finally`, then `await lib.close()` |
 
-The Python helpers `reset` and `host_reset` and the names accepted by
-`after` do not guarantee owner support. A USB controller owns its bus
-reset. Use only actions listed in `status.actions` or Python
-`status.capabilities.actions`. Call `step` to obtain a sequence number.
-For custom fields use `request` with the [wire contract](../api.md).
+`saved.snapshot(name)` creates a snapshot. `lib.snapshot(name)` looks up
+an existing one. `snap.create(name)` creates a persistent copy.
+Use the [library examples](operations.md#library-calls) to rename,
+export or import a saved object.
+
+### Ready, observe and answer
+
+| Task | Python | asyncio | TypeScript |
+| --- | --- | --- | --- |
+| Read once | `key.status()` | `await key.status()` | `await key.status()` |
+| Read advertised actions | `key.capabilities().actions` | `(await key.capabilities()).actions` | `(await key.status()).actions` |
+| [Wait for local readiness](state.md#reopen-after-a-disconnect) | `key.wait("ready", timeout=5)` | `await key.wait("ready", timeout=5)` | `await key.ready({timeout: 5000})` |
+| Assert readiness | `expect(key).to_be_ready()` | `await expect(key).to_be_ready()` | Assert the fields returned by `ready()` in your test runner |
+| Inspect the current prompt | `key.prompt()` | `await key.prompt()` | `await key.prompt()` |
+| [Observe a future event](input.md#observe-and-cancel) | `with key.expect_event("step") as seen:` | `async with key.expect_event("step") as seen:` | `await key.expectEvent("step", s => key.step(s))` |
+| Watch a stream | `key.on("step", callback)` | `await key.on("step", callback)` | `for await (const event of key.events(before))` |
+| [Touch the next matching button](input.md#answer-exactly-once) | `key.presence().touch()` | `await key.presence().touch()` | `await key.presence().touch()` |
+| [Hold input](input.md#two-clients-one-screen) | `with key.control():` | `async with key.control():` | `await key.control(fn)` |
+| [Inspect manually](../desktop/handoff.md) | `pause`, `take_control`, `resume` | Await each operation | `pause`, `takeControl`, `resume` |
+| [Click twice](operations.md#button-levels-and-panel-pixels) | `key.button.click(count=2)` | `await key.button.click(count=2)` | `await key.button.click({count: 2})` |
+
+A locator answers a matching prompt. A physical click exercises the
+button level. When a test depends on a specific request, [bind the
+token](input.md#answer-exactly-once). Check the client result after
+the input returns.
+
+### Transport, builds and evidence
+
+| Task | Python | asyncio | TypeScript |
+| --- | --- | --- | --- |
+| [Reconnect](../connections.md) | `disconnect` then `connect` | Await each operation | `disconnect` then `connect` |
+| Restart the worker | `key.power_cycle()` | `await key.power_cycle()` | `await key.powerCycle()` |
+| [Act on a marker](operations.md#trace-a-disconnect) | `with after(key, "step", "disconnect"):` | `async with after(key, "step", "disconnect"):` | `await after(key, "step", "disconnect", trigger)` |
+| [Measure reconnects](../recordings.md) | `cycle`, `cancel_cycle` | Await each operation | `cycle`, `cancelCycle` |
+| [Read a safe screen](operations.md#button-levels-and-panel-pixels) | `frame(safe=True)`, `compare_screen` | Await both | `frame(true)`, `compareScreen` |
+| [Record](operations.md#save-a-report-without-stopping-the-owner) | `start_recording`, `stop_recording` | Await both | `startRecording`, `stopRecording` |
+| [Prepare a build](fields.md#build-before-starting-a-key) | `Emulator().doctor(build=True)`, `build`, `prepare` | Await each operation | Static `Emulator.doctor`, `build`, `prepare` |
+
+A method or accepted argument can exist even when the owner lacks the
+action. For example, a USB bus reset belongs to the USB controller.
+Check [connection behavior](../connections.md) before using `reset`,
+`host_reset` or a scheduled action.
 
 ## Launch options
 
-| Python | TypeScript | Meaning |
+Pass these options to the constructor in Python or to `Emulator.start`
+in TypeScript. [Options and records](fields.md#choose-a-launch-option)
+lists example values. The [CLI constraints](../reference/cli.md)
+also apply to the SDK.
+
+| Python | TypeScript | What it selects |
 | --- | --- | --- |
-| `launcher`, `home` | Same | Executable and private library. Default PATH and normal user library |
-| `device`, `snapshot` | Same | One saved key or one disposable fork |
-| `backend`, `board` | Same | Native or Picoem, button or display. Put board selection inside a profile when using one |
-| `profile`, `secrets`, `store`, `restore` | Same | File, optional secret source, persistent directory or initial copy |
-| `revision`, `features`, `cache`, `offline`, `image` | Same | Device build selection. Node features are a string array |
-| `build_id` | `buildId` | Exact cached variant |
-| `auto`, `auto_touch_ms`, `free_button` | `auto`, `autoTouchMs`, `freeButton` | Presence policy, delay and physical gestures |
-| `pcsc`, `sudo_usbip` | `pcsc`, `sudoUsbip` | Wait for local reader, optional Linux import helper |
-| `export_only`, `usbredir` | `exportOnly`, `usbredir` | External importer or QEMU socket |
-| `timeout` | `timeoutSeconds` | Integer startup budget in seconds. Observation timeouts use [different units](input.md) |
+| `launcher`, `home` | Same | Executable and private library. Use the same library to find a key by name |
+| `device`, `snapshot` | Same | A saved key or a disposable fork. The stored configuration follows the key |
+| `backend`, `board` | Same | Native or Picoem, button or display. Set the board inside the profile when using one |
+| `profile`, `secrets` | Same | Initial configuration and an optional file for private values |
+| `store`, `restore` | Same | Persistent directory or starting copy for the [directory workflow](fields.md#work-with-a-stopped-directory) |
+| `revision`, `features`, `cache`, `offline`, `image` | Same | Source or firmware selection. Node takes an array of feature names |
+| `build_id` | `buildId` | A specific cached build |
+| `auto`, `auto_touch_ms`, `free_button` | `auto`, `autoTouchMs`, `freeButton` | Automatic presence, delay in milliseconds and idle button gestures |
+| `pcsc`, `sudo_usbip` | `pcsc`, `sudoUsbip` | Wait for a reader, use the configured Linux import helper |
+| `export_only`, `usbredir` | `exportOnly`, `usbredir` | An external USB/IP importer or a VM socket |
+| `timeout` | `timeoutSeconds` | Integer startup budget in seconds. [Observation units differ](input.md#set-the-right-deadline) |
 | `record` | Same | Root for a new private report |
 
-The same [CLI constraints](../reference/cli.md) apply. Python also
-accepts a private `control` path. For a borrowed client use `attach`.
-The launcher's selected home must match the one used for discovery.
+Python also accepts a private `control` path. To share a running
+session, use `Emulator.attach`. Starting another owner on that path
+can conflict with the first.
 
 ## Results and errors
 
-A library listing returns records. `create` and `get` return saved
-references. `snapshot` returns a snapshot reference. A library start or
-fork produces a context in Python and an owner Promise in Node. Store
-mutations operate by ID. Closing a temporary library with a live session
-can raise `busy`. Close sessions before the library. Screen comparisons
-use recognized safe frames. Treat private frame bytes as sensitive.
+A quick way to check error handling is to ask an export-only owner
+for a local interface. Save one of these programs and run it without
+an importer. Both require `unsupported` and then read the live owner.
+A timeout or an unexpected success fails the program.
 
-Catch `DeviceError` and branch on `code`. Python also exposes
-`ProtocolError` and `StaleRequest`. Launcher errors include a missing
-executable and failed CLI commands. Library errors can report a rejected
-name or confirmation. Timeouts and cancellation may also surface as
-language exceptions. [Owner errors](../reference/events.md#error-codes)
-include `busy`, `gap` and `stale`. Re-read state after a lost reply.
-Keep assertion failures distinct from device and cleanup failures.
+**Python.** Run `python probe_error.py`.
+
+```python
+from rs_key import DeviceError, Emulator
+
+with Emulator(export_only=True) as key:
+    try:
+        key.wait("hid", timeout=2)
+    except DeviceError as error:
+        if error.code != "unsupported":
+            raise
+        print(error.code, "listening:", key.status().listening)
+    else:
+        raise RuntimeError("Unexpected local HID")
+```
+
+**TypeScript.** Save as `probe-error.ts` in the [ES module project](node.md#install-in-another-project).
+
+```ts
+import { DeviceError, Emulator } from "@rs-key/sdk"
+
+const owner = await Emulator.start({ exportOnly: true })
+try {
+  const key = owner.device
+  try {
+    await key.ready({ timeout: 2_000 })
+    throw new Error("Unexpected local readiness")
+  } catch (error) {
+    if (!(error instanceof DeviceError && error.code === "unsupported")) throw error
+    console.log(error.code, "listening:", (await key.status()).listening)
+  }
+} finally {
+  await owner.close()
+}
+```
+
+```sh
+npx tsc --strict --target ES2022 --module NodeNext --types node probe-error.ts
+node probe-error.js
+```
+
+The result is `unsupported listening: True` in Python and
+`unsupported listening: true` in Node. Waiting longer cannot give this
+owner a local HID path. Open the key on the importing host or start
+another session with local USB enabled.
+
+| Observed outcome | What to do next |
+| --- | --- |
+| `unsupported` | Check `actions`, `interfaces` and the current prompt's own `actions`. Each describes a different limit |
+| `busy` | Check `controller`. Let the other client leave its control scope before claiming input |
+| `stale` | Drop the old decision. Check session, attachment and request again |
+| `gap` | Record that the history is incomplete. Read a fresh cursor for future events |
+| `uncertain` | Inspect the application and the key. An input may have reached the device before the reply was lost |
+| `lost`, a refused connection or a missing control socket | Check [recovery state](../recovery.md) before opening a fresh handle |
+| Timeout or cancellation | Identify which wait expired and whether it could already have sent input. [Cancel outstanding work](asyncio.md#cancel-a-wait-and-keep-the-key) |
+
+Branch on `DeviceError.code` for device errors. Python exposes
+`StaleRequest` and `ProtocolError` as specializations. A failed
+`expect(key).to_be_ready()` can raise `AssertionError`, while a timed
+`key.wait` can raise `TimeoutError`. Node can reject with an abort
+reason. Missing executables and failed child processes can surface
+as OS or process errors. Preserve unexpected exceptions and the
+client's exit status.
 
 ## What survives a call
 
-| Operation and example | Return value and lifetime | Failure to handle |
-| --- | --- | --- |
-| [Read status](python.md), e.g. `key.status()` | A Status record at the time of the call. A subsequent reconnect can change every path | A dead endpoint can surface as an OS error before the owner can return a code |
-| [Watch for a step](asyncio.md), e.g. `key.expect_event("step")` | Python subscription. Await the result inside the session. Node `expectEvent` resolves to one Event | Timeout, cancellation or a cursor gap |
-| [Answer](input.md), e.g. `key.presence().touch()` | The action affects the active prompt. Inspect the application result separately | Stale request or busy controller. Never retry a lost write blindly |
-| [Get a saved reference](state.md), e.g. `lib.get("alice")` | SavedDevice, scoped to its library. Its ID survives a rename. Read `info` for metadata | Unknown name or ID. Python can raise `not_found` |
-| [Create a snapshot](state.md), e.g. `saved.snapshot("enrolled")` | Snapshot, independent of subsequent changes to the key. `lib.snapshot("enrolled")` reads an existing copy | Name in use, or saved but restart failed |
-| [Fork](state.md), e.g. `snap.fork()` | A fresh disposable owner on entry or resolution. Exit discards that fork | Missing build or incompatible board |
-| [Rename or copy](../library.md), e.g. `saved.rename("spare")` | Rename updates the reference metadata. `saved.clone("second")` returns another SavedDevice | Library busy or name in use |
-| [Transfer](../library.md), e.g. `saved.export(path)` | A private file and launcher result. Import returns a record. Use `get` for a new saved reference | Existing destination or incompatible archive |
-| [Restore](../snapshots.md), e.g. `saved.restore("enrolled", confirm=True)` | Changes persistent state, returns launcher data. Node requires an explicit confirmation argument | Missing confirmation or active writer |
-| [Record](../recordings.md), e.g. `key.start_recording(path)` | Python returns the recording directory. Retained files outlive the session | An active recording or inaccessible destination |
+| Value | When to refresh or discard it |
+| --- | --- |
+| `Status` | Read again after an operation. Paths and reader names describe one attachment |
+| `Event` and `seq` | Keep the cursor with its session. A sequence number has no meaning in a new session |
+| `Prompt.request` | Discard it when the request ends. A new claim cannot revive an earlier request |
+| Subscription | Unsubscribe in `finally`. Leave the async iterator or abort the observation in Node |
+| `Device` | Keep it inside the session. Closing a borrowed client leaves the original owner running |
+| `SavedDevice` | Use its stable ID across renames. Refresh metadata with `lib.get` after another client changes the key |
+| `Snapshot` | Independent of the source after creation. Stopping a fork discards that fork's changes |
+| Restore result | Keep `backup.id` to undo a replacement. Check `cleanup_pending` before another operation |
+| Exported file or recording | Stored outside the session. Keep exports and private frames out of public test artifacts |
 
-A Python observer on macOS raised `ConnectionRefusedError` when the
-owner was forcibly stopped on both backends. Handle transport errors
-outside the context too. A missing reply leaves the outcome uncertain. Preserve the failed attempt, read [recovery
-state](../recovery.md) and obtain a fresh handle.
-
-When using a temporary library, close each owner before leaving the
-library scope. In the export-only parallel check four independent
-libraries provided four distinct ports and sessions. Simultaneous
-exports alone do not exercise host reader selection.
+Close each owner before closing a temporary library. A persistent
+library keeps its saved objects after the SDK client exits. Use a
+separate home per test worker when tests mutate saved state.
