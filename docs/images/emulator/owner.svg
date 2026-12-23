@@ -1,37 +1,110 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="451" viewBox="0 0 960 451" role="img" aria-labelledby="name">
-<title id="name">One key stays alive when the window closes</title>
-<defs><marker id="end" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#455b69"/></marker></defs>
-<rect width="960" height="451" fill="#f7fafb"/>
-<g font-family="system-ui,sans-serif" text-anchor="middle" fill="#162d3d">
-<text x="480" y="33" font-weight="700" font-size="24">One key stays alive when the window closes</text>
-<text x="146" y="77" font-size="18" font-weight="600">Client processes</text>
-<text x="480" y="77" font-size="18" font-weight="600">Owner process</text>
-<text x="814" y="77" font-size="18" font-weight="600">Private resources</text>
-<rect x="29" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="135" font-weight="650" font-size="20">Window · CLI · SDK</text><text x="146" y="163" font-size="17">Close to detach</text>
-<path d="M269 146h88" stroke="#455b69" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="132" font-size="16">API v1</text>
-<rect x="363" y="98" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="135" font-weight="650" font-size="20">Session</text><text x="480" y="163" font-size="17">control endpoint</text>
-<path d="M603 146h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="132" font-size="16">locks</text>
-<rect x="697" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="135" font-weight="650" font-size="20">Device store</text><text x="814" y="163" font-size="17">flash and OTP</text>
-<rect x="29" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="250" font-weight="650" font-size="20">OS USB importer</text><text x="146" y="278" font-size="17">opens interfaces</text>
-<path d="M269 261h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="247" font-size="16">USB</text>
-<rect x="363" y="213" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="250" font-weight="650" font-size="20">USB connection</text><text x="480" y="278" font-size="17">lifetime and events</text>
-<path d="M603 261h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="647" y="247" font-size="16">I/O</text>
-<rect x="697" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="250" font-weight="650" font-size="20">Worker process</text><text x="814" y="278" font-size="17">one implementation</text>
-<rect x="29" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="365" font-weight="650" font-size="20">Stop command</text><text x="146" y="393" font-size="17">explicit shutdown</text>
-<path d="M269 376h88" stroke="#455b69" stroke-width="2" stroke-dasharray="6 4"  marker-end="url(#end)"/><text x="313" y="362" font-size="16">stop</text>
-<rect x="363" y="328" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="365" font-weight="650" font-size="20">Finalize recording</text><text x="480" y="393" font-size="17">release controls</text>
-<path d="M603 376h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="362" font-size="16">closes</text>
-<rect x="697" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="365" font-weight="650" font-size="20">Worker and lock</text><text x="814" y="393" font-size="17">saved state remains</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1220" viewBox="0 0 980 1220" role="img" aria-labelledby="title description">
+  <title id="title">How one virtual key connects to applications and control clients</title>
+  <desc id="description">On Linux, macOS or Windows, an application uses the system USB stack. The USB/IP client connects either to the Native bridge in the owner or directly to the Picoem worker. A window, CLI or SDK uses Control API v1 on the owner. The owner forwards input and receives events over private pipes. Only one worker executes the key. It uses the device state locked by the owner.</desc>
+  <defs>
+    <style>
+      text { font: 18px system-ui, sans-serif; text-anchor: middle; fill: #c9d6e0; }
+      .heading { font-size: 24px; font-weight: 650; fill: #f1f6fa; }
+      .label { font-size: 21px; font-weight: 630; fill: #f1f6fa; }
+      .wire { font-weight: 580; fill: #7ce2db; }
+      .signal { font-weight: 580; fill: #ffc98f; }
+      .meta { fill: #b6c8d8; }
+      .boundary { fill: #162434; stroke: #61798d; stroke-width: 1.5; }
+      .usb { fill: #103339; stroke: #37867f; }
+      .control { fill: #342b26; stroke: #986c45; }
+      .inner { fill: #203448; stroke: #486580; }
+      .usb, .control, .inner { stroke-width: 1.4; }
+      .data, .command, .state, .copy { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+      .data { stroke: #65ddd0; marker-start: url(#teal); marker-end: url(#teal); }
+      .command { stroke: #ffbc79; marker-start: url(#gold); marker-end: url(#gold); }
+      .state { stroke: #adc1d5; marker-start: url(#grey); marker-end: url(#grey); }
+      .copy { stroke: #adc1d5; marker-end: url(#grey); }
+    </style>
+    <marker id="teal" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path fill="#65ddd0" d="M0 0L7 3.5L0 7Z"/></marker>
+    <marker id="gold" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path fill="#ffbc79" d="M0 0L7 3.5L0 7Z"/></marker>
+    <marker id="grey" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path fill="#adc1d5" d="M0 0L7 3.5L0 7Z"/></marker>
+  </defs>
+
+  <rect x="1" y="1" width="978" height="1218" rx="10" fill="#0d1722" stroke="#3b5163"/>
+  <text class="heading" x="30" y="43" style="text-anchor:start">Local USB/IP · one active backend</text>
+  <text class="meta" x="948" y="42" style="text-anchor:end">Linux · macOS · Windows</text>
+
+  <rect class="usb" x="30" y="70" width="484" height="84" rx="6"/>
+  <text class="label" x="272" y="104">Application or test suite</text>
+  <text x="272" y="132">Browser · SSH client · smart card tools</text>
+  <rect class="control" x="552" y="70" width="364" height="84" rx="6"/>
+  <text class="label" x="734" y="104">Control clients</text>
+  <text x="734" y="132">Desktop · CLI · Python / Node SDK</text>
+  <path class="data" d="M113 159V212"/>
+  <text class="wire" x="304" y="192">FIDO HID · OTP HID · PC/SC</text>
+  <path class="command" d="M592 159V212"/>
+  <text class="signal" x="748" y="192">Commands and events</text>
+
+  <rect class="usb" x="30" y="217" width="484" height="110" rx="6"/>
+  <text class="label" x="272" y="250">OS drivers and virtual USB controller</text>
+  <text x="272" y="279">Linux VHCI · MacUSBIP · usbip-win2</text>
+  <text class="wire" x="272" y="307">USB/IP client on this host</text>
+  <rect class="control" x="552" y="217" width="364" height="110" rx="6"/>
+  <text class="label" x="734" y="250">Control API v1</text>
+  <text x="734" y="279">Unix socket or Windows named pipe</text>
+  <text class="signal" x="734" y="307">One JSON request per connection</text>
+
+  <rect class="boundary" x="185" y="400" width="731" height="233" rx="8"/>
+  <text class="heading" x="542" y="441">Owner · rsk-emu serve</text>
+  <rect class="usb" x="207" y="472" width="308" height="136" rx="6"/>
+  <text class="label" x="361" y="507">Native USB bridge</text>
+  <text x="361" y="537">Serves USB/IP</text>
+  <text x="361" y="563">Tracks the attachment</text>
+  <text x="361" y="589">Observes USB traffic</text>
+  <rect class="control" x="573" y="472" width="321" height="136" rx="6"/>
+  <text class="label" x="734" y="507">Session controller</text>
+  <text x="734" y="537">Starts the worker</text>
+  <text x="734" y="563">Manages import and input</text>
+  <text x="734" y="589">Keeps events and recordings</text>
+  <path class="copy" d="M520 580H568"/>
+
+  <rect class="boundary" x="30" y="729" width="886" height="316" rx="8"/>
+  <text class="heading" x="542" y="769">Worker · raw</text>
+  <rect class="usb" x="52" y="800" width="463" height="90" rx="6"/>
+  <text class="label" x="283" y="835">Virtual USB device</text>
+  <text x="283" y="866">FIDO HID · OTP HID · CCID</text>
+  <rect class="control" x="573" y="800" width="321" height="90" rx="6"/>
+  <text class="label" x="734" y="835">Board controls</text>
+  <text x="734" y="866">Button or touchscreen</text>
+
+  <path class="data" d="M361 332V467"/>
+  <text class="wire" x="459" y="367">Native · USB/IP</text>
+  <path class="data" d="M68 332V795" stroke-dasharray="9 6"/>
+  <text class="wire" x="135" y="367">Picoem</text>
+  <text class="wire" x="126" y="484">USB/IP</text>
+  <text x="126" y="514">Direct</text>
+  <text x="126" y="540">to the</text>
+  <text x="126" y="566">worker</text>
+  <path class="command" d="M734 332V467"/>
+  <text class="signal" x="819" y="367">JSON lines</text>
+  <path class="data" d="M361 613V795"/>
+  <text class="wire" x="271" y="670">USB transfers</text>
+  <text class="wire" x="271" y="696">over pipes</text>
+  <path class="command" d="M734 613V795"/>
+  <text class="signal" x="565" y="670">Input, frames and events</text>
+  <text class="signal" x="565" y="696">over private pipes</text>
+
+  <path class="state" d="M283 895V917H432V934"/>
+  <path class="state" d="M734 895V917H514V934"/>
+  <rect class="inner" x="52" y="939" width="842" height="84" rx="6"/>
+  <text class="label" x="266" y="973">Native</text>
+  <text x="266" y="1003">Rust applets and host hooks</text>
+  <text class="meta" x="473" y="987">or</text>
+  <text class="label" x="681" y="973">Picoem</text>
+  <text x="681" y="1003">RP2350 · boot ROM · firmware ELF</text>
+
+  <path class="state" d="M473 1028V1123"/>
+  <text class="meta" x="342" y="1093">Reads and writes</text>
+  <path class="copy" stroke-dasharray="5 5" d="M899 538H948V1162H921"/>
+  <text class="meta" x="792" y="1093">Owner holds the lock</text>
+  <rect class="inner" x="30" y="1128" width="886" height="70" rx="6"/>
+  <text class="label" x="473" y="1156">Device state · virtual flash and OTP</text>
+  <text x="473" y="1183">Temporary workspace or persistent store for a saved key</text>
 </svg>

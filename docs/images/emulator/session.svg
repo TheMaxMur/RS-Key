@@ -1,0 +1,76 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="622" viewBox="0 0 980 622" role="img" aria-labelledby="title description">
+  <title id="title">What a session opens, changes and records</title>
+  <desc id="description">A fresh key uses initial settings. A saved key opens its existing store. Starting from a snapshot makes a separate copy. The chosen build runs against one writable store. The owner can write a report of events. A separate snapshot operation copies device state.</desc>
+  <defs>
+    <style>
+      text { font: 18px system-ui, sans-serif; text-anchor: middle; fill: #c9d6e0; }
+      .heading { font-size: 24px; font-weight: 650; fill: #f1f6fa; }
+      .label { font-size: 21px; font-weight: 630; fill: #f1f6fa; }
+      .wire { font-weight: 580; fill: #7ce2db; }
+      .signal { font-weight: 580; fill: #ffc98f; }
+      .boundary { fill: #162434; stroke: #61798d; stroke-width: 1.5; }
+      .usb { fill: #103339; stroke: #37867f; }
+      .control { fill: #342b26; stroke: #986c45; }
+      .inner { fill: #203448; stroke: #486580; }
+      .usb, .control, .inner { stroke-width: 1.4; }
+      .copy, .in, .out { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+      .in { stroke: #65ddd0; marker-end: url(#teal); }
+      .out { stroke: #ffbc79; marker-end: url(#gold); }
+      .copy { stroke: #adc1d5; marker-end: url(#grey); }
+    </style>
+    <marker id="teal" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path fill="#65ddd0" d="M0 0L7 3.5L0 7Z"/></marker>
+    <marker id="gold" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path fill="#ffbc79" d="M0 0L7 3.5L0 7Z"/></marker>
+    <marker id="grey" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path fill="#adc1d5" d="M0 0L7 3.5L0 7Z"/></marker>
+  </defs>
+
+  <rect x="1" y="1" width="978" height="620" rx="10" fill="#0d1722" stroke="#3b5163"/>
+  <text class="heading" x="30" y="43" style="text-anchor:start">Choose one starting point</text>
+
+  <rect class="usb" x="30" y="68" width="284" height="92" rx="6"/>
+  <text class="label" x="172" y="104">New key</text>
+  <text x="172" y="134">Defaults or a TOML profile</text>
+  <rect class="usb" x="348" y="68" width="284" height="92" rx="6"/>
+  <text class="label" x="490" y="104">Saved key</text>
+  <text x="490" y="134">Current state in the library</text>
+  <rect class="usb" x="666" y="68" width="284" height="92" rx="6"/>
+  <text class="label" x="808" y="104">Named snapshot</text>
+  <text x="808" y="134">State at capture time</text>
+
+  <path class="in" d="M172 160V192H387V246"/>
+  <text class="wire" x="265" y="222">Initialize</text>
+  <path class="in" d="M490 160V246"/>
+  <text class="wire" x="565" y="191">Reopen</text>
+  <path class="in" d="M808 160V208H593V246"/>
+  <text class="wire" x="767" y="193">Copy</text>
+
+  <rect class="boundary" x="30" y="261" width="247" height="111" rx="6"/>
+  <text class="label" x="153" y="293">Selected build</text>
+  <text x="153" y="323">Native executable</text>
+  <text x="153" y="349">or Picoem firmware</text>
+  <path class="copy" d="M277 316H326"/>
+  <rect class="inner" x="332" y="251" width="316" height="131" rx="6"/>
+  <text class="label" x="490" y="287">Running key</text>
+  <text x="490" y="319">One writable store</text>
+  <text x="490" y="349">Virtual flash and OTP</text>
+  <path class="copy" d="M648 316H697"/>
+  <rect class="boundary" x="703" y="261" width="247" height="111" rx="6"/>
+  <text class="label" x="826" y="293">Owner events</text>
+  <text x="826" y="323">USB exchanges,</text>
+  <text x="826" y="349">input and status</text>
+
+  <path class="out" d="M490 382V424H245V475"/>
+  <text class="signal" x="345" y="411">Save snapshot</text>
+  <path class="out" d="M826 372V475"/>
+  <text class="signal" x="702" y="433">Record session</text>
+
+  <rect class="control" x="30" y="480" width="430" height="111" rx="6"/>
+  <text class="label" x="245" y="513">Independent snapshot</text>
+  <text x="245" y="544">Device state including credentials</text>
+  <text x="245" y="571">Use for a new copy or restore</text>
+  <rect class="control" x="520" y="480" width="430" height="111" rx="6"/>
+  <text class="label" x="735" y="513">Recording</text>
+  <text x="735" y="544">Event timeline and build details</text>
+  <text x="735" y="571">Inspect in report.json or index.html</text>
+</svg>

@@ -62,10 +62,10 @@ the mdBook site.
 ## Emulator illustrations
 
 Open the [emulator manual](../emulator/overview.md) for the corresponding
-exercises. The seven SVGs in `emulator/` show the owner, engines, USB
-consumers, build selection, stored state, retry and CI job. Edit the
-labels and paths in the SVGs. Check both book themes at narrow width.
-The other four diagrams are Mermaid source beside the instructions.
+exercises. The SVGs in `emulator/` show the owner, session state,
+engines, USB consumers, build selection, snapshots, retries and CI jobs.
+Edit the labels and paths in the SVGs. Check both book themes at narrow width.
+Sequence and state diagrams use Mermaid in the chapters they illustrate.
 
 Use a clean `RSK_EMU_HOME`, an isolated USB host and disposable credentials.
 Capture the real macOS application at 1440 × 900 logical pixels, or

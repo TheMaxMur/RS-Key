@@ -25,7 +25,7 @@ those. A CCID-only key can work with `hid` null.
 stateDiagram-v2
     [*] --> Stopped: create
     Stopped --> Starting: start / new session
-    Starting --> Listening: worker opens USB
+    Starting --> Listening: USB endpoint opens
     Listening --> Imported: consumer attaches
     Imported --> Ready: requested paths appear
     Ready --> Listening: disconnect / discard prompt
