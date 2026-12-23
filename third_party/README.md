@@ -1,6 +1,6 @@
 # third_party — code from elsewhere
 
-Code that is not RS-Key's, kept in the tree so a checkout has what it needs. Six
+Code that is not RS-Key's, kept in the tree so a checkout has what it needs. Seven
 unrelated kinds live here:
 
 - **Four external conformance suites** — `pico-fido-tests/`,
@@ -35,6 +35,10 @@ unrelated kinds live here:
   `mcdc-picoem-cps.patch` support coverage experiments. The
   [MC/DC reports](../assurance/reports/README.md) record the application order
   and the measurement scope.
+- **Base16 palettes** — `base16/` contains seven MIT-licensed colour schemes
+  from [Tinted Theming](https://github.com/tinted-theming/schemes/tree/6f92e2d42f1ecff784a7a7b2e1dc9da00a97b8b6/base16).
+  Each file keeps its author and uses the `.yml` extension. See the
+  [theme authoring guide](base16/README.md) for regeneration.
 - **Generated font data** — `ibm-plex/`, the four-bit coverage tables the
   trusted display draws its text from, emitted by
   `scripts/generate_ui_fonts.py` from the Nix-pinned IBM Plex Sans/Mono files

@@ -5,7 +5,7 @@
 //! trusted-display firmware reads at boot and writes when the user edits them in
 //! Settings → Display.
 //!
-//! The block is `[brightness, sleep_secs_be(2), flags]` (4 bytes): the backlight
+//! The block is `[brightness, sleep_secs_be(2), flags, theme]` (5 bytes): the backlight
 //! level (`1..=BRIGHTNESS_LEVELS`), the display-sleep timeout in seconds (`0` =
 //! Off), and a flags byte ([`FLAG_PIN_DECLINED`] — the user chose "continue without a device
 //! PIN" at first-run, so the panel must not re-prompt — and [`FLAG_SCRAMBLE_PIN`]).
@@ -25,8 +25,9 @@
 //! unit-testable on the host; `firmware/src/display.rs` owns the live brightness
 //! field and the `SLEEP_TIMEOUT_MS` atomic and marshals them through here.
 
-/// `EF_DISPLAY` length: `[brightness, sleep_secs_be(2), flags]`.
-pub const CONF_LEN: usize = 4;
+/// `EF_DISPLAY` length: `[brightness, sleep_secs_be(2), flags, theme]`.
+pub const CONF_LEN: usize = 5;
+const FLAGS_LEN: usize = 4;
 
 /// The original layout (`[brightness, sleep_secs_be(2)]`, no flags byte). A record
 /// written before the flags byte existed is exactly this long; [`DisplayConfig::apply_block`]
@@ -68,6 +69,7 @@ pub struct DisplayConfig {
     /// Draw the PIN pad's digits in a fresh random order for every entry (Settings →
     /// Security → "Scramble PIN pad"). Off by default.
     pub scramble_pin: bool,
+    pub theme: crate::ThemeId,
 }
 
 impl Default for DisplayConfig {
@@ -77,12 +79,13 @@ impl Default for DisplayConfig {
             sleep_secs: DEFAULT_SLEEP_SECS,
             pin_declined: false,
             scramble_pin: false,
+            theme: crate::ThemeId::Original,
         }
     }
 }
 
 impl DisplayConfig {
-    /// Pack into the 4-byte wire block: `[brightness, sleep_secs_be, flags]`
+    /// Pack into the 5-byte wire block: `[brightness, sleep_secs_be, flags, theme]`
     /// (big-endian sleep, matching the phy record's byte order).
     pub fn encode(&self) -> [u8; CONF_LEN] {
         let s = self.sleep_secs.to_be_bytes();
@@ -93,13 +96,13 @@ impl DisplayConfig {
         if self.scramble_pin {
             flags |= FLAG_SCRAMBLE_PIN;
         }
-        [self.brightness, s[0], s[1], flags]
+        [self.brightness, s[0], s[1], flags, self.theme as u8]
     }
 
     /// Overlay a stored block onto `self`, field by field. The brightness + sleep
     /// pair is read from any block at least `CORE_LEN` long (so the original
     /// flags-less record still loads, keeping `pin_declined` at its default); the
-    /// flags byte is read only from a full [`CONF_LEN`] block. A future, longer
+    /// flags byte is read only from a four-byte prefix. A future, longer
     /// block is read up to its known prefix. Anything shorter than `CORE_LEN` can
     /// only be flash corruption, so those fields stay at their defaults rather than
     /// half-applied.
@@ -108,9 +111,12 @@ impl DisplayConfig {
             self.brightness = b[0];
             self.sleep_secs = u16::from_be_bytes([b[1], b[2]]);
         }
-        if b.len() >= CONF_LEN {
+        if b.len() >= FLAGS_LEN {
             self.pin_declined = b[3] & FLAG_PIN_DECLINED != 0;
             self.scramble_pin = b[3] & FLAG_SCRAMBLE_PIN != 0;
+        }
+        if let Some(&id) = b.get(FLAGS_LEN) {
+            self.theme = crate::ThemeId::from_byte(id);
         }
     }
 }

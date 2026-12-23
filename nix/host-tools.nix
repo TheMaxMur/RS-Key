@@ -46,6 +46,7 @@ let
     ps.mnemonic # BIP-39 seed rendering
     ps.shamir-mnemonic # SLIP-39 Shamir shares
     ps.fido2 # `rsk fido` set-pin / list-passkeys
+    ps.pyyaml # Offline Base16 palette generator
     ps.pytest # third_party/ conformance suites
     ps.coverage # separate CLI and test-runner branch measurements; no firmware input
     ps.makefun # ykman's tests/device (condition.py)

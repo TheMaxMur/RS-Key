@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::render::tests::Rec;
+use crate::theme::rgb;
 use embedded_graphics::prelude::RgbColor;
 
 #[test]
@@ -62,6 +63,27 @@ fn locked_frame_matches_its_geometry() {
 
     assert_eq!(actual.px, expected.px);
     assert!(!actual.oob && !expected.oob);
+}
+
+#[test]
+fn locked_hint_retraces_the_selected_palette_after_the_midpoint() {
+    for &id in crate::ThemeId::ALL {
+        let pal = id.palette();
+        for (phase, shade) in [(4, 4), (5, 3), (6, 2), (7, 1), (255, 1)] {
+            let mut actual = Rec::new();
+            render_locked_breathe(&mut theme::Direct::new(&mut actual, pal), phase).unwrap();
+            let mut expected = Rec::new();
+            text(
+                &mut theme::Direct::new(&mut expected, pal),
+                "Touch to unlock",
+                EgPoint::new(120, 228),
+                Role::Body,
+                pal.breathe[shade],
+            )
+            .unwrap();
+            assert_eq!(actual.px, expected.px);
+        }
+    }
 }
 
 /// A full ramp cycle wraps: phase 8 is the brightest shade again, so the hint reads

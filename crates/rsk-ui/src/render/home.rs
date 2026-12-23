@@ -16,13 +16,14 @@ const HOME_CONTENT_RECT: Rect = Rect::new(0, STATUS_BAR_H, PANEL_W, NAV_TOP - ST
 /// PIN, passkey count) backed by live data, and the bottom nav. While busy it shows the
 /// centred status indicator instead. The old MENU affordance is gone — the nav bar is the
 /// way into Passkeys / Settings now.
-pub(super) fn home<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
+pub(super) fn home<D: theme::Themed>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
     status_bar(t)?;
     home_body(t, v)?;
     render_nav(t, NavTab::Home)
 }
 
-fn home_body<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
+fn home_body<D: theme::Themed>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
+    let pal = t.palette();
     if matches!(v.status, StatusKind::Idle) {
         // The design's left-aligned "✓ Ready" header — a calm white headline beside the
         // accent check, not a lone centred accent word.
@@ -31,10 +32,10 @@ fn home_body<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Result<(
             Glyph::CheckCircle,
             Point::new(14, 40),
             38,
-            theme::ACCENT,
-            BG,
+            pal.accent,
+            pal.bg,
         )?;
-        text_left(t, "Ready", EgPoint::new(60, 58), Role::Ready, FG)?;
+        text_left(t, "Ready", EgPoint::new(60, 58), Role::Ready, pal.text)?;
         home_card(t, v)?;
     } else {
         // A themed ring + bright 270° arc reads as an in-progress spinner (the design's
@@ -47,13 +48,14 @@ fn home_body<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Result<(
             v.status.label(),
             EgPoint::new(MIDX, 158),
             Role::Heading,
-            FG,
+            pal.text,
         )?;
     }
     Ok(())
 }
 
-fn home_card<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
+fn home_card<D: theme::Themed>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
+    let pal = t.palette();
     // One grouped status card (USB / device PIN / passkey count), the design's panel —
     // not three floating pills.
     group_card(t, HOME_CARD_TOP, 3)?;
@@ -88,19 +90,17 @@ fn home_card<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Result<(
         crate::row_rect(HOME_CARD_TOP, 2),
         Glyph::Key,
         "Passkeys",
-        Some((fmt_u16(v.passkeys, &mut buf), theme::GREY)),
+        Some((fmt_u16(v.passkeys, &mut buf), pal.grey)),
         false,
         false,
     )
 }
 
-fn repaint_home_row<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    v: &HomeView,
-    index: u16,
-) -> Result<(), D::Error> {
+fn repaint_home_row<D: theme::Themed>(t: &mut D, v: &HomeView, index: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
     let bounds = crate::row_rect(HOME_CARD_TOP, index);
-    let mut clipped = t.clipped(&eg_rect(bounds));
+    let mut clip = t.clipped(&eg_rect(bounds));
+    let mut clipped = theme::Direct::new(&mut clip, pal);
     group_card(&mut clipped, HOME_CARD_TOP, 3)?;
     match index {
         1 => row_body(
@@ -123,7 +123,7 @@ fn repaint_home_row<D: DrawTarget<Color = Rgb565>>(
                 bounds,
                 Glyph::Key,
                 "Passkeys",
-                Some((fmt_u16(v.passkeys, &mut buf), theme::GREY)),
+                Some((fmt_u16(v.passkeys, &mut buf), pal.grey)),
                 false,
                 false,
             )
@@ -134,7 +134,7 @@ fn repaint_home_row<D: DrawTarget<Color = Rgb565>>(
 /// Repaint only the Home component whose typed visual state changed. The status
 /// bar and navigation are stable for every `HomeView`. Unknown screen transitions
 /// stay on [`crate::render()`]'s complete-frame path in the caller.
-pub fn render_home_change<D: DrawTarget<Color = Rgb565>>(
+pub fn render_home_change<D: theme::Themed>(
     t: &mut D,
     previous: &HomeView,
     next: &HomeView,
@@ -177,12 +177,13 @@ const STATUS_RING_D: u32 = 50;
 /// colour (no background clear), so stepping `angle_deg` spins the arc flicker-free. The
 /// firmware calls this on a timer while the status is non-idle; the "Working…" label and
 /// the rest of the Home frame are untouched.
-pub fn render_status_arc<D: DrawTarget<Color = Rgb565>>(
+pub fn render_status_arc<D: theme::Themed>(
     t: &mut D,
     kind: StatusKind,
     angle_deg: i32,
 ) -> Result<(), D::Error> {
-    let (track, mark) = status_ring(kind);
+    let pal = t.palette();
+    let (track, mark) = status_ring(pal, kind);
     crate::aa::ring_arc(
         t,
         EgPoint::new(MIDX, STATUS_RING_CY),
@@ -192,17 +193,17 @@ pub fn render_status_arc<D: DrawTarget<Color = Rgb565>>(
         270,
         track,
         mark,
-        BG,
+        pal.bg,
     )
 }
 
 /// Track + accent colours for the non-idle status ring (themed, not the LED layer's raw
 /// RGB): blue = working, amber = awaiting touch, muted = booting.
-fn status_ring(kind: StatusKind) -> (Rgb565, Rgb565) {
+fn status_ring(pal: &theme::Palette, kind: StatusKind) -> (Rgb565, Rgb565) {
     match kind {
-        StatusKind::Touch => (theme::BORDER_CARD, theme::WARN),
-        StatusKind::Boot => (theme::BORDER_CARD, theme::MUTED),
-        _ => (theme::BORDER_CARD, theme::ACCENT),
+        StatusKind::Touch => (pal.border_card, pal.warn),
+        StatusKind::Boot => (pal.border_card, pal.muted),
+        _ => (pal.border_card, pal.accent),
     }
 }
 

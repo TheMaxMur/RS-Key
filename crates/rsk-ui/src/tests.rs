@@ -291,6 +291,7 @@ fn display_rows_map_in_order() {
         DisplayEntry::Brightness,
         DisplayEntry::Sleep,
         DisplayEntry::Timeout,
+        DisplayEntry::Theme,
     ];
     assert_eq!(want.len() as u16, DISPLAY_ROWS);
     for (i, &e) in want.iter().enumerate() {

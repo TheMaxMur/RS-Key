@@ -124,7 +124,7 @@ checksums, provenance, signing, notes, publication — are language-agnostic.
 
 ## What it costs the gate
 
-`scripts/check.sh` runs 112 rows: 64 invoke `cargo`, 18 are Python, 30 are
+`scripts/check.sh` runs 113 rows: 64 invoke `cargo`, 19 are Python, 30 are
 neither. A kernel outside Rust is invisible to a measured nine of them, and
 would need a twin for many more.
 

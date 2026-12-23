@@ -9,7 +9,8 @@ use super::*;
 /// and a muted "Touch to unlock" hint. The whole screen is the unlock affordance (the
 /// firmware treats any tap as "start PIN entry"), so there is no per-control hit rect.
 /// Gates only the on-device UI — host CTAP ceremonies paint their own prompts over this.
-pub(super) fn locked<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Error> {
+pub(super) fn locked<D: theme::Themed>(t: &mut D) -> Result<(), D::Error> {
+    let pal = t.palette();
     const DIA: u32 = 70;
     let cx = MIDX;
     let circle_top = 96;
@@ -17,8 +18,8 @@ pub(super) fn locked<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::
         t,
         EgPoint::new(cx - DIA as i32 / 2, circle_top),
         DIA,
-        theme::SURFACE,
-        theme::BG,
+        pal.surface,
+        pal.bg,
     )?;
     let cyc = circle_top + DIA as i32 / 2;
     glyph::draw(
@@ -26,10 +27,10 @@ pub(super) fn locked<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::
         Glyph::Lock,
         Point::new((cx - 17) as u16, (cyc - 17) as u16),
         34,
-        theme::ACCENT,
-        theme::SURFACE,
+        pal.accent,
+        pal.surface,
     )?;
-    text(t, "Locked", EgPoint::new(cx, 200), Role::Heading, FG)?;
+    text(t, "Locked", EgPoint::new(cx, 200), Role::Heading, pal.text)?;
     // The design breathes this hint (opacity 0.5↔1); the firmware pulses it by repainting
     // [`render_locked_breathe`] through the shade ramp on a timer. The first paint uses the
     // brightest shade (ramp index 0), the firmware then steps onward from there.
@@ -45,33 +46,12 @@ const LOCKED_HINT_Y: i32 = 228;
 /// background), one full cycle. The firmware passes any `u8`; the renderer wraps it here.
 const BREATHE_PHASES: u8 = 8;
 
-/// `MUTED` flattened onto the background at the ramp's opacities — precomputed because
-/// embedded-graphics has no alpha blend (the design's `rgba` pulse becomes solid shades).
-/// Index 0 is the brightest (the resting paint); the firmware steps a triangle from there.
-const BREATHE: [Rgb565; BREATHE_PHASES as usize] = [
-    rgb(154, 163, 173), // 1.00 (== MUTED)
-    rgb(139, 148, 157), // 0.90
-    rgb(118, 125, 134), // 0.75
-    rgb(96, 103, 110),  // 0.60
-    rgb(75, 80, 87),    // 0.45 (dimmest)
-    rgb(96, 103, 110),  // 0.60
-    rgb(118, 125, 134), // 0.75
-    rgb(139, 148, 157), // 0.90
-];
-
-/// 8-bit `#rrggbb` → `Rgb565`, for the local breathe ramp.
-const fn rgb(r: u8, g: u8, b: u8) -> Rgb565 {
-    Rgb565::new(r >> 3, g >> 2, b >> 3)
-}
-
 /// Repaint just the locked screen's "Touch to unlock" hint at breathe `phase`
 /// (`0..BREATHE_PHASES`). The firmware steps `phase` on a timer to pulse the hint without
 /// touching the rest of the locked frame.
-pub fn render_locked_breathe<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    phase: u8,
-) -> Result<(), D::Error> {
-    let color = BREATHE[(phase % BREATHE_PHASES) as usize];
+pub fn render_locked_breathe<D: theme::Themed>(t: &mut D, phase: u8) -> Result<(), D::Error> {
+    let i = phase % BREATHE_PHASES;
+    let color = t.palette().breathe[i.min(BREATHE_PHASES - i) as usize];
     text(
         t,
         "Touch to unlock",
@@ -88,7 +68,8 @@ pub fn render_locked_breathe<D: DrawTarget<Color = Rgb565>>(
 /// [`crate::hit_onboard`] maps a tap to, so paint and hit-test can't disagree. The
 /// secondary label uses the [`Role::Body`] font so the long "Continue without PIN"
 /// fits the button without scrolling.
-pub(super) fn onboard<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Error> {
+pub(super) fn onboard<D: theme::Themed>(t: &mut D) -> Result<(), D::Error> {
+    let pal = t.palette();
     const DIA: u32 = 64;
     let cx = MIDX;
     let circle_top = 36;
@@ -96,8 +77,8 @@ pub(super) fn onboard<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D:
         t,
         EgPoint::new(cx - DIA as i32 / 2, circle_top),
         DIA,
-        theme::SURFACE,
-        theme::BG,
+        pal.surface,
+        pal.bg,
     )?;
     let cyc = circle_top + DIA as i32 / 2;
     glyph::draw(
@@ -105,16 +86,22 @@ pub(super) fn onboard<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D:
         Glyph::Lock,
         Point::new((cx - 16) as u16, (cyc - 16) as u16),
         32,
-        theme::ACCENT,
-        theme::SURFACE,
+        pal.accent,
+        pal.surface,
     )?;
-    text(t, "Set a PIN?", EgPoint::new(cx, 120), Role::Heading, FG)?;
+    text(
+        t,
+        "Set a PIN?",
+        EgPoint::new(cx, 120),
+        Role::Heading,
+        pal.text,
+    )?;
     text(
         t,
         "A device PIN locks the",
         EgPoint::new(cx, 146),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     // Keep the last body line clear of the Set button below it (its centre + the Body
     // font's descent must stay above ONBOARD_SET_RECT.y — guarded by a render test).
@@ -123,21 +110,29 @@ pub(super) fn onboard<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D:
         "on-device menus.",
         EgPoint::new(cx, 164),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
-    button(t, ONBOARD_SET_RECT, "Set a PIN", theme::ACCENT_FILL)?;
+    button(t, ONBOARD_SET_RECT, "Set a PIN", pal.accent_fill)?;
     // Low-emphasis outline; the Body font keeps the long caption inside the button.
-    crate::aa::rounded_rect(t, ONBOARD_SKIP_RECT, BTN_RADIUS, None, Some((MUTED, 2)), BG)?;
+    crate::aa::rounded_rect(
+        t,
+        ONBOARD_SKIP_RECT,
+        BTN_RADIUS,
+        None,
+        Some((pal.muted, 2)),
+        pal.bg,
+    )?;
     text(
         t,
         "Continue without PIN",
         center(ONBOARD_SKIP_RECT),
         Role::Body,
-        MUTED,
+        pal.muted,
     )
 }
 
-pub(super) fn splash<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Error> {
+pub(super) fn splash<D: theme::Themed>(t: &mut D) -> Result<(), D::Error> {
+    let pal = t.palette();
     // A shield brand mark over the wordmark — the device is a trusted authenticator, and the
     // shield echoes the approval prompt's glyph.
     glyph::draw(
@@ -145,16 +140,22 @@ pub(super) fn splash<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::
         Glyph::Shield,
         Point::new(MIDX as u16 - 20, 92),
         40,
-        theme::ACCENT,
-        BG,
+        pal.accent,
+        pal.bg,
     )?;
-    text(t, "RS-Key", EgPoint::new(MIDX, 158), Role::Heading, FG)?;
+    text(
+        t,
+        "RS-Key",
+        EgPoint::new(MIDX, 158),
+        Role::Heading,
+        pal.text,
+    )?;
     text(
         t,
         "trusted display",
         EgPoint::new(MIDX, 186),
         Role::Body,
-        MUTED,
+        pal.muted,
     )
 }
 

@@ -1882,6 +1882,7 @@ fn miri_display_label() {
             Size::new(PANEL_W as u32, PANEL_H as u32)
         }
     }
+    impl rsk_ui::theme::Themed for Sink {}
     impl DrawTarget for Sink {
         type Color = Rgb565;
         type Error = core::convert::Infallible;

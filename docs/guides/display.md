@@ -277,13 +277,29 @@ point is ever shown, and no OATH code is computed (the device has no clock).
 
 ## Settings
 
+### Display themes
+
+Open **Settings → Display → Theme**. Tap a row to apply its colours immediately.
+The checkmark identifies the selected theme. Use the arrows to switch pages.
+The swatches show the background, text and accent on each theme.
+
+![Theme picker with Catppuccin Mocha selected](../images/display-theme.png)
+![Second page with Solarized Dark selected](../images/display-theme-next.png)
+
+The key saves a selection after a short pause or when you leave Settings.
+Select **RS-Key Original** to restore the stock colours. This is also the
+default on first boot, after an upgrade from older firmware and after a factory
+reset. Themes change colours only. The buttons and their actions stay in place.
+
+### Settings menu
+
 ![The trusted display's Settings menu with three entries, Display, Security, and Firmware (showing the running bcdDevice build), above the navigation bar](../images/display-settings.png)
 
 Grouped into three domains, plus the journal / backup / reset actions:
 
-- **Display**: backlight brightness (PWM), the display-sleep timeout, and the
-  touch timeout, each adjusted live. All three **persist across reboots**:
-  brightness and sleep in an `EF_DISPLAY` flash record; the touch timeout in
+- **Display**: backlight brightness (PWM), the display-sleep timeout,
+  the touch timeout and the theme. All four persist across reboots. Brightness,
+  sleep and theme use the `EF_DISPLAY` flash record. The touch timeout uses
   `EF_PHY`'s `PresenceTimeout`, the same field `rsk hw --touch-timeout` writes,
   so the panel and the host tool stay in sync. A configuration lock shuts the host
   tool's write and not the panel's, which no host can reach.

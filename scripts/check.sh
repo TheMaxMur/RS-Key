@@ -370,8 +370,7 @@ fuzz_targets_are_alive() {
   fi
 }
 
-# First because it is the cheapest row in the file (~0.2 s over every file) and
-# because the class it catches makes a *different* check silently wrong: OpenSSF
+# A workflow error can silently break a different check: OpenSSF
 # Scorecard's SAST row parses EVERY file under `.github/workflows` with this same
 # actionlint, so one workflow that will not parse returns score -1 for the whole
 # check rather than merely failing detection — measured, a single tab in
@@ -391,6 +390,7 @@ fuzz_targets_are_alive() {
 # the direction that matters — with this row deleted, that same tab left all 98
 # rows green (`ALL CHECKS PASSED`, rc 0), so nothing else here reads a workflow.
 run "workflow lint"            actionlint -no-color -oneline
+run "Base16 theme data"        python scripts/generate_ui_themes.py --check
 run "fmt"                      cargo fmt --all --check
 # `BOARD` because `rsk-wipe`'s build script refuses to guess a flash size (see
 # the rsk-wipe steps below); `waveshare-one` is the reference board, whose

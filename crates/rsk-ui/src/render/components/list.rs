@@ -10,7 +10,7 @@
 
 use embedded_graphics::{
     Drawable,
-    draw_target::{DrawTarget, DrawTargetExt},
+    draw_target::DrawTargetExt,
     pixelcolor::Rgb565,
     prelude::{Point as EgPoint, Primitive},
     primitives::{Line, PrimitiveStyle},
@@ -28,11 +28,8 @@ const TRAILING_GAP: i32 = 8;
 
 /// Draw one grouped card surface behind list rows 0..n (each at `crate::row_rect(y0, i)`),
 /// with hairline dividers at every inter-row gap.
-pub fn group_card<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    y0: u16,
-    n: u16,
-) -> Result<(), D::Error> {
+pub fn group_card<D: theme::Themed>(t: &mut D, y0: u16, n: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
     if n == 0 {
         return Ok(());
     }
@@ -44,9 +41,9 @@ pub fn group_card<D: DrawTarget<Color = Rgb565>>(
         t,
         span,
         LIST_RADIUS,
-        Some(theme::ROW_BG),
-        Some((theme::BORDER_CARD, 1)),
-        theme::BG,
+        Some(pal.surface),
+        Some((pal.border_card, 1)),
+        pal.bg,
     )?;
 
     // Hairline dividers at every inter-row gap midpoint.
@@ -58,7 +55,7 @@ pub fn group_card<D: DrawTarget<Color = Rgb565>>(
             EgPoint::new(first.x as i32 + 12, dy as i32),
             EgPoint::new((first.x + first.w) as i32 - 12, dy as i32),
         )
-        .into_styled(PrimitiveStyle::with_stroke(theme::DIVIDER, 1))
+        .into_styled(PrimitiveStyle::with_stroke(pal.divider, 1))
         .draw(t)?;
     }
     Ok(())
@@ -71,7 +68,7 @@ pub fn group_card<D: DrawTarget<Color = Rgb565>>(
 /// [`Label::truncated`](crate::Label::truncated) so a value already clipped to
 /// `LABEL_MAX` bytes cannot present itself as whole.
 #[allow(clippy::too_many_arguments)]
-pub fn row<D: DrawTarget<Color = Rgb565>>(
+pub fn row<D: theme::Themed>(
     t: &mut D,
     y0: u16,
     i: u16,
@@ -83,6 +80,7 @@ pub fn row<D: DrawTarget<Color = Rgb565>>(
     domain: bool,
     marked: bool,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let rect = crate::row_rect(y0, i);
     let cy = rect.y as i32 + rect.h as i32 / 2;
 
@@ -92,9 +90,9 @@ pub fn row<D: DrawTarget<Color = Rgb565>>(
             t,
             Rect::new(rect.x + 3, (cy - 11) as u16, 22, 22),
             6,
-            Some(theme::CHIP),
+            Some(pal.chip),
             None,
-            theme::ROW_BG,
+            pal.surface,
         )?;
         rect.x + 7
     } else {
@@ -105,8 +103,8 @@ pub fn row<D: DrawTarget<Color = Rgb565>>(
         icon,
         Point::new(gx, (cy - 7) as u16),
         14,
-        theme::GREY,
-        if chip { theme::CHIP } else { theme::ROW_BG },
+        pal.grey,
+        if chip { pal.chip } else { pal.surface },
     )?;
 
     // Trailing block: chevron then value, tracking the leftmost x.
@@ -118,8 +116,8 @@ pub fn row<D: DrawTarget<Color = Rgb565>>(
             Glyph::Chevron,
             Point::new(right_x as u16, (cy - 6) as u16),
             12,
-            theme::MUTED,
-            theme::ROW_BG,
+            pal.muted,
+            pal.surface,
         )?;
     }
     let label_x = rect.x as i32 + 28;
@@ -139,7 +137,7 @@ pub fn row<D: DrawTarget<Color = Rgb565>>(
             EgPoint::new(tx, cy),
             font::Role::Body,
             col,
-            theme::ROW_BG,
+            pal.surface,
         )?;
         let tw = (font::width(txt, font::Role::Body).unwrap_or(0) as i32).min(tx - tleft);
         tx - tw - TRAILING_GAP
@@ -159,8 +157,8 @@ pub fn row<D: DrawTarget<Color = Rgb565>>(
             label,
             at,
             font::Role::Body,
-            theme::TEXT,
-            theme::ROW_BG,
+            pal.text,
+            pal.surface,
             clip,
             marked,
         )
@@ -170,8 +168,8 @@ pub fn row<D: DrawTarget<Color = Rgb565>>(
             label,
             at,
             font::Role::Body,
-            theme::TEXT,
-            theme::ROW_BG,
+            pal.text,
+            pal.surface,
             clip,
             marked,
         )

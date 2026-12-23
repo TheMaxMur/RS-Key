@@ -25,6 +25,7 @@ impl OriginDimensions for FaultPanel {
         self.inner.size()
     }
 }
+impl rsk_ui::theme::Themed for FaultPanel {}
 impl DrawTarget for FaultPanel {
     type Color = Rgb565;
     type Error = ();

@@ -181,6 +181,7 @@ returned through the transport.
 | `ceremonies` | Deny and cancel produce their host statuses. A short hold cannot approve sign-in. Approval returns a usable credential or assertion. |
 | `stale` | A queued touch from an earlier prompt cannot approve a new one. |
 | `physical` | A slide, lift or cancel from another channel does not authorize the pending request. |
+| `theme` | Select Nord on the panel and verify its colours on Home before and after a power cycle. |
 | `timeout` | The image clock expires the prompt and the host receives the terminal response. |
 | `pin` | Device PIN setup, mismatch, cancellation, retries and recovery across reboot follow policy. |
 | `fido-pin` | ClientPIN obtains a token via the display and uses it in an authenticated command. |

@@ -339,6 +339,8 @@ impl Dimensions for BandCoverage<'_> {
     }
 }
 
+// The mask uses fixed reference colours. Only the final blit uses the live palette.
+impl rsk_ui::theme::Themed for BandCoverage<'_> {}
 impl DrawTarget for BandCoverage<'_> {
     type Color = Rgb565;
     type Error = core::convert::Infallible;
@@ -510,6 +512,7 @@ where
     /// edited in Settings -> Security). Held here for the same reason as `pin_declined`:
     /// every write to that record goes through one function and must carry all of it.
     pub(crate) scramble_pin: bool,
+    pub(crate) theme: rsk_ui::ThemeId,
     /// Whether a device PIN is set, read without waiting — the one view of the store a
     /// host ceremony may take ([`PinBit`]).
     pin_bit: &'a dyn PinBit,
@@ -547,8 +550,6 @@ where
         info: DeviceInfo,
         cells: Parked<'a, S, R>,
     ) -> Self {
-        let _ = rsk_ui::render(&mut rsk_ui::scene::Frame::new(&mut panel), &Screen::Splash);
-
         // Restore the persisted display settings before lighting the panel, so it
         // comes up at the saved brightness (no full-bright flash then dim) and the
         // saved sleep timeout. Absent (fresh device) keeps the live defaults.
@@ -559,6 +560,10 @@ where
                 dcfg.apply_block(&buf[..n.min(buf.len())]);
             }
         }
+        let _ = rsk_ui::render(
+            &mut rsk_ui::scene::Frame::themed(&mut panel, dcfg.theme.palette()),
+            &Screen::Splash,
+        );
         SLEEP_TIMEOUT_MS.store(dcfg.sleep_secs as u32 * 1000, Ordering::Relaxed);
         let brightness = dcfg.brightness.clamp(1, BRIGHTNESS_LEVELS);
 
@@ -593,6 +598,7 @@ where
             onboarding,
             pin_declined: dcfg.pin_declined,
             scramble_pin: dcfg.scramble_pin,
+            theme: dcfg.theme,
             pin_bit: cells.fs,
             shuffle_seed,
             shuffle_ctr: 0,
@@ -604,15 +610,19 @@ where
         }
     }
 
+    pub(crate) fn direct(&mut self) -> rsk_ui::theme::Direct<'_, P> {
+        rsk_ui::theme::Direct::new(&mut self.panel, self.theme.palette())
+    }
+
     /// Record and present one full frame. Small animation updates use `panel`
     /// directly and do not rebuild the retained scene.
     pub(crate) fn frame(&mut self) -> rsk_ui::scene::Frame<'_, P> {
-        rsk_ui::scene::Frame::new(&mut self.panel)
+        rsk_ui::scene::Frame::themed(&mut self.panel, self.theme.palette())
     }
 
     /// Record and present one typed component repaint as exact retained damage.
     pub(crate) fn damage_frame(&mut self) -> rsk_ui::scene::DamageFrame<'_, P> {
-        rsk_ui::scene::DamageFrame::new(&mut self.panel)
+        rsk_ui::scene::DamageFrame::themed(&mut self.panel, self.theme.palette())
     }
 }
 
@@ -674,8 +684,8 @@ where
         let n = band.w as usize * band.h as usize;
         let colors = (0..n).map(|i| {
             rsk_ui::aa::blend_coverage(
-                rsk_ui::theme::TEXT,
-                rsk_ui::theme::PANEL_BG,
+                self.theme.palette().text,
+                self.theme.palette().bg,
                 packed_coverage(marquee_coverage, i),
             )
         });

@@ -24,7 +24,7 @@ fn back_on_an_adjust_page_returns_to_the_display_list() {
 #[test]
 fn the_display_list_drills_into_each_knob() {
     assert!(matches!(
-        settings_display(center(rsk_ui::TITLE_BACK_RECT)),
+        settings_display(center(rsk_ui::TITLE_BACK_RECT), Default::default()),
         Nav::Goto(SettingsPage::Root)
     ));
     for (i, want) in [
@@ -36,13 +36,16 @@ fn the_display_list_drills_into_each_knob() {
     .enumerate()
     {
         let row = center(rsk_ui::settings_row_rect(i as u16));
-        let got = settings_display(row);
+        let got = settings_display(row, Default::default());
         assert!(
             matches!(got, Nav::Goto(page) if page == want),
             "display row {i} does not open {want:?}"
         );
     }
-    assert!(matches!(settings_display(nowhere()), Nav::Idle));
+    assert!(matches!(
+        settings_display(nowhere(), Default::default()),
+        Nav::Idle
+    ));
 }
 
 #[test]
@@ -475,7 +478,7 @@ fn a_quiet_display_or_presence_edit_is_on_flash_before_host_handoff() {
                             .presence_timeout,
                         Some(20)
                     ),
-                    DisplayEntry::Sleep => unreachable!("not a tested edit"),
+                    DisplayEntry::Sleep | DisplayEntry::Theme => unreachable!("not a tested edit"),
                 }
                 self.checked = true;
                 self.signal.set(crate::tests::PanelSignal::HostRequest);
@@ -658,5 +661,64 @@ fn settings_adjustment_pages_show_the_live_values_in_seconds() {
             "{page:?} must paint the live timeout in seconds"
         );
         assert_eq!(ui.shown, None);
+    }
+}
+
+#[test]
+fn picker_changes_theme_live_and_restores_it_with_the_other_settings() {
+    let env = Env::new();
+    let row = |i| center(rsk_ui::settings_row_rect(i));
+    let back = center(rsk_ui::TITLE_BACK_RECT);
+    let next = center(rsk_ui::PAGER_NEXT_RECT);
+    let prev = center(rsk_ui::PAGER_PREV_RECT);
+    let mut ui = env.ui(Pad::taps(&[
+        row(0),
+        row(3),
+        prev,
+        next,
+        next,
+        row(2),
+        back,
+        back,
+        center(rsk_ui::nav_tab_rect(0)),
+    ]));
+    ui.scramble_pin = true;
+    ui.pin_declined = true;
+    env.local(&mut ui).run_settings();
+    assert_eq!(ui.theme, rsk_ui::ThemeId::SolarizedDark);
+    let cfg = stored_display(&env.fs).unwrap();
+    assert_eq!(cfg.theme, ui.theme);
+    assert!(cfg.pin_declined && cfg.scramble_pin);
+    let mut restored = env.ui(Pad::idle());
+    assert_eq!(restored.theme, ui.theme);
+    assert!(matches!(
+        settings_display(row(3), restored.theme),
+        Nav::Goto(SettingsPage::Theme(1))
+    ));
+    let mut dirty = false;
+    let mut local = env.local(&mut restored);
+    assert!(matches!(
+        local.settings_theme(1, row(2), &mut dirty),
+        Nav::Idle
+    ));
+    assert!(matches!(
+        local.settings_theme(1, nowhere(), &mut dirty),
+        Nav::Idle
+    ));
+    assert!(matches!(
+        local.settings_theme(1, prev, &mut dirty),
+        Nav::Goto(SettingsPage::Theme(0))
+    ));
+    assert!(!dirty);
+    for page in 0..rsk_ui::THEME_PAGES {
+        for (rect, id) in rsk_ui::theme_rows(page) {
+            assert!(matches!(
+                local.settings_theme(page, center(rect), &mut dirty),
+                Nav::Stay
+            ));
+            assert!(dirty);
+            assert_eq!(local.theme, id);
+            dirty = false;
+        }
     }
 }

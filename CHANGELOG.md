@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **Display themes (#181).** Choose RS-Key Original or one of seven Base16
+  colour schemes in **Settings → Display → Theme**. The choice persists
+  across reboots. Existing keys keep their appearance. **bcdDevice → 0x0BFD**.
+
 - **Rollback and storage diagnostics (#158).** The firmware and
   `rsk secure-boot status` now read the highest set rollback bit after
   majority voting, including skipped versions. Rescue READ `1E/07` and

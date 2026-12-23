@@ -359,6 +359,31 @@ def stale_touch(dev, panel, report):
     print("PASS stale held finger / fresh gesture / independent signature", flush=True)
 
 
+def theme(dev, panel, report):
+    panel.text("theme-onboarding", "Set a PIN?")
+    panel.tap(120, 272)
+    panel.elapsed(300_000_000)
+    panel.tap(210, 302)
+    panel.text("theme-settings", "Settings", fg=ACCENT)
+    panel.tap(120, 80)
+    panel.text("theme-display", "Display", fg=ACCENT)
+    panel.tap(120, 188)
+    panel.menu("theme-original", "Nord")
+    panel.tap(120, 152)
+    nord = dict(fg=rgb565(229, 233, 240), bg=rgb565(59, 66, 82))
+    panel.text("theme-nord", "Nord", BODY, **nord)
+    panel.tap(26, 40)
+    panel.text("theme-display-return", "Brightness", BODY, **nord)
+    panel.tap(26, 40)
+    panel.text("theme-root-return", "Security", BODY, **nord)
+    panel.tap(30, 302)
+    panel.text("theme-home", "USB connected", BODY, **nord)
+    dev.power_cycle()
+    panel.text("theme-restored", "USB connected", BODY, **nord)
+    report["theme"] = "Nord"
+    print("PASS theme switch and restore", flush=True)
+
+
 def timeout(dev, panel, report):
     panel.text("timeout-onboarding", "Set a PIN?")
     panel.tap(120, 272)
@@ -622,7 +647,7 @@ def main():
     parser.add_argument("--emulator", required=True, type=Path)
     parser.add_argument("--image", required=True, type=Path)
     parser.add_argument("--work", required=True, type=Path)
-    parser.add_argument("--only", choices=["ceremonies", "stale", "physical", "timeout", "pin", "fido-pin", "ccid-pin"], default="ceremonies")
+    parser.add_argument("--only", choices=["ceremonies", "stale", "physical", "timeout", "theme", "pin", "fido-pin", "ccid-pin"], default="ceremonies")
     parser.add_argument("--case", choices=["deny", "cancel", "short-hold", "approve"])
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=False)
@@ -648,7 +673,8 @@ def main():
                 if args.only == "ceremonies":
                     ceremonies(dev, panel, report, [args.case] if args.case else None)
                 else:
-                    {"stale": stale_touch, "physical": physical, "timeout": timeout, "pin": device_pin,
+                    {"stale": stale_touch, "physical": physical, "timeout": timeout, "theme": theme,
+                     "pin": device_pin,
                      "fido-pin": fido_pin, "ccid-pin": ccid_pin}[args.only](dev, panel, report)
             finally:
                 panel.close()

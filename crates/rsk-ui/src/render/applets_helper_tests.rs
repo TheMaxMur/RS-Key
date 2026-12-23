@@ -65,7 +65,7 @@ fn retry_counts_distinguish_lockout_last_attempt_and_normal_caption() {
         (2, theme::CAPTION),
         (255, theme::CAPTION),
     ] {
-        assert_eq!(retry_color(remaining), expected);
+        assert_eq!(retry_color(&crate::theme::ORIGINAL, remaining), expected);
     }
 }
 
@@ -373,7 +373,7 @@ fn openpgp_frame(d: &mut Rec, v: &OpenpgpView) {
         fmt_pair("PIN", v.pw1, v.pw3, &mut pbuf),
         EgPoint::new(PANEL_W as i32 - 13, cy),
         Role::Mono,
-        retry_color(v.pw1.min(v.pw3)),
+        retry_color(&crate::theme::ORIGINAL, v.pw1.min(v.pw3)),
     )
     .unwrap();
     render_nav(d, NavTab::Apps).unwrap();
@@ -567,7 +567,7 @@ fn piv_frame(d: &mut Rec, v: &PivView) {
         fmt_labeled("PIN", v.pin as u32, &mut a),
         EgPoint::new(13, cy),
         Role::Mono,
-        retry_color(v.pin),
+        retry_color(&crate::theme::ORIGINAL, v.pin),
     )
     .unwrap();
     let mut b = [0u8; 12];
@@ -576,7 +576,7 @@ fn piv_frame(d: &mut Rec, v: &PivView) {
         fmt_labeled("PUK", v.puk as u32, &mut b),
         EgPoint::new(PANEL_W as i32 - 13, cy),
         Role::Mono,
-        retry_color(v.puk),
+        retry_color(&crate::theme::ORIGINAL, v.puk),
     )
     .unwrap();
     render_nav(d, NavTab::Apps).unwrap();

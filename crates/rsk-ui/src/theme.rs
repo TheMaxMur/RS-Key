@@ -1,22 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! The trusted-display colour palette — one place so every screen speaks the same
-//! visual language. This is the high-fidelity redesign palette: a near-black blue-grey
-//! background, a blue accent, calm danger / warning / success tiers, and a set of
-//! pre-computed *solid* equivalents for the design's `rgba()` overlays (embedded-
-//! graphics has no alpha blend, so each translucent border/tint is flattened to the
-//! one opaque colour it resolves to over the background).
-//!
-//! Values are `Rgb565` (the panel's native format); the `#rrggbb` in each comment is
-//! the 8-bit source the 5/6/5 channels are quantised from. Close dark tones may band
-//! slightly on the panel — acceptable per the handoff.
+//! Static RGB565 palettes for the trusted display. The original theme retains the
+//! original quantized colours and the solid equivalents of translucent overlays.
+//! The offline generator supplies the other palettes.
 
-use embedded_graphics::pixelcolor::Rgb565;
+use embedded_graphics::{
+    Pixel, draw_target::DrawTarget, geometry::Dimensions, pixelcolor::Rgb565, primitives::Rectangle,
+};
 
 /// 8-bit `#rrggbb` → `Rgb565`, evaluated at compile time so every token stays a
 /// `const` the renderer reads directly.
-const fn rgb(r: u8, g: u8, b: u8) -> Rgb565 {
+pub(crate) const fn rgb(r: u8, g: u8, b: u8) -> Rgb565 {
     Rgb565::new(r >> 3, g >> 2, b >> 3)
 }
 
@@ -121,6 +116,154 @@ pub const DENY: Rgb565 = DANGER;
 pub const NAV_INACTIVE: Rgb565 = CAPTION;
 /// Hairline separators. Alias of [`DIVIDER`].
 pub const HAIRLINE: Rgb565 = DIVIDER;
+
+#[path = "theme_data.rs"]
+mod data;
+pub use data::ThemeId;
+
+pub struct Palette {
+    pub id: ThemeId,
+    pub name: &'static str,
+    pub bg: Rgb565,
+    pub surface: Rgb565,
+    pub key_bg: Rgb565,
+    pub key_dark: Rgb565,
+    pub chip: Rgb565,
+    pub text: Rgb565,
+    pub text_2: Rgb565,
+    pub muted: Rgb565,
+    pub grey: Rgb565,
+    pub faint: Rgb565,
+    pub caption: Rgb565,
+    pub accent: Rgb565,
+    pub accent_fill: Rgb565,
+    pub accent_text: Rgb565,
+    pub danger: Rgb565,
+    pub danger_fill: Rgb565,
+    pub warn: Rgb565,
+    pub success: Rgb565,
+    pub ok: Rgb565,
+    pub border_card: Rgb565,
+    pub divider: Rgb565,
+    pub border_key: Rgb565,
+    pub tint_blue: Rgb565,
+    pub badge_blue: Rgb565,
+    pub border_field: Rgb565,
+    pub border_update: Rgb565,
+    pub danger_bg: Rgb565,
+    pub danger_border: Rgb565,
+    pub warn_bg: Rgb565,
+    pub warn_border: Rgb565,
+    pub success_bg: Rgb565,
+    pub hold_on_blue: Rgb565,
+    pub hold_on_red: Rgb565,
+    pub on_fill: Rgb565,
+    pub breathe: [Rgb565; 5],
+}
+
+pub static ORIGINAL: Palette = Palette {
+    id: ThemeId::Original,
+    name: "RS-Key Original",
+    bg: BG,
+    surface: SURFACE,
+    key_bg: KEY_BG,
+    key_dark: KEY_DARK,
+    chip: CHIP,
+    text: TEXT,
+    text_2: TEXT_2,
+    muted: MUTED,
+    grey: GREY,
+    faint: FAINT,
+    caption: CAPTION,
+    accent: ACCENT,
+    accent_fill: ACCENT_FILL,
+    accent_text: ACCENT_TEXT,
+    danger: DANGER,
+    danger_fill: DANGER_FILL,
+    warn: WARN,
+    success: SUCCESS,
+    ok: OK,
+    border_card: BORDER_CARD,
+    divider: DIVIDER,
+    border_key: BORDER_KEY,
+    tint_blue: TINT_BLUE,
+    badge_blue: BADGE_BLUE,
+    border_field: BORDER_FIELD,
+    border_update: BORDER_UPDATE,
+    danger_bg: DANGER_BG,
+    danger_border: DANGER_BORDER,
+    warn_bg: WARN_BG,
+    warn_border: WARN_BORDER,
+    success_bg: SUCCESS_BG,
+    hold_on_blue: HOLD_ON_BLUE,
+    hold_on_red: HOLD_ON_RED,
+    on_fill: TEXT,
+    breathe: [
+        MUTED,
+        rgb(139, 148, 157),
+        rgb(118, 125, 134),
+        rgb(96, 103, 110),
+        rgb(75, 80, 87),
+    ],
+};
+
+/// Full frames, retained damage and direct updates share one immutable palette.
+pub trait Themed: DrawTarget<Color = Rgb565> {
+    fn palette(&self) -> &'static Palette {
+        &ORIGINAL
+    }
+}
+
+pub struct Direct<'a, D> {
+    target: &'a mut D,
+    palette: &'static Palette,
+}
+
+impl<'a, D> Direct<'a, D> {
+    pub fn new(target: &'a mut D, palette: &'static Palette) -> Self {
+        Self { target, palette }
+    }
+}
+
+impl<D: Dimensions> Dimensions for Direct<'_, D> {
+    fn bounding_box(&self) -> Rectangle {
+        self.target.bounding_box()
+    }
+}
+
+impl<D: DrawTarget<Color = Rgb565>> Themed for Direct<'_, D> {
+    fn palette(&self) -> &'static Palette {
+        self.palette
+    }
+}
+
+impl<D: DrawTarget<Color = Rgb565>> DrawTarget for Direct<'_, D> {
+    type Color = Rgb565;
+    type Error = D::Error;
+
+    fn draw_iter<I: IntoIterator<Item = Pixel<Rgb565>>>(
+        &mut self,
+        pixels: I,
+    ) -> Result<(), Self::Error> {
+        self.target.draw_iter(pixels)
+    }
+
+    fn fill_solid(&mut self, area: &Rectangle, color: Rgb565) -> Result<(), Self::Error> {
+        self.target.fill_solid(area, color)
+    }
+
+    fn fill_contiguous<I: IntoIterator<Item = Rgb565>>(
+        &mut self,
+        area: &Rectangle,
+        colors: I,
+    ) -> Result<(), Self::Error> {
+        self.target.fill_contiguous(area, colors)
+    }
+
+    fn clear(&mut self, color: Rgb565) -> Result<(), Self::Error> {
+        self.target.clear(color)
+    }
+}
 
 #[cfg(test)]
 #[path = "theme_tests.rs"]

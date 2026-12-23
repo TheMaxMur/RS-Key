@@ -14,11 +14,12 @@ use super::*;
 /// chevron exits.
 pub fn render_backup<D>(t: &mut D, v: &BackupView) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar(t, "Backup", theme::ACCENT, true)?;
+    title_bar(t, "Backup", pal.accent, true)?;
 
     // The status plate + hint. State only what the device actually knows — the export
     // *window* state — never "a backup exists": the device cannot verify an export ever
@@ -30,9 +31,9 @@ where
             Glyph::Warn,
             "No recovery seed",
             "Nothing to back up yet.",
-            theme::DANGER_BG,
-            theme::DANGER_BORDER,
-            theme::DANGER,
+            pal.danger_bg,
+            pal.danger_border,
+            pal.danger,
             "Set up the device first.",
             "",
         )
@@ -41,9 +42,9 @@ where
             Glyph::Lock,
             "Restore-only",
             "Seed export disabled.",
-            theme::TINT_BLUE,
-            theme::BORDER_UPDATE,
-            theme::ACCENT_TEXT,
+            pal.tint_blue,
+            pal.border_update,
+            pal.accent_text,
             "Recovery is restore-only",
             "on this device.",
         )
@@ -52,9 +53,9 @@ where
             Glyph::Lock,
             "Export sealed",
             "Seed export is closed.",
-            theme::TINT_BLUE,
-            theme::BORDER_UPDATE,
-            theme::ACCENT_TEXT,
+            pal.tint_blue,
+            pal.border_update,
+            pal.accent_text,
             "Reset the device to",
             "export again.",
         )
@@ -63,15 +64,15 @@ where
             Glyph::Warn,
             "Review needed",
             "Seed export still open.",
-            theme::WARN_BG,
-            theme::WARN_BORDER,
-            theme::WARN,
+            pal.warn_bg,
+            pal.warn_border,
+            pal.warn,
             "Back up the seed using",
             "the RS-Key app over USB.",
         )
     };
     let plate = Rect::new(14, CONTENT_TOP + 8, PANEL_W - 28, 54);
-    crate::aa::rounded_rect(t, plate, 11, Some(fill), Some((border, 1)), BG)?;
+    crate::aa::rounded_rect(t, plate, 11, Some(fill), Some((border, 1)), pal.bg)?;
     glyph::draw(
         t,
         icon,
@@ -102,7 +103,7 @@ where
         l2,
         EgPoint::new(tx, plate.y as i32 + 38),
         Role::Body,
-        MUTED,
+        pal.muted,
         fill,
         clip,
     )?;
@@ -113,7 +114,7 @@ where
         "RECOVERY SHARES",
         EgPoint::new(14, plate.y as i32 + plate.h as i32 + 14),
         Role::Mono,
-        theme::CAPTION,
+        pal.caption,
     )?;
     let row0 = Rect::new(16, 138, PANEL_W - 32, 34);
     let row1 = Rect::new(16, 176, PANEL_W - 32, 34);
@@ -124,17 +125,17 @@ where
     )?;
     group_divider(t, row0.x, row0.w, (row0.y + row0.h + row1.y) as i32 / 2)?;
     let seed = if v.has_seed {
-        ("Present", theme::OK)
+        ("Present", pal.ok)
     } else {
-        ("Missing", theme::DANGER)
+        ("Missing", pal.danger)
     };
     row_body(t, row0, Glyph::Lifebuoy, "Seed", Some(seed), false, false)?;
     let window = if v.sealed {
-        ("Sealed", theme::OK)
+        ("Sealed", pal.ok)
     } else if v.exportable {
-        ("Open", theme::WARN)
+        ("Open", pal.warn)
     } else {
-        ("Disabled", MUTED)
+        ("Disabled", pal.muted)
     };
     row_body(
         t,
@@ -153,14 +154,14 @@ where
             t,
             BACKUP_REVEAL_RECT,
             "Show recovery phrase",
-            theme::ACCENT_FILL,
+            pal.accent_fill,
         )?;
-        button(t, BACKUP_SEAL_RECT, "Seal backup", theme::KEY_BG)
+        button(t, BACKUP_SEAL_RECT, "Seal backup", pal.key_bg)
     } else {
         // No on-device action available — a per-state hint points at the next step. A blank
         // `h2` draws nothing (the `!has_seed` state has a single line).
-        text(t, h1, EgPoint::new(MIDX, 270), Role::Body, MUTED)?;
-        text(t, h2, EgPoint::new(MIDX, 288), Role::Body, MUTED)
+        text(t, h1, EgPoint::new(MIDX, 270), Role::Body, pal.muted)?;
+        text(t, h2, EgPoint::new(MIDX, 288), Role::Body, pal.muted)
     }
 }
 
@@ -171,16 +172,17 @@ where
 /// sublabel.
 pub fn render_backup_format<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
-    back_button(t, PK_BACK_RECT, theme::ACCENT)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
+    back_button(t, PK_BACK_RECT, pal.accent)?;
     text_left(
         t,
         "Choose format",
         EgPoint::new(PK_BACK_RECT.x as i32 + PK_BACK_RECT.w as i32 + 8, 22),
         Role::Heading,
-        theme::TEXT,
+        pal.text,
     )?;
     choice_card(t, FMT_PHRASE_RECT, "Single phrase", "24 words (BIP-39)")?;
     choice_card(
@@ -195,24 +197,25 @@ where
 /// the format-chooser's tappable options.
 fn choice_card<D>(t: &mut D, r: Rect, title: &str, sub: &str) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    key_surface(t, r, KEY_FILL, true)?;
+    let pal = t.palette();
+    key_surface(t, r, pal.key_bg, true)?;
     text_left_on(
         t,
         title,
         EgPoint::new(r.x as i32 + 14, r.y as i32 + 22),
         Role::Strong,
-        FG,
-        KEY_FILL,
+        pal.text,
+        pal.key_bg,
     )?;
     text_left_on(
         t,
         sub,
         EgPoint::new(r.x as i32 + 14, r.y as i32 + 44),
         Role::Body,
-        MUTED,
-        KEY_FILL,
+        pal.muted,
+        pal.key_bg,
     )
 }
 
@@ -223,16 +226,17 @@ where
 /// the chooser.
 pub fn render_share_picker<D>(t: &mut D, threshold: u8, total: u8) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
-    back_button(t, PK_BACK_RECT, theme::ACCENT)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
+    back_button(t, PK_BACK_RECT, pal.accent)?;
     text_left(
         t,
         "Shamir shares",
         EgPoint::new(PK_BACK_RECT.x as i32 + PK_BACK_RECT.w as i32 + 8, 22),
         Role::Heading,
-        theme::TEXT,
+        pal.text,
     )?;
     stepper_row(
         t,
@@ -278,9 +282,9 @@ where
         str8(&line[..i]),
         EgPoint::new(MIDX, 228),
         Role::Body,
-        theme::ACCENT_TEXT,
+        pal.accent_text,
     )?;
-    button(t, PICK_CONTINUE_RECT, "Continue", theme::ACCENT_FILL)
+    button(t, PICK_CONTINUE_RECT, "Continue", pal.accent_fill)
 }
 
 /// One picker stepper: a caption above a `[−]  value  [+]` row, the value centred between the
@@ -293,26 +297,27 @@ fn stepper_row<D>(
     value: u8,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
+    let pal = t.palette();
     text_left(
         t,
         caption,
         EgPoint::new(16, minus.y as i32 - 14),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
-    key_surface(t, minus, KEY_FILL, true)?;
-    text_on(t, "-", center(minus), Role::Strong, FG, KEY_FILL)?;
-    key_surface(t, plus, KEY_FILL, true)?;
-    text_on(t, "+", center(plus), Role::Strong, FG, KEY_FILL)?;
+    key_surface(t, minus, pal.key_bg, true)?;
+    text_on(t, "-", center(minus), Role::Strong, pal.text, pal.key_bg)?;
+    key_surface(t, plus, pal.key_bg, true)?;
+    text_on(t, "+", center(plus), Role::Strong, pal.text, pal.key_bg)?;
     let mut b = [0u8; 5];
     text(
         t,
         fmt_u16(value as u16, &mut b),
         EgPoint::new(MIDX, minus.y as i32 + minus.h as i32 / 2),
         Role::Ready,
-        FG,
+        pal.text,
     )
 }
 
@@ -322,52 +327,53 @@ where
 /// device PIN is checked *before* this screen; the hold is the second, deliberate gesture.
 pub fn render_reveal_warning<D>(t: &mut D, kind: RevealKind) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
+    let pal = t.palette();
     let (heading, line1) = match kind {
         RevealKind::Phrase => ("Reveal phrase", "Showing 24 secret words"),
         RevealKind::Shares => ("Reveal shares", "Showing secret shares"),
     };
-    t.clear(BG)?;
-    back_button(t, PK_BACK_RECT, theme::ACCENT)?;
+    t.clear(pal.bg)?;
+    back_button(t, PK_BACK_RECT, pal.accent)?;
     text_left(
         t,
         heading,
         EgPoint::new(PK_BACK_RECT.x as i32 + PK_BACK_RECT.w as i32 + 8, 22),
         Role::Heading,
-        theme::TEXT,
+        pal.text,
     )?;
     glyph::draw(
         t,
         Glyph::Warn,
         Point::new(PANEL_W / 2 - 16, 56),
         32,
-        theme::WARN,
-        BG,
+        pal.warn,
+        pal.bg,
     )?;
-    text_left(t, line1, EgPoint::new(16, 118), Role::Body, theme::WARN)?;
+    text_left(t, line1, EgPoint::new(16, 118), Role::Body, pal.warn)?;
     text_left(
         t,
         "that restore everything.",
         EgPoint::new(16, 136),
         Role::Body,
-        theme::WARN,
+        pal.warn,
     )?;
     text_left(
         t,
         "Make sure no person or",
         EgPoint::new(16, 160),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     text_left(
         t,
         "camera can see the screen.",
         EgPoint::new(16, 178),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
-    render_hold_button(t, DEL_HOLD_RECT, "Hold to reveal", theme::DANGER_FILL)
+    render_hold_button(t, DEL_HOLD_RECT, "Hold to reveal", pal.danger_fill)
 }
 
 /// The **seal confirmation**: closing the backup window is one-way (until a factory reset),
@@ -375,47 +381,48 @@ where
 /// gate; the firmware drives [`crate::DEL_HOLD_RECT`] / [`crate::PK_BACK_RECT`].
 pub fn render_seal_confirm<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
-    back_button(t, PK_BACK_RECT, theme::ACCENT)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
+    back_button(t, PK_BACK_RECT, pal.accent)?;
     text_left(
         t,
         "Seal backup",
         EgPoint::new(PK_BACK_RECT.x as i32 + PK_BACK_RECT.w as i32 + 8, 22),
         Role::Heading,
-        theme::TEXT,
+        pal.text,
     )?;
     glyph::draw(
         t,
         Glyph::Lock,
         Point::new(PANEL_W / 2 - 16, 56),
         32,
-        theme::WARN,
-        BG,
+        pal.warn,
+        pal.bg,
     )?;
     text_left(
         t,
         "Closes the backup window.",
         EgPoint::new(16, 118),
         Role::Body,
-        theme::WARN,
+        pal.warn,
     )?;
     text_left(
         t,
         "You can't show or export the",
         EgPoint::new(16, 142),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     text_left(
         t,
         "phrase again until a reset.",
         EgPoint::new(16, 160),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
-    render_hold_button(t, DEL_HOLD_RECT, "Hold to seal", theme::DANGER_FILL)
+    render_hold_button(t, DEL_HOLD_RECT, "Hold to seal", pal.danger_fill)
 }
 
 /// The **recovery phrase** itself: the 24 BIP-39 words rendered on the trusted display so
@@ -430,11 +437,12 @@ pub fn render_seed_phrase<D>(
     pages: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "Seed phrase", theme::ACCENT, true)?;
+    title_bar_wide(t, "Seed phrase", pal.accent, true)?;
     word_grid(t, words, page)?;
     render_pager(t, page, pages)
 }
@@ -449,8 +457,9 @@ pub const SEED_WORDS_PER_PAGE: usize = 12;
 /// each bright word so a transcription error is unlikely.
 fn word_grid<D>(t: &mut D, words: &[&str], page: u16) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
+    let pal = t.palette();
     let per_page = SEED_WORDS_PER_PAGE;
     let start = page as usize * per_page;
     for c in 0..per_page {
@@ -480,14 +489,14 @@ where
             ns,
             EgPoint::new(base_x + 22, cy),
             Role::Mono,
-            theme::CAPTION,
+            pal.caption,
         )?;
         text_left(
             t,
             words[gi],
             EgPoint::new(base_x + 27, cy),
             Role::BodyStrong,
-            FG,
+            pal.text,
         )?;
     }
     Ok(())
@@ -508,15 +517,16 @@ pub fn render_slip39_share<D>(
     pages: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
     let mut buf = [0u8; 18];
     title_bar(
         t,
         fmt_share_title(share_idx, share_total, &mut buf),
-        theme::ACCENT,
+        pal.accent,
         true,
     )?;
     let per_share = (words.len() as u16)

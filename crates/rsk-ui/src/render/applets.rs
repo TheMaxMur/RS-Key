@@ -9,11 +9,11 @@ use super::*;
 // --- Applet hub (OpenPGP / PIV / OATH) --------------------------------------
 
 /// Colour a remaining-attempts count by how close it is to lockout.
-fn retry_color(n: u8) -> Rgb565 {
+fn retry_color(pal: &theme::Palette, n: u8) -> Rgb565 {
     match n {
-        0 => theme::DANGER,
-        1 => theme::WARN,
-        _ => theme::CAPTION,
+        0 => pal.danger,
+        1 => pal.warn,
+        _ => pal.caption,
     }
 }
 
@@ -84,21 +84,17 @@ fn fmt_hex_grouped<'a>(bytes: &[u8], buf: &'a mut [u8]) -> &'a str {
 /// A read-only detail card: a bordered surface of `label → value` rows, each a muted
 /// label at the left and its value (mono) at the right, divided by hairlines. Used by
 /// the OpenPGP key-detail and PIV slot-detail screens.
-fn detail_card<D: DrawTarget<Color = Rgb565>>(
+fn detail_card<D: theme::Themed>(
     t: &mut D,
     top: u16,
     rows: &[(&str, &str, Rgb565)],
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     const X: u16 = 13;
     const W: u16 = PANEL_W - 2 * X;
     const RH: i32 = 30;
     let h = rows.len() as u16 * RH as u16 + 8;
-    card(
-        t,
-        Rect::new(X, top, W, h),
-        theme::SURFACE,
-        theme::BORDER_CARD,
-    )?;
+    card(t, Rect::new(X, top, W, h), pal.surface, pal.border_card)?;
     for (i, (label, value, color)) in rows.iter().enumerate() {
         let row_top = top as i32 + 4 + i as i32 * RH;
         if i > 0 {
@@ -106,7 +102,7 @@ fn detail_card<D: DrawTarget<Color = Rgb565>>(
                 EgPoint::new(X as i32 + 10, row_top),
                 EgPoint::new((X + W) as i32 - 10, row_top),
             )
-            .into_styled(PrimitiveStyle::with_stroke(theme::DIVIDER, 1))
+            .into_styled(PrimitiveStyle::with_stroke(pal.divider, 1))
             .draw(t)?;
         }
         let cy = row_top + RH / 2;
@@ -115,8 +111,8 @@ fn detail_card<D: DrawTarget<Color = Rgb565>>(
             label,
             EgPoint::new(X as i32 + 12, cy),
             Role::Body,
-            theme::MUTED,
-            theme::SURFACE,
+            pal.muted,
+            pal.surface,
         )?;
         font::right(
             t,
@@ -124,7 +120,7 @@ fn detail_card<D: DrawTarget<Color = Rgb565>>(
             EgPoint::new((X + W) as i32 - 12, cy),
             Role::Mono,
             *color,
-            theme::SURFACE,
+            pal.surface,
         )?;
     }
     Ok(())
@@ -133,26 +129,34 @@ fn detail_card<D: DrawTarget<Color = Rgb565>>(
 /// The empty-slot body of an applet detail screen: a centred muted glyph, a headline,
 /// and a one-line hint on how to populate the slot. Keeps an unprovisioned slot
 /// explorable (it still drills in) rather than an inert, unexplained row.
-fn empty_slot<D: DrawTarget<Color = Rgb565>>(
+fn empty_slot<D: theme::Themed>(
     t: &mut D,
     icon: Glyph,
     headline: &str,
     hint: &str,
 ) -> Result<(), D::Error> {
-    glyph::draw(t, icon, Point::new(MIDX as u16 - 22, 120), 44, MUTED, BG)?;
+    let pal = t.palette();
+    glyph::draw(
+        t,
+        icon,
+        Point::new(MIDX as u16 - 22, 120),
+        44,
+        pal.muted,
+        pal.bg,
+    )?;
     text(
         t,
         headline,
         EgPoint::new(MIDX, 192),
         Role::Strong,
-        theme::TEXT_2,
+        pal.text_2,
     )?;
     text(
         t,
         hint,
         EgPoint::new(MIDX, 216),
         Role::MonoSmall,
-        theme::CAPTION,
+        pal.caption,
     )
 }
 
@@ -172,11 +176,12 @@ fn retired_title(slot: u8, buf: &mut [u8; 12]) -> &str {
 /// (OpenPGP / PIV / OATH) with its live item count, plus the bottom nav.
 pub fn render_apps<D>(t: &mut D, v: &AppsView) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "Apps", theme::ACCENT, false)?;
+    title_bar_wide(t, "Apps", pal.accent, false)?;
     let (mut b0, mut b1, mut b2) = ([0u8; 16], [0u8; 16], [0u8; 16]);
     let rows: [(Glyph, &str, &str); 3] = [
         (
@@ -215,7 +220,7 @@ where
             i as u16,
             g,
             name,
-            Some((trailing, MUTED)),
+            Some((trailing, pal.muted)),
             true,
             true,
             false,
@@ -230,20 +235,21 @@ where
 /// remaining attempts, and the nav bar. A present slot drills into its key detail.
 pub fn render_openpgp<D>(t: &mut D, v: &OpenpgpView) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "OpenPGP", theme::ACCENT, true)?;
+    title_bar_wide(t, "OpenPGP", pal.accent, true)?;
     const NAMES: [&str; 3] = ["Signature", "Encryption", "Authentication"];
     const GLYPHS: [Glyph; 3] = [Glyph::Edit, Glyph::Lock, Glyph::Shield];
     // Three key slots + a card-holder row (its name as the trailing value).
     components::list::group_card(t, PK_LIST_TOP, OPENPGP_ROWS)?;
     for (i, slot) in v.slots.iter().enumerate() {
         let trailing = if slot.present {
-            (slot.algo.as_str(), MUTED)
+            (slot.algo.as_str(), pal.muted)
         } else {
-            ("—", theme::CAPTION)
+            ("—", pal.caption)
         };
         // Every slot drills into its own detail (an empty slot's screen explains its
         // role), so every row gets the chevron.
@@ -261,9 +267,9 @@ where
         )?;
     }
     let ch_trailing = if v.cardholder_name.as_str().is_empty() {
-        ("Not set", theme::CAPTION)
+        ("Not set", pal.caption)
     } else {
-        (v.cardholder_name.as_str(), MUTED)
+        (v.cardholder_name.as_str(), pal.muted)
     };
     components::list::row(
         t,
@@ -284,7 +290,7 @@ where
         fmt_labeled("sig", v.sig_count, &mut sbuf),
         EgPoint::new(13, cy),
         Role::Mono,
-        theme::CAPTION,
+        pal.caption,
     )?;
     let mut pbuf = [0u8; 16];
     text_right(
@@ -292,7 +298,7 @@ where
         fmt_pair("PIN", v.pw1, v.pw3, &mut pbuf),
         EgPoint::new(PANEL_W as i32 - 13, cy),
         Role::Mono,
-        retry_color(v.pw1.min(v.pw3)),
+        retry_color(pal, v.pw1.min(v.pw3)),
     )?;
     render_nav(t, NavTab::Apps)
 }
@@ -304,22 +310,23 @@ where
 /// the slot is for and how to set it up, so every slot is explorable.
 pub fn render_openpgp_key<D>(t: &mut D, v: &PgpKeyView) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
     let (title, purpose) = match v.slot {
         0 => ("Sign key", "Signs data and commits"),
         1 => ("Decrypt key", "Decrypts messages"),
         _ => ("Auth key", "SSH and authentication"),
     };
-    title_bar_wide(t, title, theme::ACCENT, true)?;
+    title_bar_wide(t, title, pal.accent, true)?;
     text_left(
         t,
         purpose,
         EgPoint::new(14, CONTENT_TOP as i32 + 12),
         Role::Body,
-        theme::MUTED,
+        pal.muted,
     )?;
     if !v.present {
         return empty_slot(
@@ -334,20 +341,16 @@ where
         t,
         card_top,
         &[
-            ("Algorithm", v.algo.as_str(), theme::TEXT),
+            ("Algorithm", v.algo.as_str(), pal.text),
             (
                 "Touch to use",
                 if v.touch { "Required" } else { "Off" },
-                if v.touch {
-                    theme::ACCENT_TEXT
-                } else {
-                    theme::MUTED
-                },
+                if v.touch { pal.accent_text } else { pal.muted },
             ),
             (
                 "Created",
                 if v.created { "Recorded" } else { "Not set" },
-                theme::MUTED,
+                pal.muted,
             ),
         ],
     )?;
@@ -357,7 +360,7 @@ where
         "FINGERPRINT",
         EgPoint::new(14, fp_top),
         Role::Mono,
-        theme::CAPTION,
+        pal.caption,
     )?;
     if v.has_fp {
         let mut r0 = [0u8; 32];
@@ -367,14 +370,14 @@ where
             fmt_hex_grouped(&v.fingerprint[..10], &mut r0),
             EgPoint::new(14, fp_top + 24),
             Role::Mono,
-            theme::TEXT_2,
+            pal.text_2,
         )?;
         text_left(
             t,
             fmt_hex_grouped(&v.fingerprint[10..], &mut r1),
             EgPoint::new(14, fp_top + 44),
             Role::Mono,
-            theme::TEXT_2,
+            pal.text_2,
         )?;
     } else {
         text_left(
@@ -382,7 +385,7 @@ where
             "Not set",
             EgPoint::new(14, fp_top + 26),
             Role::Body,
-            theme::MUTED,
+            pal.muted,
         )?;
     }
     text_left(
@@ -390,7 +393,7 @@ where
         "Public key is not exportable",
         EgPoint::new(14, PANEL_H as i32 - 18),
         Role::MonoSmall,
-        theme::CAPTION,
+        pal.caption,
     )
 }
 
@@ -399,21 +402,22 @@ where
 /// attempts, and the nav bar. A populated slot drills into its detail.
 pub fn render_piv<D>(t: &mut D, v: &PivView) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "PIV", theme::ACCENT, true)?;
+    title_bar_wide(t, "PIV", pal.accent, true)?;
     const NAMES: [&str; 4] = ["Authentication", "Signature", "Key Management", "Card Auth"];
     // Four primary slots + a "Retired & F9" row (its populated count as the trailing value).
     components::list::group_card(t, PK_LIST_TOP, PIV_ROWS)?;
     for (i, slot) in v.slots.iter().enumerate() {
         let trailing = if slot.present {
-            (slot.algo.as_str(), MUTED)
+            (slot.algo.as_str(), pal.muted)
         } else if slot.cert {
-            ("cert", theme::CAPTION)
+            ("cert", pal.caption)
         } else {
-            ("—", theme::CAPTION)
+            ("—", pal.caption)
         };
         // Every slot drills into its own detail (an empty slot's screen explains its
         // role), so every row gets the chevron.
@@ -437,7 +441,7 @@ where
         4,
         Glyph::Apps,
         "Retired & F9",
-        Some((fmt_u16(v.extra as u16, &mut eb), MUTED)),
+        Some((fmt_u16(v.extra as u16, &mut eb), pal.muted)),
         true,
         true,
         false,
@@ -450,7 +454,7 @@ where
         fmt_labeled("PIN", v.pin as u32, &mut a),
         EgPoint::new(13, cy),
         Role::Mono,
-        retry_color(v.pin),
+        retry_color(pal, v.pin),
     )?;
     let mut b = [0u8; 12];
     text_right(
@@ -458,7 +462,7 @@ where
         fmt_labeled("PUK", v.puk as u32, &mut b),
         EgPoint::new(PANEL_W as i32 - 13, cy),
         Role::Mono,
-        retry_color(v.puk),
+        retry_color(pal, v.puk),
     )?;
     render_nav(t, NavTab::Apps)
 }
@@ -469,9 +473,10 @@ where
 /// a key), so every slot is explorable.
 pub fn render_piv_slot<D>(t: &mut D, v: &PivSlotView) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
     let mut tb = [0u8; 12];
     let (title, purpose): (&str, &str) = match v.slot {
@@ -483,31 +488,27 @@ where
         s if (0x82..=0x95).contains(&s) => (retired_title(s, &mut tb), "Retired key-mgmt slot"),
         _ => ("PIV slot", ""),
     };
-    title_bar_wide(t, title, theme::ACCENT, true)?;
+    title_bar_wide(t, title, pal.accent, true)?;
     text_left(
         t,
         purpose,
         EgPoint::new(14, CONTENT_TOP as i32 + 12),
         Role::Body,
-        theme::MUTED,
+        pal.muted,
     )?;
     if v.present {
         detail_card(
             t,
             CONTENT_TOP + 28,
             &[
-                ("Algorithm", v.algo.as_str(), theme::TEXT),
-                ("PIN policy", v.pin_policy.as_str(), theme::MUTED),
-                ("Touch policy", v.touch_policy.as_str(), theme::MUTED),
-                ("Origin", v.origin.as_str(), theme::MUTED),
+                ("Algorithm", v.algo.as_str(), pal.text),
+                ("PIN policy", v.pin_policy.as_str(), pal.muted),
+                ("Touch policy", v.touch_policy.as_str(), pal.muted),
+                ("Origin", v.origin.as_str(), pal.muted),
                 (
                     "Certificate",
                     if v.cert { "Stored" } else { "None" },
-                    if v.cert {
-                        theme::ACCENT_TEXT
-                    } else {
-                        theme::CAPTION
-                    },
+                    if v.cert { pal.accent_text } else { pal.caption },
                 ),
             ],
         )
@@ -527,11 +528,12 @@ where
 /// when it spans more than one screen.
 pub fn render_oath<D>(t: &mut D, rows: &[OathRow], page: u16, total: u16) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "OATH", theme::ACCENT, true)?;
+    title_bar_wide(t, "OATH", pal.accent, true)?;
     oath_body(t, rows, page, total)?;
     render_nav(t, NavTab::Apps)
 }
@@ -544,7 +546,7 @@ pub fn render_oath_page<D>(
     total: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
     clear_region(t, PAGED_BODY_RECT)?;
     oath_body(t, rows, page, total)
@@ -552,23 +554,24 @@ where
 
 fn oath_body<D>(t: &mut D, rows: &[OathRow], page: u16, total: u16) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
+    let pal = t.palette();
     if total == 0 {
         glyph::draw(
             t,
             Glyph::Clock,
             Point::new(MIDX as u16 - 18, 96),
             36,
-            MUTED,
-            BG,
+            pal.muted,
+            pal.bg,
         )?;
         text(
             t,
             "No codes yet",
             EgPoint::new(MIDX, 160),
             Role::Body,
-            MUTED,
+            pal.muted,
         )?;
     } else {
         components::list::group_card(t, PK_LIST_TOP, rows.len() as u16)?;
@@ -582,7 +585,7 @@ where
                 i as u16,
                 icon,
                 r.name.as_str(),
-                Some((kind, MUTED)),
+                Some((kind, pal.muted)),
                 true,
                 true,
                 false,
@@ -599,7 +602,7 @@ where
                 "Codes shown in the RS-Key app",
                 EgPoint::new(MIDX, NAV_TOP as i32 - 10),
                 Role::MonoSmall,
-                theme::CAPTION,
+                pal.caption,
             )?;
         }
     }
@@ -612,11 +615,12 @@ where
 /// footer points at the host app where codes are read.
 pub fn render_oath_cred<D>(t: &mut D, v: &OathDetailView) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide_label(t, &v.name, theme::ACCENT, true)?;
+    title_bar_wide_label(t, &v.name, pal.accent, true)?;
     let purpose = if v.hotp {
         "Counter-based \u{00B7} HOTP"
     } else {
@@ -627,7 +631,7 @@ where
         purpose,
         EgPoint::new(14, CONTENT_TOP as i32 + 12),
         Role::Body,
-        theme::MUTED,
+        pal.muted,
     )?;
     let mut digit_buf = [0u8; 5];
     let mut period_buf = [0u8; 8];
@@ -640,22 +644,14 @@ where
         t,
         CONTENT_TOP + 28,
         &[
-            ("Type", if v.hotp { "HOTP" } else { "TOTP" }, theme::TEXT),
-            ("Algorithm", v.algo.as_str(), theme::TEXT),
-            (
-                "Digits",
-                fmt_u16(v.digits as u16, &mut digit_buf),
-                theme::TEXT,
-            ),
-            ("Period", period, theme::MUTED),
+            ("Type", if v.hotp { "HOTP" } else { "TOTP" }, pal.text),
+            ("Algorithm", v.algo.as_str(), pal.text),
+            ("Digits", fmt_u16(v.digits as u16, &mut digit_buf), pal.text),
+            ("Period", period, pal.muted),
             (
                 "Touch to use",
                 if v.touch { "Required" } else { "Off" },
-                if v.touch {
-                    theme::ACCENT_TEXT
-                } else {
-                    theme::MUTED
-                },
+                if v.touch { pal.accent_text } else { pal.muted },
             ),
         ],
     )?;
@@ -664,7 +660,7 @@ where
         "Codes shown in the RS-Key app",
         EgPoint::new(14, PANEL_H as i32 - 18),
         Role::MonoSmall,
-        theme::CAPTION,
+        pal.caption,
     )
 }
 
@@ -673,17 +669,18 @@ where
 /// ellipsized line below. An empty card shows what it is and how to set it.
 pub fn render_openpgp_cardholder<D>(t: &mut D, v: &CardholderView) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "Card holder", theme::ACCENT, true)?;
+    title_bar_wide(t, "Card holder", pal.accent, true)?;
     text_left(
         t,
         "Public card identity",
         EgPoint::new(14, CONTENT_TOP as i32 + 12),
         Role::Body,
-        theme::MUTED,
+        pal.muted,
     )?;
     if !v.any {
         return empty_slot(
@@ -709,11 +706,11 @@ where
     ];
     let mut y = CONTENT_TOP as i32 + 38;
     for (cap, val) in fields {
-        text_left(t, cap, EgPoint::new(14, y), Role::Mono, theme::CAPTION)?;
+        text_left(t, cap, EgPoint::new(14, y), Role::Mono, pal.caption)?;
         let (shown, color, marked) = if val.is_empty() {
-            ("Not set", theme::MUTED, false)
+            ("Not set", pal.muted, false)
         } else {
-            (val.as_str(), theme::TEXT_2, val.truncated)
+            (val.as_str(), pal.text_2, val.truncated)
         };
         text_left_ellipsized(
             t,
@@ -740,11 +737,12 @@ pub fn render_piv_extra<D>(
     total: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "Retired & F9", theme::ACCENT, true)?;
+    title_bar_wide(t, "Retired & F9", pal.accent, true)?;
     piv_extra_body(t, rows, page, total)
 }
 
@@ -756,7 +754,7 @@ pub fn render_piv_extra_page<D>(
     total: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
     clear_region(t, PUSHED_BODY_RECT)?;
     piv_extra_body(t, rows, page, total)
@@ -764,8 +762,9 @@ where
 
 fn piv_extra_body<D>(t: &mut D, rows: &[PivExtraRow], page: u16, total: u16) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
+    let pal = t.palette();
     if rows.is_empty() {
         return empty_slot(
             t,
@@ -800,11 +799,11 @@ where
             (Glyph::Cpu, retired_title(r.slot, &mut tb))
         };
         let trailing = if r.present {
-            (r.algo.as_str(), MUTED)
+            (r.algo.as_str(), pal.muted)
         } else if r.cert {
-            ("cert", theme::CAPTION)
+            ("cert", pal.caption)
         } else {
-            ("—", theme::CAPTION)
+            ("—", pal.caption)
         };
         components::list::row(
             t,
@@ -832,18 +831,19 @@ where
 /// is not offered.
 pub fn render_piv_keygen_pick<D>(t: &mut D, slot: u8) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "New key", theme::ACCENT, true)?;
+    title_bar_wide(t, "New key", pal.accent, true)?;
     let mut tb = [0u8; 12];
     text_left(
         t,
         retired_title(slot, &mut tb),
         EgPoint::new(14, CONTENT_TOP as i32 + 12),
         Role::Body,
-        theme::MUTED,
+        pal.muted,
     )?;
     components::list::group_card(t, PIV_KEYGEN_PICK_TOP, PIV_KEYGEN_PICK_ROWS)?;
     components::list::row(
@@ -852,7 +852,7 @@ where
         0,
         Glyph::Cpu,
         "NIST P-256",
-        Some(("fast", theme::CAPTION)),
+        Some(("fast", pal.caption)),
         true,
         true,
         false,
@@ -864,7 +864,7 @@ where
         1,
         Glyph::Cpu,
         "NIST P-384",
-        Some(("stronger", theme::CAPTION)),
+        Some(("stronger", pal.caption)),
         true,
         true,
         false,
@@ -876,7 +876,7 @@ where
         2,
         Glyph::Cpu,
         "Ed25519",
-        Some(("EdDSA", theme::CAPTION)),
+        Some(("EdDSA", pal.caption)),
         true,
         true,
         false,
@@ -888,7 +888,7 @@ where
         3,
         Glyph::Cpu,
         "X25519",
-        Some(("ECDH", theme::CAPTION)),
+        Some(("ECDH", pal.caption)),
         true,
         true,
         false,
@@ -900,7 +900,7 @@ where
         4,
         Glyph::Cpu,
         "RSA",
-        Some(("2048-4096", theme::CAPTION)),
+        Some(("2048-4096", pal.caption)),
         true,
         true,
         false,
@@ -911,7 +911,7 @@ where
         "Generated on-device, never leaves it",
         EgPoint::new(14, PANEL_H as i32 - 18),
         Role::MonoSmall,
-        theme::CAPTION,
+        pal.caption,
         Rect::new(14, PANEL_H - 30, PANEL_W - 28, 24),
         false,
     )
@@ -922,18 +922,19 @@ where
 /// slower with size: 2048 is a few seconds, 4096 can be a minute-plus of frozen panel.
 pub fn render_piv_keygen_rsa_pick<D>(t: &mut D, slot: u8) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "RSA size", theme::ACCENT, true)?;
+    title_bar_wide(t, "RSA size", pal.accent, true)?;
     let mut tb = [0u8; 12];
     text_left(
         t,
         retired_title(slot, &mut tb),
         EgPoint::new(14, CONTENT_TOP as i32 + 12),
         Role::Body,
-        theme::MUTED,
+        pal.muted,
     )?;
     components::list::group_card(t, PIV_KEYGEN_PICK_TOP, PIV_RSA_PICK_ROWS)?;
     components::list::row(
@@ -942,7 +943,7 @@ where
         0,
         Glyph::Cpu,
         "RSA 2048",
-        Some(("slow", theme::CAPTION)),
+        Some(("slow", pal.caption)),
         true,
         true,
         false,
@@ -954,7 +955,7 @@ where
         1,
         Glyph::Cpu,
         "RSA 3072",
-        Some(("slower", theme::CAPTION)),
+        Some(("slower", pal.caption)),
         true,
         true,
         false,
@@ -966,7 +967,7 @@ where
         2,
         Glyph::Cpu,
         "RSA 4096",
-        Some(("slowest", theme::CAPTION)),
+        Some(("slowest", pal.caption)),
         true,
         true,
         false,
@@ -977,7 +978,7 @@ where
         "Larger keys take much longer",
         EgPoint::new(14, PANEL_H as i32 - 18),
         Role::MonoSmall,
-        theme::CAPTION,
+        pal.caption,
     )
 }
 
@@ -987,11 +988,12 @@ where
 /// [`PIV_KEYGEN_PICK_TOP`].
 pub fn render_piv_pin_menu<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar_wide(t, "PIV PIN", theme::ACCENT, true)?;
+    title_bar_wide(t, "PIV PIN", pal.accent, true)?;
     components::list::group_card(t, PIV_KEYGEN_PICK_TOP, PIV_PIN_MENU_ROWS)?;
     components::list::row(
         t,
@@ -1023,7 +1025,7 @@ where
         2,
         Glyph::Lifebuoy,
         "Unblock PIN",
-        Some(("with PUK", theme::CAPTION)),
+        Some(("with PUK", pal.caption)),
         true,
         true,
         false,
@@ -1050,7 +1052,7 @@ where
         "PIN / PUK / management key",
         EgPoint::new(14, PANEL_H as i32 - 18),
         Role::MonoSmall,
-        theme::CAPTION,
+        pal.caption,
     )
 }
 
@@ -1060,39 +1062,40 @@ where
 /// deliberate hold commits it.
 pub fn render_piv_protect_confirm<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
-    back_button(t, PK_BACK_RECT, theme::ACCENT)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
+    back_button(t, PK_BACK_RECT, pal.accent)?;
     text(
         t,
         "Protect mgmt key?",
         EgPoint::new(MIDX, 84),
         Role::Strong,
-        FG,
+        pal.text,
     )?;
     text(
         t,
         "Sets a random management key,",
         EgPoint::new(MIDX, 116),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     text(
         t,
         "unlocked by your PIV PIN.",
         EgPoint::new(MIDX, 138),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     text(
         t,
         "The PIN alone then grants admin.",
         EgPoint::new(MIDX, 170),
         Role::MonoSmall,
-        theme::WARN,
+        pal.warn,
     )?;
-    render_hold_button(t, DEL_HOLD_RECT, "Hold to protect", theme::ACCENT_FILL)
+    render_hold_button(t, DEL_HOLD_RECT, "Hold to protect", pal.accent_fill)
 }
 
 /// The generate confirm screen: a deliberate hold (driven by the firmware on
@@ -1100,23 +1103,30 @@ where
 /// before an EC key is written into the named retired slot.
 pub fn render_piv_keygen_confirm<D>(t: &mut D, slot: u8, algo: &str) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
+    let pal = t.palette();
     // A full-screen confirm modal like the delete / factory / seal holds: chrome-less (no
     // status bar), so the top-left PK_BACK_RECT cancel chevron stands alone — drawing the
     // status bar here put "RS-Key" behind that chevron (PK_BACK_RECT starts at y=6).
-    t.clear(BG)?;
-    back_button(t, PK_BACK_RECT, theme::ACCENT)?;
-    text(t, "Generate key?", EgPoint::new(MIDX, 92), Role::Strong, FG)?;
+    t.clear(pal.bg)?;
+    back_button(t, PK_BACK_RECT, pal.accent)?;
+    text(
+        t,
+        "Generate key?",
+        EgPoint::new(MIDX, 92),
+        Role::Strong,
+        pal.text,
+    )?;
     let mut tb = [0u8; 12];
     text(
         t,
         retired_title(slot, &mut tb),
         EgPoint::new(MIDX, 122),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
-    text(t, algo, EgPoint::new(MIDX, 146), Role::Body, theme::TEXT_2)?;
+    text(t, algo, EgPoint::new(MIDX, 146), Role::Body, pal.text_2)?;
     // Says what the write is fenced to: `next_free_retired` picks a slot holding
     // neither a key nor a certificate.
     text(
@@ -1124,9 +1134,9 @@ where
         "Adds a key to an empty slot.",
         EgPoint::new(MIDX, 172),
         Role::MonoSmall,
-        theme::CAPTION,
+        pal.caption,
     )?;
-    render_hold_button(t, DEL_HOLD_RECT, "Hold to generate", theme::ACCENT_FILL)
+    render_hold_button(t, DEL_HOLD_RECT, "Hold to generate", pal.accent_fill)
 }
 
 /// The "generating" screen shown while an on-device RSA prime search runs. This paints the
@@ -1136,23 +1146,24 @@ where
 /// working rather than hung. USB / CCID keepalives stay interrupt-driven throughout.
 pub fn render_piv_keygen_working<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     render_status_arc(t, StatusKind::Processing, STATUS_ARC_START)?;
     text(
         t,
         "Generating key...",
         EgPoint::new(MIDX, 158),
         Role::Heading,
-        FG,
+        pal.text,
     )?;
     text(
         t,
         "This can take a while",
         EgPoint::new(MIDX, 186),
         Role::MonoSmall,
-        theme::CAPTION,
+        pal.caption,
     )
 }
 

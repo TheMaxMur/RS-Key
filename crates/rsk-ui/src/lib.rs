@@ -24,6 +24,7 @@ pub mod render;
 pub mod scene;
 pub mod settings_store;
 pub mod theme;
+pub use theme::{Palette, ThemeId};
 pub mod touch;
 pub use glyph::Glyph;
 pub use render::{
@@ -589,10 +590,11 @@ pub enum SettingsPage {
     /// The top-level list: Display / Security / Firmware — three domains (the title-bar is
     /// gone here; the bottom nav, Settings active, is the way out).
     Root,
-    /// The Display sub-page: Brightness / Display sleep / Touch timeout. Reached from the
+    /// The Display sub-page: Brightness / Display sleep / Touch timeout / Theme. Reached from the
     /// Root "Display" row; its back chevron returns to Root, and each row drills into an
     /// adjust page that backs out to *this* page.
     Display,
+    Theme(u16),
     /// Backlight-level adjust (−/+/Back).
     Brightness,
     /// Touch-timeout adjust (−/+/Back).
@@ -671,6 +673,7 @@ pub enum DisplayEntry {
     /// Touch / presence-confirm timeout — how long a touch request waits for a tap (and how
     /// long a revealed PIN stays lit).
     Timeout,
+    Theme,
 }
 
 /// An entry on the Security sub-page list.
@@ -738,8 +741,8 @@ pub const fn settings_row_entry(i: u16) -> RootEntry {
     }
 }
 
-/// Number of Display sub-page rows (Brightness / Display sleep / Touch timeout).
-pub const DISPLAY_ROWS: u16 = 3;
+/// Number of Display sub-page rows (Brightness / Display sleep / Touch timeout / Theme).
+pub const DISPLAY_ROWS: u16 = 4;
 
 /// The Display entry on row `i`, in list order (the two screen-output knobs first, then the
 /// touch timeout).
@@ -747,7 +750,8 @@ pub const fn display_row_entry(i: u16) -> DisplayEntry {
     match i {
         0 => DisplayEntry::Brightness,
         1 => DisplayEntry::Sleep,
-        _ => DisplayEntry::Timeout,
+        2 => DisplayEntry::Timeout,
+        _ => DisplayEntry::Theme,
     }
 }
 
@@ -762,6 +766,18 @@ pub fn hit_display(p: Point) -> Option<DisplayEntry> {
         i += 1;
     }
     None
+}
+
+pub const THEME_ROWS: u16 = 4;
+pub const THEME_PAGES: u16 = (ThemeId::ALL.len() as u16).div_ceil(THEME_ROWS);
+
+pub fn theme_rows(page: u16) -> impl Iterator<Item = (Rect, ThemeId)> {
+    ThemeId::ALL
+        .iter()
+        .copied()
+        .skip(usize::from(page) * usize::from(THEME_ROWS))
+        .zip(0..THEME_ROWS)
+        .map(|(id, row)| (settings_row_rect(row), id))
 }
 
 /// Number of Security sub-page rows (Device PIN, FIDO PIN, PIV PIN, Scramble PIN pad,

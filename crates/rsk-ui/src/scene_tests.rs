@@ -165,6 +165,7 @@ impl OriginDimensions for Canvas {
     }
 }
 
+impl crate::theme::Themed for Canvas {}
 impl DrawTarget for Canvas {
     type Color = Rgb565;
     type Error = Infallible;
@@ -210,6 +211,7 @@ impl OriginDimensions for DamageSink {
     }
 }
 
+impl crate::theme::Themed for DamageSink {}
 impl DrawTarget for DamageSink {
     type Color = Rgb565;
     type Error = Infallible;
@@ -257,6 +259,7 @@ impl OriginDimensions for SemanticDamageSink {
     }
 }
 
+impl crate::theme::Themed for SemanticDamageSink {}
 impl DrawTarget for SemanticDamageSink {
     type Color = Rgb565;
     type Error = Infallible;
@@ -951,6 +954,8 @@ fn census_full_frames(label: crate::Label) {
     for page in [
         SettingsPage::Root,
         SettingsPage::Display,
+        SettingsPage::Theme(0),
+        SettingsPage::Theme(1),
         SettingsPage::Brightness,
         SettingsPage::Timeout,
         SettingsPage::Sleep,
@@ -1332,6 +1337,7 @@ impl OriginDimensions for Sink {
     }
 }
 
+impl crate::theme::Themed for Sink {}
 impl DrawTarget for Sink {
     type Color = Rgb565;
     type Error = Infallible;
@@ -1439,6 +1445,7 @@ impl OriginDimensions for DefaultDamageSink {
     }
 }
 
+impl crate::theme::Themed for DefaultDamageSink {}
 impl DrawTarget for DefaultDamageSink {
     type Color = Rgb565;
     type Error = ();

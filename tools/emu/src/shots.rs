@@ -42,9 +42,13 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     let settings = OutputSettingsBuilder::new().scale(1).build();
     let mut written = Vec::new();
 
-    let mut save = |name: &str, draw: &dyn Fn(&mut SimulatorDisplay<Rgb565>)| {
+    type Target<'a> = rsk_ui::theme::Direct<'a, SimulatorDisplay<Rgb565>>;
+    let mut save = |name: &str, draw: &dyn Fn(&mut Target)| {
         let mut panel = SimulatorDisplay::<Rgb565>::new(PANEL);
-        draw(&mut panel);
+        draw(&mut rsk_ui::theme::Direct::new(
+            &mut panel,
+            &rsk_ui::theme::ORIGINAL,
+        ));
         let path = dir.join(format!("{name}.png"));
         match panel.to_rgb_output_image(&settings).save_png(&path) {
             Ok(()) => written.push(path.display().to_string()),
@@ -97,23 +101,32 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
         );
     });
 
+    let menu = |page| {
+        Screen::Settings(SettingsView {
+            page,
+            brightness: rsk_ui::BRIGHTNESS_LEVELS,
+            timeout_secs: 15,
+            sleep_secs: 30,
+            version: crate::bcd::BCD_DEVICE,
+            chipid: 0,
+            device_pin_set: true,
+            fido_pin_set: false,
+            backup_sealed: false,
+            scramble_pin: false,
+        })
+    };
     save("display-settings", &|p| {
-        let _ = rsk_ui::render(
-            p,
-            &Screen::Settings(SettingsView {
-                page: SettingsPage::Root,
-                brightness: rsk_ui::BRIGHTNESS_LEVELS,
-                timeout_secs: 15,
-                sleep_secs: 30,
-                version: crate::bcd::BCD_DEVICE,
-                chipid: 0,
-                device_pin_set: true,
-                fido_pin_set: false,
-                backup_sealed: false,
-                scramble_pin: false,
-            }),
-        );
+        let _ = rsk_ui::render(p, &menu(SettingsPage::Root));
     });
+    for (name, id, page) in [
+        ("display-theme", rsk_ui::ThemeId::CatppuccinMocha, 0),
+        ("display-theme-next", rsk_ui::ThemeId::SolarizedDark, 1),
+    ] {
+        save(name, &|p| {
+            let mut target = rsk_ui::theme::Direct::new(p, id.palette());
+            let _ = rsk_ui::render(&mut target, &menu(SettingsPage::Theme(page)));
+        });
+    }
 
     // The ceremony the whole guide is about: a trusted title the device owns, and
     // the relying party verbatim underneath it.

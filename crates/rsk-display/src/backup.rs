@@ -149,7 +149,8 @@ where
         let _ = rsk_ui::render_reveal_warning(&mut self.frame(), rsk_ui::RevealKind::Phrase);
         self.shown = None;
         self.touch.wait_release(Instant::now(), idle_limit);
-        if !self.hold_to_confirm("Hold to reveal", rsk_ui::theme::DANGER_FILL) {
+        let fill = self.theme.palette().danger_fill;
+        if !self.hold_to_confirm("Hold to reveal", fill) {
             return;
         }
         // Read + derive. The seed lives only long enough to compute the indices, then is wiped.
@@ -265,7 +266,8 @@ where
         let _ = rsk_ui::render_reveal_warning(&mut self.frame(), rsk_ui::RevealKind::Shares);
         self.shown = None;
         self.touch.wait_release(Instant::now(), idle_limit);
-        if !self.hold_to_confirm("Hold to reveal", rsk_ui::theme::DANGER_FILL) {
+        let fill = self.theme.palette().danger_fill;
+        if !self.hold_to_confirm("Hold to reveal", fill) {
             return;
         }
 
@@ -390,7 +392,8 @@ where
         let _ = rsk_ui::render_seal_confirm(&mut self.frame());
         self.shown = None;
         self.touch.wait_release(Instant::now(), idle_limit);
-        if self.hold_to_confirm("Hold to seal", rsk_ui::theme::DANGER_FILL) {
+        let fill = self.theme.palette().danger_fill;
+        if self.hold_to_confirm("Hold to seal", fill) {
             let _ = rsk_fido::passkeys::mark_backup_sealed(&mut self.cells.fs.borrow_mut());
             self.journal_local(rsk_fido::journal::EV_BACKUP_FINALIZE);
         }

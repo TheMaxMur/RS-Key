@@ -167,6 +167,7 @@ impl OriginDimensions for Panel {
     }
 }
 
+impl rsk_ui::theme::Themed for Panel {}
 impl DrawTarget for Panel {
     type Color = Rgb565;
     type Error = core::convert::Infallible;
@@ -1082,6 +1083,7 @@ fn boot_restores_the_saved_display_settings() {
         sleep_secs: 15,
         pin_declined: false,
         scramble_pin: false,
+        theme: Default::default(),
     };
     env.fs
         .borrow_mut()

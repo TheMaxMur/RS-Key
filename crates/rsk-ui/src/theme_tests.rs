@@ -19,3 +19,21 @@ fn palette_quantization_keeps_the_native_panel_high_bits() {
         assert_eq!(convert(red, green, blue), expected);
     }
 }
+
+#[test]
+fn persisted_theme_ids_are_independent_of_picker_order() {
+    for (byte, id) in [
+        (0, ThemeId::Original),
+        (1, ThemeId::CatppuccinMocha),
+        (2, ThemeId::Nord),
+        (3, ThemeId::GruvboxDark),
+        (4, ThemeId::TokyoNightDark),
+        (5, ThemeId::RosePine),
+        (6, ThemeId::SolarizedDark),
+        (7, ThemeId::TomorrowNight),
+    ] {
+        assert_eq!(id as u8, byte);
+        assert_eq!(ThemeId::from_byte(byte), id);
+        assert!(ThemeId::ALL.contains(&id));
+    }
+}

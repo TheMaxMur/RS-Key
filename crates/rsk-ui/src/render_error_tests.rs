@@ -17,6 +17,7 @@ impl OriginDimensions for Panel {
     }
 }
 
+impl crate::theme::Themed for Panel {}
 impl DrawTarget for Panel {
     type Color = Rgb565;
     type Error = usize;
@@ -112,6 +113,8 @@ fn home_and_settings_updates_propagate_every_panel_error() {
     for page in [
         SettingsPage::Root,
         SettingsPage::Display,
+        SettingsPage::Theme(0),
+        SettingsPage::Theme(1),
         SettingsPage::Security,
         SettingsPage::Brightness,
         SettingsPage::Timeout,

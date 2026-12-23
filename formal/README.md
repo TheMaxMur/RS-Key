@@ -548,7 +548,7 @@ The wrapper and both tests are gone since bcdDevice 0x0A01, with the Management
 reset they served: a YubiKey 5.8.0 has no reset on that applet, and the rescue and
 vendor `1E`/`1F`, sent while Management was selected, reached it. The trusted
 display's reset is the one caller of `Fs::factory_wipe` left
-(`crates/rsk-display/src/pin.rs:769-779`), and it carries the same `.is_ok()`.
+(`crates/rsk-display/src/pin.rs:774-784`), and it carries the same `.is_ok()`.
 
 What stays open is the layer below. `Fs::factory_wipe` is still not a producer in
 the store transition map: `RSKeyStore!Next` offers `Put`, `MetaAdd`,
@@ -1938,11 +1938,11 @@ what the registry refuses:
   edges*, so a finger already down when the card paints would read as a tap on
   it; the release edge is the whole defence, and it is two layers — the ambient
   chokepoint (`crates/rsk-display/src/power.rs:53-63`) and the ceremony's own
-  release wait (`crates/rsk-display/src/presence.rs:192`);
+  release wait (`crates/rsk-display/src/presence.rs:193`);
 - `OnlyAllowConfirms` — Deny, the power button, timeout and CTAPHID cancel all
   end as Cancelled (`crates/rsk-display/src/presence.rs:111-118`); the
   Allow/Deny rectangles are disjoint and a stray touch above the band is no
-  button at all (`crates/rsk-ui/src/lib.rs:252-260`).
+  button at all (`crates/rsk-ui/src/lib.rs:253-261`).
 
 All three are ghosts, and the module says why plainly: a completed ceremony
 leaves nothing on the glass, so no reachable *state* distinguishes a phished

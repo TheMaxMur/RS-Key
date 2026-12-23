@@ -2,6 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 use super::*;
+use embedded_graphics::draw_target::DrawTarget;
 use embedded_graphics::{
     Pixel,
     geometry::{OriginDimensions, Size},
@@ -30,6 +31,7 @@ impl OriginDimensions for Panel {
     }
 }
 
+impl crate::theme::Themed for Panel {}
 impl DrawTarget for Panel {
     type Color = Rgb565;
     type Error = &'static str;

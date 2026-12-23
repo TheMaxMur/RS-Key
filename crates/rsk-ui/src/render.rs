@@ -10,9 +10,11 @@
 //! fit the heap): [`render`] paints the whole frame and the caller repaints on a
 //! state change.
 
+#[cfg(test)]
+use embedded_graphics::draw_target::DrawTarget;
 use embedded_graphics::{
     Drawable,
-    draw_target::{DrawTarget, DrawTargetExt},
+    draw_target::DrawTargetExt,
     geometry::{Point as EgPoint, Size},
     pixelcolor::Rgb565,
     primitives::{Line, Primitive, PrimitiveStyle, Rectangle},
@@ -87,26 +89,14 @@ pub const PAGED_BODY_RECT: Rect = Rect::new(0, CONTENT_TOP, PANEL_W, NAV_TOP - C
 /// The page body below fixed title chrome on a pushed screen without bottom navigation.
 pub const PUSHED_BODY_RECT: Rect = Rect::new(0, CONTENT_TOP, PANEL_W, PANEL_H - CONTENT_TOP);
 
-// Local semantic aliases, all sourced from `theme` so the whole renderer speaks one
-// palette (these equal their tokens — re-sourcing is hygiene, not a visual change).
-const BG: Rgb565 = theme::PANEL_BG;
-const FG: Rgb565 = theme::TEXT;
-const MUTED: Rgb565 = theme::MUTED;
-/// Affirmative fill — the PIN pad's OK key and the brightness level bar. Calm
-/// sea-green, not vivid, so it reads as confirmation rather than alarm. The decline
-/// pair (Deny / Cancel) is a low-emphasis outline in [`theme::DENY`] instead, so
-/// there is no filled-red counterpart const here.
-const ALLOW_FILL: Rgb565 = theme::APPROVE;
+#[cfg(test)]
+use theme::{APPROVE as ALLOW_FILL, KEY_BG as KEY_FILL, MUTED, PANEL_BG as BG, TEXT as FG};
+
 /// Corner radius for the floating buttons — the design's 11px, matching [`CARD_RADIUS`].
 const BTN_RADIUS: u32 = 11;
 /// Corner radius for the pad / stepper key surfaces — the design's 9px, tighter than the
 /// 11px buttons (handoff: "PIN keypad: … corner radius 9").
 const KEY_RADIUS: u32 = 9;
-/// Fill for the numeric PIN keys and the settings −/+ steppers — a dark neutral card
-/// ([`theme::KEY_BG`]) edged with [`theme::KEY_BORDER`]. The affirmative OK is a solid
-/// Allow-green key and Del a backspace glyph, so the special keys still stand out.
-const KEY_FILL: Rgb565 = theme::KEY_BG;
-
 /// Center the screen horizontally on a half-pixel-free integer midline.
 const MIDX: i32 = PANEL_W as i32 / 2;
 
@@ -114,9 +104,10 @@ const MIDX: i32 = PANEL_W as i32 / 2;
 /// need not track dirty regions — it repaints when the model changes.
 pub fn render<D>(target: &mut D, screen: &Screen) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    target.clear(BG)?;
+    let pal = target.palette();
+    target.clear(pal.bg)?;
     match screen {
         Screen::Splash => splash(target),
         Screen::Locked => locked(target),
@@ -130,22 +121,20 @@ where
 
 /// Restore a component region to the page background before it is recomposed.
 /// The bounds belong to the typed component renderer that calls this function.
-fn clear_region<D: DrawTarget<Color = Rgb565>>(t: &mut D, rect: Rect) -> Result<(), D::Error> {
+fn clear_region<D: theme::Themed>(t: &mut D, rect: Rect) -> Result<(), D::Error> {
+    let pal = t.palette();
     Rectangle::new(
         EgPoint::new(rect.x as i32, rect.y as i32),
         Size::new(rect.w as u32, rect.h as u32),
     )
-    .into_styled(PrimitiveStyle::with_fill(BG))
+    .into_styled(PrimitiveStyle::with_fill(pal.bg))
     .draw(t)
 }
 
 /// A right-aligned `"<n> <unit>"` footer just above the nav bar (the list / detail
 /// total), in the muted colour.
-fn footer_count<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    n: u16,
-    unit: &str,
-) -> Result<(), D::Error> {
+fn footer_count<D: theme::Themed>(t: &mut D, n: u16, unit: &str) -> Result<(), D::Error> {
+    let pal = t.palette();
     let mut buf = [0u8; 16];
     let s = fmt_count(n, unit, &mut buf);
     text_right(
@@ -153,13 +142,13 @@ fn footer_count<D: DrawTarget<Color = Rgb565>>(
         s,
         EgPoint::new(PANEL_W as i32 - 12, NAV_TOP as i32 - 10),
         Role::Mono,
-        MUTED,
+        pal.muted,
     )
 }
 
 /// The bottom of a scrollable list: the [pager](render_pager) when it spans more than
 /// one page, else the item-count footer. Keeps the three list screens consistent.
-fn list_tail<D: DrawTarget<Color = Rgb565>>(
+fn list_tail<D: theme::Themed>(
     t: &mut D,
     page: u16,
     total: u16,
@@ -178,21 +167,14 @@ fn list_tail<D: DrawTarget<Color = Rgb565>>(
 /// "page / pages" indicator, and a `›` next arrow (dimmed on the last page). The arrows
 /// land in [`PAGER_PREV_RECT`] / [`PAGER_NEXT_RECT`] — exactly where [`crate::hit_pager`]
 /// maps a tap — so a painted arrow and its hit target can never disagree.
-fn render_pager<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    page: u16,
-    pages: u16,
-) -> Result<(), D::Error> {
+fn render_pager<D: theme::Themed>(t: &mut D, page: u16, pages: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
     let cy = PAGER_PREV_RECT.y as i32 + PAGER_PREV_RECT.h as i32 / 2;
-    let prev_col = if page > 0 {
-        theme::ACCENT
-    } else {
-        theme::CAPTION
-    };
+    let prev_col = if page > 0 { pal.accent } else { pal.caption };
     let next_col = if page + 1 < pages {
-        theme::ACCENT
+        pal.accent
     } else {
-        theme::CAPTION
+        pal.caption
     };
     glyph::draw(
         t,
@@ -203,7 +185,7 @@ fn render_pager<D: DrawTarget<Color = Rgb565>>(
         ),
         16,
         prev_col,
-        BG,
+        pal.bg,
     )?;
     glyph::draw(
         t,
@@ -214,7 +196,7 @@ fn render_pager<D: DrawTarget<Color = Rgb565>>(
         ),
         16,
         next_col,
-        BG,
+        pal.bg,
     )?;
     let mut buf = [0u8; 13];
     text(
@@ -222,7 +204,7 @@ fn render_pager<D: DrawTarget<Color = Rgb565>>(
         fmt_pages(page + 1, pages, &mut buf),
         EgPoint::new(MIDX, cy),
         Role::Mono,
-        MUTED,
+        pal.muted,
     )
 }
 
@@ -251,22 +233,23 @@ fn fmt_pages(p: u16, n: u16, buf: &mut [u8; 13]) -> &str {
 }
 
 /// An outlined (not filled) rounded button — the low-emphasis action (Deny).
-fn outline_button<D: DrawTarget<Color = Rgb565>>(
+fn outline_button<D: theme::Themed>(
     t: &mut D,
     r: Rect,
     label: &str,
     color: Rgb565,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     // The design's outline button is a 1px border over a faint tint of its own colour, not a
     // bare stroke: danger (Deny / Cancel) on [`theme::DANGER_BG`] edged [`theme::DANGER_BORDER`],
     // any other accent on the blue [`theme::TINT_BLUE`] edged [`theme::BORDER_FIELD`]. The label
     // keeps the full-strength `color`.
-    let (bg, border) = if color == theme::DANGER {
-        (theme::DANGER_BG, theme::DANGER_BORDER)
+    let (bg, border) = if color == pal.danger {
+        (pal.danger_bg, pal.danger_border)
     } else {
-        (theme::TINT_BLUE, theme::BORDER_FIELD)
+        (pal.tint_blue, pal.border_field)
     };
-    crate::aa::rounded_rect(t, r, BTN_RADIUS, Some(bg), Some((border, 1)), BG)?;
+    crate::aa::rounded_rect(t, r, BTN_RADIUS, Some(bg), Some((border, 1)), pal.bg)?;
     text_on(t, label, center(r), Role::Strong, color, bg)
 }
 
@@ -274,37 +257,45 @@ fn outline_button<D: DrawTarget<Color = Rgb565>>(
 /// caption share the one [`Rect`] the hit-test uses, so paint and hit-test can
 /// never disagree. The rounded card never extends past `r`, so it stays within the
 /// exact region [`crate::hit_confirm`] approves.
-fn button<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    r: Rect,
-    label: &str,
-    fill: Rgb565,
-) -> Result<(), D::Error> {
-    crate::aa::rounded_rect(t, r, BTN_RADIUS, Some(fill), None, BG)?;
-    text_on(t, label, center(r), Role::Strong, FG, fill)
+fn button<D: theme::Themed>(t: &mut D, r: Rect, label: &str, fill: Rgb565) -> Result<(), D::Error> {
+    let pal = t.palette();
+    crate::aa::rounded_rect(t, r, BTN_RADIUS, Some(fill), None, pal.bg)?;
+    text_on(
+        t,
+        label,
+        center(r),
+        Role::Strong,
+        if fill == pal.accent_fill {
+            pal.on_fill
+        } else {
+            pal.text
+        },
+        fill,
+    )
 }
 
 /// Paint a rounded key surface at `r`: a `fill`, plus (when `bordered`) a subtle
 /// [`theme::KEY_BORDER`] edge so a dark key still reads as pressable. The caller
 /// centres the digit or glyph on top. Shared by the PIN pad and the settings ±.
-fn key_surface<D: DrawTarget<Color = Rgb565>>(
+fn key_surface<D: theme::Themed>(
     t: &mut D,
     r: Rect,
     fill: Rgb565,
     bordered: bool,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     crate::aa::rounded_rect(
         t,
         r,
         KEY_RADIUS,
         Some(fill),
-        bordered.then_some((theme::KEY_BORDER, 1)),
-        BG,
+        bordered.then_some((pal.border_key, 1)),
+        pal.bg,
     )
 }
 
 /// Draw glyph `g` of side `size` centred in `r`.
-fn glyph_centered<D: DrawTarget<Color = Rgb565>>(
+fn glyph_centered<D: theme::Themed>(
     t: &mut D,
     g: Glyph,
     r: Rect,
@@ -328,27 +319,25 @@ fn glyph_centered<D: DrawTarget<Color = Rgb565>>(
 /// bar, the chrome-less modals, the PIN pad — so they all read as real buttons rather
 /// than a lone glyph. The outline tints with the action `color` (accent for a plain
 /// back, the decline colour for a cancel).
-fn back_button<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    rect: Rect,
-    color: Rgb565,
-) -> Result<(), D::Error> {
-    crate::aa::rounded_rect(t, rect, 9, None, Some((color, 1)), BG)?;
-    glyph_centered(t, Glyph::Back, rect, 18, color, BG)
+fn back_button<D: theme::Themed>(t: &mut D, rect: Rect, color: Rgb565) -> Result<(), D::Error> {
+    let pal = t.palette();
+    crate::aa::rounded_rect(t, rect, 9, None, Some((color, 1)), pal.bg)?;
+    glyph_centered(t, Glyph::Back, rect, 18, color, pal.bg)
 }
 
 /// Draw `s` centered on `at` (horizontal center, vertical middle).
-fn text<D: DrawTarget<Color = Rgb565>>(
+fn text<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
     role: Role,
     color: Rgb565,
 ) -> Result<(), D::Error> {
-    font::centered(t, s, at, role, color, BG)
+    let pal = t.palette();
+    font::centered(t, s, at, role, color, pal.bg)
 }
 
-fn text_on<D: DrawTarget<Color = Rgb565>>(
+fn text_on<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
@@ -373,17 +362,18 @@ fn eg_rect(r: Rect) -> Rectangle {
 // --- Design-system widgets (the re-skin layout) ----------------------------
 
 /// Left-aligned, vertically-centred text (list-row labels, header titles).
-fn text_left<D: DrawTarget<Color = Rgb565>>(
+fn text_left<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
     role: Role,
     color: Rgb565,
 ) -> Result<(), D::Error> {
-    font::left(t, s, at, role, color, BG)
+    let pal = t.palette();
+    font::left(t, s, at, role, color, pal.bg)
 }
 
-fn text_left_on<D: DrawTarget<Color = Rgb565>>(
+fn text_left_on<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
@@ -395,17 +385,18 @@ fn text_left_on<D: DrawTarget<Color = Rgb565>>(
 }
 
 /// Right-aligned, vertically-centred text (trailing row status / values).
-fn text_right<D: DrawTarget<Color = Rgb565>>(
+fn text_right<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
     role: Role,
     color: Rgb565,
 ) -> Result<(), D::Error> {
-    font::right(t, s, at, role, color, BG)
+    let pal = t.palette();
+    font::right(t, s, at, role, color, pal.bg)
 }
 
-fn text_left_clipped_on<D: DrawTarget<Color = Rgb565>>(
+fn text_left_clipped_on<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
@@ -427,7 +418,7 @@ fn text_left_clipped_on<D: DrawTarget<Color = Rgb565>>(
 /// `force_mark` appends the marker even when `s` fits: a [`crate::Label`] already cut at
 /// `LABEL_MAX` (its `truncated` flag) is a prefix of a longer original, so on a trust screen
 /// it must still read as truncated even if the clamped prefix happens to fit the box.
-fn text_left_ellipsized<D: DrawTarget<Color = Rgb565>>(
+fn text_left_ellipsized<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
@@ -436,11 +427,12 @@ fn text_left_ellipsized<D: DrawTarget<Color = Rgb565>>(
     clip: Rect,
     force_mark: bool,
 ) -> Result<(), D::Error> {
-    text_left_ellipsized_on(t, s, at, role, color, BG, clip, force_mark)
+    let pal = t.palette();
+    text_left_ellipsized_on(t, s, at, role, color, pal.bg, clip, force_mark)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn text_left_ellipsized_on<D: DrawTarget<Color = Rgb565>>(
+fn text_left_ellipsized_on<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
@@ -481,7 +473,7 @@ fn text_left_ellipsized_on<D: DrawTarget<Color = Rgb565>>(
 /// security-relevant part is the rightmost registrable domain — head-truncation
 /// would let a look-alike (`accounts.google.com.attacker.com`) hide the real domain
 /// behind the ellipsis. `s` is ASCII (a [`crate::Label`]), so a byte is a char.
-fn text_right_ellipsized<D: DrawTarget<Color = Rgb565>>(
+fn text_right_ellipsized<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
@@ -490,11 +482,12 @@ fn text_right_ellipsized<D: DrawTarget<Color = Rgb565>>(
     clip: Rect,
     force_mark: bool,
 ) -> Result<(), D::Error> {
-    text_right_ellipsized_on(t, s, at, role, color, BG, clip, force_mark)
+    let pal = t.palette();
+    text_right_ellipsized_on(t, s, at, role, color, pal.bg, clip, force_mark)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn text_right_ellipsized_on<D: DrawTarget<Color = Rgb565>>(
+fn text_right_ellipsized_on<D: theme::Themed>(
     t: &mut D,
     s: &str,
     at: EgPoint,
@@ -538,14 +531,15 @@ fn text_right_ellipsized_on<D: DrawTarget<Color = Rgb565>>(
 /// wordmark at the left and the USB power indicator at the right. Faint, so it frames
 /// the screen without competing with content. This is a bus-powered device, so the power
 /// indicator is always the USB plug + "USB" label — never a battery.
-pub fn status_bar<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Error> {
+pub fn status_bar<D: theme::Themed>(t: &mut D) -> Result<(), D::Error> {
+    let pal = t.palette();
     let cy = STATUS_BAR_H as i32 / 2 + 1;
     text_left(
         t,
         "RS-Key",
         EgPoint::new(13, cy),
         Role::MonoSmall,
-        theme::FAINT,
+        pal.faint,
     )?;
     // USB indicator: the "USB" label flush to the right edge, the plug glyph just left
     // of it (measured so they sit together regardless of the label's width).
@@ -555,7 +549,7 @@ pub fn status_bar<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Err
         "USB",
         EgPoint::new(label_right, cy),
         Role::MonoSmall,
-        theme::FAINT,
+        pal.faint,
     )?;
     let label_w = font::width("USB", Role::MonoSmall).unwrap_or(20) as i32;
     glyph::draw(
@@ -563,8 +557,8 @@ pub fn status_bar<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Err
         Glyph::Usb,
         Point::new((label_right - label_w - 16).max(0) as u16, (cy - 7) as u16),
         14,
-        theme::GREY,
-        BG,
+        pal.grey,
+        pal.bg,
     )
 }
 
@@ -574,7 +568,7 @@ pub fn status_bar<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Err
 /// title is **clipped** to the strip left of the right-edge affordance zone
 /// ([`TITLE_EDIT_RECT`]): a long, user-controllable title (e.g. a device-local nickname)
 /// is cut at the boundary rather than overrunning off-panel or under the edit pencil.
-pub fn title_bar<D: DrawTarget<Color = Rgb565>>(
+pub fn title_bar<D: theme::Themed>(
     t: &mut D,
     title: &str,
     color: Rgb565,
@@ -596,7 +590,7 @@ pub fn title_bar<D: DrawTarget<Color = Rgb565>>(
 /// head-ellipsizes (`...registrable.domain`) so the security-relevant suffix stays on
 /// screen, instead of the tail-cut a padded look-alike could hide the real domain behind.
 /// Same right-edge as [`title_bar`] (reserves the [`render_service`] edit pencil).
-pub fn title_bar_domain<D: DrawTarget<Color = Rgb565>>(
+pub fn title_bar_domain<D: theme::Themed>(
     t: &mut D,
     title: &Label,
     color: Rgb565,
@@ -618,7 +612,7 @@ pub fn title_bar_domain<D: DrawTarget<Color = Rgb565>>(
 /// A [`title_bar`] for screens that draw **no** right-edge affordance (the applet
 /// overview / detail screens): the title clips to the full content margin instead of
 /// reserving the edit-pencil zone, so a longer title isn't cut mid-word.
-fn title_bar_wide<D: DrawTarget<Color = Rgb565>>(
+fn title_bar_wide<D: theme::Themed>(
     t: &mut D,
     title: &str,
     color: Rgb565,
@@ -631,7 +625,7 @@ fn title_bar_wide<D: DrawTarget<Color = Rgb565>>(
 /// value already clipped to `LABEL_MAX` carries its marker here too — same reason
 /// the passkey screens pass `Label::truncated`: this is where the owner audits what
 /// is stored, and a padded look-alike must not read as whole.
-fn title_bar_wide_label<D: DrawTarget<Color = Rgb565>>(
+fn title_bar_wide_label<D: theme::Themed>(
     t: &mut D,
     title: &Label,
     color: Rgb565,
@@ -652,7 +646,7 @@ fn title_bar_wide_label<D: DrawTarget<Color = Rgb565>>(
 /// `right` (a single px past which nothing paints), so paint and the back hit-test agree.
 /// `domain` keeps the suffix (head-ellipsis) for an attacker-chosen relying-party id; the
 /// default keeps the head (tail-ellipsis) for a static / user-chosen title.
-fn title_bar_to<D: DrawTarget<Color = Rgb565>>(
+fn title_bar_to<D: theme::Themed>(
     t: &mut D,
     title: &str,
     color: Rgb565,
@@ -684,16 +678,17 @@ fn title_bar_to<D: DrawTarget<Color = Rgb565>>(
 
 /// The top header strip: a title (accent or muted) at the left, an optional status
 /// glyph at the right.
-pub fn render_header<D: DrawTarget<Color = Rgb565>>(
+pub fn render_header<D: theme::Themed>(
     t: &mut D,
     title: &str,
     accent: bool,
     right: Option<Glyph>,
 ) -> Result<(), D::Error> {
-    let color = if accent { theme::ACCENT } else { theme::MUTED };
+    let pal = t.palette();
+    let color = if accent { pal.accent } else { pal.muted };
     text_left(t, title, EgPoint::new(12, 15), Role::Heading, color)?;
     if let Some(g) = right {
-        glyph::draw(t, g, Point::new(PANEL_W - 26, 6), 18, theme::MUTED, BG)?;
+        glyph::draw(t, g, Point::new(PANEL_W - 26, 6), 18, pal.muted, pal.bg)?;
     }
     Ok(())
 }
@@ -705,20 +700,21 @@ const CARD_RADIUS: u32 = 11;
 /// A list-row / settings card: the surface `fill` plus the design's 1px hairline `border`,
 /// at the shared [`CARD_RADIUS`]. The single place row chrome lives, so every list speaks
 /// the same visual language and a tweak lands everywhere at once.
-fn card<D: DrawTarget<Color = Rgb565>>(
+fn card<D: theme::Themed>(
     t: &mut D,
     rect: Rect,
     fill: Rgb565,
     border: Rgb565,
 ) -> Result<(), D::Error> {
-    crate::aa::rounded_rect(t, rect, CARD_RADIUS, Some(fill), Some((border, 1)), BG)
+    let pal = t.palette();
+    crate::aa::rounded_rect(t, rect, CARD_RADIUS, Some(fill), Some((border, 1)), pal.bg)
 }
 
 /// The content of one list row — a leading glyph (on a service `chip` when set), the label,
 /// an optional trailing coloured status/value, and an optional drill-in chevron — *without*
 /// the card behind it. [`group_card`] backs a whole grouped list, then each row's content
 /// is drawn with this.
-fn row_body<D: DrawTarget<Color = Rgb565>>(
+fn row_body<D: theme::Themed>(
     t: &mut D,
     rect: Rect,
     icon: Glyph,
@@ -727,15 +723,16 @@ fn row_body<D: DrawTarget<Color = Rgb565>>(
     chevron: bool,
     chip: bool,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let cy = rect.y as i32 + rect.h as i32 / 2;
     let gx = if chip {
         crate::aa::rounded_rect(
             t,
             Rect::new(rect.x + 3, (cy - 11) as u16, 22, 22),
             6,
-            Some(theme::CHIP),
+            Some(pal.chip),
             None,
-            theme::ROW_BG,
+            pal.surface,
         )?;
         rect.x + 7
     } else {
@@ -746,8 +743,8 @@ fn row_body<D: DrawTarget<Color = Rgb565>>(
         icon,
         Point::new(gx, (cy - 7) as u16),
         14,
-        theme::GREY,
-        if chip { theme::CHIP } else { theme::ROW_BG },
+        pal.grey,
+        if chip { pal.chip } else { pal.surface },
     )?;
     let mut right_x = rect.x as i32 + rect.w as i32 - 8;
     if chevron {
@@ -757,8 +754,8 @@ fn row_body<D: DrawTarget<Color = Rgb565>>(
             Glyph::Chevron,
             Point::new(right_x as u16, (cy - 6) as u16),
             12,
-            theme::MUTED,
-            theme::ROW_BG,
+            pal.muted,
+            pal.surface,
         )?;
     }
     let label_x = rect.x as i32 + 28;
@@ -771,7 +768,7 @@ fn row_body<D: DrawTarget<Color = Rgb565>>(
             EgPoint::new(tx, cy),
             Role::Body,
             col,
-            theme::ROW_BG,
+            pal.surface,
         )?;
         tx - font::width(txt, Role::Body).unwrap_or(0) as i32 - ROW_TRAILING_GAP
     } else {
@@ -784,16 +781,7 @@ fn row_body<D: DrawTarget<Color = Rgb565>>(
         rect.h,
     );
     let at = EgPoint::new(label_x, cy);
-    text_left_ellipsized_on(
-        t,
-        label,
-        at,
-        Role::Body,
-        theme::TEXT,
-        theme::ROW_BG,
-        clip,
-        false,
-    )
+    text_left_ellipsized_on(t, label, at, Role::Body, pal.text, pal.surface, clip, false)
 }
 
 /// Paint one grouped surface behind list rows `0..n` (each at `row_rect(y0, i)`), with a
@@ -801,7 +789,7 @@ fn row_body<D: DrawTarget<Color = Rgb565>>(
 /// [`row_body`], so the list reads as the design's single grouped card rather than a stack
 /// of separate pills — while `row_rect` stays the tap target, so paint and
 /// [`crate::hit_list`] still share geometry.
-fn group_card<D: DrawTarget<Color = Rgb565>>(t: &mut D, y0: u16, n: u16) -> Result<(), D::Error> {
+fn group_card<D: theme::Themed>(t: &mut D, y0: u16, n: u16) -> Result<(), D::Error> {
     if n == 0 {
         return Ok(());
     }
@@ -821,22 +809,19 @@ fn group_card<D: DrawTarget<Color = Rgb565>>(t: &mut D, y0: u16, n: u16) -> Resu
 
 /// The surface behind a grouped list (or any multi-row group with custom rects): one
 /// rounded card, fill + hairline border, at the shared [`CARD_RADIUS`].
-fn group_panel<D: DrawTarget<Color = Rgb565>>(t: &mut D, span: Rect) -> Result<(), D::Error> {
-    card(t, span, theme::ROW_BG, theme::BORDER_CARD)
+fn group_panel<D: theme::Themed>(t: &mut D, span: Rect) -> Result<(), D::Error> {
+    let pal = t.palette();
+    card(t, span, pal.surface, pal.border_card)
 }
 
 /// A hairline divider inside a grouped card, inset from the rounded edges.
-fn group_divider<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    x: u16,
-    w: u16,
-    y: i32,
-) -> Result<(), D::Error> {
+fn group_divider<D: theme::Themed>(t: &mut D, x: u16, w: u16, y: i32) -> Result<(), D::Error> {
+    let pal = t.palette();
     Line::new(
         EgPoint::new(x as i32 + 12, y),
         EgPoint::new((x + w) as i32 - 12, y),
     )
-    .into_styled(PrimitiveStyle::with_stroke(theme::DIVIDER, 1))
+    .into_styled(PrimitiveStyle::with_stroke(pal.divider, 1))
     .draw(t)
 }
 
@@ -856,28 +841,26 @@ const ROW_TRAILING_GAP: i32 = 8;
 
 /// The bottom nav bar: a surface + hairline, the `active` tab in accent and the rest
 /// dimmed. Glyphs sit in the exact [`nav_tab_rect`] cells [`crate::hit_nav`] maps.
-pub fn render_nav<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    active: NavTab,
-) -> Result<(), D::Error> {
+pub fn render_nav<D: theme::Themed>(t: &mut D, active: NavTab) -> Result<(), D::Error> {
+    let pal = t.palette();
     Rectangle::new(
         EgPoint::new(0, NAV_TOP as i32),
         Size::new(PANEL_W as u32, NAV_H as u32),
     )
-    .into_styled(PrimitiveStyle::with_fill(theme::NAV_BG))
+    .into_styled(PrimitiveStyle::with_fill(pal.key_dark))
     .draw(t)?;
     Line::new(
         EgPoint::new(0, NAV_TOP as i32),
         EgPoint::new(PANEL_W as i32 - 1, NAV_TOP as i32),
     )
-    .into_styled(PrimitiveStyle::with_stroke(theme::HAIRLINE, 1))
+    .into_styled(PrimitiveStyle::with_stroke(pal.divider, 1))
     .draw(t)?;
     for (i, &tab) in NAV_TABS.iter().enumerate() {
         let r = nav_tab_rect(i as u16);
         let color = if tab == active {
-            theme::ACCENT
+            pal.accent
         } else {
-            theme::NAV_INACTIVE
+            pal.caption
         };
         let g = match tab {
             NavTab::Home => Glyph::Home,
@@ -894,7 +877,7 @@ pub fn render_nav<D: DrawTarget<Color = Rgb565>>(
             Point::new(cx - 8, NAV_TOP + 4),
             16,
             color,
-            theme::NAV_BG,
+            pal.key_dark,
         )?;
         text_on(
             t,
@@ -902,7 +885,7 @@ pub fn render_nav<D: DrawTarget<Color = Rgb565>>(
             EgPoint::new(cx as i32, NAV_TOP as i32 + 28),
             Role::MonoSmall,
             color,
-            theme::NAV_BG,
+            pal.key_dark,
         )?;
     }
     Ok(())
@@ -912,17 +895,17 @@ pub fn render_nav<D: DrawTarget<Color = Rgb565>>(
 /// `rgba(255,255,255,.26)` overlay resolves to over the solid base: [`theme::HOLD_ON_RED`]
 /// over a red ([`theme::DANGER_FILL`]) base, else [`theme::HOLD_ON_BLUE`] over the blue
 /// primary. Keyed off the base colour so each caller passes only its one fill.
-fn hold_overlay(base: Rgb565) -> Rgb565 {
-    if base == theme::DANGER_FILL {
-        theme::HOLD_ON_RED
+fn hold_overlay(pal: &theme::Palette, base: Rgb565) -> Rgb565 {
+    if base == pal.danger_fill {
+        pal.hold_on_red
     } else {
-        theme::HOLD_ON_BLUE
+        pal.hold_on_blue
     }
 }
 
 /// Re-stamp the centred white label of a hold button on top of the fill, so the advancing
 /// progress edge never eats it. Small caption so longer labels ("Hold to approve") fit.
-fn hold_label<D: DrawTarget<Color = Rgb565>>(
+fn hold_label<D: theme::Themed>(
     t: &mut D,
     rect: Rect,
     label: &str,
@@ -930,12 +913,13 @@ fn hold_label<D: DrawTarget<Color = Rgb565>>(
     right_bg: Rgb565,
     split_x: i32,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     font::centered_split(
         t,
         label,
         center(rect),
         Role::Body,
-        FG,
+        pal.on_fill,
         left_bg,
         right_bg,
         split_x,
@@ -947,13 +931,14 @@ fn hold_label<D: DrawTarget<Color = Rgb565>>(
 /// appears and again on a hold reset; [`render_hold_fill`] then grows the lighter
 /// `hold_overlay` wash over it without re-clearing the card, so the build-up never
 /// flickers.
-pub fn render_hold_button<D: DrawTarget<Color = Rgb565>>(
+pub fn render_hold_button<D: theme::Themed>(
     t: &mut D,
     rect: Rect,
     label: &str,
     fill: Rgb565,
 ) -> Result<(), D::Error> {
-    crate::aa::rounded_rect(t, rect, BTN_RADIUS, Some(fill), None, BG)?;
+    let pal = t.palette();
+    crate::aa::rounded_rect(t, rect, BTN_RADIUS, Some(fill), None, pal.bg)?;
     hold_label(t, rect, label, fill, fill, rect.x as i32)
 }
 
@@ -966,7 +951,7 @@ pub fn render_hold_button<D: DrawTarget<Color = Rgb565>>(
 /// advancing edge is the flat clip boundary, and only the thin new strip is painted (the
 /// centred label is overdrawn ~2px at a time, not washed every frame). Pass `prev_num == 0`
 /// to start a fresh fill.
-pub fn render_hold_fill<D: DrawTarget<Color = Rgb565>>(
+pub fn render_hold_fill<D: theme::Themed>(
     t: &mut D,
     rect: Rect,
     label: &str,
@@ -975,6 +960,7 @@ pub fn render_hold_fill<D: DrawTarget<Color = Rgb565>>(
     den: u16,
     fill: Rgb565,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     if den > 0 {
         let frac = |n: u16| (rect.w as u32 * n.min(den) as u32 / den as u32).min(rect.w as u32);
         let (w, pw) = (frac(num), frac(prev_num));
@@ -988,15 +974,15 @@ pub fn render_hold_fill<D: DrawTarget<Color = Rgb565>>(
                 &mut clipped,
                 rect,
                 BTN_RADIUS,
-                Some(hold_overlay(fill)),
+                Some(hold_overlay(pal, fill)),
                 None,
-                BG,
+                pal.bg,
             )?;
             hold_label(
-                &mut clipped,
+                &mut theme::Direct::new(&mut clipped, pal),
                 rect,
                 label,
-                hold_overlay(fill),
+                hold_overlay(pal, fill),
                 fill,
                 rect.x as i32 + w as i32,
             )?;

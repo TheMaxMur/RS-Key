@@ -24,6 +24,7 @@ impl OriginDimensions for NoTransfers {
     }
 }
 
+impl crate::theme::Themed for NoTransfers {}
 impl DrawTarget for NoTransfers {
     type Color = Rgb565;
     type Error = ();
@@ -73,7 +74,10 @@ fn a_hold_starting_at_the_panel_edge_blends_its_label_over_the_visible_wash() {
     let mut expected = Rec::new();
     render_hold_button(&mut expected, rect, "Hold", theme::APPROVE).unwrap();
     render_hold_button(
-        &mut expected.clipped(&eg_rect(Rect::new(0, 200, 60, 60))),
+        &mut theme::Direct::new(
+            &mut expected.clipped(&eg_rect(Rect::new(0, 200, 60, 60))),
+            &theme::ORIGINAL,
+        ),
         rect,
         "Hold",
         theme::HOLD_ON_BLUE,
