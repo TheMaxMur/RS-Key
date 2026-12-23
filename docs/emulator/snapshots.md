@@ -3,65 +3,218 @@
 
 # Repeat from a saved registration
 
-Start the [local site](first-key.md). In an empty library run
-`rsk-emu create alice` and `rsk-emu start alice`. Register once, sign
-out if needed and **keep the server running**. Leave its Reset button
-alone. Stop the key and make a named snapshot.
+Register once as Alice, then sign in from two independent copies.
+Use `trial` for a test you want to discard and `spare` for a key you
+can reopen tomorrow. Both start from the same snapshot, `enrolled`.
+
+[![The server keeps Alice's public key. The saved key supplies the snapshot. Each copy signs a new challenge.](../images/emulator/state.svg)](../images/emulator/state.svg)
+
+**Keep the site running.** The snapshot captures the key's persistent
+state, including credentials, PIN retries and applet settings.
+The relying party (RP) keeps its own account record. Browser cookies,
+open USB handles and pending prompts stay outside the snapshot.
+
+Without a USB driver you can [test restore and undo](#check-restore-without-usb)
+using only the emulator and Python.
+
+## Register a saved key
+
+1. Start the [sample site](first-key.md#start-the-sample-site) with
+   `python site.py`. Open [localhost:8765](http://localhost:8765).
+   Check for **Alice · no key · signed out**.
+2. Use the stopped `alice` from [Key library](library.md) or create one
+   with `rsk-emu create alice`. To use Picoem in a fresh library, run
+   `rsk-emu create alice --backend picoem` instead.
+3. Run `rsk-emu start alice`, then `rsk-emu attach alice` to see the
+   prompts. On Linux, add [`--sudo-usbip`](install/linux.md#set-up-usbip)
+   to local starts if needed.
+4. Choose **Register** on the site, select the USB security key and
+   confirm in the emulator. Wait for **Registered**. Leave the site at
+   **Alice · registered · signed out**. Close the emulator window if
+   you need the terminal back.
+
+If you registered with a temporary key in the [first exercise](first-key.md),
+that registration belongs to that key. Stop it and choose **Reset** on
+the disposable site before registering the saved one. Resetting the site
+after taking the snapshot would erase the matching server record.
+
+## In the desktop
+
+Stop `alice` under **Actions**. Open **Library → Devices**, select
+`alice` and enter `enrolled` in **Name**. Choose **Save snapshot**.
+
+[![The stopped alice key with enrolled entered beside Save snapshot](../images/emulator/save-snapshot.png)](../images/emulator/save-snapshot.png)
+
+Choose **Related snapshots** and select `enrolled`. **Copied from**
+matches the device ID on the previous screen. Enter a short reminder
+in **Note** and choose **Save note**. Use one line of up to 512 bytes.
+Keep PINs and account details out of the note.
+
+[![The enrolled snapshot selected under Snapshots of alice with spare entered for a saved copy](../images/emulator/related.png)](../images/emulator/related.png)
+
+| Button | What to enter in Name | Where the next changes go |
+| --- | --- | --- |
+| **Start temporary copy** | Leave empty | A disposable session. Check its actual name in the sidebar |
+| **Create copy** | A new name such as `spare` | A new saved key, initially stopped |
+| **Create and start** | A new name | A new saved key that starts immediately. If attachment fails, find the saved copy under **Devices** |
+| **Restore to named device** | An existing stopped key | [Replace its state after saving a backup](#restore-deliberately) |
+
+Connect one copy per host at a time. Copies can have the same USB
+identity and credentials. If you need parallel tests, isolate the USB
+consumers and the test accounts.
+
+## Repeat in a terminal
+
+These commands start just after registration. Skip creation if you already
+saved `enrolled` in the desktop. Use the same library in each terminal.
 
 ```sh
 rsk-emu stop alice
 rsk-emu snapshot create alice enrolled
+rsk-emu snapshot describe enrolled "Alice registered on localhost"
 rsk-emu snapshot show enrolled
-rsk-emu start --snapshot enrolled --name trial
 ```
 
-[![Branch a saved device into a snapshot and two independent test keys](../images/emulator/state.svg)](../images/emulator/state.svg)
+Check `source_id` against the `id` of `alice` in `rsk-emu list`.
+The snapshot has its own ID and a `hashes` map for its files.
+The backend and board follow the snapshot. A different profile or
+build requires a new key.
 
-[![Snapshots of alice lists enrolled while a disposable key called trial is exporting](../images/emulator/related.png)](../images/emulator/related.png)
+### Discard the first sign-in
 
-In **Library → Devices**, select **alice → Related snapshots**. The
-filter shows only snapshots of Alice. Use **Show all** to clear it.
-Select **enrolled** and use **Save note** to label a known baseline.
-Here the temporary key is waiting for an external importer. For a local
-browser use the command above and check for **Connected**.
+```sh
+rsk-emu start --snapshot enrolled --name trial
+rsk-emu status trial
+```
 
-Sign in as Alice and check **Signature verified**. Sign out and run
-`rsk-emu stop trial`. Start another trial from `enrolled` to repeat.
-Only the copy changes. For a permanent branch use
-`rsk-emu create spare --snapshot enrolled`. Connect only one copy per host.
-Copies can share both the USB identity and credentials.
+Wait for `ready`. On the site choose **Sign in**. Approve on `trial`
+in the desktop, or run `rsk-emu touch trial` when prompted. Check
+**Signature verified** on the site, then choose **Sign out**.
 
-## In the desktop
+```sh
+rsk-emu stop trial
+rsk-emu snapshot show enrolled
+```
 
-In **Library → Devices** select the stopped key, enter `enrolled` and
-click **Save snapshot**. **Related snapshots** filters the list.
-In **Snapshots** use **Start temporary copy** or name a permanent copy
-and choose **Create copy**. A live snapshot can briefly disconnect
-USB and restart the worker. Finish prompts and release external
-consumers first.
+The copy is gone. The snapshot's hashes are unchanged. Repeat the same
+start command for a fresh attempt, even if a test changed the copy's PIN.
+
+### Keep the second copy
+
+```sh
+rsk-emu create spare --snapshot enrolled
+rsk-emu start spare
+```
+
+Sign in again, approve on `spare` and check the signature. Sign out and
+run `rsk-emu stop spare`. Next time, `rsk-emu start spare` picks up
+the changes made on that copy.
+
+On a test server that checks signature counters, returning to an older
+state can produce a counter the server has already seen. Restore the
+matching test account data or use a separate account per run. The sample
+site verifies the signature and keeps no counter history.
+
+### Where did my snapshot go?
+
+**Related snapshots** filters by the source ID. If you rename `alice`,
+the relationship follows its ID. If you delete it, choose **Show all**
+in **Snapshots** or run `rsk-emu snapshot list`. Reusing the name
+`alice` creates a different ID.
+
+To rename the snapshot use `rsk-emu snapshot rename enrolled baseline`.
+The copies already created keep working. Use the new snapshot name
+in subsequent commands. Delete only the snapshot you intend to remove
+with `rsk-emu snapshot delete baseline --yes`.
 
 ## Restore deliberately
 
+Use **Create copy** first if you still need both versions. To put the
+existing `spare` back at registration, stop it. In **Snapshots** select
+`enrolled`, enter `spare` in **Name** and check the target ID on the
+**Replace spare** line. Tick the confirmation box and choose
+**Restore to named device**.
+
+[![Restore targets the stopped spare device. Its ID appears directly above the confirmation box.](../images/emulator/restore-target.png)](../images/emulator/restore-target.png)
+
+The equivalent terminal command returns `device`, `backup` and
+`cleanup_pending`.
+
 ```sh
-rsk-emu snapshot describe enrolled "Alice after registration"
-rsk-emu rename alice original
-rsk-emu restore original --snapshot enrolled --yes
+rsk-emu restore spare --snapshot enrolled --yes
 rsk-emu snapshot list
 ```
 
-In the desktop select **Restore to named device** and verify the target.
-Restore replaces a stopped device's state and creates a backup of its
-previous state. Keep the backup until you confirm the result. Renaming
-or deleting the source device leaves its independent snapshot available.
-Delete the snapshot separately with `rsk-emu snapshot delete enrolled --yes`.
+The emulator checks the backend, board, features, artifact and build ID.
+It verifies the copy and saves the previous state of `spare` under
+a new `before-…` name before switching the device to the restored files.
+The device ID stays the same. If `cleanup_pending` is true, the switch
+succeeded but old files may remain. Keep the backup and check storage
+before another restore.
 
-For an unnamed directory baseline, use `rsk-emu prepare seed --profile pin.toml`
-and `rsk-emu start --restore seed`. To copy an existing managed store,
-stop it and use `rsk-emu snapshot seed --store PATH` with an unused
-destination. `restore` without arguments resets a running disposable key
-to its initial state. It cannot reset a persistent store this way.
+[![Previous state saved as before-cf6fc212fcddb37d5c5e while the list still shows only snapshots of alice](../images/emulator/restore-backup.png)](../images/emulator/restore-backup.png)
 
-The RP's database, browser state and session cookies live outside the
-snapshot. A server that tracks signature counters can reject an older
-copy. Restore its test data separately or isolate accounts per attempt.
-[Record what happens](recordings.md) without sharing the snapshot.
+**To undo**, choose **Show all**. The backup belongs to `spare`, so it
+is hidden by the **Snapshots of alice** filter in this capture. Select
+the exact name from the message or `backup.name`, verify **Copied from**
+against the ID of `spare`, then restore that snapshot to `spare`.
+Undo also makes a backup. Verify a fresh sign-in before deleting either.
+
+### Check restore without USB
+
+Save [check_restore.py](examples/check_restore.py) and
+[pin.toml](examples/pin.toml) together. With Python 3 and `rsk-emu` on
+your path, run either command.
+
+```sh
+python check_restore.py native
+python check_restore.py picoem
+```
+
+Each run creates a private temporary library. It snapshots a key with
+a test PIN, deletes that source, restores the snapshot onto a blank key
+and checks the file hashes and device ID. Then it restores the automatic
+backup and checks the original files. Expect these two lines on stdout.
+
+```text
+Restored the snapshot after deleting its source
+Restored the backup and verified the original files
+```
+
+The CLI also warns about shared identity on stderr. The script removes
+its temporary library on exit. For the SDK equivalents see
+[Create a baseline you can use twice](sdk/operations.md#create-a-baseline-you-can-use-twice).
+
+## Can I save a running key?
+
+Yes, for a saved device. The owner disconnects USB, stops the worker,
+copies the state and boots the worker again. Finish any prompt, release
+buttons and screen touches, and detach an external consumer first.
+Close old handles and read [connection status](connections.md) again.
+If saving succeeded but restart failed, check `snapshot show` before
+[recovering the worker](recovery.md#the-worker-stopped).
+
+## Work with directories
+
+Use new destination paths under a private directory. The first example
+prepares a baseline from [pin.toml](examples/pin.toml). The second
+captures the stopped [directory store](library.md#when-your-test-already-manages-a-directory)
+named `work`. Neither creates a named entry under **Snapshots**.
+
+```sh
+rsk-emu prepare seed --profile pin.toml
+rsk-emu start --restore seed --name trial --export-only
+rsk-emu restore trial
+rsk-emu stop trial
+```
+
+```sh
+rsk-emu snapshot copy --store work
+rsk-emu start --restore copy --name trial --export-only
+rsk-emu stop trial
+```
+
+Here `--restore` reads a directory at startup. During the session,
+`restore trial` resets a disposable key to its starting state and
+reboots it. A saved key or writable `--store` has no such reset.
+Use [named restore](#restore-deliberately) for a stopped library key.

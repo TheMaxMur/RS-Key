@@ -86,7 +86,10 @@ The [profile lifecycle](emulator/profile-life.svg) follows the saved
 key after its template is gone. Check [interface requirements](emulator/profile-interfaces.svg)
 against the applet settings, [PIN and UV](emulator/pin-uv.svg) against
 the sign-in events and [build selection](emulator/builds.svg) against
-the two backend results.
+the two backend results. The [storage choices](emulator/library.svg)
+show what survives a stop. Follow [a registration](emulator/state.svg)
+through two copies and [a failure](emulator/recovery.svg) through the
+library, owner and worker checks.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 Edit Mermaid diagrams in the chapters that contain them.
 
@@ -119,8 +122,13 @@ before adding it. Keep the text instructions usable without the images.
 | uv-accepted | Run the local relying party with UV required and pin.toml on a Native button key. After a denial, filter by the successful assertion and show both flags |
 | unlock-display, uv-access, uv-keypad, uv-register, uv-sign-in | On Native with screen.toml, capture the locked screen, first host approval, empty FIDO keypad and save prompt. Deny a sign-in at the keypad, then capture the final hold on retry |
 | library | Stop the saved key and keep a separate export alive |
+| export-key, import-key | In a private directory, select the stopped alice key. Enter alice.rsk and confirm the private export. After exporting, enter imported and the same path for Import |
+| save-snapshot, related | Register alice on the sample site and stop it. Enter enrolled and save the snapshot. Open Related snapshots, select enrolled, add a note and type spare as the copy name |
+| restore-target, restore-backup | Create the saved spare copy, use it for a sign-in and stop it. With the related filter still on alice, target spare, confirm and capture the screen before and after the restore |
+| reserved | Open the device list while alice is running on a private control path outside normal discovery |
+| worker-failed, worker-up | On a disposable Native export without an importer, interrupt only its worker. Capture the fault, restart the worker and show the four events together |
+| interrupted, preserved, recovered | In a [throwaway library](../emulator/recovery.md#rehearse-an-interruption-without-a-usb-driver), interrupt the test owner. Enter after-interruption, save the snapshot, inspect its source ID and capture the same key after a clean stop |
 | recording, report | Start a recording and open the saved HTML after two reconnects. Select the application step |
-| related, interrupted, recovered | Select Alice and Related snapshots during a fork, then compare the [interrupted and stopped states](../emulator/recovery.md) in a disposable library |
 | pw-site, pw-retries | Run the [sign-in](../emulator/sdk/playwright.md) and [retry](../emulator/ci/reports.md) specs together with the local HTML reporter and one retry. Open each test and expand Attachments |
 | bad-profile, id | Try a non-hex chip ID in the editor. In a separate run start the Native strict-up build and open Device & build |
 | invalid-pin, valid-pin | Filter Events by ClientPIN during the [retry exercise](../emulator/verification.md), once after refusal and again after verification |

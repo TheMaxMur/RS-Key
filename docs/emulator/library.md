@@ -3,20 +3,65 @@
 
 # Manage saved keys
 
-A temporary key starts blank and disappears at stop. A saved key keeps
-the registrations, PIN attempts, counters, flash and OTP state. A
-[profile](profiles.md) describes initial settings. A
-[snapshot](snapshots.md) preserves device state at a point in time.
+If you want to register a passkey today and sign in tomorrow, create a
+**saved key** before registration. In **New key**, enter `alice`, check
+**Keep in library after stopping** and choose **Create and start**.
+Choose **Create** to leave the key stopped until you need it.
 
-[![Library with alice stopped and a running trial export in the sidebar](../images/emulator/library.png)](../images/emulator/library.png)
+In a terminal, `rsk-emu create alice` saves the key and `rsk-emu start alice`
+opens it. The similar-looking `rsk-emu start --name alice` gives a new
+session a name. With no store, its credentials disappear at stop.
 
-Choose **Library → Devices**, select the stopped device and check its ID
-before changing it. The sidebar also lists temporary keys. The window
-can remember the selected saved ID across a rename.
+[![Temporary keys lose changes at stop. Saved keys reopen by name or ID. Directory stores reopen by path.](../images/emulator/library.svg)](../images/emulator/library.svg)
 
-For a template, choose **Configure new key** from the Profiles tab.
-**Delete selected** requires confirmation. Verify the selected name and
-object type before confirming. Device and snapshot deletion are separate.
+## See what survives a stop
+
+Try this in a [fresh library](#where-the-files-live). It works without
+a USB driver. The two exports stay on loopback with no consumer attached.
+
+```sh
+rsk-emu create alice
+rsk-emu start alice --export-only
+rsk-emu status alice
+rsk-emu start --name trial --export-only
+rsk-emu stop alice
+rsk-emu list
+```
+
+Open `rsk-emu` from the same shell and choose **Library → Devices**.
+Click `alice` to see its ID. The sidebar counts one saved key and one
+temporary key. Closing the window leaves `trial` running.
+
+[![Library shows alice stopped and trial exporting. Selecting alice reveals its ID and Start button.](../images/emulator/library.png)](../images/emulator/library.png)
+
+```sh
+rsk-emu stop trial
+rsk-emu list
+```
+
+Only `alice` remains, with `state` set to `stopped`. You can now
+[register it on a local site](snapshots.md). For browser access, start
+it without `--export-only` on a host with a [USB client](overview.md#start-here).
+
+### Which identifier should I keep?
+
+| Value | What it identifies | When it changes |
+| --- | --- | --- |
+| `name` | A convenient name such as `alice` | Rename it or reuse the name after deletion |
+| `id` in the saved row, `device_id` in live status | One saved device in this library | Cloning and importing allocate new IDs. Rename and restore preserve the target ID |
+| `session` | The owner process you are talking to | Stop the owner and start a new one |
+| `attachment` | A USB connection within that session | Reconnect the key. Reopen any [application handles](connections.md) |
+| [USB serial](reference/profile.md#tell-the-identifiers-apart) | The identity seen by the host | Copies can present the same serial despite having different library IDs |
+
+Use a saved ID in place of `alice` when a script must follow a rename.
+For example, the ID from `create` also works with `start` and `status`.
+A stopped key has a library row but no live `status`.
+
+Names are case-insensitive within each of **Devices**, **Snapshots**
+and **Profiles**. Use 1–32 ASCII letters, digits, hyphens or underscores.
+Start with a letter or digit. The emulator reserves 32-character hex IDs
+and Windows device names such as `CON`, `NUL` and `COM1` on all platforms.
+A temporary session cannot take a saved device's name.
 
 ## Where the files live
 
@@ -26,40 +71,115 @@ object type before confirming. Device and snapshot deletion are separate.
 | macOS | `~/Library/Application Support/rsk-emu` |
 | Windows | `%LOCALAPPDATA%\rsk-emu` |
 
-Set `RSK_EMU_HOME` to a private absolute directory before launching
-all the clients for a test. It also separates discovery. A private
-`--control` path stays outside ordinary discovery. Keep that path
-to reconnect.
+To isolate the examples, open a fresh terminal. Pick one of the
+following commands and keep that terminal open. To use the desktop,
+launch it from this terminal so it inherits the same setting.
 
-## Copy a stopped key
-
-In a fresh shell on Unix, the first command isolates this example.
+**Linux and macOS**
 
 ```sh
 export RSK_EMU_HOME="$(mktemp -d)"
-rsk-emu create alice
-rsk-emu list
-rsk-emu clone alice spare
-rsk-emu rename spare backup
-rsk-emu delete backup --yes
+echo "$RSK_EMU_HOME"
 ```
 
-Use names of 1–32 ASCII letters, digits, hyphens or underscores.
-Start with a letter or digit. Windows reserved device names and
-32-digit hex IDs cannot be names. Names can change. IDs stay with
-their object. Stopping releases the write lock. A reserved store can
-belong to an owner using a private control path.
+**Windows PowerShell**
+
+```powershell
+$env:RSK_EMU_HOME = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+$env:RSK_EMU_HOME
+```
+
+Copy the printed absolute path to any other test terminals. Running the
+setup twice creates two different libraries. `RSK_EMU_HOME` also scopes
+discovery of running keys. A separate `--control` path requires
+[the original endpoint](recovery.md#the-key-is-in-use).
+
+Use a directory you own with mode `0700` on Unix. On Windows, let the
+emulator create the directory and set its permissions. Closing a shell
+leaves the files on disk. Keep the path private and stop the test keys
+before removing a throwaway library. Use a permanent location for keys
+you plan to keep.
+
+### When your test already manages a directory
+
+Use `--store` if the project owns the working directory. Give it a new
+path in a private location. Repeat the path on every start.
+
+```sh
+rsk-emu start --name desk --store work --export-only
+rsk-emu stop desk
+rsk-emu start --name desk --store work --export-only
+rsk-emu stop desk
+```
+
+The path `work` holds the changes. The name `desk` only locates the
+running session. A second writer gets `device store in use`. The
+[folder snapshot commands](snapshots.md#work-with-directories) work
+on this store. The low-level `raw --store` option takes a file in
+a different format.
+
+## Copy a stopped key
+
+A [profile](profiles.md) gives several new keys the same settings.
+**Create copy** also copies the credentials and current retry counters.
+To keep a fixed starting point for many tests, save a
+[named snapshot](snapshots.md) instead.
+
+With `alice` stopped, select it under **Devices**, type `spare` in
+**Name** and choose **Create copy**. Or run the equivalent sequence
+below, including a rename of the new key.
+
+```sh
+rsk-emu clone alice spare
+rsk-emu rename spare backup
+rsk-emu list
+```
+
+In the row for `backup`, compare `source_id` with the ID of `alice`.
+The copy has its own `id` and `shared_identity` is true.
+Changes to each store are independent.
+Connect only one copy to a host at a time.
+
+To remove the copy, select `backup`, verify the ID, tick the confirmation
+box and choose **Delete selected**. The terminal equivalent is
+`rsk-emu delete backup --yes`. Existing snapshots remain available.
+A busy key must [release its lock](recovery.md#the-key-is-in-use) first.
 
 ## Move state privately
 
-Choose **Export private copy** or run `rsk-emu export alice --output alice.rsk`,
-then `rsk-emu import alice.rsk imported` on a compatible installation.
-The ZIP contains unencrypted credentials. Treat both the archive and
-the import as keys. Verify the source separately. Embedded checksums
-alone cannot authenticate the sender. Keep the exact device build.
-Native workers usually differ across OS builds. Picoem needs the same
-firmware hash.
+**A .rsk archive contains unencrypted credentials.** Use a private
+directory outside your checkout and test reports. Verify the sender
+separately. File hashes detect damage but cannot identify who made a copy.
 
-A directory passed via `--store PATH` also persists changes and permits
-one writer. A `raw --store` file has a different format. See
-[recovery](recovery.md) before touching a busy or interrupted store.
+1. Select the stopped `alice` in **Devices**. Enter an unused path
+   such as `alice.rsk` in **File**. Tick the confirmation box and
+   choose **Export private copy**.
+2. On the receiving installation, enter `alice.rsk` in **File** and an
+   unused name such as `imported` in **Name**. Choose **Import** and
+   check the new entry before retiring the original.
+
+[![The export warning and confirmation for alice.rsk on a stopped key](../images/emulator/export-key.png)](../images/emulator/export-key.png)
+
+[![The same file with imported as the new name and Import enabled](../images/emulator/import-key.png)](../images/emulator/import-key.png)
+
+```sh
+rsk-emu export alice --output alice.rsk
+rsk-emu import alice.rsk imported
+rsk-emu list
+```
+
+For a snapshot named `enrolled`, use `--snapshot` on export. Import
+reads the object type from the archive. Look under **Snapshots** for
+the resulting entry.
+
+```sh
+rsk-emu export enrolled --snapshot --output enrolled.rsk
+rsk-emu import enrolled.rsk baseline
+rsk-emu snapshot show baseline
+```
+
+The archive carries device files and build metadata. Bring the
+[matching build](builds.md#pin-the-result) separately. Native checks
+the worker binary and Picoem checks the firmware ELF. Even two Native
+builds on the same Mac can give `incompatible artifact`. If import fails,
+keep the original and the archive until you can use the matching build.

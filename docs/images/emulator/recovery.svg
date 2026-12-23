@@ -1,0 +1,66 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="563" viewBox="0 0 960 563" role="img" aria-labelledby="title description">
+  <title id="title">Choose recovery by owner and worker state</title>
+  <desc id="description">Read the list first. A private endpoint can leave a reserved entry. A live owner with a failed worker can provide events before a restart. An interrupted entry needs a snapshot before anyone starts it again.</desc>
+  <defs>
+    <style>
+      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
+      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
+      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
+      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
+      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
+      .area { fill: #333; stroke: #515151; }
+      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    </marker>
+  </defs>
+  <rect width="960" height="563" style="fill:#292929;stroke:none"/>
+  <rect x="306" y="16" width="348" height="78" rx="9"/>
+  <text x="480" y="48">rsk-emu list</text>
+  <text class="note" x="480" y="75">Identify the saved key by ID</text>
+  <rect class="area" x="30" y="151" width="292" height="396" rx="4"/>
+  <text class="heading" x="176" y="183">In use</text>
+  <rect class="area" x="334" y="151" width="292" height="396" rx="4"/>
+  <text class="heading" x="480" y="183">Unavailable</text>
+  <rect class="area" x="638" y="151" width="292" height="396" rx="4"/>
+  <text class="heading" x="784" y="183">Interrupted</text>
+  <path d="M380 94V121H176V151"/>
+  <path d="M480 94V151"/>
+  <path d="M580 94V121H784V151"/>
+  <rect x="45" y="210" width="262" height="78" rx="9"/>
+  <text x="176" y="242">Reserved</text>
+  <text class="note" x="176" y="269">Owner has the lock</text>
+  <rect x="349" y="210" width="262" height="78" rx="9"/>
+  <text x="480" y="242">Worker fault</text>
+  <text class="note" x="480" y="269">Owner still answers</text>
+  <rect x="653" y="210" width="262" height="78" rx="9"/>
+  <text x="784" y="242">Owner exited</text>
+  <text class="note" x="784" y="269">Session marker remains</text>
+  <path d="M176 288V331"/>
+  <path d="M176 409V452"/>
+  <path d="M480 288V331"/>
+  <path d="M480 409V452"/>
+  <path d="M784 288V331"/>
+  <path d="M784 409V452"/>
+  <rect x="45" y="331" width="262" height="78" rx="9"/>
+  <text x="176" y="363">Find the owner</text>
+  <text class="note" x="176" y="390">Check private --control</text>
+  <rect x="349" y="331" width="262" height="78" rx="9"/>
+  <text x="480" y="363">Read status and events</text>
+  <text class="note" x="480" y="390">Look for backend-failed</text>
+  <rect x="653" y="331" width="262" height="78" rx="9"/>
+  <text x="784" y="363">Save a snapshot</text>
+  <text class="note" x="784" y="390">Preserve current files</text>
+  <rect x="45" y="452" width="262" height="78" rx="9"/>
+  <text x="176" y="484">Attach or wait</text>
+  <text class="note" x="176" y="511">Leave the lock intact</text>
+  <rect x="349" y="452" width="262" height="78" rx="9"/>
+  <text x="480" y="484">Restart the worker</text>
+  <text class="note" x="480" y="511">Check for listening</text>
+  <rect x="653" y="452" width="262" height="78" rx="9"/>
+  <text x="784" y="484">Try a copy first</text>
+  <text class="note" x="784" y="511">Verify with the test app</text>
+</svg>
