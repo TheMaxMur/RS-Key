@@ -28,7 +28,7 @@ same applet code on your machine — enough to drive the protocol suites, and wi
 
 ## 0. Easy way: use the web flasher
 
-Use the [RS-Key Web Flasher](https://rskey.fob.wtf/) for a guided browser flow.
+Use the [RS-Key Web Flasher](https://flash.rskey.dev/) for a guided browser flow.
 It can download, verify, sign, and flash the firmware.
 
 **Browser requirement:** Flashing requires a desktop Chromium-based browser,
