@@ -20,15 +20,33 @@ pub(in crate::app) fn bundled() -> Result<&'static Features> {
     FEATURES.as_ref().map_err(|e| anyhow::anyhow!("{e}"))
 }
 
-pub(super) fn checkout(root: &Path) -> Result<Features> {
+pub(super) fn checkout(root: &Path, backend: Backend) -> Result<Features> {
     let read = |name: &str| -> Result<toml::Table> {
         Ok(toml::from_str(&fs::read_to_string(root.join(name))?)?)
     };
-    available(
-        &read("tools/emu/native/Cargo.toml")?,
-        &read("firmware/Cargo.toml")?,
-        &read("crates/rsk-fido/Cargo.toml")?,
-    )
+    let firmware = read("firmware/Cargo.toml").context("missing firmware manifest")?;
+    let fido = read("crates/rsk-fido/Cargo.toml").context("missing FIDO manifest")?;
+    let worker = "tools/emu/native/Cargo.toml";
+    if root.join(worker).try_exists()? {
+        return available(&read(worker)?, &firmware, &fido);
+    }
+    ensure!(
+        backend == Backend::Picoem,
+        "this revision has no Native worker ({worker})"
+    );
+    ensure!(
+        root.join("firmware/trustzone/nonsecure/Cargo.toml")
+            .is_file(),
+        "Picoem requires the TrustZone firmware-ns target"
+    );
+    // Older releases have no worker manifest to exclude bench and hardware
+    // switches. Limit names to user features, resolving edges in that release.
+    let public = bundled()?;
+    let mut features = available(&firmware, &firmware, &fido)?;
+    features.retain(|name, deps| {
+        public.contains_key(name) && deps.iter().all(|dep| public.contains_key(dep))
+    });
+    Ok(features)
 }
 
 fn available(emu: &toml::Table, firmware: &toml::Table, fido: &toml::Table) -> Result<Features> {
@@ -299,7 +317,7 @@ pub(super) fn compile(
     let root = cache_dir(args)?;
     let builds = root.join("builds");
     store::private(&builds)?;
-    let feature_map = checkout(src.dir.path())?;
+    let feature_map = checkout(src.dir.path(), args.backend)?;
     let enabled = expand(&feature_map, features)?;
     let features = &enabled;
     let plan = json!({"format":1,"backend":args.backend.name(),"target":compiler::target(args.backend),
@@ -311,7 +329,9 @@ pub(super) fn compile(
     let guard = build_lock(&builds, &id)?;
     guard.lock()?;
     if dest.exists() {
-        return checked(&dest);
+        return checked(&dest).with_context(|| {
+            format!("inspect this entry with rsk-emu cache clean {id} before retrying")
+        });
     }
     eprintln!(
         "Building {} for {} from {} ({})",
@@ -422,11 +442,21 @@ pub(in crate::app) fn manage(args: CacheArgs) -> Result<Value> {
         } else {
             None
         };
-        let Artifact {
-            mut manifest, lock, ..
-        } = checked(&path)?;
+        let mut manifest = match checked(&path) {
+            Ok(artifact) => artifact.manifest,
+            Err(e) if args.operation == CacheOp::Clean && args.id.is_some() => {
+                // A broken checksum cannot authorize deletion. Require an explicit
+                // id, a private directory and the same lease as a healthy build.
+                store::private(&path)?;
+                ensure!(
+                    path.join("lease").symlink_metadata()?.is_file(),
+                    "invalid cache lease"
+                );
+                json!({"build_id":args.id,"invalid":true,"reason":e.to_string()})
+            }
+            Err(e) => return Err(e),
+        };
         if args.operation == CacheOp::Clean {
-            drop(lock);
             let f = File::open(path.join("lease"))?;
             if f.try_lock().is_err()
                 || crate::app::library::pinned(

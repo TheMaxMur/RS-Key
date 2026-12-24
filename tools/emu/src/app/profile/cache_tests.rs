@@ -123,6 +123,34 @@ fn branch_build_can_be_reselected_offline_by_its_resolved_commit() {
 }
 
 #[test]
+fn firmware_before_native_support_uses_its_own_picoem_features() {
+    let dir = tempfile::tempdir().unwrap();
+    for path in ["firmware", "crates/rsk-fido"] {
+        let project = dir.path().join(path);
+        fs::create_dir_all(&project).unwrap();
+        fs::write(
+            project.join("Cargo.toml"),
+            "[features]\nno-touch=[]\nstrict-up=[]\nalways-uv=['strict-up']\n",
+        )
+        .unwrap();
+    }
+    assert!(
+        checkout(dir.path(), Backend::Native)
+            .unwrap_err()
+            .to_string()
+            .contains("Native worker")
+    );
+    assert!(checkout(dir.path(), Backend::Picoem).is_err());
+    let ns = dir.path().join("firmware/trustzone/nonsecure");
+    fs::create_dir_all(&ns).unwrap();
+    fs::write(ns.join("Cargo.toml"), "").unwrap();
+    let map = checkout(dir.path(), Backend::Picoem).unwrap();
+    assert_eq!(map["always-uv"], ["always-uv", "strict-up"]);
+    assert!(!map.contains_key("no-touch"));
+    assert!(!map.contains_key("strong-pin"));
+}
+
+#[test]
 fn doctor_reads_feature_dependencies_from_the_selected_checkout() {
     let dir = tempfile::tempdir().unwrap();
     for path in ["tools/emu/native", "firmware", "crates/rsk-fido"] {

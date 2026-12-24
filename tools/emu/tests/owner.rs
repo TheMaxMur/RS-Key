@@ -301,6 +301,55 @@ password = { secret = "oath" }
     ]);
 }
 #[test]
+fn legacy_prepared_state_requires_the_recorded_board_features_and_flash() {
+    use sha2::{Digest, Sha256};
+    let app = Labless::new();
+    let directory = app.0.path().join("prepared");
+    let row = app.ok(&[
+        "start",
+        "--name",
+        "one",
+        "--export-only",
+        "--store",
+        "prepared",
+    ]);
+    app.ok(&["stop", "--name", "one"]);
+    let build = &row["build"];
+    let bytes = fs::read(directory.join("native.store")).unwrap();
+    let hash = format!("{:x}", Sha256::digest(&bytes));
+    let mut manifest = serde_json::json!({"format":"rs-key-lab-store-v1", "lab":"2.2.0",
+        "version":1,"provisioner":1,"features":build["features"],"board":build["board"],
+        "state":{"native":{"native.store":hash}},"builds":{"native":build}});
+    fs::remove_file(directory.join(".build.json")).unwrap();
+    let write = |m: &Value| fs::write(directory.join("manifest.json"), m.to_string()).unwrap();
+    let start = [
+        "start",
+        "--name",
+        "two",
+        "--export-only",
+        "--restore",
+        "prepared",
+    ];
+    write(&manifest);
+    app.ok(&start);
+    app.ok(&["stop", "--name", "two"]);
+    assert_eq!(fs::read(directory.join("native.store")).unwrap(), bytes);
+    for (field, value) in [
+        ("backend", serde_json::json!("picoem")),
+        ("board", serde_json::json!("other")),
+        ("features", serde_json::json!(["unknown"])),
+    ] {
+        let mut bad = manifest.clone();
+        bad["builds"]["native"][field] = value;
+        write(&bad);
+        app.fails(&start, "incompatible prepared snapshot");
+    }
+    manifest["state"]["native"]["native.store"] = serde_json::json!("damaged");
+    write(&manifest);
+    app.fails(&start, "snapshot changed");
+}
+
+#[test]
 fn rejects_project_commands_and_invalid_profiles_before_creating_a_key() {
     let app = Labless::new();
     assert_eq!(app.ok(&["build"])["backend"], "native");
@@ -1343,4 +1392,28 @@ fn missing_mac_client_distinguishes_preflight_from_import() {
     assert_eq!(report["connection"]["phase"], "client");
     assert!(!report.to_string().contains("missing/USBIPMac"));
     assert_eq!(app.ok(&["list"]), serde_json::json!([]));
+}
+
+#[test]
+fn damaged_build_can_be_removed_by_id_only_when_unused() {
+    let app = Labless::new();
+    let id = "b".repeat(64);
+    let path = app.0.path().join("cache").join("builds").join(&id);
+    let mut dirs = fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        dirs.mode(0o700);
+    }
+    dirs.recursive(true).create(&path).unwrap();
+    let lease = fs::File::create(path.join("lease")).unwrap();
+    fs::write(path.join("manifest.json"), b"{").unwrap();
+    let clean = ["cache", "clean", &id, "--cache", "cache", "--apply"];
+    lease.lock().unwrap();
+    assert_eq!(app.ok(&clean)[0]["action"], "in-use");
+    drop(lease);
+    assert_eq!(app.ok(&clean[..5])[0]["action"], "would-remove");
+    assert!(path.exists());
+    assert_eq!(app.ok(&clean)[0]["action"], "removed");
+    assert!(!path.exists());
 }

@@ -73,7 +73,13 @@ fn add(root: &Path, path: &Path, zip: &mut ZipWriter<fs::File>) -> io::Result<()
 pub fn pack(root: &Path, path: &Path) -> io::Result<()> {
     let mut zip = ZipWriter::new(fs::File::create(path)?);
     for f in ROOTS {
-        add(root, Path::new(f), &mut zip)?
+        // Firmware releases before the standalone Native worker can still
+        // provide the two TrustZone images for Picoem.
+        if *f == "tools/emu/native" && !root.join(f).try_exists()? {
+            continue;
+        }
+        add(root, Path::new(f), &mut zip)
+            .map_err(|e| io::Error::new(e.kind(), format!("{f}: {e}")))?;
     }
     zip.finish()?.sync_all()
 }

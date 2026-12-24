@@ -20,6 +20,31 @@ pub(super) fn temporary() -> tempfile::Builder<'static, 'static> {
     builder
 }
 pub(super) const LOCK: &str = ".rs-key-lab";
+
+// The built-in worker shares an executable with the GUI. Repackaging or signing
+// it changes the executable digest even when all device inputs are identical.
+pub(super) fn compatible(saved: &Value, backend: &str, current: &Value) -> bool {
+    let artifact = &saved["artifacts"][backend];
+    if saved["board"] != current["board"] || saved["features"] != current["features"] {
+        return false;
+    }
+    if artifact == &current["sha256"] {
+        return true;
+    }
+    backend == "native"
+        && current["source"] == "builtin"
+        && saved["build_id"].is_null()
+        && saved["requested_revision"].is_null()
+        && artifact
+            .as_str()
+            .is_some_and(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))
+        && saved["source_hash"].is_string()
+        && saved["source_hash"] == current["source_hash"]
+}
+
+#[cfg(test)]
+#[path = "store_tests.rs"]
+mod tests;
 #[cfg(windows)]
 pub(super) mod windows;
 #[cfg(windows)]
@@ -220,10 +245,16 @@ impl Workspace {
             ensure!(src.join(&filename).is_file(), "snapshot missing backend");
             if src.join("manifest.json").exists() {
                 let m = read(&src.join("manifest.json"))?;
+                let recorded = &m["builds"][backend];
                 ensure!(
                     m["format"] == "rs-key-lab-store-v1"
                         && m["version"] == 1
-                        && m["builds"][backend]["sha256"] == build.metadata["sha256"],
+                        && m["provisioner"] == 1
+                        && m["lab"].is_string()
+                        && recorded["backend"] == backend
+                        && recorded["board"] == build.metadata["board"]
+                        && recorded["features"] == build.metadata["features"]
+                        && recorded["sha256"] == build.metadata["sha256"],
                     "incompatible prepared snapshot"
                 );
                 let files = m["state"][backend]
@@ -232,6 +263,7 @@ impl Workspace {
                 let otp = format!("{filename}.otp");
                 ensure!(
                     files.contains_key(&filename)
+                        && (args.backend != Backend::Picoem || files.contains_key(&otp))
                         && files.contains_key(&otp) == src.join(&otp).exists(),
                     "incomplete prepared snapshot"
                 );
@@ -255,9 +287,7 @@ impl Workspace {
         if path.exists() {
             let previous = read(&path)?;
             ensure!(
-                previous["board"] == build.metadata["board"]
-                    && previous["features"] == build.metadata["features"]
-                    && previous["artifacts"][backend] == build.metadata["sha256"],
+                compatible(&previous, backend, &build.metadata),
                 "incompatible store or build"
             );
         }

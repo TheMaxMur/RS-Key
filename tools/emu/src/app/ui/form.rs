@@ -603,17 +603,45 @@ impl Draft {
             if let Some(rows) = self.details["backends"].as_object() {
                 for (name, row) in rows {
                     ui.label(format!(
-                        "{name}    Run {}    Build {}    {}",
-                        row["run_ready"], row["build_ready"], row["source"]
+                        "{name} · {}",
+                        row["target"].as_str().unwrap_or_default()
                     ));
+                    if let Some(action) = row["action"].as_str() {
+                        ui.label(action);
+                    }
+                    ui.label(if row["run_ready"] == true {
+                        "Ready to start"
+                    } else if row["build_ready"] == true {
+                        "Build tools available"
+                    } else {
+                        "Check prerequisites below"
+                    });
+                    if let Some(tools) = row["tools"].as_object() {
+                        ui.collapsing("Build dependencies", |ui| {
+                            for (name, tool) in tools {
+                                ui.monospace(format!(
+                                    "{name}  {}",
+                                    metadata::value(&tool["version"])
+                                ));
+                            }
+                            ui.label(format!(
+                                "Cargo dependencies · {}",
+                                metadata::value(&row["dependencies"])
+                            ));
+                        });
+                    }
                     for issue in row["issues"].as_array().into_iter().flatten() {
                         ui.colored_label(AMBER, issue["detail"].as_str().unwrap_or_default());
                     }
                 }
             } else {
+                if let Some(old) = self.details["previous_revision"].as_str() {
+                    ui.colored_label(AMBER, format!("Revision moved from {old}"));
+                }
                 ui.label(format!(
                     "Built {} at {}",
-                    self.details["backend"], self.details["revision"]
+                    metadata::value(&self.details["backend"]),
+                    metadata::value(&self.details["revision"])
                 ));
             }
             metadata::raw(ui, "Details", &self.details);

@@ -96,7 +96,7 @@ pub(in crate::app) fn import(src: &Path, name: &str) -> Result<Value> {
         format!("missing compatible {backend} build, check the device revision and build ID")
     })?;
     ensure!(
-        stored["artifacts"][backend] == build.metadata["sha256"],
+        store::compatible(&stored, backend, &build.metadata),
         "incompatible artifact, install the matching {backend} build on this host"
     );
     c.publish(kind, name, None, stage, &generation)

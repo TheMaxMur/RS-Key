@@ -365,8 +365,17 @@ pub(super) fn build(
         // instead of treating its exit as a reason to build the other backend.
         ensure!(!stopping.load(Ordering::Relaxed), "build interrupted");
         match result {
-            Ok(b) => {
+            Ok(mut b) => {
                 if let (Some(rev), Some(src)) = (rev, &sources) {
+                    if let Ok(previous) = cache::source_reference(args, rev)
+                        && previous["revision"] != src.revision
+                    {
+                        eprintln!(
+                            "{rev} moved from {} to {}",
+                            previous["revision"], src.revision
+                        );
+                        b.metadata["previous_revision"] = previous["revision"].clone();
+                    }
                     cache::pin(args, rev, src)?;
                 }
                 rows[backend.name()] = b.metadata;
@@ -375,7 +384,9 @@ pub(super) fn build(
                 success = false;
                 rows[backend.name()] = json!({"error":format!("{e:#}")})
             }
-            Err(e) => return Err(e),
+            Err(e) => {
+                return Err(e).with_context(|| format!("{} device build failed", backend.name()));
+            }
         }
     }
     Ok((

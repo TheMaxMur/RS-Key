@@ -33,7 +33,7 @@ pub(in crate::app) fn feature_map(
     revision: Option<&str>,
 ) -> Result<cache::Features> {
     if let Some(path) = local {
-        return cache::checkout(path);
+        return cache::checkout(path, key.backend);
     }
     if let Some(id) = &key.build_id {
         return cache::recorded(&cache::by_id(key, id)?.manifest);
@@ -51,7 +51,7 @@ pub(in crate::app) fn feature_map(
                 .join(format!("{hash}.zip")),
             hash,
         )?;
-        return cache::checkout(dir.path());
+        return cache::checkout(dir.path(), key.backend);
     }
     Ok(cache::bundled()?.clone())
 }
@@ -144,12 +144,15 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom:
                 features.push("display".into());
             }
             if let Some(path) = local {
-                if !path.join("tools/emu/native/Cargo.toml").is_file()
-                    || !path.join("firmware/Cargo.toml").is_file()
-                {
+                let manifest = if key.backend == Backend::Picoem {
+                    "firmware/trustzone/nonsecure/Cargo.toml"
+                } else {
+                    "tools/emu/native/Cargo.toml"
+                };
+                if !path.join(manifest).is_file() || !path.join("firmware/Cargo.toml").is_file() {
                     issue(
                         "missing_sources",
-                        "Select a compatible RS-Key checkout with --source".into(),
+                        format!("{} requires {manifest} in --source", key.backend.name()),
                     );
                     ready = false;
                 }
@@ -237,7 +240,17 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom:
             }
         }
     }
+    let action = match origin {
+        "local" => "Build a private copy of the selected checkout",
+        "remote" => "Fetch the requested revision and build the device",
+        "cached" if !key.offline => "Check the remote revision before reusing a build",
+        "missing" | "unknown" => "Resolve the source errors first",
+        _ if runtime => "Start with the available device",
+        "cached" => "Build from the cached revision without network access",
+        _ => "Build from the included sources",
+    };
     json!({"available_features":available,"run_ready":runtime&&usb&&boot&&local.is_none(),"artifact_ready":runtime&&local.is_none(),"build_ready":build.then_some(ready),
+        "action":action,
         "source":origin,"target":compiler::target(key.backend),"tools":tools,"build":plan,
         "offline":key.offline,"dependencies":dependencies,"issues":issues})
 }
