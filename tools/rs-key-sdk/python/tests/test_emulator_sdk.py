@@ -212,6 +212,10 @@ def test_version_and_preflight_are_explicit_in_both_apis(monkeypatch):
     assert command[command.index("--revision") + 1] == "release/old"
     assert command[command.index("--build-id") + 1] == "a" * 64
     assert command == asyncio.run(async_api.Emulator(**settings).doctor(build=True))
+    assert "--usb" not in command
+    probe = Emulator(pcsc=True).doctor(usb=True)
+    assert "--usb" in probe and "--wait-pcsc" in probe
+    assert probe == asyncio.run(async_api.Emulator(pcsc=True).doctor(usb=True))
 
 
 def test_card_only_key_is_ready_without_hid(monkeypatch, tmp_path):

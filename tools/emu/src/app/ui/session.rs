@@ -15,6 +15,9 @@ impl<T: Send + 'static> Job<T> {
         });
         Self(rx)
     }
+    pub fn wait(self) {
+        let _ = self.0.recv();
+    }
     pub fn take(slot: &mut Option<Self>) -> Option<Result<T>> {
         let result = match slot.as_ref()?.0.try_recv() {
             Ok(value) => value,

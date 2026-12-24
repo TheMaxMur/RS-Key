@@ -162,9 +162,11 @@ class Emulator:
             raise DeviceError("state", "snapshot requires an owned, stopped store")
         self._command("snapshot", destination, "--store", self.store)
 
-    def doctor(self, *, build=False, source=None):
-        """Inspect the requested variant without connecting a key or fetching sources."""
+    def doctor(self, *, build=False, source=None, usb=False):
+        """Inspect prerequisites. Only usb=True imports a disposable factory key."""
         flags = ["--build"] if build or source is not None else []
+        if usb:
+            flags.append("--usb")
         if source is not None:
             flags.extend(["--source", str(source)])
         return self._command("doctor", "--json", *flags, *self.options)

@@ -133,6 +133,8 @@ plist = "1"
 interprocess = "2"
 # Pass the owner-only pipe ACL to interprocess without raw Win32 calls.
 widestring = "1"
+# Parse the single PnPUtil snapshot without localized text or per-device WMI calls.
+quick-xml = { version = "0.42", features = ["serialize"] }
 
 [build-dependencies]
 # Pack the same device inputs consumed by the offline builder.
@@ -140,6 +142,7 @@ sha2 = "0.10"
 zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
+quick-xml = { version = "0.42", features = ["serialize"] }
 # The OTP tests seed records through the same seals as the device.
 rsk-otp = { path = "../../crates/rsk-otp", features = ["test-util"] }
 

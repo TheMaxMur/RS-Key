@@ -94,6 +94,9 @@ enum Cmd {
     List,
     /// Check run readiness or the build toolchain without fetching or installing anything.
     Doctor {
+        /// Import and remove a temporary factory key. No saved state is used.
+        #[arg(long, conflicts_with_all=["build","source","device","snapshot","supervised","control","name","profile","store","restore","board","features","revision","build_id","cache","image","auto","free_button","export_only","usbredir","record"])]
+        usb: bool,
         #[arg(long)]
         build: bool,
         #[arg(long)]
@@ -412,7 +415,12 @@ fn runtime_directory() -> PathBuf {
         .map_or_else(|| PathBuf::from("/tmp"), PathBuf::from)
         .join(format!("rsk-emu-{}", rustix::process::getuid().as_raw()));
     #[cfg(windows)]
-    std::env::temp_dir().join("rsk-emu")
+    // An elevated install may have left an administrator-only directory
+    // under TEMP. Keep discovery in the user's local application data.
+    std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("rsk-emu-runtime")
 }
 
 fn endpoints() -> Result<Vec<PathBuf>> {
@@ -747,11 +755,30 @@ pub fn launch() -> Result<()> {
         Some(Cmd::List) => library::commands::devices()?,
         Some(Cmd::Library(op)) => op.execute()?,
         Some(Cmd::Doctor {
+            usb,
             mut key,
             build,
             json,
             source,
         }) => {
+            if usb {
+                ensure!(
+                    key.backend != Backend::Both,
+                    "choose one backend for the USB check"
+                );
+                let row = host::probe::check(&key, control::stop_flag()?.as_ref());
+                if json {
+                    println!("{row}");
+                } else {
+                    println!("USB client available: {}", row["host"]);
+                    println!(
+                        "{}",
+                        row["connection"]["detail"].as_str().unwrap_or_default()
+                    );
+                }
+                ensure!(row["ok"] == true, "USB connection check failed");
+                return Ok(());
+            }
             let legacy = std::env::args_os().len() == 2;
             if !std::env::args_os()
                 .any(|a| a == "--backend" || a.to_string_lossy().starts_with("--backend="))

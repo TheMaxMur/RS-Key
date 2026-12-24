@@ -13,10 +13,12 @@ use std::sync::{Arc, Mutex, mpsc};
 
 const LIMIT: usize = 65536;
 
-fn frame(stream: &mut Stream, _timeout: u64) -> Result<Value> {
+#[cfg(all(unix, test))]
+#[path = "ipc_tests.rs"]
+mod tests;
+
+fn frame(stream: &mut Stream) -> Result<Value> {
     let mut line = Vec::new();
-    #[cfg(unix)]
-    stream.set_read_timeout(Some(Duration::from_secs(_timeout)))?;
     BufReader::new(stream.take(LIMIT as u64 + 1)).read_until(b'\n', &mut line)?;
     ensure!(
         line.len() <= LIMIT && line.last() == Some(&b'\n'),
@@ -47,6 +49,22 @@ fn pipe_name(path: &Path) -> Result<String> {
         .context("invalid pipe")?;
     Ok(name.to_owned())
 }
+
+fn send_request(stream: &mut Stream, body: &Value) -> Result<()> {
+    // Darwin rejects SO_RCVTIMEO after the peer has closed, even when
+    // its complete reply is still queued. Arm it before the owner can reply.
+    #[cfg(unix)]
+    {
+        let wait = if body["action"] == "cycle" {
+            body["timeout"].as_u64().unwrap_or(3600).min(86400) + 60
+        } else {
+            420
+        };
+        stream.set_read_timeout(Some(Duration::from_secs(wait)))?;
+    }
+    write(stream, body)
+}
+
 pub fn request(path: &Path, mut body: Value) -> Result<Value> {
     #[cfg(unix)]
     let mut stream = Stream::connect(path).context("cannot reach key owner")?;
@@ -54,13 +72,8 @@ pub fn request(path: &Path, mut body: Value) -> Result<Value> {
     let mut stream = { Stream::connect(pipe_name(path)?.to_ns_name::<GenericNamespaced>()?)? };
     body["v"] = json!(1);
     body["id"] = json!(1);
-    write(&mut stream, &body)?;
-    let wait = if body["action"] == "cycle" {
-        body["timeout"].as_u64().unwrap_or(3600).min(86400) + 60
-    } else {
-        420
-    };
-    let reply = frame(&mut stream, wait).and_then(|reply| {
+    send_request(&mut stream, &body)?;
+    let reply = frame(&mut stream).and_then(|reply| {
         ensure!(
             reply["v"] == 1
                 && reply["id"] == 1
@@ -273,7 +286,13 @@ pub fn listen(listener: Listener, owner: &Shared) -> mpsc::Receiver<()> {
             count.fetch_add(1, Relaxed);
             let sent = sent.clone();
             std::thread::spawn(move || {
-                let request = frame(&mut stream, 60);
+                #[cfg(unix)]
+                let request = stream
+                    .set_read_timeout(Some(Duration::from_secs(60)))
+                    .map_err(anyhow::Error::from)
+                    .and_then(|()| frame(&mut stream));
+                #[cfg(windows)]
+                let request = frame(&mut stream);
                 let result = match &request {
                     Ok(q) => reply(&state, q),
                     Err(_) => {

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 mod catalog;
+mod connection;
 mod dialogs;
 mod diff;
 mod editor;
@@ -116,6 +117,7 @@ struct Desktop {
     opening: Option<dialogs::Recording>,
     report: Option<inspector::Inspector>,
     doctor: Value,
+    connection: connection::Connection,
     checking: Option<Job<Value>>,
     scan: Option<Job<sidebar::Discovery>>,
     saved: Value,
@@ -208,6 +210,7 @@ impl Desktop {
             self.library.focus(id);
             self.page = Page::Library;
         }
+        self.connection.show(ctx, &mut self.doctor);
         if let Some(dialog) = self.opening.as_mut() {
             if let Some(report) = dialog.show(ctx) {
                 self.report = Some(report);
@@ -287,6 +290,7 @@ impl Desktop {
             && self.checking.is_none()
         {
             self.checking = Some(Job::spawn(ui.ctx(), || Ok(host::doctor())));
+            self.connection.open = true;
         }
         vertical(ui, r);
     }
@@ -367,6 +371,7 @@ impl Desktop {
 }
 impl eframe::App for Desktop {
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.connection.shutdown();
         if let Some(id) = self.selected_id()
             && let Err(e) = library::root().and_then(|root| sidebar::remember(&root, id))
         {

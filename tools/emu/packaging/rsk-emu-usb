@@ -1,0 +1,61 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+# Optional sudo target for trusted local USB operators. Never install setuid.
+# Only the caller's loopback exporter can select a controller or receive HID access.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin:/run/current-system/sw/bin
+export PATH LC_ALL=C
+unset CDPATH ENV BASH_ENV
+cd /
+[ "$#" -ge 2 ] && [ "$#" -le 3 ] || exit 64
+uid=${SUDO_UID:?run through sudo}
+port=$1
+case "$uid" in ''|*[!0-9]*|0) exit 64;; esac
+case "$port" in ''|*[!0-9]*|0*|??????*) exit 64;; esac
+[ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || exit 64
+addr=$(printf '0100007F:%04X' "$port")
+awk -v addr="$addr" -v uid="$uid" '
+    $2 == addr && $4 == "0A" { count++; owner=$8 }
+    END { exit !(count == 1 && owner == uid) }
+' /proc/net/tcp || { echo "Missing caller-owned loopback listener" >&2; exit 1; }
+
+case "$2" in
+    attach) exec usbip --tcp-port="$port" attach -r 127.0.0.1 -b rsk-emu;;
+    port|detach|grant) ;;
+    *) exit 64;;
+esac
+inventory=$(usbip port)
+match=$(printf '%s\n' "$inventory" | awk -v url="usbip://127.0.0.1:$port/rsk-emu" '
+    /^Port [0-9]+:/ { p=$2; sub(/:$/, "", p) }
+    $1 ~ /^[0-9]+-[0-9]+$/ && $2 == "->" && $3 == url && p ~ /^[0-9]+$/ {
+        print p+0, $1; matches++
+    }
+    END { if (matches > 1) exit 1 }
+')
+[ -n "$match" ] || { [ "$2" = port ] && exit 0; exit 1; }
+controller=${match% *}
+bus=${match#* }
+case "$2" in
+    port) printf 'Port %s:\n%s -> usbip://127.0.0.1:%s/rsk-emu\n' "$controller" "$bus" "$port";;
+    detach)
+        [ "${3:-}" = "$controller" ] || exit 1
+        exec usbip detach -p "$controller";;
+    grant)
+        parent=$(readlink -f "/sys/bus/usb/devices/$bus")
+        case "$parent" in /sys/devices/platform/vhci_hcd.0/usb*/"$bus") ;; *) exit 1;; esac
+        for hid in /sys/class/hidraw/hidraw*; do
+            [ -e "$hid" ] || continue
+            node=/dev/${hid##*/}
+            [ -c "$node" ] || continue
+            case "$(readlink -f "$hid/device")" in "$parent"/*) ;; *) continue;; esac
+            # Hold the node across the second parent check and the ACL change.
+            (
+                exec 3<>"$node"
+                case "$(readlink -f "$hid/device")" in "$parent"/*) ;; *) exit 1;; esac
+                [ "$node" -ef /proc/self/fd/3 ] || exit 1
+                setfacl -m "u:$uid:rw" /proc/self/fd/3
+            )
+        done;;
+esac

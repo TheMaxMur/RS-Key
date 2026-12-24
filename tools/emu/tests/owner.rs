@@ -1308,3 +1308,39 @@ fn a_saved_snapshot_survives_failure_to_restart_the_worker() {
     app.ok(&["stop", "one"]);
     app.ok(&["create", "two", "--snapshot", "good"]);
 }
+
+#[test]
+fn active_doctor_rejects_personal_state_and_external_exports() {
+    let app = Labless::new();
+    for opt in [
+        "--export-only",
+        "--build",
+        "--auto",
+        "--store state",
+        "--profile user.toml",
+        "--name personal",
+        "--board display",
+    ] {
+        let mut args = vec!["doctor", "--usb"];
+        args.extend(opt.split_whitespace());
+        app.fails(&args, "cannot be used with");
+    }
+    assert!(!app.0.path().join("state").exists());
+    assert!(!app.0.path().join("lib").exists());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn missing_mac_client_distinguishes_preflight_from_import() {
+    let app = Labless::new();
+    let mut cmd = app.command();
+    cmd.env("RSK_EMU_MACUSBIP", app.0.path().join("missing/USBIPMac"));
+    let out = app.capture(cmd, &["doctor", "--usb", "--json"]);
+    assert!(!out.status.success());
+    let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["host"], false);
+    assert_eq!(report["connection"]["ok"], false);
+    assert_eq!(report["connection"]["phase"], "client");
+    assert!(!report.to_string().contains("missing/USBIPMac"));
+    assert_eq!(app.ok(&["list"]), serde_json::json!([]));
+}

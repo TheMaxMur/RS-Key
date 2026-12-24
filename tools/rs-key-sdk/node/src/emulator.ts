@@ -164,10 +164,11 @@ export class Emulator {
   }
 
   static doctor(settings: Omit<EmulatorOptions, "backend"> & {
-    backend?: Backend | "both", build?: boolean, source?: string
+    backend?: Backend | "both", build?: boolean, source?: string, usb?: boolean
   } = {}) {
     return new Emulator(settings).command("doctor", "--json",
       ...(settings.build || settings.source ? ["--build"] : []),
+      ...(settings.usb ? ["--usb"] : []),
       ...(settings.source ? ["--source", settings.source] : []))
   }
 

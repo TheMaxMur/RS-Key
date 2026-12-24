@@ -7,21 +7,7 @@ use std::io::{Read, Write};
 use std::os::unix::process::CommandExt;
 use std::process::Child;
 
-fn program() -> PathBuf {
-    std::env::var_os("RSK_EMU_MACUSBIP").map_or_else(
-        || PathBuf::from("/Applications/USBIP Client.app/Contents/MacOS/USBIPMac"),
-        PathBuf::from,
-    )
-}
-pub fn available() -> Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    let exe = program();
-    ensure!(
-        exe.is_absolute() && exe.is_file() && exe.metadata()?.permissions().mode() & 0o111 != 0,
-        "install MacUSBIP or set RSK_EMU_MACUSBIP to the absolute USBIPMac executable"
-    );
-    Ok(())
-}
+pub(super) use super::preferences::available;
 fn descendants<'a>(node: &'a Dictionary, all: &mut Vec<&'a Dictionary>) {
     if let Some(children) = node
         .get("IORegistryEntryChildren")
@@ -65,7 +51,7 @@ pub(crate) fn guard_import(port: u16) -> Result<()> {
     std::thread::Builder::new().spawn(move || {
         let _ = closed.send(std::io::stdin().read(&mut [0]));
     })?;
-    let mut child = Command::new(program())
+    let mut child = Command::new(preferences::program()?)
         .args([
             "--usbip-cli",
             "attach",

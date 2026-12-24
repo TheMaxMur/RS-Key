@@ -8,9 +8,16 @@ use std::thread::sleep;
 #[cfg(target_os = "macos")]
 mod mac;
 #[cfg(target_os = "macos")]
+pub(super) mod preferences;
+pub(super) mod probe;
+#[cfg(target_os = "macos")]
 use mac as os;
 #[cfg(target_os = "macos")]
 pub(super) use mac::guard_import;
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(any(windows, test))]
+mod pnp;
 #[cfg(any(target_os = "linux", windows))]
 mod vhci;
 #[cfg(any(target_os = "linux", windows))]
@@ -49,9 +56,14 @@ impl Usb {
 
 pub fn doctor() -> Value {
     let check = os::available();
-    json!({"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"version":env!("CARGO_PKG_VERSION"),
+    let row = json!({"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"version":env!("RSK_RELEASE_VERSION"),
     "native":true,"picoem":!profile::ELF.is_empty(),"display_image":!profile::SCREEN.is_empty(),
-    "host":check.is_ok(),"diagnosis":check.err().map(|e|e.to_string())})
+    "host":check.is_ok(),"diagnosis":check.err().map(|e|e.to_string())});
+    #[cfg(target_os = "macos")]
+    let row = preferences::describe(row);
+    #[cfg(target_os = "linux")]
+    let row = linux::describe(row);
+    row
 }
 
 // The importing account owns the USB/IP port records. An unprivileged
@@ -170,36 +182,69 @@ pub struct Host {
     pub ports: Ports,
     usb: Usb,
     wait_pcsc: bool,
+    closed: bool,
     #[cfg(windows)]
     probe: Probe,
 }
 impl Host {
     pub fn connect(args: &NewKey, usb: &Usb, port: u16, until: Instant) -> Result<Self> {
+        Self::connect_cancellable(
+            args,
+            usb,
+            port,
+            until,
+            &std::sync::atomic::AtomicBool::new(false),
+        )
+    }
+    fn connect_cancellable(
+        args: &NewKey,
+        usb: &Usb,
+        port: u16,
+        until: Instant,
+        cancel: &std::sync::atomic::AtomicBool,
+    ) -> Result<Self> {
+        use std::sync::atomic::Ordering;
         os::available()?;
         let wait_pcsc = usb.observe_reader(args.wait_pcsc);
         let previous = if wait_pcsc { readers()? } else { vec![] };
+        ensure!(
+            !cancel.load(Ordering::Acquire) && Instant::now() < until,
+            "USB check interrupted"
+        );
         let link = os::Link::connect(port, args, usb)?;
         let mut host = Self {
             link,
             ports: Ports::default(),
             usb: usb.clone(),
             wait_pcsc,
+            closed: false,
             #[cfg(windows)]
             probe: Probe::default(),
         };
+        let mut waiting_for_reader = false;
         while Instant::now() < until {
+            ensure!(!cancel.load(Ordering::Acquire), "USB check cancelled");
             if let Some(mut found) = host.link.find(usb, wait_pcsc)? {
                 if wait_pcsc {
                     found.reader = card(&previous)?;
-                    if found.reader.is_none() {
+                    waiting_for_reader = found.reader.is_none();
+                    if waiting_for_reader {
                         sleep(Duration::from_millis(150));
                         continue;
                     }
                 }
+                ensure!(Instant::now() < until, "USB readiness deadline exceeded");
                 host.ports = found;
                 return Ok(host);
             }
             sleep(Duration::from_millis(100));
+        }
+        if waiting_for_reader {
+            return Err(probe::Issue::Card.into());
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(issue) = host.link.denied {
+            return Err(issue.into());
         }
         bail!("virtual USB interfaces did not become ready")
     }
@@ -231,6 +276,11 @@ impl Host {
         Ok(())
     }
     pub fn close(&mut self) -> Result<()> {
+        // A dropped Host must not detach a second time after the port was reused.
+        if self.closed {
+            return Ok(());
+        }
+        self.closed = true;
         #[cfg(windows)]
         let observed = self.probe.finish();
         self.link.close()?;

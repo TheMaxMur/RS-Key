@@ -119,3 +119,50 @@ fn observed_ports_follow_the_host_readiness_policy() {
     );
     assert!(all.observed_interfaces(true, false).is_empty());
 }
+
+#[test]
+fn pnp_snapshot_follows_only_the_imported_parent() {
+    let xml = br#"<PnpUtil>
+    <Device InstanceId="usb\key"><ClassName>USB</ClassName><Status>Started</Status></Device>
+    <Device InstanceId="USB\VID_1209&amp;PID_F1D2&amp;MI_00\a"><Parent>USB\KEY</Parent><Status>Started</Status></Device>
+    <Device InstanceId="USB\VID_1209&amp;PID_F1D2&amp;MI_01\b"><Parent>USB\KEY</Parent><Status>Started</Status></Device>
+    <Device InstanceId="HID\A"><Parent>USB\VID_1209&amp;PID_F1D2&amp;MI_00\a</Parent><Status>Started</Status></Device>
+    <Device InstanceId="HID\B"><Parent>USB\VID_1209&amp;PID_F1D2&amp;MI_01\b</Parent><Status>Started</Status></Device>
+    <Device InstanceId="HID\C"><Parent>USB\OTHER</Parent><Status>Started</Status></Device>
+    </PnpUtil>"#;
+    let mut nodes = pnp::parse(xml).unwrap();
+    assert_eq!(nodes[0].class, "USB");
+    let usb = Usb {
+        interfaces: Some(vec!["otp".into(), "fido".into()]),
+        ..Usb::default()
+    };
+    let lookup = |v: &[pnp::Node]| pnp::ports(v, r"USB\KEY", &usb);
+    let ports = lookup(&nodes).unwrap().unwrap();
+    assert!(ports.otp.unwrap().contains("hid#a#"));
+    assert!(ports.hid.unwrap().contains("hid#b#"));
+    assert!(lookup(&nodes[..4]).unwrap().is_none());
+    nodes.push(pnp::parse(xml).unwrap().remove(3));
+    assert!(lookup(&nodes).is_err());
+    assert!(pnp::parse(b"<PnpUtil/>").is_err());
+    assert!(pnp::parse(&xml[..120]).is_err());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn cli_install_never_replaces_or_unlinks_other_commands() {
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("bin/rsk-emu");
+    preferences::install(&dest, false).unwrap();
+    assert!(preferences::installed(&dest));
+    preferences::install(&dest, true).unwrap();
+    std::fs::write(&dest, b"other").unwrap();
+    for remove in [false, true] {
+        assert!(preferences::install(&dest, remove).is_err());
+    }
+    assert_eq!(std::fs::read(&dest).unwrap(), b"other");
+    std::fs::remove_file(&dest).unwrap();
+    std::os::unix::fs::symlink("/missing/another/installation", &dest).unwrap();
+    assert!(preferences::install(&dest, false).is_err());
+    assert!(preferences::install(&dest, true).is_err());
+    assert!(dest.is_symlink());
+}
