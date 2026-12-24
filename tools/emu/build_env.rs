@@ -1,6 +1,33 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
+pub const ARM_GCC: &str = "arm-none-eabi-gcc";
+
+// The TrustZone gateway needs the C frontend. GCC --version succeeds even
+// when a partial installation is missing cc1.
+pub fn check_gateway(compiler: &std::path::Path) -> anyhow::Result<()> {
+    let result = std::process::Command::new(compiler)
+        .args([
+            "-mcpu=cortex-m33",
+            "-mthumb",
+            "-mcmse",
+            "-mfloat-abi=hard",
+            "-mfpu=fpv5-sp-d16",
+            "-x",
+            "c",
+            "-S",
+            "-",
+            "-o",
+            "-",
+        ])
+        .output()?;
+    anyhow::ensure!(
+        result.status.success(),
+        "install the complete {ARM_GCC} toolchain with cc1 and Cortex-M33 CMSE support"
+    );
+    Ok(())
+}
+
 // A parent Cargo process or a board build must not configure the new device.
 pub fn reset(cmd: &mut std::process::Command) {
     for (name, _) in std::env::vars_os() {

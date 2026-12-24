@@ -20,6 +20,7 @@ pub fn tools(backend: Backend) -> Vec<&'static str> {
     if backend == Backend::Picoem {
         list.extend([
             "flip-link",
+            build_env::ARM_GCC,
             "arm-none-eabi-objcopy",
             "arm-none-eabi-nm",
             "picotool",
@@ -56,7 +57,11 @@ pub fn inspect(name: &str) -> Result<String> {
     if name == "flip-link" {
         return Ok(format!("sha256 {}", digest(program(name)?)?));
     }
-    let mut cmd = Command::new(program(name)?);
+    let path = program(name)?;
+    if name == build_env::ARM_GCC {
+        build_env::check_gateway(&path)?;
+    }
+    let mut cmd = Command::new(path);
     cmd.env("RUSTUP_AUTO_INSTALL", "0");
     match name {
         "picotool" => {

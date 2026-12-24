@@ -118,6 +118,7 @@ fn main() -> Result<()> {
             );
         }
         for (tool, arg) in [
+            (build_env::ARM_GCC, "--version"),
             ("arm-none-eabi-objcopy", "--version"),
             ("arm-none-eabi-nm", "--version"),
             ("flip-link", "--help"),
@@ -131,6 +132,9 @@ fn main() -> Result<()> {
                 tool == "flip-link" || output.status.success(),
                 "{tool} did not run"
             );
+            if tool == build_env::ARM_GCC {
+                build_env::check_gateway(Path::new(tool))?;
+            }
             println!("{tool} found");
         }
         let lib = capture(Command::new("rustc").args([
