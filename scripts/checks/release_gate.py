@@ -14,12 +14,9 @@ history — the signature asset was renamed `SHA256SUMS.cosign.bundle` ->
 `SHA256SUMS.sigstore.json` and every published verify command named a file that
 no longer exists for releases after v0.4.10.
 
-So the commands are DERIVED, out of the three files that decide what a release
-is: `.github/workflows/release.yml` (which tag becomes a release),
-`.github/workflows/release-build.yml` (every step that builds, attests, signs and
-publishes) and `nix/firmware.nix` (what happens inside the sandbox, and which
-flags make each flavor the image it is). Nothing about the procedure is typed
-here twice.
+The manifest reads the tag trigger, the builder's ordered steps and the Nix
+firmware flavors. It records file digests for the called package workflow,
+its tools and the firmware build scripts. The package matrix has its own tests.
 
 ## Recipe, not record — and the half that is open
 
@@ -135,6 +132,12 @@ import gate_lines
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
+PACKAGES = pathlib.Path(".github/workflows/release-packages.yml")
+PACKAGING = pathlib.Path("tools/emu/packaging")
+sys.path.insert(0, str(ROOT / PACKAGING))
+import package as desktop
+sys.path.pop(0)
+
 WORKFLOW = pathlib.Path(".github/workflows/release-build.yml")
 CALLER = pathlib.Path(".github/workflows/release.yml")
 NIX = pathlib.Path("nix/firmware.nix")
@@ -155,7 +158,9 @@ PAGES = (PAGE, pathlib.Path("docs/releases.md"))
 #: vendored `outputHashes` — and it is one value a downstream verifier can check
 #: with one `sha256sum`. Each moves when its file moves and at no other time,
 #: which is the whole of [`stable`]'s requirement.
-PROCEDURE = (CALLER, WORKFLOW, NIX, pathlib.Path("scripts/build.sh"),
+PACKAGE_FILES = (PACKAGES, PACKAGING / "release.py", PACKAGING / "package.py",
+                 PACKAGING / "smoke.py", pathlib.Path("tools/emu/bundle/src/main.rs"))
+PROCEDURE = (CALLER, WORKFLOW, *PACKAGE_FILES, NIX, pathlib.Path("scripts/build.sh"),
              pathlib.Path("scripts/build/host.rs"), pathlib.Path("scripts/build/compose.rs"))
 
 REGION = "release-manifest"
@@ -244,14 +249,9 @@ ENTRIES = (
         "statement": "The cargo registry cache. Outside the Nix sandbox, so it feeds no shipped byte — `nix build` vendors from `Cargo.lock`.",
     },
     {
-        "step": "sigstore/cosign-installer",
-        "subject": "none",
-        "statement": "Installs the signer. Its pin is part of the trust base: this is the code that holds the OIDC token.",
-    },
-    {
         "step": "resolve tag",
         "subject": "admission",
-        "statement": "Shape, charset, the run's own ref, and an ancestor-of-`main` test. The ref test makes the published identity the release's: a run anywhere but at the tag it releases stops here. The rest is defence in depth: an actor who can push a tag also controls this file at that ref, so the primary control is a repository tag ruleset.",
+        "statement": "Protected tag, verified tag object, commit, the run's own ref and an ancestor-of-`main` test. The ref test makes the published identity the release's: a run anywhere but at the tag it releases stops here. The rest is defence in depth: an actor who can push a tag also controls this file at that ref, so the primary control is a repository tag ruleset.",
     },
     {
         "step": "build the",
@@ -266,17 +266,32 @@ ENTRIES = (
     {
         "step": "CycloneDX SBOM",
         "subject": "inventory",
-        "statement": "The firmware crate's dependency tree, scoped to the shipped target.",
+        "statement": "Records the Secure and Non-secure dependencies and hashes the firmware inventory.",
+    },
+    {
+        "step": "transfer firmware",
+        "subject": "none",
+        "statement": "Uploads the firmware and its inventory. The read-only package workflow combines them with the four desktop builds.",
+    },
+    {
+        "step": "fetch signer source",
+        "subject": "none",
+        "statement": "Checks out the same commit for validation before signing.",
+    },
+    {
+        "step": "sigstore/cosign-installer",
+        "subject": "none",
+        "statement": "Installs the signer. Its pin is part of the trust base: this is the code that holds the OIDC token.",
     },
     {
         "step": "checksums",
         "subject": "integrity",
-        "statement": "A digest of every `.uf2` and of the SBOM. It does not cover itself, its own signature or the provenance bundle — the last two are written after this step, and the attestation is what stands behind them.",
+        "statement": "Checks the inventory job’s digest and the hashes of all firmware, packages and SBOMs before signing.",
     },
     {
         "step": "attest build provenance",
         "subject": "origin",
-        "statement": "GitHub build provenance for the `.uf2` files this step is handed, bound to THIS reusable workflow's identity — the difference between SLSA Build L3 and L2.",
+        "statement": "Binds the checked files and SHA256SUMS to this reusable workflow and source commit.",
     },
     {
         "step": "attach the provenance bundle",
@@ -287,6 +302,26 @@ ENTRIES = (
         "step": "sign SHA256SUMS",
         "subject": "integrity",
         "statement": "Keyless cosign over the checksum file. No private key exists: the signer is this workflow's OIDC identity.",
+    },
+    {
+        "step": "transfer signed inventory",
+        "subject": "none",
+        "statement": "Transfers the signed files to a separate job with release write access.",
+    },
+    {
+        "step": "fetch verifier source",
+        "subject": "none",
+        "statement": "Fetches the verification code and changelog at the tagged commit.",
+    },
+    {
+        "step": "install verifier",
+        "subject": "none",
+        "statement": "Installs cosign for independent verification in the publishing job.",
+    },
+    {
+        "step": "verify signed inventory",
+        "subject": "integrity",
+        "statement": "Rechecks the manifest digest, the cosign signature and each file’s provenance against this tag, workflow and commit.",
     },
     {
         "step": "release notes",
@@ -465,13 +500,15 @@ DISARM_SET = re.compile(r"^set\s+(?:\+[A-Za-z]*e|\+o\s+errexit\b)")
 #: `test_regenerating_launders_no_clause` exists to refuse. A refusal cannot be
 #: regenerated away.
 JOB_KEYS = {"runs-on", "timeout-minutes", "permissions", "steps"}
-
-#: Where the release job runs, and what its token may do. Pinned: a self-hosted
-#: label moves the build onto a machine outside the trust base the provenance
-#: describes, while every command on this page stays the same; a widened scope is
-#: a capability no entry here opens.
-RUNNER = "ubuntu-latest"
-PERMISSIONS = {"contents": "write", "id-token": "write", "attestations": "write"}
+# Package compilation, signing and publication must not share credentials.
+JOBS = {
+    "build": ("ubuntu-latest", None, {"contents": "read"}),
+    "packages": (None, "build", {"actions": "read", "contents": "read"}),
+    "sign": ("ubuntu-24.04", "[build, packages]",
+             {"actions": "read", "contents": "read", "id-token": "write", "attestations": "write"}),
+    "publish": ("ubuntu-24.04", "[build, packages, sign]",
+                {"actions": "read", "contents": "write", "attestations": "read"}),
+}
 
 #: A mapping key at any indent, the shape [`job_block`] reads the job by.
 JOB_KEY = re.compile(r"^(?P<indent> +)(?P<key>[\w-]+):\s*(?P<value>.*?)\s*$")
@@ -515,7 +552,7 @@ def job_block(text: str) -> tuple[list[str], dict[str, str], dict[str, str]]:
 
 
 def steps(text: str) -> list[dict]:
-    """The ordered steps of the workflow's one job, each with its `run:` body.
+    """The ordered steps across the workflow, each with its `run:` body.
 
     A hand parser and not a YAML load, for the reason every guard in `scripts/`
     is one: the tree ships no YAML library in the gate's environment, and the
@@ -755,7 +792,7 @@ def assets(job: list[dict], labels: list[str]) -> list[str]:
     """
     found = set()
     for step in job:
-        inside = "cd dist" in step["block"]
+        inside = "cd dist" in step["code"]
         for command in step["code"]:
             # The tag placeholder carries SPACES (`${{ steps.tag.outputs.tag }}`),
             # so it is folded to one token BEFORE the path is read off. Reading
@@ -767,6 +804,11 @@ def assets(job: list[dict], labels: list[str]) -> list[str]:
                 elif inside and "/" not in name:
                     found.add(name)
     out = set()
+    if any("check-candidate dist" in step["block"] for step in job):
+        out.add("SHA256SUMS")
+        for target in desktop.TARGETS.values():
+            out.update(desktop.package_names("<version>", target).values())
+            out.add(f"rsk-emu-v<version>-{target}.cdx.json")
     for name in found:
         if not name or name == "*":
             continue
@@ -821,13 +863,13 @@ def is_commit(root: pathlib.Path, hexish: str) -> bool:
 
 
 def check_parser_complete(root: pathlib.Path, findings: list[str]) -> None:
-    """Rule 1b: one job, and every list item in it came back as a step."""
+    """Rule 1b: the three jobs with steps must be fully accounted for."""
     text = (root / WORKFLOW).read_text(encoding="utf-8")
     blocks, items = step_items(text)
-    if blocks != 1:
+    if blocks != 3:
         findings.append(
             f"{WORKFLOW} carries {blocks} `steps:` block(s) — this manifest reads"
-            " ONE job, so a second one's commands are released and printed"
+            " the build, signing and publication jobs. Extra steps are printed"
             " nowhere"
         )
     missed = items - len(steps(text))
@@ -858,41 +900,30 @@ def check_caller_steps(root: pathlib.Path, findings: list[str]) -> None:
 
 
 def check_job(root: pathlib.Path, findings: list[str]) -> None:
-    """Rule 1d: the release job's own keys, values and scopes.
-
-    The layer under every other rule here. [`check_disarmed`] refuses a STEP that
-    may not run; this refuses the same thing said once for all fifteen of them,
-    plus the two values that decide which machine runs them and what its token
-    may do — none of which is a command, and commands are all this file reads.
-    """
-    names, keys, scopes = job_block((root / WORKFLOW).read_text(encoding="utf-8"))
-    if len(names) != 1:
-        findings.append(
-            f"{WORKFLOW} carries {len(names)} job(s) ({names}) — this manifest"
-            " prints one, so a second job's steps are released and opened here"
-            " nowhere"
-        )
-    extra = sorted(set(keys) - JOB_KEYS)
-    if extra:
-        findings.append(
-            f"{WORKFLOW}'s release job carries {extra}, which is not one of"
-            f" {sorted(JOB_KEYS)} — a key at the job's own indent decides whether"
-            " these steps run, where, and how many times, and every other rule"
-            " here reads the steps"
-        )
-    if keys.get("runs-on") != RUNNER:
-        findings.append(
-            f"{WORKFLOW}'s release job runs on {keys.get('runs-on')!r} and this"
-            f" manifest reads {RUNNER!r} — a self-hosted or containerised runner"
-            " builds the published images on a machine this page describes"
-            " nowhere, with every command unchanged"
-        )
-    if scopes != PERMISSIONS:
-        findings.append(
-            f"{WORKFLOW}'s release job holds {scopes} and this manifest reads"
-            f" {PERMISSIONS} — a scope no entry here opens is a capability the"
-            " published provenance does not describe"
-        )
+    """Hold the dependency chain and the permissions of each job to its role."""
+    text = (root / WORKFLOW).read_text(encoding="utf-8")
+    names, _, _ = job_block(text)
+    if names != list(JOBS):
+        findings.append(f"{WORKFLOW} carries {len(names)} job(s) ({names}), expected {list(JOBS)}")
+        return
+    for name, (runner, needs, required) in JOBS.items():
+        block = text.partition(f"\n  {name}:")[2]
+        _, keys, scopes = job_block(f"jobs:\n  {name}:" + block)
+        if name == "packages":
+            allowed = {"uses", "with", "permissions", "needs"}
+            if keys.get("uses") != f"./{PACKAGES}":
+                findings.append(f"{WORKFLOW} must use the local {PACKAGES}")
+        else:
+            allowed = JOB_KEYS | ({"outputs"} if name == "build" else {"needs"})
+        extra = sorted(set(keys) - allowed)
+        if extra:
+            findings.append(f"{WORKFLOW}'s {name} job carries {extra}, not one of {sorted(allowed)}")
+        if keys.get("runs-on") != runner:
+            findings.append(f"{name} must run on {runner}, a self-hosted or containerised runner is outside the manifest")
+        if keys.get("needs") != needs:
+            findings.append(f"{name} needs {needs}, found {keys.get('needs')}")
+        if scopes != required:
+            findings.append(f"{name} holds {scopes}, expected {required}. Refuse a scope no entry here opens")
 
 
 def check_disarmed(job: list[dict], findings: list[str]) -> None:

@@ -14,8 +14,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packaging"))
 import package
-import rehearse
-import verify_platform
+import release
 sys.path.pop(0)
 
 REVISION = "a" * 40
@@ -34,7 +33,7 @@ def info(host):
 def artifacts(tmp_path):
     root = tmp_path / "inputs"
     root.mkdir()
-    for name in rehearse.expected(VERSION):
+    for name in release.expected(VERSION):
         (root / name).write_bytes(b"test")
     for suffix, name in (("", "firmware"), ("-nonsecure", "firmware-ns")):
         (root / f"rs-key-v{VERSION}-sbom{suffix}.cdx.json").write_text(json.dumps({
@@ -52,27 +51,27 @@ def artifacts(tmp_path):
         if "tar" in names:
             with tarfile.open(root / names["tar"], "w:gz") as archive:
                 archive.add(exe, "rsk-emu")
-    rehearse.record(root, VERSION, REVISION)
+    release.record(root, VERSION, REVISION)
     return root
 
 
-def test_rehearsal_never_publishes_or_overwrites(artifacts, tmp_path):
+def test_assembly_never_publishes_or_overwrites(artifacts, tmp_path):
     out = tmp_path / "dist"
-    rehearse.assemble([artifacts], out, VERSION, REVISION)
-    assert len((out / "SHA256SUMS").read_text().splitlines()) == len(rehearse.expected(VERSION))
+    release.assemble([artifacts], out, VERSION, REVISION)
+    assert len((out / "SHA256SUMS").read_text().splitlines()) == len(release.expected(VERSION))
     assert not list(out.glob("*sigstore*"))
     with pytest.raises(FileExistsError):
-        rehearse.assemble([artifacts], out, VERSION, REVISION)
+        release.assemble([artifacts], out, VERSION, REVISION)
     with pytest.raises(ValueError, match="duplicate"):
-        rehearse.index([artifacts, artifacts], VERSION, REVISION)
+        release.index([artifacts, artifacts], VERSION, REVISION)
     with pytest.raises(ValueError, match="unexpected or missing"):
-        rehearse.index([artifacts], "0.0.1", REVISION)
+        release.index([artifacts], "0.0.1", REVISION)
     with pytest.raises(ValueError, match="revision in build record"):
-        rehearse.index([artifacts], VERSION, "b" * 40)
-    assert not (out / rehearse.RECORD).exists()
-    (artifacts / rehearse.RECORD).unlink()
+        release.index([artifacts], VERSION, "b" * 40)
+    assert not (out / release.RECORD).exists()
+    (artifacts / release.RECORD).unlink()
     with pytest.raises(ValueError, match="missing build record"):
-        rehearse.assemble([artifacts], tmp_path / "second", VERSION, REVISION)
+        release.assemble([artifacts], tmp_path / "second", VERSION, REVISION)
 
 
 @pytest.mark.parametrize("failure", ["omitted", "revision", "binary", "extra", "images"])
@@ -91,10 +90,10 @@ def test_failed_platform_stops_the_whole_set(artifacts, tmp_path, failure):
         data["metadata"]["component"]["hashes"][0]["content"] = "0" * 64
     bom.write_text(json.dumps(data))
     if failure in ("revision", "binary", "images"):
-        (artifacts / rehearse.RECORD).unlink()
-        rehearse.record(artifacts, VERSION, REVISION)
+        (artifacts / release.RECORD).unlink()
+        release.record(artifacts, VERSION, REVISION)
     with pytest.raises(ValueError):
-        rehearse.assemble([artifacts], tmp_path / "dist", VERSION, REVISION)
+        release.assemble([artifacts], tmp_path / "dist", VERSION, REVISION)
     assert not (tmp_path / "dist").exists()
 
 
@@ -102,7 +101,7 @@ def test_failed_platform_stops_the_whole_set(artifacts, tmp_path, failure):
 def test_changed_job_output_is_refused_before_assembly(artifacts, tmp_path, suffix):
     next(artifacts.glob("*" + suffix)).write_bytes(b"other build")
     with pytest.raises(ValueError, match="build record"):
-        rehearse.assemble([artifacts], tmp_path / "dist", VERSION, REVISION)
+        release.assemble([artifacts], tmp_path / "dist", VERSION, REVISION)
     assert not (tmp_path / "dist").exists()
 
 
@@ -120,23 +119,23 @@ def test_comparison_checks_executable_digest_even_when_installer_changes(artifac
         for file in artifacts.glob("*windows-x64*"):
             (folder / file.name).write_bytes(file.read_bytes())
     next(b.glob("*.msi")).write_bytes(b"new package code")
-    rehearse.compare(a, b, VERSION, REVISION)
+    release.compare(a, b, VERSION, REVISION)
     with pytest.raises(ValueError, match="wrong build"):
-        rehearse.compare(a, b, VERSION, "b" * 40)
+        release.compare(a, b, VERSION, "b" * 40)
     sbom = next(b.glob("*.cdx.json"))
     changed = json.loads(sbom.read_bytes())
     changed["metadata"]["component"]["hashes"][0]["content"] = "0" * 64
     sbom.write_text(json.dumps(changed))
     with pytest.raises(ValueError, match="non-reproducible"):
-        rehearse.compare(a, b, VERSION, REVISION)
+        release.compare(a, b, VERSION, REVISION)
 
 
 def test_verification_pins_the_tag_repository_and_workflow(artifacts, tmp_path, monkeypatch):
     folder = tmp_path / "dist"
-    rehearse.assemble([artifacts], folder, VERSION, REVISION)
+    release.assemble([artifacts], folder, VERSION, REVISION)
     file = next(folder.glob("*.deb"))
     with pytest.raises(ValueError, match="missing release evidence"):
-        rehearse.verify_download(file, VERSION, REVISION)
+        release.verify_download(file, VERSION, REVISION)
     for name in ("SHA256SUMS.sigstore.json", "rs-key-v0.0.0.intoto.jsonl"):
         (folder / name).write_bytes(b"fixture")
     calls = []
@@ -146,26 +145,25 @@ def test_verification_pins_the_tag_repository_and_workflow(artifacts, tmp_path, 
         calls.append(args)
 
     monkeypatch.setattr(subprocess, "run", command)
-    rehearse.verify_download(file, VERSION, REVISION)
+    release.verify_download(file, VERSION, REVISION)
     cosign, gh = calls
     assert "https://github.com/TheMaxMur/RS-Key/.github/workflows/release-build.yml@refs/tags/v0.0.0" in cosign
     for args in calls:
         assert "TheMaxMur/RS-Key" in args and "refs/tags/v0.0.0" in args
     assert gh[gh.index("--source-digest") + 1] == REVISION
-    assert gh[gh.index("--signer-workflow") + 1] == rehearse.WORKFLOW
+    assert gh[gh.index("--signer-workflow") + 1] == release.WORKFLOW
     file.write_bytes(b"changed")
     with pytest.raises(ValueError, match="signed checksums"):
-        rehearse.verify_download(file, VERSION, REVISION)
+        release.verify_download(file, VERSION, REVISION)
     assert len(calls) == 3
 
 
 def test_common_release_requires_provenance_for_firmware_and_packages(artifacts, tmp_path, monkeypatch):
     folder = tmp_path / "dist"
-    rehearse.assemble([artifacts], folder, VERSION, REVISION)
+    release.assemble([artifacts], folder, VERSION, REVISION)
     with pytest.raises(ValueError, match="incomplete"):
-        rehearse.verify_set(folder, VERSION, REVISION)
-    arch = next(folder.glob("*.pkg.tar.zst"))
-    for name in ("SHA256SUMS.sigstore.json", "rs-key-v0.0.0.intoto.jsonl", arch.name + ".sig"):
+        release.verify_set(folder, VERSION, REVISION)
+    for name in ("SHA256SUMS.sigstore.json", "rs-key-v0.0.0.intoto.jsonl"):
         (folder / name).write_bytes(b"fixture")
     subjects = []
 
@@ -175,41 +173,71 @@ def test_common_release_requires_provenance_for_firmware_and_packages(artifacts,
             subjects.append(args[3].name)
 
     monkeypatch.setattr(subprocess, "run", command)
-    rehearse.verify_set(folder, VERSION, REVISION)
-    assert sorted(subjects) == sorted(p for p in rehearse.expected(VERSION) if not p.endswith(".cdx.json"))
-    assert len(subjects) == 26
+    release.verify_set(folder, VERSION, REVISION)
+    assert sorted(subjects) == sorted(release.expected(VERSION))
+    assert len(subjects) == 32
     with pytest.raises(ValueError, match="version"):
-        rehearse.verify_download(next(folder.glob("*.uf2")), "0.0.1", REVISION)
+        release.verify_download(next(folder.glob("*.uf2")), "0.0.1", REVISION)
     sums = folder / "SHA256SUMS"
     sums.write_bytes(sums.read_bytes() * 2)
     with pytest.raises(ValueError, match="duplicate"):
-        rehearse.verify_set(folder, VERSION, REVISION)
+        release.verify_set(folder, VERSION, REVISION)
 
 
-def test_only_one_trusted_primary_key_even_when_subkeys_are_present():
-    key = "A" * 40
-    record = f"pub:::::::::\nfpr:::::::::{key}:\nsub:::::::::\nfpr:::::::::{'B' * 40}:\n"
-    verify_platform.pin_key(record, key)
-    for listing, expected in ((record, "B" * 40), (record + record, key), (record, key[:16])):
-        with pytest.raises(ValueError, match="primary"):
-            verify_platform.pin_key(listing, expected)
+@pytest.mark.parametrize("change", ["sums", "package", "extra", "revision", "digest"])
+def test_signer_accepts_only_the_checked_job_output(artifacts, tmp_path, change):
+    folder = tmp_path / "dist"
+    release.assemble([artifacts], folder, VERSION, REVISION)
+    sums = folder / "SHA256SUMS"
+    expected = package.digest(sums)
+    release.check_candidate(folder, VERSION, REVISION, expected)
+    revision = REVISION
+    if change == "sums":
+        sums.write_bytes(sums.read_bytes()[1:])
+    elif change == "package":
+        next(folder.glob("*.msi")).write_bytes(b"other")
+    elif change == "extra":
+        (folder / "arch.sig").touch()
+    elif change == "revision":
+        revision = "f" * 40
+    else:
+        expected = "c" * 64
+    with pytest.raises(ValueError):
+        release.check_candidate(folder, VERSION, revision, expected)
 
 
-def test_rpm_digest_alone_never_counts_as_a_signature(tmp_path, monkeypatch):
-    public = tmp_path / "public"
-    public.write_bytes(b"fixture")
-    key = "F" * 40
+@pytest.mark.parametrize("reason", ["wrong signer", "wrong repository", "wrong tag", "wrong revision"])
+def test_failed_signature_or_provenance_stops_verification(artifacts, tmp_path, monkeypatch, reason):
+    folder = tmp_path / "dist"
+    release.assemble([artifacts], folder, VERSION, REVISION)
+    for name in ("SHA256SUMS.sigstore.json", "rs-key-v0.0.0.intoto.jsonl"):
+        (folder / name).write_bytes(b"fixture")
+    flags = {
+        "wrong signer": ("cosign", "--certificate-identity"),
+        "wrong repository": ("cosign", "--certificate-github-workflow-repository"),
+        "wrong tag": ("gh", "--source-ref"),
+        "wrong revision": ("gh", "--source-digest"),
+    }
+    tool, flag = flags[reason]
 
-    def rpm(*args):
-        if args[0] == "gpg":
-            return f"pub:::::::::\nfpr:::::::::{key}:"
-        assert "--dbpath" in args
-        if "--checksig" in args:
-            assert "_pkgverify_level all" in args
-        return "Header SHA256 digest: OK\nHeader OpenPGP signature: NOTFOUND"
+    def reject(args, *, check):
+        if args[0] == tool and flag in args and check:
+            raise subprocess.CalledProcessError(1, args)
 
-    monkeypatch.setattr(verify_platform, "command", rpm)
-    with pytest.raises(ValueError, match="no verified"):
-        verify_platform.linux(tmp_path / "test.rpm", public, key)
-    with pytest.raises(ValueError, match="detached"):
-        verify_platform.linux(tmp_path / "test.pkg.tar.zst", public, key)
+    monkeypatch.setattr(subprocess, "run", reject)
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        release.verify_set(folder, VERSION, REVISION)
+    assert error.value.cmd[0] == tool
+
+
+def test_tagged_notes_cover_both_products_for_an_emulator_only_change(tmp_path, monkeypatch):
+    monkeypatch.setattr(release, "ROOT", tmp_path)
+    log = tmp_path / "CHANGELOG.md"
+    body = "### Firmware\n\nUnchanged.\n\n### Emulator\n\nFix USB import.\n"
+    log.write_text(f"## [1.2.3] - 2026-12-24\n{body}\n## [1.2.2]\nEarlier changes.\n")
+    assert release.notes("1.2.3") == body
+    with pytest.raises(ValueError, match="missing"):
+        release.notes("1.2.4")
+    log.write_text("## [1.2.3]\n### Firmware\n\n### Emulator\nFix USB import.\n")
+    with pytest.raises(ValueError, match="Firmware and Emulator"):
+        release.notes("1.2.3")

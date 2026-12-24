@@ -74,9 +74,11 @@ def notes(version):
                       change, re.M | re.S)
     if not match or not match[1].strip():
         raise ValueError("candidate version missing from CHANGELOG")
-    if section != "Unreleased" and not all(re.search(rf"^### {part}\s*$", match[1], re.M)
-                                           for part in ("Firmware", "Emulator")):
-        raise ValueError("include Firmware and Emulator release notes")
+    if section != "Unreleased":
+        headings = re.split(r"^### ([^\n]+)\n", match[1], flags=re.M)
+        parts = [heading.strip() for heading, body in zip(headings[1::2], headings[2::2]) if body.strip()]
+        if any(parts.count(name) != 1 for name in ("Firmware", "Emulator")):
+            raise ValueError("include Firmware and Emulator release notes")
     return match[1].strip() + "\n"
 
 
@@ -228,6 +230,25 @@ def verify_checksums(folder, version, revision):
                     f"https://github.com/{WORKFLOW}@{ref}", "--certificate-oidc-issuer",
                     "https://token.actions.githubusercontent.com", "--certificate-github-workflow-ref",
                     ref, "--certificate-github-workflow-repository", REPO, sums], check=True)
+    return read_checksums(sums, names)
+
+
+def check_candidate(folder, version, revision, expected_digest):
+    """The verifier sends its digest via a job output, independently of the files."""
+    names = expected(version)
+    sums = folder / "SHA256SUMS"
+    if ({p.name for p in folder.iterdir()} != names | {sums.name} or
+            any(p.is_symlink() or not p.is_file() or not p.stat().st_size for p in folder.iterdir()) or
+            digest(sums) != expected_digest):
+        raise ValueError("unexpected files or changed checksum manifest")
+    listed = read_checksums(sums, names)
+    files = {name: folder / name for name in names}
+    if any(digest(path) != listed[name] for name, path in files.items()):
+        raise ValueError("changed build output")
+    inputs(files, version, revision)
+
+
+def read_checksums(sums, names):
     listed = {}
     for line in sums.read_text(encoding="utf-8").splitlines():
         match = re.fullmatch(r"([0-9a-f]{64})  (?:\./)?([^/\\]+)", line)
@@ -242,16 +263,15 @@ def verify_checksums(folder, version, revision):
 def verify_asset(asset, version, revision, listed):
     if (asset.is_symlink() or not asset.is_file() or listed[asset.name] != digest(asset)):
         raise ValueError("asset or release inventory differs from signed checksums")
-    if not asset.name.endswith(".cdx.json"):
-        ref = f"refs/tags/v{version}"
-        provenance = asset.parent / f"rs-key-v{version}.intoto.jsonl"
-        subprocess.run(["gh", "attestation", "verify", asset, "--bundle", provenance, "--repo", REPO,
-                        "--signer-workflow", WORKFLOW, "--source-ref", ref,
-                        "--source-digest", revision], check=True)
+    ref = f"refs/tags/v{version}"
+    provenance = asset.parent / f"rs-key-v{version}.intoto.jsonl"
+    subprocess.run(["gh", "attestation", "verify", asset, "--bundle", provenance, "--repo", REPO,
+                    "--signer-workflow", WORKFLOW, "--source-ref", ref,
+                    "--source-digest", revision], check=True)
 
 
 def verify_download(asset, version, revision):
-    """Verify the common release trust chain. Platform trust checks are separate."""
+    """Check the file against the signed inventory and its source attestation."""
     if asset.name not in expected(version) or asset.is_symlink() or not asset.is_file():
         raise ValueError("asset does not belong to this version")
     verify_asset(asset, version, revision, verify_checksums(asset.parent, version, revision))
@@ -260,7 +280,6 @@ def verify_download(asset, version, revision):
 def verify_set(folder, version, revision):
     files = expected(version)
     evidence = {"SHA256SUMS", "SHA256SUMS.sigstore.json", f"rs-key-v{version}.intoto.jsonl"}
-    evidence.update(f"{p}.sig" for p in files if p.endswith(".pkg.tar.zst"))
     if {p.name for p in folder.iterdir()} != files | evidence:
         raise ValueError("unexpected or incomplete release directory")
     for name in evidence:
@@ -290,18 +309,23 @@ if __name__ == "__main__":
     repeat.add_argument("second", type=Path)
     check = sub.add_parser("verify-download")
     check.add_argument("asset", type=Path)
-    check_set = sub.add_parser("verify-set", help="inventory and provenance only, verify OS signatures separately")
+    candidate = sub.add_parser("check-candidate")
+    candidate.add_argument("folder", type=Path)
+    candidate.add_argument("digest")
+    check_set = sub.add_parser("verify-set", help="check the signed inventory and every attestation")
     check_set.add_argument("folder", type=Path)
     args = parser.parse_args()
     if args.action == "assemble":
         text = assemble(args.inputs, args.out, args.version, args.revision)
-        print(f"Unsigned rehearsal only. {len(expected(args.version))} files.\n\n{text}")
+        print(f"Unsigned release candidate. {len(expected(args.version))} files.\n\n{text}")
     elif args.action == "firmware":
         build_firmware(args.out, args.version, args.revision)
     elif args.action == "record":
         record(args.folder, args.version, args.revision)
     elif args.action == "compare":
         compare(args.first, args.second, args.version, args.revision)
+    elif args.action == "check-candidate":
+        check_candidate(args.folder, args.version, args.revision, args.digest)
     elif args.action == "verify-set":
         verify_set(args.folder, args.version, args.revision)
     else:

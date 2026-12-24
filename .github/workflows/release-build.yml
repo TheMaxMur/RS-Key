@@ -12,19 +12,11 @@
 # an inline `attest-build-provenance` step can prove, i.e. Build L2).
 # See https://docs.github.com/actions/security-guides/using-artifact-attestations-and-reusable-workflows-to-achieve-slsa-v1-build-level-3
 #
-# This job: builds the 16 shipped firmware flavors reproducibly via `nix build`,
-# GATES on a bit-identical rebuild of all sixteen (a non-reproducible image fails the
-# job before anything is published), generates a CycloneDX SBOM, hashes everything
-# into SHA256SUMS, attests GitHub build provenance for every .uf2, signs the
-# checksums with keyless cosign (sigstore/Fulcio via OIDC — no private key), and
-# publishes the GitHub Release.
-#
-# The provenance is a GitHub attestation (Sigstore-signed, in the attestation API
-# + the public Rekor log), NOT a release asset — so it stays compatible with
-# immutable releases. A consumer verifies WHICH reusable workflow / commit /
-# runner built each .uf2 with `gh attestation verify --signer-workflow`
-# (docs/supply-chain.md).
-#
+# Build and check the complete inventory with read-only tokens. Only the signer
+# can request OIDC credentials. Only the final verifier can publish a release.
+# All transfers use immutable artifacts from this run attempt. The manifest
+# digest travels separately via a job output. No job executes downloaded files.
+
 # Because cosign + attest run inside THIS workflow, the Sigstore certificate's
 # identity (SAN) is this file's ref, e.g.
 #   https://github.com/TheMaxMur/RS-Key/.github/workflows/release-build.yml@refs/tags/vX
@@ -46,7 +38,7 @@ on:
         type: string
 
 # Deny by default at the workflow level. A job's own `permissions:` REPLACES this
-# block rather than intersecting it, so the build job's write scopes below still
+# block rather than intersecting it, so the individual job scopes below still
 # apply in full.
 permissions: {}
 
@@ -55,14 +47,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     permissions:
-      contents: write # create the release + upload assets
-      id-token: write # keyless cosign + the attestation's Fulcio OIDC token
-      attestations: write # GitHub build-provenance attestation (immutable-safe)
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      object: ${{ steps.tag.outputs.object }}
+      digest: ${{ steps.firmware.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ inputs.tag }}
+          persist-credentials: false
+          ref: ${{ github.sha }}
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
@@ -71,11 +66,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}
           restore-keys: cargo-${{ runner.os }}-
-
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: resolve tag
         id: tag
@@ -84,6 +76,7 @@ jobs:
           # runner substitutes the literal text before bash parses it, so quoting
           # does not stop `$(…)` or a backtick — and git accepts both in a tag.
           TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # Every later step consumes the outputs below, so this is the one gate.
           # `case` (not grep, which is line-oriented and would pass a tag whose
@@ -104,6 +97,14 @@ jobs:
             echo "refusing: this run is at $GITHUB_REF, not refs/tags/$TAG; start it at the tag" >&2
             exit 1
           fi
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$TAG" != v0.0.0 ]]
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          object=$(git rev-parse "$GITHUB_REF^{tag}")
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object" --jq .verification.verified)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$object"
+          echo "object=$object" >> "$GITHUB_OUTPUT"
           # Defence in depth (audit run-30): refuse a tag that does not point at a
           # commit on main, so a leaked contents:write token cannot launder an
           # unmerged PR head or a never-CI'd branch into a SLSA-attested, cosign-signed
@@ -148,6 +149,7 @@ jobs:
           echo "all 16 flavors rebuilt bit-identical"
 
       - name: generate the CycloneDX SBOM
+        id: firmware
         run: |
           tag="${{ steps.tag.outputs.tag }}"
           # Scoped to the firmware crate (the shipped artifact) and its build
@@ -174,23 +176,68 @@ jobs:
             --target thumbv8m.main-none-eabihf --format json
           cp firmware/trustzone/nonsecure/firmware-ns.cdx.json \
             "dist/rs-key-${tag}-sbom-nonsecure.cdx.json"
+          python3 tools/emu/packaging/release.py --version "${tag#v}" --revision "$GITHUB_SHA" record dist
+          echo "digest=$(sha256sum dist/build-record.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: transfer firmware
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-${{ github.run_attempt }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  packages:
+    needs: build
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/release-packages.yml
+    with:
+      version: ${{ needs.build.outputs.version }}
+      firmware_digest: ${{ needs.build.outputs.digest }}
+
+  sign:
+    needs: [build, packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: fetch signer source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: checksums
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.packages.outputs.digest }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          cd dist
-          sha256sum ./*.uf2 ./*.cdx.json > SHA256SUMS
-          cat SHA256SUMS
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gh run download "$GITHUB_RUN_ID" --name "unsigned-$GITHUB_RUN_ATTEMPT" --dir dist
+          python3 tools/emu/packaging/release.py --version "$VERSION" --revision "$GITHUB_SHA" \
+            check-candidate dist "$EXPECTED"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          (cd dist && sha256sum --check SHA256SUMS)
 
       - name: attest build provenance
         id: attest
-        # GitHub-native build provenance for every .uf2 — signed keyless via
+        # GitHub-native build provenance for the complete inventory — signed keyless via
         # Sigstore/Fulcio against this run's OIDC identity, recorded in the GitHub
         # attestation API + the public Rekor log. Because this runs in a reusable
         # workflow, the provenance binds to THIS workflow's identity → SLSA Build
         # L3. Verify with `gh attestation verify --signer-workflow`.
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/*.uf2
+          subject-path: dist/*
 
       - name: attach the provenance bundle as a release asset
         # The attestation API and Rekor remain the primary record; this is a copy
@@ -215,17 +262,57 @@ jobs:
             --bundle dist/SHA256SUMS.sigstore.json \
             dist/SHA256SUMS
 
+      - name: transfer signed inventory
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-${{ github.run_attempt }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [build, packages, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      attestations: read
+      contents: write
+    steps:
+      - name: fetch verifier source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: install verifier
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: verify signed inventory
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.packages.outputs.digest }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gh run download "$GITHUB_RUN_ID" --name "signed-$GITHUB_RUN_ATTEMPT" --dir dist
+          test "$(sha256sum dist/SHA256SUMS | cut -d' ' -f1)" = "$EXPECTED"
+          python3 tools/emu/packaging/release.py --version "$VERSION" --revision "$GITHUB_SHA" verify-set dist
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: extract release notes from CHANGELOG
         run: |
           ver="${{ steps.tag.outputs.version }}"
           awk -v v="$ver" '
-            $0 ~ "^## \\[" v "\\]" { f = 1; print; next }
+            index($0, "## [" v "]") == 1 { f = 1; print; next }
             /^## \[/ { if (f) exit }
             f { print }
           ' CHANGELOG.md > release-notes-full.md
           cp release-notes-full.md release-notes.md
           if [ ! -s release-notes.md ]; then
-            echo "RS-Key ${{ steps.tag.outputs.tag }}" > release-notes.md
+            echo "missing release notes for $ver" >&2
+            exit 1
           fi
           # A release body is capped at 125000 characters and `gh release create`
           # fails the whole job on 422 — after the tag is pushed, and a v* tag can
@@ -289,7 +376,9 @@ jobs:
             echo "refusing to publish a no-touch firmware asset" >&2
             exit 1
           fi
-          gh release create "$tag" \
+          object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)
+          test "$object" = "${{ needs.build.outputs.object }}"
+          gh release create "$tag" --verify-tag \
             --title "RS-Key $tag" \
             --notes-file release-notes.md \
             dist/*

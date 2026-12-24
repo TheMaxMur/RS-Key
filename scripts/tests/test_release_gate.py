@@ -78,14 +78,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create the release + upload assets
-      id-token: write # keyless cosign + the attestation's Fulcio OIDC token
-      attestations: write # GitHub build-provenance attestation
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
     steps:
       - uses: actions/checkout@1111111111111111111111111111111111111111 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@2222222222222222222222222222222222222222 # v22
       - uses: actions/cache@4444444444444444444444444444444444444444 # v6.1.0
-      - uses: sigstore/cosign-installer@5555555555555555555555555555555555555555 # v4.1.2
       - name: resolve tag
         id: tag
         run: |
@@ -116,20 +115,58 @@ jobs:
         run: |
           nix develop -c cargo cyclonedx --manifest-path firmware/Cargo.toml --format json
           cp "$sbom" "dist/rs-key-${tag}-sbom.cdx.json"
+      - name: transfer firmware
+        uses: actions/upload-artifact@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  packages:
+    needs: build
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/release-packages.yml
+  sign:
+    needs: [build, packages]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: fetch signer source
+        uses: actions/checkout@1111111111111111111111111111111111111111
+      - uses: sigstore/cosign-installer@5555555555555555555555555555555555555555 # v4.1.2
       - name: checksums
         run: |
-          cd dist
-          sha256sum ./*.uf2 > SHA256SUMS
+          python3 tools/emu/packaging/release.py check-candidate dist "$EXPECTED"
+          (cd dist && sha256sum --check SHA256SUMS)
       - name: attest build provenance
         id: attest
         uses: actions/attest-build-provenance@6666666666666666666666666666666666666666 # v4.2.2
         with:
-          subject-path: dist/*.uf2
+          subject-path: dist/*
       - name: attach the provenance bundle as a release asset
         run: cp "${{ steps.attest.outputs.bundle-path }}" "dist/rs-key-${{ steps.tag.outputs.tag }}.intoto.jsonl"
       - name: sign SHA256SUMS (keyless cosign)
         run: |
           cosign sign-blob --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
+      - name: transfer signed inventory
+        uses: actions/upload-artifact@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  publish:
+    needs: [build, packages, sign]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+      attestations: read
+    steps:
+      - name: fetch verifier source
+        uses: actions/checkout@1111111111111111111111111111111111111111
+      - name: install verifier
+        uses: sigstore/cosign-installer@5555555555555555555555555555555555555555
+      - name: verify signed inventory
+        run: |
+          sha256sum dist/SHA256SUMS
+          python3 tools/emu/packaging/release.py verify-set dist
       - name: extract release notes from CHANGELOG
         run: |
           cat CHANGELOG.md > release-notes.md
@@ -251,6 +288,8 @@ class Tree:
     def __init__(self, root):
         self.root = pathlib.Path(root)
         self.write(WORKFLOW, BUILDER)
+        for file in release_gate.PACKAGE_FILES:
+            self.write(file, (ROOT / file).read_text())
         self.write(CALLER, RELEASE)
         self.write(NIX, FIRMWARE_NIX)
         self.write("assurance/platform.toml", PLATFORM)
@@ -359,8 +398,8 @@ def test_the_fixture_derives_the_same_shapes_the_checkout_does(tree):
         "actions/checkout",
         "DeterminateSystems/nix-installer-action",
         "actions/cache",
-        "sigstore/cosign-installer",
         "resolve tag",
+        "build the 3 reproducible firmware flavors",
     ]
     assert len(loops) == 2 and loops[0][1] == loops[1][1] == [
         "firmware", "firmware-pqc", "firmware-fips",
@@ -807,7 +846,7 @@ def test_a_whole_second_job_is_refused(tree):
                 "  mirror:\n    runs-on: ubuntu-latest\n    steps:\n"
                 "    - name: publish to the mirror\n      run: scp dist/* mirror:/pub\n")
     tree.regenerate()
-    assert only(tree.problems(), "carries 2 `steps:` block(s)")
+    assert only(tree.problems(), "carries 4 `steps:` block(s)")
 
 
 def test_without_rule_1b_the_invisible_step_is_not_found(tree, monkeypatch):
@@ -1301,7 +1340,7 @@ def test_a_job_switched_off_in_place_is_refused(tree):
     reads the steps. Measured at exit 0, with the region going on printing all
     fifteen as "the steps a release runs"."""
     tree.edit(WORKFLOW, "  build:\n    runs-on:", "  build:\n    if: false\n    runs-on:")
-    assert only(tree.problems(), "not one of ['permissions'")
+    assert only(tree.problems(), "not one of ['outputs'")
 
 
 @pytest.mark.parametrize("added", [
@@ -1332,11 +1371,11 @@ def test_a_widened_job_scope_is_refused(tree):
     assert only(tree.problems(), "a scope no entry here opens")
 
 
-def test_a_second_job_is_refused(tree):
+def test_an_extra_job_is_refused(tree):
     """A job with no `steps:` of its own is invisible to the parser-completeness
     rule, which counts `steps:` blocks — this counts the jobs."""
     tree.append(WORKFLOW, "  mirror:\n    runs-on: ubuntu-latest\n    uses: ./x.yml\n")
-    assert only(tree.problems(), "carries 2 job(s)")
+    assert only(tree.problems(), "carries 5 job(s)")
 
 
 def test_a_blank_line_does_not_end_the_job(tree):
@@ -1627,8 +1666,8 @@ def test_a_six_character_commit_abbreviation_is_refused(tree):
     # In the checksums step, which has no `for pkg in`: an abbreviation that
     # happens to be all digits is a typed count to the rule beside this one, and
     # that would redden the arm for a reason it is not about.
-    tree.edit(WORKFLOW, "          cd dist",
-              f"          echo built at {tree.head()[:6]}\n          cd dist")
+    tree.edit(WORKFLOW, "          (cd dist",
+              f"          echo built at {tree.head()[:6]}\n          (cd dist")
     tree.regenerate()
     assert only(tree.problems(), "names a commit of this repository")
 
@@ -1712,8 +1751,8 @@ def test_without_the_widened_hexrun_the_six_character_revision_stands(tree, monk
     # In the checksums step, which has no `for pkg in`: an abbreviation that
     # happens to be all digits is a typed count to the rule beside this one, and
     # that would redden the arm for a reason it is not about.
-    tree.edit(WORKFLOW, "          cd dist",
-              f"          echo built at {tree.head()[:6]}\n          cd dist")
+    tree.edit(WORKFLOW, "          (cd dist",
+              f"          echo built at {tree.head()[:6]}\n          (cd dist")
     tree.regenerate()
     assert tree.problems() == []
 
@@ -1806,3 +1845,100 @@ def test_check_assurance_sh_runs_this_row():
     rows = [line for line in code if "scripts/checks/release_gate.py" in line]
     assert rows == ['run "release manifest"        python scripts/checks/release_gate.py'], rows
 
+
+
+@pytest.mark.parametrize(("old", "new", "finding"), [
+    ("needs: [build, packages, sign]", "needs: build", "publish needs"),
+    ("      attestations: read", "      id-token: write", "publish holds"),
+    ("      attestations: write", "      attestations: read", "sign holds"),
+    ("      actions: read\n    uses:", "      actions: write\n    uses:", "packages holds"),
+    ("./.github/workflows/release-packages.yml", "./other.yml", "must use the local"),
+    ("    needs: [build, packages]\n", "    needs: [build, packages]\n    if: always()\n", "sign job carries"),
+])
+def test_signing_is_separate_from_compilation_and_publication(tree, old, new, finding):
+    tree.edit(WORKFLOW, old, new)
+    tree.regenerate()
+    assert only(tree.problems(), finding)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("TAG", "v0.0.0"),
+    ("TAG", "v1.2.3-beta"),
+    ("TAG", "v1.02.3"),
+    ("GITHUB_REF", "refs/heads/main"),
+    ("GITHUB_REF_PROTECTED", "false"),
+    ("VERIFIED", "false"),
+    ("REMOTE", "changed"),
+    ("HEAD", "different"),
+    ("ON_MAIN", "false"),
+    ("ON_MAIN", "true"),
+])
+def test_tag_gate_requires_verified_protected_object_on_main(tmp_path, field, value):
+    import os
+
+    output = tmp_path / "outputs"
+    values = dict(TAG="v1.2.3", GITHUB_REF_PROTECTED="true", GITHUB_SHA="commit",
+                  GITHUB_REPOSITORY="fixture/repo", GITHUB_OUTPUT=str(output),
+                  VERIFIED="true", REMOTE="object", HEAD="commit", ON_MAIN="true")
+    values[field] = value
+    values.setdefault("GITHUB_REF", "refs/tags/" + values["TAG"])
+    block = next(step["block"] for step in release_gate.steps((ROOT / WORKFLOW).read_text())
+                 if step["title"] == "resolve tag")
+    # Run only the admission shell, with no network or access to a git repository.
+    commands = """
+git() {
+    case "$*" in
+        'rev-parse HEAD') echo "$HEAD" ;;
+        'rev-parse refs/tags/v1.2.3^{tag}') echo object ;;
+        'rev-parse refs/tags/v1.2.3^{commit}') echo commit ;;
+        'fetch '*) return 0 ;;
+        'merge-base --is-ancestor '*) test "$ON_MAIN" = true ;;
+        *) return 2 ;;
+    esac
+}
+gh() {
+    case "$*" in
+        'api repos/fixture/repo/git/tags/object --jq .verification.verified') echo "$VERIFIED" ;;
+        'api repos/fixture/repo/git/ref/tags/v1.2.3 --jq .object.sha') echo "$REMOTE" ;;
+        *) return 2 ;;
+    esac
+}
+"""
+    result = subprocess.run(["bash", "-eu", "-c", commands + block], cwd=tmp_path,
+                            env={**os.environ, **values}, capture_output=True, text=True)
+    if value == "true":
+        assert result.returncode == 0, result.stderr
+        assert output.read_text().splitlines() == ["object=object", "tag=v1.2.3", "version=1.2.3"]
+    else:
+        assert result.returncode == 1, result.stderr
+        assert not output.exists() or "version=" not in output.read_text()
+
+
+def test_every_producer_pins_its_inventory_separately(tmp_path):
+    import hashlib
+    import os
+
+    workflow = (ROOT / release_gate.PACKAGES).read_text()
+    block = next(step["block"] for step in release_gate.steps(workflow)
+                 if step["title"] == "Verify build records")
+    producers = {"FIRMWARE": "firmware", "LINUX_X64": "packages-ubuntu-24.04",
+                 "LINUX_ARM64": "packages-ubuntu-24.04-arm", "MACOS_ARM64": "packages-macos-15",
+                 "WINDOWS_X64": "packages-windows-2022"}
+    env = dict(os.environ, GITHUB_RUN_ATTEMPT="2")
+    for key, name in producers.items():
+        record = tmp_path / "inputs" / (name + "-2") / "build-record.json"
+        record.parent.mkdir(parents=True)
+        record.write_text(name)
+        env[key] = hashlib.sha256(record.read_bytes()).hexdigest()
+
+    def verify(values):
+        return subprocess.run(["bash", "-eu", "-c", block], cwd=tmp_path, env=values,
+                              capture_output=True, text=True)
+
+    valid = verify(env)
+    assert valid.returncode == 0, valid.stderr
+    for key, name in producers.items():
+        changed = verify({**env, key: "f" * 64})
+        assert changed.returncode != 0
+        assert name + "-2/build-record.json: FAILED" in changed.stdout
+        assert verify({**env, key: ""}).returncode != 0

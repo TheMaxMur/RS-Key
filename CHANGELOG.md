@@ -38,6 +38,19 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+### Firmware
+
+- Keep the reproducible UF2 builds and the separate Secure and Non-secure
+  dependency inventories in the same release as the emulator.
+
+### Emulator
+
+- Package RS-Key Emulator for Linux x86-64 and ARM64, Apple silicon and
+  Windows x64. The release tag sets the application version. Verify each
+  download against the common Sigstore checksum bundle and build provenance.
+
+### Detailed changes
+
 - Retire the `rsk-emu` container image. Linux CI checks the installed
   emulator and SDK on x86-64 and ARM64.
 - Record each USB SETUP before the controller driver consumes it. A late

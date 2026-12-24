@@ -36,6 +36,7 @@ concurrency:
 jobs:
   release:
     permissions:
+      actions: read
       contents: write # create the release + upload assets
       id-token: write # keyless cosign + the attestation's Fulcio OIDC token
       attestations: write # GitHub build-provenance attestation (immutable-safe)

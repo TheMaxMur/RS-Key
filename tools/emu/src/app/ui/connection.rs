@@ -164,3 +164,7 @@ impl Connection {
         }
     }
 }
+
+#[cfg(all(test, target_os = "macos"))]
+#[path = "connection_tests.rs"]
+mod tests;

@@ -1,15 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
 
-name: Unsigned RS-Key release rehearsal
+name: release-packages
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
       version:
-        description: Candidate X.Y.Z from CHANGELOG, or 0.0.0 for Unreleased
         required: true
-        default: "0.0.0"
         type: string
+      firmware_digest:
+        required: true
+        type: string
+    outputs:
+      digest:
+        value: ${{ jobs.inventory.outputs.digest }}
 
 permissions:
   contents: read
@@ -22,34 +26,21 @@ jobs:
   images:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    outputs:
+      digest: ${{ steps.images.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      - run: nix develop -c cargo emu images
+      - id: images
+        run: |
+          nix develop -c cargo emu images
+          echo "digest=$(sha256sum target/rsk-emu/images/inputs.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: images-${{ github.run_attempt }}
           path: target/rsk-emu/images
-          if-no-files-found: error
-          retention-days: 1
-
-  firmware:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      - run: |
-          python3 tools/emu/packaging/rehearse.py --revision "$GITHUB_SHA" \
-            --version "$RSK_RELEASE_VERSION" firmware --out candidate
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: firmware-${{ github.run_attempt }}
-          path: candidate
           if-no-files-found: error
           retention-days: 1
 
@@ -58,7 +49,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2022]
+        include:
+          - {runner: ubuntu-24.04, platform: linux_x64}
+          - {runner: ubuntu-24.04-arm, platform: linux_arm64}
+          - {runner: macos-15, platform: macos_arm64}
+          - {runner: windows-2022, platform: windows_x64}
+    # Each matrix leg sets exactly one output, independent of completion order.
+    outputs:
+      linux_x64: ${{ steps.build.outputs.linux_x64 }}
+      linux_arm64: ${{ steps.build.outputs.linux_arm64 }}
+      macos_arm64: ${{ steps.build.outputs.macos_arm64 }}
+      windows_x64: ${{ steps.build.outputs.windows_x64 }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
@@ -68,17 +69,22 @@ jobs:
       - name: Fetch this attempt's matching board images
         env:
           GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.images.outputs.digest }}
         shell: bash
         run: |
           gh run download "$GITHUB_RUN_ID" --name "images-$GITHUB_RUN_ATTEMPT" \
             --dir target/rsk-emu/images
+          python -c 'import hashlib, pathlib, sys
+          path = pathlib.Path("target/rsk-emu/images/inputs.json")
+          if hashlib.sha256(path.read_bytes()).hexdigest() != sys.argv[1]:
+              sys.exit("board image record changed")' "$EXPECTED"
       - if: runner.os == 'Linux'
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - name: Use the system linker and the pinned nFPM
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libpcsclite-dev libudev-dev
+          sudo apt-get install -y libpcsclite-dev libudev-dev libarchive-tools
           out=$(nix build --no-link --print-out-paths --impure --expr \
             'let pkgs=import (builtins.getFlake (toString ./.)).inputs.nixpkgs {system=builtins.currentSystem;}; in pkgs.nfpm')
           echo "$out/bin" >> "$GITHUB_PATH"
@@ -89,8 +95,10 @@ jobs:
           dotnet tool install wix --version 4.0.6 --tool-path "$env:RUNNER_TEMP\wix"
           "$env:RUNNER_TEMP\wix" >> $env:GITHUB_PATH
       - name: Build and verify a second clean link at the same path
+        id: build
         shell: bash
         env:
+          PLATFORM: ${{ matrix.platform }}
           RUSTUP_TOOLCHAIN: 1.99.1
         run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
@@ -101,13 +109,22 @@ jobs:
           cargo emu host
           python tools/emu/packaging/package.py --version "$RSK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" --epoch "$(git log -1 --format=%ct)" --out rebuilt
-          python tools/emu/packaging/rehearse.py --version "$RSK_RELEASE_VERSION" \
+          python tools/emu/packaging/release.py --version "$RSK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" compare candidate rebuilt
-          python tools/emu/packaging/rehearse.py --version "$RSK_RELEASE_VERSION" \
+          python tools/emu/packaging/release.py --version "$RSK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" record candidate
+          digest=$(python -c 'import hashlib, pathlib
+          print(hashlib.sha256(pathlib.Path("candidate/build-record.json").read_bytes()).hexdigest())')
+          echo "$PLATFORM=$digest" >> "$GITHUB_OUTPUT"
       - name: Install DEB and exercise both boards without USB drivers
         if: runner.os == 'Linux'
         run: |
+          tar -xOf candidate/*.tar.gz rsk-emu | cmp target/rsk-emu/rsk-emu -
+          for file in candidate/*.rpm candidate/*.pkg.tar.zst; do
+            test -f "$file" || continue
+            path=$(bsdtar -tf "$file" | grep -Ex '(\./)?usr/bin/rsk-emu')
+            bsdtar -xOf "$file" "$path" | cmp target/rsk-emu/rsk-emu -
+          done
           sudo apt-get install -y --no-install-recommends ./candidate/*.deb
           cmp target/rsk-emu/rsk-emu /usr/bin/rsk-emu
           python3 tools/emu/packaging/smoke.py /usr/bin/rsk-emu \
@@ -159,21 +176,47 @@ jobs:
           retention-days: 1
 
   inventory:
-    needs: [firmware, packages]
+    needs: packages
+    outputs:
+      digest: ${{ steps.catalog.outputs.digest }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - env:
+      - name: Fetch this attempt's unsigned inputs
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" --dir inputs --pattern "packages-*-$GITHUB_RUN_ATTEMPT" \
             --pattern "firmware-$GITHUB_RUN_ATTEMPT"
-      - name: Reject a partial or mixed release
+      - name: Verify build records
+        env:
+          FIRMWARE: ${{ inputs.firmware_digest }}
+          LINUX_X64: ${{ needs.packages.outputs.linux_x64 }}
+          LINUX_ARM64: ${{ needs.packages.outputs.linux_arm64 }}
+          MACOS_ARM64: ${{ needs.packages.outputs.macos_arm64 }}
+          WINDOWS_X64: ${{ needs.packages.outputs.windows_x64 }}
         run: |
-          python3 tools/emu/packaging/rehearse.py --version "$RSK_RELEASE_VERSION" \
+          printf '%s  %s\n' \
+            "$FIRMWARE" "inputs/firmware-$GITHUB_RUN_ATTEMPT/build-record.json" \
+            "$LINUX_X64" "inputs/packages-ubuntu-24.04-$GITHUB_RUN_ATTEMPT/build-record.json" \
+            "$LINUX_ARM64" "inputs/packages-ubuntu-24.04-arm-$GITHUB_RUN_ATTEMPT/build-record.json" \
+            "$MACOS_ARM64" "inputs/packages-macos-15-$GITHUB_RUN_ATTEMPT/build-record.json" \
+            "$WINDOWS_X64" "inputs/packages-windows-2022-$GITHUB_RUN_ATTEMPT/build-record.json" \
+            | sha256sum --strict --check -
+      - name: Reject a partial or mixed release
+        id: catalog
+        run: |
+          python3 tools/emu/packaging/release.py --version "$RSK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" assemble --out unsigned inputs/*
           cd unsigned
           sha256sum --check SHA256SUMS
+          echo "digest=$(sha256sum SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-${{ github.run_attempt }}
+          path: unsigned
+          if-no-files-found: error
+          retention-days: 1

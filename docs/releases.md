@@ -3,10 +3,10 @@
 Releases live on the [GitHub Releases](https://github.com/TheMaxMur/RS-Key/releases)
 page. Each is cut from a `v*` git tag by the
 [release workflow](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/release.yml).
-It builds every artifact reproducibly, hashes it, and signs the manifest. It
-runs only at the tag it releases: a run started by hand from a branch, or from
-another tag, stops before it builds anything. A run started by hand uses the
-workflow file at the ref it starts from, though, and the tags published up to
+It rebuilds each firmware image, checks the desktop packages and signs one
+checksum manifest. It runs only at the release tag. A manual run from a
+branch or another tag stops before it builds anything. A manual run uses
+the workflow file at the ref it starts from, though, and the tags published up to
 v0.4.11 carry one without that test. A run started at one of them can still
 build another tag, signed under the old tag's name; the tag pin in step 1 below
 refuses it, and so does `gh attestation verify --source-ref`
@@ -41,7 +41,11 @@ step 3).
   All sixteen present the default **RS-Key** USB identity: `0x1209:0xF1D2`
   from build `0x0A8A`; older images use the test PID `0x1209:0x0001`. For the
   YubiKey-interop identity, build `VIDPID=Yubikey5` yourself ([build.md](build.md)).
-- **`SHA256SUMS`**: a checksum for every image and the SBOM.
+- **RS-Key Emulator** ships as a tarball, DEB and RPM for Linux x86-64 and
+  ARM64, an Arch package for x86-64, a DMG for Apple silicon, and a ZIP and
+  per-user MSI for Windows x64. Each platform has a CycloneDX SBOM.
+  The SDK has its own release cycle.
+- **`SHA256SUMS`** covers every UF2, package and SBOM.
 - **`SHA256SUMS.sigstore.json`**: a keyless [cosign](https://docs.sigstore.dev/)
   signature of `SHA256SUMS` (sigstore/Fulcio; the signer is the reusable build
   workflow's GitHub OIDC identity, `release-build.yml`, see the verify step
@@ -64,7 +68,7 @@ step 3).
 
 ## Verify a download
 
-Grab the images you want plus `SHA256SUMS` and the signature —
+Grab the files you want plus `SHA256SUMS` and the signature —
 `SHA256SUMS.sigstore.json`, or `SHA256SUMS.cosign.bundle` on releases up to
 v0.4.10. Same bytes either way; substitute the name you actually downloaded, and
 the release's tag for `<tag>`.
@@ -84,14 +88,31 @@ cosign verify-blob \
   --certificate-github-workflow-repository TheMaxMur/RS-Key \
   SHA256SUMS
 
-# 2. the images match the (now-trusted) checksums
+# 2. check every file in a complete download
 sha256sum -c SHA256SUMS
 ```
 
 Both must pass. Step 1 proves `SHA256SUMS` was produced by this repo's release
-workflow; step 2 ties each `.uf2` (and the SBOM) to it.
+workflow. Step 2 ties each file to the signed manifest.
 
-`rsk flash` runs these checks and flashes only when they pass. Keep
+For one desktop download, put the package, `SHA256SUMS`, the Sigstore bundle
+and the release’s `.intoto.jsonl` file together. From a trusted checkout,
+use Python 3.11 or later, cosign and the GitHub CLI. Set `version` to the
+numeric release version, `commit` to the full commit ID you expect and
+`file` to the downloaded package path.
+
+```sh
+python3 tools/emu/packaging/release.py --version "$version" --revision "$commit" verify-download "$file"
+```
+
+This checks the signed manifest, the file digest and the provenance for
+that commit, tag and workflow. The same check applies to all ten packages.
+There is no RPM or Arch signing key, Apple Developer ID notarization or
+Windows Authenticode signature. The operating system may warn about the
+publisher when you open the installer.
+
+For a release UF2, `rsk flash` checks the manifest signature and the image
+digest before writing to the board. Keep
 `SHA256SUMS` and `SHA256SUMS.sigstore.json` in the folder with the image, put
 the board in BOOTSEL, and:
 
