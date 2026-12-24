@@ -99,6 +99,13 @@ def test_a_typescript_file_with_no_header(tree):
     assert only(tree.problems(), "tools/rs-key-sdk/node/src/extra.ts has no")
 
 
+@pytest.mark.parametrize("suffix", ["bash", "desktop", "sudoers", "wxs"])
+def test_packaging_sources_require_a_header(tree, suffix):
+    name = f"tools/emu/packaging/new.{suffix}"
+    tree.write(name, "missing notice\n")
+    assert only(tree.problems(), f"{name} has no")
+
+
 def test_a_header_below_the_window(tree):
     """Buried under code, where nobody scanning the top would ever see it."""
     tree.write(
