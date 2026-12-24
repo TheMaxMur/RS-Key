@@ -136,6 +136,33 @@ def verify_binary(file, app):
         raise ValueError("archive binary differs from SBOM")
 
 
+def compare(first, second, version, revision):
+    """Compare the executable via the SBOM and each deterministic archive directly."""
+    for platform in TARGETS.values():
+        name = f"rsk-emu-v{version}-{platform}.cdx.json"
+        if (first / name).is_file():
+            break
+    else:
+        raise ValueError("missing package SBOM")
+    component = json.loads((first / name).read_bytes())["metadata"]["component"]
+    fields = {p["name"]: p["value"] for p in component["properties"]}
+    if (component["version"] != version or fields["rs-key:revision"] != revision
+            or TARGETS[fields["rs-key:host"]] != platform):
+        raise ValueError("wrong build for comparison")
+    names = {name, *package_names(version, platform).values()}
+    for folder in (first, second):
+        if {path.name for path in folder.iterdir()} != names:
+            raise ValueError("different package inventory")
+    for file in sorted(names):
+        left, right = first / file, second / file
+        if any(f.is_symlink() or not f.is_file() or not f.stat().st_size for f in (left, right)):
+            raise ValueError(f"invalid package {file}")
+        same = digest(left) == digest(right)
+        if not same and left.suffix not in (".dmg", ".msi"):
+            raise ValueError(f"non-reproducible build: {file}")
+        print(file, "identical" if same else "installer metadata may differ, compare installed payload")
+
+
 def assemble(directories, dest, version, revision):
     if dest.exists():
         raise FileExistsError("choose a new destination")
@@ -224,6 +251,9 @@ if __name__ == "__main__":
     prepare = sub.add_parser("assemble")
     prepare.add_argument("--out", type=Path, required=True)
     prepare.add_argument("inputs", type=Path, nargs="+")
+    repeat = sub.add_parser("compare")
+    repeat.add_argument("first", type=Path)
+    repeat.add_argument("second", type=Path)
     check = sub.add_parser("verify-download")
     check.add_argument("asset", type=Path)
     check_set = sub.add_parser("verify-set", help="inventory and provenance only, verify OS signatures separately")
@@ -234,6 +264,8 @@ if __name__ == "__main__":
         print(f"Unsigned rehearsal only. {len(expected(args.version))} files.\n\n{text}")
     elif args.action == "firmware":
         build_firmware(args.out, args.version, args.revision)
+    elif args.action == "compare":
+        compare(args.first, args.second, args.version, args.revision)
     elif args.action == "verify-set":
         verify_set(args.folder, args.version, args.revision)
     else:

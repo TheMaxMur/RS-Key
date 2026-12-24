@@ -28,6 +28,11 @@ fn tagged_version(root: &std::path::Path) -> Option<String> {
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(native_worker)");
     println!("cargo:rustc-env=RSK_HOST={}", env::var("TARGET").unwrap());
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        // Derive the PE timestamp and PDB identity from the image contents.
+        println!("cargo:rustc-link-arg-bin=rsk-emu=/Brepro");
+        println!("cargo:rustc-link-arg-bin=rsk-emu=/PDBALTPATH:%_PDB%");
+    }
     println!("cargo:rerun-if-env-changed=RSK_RELEASE_VERSION");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let version = env::var("RSK_RELEASE_VERSION")

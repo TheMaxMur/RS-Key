@@ -88,7 +88,7 @@ jobs:
         run: |
           dotnet tool install wix --version 4.0.6 --tool-path "$env:RUNNER_TEMP\wix"
           "$env:RUNNER_TEMP\wix" >> $env:GITHUB_PATH
-      - name: Build once for the host and package the same binary in each format
+      - name: Build and verify a second clean link at the same path
         shell: bash
         env:
           RUSTUP_TOOLCHAIN: 1.99.1
@@ -97,6 +97,12 @@ jobs:
           cargo emu host
           python tools/emu/packaging/package.py --version "$RSK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" --epoch "$(git log -1 --format=%ct)" --out candidate
+          mv target/rsk-emu/host target/rsk-emu/first-build
+          cargo emu host
+          python tools/emu/packaging/package.py --version "$RSK_RELEASE_VERSION" \
+            --revision "$GITHUB_SHA" --epoch "$(git log -1 --format=%ct)" --out rebuilt
+          python tools/emu/packaging/rehearse.py --version "$RSK_RELEASE_VERSION" \
+            --revision "$GITHUB_SHA" compare candidate rebuilt
       - name: Install DEB and exercise both boards without USB drivers
         if: runner.os == 'Linux'
         run: |

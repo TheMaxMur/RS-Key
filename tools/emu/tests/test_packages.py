@@ -95,6 +95,24 @@ def test_refuse_automatically_confirmed_firmware():
         package.validate(data, VERSION, REVISION)
 
 
+def test_comparison_checks_executable_digest_even_when_installer_changes(artifacts, tmp_path):
+    a, b = tmp_path / "first", tmp_path / "second"
+    for folder in (a, b):
+        folder.mkdir()
+        for file in artifacts.glob("*windows-x64*"):
+            (folder / file.name).write_bytes(file.read_bytes())
+    next(b.glob("*.msi")).write_bytes(b"new package code")
+    rehearse.compare(a, b, VERSION, REVISION)
+    with pytest.raises(ValueError, match="wrong build"):
+        rehearse.compare(a, b, VERSION, "b" * 40)
+    sbom = next(b.glob("*.cdx.json"))
+    changed = json.loads(sbom.read_bytes())
+    changed["metadata"]["component"]["hashes"][0]["content"] = "0" * 64
+    sbom.write_text(json.dumps(changed))
+    with pytest.raises(ValueError, match="non-reproducible"):
+        rehearse.compare(a, b, VERSION, REVISION)
+
+
 def test_verification_pins_the_tag_repository_and_workflow(artifacts, tmp_path, monkeypatch):
     folder = tmp_path / "dist"
     rehearse.assemble([artifacts], folder, VERSION, REVISION)
