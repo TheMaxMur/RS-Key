@@ -3,7 +3,7 @@
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -157,24 +157,56 @@ export async function requestGitHubOidcToken(audience) {
   return body.value;
 }
 
-async function publish(metadata, assets) {
+function compressZstd(input, output) {
+  execFileSync("zstd", ["-q", "-T0", "-15", input, "-o", output]);
+}
+
+// The archive depends only on the firmware files, so a repeated run gives the same bytes.
+export function createArchive(assets, directory, compress = compressZstd) {
+  const source = join(directory, "archive");
+  mkdirSync(source);
+  for (const asset of assets) writeFileSync(join(source, asset.filename), asset.bytes);
+  const tarPath = join(directory, "previews.tar");
+  execFileSync("tar", [
+    "--sort=name", "--format=ustar", "--mtime=@0", "--owner=0", "--group=0", "--numeric-owner", "--mode=0644",
+    "-cf", tarPath, "-C", source, ...assets.map((asset) => asset.filename).sort(),
+  ], { env: { ...process.env, LC_ALL: "C" } });
+  const archivePath = `${tarPath}.zst`;
+  compress(tarPath, archivePath);
+  const bytes = readFileSync(archivePath);
+  return { bytes, size: bytes.byteLength, sha256: createHash("sha256").update(bytes).digest("hex") };
+}
+
+async function previewApi(url, init) {
+  const response = await fetch(url, init);
+  if (!response.ok) throw new Error(`Preview API returned ${response.status}: ${await response.text()}`);
+  return response;
+}
+
+// Announce the build, then upload one archive. The API publishes the build only after it stores the archive.
+export async function publish(metadata, archive) {
   const previewApiUrl = requiredEnvironment("PREVIEW_API_URL");
-  const oidcToken = await requestGitHubOidcToken(previewApiUrl);
-  const form = new FormData();
-  form.set("metadata", JSON.stringify(metadata));
-  for (const asset of assets) {
-    form.set(`asset:${asset.variant}`, new Blob([asset.bytes]), asset.filename);
-  }
+  const headers = { Authorization: `Bearer ${await requestGitHubOidcToken(previewApiUrl)}` };
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
-      const response = await fetch(previewApiUrl, {
+      const started = await previewApi(previewApiUrl, {
         method: "POST",
-        headers: { Authorization: `Bearer ${oidcToken}` },
-        body: form,
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...metadata,
+          schemaVersion: 2,
+          archive: { size: archive.size, sha256: archive.sha256 },
+        }),
       });
-      if (!response.ok) throw new Error(`Preview API returned ${response.status}: ${await response.text()}`);
-      return await response.json();
+      const build = await started.json();
+      if (started.status !== 202) return build;
+      const finished = await previewApi(`${previewApiUrl}/${encodeURIComponent(build.id)}/archive`, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/zstd" },
+        body: archive.bytes,
+      });
+      return await finished.json();
     } catch (error) {
       lastError = error;
       if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
@@ -239,7 +271,7 @@ async function main() {
       assets.push(await downloadArtifact(repository, artifacts.get(variant), variant, directory));
     }
     const metadata = buildMetadata(event, workflowRun, pullRequests, assets);
-    const build = await publish(metadata, assets);
+    const build = await publish(metadata, createArchive(assets, directory));
     console.log(`Published preview build ${build.id} from GitHub run ${workflowRun.id}.`);
     for (const pullRequest of pullRequests) await addCommentOnce(repository, pullRequest);
   } finally {
