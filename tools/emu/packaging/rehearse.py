@@ -18,6 +18,7 @@ from package import TARGETS, VERSION, digest, package_names
 ROOT = Path(__file__).resolve().parents[3]
 REPO = "TheMaxMur/RS-Key"
 WORKFLOW = f"{REPO}/.github/workflows/release-build.yml"
+RECORD = "build-record.json"
 
 
 def firmware_packages():
@@ -52,6 +53,7 @@ def build_firmware(dest, version, revision):
                         folder / "Cargo.toml", "--target", "thumbv8m.main-none-eabihf",
                         "--format", "json"], check=True)
         shutil.copyfile(folder / f"{name}.cdx.json", dest / f"rs-key-v{version}-sbom{suffix}.cdx.json")
+    record(dest, version, revision)
 
 
 def expected(version):
@@ -78,15 +80,42 @@ def notes(version):
     return match[1].strip() + "\n"
 
 
-def index(directories, version):
+def record(folder, version, revision):
+    """Keep the producing job's inventory separate from final release evidence."""
+    allowed = expected(version)
+    if not re.fullmatch("[0-9a-f]{40}", revision):
+        raise ValueError("full source commit required")
+    hashes = {}
+    for path in folder.iterdir():
+        if path.name not in allowed or path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            raise ValueError(f"invalid build output {path.name}")
+        hashes[path.name] = digest(path)
+    if not hashes:
+        raise ValueError("empty build")
+    with (folder / RECORD).open("x", encoding="utf-8") as file:
+        json.dump({"version": version, "revision": revision, "sha256": hashes}, file, sort_keys=True)
+
+
+def index(directories, version, revision):
     files = {}
     for folder in directories:
+        record_path = folder / RECORD
+        if record_path.is_symlink() or not record_path.is_file():
+            raise ValueError("missing build record")
+        data = json.loads(record_path.read_bytes())
+        hashes = data.get("sha256")
+        if (data.get("version") != version or data.get("revision") != revision or
+                not isinstance(hashes, dict) or not hashes or
+                set(hashes) != {p.name for p in folder.iterdir()} - {RECORD}):
+            raise ValueError("unexpected or missing files or revision in build record")
         for path in folder.iterdir():
+            if path.name == RECORD:
+                continue
             if path.name in files:
                 raise ValueError(f"duplicate {path.name}")
             if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
                 raise ValueError(f"invalid asset {path.name}")
-            files[path.name] = path
+            files[path.name] = (path, hashes[path.name])
     difference = expected(version) ^ files.keys()
     if difference:
         raise ValueError(f"unexpected or missing attachments: {sorted(difference)}")
@@ -166,16 +195,19 @@ def compare(first, second, version, revision):
 def assemble(directories, dest, version, revision):
     if dest.exists():
         raise FileExistsError("choose a new destination")
-    files = index(directories, version)
+    sources = index(directories, version, revision)
     body = notes(version)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         stage = Path(tmp)
-        for name, path in files.items():
-            shutil.copyfile(path, stage / name)
-        files = index([stage], version)
+        files = {}
+        lines = []
+        for name, (path, checksum) in sorted(sources.items()):
+            files[name] = shutil.copyfile(path, stage / name)
+            if digest(files[name]) != checksum:
+                raise ValueError(f"{name} differs from build record")
+            lines.append(f"{checksum}  ./{name}\n")
         inputs(files, version, revision)
-        lines = [f"{digest(files[name])}  ./{name}\n" for name in sorted(files)]
         (stage / "SHA256SUMS").write_text("".join(lines), encoding="ascii", newline="\n")
         stage.rename(dest)
     return body
@@ -248,6 +280,8 @@ if __name__ == "__main__":
     sub = parser.add_subparsers(dest="action", required=True)
     images = sub.add_parser("firmware")
     images.add_argument("--out", type=Path, required=True)
+    built = sub.add_parser("record")
+    built.add_argument("folder", type=Path)
     prepare = sub.add_parser("assemble")
     prepare.add_argument("--out", type=Path, required=True)
     prepare.add_argument("inputs", type=Path, nargs="+")
@@ -264,6 +298,8 @@ if __name__ == "__main__":
         print(f"Unsigned rehearsal only. {len(expected(args.version))} files.\n\n{text}")
     elif args.action == "firmware":
         build_firmware(args.out, args.version, args.revision)
+    elif args.action == "record":
+        record(args.folder, args.version, args.revision)
     elif args.action == "compare":
         compare(args.first, args.second, args.version, args.revision)
     elif args.action == "verify-set":

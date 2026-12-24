@@ -103,6 +103,8 @@ jobs:
             --revision "$GITHUB_SHA" --epoch "$(git log -1 --format=%ct)" --out rebuilt
           python tools/emu/packaging/rehearse.py --version "$RSK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" compare candidate rebuilt
+          python tools/emu/packaging/rehearse.py --version "$RSK_RELEASE_VERSION" \
+            --revision "$GITHUB_SHA" record candidate
       - name: Install DEB and exercise both boards without USB drivers
         if: runner.os == 'Linux'
         run: |

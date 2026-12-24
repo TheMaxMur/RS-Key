@@ -52,6 +52,7 @@ def artifacts(tmp_path):
         if "tar" in names:
             with tarfile.open(root / names["tar"], "w:gz") as archive:
                 archive.add(exe, "rsk-emu")
+    rehearse.record(root, VERSION, REVISION)
     return root
 
 
@@ -63,9 +64,15 @@ def test_rehearsal_never_publishes_or_overwrites(artifacts, tmp_path):
     with pytest.raises(FileExistsError):
         rehearse.assemble([artifacts], out, VERSION, REVISION)
     with pytest.raises(ValueError, match="duplicate"):
-        rehearse.index([artifacts, artifacts], VERSION)
+        rehearse.index([artifacts, artifacts], VERSION, REVISION)
     with pytest.raises(ValueError, match="unexpected or missing"):
-        rehearse.index([artifacts], "0.0.1")
+        rehearse.index([artifacts], "0.0.1", REVISION)
+    with pytest.raises(ValueError, match="revision in build record"):
+        rehearse.index([artifacts], VERSION, "b" * 40)
+    assert not (out / rehearse.RECORD).exists()
+    (artifacts / rehearse.RECORD).unlink()
+    with pytest.raises(ValueError, match="missing build record"):
+        rehearse.assemble([artifacts], tmp_path / "second", VERSION, REVISION)
 
 
 @pytest.mark.parametrize("failure", ["omitted", "revision", "binary", "extra", "images"])
@@ -83,7 +90,18 @@ def test_failed_platform_stops_the_whole_set(artifacts, tmp_path, failure):
     else:
         data["metadata"]["component"]["hashes"][0]["content"] = "0" * 64
     bom.write_text(json.dumps(data))
+    if failure in ("revision", "binary", "images"):
+        (artifacts / rehearse.RECORD).unlink()
+        rehearse.record(artifacts, VERSION, REVISION)
     with pytest.raises(ValueError):
+        rehearse.assemble([artifacts], tmp_path / "dist", VERSION, REVISION)
+    assert not (tmp_path / "dist").exists()
+
+
+@pytest.mark.parametrize("suffix", [".uf2", ".dmg", ".msi", ".deb", ".rpm", ".pkg.tar.zst"])
+def test_changed_job_output_is_refused_before_assembly(artifacts, tmp_path, suffix):
+    next(artifacts.glob("*" + suffix)).write_bytes(b"other build")
+    with pytest.raises(ValueError, match="build record"):
         rehearse.assemble([artifacts], tmp_path / "dist", VERSION, REVISION)
     assert not (tmp_path / "dist").exists()
 
