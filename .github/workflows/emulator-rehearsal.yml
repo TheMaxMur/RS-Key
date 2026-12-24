@@ -112,6 +112,18 @@ jobs:
           cmp target/rsk-emu/rsk-emu /usr/bin/rsk-emu
           python3 tools/emu/packaging/smoke.py /usr/bin/rsk-emu \
             --version "$RSK_RELEASE_VERSION" --revision "$GITHUB_SHA"
+      - name: Launch the installed desktop entry on X11
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get remove -y rsk-emu
+          sudo apt-get install -y --install-recommends ./candidate/*.deb \
+            libglib2.0-bin xvfb xauth xdotool
+          home=$(mktemp -d)
+          export HOME="$home" XDG_RUNTIME_DIR="$home" LIBGL_ALWAYS_SOFTWARE=1
+          xvfb-run -a bash -ec '
+            gio launch /usr/share/applications/rsk-emu.desktop
+            timeout 30 xdotool search --sync --onlyvisible --name "RS-Key Emulator"
+          '
       - name: Install the Mac app from the DMG
         if: runner.os == 'macOS'
         run: |
