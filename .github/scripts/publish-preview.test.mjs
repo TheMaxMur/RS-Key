@@ -2,11 +2,17 @@
 // Copyright (C) 2026 RS-Key contributors
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import {
   addCommentOnce,
   buildMetadata,
+  createArchive,
+  publish,
   relatedPullRequests,
   requestGitHubOidcToken,
   SAFE_VARIANTS,
@@ -104,7 +110,7 @@ test("a fork pull request is resolved from its head when the commit lookup is em
 
 test("an existing marker makes the PR comment idempotent", async () => {
   process.env.GITHUB_TOKEN = "test-token";
-  process.env.PREVIEW_PAGE_URL = "https://rskey.fob.wtf/preview";
+  process.env.PREVIEW_PAGE_URL = "https://flash.rskey.dev/preview";
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), method: init?.method || "GET" });
@@ -141,6 +147,61 @@ test("metadata contains the GitHub run ID, attempt, and link", () => {
   assert.equal(metadata.runUrl, workflowRun.html_url);
   assert.equal(metadata.sourceRepository, "contributor/RS-Key");
   assert.equal("bytes" in metadata.assets[0], false);
+});
+
+test("the archive is reproducible and contains only the firmware files", () => {
+  const assets = ["pqc", "default"].map((variant) => ({
+    filename: `firmware-${variant}.uf2`,
+    bytes: Buffer.alloc(512, variant),
+  }));
+  const directories = [0, 1].map(() => mkdtempSync(join(tmpdir(), "rs-key-archive-test-")));
+  try {
+    const [first, second] = directories.map((directory) => createArchive(assets, directory, copyFileSync));
+    assert.equal(first.sha256, second.sha256);
+    assert.equal(first.size, first.bytes.byteLength);
+    const names = execFileSync("tar", ["-tf", "-"], { input: first.bytes, encoding: "utf8" }).trim().split("\n");
+    assert.deepEqual(names, ["firmware-default.uf2", "firmware-pqc.uf2"]);
+  } finally {
+    for (const directory of directories) rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+function mockPreviewApi(responses) {
+  process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = "runner-credential";
+  process.env.ACTIONS_ID_TOKEN_REQUEST_URL = "https://token.actions.test/oidc?api-version=2.0";
+  process.env.PREVIEW_API_URL = "https://flasher.test/api/previews";
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith("https://token.actions.test/")) return Response.json({ value: "jwt" });
+    calls.push({ url: String(url), ...init });
+    return responses.shift();
+  };
+  return calls;
+}
+
+test("the publisher announces a build and then uploads one archive", async () => {
+  const calls = mockPreviewApi([
+    Response.json({ id: "7788:3", status: "uploading" }, { status: 202 }),
+    Response.json({ id: "7788:3" }, { status: 201 }),
+  ]);
+  const archive = { bytes: Buffer.from("archive"), size: 7, sha256: "e".repeat(64) };
+  const build = await publish({ schemaVersion: 1, runId: 7788 }, archive);
+  assert.equal(build.id, "7788:3");
+  assert.deepEqual(calls.map((call) => [call.method, call.url]), [
+    ["POST", "https://flasher.test/api/previews"],
+    ["PUT", "https://flasher.test/api/previews/7788%3A3/archive"],
+  ]);
+  assert.deepEqual(JSON.parse(calls[0].body), {
+    schemaVersion: 2, runId: 7788, archive: { size: 7, sha256: "e".repeat(64) },
+  });
+  assert.equal(calls[1].body, archive.bytes);
+  for (const call of calls) assert.equal(call.headers.Authorization, "Bearer jwt");
+});
+
+test("the publisher does not upload an archive for a published build", async () => {
+  const calls = mockPreviewApi([Response.json({ id: "7788:3" }, { status: 200 })]);
+  await publish({ runId: 7788 }, { bytes: Buffer.from("archive"), size: 7, sha256: "e".repeat(64) });
+  assert.equal(calls.length, 1);
 });
 
 test("the publisher requests an audience-scoped GitHub OIDC token", async () => {
