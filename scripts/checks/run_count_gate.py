@@ -501,16 +501,21 @@ def check_record(root, runs, listed, floor_rows, findings):
         for field in ("command", "date", "commit", "host", "workers", "tlc"):
             if not str(run.get(field, "")).strip():
                 findings.append(f"{where}: no {field} — a result with no provenance")
+        if "capture_base" in run and (
+            not digest or not re.fullmatch(r"[0-9a-f]{40}", str(run["capture_base"]))
+        ):
+            findings.append(f"{where}: capture_base needs a full commit ID and verified TLC inputs")
         commit = str(run.get("commit", ""))
         if commit and not re.fullmatch(r"[0-9a-f]{40}", commit):
             findings.append(f"{where}: commit {commit!r} is not a full 40-character object name")
         elif commit and (root / ".git").exists():
+            # A local object left behind by a rebase may be absent from a fresh clone.
             known = subprocess.run(
-                ["git", "-C", str(root), "cat-file", "-e", f"{commit}^{{commit}}"],
+                ["git", "-C", str(root), "merge-base", "--is-ancestor", commit, "HEAD"],
                 capture_output=True,
             )
             if known.returncode != 0:
-                findings.append(f"{where}: commit {commit} is in no history here")
+                findings.append(f"{where}: commit {commit} is not in the history of HEAD")
             for moved in ([] if digest else checked_out_since(root, commit)):
                 findings.append(
                     f"{where}: {moved} has moved since {commit[:12]}, the commit this run"
@@ -701,7 +706,9 @@ def report(f, runs, table):
         )
     lines.append("")
     for tier, run in sorted(runs.items()):
-        source = f"- `{tier}` ran from `{run['commit']}`"
+        source = f"- `{tier}` ran from `{run.get('capture_base', run['commit'])}`"
+        if "capture_base" in run:
+            source += f" (now `{run['commit']}` after rebase)"
         if digest := run.get("inputs_sha256"):
             source += f" with input SHA-256 `{digest}`"
         lines.append(source + ".")
@@ -889,7 +896,7 @@ def record(root, log):
         # gets attached, and the provenance already recorded stands.
         same = kept.get(tier, {}) if kept.get(tier, {}).get("matrix", "").strip() == matrix else {}
         if digest:
-            base = same.get("commit", head.stdout.strip())
+            base = same.get("capture_base", same.get("commit", head.stdout.strip()))
             marker = f"run-tlc: base={base} inputs-sha256={digest}"
             for source, output in [(log, capture), *logs.items()]:
                 stamps = [line for line in output.splitlines() if line.startswith("run-tlc: base=")]
@@ -922,6 +929,7 @@ def record(root, log):
             "command": f"./formal/run-tlc.sh {tier}",
             "date": same.get("date", date),
             "commit": same.get("commit", head.stdout.strip()),
+            **({"capture_base": same["capture_base"]} if "capture_base" in same else {}),
             **({"inputs_sha256": digest} if digest else {}),
             "host": same.get("host", host(cores)),
             "workers": same.get("workers", workers),
@@ -956,8 +964,8 @@ HEADER = """\
 # The matrix holds the runner rows. The tlc block keeps independent summaries
 # from formal/out while the raw logs are available.
 #
-# commit identifies the base revision. inputs_sha256 covers the prepared inputs
-# including local edits. See scripts/checks/tlc_inputs.py for the digest.
+# commit locates the base in this history. After a rebase, capture_base retains
+# the original log stamp. inputs_sha256 covers prepared inputs including edits.
 # Recheck both tiers with scripts/checks/run_count_gate.py --report.
 """
 

@@ -18,7 +18,7 @@ src = "docs"
 [output.html]
 default-theme = "rust"
 preferred-dark-theme = "ayu"
-site-url = "/RS-Key/"
+site-url = "/"
 git-repository-url = "https://github.com/TheMaxMur/RS-Key"
 edit-url-template = "https://github.com/TheMaxMur/RS-Key/edit/main/{path}"
 additional-js = ["mermaid.min.js", "docs/mermaid-init.js"]

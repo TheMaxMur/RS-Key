@@ -18,7 +18,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 OUT_ARG="${1:-site}"
-BASE="${PAGES_BASE:-/RS-Key/}"          # Pages base path; CI passes it from configure-pages
+BASE="${PAGES_BASE:-/}"                 # Pages base path; CI passes it from configure-pages
 case "$BASE" in */) ;; *) BASE="$BASE/" ;; esac
 
 rm -rf "$OUT_ARG"

@@ -202,7 +202,7 @@ the worker runs a scrubbed reboot.
 tests. The book derives its diagram and dependency counts from
 the workspace manifests.
 
-[Crate dependency diagram](https://themaxmur.github.io/RS-Key/images/crate-graph.svg)
+[Crate dependency diagram](https://docs.rskey.dev/images/crate-graph.svg)
 
 | Crate | Role |
 |---|---|

@@ -29,7 +29,7 @@ import sys
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-LINK = "[Crate dependency diagram](https://themaxmur.github.io/RS-Key/images/crate-graph.svg)"
+LINK = "[Crate dependency diagram](https://docs.rskey.dev/images/crate-graph.svg)"
 ALT_PAGE = ROOT / "docs/architecture.md"
 DENY = ROOT / "deny.toml"
 

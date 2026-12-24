@@ -106,7 +106,7 @@ owners_co_refuted = [
 ]
 # The citations that carry the bridge, read BY CONTENT rather than by the gate.
 citation_reading = "The original review of 23 references at 31c21a7 found 16 on target, five occurrences of three stale references and two off by one. The model cited state.rs lines 584–599 for stop_using_token. The guide cited the end of ensure_ppuat in seed.rs lines 323–324 for clear_ppuat. The model used the bare range 300–304 in clientpin.rs three times for a call on line 308. The guide's two mutant rows cited lines 316 and 786 for the resets on lines 315 and 785. The corresponding calls are `clientpin.rs::change_pin[ctx.state.reset_pin_uv_auth_token]` and `clientpin.rs::spend_and_verify_pin_hash[ctx.state.reset_pin_uv_auth_token]`."
-citation_gate_reading = "At 0b99cd04 the former lock recorded the wrong text for the stop and clear operations. The old parser skipped the three bare continuations at lines 89, 826 and 1770 of RSKeySecurityState.tla. Its guide counterpart in backticks was parsed. The current reader `scripts/checks/citation_gate.py[def citations]` requires the file and clause together. Only review can establish whether a clause supports the claim."
+citation_gate_reading = "At ce808ca9 the former lock recorded the wrong text for the stop and clear operations. The old parser skipped the three bare continuations at lines 89, 826 and 1770 of RSKeySecurityState.tla. Its guide counterpart in backticks was parsed. The current reader `scripts/checks/citation_gate.py[def citations]` requires the file and clause together. Only review can establish whether a clause supports the claim."
 
 # ---- 2. Commit, build and features -------------------------------------------
 

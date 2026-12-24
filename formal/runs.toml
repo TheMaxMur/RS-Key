@@ -5,15 +5,16 @@
 # The matrix holds the runner rows. The tlc block keeps independent summaries
 # from formal/out while the raw logs are available.
 #
-# commit identifies the base revision. inputs_sha256 covers the prepared inputs
-# including local edits. See scripts/checks/tlc_inputs.py for the digest.
+# commit locates the base in this history. After a rebase, capture_base retains
+# the original log stamp. inputs_sha256 covers prepared inputs including edits.
 # Recheck both tiers with scripts/checks/run_count_gate.py --report.
 
 [[run]]
 tier = "liveness"
 command = "./formal/run-tlc.sh liveness"
 date = "2026-12-24"
-commit = "0b99cd040b7603cc73a858b6ad75401f339489db"
+commit = "ce808ca931cca81101ec8fe78de7d2fe20cc248d"
+capture_base = "0b99cd040b7603cc73a858b6ad75401f339489db"
 inputs_sha256 = "7822ab82c56ed288ff8fc67c0b40fbae648753bcf578730be48f9c91b2f532c2"
 host = "Apple M5 Pro (18 cores)"
 workers = 2
@@ -34,7 +35,8 @@ LiveMut_BugWalkNeverExpires.cfg with 2 workers on 18 cores (Mac OS X 27.3 aarch6
 tier = "safety"
 command = "./formal/run-tlc.sh safety"
 date = "2026-12-24"
-commit = "0b99cd040b7603cc73a858b6ad75401f339489db"
+commit = "ce808ca931cca81101ec8fe78de7d2fe20cc248d"
+capture_base = "0b99cd040b7603cc73a858b6ad75401f339489db"
 inputs_sha256 = "7822ab82c56ed288ff8fc67c0b40fbae648753bcf578730be48f9c91b2f532c2"
 host = "Apple M5 Pro (18 cores)"
 workers = 2

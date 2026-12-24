@@ -343,7 +343,18 @@ def test_a_commit_that_is_not_an_object_name(tree):
 
 def test_a_commit_from_another_repository(tree):
     tree.write("formal/runs.toml", tree.record(commit="0" * 40))
-    assert only(tree.problems(), "is in no history here")
+    assert only(tree.problems(), "is not in the history of HEAD")
+
+
+def test_a_local_object_outside_the_branch_will_be_missing_in_ci(tree):
+    head = tree.head()
+    tree.commit("old tip before a rebase")
+    old = tree.head()
+    tree.git("checkout", "--detach", head)
+    tree.git("cat-file", "-e", old)
+    tree.write("formal/runs.toml", tree.record(commit=old))
+    assert len(only(tree.problems(), "is not in the history of HEAD")) == 2
+    assert run_count_gate.run(tree.root, ["--report"]) == 1
 
 
 # --- the matrix against TLC's own account of the same run -------------------
@@ -737,6 +748,30 @@ def test_a_local_run_keeps_its_base_and_input_hash(tree, prepared):
     tree.commit("unrelated note")
     run_count_gate.record(tree.root, log)
     assert tree.read("formal/runs.toml") == first
+
+
+def test_a_rebased_record_still_requires_the_original_log_stamp(tree, prepared):
+    _, log, _ = prepared
+    run_count_gate.record(tree.root, log)
+    old = tree.head()
+    tree.commit("the revision used to locate the inputs after a rebase")
+    current = tree.head()
+    path = "formal/runs.toml"
+    mapped = tree.read(path).replace(
+        f'commit = "{old}"', f'commit = "{current}"\ncapture_base = "{old}"'
+    )
+    tree.write(path, mapped)
+    report = tree.report()
+    assert old in report and current in report
+    run_count_gate.record(tree.root, log)
+    assert tree.read(path) == mapped
+    log.write_text(log.read_text().replace(old, current))
+    with pytest.raises(RuntimeError, match="matching base and inputs hash"):
+        run_count_gate.record(tree.root, log)
+    tree.write(path, mapped.replace(f'capture_base = "{old}"', 'capture_base = "bogus"'))
+    assert len(only(tree.problems(), "capture_base")) == 2
+    tree.write(path, mapped.replace(current, "0" * 40))
+    assert len(only(tree.problems(), "is not in the history of HEAD")) == 2
 
 
 @pytest.mark.parametrize("name", [

@@ -179,7 +179,7 @@ measurement that chose it — including the triple "around `EF_META`" — was ta
   STEP recorders (a meta-only file legally has metadata and no value, so the
   violation is a record outliving a delete rather than a state) and the third is
   CROSS-FID (a `meta_add` dropping ANOTHER FID's record). For the original experiment see
-  `git show 0b99cd04:formal/README.md` under phase 7.
+  `git show ce808ca9:formal/README.md` under phase 7.
 
 ## The persistent half, exhaustively on the host
 

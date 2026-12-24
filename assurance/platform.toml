@@ -1211,7 +1211,7 @@ supports = ["SEC-FIDO-003"]
 [[assumption]]
 id = "PLAT-SOURCE-002"
 class = "model-abstraction"
-statement = "At 0b99cd04 three references in the model and guide missed their operations. In state.rs lines 698–713 began at retire_sequences_except, and seed.rs lines 346–347 ended ensure_ppuat. The model's three bare references to lines 300–304 of clientpin.rs missed the revocation on line 327. The old lock included the first two spans and the reader skipped the continuations."
+statement = "At ce808ca9 three references in the model and guide missed their operations. In state.rs lines 698–713 began at retire_sequences_except, and seed.rs lines 346–347 ended ensure_ppuat. The model's three bare references to lines 300–304 of clientpin.rs missed the revocation on line 327. The old lock included the first two spans and the reader skipped the continuations."
 discharge = "Check `state.rs[fn stop_using_token]` against the function at line 588 of state.rs at 250be31. Verify `clientpin.rs::change_pin[clear_ppuat(ctx.fs)]` precedes `clientpin.rs::change_pin[let res = store_new_pin]`. At c9bdc5b lines 300–304 covered the revocation. Check `seed.rs[fn clear_ppuat]` and its deletion of `seed.rs::clear_ppuat[force_delete]` against the guide. The original reference selected `r.map(|()| tok)` and the closing brace of ensure_ppuat at 5e3abef."
 discharge_owner = "contributor"
 status = "pending"

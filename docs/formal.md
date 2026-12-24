@@ -118,9 +118,10 @@ mkdir -p out
   python3 ../scripts/checks/run_count_gate.py --record "out/$tier.txt"
 ```
 
-The base commit identifies the checkout at launch. A SHA-256 digest covers
-the prepared model inputs, including local edits. Changing those inputs
-requires fresh records for both tiers.
+The logs identify the checkout at launch. After a rebase, the report shows
+both the original ID and the equivalent revision in the current history.
+The SHA-256 digest covers the prepared model inputs, including local edits.
+Changing those inputs requires fresh records for both tiers.
 
 ## Recorded runs
 

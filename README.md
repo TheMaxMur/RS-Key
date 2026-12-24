@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/TheMaxMur/RS-Key/actions/workflows/ci.yml/badge.svg)](https://github.com/TheMaxMur/RS-Key/actions/workflows/ci.yml)
 [![deep-checks](https://github.com/TheMaxMur/RS-Key/actions/workflows/deep-checks.yml/badge.svg)](https://github.com/TheMaxMur/RS-Key/actions/workflows/deep-checks.yml)
-[![docs](https://github.com/TheMaxMur/RS-Key/actions/workflows/pages.yml/badge.svg)](https://themaxmur.github.io/RS-Key/)
+[![docs](https://github.com/TheMaxMur/RS-Key/actions/workflows/pages.yml/badge.svg)](https://docs.rskey.dev/)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14195/badge)](https://www.bestpractices.dev/projects/14195/silver)
 
 **An open-source hardware passkey.** Flash one file onto a Raspberry Pi
@@ -146,7 +146,7 @@ size, LED pin, or presence-button GPIO is a one-line build knob. Details:
 ## Documentation
 
 The docs live in [docs/](docs/) and are published as a site:
-**<https://themaxmur.github.io/RS-Key/>**.
+**<https://docs.rskey.dev/>**.
 
 | | |
 |---|---|

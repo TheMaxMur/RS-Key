@@ -48,10 +48,11 @@ To inspect the generated files, pass an empty output directory to
 configuration for the token relation export. Keep the two JSONL sessions
 under `formal/traces/` as the sources of the replay data.
 
-Each new tier record in [runs.toml](runs.toml) pairs the base commit
-with the SHA-256 of the prepared inputs. A capture and every configuration
-log must agree on both. Retain the source diff when reproducing a run
-made with local changes.
+Each tier in [runs.toml](runs.toml) records the base commit and SHA-256 of the
+prepared inputs. The capture and every configuration log must agree on both.
+Keep the source diff for runs with local edits. After a rebase, verify the
+same inputs against the original snapshot before updating `commit` to the
+equivalent revision. Preserve the original log ID in `capture_base`.
 
 Check expected verdicts and state minima in [floors.txt](floors.txt).
 [scopes.txt](scopes.txt) records minimum domains. The [model guide](../docs/formal.md)
@@ -86,7 +87,7 @@ failure cannot count as success.
   shows the expected outcomes. Save the output of a full
   `python scripts/checks/comutate.py run` for the measured results.
   The earlier measurement is available in the repository history with
-  `git show 0b99cd04:formal/README.md` under `phase2-comutants`.
+  `git show ce808ca9:formal/README.md` under `phase2-comutants`.
 
 ## Implementation notes
 
