@@ -179,7 +179,11 @@ let
       qemu = "${pkgs.qemu_kvm}/bin/qemu-system-${arch}";
     }
   );
-  emulator = pkgs.runCommand "rsk-emu" { meta.mainProgram = "rsk-emu"; } (
+  launcher = {
+    inherit version;
+    meta.mainProgram = "rsk-emu";
+  };
+  emulator = pkgs.runCommand "rsk-emu" launcher (
     ''
       mkdir -p "$out/bin"
       ln -s ${device}/bin/rsk-emu "$out/bin/rsk-emu"
@@ -205,14 +209,10 @@ let
       else
         ''
           mkdir -p "$out/share/applications"
-          cat > "$out/share/applications/rsk-emu.desktop" <<'EOF'
-          [Desktop Entry]
-          Type=Application
-          Name=RS-Key Emulator
-          Exec=${device}/bin/rsk-emu gui
-          Categories=Development;
-          Terminal=false
-          EOF
+          install -Dm644 ${../tools/emu/packaging/rsk-emu.svg} "$out/share/icons/hicolor/scalable/apps/rsk-emu.svg"
+          install -Dm644 ${../tools/emu/packaging/rsk-emu.bash} "$out/share/bash-completion/completions/rsk-emu"
+          substitute ${../tools/emu/packaging/rsk-emu.desktop} "$out/share/applications/rsk-emu.desktop" \
+            --replace-fail 'Exec=rsk-emu' 'Exec=${device}/bin/rsk-emu'
         ''
     )
   );

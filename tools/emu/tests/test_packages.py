@@ -1,0 +1,179 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+"""Exercise the unsigned release gate without network, credentials or hardware."""
+
+from pathlib import Path
+import json
+import subprocess
+import sys
+import tarfile
+import zipfile
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packaging"))
+import package
+import rehearse
+import verify_platform
+sys.path.pop(0)
+
+REVISION = "a" * 40
+VERSION = "0.0.0"
+
+
+def info(host):
+    return {"version": VERSION, "revision": REVISION, "host": host, "profile": "release",
+            "button_features": [], "display_features": ["display"], "rustc": "test",
+            "picoem": "git+test#" + "1" * 40, "crates": [["rsk-fido", "0.1.0"]],
+            "sha256": {name: str(i) * 64 for i, name in enumerate(
+                ("button", "display", "bootrom", "binary"))}}
+
+
+@pytest.fixture
+def artifacts(tmp_path):
+    root = tmp_path / "inputs"
+    root.mkdir()
+    for name in rehearse.expected(VERSION):
+        (root / name).write_bytes(b"test")
+    for suffix, name in (("", "firmware"), ("-nonsecure", "firmware-ns")):
+        (root / f"rs-key-v{VERSION}-sbom{suffix}.cdx.json").write_text(json.dumps({
+            "bomFormat": "CycloneDX", "metadata": {"component": {"name": name}}}))
+    for host, platform in package.TARGETS.items():
+        data = info(host)
+        exe = tmp_path / "exe"
+        exe.write_bytes(host.encode())
+        data["sha256"]["binary"] = package.digest(exe)
+        (root / f"rsk-emu-v{VERSION}-{platform}.cdx.json").write_text(json.dumps(package.sbom(data)))
+        names = package.package_names(VERSION, platform)
+        if "zip" in names:
+            with zipfile.ZipFile(root / names["zip"], "w") as archive:
+                archive.write(exe, "rsk-emu.exe")
+        if "tar" in names:
+            with tarfile.open(root / names["tar"], "w:gz") as archive:
+                archive.add(exe, "rsk-emu")
+    return root
+
+
+def test_rehearsal_never_publishes_or_overwrites(artifacts, tmp_path):
+    out = tmp_path / "dist"
+    rehearse.assemble([artifacts], out, VERSION, REVISION)
+    assert len((out / "SHA256SUMS").read_text().splitlines()) == len(rehearse.expected(VERSION))
+    assert not list(out.glob("*sigstore*"))
+    with pytest.raises(FileExistsError):
+        rehearse.assemble([artifacts], out, VERSION, REVISION)
+    with pytest.raises(ValueError, match="duplicate"):
+        rehearse.index([artifacts, artifacts], VERSION)
+    with pytest.raises(ValueError, match="unexpected or missing"):
+        rehearse.index([artifacts], "0.0.1")
+
+
+@pytest.mark.parametrize("failure", ["omitted", "revision", "binary", "extra", "images"])
+def test_failed_platform_stops_the_whole_set(artifacts, tmp_path, failure):
+    bom = next(artifacts.glob("*windows*.cdx.json"))
+    data = json.loads(bom.read_bytes())
+    if failure == "omitted":
+        next(artifacts.glob("*.msi")).unlink()
+    elif failure == "revision":
+        data["metadata"]["component"]["properties"][0]["value"] = "b" * 40
+    elif failure == "images":
+        data["components"][-1]["version"] = "c" * 40
+    elif failure == "extra":
+        (artifacts / "user-file").write_bytes(b"extra")
+    else:
+        data["metadata"]["component"]["hashes"][0]["content"] = "0" * 64
+    bom.write_text(json.dumps(data))
+    with pytest.raises(ValueError):
+        rehearse.assemble([artifacts], tmp_path / "dist", VERSION, REVISION)
+    assert not (tmp_path / "dist").exists()
+
+
+def test_refuse_automatically_confirmed_firmware():
+    data = info(next(iter(package.TARGETS)))
+    data["button_features"] = ["no-touch"]
+    with pytest.raises(ValueError, match="configuration"):
+        package.validate(data, VERSION, REVISION)
+
+
+def test_verification_pins_the_tag_repository_and_workflow(artifacts, tmp_path, monkeypatch):
+    folder = tmp_path / "dist"
+    rehearse.assemble([artifacts], folder, VERSION, REVISION)
+    file = next(folder.glob("*.deb"))
+    with pytest.raises(ValueError, match="missing release evidence"):
+        rehearse.verify_download(file, VERSION, REVISION)
+    for name in ("SHA256SUMS.sigstore.json", "rs-key-v0.0.0.intoto.jsonl"):
+        (folder / name).write_bytes(b"fixture")
+    calls = []
+
+    def command(args, *, check):
+        assert check
+        calls.append(args)
+
+    monkeypatch.setattr(subprocess, "run", command)
+    rehearse.verify_download(file, VERSION, REVISION)
+    cosign, gh = calls
+    assert "https://github.com/TheMaxMur/RS-Key/.github/workflows/release-build.yml@refs/tags/v0.0.0" in cosign
+    for args in calls:
+        assert "TheMaxMur/RS-Key" in args and "refs/tags/v0.0.0" in args
+    assert gh[gh.index("--source-digest") + 1] == REVISION
+    assert gh[gh.index("--signer-workflow") + 1] == rehearse.WORKFLOW
+    file.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="signed checksums"):
+        rehearse.verify_download(file, VERSION, REVISION)
+    assert len(calls) == 3
+
+
+def test_common_release_requires_provenance_for_firmware_and_packages(artifacts, tmp_path, monkeypatch):
+    folder = tmp_path / "dist"
+    rehearse.assemble([artifacts], folder, VERSION, REVISION)
+    with pytest.raises(ValueError, match="incomplete"):
+        rehearse.verify_set(folder, VERSION, REVISION)
+    arch = next(folder.glob("*.pkg.tar.zst"))
+    for name in ("SHA256SUMS.sigstore.json", "rs-key-v0.0.0.intoto.jsonl", arch.name + ".sig"):
+        (folder / name).write_bytes(b"fixture")
+    subjects = []
+
+    def command(args, *, check):
+        assert check
+        if args[0] == "gh":
+            subjects.append(args[3].name)
+
+    monkeypatch.setattr(subprocess, "run", command)
+    rehearse.verify_set(folder, VERSION, REVISION)
+    assert sorted(subjects) == sorted(p for p in rehearse.expected(VERSION) if not p.endswith(".cdx.json"))
+    assert len(subjects) == 26
+    with pytest.raises(ValueError, match="version"):
+        rehearse.verify_download(next(folder.glob("*.uf2")), "0.0.1", REVISION)
+    sums = folder / "SHA256SUMS"
+    sums.write_bytes(sums.read_bytes() * 2)
+    with pytest.raises(ValueError, match="duplicate"):
+        rehearse.verify_set(folder, VERSION, REVISION)
+
+
+def test_only_one_trusted_primary_key_even_when_subkeys_are_present():
+    key = "A" * 40
+    record = f"pub:::::::::\nfpr:::::::::{key}:\nsub:::::::::\nfpr:::::::::{'B' * 40}:\n"
+    verify_platform.pin_key(record, key)
+    for listing, expected in ((record, "B" * 40), (record + record, key), (record, key[:16])):
+        with pytest.raises(ValueError, match="primary"):
+            verify_platform.pin_key(listing, expected)
+
+
+def test_rpm_digest_alone_never_counts_as_a_signature(tmp_path, monkeypatch):
+    public = tmp_path / "public"
+    public.write_bytes(b"fixture")
+    key = "F" * 40
+
+    def rpm(*args):
+        if args[0] == "gpg":
+            return f"pub:::::::::\nfpr:::::::::{key}:"
+        assert "--dbpath" in args
+        if "--checksig" in args:
+            assert "_pkgverify_level all" in args
+        return "Header SHA256 digest: OK\nHeader OpenPGP signature: NOTFOUND"
+
+    monkeypatch.setattr(verify_platform, "command", rpm)
+    with pytest.raises(ValueError, match="no verified"):
+        verify_platform.linux(tmp_path / "test.rpm", public, key)
+    with pytest.raises(ValueError, match="detached"):
+        verify_platform.linux(tmp_path / "test.pkg.tar.zst", public, key)

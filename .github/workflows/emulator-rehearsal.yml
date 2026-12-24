@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+name: Unsigned RS-Key release rehearsal
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Candidate X.Y.Z from CHANGELOG, or 0.0.0 for Unreleased
+        required: true
+        default: "0.0.0"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  RSK_RELEASE_VERSION: ${{ inputs.version }}
+
+jobs:
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - run: nix develop -c cargo emu images
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images-${{ github.run_attempt }}
+          path: target/rsk-emu/images
+          if-no-files-found: error
+          retention-days: 1
+
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - run: |
+          python3 tools/emu/packaging/rehearse.py --revision "$GITHUB_SHA" \
+            --version "$RSK_RELEASE_VERSION" firmware --out candidate
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-${{ github.run_attempt }}
+          path: candidate
+          if-no-files-found: error
+          retention-days: 1
+
+  packages:
+    needs: images
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch this attempt's matching board images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name "images-$GITHUB_RUN_ATTEMPT" \
+            --dir target/rsk-emu/images
+      - if: runner.os == 'Linux'
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Use the system linker and the pinned nFPM
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpcsclite-dev libudev-dev
+          out=$(nix build --no-link --print-out-paths --impure --expr \
+            'let pkgs=import (builtins.getFlake (toString ./.)).inputs.nixpkgs {system=builtins.currentSystem;}; in pkgs.nfpm')
+          echo "$out/bin" >> "$GITHUB_PATH"
+      - name: Install WiX
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet tool install wix --version 4.0.6 --tool-path "$env:RUNNER_TEMP\wix"
+          "$env:RUNNER_TEMP\wix" >> $env:GITHUB_PATH
+      - name: Build once for the host and package the same binary in each format
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: 1.99.1
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo emu host
+          python tools/emu/packaging/package.py --version "$RSK_RELEASE_VERSION" \
+            --revision "$GITHUB_SHA" --epoch "$(git log -1 --format=%ct)" --out candidate
+      - name: Install DEB and exercise both boards without USB drivers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y --no-install-recommends ./candidate/*.deb
+          cmp target/rsk-emu/rsk-emu /usr/bin/rsk-emu
+          python3 tools/emu/packaging/smoke.py /usr/bin/rsk-emu \
+            --version "$RSK_RELEASE_VERSION" --revision "$GITHUB_SHA"
+      - name: Install the Mac app from the DMG
+        if: runner.os == 'macOS'
+        run: |
+          mount="$RUNNER_TEMP/disk"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" candidate/*.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          ditto "$mount/RS-Key Emulator.app" "$RUNNER_TEMP/RS-Key Emulator.app"
+          bin="$RUNNER_TEMP/RS-Key Emulator.app/Contents/MacOS/rsk-emu"
+          cmp target/rsk-emu/rsk-emu "$bin"
+          python3 tools/emu/packaging/smoke.py "$bin" --version "$RSK_RELEASE_VERSION" --revision "$GITHUB_SHA"
+      - name: Compare ZIP and installed MSI, then exercise the installed file
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = (Get-Item candidate/*.msi).FullName
+          $bin = "$env:LOCALAPPDATA\Programs\RS-Key Emulator\rsk-emu.exe"
+          Expand-Archive -Path candidate/*.zip -DestinationPath unpack
+          $result = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /norestart" -PassThru -Wait
+          if ($result.ExitCode -ne 0) { throw "MSI installation failed" }
+          try {
+            if ((Get-FileHash $bin).Hash -ne (Get-FileHash unpack/rsk-emu.exe).Hash) { throw "EXE mismatch" }
+            python tools/emu/packaging/smoke.py $bin --version $env:RSK_RELEASE_VERSION --revision $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { throw "Smoke test failed" }
+          } finally {
+            $result = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn /norestart" -PassThru -Wait
+            if ($result.ExitCode -ne 0) { throw "MSI removal failed" }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-${{ matrix.runner }}-${{ github.run_attempt }}
+          path: candidate
+          if-no-files-found: error
+          retention-days: 1
+
+  inventory:
+    needs: [firmware, packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --dir inputs --pattern "packages-*-$GITHUB_RUN_ATTEMPT" \
+            --pattern "firmware-$GITHUB_RUN_ATTEMPT"
+      - name: Reject a partial or mixed release
+        run: |
+          python3 tools/emu/packaging/rehearse.py --version "$RSK_RELEASE_VERSION" \
+            --revision "$GITHUB_SHA" assemble --out unsigned inputs/*
+          cd unsigned
+          sha256sum --check SHA256SUMS

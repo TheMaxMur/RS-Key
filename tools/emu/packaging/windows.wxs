@@ -1,0 +1,43 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="RS-Key Emulator" Manufacturer="RS-Key" Version="$(var.Version)"
+           Scope="perUser" UpgradeCode="FCA0C949-3470-4D9C-894B-61425804388C">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of RS-Key Emulator is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="Programs" Name="Programs">
+        <Directory Id="INSTALLDIR" Name="RS-Key Emulator">
+          <Component Id="Emulator" Guid="DD8CD706-B4A0-4528-9D8F-E6B575999870">
+            <File Id="Exe" Source="$(var.Input)\rsk-emu.exe" />
+            <Environment Id="UserPath" Name="PATH" Value="[INSTALLDIR]" Action="set"
+                         Part="last" Permanent="no" System="no" />
+            <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="RS-Key Emulator"
+                      Target="[INSTALLDIR]rsk-emu.exe" WorkingDirectory="INSTALLDIR" />
+            <RemoveFolder Id="RemoveEmu" Directory="INSTALLDIR" On="uninstall" />
+            <RegistryValue Root="HKCU" Key="Software\RS-Key\Emulator" Name="Version"
+                           Type="string" Value="$(var.Version)" KeyPath="yes" />
+          </Component>
+          <Directory Id="Licenses" Name="licenses">
+            <Component Id="Terms" Guid="2606CE8C-74C2-486D-9E2E-B38D8DEB39F3">
+              <File Source="$(var.Input)\licenses\LICENSE" />
+              <File Source="$(var.Input)\licenses\LICENSE-AGPL" />
+              <File Source="$(var.Input)\licenses\LICENSE-APACHE" />
+              <File Source="$(var.Input)\licenses\LICENSE-MIT" />
+              <File Source="$(var.Input)\licenses\NOTICE" />
+              <File Source="$(var.Input)\licenses\bootrom.txt" />
+              <RemoveFolder Id="RemoveLicenses" Directory="Licenses" On="uninstall" />
+              <RegistryValue Root="HKCU" Key="Software\RS-Key\Emulator" Name="Terms"
+                             Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Product" Title="RS-Key Emulator">
+      <ComponentRef Id="Emulator" />
+      <ComponentRef Id="Terms" />
+    </Feature>
+  </Package>
+</Wix>
