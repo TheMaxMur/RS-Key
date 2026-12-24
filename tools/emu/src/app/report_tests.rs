@@ -47,6 +47,25 @@ fn partial_history_and_forward_compatible_extensions_are_readable() {
 }
 
 #[test]
+fn history_keeps_presence_and_only_the_public_onboarding_screen() {
+    let active = sample(&json!({"event":"waiting","request":"x"}), None, 1);
+    let done = sample(&json!({"event":"confirmed"}), Some(&active), 2);
+    assert_eq!(done["before"]["presence_indicator"], true);
+    assert_eq!(done["after"]["presence_indicator"], false);
+    let prompt = sample(&json!({"event":"prompt","purpose":"onboarding"}), None, 3);
+    let hidden = sample(
+        &json!({"event":"prompt","kind":"pin","purpose":"unlock",
+        "screen":"private keypad", "frame":"secret text"}),
+        Some(&prompt),
+        4,
+    );
+    assert_eq!(hidden["before"]["screen"], "onboarding");
+    assert!(hidden["after"]["screen"].is_null());
+    assert!(!hidden.to_string().contains("keypad"));
+    assert!(!hidden.to_string().contains("secret text"));
+}
+
+#[test]
 fn closing_a_recording_during_a_prompt_keeps_the_observed_state() {
     let tmp = tempfile::tempdir().unwrap();
     let mut r = Recording::new(tmp.path(), "session", &json!({}), "usbip").unwrap();
@@ -160,4 +179,25 @@ fn the_attempt_and_control_state_survive_a_backend_failure() {
     assert_eq!(events[4]["after"]["fault"], true);
     assert_eq!(events[4]["request"], "q");
     assert_eq!(report["complete"], false);
+}
+
+#[test]
+fn usb_latency_separates_human_waits_and_incomplete_exchanges() {
+    let stats = summary(&[
+        json!({"event":"usb-request","seq":1}),
+        json!({"event":"waiting","request":"x","ms":2}),
+        json!({"event":"prompt","request":"x","ms":2}),
+        json!({"event":"confirmed","request":"x","ms":80}),
+        json!({"event":"usb-response","request_seq":1,"elapsed_us":90000}),
+        json!({"event":"usb-request","seq":5}),
+        json!({"event":"usb-response","request_seq":5,"elapsed_us":400}),
+        json!({"event":"usb-response","request_seq":0,"elapsed_us":100}),
+        json!({"event":"usb-request","seq":8}),
+    ]);
+    assert_eq!(stats["usb_service_us"]["max"], 400);
+    assert_eq!(stats["usb_exchange_us"]["max"], 90000);
+    assert_eq!(stats["usb_exchange_us"]["n"], 2);
+    assert_eq!(stats["open_exchanges"], 1);
+    assert_eq!(stats["unmatched_responses"], 1);
+    assert_eq!(stats["presence_ms"]["max"], 78);
 }

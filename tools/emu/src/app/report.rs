@@ -178,12 +178,32 @@ pub(super) fn sample(row: &Value, previous: Option<&Value>, ms: u128) -> Value {
         Some("waiting" | "prompt") => {
             after["waiting"] = json!(true);
             after["request"] = row["request"].clone();
+            if row["event"] == "waiting" || row["purpose"] == "button" {
+                after["presence_indicator"] = json!(true);
+            } else {
+                after["screen"] = if row["purpose"] == "onboarding" {
+                    json!("onboarding")
+                } else {
+                    Value::Null
+                };
+            }
         }
         Some("confirmed" | "cancelled" | "denied" | "timeout" | "prompt-closed") => {
             after["waiting"] = json!(false);
             after["request"] = Value::Null;
+            if after["presence_indicator"] == true {
+                after["presence_indicator"] = json!(false);
+            }
+            after["screen"] = Value::Null;
         }
-        Some("recording") => after["request"] = row["request"].clone(),
+        Some("recording") => {
+            after["request"] = row["request"].clone();
+            if row["purpose"] == "onboarding" {
+                after["screen"] = json!("onboarding");
+            } else if row["purpose"] == "button" {
+                after["presence_indicator"] = row["waiting"].clone();
+            }
+        }
         _ => {}
     }
     item["before"] = before;
@@ -200,6 +220,10 @@ fn write(dir: &Path, name: &str, body: &[u8]) -> Result<()> {
 fn summary(rows: &[Value]) -> Value {
     let mut counts = BTreeMap::new();
     let mut requests = BTreeMap::new();
+    let mut exchanges = BTreeMap::new();
+    let mut latencies = vec![];
+    let mut service = vec![];
+    let mut unmatched_responses = 0;
     let mut waits = vec![];
     let mut cycles = vec![];
     let mut connects = vec![];
@@ -210,6 +234,37 @@ fn summary(rows: &[Value]) -> Value {
         let Some(event) = row["event"].as_str() else {
             continue;
         };
+        // The worker clock includes confirmation time. Only exchanges with
+        // no observed prompt can be used to estimate device service latency.
+        match event {
+            "usb-request" => {
+                if let Some(seq) = row["seq"].as_u64() {
+                    exchanges.insert(seq, !requests.is_empty());
+                }
+            }
+            "waiting" | "prompt" => {
+                for waits in exchanges.values_mut() {
+                    *waits = true;
+                }
+            }
+            "usb-response" => {
+                match row["request_seq"]
+                    .as_u64()
+                    .and_then(|seq| exchanges.remove(&seq))
+                {
+                    Some(waited) => {
+                        if let Some(us) = row["elapsed_us"].as_u64() {
+                            latencies.push(us);
+                            if !waited {
+                                service.push(us);
+                            }
+                        }
+                    }
+                    None => unmatched_responses += 1,
+                }
+            }
+            _ => {}
+        }
         if let Some(n) = row["elapsed_ms"].as_u64() {
             match event {
                 "cycle-ready" => cycles.push(n),
@@ -226,6 +281,7 @@ fn summary(rows: &[Value]) -> Value {
                     | "cycle-timeout"
                     | "connect-failed"
                     | "disconnect-failed"
+                    | "backend-failed"
                     | "lost"
             )
         {
@@ -256,7 +312,8 @@ fn summary(rows: &[Value]) -> Value {
             |percent: usize| values.get((values.len() * percent).div_ceil(100).saturating_sub(1));
         json!({"n":values.len(),"median":quantile(50),"p95":quantile(95),"max":values.last()})
     }
-    json!({"counts":counts,"connect_ms":timings(connects),"disconnect_ms":timings(disconnects),
+    json!({"counts":counts,"usb_service_us":timings(service),"usb_exchange_us":timings(latencies),
+        "open_exchanges":exchanges.len(),"unmatched_responses":unmatched_responses,"connect_ms":timings(connects),"disconnect_ms":timings(disconnects),
         "first_failure":first_failure,"open_requests":requests.len(),"unmatched_ends":unmatched,"presence_ms":timings(waits),"reconnect_ms":timings(cycles)})
 }
 pub fn load(path: &Path) -> Result<Value> {

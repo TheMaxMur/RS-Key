@@ -88,6 +88,7 @@ impl Owner {
             storage.freeze()?;
         }
         let session = id()?;
+        build.metadata["device_id"] = json!(options.device.as_ref().unwrap_or(&session));
         let transport = if options.usbredir.is_some() {
             "usbredir"
         } else {
@@ -854,7 +855,12 @@ impl Owner {
                     &self.build.metadata,
                     transport,
                 )?);
-                self.event("recording", json!({"request":self.pending,"waiting":self.pending.is_some(),"down":self.down.is_some()}));
+                let purpose = if self.build.display {
+                    self.panel.prompt["purpose"].clone()
+                } else {
+                    json!("button")
+                };
+                self.event("recording", json!({"request":self.pending,"waiting":self.pending.is_some(),"down":self.down.is_some(),"purpose":purpose}));
             }
             "stop-recording" => {
                 if let Some(expected) = q.get("record") {

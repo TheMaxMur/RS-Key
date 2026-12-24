@@ -30,8 +30,9 @@ const $=id=>document.getElementById(id), d=JSON.parse($('data').textContent), pr
 document.querySelector('header').textContent=[d.session,...(d.attempt ? [`Attempt ${d.attempt}`] : []),d.backend,d.build.board,d.os,d.arch,d.transport,d.duration_ms+' ms'].join('  ·  ')
 $('build').textContent=pretty(d.build)
 $('notice').textContent=[!d.complete?'Incomplete session':'',d.truncated?'History truncated. '+d.omitted+' events omitted. Statistics cover retained events only.':''].filter(Boolean).join(' · ')
-const timing=(name,t)=>t.n?'\n'+name+' (ms)    median '+t.median+'    p95 '+t.p95+'    max '+t.max+'    n '+t.n:''
-$('stats').textContent=Object.entries(d.stats.counts).map(([k,v])=>k+' '+v).join('   ')+timing('USB connect',d.stats.connect_ms)+timing('USB disconnect',d.stats.disconnect_ms)+timing('Presence wait',d.stats.presence_ms)+timing('Reconnect',d.stats.reconnect_ms)
+const timing=(name,t,unit='ms')=>t?.n?'\n'+name+' ('+unit+')    median '+t.median+'    p95 '+t.p95+'    max '+t.max+'    n '+t.n:''
+$('stats').textContent=Object.entries(d.stats.counts).map(([k,v])=>k+' '+v).join('   ')+timing('USB connect',d.stats.connect_ms)+timing('USB disconnect',d.stats.disconnect_ms)+timing('Presence wait',d.stats.presence_ms)+timing('Reconnect',d.stats.reconnect_ms)+timing('USB request to response',d.stats.usb_exchange_us,'µs')+timing('USB without an observed prompt',d.stats.usb_service_us,'µs')
+if(d.stats.open_exchanges||d.stats.unmatched_responses)$('stats').textContent+='\nUSB requests without a response '+d.stats.open_exchanges+' · Responses without a request '+d.stats.unmatched_responses
 if(d.stats.open_requests||d.stats.unmatched_ends)$('stats').textContent+='\nRequests without an observed end '+d.stats.open_requests+' · Ends without a start '+d.stats.unmatched_ends
 if(d.stats.first_failure)$('stats').textContent+='\nFirst failure  '+d.stats.first_failure.event+' at '+d.stats.first_failure.ms+' ms'
 for(const name of [...new Set(d.events.map(e=>e.event))].sort())$('type').add(new Option(name,name))
@@ -49,8 +50,12 @@ function select(n){
  const button=list.children[i]
  if(button){button.setAttribute('aria-current','true');button.scrollIntoView({block:'nearest'})}
 }
+function matches(e,needle){
+ if(/^#\d+$/.test(needle))return [e.seq,e.request_seq,e.origin_seq].includes(+needle.slice(1))
+ return [d.session,d.build.device_id,JSON.stringify(e)].some(value=>value?.toLowerCase().includes(needle))
+}
 function render(){
- view=d.events.filter(e=>(!$('type').value||e.event===$('type').value)&&(!$('iteration').value||e.iteration===+$('iteration').value)&&JSON.stringify(e).toLowerCase().includes($('filter').value.toLowerCase()))
+ view=d.events.filter(e=>(!$('type').value||e.event===$('type').value)&&(!$('iteration').value||e.iteration===+$('iteration').value)&&matches(e,$('filter').value.toLowerCase().trim()))
  $('rows').replaceChildren()
  view.forEach((e,j)=>{
  const b=document.createElement('button'),at=document.createElement('small')

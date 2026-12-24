@@ -13,6 +13,8 @@ pub(super) struct Inspector {
     lost: u64,
     rows: VecDeque<Value>,
     filter: String,
+    spacing: i8,
+    device: String,
     selected: Option<usize>,
     saved: Option<Value>,
     source: PathBuf,
@@ -28,6 +30,10 @@ impl Inspector {
         let mut data = report::load(path)?;
         let rows = serde_json::from_value(data["events"].take())?;
         Ok(Self {
+            device: data["build"]["device_id"]
+                .as_str()
+                .unwrap_or_default()
+                .into(),
             session: data["session"].as_str().unwrap_or_default().into(),
             rows,
             selected: Some(0),
@@ -42,6 +48,7 @@ impl Inspector {
     }
     pub fn live(status: &Value) -> Self {
         Self {
+            device: status["device_id"].as_str().unwrap_or_default().into(),
             session: status["session"].as_str().unwrap_or_default().into(),
             follow: true,
             dirty: true,
@@ -120,6 +127,8 @@ impl Inspector {
             .filter_map(|(i, row)| {
                 let kind = category(row);
                 let found = needle.is_empty()
+                    || self.session == needle
+                    || self.device == needle
                     || needle
                         .strip_prefix('#')
                         .and_then(|s| s.parse::<u64>().ok())
@@ -250,9 +259,23 @@ impl Inspector {
         let end = self.indices.len() - 1;
         let mut next = pos;
         let r = inset(row(r, 8., 28.), 12.);
+        let offset = if r.width() > 425. {
+            for (x, label, delta) in [(0., "−", -1), (34., "+", 1)] {
+                if button(ui, cell(r, x, 30.), label, Icon::None)
+                    .on_hover_text("Timeline spacing")
+                    .clicked()
+                {
+                    self.spacing = (self.spacing + delta).clamp(-1, 4);
+                    self.reveal = true;
+                }
+            }
+            72.
+        } else {
+            0.
+        };
         if end > 0 {
             ui.place(
-                cell(r, 0., (r.width() - 237.).max(20.)),
+                cell(r, offset, (r.width() - 237. - offset).max(20.)),
                 egui::Slider::new(&mut next, 0..=end).show_value(false),
             );
         }
@@ -321,7 +344,11 @@ impl Inspector {
             return;
         }
         let mut items = child(ui, "rows", below(r, 32.));
-        let height = if compact { 32. } else { 36. };
+        let height = if compact {
+            32.
+        } else {
+            36. + 6. * f32::from(self.spacing)
+        };
         let mut scroll = egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .id_salt(("timeline", compact));
