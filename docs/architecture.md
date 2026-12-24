@@ -199,10 +199,10 @@ the worker runs a scrubbed reboot.
 
 `firmware` and `firmware-ns` are the two halves of the authenticator.
 `rsk-wipe` builds separately. The applet and supporting crates have host
-tests. The diagram and its dependency counts are checked against the
-workspace manifests.
+tests. The book derives its diagram and dependency counts from
+the workspace manifests.
 
-![Crate dependency layers: 32 crates in 10 tiers, from the 3 device binaries at the top, down through the 8 applets, to the 1 secrets crate at the bottom. All 133 in-workspace dependencies point strictly downward, and applet-to-applet edges number 0.](images/crate-graph.svg)
+[Crate dependency diagram](https://themaxmur.github.io/RS-Key/images/crate-graph.svg)
 
 | Crate | Role |
 |---|---|

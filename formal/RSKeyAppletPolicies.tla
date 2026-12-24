@@ -35,7 +35,7 @@ Algorithms  == {"a", "b"}
 
 (* The replay position a typed Yubico OTP carries: the persisted use counter *)
 (* and the RAM session counter, as one pair, because that is the ordering a  *)
-(* validation server rejects a replay by (crates/rsk-otp/src/record.rs:138). *)
+(* validation server rejects a replay by (crates/rsk-otp/src/record.rs::press_yubico[next_use_counter]). *)
 Positions == (0..CounterMax) \X (0..SessionMax)
 ZeroPos   == << 0, 0 >>
 
@@ -117,7 +117,7 @@ Init ==
 (***************************************************************************)
 (* PIV. `pin_satisfied` resolves NEVER/ONCE/ALWAYS, and `spend_pin` clears *)
 (* freshness after a PIN-gated key operation                               *)
-(* (crates/rsk-piv/src/auth.rs:58-66, 114-118).                            *)
+(* (crates/rsk-piv/src/auth.rs[fn pin_satisfied…}], crates/rsk-piv/src/auth.rs::spend_pin[// SEC-POL-002…pin_fresh = false; }]).                            *)
 (***************************************************************************)
 PivAllowed ==
     CASE pivPolicy = "never"  -> TRUE
@@ -160,7 +160,7 @@ PivKeyOp ==
 (***************************************************************************)
 (* OpenPGP. A generated/imported key records its algorithm attribute; an   *)
 (* operation must agree with that stored metadata                          *)
-(* (crates/rsk-openpgp/src/keypairgen.rs:123-166 and keys.rs' algorithm    *)
+(* (crates/rsk-openpgp/src/keypairgen.rs[let priv_fid…// slot_algo] and keys.rs' algorithm    *)
 (* checks), even if the public C1/C2/C3 DO later changes.                  *)
 (***************************************************************************)
 PgpSetAttribute(a) ==
@@ -189,7 +189,7 @@ PgpDelete ==
 (***************************************************************************)
 (* OATH. `cmd_calculate` first requires the access-code session, then a    *)
 (* confirmed touch for PROP_TOUCH credentials                              *)
-(* (crates/rsk-oath/src/lib.rs:657-687).                                   *)
+(* (crates/rsk-oath/src/lib.rs::cmd_calculate[// HOTP counter…if !self.store_cred(&dev, fs, fid, scratch.expose(), n)]).                                   *)
 (***************************************************************************)
 OathSetCode ==
     /\ oathCodeSet' = TRUE
@@ -228,12 +228,12 @@ OathCalculate(touched) ==
 (***************************************************************************)
 (* Yubico OTP. Existing-slot configure, update and swap each state the     *)
 (* stored-six-byte-code rule at their OWN gate, so the citation names all  *)
-(* three (crates/rsk-otp/src/lib.rs:498-516, 563-578, 669-677): a range    *)
+(* three (crates/rsk-otp/src/lib.rs::cmd_configure[// A slot…SECURITY_STATUS_NOT_SATISFIED; }], crates/rsk-otp/src/lib.rs::cmd_update[// absent slot…SECURITY_STATUS_NOT_SATISFIED; }], crates/rsk-otp/src/lib.rs::cmd_swap[// access code gates…}]): a range    *)
 (* resolving to a prologue reads as a gate nothing checks.                 *)
 (*                                                                         *)
 (* The position is a PAIR, per slot, because the two halves live in        *)
 (* different memories and only one of them moves on a press                *)
-(* (crates/rsk-otp/src/counter.rs:17-27): the RAM session rolls every      *)
+(* (crates/rsk-otp/src/counter.rs[fn next_use_counter…}]): the RAM session rolls every      *)
 (* press and the persisted use counter advances only at its wrap. `Slots`  *)
 (* is a set and not a scalar because the two halves are also indexed       *)
 (* differently: the use counter belongs to the RECORD, the session to      *)
@@ -254,7 +254,7 @@ OathCalculate(touched) ==
 (* it is why the model reaches a re-configure as delete-then-              *)
 (* configure rather than as one step -- the device's one-step form         *)
 (* differs only in leaving the RAM session alone, which the two-step       *)
-(* form does too (crates/rsk-otp/src/tests.rs:1721).                       *)
+(* form does too (crates/rsk-otp/src/tests.rs[fn configure_does_not_rewind_the_session_counter]).                       *)
 (***************************************************************************)
 
 (***************************************************************************)
@@ -299,12 +299,12 @@ OtpMutate(k, codeMatches, keep) ==
 (***************************************************************************)
 (* SLOT_SWAP moves the record; the volatile half of the position has to    *)
 (* travel with it, or the moved record is re-paired with a session used    *)
-(* fewer times (crates/rsk-otp/src/lib.rs:713-721). The mark and the boot  *)
+(* fewer times (crates/rsk-otp/src/lib.rs::cmd_swap[// replay position…}]). The mark and the boot  *)
 (* advance travel for the same reason: they are the RECORD's, not the      *)
 (* slot's. A                                                               *)
 (* programmed slot's stored code gates its move exactly as it gates an     *)
 (* overwrite, so an absent slot imposes no gate                            *)
-(* (crates/rsk-otp/src/lib.rs:673-677).                                    *)
+(* (crates/rsk-otp/src/lib.rs::cmd_swap[let unmatched =…}]).                                    *)
 (***************************************************************************)
 OtpSwap(j, k, codeMatches) ==
     LET gated(s) == otpPresent[s] /\ otpProtected[s]
@@ -334,7 +334,7 @@ OtpSwap(j, k, codeMatches) ==
 (***************************************************************************)
 (* A boot, warm or cold: the RAM session restarts at zero and every record *)
 (* owes its persisted half an advance again, which its first press takes   *)
-(* before it types (crates/rsk-otp/src/lib.rs:347-352). That is what keeps *)
+(* before it types (crates/rsk-otp/src/lib.rs::button_ticket[// warm or cold…let bumped]). That is what keeps *)
 (* one boot's pairs out of the next one's, so the mark deliberately        *)
 (* SURVIVES the boot.                                                      *)
 (***************************************************************************)
@@ -357,7 +357,7 @@ OtpUse(k) ==
                     ELSE IF wrapped THEN 0 ELSE otpSess[k] + 1
         (* The press that owes flash an advance and types without it: the RAM *)
         (* half rolls anyway, so the next press re-pairs the old counter with *)
-        (* this cycle's first session (crates/rsk-otp/src/lib.rs:355-367).    *)
+        (* this cycle's first session (crates/rsk-otp/src/lib.rs::button_ticket[// PERSISTED…}]).    *)
         nextUse  == IF BugOtpPressTypesUnpersisted THEN otpUse[k]
                     ELSE IF persist /\ ~frozen THEN use + 1 ELSE use
         repeat   == otpMarked[k] /\ otpMark[k] = pos

@@ -36,12 +36,6 @@ pytestmark = pytest.mark.assurance
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
-def regenerate(tree):
-    """Re-seed the artifact so a green case is green for its own reason."""
-    matrix_gate.run(tree.root, write=True)
-    return tree.run()
-
-
 # --- the rule is green where it should be ------------------------------------
 
 
@@ -52,7 +46,7 @@ def test_a_live_path_citation_passes(tree):
         "why = \"the image every measurement was taken on, per"
         " `firmware/src/presence.rs`.\"",
     )
-    assert regenerate(tree) == 0
+    assert tree.run() == 0
 
 
 def test_a_live_row_citation_passes(tree):
@@ -61,7 +55,7 @@ def test_a_live_row_citation_passes(tree):
         "why = \"the image every measurement was taken on.\"",
         "why = \"the image every measurement was taken on; `test (core)` runs it.\"",
     )
-    assert regenerate(tree) == 0
+    assert tree.run() == 0
 
 
 def test_a_glob_citation_passes_when_it_matches(tree):
@@ -72,7 +66,7 @@ def test_a_glob_citation_passes_when_it_matches(tree):
         "why = \"the image every measurement was taken on.\"",
         "why = \"the image every measurement was taken on; see `formal/*.cfg`.\"",
     )
-    assert regenerate(tree) == 0
+    assert tree.run() == 0
 
 
 def test_vocabulary_is_not_a_citation(tree):
@@ -87,7 +81,7 @@ def test_vocabulary_is_not_a_citation(tree):
         "why = \"the image every measurement was taken on: `rsk-core/loud`,"
         " `flash.size_mb=4`, `EF_META`.\"",
     )
-    assert regenerate(tree) == 0
+    assert tree.run() == 0
 
 
 # --- and red where it should be ----------------------------------------------
@@ -136,7 +130,7 @@ def test_a_renamed_check_sh_row_reddens_the_prose_that_names_it(tree, capsys):
         "why = \"the only column that compiles the ceremony, and the row that proves it.\"",
         "why = \"the only column that compiles the ceremony; `test (screen)` runs it.\"",
     )
-    assert regenerate(tree) == 0
+    assert tree.run() == 0
     tree.edit("scripts/check.sh", 'run_tests "test (screen)"', 'run_tests "test (panel)"')
     tree.edit(
         "assurance/configurations.toml", 'evidence = ["kani (screen)"]', 'evidence = ["test (panel)"]'
@@ -167,7 +161,7 @@ def test_a_shapeless_row_cited_with_the_prefix_passes(tree):
         "why = \"the image every measurement was taken on.\"",
         "why = \"the image every measurement was taken on, under `check.sh: fmt`.\"",
     )
-    assert regenerate(tree) == 0
+    assert tree.run() == 0
 
 
 def test_a_shapeless_row_that_was_renamed_reddens_the_prose(tree, capsys):
@@ -184,7 +178,7 @@ def test_a_shapeless_row_that_was_renamed_reddens_the_prose(tree, capsys):
         "why = \"the image every measurement was taken on.\"",
         "why = \"the image every measurement was taken on, under `check.sh: fmt`.\"",
     )
-    assert regenerate(tree) == 0
+    assert tree.run() == 0
     tree.edit("scripts/check.sh", 'run "fmt" cargo fmt', 'run "fmt (host)" cargo fmt')
     said = red(tree, capsys)
     assert "cites `check.sh: fmt`, and scripts/check.sh has no row 'fmt'" in said
@@ -221,7 +215,7 @@ def test_a_star_in_a_real_filename_is_still_found(tree):
         "why = \"the image every measurement was taken on.\"",
         "why = \"the image every measurement was taken on, per `crates/rsk-core/src/vec*.rs`.\"",
     )
-    assert regenerate(tree) == 0
+    assert tree.run() == 0
 
 
 def test_a_token_carrying_a_bracket_is_vocabulary_and_not_a_path(tree):
@@ -237,7 +231,7 @@ def test_a_token_carrying_a_bracket_is_vocabulary_and_not_a_path(tree):
         "why = \"the image every measurement was taken on.\"",
         "why = \"the image every measurement was taken on: `bytes[1..3]`, `EF_META[0]`.\"",
     )
-    assert regenerate(tree) == 0
+    assert tree.run() == 0
 
 
 # --- and on the tree it ships in ---------------------------------------------

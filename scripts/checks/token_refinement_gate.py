@@ -55,6 +55,7 @@ import tomllib
 from pathlib import Path
 
 import bcd_gate
+import matrix_gate
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -65,10 +66,6 @@ CONSTS = FIDO / "consts.rs"
 STORE = Path("crates/rsk-fs/src/fs.rs")
 MANIFEST = Path("assurance/token_refinement.toml")
 EXPORT = Path("formal/generated/token_relation.txt")
-# matrix_gate's own generated artifact, diffed against its generator by the
-# "build-configuration matrix" row. Reading the column names here reuses that
-# derivation; re-deriving the axis is what item 0 exists to prevent.
-MATRIX = Path("docs/assurance-matrix.md")
 
 # Roadmap stage 4 item 4: every production writer is one of these three.
 DISPOSITIONS = ("step", "stutter", "out-of-scope")
@@ -138,7 +135,6 @@ RECEIVER = r"(?:[^,;()]|\([^()]*\))*?,\s*"
 #: hides every argument after the inner call — the fid among them.
 ARGUMENTS = r"((?:[^()]|\([^()]*\))*)\)"
 PUBLIC = re.compile(r"\s*pub(?:\([^)]*\))?\s")
-COLUMN_ROW = re.compile(r"^\|\s*\d+\s*\|\s*`([^`]+)`\s*\|")
 WHOLE = re.compile(r"\*self\s*=[^=]")
 #: `Self` means the token's owner only in the file that declares it, so the same
 #: write one crate over has to name the TYPE — and that name is derived, off the
@@ -583,12 +579,12 @@ def discovered_volatile(
     # `FidoState::reset` is `*self = Self::new()`, which replaces the token
     # wholesale — every abstract bit at once, and not one `.paut.` in sight.
     # `Self` only means the token's owner in the file that declares it; one crate
-    # over the same write names the TYPE, and `crates/rsk-device/src/ctap.rs:123`
+    # over the same write names the TYPE, and `crates/rsk-device/src/ctap.rs::new[*st = rsk_fido::FidoState::new();]`
     # is that write at every power-up.
     typed = re.compile(WHOLE_TYPED.format(state=state)) if state else None
     # `mem::replace(st, FidoState::new())` moves the same bits with no `=` in
     # sight. Scoped to the swap primitives naming the type, NOT to the type
-    # anywhere: `RefCell::new(FidoState::new())` at `firmware/src/main.rs:1308`
+    # anywhere: `RefCell::new(FidoState::new())` at `firmware/src/main.rs::main[FidoState]`
     # BUILDS the one session cell at boot and replaces nothing, and a rule reading
     # `FidoState::new` alone owns it. Measured: this alternative adds 0 sites.
     swapped = re.compile(SWAP.format(state=state)) if state else None
@@ -975,11 +971,7 @@ def foreign_writers(root: Path, writers: set[str], keys: set[str]) -> list[str]:
 
 
 def matrix_columns(root: Path) -> set[str]:
-    return {
-        found.group(1)
-        for line in (root / MATRIX).read_text(encoding="utf-8").splitlines()
-        if (found := COLUMN_ROW.match(line))
-    }
+    return {col.name for col in matrix_gate.columns(root, matrix_gate.workspace(root))}
 
 
 def owners(entries: list[dict]) -> set[tuple[str, str]]:

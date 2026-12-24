@@ -77,13 +77,7 @@ PAGE = """\
 | `rsk-x` | `thing.rs` | `BUF` |
 """
 
-#: A rationale long enough to clear the floor, so a case that is not about the
-#: floor does not trip it.
-REASON = (
-    "/// Shrunk under `cfg(kani)` because the solver cannot carry the shipped\n"
-    "/// width, and what that stops proving is written out here at length so the\n"
-    "/// floor is cleared by prose rather than by padding.\n"
-)
+REASON = "/// Inputs above the probe width remain unproved.\n"
 
 
 class Tree:
@@ -189,12 +183,19 @@ def test_a_shrink_with_no_reason_above_it(tree):
     assert only(tree.problems(), "with no reason written above it")
 
 
-def test_a_reason_too_short_to_be_one(tree):
+@pytest.mark.parametrize("label", ["shrunk", "TODO", "N/A", "???", "Proof-only shrink."])
+def test_a_label_is_not_a_reason(tree, label):
     tree.edit("thing.rs", "/// Sixteen under `cfg(kani)`, because CBMC bit-blasts the array whole and the\n"
                           "/// sequence harness wants gigabytes at the shipped width. What it stops proving\n"
                           "/// is that a body longer than two frames is copied through without splicing.\n",
-              "// shrunk\n")
+              f"// {label}\n")
     assert only(tree.problems(), "with no reason written above it")
+
+
+def test_a_short_explanation_identifies_the_limit(tree):
+    tree.append("thing.rs", REASON + "#[cfg(kani)]\nconst PAIR: usize = 4;\n")
+    tree.page.write_text(PAGE + "| `rsk-x` | `thing.rs` | `PAIR` |\n")
+    assert tree.problems() == []
 
 
 def test_a_kani_decision_inside_an_expression(tree):

@@ -9,7 +9,7 @@ use super::*;
 ///
 /// * the write stays wholly inside `out` and `out[4]` (Lc) is the body length;
 /// * `out[0] == 0x00` whatever the host put in the template's CLA — the
-///   anti-chaining defence documented at `secure_pin.rs:96`;
+///   anti-chaining defence documented at `secure_pin.rs::assemble_verify[// canonical VERIFY]`;
 /// * `INS P1 P2` are the template's, and the INS is always VERIFY;
 /// * the body starts with the digits the user actually typed;
 /// * PIV (`P2 == PIV_PIN_P2`) is the fixed 8-byte block, `0xFF` past the typed

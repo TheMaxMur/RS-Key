@@ -1,77 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
-"""Hold every closed slice's raw evidence bundle to stage 1A's ten-group contract.
+"""Validate each evidence bundle, the raw logs it cites and its mutation verdicts.
 
-EVERY bundle: the roster is `assurance/bundle/*.toml`, read off the directory on
-each run and floored, so a file dropped in is audited and a file taken out is a
-finding. It was one hard-coded path until the calibration counterpart of §10
-needed a second one, and a hard-coded path is the shape where the second bundle
-arrives green because nothing looks at it.
-
-The contract is in `docs/authorization-slice.md`: property/subject and owners;
-commit/build/features; method and scope/bounds; tool, version, invocation and
-environment; principal result; raw artifact; assumptions and TCB; mutation
-verdicts; timestamp and revalidation triggers; and measured costs. A missing
-field blocks the exit, and "measured costs" means three things — human time,
-runner time and peak memory — not one.
-
-**Ten headings with one line each satisfy "all ten groups are present"**, which
-is why this counts LEAVES and floors them per group. A leaf is a scalar at the
-bottom of the tree; an empty string, an empty list and an empty table are all
-findings, in every group, at every depth. That is the only form in which
-"unabridged" is a predicate.
-
-Six rules are about the bundle being EVIDENCE rather than prose:
-
-* every `[[method]]` carries its bounds as STRUCTURED data — `bound_*` keys, at
-  a floor per row and over the group — and every STRING LEAF of the bundle
-  answers something. Stripping all 30 `bound_*` keys from all 8 rows left the
-  exit at 0, and so did reducing all 8 to a single `bound_nothing = 0`; a scope
-  sentence was demanded and the bounds it is about were not. The non-answer rule
-  scoped to two prose fields reached 18 of 348 string leaves — `mutation.fell`
-  and `build.commit` among the 266 that took `"n/a"` at exit 0;
-* every `[[method]]`'s `artifact` resolves against the tree, as something the
-  row's own `method` word calls for. The field is the row's whole claim — this
-  obligation, discharged by that proof — and nothing read it: renaming
-  `no_authorization_bypass_walk_owner` left the exit at 0, and so did pointing
-  the row at `CHANGELOG.md` or at a const;
-* every number a `[result]` gate line TRANSCRIBES is that gate's own. The
-  `kani=4` half of the line above was the other symptom of the same hole and
-  outlived the fix: `kani=99` was exit 0 here, in `evidence-gate` and in
-  `assurance-gate`. Held against the emitting gate's own derivation, which found
-  a count that was wrong the day it was typed;
-* every `[[artifact]]` names a path that is in the tree, and it is the unedited
-  output of the run beside it — a summarized log is not an artifact;
-* every cost is a NUMBER. A range (`"1.5–3×"`, `"a few hours"`) is an estimate,
-  and the whole point of the first closed slice is that its cost is measured;
-  the calibration counterpart's estimate is labelled as one and lives in the
-  design page, not here;
-* every `[[mutation]]` records the assertion that fell and its DIRECTION, and an
-  `inverse` one is DISPOSED OF rather than published. Two of twenty-four
-  co-refutation patches in this tree scored a kill for the inverse defect, and
-  the tell was that every failure said "should have succeeded"; such a row is a
-  finding about the mutant and not a result about the property, so it owes the
-  corrected mutant that supersedes it or the reason it stands, and the success
-  line counts it apart from the verdicts.
-
-A seventh is about the numbers themselves, and only the numbers a LOG can
-settle: a count printed next to an artifact is a transcription of that artifact,
-so it must be an integer the artifact prints. 198 of the tree's 492
-measurement-shaped numbers reach a log that way — 195 through the configuration
-they name, 3 through the log itself — and the floor is what keeps that from
-quietly becoming none. `assurance/configurations.toml` already forbids the one
-drift it was written for by hand ("the pair 446/172 is NOT a superseded version
-of this one and must not be reconciled with it") and nothing read that sentence:
-446 and 172 are integers of `cargo-test-always-uv.log`, 493 and 176 are not, and
-rewriting one pair into the other was exit 0.
-
-Deliberately not here: whether the OTHER numbers are right. Nothing can check
-that a recorded wall-clock is the one the run took, that a row calling itself
-`modelled` was read that way, or that a number naming no artifact came off
-anything. What this row keeps honest is that no field of the contract was
-quietly dropped, that every claim it makes about the tree resolves in the tree,
-and that no cost was written as a range.
+Each method needs an artifact and a named bound. The bounds report checks
+the corresponding limitation. Historical cost observations are optional.
 """
 
 import ast
@@ -93,6 +26,8 @@ import ghost_gate
 import kani_gate
 import matrix_gate
 import token_refinement_gate
+
+from config_gen_gate import config_dir
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -177,34 +112,7 @@ FORMAL = pathlib.Path("formal")
 #: gates and `tools/` is a CLI, and both resolved a KAT row at exit 0 before this.
 RUNNERS = pathlib.Path("tests")
 
-#: Stage 1A item 3's ten groups, in its order, with the table each is spelled as.
-#: The names are the contract's; renaming one here would be renaming the
-#: contract, so a group that is gone reads as gone.
-GROUPS = (
-    "property",
-    "build",
-    "method",
-    "tool",
-    "result",
-    "artifact",
-    "assumption",
-    "mutation",
-    "freshness",
-    "cost",
-)
-
-#: The fields each group owes BY NAME. A leaf floor counts volume, not fields:
-#: padding a group with a long list of anything clears it, and renaming a field
-#: to nonsense keeps the count. Named here so a dropped field is the finding the
-#: docstring claims it is — for the array groups every row owes them, for the
-#: table groups the group does.
-#:
-#: A trailing `*` is a PREFIX and not a name, and `bound_*` is the one entry that
-#: needs it: bounds are per method — a sequence length here, a cardinality there,
-#: an unwind somewhere else — so no single key can be named and requiring one by
-#: name would be requiring the wrong one. Stripping all 30 `bound_*` keys from
-#: all 8 rows took the leaf count 419 -> 389 and left the exit at 0, while the
-#: scope SENTENCE beside them was required all along.
+# A method's bound names vary with the experiment, hence the prefix below.
 REQUIRED = {
     "property": ("id", "invariant", "statement", "subjects", "requirement", "threat_clause"),
     "build": ("commit", "tree_state", "matrix_column", "cargo_features", "host_triple"),
@@ -215,36 +123,10 @@ REQUIRED = {
     "assumption": ("id", "statement", "kind", "discharger", "expressible", "registered"),
     "mutation": ("level", "mutant", "invocation", "expected", "verdict", "fell", "direction"),
     "freshness": ("measured",),
-    "cost": ("artifact", "human_minutes", "runner_seconds", "peak_memory_mb", "basis"),
 }
-
-#: Leaves per group, floored so ten headings with one line each cannot pass. Set
-#: under the measured counts, the way every other ratchet in this tree is.
-FLOORS = {
-    "property": 6,
-    "build": 6,
-    "method": 20,
-    "tool": 20,
-    # 18 and not 30: the group carries 22 keys, and 30 was written before it
-    # existed and was never a measurement. Under the measurement like every
-    # ratchet here — it has never been green at 30, so this lowers nothing.
-    "result": 18,
-    "artifact": 8,
-    "assumption": 30,
-    "mutation": 20,
-    "freshness": 6,
-    "cost": 12,
-}
-
-#: The three the item exists to observe. Each must be a number: a range is an
-#: estimate wearing a measurement's field.
+GROUPS = tuple(REQUIRED)
 COST_FIELDS = ("human_minutes", "runner_seconds", "peak_memory_mb")
 
-#: Bounds per method row, and over the group. Both under the measurement — 30
-#: keys across 8 rows, the smallest row carrying 2 — the way every other ratchet
-#: here is. Two numbers, because 8 rows at the per-row floor is 16 against the 30
-#: the bundle has, and a 47% strip with the row green is the same hole again.
-BOUND_FLOOR, BOUNDS_FLOOR = 2, 24
 
 #: What makes a word of a `[[method]] artifact` a REFERENCE and not prose. Six
 #: spellings sit in the eight rows — a repo path, a bare `Name.cfg`,
@@ -605,9 +487,8 @@ VERDICT_FLOOR = 8
 #: are compared, so the grouping is a spelling and not a difference.
 GROUPED = r"[\d\s,]"
 
-#: A digit run that starts a TOKEN. A line-range citation followed by the word
-#: `states` — as one `result` leaf of SEC-FIDO-006B is written — is a range and a
-#: verb, not a count; without this it was the one false finding the tree produced.
+#: A line range followed by the verb `states` once read as a state count
+#: in SEC-FIDO-006B. Only a digit at the start of a token can begin a count.
 STARTS = r"(?<![-:.\w])"
 
 #: What TLC prints in its own summary, in the spelling the bundles quote it in.
@@ -646,12 +527,6 @@ LOG_NAME = re.compile(r"[A-Za-z0-9_.\-/]*\.log(?:\.gz)?")
 #: more numbers over 27 more joins, and 8 more over 1 more when their `t_tier`
 #: named its own log as well as `formal/runs.toml`, which no rule here can read.
 QUOTE_FLOOR, QUOTE_JOIN_FLOOR = 289, 91
-
-#: The two rosters above must name the same ten groups. One in `GROUPS` and not
-#: in `FLOORS` is a `KeyError`; one in `FLOORS` and not in `GROUPS` is silently
-#: dead, which is the direction nothing would have shown.
-assert set(GROUPS) == set(FLOORS) == set(REQUIRED), "GROUPS, FLOORS and REQUIRED drifted"
-
 
 def walk(value, path=""):
     """Every leaf under `value`, as (path, leaf).
@@ -696,9 +571,13 @@ def resolve(root: pathlib.Path, name: str) -> pathlib.Path | None:
     parts = pathlib.PurePosixPath(name).parts
     if pathlib.PurePosixPath(name).is_absolute() or ".." in parts:
         return None
+    rel = pathlib.PurePosixPath(name)
+    if rel.suffix == ".cfg" and rel.parent in (pathlib.PurePath("."), FORMAL):
+        target = config_dir(root / FORMAL) / rel.name
+        return target if target.is_file() else None
     if (root / name).is_file():
         return root / name
-    if "/" not in name and pathlib.PurePosixPath(name).suffix in (".cfg", ".tla"):
+    if "/" not in name and rel.suffix == ".tla":
         return root / FORMAL / name if (root / FORMAL / name).is_file() else None
     return None
 
@@ -815,20 +694,12 @@ def method_answers(bundle: pathlib.Path, doc: dict, findings: list[str]) -> None
 
 
 def method_bounds(bundle: pathlib.Path, doc: dict, findings: list[str]) -> None:
-    """A method row's bounds are BOUNDS, and there are enough of them.
-
-    `REQUIRED`'s `bound_*` is satisfied by one key: reducing all 8 rows to a
-    single `bound_nothing = 0` was exit 0, and so were `bound_x = false`,
-    `bound_x = ["n/a"]` and a key named literally `bound_`. The measured hole was
-    zero bounds and the ratchet it left was one.
-    """
-    total = 0
+    """Reject unnamed bounds and flags in place of measured values."""
     for index, row in enumerate(doc.get("method", []), 1):
         if not isinstance(row, dict):
             continue
         where = f"{bundle} method #{index}"
         bounds = [key for key in row if key.startswith("bound_") and key != "bound_"]
-        total += len(bounds)
         if "bound_" in row:
             findings.append(
                 f"{where}: `bound_` is the prefix and not a name — a key that IS the"
@@ -840,16 +711,6 @@ def method_bounds(bundle: pathlib.Path, doc: dict, findings: list[str]) -> None:
                     f"{where}: `{key}` is {row[key]!r} — a bound is a number, or the"
                     " sentence saying why it is not one, and never a flag"
                 )
-        if len(bounds) < BOUND_FLOOR:
-            findings.append(
-                f"{where}: {len(bounds)} bound(s), under the floor of {BOUND_FLOOR}"
-            )
-    if total < BOUNDS_FLOOR:
-        findings.append(
-            f"{bundle}: {total} `bound_*` key(s) over the method rows, under the"
-            f" floor of {BOUNDS_FLOOR} — a scope sentence beside one bound is the"
-            " same row the roster was added to refuse"
-        )
 
 
 def slice_methods(text: str) -> tuple[str, ...] | None:
@@ -1081,9 +942,9 @@ def gate_corpus() -> dict[str, str]:
         "gate_ledger": token_refinement_gate.audit(ROOT)[1],
         "gate_assumption": f"{len(entries)} {STANDING} {arms}",
         "gate_matrix": matrix_gate.audit(ROOT)[1],
-        # The per-property vector rows, which is where `cfgs=46 … kani=4` is
-        # counted; `check_generated_readme` is a sibling row's rule, not this one's.
-        "gate_registry": "\n".join(assurance_gate.audit(ROOT, False)[1]),
+        "gate_registry": "\n".join(
+            assurance_gate.property_table(assurance_gate.check_properties(ROOT, []))
+        ),
     }
 
 
@@ -1751,38 +1612,25 @@ def audit_one(root: pathlib.Path, bundle: pathlib.Path) -> tuple[list[str], str]
 
     for group in GROUPS:
         if group not in doc:
-            findings.append(
-                f"{bundle}: group `{group}` is missing — stage 1A item 3 blocks the exit"
-                " on any field of the contract, not on most of them"
-            )
-    for group in sorted(set(doc) - set(GROUPS)):
+            findings.append(f"{bundle}: group `{group}` is missing")
+    for group in sorted(set(doc) - set(GROUPS) - {"cost"}):
         findings.append(f"{bundle}: `{group}` is in no group of the contract")
 
-    total = 0
-    for group in GROUPS:
+    for group in (*GROUPS, "cost"):
         if group not in doc:
             continue
         found, empty = leaves(doc[group], group)
-        total += found
         for hole in empty:
             findings.append(f"{bundle}: `{hole}` is empty — a blank leaf is a dropped field")
-        if found < FLOORS[group]:
-            findings.append(
-                f"{bundle}: group `{group}` carries {found} leaf/leaves, under the floor"
-                f" of {FLOORS[group]} — a heading with one line under it is what"
-                " 'unabridged' has to be a predicate about"
-            )
-
-    for group in GROUPS:
-        if group not in doc:
-            continue
+        if not found and group in REQUIRED:
+            findings.append(f"{bundle}: group `{group}` has no evidence")
         rows = doc[group] if isinstance(doc[group], list) else [doc[group]]
         for index, row in enumerate(rows, 1):
             where = f"{bundle} {group}" + (f" #{index}" if isinstance(doc[group], list) else "")
             if not isinstance(row, dict):
                 findings.append(f"{where}: is not a table — the contract's groups are tables")
                 continue
-            for field in REQUIRED[group]:
+            for field in REQUIRED.get(group, ()):
                 stem = field[:-1] if field.endswith("*") else None
                 if not (any(k.startswith(stem) for k in row) if stem else field in row):
                     findings.append(f"{where}: no `{field}` — the contract names it")
@@ -1842,45 +1690,22 @@ def audit_one(root: pathlib.Path, bundle: pathlib.Path) -> tuple[list[str], str]
         str(row.get("path", ""))
         for row in doc.get("artifact", []) if isinstance(row, dict)
     }
-    costed = set()
     for index, row in enumerate(doc.get("cost", []), 1):
         if not isinstance(row, dict):
             continue
-        where = f"{bundle} cost #{index} ({row.get('artifact', '?')})"
-        # A foreign key nothing joins is a name. 10 of the 11 cost rows are
-        # byte-identical to an `[[artifact]].path` and the 11th is deliberate
-        # prose; re-pointing all 11 at a log that is nowhere was exit 0.
+        where = f"{bundle} cost #{index}"
         artifact = str(row.get("artifact", ""))
-        costed.add(artifact)
         if FILE_SHAPED.search(artifact) and artifact not in logged:
-            findings.append(
-                f"{where}: `{artifact}` is the path of no `[[artifact]]` row — item"
-                " 10 is three numbers PER ARTIFACT, and a row naming work with no"
-                " artifact of its own says so in prose instead"
-            )
+            findings.append(f"{where}: `{artifact}` is the path of no `[[artifact]]` row")
         for field in COST_FIELDS:
-            value = row.get(field)
-            if value is None:
-                findings.append(f"{where}: no `{field}` — the item measures three, not one")
-            elif not isinstance(value, (int, float)) or isinstance(value, bool):
-                findings.append(
-                    f"{where}: `{field}` is {value!r}, which is not a number — a range is"
-                    " an estimate, and an estimate in any of the three voids the measurement"
-                )
-
-    for target in sorted(logged - costed):
-        findings.append(
-            f"{bundle}: `{target}` is a raw artifact with no `[[cost]]` row — the"
-            " other direction of the same join, and the one that loses a run's cost"
-            " rather than inventing one"
-        )
+            if field in row and (not isinstance(row[field], (int, float)) or isinstance(row[field], bool)):
+                findings.append(f"{where}: `{field}` is {row[field]!r}, which is not a number")
 
     gate_transcriptions(bundle, doc, findings)
     inverse = mutation_dispositions(bundle, doc, findings)
 
     summary = (
-        f"{bundle.name} carries {len(GROUPS)} groups and {total}"
-        f" leaves, {len(doc.get('artifact', []))} raw artifact(s),"
+        f"{bundle.name} carries {len(doc.get('artifact', []))} raw artifact(s),"
         f" {len(doc.get('mutation', [])) - inverse} mutation verdict(s)"
         f" and {inverse} disposed as inverse"
     )

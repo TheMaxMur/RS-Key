@@ -12,18 +12,6 @@ and `rsk-bip39`. Green daily, asserting nothing about any of them. A harness in
 an unlisted crate is worse than no harness, because the reviewer believes it
 runs.
 
-No per-crate count is written in that sentence any more, and the deletion is the
-point: it used to say "`rsk-ui` (12 proofs" and the crate carried 14, in the same
-words `assurance/crates.toml` and the `--write-readme` mirror of it in
-formal/README.md were also carrying. A count belongs where something derives it,
-so the ledger's is held to the tree by [`ledger_claims`] and this file states
-none.
-
-Third time a gate script has been the finding rather than the instrument (after
-the test filter that matched nothing and the fuzz row blind to `[[bin]]`
-targets), and the first two were fixed at the site with no guard, which is why
-there was a third. So: the roster is checked, not remembered.
-
 Since the proofs split into tiers — a fast one on every pull request, the
 security-state crates when a change reaches them, all of them daily — the roster
 is no longer a string to compare. `scripts/testing/kani.sh` owns tier → crates and prints
@@ -45,17 +33,9 @@ the table with `--tiers`; this reads that table and asks four things of it:
 * and every tier is in assurance/reports/testing-evidence.md, which is what a reader copies and which
   says CI runs the same commands.
 
-The counts those tiers are floored at are read the same way. `kani.sh`'s
-`FLOOR_*`/`COVERS_*` say how many harnesses and `kani::cover!`s a run must come
-back with, assurance/reports/testing-evidence.md prints the same numbers in a table, and all four sets
-were kept by the instruction "raise it in the commit that adds one". They drifted:
-`FLOOR_all` sat at 64 against a tree of 65, so one harness could have gone missing
-under a floor that still passed. Counted from the source here instead, both
-directions — a floor under the tree is loose, one over it demands more than a run
-can report — and the same for the page's table. The count is comment-stripped,
-because two `*_kani.rs` files discuss `kani::cover!` in prose, and a spelling
-neither counter can see is refused by name rather than skipped: an uncounted
-harness is a floor set one too low, which is the drift, and it would be silent.
+Count harnesses and cover statements from source. Each tier must match both
+runner floors exactly. Reject unrecognised declarations so they cannot lower
+the reported counts. `--report` prints the validated roster.
 
 Nothing outside `scripts/testing/kani.sh` may write a `cargo kani` package selection into
 a file that runs one. That is the rule the old three-way string comparison was
@@ -102,8 +82,6 @@ RUNNER = pathlib.Path("scripts/testing/kani.sh")
 #: read for a roster is [`sources`]' walk and no longer a list this could be
 #: missing from.
 CHECK = pathlib.Path("scripts/check.sh")
-#: The crate ledger. `assurance_gate.py --write-readme` mirrors its prose into
-#: formal/README.md, so a count stated here is stated twice and repaired once.
 LEDGER = pathlib.Path("assurance/crates.toml")
 
 #: A proof count claimed in the ledger's prose. Only this shape, and only inside a
@@ -166,10 +144,7 @@ RAW_STRING = re.compile(r'(?:b|c)?r(#*)"')
 #: A lifetime does not match it: `'a` has no closing quote.
 CHAR_LIT = re.compile(r"'(?:\\.|[^\\'])'")
 
-#: `kani.sh`'s ratchets, and the columns assurance/reports/testing-evidence.md prints beside them:
-#: `| `pr` | 13 | 49 | 23 | …` is crates, harnesses, covers.
 RATCHET = re.compile(r"^\s*(?:readonly\s+)?(FLOOR|COVERS)_(\w+)=\"?(\d+)\"?\s*(?:#.*)?$", re.M)
-DOC_ROW = re.compile(r"^\|\s*`(\w+)`\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|", re.M)
 
 #: A hand-written roster: `cargo kani` with a package flag on it. `cargo kani
 #: setup` carries none and is not one.
@@ -516,11 +491,7 @@ def crates_with_proofs(root):
 def ledger_claims(root, harnesses):
     """Problems where `assurance/crates.toml` states a proof count the tree denies.
 
-    A stated count is a ratchet like `FLOOR_*` and fails in both directions for
-    the same reasons — under the tree it covers a harness that went away, over it
-    claims a proof nobody wrote. What made this one worth deriving is that it is
-    stated TWICE: `--write-readme` copies the sentence into formal/README.md, so
-    the pair drifted together and read as two sources agreeing.
+    Both a missing harness and an overstatement require review.
     """
     path = root / LEDGER
     if not path.is_file():
@@ -547,34 +518,14 @@ def ledger_claims(root, harnesses):
     return problems
 
 
-def ratchets(root, table, harnesses, covers):
-    """Problems where a floor, or a number the page prints, is not the tree's count.
-
-    Both directions are wrong and they fail differently. A floor under the tree is
-    loose — the harness that goes missing takes it with it, which is how
-    `FLOOR_all` came to sit at 64 against 65 — and one over the tree asks for more
-    than any run can report, which fails the row after it has done the work.
-    """
+def ratchets(root, counts):
+    """Compare each tier with both floors from the executable runner."""
     kept = {(k, t): int(v) for k, t, v in RATCHET.findall((root / RUNNER).read_text())}
-    rows, printed = {}, collections.Counter()
-    for found in DOC_ROW.finditer((root / DOCS).read_text()):
-        printed[found[1]] += 1
-        rows[found[1]] = (int(found[2]), int(found[3]), int(found[4]))
     problems = []
-    # A dict comprehension over `finditer` is last-match-wins, and `DOC_ROW` is
-    # anchored to no heading — a second table repeating a tier would quietly
-    # decide the check. Counted instead, so the duplicate is the finding.
-    for tier, times in sorted(printed.items()):
-        if times > 1:
-            problems.append(
-                f"{DOCS} prints {times} rows for `{tier}`; only one may say what"
-                " the tree carries"
-            )
-    for tier, crates in sorted(table.items()):
-        counts = (sum(harnesses[c] for c in crates), sum(covers[c] for c in crates))
+    for tier, (_, proofs, reached) in sorted(counts.items()):
         for kind, want, shape in (
-            ("FLOOR", counts[0], "#[kani::proof]"),
-            ("COVERS", counts[1], "kani::cover!"),
+            ("FLOOR", proofs, "#[kani::proof]"),
+            ("COVERS", reached, "kani::cover!"),
         ):
             got = kept.get((kind, tier))
             if got != want:
@@ -589,20 +540,16 @@ def ratchets(root, table, harnesses, covers):
                     f"scripts/testing/kani.sh: {reads}, and the crates on that tier carry"
                     f" {want} {shape}"
                 )
-        if tier not in rows:
-            problems.append(f"{DOCS}'s tier table has no `{tier}` row to check")
-        elif rows[tier] != (len(crates), *counts):
-            problems.append(
-                f"{DOCS} prints {rows[tier]} for `{tier}`; the tree has"
-                f" {(len(crates), *counts)} (crates, harnesses, covers)"
-            )
     return problems
 
 
-def audit(root):  # noqa: C901 — one clause per failure mode, each named
+def audit(root, *, publish=False):  # noqa: C901 — one clause per failure mode, each named
     """(problems, one-line summary) for how this checkout points Kani at its tree."""
     root = pathlib.Path(root)
-    table = tiers(root)
+    try:
+        table = tiers(root)
+    except subprocess.CalledProcessError as error:
+        return [f"{RUNNER} --tiers exited {error.returncode}: {error.stderr.strip()}"], ""
     found = list(sources(root))
     seen = [u for s in found if s.ci for u in uses(s.path, s.text, s.read)]
     loose = sorted({pair for s in found for pair in handwritten(s.path, s.text, s.read)})
@@ -677,7 +624,11 @@ def audit(root):  # noqa: C901 — one clause per failure mode, each named
             problems.append(f"{crate} is on the `{tier}` tier but not on `{FULL}`")
     for rel in orphans:
         problems.append(f"{rel} has a #[kani::proof] or kani::cover! no tier can reach")
-    problems += ratchets(root, table, harnesses, covers)
+    counts = {
+        tier: (len(crates), sum(harnesses[c] for c in crates), sum(covers[c] for c in crates))
+        for tier, crates in table.items()
+    }
+    problems += ratchets(root, counts)
     problems += ledger_claims(root, harnesses)
 
     pinned = workflow_pins(root)
@@ -711,6 +662,14 @@ def audit(root):  # noqa: C901 — one clause per failure mode, each named
     elif got.group(1) != said[0]:
         problems.append(f"{DOCS} installs kani {got.group(1)}, CI pins {said[0]}")
 
+    if publish:
+        if problems:
+            return problems, ""
+        lines = ["| Tier | Crates | Harnesses | Covers |", "|---|---:|---:|---:|"]
+        for tier, (n, proofs, statements) in counts.items():
+            lines.append(f"| `{tier}` | {n} | {proofs} | {statements} |")
+        return [], "\n".join(lines)
+
     summary = (
         f"kani-gate: ok — {len(table)} tiers over {len(listed)} crates, "
         f"{sum(harnesses[c] for c in listed)} harnesses and "
@@ -720,22 +679,19 @@ def audit(root):  # noqa: C901 — one clause per failure mode, each named
     return problems, summary
 
 
-def main():
-    problems, summary = audit(ROOT)
+def main(argv=()):
+    if argv and argv != ["--report"]:
+        print("usage: kani_gate.py [--report]", file=sys.stderr)
+        return 2
+    problems, summary = audit(ROOT, publish=True) if argv else audit(ROOT)
     if problems:
         print("kani-gate:")
         for line in problems:
             print(f"  {line}")
-        print(
-            "\nA crate absent from the `all` tier is not proven, and the row that\n"
-            "says it proves every harness stays green either way. Add it to\n"
-            "scripts/testing/kani.sh and to assurance/reports/testing-evidence.md, or record it in EXCLUDED with\n"
-            "the measured reason."
-        )
         return 1
     print(summary)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

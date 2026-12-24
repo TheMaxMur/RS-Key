@@ -43,35 +43,35 @@ EXTENDS Naturals
 CONSTANTS
     Max,   \* the ceiling a stored maximum may take: SET PIN RETRIES's byte, at TLC scale
     \* The `left == 0 => PIN_BLOCKED` floor, checked BEFORE the comparison at
-    \* crates/rsk-piv/src/lib.rs:1391-1393 (check_ref) and
-    \* crates/rsk-openpgp/src/pin.rs:251-253 (check_pin). One switch: the same
+    \* crates/rsk-piv/src/lib.rs::check_ref[if left == 0…return Sw::PIN_BLOCKED;] (check_ref) and
+    \* crates/rsk-openpgp/src/pin.rs::check_pin[let n = n.min(pw.len());…if idx < n && pw.get(idx) == Some(&0)] (check_pin). One switch: the same
     \* floor guards a direct verify AND a recovery reference (the PUK/RC that
     \* check_ref/check_pin is called on), so removing it opens both.
     BugUseWhenBlocked,
-    \* The decrement that IS the anti-bruteforce gate: crates/rsk-piv/src/lib.rs:1411
+    \* The decrement that IS the anti-bruteforce gate: crates/rsk-piv/src/lib.rs::check_ref[if set_retries_left(fs, retry, left - 1).is_err()]
     \* (`set_retries_left(fs, retry, left - 1)`, spent BEFORE the compare) and
-    \* crates/rsk-openpgp/src/pin.rs:155 (`pw[idx] -= 1`). Removing it lets a wrong
+    \* crates/rsk-openpgp/src/pin.rs::spend_pin_retry[*retry -= 1;] (`pw[idx] -= 1`). Removing it lets a wrong
     \* attempt cost nothing -- unlimited guesses at full speed.
     BugWrongDoesNotSpend,
     \* The recovery reference verified BEFORE the target is refilled:
-    \* crates/rsk-piv/src/lib.rs:1548 (`check_ref(EF_PUK, ..)` opens
-    \* unblock_pin_with_puk) and crates/rsk-openpgp/src/pin.rs:985 (`check_pin(EF_RC,
+    \* crates/rsk-piv/src/lib.rs::unblock_pin_with_puk[puk: &[u8]] (`check_ref(EF_PUK, ..)` opens
+    \* unblock_pin_with_puk) and crates/rsk-openpgp/src/pin.rs::reset_retry[if data.len() <= rc_len] (`check_pin(EF_RC,
     \* ..)` opens reset_retry's P1=0 branch). Removing it refills the target on a
     \* WRONG recovery secret.
     BugRecoveryWithoutSecret,
-    \* SET PIN RETRIES's admin guard, crates/rsk-openpgp/src/retries.rs:33-35,
+    \* SET PIN RETRIES's admin guard, crates/rsk-openpgp/src/retries.rs::set_pin_retries[if !sess.has_pw3…}],
     \* dropped: every budget the command names rises with no status held at all.
     BugSetRetriesWithoutAdmin,
     \* The same guard taking the USER's status for the admin's: a budget raised
     \* under PW1 alone, the non-admin refill.
     BugSetRetriesOnUserStatus,
     \* SET PIN RETRIES resetting a count to the maximum it REPLACES rather than to
-    \* the one it sets (crates/rsk-openpgp/src/retries.rs:65-69): a lowered maximum
+    \* the one it sets (crates/rsk-openpgp/src/retries.rs::set_pin_retries[*m = want;…}]): a lowered maximum
     \* over a spent count hands the old maximum's tries back.
     BugSetRetriesRefillsOldMaximum,
     \* F2 changes a maximum but leaves its count above the lowered limit.
     BugSetRetriesKeepsCount,
-    \* PIV FA needs both statuses (crates/rsk-piv/src/lib.rs:615-618).
+    \* PIV FA needs both statuses (crates/rsk-piv/src/lib.rs::set_retries[fn set_retries…SECURITY_STATUS_NOT_SATISFIED; }]).
     BugPivSetRetriesWithoutMgm,
     BugPivSetRetriesWithoutPin,
     \* Each OpenPGP replacement door checks PW3 before load_dek can use PW1.
@@ -82,7 +82,7 @@ CONSTANTS
     BugKdfWithKeys
 
 \* Every reference that carries a retry counter. PW2 (PW1 mode 0x82) is NOT here:
-\* it shares PW1's verifier and counter (crates/rsk-openpgp/src/pin.rs:736), so it
+\* it shares PW1's verifier and counter (crates/rsk-openpgp/src/pin.rs::verify[let mut fid = pw_fid(p2);]), so it
 \* is PW1's counter under another name. The OATH access code and the OTP slot code
 \* are NOT here either: a MAC / equality challenge-response has NO retry counter
 \* (a wrong answer costs nothing), so they are the seam module's exempt-refusal
@@ -91,7 +91,7 @@ Refs == {"pivPin", "pivPuk", "pw1", "pw3", "rc"}
 
 \* The references a host VERIFY targets directly. `pivPuk` and `rc` are absent:
 \* neither is verified on its own, only PRESENTED as the recovery secret inside a
-\* RESET RETRY (crates/rsk-piv/src/lib.rs:602-609, crates/rsk-openpgp/src/pin.rs:962-1015),
+\* RESET RETRY (crates/rsk-piv/src/lib.rs::reset_retry[fn reset_retry…dev], crates/rsk-openpgp/src/pin.rs::reset_retry[// admin PIN…wipe(); return match result {]),
 \* where a wrong one still spends its counter.
 VerifyTargets == {"pivPin", "pw1", "pw3"}
 
@@ -138,15 +138,15 @@ Init ==
     /\ viol = {}
 
 (***************************************************************************)
-(* VERIFY. crates/rsk-piv/src/lib.rs:1386-1453 (check_ref) and              *)
-(* crates/rsk-openpgp/src/pin.rs:228-326 (check_pin): refuse at zero, spend  *)
+(* VERIFY. crates/rsk-piv/src/lib.rs::check_ref[// SEC-LAT-001…Sw::retries(left)] (check_ref) and              *)
+(* crates/rsk-openpgp/src/pin.rs::check_pin[fn check_pin…}] (check_pin): refuse at zero, spend  *)
 (* on a wrong value, refill on a correct one -- to the reference's own      *)
-(* maximum, which pin_reset_retries reads (crates/rsk-openpgp/src/pin.rs:187).*)
-(* The status: a grant raises it (crates/rsk-openpgp/src/pin.rs:323), a      *)
+(* maximum, which pin_reset_retries reads (crates/rsk-openpgp/src/pin.rs::pin_reset_retries[retr.get]).*)
+(* The status: a grant raises it (crates/rsk-openpgp/src/pin.rs::check_pin[sess.has_pw3 = true;]), a      *)
 (* wrong value drops it (clear_access_status,                              *)
-(* crates/rsk-openpgp/src/pin.rs:212-222). A card reset, a SELECT elsewhere  *)
+(* crates/rsk-openpgp/src/pin.rs[fn clear_access_status…}]). A card reset, a SELECT elsewhere  *)
 (* and the RESET RETRY that drops all three                                 *)
-(* (crates/rsk-openpgp/src/pin.rs:996-998) end it too; those are the seam    *)
+(* (crates/rsk-openpgp/src/pin.rs::reset_retry[sess.has_pw1 = false;…sess.has_pw3 = false;]) end it too; those are the seam    *)
 (* module's, and leaving them out here only keeps a status up LONGER.       *)
 (***************************************************************************)
 \* Always enabled: a blocked card still ANSWERS every VERIFY -- it returns
@@ -216,12 +216,12 @@ Recover(r) ==
 
 (***************************************************************************)
 (* SET PIN RETRIES. OpenPGP INS F2, set_pin_retries at                      *)
-(* crates/rsk-openpgp/src/retries.rs:32-80: with PW3 held                   *)
-(* (crates/rsk-openpgp/src/retries.rs:33-35), one byte per reference in     *)
+(* crates/rsk-openpgp/src/retries.rs[fn set_pin_retries…}]: with PW3 held                   *)
+(* (crates/rsk-openpgp/src/retries.rs::set_pin_retries[if !sess.has_pw3…}]), one byte per reference in     *)
 (* PgpRefs -- 0 leaves it as it is, any other value sets its maximum AND its *)
-(* count to that value (crates/rsk-openpgp/src/retries.rs:65-69), a blocked *)
+(* count to that value (crates/rsk-openpgp/src/retries.rs::set_pin_retries[*m = want;…}]), a blocked *)
 (* one included. No secret is presented and no status changes. An unset RC *)
-(* keeps its zero count (crates/rsk-openpgp/src/retries.rs:66-67); D3 sets   *)
+(* keeps its zero count (crates/rsk-openpgp/src/retries.rs::set_pin_retries[// D3 sets…EF_RC]); D3 sets   *)
 (* its verifier and activates its counter, and KDF reseeding clears it.                                             *)
 (***************************************************************************)
 \* The guard: PW3's status, and the two ways a mutant lets F2 through without it.
@@ -257,7 +257,7 @@ ManagementAuth ==
 
 \* FA writes both totals/counts before replacing the PIN and PUK verifiers.
 \* A refused replacement can leave the new counts; the two statuses authorise
-\* that rise already (crates/rsk-piv/src/lib.rs:615-655).
+\* that rise already (crates/rsk-piv/src/lib.rs[fn set_retries…apdu.p2 != 0x00]).
 PivSetRetries ==
     /\ (mgm \/ BugPivSetRetriesWithoutMgm)
     /\ ("pivPin" \in held \/ BugPivSetRetriesWithoutPin)
@@ -273,7 +273,7 @@ PivSetRetries ==
 
 \* RESET RETRY P1=02 replaces PW1 under PW3; no old PW1 is presented.
 \* With the guard removed, PW1 still supplies the session needed by load_dek.
-\* The refilled maximum is unchanged (crates/rsk-openpgp/src/pin.rs:1020-1037).
+\* The refilled maximum is unchanged (crates/rsk-openpgp/src/pin.rs::reset_retry[if p1 != 0x02…pin_reset_retries]).
 ResetRetryAdmin ==
     /\ "pw3" \in held \/ (BugResetRetryWithoutAdmin /\ "pw1" \in held)
     /\ retries' = [retries EXCEPT !["pw1"] = maxima["pw1"]]
@@ -283,7 +283,7 @@ ResetRetryAdmin ==
          THEN {"BudgetRisesOnlyWithItsSecret"} ELSE {})
 
 \* PUT DATA D3 activates or clears RC under PW3. Clearing never raises a count.
-\* crates/rsk-openpgp/src/pin.rs:1056-1082.
+\* crates/rsk-openpgp/src/pin.rs::put_reset_code[data: &…pin_reset_retries].
 PutResetCode ==
     /\ "pw3" \in held \/ (BugResetCodeWithoutAdmin /\ "pw1" \in held)
     /\ rcSet' \in BOOLEAN
@@ -295,7 +295,7 @@ PutResetCode ==
 
 \* F9 reseeds PW1/PW3 and clears RC only under PW3 and with every key slot empty.
 \* Key presence is an input here, like `correct`; key lifetimes are elsewhere.
-\* crates/rsk-openpgp/src/kdf.rs:144-160, crates/rsk-openpgp/src/kdf.rs:179-186.
+\* crates/rsk-openpgp/src/kdf.rs::put_kdf[) -> Sw { if !sess…false) => {} }], crates/rsk-openpgp/src/kdf.rs::put_kdf[EF_KDF…clear_reset_code(fs, sess)?; Ok((pw1_session, pw3_session))].
 KdfReseed ==
     /\ "pw3" \in held \/ (BugKdfWithoutAdmin /\ "pw1" \in held)
     /\ \E keysPresent \in BOOLEAN :

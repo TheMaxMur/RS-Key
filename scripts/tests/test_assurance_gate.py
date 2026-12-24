@@ -142,14 +142,6 @@ def build(root: pathlib.Path) -> pathlib.Path:
     (root / "fuzz" / "fuzz_targets" / "t.rs").write_text("// FooStaysClosed\n")
     (root / "tests").mkdir()
     (root / "tests" / "t.py").write_text("# nothing named here\n")
-    table_findings = []
-    rows = assurance_gate.check_properties(root, table_findings)
-    assert not table_findings
-    (formal / "README.md").write_text(
-        "# Fixture\n\n"
-        + assurance_gate.readme_block(rows, assurance_gate.crate_ledger(root))
-        + "\n"
-    )
     # A checkout, because the evidence rule is git's listing and not a `stat`:
     # that is what closes the case-fold and the directory in one mechanism. `add`
     # as well as `init` so the paths are `--cached` and not merely `--others`,
@@ -368,24 +360,17 @@ def test_cross_model_support_pairing_mismatch_fails(tree, capsys):
     red(tree, capsys, "mismatched pairing")
 
 
-# ---- the README table is generated, never hand-maintained ------------------
+def test_the_report_covers_properties_and_crates(tree):
+    findings, page = assurance_gate.report(tree)
+    assert findings == []
+    assert "| `SEC-T-001`" in page and "| `rsk-a` |" in page
 
 
-def test_stale_readme_table_fails(tree, capsys):
-    edit(tree / "formal" / "README.md", "| `SEC-T-001`", "| `SEC-T-STALE`")
-    red(tree, capsys, "traceability table is stale")
-
-
-def test_write_readme_repairs_the_generated_block(tree, capsys):
-    edit(tree / "formal" / "README.md", "| `SEC-T-001`", "| `SEC-T-STALE`")
-    assert assurance_gate.write_readme(tree) == 0
-    capsys.readouterr()
-    assert assurance_gate.run(tree) == 0
-
-
-def test_stale_generated_crate_ledger_fails(tree, capsys):
-    edit(tree / "formal" / "README.md", "| `rsk-a` |", "| `rsk-stale` |")
-    red(tree, capsys, "traceability table is stale")
+def test_the_report_refuses_an_invalid_crate_ledger(tree):
+    pure_evidence(tree, '"crates/rsk-b/src/no-such-file.rs"')
+    findings, page = assurance_gate.report(tree)
+    assert any("no-such-file.rs" in f for f in findings)
+    assert page == ""
 
 
 # ---- every cfg runs somewhere ------------------------------------------------
@@ -440,14 +425,6 @@ def test_pure_evidence_must_exist(tree, capsys):
 
 # ---- what a `pure` row's evidence must BE, one arm per clause ----------------
 #
-# Measured on the real tree before the rule, following the message the gate
-# itself prints when the ledger moves (`--write-readme`): `rsk-led` with
-# `evidence = ["README.md"]` was EXIT 0, `["README.MD"]` was EXIT 0, and
-# `["crates/rsk-led/src/kani.rs", "README.md"]` — the obvious move, appending a
-# page to a row that already cites a real artifact — was EXIT 0. Only `["docs"]`
-# reddened, because `.is_file()` is false for a directory: this gate was already
-# stricter than `platform_gate` there, and not on case.
-#
 # Every case drives `assurance_gate.run` on the fixture, which is the gate row's
 # own entry point, and none of them patches a floor.
 
@@ -461,21 +438,11 @@ def add(tree: pathlib.Path, rel: str, text: str) -> None:
 
 
 def pure_evidence(tree: pathlib.Path, value: str) -> None:
-    """Point `rsk-b`'s evidence at `value` and republish the generated table.
-
-    The republish is not a nicety: [`crate_ledger_table`] prints each row's
-    evidence, so an edit left unpublished reddens as a STALE TABLE, which is
-    exit 1 for the WRONG reason — the first reproduction of this hole measured
-    exactly that and read it as the rule working. `write_readme` refuses an
-    invalid tree, so a case with a real finding keeps the stale line as well;
-    the assertions below name the evidence finding rather than counting them.
-    """
     edit(
         tree / "assurance" / "crates.toml",
         'evidence = ["crates/rsk-b/src/kani.rs"]',
         f'evidence = [{value}]',
     )
-    assurance_gate.write_readme(tree)
 
 
 def test_a_hand_written_page_does_not_settle_a_pure_row(tree, capsys):
@@ -648,7 +615,7 @@ def solo_cfg(tree: pathlib.Path) -> pathlib.Path:
 def test_a_configuration_that_arms_nothing_is_not_a_mutant(tree, capsys):
     edit(solo_cfg(tree), "BugFooOpens = TRUE", "BugFooOpens = FALSE")
     assert assurance_gate.solo_target_counts(tree / "formal") == {}
-    red(tree, capsys, "traceability table is stale")
+    red(tree, capsys, "armed=[], unreadable=[]")
 
 
 def test_a_configuration_arming_two_unrelated_defects_is_not_a_mutant(tree, capsys):
@@ -661,7 +628,7 @@ def test_a_configuration_arming_two_unrelated_defects_is_not_a_mutant(tree, caps
         "    BugFooOpens = TRUE\n    BugBarSlips = TRUE\n",
     )
     assert assurance_gate.solo_target_counts(tree / "formal") == {}
-    red(tree, capsys, "traceability table is stale")
+    red(tree, capsys, "armed=['BugBarSlips', 'BugFooOpens']")
 
 
 def test_a_companion_arm_keeps_the_credit(tree, capsys):
@@ -686,7 +653,7 @@ def test_a_switch_spelled_neither_true_nor_false_credits_nothing(tree, capsys):
     nothing arms, which is the defect one spelling mistake away."""
     edit(solo_cfg(tree), "BugFooOpens = TRUE", "BugFooOpens = TRUEISH")
     assert assurance_gate.solo_target_counts(tree / "formal") == {}
-    red(tree, capsys, "traceability table is stale")
+    red(tree, capsys, "unreadable=[('BugFooOpens', 'TRUEISH')]")
 
 
 def test_the_shipped_tree_lost_no_credit_to_the_tightening():
@@ -697,7 +664,7 @@ def test_the_shipped_tree_lost_no_credit_to_the_tightening():
     vacuous, since an emptied prefix list would make both readings `{}`."""
     formal = pathlib.Path(__file__).resolve().parents[2] / "formal"
     by_name: dict[str, int] = {}
-    for cfg in formal.glob("*.cfg"):
+    for cfg in assurance_gate.config_dir(formal).glob("*.cfg"):
         if not cfg.name.startswith(assurance_gate.SOLO_CFG_PREFIXES):
             continue
         names = assurance_gate.cfg_checked(cfg)
@@ -1037,21 +1004,9 @@ def test_a_leaf_one_shipped_module_still_declares_keeps_its_tag(tree, capsys):
 
 
 def only_owner_finding(tree, name: str) -> None:
-    """The findings LIST, not a needle in stderr and not a line count.
-
-    `red` above is satisfied by a run carrying any number of other findings, and
-    every case below turns exactly one thing off. What the list has to tolerate
-    is measured rather than guessed: an owner that loses its last production file
-    takes the `rust` column from 1 to 0, so the generated table goes stale in the
-    same breath and the honest count for these cases is TWO. An oracle demanding
-    one finding would fail on the defect it is written for; an oracle reading
-    only the needle would pass on a tree that was already red for other reasons.
-    """
     findings, _, _ = assurance_gate.audit(tree)
     owner = f"{name}: checked by Seams.cfg but has no Refines tag in production Rust"
-    stale = "formal/README.md traceability table is stale"
-    assert owner in findings, findings
-    assert [f for f in findings if not f.startswith(stale)] == [owner], findings
+    assert findings == [owner], findings
 
 
 def _sub_directory_leaf(tree, gate: str) -> pathlib.Path:

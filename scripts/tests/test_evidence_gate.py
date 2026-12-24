@@ -85,6 +85,7 @@ INVARIANTS
 SOLO_CFG = """\
 SPECIFICATION Spec
 CONSTANTS
+    BugFooOpens = TRUE
     Fids = {"f1"}
 INVARIANTS
     TypeOK
@@ -248,7 +249,6 @@ class Tree:
         self.git("init", "-q")
         self.commit("the tree the evidence is about")
         self.write("assurance/bundle/SEC-T-001.toml", self.bundle())
-        self.regenerate()
 
     # --- the fixture's own mechanics -----------------------------------------
 
@@ -298,10 +298,6 @@ class Tree:
             'obligation = "the invariant over the shipped constants"\n'
             f'method = "{method}"\n'
         )
-
-    def regenerate(self):
-        assurance_gate.co_refuted.cache_clear()
-        self.write("assurance/reports/assurance-vector.md", evidence_gate.render(self.root))
 
     def problems(self):
         assurance_gate.co_refuted.cache_clear()
@@ -356,9 +352,18 @@ def test_the_fixture_axes_are_the_ones_it_was_built_for(tree):
 # --- the round trip: the v1 scalar rebuilds from two axes ---------------------
 
 
-def test_every_status_in_the_real_registry_rebuilds():
+@pytest.fixture(scope="module")
+def live_vectors():
+    """The real checkout is read-only. Mutated fixtures compute their own vectors."""
+    findings = []
+    rows = evidence_gate.vectors(ROOT, findings)
+    assert findings == []
+    return rows
+
+
+def test_every_status_in_the_real_registry_rebuilds(live_vectors):
     """Stage 1B's exit, over the live registry rather than over a fixture."""
-    rows = evidence_gate.vectors(ROOT, [])
+    rows = live_vectors
     assert len(rows) >= 57, len(rows)
     wrong = [
         (r["entry"]["id"], r["entry"]["status"], r["rebuilt"])
@@ -415,7 +420,6 @@ def test_all_seven_written_fields_are_accepted(tree):
     """The other direction: a rule that refuses the fields in use is not a rule."""
     tree.edit("assurance/properties.toml", 'ruling = "the maintainer said so, dated"',
               'ruling = "the maintainer said so, dated"\nclause_of = "SEC-T-001"')
-    tree.regenerate()
     assert tree.problems() == []
 
 
@@ -443,7 +447,6 @@ def test_the_subject_is_read_case_and_space_insensitively(tree):
 def test_hardware_with_a_board_revision_is_evidence(tree):
     tree.write("assurance/bundle/SEC-T-001.toml",
                tree.bundle(subjects='["hardware"]', extra_build='board_revision = "RP2350 A2"\n'))
-    tree.regenerate()
     assert tree.problems() == []
     assert tree.vector("SEC-T-001")["hardware"] == 1
 
@@ -530,7 +533,6 @@ def test_a_ledger_that_disposes_of_no_registry_id(tree):
 def test_a_tree_with_no_recorded_session_is_a_fact_not_a_finding(tree):
     """The floors are about a reader going blind, never about an empty tree."""
     (tree.root / "formal/traces/session.jsonl").unlink()
-    tree.regenerate()
     assert only(tree.problems(), "recorded session") == []
     assert tree.vector("SEC-T-002")["trace"] == 0
 
@@ -548,13 +550,14 @@ def test_an_input_committed_after_the_bundle_goes_stale(tree):
     assert "stale" in evidence_gate.render(tree.root)
 
 
-def test_a_stale_bundle_rewrites_the_public_page(tree):
-    """The claim weakens itself: the page no longer matches until it is rewritten."""
+def test_a_stale_bundle_is_labelled_in_the_report(tree):
     tree.append("formal/Mini.tla", "\n(* a later edit to the model *)\n")
     tree.commit("touch the model after the evidence was taken")
-    assert only(tree.problems(), "is not what the generator writes")
-    tree.regenerate()
-    assert tree.problems() == []
+    findings, page = evidence_gate.audit(tree.root, publish=True)
+    assert findings == []
+    line = next(line for line in page.splitlines() if line.startswith("| `SEC-T-001`"))
+    assert "stale (1 input(s) newer)" in line
+    assert "formal/Mini.tla" in tree.vector("SEC-T-001")["behind"]
 
 
 def test_a_bundle_commit_this_history_does_not_have(tree):
@@ -581,14 +584,14 @@ def test_two_bundles_for_one_property(tree):
 # --- the generated page --------------------------------------------------------
 
 
-def test_an_edited_page_is_refused(tree):
-    tree.append("assurance/reports/assurance-vector.md", "\nand a sentence nobody derived\n")
-    assert only(tree.problems(), "is not what the generator writes")
-
-
-def test_a_missing_page_is_refused(tree):
-    (tree.root / "assurance/reports/assurance-vector.md").unlink()
-    assert only(tree.problems(), "is not what the generator writes")
+def test_the_report_refuses_an_inflated_status(tree, capsys):
+    assert evidence_gate.run(tree.root, publish=True) == 0
+    assert capsys.readouterr().out == evidence_gate.render(tree.root)
+    tree.edit("assurance/properties.toml", 'status = "MODELLED-ONLY"', 'status = "BOUNDED"')
+    assert evidence_gate.run(tree.root, publish=True) == 1
+    result = capsys.readouterr()
+    assert "does not rebuild from the vector" in result.err
+    assert result.out == ""
 
 
 def test_the_page_cannot_claim_more_than_the_axes(tree):
@@ -600,7 +603,7 @@ def test_the_page_cannot_claim_more_than_the_axes(tree):
     assert "**0 of 3** carry at least one Kani harness" in evidence_gate.render(tree.root)
 
 
-def test_the_page_says_about_a_board_what_the_axis_says():
+def test_the_page_says_about_a_board_what_the_axis_says(live_vectors):
     """The one sentence a release note is most likely to get wrong.
 
     Held to the AXIS and not to the empty state, because the empty state stopped
@@ -612,8 +615,8 @@ def test_the_page_says_about_a_board_what_the_axis_says():
     driven both ways on the fixture, by the pending and the discharged silicon
     obligation below; this case is the reading of the real page.
     """
-    page = (ROOT / evidence_gate.ARTIFACT).read_text()
-    measured = [r for r in evidence_gate.vectors(ROOT, []) if r["vector"]["hardware"]]
+    page = evidence_gate.render(ROOT, live_vectors)
+    measured = [r for r in live_vectors if r["vector"]["hardware"]]
     assert ("carry a result measured on a board" in page) == bool(measured), measured
     assert ("**no** row carries a hardware result" in page) == (not measured)
 
@@ -657,8 +660,15 @@ def test_a_verdict_registry_that_resolves_nothing(tree):
 
 def test_the_page_reports_both_halves(tree):
     page = evidence_gate.render(tree.root)
-    assert "| 1 of 2 |" in page and "| 1 of 2 |" in page  # asserted of naming
+    cells = [line.split("|") for line in page.splitlines() if line.startswith("| `SEC-T-")]
+    assert [(row[1].strip(), row[3].strip(), row[5].strip()) for row in cells[:2]] == [
+        ("`SEC-T-001`", "1 of 2", "0 of 0"),
+        ("`SEC-T-002`", "2 of 3", "1 of 2"),
+    ]
     assert "ASSERTED by at least one finite TLA+ configuration" in page
+    assert "expected to return GREEN" in page and "expected to accept" in page
+    assert "recorded verdict" not in page and "hold exhaustively" not in page
+    assert "Each of the 3 statuses" in page
 
 
 # --- the third hardware spelling, and the inverse -----------------------------
@@ -678,7 +688,6 @@ def test_the_bundle_may_say_a_stepping_change_expires_it(tree):
     TRIGGER and no revision, so it is not a claim."""
     tree.append("assurance/bundle/SEC-T-001.toml",
                 '\n[freshness]\nexpires_on_stepping = "an RP2350 stepping change — nothing here"\n')
-    tree.regenerate()
     assert tree.problems() == []
 
 
@@ -739,7 +748,6 @@ def test_a_row_that_stopped_naming_its_session(tree):
     tree.append("scripts/check.sh",
                 'run "second data" python scripts/other_gate.py formal/traces/second.jsonl\n')
     tree.append("formal/Mini.tla", "\n(* Generated by scripts/other_gate.py. *)\n")
-    tree.regenerate()
     assert tree.problems() == []
     tree.edit("scripts/check.sh", "formal/traces/second.jsonl\n", '"$SESSION"\n')
     assert only(tree.problems(), "second.jsonl is replayed by no formal/ module")
@@ -761,6 +769,28 @@ def test_a_configuration_committed_after_the_bundle_goes_stale(tree):
     tree.append("formal/Shipped.cfg", "\n")
     tree.commit("touch a configuration after the evidence was taken")
     assert "formal/Shipped.cfg" in tree.vector("SEC-T-001")["behind"]
+
+
+def test_bundle_freshness_spans_the_configuration_migration(tree):
+    before = tree.head()
+    tree.write("formal/Added.cfg", SHIPPED_CFG)
+    tree.commit("new configuration since the recorded run")
+    for path in (tree.root / "formal").glob("*.cfg"):
+        path.unlink()
+    for rel in ("formal/gen-configs.sh", "formal/run-tlc.sh", "scripts/checks/tlc_inputs.py"):
+        tree.write(rel, "# matrix input\n")
+    tree.commit("generate the matrix from source")
+    after = tree.head()
+    inputs = evidence_gate.evidence_inputs(
+        tree.root, "FooStaysClosed", "SEC-T-001", {"FooStaysClosed": ["Shipped.cfg", "Added.cfg"]}, None
+    )
+    verdict, behind = evidence_gate.freshness(tree.root, before, inputs)
+    assert verdict == "stale"
+    assert {"formal/Shipped.cfg", "formal/Added.cfg"} <= set(behind)
+    assert evidence_gate.freshness(tree.root, after, inputs) == ("fresh", [])
+    tree.append("formal/gen-configs.sh", "# change a bound\n")
+    tree.commit("new generator")
+    assert evidence_gate.freshness(tree.root, after, inputs) == ("stale", ["formal/gen-configs.sh"])
 
 
 def test_a_re_recorded_run_after_the_bundle_goes_stale(tree):
@@ -831,7 +861,7 @@ def test_a_bundle_with_no_property_id_names_nothing(tree):
 # --- the degeneracy, recorded rather than asserted away -----------------------
 
 
-def test_the_round_trips_disagreement_set_is_empty(tree):
+def test_the_round_trips_disagreement_set_is_empty(live_vectors):
     """§4.3 condition 11: on which inputs does the oracle DISAGREE? None.
 
     `reconstruct` reads the two derivations `assurance_gate.py` forces the word
@@ -839,7 +869,7 @@ def test_the_round_trips_disagreement_set_is_empty(tree):
     as a case rather than argued in a docstring, because the value of the round
     trip is exactly this: the scalar carries no information of its own.
     """
-    rows = evidence_gate.vectors(ROOT, [])
+    rows = live_vectors
     forced = []
     for row in rows:
         vector = row["vector"]
@@ -962,37 +992,37 @@ def test_both_sources_of_the_axis_add(tree):
 # --- the three outputs 1B asks for and the tree did not have ------------------
 
 
-def test_the_rollup_covers_every_built_image_the_matrix_names():
+def test_the_rollup_covers_every_built_image_the_matrix_names(live_vectors):
     """The column list is `matrix_gate`'s, so the page cannot answer "how many
     built images are there" differently from the gate that owns the question."""
     import matrix_gate
 
-    rows = evidence_gate.vectors(ROOT, [])
+    rows = live_vectors
     named = {c.name for c in matrix_gate.columns(ROOT, matrix_gate.workspace(ROOT))}
     assert {n for n, _k, _p, _pl, _u in evidence_gate.per_column(ROOT, rows)} == named
 
 
-def test_every_column_accounts_for_every_ledger_row():
+def test_every_column_accounts_for_every_ledger_row(live_vectors):
     """`placed + unplaced` is the denominator, and a rollup that loses rows is how
     a gap stops being visible."""
-    rows = evidence_gate.vectors(ROOT, [])
+    rows = live_vectors
     ids = {r["entry"]["id"] for r in rows} & set(evidence_gate.scope_of(ROOT))
     for name, _kind, _pub, placed, unplaced in evidence_gate.per_column(ROOT, rows):
         assert placed + unplaced == len(ids), name
 
 
-def test_the_feature_columns_are_the_point_of_the_rollup():
+def test_the_feature_columns_are_the_point_of_the_rollup(live_vectors):
     """Roadmap §12 calls it feature blindness: a default-build proof is not a
     proof about the image a feature builds. The rollup must name that kind."""
-    rows = evidence_gate.vectors(ROOT, [])
+    rows = live_vectors
     kinds = {k for _n, k, _p, _pl, _u in evidence_gate.per_column(ROOT, rows)}
     assert {"package", "feature", "board"} <= kinds
 
 
-def test_the_outstanding_list_reads_all_three_sources():
+def test_the_outstanding_list_reads_all_three_sources(live_vectors):
     """Bundle behind its inputs, property with no bundle, platform obligation
     pending. Reading one alone reports a clean tree over an unclean one."""
-    rows = evidence_gate.vectors(ROOT, [])
+    rows = live_vectors
     listed = evidence_gate.outstanding(ROOT, rows)
     kinds = {kind for kind, _s, _w in listed}
     assert "platform" in kinds
@@ -1000,8 +1030,8 @@ def test_the_outstanding_list_reads_all_three_sources():
     assert any("no raw evidence bundle" in why for _k, _s, why in listed)
 
 
-def test_the_review_packet_names_what_reproduces_each_artifact():
-    made = evidence_gate.packet(ROOT, evidence_gate.vectors(ROOT, []))
+def test_the_review_packet_names_what_reproduces_each_artifact(live_vectors):
+    made = evidence_gate.packet(ROOT, live_vectors)
     assert made["artifacts"] and made["runs"]
     assert all(command.startswith("python ") for _a, command in made["artifacts"])
     # And it names NO commit: a page that embeds the tree's head is stale the
@@ -1010,26 +1040,26 @@ def test_the_review_packet_names_what_reproduces_each_artifact():
     assert "commit" not in made
 
 
-def test_a_rollup_that_collapsed_is_a_finding_and_not_a_regenerated_blank(monkeypatch):
+def test_a_rollup_that_collapsed_is_a_finding_and_not_a_regenerated_blank(monkeypatch, live_vectors):
     """The failure a byte-diff cannot see: a section that empties still matches
     what the generator writes, because the generator writes the empty one."""
-    rows = evidence_gate.vectors(ROOT, [])
+    rows = live_vectors
     monkeypatch.setattr(evidence_gate, "per_column", lambda *a, **k: [])
     findings = []
     evidence_gate.check_rollups(ROOT, rows, findings)
     assert any("rollup is empty" in f for f in findings), findings
 
 
-def test_an_outstanding_list_that_stopped_reading_a_source_is_a_finding(monkeypatch):
-    rows = evidence_gate.vectors(ROOT, [])
+def test_an_outstanding_list_that_stopped_reading_a_source_is_a_finding(monkeypatch, live_vectors):
+    rows = live_vectors
     monkeypatch.setattr(evidence_gate, "outstanding", lambda *a, **k: [])
     findings = []
     evidence_gate.check_rollups(ROOT, rows, findings)
     assert any("no platform obligation" in f for f in findings), findings
 
 
-def test_a_packet_that_lists_nothing_is_a_finding(monkeypatch):
-    rows = evidence_gate.vectors(ROOT, [])
+def test_a_packet_that_lists_nothing_is_a_finding(monkeypatch, live_vectors):
+    rows = live_vectors
     monkeypatch.setattr(
         evidence_gate, "packet", lambda *a, **k: {"artifacts": [], "runs": [], "commit": "x", "bundles": [], "stale": [], "properties": 0}
     )
@@ -1065,7 +1095,6 @@ def test_a_pipe_in_a_pending_statement_does_not_end_the_outstanding_row(tree):
     """
     tree.edit("assurance/platform.toml", PENDING_STATEMENT,
               f"statement = '{P.PIPED_DISCHARGE}'")
-    tree.regenerate()
     header, rows = outstanding_table(evidence_gate.render(tree.root))
     assert rows, "the fixture rendered no outstanding rows"
     assert [len(row) for row in rows] == [len(header)] * len(rows)
@@ -1081,7 +1110,6 @@ def test_the_cut_lands_on_raw_prose_and_not_inside_an_escape(tree):
     """
     long = "x" * 69 + "| the rest of the sentence"
     tree.edit("assurance/platform.toml", PENDING_STATEMENT, f"statement = '{long}'")
-    tree.regenerate()
     _header, rows = outstanding_table(evidence_gate.render(tree.root))
     why = next(row for row in rows if "PLAT-FLASH-001" in row[1])[2].strip()
     assert why.replace("\\|", "|") == long[:70]

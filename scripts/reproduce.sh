@@ -51,14 +51,14 @@ HOST_TRIPLE="${HOST_TARGET:-aarch64-apple-darwin}"
 # store; they are the order of magnitude a reviewer needs to plan a session, not
 # a benchmark. `formal/runs.toml` carries the model tiers' own measured matrix.
 PHASES=(
-  "pages|quick|~1 min|the four generated assurance pages, re-derived from the tree and diffed against what is committed|python scripts/checks/evidence_gate.py && python scripts/checks/matrix_gate.py && python scripts/checks/platform_gate.py && python scripts/checks/assurance_gate.py"
-  "docs|quick|~1 min|the documentation site builds and every relative link in it resolves offline|./scripts/docs.sh check"
+  "pages|quick|~1 min|check evidence vectors, the build matrix, platform assumptions and the property registry|python scripts/checks/evidence_gate.py && python scripts/checks/matrix_gate.py && python scripts/checks/platform_gate.py && python scripts/checks/assurance_gate.py"
+  "docs|quick|~1 min|build the book with checked reports and check source links offline|./scripts/docs.sh check"
   "gate|merge|~25 min|the per-commit gate: fmt, clippy, rustdoc, host tests over every feature flavour, the firmware builds, the image gates, SCA, and the roster guards|./scripts/check.sh"
-  "assurance|merge|~25 min|the gate's second layer, run once per pull request: the TLA+ plumbing and every registry and citation guard held against the prose, with their tables|./scripts/check-assurance.sh"
-  "proofs|merge|~10 min|the two Kani tiers a pull request runs: bounded proofs over the applet crates, then over the security-state crates|./scripts/testing/kani.sh pr && ./scripts/testing/kani.sh state"
-  "model-safety|model|~110 min|TLC over the safety tier: the eight modules, their mutants, the solo twins and the recorded floors|./formal/run-tlc.sh safety"
+  "assurance|merge|~25 min|the full model, citation, evidence and supply-chain checks and their tests|./scripts/check-assurance.sh"
+  "proofs|merge|~10 min|both PR tiers of bounded proofs for applets and security state|./scripts/testing/kani.sh pr && ./scripts/testing/kani.sh state"
+  "model-safety|model|~110 min|TLC safety checks, model mutants, solo configurations and recorded floors|./formal/run-tlc.sh safety"
   "model-liveness|model|~35 min|TLC over the liveness tier: the temporal properties and one mutant per property|./formal/run-tlc.sh liveness"
-  "comutants|deep|~60 min|co-refutation: every model defect injected into production Rust, each patch expected to redden a named test|python scripts/checks/comutate.py run"
+  "comutants|deep|~60 min|co-refutation of registered Rust patches using their test slices and any named Kani proof|python scripts/checks/comutate.py run"
   "emu|deep|~15 min|the on-device suites, the vendored OpenPGP and ykman suites and the diff against a frozen YubiKey 5.8.0, against tools/emu instead of a board|./scripts/testing/emu-suites.sh"
   "image|deep|~5 min|command stacks, known-secret lifetimes and interrupted writes in the partitioned firmware ELF on the emulated RP2350|./scripts/testing/image-suites.sh"
   "proofs-all|deep|~8 h|the weekly Kani roster: every harness in every proven crate, in the four tiers CI shards it into|./scripts/testing/kani.sh light1 && ./scripts/testing/kani.sh light2 && ./scripts/testing/kani.sh light3 && ./scripts/testing/kani.sh heavy"
@@ -87,7 +87,7 @@ TIERS=(
 # reason a reviewer can act on. Naming them is the whole point: a reproduction
 # script that omits its own gaps is worth less than the list it replaced.
 REFUSED=(
-  "on-device suites|the numbered tests/*.py drive real USB and real flash on an RP2350 board; tools/emu covers 48 of them and the emu phase runs those"
+  "on-device suites|the numbered tests/*.py drive real USB and real flash on an RP2350 board; the emu phase runs the subset supported by tools/emu"
   "USB-stack suites|tests that need a host USB stack run tools/emu --usbip inside a Linux guest with vhci_hcd and KVM (scripts/testing/usbip-suites.sh); a macOS or hosted-runner checkout has neither"
   "two-key interop|the RS-Key/YubiKey differential cells under tests/interop need both keys attached; the emu phase runs three of them (getInfo, ATR, DeviceInfo) against a frozen YubiKey 5.8.0, the rest are not run"
   "fuzz corpus coverage|scripts/fuzz/fuzz-coverage.sh measures the corpus the weekly job has accumulated across runs, which is a CI cache artefact and not a property of this checkout"

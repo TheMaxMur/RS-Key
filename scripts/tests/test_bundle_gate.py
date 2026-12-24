@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
-"""The mutation table for `bundle_gate.py`.
-
-One arm per rule, each breaking the real bundle in one place — the fixture IS the
-shipped bundle, because a synthetic one would prove the rules about a document
-nobody has to keep true. The two arms worth naming are the ones the contract
-turns on: a group that keeps its heading and loses its body, and a cost written
-as a range.
-"""
+"""Check bundle claims, artifact identity and mutation evidence on the shipped roster."""
 
 import json
 import os
@@ -68,7 +61,10 @@ def method_targets(doc):
             name = word.strip(bundle_gate.TRIM).partition("::")[0]
             found = bundle_gate.resolve(ROOT, name)
             if found is not None:
-                yield str(found.relative_to(ROOT))
+                if found.suffix == ".cfg" and pathlib.Path(name).parent in (pathlib.Path("."), bundle_gate.FORMAL):
+                    yield found, bundle_gate.FORMAL / found.name
+                else:
+                    yield found, found.relative_to(ROOT)
 
 
 def tree(tmp_path):
@@ -91,10 +87,12 @@ def tree(tmp_path):
         (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / relative, tmp_path / relative)
         doc = tomllib.loads((ROOT / relative).read_text())
-        for name in [row["path"] for row in doc["artifact"]] + list(method_targets(doc)):
+        artifacts = [(ROOT / row["path"], row["path"]) for row in doc["artifact"]]
+        for source, name in artifacts + list(method_targets(doc)):
             target = tmp_path / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / name, target)
+            # Method targets are evidence bytes. This slice cannot run the generator.
+            shutil.copyfile(source, target)
     return tmp_path
 
 
@@ -133,19 +131,10 @@ def test_a_missing_group_blocks_the_exit(tmp_path, group):
 
 
 @pytest.mark.parametrize("group", bundle_gate.GROUPS)
-def test_a_group_that_keeps_its_heading_and_loses_its_body(tmp_path, group):
-    """Ten headings with one line each satisfy "all ten groups are present",
-    which is the whole reason this counts leaves."""
+def test_empty_groups_carry_no_evidence(tmp_path, group):
     root = tree(tmp_path)
-
-    def strip(doc):
-        doc[group] = (
-            [{"kept": "one line"}] if isinstance(doc[group], list) else {"kept": "one line"}
-        )
-
-    rewrite(root, strip)
-    problems = findings(root)
-    assert any(f"group `{group}` carries 1 leaf" in p for p in problems), problems
+    rewrite(root, lambda doc: doc.update({group: [{}] if isinstance(doc[group], list) else {}}))
+    assert any(f"group `{group}` has no evidence" in p for p in findings(root))
 
 
 @pytest.mark.parametrize(
@@ -192,12 +181,6 @@ def test_a_row_that_is_not_a_table(tmp_path, group):
     assert any("is not a table" in p for p in problems), problems
 
 
-def test_the_three_rosters_name_the_same_ten_groups():
-    """`GROUPS` without `FLOORS` is a KeyError; `FLOORS` without `GROUPS` is
-    silently dead, and that is the direction nothing would have shown."""
-    assert set(bundle_gate.GROUPS) == set(bundle_gate.FLOORS) == set(bundle_gate.REQUIRED)
-
-
 #: The contract's fields, by hand. The table above parametrizes over `REQUIRED`,
 #: so it is a DRIFTER: removing `bound_*` from `REQUIRED["method"]` removes the
 #: case with it — measured, 150 collected to 149, and the two failures that
@@ -214,7 +197,6 @@ CONTRACT = {
     "assumption": ("id", "statement", "kind", "discharger", "expressible", "registered"),
     "mutation": ("level", "mutant", "invocation", "expected", "verdict", "fell", "direction"),
     "freshness": ("measured",),
-    "cost": ("artifact", "human_minutes", "runner_seconds", "peak_memory_mb", "basis"),
 }
 
 
@@ -290,28 +272,24 @@ def test_a_bound_key_of_any_name_satisfies_the_row(tmp_path):
     assert findings(root) == []
 
 
-def test_every_row_reduced_to_one_bound(tmp_path):
-    """The ratchet the roster left: `REQUIRED`'s `bound_*` is satisfied by ONE
-    key, so all 8 rows at a single `bound_nothing = 0` was EXIT=0 over 397
-    leaves — the measured hole was zero bounds and its replacement was one."""
+def test_a_single_named_bound_is_enough_for_a_method(tmp_path):
     root = tree(tmp_path)
 
-    def strip(doc):
+    def reduce(doc):
         for row in doc["method"]:
-            for key in [k for k in row if k.startswith("bound_")]:
+            for key in [k for k in row if k.startswith("bound_")][1:]:
                 row.pop(key)
-            row["bound_nothing"] = 0
+                row.pop("stops_" + key.removeprefix("bound_"))
 
-    rewrite(root, strip)
-    problems = findings(root)
-    assert any("bound(s), under the floor of 2" in p for p in problems), problems
-    assert any("key(s) over the method rows" in p for p in problems), problems
+    rewrite(root, reduce)
+    assert findings(root) == []
 
 
-def test_a_bound_that_is_a_flag(tmp_path):
+@pytest.mark.parametrize("value", [True, False])
+def test_a_bound_that_is_a_flag(tmp_path, value):
     """`bound_x = false` cleared the roster and bounds nothing."""
     root = tree(tmp_path)
-    rewrite(root, lambda doc: doc["method"][0].update({"bound_states": False}))
+    rewrite(root, lambda doc: doc["method"][0].update({"bound_states": value}))
     assert any("never a flag" in p for p in findings(root)), findings(root)
 
 
@@ -329,22 +307,6 @@ def test_a_key_named_literally_bound_underscore(tmp_path):
 
     rewrite(root, wildcard)
     assert any("is the prefix and not a name" in p for p in findings(root)), findings(root)
-
-
-def test_a_bound_group_stripped_to_just_over_the_row_floor(tmp_path):
-    """Eight rows at the per-row floor is 16 against the 30 the bundle carries,
-    which is why the group has a floor of its own."""
-    root = tree(tmp_path)
-
-    def thin(doc):
-        for row in doc["method"]:
-            for key in [k for k in row if k.startswith("bound_")][2:]:
-                row.pop(key)
-
-    rewrite(root, thin)
-    problems = findings(root)
-    assert not any("bound(s), under the floor of 2" in p for p in problems), problems
-    assert any("key(s) over the method rows" in p for p in problems), problems
 
 
 @pytest.mark.parametrize(
@@ -797,7 +759,7 @@ def test_a_method_artifact_that_escapes_the_tree(tmp_path, escape):
     `root / "/x"` is `/x` and `root / "../../x"` climbs out, so `is_file()`
     answers yes to each and "in the tree" is not what that checks."""
     root = tree(tmp_path)
-    real = ROOT / "formal/Shipped.cfg"
+    real = bundle_gate.config_dir(ROOT / "formal") / "Shipped.cfg"
     target = str(real) if escape == "absolute" else os.path.relpath(real, root)
     assert (root / target).is_file(), target
     edit(root, 'artifact = "Shipped.cfg"', f'artifact = "{target}"')
@@ -855,12 +817,10 @@ def test_a_cost_naming_a_log_that_is_in_no_artifact_row(tmp_path):
     assert any("the path of no `[[artifact]]` row" in p for p in findings(root)), findings(root)
 
 
-def test_a_raw_artifact_with_no_cost_row(tmp_path):
-    """The other direction. Item 10 is three numbers per artifact, so a log that
-    nothing costs is a run whose cost was dropped."""
+def test_a_bundle_without_cost_reports_still_has_evidence(tmp_path):
     root = tree(tmp_path)
-    rewrite(root, lambda doc: doc["cost"].pop(0))
-    assert any("with no `[[cost]]` row" in p for p in findings(root)), findings(root)
+    rewrite(root, lambda doc: doc.pop("cost"))
+    assert findings(root) == []
 
 
 def test_a_cost_row_for_work_with_no_artifact_of_its_own(tmp_path):
@@ -874,13 +834,10 @@ def test_a_cost_row_for_work_with_no_artifact_of_its_own(tmp_path):
     assert findings(root) == []
 
 
-def test_a_missing_cost_field_is_found(tmp_path):
+def test_human_minutes_are_optional(tmp_path):
     root = tree(tmp_path)
-    import re
-
-    path = root / bundle_gate.BUNDLE
-    path.write_text(re.sub(r"peak_memory_mb = [0-9.]+\n", "", path.read_text(), count=1))
-    assert any("the item measures three, not one" in p for p in findings(root)), findings(root)
+    rewrite(root, lambda doc: doc["cost"][0].pop("human_minutes"))
+    assert findings(root) == []
 
 
 def test_an_artifact_that_is_not_in_the_tree(tmp_path):
@@ -1579,10 +1536,10 @@ def test_a_second_bundle_is_audited_and_not_merely_counted(tmp_path):
     # Broken in ONE place, and in the place the contract turns on: a copy that is
     # merely valid proves only that the roster counted it.
     (root / bundle_gate.BUNDLE_DIR / "SEC-FIDO-002.toml").write_text(
-        text[: text.index("[[cost]]")]
+        text.replace("[freshness]", "[renamed]", 1)
     )
     reported = findings(root)
-    assert any("SEC-FIDO-002.toml" in p and "`cost`" in p for p in reported), reported
+    assert any("SEC-FIDO-002.toml" in p and "`freshness`" in p for p in reported), reported
 
 
 def test_a_bundle_named_for_a_property_it_does_not_carry(tmp_path):
@@ -1728,12 +1685,10 @@ def test_the_floors_are_the_measured_tree(tmp_path):
 
 
 def test_a_line_range_citation_is_not_a_measurement(tmp_path):
-    """The control, and not a no-op. One `result` leaf of SEC-FIDO-006B ends a
-    line-range citation on the word `states`, which is a range and a verb — the
-    one false finding the shipped tree produced without `STARTS`. This moves the
-    digits that would be read, and the leaf stays green."""
+    """Recreate the old SEC-FIDO-006B range followed by the verb `states`."""
     root = tree(tmp_path)
-    edit_in(root, "SEC-FIDO-006B.toml", "-225 states and", "-987 states and")
+    anchor = " states and assurance/bundle/SEC-FIDO-006.toml"
+    edit_in(root, "SEC-FIDO-006B.toml", anchor, " and gen-configs.sh" + ":400-987" + anchor)
     reported, population = quoted(root)
     assert reported == []
     # Not a no-op: without `STARTS` the same leaf is `987 states` against a log

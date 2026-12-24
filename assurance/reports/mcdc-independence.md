@@ -466,15 +466,8 @@ loopback ports and disposable flash/OTP files; no hardware operation was run.
 
 ### Verification
 
-The final 2026-11-06 closure passes fresh full runs of both gate layers:
-
-```sh
-nix develop -c env RUST_TEST_THREADS=4 ./scripts/check.sh
-nix develop -c ./scripts/check-assurance.sh
-```
-
-The project run uses four host test threads. An earlier default-parallel run
-failed the vendor no-touch wall-clock assertion; its exact replays pass, but
+The 2026-11-06 verification used `RUST_TEST_THREADS=4`. Default parallelism
+tripped the vendor no-touch wall-clock assertion. Exact replays pass, but
 default-parallel timing stability remains unestablished. The separate CANCEL
 socket-fixture repair and its controls are recorded in the
 [follow-up report](mcdc-expansion.md#evidence-and-reproduction).

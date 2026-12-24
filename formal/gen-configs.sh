@@ -7,11 +7,7 @@
 # the invariant it is expected to break FIRST, because TLC reports the first
 # violated invariant and stops.
 set -euo pipefail
-# Where to write. Defaults to this directory, so `./gen-configs.sh` still
-# regenerates in place -- but scripts/checks/config_gen_gate.py can regenerate into a
-# temp tree and diff, which is the only way to check the 200 files against
-# their generator without overwriting them first.
-out_dir=${1:-$(dirname "$0")}
+out_dir=${1:?usage: gen-configs.sh <output-directory>}
 mkdir -p "$out_dir"
 cd "$out_dir"
 
@@ -149,7 +145,7 @@ emit() { # $1 = cfg, $2 = bug switch (""), $3 = sweep fix, $4 = ppuat fix
     # symmetry is what pays for the two constants below being the firmware's
     # own. Quotienting the interchangeable relying parties and channels takes
     # 61 215 504 distinct states to 25 829 584, which is what let MAX_PIN_RETRIES
-    # = 8 and PIN_MISMATCH_LIMIT = 3 (consts.rs:391,395) be affordable at all.
+    # = 8 and PIN_MISMATCH_LIMIT = 3 (consts.rs[const MAX_PIN_RETRIES], consts.rs[const PIN_MISMATCH_LIMIT]) be affordable at all.
     # They cost 108 618 956 now -- MORE than the reduced 3 : 2 explored before the
     # quotient, the token-less registration and the grant record having been folded
     # in since. The mechanism is the measurement; the margin was, and is not.

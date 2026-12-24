@@ -113,17 +113,12 @@ comment clarification leaves executable tokens and line coordinates unchanged.
 | 7 | Verify the delivered image and resource limits | 3, 4 and representative configurations from 6 |
 | 8 | Make the evidence reproducible in CI and before release | Incrementally from 1; completion after 2 through 7 |
 
-The latest local completion boundary includes the
-[2026-11-05 follow-up](#security-testing-follow-up-2026-11-05). Its source repair
-and independence review were transferred from the detached `rs-key-wt-testing`
-worktree at `a25b5de2` into this checkout. The maintainer requested no repeat
-checks during transfer. Recorded gate passes belong to the testing worktree;
-they are not a new gate run on the combined tree.
+The [2026-11-05 follow-up](#security-testing-follow-up-2026-11-05) records
+the repair and review in the testing worktree at `a25b5de2`.
 
 The later [whole-library MC/DC extension](mcdc-independence.md#whole-library-extension-2026-11-05)
 runs eighteen source-instrumented host profiles and a final default with the
-new tests. Fresh full gates passed on the final Rust tree on 2026-11-06,
-with four host test threads for `check.sh`; the [verification record](mcdc-independence.md#verification)
+new tests. The [verification record](mcdc-independence.md#verification)
 qualifies the socket-test amendment and the default-parallel timing boundary.
 Whole-core MC/DC remains incomplete: the native-source default retains 138
 reviewed residuals and 79 source-scope limitations.
@@ -164,7 +159,7 @@ and retains twelve release-elided debug-assert conditions without pair credit.
 | 5 | Independent OATH positions, journal histories, 576 OpenPGP and 288 F9 command/state/fault inputs, plus the 11 cross_applet capability-gate and 6 fs_ops stateful seeds of the 2026-10-14 slice below, replayed through the shipped targets under Miri; the 2026-10-21 slice adds 53 `power_cut` seeds for the credential/config/PIV/reset drivers, 10 `authenticated_store` v2 seeds, and the `cross_applet` OATH record-lifecycle oracle with its 97-byte seed (replayed under Miri); `scripts/fuzz/fuzz-union.py` makes the union reproducible and the 2026-10-15 campaigns remeasure it at 23062/36301 (63.53%, `default`) and 22699/36182 (62.74%, `flavours`); the 2026-11-04 slice adds the `TOK1` token spend/revocation oracle, the OATH SET CODE/VALIDATE HMAC oracle, 18 v2 lifecycle/fault histories and two-hour campaigns per target; the 2026-11-05 worktree completes two-hour campaigns for `power_cut` and `fs_ops` | Further stateful-surface coverage and the open-ended retained campaign remain, while the finite two-hour campaign queue for the five named targets is complete |
 | 6 | Eighteen current host-profile maps with finite source-bound residual reviews, including storage v2; fourteen ordinary release-flavour builds with thirteen image protocol passes; the 2026-10-15 host-tool slice adds argument, transport-failure and machine-readable-output contracts for tools/tui, tools/emu and the Python CLI, reported separately; selected real-device suites passed on the 4 MiB RP2350 A2 board on 2026-11-05 | Other declared device/configuration scopes and host interoperability beyond the recorded board setup |
 | 7 | Optimized partitioned images, real presence/CANCEL, resource controls and independently checked crypto; the 2026-11-05 full image laboratory passed, the 2026-11-06 unoptimized laboratory passed basic differential/residue, ML-DSA-87 stack and all interrupted-write points, the 2026-11-07 Rust-O0 follow-up passes all 119 original operation labels under its recorded domain profile, and selected physical crypto/residue/TrustZone and secure-boot observations are recorded | Desktop mouse verification, device C/assembly mutation/resource evidence and the remaining silicon-only measurements |
-| 8 | Local runner controls and source-bound reports; fresh full gates passed in the main checkout on 2026-11-06 after integrating the repair, review and final test additions | Actual CI execution and same-revision release evidence |
+| 8 | Local runner controls and source-bound reports, including the 2026-11-06 review | Actual CI execution and same-revision release evidence |
 
 ## Phase 1 Establish trustworthy coverage measurements
 
@@ -605,16 +600,11 @@ length and continuation overrun. They preserve the stored array on refusal and
 complete an authenticated transfer after refused continuations. These tests
 exercise existing behavior; neither firmware behavior nor its version changes.
 
-Both gate layers were checked on this slice through composed runs: repair the
-failed row, retest the changed cases, then execute rows the first run did not
-reach. Formal citations were moved to the unchanged USB tests' new locations.
-A pre-existing cold-boot test was missing from the token ledger at `cc6757dd`
-as well as in the working tree; it is now registered as test-only, with the
-existing gate readings refreshed. Fraction and owner-binding controls now
-check current values and owner uniqueness rather than stale total counts.
+The token ledger classifies the cold-boot case missing at `cc6757dd` as
+test-only. Fraction and owner-binding controls check current values
+and owner uniqueness.
 Disabling fraction matching or owner deduplication failed the intended
-assertions, and the ordinary runners passed afterward. No gate was added or
-weakened. The next cases target ClientPIN authorization and storage residuals;
+assertions. The next cases target ClientPIN authorization and storage residuals;
 the instrumentation limitations above still prevent closing phase 1.
 
 ## ClientPIN and store slice
@@ -1276,7 +1266,7 @@ Separate host-tool measurements precede the later image fixes. TUI has
 from a standard-library TLS helper. The Python CLI has 3640/4618 statements
 and 560/1012 branch outcomes. The ordinary runner tests have 13007/28171
 statements and 2001/6988 outcomes with `scripts` as their source scope;
-the 2700 assurance cases were not part of that coverage run. None of these
+the assurance suite was outside that coverage run. None of these
 denominators belongs in the firmware-core percentage. Raw reports and source
 hashes are bound by `host-tools-manifest.json`.
 
@@ -1553,14 +1543,8 @@ the binary hashes; its emulator identity reports `0x0A8D`. Physical presence,
 silicon behavior, the unoptimized-image failure and other build profiles
 retain their separate evidence scopes.
 
-The code gate is composed green: the full invocation reached a missing
-CHANGELOG build label, the resumed tail exposed three shifted deleter pointers,
-and the repaired tail passes all remaining rows, including 918 runner tests.
-Formatting, host Clippy/tests and the fuzz replay row were repeated after the
-additional tests. One full assurance invocation passes 2700 cases; final
-citations and documentation checks pass after the later prose and fixtures.
-`local-results.json` retains the component logs and source snapshot. This is
-not a single uninterrupted code-gate invocation or an actual GitHub run.
+`local-results.json` retains component logs and the source snapshot.
+They cover separate local runs. CI execution remains unverified.
 
 The whole-plan criteria remain open. The next local scope includes classifying
 the remaining core outcomes, final-source profile measurements and extending
@@ -1761,14 +1745,8 @@ MC/DC remains unknown. `coverage-final/` retains the current Mac source
 selection, feature closure and raw exports; ARM Linux profile reports keep
 their separate maps.
 
-The full code gate passes uninterrupted at the OATH snapshot. Formatting,
-Clippy and complete host tests pass again after the display/cleanup and final
-command fixtures. The full assurance gate passes 2700 tests after reanchoring
-the shifted store citation; subsequent citation, run-count, claim and docs
-checks pass. The production Rust diff is unchanged from the earlier seven
-caught in-diff cargo-mutants cases. These are local results with component
-logs, rather than a new full uninterrupted gate on the final test-only tree
-or an actual CI run.
+The seven in-diff cargo-mutants detections apply to the same production
+Rust changes. Local component logs cover different test snapshots.
 
 ## 2026-10-06 Journal decisions and compound byte cuts
 
@@ -1850,16 +1828,8 @@ are retained under `target/sqlite-autonomous-20261006/`.
 The final 52-target corpus coverage replay passes in both configurations with
 unchanged start/end source hashes. `journal-fuzz-coverage/` retains separate
 repository-source maps: 20837/32561 lines in default and 20481/32442 in flavours,
-including vendored sources. The actual `check.sh` fuzz row also passes the final
-corpus, including all 96 journal histories. The complete assurance invocation
-passes 2700 tests. These remain local runner results, with whole-plan gaps
-retained in the completion table above.
-
-The full code invocation passes, including 919 gate-script tests. Its first
-fuzz row preceded the last corpus-adapter addition, so the final-tree verdict
-also includes the separately repeated fuzz row and final documentation check.
-The latter builds the book and reports zero link errors. Root build-input
-hashes differ from the prior applet snapshot only in the new journal test file
+including vendored sources. The final corpus includes all 96 journal histories.
+Root build-input hashes differ from the prior applet snapshot only in the new journal test file
 and its test-module hook; shipping Rust is unchanged. `journal-results.json`
 records the component scopes and `journal-snapshot/` retains the final source,
 including untracked build inputs.
@@ -1933,11 +1903,8 @@ Unsupported MC/DC, device-only paths and the whole-plan completion criteria
 remain open. These additions change only tests; firmware behavior, protocol
 capacities, dependencies and compiler pins are unchanged.
 
-The complete uninterrupted code invocation passes on these final Rust inputs.
-The complete assurance invocation passes 2700 tests. Their logs are
-`check-recovery.log` and `assurance-recovery.log`; the final documentation is
-checked separately after recording the results. These are local runner results,
-not an actual GitHub execution or a completed release-evidence bundle.
+`check-recovery.log` and `assurance-recovery.log` cover the local Rust
+inputs. CI and release provenance remain unverified.
 
 All eighteen configured ARM Linux profiles complete on the same Rust source
 hashes as `coverage-recovery/`, with separate maps and actual feature closures
@@ -2086,10 +2053,7 @@ hashes as the matrix. Together with the preceding host, fuzz and image controls,
 this continuation detects 28 semantic controls. It does not complete whole-core
 mutation testing or the unexecuted condition outcomes.
 
-The full uninterrupted `check.sh` invocation passes on these final Rust and
-fuzz inputs, including 920 gate-script cases. The full assurance invocation
-passes 2700 tests. The final book builds with zero link errors after recording
-the results. All seven in-diff production mutations are caught on this final
+All seven in-diff production mutations are caught on this final
 host-test selection. `openpgp-final-results.json` binds those verdicts, the
 28 controls, raw coverage, separate image exercises and campaigns to their
 component logs and hashes. `openpgp-final-snapshot/` retains the source patch,
@@ -2207,10 +2171,8 @@ The first local helper selected stable rustc, and its later emulator link lacked
 the default shell's SDL2 library path. Both infrastructure failures are retained;
 the completed run checks the pinned nightly and carries the default SDL2 inputs.
 
-The full code gate passes on these Rust inputs, including 920 gate-script cases.
-The full assurance gate passes 2700 cases. The default report and local controls
-remain evidence for their measured source selection, separate from execution in
-GitHub CI or release provenance.
+The default report and local controls apply to the measured source
+selection. They establish neither CI execution nor release provenance.
 
 All fourteen ordinary optimized release-flavour builds complete on the same
 source inputs, with thirteen image protocol passes; display retains build and
@@ -2332,7 +2294,6 @@ byte-identical; `compiled-scope-validation.json` records that narrower scope
 without hiding the rejected full-source verdicts. A later fixture comment was
 corrected against the dispatcher's actual selection behavior.
 
-The complete uninterrupted code gate passes on the final behavior and fixtures.
 All eighteen ARM Linux profiles complete with separate raw maps and feature
 closures matching the Mac measurement. Reconstructing the measured fixture
 from HEAD plus its retained patch confirms that the later dispatcher clarification
@@ -2341,7 +2302,7 @@ the measured fixture remains saved rather than silently replacing its hash.
 The assurance results and retained component hashes have their own source
 selections. Their scopes do not complete MC/DC, remaining failure histories,
 display/device execution or actual CI/release evidence.
-The full assurance invocation passes 2700 cases. `results.json` under
+`results.json` under
 `target/sqlite-autonomous-20261007/attestation-recovery/` binds the local checks,
 profiles, image windows, controls, mutations, coverage and retained corpus to
 their logs and hashes. Its `whole_plan_complete` remains false; the completion
@@ -2422,15 +2383,10 @@ the exact commit/file ledger. This extension does not implement MC/DC, repeat
 the earlier raw coverage measurement, close the remaining Phase 3 fault kinds,
 or claim device/display execution.
 
-The final gate verdict is composed. `check-final.log` contains the passing
-prefix; `check-resumed.log` repeats the fido-conformance row after correcting
-the test's strict-up expectation, and `check-resumed-2.log` completes the delete
-dispositions and remaining rows. The default/strict-up U2F controls and final
-PIN-policy completion oracle have additional passing test/clippy logs.
-Assurance similarly resumes after reviewed citation updates and regeneration
-of its existing pages; its final script battery passes all 2700 cases. The
-updated deleter registry also passes its 43 direct controls. No failed row
-remains unresolved and no gate, dependency or toolchain pin was weakened.
+The default and strict-up U2F controls use distinct presence expectations.
+The PIN-policy completion oracle and delete dispositions were checked
+separately. The local component logs are `check-final.log`,
+`check-resumed.log` and `check-resumed-2.log`.
 
 The new credential NOR class passes its full deterministic native byte sweep.
 Its initial Miri batch passes seeds 0 through 7; after strengthening the final
@@ -2506,15 +2462,10 @@ for FIDO, 2/0 for PIV, 12/0 for OpenPGP and 3/4 for OATH: 110 caught and
 15 unviable over 125 selected mutations. No selected survivor or timeout remains
 unresolved. A further feature control catches deletion of the UV raw-byte arm;
 these counts do not turn unviable builds or unrelated filtered controls into kills.
-Both gates pass as composed runs. The `check-final`/`check-resumed` logs retain
-the quality rows and their repairs; a complete separate host-doctest run covers
-the packages whose unit-test prefixes were retained. The
-`check-assurance-final`/`check-assurance-resumed` logs retain the assurance rows,
-including the full script suite and the corrected provenance test repeated
-through the same gate row. The freshly recorded full safety/liveness roster is
-bound to `ed2635ba`; safety ran as two disjoint official shards. The
-[published formal results](../../docs/formal.md) and `formal/runs.toml` own its counts and
-provenance. `results.json` binds this bounded matrix to source and log hashes,
+The October safety and liveness campaigns used `ed2635ba`. Safety ran
+as two disjoint shards. Read the corresponding ledger with
+`git show 0164a677:formal/runs.toml`. The local `results.json` binds
+this bounded matrix to source and log hashes,
 selected mutations and the signed commit/file ledger; `whole_plan_complete`
 remains false.
 Logs, the signed commit/file ledger and composed gate evidence are retained in
@@ -3018,9 +2969,7 @@ over the first whole-library baseline, fixes partial CTAPHID reassembly across
 USB reset (`0x0BDF`), and reviews all 138 raw residuals without crediting them
 as pairs. The 79 frontend limitations retain a separate inventory and targeted
 const/EC measurements. The ARM runtime pilot recovers vectors from an isolated
-worker image; it is not whole-image MC/DC. Both full gates and the advisory
-20-mutant in-diff run passed; later test changes have the affected host/Clippy
-rows and final source-instrumented default run.
+worker image; it is not whole-image MC/DC. The separate in-diff run covered 20 mutants.
 
 `mcdc-pilot.log` records `rustc 1.101.0-nightly` rejecting
 `coverage-options=mcdc` with the accepted values `block | branch | condition`.
@@ -3224,11 +3173,8 @@ TrustZone probes use newly built disposable images, and the RSA barrier is
 the original runner's temporary source instrumentation. Their results are
 retained separately from the unoptimized campaigns.
 
-Verification uses the main gate's prefix, its resumed tail after rebinding
-constant-time symbols, and final affected lint/test rows. The tail ends with
-`ALL CHECKS PASSED`; this is a composed verdict. All 420 store tests, 70 ML-DSA
-tests and 141 USB tests pass. The final host suite passes 4,883 tests with five
-ignored. The current in-diff roster has 148 mutants: 133 are caught, 14 do not
+The local results combine separate runs after rebinding constant-time
+symbols. The in-diff roster has 148 mutants: 133 are caught, 14 do not
 compile, and one is the equivalent SHA-256 majority
 formula with OR changed to XOR under the existing mask. Two initially missed
 erase-width boundaries now have regression cases and are caught on rerun.
@@ -3319,14 +3265,10 @@ platform-registry discharge is inferred from a generic suite pass.
 
 ### Verification and integration boundary
 
-`check-final3.exit` and `assurance-final3.exit` both contain 0. Their logs end
-with `ALL CHECKS PASSED` and `ALL ASSURANCE CHECKS PASSED`; the latter reports
-2729 passing tests. The final documentation check reports zero link errors.
-These are results for the testing worktree, which excludes this checkout's
-pre-existing PIV-history edits.
+The local records `check-final3.exit` and `assurance-final3.exit` cover
+the testing worktree, which excludes the pre-existing PIV-history edits.
 
-The initial transfer did not repeat checks. The subsequent scoped independence
-review, source reconciliation and fresh full gates in the main checkout are
+The subsequent independence review and source reconciliation are
 recorded in the [MC/DC verification](mcdc-independence.md#verification).
 Remaining work includes display-image ceremonies, device C/assembly mutation
 and resource/timing evidence, physical
@@ -3396,7 +3338,6 @@ new API. Its exact-prime control passed; cancellation failed specifically with
 `cancelled Lucas search exported a prime at poll 2`. The final 103 RSA tests
 cover the prime transport, cancellation at every progress boundary of selected
 primes, full-width inputs, squares and the distinct pseudoprime halves.
-Both full gates passed; assurance pytest reported 2729 passing tests.
 
 A fresh run of the old `dd6757da24fa` image also reproduced the original
 OpenPGP RSA-3072 refusal: the key returned, BUSY remained set, and the unchanged
@@ -3607,12 +3548,4 @@ The final surviving variants have the following dispositions:
 | `verify`: retry-index `<` stored length to `<=` | At equality the retry byte was not copied into the zero-initialized buffer. Reading that byte still reports the same zero budget. |
 | `sweep`: batch-index `<` array length to `<=` | The checked `get_mut` still refuses index equal to the length, so no out-of-bounds slot is admitted. |
 
-The full `check-assurance.sh` passed: 2729 assurance tests, zero failures.
-Citation and 11C measurements were rechecked after the final simplification.
-The main gate has a composed green verdict: its full final-source run passed
-through SPDX, then required fourteen delete-site line numbers to be refreshed.
-Resuming at `delete-caller dispositions` passed that row, 1241 gate-script
-tests, 491 CLI tests, 1343 interop tests and gitleaks. The two interop skips
-are configured-PIN defects in the PIN-setup matrix, where they are inapplicable.
-Production code was unchanged between the main-gate segments. Documentation
-build and link checking passed separately.
+The PIN-setup matrix excludes two interop cases that require a configured PIN.

@@ -42,8 +42,7 @@ fn wipe(fs: &mut Fs) -> Result<()> {
 MINTER = "fn head(fs: &mut Fs) { let _ = fs.meta_add(SLOT, &[0]); }\n"
 
 #: `Fs`'s own backend removals: one that re-arms the at-rest lap and one that
-#: leaves it to its callers. Line numbers matter here — the ledger below cites
-#: lines 6 and 13 — so keep the shape when editing, or edit both.
+#: leaves it to its callers. Both use the same call text.
 FS = """\
 impl<S: Storage> Fs<S> {
     pub fn factory_wipe(&mut self, keep: u16) -> Result<()> {
@@ -68,7 +67,7 @@ head_minters = ["crates/rsk-piv"]
 
 [[site]]
 file = "crates/rsk-app/src/lib.rs"
-line = 2
+method = "wipe"
 call = "fs.force_delete(SEED)?;"
 verb = "force_delete"
 answer = "read"
@@ -79,7 +78,7 @@ why = "the sweep may not report a wipe it could not prove."
 
 [[site]]
 file = "crates/rsk-app/src/lib.rs"
-line = 3
+method = "wipe"
 call = "let _ = fs.delete(INDEX);"
 verb = "delete"
 answer = "discarded"
@@ -90,8 +89,8 @@ why = "an index the store rebuilds."
 
 [[site]]
 file = "crates/rsk-app/src/lib.rs"
-line = 4
-call = "fs.delete_key(KEY)"
+method = "wipe"
+call = "fs.delete_key(KEY).map_err(|_| Sw::MEMORY_FAILURE)?;"
 verb = "delete_key"
 answer = "read"
 class = "secret-or-gate"
@@ -101,7 +100,6 @@ why = "a survivor is a live key."
 
 [[fs_removal]]
 file = "crates/rsk-fs/src/fs.rs"
-line = 6
 method = "factory_wipe"
 call = "self.storage.remove(fid)?;"
 rearms = true
@@ -110,7 +108,6 @@ why = "the wipe supersedes a pre-OTP-sealed verifier, so it re-arms the lap firs
 
 [[fs_removal]]
 file = "crates/rsk-fs/src/fs.rs"
-line = 13
 method = "delete"
 call = "self.storage.remove(fid)?;"
 rearms = false
@@ -151,8 +148,7 @@ class Tree:
 
 @pytest.fixture
 def tree(tmp_path, monkeypatch):
-    # The shipped floor is about the real checkout's 43 sites. Scaled to the
-    # fixture's three so the emptying case below still has one to trip.
+    # Scale the floor to the fixture without disabling the empty roster check.
     monkeypatch.setattr(deleter_gate, "FLOOR_SITES", 2)
     return Tree(tmp_path)
 
@@ -203,21 +199,85 @@ def test_a_disposition_for_a_caller_that_is_gone_is_rejected(tree, capsys):
     assert "which calls nothing" in red(tree, capsys)
 
 
-def test_a_moved_caller_is_reported_with_where_it_went(tree, capsys):
-    """The citation-gate rule: a line that has shifted says so and says where,
-    because "repair the number" and "the claim was never true" need different
-    answers from the reader."""
+def test_a_line_shift_keeps_the_disposition_and_updates_diagnostics(tree, capsys):
+    source = "crates/rsk-app/src/lib.rs"
     tree.edit(
-        "crates/rsk-app/src/lib.rs",
+        source,
         "fn wipe(fs: &mut Fs) -> Result<()> {",
         "// a line arrives\nfn wipe(fs: &mut Fs) -> Result<()> {",
     )
-    assert "it is at :" in red(tree, capsys)
+    assert tree.run() == 0
+    tree.edit(source, "let _ = fs.delete(INDEX);", "fs.delete(INDEX)?;")
+    said = red(tree, capsys)
+    assert f"{source}:4" in said and "reads the deleter's answer" in said
+
+
+def test_a_changed_error_mapping_on_a_continuation_is_rejected(tree, capsys):
+    tree.edit("crates/rsk-app/src/lib.rs", "Sw::MEMORY_FAILURE", "Sw::OK")
+    assert "Sw::OK" in red(tree, capsys)
+
+
+def test_an_identical_call_in_another_function_cannot_take_over(tree, capsys):
+    tree.edit("crates/rsk-app/src/lib.rs", "fn wipe(", "fn unrelated(")
+    said = red(tree, capsys)
+    assert "unrelated" in said and "wipe" in said
+
+
+def test_a_commented_out_call_cannot_own_a_disposition(tree, capsys):
+    tree.edit("crates/rsk-app/src/lib.rs", "let _ = fs.delete(INDEX);",
+              "/*\n    let _ = fs.delete(INDEX);\n    */")
+    assert "which calls nothing" in red(tree, capsys)
+
+
+def test_identical_calls_need_disjoint_blocks(tree, capsys):
+    source = "crates/rsk-app/src/lib.rs"
+    call = "let _ = fs.delete(INDEX);"
+    tree.edit(source, call, f"if recovery {{\n        {call}\n    }}\n    {call}")
+    said = red(tree, capsys)
+    assert "ambiguous" in said and f"{source}:4" in said and f"{source}:6" in said
+
+    entry = LEDGER.split("[[site]]")[2]
+    nested = entry.replace('method = "wipe"', 'method = "wipe"\nwithin = "if recovery {"')
+    outer = entry.replace('method = "wipe"', 'method = "wipe"\nwithin = "body"')
+    tree.edit(tree_ledger(), entry, outer + "[[site]]" + nested)
+    assert tree.run() == 0
+    tree.edit(source, "if recovery {", "if fresh {")
+    said = red(tree, capsys)
+    assert "within `if recovery {`" in said and f"{source}:4" in said
+
+
+def test_a_second_backend_removal_in_the_same_method_is_ambiguous(tree, capsys):
+    source = "crates/rsk-fs/src/fs.rs"
+    call = "                self.storage.remove(fid)?;"
+    tree.edit(source, call, call + "\n" + call)
+    said = red(tree, capsys)
+    assert "ambiguous" in said and f"{source}:6" in said and f"{source}:7" in said
+
+
+def test_a_comment_between_binding_and_call_cannot_hide_a_discard(tree, capsys):
+    tree.edit("crates/rsk-app/src/lib.rs", "fs.force_delete(SEED)?;",
+              "let _ =\n        // ignore the error\n        fs.force_delete(SEED);")
+    tree.edit(tree_ledger(), "fs.force_delete(SEED)?;", "fs.force_delete(SEED);")
+    assert "discards the deleter's answer" in red(tree, capsys)
+
+
+def test_discarding_the_success_value_still_propagates_the_error(tree):
+    tree.edit("crates/rsk-app/src/lib.rs", "fs.force_delete(SEED)?;",
+              "let _ =\n        fs.force_delete(SEED)?;")
+    assert tree.run() == 0
+
+
+def test_a_trailing_comment_is_not_part_of_the_operation(tree):
+    tree.edit("crates/rsk-app/src/lib.rs", "fs.delete_key(KEY)",
+              "fs.delete_key(KEY) // remove the key")
+    assert tree.run() == 0
 
 
 def test_a_caller_that_became_a_different_call_is_rejected(tree, capsys):
-    tree.edit("crates/rsk-app/src/lib.rs", "let _ = fs.delete(INDEX);", "let _ = fs.delete(OTHER);")
-    assert "reads `let _ = fs.delete(OTHER);` now" in red(tree, capsys)
+    source = "crates/rsk-app/src/lib.rs"
+    tree.edit(source, "let _ = fs.delete(INDEX);", "let _ = fs.delete(OTHER);")
+    said = red(tree, capsys)
+    assert "fs.delete(INDEX)" in said and f"{source}:3 `let _ = fs.delete(OTHER);`" in said
 
 
 # --- the judgement, held to the code ------------------------------------------
@@ -227,7 +287,10 @@ def test_a_read_answer_turned_into_a_discard_is_rejected(tree, capsys):
     """The freshness trigger §5A item 6 asks for: the disposition is a claim about
     what the site does, so quietly making a must-read site discard the answer
     has to be red rather than a label mismatch nobody looks at."""
-    tree.edit("crates/rsk-app/src/lib.rs", "    fs.delete_key(KEY)\n", "    let _ = fs.delete_key(KEY)\n")
+    tree.edit("crates/rsk-app/src/lib.rs", "fs.delete_key(KEY)\n        .map_err(|_| Sw::MEMORY_FAILURE)?;",
+              "let _ = fs.delete_key(KEY);")
+    tree.edit(tree_ledger(), "fs.delete_key(KEY).map_err(|_| Sw::MEMORY_FAILURE)?;",
+              "let _ = fs.delete_key(KEY);")
     said = red(tree, capsys)
     assert "discards the deleter's answer" in said
     assert "do not re-label it" in said
@@ -236,8 +299,10 @@ def test_a_read_answer_turned_into_a_discard_is_rejected(tree, capsys):
 def test_relabelling_instead_of_deciding_is_rejected(tree, capsys):
     """The other half of the pair: editing the ledger to match the new code
     without changing the disposition must not buy a green either."""
-    tree.edit("crates/rsk-app/src/lib.rs", "    fs.delete_key(KEY)\n", "    let _ = fs.delete_key(KEY)\n")
-    tree.edit("assurance/deleters.toml", 'call = "fs.delete_key(KEY)"', 'call = "let _ = fs.delete_key(KEY)"')
+    tree.edit("crates/rsk-app/src/lib.rs", "fs.delete_key(KEY)\n        .map_err(|_| Sw::MEMORY_FAILURE)?;",
+              "let _ = fs.delete_key(KEY);")
+    tree.edit(tree_ledger(), "fs.delete_key(KEY).map_err(|_| Sw::MEMORY_FAILURE)?;",
+              "let _ = fs.delete_key(KEY);")
     tree.edit(
         "assurance/deleters.toml",
         'answer = "read"\nclass = "secret-or-gate"',
@@ -290,7 +355,7 @@ def test_two_entries_for_one_site_are_rejected(tree, capsys):
             """\
             [[site]]
             file = "crates/rsk-app/src/lib.rs"
-            line = 3
+            method = "wipe"
             call = "let _ = fs.delete(INDEX);"
             verb = "delete"
             answer = "discarded"
@@ -301,7 +366,7 @@ def test_two_entries_for_one_site_are_rejected(tree, capsys):
             """
         ),
     )
-    assert "same file and line" in red(tree, capsys)
+    assert "same call in `wipe`" in red(tree, capsys)
 
 
 # --- the metadata axis, and the premise under it -------------------------------
@@ -406,7 +471,7 @@ def test_every_spelling_of_a_discard_derives_as_one(tree, capsys, spelling):
     )
     tree.edit(
         "assurance/deleters.toml",
-        'call = "fs.delete_key(KEY)"',
+        'call = "fs.delete_key(KEY).map_err(|_| Sw::MEMORY_FAILURE)?;"',
         'call = "%s"' % spelling.strip(),
     )
     said = red(tree, capsys)
@@ -440,8 +505,6 @@ def test_a_ufcs_caller_is_on_the_roster(tree, capsys):
 def test_a_new_backend_removal_in_fs_with_no_disposition_is_rejected(tree, capsys):
     """The direction the whole table is for: a new way a record leaves the medium
     arrives, and nothing says whether it owes the at-rest lap a re-arm."""
-    # Appended, so the two disposed-of citations do not move with it — a case that
-    # shifted them would go red for the wrong reason.
     tree.edit(
         "crates/rsk-fs/src/fs.rs",
         "        Ok(())\n    }\n}",
@@ -460,8 +523,6 @@ def test_a_new_backend_removal_in_fs_with_no_disposition_is_rejected(tree, capsy
 
 
 def test_a_disposition_for_a_backend_removal_that_is_gone_is_rejected(tree, capsys):
-    """The other direction, and the line count is kept so the sibling entry's
-    citation does not move with it."""
     tree.edit(
         "crates/rsk-fs/src/fs.rs",
         "    pub fn delete(&mut self, fid: u16) -> Result<()> {\n        self.storage.remove(fid)?;",
@@ -501,7 +562,8 @@ def test_a_backend_removal_that_changed_method_is_rejected(tree, capsys):
     """The citation half: a removal that moved into another method is a different
     decision, and the entry must say which method it disposed of."""
     tree.edit("crates/rsk-fs/src/fs.rs", "pub fn factory_wipe(", "pub fn wipe_everything(")
-    assert "is in `wipe_everything`, disposed of as `factory_wipe`" in red(tree, capsys)
+    said = red(tree, capsys)
+    assert "factory_wipe" in said and "inside `wipe_everything`" in said
 
 
 def test_an_empty_fs_removal_roster_is_rejected(tree, capsys):
@@ -529,10 +591,6 @@ def test_a_helper_inside_a_method_does_not_steal_its_removal(tree):
         "        let _ = crate::request_rescrub(self);\n"
         "        fn near(x: u16) -> bool { x == 0 }",
     )
-    # The insert moves the cited lines with it, so move the citations too — the
-    # case is about attribution, not about a citation going stale.
-    tree.edit(str(deleter_gate.LEDGER), "line = 6", "line = 7")
-    tree.edit(str(deleter_gate.LEDGER), "line = 13", "line = 14")
     assert tree.run() == 0
 
 
@@ -549,8 +607,6 @@ def test_a_block_helper_that_has_already_closed_does_not_steal_it_either(tree):
         "            x == 0\n"
         "        }",
     )
-    tree.edit(str(deleter_gate.LEDGER), "line = 6", "line = 9")
-    tree.edit(str(deleter_gate.LEDGER), "line = 13", "line = 16")
     assert tree.run() == 0
 
 
@@ -579,7 +635,7 @@ def test_the_derivation_reads_the_method_body_not_the_next_fn(tree):
         "        self.storage.remove(FID)",
         "    }",
     ]
-    assert deleter_gate.enclosing(lines, 3) == ("wipe", lines[:4])
+    assert deleter_gate.enclosing(lines, 3) == ("wipe", 0, 4)
     # And the helper's OWN removal still belongs to the helper.
     assert deleter_gate.enclosing(["    pub fn outer() {", "        fn inner() {", "            s.storage.remove(X);", "        }", "    }"], 2)[0] == "inner"
 

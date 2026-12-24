@@ -28,7 +28,7 @@ pub struct TxView {
 
 impl Reassembler {
     /// The model's state, read from the real fields
-    /// (`crates/rsk-usb/src/ctaphid.rs:371-379`).
+    /// (`crates/rsk-usb/src/ctaphid.rs[struct Reassembler…}]`).
     pub fn tx_view(&self) -> TxView {
         TxView {
             owner: if self.in_tx { Some(self.cid) } else { None },
@@ -39,7 +39,7 @@ impl Reassembler {
     }
 
     /// A reassembler mid-transaction, as a harness poses one — the pre-state
-    /// `crates/rsk-usb/src/ctaphid.rs:453-531` decides a frame against. The
+    /// `crates/rsk-usb/src/ctaphid.rs[fn feed…}]` decides a frame against. The
     /// buffer stays concrete: none of the three properties reads a payload byte,
     /// and a symbolic 7609-byte array gives CBMC unrelated state to unwind.
     pub fn mid_transaction(cid: u32, seq: u8, cur: usize, bcnt: usize) -> Self {
@@ -70,7 +70,7 @@ impl Reassembler {
 
     /// `NoBufferOverrun` as a state predicate over the real fields: the assembled
     /// length never passes the declared one, and neither passes the buffer. The
-    /// state the copy at `crates/rsk-usb/src/ctaphid.rs:514-520` indexes through.
+    /// state the copy at `crates/rsk-usb/src/ctaphid.rs::feed[CONT_DATA…dst.copy_from_slice(src);]` indexes through.
     pub fn within_the_buffer(&self) -> bool {
         self.cur <= self.bcnt && self.bcnt <= CTAP_MAX_MESSAGE && self.cur <= self.msg.len()
     }
@@ -84,12 +84,9 @@ pub const PROBE_CHUNKS: usize = 2;
 #[cfg(not(kani))]
 pub const PROBE_CHUNKS: usize = 128;
 
-/// The largest declared length a posed pre-state carries — the whole buffer,
-/// which under `cfg(kani)` is an INIT plus two continuations. `formal/Transport
-/// .cfg` runs `Cap = 3` and `formal/scopes.txt` records 2 as the FLOOR, so the
-/// harnesses pose the floor — one chunk UNDER the configuration TLC walks.
-/// Rust can read neither file: `scripts/checks/transport_bridge_gate.py` is what holds
-/// those two numbers to these, and it is a `check.sh` row.
+/// The largest declared length in a posed pre-state fills the buffer.
+/// The Kani width follows the model floor in `formal/scopes.txt`.
+/// The formal model chapter reports both widths alongside the TLC scope.
 pub const PROBE_MAX: usize = CTAP_MAX_MESSAGE;
 
 /// The chunk-to-byte bridge `RSKeyTransport` is read through, as an obligation

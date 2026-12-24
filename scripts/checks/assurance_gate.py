@@ -61,10 +61,10 @@ import tomllib
 import gate_lines
 import platform_gate
 
+from config_gen_gate import UNTIERED, config_dir, tier_command
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-README_START = "<!-- assurance-table:start -->"
-README_END = "<!-- assurance-table:end -->"
 
 # Every shipped model has production owners. A baseline added here automatically
 # turns each of its checked properties into a required, validated Rust tag.
@@ -82,12 +82,7 @@ OWNER_CFGS = (
 
 #: Configurations no tier runs, each with the reason a reader needs. Anything
 #: else outside every tier is a matrix row nobody pulls, and fails the gate.
-EXEMPT_CFG = {
-    "Liveness_Full.cfg": "1475 s for the verdict the reduced constants give in 139 s; "
-    "run by hand when the reduction is questioned (run-tlc.sh)",
-    "TokenExport.cfg": "serialization-only TLC input consumed by "
-    "scripts/formal/export_token_relation.py; it is not a model-checking verdict row",
-}
+EXEMPT_CFG = UNTIERED
 
 #: The one status per evidence class that exists in the tree today. PROVEN
 #: (unbounded deductive proof) and OBSERVED (runtime-only evidence) are named
@@ -136,7 +131,7 @@ def cfg_checked(path: pathlib.Path) -> list[str]:
 
 def checked_names(formal: pathlib.Path) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
-    for cfg in sorted(formal.glob("*.cfg")):
+    for cfg in sorted(config_dir(formal).glob("*.cfg")):
         for name in cfg_checked(cfg):
             out.setdefault(name, []).append(cfg.name)
     return out
@@ -171,28 +166,8 @@ SOLO_CFG_PREFIXES = (
 )
 
 
-def solo_target_counts(formal: pathlib.Path) -> dict[str, int]:
-    """How many single-target mutant configurations aim at each name.
-
-    A prefix says a configuration is mutant-SHAPED; only its CONSTANTS say
-    whether a defect stands behind the credit. Reading the name alone was the
-    hole: a `StoreSolo_*.cfg` with every `Bug*` switched to FALSE — arming
-    nothing, so its run is the shipped model under another filename — scored the
-    same `mut` as one arming a real defect, and the row published that green.
-    Measured on a copy of this tree: `NoRecordLostToMetaWrite` held `mut=2`
-    across the strip, output byte-identical, EXIT=0.
-
-    `comutate.armed_subject` is the reader and is reused rather than restated —
-    it is the rule [`co_refuted`] already resolves a kill through, and two
-    parsers disagreeing about one file is the defect this column had. It also
-    refuses a configuration arming two unrelated defects, which says which one
-    fired but not which property either breaks.
-
-    Under-crediting is the safe direction, so nothing here guesses: a switch
-    spelled anything but TRUE/FALSE leaves `armed` empty, the count drops, and
-    the generated README goes stale — the row reddens instead of publishing a
-    number nothing arms.
-    """
+def solo_target_counts(formal: pathlib.Path, findings: list[str] | None = None) -> dict[str, int]:
+    """Credit only one named target and one defect, allowing a declared companion."""
     # The sibling next to THIS file, not one under the tree being audited: a
     # fixture root has no `scripts/`, and the reader must be the shipped one.
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -201,7 +176,7 @@ def solo_target_counts(formal: pathlib.Path) -> dict[str, int]:
 
     companion = comutate.companions(formal.parent)
     counts: dict[str, int] = {}
-    for cfg in formal.glob("*.cfg"):
+    for cfg in config_dir(formal).glob("*.cfg"):
         if not cfg.name.startswith(SOLO_CFG_PREFIXES):
             continue
         # `cfg_checked` and not `Config.targets` for the name: the three
@@ -209,9 +184,14 @@ def solo_target_counts(formal: pathlib.Path) -> dict[str, int]:
         # INVARIANTS block, which `targets` reads — measured, they are the three
         # rows swapping readers here would silently drop.
         names = cfg_checked(cfg)
-        if len(names) != 1:
-            continue
-        if comutate.armed_subject(verdict_gate.Config(cfg), companion) is None:
+        config = verdict_gate.Config(cfg)
+        subject = comutate.armed_subject(config, companion)
+        if len(names) != 1 or config.unreadable or subject is None:
+            if findings is not None:
+                findings.append(
+                    f"{cfg.name}: expected one target and one identifiable defect,"
+                    f" got targets={names}, armed={config.armed}, unreadable={config.unreadable}"
+                )
             continue
         counts[names[0]] = counts.get(names[0], 0) + 1
     return counts
@@ -830,17 +810,7 @@ TABLES = ("property",)
 
 @functools.cache
 def co_refuted(root: pathlib.Path) -> dict[str, list[str]]:
-    """invariant -> the comutants that patch real code for it and expect a kill.
-
-    A model mutant whose CODE twin was driven against the real suite and caught is
-    evidence about the code, not only about the model — and the status ladder
-    cannot see it, because BOUNDED keys on a Kani harness name. Most of the
-    MODELLED-ONLY rows carry one, which reads in the table as "no evidence at
-    all"; how many is generated into `assurance/reports/assurance-vector.md`, because the
-    number written here had gone stale by two. Derived rather than hand-recorded,
-    like every other column; `scripts/checks/comutate.py` owns the invariant lookup and
-    is reused.
-    """
+    """Map each invariant to the code mutations its tests are expected to kill."""
     src = root / "formal" / "comutants.toml"
     if not src.is_file():
         # Absence is "no co-refutation evidence", not a failure: whether the file
@@ -921,7 +891,7 @@ def formal_supports(
 
 def tier_union(formal: pathlib.Path) -> set[str]:
     out = subprocess.run(
-        [str(formal / "run-tlc.sh"), "--tiers"],
+        tier_command(formal),
         cwd=formal,
         capture_output=True,
         text=True,
@@ -960,7 +930,7 @@ def check_properties(root: pathlib.Path, findings: list[str]) -> list[dict]:
             )
     checked = checked_names(formal)
     defs = tla_definitions(formal)
-    solo = solo_target_counts(formal)
+    solo = solo_target_counts(formal, findings)
     supports = formal_supports(root, entries, defs, findings)
 
     ids = [e.get("id", "?") for e in entries]
@@ -1066,7 +1036,7 @@ def check_tags(root: pathlib.Path, findings: list[str], entries: list[dict]) -> 
                 findings.append(f"{f.name}: {pid} is not in the registry")
 
     for cfg_name in OWNER_CFGS:
-        cfg = root / "formal" / cfg_name
+        cfg = config_dir(root / "formal") / cfg_name
         if cfg.is_file():
             for name in cfg_checked(cfg):
                 if name in tagged_names:
@@ -1089,9 +1059,9 @@ def check_property_tags(root: pathlib.Path, findings: list[str]) -> None:
 
 
 def markdown_table(rows: list[dict]) -> str:
-    """The generated traceability table embedded in formal/README.md."""
+    """Property traceability for the evidence vector."""
     lines = [
-        "| ID | Property | Status | Model | Support | Rust | Mutants | Co-refuted | Kani | Fuzz | Runtime |",
+        "| ID | Property | Status | Model | Support | Rust | Mutants | Expected code kills | Kani | Fuzz | Runtime |",
         "|---|---|---|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
@@ -1144,51 +1114,10 @@ def crate_ledger_table(ledger: dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
-def readme_block(rows: list[dict], ledger: dict[str, dict]) -> str:
-    return (
-        f"{README_START}\n"
-        "<!-- Generated by scripts/checks/assurance_gate.py --write-readme; do not edit. -->\n"
-        f"{markdown_table(rows)}\n\n"
-        f"{crate_ledger_table(ledger)}\n"
-        f"{README_END}"
-    )
-
-
-def replace_readme_block(text: str, block: str) -> str:
-    if text.count(README_START) != 1 or text.count(README_END) != 1:
-        raise ValueError("formal/README.md needs exactly one assurance table marker pair")
-    start = text.index(README_START)
-    end = text.index(README_END, start) + len(README_END)
-    return text[:start] + block + text[end:]
-
-
-def check_readme(
-    root: pathlib.Path,
-    rows: list[dict],
-    ledger: dict[str, dict],
-    findings: list[str],
-) -> None:
-    path = root / "formal" / "README.md"
-    if not path.is_file():
-        findings.append("formal/README.md is missing — no published traceability table")
-        return
-    text = path.read_text()
-    try:
-        want = replace_readme_block(text, readme_block(rows, ledger))
-    except ValueError as error:
-        findings.append(str(error))
-        return
-    if text != want:
-        findings.append(
-            "formal/README.md traceability table is stale — run "
-            "python scripts/checks/assurance_gate.py --write-readme"
-        )
-
-
 def check_tiers(root: pathlib.Path, findings: list[str]) -> int:
     formal = root / "formal"
     tiered = tier_union(formal)
-    present = {p.name for p in formal.glob("*.cfg")}
+    present = {p.name for p in config_dir(formal).glob("*.cfg")}
     for cfg in sorted(present - tiered - set(EXEMPT_CFG)):
         findings.append(f"{cfg}: in no tier of run-tlc.sh and not exempt")
     for cfg in sorted(tiered - present):
@@ -1198,42 +1127,9 @@ def check_tiers(root: pathlib.Path, findings: list[str]) -> int:
     return len(tiered)
 
 
-#: What a `pure` row's `evidence` must BE. Not open-ended: this ledger's own
-#: header says the field "names the differential/KAT/proof files", so the honest
-#: set is nameable rather than merely non-prose — measured, 20 paths over 9 rows,
-#: every one a `.rs` under its own crate's `src/` or under `fuzz/fuzz_targets/`.
-#: Before this, the test was `.is_file()`: `evidence = ["README.md"]` on
-#: `rsk-led` was **exit 0** once `--write-readme` was run, and so was
-#: `["README.MD"]`, which APFS folds and no suffix rule does.
-#:
-#: WHY NOT [`platform_gate.PROSE_PAGE`]'s RULE, which this replaces the missing
-#: half of. That axis refuses one KIND of file and says outright it cannot check
-#: relevance; copied here it is INSUFFICIENT rather than wrong, because
-#: `["deny.toml"]` and `["assurance/crates.toml"]` are not pages and are not
-#: differentials either. Its generated-page carve-out is the wrong shape here
-#: too: `formal/README.md` is the page THIS gate writes and
-#: [`crate_ledger_table`] prints each `pure` row's own evidence into it, so the
-#: carve-out would admit a row settled by the page that prints its settlement.
-#: The suffix half refuses every page, generated or not, and that loop with it —
-#: which is why there is no separate `circular` clause here.
-#:
-#: REFUTED BY MEASUREMENT, not taste. Tying evidence to the row's own subject is
-#: the strong form `platform_gate` had to reject (two of its three honest rows go
-#: red); on THIS axis it costs zero, because a `pure` row's subject is a
-#: directory rather than a prose assumption. The step ABOVE it is what fails
-#: here: requiring a cited fuzz target to name its crate reddens
-#: `fuzz/fuzz_targets/mldsa_roundtrip.rs` and `mldsa_verify.rs`, which are
-#: `rsk-mldsa`'s evidence and reach it through `rsk_crypto`'s re-export —
-#: `fuzz/Cargo.toml` names `rsk-mldsa` nowhere. Two of twenty, and for the same
-#: reason as the platform refutation: the tie runs through an indirection. So
-#: the fuzz half below is a DIRECTORY allowance and not a tie.
-#:
-#: WHAT IT STILL DOES NOT CHECK. That the file is REACHED by its crate's module
-#: tree: `crates/rsk-slip39/src/tests.rs` is hooked in as a plain `mod tests;`
-#: while every other cited file uses `#[path]`, so both forms would have to be
-#: resolved — the "proofs run by nothing" class one layer out, and a bigger thing
-#: than this. And a `pure` crate whose differential legitimately lived in a
-#: SIBLING crate would be a false red; none does today.
+# A pure crate cites Rust evidence under its own src/ or in a fuzz target.
+# Fuzz targets can use the crate through a re-export such as rsk_crypto.
+# The path check does not establish module reachability.
 EVIDENCE_SUFFIX = ".rs"
 
 
@@ -1300,17 +1196,8 @@ def check_crates(
     return tally, ledger
 
 
-def audit(root: pathlib.Path, check_generated_readme: bool = True):
-    """(problems, evidence table, one-line summary) for this checkout."""
-    root = pathlib.Path(root)
-    findings: list[str] = []
-    rows = check_properties(root, findings)
-    check_property_tags(root, findings)
-    tiered = check_tiers(root, findings)
-    tally, ledger = check_crates(root, findings, set(gate_lines.tree_files(root)))
-    if check_generated_readme:
-        check_readme(root, rows, ledger, findings)
-
+def property_table(rows: list[dict]) -> list[str]:
+    """The per-property lines printed by the audit and quoted by evidence bundles."""
     table: list[str] = []
     for r in rows:
         e, d = r["e"], r["d"]
@@ -1323,6 +1210,17 @@ def audit(root: pathlib.Path, check_generated_readme: bool = True):
             f" kani={len(d['kani'])}"
             f" fuzz={len(d['fuzz'])} rust={len(d['rust'])} test={len(d['tests'])}"
         )
+    return table
+
+
+def audit(root: pathlib.Path, *, publish=False):
+    """(problems, evidence table, one-line summary) for this checkout."""
+    root = pathlib.Path(root)
+    findings: list[str] = []
+    rows = check_properties(root, findings)
+    check_property_tags(root, findings)
+    tiered = check_tiers(root, findings)
+    tally, ledger = check_crates(root, findings, set(gate_lines.tree_files(root)))
 
     statuses: dict[str, int] = {}
     for r in rows:
@@ -1336,7 +1234,9 @@ def audit(root: pathlib.Path, check_generated_readme: bool = True):
         + ", ".join(f"{v} {k}" for k, v in sorted(tally.items()))
         + f"), {tiered} cfgs tiered + {len(EXEMPT_CFG)} exempt"
     )
-    return findings, table, summary
+    if publish and not findings:
+        return [], [markdown_table(rows), "", crate_ledger_table(ledger)], summary
+    return findings, property_table(rows), summary
 
 
 def run(root: pathlib.Path) -> int:
@@ -1352,39 +1252,23 @@ def run(root: pathlib.Path) -> int:
     return 0
 
 
-def write_readme(root: pathlib.Path) -> int:
-    root = pathlib.Path(root)
-    findings, _, _ = audit(root, check_generated_readme=False)
+def report(root, *, publish=True):
+    findings, table, summary = audit(root, publish=True)
     if findings:
-        print(
-            "assurance-gate: refusing to publish a table from an invalid tree",
-            file=sys.stderr,
-        )
-        for finding in findings:
-            print(f"  {finding}", file=sys.stderr)
-        return 1
-    property_findings: list[str] = []
-    rows = check_properties(root, property_findings)
-    if property_findings:
-        raise AssertionError(property_findings)
-    path = root / "formal" / "README.md"
-    try:
-        text = replace_readme_block(
-            path.read_text(), readme_block(rows, crate_ledger(root))
-        )
-    except (FileNotFoundError, ValueError) as error:
-        print(f"assurance-gate: {error}", file=sys.stderr)
-        return 1
-    path.write_text(text)
-    print(f"assurance-gate: wrote {len(rows)} properties to formal/README.md")
-    return 0
+        return findings, ""
+    return [], "\n".join(table) if publish else summary
 
 
 def main():
-    if sys.argv[1:] == ["--write-readme"]:
-        return write_readme(ROOT)
+    if sys.argv[1:] == ["--report"]:
+        findings, page = report(ROOT)
+        if findings:
+            print("\n".join(findings), file=sys.stderr)
+            return 1
+        print(page)
+        return 0
     if sys.argv[1:]:
-        print("usage: assurance_gate.py [--write-readme]", file=sys.stderr)
+        print("usage: assurance_gate.py [--report]", file=sys.stderr)
         return 2
     return run(ROOT)
 

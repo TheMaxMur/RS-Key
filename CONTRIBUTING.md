@@ -72,9 +72,11 @@ The default host target is `aarch64-apple-darwin`. On x86-64 Linux run
 `HOST_TARGET=x86_64-unknown-linux-gnu ./scripts/check.sh`.
 
 **Before opening any PR**, run `./scripts/check-assurance.sh` once. This
-separate job checks the TLA+ models, registries and their documentation,
-including on docs-only PRs. CI classifies the entire PR diff from the merge
-base, so a final docs commit cannot exempt earlier code changes. See
+checks the models, evidence, toolchain and release recipe. CI uses the
+whole PR diff from the merge base. For edits to existing `docs/guides/*.md`
+files alone, the docs job checks claims, reports and platform assumptions
+when it builds the book. Additions, deletions, renames and all other PRs
+also run the full assurance job. An unknown path selects every component. See
 [Testing](docs/testing.md#mutation-and-negative-controls) for the PR mutation checks.
 
 The standard firmware build is `bash scripts/build.sh` inside the

@@ -13,6 +13,8 @@ survives contact with the tree.
 
 import pathlib
 import shutil
+import subprocess
+import tomllib
 
 import pytest
 
@@ -72,6 +74,59 @@ def edit(path: pathlib.Path, old: str, new: str):
 # --- the two directions that decide whether the row is worth having ----------
 
 
+@pytest.fixture
+def checkout(tmp_path):
+    """Only sources in formal/. Invoke the same row as check-assurance.sh."""
+    root = tmp_path / "checkout"
+    shutil.copytree(
+        ROOT / "formal", root / "formal", ignore=shutil.ignore_patterns("out", "states", "*.cfg")
+    )
+    shutil.copy(ROOT / "formal/TokenExport.cfg", root / "formal")
+    (root / "scripts/checks").mkdir(parents=True)
+    for name in ("config_gen_gate.py", "tlc_inputs.py"):
+        shutil.copy(ROOT / "scripts/checks" / name, root / "scripts/checks")
+    (root / "scripts/formal").symlink_to(ROOT / "scripts/formal", target_is_directory=True)
+    return root
+
+
+def generated_row(root, tmp_path):
+    runner = (ROOT / "scripts/check-assurance.sh").read_text()
+    [row] = [line for line in runner.splitlines() if line.startswith('run "generated TLC configs"')]
+    output = tmp_path / "private matrix"
+    tmp_path.mkdir()
+    return subprocess.run(
+        ["bash", "-ec", 'run() { shift; "$@"; }; matrix=$1\n' + row, "check", str(output)],
+        cwd=root, capture_output=True, text=True,
+    )
+
+
+@pytest.mark.parametrize(("damage", "reason"), [
+    ("family", "BootCarryMut_BugMarkerBeforeScrub.cfg: missing from the generated matrix"),
+    ("empty", "generated no configurations"),
+    ("duplicate", "is the same configuration as"),
+    ("reserved", "overwrote the hand-written TokenExport.cfg"),
+])
+def test_the_runner_rejects_bad_generation_without_tracked_copies(checkout, tmp_path, damage, reason):
+    script = checkout / "formal/gen-configs.sh"
+    before = script.read_bytes()
+    if damage == "family":
+        edit(script, 'do emit_boot "BootCarryMut_$b.cfg" "$b" 1 FALSE;', "do :;")
+    elif damage == "empty":
+        edit(script, 'cd "$out_dir"', 'cd "$out_dir"\nexit 0')
+    elif damage == "duplicate":
+        edit(script, "emit Historical_E76.cfg BugSeedDoesNotLead TRUE TRUE",
+             "emit Historical_E76.cfg BugSeedDoesNotLead FALSE TRUE")
+    else:
+        script.write_text(script.read_text() + "echo test > TokenExport.cfg\n")
+    bad = generated_row(checkout, tmp_path / "bad")
+    assert bad.returncode == 1 and reason in bad.stderr, bad.stderr
+    script.write_bytes(before)
+    good = generated_row(checkout, tmp_path / "good")
+    assert good.returncode == 0, good.stderr
+    assert (tmp_path / "good/private matrix" / VICTIM).is_file()
+    assert [p.name for p in (checkout / "formal").glob("*.cfg")] == ["TokenExport.cfg"]
+
+
 def test_a_clean_copy_is_green(tree):
     assert problems(tree) == []
 
@@ -87,11 +142,14 @@ def test_duplicate_pair_uses_byte_order_before_glob_expansion(tree, monkeypatch)
     assert problems(tree) == []
 
 
-def test_this_checkout_is_green():
-    """The row as `check.sh` runs it. A guard nobody can get green gets deleted."""
-    found, summary = config_gen_gate.audit(ROOT)
+def test_the_report_counts_the_generated_files(tmp_path):
+    found, summary = config_gen_gate.audit(ROOT, output=tmp_path)
     assert found == [], found
-    assert "reproduce byte-for-byte" in summary
+    files = {path.name for path in tmp_path.glob("*.cfg")}
+    generated = files - config_gen_gate.HAND_WRITTEN.keys()
+    assert generated == config_gen_gate.expected_configs(ROOT)
+    assert f"ok — {len(generated)} generated configuration(s)" in summary
+    assert summary.endswith(f"{len(files - generated)} hand-written")
 
 
 def test_an_unrelated_edit_in_formal_does_not_fire(tree):
@@ -194,7 +252,7 @@ def test_a_hand_written_config_may_not_claim_it_was_generated(tree):
     path.write_text(f"\\* {config_gen_gate.HEADER} -- do not edit by hand.\n" + path.read_text())
     found = problems(tree)
     assert len(found) == 1, found
-    assert "tells its next reader not to edit" in found[0]
+    assert "registered hand-written but carries" in found[0]
 
 
 # --- M7/M8: the generator itself failing, and failing quietly ----------------
@@ -246,27 +304,23 @@ def test_check_assurance_sh_runs_the_row():
     assert gate_lines.runs(check, "scripts/checks/config_gen_gate.py")
 
 
-def test_the_prose_still_counts_the_tree():
-    """A count in a guard's own comment is held by NOTHING.
-
-    `docs_constants.py` reads `docs/**`, `tests/*.py` and `metadata/*.json`, and
-    `run_count_gate.py` reads the published trees; neither reads `scripts/`.
-    Measured on this pair: rotting both back to `191 of the 192` leaves every row
-    of the gate at exit 0. Asserted rather than generated because two sentences
-    do not earn a generator — but a sentence that can be wrong silently is the
-    one defect this row is named for, one directory over.
-    """
-    present = len(list((ROOT / "formal").glob("*.cfg")))
-    said = f"{present - len(config_gen_gate.HAND_WRITTEN)} of the {present} configurations"
-    for rel in ("scripts/checks/config_gen_gate.py", "scripts/check-assurance.sh"):
-        assert said in (ROOT / rel).read_text(), (rel, said)
+def test_recorded_and_manual_configs_partition_the_matrix():
+    formal = ROOT / "formal"
+    matrix = config_gen_gate.config_dir(formal)
+    runs = tomllib.loads((formal / "runs.toml").read_text())["run"]
+    recorded = [line.split()[0] for run in runs for line in run["matrix"].splitlines() if line.strip()]
+    assert len(set(recorded)) == len(recorded) > 0
+    manual = {"TokenExport.cfg", "Liveness_Full.cfg"}
+    assert manual.isdisjoint(recorded)
+    assert {path.name for path in matrix.glob("*.cfg")} == set(recorded) | manual
+    assert (matrix / "TokenExport.cfg").read_bytes() == (formal / "TokenExport.cfg").read_bytes()
 
 
 def test_the_generator_still_takes_an_output_directory():
     """The whole row rests on it. Hardcode the destination again and every case
     above would compare `formal/` with itself and pass."""
     text = (ROOT / "formal/gen-configs.sh").read_text()
-    assert 'out_dir=${1:-' in text and 'cd "$out_dir"' in text
+    assert 'out_dir=${1:?' in text and 'cd "$out_dir"' in text
 
 
 # --- what the first review found: the rules the table did not have -----------
@@ -337,20 +391,6 @@ def test_a_cfg_that_is_not_a_regular_file_is_a_finding_not_a_traceback(tree):
     assert any("not a regular file" in problem for problem in found), found
 
 
-def test_the_baseline_row_quotes_this_gate_live_summary():
-    """`formal/README.md`'s mutation table opens with a `the tree as it stands`
-    row quoting this row's own summary line, and nothing compared the two.
-
-    It has rotted twice — `eaf29a5` and `8cb0a74`, the second retyping fifteen
-    lines at once and naming the staleness in its own subject. The number is
-    live, so it can be held exactly rather than scoped: the run-count scan
-    cannot see it (a markdown table row names no runner, and 200 is far under
-    the value rule's floor), and the string is the whole claim.
-    """
-    body = config_gen_gate.audit(ROOT)[1].split("ok — ", 1)[1]
-    assert body in (ROOT / "formal/README.md").read_text(), body
-
-
 # --- the second finding: two names, one configuration ------------------------
 #
 # `Historical_E76.cfg` and `Mut_BugSeedDoesNotLead.cfg` were byte-identical from
@@ -370,7 +410,7 @@ def test_the_twins_are_distinct_in_this_checkout():
     """The premise of the two cases below. Without it, a tree that regressed to
     the duplicate would make `test_a_clean_copy_is_green` the failing case and
     these two the passing ones, which is the report backwards."""
-    first, second = (ROOT / "formal" / name for name in TWINS)
+    first, second = (config_gen_gate.config_dir(ROOT / "formal") / name for name in TWINS)
     assert first.read_bytes() != second.read_bytes(), TWINS
 
 

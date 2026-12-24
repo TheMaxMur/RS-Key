@@ -44,8 +44,8 @@ subjects_absent = ["requirement", "FFI", "binary", "hardware", "integration"]
 requirement = [
   "docs/threat-model.md:27-29 `TM-HOST-GATES` — the registered root, and it is three lines naming WHICH gates exist: PINs/UV with retry counters and lockout, touch on FIDO operations and OpenPGP UIF, OATH access codes, PIV management-key auth",
   "docs/threat-model.md:40-47 `TM-HOST-POWER-CUT` — the clause that actually states this property's rule: `no gate comes up softer on the next boot than it went down`, with a torn authenticatorReset dropping the PIN or alwaysUv record while leaving a credential usable as its worked example. It is NOT the registered root, and it names EF_PIN, EF_ALWAYS_UV and a credential — never the persistent grant",
-  "CTAP 2.2 §6.5.5.7.2 step 12 / .3 step 11 — the producer's requirement, cited by the tree at crates/rsk-fido/src/clientpin.rs:457-460 and crates/rsk-fido/src/seed.rs:329-330 and by the model at formal/RSKeySecurityState.tla:723-725, and named in the property registry by nothing",
-  "CTAP 2.2 §6.8.2 step 4 — the consumer's, cited at crates/rsk-fido/src/credmgmt.rs:271 and formal/RSKeySecurityState.tla:1166",
+  "CTAP 2.2 §6.5.5.7.2 step 12 / .3 step 11 — the producer's requirement, cited by the tree at crates/rsk-fido/src/clientpin.rs::issue_token[// request is answered…// ensure_ppuat] and crates/rsk-fido/src/seed.rs::ensure_ppuat[// load_ppuat…// session token] and by the model at formal/RSKeySecurityState.tla:723-725, and named in the property registry by nothing",
+  "CTAP 2.2 §6.8.2 step 4 — the consumer's, cited at crates/rsk-fido/src/credmgmt.rs::authorized_by_ppuat[// Whether the MAC] and formal/RSKeySecurityState.tla:1166",
 ]
 threat_clause = "docs/threat-model.md#TM-HOST-GATES"
 # IT LINKS, IT DOES NOT COVER, and the direction of the gap is measurable.
@@ -58,7 +58,7 @@ threat_clause = "docs/threat-model.md#TM-HOST-GATES"
 # credential, which is clause 2. The clause every one of this property's five
 # recorded failures falls on is about EF_PAUTHTOKEN, which no clause of the
 # threat model mentions at all.
-threat_clause_reading = "the anchor is topical and one layer too general: TM-HOST-GATES says gates exist, this property says a secret may not outlive one. What would fix it is either a re-source onto TM-HOST-POWER-CUT — whose `no gate comes up softer` sentence IS clause 2 — or a threat-model sentence naming the persistent pcmr grant and the rule crates/rsk-fido/src/reset.rs:228-233 already states in prose: the grant's ABSENCE is the restrictive state, so it goes with the secrets and a torn prefix can only ever revoke it early. The registry names one clause and no specification section (assurance/properties.toml:116), which is what SEC-FIDO-006 does not do for the same reset — it names CTAP 2.3 §6.6 beside the clause"
+threat_clause_reading = "the anchor is topical and one layer too general: TM-HOST-GATES says gates exist, this property says a secret may not outlive one. What would fix it is either a re-source onto TM-HOST-POWER-CUT — whose `no gate comes up softer` sentence IS clause 2 — or a threat-model sentence naming the persistent pcmr grant and the rule crates/rsk-fido/src/reset.rs::is_fido_gate_fid[// EF_PAUTHTOKEN…// secrets, where] already states in prose: the grant's ABSENCE is the restrictive state, so it goes with the secrets and a torn prefix can only ever revoke it early. The registry names one clause and no specification section (assurance/properties.toml:116), which is what SEC-FIDO-006 does not do for the same reset — it names CTAP 2.3 §6.6 beside the clause"
 # THE INVARIANT IS THREE CLAUSES, and naming them apart is what the rest of this
 # bundle is about. formal/RSKeySecurityState.tla:1777-1788.
 clause_ghost = "RSKeySecurityState.tla:1778 — `\"NoAccessibleSecretWithoutGate\" \\notin viol`. One writer: CmBeginViaPpuat at :1195"
@@ -67,12 +67,12 @@ clause_structural = "RSKeySecurityState.tla:1788 — `Idle => (gate.ppuat => pin
 # The files carrying the `Refines … — SEC-FIDO-004` tag the registry greps for.
 # Both landed in one commit, 324636e0, on 2026-08-15.
 owners_tagged = [
-  "crates/rsk-fido/src/credmgmt.rs:275 authorized_by_ppuat",
-  "crates/rsk-fido/src/reset.rs:234 is_fido_gate_fid",
+  "crates/rsk-fido/src/credmgmt.rs::authorized_by_ppuat[// SEC-FIDO-004] authorized_by_ppuat",
+  "crates/rsk-fido/src/reset.rs::is_fido_gate_fid[// SEC-FIDO-004] is_fido_gate_fid",
 ]
 # AND ONE OF THE TWO IS ON THE CONSEQUENT. `authorized_by_ppuat` writes nothing:
 # its whole structural act is `if !ctx.fs.has_data(EF_PIN) { return false }`
-# (credmgmt.rs:285-287), a TEST OF `pin.set` — the consequent of clause 3 — after
+# (credmgmt.rs::authorized_by_ppuat[if !ctx.fs.exists(EF_PIN)…}]), a TEST OF `pin.set` — the consequent of clause 3 — after
 # which it refuses. It can make neither side of `gate.ppuat => pin.set` true or
 # false. In the model it is `FixPpuatRequiresPin`, and RSKeySecurityState.tla
 # :1780-1787 says in as many words that the structural clause is `a strictly
@@ -80,13 +80,13 @@ owners_tagged = [
 # and leaves it stranded`. The tag names the clause the function is explicitly
 # NOT the owner of. What it does own is clause 1, the ghost, whose only writer
 # CmBeginViaPpuat is guarded by exactly this function's model twin.
-owners_tag_reading = "the second tag survives the same reading and the first does not. reset.rs:234 `is_fido_gate_fid` owns the DESTRUCTION order — EF_PAUTHTOKEN's absence from the phase-2 set is what stops the grant outliving EF_PIN across a cut — and both of this property's co-refutation patches are against that file, so it is a real owner of clause 3's second falsification route. credmgmt.rs:275 is a consequent test tagged onto a clause the module says it cannot carry, and it is the legitimate owner of a DIFFERENT clause of the same invariant. Neither is the producer"
+owners_tag_reading = "the second tag survives the same reading and the first does not. reset.rs::is_fido_gate_fid[// SEC-FIDO-004] `is_fido_gate_fid` owns the DESTRUCTION order — EF_PAUTHTOKEN's absence from the phase-2 set is what stops the grant outliving EF_PIN across a cut — and both of this property's co-refutation patches are against that file, so it is a real owner of clause 3's second falsification route. credmgmt.rs::authorized_by_ppuat[// SEC-FIDO-004] is a consequent test tagged onto a clause the module says it cannot carry, and it is the legitimate owner of a DIFFERENT clause of the same invariant. Neither is the producer"
 # THE PRODUCER IS UNTAGGED, and it is the sole way to make the antecedent true.
-owners_untagged_producer = "crates/rsk-fido/src/seed.rs:342 — `put_sealed32(dev, fs, EF_PAUTHTOKEN, tok.expose())` inside `ensure_ppuat` (seed.rs:332-347). `git grep -n EF_PAUTHTOKEN` over crates/ firmware/ tools/ returns one put_sealed32 and it is this one; the only other writer-shaped site is `clear_ppuat`'s force_delete at seed.rs:361, which removes the record. 0x09D9 adds a third: `crates/rsk-fido/src/seed.rs:528` hands EF_PAUTHTOKEN to `migrate_slot`, which re-seals the record under the current kbase arm without minting one"
-owners_producer_reading = "the model names it and the code does not. MintPpuat (RSKeySecurityState.tla:726-731) is the ONLY action assigning `gate.ppuat = TRUE`, and its own comment cites `clientpin.rs:458-463, seed.rs:325-336` — so the module points at the two Rust sites, and neither carries a Refines tag of any kind. The sharpest form of it is six lines long: `clear_ppuat`, the function immediately below `ensure_ppuat` in the same file, DOES carry a tag (seed.rs:359, `Refines RSKeySecurityState!NoTokenAfterInvalidation — SEC-FIDO-003`). The producer is untagged next to a tagged destroyer. `git log -S` over seed.rs shows this property's tag was never there"
+owners_untagged_producer = "crates/rsk-fido/src/seed.rs::ensure_ppuat[tok.expose()] — `put_sealed32(dev, fs, EF_PAUTHTOKEN, tok.expose())` inside `ensure_ppuat` (seed.rs[fn ensure_ppuat…}]). `git grep -n EF_PAUTHTOKEN` over crates/ firmware/ tools/ returns one put_sealed32 and it is this one; the only other writer-shaped site is `clear_ppuat`'s force_delete at seed.rs::clear_ppuat[force_delete], which removes the record. 0x09D9 adds a third: `crates/rsk-fido/src/seed.rs::migrate_keydev_boot[let grant]` hands EF_PAUTHTOKEN to `migrate_slot`, which re-seals the record under the current kbase arm without minting one"
+owners_producer_reading = "the model names it and the code does not. MintPpuat (RSKeySecurityState.tla:726-731) is the ONLY action assigning `gate.ppuat = TRUE`, and its own comment cites `clientpin.rs::issue_token[// persistent token…} else {], seed.rs[fn load_ppuat…) -> Result<Secret<]` — so the module points at the two Rust sites, and neither carries a Refines tag of any kind. The sharpest form of it is six lines long: `clear_ppuat`, the function immediately below `ensure_ppuat` in the same file, DOES carry a tag (seed.rs::clear_ppuat[// SEC-FIDO-003], `Refines RSKeySecurityState!NoTokenAfterInvalidation — SEC-FIDO-003`). The producer is untagged next to a tagged destroyer. `git log -S` over seed.rs shows this property's tag was never there"
 # What the `rust` column measures, MEASURED rather than argued — see the two
 # mutation rows that drove it.
-rust_column_reading = "`assurance_gate.grep_word` matches the bare invariant name anywhere in a production file and returns FILE NAMES (scripts/checks/assurance_gate.py:220-222), so `rust = 2` counts files that MENTION the invariant. Driven both ways: a SECOND tag inserted into reset.rs leaves the column at 2, and the tag added to seed.rs takes it to 3. So the missing producer tag costs the column exactly one, and the column is the only derivation in the tree where its absence could ever have shown — and it shows as a number one lower, never as a finding"
+rust_column_reading = "`assurance_gate.grep_word` matches the bare invariant name anywhere in a production file and returns FILE NAMES (scripts/checks/assurance_gate.py[def grep_word…pat.search]), so `rust = 2` counts files that MENTION the invariant. Driven both ways: a SECOND tag inserted into reset.rs leaves the column at 2, and the tag added to seed.rs takes it to 3. So the missing producer tag costs the column exactly one, and the column is the only derivation in the tree where its absence could ever have shown — and it shows as a number one lower, never as a finding"
 # The files the co-refutation patches touch, which the derived column cannot see.
 owners_co_refuted = ["crates/rsk-fido/src/reset.rs"]
 # The tests that kill the code twin, recorded here because they count in NO
@@ -96,7 +96,7 @@ owners_co_refuted = ["crates/rsk-fido/src/reset.rs"]
 # restores both behavioral kills by minting the issued grant after the PIN.
 # Its ordering finding supersedes the reminting explanation below.
 owner_of_the_kill = [
-  "crates/rsk-fido/src/reset_tests.rs:630 the_gate_set_defers_every_record_whose_absence_is_permissive",
+  "crates/rsk-fido/src/reset_tests.rs[fn the_gate_set_defers_every_record_whose_absence_is_permissive] the_gate_set_defers_every_record_whose_absence_is_permissive",
 ]
 # It used to be these three. The two torn-wipe tests stopped owning this kill when
 # provisioning began minting the grant (bcdDevice 0x09CB): `ensure_seed` runs at the
@@ -107,8 +107,8 @@ owner_of_the_kill = [
 # from three tests to one. The survivor is the structural test that reads the gate
 # set itself, which is what the patch actually changes.
 retired_owners_of_the_kill = [
-  "crates/rsk-fido/src/reset_tests.rs:1171 a_torn_reset_never_leaves_a_grant_without_its_pin",
-  "crates/rsk-fido/src/reset_tests.rs:1192 a_torn_device_wide_wipe_never_leaves_a_grant_without_its_pin",
+  "crates/rsk-fido/src/reset_tests.rs[fn a_torn_reset_never_leaves_a_grant_without_its_pin] a_torn_reset_never_leaves_a_grant_without_its_pin",
+  "crates/rsk-fido/src/reset_tests.rs[fn a_torn_device_wide_wipe_never_leaves_a_grant_without_its_pin] a_torn_device_wide_wipe_never_leaves_a_grant_without_its_pin",
 ]
 # AND THE SECOND FINDING. Five configurations report this invariant RED. Every
 # one of them falls on clause 3.
@@ -118,7 +118,7 @@ clause_attribution = "read out of the five recorded counterexamples, not inferre
 
 [build]
 commit = "31c21a771734c1fc87f093c38125bffbee47c558"
-tree_state = "the recorded TLC rows were taken at b819ee5 and `git diff b819ee5..31c21a7 -- formal/*.tla formal/*.cfg formal/*.sh` is EMPTY, so they describe the model at this commit. The working tree was NOT clean while this was written: sibling bundle work was landing uncommitted edits across CHANGELOG.md, assurance/, docs/, scripts/ and formal/ throughout, and the untracked FORMAL_VERIFICATION_ROADMAP.md was present. Two of those touch this bundle's inputs and both were checked rather than assumed. `formal/RSKeySecurityState.tla`'s uncommitted diff is COMMENT-ONLY — two hunks at :45 and :169-170, one and two lines each side, both net-zero and both above line 200 — so nothing in that file shifted, every line number cited here was re-verified against the working tree, and the invariant still begins at :1777. New `PermWideMut_*` configurations arrived in formal/ mid-session and moved the assumption gate's arm counts; none of them names this invariant, so `cfgs` did not move. `formal/gen-configs.sh` gained 69 lines in the same window, and EVERY `gen-configs.sh:<line>` in this file is the WORKING-TREE number — the tree this bundle is committed in — rather than 31c21a7's: `formal/gen-configs.sh:75` and `:106` sit above the first insertion and did not move, while the four past line 200 — `:296-300`, `:305-307`, `:305-306` and `:305` — stood at lines 227-231, 236-238, 236-237 and 236 at that commit, 69 lines earlier in the file, and were re-taken by content. `build.commit` above stays at 31c21a7 all the same, and has to: `scripts/checks/evidence_gate.py:515-546` dates a bundle by a commit git can resolve, and the commit that will carry this file does not exist while it is being written — so the field names the commit the TLC rows and the code twin were taken at, and the citations name the file a reader will open. The visible consequence is intended: once these formal/ inputs land in a commit that is not an ancestor of 31c21a7, the freshness axis reports this bundle behind them, which is that axis working and not a citation rotting. The code twin was driven in a worktree checked out at 31c21a7, not against the working tree. Every line number here was verified by CONTENT first; `scripts/checks/citation_gate.py:368-374` now derives the evidence bundles into its corpus off the directory, so the ones it can resolve — `.rs`, `.sh` and `.txt` — are held by a gate as well"
+tree_state = "the recorded TLC rows were taken at b819ee5 and `git diff b819ee5..31c21a7 -- formal/*.tla formal/*.cfg formal/*.sh` is EMPTY, so they describe the model at this commit. The working tree was NOT clean while this was written: sibling bundle work was landing uncommitted edits across CHANGELOG.md, assurance/, docs/, scripts/ and formal/ throughout, and the untracked FORMAL_VERIFICATION_ROADMAP.md was present. Two of those touch this bundle's inputs and both were checked rather than assumed. `formal/RSKeySecurityState.tla`'s uncommitted diff is COMMENT-ONLY — two hunks at :45 and :169-170, one and two lines each side, both net-zero and both above line 200 — so nothing in that file shifted, every line number cited here was re-verified against the working tree, and the invariant still begins at :1777. New `PermWideMut_*` configurations arrived in formal/ mid-session and moved the assumption gate's arm counts; none of them names this invariant, so `cfgs` did not move. `formal/gen-configs.sh` gained 69 lines in the same window, and the original review used the working-tree locations: `formal/gen-configs.sh[BugPpuatIsAGate) echo]` and `formal/gen-configs.sh[NoTokenAfterInvalidation NoAccessibleSecretWithoutGate]` sit above the first insertion and did not move, while the four past line 200 — `formal/gen-configs.sh[# E77 is closed…emit Historical_E77.cfg]`, `formal/gen-configs.sh[# NoAccessibleSecretWithoutGate is the one invariant…# solo -- previously]`, `formal/gen-configs.sh[# NoAccessibleSecretWithoutGate is the one invariant…# target. BugResetGatesFirst]` and `formal/gen-configs.sh[# NoAccessibleSecretWithoutGate is the one invariant]` — stood at lines 227-231, 236-238, 236-237 and 236 at that commit, 69 lines earlier in the file, and were re-taken by content. `build.commit` above stays at 31c21a7 all the same, and has to: `scripts/checks/evidence_gate.py[def freshness…not behind]` dates a bundle by a commit git can resolve, and the commit that will carry this file does not exist while it is being written — so the field names the commit the TLC rows and the code twin were taken at, and the citations name the file a reader will open. The visible consequence is intended: once these formal/ inputs land in a commit that is not an ancestor of 31c21a7, the freshness axis reports this bundle behind them, which is that axis working and not a citation rotting. The code twin was driven in a worktree checked out at 31c21a7, not against the working tree. The original review checked the source by content. `scripts/checks/citation_gate.py[def bundle_pages]` now derives the evidence bundles into its corpus off the directory, so it checks that each named source clause resolves"
 matrix_column = "firmware"
 cargo_features = "the default workspace feature set, with no feature flag added or removed — the code twin's slice is `cargo test -p rsk-fido` on that default, and no configuration here selects a build"
 board_knobs = "BOARD unset, LED_KIND unset, the default 4 MB layout — and nothing here reads any of the three, which is why the equivalence below is over the whole column set"
@@ -154,7 +154,7 @@ bound_max_clock = 1
 stops_max_clock = "any falsifying state that needs a second unit of elapsed time. One Tick is the whole clock here"
 bound_reset_window = 0
 stops_reset_window = "the in-window arm. At zero a reset may start only at clock 0, so a gate record dropped during a legitimate power-up-window reset is a prefix no run on this row produces"
-shipped_relation = "MaxRetries and MismatchLimit ARE the shipped MAX_PIN_RETRIES (8) and PIN_MISMATCH_LIMIT (3) at crates/rsk-fido/src/consts.rs:391,395; RPs and Channels are 2 against an unbounded device; MaxClock 1 is the smallest value at which Tick is not dead; ResetWindow 0 runs the window closed only. THE RETRY LADDER IS NOT ON THIS PROPERTY'S PATH — `gate.ppuat => pin.set` names two booleans and no constant — but the ladder is what makes the PIN doors reachable, so what the six buy is the state set a falsifying state would have to appear in. And this is the ONE row of the four GREEN configurations that runs the shipped ladder at all: the other three set MaxRetries 2 and MismatchLimit 1, and two of those run one RP"
+shipped_relation = "MaxRetries and MismatchLimit ARE the shipped MAX_PIN_RETRIES (8) and PIN_MISMATCH_LIMIT (3) at crates/rsk-fido/src/consts.rs[const MAX_PIN_RETRIES], crates/rsk-fido/src/consts.rs[const PIN_MISMATCH_LIMIT]; RPs and Channels are 2 against an unbounded device; MaxClock 1 is the smallest value at which Tick is not dead; ResetWindow 0 runs the window closed only. THE RETRY LADDER IS NOT ON THIS PROPERTY'S PATH — `gate.ppuat => pin.set` names two booleans and no constant — but the ladder is what makes the PIN doors reachable, so what the six buy is the state set a falsifying state would have to appear in. And this is the ONE row of the four GREEN configurations that runs the shipped ladder at all: the other three set MaxRetries 2 and MismatchLimit 1, and two of those run one RP"
 cfg = "none"
 features = "none"
 
@@ -188,7 +188,7 @@ bound_counterexample_states = 11
 stops_counterexample_states = "nothing — eleven is a MEASURED trace length and not a bound the configuration imposes. It is the shorter of the two rows; the same clause needs thirteen on the other"
 bound_depth = 11
 stops_depth = "nothing, for the same reason: the depth is what the search found and not a cap it was given, so it cannot say that a longer trace would find nothing else"
-shipped_relation = "the two bounds above are Solo_NoAccessibleSecretWithoutGate.cfg's, the SHORTER of the two rows; Solo_BugPpuatIsAGate.cfg needs 13 states and depth 13 for the same clause. Each configuration checks TypeOK and this invariant and NOTHING ELSE — formal/Solo_NoAccessibleSecretWithoutGate.cfg:50-52 and formal/Solo_BugPpuatIsAGate.cfg:50-52 — and arms exactly one Bug* switch with every other FALSE, which is what tells this kill from a neighbouring invariant's. It is needed in a way it is not on Shipped.cfg: formal/gen-configs.sh:106 puts this invariant in ALL_INV, so on a multi-invariant configuration TLC reports the first violated name and it need not be this one — measured, Solo_BugSetPinKeepsPpuat.cfg reports NoTokenAfterInvalidation under the same switch whose Mut_ twin reports this invariant"
+shipped_relation = "the two bounds above are Solo_NoAccessibleSecretWithoutGate.cfg's, the SHORTER of the two rows; Solo_BugPpuatIsAGate.cfg needs 13 states and depth 13 for the same clause. Each configuration checks TypeOK and this invariant and NOTHING ELSE — formal/Solo_NoAccessibleSecretWithoutGate.cfg:50-52 and formal/Solo_BugPpuatIsAGate.cfg:50-52 — and arms exactly one Bug* switch with every other FALSE, which is what tells this kill from a neighbouring invariant's. It is needed in a way it is not on Shipped.cfg: formal/gen-configs.sh[NoTokenAfterInvalidation NoAccessibleSecretWithoutGate] puts this invariant in ALL_INV, so on a multi-invariant configuration TLC reports the first violated name and it need not be this one — measured, Solo_BugSetPinKeepsPpuat.cfg reports NoTokenAfterInvalidation under the same switch whose Mut_ twin reports this invariant"
 cfg = "none"
 features = "none"
 
@@ -215,7 +215,7 @@ artifact = "crates/rsk-fido/src/seed.rs::ensure_ppuat + crates/rsk-fido/src/cred
 bound_tagged_owners = 2
 stops_tagged_owners = "any owner outside the two tagged sites. This is a count of SITES and not a shrink of a shipped constant, because a review has no other unit"
 # 0x09D9 SUPPLIED THIS ROW'S OWN FALSIFIER, which is the bound working rather than
-# rotting: the boot pass now re-seals EF_PAUTHTOKEN (seed.rs:528), a second
+# rotting: the boot pass now re-seals EF_PAUTHTOKEN (seed.rs::migrate_keydev_boot[let grant]), a second
 # writer-shaped site. It rewrites the record under the current arm and produces no
 # grant, so clause 3's argument is unchanged — but the write side this bundle read
 # is no longer the whole of it. The count is what was reviewed, and it stands.
@@ -229,7 +229,7 @@ bound_files_in_argument = 5
 stops_files_in_argument = "anything in a sixth file. Five files carry the argument, two of them only through cfg-gated projections that reach no image"
 bound_crates = 2
 stops_crates = "a site in a third crate. The argument spans two, so a consumer of this record outside them is not covered"
-shipped_relation = "one producer (seed.rs:342, the sole put_sealed32 that MINTS the record; 0x09D9's boot re-seal at seed.rs:528 writes it again and mints nothing); three consumers (seed.rs:325 load_ppuat, credmgmt.rs:288 through it, and clientpin.rs:462 which is also the producer's call site); two sweep sites (reset.rs:283 is_fido_fid, which puts the record in the SECRETS phase, and reset.rs:255 is_fido_gate_record, which keeps it out of the GATES phase). Five files — seed.rs, credmgmt.rs, clientpin.rs, reset.rs and crates/rsk-device/src/ctap.rs:242,277, the two cfg-gated projections — across rsk-fido and rsk-device. This bound is a count of sites and not a shrink of a shipped constant, because a review has no other unit; the honest reading of that is in the counterpart bundle and it applies here too"
+shipped_relation = "one producer (seed.rs::ensure_ppuat[tok.expose()], the sole put_sealed32 that MINTS the record; 0x09D9's boot re-seal at seed.rs::migrate_keydev_boot[let grant] writes it again and mints nothing); three consumers (seed.rs[fn load_ppuat] load_ppuat, credmgmt.rs::authorized_by_ppuat[load_ppuat] through it, and clientpin.rs::issue_token[ensure_ppuat(&ctx.dev] which is also the producer's call site); two sweep sites (reset.rs::is_fido_fid[EF_PAUTHTOKEN] is_fido_fid, which puts the record in the SECRETS phase, and reset.rs[fn is_fido_gate_record] is_fido_gate_record, which keeps it out of the GATES phase). Five files — seed.rs, credmgmt.rs, clientpin.rs, reset.rs and crates/rsk-device/src/ctap.rs::security_trace_snapshot[has_key], crates/rsk-device/src/ctap.rs::security_trace_abstract_token[has_key], the two cfg-gated projections — across rsk-fido and rsk-device. This bound is a count of sites and not a shrink of a shipped constant, because a review has no other unit; the honest reading of that is in the counterpart bundle and it applies here too"
 cfg = "the two projection sites at rsk-device/src/ctap.rs are cfg-gated and reach no image; every other site above is unconditional production code"
 features = "none"
 
@@ -259,7 +259,7 @@ bound_tags = 2
 stops_tags = "which side of the implication a tag is on. The rule counts to one and the sweep measures that either tag alone clears it, so a tree whose only tag sits on a half that cannot falsify the invariant is still green"
 bound_owner_configurations = 9
 stops_owner_configurations = "any configuration outside the nine the rule reads. A tag is owed only for the invariants those nine check, so an invariant checked nowhere among them owes none"
-shipped_relation = "the sweep is over EVERY subset of the two tags — none, each alone, both — driven through `check_tags`, the gate's own entry point, with `production_rust` pointed at copies rather than at the tree, so nothing was edited. The rule it exercises is scripts/checks/assurance_gate.py:1068-1077: for each of the nine OWNER_CFGS, every invariant that configuration checks must carry a Refines tag SOMEWHERE in production Rust. It is a count-to-one rule and the sweep is what makes that a measurement instead of a reading: either tag alone clears it, and the rule knows nothing about which side of the implication a tag is on"
+shipped_relation = "the sweep is over EVERY subset of the two tags — none, each alone, both — driven through `check_tags`, the gate's own entry point, with `production_rust` pointed at copies rather than at the tree, so nothing was edited. The rule it exercises is scripts/checks/assurance_gate.py[for cfg_name in OWNER_CFGS:…has no Refines tag]: for each of the nine OWNER_CFGS, every invariant that configuration checks must carry a Refines tag SOMEWHERE in production Rust. It is a count-to-one rule and the sweep is what makes that a measurement instead of a reading: either tag alone clears it, and the rule knows nothing about which side of the implication a tag is on"
 cfg = "none"
 features = "none"
 
@@ -272,8 +272,8 @@ features = "none"
 [[tool]]
 name = "tlaplus"
 version = "1.7.4"
-provenance = "flake.lock; the jar this shell resolves is /nix/store/9kbz995wqfncy2vnqypdj23ihl6d0agb-tlaplus-1.7.4/share/java/tla2tools.jar, and formal/run-tlc.sh:16 records the sha256 prefix 936a2620 that floors.txt was measured against"
-invocation = "java -XX:+UseParallelGC -Xmx4g -cp $TLA2TOOLS_JAR tlc2.TLC -nowarning -workers 2 -config <cfg> RSKeySecurityState (formal/run-tlc.sh:248-250, less the later `-metadir` and `-Djava.io.tmpdir`, which only move TLC's scratch)"
+provenance = "flake.lock; the jar this shell resolves is /nix/store/9kbz995wqfncy2vnqypdj23ihl6d0agb-tlaplus-1.7.4/share/java/tla2tools.jar, and formal/run-tlc.sh[# sha256 936a2620] records the sha256 prefix 936a2620 that floors.txt was measured against"
+invocation = "java -XX:+UseParallelGC -Xmx4g -cp $TLA2TOOLS_JAR tlc2.TLC -nowarning -workers 2 -config <cfg> RSKeySecurityState (formal/run-tlc.sh[-config \"$cfg\" \"$SPEC\"], less the later `-metadir` and `-Djava.io.tmpdir`, which only move TLC's scratch)"
 environment = "nix develop; WORKERS=2, HEAP=4g — the safety tier's settings, not the liveness tier's 12g, because no configuration here declares a temporal property"
 
 [[tool]]
@@ -288,7 +288,7 @@ name = "rustc"
 version = "1.96.0 (ac68faa20 2026-05-25)"
 provenance = "flake.lock"
 invocation = "cargo test -p rsk-fido --target aarch64-apple-darwin, over a worktree carrying the BugPpuatIsAGate patch"
-environment = "nix develop; CARGO_TARGET_DIR pointed at the main build cache and RUSTFLAGS carrying the three soft-backend cfgs scripts/checks/comutate.py:911-915 sets"
+environment = "nix develop; CARGO_TARGET_DIR pointed at the main build cache and RUSTFLAGS carrying the three soft-backend cfgs scripts/checks/comutate.py[\"RUSTFLAGS\": (…strip(),] sets"
 
 [[tool]]
 name = "cargo"
@@ -319,14 +319,14 @@ b_arms_reading = "four GREEN rows and one of them at the shipped constants. Thre
 # NON-DEGENERACY, and the only two places in the tree where this property is
 # named by a RED whose configuration isolates it.
 b_solo_invariant_named = "Solo_NoAccessibleSecretWithoutGate.cfg RED: NoAccessibleSecretWithoutGate — 425 619 states, 58 661 distinct, depth 11, 2 s; TypeOK and this invariant are the whole INVARIANTS block and BugResetGatesFirst is the only switch armed"
-b_solo_bug_named = "Solo_BugPpuatIsAGate.cfg RED: NoAccessibleSecretWithoutGate — 1 649 404 states, 194 256 distinct, depth 13, 4 s; the one switch formal/gen-configs.sh:75 names this invariant as the target of"
+b_solo_bug_named = "Solo_BugPpuatIsAGate.cfg RED: NoAccessibleSecretWithoutGate — 1 649 404 states, 194 256 distinct, depth 13, 4 s; the one switch formal/gen-configs.sh[BugPpuatIsAGate) echo] names this invariant as the target of"
 b_mut_whole_set = "Mut_BugPpuatIsAGate.cfg RED: NoAccessibleSecretWithoutGate — 1 789 255 states, 208 160 distinct, depth 13, 5 s, and Mut_BugSetPinKeepsPpuat.cfg RED on the same name — 1 700 134 states, 203 559 distinct, depth 13, 4 s. Both check the whole invariant set and both report this one first"
 # THE CLAUSE CENSUS, read out of the five raw logs rather than out of the verdict
 # column. This is the finding the verdict column cannot carry.
 b_clause_census = "five RED rows, three clauses, ONE clause observed. Every one of the five counterexamples ends at ResetAborts in a state with gate.ppuat TRUE and pin.set FALSE, which falsifies clause 3 at RSKeySecurityState.tla:1788 and leaves clause 2's antecedent false (store.cred is empty in all five) and clause 1's ghost unwritten (viol is empty in all five)"
 b_three_identical = "Historical_E77, Mut_BugPpuatIsAGate and Solo_BugPpuatIsAGate produce the SAME counterexample: 404 lines of trace body, one md5, 13 states through PressDown / SetPinStart / SetPinClearPpuat / SetPinWrite / MintPpuat / ResetStart / TouchConfirm / ResetConfirmed / two ResetSweepSecrets / ResetSweepGates / ResetAborts. Mut_BugSetPinKeepsPpuat differs from them in exactly two lines, gate.ppuatStale at states 4 and 5. Four rows, one behaviour"
 b_ghost_dead = "clause 1 cannot fire in any configuration but one, by construction and not by measurement: PpuatGuard is `gate.ppuat /\\ pin.set` whenever FixPpuatRequiresPin is TRUE (RSKeySecurityState.tla:1170), CmBeginViaPpuat is the ghost's only writer, and its write is `IF pin.set THEN {} ELSE {...}` at :1195. `grep -l 'FixPpuatRequiresPin = FALSE' formal/*.cfg` is Historical_E77.cfg and nothing else"
-b_historical_e77 = "and in that one it still does not fire. Historical_E77.cfg exists to reproduce E77's counterexample with BOTH ends of the fix taken out (formal/gen-configs.sh:296-300), and its RED is the producer's: the diff against Mut_BugPpuatIsAGate.log — same switch, consumer fix ON — is the fingerprint line, two timestamps and the state totals. The trace bodies are byte-identical. The consumer arm changes the reachable set and no verdict"
+b_historical_e77 = "and in that one it still does not fire. Historical_E77.cfg exists to reproduce E77's counterexample with BOTH ends of the fix taken out (formal/gen-configs.sh[# E77 is closed…emit Historical_E77.cfg]), and its RED is the producer's: the diff against Mut_BugPpuatIsAGate.log — same switch, consumer fix ON — is the fingerprint line, two timestamps and the state totals. The trace bodies are byte-identical. The consumer arm changes the reachable set and no verdict"
 b_setpin_pair = "Solo_BugSetPinKeepsPpuat.cfg RED: NoTokenAfterInvalidation — 5 521 139 states, 599 634 distinct, depth 15, 12 s. A SIBLING's name, from the switch's own solo configuration, while the Mut_ twin of the same switch reports THIS invariant. It is the inverse of the attribution shape SEC-FIDO-007 records, and it is why `mut = 2` counts Solo_BugPpuatIsAGate.cfg and Solo_NoAccessibleSecretWithoutGate.cfg and not this one"
 # THE CODE TWIN, driven for this bundle rather than transcribed.
 c_twin = "the BugPpuatIsAGate patch over crates/rsk-fido/src/reset.rs, applied in a worktree at 31c21a7 and run as `cargo test -p rsk-fido --target aarch64-apple-darwin`: killed in 10.52 s — 666 passed; 3 failed; 1 ignored"
@@ -338,9 +338,9 @@ r_producer = "0 tags on the producer. The sole put_sealed32 of EF_PAUTHTOKEN car
 r_tag_gate = "the tag rule is count-to-one, driven four ways through check_tags: baseline green, credmgmt.rs stripped green, reset.rs stripped green, BOTH stripped RED with `NoAccessibleSecretWithoutGate: checked by Shipped.cfg but has no Refines tag in production Rust`. Narrow OWNER_CFGS by that one name and even the both-stripped arm goes green"
 r_rust_column = "the `rust` column is a file count: a second tag inside reset.rs leaves it at 2, the tag added to seed.rs takes it to 3"
 # THE GHOST LEDGER does not reach this property, and that is a result.
-g_ghost_ledger = "assurance/ghost_actions.toml lists CmBeginViaPpuat — with the why `a persistent grant record whose PIN is gone still opening the management surface -- E77` — but under NoAuthorizationBypass's ghost, because scripts/checks/ghost_gate.py:64 holds one invariant name and says so. The route that writes THIS property's ghost, RSKeySecurityState.tla:1195, is owned by no ledger and held by no gate"
+g_ghost_ledger = "assurance/ghost_actions.toml lists CmBeginViaPpuat — with the why `a persistent grant record whose PIN is gone still opening the management surface -- E77` — but under NoAuthorizationBypass's ghost, because scripts/checks/ghost_gate.py[INVARIANT =] holds one invariant name and says so. The route that writes THIS property's ghost, RSKeySecurityState.tla:1195, is owned by no ledger and held by no gate"
 # WHAT HAS NO MACHINE-CHECKED SOURCE EVIDENCE AT ALL, said plainly.
-k_absent = "no bounded proof, no fuzz target and no tests/*.py exercises this invariant, and the obligation with nothing behind it is clause 3's PRODUCER half: that EF_PAUTHTOKEN cannot reach flash without EF_PIN already there. The tree states the reason itself — crates/rsk-fido/src/state_kani.rs:117-118, `a persistent pcmr grant is out of scope entirely — it lives in flash (EF_PAUTHTOKEN), not here`. What would close it is named and small: crates/rsk-fido/src/reset_assurance.rs:11 imports six FIDs and EF_PAUTHTOKEN is not one, and the delete projection at :173-178 has no arm for it, so ResetPersistentView cannot even represent the antecedent; the typed pair already exists on the other bridge as TokenPersistentView { pin_set, persistent_grant } over TOKEN_PERSISTENT_FIDS (crates/rsk-fido/src/state_assurance.rs:12-22), and no proof asserts the implication over that either"
+k_absent = "no bounded proof, no fuzz target and no tests/*.py exercises this invariant, and the obligation with nothing behind it is clause 3's PRODUCER half: that EF_PAUTHTOKEN cannot reach flash without EF_PIN already there. The tree states the reason itself — crates/rsk-fido/src/state_kani.rs::no_token_after_invalidation[// EF_PAUTHTOKEN…// TLA+ run], `a persistent pcmr grant is out of scope entirely — it lives in flash (EF_PAUTHTOKEN), not here`. What would close it is named and small: crates/rsk-fido/src/reset_assurance.rs[use crate::consts] imports six FIDs and EF_PAUTHTOKEN is not one, and the delete projection at :173-178 has no arm for it, so ResetPersistentView cannot even represent the antecedent; the typed pair already exists on the other bridge as TokenPersistentView { pin_set, persistent_grant } over TOKEN_PERSISTENT_FIDS (crates/rsk-fido/src/state_assurance.rs[struct TokenPersistentView…EF_PIN]), and no proof asserts the implication over that either"
 
 # The gates this bundle derives, each transcribed from the gate that emits it.
 gate_ghost = "ghost-gate: ok — 21 action(s) record NoAuthorizationBypass over 24 route(s), consulting 11 guard(s) — unchanged by this bundle, and transcribed because the roster rule demands every gate line whether or not this property moved it. It is also the line that does NOT cover this property, for the reason `g_ghost_ledger` gives"
@@ -424,7 +424,7 @@ sha256 = "13928ba3caee7642ada6584f3fcd795c3d23b596f97ec7edbd06c4d81dfca799"
 # slice id at all — and one needs no registry change because it reuses the id
 # SEC-FIDO-007's bundle uses for the same standing assumption. The three new
 # entries are proposed rather than written: `assurance/platform.toml` is not this
-# bundle's file, and `scripts/checks/platform_gate.py:1894-1922` will be RED against every
+# bundle's file, and `scripts/checks/platform_gate.py[def check_bundles…!= registered]` will be RED against every
 # `AS-F004-*` id below until the integrator merges them.
 
 [[assumption]]
@@ -447,7 +447,7 @@ registered = "yes — assurance/platform.toml PLAT-MODEL-006, pending; this bund
 id = "AS-F004-3"
 statement = "`EF_DEVICE_PIN` is outside `RSKeySecurityState`, so a gate record this property's sweep phases move is invisible to every configuration here."
 kind = "model abstraction"
-discharger = "modelling the vendor gate as a stage-4 action, at which point EF_DEVICE_PIN enters as one Boolean inside it. It matters HERE and not only for the reset family: crates/rsk-fido/src/reset.rs:255-259 puts EF_DEVICE_PIN in the same phase-2 set as EF_PIN, and reset.rs:242-249 says out loud that the list is five records and the clauses are three — so the phase order is bought for a record no invariant names. The reset argument covers it (phase 2 cannot begin until phase 1 has provably emptied the store, and the seed leads phase 1) and no invariant does"
+discharger = "modelling the vendor gate as a stage-4 action, at which point EF_DEVICE_PIN enters as one Boolean inside it. It matters HERE and not only for the reset family: crates/rsk-fido/src/reset.rs::is_fido_gate_record[fn is_fido_gate_record…EF_BACKUP_SEALED )] puts EF_DEVICE_PIN in the same phase-2 set as EF_PIN, and reset.rs::is_fido_gate_record[// EF_PIN…// three tags] says out loud that the list is five records and the clauses are three — so the phase order is bought for a record no invariant names. The reset argument covers it (phase 2 cannot begin until phase 1 has provably emptied the store, and the seed leads phase 1) and no invariant does"
 expressible = "no — a record outside the model's state, not a boolean inside it"
 registered = "yes — assurance/platform.toml PLAT-MODEL-011, pending, whose supports already names SEC-FIDO-004 and which carries no covers at all; this bundle proposes slice:AS-F004-3 as the first slice id to claim it"
 
@@ -463,7 +463,7 @@ registered = "yes — assurance/platform.toml PLAT-MODEL-008, accepted-risk, who
 id = "AS-F004-5"
 statement = "The existing C-tier reset bridge cannot express this property at all: `ResetPersistentView` has no field for the persistent grant, so `kani = 0` is a fact about the bridge rather than about the difficulty of the property."
 kind = "model fidelity"
-discharger = "reading the bridge, and it is shorter than the seed case SEC-FIDO-007 records. crates/rsk-fido/src/reset_assurance.rs:11 imports EF_ALWAYS_UV, EF_BACKUP_SEALED, EF_CRED, EF_KEY_DEV, EF_KEY_DEV_ENC and EF_PIN, and the delete projection at :173-178 has an arm for each; EF_PAUTHTOKEN is in neither, so the four SEC-FIDO-006 harnesses in crates/rsk-fido/src/reset_refinement_kani.rs run over a state that cannot represent the antecedent. The typed pair this clause needs already exists on the OTHER bridge — crates/rsk-fido/src/state_assurance.rs:12-22 defines TokenPersistentView { pin_set, persistent_grant } over TOKEN_PERSISTENT_FIDS = [EF_PIN, EF_PAUTHTOKEN] — and no harness asserts persistent_grant => pin_set over it. What would close the obligation is one field, one match arm and one assertion at ResetProgress::Idle"
+discharger = "reading the bridge, and it is shorter than the seed case SEC-FIDO-007 records. crates/rsk-fido/src/reset_assurance.rs[use crate::consts] imports EF_ALWAYS_UV, EF_BACKUP_SEALED, EF_CRED, EF_KEY_DEV, EF_KEY_DEV_ENC and EF_PIN, and the delete projection at :173-178 has an arm for each; EF_PAUTHTOKEN is in neither, so the four SEC-FIDO-006 harnesses in crates/rsk-fido/src/reset_refinement_kani.rs run over a state that cannot represent the antecedent. The typed pair this clause needs already exists on the OTHER bridge — crates/rsk-fido/src/state_assurance.rs[struct TokenPersistentView…EF_PIN] defines TokenPersistentView { pin_set, persistent_grant } over TOKEN_PERSISTENT_FIDS = [EF_PIN, EF_PAUTHTOKEN] — and no harness asserts persistent_grant => pin_set over it. What would close the obligation is one field, one match arm and one assertion at ResetProgress::Idle"
 expressible = "no — a scope statement about four existing proofs and a struct that has no field, not a constant"
 registered = "yes — assurance/platform.toml PLAT-GRANT-002, pending. Written BY this bundle; PLAT-MODEL-007 is the nearest shape and its statement is about the seed-ordering invariant, so it is a sibling and not a home"
 
@@ -525,11 +525,11 @@ reading = "this row is what says the solo configuration is not doing the work: w
 level = "B"
 mutant = "BugResetGatesFirst — the two sweep phases swapped, in the configuration purpose-built to isolate THIS invariant"
 invocation = "formal/run-tlc.sh Solo_NoAccessibleSecretWithoutGate.cfg"
-expected = "RED: NoAccessibleSecretWithoutGate, and formal/gen-configs.sh:305-307 says the configuration exists because this invariant is the one no switch names as its target"
+expected = "RED: NoAccessibleSecretWithoutGate, and formal/gen-configs.sh[# NoAccessibleSecretWithoutGate is the one invariant…# solo -- previously] says the configuration exists because this invariant is the one no switch names as its target"
 verdict = "RED: NoAccessibleSecretWithoutGate, 425 619 states, 58 661 distinct, depth 11, 2 s"
 fell = "clause 3 again, not the credential clause the switch was armed for: the final state has store.cred EMPTY, pin.everSet TRUE, pin.set FALSE and gate.ppuat TRUE, so clause 2's antecedent is false and the structural clause is what the search reached"
 direction = "modelled"
-reading = "the reading is a correction of the configuration's own comment. It was written on 2026-08-12 to demonstrate BugResetGatesFirst falsifying the credential clause; the structural clause was added later, and the search now reaches it at depth 11 through ResetAborts with no credential in play. The comment at formal/gen-configs.sh:305-306 is stale for a second reason as well — `no switch names this invariant as its target` stopped being true on 2026-08-13, sixteen hours after it was written, when formal/gen-configs.sh:75 gave BugPpuatIsAGate exactly that target."
+reading = "the reading is a correction of the configuration's own comment. It was written on 2026-08-12 to demonstrate BugResetGatesFirst falsifying the credential clause; the structural clause was added later, and the search now reaches it at depth 11 through ResetAborts with no credential in play. The comment at formal/gen-configs.sh[# NoAccessibleSecretWithoutGate is the one invariant…# target. BugResetGatesFirst] is stale for a second reason as well — `no switch names this invariant as its target` stopped being true on 2026-08-13, sixteen hours after it was written, when formal/gen-configs.sh[BugPpuatIsAGate) echo] gave BugPpuatIsAGate exactly that target."
 
 [[mutation]]
 level = "B"
@@ -559,7 +559,7 @@ expected = "killed by the tree's own suite, on the reset family"
 verdict = "killed, 10.52 s — `test result: FAILED. 666 passed; 3 failed; 1 ignored`"
 fell = "reset::tests::a_torn_reset_never_leaves_a_grant_without_its_pin, reset::tests::a_torn_device_wide_wipe_never_leaves_a_grant_without_its_pin and reset::tests::the_gate_set_defers_every_record_whose_absence_is_permissive, and those three alone"
 direction = "modelled"
-reading = "read the assertion text and not the colour: `tear at 10 left a credMgmt grant standing over a deleted PIN`, twice, and `0x1091 is a secret or a grant, not a gate`. Standing over a deleted PIN is the antecedent true with the consequent false, which is the modelled defect; the inverse — the grant swept too early — makes the antecedent false and could not fail any of the three. The patch site is is_fido_gate_record, which crates/rsk-fido/src/reset.rs:235 wraps as the tagged is_fido_gate_fid, so this is the one place where a tag, a model mutant and a code twin all name the same function."
+reading = "read the assertion text and not the colour: `tear at 10 left a credMgmt grant standing over a deleted PIN`, twice, and `0x1091 is a secret or a grant, not a gate`. Standing over a deleted PIN is the antecedent true with the consequent false, which is the modelled defect; the inverse — the grant swept too early — makes the antecedent false and could not fail any of the three. The patch site is is_fido_gate_record, which crates/rsk-fido/src/reset.rs[fn is_fido_gate_fid] wraps as the tagged is_fido_gate_fid, so this is the one place where a tag, a model mutant and a code twin all name the same function."
 
 [[mutation]]
 level = "gate"
@@ -567,7 +567,7 @@ mutant = "the property's Refines tags removed, one at a time and then both, with
 invocation = "scripts/checks/assurance_gate.py check_tags, driven four ways over the two tagged files"
 expected = "the rule to name the property when its owner is gone"
 verdict = "baseline green; credmgmt.rs stripped GREEN; reset.rs stripped GREEN; both stripped EXIT-worthy — `NoAccessibleSecretWithoutGate: checked by Shipped.cfg but has no Refines tag in production Rust`"
-fell = "scripts/checks/assurance_gate.py:1068-1077, the both-ways rule between OWNER_CFGS' checked invariants and the tags in production Rust"
+fell = "scripts/checks/assurance_gate.py[for cfg_name in OWNER_CFGS:…has no Refines tag], the both-ways rule between OWNER_CFGS' checked invariants and the tags in production Rust"
 direction = "modelled"
 reading = "the two green arms are the result. The rule is count-to-one: either tag alone satisfies it, so it cannot see that one of the two is a consequent test, cannot see that the producer is untagged, and would stay green if the only surviving tag were the wrong one. This is the derivation in which a missing owner was ever going to show, and what it shows is a boolean about a file set."
 
@@ -587,7 +587,7 @@ mutant = "the derived `rust` column asked what a tag is worth — a SECOND tag i
 invocation = "scripts/checks/assurance_gate.py derive, with production_rust pointed at copies carrying one extra tag line"
 expected = "the column to move when an owner is added"
 verdict = "a second tag in reset.rs leaves rust = 2; the tag added to seed.rs takes it to rust = 3"
-fell = "scripts/checks/assurance_gate.py:220-222, grep_word, which matches the bare name anywhere in a file and returns file names"
+fell = "scripts/checks/assurance_gate.py[def grep_word…pat.search], grep_word, which matches the bare name anywhere in a file and returns file names"
 direction = "modelled"
 reading = "the column is a file count wearing an owner count's name, and this measures exactly what the missing producer tag costs: one, in a number, in a table, with no finding beside it. It also shows the direction the column cannot be wrong in — adding a tag to a file already counted cannot inflate it — which is why the error this bundle found is an UNDER-count and not a false claim."
 
@@ -665,7 +665,7 @@ artifact = "assurance/bundle/logs/SEC-FIDO-004/tlc-Solo_NoAccessibleSecretWithou
 human_minutes = 21
 runner_seconds = 2
 peak_memory_mb = 2940
-basis = "runner from formal/runs.toml:134; peak is the Shipped bound in MiB and is a gross over-estimate for a two-second run, which is what a bound is. human is RECONSTRUCTED attended time, never measured, and is the largest per-artifact figure here: it carries reading the eleven-state counterexample, finding that the configuration falls on a clause its own comment does not name, and blaming formal/gen-configs.sh:305 back to the commit that made it stale"
+basis = "runner from formal/runs.toml:134; peak is the Shipped bound in MiB and is a gross over-estimate for a two-second run, which is what a bound is. human is RECONSTRUCTED attended time, never measured, and is the largest per-artifact figure here: it carries reading the eleven-state counterexample, finding that the configuration falls on a clause its own comment does not name, and blaming formal/gen-configs.sh[# NoAccessibleSecretWithoutGate is the one invariant] back to the commit that made it stale"
 
 [[cost]]
 artifact = "assurance/bundle/logs/SEC-FIDO-004/tlc-Solo_BugPpuatIsAGate.log"

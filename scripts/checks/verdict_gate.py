@@ -65,6 +65,8 @@ import re
 import subprocess
 import sys
 
+from config_gen_gate import config_dir
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FORMAL = ROOT / "formal"
 REGISTRY = "formal/floors.txt"
@@ -728,7 +730,7 @@ def audit(formal=FORMAL, registry_text=None, previous_text=FROM_GIT, runner_text
 
     rows, ratchets, problems = read_registry(text)
     configs = {}
-    for path in sorted(formal.glob("*.cfg")):
+    for path in sorted(config_dir(formal).glob("*.cfg")):
         # A directory named `*.cfg` is an `IsADirectoryError` a line later, and a
         # traceback is a report nobody can act on. `config_gen_gate.audit` has
         # the same rule over the same glob, and for the same reason.

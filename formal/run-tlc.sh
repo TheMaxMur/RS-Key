@@ -15,7 +15,7 @@
 # its author could pull. The pinned jar is byte-identical to that one
 # (sha256 936a2620...), so `floors.txt` still describes the TLC that measured it.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 2
 
 JAR=${TLA2TOOLS_JAR:-}
 JAVA=${JAVA:-$(command -v java)}
@@ -26,6 +26,8 @@ HEAP=${HEAP:-4g}
 # run in a live `Shipped.log` and reported a 48.7 M-state GREEN as VACUOUS.
 OUT=${TLC_OUT:-out}
 STATES=${TLC_STATES:-states}
+[[ "$OUT" = /* ]] || OUT="$PWD/$OUT"
+[[ "$STATES" = /* ]] || STATES="$PWD/$STATES"
 
 # `--tiers` is a pure query -- scripts/checks/assurance_gate.py reads it to hold every
 # .cfg against the tier union -- so it must answer without a jar, a JVM or a
@@ -34,12 +36,6 @@ if [ "${1:-}" != "--tiers" ]; then
   [ -n "$JAR" ] || { echo "TLA2TOOLS_JAR unset -- run inside \`nix develop\`" >&2; exit 2; }
   [ -r "$JAR" ] || { echo "tla2tools.jar not readable at $JAR" >&2; exit 2; }
   [ -n "$JAVA" ] || { echo "no java on PATH -- run inside \`nix develop\`" >&2; exit 2; }
-
-  # Two TLA+ traps that leave a spec well-formed and a run GREEN -- a precedence
-  # slip that turns an assignment into a guard, and an action pinned to a no-op
-  # by its own UNCHANGED. Both have bitten this model. Checking anything before
-  # the source is clean would be checking the wrong spec.
-  python3 tla-lint.py || exit 2
 
   # TLC names its metadir after the second, and a run refuted in its initial state
   # leaves it: the next start in that second refused to run at all, which cost a
@@ -51,6 +47,23 @@ if [ "${1:-}" != "--tiers" ]; then
   # SANY writes each standard module into java.io.tmpdir under its bare name and deletes
   # it at exit: TLCs sharing that directory parse a half-written Naturals.tla, exit 150.
   mkdir -p "$metaroot/java-tmp" || { echo "run-tlc: no java.io.tmpdir under $metaroot" >&2; exit 2; }
+  base=$(git rev-parse --verify HEAD 2>/dev/null || echo unknown)
+  work="$metaroot/inputs"
+elif [ -n "${2:-}" ]; then
+  # The assurance readers ask about their own freshly generated matrix.
+  work=$2
+else
+  work=$(mktemp -d) || exit 2
+  trap 'rm -rf "$work"' EXIT
+fi
+if [ "${1:-}" != "--tiers" ] || [ -z "${2:-}" ]; then
+  inputs=$(python3 ../scripts/checks/tlc_inputs.py "$work") || exit 2
+fi
+cd "$work" || exit 2
+if [ "${1:-}" != "--tiers" ]; then
+  python3 tla-lint.py || exit 2
+  provenance="run-tlc: base=$base inputs-sha256=$inputs"
+  echo "$provenance"
 fi
 
 # Which module a configuration belongs to: the seam configs are the second
@@ -213,6 +226,10 @@ FAILED=0
 
 one() {
   local cfg=$1 log="$OUT/${1%.cfg}.log" SPEC
+  if [[ "$cfg" = */* || "$cfg" != *.cfg || ! -f "$cfg" ]]; then
+    echo "run-tlc: missing configuration $cfg" >&2
+    exit 2
+  fi
   SPEC=$(spec_for "$cfg")
   mkdir -p "$OUT"
   local want floor heap inv
@@ -244,7 +261,7 @@ one() {
   # `>` gives each writer its own offset, so a second one truncating under the
   # first leaves a HOLE where the first writes on -- 1550 NUL bytes at offset
   # 153, measured. O_APPEND has no offset to go stale: truncate here, append below.
-  : > "$log"
+  printf '%s\n' "$provenance" > "$log" || exit 2
   "$JAVA" -XX:+UseParallelGC -Xmx"${HEAP_OVERRIDE:-${heap:-$HEAP}}" -Djava.io.tmpdir="$metaroot/java-tmp" -cp "$JAR" tlc2.TLC \
       -nowarning -metadir "$metaroot/${cfg%.cfg}" -workers "$WORKERS" \
       "${cov[@]+"${cov[@]}"}" -config "$cfg" "$SPEC" \
@@ -381,49 +398,49 @@ list_safety() {
   echo Shipped.cfg              # the tree as it stands -- expected GREEN
   echo AlwaysUv.cfg             # AS-AUTH-2's other arm: the build that ships it
   echo PermWide.cfg             # WidePerms's other arm: all 16 permission subsets
-  ls PermWideMut_*.cfg          # …and what says that arm can go red at all
+  ls PermWideMut_*.cfg || return 2          # …and what says that arm can go red at all
   echo ForceChange.cfg          # ForceChangeModelled's other arm: EF_MINPINLEN[1]
   echo Historical_E76.cfg       # each shipped fix taken back out, so the
   echo Historical_E77.cfg       # counterexample it closed stays reproducible
-  ls Mut_*.cfg                  # mutant vs the whole invariant set
-  ls Solo_*.cfg                 # mutant vs its own target only
-  ls SoloClause_*.cfg           # and vs ONE clause of it
+  ls Mut_*.cfg || return 2                  # mutant vs the whole invariant set
+  ls Solo_*.cfg || return 2                 # mutant vs its own target only
+  ls SoloClause_*.cfg || return 2           # and vs ONE clause of it
   echo Fairness.cfg             # the one fairness assumption that is
-  ls FairMut_*.cfg              # a disjunction, and E160 verbatim
+  ls FairMut_*.cfg || return 2              # a disjunction, and E160 verbatim
   echo Seams.cfg                # the second module: the applet seams
-  ls SeamMut_*.cfg
-  ls SeamSolo_*.cfg
+  ls SeamMut_*.cfg || return 2
+  ls SeamSolo_*.cfg || return 2
   echo Store.cfg                # the third module: the flash layer
-  ls StoreMut_*.cfg
-  ls StoreSolo_*.cfg
+  ls StoreMut_*.cfg || return 2
+  ls StoreSolo_*.cfg || return 2
   echo StoreInduction.cfg   # IndInv /\ Next => IndInv' -- the probe that found one
-  ls StoreInductionMut_*.cfg
+  ls StoreInductionMut_*.cfg || return 2
   echo Lattice.cfg             # the fourth module: the retry/recovery lattice
-  ls LatMut_*.cfg
-  ls LatSolo_*.cfg
+  ls LatMut_*.cfg || return 2
+  ls LatSolo_*.cfg || return 2
   echo LatInduction.cfg    # IndInv /\ Next => IndInv' over the counters, and
-  ls LatInductionMut_*.cfg # what says that probe can go red
+  ls LatInductionMut_*.cfg || return 2 # what says that probe can go red
   echo Policies.cfg            # the four applets' stateful operation policies
-  ls PolicyMut_*.cfg
-  ls PolicySolo_*.cfg
+  ls PolicyMut_*.cfg || return 2
+  ls PolicySolo_*.cfg || return 2
   echo Admin.cfg               # the fifth module: the administrative surface
-  ls AdminMut_*.cfg
-  ls AdminSolo_*.cfg
+  ls AdminMut_*.cfg || return 2
+  ls AdminSolo_*.cfg || return 2
   echo Display.cfg             # the sixth module: the trusted-display ceremony
-  ls DispMut_*.cfg
-  ls DispSolo_*.cfg
+  ls DispMut_*.cfg || return 2
+  ls DispSolo_*.cfg || return 2
   echo Boot.cfg                # the seventh module: the cross-boot hardening
   echo BootCarry.cfg           # …and its open hardware assumption's other arm
-  ls BootMut_*.cfg
-  ls BootSolo_*.cfg
-  ls BootCarryMut_*.cfg    # …and every mutant of it on that arm too
+  ls BootMut_*.cfg || return 2
+  ls BootSolo_*.cfg || return 2
+  ls BootCarryMut_*.cfg || return 2    # …and every mutant of it on that arm too
   echo BootInduction.cfg   # IndInv /\ Next => IndInv', from ANY admitted state
-  ls BootInductionMut_*.cfg  # and what says that probe can go red
+  ls BootInductionMut_*.cfg || return 2  # and what says that probe can go red
   echo Historical_BootWriteThenRearm.cfg # the write/re-arm order the tree ships,
   echo Historical_BootRearmThenWrite.cfg # RED, against the order it does not
   echo Transport.cfg           # the eighth module: the CTAPHID reassembler
-  ls TransMut_*.cfg
-  ls TransSolo_*.cfg
+  ls TransMut_*.cfg || return 2
+  ls TransSolo_*.cfg || return 2
   echo TraceSeams.cfg          # phase 4: a recorded session replayed -- GREEN
   echo TraceSeamsBad.cfg       # and one the model must refuse -- RED
   echo TraceSecurity.cfg       # raw C-state --beta--> B and alpha == gamma(B)
@@ -447,7 +464,7 @@ list_safety() {
 
 list_liveness() {
   echo Liveness.cfg             # the three temporal properties, and
-  ls LiveMut_*.cfg              # one mutant per property
+  ls LiveMut_*.cfg || return 2              # one mutant per property
   # Liveness_Full.cfg is NOT here: 1475 s for the same verdict the reduced
   # constants give in 139 s. Run it by hand when the reduction is questioned.
 }
@@ -501,8 +518,8 @@ shard_members() {
 
 run_tier() {
   local f mine total picked
-  total=$("$1" | grep -c '\.cfg$')
-  mine=$(shard_members "$1")
+  total=$("$1" | grep -c '\.cfg$') || exit 2
+  mine=$(shard_members "$1") || exit 2
   picked=$(printf '%s\n' "$mine" | grep -c '\.cfg$')
   if [ "$picked" -eq 0 ]; then
     echo "::error::shard $TLC_SHARD selected no configuration of $total" >&2
@@ -515,8 +532,10 @@ run_tier() {
 }
 
 case "${1:-}" in
-  --tiers)  echo "safety: $(list_safety | tr '\n' ' ')"
-            echo "liveness: $(list_liveness | tr '\n' ' ')"
+  --tiers)  safety=$(list_safety | tr '\n' ' ') || exit 2
+            liveness=$(list_liveness | tr '\n' ' ') || exit 2
+            echo "safety: $safety"
+            echo "liveness: $liveness"
             exit 0 ;;
   safety)   run_tier list_safety ;;
   liveness) run_tier list_liveness ;;

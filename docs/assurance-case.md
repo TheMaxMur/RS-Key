@@ -3,6 +3,9 @@
 
 # Assurance case
 
+**RS-Key is not formally verified.** Each result has a specific scope.
+See the [evidence vector](assurance-vector.md) and [proof bounds](assurance-bounds.md).
+
 One argument, in four parts, for why RS-Key's security claims hold: what it
 promises, what it is defending against, where the trust boundaries run, and why
 the design and the implementation are expected to survive contact with each.

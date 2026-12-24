@@ -178,8 +178,8 @@ measurement that chose it — including the triple "around `EF_META`" — was ta
   five-valued domain, which is a copy compared to itself. Two of the three are
   STEP recorders (a meta-only file legally has metadata and no value, so the
   violation is a record outliving a delete rather than a state) and the third is
-  CROSS-FID (a `meta_add` dropping ANOTHER FID's record). `formal/README.md`'s
-  phase 7 has the numbers.
+  CROSS-FID (a `meta_add` dropping ANOTHER FID's record). For the original experiment see
+  `git show 0b99cd04:formal/README.md` under phase 7.
 
 ## The persistent half, exhaustively on the host
 
@@ -317,19 +317,17 @@ there. Both halves are the test, in all four applets — the range is empty AND 
 command answers the fault — because a test that read only the status word passed
 the aborting tree too.
 
-**Every caller now carries a written decision**, in
-[`assurance/deleters.toml`](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/deleters.toml):
-43 sites — 24 `delete`, 9 `delete_key`, 5 `force_delete`, 5
-`force_delete_halves` — each classed, each
-saying whether its fid can carry a head, and each saying whether discarding the
-answer is an allowed best-effort wipe there or a device reporting success over
-something still in flash. The roster under those decisions is **derived**, not
-stored: `scripts/checks/deleter_gate.py` reads the tree for the sites, the verbs and
-whether each statement reads or discards the `Result`, and holds the file to that
-in both directions, so a new caller arriving unaudited or a `must-read` site
-quietly becoming a `let _ =` reddens the `delete-caller dispositions` row. It
-derives the head-minting crates too, because every `drops-head` decision rests on
-that being `rsk-piv` alone.
+[`assurance/deleters.toml`](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/deleters.toml)
+records which callers may discard the result and which must handle it. Each
+decision names the file, enclosing function and call, including any error
+conversion. If the same call occurs twice, `within` identifies the block.
+
+`scripts/checks/deleter_gate.py` matches those decisions to Rust callers in
+both directions. It skips fuzz targets, test and Kani siblings, and checks
+backend removals inside `rsk-fs` separately. A new caller, an ambiguous match
+or a `must-read` caller that starts discarding errors fails the
+`delete-caller dispositions` check. The check also verifies that only
+`rsk-piv` creates metadata heads, the premise behind each `drops-head` decision.
 
 **And the model's half landed with it**, in `41c3b70`. `RSKeyStore!Delete`
 carries a second disjunct now — the medium error, one backend write and no cut
@@ -341,7 +339,7 @@ may not do, which is answer `Ok` from the arm that could not.
 rather than inert — RED on `NoSilentOrphan` in 43 distinct states at one worker,
 61 at two and 74–76 at four. A counterexample search halts at the first violation,
 so the verdict and the invariant are the result and the count is only where this
-search happened to trip (`formal/README.md`'s rule for the column). The sweep's
+search happened to trip. The sweep's
 fifth recorder asks the same question of the real `Fs`.
 
 The PR gate carries the same clauses at concrete FIDs

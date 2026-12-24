@@ -65,10 +65,8 @@
 #          rather than up to a week later. The `liveness` tier is deliberately
 #          not here — it needs a 12g heap, and the kani `heavy` runner has
 #          already died twice under a harness that peaks at 19.9 GiB.
-#   assurance — scripts/check-assurance.sh, the gate's second layer: the TLA+
-#          plumbing and the registries held against the prose. ci.yml runs it on
-#          every pull request; this re-checks `main` weekly. Full history, like
-#          the pull request job, because the evidence rows read `git log`.
+#   assurance — the full model, evidence and supply-chain suite.
+#          Evidence dates require full Git history.
 #
 # `complexity` used to be here and is gone: scripts/check.sh already runs
 # scripts/metrics/complexity_gate.sh on every pull request, so the row re-proved a merge
@@ -614,5 +612,5 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
-      - name: check-assurance.sh — TLA+ plumbing, registries against prose
+      - name: check-assurance.sh — models, evidence and supply chain
         run: nix develop -c ./scripts/check-assurance.sh

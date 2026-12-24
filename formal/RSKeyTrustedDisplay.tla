@@ -30,10 +30,10 @@
 (* WHAT IS ABSTRACTED. The card's CONTENT is one bit -- "names the           *)
 (* operation" -- because the ceremony is modal: `confirm_wait` /             *)
 (* `run_add_passkey` render the card and block until an exit                 *)
-(* (crates/rsk-display/src/presence.rs:82), so no second operation can       *)
+(* (crates/rsk-display/src/presence.rs::confirm_wait[// SEC-DISP-001]), so no second operation can       *)
 (* repaint the glass mid-wait; card-swap is structurally absent and the one  *)
 (* bit is faithful. The touch controller reports LEVEL, not edges            *)
-(* (crates/rsk-display/src/power.rs:54-64) -- which is exactly why the       *)
+(* (crates/rsk-display/src/power.rs[fn armed_touch…}]) -- which is exactly why the       *)
 (* stale-press question exists and is modelled. Timeouts and CTAPHID cancel  *)
 (* collapse into the one Dismiss exit: every non-Allow exit must read the    *)
 (* same, and that collapse IS the third invariant.                           *)
@@ -49,8 +49,8 @@ CONSTANTS
     \* whenever the pad had already run. The PIN pad's title is 'static and can
     \* never carry RP data; only the card can. The fix is
     \* `needs_confirm = !up_collected || shows_confirm`
-    \* (crates/rsk-fido/src/clientpin.rs:604-605), consumed at
-    \* getassertion.rs:694-695, makecredential.rs:777-778 and u2f.rs:107. The
+    \* (crates/rsk-fido/src/clientpin.rs::needs_confirm[fn needs_confirm…up_collected]), consumed at
+    \* getassertion.rs::get_assertion_inner[// needs_confirm…verified.needs_confirm], makecredential.rs::make_credential_inner[let ask = verified…needs_confirm] and u2f.rs::u2f_interaction[BUILTIN]. The
     \* switch restores the pre-fix gate.
     BugPadSubstitutesForCard,
     \* Audit run-33, SHIPPED (the onboarding "Continue without PIN" committed by
@@ -58,19 +58,19 @@ CONSTANTS
     \* panel reports contact LEVEL, not edges, so a finger already down when a
     \* screen paints reads as a tap ON that screen. The defence is the release
     \* edge, twice: `Ui::touch_armed` + `armed_touch`
-    \* (crates/rsk-display/src/power.rs:54-64 -- a contact predating this
+    \* (crates/rsk-display/src/power.rs[fn armed_touch…}] -- a contact predating this
     \* screen stays disarmed) and the
     \* ceremony's own `wait_release_ceremony` at card entry
-    \* (crates/rsk-display/src/presence.rs:192 -- "a finger already down
+    \* (crates/rsk-display/src/presence.rs::run_add_passkey[// already down] -- "a finger already down
     \* approves the card in the same frame it is painted, too fast to read").
     \* The switch removes the edge.
     BugPreScreenTouchApproves,
     \* The Allow/Deny separation taken out: `hit_confirm` maps a tap to the
     \* button whose disjoint rectangle contains it, a stray touch above the
-    \* band to None (crates/rsk-ui/src/lib.rs:252-260), and every other exit --
+    \* band to None (crates/rsk-ui/src/lib.rs::hit_confirm[// SEC-DISP-003…None }]), and every other exit --
     \* Deny, the power button mid-ceremony, timeout, CTAPHID cancel -- ends the
     \* ceremony as Cancelled, "no signature is ever produced without the
-    \* deliberate on-screen hold" (crates/rsk-display/src/presence.rs:111-118).
+    \* deliberate on-screen hold" (crates/rsk-display/src/presence.rs::confirm_wait[let mut last_num: u16 = 0;…// ever produced]).
     \* The switch is the collapse where any exit tap reads as the approval.
     BugAnyTapApproves
 
@@ -142,7 +142,7 @@ PadDone ==
               /\ UNCHANGED << pending, viol >>
 
 \* The finger lifts: the level-based controller sees no contact, `armed_touch`
-\* re-arms, and the next press is fresh (crates/rsk-display/src/power.rs:55-58).
+\* re-arms, and the next press is fresh (crates/rsk-display/src/power.rs::armed_touch[self.touch.read()…touch_armed = true; None]).
 Lift ==
     /\ shown = Card
     /\ stale

@@ -12,17 +12,17 @@
 (*    the pre-OTP (chip-serial) root to the OTP root, and the log-structured *)
 (*    store keeps the superseded weak-sealed copy readable in a raw flash    *)
 (*    dump until a compaction lap pushes it off the medium. `EF_HARDENED`    *)
-(*    is the marker that says the lap has run (crates/rsk-fs/src/lib.rs:29-126);*)
+(*    is the marker that says the lap has run (crates/rsk-fs/src/lib.rs[// run: the seal…RearmAttempted(()) }]);*)
 (*    the boot runs the lap iff the marker is ABSENT and sets it only after  *)
-(*    `compact()` returns Ok (crates/rsk-fs/src/lib.rs:128-146) -- marker      *)
+(*    `compact()` returns Ok (crates/rsk-fs/src/lib.rs::run_at_rest_lap[// EF_HARDENED…return; }]) -- marker      *)
 (*    AFTER scrub, so a torn lap re-runs. Every LAZY re-key OR DELETE after  *)
 (*    the lap must re-arm it (`request_rescrub`) -- a tombstone appends too  *)
 (*    -- or the superseded copy stays readable forever: run-35 found FOUR OF *)
 (*    FIVE lazy re-keys skipping that, and its sweep landed the CALL at      *)
-(*    crates/rsk-fido/src/clientpin.rs:885,                                  *)
-(*    crates/rsk-fido/src/clientpin.rs:1311-1314,                            *)
-(*    crates/rsk-piv/src/lib.rs:1435, crates/rsk-oath/src/lib.rs:1261,       *)
-(*    crates/rsk-openpgp/src/pin.rs:356 -- three of those five used to name  *)
+(*    crates/rsk-fido/src/clientpin.rs::spend_and_verify_pin_hash[request_rescrub_if],                                  *)
+(*    crates/rsk-fido/src/clientpin.rs::spend_and_verify_pin_at[request_rescrub_if…Blocked; };],                            *)
+(*    crates/rsk-piv/src/lib.rs::check_ref[request_rescrub(fs)], crates/rsk-oath/src/lib.rs::cmd_verify_otp_pin[request_rescrub(fs)],       *)
+(*    crates/rsk-openpgp/src/pin.rs::migrate_pin_kbase[request_rescrub(fs)] -- three of those five used to name  *)
 (*    the comment or the write ABOVE the call, which is what a mechanical    *)
 (*    re-number leaves behind. Run-35's five is a HISTORICAL set, not        *)
 (*    today's: `git grep -nE '(request|attempt)_rescrub'` outside rsk-fs's   *)
@@ -32,7 +32,7 @@
 (* 2. THE SCRATCH-WORD LOCK CARRY. The clientPIN soft lock rides a warm      *)
 (*    reset in WATCHDOG.scratch2 (firmware/src/pin_lock.rs) so a host-       *)
 (*    requestable reboot cannot launder the three-strikes batch. The rule    *)
-(*    the file states is THE WHOLE LOCK MOVES (firmware/src/pin_lock.rs:18-21):*)
+(*    the file states is THE WHOLE LOCK MOVES (firmware/src/pin_lock.rs[// real power cycle…// reboot to restart]):*)
 (*    carrying the engaged flag without the mismatch batch that arms it lets *)
 (*    a host stop at two wrong PINs, reboot, and restart the batch -- the    *)
 (*    budget laundered two attempts at a time. The security module already   *)
@@ -54,7 +54,7 @@
 (* superseded weak-sealed copies without naming which record each shadows.   *)
 (* Cold power clearing WATCHDOG.scratch2 is an explicit named assumption     *)
 (* below, not a conclusion of this model. The TAG still makes an unrelated  *)
-(* undefined value read as clear (firmware/src/pin_lock.rs:36-37).           *)
+(* undefined value read as clear (firmware/src/pin_lock.rs[const TAG…const TAG_MASK]).           *)
 (* The 0x0854                                                            *)
 (* legacy-canary aliasing that motivated the derived-engaged rule is a       *)
 (* decode compatibility fact below this model's floor. Both invariants are   *)
@@ -73,7 +73,7 @@ CONSTANTS
     RekeyOrderModelled,
     \* Under that split, the record first and the re-arm after it -- the order
     \* the tree shipped until the re-arm was hoisted AHEAD of the write. The pair
-    \* this switch orders is crates/rsk-fido/src/clientpin.rs:885-893, and it
+    \* this switch orders is crates/rsk-fido/src/clientpin.rs::spend_and_verify_pin_hash[request_rescrub_if…Ok(())], and it
     \* reads the FALSE arm there now: the `rsk_fs::request_rescrub_if` and then the
     \* `fs.put_over` below it. TRUE is the arm a cut could catch -- between the two the
     \* marker stands over a copy the write has already superseded, and a reset
@@ -85,11 +85,11 @@ CONSTANTS
     \* derives -- stays in the flash ring as an offline dictionary target and
     \* no future boot will ever scrub it. The shipped tree clears the marker at
     \* every lazy re-key; the switch removes the re-arm at its DEFINITION
-    \* (crates/rsk-fs/src/lib.rs:64), which dominates every call site -- so how
+    \* (crates/rsk-fs/src/lib.rs::request_rescrub[fs.delete]), which dominates every call site -- so how
     \* many there are is not a number this model has to carry.
     BugRekeyKeepsTheMarker,
     \* The marker written on a lap that did NOT complete:
-    \* crates/rsk-fs/src/lib.rs:147 short-circuits `fs.compact().is_ok()`
+    \* crates/rsk-fs/src/lib.rs::run_at_rest_lap[if fs.compact().is_ok()] short-circuits `fs.compact().is_ok()`
     \* BEFORE the `fs.put(EF_HARDENED)`,
     \* so a torn or failed lap leaves the marker absent and the next boot
     \* retries. The switch sets the marker regardless -- the same
@@ -121,7 +121,7 @@ VARIABLES
     marker,   \* EF_HARDENED present: the at-rest lap has run and nothing awaits it
     weak,     \* 0..MaxWeak: superseded weak-sealed copies awaiting the scrub
     \* What WATCHDOG.scratch2 holds -- the last `set()` before the reset
-    \* (firmware/src/pin_lock.rs:52-54, written whole on every FIDO dispatch,
+    \* (firmware/src/pin_lock.rs::set[// SEC-BOOT-002…rp_pac], written whole on every FIDO dispatch,
     \* CTAPHID or CCID).
     \* Survives a warm reset; a power-on reset clears it, and the TAG makes an
     \* undefined register read as clear too.
@@ -159,7 +159,7 @@ Init ==
 (* the whole scratch word.                                                   *)
 (***************************************************************************)
 \* The re-arm itself, which every arm below shares: `request_rescrub` clears the
-\* marker (crates/rsk-fs/src/lib.rs:64) unless the switch that keeps it standing
+\* marker (crates/rsk-fs/src/lib.rs::request_rescrub[fs.delete]) unless the switch that keeps it standing
 \* is armed.
 Rearmed == IF BugRekeyKeepsTheMarker THEN marker ELSE FALSE
 
@@ -292,7 +292,7 @@ Spec == Init /\ [][Next]_vars
 \* new leftover, and the lap that claims completion it did not earn. While it
 \* holds, "marker absent => a future boot scrubs" is the liveness half, carried
 \* by the boot gate's own retry (a failed compact leaves the marker unset,
-\* crates/rsk-fs/src/lib.rs:147).
+\* crates/rsk-fs/src/lib.rs::run_at_rest_lap[if fs.compact().is_ok()]).
 \*
 \* `~rekeying` is the whole of what the split arm costs, and it costs the atomic
 \* one nothing: with the pair collapsed the flag is FALSE in every state, so
@@ -305,7 +305,7 @@ MarkerNeverLies == ~(marker /\ weak > 0 /\ ~rekeying)
 \* THE WHOLE LOCK RIDES: while serving, the in-RAM lock equals the scratch word.
 \* Every writer keeps them equal -- LockMoves writes both, a boot restores one
 \* from the other -- so the only way to split them is a restore that carries
-\* half the word, which is the laundering pin_lock.rs:18-21 names.
+\* half the word, which is the laundering pin_lock.rs[// real power cycle…// reboot to restart] names.
 TheWholeLockRides == (phase = "serving") => (lock = recorded)
 
 (***************************************************************************)

@@ -739,27 +739,12 @@ run "ci knob groups"           ./scripts/ci/ci-knobs.sh --self-test
 # three against the tree, and this row is what drives it -- the same shape as the
 # two rows above, and the reason they are rows rather than comments.
 run "reproduction runner"      ./scripts/reproduce.sh --self-test
-# The Kani proofs run nightly, but their roster is a hand-written `-p` list and a
-# crate absent from it is simply not proven — `rsk-ui` and `rsk-led` never were,
-# under a row named "prove every harness". Checking the roster is a grep, so it
-# belongs here, where the harness gets written; the solver stays nightly.
+# Check coverage and proof-only changes independently of solver execution.
 run "kani roster"              python scripts/checks/kani_gate.py
-# The other half of that roster: production source that means something different
-# under the model checker, so every proof over it says less than its name. The
-# page enumerating those shrinks was hand-kept and rotted twice — "the tree's only
-# one" while there were three, then "one of four" while there were five — so the
-# set is derived from the crates now, in both directions.
 run "kani shrink roster"       python scripts/checks/shrink_gate.py
-# Same failure one file closer to home, and the reason the host rows above say
-# `--workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe` rather than naming crates:
-# the list they used to name was written out nine times over four files and had
-# rotted to 16 of 24 in the docs, 20 on the nightly coverage row, 12 in the
-# flake. This holds every copy of that selection to the tree.
+
+# The host rows cover the workspace. Each runtime edge must respect the crate layers.
 run "crate roster"             python scripts/checks/roster_gate.py
-# The crate-layer drawing was hand-kept under a footer claiming the manifests
-# were its source: it named 17 of 28 crates, so 57 of the 100 edges had an
-# endpoint it could not draw, and it showed seven applets against eight. It is
-# emitted from the manifests now, and this row notices when it drifts.
 run "crate graph"              python scripts/checks/crate_graph.py --check
 # The panel links committed coverage tables, not the host fonts. Rebuild them
 # from the Nix-pinned IBM Plex files and fail if the checked-in copy drifted.
@@ -780,7 +765,7 @@ run "delete-caller dispositions" python scripts/checks/deleter_gate.py
 # The guards' hand batteries, kept: a fixture workspace, one mutation per case,
 # both directions. The tables marked `assurance` (scripts/tests/conftest.py) run in
 # scripts/check-assurance.sh instead, so an unmarked new one lands here.
-run "pytest (gate scripts)"    python -m pytest scripts -q -m "not assurance" tools/emu/tests \
+run "pytest (gate scripts)"    python -m pytest scripts -q -m "not assurance" tools/emu/tests -o gate_suite=true \
   --basetemp="$GATE_PYTEST_TMP/gate" "${GATE_PYTEST_KEEP[@]}"
 run "docs constants match code" python scripts/checks/docs_constants.py
 run "pytest (tools/rsk)"       python -m pytest tools/rsk -q \

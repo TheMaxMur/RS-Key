@@ -40,9 +40,8 @@
 #   knobs   — the aggregate of those rows, and the name `main`'s ruleset requires.
 #             A required check has to be reported by a fixed name; a matrix
 #             reports one per row.
-#   assurance — the gate's second layer, `scripts/check-assurance.sh`: the TLA+
-#             plumbing and the registries held against the prose, run once
-#             before a pull request rather than per commit (AGENTS.md).
+#   assurance — model and evidence checks, including toolchain and release
+#             inputs. Only PRs modifying existing guides rely on docs alone.
 #   miri-smoke — one APDU integration target under Miri on develop pushes.
 
 name: ci
@@ -69,6 +68,7 @@ jobs:
     outputs:
       firmware: ${{ steps.scope.outputs.firmware }}
       docs_only: ${{ steps.scope.outputs.docs_only }}
+      guides_only: ${{ steps.scope.outputs.guides_only }}
       proofs: ${{ steps.scope.outputs.proofs }}
       proofs_state: ${{ steps.scope.outputs.proofs_state }}
     steps:
@@ -378,10 +378,11 @@ jobs:
             *) echo "knob builds: $RESULT"; exit 1 ;;
           esac
 
-  # No `needs` and no `if`: its rows read docs/, and a documentation-only change
-  # is exactly what skips `check`. Full history, because the evidence rows read
-  # `git log` and go red on a shallow clone.
+  # The book checks claims and platform assumptions even for guide edits.
+  # Preserve full history for evidence and run the full suite on scope failure.
   assurance:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.guides_only != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -392,7 +393,7 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
-      - name: check-assurance.sh — TLA+ plumbing, registries against prose
+      - name: check-assurance.sh — models, evidence and supply chain
         run: nix develop -c ./scripts/check-assurance.sh
 
   miri-smoke:

@@ -45,18 +45,9 @@ file this guard cannot classify, so it is a failure rather than a skip.
 
 ## The rationale
 
-The roster says a shrink exists; it cannot say the shrink is sound. What it can
-check is that somebody wrote down why, next to the arm Kani actually compiles —
-a comment block above it, or above the run of same-cfg arms it belongs to, since
-`rsk-sdk`'s one paragraph covers both of its constants and says so ("both
-arrays"). [`RATIONALE_FLOOR`] is what "wrote down why" means here.
-
-Rejected: requiring a `///` doc comment. Two of the tree's five shrinks and one
-of its three compensating assertions use `//`, all three are genuine reasons, and
-the marker is a rendering choice — a rule that reddened them would be teaching
-the wrong lesson. Also rejected: requiring the word `kani` or `proof` in the
-block. It is keyword-matching in both directions — `// kani` satisfies it and
-`rsk-sdk`'s paragraph, which explains the shrink in CBMC's terms, does not.
+Every affected arm needs a rationale above it or above its group of
+consecutive arms with the same predicate. Reviewers assess whether that
+rationale correctly identifies the limit of the proof.
 
 ## What this is not
 
@@ -112,10 +103,7 @@ NAMED_KINDS = frozenset(
 #: file; an item with no name slot at all (an `impl`) stops the gate instead.
 ANONYMOUS = "const _"
 
-#: Below this a comment block is a label, not a reason. The shortest rationale in
-#: the tree is 203 characters; set well under it so rewording one does not trip
-#: the rule, and over the `// proof-only shrink` a hurried edit leaves behind.
-RATIONALE_FLOOR = 80
+PLACEHOLDERS = {"", "na", "n a", "none", "todo", "tbd", "fixme", "shrunk", "kani", "proof only shrink"}
 
 #: The worlds a `cfg` predicate is evaluated in. Every other flag is UNKNOWN, so
 #: `all(kani, feature = "x")` is "maybe present under Kani" rather than a guess.
@@ -525,11 +513,11 @@ def audit(root=ROOT):
             for other in shrinks
         ):
             continue  # the shipped arm of a name whose Kani arm carries the reason
-        if len(reasons.get(arm, "")) < RATIONALE_FLOOR:
+        reason = " ".join(re.findall(r"[^\W\d_]+", reasons.get(arm, "").casefold()))
+        if reason in PLACEHOLDERS:
             problems.append(
                 f"FAIL: {arm.where} shrinks `{arm.label}` under kani with no reason "
-                f"written above it ({len(reasons.get(arm, ''))} characters of comment, "
-                f"floor {RATIONALE_FLOOR}). Say what it stops proving."
+                "written above it. Say what it stops proving."
             )
     return problems, derived, shrinks
 

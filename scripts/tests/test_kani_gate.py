@@ -17,6 +17,7 @@ hints that live in source doc comments and say nothing about what CI proves.
 """
 
 import pathlib
+import re
 import subprocess
 
 import pytest
@@ -89,12 +90,6 @@ cargo install --locked kani-verifier --version 0.67.0 && cargo kani setup
 ./scripts/testing/kani.sh state
 ./scripts/testing/kani.sh all
 ```
-
-| Tier | Crates | Harnesses | Covers | Solve | Slowest harness |
-|---|---|---|---|---|---|
-| `pr` | 2 | 2 | 3 | 1 s | `rsk-a::p`, 1 s |
-| `state` | 1 | 1 | 2 | 1 s | `rsk-a::p`, 1 s |
-| `all` | 3 | 3 | 4 | 2 s | `rsk-c::p`, 2 s |
 """
 
 #: The gate script, the third file a `cargo kani … -p …` roster can be written
@@ -109,10 +104,7 @@ run "pytest (gate scripts)" python -m pytest scripts -q
 """
 
 #: crate → (the file in it that carries a harness, how many `kani::cover!` are in
-#: it). `rsk-bench` is here because the guard checks its own exclusion list: one
-#: naming a crate with no proof is stale. The counts are what the floors in
-#: `RUNNER` and the table in `DOCS` are set to, so the clean tree is consistent
-#: and every mutation below moves exactly one of the four copies.
+#: it). The excluded crate also has a proof so its exclusion is testable.
 PROVEN = {
     "rsk-a": ("src/lib.rs", 2),
     "rsk-b": ("src/tlv_kani.rs", 1),
@@ -211,6 +203,12 @@ def test_this_checkout_is_green():
 
 
 # --- coverage: the roster against the tree -----------------------------------
+
+
+def test_a_broken_partition_names_the_failed_tier_check(tree, monkeypatch, capsys):
+    tree.write(kani_gate.RUNNER, "#!/bin/sh\necho 'LIGHT3 missing rsk-led' >&2\nexit 2\n", executable=True)
+    assert tree.run(monkeypatch) == 1
+    assert "--tiers exited 2: LIGHT3 missing rsk-led" in capsys.readouterr().out
 
 
 def test_a_crate_with_a_proof_on_no_tier(tree):
@@ -320,13 +318,6 @@ def split_tiers(tree, rows):
         kani_gate.DOCS,
         "./scripts/testing/kani.sh all\n",
         "./scripts/testing/kani.sh all\n./scripts/testing/kani.sh light\n./scripts/testing/kani.sh heavy\n",
-    )
-    tree.edit(
-        kani_gate.DOCS,
-        "| `all` | 3 | 3 | 4 | 2 s | `rsk-c::p`, 2 s |\n",
-        "| `all` | 3 | 3 | 4 | 2 s | `rsk-c::p`, 2 s |\n"
-        "| `light` | 2 | 2 | 3 | 1 s | `rsk-a::p`, 1 s |\n"
-        "| `heavy` | 1 | 1 | 1 | 2 s | `rsk-c::p`, 2 s |\n",
     )
 
 
@@ -712,21 +703,40 @@ def test_a_floor_deleted_outright(tree):
     assert only(tree.problems(), "COVERS_state is not written there")
 
 
-@pytest.mark.parametrize(
-    "column, printed",
-    [(1, "(3, 3, 4)"), (2, "(3, 3, 4)"), (3, "(3, 3, 4)")],
-)
-def test_the_page_s_own_copy_of_the_numbers_drifted(tree, column, printed):
-    """assurance/reports/testing-evidence.md is the fourth copy: a reader learns the row's rule there."""
-    cells = "| `all` | 3 | 3 | 4 |".split("|")
-    cells[column + 1] = f" {int(cells[column + 1]) + 1} "
-    tree.edit(kani_gate.DOCS, "| `all` | 3 | 3 | 4 |", "|".join(cells))
-    assert only(tree.problems(), f"the tree has {printed}")
+def test_the_shipped_report_matches_both_runner_floors(capsys):
+    runner = kani_gate.ROOT / kani_gate.RUNNER
+    tiers = subprocess.check_output([runner, "--tiers"], text=True).splitlines()
+    crates = {name: len(names.split()) for name, names in (line.split(":") for line in tiers)}
+    assert len(crates) == len(tiers) > 0
+    floors = re.findall(r'^(FLOOR|COVERS)_(\w+)="?(\d+)"?\s*(?:#.*)?$', runner.read_text(), re.M)
+    assert kani_gate.main(["--report"]) == 0
+    rows = capsys.readouterr().out.splitlines()[2:]
+    measured = []
+    for row in rows:
+        tier, count, proofs, covers = (cell.strip(" `") for cell in row.strip("|").split("|"))
+        assert int(count) == crates[tier]
+        measured.extend([("FLOOR", tier, proofs), ("COVERS", tier, covers)])
+    assert len(rows) == len(crates)
+    assert sorted(measured) == sorted(floors)
 
 
-def test_the_page_s_tier_row_deleted(tree):
-    tree.edit(kani_gate.DOCS, "| `state` | 1 | 1 | 2 | 1 s | `rsk-a::p`, 1 s |\n", "")
-    assert only(tree.problems(), "tier table has no `state` row")
+def test_report_counts_every_tier_once(tree, monkeypatch, capsys):
+    monkeypatch.setattr(kani_gate, "ROOT", tree.root)
+    assert kani_gate.main(["--report"]) == 0
+    assert capsys.readouterr().out.splitlines()[2:] == [
+        "| `pr` | 2 | 2 | 3 |",
+        "| `state` | 1 | 1 | 2 |",
+        "| `all` | 3 | 3 | 4 |",
+    ]
+
+
+@pytest.mark.parametrize("name", ["FLOOR_all", "COVERS_all"])
+def test_a_stale_floor_blocks_the_report(tree, name, monkeypatch, capsys):
+    tree.edit(kani_gate.RUNNER, f"{name}=", f"{name}=9")
+    monkeypatch.setattr(kani_gate, "ROOT", tree.root)
+    assert kani_gate.main(["--report"]) == 1
+    out = capsys.readouterr().out
+    assert name in out and "| Tier |" not in out
 
 
 @pytest.mark.parametrize(
@@ -754,9 +764,7 @@ def test_a_cover_in_a_crate_no_harness_reaches(tree):
 
 
 def test_a_ledger_count_under_the_tree(tree):
-    """The live defect: `assurance/crates.toml` said `rsk-ui` had 12 and the tree
-    carried 14 — and `--write-readme` had copied the sentence into formal/README.md,
-    so the two agreed with each other and with nothing that runs."""
+    """Catch the ledger understating a crate’s harness count."""
     tree.write("crates/rsk-a/src/more_kani.rs", fixture_harness(0))
     # The needle names the message, not a fragment three floor rows also print:
     # adding a harness moves every ratchet, and a case that cannot tell them apart
@@ -880,20 +888,6 @@ def test_a_cover_outside_crates_is_an_orphan_too(tree):
     assert only(tree.problems(), "no tier can reach")
 
 
-def test_the_page_may_print_one_row_per_tier(tree):
-    """Finding 6. `finditer` into a dict is last-match-wins, and it scans the page.
-
-    A quick-reference table repeating a tier would decide the check instead of the
-    real one, silently — so a duplicate is itself the finding.
-    """
-    tree.edit(
-        kani_gate.DOCS,
-        "| `all` | 3 | 3 | 4 | 2 s | `rsk-c::p`, 2 s |",
-        "| `all` | 3 | 3 | 4 | 2 s | `rsk-c::p`, 2 s |\n\nrecap\n\n| `all` | 3 | 3 | 4 |",
-    )
-    assert only(tree.problems(), "prints 2 rows for `all`")
-
-
 @pytest.mark.parametrize("spelling", ["FLOOR_all=3  # three crates", '  FLOOR_all="3"'])
 def test_a_reformatted_floor_is_still_read(tree, spelling):
     """Finding 7. It tolerated no comment, no quotes, no indent — and then said
@@ -938,13 +932,6 @@ def test_the_full_tier_may_be_split_across_two_rows(tree):
         "./scripts/testing/kani.sh all\n",
         "./scripts/testing/kani.sh all\n./scripts/testing/kani.sh light\n./scripts/testing/kani.sh heavy\n",
     )
-    tree.edit(
-        kani_gate.DOCS,
-        "| `all` | 3 | 3 | 4 | 2 s | `rsk-c::p`, 2 s |\n",
-        "| `all` | 3 | 3 | 4 | 2 s | `rsk-c::p`, 2 s |\n"
-        "| `light` | 2 | 2 | 3 | 1 s | `rsk-a::p`, 1 s |\n"
-        "| `heavy` | 1 | 1 | 1 | 2 s | `rsk-c::p`, 2 s |\n",
-    )
     assert tree.problems() == []
 
 
@@ -967,11 +954,5 @@ def test_a_split_that_leaves_a_crate_behind_still_fails(tree):
         kani_gate.DOCS,
         "./scripts/testing/kani.sh all\n",
         "./scripts/testing/kani.sh all\n./scripts/testing/kani.sh light\n",
-    )
-    tree.edit(
-        kani_gate.DOCS,
-        "| `all` | 3 | 3 | 4 | 2 s | `rsk-c::p`, 2 s |\n",
-        "| `all` | 3 | 3 | 4 | 2 s | `rsk-c::p`, 2 s |\n"
-        "| `light` | 2 | 2 | 3 | 1 s | `rsk-a::p`, 1 s |\n",
     )
     assert only(tree.problems(), "no CI row runs the `all` tier")

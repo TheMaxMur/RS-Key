@@ -21,24 +21,24 @@ pytestmark = pytest.mark.assurance
 
 DOC = "\n".join(
     [
-        "# Threat model",
+        "# Threat model <span id=\"TM-TITLE\"></span>",
         "",
-        "## Assets",
+        "## Assets <span id=\"TM-ASSETS\"></span>",
         "",
         "The seed, the passkeys, the PINs.",
         "",
-        "## Attackers, strongest defense first",
+        "## Attackers, strongest defense first <span id=\"TM-ATTACKERS\"></span>",
         "",
-        "### 1. A hostile host (malware on the computer)",
+        "### 1. A hostile host (malware on the computer) <span id=\"TM-HOST\"></span>",
         "",
-        "- **Protocol gates.** PINs/UV with retry counters, touch on FIDO.",
-        "- What a hostile host **can** do: drive an operation you authorized.",
+        "- **Protocol gates.** PINs/UV with retry counters, touch on FIDO. <span id=\"TM-HOST-GATES\"></span>",
+        "- What a hostile host **can** do: drive an operation you authorized. <span id=\"TM-HOST-AUTHORIZED-OPS\"></span>",
         "  A residual, not a defence.",
-        "- **A flash write can be interrupted.** Write order is what buys it,",
+        "- **A flash write can be interrupted.** Write order is what buys it, <span id=\"TM-HOST-POWER-CUT\"></span>",
         "  and under the order sits `PLAT-FLASH-001`, discharged by a board run.",
         "  **Scope: the interrupted write.** A faulted read is another condition.",
         "",
-        "## Zeroization",
+        "## Zeroization <span id=\"TM-ZEROIZATION\"></span>",
         "",
         "Key-grade material in RAM is wiped when its use ends.",
         "",
@@ -54,47 +54,39 @@ CLAUSES = """
 [[clause]]
 id = "TM-TITLE"
 kind = "context"
-where = "# Threat model"
 why = "the page's own title; every clause of it is an entry below"
 
 [[clause]]
 id = "TM-ASSETS"
 kind = "context"
-where = "## Assets"
 why = "the asset inventory the rest of the page defends, not a threat"
 
 [[clause]]
 id = "TM-ATTACKERS"
 kind = "context"
-where = "## Attackers, strongest defense first"
 why = "a container heading; each attacker below is a clause of its own"
 
 [[clause]]
 id = "TM-HOST"
 kind = "defence"
-where = "### 1. A hostile host (malware on the computer)"
 
 [[clause]]
 id = "TM-HOST-GATES"
 kind = "defence"
-where = "- **Protocol gates.** PINs/UV with retry counters, touch on FIDO."
 
 [[clause]]
 id = "TM-HOST-AUTHORIZED-OPS"
 kind = "context"
-where = "- What a hostile host **can** do: drive an operation you authorized."
 why = "a stated residual: what an authorized key deliberately does not prevent"
 
 [[clause]]
 id = "TM-HOST-POWER-CUT"
 kind = "defence"
-where = "- **A flash write can be interrupted.** Write order is what buys it,"
 rests_on = ["and under the order sits `PLAT-FLASH-001`, discharged by a board run."]
 
 [[clause]]
 id = "TM-ZEROIZATION"
 kind = "defence"
-where = "## Zeroization"
 
 [[untraced]]
 id = "SEC-STORE-001"
@@ -197,7 +189,7 @@ def test_the_shipped_ratchets_are_this_trees_counts():
     """
     root = threat_gate.ROOT
     doc = (root / threat_gate.DOC).read_text(encoding="utf-8")
-    assert threat_gate.FLOOR_CLAUSES == len(threat_gate.clause_units(doc))
+    assert threat_gate.FLOOR_CLAUSES == sum(bool(cid) for _, cid in threat_gate.clause_units(doc))
     assert threat_gate.FLOOR_P0 == len(threat_gate.p0_family(root))
     untraced = threat_gate.load(root, threat_gate.CLAUSES)["untraced"]
     assert threat_gate.CEILING_UNTRACED == len(untraced)
@@ -215,7 +207,7 @@ FLOOR_PINS = {"TM-HOST-ALGO-CHANGE": 2, "TM-HOST-OTP-REPLAY": 3}
 def test_the_voluntarily_pinned_clauses_still_carry_their_pins():
     """The hole inside the hole `rests_on` closes.
 
-    `where` locks a clause's first line and a pin locks a sentence under it — but
+    An anchor identifies a clause and a pin fixes a sentence inside it, but
     an undemanded pin is itself deletable at exit 0, which leaves the body free
     text again by exactly the edit the pin was written to refuse. Both clauses
     here were reviewed into their current wording (the drop is conditional, the
@@ -227,89 +219,28 @@ def test_the_voluntarily_pinned_clauses_still_carry_their_pins():
         assert pins.get(cid, 0) >= floor, (cid, pins.get(cid, 0), floor)
 
 
-def test_a_new_bullet_is_a_clause_nobody_classified(tree):
-    edit(
-        tree,
-        "docs/threat-model.md",
-        "## Zeroization",
-        "- **Fuzzing.** Every parser has a target.\n\n## Zeroization",
-    )
-    assert any("nobody classified" in p for p in problems(tree)), problems(tree)
-
-
-def test_a_reworded_clause_rots_its_roster_entry(tree):
-    """The lock is the clause's first line, so a reword is a citation moving."""
-    edit(
-        tree,
-        "docs/threat-model.md",
-        "- **Protocol gates.** PINs/UV with retry counters, touch on FIDO.",
-        "- **Protocol gates.** PINs/UV, touch on FIDO.",
-    )
-    found = problems(tree)
-    assert any("not a clause of" in p and "TM-HOST-GATES" in p for p in found), found
-
-
-def test_a_deleted_clause_rots_its_roster_entry(tree):
-    """The other spelling of the same edit: removed, not reworded."""
-    edit(tree, "docs/threat-model.md", "## Zeroization\n", "")
-    found = problems(tree)
-    assert any("not a clause of" in p and "TM-ZEROIZATION" in p for p in found), found
-
-
-def test_text_inserted_above_a_clause_does_not_rot_it(tree):
-    """The reason `where` is content and not a line number.
-
-    `formal/citations.lock` pays for the other choice: any inserted line shifts
-    every citation below it, and re-pointing them is where five agents have gone
-    wrong. A clause that only moved down the page is not a finding.
-    """
-    edit(tree, "docs/threat-model.md", "## Assets", "One more paragraph.\n\n## Assets")
+def test_ordinary_formatting_and_a_reworded_title_preserve_the_link(tree):
+    edit(tree, threat_gate.DOC, "## Assets", "### Protected assets")
+    edit(tree, threat_gate.DOC, "## Zeroization", "- An example.\n\n## Zeroization")
     assert problems(tree) == []
 
 
-@pytest.mark.parametrize(
-    "marker",
-    ["* **Fuzzing.** Every parser has a target.",
-     "+ **Fuzzing.** Every parser has a target.",
-     "1. **Fuzzing.** Every parser has a target.",
-     "#### Fuzzing",
-     "###### Fuzzing"],
-)
-def test_a_clause_in_another_spelling_is_still_a_clause(tree, marker):
-    """The page writes `-` and `##`; the same clause by another hand is `*`, `+`,
-    an ordered item or a deeper heading. A derivation that cannot SEE one is the
-    only direction that fails green, so every marker CommonMark takes counts."""
-    edit(tree, "docs/threat-model.md", "## Zeroization", f"{marker}\n\n## Zeroization")
-    assert any("nobody classified" in p for p in problems(tree)), problems(tree)
+@pytest.mark.parametrize("leader", ["- ", "* ", "+ ", "1. ", "#### ", "###### "])
+def test_a_named_but_unclassified_clause_is_refused(tree, leader):
+    extra = f'{leader}Fuzzing <span id="TM-NEW"></span>\n\n'
+    edit(tree, threat_gate.DOC, "## Zeroization", extra + "## Zeroization")
+    assert any("TM-NEW" in p and "nobody classified" in p for p in problems(tree))
 
 
-@pytest.mark.parametrize("rule", ["=", "=======", "-", "--", "---", "-------"])
-def test_a_setext_heading_is_refused_rather_than_missed(tree, rule):
-    """The one heading spelling no regex above can read; refuse it out loud.
-
-    Every underline length, because the first draft demanded `-{3,}` and
-    CommonMark makes a SINGLE `-` an H2 — the rule written for one spelling,
-    inside the guard written to close that.
-    """
-    edit(tree, "docs/threat-model.md", "## Zeroization", f"Fuzzing\n{rule}\n\n## Zeroization")
-    found = problems(tree)
-    assert any("setext heading" in p for p in found), found
-
-
-@pytest.mark.parametrize(
-    "shape",
-    ["> - **Rate limiting.** A callout.",
-     "> **Rate limiting.** A callout.",
-     "| Threat | Defence |",
-     "<ul><li><b>Rate limiting.</b> In HTML.</li></ul>"],
-)
-def test_a_clause_in_a_shape_this_row_cannot_read_is_refused(tree, shape):
-    """A blockquote, a table row or an HTML list can each carry a clause and
-    none of them is a heading or a list item. A table is the likeliest — this
-    repo's other docs enumerate exactly this kind of thing in one."""
-    edit(tree, "docs/threat-model.md", "## Zeroization", f"{shape}\n\n## Zeroization")
-    found = problems(tree)
-    assert any("cannot read" in p or "invisible" in p for p in found), found
+@pytest.mark.parametrize("replacement", [
+    "",
+    '<!-- <span id="TM-ZEROIZATION"></span> -->',
+    '`<span id="TM-ZEROIZATION"></span>`',
+    '\n```\n## Example <span id="TM-ZEROIZATION"></span>\n```',
+])
+def test_a_missing_or_hidden_anchor_is_refused(tree, replacement):
+    edit(tree, threat_gate.DOC, '<span id="TM-ZEROIZATION"></span>', replacement)
+    assert any("TM-ZEROIZATION: missing anchor" in p for p in problems(tree))
 
 
 def test_a_thematic_break_between_blank_lines_is_not_one(tree):
@@ -319,7 +250,7 @@ def test_a_thematic_break_between_blank_lines_is_not_one(tree):
 
 
 def test_trailing_whitespace_is_not_a_clause_moving(tree):
-    """`where` is the clause's text, and two trailing spaces are not a rewrite."""
+    """Trailing spaces before the anchor do not rename a clause."""
     edit(
         tree,
         "docs/threat-model.md",
@@ -485,7 +416,7 @@ def test_a_field_an_untraced_entry_does_not_read_is_refused(tree):
 def test_a_field_a_clause_does_not_read_is_refused(tree):
     """And of the other record in the same file: closing one of two is how a
     class survives its own fix."""
-    edit(tree, threat_gate.CLAUSES, 'where = "## Zeroization"', 'where = "## Zeroization"\nnote = "later"')
+    edit(tree, threat_gate.CLAUSES, 'id = "TM-ZEROIZATION"', 'id = "TM-ZEROIZATION"\nnote = "later"')
     found = problems(tree)
     assert any("carries ['note']" in p and "TM-ZEROIZATION" in p for p in found), found
 
@@ -544,9 +475,9 @@ def test_a_clause_id_source_cannot_cite_is_refused(tree):
 
 
 def test_a_clause_entry_missing_a_field_is_refused(tree):
-    edit(tree, threat_gate.CLAUSES, 'where = "## Zeroization"\n', "")
+    edit(tree, threat_gate.CLAUSES, 'id = "TM-ZEROIZATION"\n', "")
     found = problems(tree)
-    assert any("has no id or no `where`" in p for p in found), found
+    assert any("has no id" in p for p in found), found
 
 
 def test_an_untraced_entry_with_no_id_is_refused(tree):
@@ -570,19 +501,19 @@ def test_a_duplicate_clause_id_is_refused(tree):
     assert any("duplicate clause id" in p for p in found), found
 
 
-def test_two_entries_claiming_one_clause_are_refused(tree):
-    """The mirror of the rule above: one page unit, one classification. Two of
-    them can disagree about `kind`, and whichever came first would win."""
-    edit(tree, threat_gate.CLAUSES, 'where = "## Zeroization"', 'where = "## Assets"')
-    found = problems(tree)
-    assert any("claim the same clause" in p for p in found), found
+def test_two_clauses_with_one_anchor_are_refused(tree):
+    edit(tree, threat_gate.DOC, 'id="TM-ZEROIZATION"', 'id="TM-ASSETS"')
+    assert any("duplicate anchor TM-ASSETS" in p for p in problems(tree))
 
 
-def test_two_clauses_that_read_alike_are_refused(tree):
-    """The roster addresses a clause by its text; two of them cannot be told apart."""
-    edit(tree, "docs/threat-model.md", "## Zeroization", "## Assets\n\n## Zeroization")
-    found = problems(tree)
-    assert any("read identically" in p for p in found), found
+def test_two_anchors_cannot_classify_one_clause_twice(tree):
+    edit(tree, threat_gate.DOC, "## Assets", '## Assets <span id="TM-EXTRA"></span>')
+    assert any("expected one threat anchor" in p for p in problems(tree))
+
+
+def test_clauses_with_the_same_title_keep_distinct_ids(tree):
+    edit(tree, threat_gate.DOC, "## Zeroization", "## Assets")
+    assert problems(tree) == []
 
 
 def test_a_source_naming_a_file_that_is_not_there_is_refused(tree):
@@ -627,7 +558,7 @@ PIN = "**Scope: the interrupted write.** A faulted read is another condition."
                   " condition.\n", id="emphasis-weakened")],
 )
 def test_a_rewrite_below_the_locked_first_line_is_refused(tree, rewrite):
-    """The hole `rests_on` exists for: `where` locks line one and nothing under it.
+    """The hole `rests_on` exists for: an anchor alone cannot preserve a sentence.
 
     Deleting the sentence that scopes this clause away from faulted reads leaves
     three untraced verdicts arguing from text that is gone, and every rule above

@@ -334,39 +334,17 @@ independence review for coupled conditions, hardware faults or timing.
 
 ## Verification
 
-The final Rust tree passes both mandatory gates on 2026-11-06:
+The 2026-11-06 measurement at `cd540fab` used `RUST_TEST_THREADS=4`
+([timing qualification](mcdc-independence.md#verification)). All twenty new
+test functions appear in the host log. The laboratory folder retains logs
+and exit codes in `check-final.*`, `assurance-final.*` and `docs-final*`.
 
-```sh
-nix develop -c env RUST_TEST_THREADS=4 ./scripts/check.sh
-nix develop -c ./scripts/check-assurance.sh
-nix develop -c ./scripts/docs.sh check
-```
-
-The main gate uses four host test threads, matching the earlier qualified
-[gate setting](mcdc-independence.md#verification). All twenty new test functions
-appear in its log. Its interop row passes 1,281 tests, two skipped; assurance
-passes 2,729 tests. Both full gates return zero. The final formatting check,
-book build and link check pass. Logs and observed exit codes are retained as
-`check-final.*`, `assurance-final.*` and `docs-final*` in the laboratory folder.
-
-The prescribed `mutants-container.sh --in-diff HEAD` initially encounters a
-container name owned by another run. A scratch copy uses a dedicated name and
-output directory, retaining the same runner and resource limits. The image's
-dangling `/usr/bin/env` is repaired only inside that disposable container.
-The completed run returns zero and lists **zero in-diff mutants**: the crate
-diff adds tests, with no production Rust lines to mutate. This is not a
-mutation-kill result. Failed environment attempts and the successful
-`mutants-env-fixed.log` remain separate.
-
-The frontend patch hashes and all foreign working changes match their saved
-baselines. Production Rust, compiler pins, firmware behavior and device release
-are unchanged. The source/test additions were committed as `cd540fab`.
-No push or hardware operation was performed.
-
-The later documentation-only completion composes those full-gate results for
-the unchanged Rust/checker tree with fresh documentation build/link checks and
-all current prose/registry rows from check-assurance.sh. The unchanged assurance
-pytest suite is not repeated for this documentation update.
+The crate diff added tests only, so `mutants-container.sh --in-diff HEAD`
+found no production mutations. This supplies no evidence of a kill.
+`mutants-env-fixed.log` records the run with a dedicated container name
+and a corrected `/usr/bin/env` inside the disposable image, under the
+standard resource limits. The frontend patch hashes matched their saved
+baselines.
 
 ## Current-source completion review
 

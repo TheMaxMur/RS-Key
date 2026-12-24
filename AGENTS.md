@@ -27,7 +27,9 @@ project — see [README.md](README.md) and
   history scan, actionlint). For every other commit, including mixed or
   uncertain changes, run `nix develop -c ./scripts/check.sh` to completion.
   Run `nix develop -c ./scripts/check-assurance.sh` once before opening any
-  PR, including docs-only PRs. Commit any required `--write`/`--relock`
+  PR, including docs-only PRs. CI omits the separate assurance job only
+  for PRs that modify existing `docs/guides/*.md` files alone. The docs
+  build still checks claims, reports and assumptions. Commit any required `--write`
   updates in the same PR. CI also runs `mutants-pr` on PRs to `develop` and `main`.
   Don't infer success from a partial build.
 - **Bump `bcdDevice` on a firmware-behaviour change.** `device_release`

@@ -177,7 +177,6 @@ def test_a_cargo_test_row_filtered_on_a_real_test_still_carries_covered(tree):
     swap_evidence(
         tree, filtered_row("shown_holds_on_every_build"), "test (screen filter)"
     )
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 
@@ -276,7 +275,6 @@ def test_a_row_that_runs_the_property_s_device_test_carries_the_cell(tree):
         'evidence = ["device (screen)"]',
     )
     matrix_gate.registry_evidence.cache_clear()
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 
@@ -297,7 +295,6 @@ def test_a_row_that_runs_the_property_s_fuzz_target_carries_the_cell(tree):
         'evidence = ["fuzz (screen)"]',
     )
     matrix_gate.registry_evidence.cache_clear()
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 

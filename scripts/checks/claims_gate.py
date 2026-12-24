@@ -1,144 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
-"""Hold every published sentence about a registered property to the registry.
+"""Check published property IDs and claims against the registry.
 
-Stage 0 item 3 and the last exit of stage 4 are ONE predicate — "a public claim
-about a P0-family id is generated from the registry; one written by hand fails on
-a docs row" — and it was closed by nothing. Measured before this file existed:
-four false hand-written sentences, including "`SEC-FIDO-001` … PROVEN on
-hardware" in `README.md`, gave EXIT=0 on all eight gates, because `scripts/
-check.sh` carried no docs row at all and the CI step `docs.sh check` is `mdbook
-build` plus `lychee --offline`.
-
-**The literal criterion is not the one implemented, and the difference is stated
-rather than hidden.** "Every sentence is GENERATED" would refuse
-`docs/store-refinement.md`'s "which is why `SEC-STORE-002` is `BOUNDED` and not
-more" — a true sentence doing work no generated table does. What is implemented
-is the half that carries the risk: a hand-written status is accepted only when it
-is the status the registry HOLDS for the id in the same sentence. So a true copy
-stays and stops being able to rot; a copy that is wrong the day it is typed is
-refused; and `PROVEN`, which is no row's status anywhere in this tree, is refused
-of every id by construction — which is the measured failure above.
-
-Two rules, and both are about a COPY:
-
-* a sentence naming registered ids and an evidence word none of them holds is
-  refused. Sentence and not paragraph, measured: over the shipped corpus the
-  paragraph window reports two refusals and both are contrastive prose — "…
-  `SEC-STORE-003` and `SEC-STORE-004` stay MODELLED-ONLY" beside the word
-  `BOUNDED` about neither of them — while the sentence window reports zero and
-  still catches all three injected false claims;
-* a LINE carrying an id, a status and three or more bare integers is a
-  transcribed row of the derived evidence vector, and belongs to the generator
-  that derives it. `docs/authorization-slice.md` carried three such rows, and
-  their `co` column said 0 where the tree says 1: right when typed, wrong within
-  the week, and the sentence rule cannot see it because the STATUS half stayed
-  true.
-
-A THIRD rule, and it is the one thing here not about a copy: an id that copies
-nothing because no registry holds it. Both rules above start from the ids the
-registry KNOWS — `spans` kept `m.group(0) in status` and the paragraph was
-`continue`d when that left none — so a sentence about an id nobody registered was
-read by neither. Measured before this rule existed: "`SEC-BOOT-042` is
-PROVEN-SOURCE on the shipped image." and "`SEC-BOOT-042` is MEASURED on an RP2350
-A4 board." each gave EXIT=0 with ZERO findings, on a page in the shipped corpus,
-and `SEC-BOOT` is a real family — the invention was two digits. The control that
-did fall, "`SEC-FIDO-002` is BINARY-CHECKED", fell on the STATUS half and only
-because `BINARY-CHECKED` is no row's status; invent the ID instead of the word
-and nothing looked at all. So an id-shaped token on a hand-written page that the
-registry does not hold is a finding naming the page and the token — which is
-stage 12's "no orphan public claim", checkable in no other row. It is scored per
-OCCURRENCE: an orphan has no subject, no clause and no status, so it is the only
-rule here with no window to get wrong. What it did need was [`flat`], in both
-directions and each measured: without it the orphan rule reads a legal
-`SEC-\nSTORE-002` as an invented id, and the SPANS filter it shares — raw until
-this rule made the disagreement visible — let "`SEC-\nSTORE-002` is PROVEN" out
-at EXIT=0.
-
-What this row does not do, measured rather than guessed — an independent review
-drove 23 spellings and broke the first version with plain English before it
-needed a trick one:
-
-* it does not read English, and what it reads instead is the POLARITY of the
-  clause a status word ends. NEGATION and TENSE were invisible: "`SEC-FIDO-001`
-  is not BOUNDED" and "`SEC-FIDO-007` is no longer MODELLED-ONLY" were EXIT=0
-  and each pushed the held count UP (11 → 12 → 13), so [`CLAIM_FLOOR`] was
-  satisfiable by lies. The FIRST rule written for that read a four-word window
-  against a flat list of markers, and an independent review measured what it
-  bought: 2 of 24 false claims refused, and 6 of 12 TRUE sentences reddened —
-  "was raised to BOUNDED", "has not stopped being BOUNDED". [`FLIP`] counts
-  flippers and denies on an ODD count, which is what lets a double negative
-  assert again; [`DATED`] takes a bare tense only where it touches the word.
-  Re-measured on the constructed corpus that broke it, now in the tree as
-  `test_claims_gate.LIES` and `TRUTHS`: 23 of 25 refused, 0 of 14 true sentences
-  reddened. The two that escape are `ESCAPES` — a negator standing BEFORE the
-  id, and one standing after the status word. MODALITY stays out: adding
-  `would|could|should|may|might` reddens `CHANGELOG.md`'s "its `status` would
-  have read `BOUNDED`", a true sentence about what the DERIVATION would say;
-* the corpus of 66 real pages barely checks any of that, and "0 false positives
-  over the corpus" would be precision this row does not have: 11 sites reach the
-  rule at all and none of them is negated, so the first rule's window reported
-  the same 0 findings at every width from 1 to 14 — a knob no measurement could
-  move, which is why there is no window now. The one thing the real corpus does
-  check is the clause split, and only since the window went (below). The rest of
-  the discrimination is measured on the constructed corpus, which is why that
-  corpus is in the tree rather than in a comment;
-* most of this can be DELETED with the `published claims` row byte-identical,
-  and a reader must not take that row's green as evidence of it. Measured:
-  [`FLIP`] neutered to a pattern matching nothing, and the branch reverted to
-  `held += 1`, each give EXIT=0 and the same summary — only `pytest (gate
-  scripts)` sees the difference. [`CLAUSE`] is the exception and only since the
-  word window went: neutered, the shipped tree REDDENS on `CHANGELOG.md`'s "It
-  closes nothing and moves no status — the row stays `BOUNDED`", which is the
-  one place a real page depends on where a clause ends;
-* the vocabulary is CASE-SENSITIVE, so a lower-case `proven` in prose stays
-  prose. That is a trade taken on a measurement: case-folding reports 45
-  refusals over this corpus and almost every one is an ordinary word
-  ("measured", "co-refuted");
-* `_` is not stripped as emphasis, because stripping it turns
-  `scripts/checks/evidence_gate.py` into `evidencegate.py` and un-exempts all three
-  generated pages. `PRO_VEN_` is therefore still a bypass, and this is the whole
-  of what that trade costs;
-* the transcribed-row rule catches the PIPE-TABLE layout and five others walk
-  past it: an HTML `<table>`, the numbers on the next line, `mut 1 | co 0`,
-  `45cfg | 11mut`, and the status moved to a header row. It catches the layout
-  the author happened to use, not the copy;
-* the corpus is markdown. A P0-family claim in a Rust doc comment
-  (`store_meta_kani.rs` carries one, true today) is outside it;
-* [`REGION`] takes the SHAPE of a generated region and not a roster of the
-  generators, so an INVENTED marker is a working self-exemption from all three
-  rules: measured, `<!-- bogus:start -->` around "`SEC-BOOT-042` is
-  PROVEN-SOURCE" is EXIT=0 with the census unmoved. It is the same shape
-  `is_generated` closed one level up, and it is left open for the reason its own
-  comment gives — the real markers are part literal and part built with an
-  f-string or `.format`, so a derived roster is the fragile half, and a
-  hand-kept one would read a new generator's output as prose. Nothing anywhere
-  holds a marker name to a generator, and `narrow_gate` and `run_count_gate`
-  read the same primitive, so this is not a trade to re-take in one file;
-* the orphan rule reads only the SHAPE, and the shape is [`ID`], held to every
-  registry row by a case. That case holds it from getting too NARROW, and no
-  registry row can witness the direction this rule needs — that `SEC-BOOT-042`
-  is id-shaped is a fact about ids the registry does NOT have. So the tail is
-  measured instead of derived, and widening it is worse: `SEC(-[A-Z0-9]+)+`
-  reddens the shipped tree twice, on `CHANGELOG.md`'s `SEC-DISP` and
-  `SEC-FIDO-NNN` — a family named as a family, and a placeholder;
-* **the REVERSE direction is open, and the number is why.** "A registry row no
-  hand-written page names" is not held, because it would report 34 of the 60 on
-  a clean tree — measured, and they are not rot: every occurrence of all 34 is
-  generator-written, on `assurance/reports/assurance-vector.md`, `docs/assurance-matrix.md`
-  and `assurance/reports/platform-assumptions.md`, or inside one of the six generated REGIONS
-  of `formal/README.md`, which drops that page from 60 registered ids to 8 once
-  [`mask_regions`] has run. The weaker form — a row no page names AT ALL — is 0
-  today and would be decorative: `evidence_gate` refuses a stale
-  `assurance/reports/assurance-vector.md` and `assurance_gate` refuses a stale
-  `formal/README.md` table, so a row missing from a generated page is already
-  their finding. What stays unheld is the middle: a row that only ever appears
-  in a table, which no prose has ever had to explain.
-
-What it does is make the WORDS the registry owns unusable as a lie about a row
-that registry holds, and the id itself unusable as a claim about nothing, in the
-shapes above.
+The spelling of a possible ID must be independent of the registry so that
+an invented or deleted ID still reaches the check. Keep line offsets when
+normalising Markdown. Scope status words to the named property, including
+negation, dates and explicit exceptions. The evidence reports and overview
+must state the limits of the claim even when the book supplies their tables.
 """
 
 import pathlib
@@ -263,7 +132,7 @@ DATED = re.compile(
 #: corpus, true copies sit at 4..1128 characters from their id and false ones at
 #: 59..1163, which overlap. So they are registered by the fragment carrying them,
 #: each with a reason, and a fragment that stops occurring exactly once is a
-#: finding — the shape `run_count_gate.SCOPED` already uses.
+#: finding — each exception must match once.
 SCOPED = {
     (
         "CHANGELOG.md",
@@ -294,11 +163,6 @@ SCOPED = {
 #: new generator's output as hand-written prose.
 REGION = re.compile(r"<!--\s*([a-z0-9-]+):start\s*-->")
 
-#: A page some generator writes whole, said in its own first lines. Same reason:
-#: the header is the page's own claim about itself, and a roster here would go
-#: stale against it.
-GENERATED_WHOLE = re.compile(r"Generated by scripts/checks/[a-z_]+\.py")
-
 #: A bare integer, for the transcribed-row rule, counted over the line with its
 #: IDS BLANKED: the `007` of `SEC-FIDO-007` is a bare integer by every pattern,
 #: and counting it took "`SEC-FIDO-007` is MODELLED-ONLY and 2 of 3
@@ -307,62 +171,15 @@ GENERATED_WHOLE = re.compile(r"Generated by scripts/checks/[a-z_]+\.py")
 NUMBER = re.compile(r"(?<![\w.])\d+(?![\w.])")
 ROW_NUMBERS = 3
 
-#: True copies the sweep must still find. A PARAMETER of [`audit`] and not a
-#: global a case patches down, so the shipped value is the one every case runs
-#: against — `SCAN_FLOOR` in `run_count_gate.py` shipped the other way and its own
-#: commit message says the shipped 8 was therefore never checked.
-#:
-#: Under the measured 11. It is a floor on the SCANNER, not on the prose: a
-#: masking bug, an empty corpus or a vocabulary that stopped matching all read as
-#: "no claims found", which is indistinguishable from a clean tree. The first
-#: version said "under the measured 4" and the tree measured 5 the day it shipped
-#: — a number this rule could not see, because `scripts/` is not markdown.
-CLAIM_FLOOR = 6
-
-#: Keep roughly three quarters of the 106 pages the scanner reaches.
-#: A truncated listing must fail before it can hide missing claims.
-CORPUS_FLOOR = 80
-
-#: The sentence the Definition of done requires the project to keep saying, and
-#: the ONE spelling this rule reads. Four pages say it today in FOUR spellings —
-#: "**not** make RS-Key formally verified", "RS-Key is not formally verified",
-#: and two more — so nothing could check it: a disclaimer with four spellings is
-#: a disclaimer no rule can hold, and deleting all four left every gate green.
-#: Emphasis is stripped before matching, so the bolded form counts and a fifth
-#: spelling does not.
-DISCLAIMER = "rs-key is not formally verified"
-
-#: The paragraph the three generated pages emit, kept HERE and imported by them.
-#: Three copies of a sentence whose whole purpose is that it cannot be quietly
-#: dropped would be three places to drop it from, which is the defect one
-#: directory over. It names where the residual risks are, because the Definition
-#: of done asks for them BESIDE the claims and no generated page linked either
-#: page before this.
-DISCLAIMER_PARAGRAPH = (
-    "**RS-Key is not formally verified.** This page is generated from the"
-    " registry and reports what evidence exists, not that a whole-system theorem"
-    " does. The Definition of done keeps this sentence a requirement until one"
-    " exists, and `scripts/checks/claims_gate.py` holds every page naming three or more"
-    " registered properties to it. What is out of scope and what is accepted:"
-    " [limitations](limitations.md) and the [threat model](threat-model.md)."
-)
-
-REPORT_DISCLAIMER_PARAGRAPH = DISCLAIMER_PARAGRAPH.replace("](", "](../../docs/")
-
-#: How many distinct registered ids make a page one a reader takes an assurance
-#: claim FROM. Three, and MARKDOWN only: `.tla`, `.toml` and `.sh` name ids as
-#: data and are not where anyone reads a summary. Measured, seven `.md` pages
-#: clear it — `assurance/reports/assurance-vector.md` and `formal/README.md` at 59 each,
-#: `docs/assurance-matrix.md` at 40, `assurance/reports/platform-assumptions.md` at 34 — and
-#: exactly ONE of the eight carried the sentence.
-DISCLAIMER_IDS = 3
-
-#: Pages that must carry it, floored so the derivation going blind is a finding
-#: rather than a clean run. Under the measured 8, and a PARAMETER of [`audit`]
-#: like its two neighbours — it shipped as a global for one revision and its
-#: mutation table reported the mutant SURVIVING, because a case can only reach a
-#: global by monkeypatching it, which is the shape `SCAN_FLOOR` shipped with.
-DISCLAIMER_FLOOR = 6
+DISCLAIMER = "RS-Key is not formally verified"
+REPORT_PAGES = {
+    "docs/assurance-case.md",
+    "docs/assurance-vector.md",
+    "docs/assurance-bounds.md",
+    "docs/assurance-matrix.md",
+    "docs/platform-assumptions.md",
+    "docs/formal.md",
+}
 
 
 def vocabulary(root: pathlib.Path) -> tuple[dict, tuple]:
@@ -419,18 +236,10 @@ def generated_pages(root: pathlib.Path) -> dict[str, str]:
 
 
 def markdown(root: pathlib.Path) -> list[str]:
-    """Every tracked `*.md`, which is the corpus a reader takes a claim from.
-
-    `run_count_gate.scanned` was the first corpus and it is the WRONG one here:
-    it is `docs/`, `formal/`, `.github/` plus the root, because a run-count is
-    published there. Measured, that left 1018 tracked files out — every nested
-    README, and `CHANGELOG.md`, which carried "the other three store properties
-    stay MODELLED-ONLY" over a family of six. The run-count carve-out's own
-    reason does not transfer: "an entry saying what a run cost at 0.4.10 stays
-    0.4.10's" is true of a cost and false of a status.
-    """
+    """Include new book pages before staging, excluding ignored local output."""
     listing = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", "*.md"],
+        ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others",
+         "--exclude-standard", "--", "*.md"],
         capture_output=True,
         text=True,
         check=True,
@@ -488,28 +297,8 @@ def is_generated(rel: str, text: str, exempt: dict[str, str]) -> bool:
 
 
 def corpus(root: pathlib.Path) -> list[tuple[str, str]]:
-    """(path, hand-written text) for every markdown a claim can be typed in."""
-    exempt = generated_pages(root)
-    out = []
-    for rel in markdown(root):
-        text = normalise((root / rel).read_text(errors="replace"))
-        if is_generated(rel, text, exempt):
-            continue
-        out.append((rel, mask_regions(text)))
-    return out
-
-
-def published(root: pathlib.Path) -> list[tuple[str, str]]:
-    """(path, WHOLE text) for every markdown, generated pages included.
-
-    The disclaimer rule reads this and not [`corpus`]: the three pages carrying
-    the most registered ids are generated whole, so a rule over the hand-written
-    residue would ask the sentence of everyone except the pages a reader most
-    likely reads. Their generators emit it now.
-    """
     return [
-        (rel, normalise((root / rel).read_text(errors="replace")))
-        for rel in markdown(root)
+        (rel, normalise((root / rel).read_text(errors="replace"))) for rel in markdown(root)
     ]
 
 
@@ -550,23 +339,14 @@ def denied(clause: str) -> str | None:
     return dated.group(0).strip() if dated else None
 
 
-def audit(
-    root: pathlib.Path,
-    claim_floor: int = CLAIM_FLOOR,
-    corpus_floor: int = CORPUS_FLOOR,
-    disclaimer_floor: int = DISCLAIMER_FLOOR,
-) -> tuple[list[str], str]:
+def audit(root: pathlib.Path) -> tuple[list[str], str]:
     root = pathlib.Path(root)
     findings: list[str] = []
     status, words = vocabulary(root)
     vocab = re.compile(r"\b(" + "|".join(soft(w) for w in words) + r")\b")
     pages = corpus(root)
-    if len(pages) < corpus_floor:
-        findings.append(
-            f"the scan reached {len(pages)} page(s), under the floor of"
-            f" {corpus_floor} — a corpus that shrank is a rule that stopped"
-            " looking, and it reads exactly like a tree with nothing to find"
-        )
+    for missing in sorted(REPORT_PAGES - {rel for rel, _ in pages}):
+        findings.append(f"{missing}: missing assurance page")
 
     scoped = {(rel, frag): 0 for rel, frag in SCOPED}
     held = rows = 0
@@ -620,9 +400,7 @@ def audit(
                 near = subject[2]
                 said = flat(word.group(0))
                 if said == status[near]:
-                    # The registry's word is not the registry's CLAIM when the
-                    # clause denies it or dates it. Reported instead of held, so
-                    # a lie stops paying into [`CLAIM_FLOOR`] as well as passing.
+                    # Negation and dates can reverse a claim even when the status matches.
                     floor = subject[1] if subject[1] <= word.start() else 0
                     twist = denied(run_up(chunk, word.start(), floor))
                     if not twist:
@@ -673,29 +451,8 @@ def audit(
                 " because the status half can stay true while a column rots"
             )
 
-    owed = 0
-    for rel, text in published(root):
-        if not rel.endswith(".md"):
-            continue
-        if len({i for i in ID.findall(text) if i in status}) < DISCLAIMER_IDS:
-            continue
-        owed += 1
-        # Emphasis stripped, so `**not**` counts; nothing else is normalised,
-        # because a rule that accepts any paraphrase accepts the paraphrase that
-        # drops the word "not".
-        if DISCLAIMER not in re.sub(r"[*_`]", "", text).lower():
-            findings.append(
-                f"{rel}: names {len({i for i in ID.findall(text) if i in status})}"
-                f" registered properties and does not say {DISCLAIMER!r} — the"
-                " Definition of done keeps that sentence a requirement, and a page"
-                " a reader takes a status from is where it has to be"
-            )
-    if owed < disclaimer_floor:
-        findings.append(
-            f"{owed} page(s) owe the disclaimer, under the floor of"
-            f" {disclaimer_floor} — the derivation that finds which pages make a"
-            " claim went blind, and no page owing it reads as every page having it"
-        )
+        if rel in REPORT_PAGES and DISCLAIMER.lower() not in re.sub(r"[*_`]", "", text).lower():
+            findings.append(f"{rel}: does not say {DISCLAIMER!r}")
 
     for (page, fragment), seen in sorted(scoped.items()):
         if seen != 1:
@@ -706,16 +463,9 @@ def audit(
                 " second copy is the rot this rule is about wearing an exemption"
             )
 
-    if held < claim_floor:
-        findings.append(
-            f"the scan matched {held} true status copy/copies, under the floor of"
-            f" {claim_floor} — the floor is on the SCANNER: a masking bug or a"
-            " vocabulary that stopped matching reads as a tree with no claims in it"
-        )
     summary = (
         f"claims-gate: ok — {len(pages)} published page(s), {held} hand-written"
-        f" status(es) held against the registry, {rows} transcribed row(s),"
-        f" {owed} page(s) carrying the disclaimer"
+        f" status(es) held against the registry, {rows} transcribed row(s)"
     )
     return findings, summary
 

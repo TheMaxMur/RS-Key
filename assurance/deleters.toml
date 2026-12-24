@@ -9,34 +9,16 @@
 # stop on one and carry the other to the end of its range. So every caller makes a
 # decision, and this file is where the decision is written down.
 #
-# NOT a roster. `scripts/checks/deleter_gate.py` derives which sites exist, which verb
-# each calls and whether each reads or discards the answer, and holds this file
-# to that in both directions. What is stored here is only the judgement a script
-# cannot make: which class the site is in, whether the fid can carry an EF_META
-# head, whether discarding is allowed there, and why. A ledger written from
-# memory is what `assurance/crates.toml`'s header records going wrong, and the
-# audit this file comes out of began by refuting a sentence in
-# docs/store-refinement.md that named "the one caller in the tree that deletes a
-# fid carrying a head" — there were two, and the second was hiding a faulted
-# drop on the reset path.
+# Each site names its file, enclosing Rust function and call. Include chained
+# error conversions in the call. For repeated calls, `within` names an open
+# block by its opening line or `body` for the function's outermost block.
+# `scripts/checks/deleter_gate.py` resolves every entry in both directions
+# and reports current line numbers on failure.
 #
-# Scope, matching the roadmap's §3.4 so the counts reproduce: callers outside
-# `crates/rsk-fs` (which defines the family), outside `fuzz/`, and outside the
-# cfg-gated `*_tests.rs` / `*_kani.rs` sources. That leaves 51 — 24 `delete`,
-# 6 `delete_key`, 2 `delete_over`, 5 `delete_key_over`, 9 `force_delete`,
-# 5 `force_delete_halves`.
-#
-# Run the same derivation over `crates/rsk-fs` and it finds SEVEN more, which this
-# header used to call "the one" — a hand-written count in the header of the file
-# written to refute hand-written counts. Six of them are not decisions: `fs.rs`'s
-# `delete_key`, `force_delete`, `delete_over` and `delete_key_over` delegate to the
-# family rather than call it, and
-# `powercut_model.rs` is behind the `test-util` feature, where one line is the
-# power-cut model's OWN `delete` method (the receiver test cannot tell it from
-# this one) and the other is that model's driver. The seventh is the only shipping
-# in-crate caller and it is a decision: `rsk-fs`'s own `request_rescrub`
-# (`lib.rs`), which re-arms the at-rest scrub marker and is best-effort for the
-# reason `init.rs`'s pair below are — the next boot runs it again.
+# The caller scan excludes `crates/rsk-fs`, `fuzz/` and test or Kani siblings.
+# Inside `rsk-fs`, the delete family delegates to the backend. Its separate
+# removal ledger below covers the backend calls. The internal best-effort
+# delete in `request_rescrub` retries on the next boot.
 #
 # class
 #   wipe-sweep     a batched reset/factory-wipe phase, with a delete budget and
@@ -96,7 +78,7 @@ head_minters = ["crates/rsk-piv"]
 
 [[site]]
 file = "crates/rsk-devconf/src/lock.rs"
-line = 132
+method = "apply"
 call = "Self::Clear => fs.delete(EF_DEV_LOCK),"
 verb = "delete"
 answer = "read"
@@ -107,7 +89,7 @@ why = "the record IS the configuration lock; a verifier that survives a clear ke
 
 [[site]]
 file = "crates/rsk-fido/src/config.rs"
-line = 356
+method = "toggle_always_uv"
 call = "ctx.fs.delete(EF_ALWAYS_UV).map_err(|_| CtapError::Other)?;"
 verb = "delete"
 answer = "read"
@@ -118,7 +100,7 @@ why = "the record IS the alwaysUv policy, and toggleAlwaysUv's whole effect is m
 
 [[site]]
 file = "crates/rsk-fido/src/config.rs"
-line = 393
+method = "aut_enable"
 call = ".and_then(|()| ctx.fs.delete_key(EF_KEY_DEV))"
 verb = "delete_key"
 answer = "read"
@@ -129,8 +111,8 @@ why = "AUT_ENABLE wraps the seed and then drops the plain copy: a survivor means
 
 [[site]]
 file = "crates/rsk-fido/src/config.rs"
-line = 433
-call = ".delete_key(EF_KEY_DEV_ENC)"
+method = "aut_disable"
+call = ".delete_key(EF_KEY_DEV_ENC).map_err(|_| CtapError::Other)?;"
 verb = "delete_key"
 answer = "read"
 class = "secret-or-gate"
@@ -140,7 +122,7 @@ why = "AUT_DISABLE's mirror — a surviving wrapped copy keeps lock_engaged true
 
 [[site]]
 file = "crates/rsk-fido/src/config.rs"
-line = 446
+method = "set_ea_rpids"
 call = "ctx.fs.delete(EF_EA_RPIDS).map_err(|_| CtapError::Other)?;"
 verb = "delete"
 answer = "read"
@@ -151,8 +133,8 @@ why = "an empty rpId list means no RP qualifies for vendor-facilitated enterpris
 
 [[site]]
 file = "crates/rsk-fido/src/credmgmt.rs"
-line = 788
-call = ".delete(EF_CRED + slot)"
+method = "delete_credential"
+call = ".delete(EF_CRED + slot).map_err(|_| CtapError::NotAllowed)?;"
 verb = "delete"
 answer = "read"
 class = "secret-or-gate"
@@ -162,7 +144,7 @@ why = "deleteCredential's only effect. A surviving EF_CRED is an assertable cred
 
 [[site]]
 file = "crates/rsk-fido/src/credmgmt.rs"
-line = 829
+method = "decrement_rp"
 call = "let _ = fs.delete(EF_RP + j);"
 verb = "delete"
 answer = "discarded"
@@ -173,7 +155,7 @@ why = "the RP index at count zero, and the credential it counted has already gon
 
 [[site]]
 file = "crates/rsk-fido/src/credmgmt.rs"
-line = 834
+method = "decrement_rp"
 call = "let _ = fs.delete(crate::consts::EF_RPNICK + j);"
 verb = "delete"
 answer = "discarded"
@@ -184,7 +166,7 @@ why = "a device-local nickname sealed with the rpIdHash as AAD, never surfaced w
 
 [[site]]
 file = "crates/rsk-fido/src/credmgmt.rs"
-line = 892
+method = "settle_rp_records"
 call = "fs.delete(EF_RP + j)?;"
 verb = "delete"
 answer = "read"
@@ -195,7 +177,7 @@ why = "the boot pass removes an RP record no readable credential names, which en
 
 [[site]]
 file = "crates/rsk-fido/src/credmgmt.rs"
-line = 894
+method = "settle_rp_records"
 call = "let _ = fs.delete(crate::consts::EF_RPNICK + j);"
 verb = "delete"
 answer = "discarded"
@@ -206,7 +188,7 @@ why = "the same nickname `decrement_rp` drops with its RP: sealed with the rpIdH
 
 [[site]]
 file = "crates/rsk-fido/src/journal.rs"
-line = 205
+method = "set_enabled"
 call = "fs.delete(EF_AUDIT_ENABLED).map_err(|_| ())"
 verb = "delete"
 answer = "read"
@@ -217,7 +199,7 @@ why = "the flag is what is_enabled gates journalling on, and the vendor command 
 
 [[site]]
 file = "crates/rsk-fido/src/journal.rs"
-line = 386
+method = "fold_and_scrub"
 call = "let _ = ctx.fs.delete(EF_AUDIT_RING + i as u16);"
 verb = "delete"
 answer = "discarded"
@@ -228,7 +210,7 @@ why = "the entries are already folded into the epoch and passed by m.start, and 
 
 [[site]]
 file = "crates/rsk-fido/src/largeblobext.rs"
-line = 271
+method = "discard"
 call = "let _ = fs.delete(EF_CRED_BLOB + slot);"
 verb = "delete"
 answer = "discarded"
@@ -239,8 +221,8 @@ why = "the blob is AAD-bound to its credential slot, so the slot's next owner ca
 
 [[site]]
 file = "crates/rsk-fido/src/passkeys.rs"
-line = 193
-call = "let _ = fs.delete(EF_RPNICK + slot); // absent is fine — the RP ends up unnamed"
+method = "set_rp_nickname"
+call = "let _ = fs.delete(EF_RPNICK + slot);"
 verb = "delete"
 answer = "discarded"
 class = "bookkeeping"
@@ -250,7 +232,7 @@ why = "clearing a display-only label: a survivor keeps the old nickname on the p
 
 [[site]]
 file = "crates/rsk-fido/src/passkeys.rs"
-line = 288
+method = "delete_cred"
 call = "if fs.delete(ef_cred_fid).is_err() {"
 verb = "delete"
 answer = "read"
@@ -261,7 +243,7 @@ why = "the panel's own deleteCredential — it reports the deletion to the owner
 
 [[site]]
 file = "crates/rsk-fido/src/reset.rs"
-line = 117
+method = "wipe"
 call = "let gone = ctx.fs.force_delete_halves(fid);"
 verb = "force_delete_halves"
 answer = "read"
@@ -272,7 +254,7 @@ why = "the seed fids ahead of the batch. Both halves are read and BOTH are carri
 
 [[site]]
 file = "crates/rsk-fido/src/reset.rs"
-line = 173
+method = "sweep"
 call = "let gone = ctx.fs.force_delete_halves(fid);"
 verb = "force_delete_halves"
 answer = "read"
@@ -283,19 +265,19 @@ why = "the sweep. Best-effort in the sense that a torn wipe is a state the desig
 
 [[site]]
 file = "crates/rsk-fido/src/seed.rs"
-line = 361
+method = "clear_ppuat"
 call = "fs.force_delete(EF_PAUTHTOKEN.get())"
 verb = "force_delete"
 answer = "read"
 class = "secret-or-gate"
 metadata = "none"
 disposition = "must-read"
-why = "resetPersistentPinUvAuthToken revokes a capability (SEC-FIDO-003); all four callers map the error to CTAP2_ERR_OTHER rather than report a token cleared. The folded answer is kept deliberately (reviewed 0x0989): the record half here is only ever the shared blob being unreadable, but that is equally true of vendor.rs:513/435 and crates/rsk-openpgp/src/putdata.rs:179/185, and splitting the halves for this caller alone would re-open the swallowed drop 0x0987 closed. One-shot commands lose the command, not a sweep's range."
+why = "resetPersistentPinUvAuthToken revokes a capability (SEC-FIDO-003); all four callers map the error to CTAP2_ERR_OTHER rather than report a token cleared. The folded answer is kept deliberately (reviewed 0x0989): the record half here is only ever the shared blob being unreadable, but that is equally true of vendor.rs::att_clear[// REGISTER]/435 and crates/rsk-openpgp/src/putdata.rs::put_data[slot.get()]/185, and splitting the halves for this caller alone would re-open the swallowed drop 0x0987 closed. One-shot commands lose the command, not a sweep's range."
 
 [[site]]
 file = "crates/rsk-fido/src/pq_attestation.rs"
-line = 231
-call = ".force_delete(EF_PQ_ATT_STAGE)"
+method = "install"
+call = ".force_delete(EF_PQ_ATT_STAGE).map_err(|_| CtapError::Other)?;"
 verb = "force_delete"
 answer = "read"
 class = "secret-or-gate"
@@ -305,8 +287,8 @@ why = "Discard the staged fragment before activating the matched certificate. A 
 
 [[site]]
 file = "crates/rsk-fido/src/pq_attestation.rs"
-line = 238
-call = ".force_delete(slot.other().key().get())"
+method = "install"
+call = ".force_delete(slot.other().key().get()).map_err(|_| CtapError::Other)?;"
 verb = "force_delete"
 answer = "read"
 class = "secret-or-gate"
@@ -316,7 +298,7 @@ why = "The selector already names the new key. Report any failure retiring the o
 
 [[site]]
 file = "crates/rsk-fido/src/pq_attestation.rs"
-line = 246
+method = "clear"
 call = "ctx.fs.force_delete(fid).map_err(|_| CtapError::Other)?;"
 verb = "force_delete"
 answer = "read"
@@ -327,8 +309,8 @@ why = "Explicit clear removes the selector before both sealed keys and the stagi
 
 [[site]]
 file = "crates/rsk-fido/src/vendor.rs"
-line = 521
-call = ".force_delete(EF_ATT_KEY.get())"
+method = "att_clear"
+call = ".force_delete(EF_ATT_KEY.get()).map_err(|_| CtapError::Other)?;"
 verb = "force_delete"
 answer = "read"
 class = "secret-or-gate"
@@ -338,8 +320,8 @@ why = "ATT_CLEAR, measured: discarding these two reported 'org attestation remov
 
 [[site]]
 file = "crates/rsk-fido/src/vendor.rs"
-line = 524
-call = ".force_delete(EF_ATT_CHAIN)"
+method = "att_clear"
+call = ".force_delete(EF_ATT_CHAIN).map_err(|_| CtapError::Other)?;"
 verb = "force_delete"
 answer = "read"
 class = "secret-or-gate"
@@ -349,7 +331,7 @@ why = "the chain half of the same erase, ordered after the key so the surviving 
 
 [[site]]
 file = "crates/rsk-fido/src/vendor.rs"
-line = 1036
+method = "backup_load"
 call = "if ctx.fs.delete(EF_EE_DEV).is_err() {"
 verb = "delete"
 answer = "read"
@@ -360,7 +342,7 @@ why = "BACKUP_LOAD drops the old certificate BEFORE the new seed commits: a surv
 
 [[site]]
 file = "crates/rsk-oath/src/lib.rs"
-line = 360
+method = "cmd_delete"
 call = "Ok(Some((fid, _))) => match fs.delete(fid) {"
 verb = "delete"
 answer = "read"
@@ -371,7 +353,7 @@ why = "DELETE's only effect. Discarded until 0x0988, so a refused removal answer
 
 [[site]]
 file = "crates/rsk-oath/src/lib.rs"
-line = 386
+method = "cmd_set_code"
 call = "let dropped = fs.delete_key(EF_OATH_CODE);"
 verb = "delete_key"
 answer = "read"
@@ -382,7 +364,7 @@ why = "SET CODE's 73 00: select derives validated from !code_set, so a 9000 over
 
 [[site]]
 file = "crates/rsk-oath/src/lib.rs"
-line = 1804
+method = "sweep"
 call = "let gone = fs.force_delete_halves(fid);"
 verb = "force_delete_halves"
 answer = "read"
@@ -393,7 +375,7 @@ why = "wipe_oath's sweep, credentials first then the unlock records; OATH fids c
 
 [[site]]
 file = "crates/rsk-openpgp/src/init.rs"
-line = 232
+method = "neutralize_default_reset_code"
 call = "let _ = fs.delete(EF_RC);"
 verb = "delete"
 answer = "discarded"
@@ -404,7 +386,8 @@ why = "scan_files runs neutralize_default_reset_code and it is idempotent, so a 
 
 [[site]]
 file = "crates/rsk-openpgp/src/init.rs"
-line = 233
+method = "neutralize_default_reset_code"
+within = "body"
 call = "let _ = fs.delete_key(EF_DEK_RC);"
 verb = "delete_key"
 answer = "discarded"
@@ -415,7 +398,8 @@ why = "the DEK half of the same idempotent repair, retried on the next boot rath
 
 [[site]]
 file = "crates/rsk-openpgp/src/init.rs"
-line = 206
+method = "neutralize_default_reset_code"
+within = "None => {"
 call = "let _ = fs.delete_key(EF_DEK_RC);"
 verb = "delete_key"
 answer = "discarded"
@@ -426,8 +410,8 @@ why = "Completes the same obsolete reset-wrapper cleanup after its verifier tomb
 
 [[site]]
 file = "crates/rsk-openpgp/src/attest.rs"
-line = 67
-call = "fs.force_delete(EF_ATT_CERT)"
+method = "provision"
+call = "fs.force_delete(EF_ATT_CERT).map_err(|_| Sw::MEMORY_FAILURE)?;"
 verb = "force_delete"
 answer = "read"
 class = "secret-or-gate"
@@ -437,8 +421,8 @@ why = "Retires the preceding root certificate before committing a replacement si
 
 [[site]]
 file = "crates/rsk-openpgp/src/attest.rs"
-line = 147
-call = "fs.force_delete(EF_ATT_CERT)"
+method = "ensure_signer"
+call = "fs.force_delete(EF_ATT_CERT).map_err(|_| Sw::MEMORY_FAILURE)?;"
 verb = "force_delete"
 answer = "read"
 class = "secret-or-gate"
@@ -448,7 +432,7 @@ why = "Retires a missing or mismatched root certificate before publishing repair
 
 [[site]]
 file = "crates/rsk-openpgp/src/lib.rs"
-line = 294
+method = "handle_put_data"
 call = "let _ = fs.delete(stor);"
 verb = "delete"
 answer = "discarded"
@@ -459,7 +443,7 @@ why = "one instance of the cardholder certificate: a public data object the host
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 457
+method = "load_dek"
 call = "let _ = fs.delete_key_over(stage, Some(&rearmed));"
 verb = "delete_key_over"
 answer = "discarded"
@@ -470,7 +454,7 @@ why = "load_dek re-runs this retirement on every PIN use, so a failed one is ret
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 538
+method = "recover_staged_dek"
 call = "let _ = fs.delete_key_over(stage, rearmed.as_ref().ok());"
 verb = "delete_key_over"
 answer = "discarded"
@@ -481,7 +465,7 @@ why = "the same retirement after a recovered update commits; the same next-load_
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 613
+method = "commit_staged_dek"
 call = "let _ = fs.delete_key_over(stage, Some(rearmed));"
 verb = "delete_key_over"
 answer = "discarded"
@@ -492,7 +476,7 @@ why = "and after an ordinary staged commit. All three are the one record load_de
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 681
+method = "clear_reset_code"
 call = "let verifier = fs.delete_over(EF_RC, Some(&rearmed)).is_ok();"
 verb = "delete_over"
 answer = "read"
@@ -503,7 +487,7 @@ why = "the RC verifier is what RESET RETRY P1=0 walks in through, and init's rep
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 682
+method = "clear_reset_code"
 call = "let dek = fs.delete_key_over(EF_DEK_RC, Some(&rearmed)).is_ok();"
 verb = "delete_key_over"
 answer = "read"
@@ -514,7 +498,7 @@ why = "the DEK sealed under that reset code. A survivor of any of the three leav
 
 [[site]]
 file = "crates/rsk-openpgp/src/pin.rs"
-line = 683
+method = "clear_reset_code"
 call = "let staged = fs.delete_key_over(EF_DEK_STAGE_RC, Some(&rearmed)).is_ok();"
 verb = "delete_key_over"
 answer = "read"
@@ -525,7 +509,7 @@ why = "the same DEK again, staged by a PUT DATA 0xD3 that tore or was refused. I
 
 [[site]]
 file = "crates/rsk-openpgp/src/putdata.rs"
-line = 179
+method = "put_data"
 call = "Ok(true) if fs.force_delete(slot.get()).is_err() => return Sw::MEMORY_FAILURE,"
 verb = "force_delete"
 answer = "read"
@@ -536,7 +520,7 @@ why = "SEC-POL-003: changing a slot's algorithm attribute invalidates its key, a
 
 [[site]]
 file = "crates/rsk-openpgp/src/putdata.rs"
-line = 185
+method = "put_data"
 call = "Ok(true) if fs.force_delete(public).is_err() => return Sw::MEMORY_FAILURE,"
 verb = "force_delete"
 answer = "read"
@@ -547,7 +531,7 @@ why = "the public half of the same invalidation — a point still served for a k
 
 [[site]]
 file = "crates/rsk-openpgp/src/putdata.rs"
-line = 239
+method = "put_data"
 call = "let _ = fs.delete(target);"
 verb = "delete"
 answer = "discarded"
@@ -558,7 +542,7 @@ why = "the generic DO writer's empty-body clear. The host reads every one of the
 
 [[site]]
 file = "crates/rsk-openpgp/src/terminate.rs"
-line = 222
+method = "sweep"
 call = "let gone = fs.force_delete_halves(fid);"
 verb = "force_delete_halves"
 answer = "read"
@@ -570,7 +554,7 @@ why = "TERMINATE DF's sweep, secrets before every record scan_files re-seeds. Op
 
 [[site]]
 file = "crates/rsk-openpgp/src/terminate.rs"
-line = 293
+method = "activate"
 call = "match fs.force_delete(EF_TERMINATED) {"
 verb = "force_delete"
 answer = "read"
@@ -580,7 +564,7 @@ disposition = "must-read"
 why = "ACTIVATE FILE's last step: the terminate marker gates every OpenPGP command. A marker that survived an ACTIVATE answered 9000 would terminate the card again at the next boot, and the next ACTIVATE would wipe whatever the owner had set up since, so the refusal is 6581 and the card stays terminated for a retry. force_delete, not delete: a present-cache false absence must still reach the medium."
 [[site]]
 file = "crates/rsk-otp/src/lib.rs"
-line = 527
+method = "cmd_configure"
 call = "} else if fs.delete(fid).is_err() && slot_still_live(fs, fid) {"
 verb = "delete"
 answer = "read"
@@ -591,7 +575,7 @@ why = "the reply is status(), recomputed from flash in the same response — so 
 
 [[site]]
 file = "crates/rsk-otp/src/lib.rs"
-line = 693
+method = "cmd_swap"
 call = "if fs.delete(fid1).is_err() && slot_still_live(fs, fid1) {"
 verb = "delete"
 answer = "read"
@@ -602,7 +586,7 @@ why = "the swap's first half, under the same self-reporting status() reply. It s
 
 [[site]]
 file = "crates/rsk-otp/src/lib.rs"
-line = 708
+method = "cmd_swap"
 call = "if fs.delete(fid2).is_err() && slot_still_live(fs, fid2) {"
 verb = "delete"
 answer = "read"
@@ -613,7 +597,7 @@ why = "and its second. Both slots' valid bits come off flash in the response tha
 
 [[site]]
 file = "crates/rsk-piv/src/files.rs"
-line = 689
+method = "sweep"
 call = "let gone = fs.force_delete_halves(fid);"
 verb = "force_delete_halves"
 answer = "read"
@@ -624,8 +608,8 @@ why = "the site this audit was about: PIV key fids carry EF_META heads, so the r
 
 [[site]]
 file = "crates/rsk-piv/src/files.rs"
-line = 519
-call = "fs.force_delete(EF_ATTESTATION_CERT)"
+method = "scan_files"
+call = "fs.force_delete(EF_ATTESTATION_CERT).map_err(|_| Sw::MEMORY_FAILURE)?;"
 verb = "force_delete"
 answer = "read"
 class = "bookkeeping"
@@ -635,7 +619,7 @@ why = "Only initial provisioning and legacy repair retire a stale F9 certificate
 
 [[site]]
 file = "crates/rsk-piv/src/objects.rs"
-line = 122
+method = "delete"
 call = "Some((fid, _)) => fs.delete(fid).map_err(|_| Sw::MEMORY_FAILURE),"
 verb = "delete"
 answer = "read"
@@ -646,7 +630,7 @@ why = "PUT DATA with an empty body deletes a pooled object, so the removal is th
 
 [[site]]
 file = "crates/rsk-piv/src/lib.rs"
-line = 901
+method = "put_data"
 call = "return match fs.delete(fid) {"
 verb = "delete"
 answer = "read"
@@ -657,7 +641,7 @@ why = "PUT DATA with an empty body IS the object delete, so the removal is the w
 
 [[site]]
 file = "crates/rsk-piv/src/lib.rs"
-line = 1272
+method = "move_key"
 call = "let dropped = fs.delete_key(key_fid(from));"
 verb = "delete_key"
 answer = "read"
@@ -668,7 +652,7 @@ why = "MOVE with to = 0xFF, the slot delete. The head earns a retry because one 
 
 [[site]]
 file = "crates/rsk-piv/src/lib.rs"
-line = 1273
+method = "move_key"
 call = "let _ = fs.delete(pubkey_fid(from));"
 verb = "delete"
 answer = "discarded"
@@ -680,8 +664,8 @@ why = "the source's cached public point. Heads live on key_fid alone, so this fi
 
 [[site]]
 file = "crates/rsk-piv/src/keygen.rs"
-line = 241
-call = "fs.force_delete(pubkey_fid(slot))"
+method = "drop_slot_meta"
+call = "fs.force_delete(pubkey_fid(slot)).map_err(|_| Sw::MEMORY_FAILURE)?;"
 verb = "force_delete"
 answer = "read"
 class = "bookkeeping"
@@ -695,7 +679,6 @@ why = "Retire the preceding key's public point before replacement. On ordinary s
 
 [[fs_removal]]
 file = "crates/rsk-fs/src/fs.rs"
-line = 584
 method = "factory_wipe"
 call = "self.storage.remove(fid)?;"
 rearms = true
@@ -704,7 +687,6 @@ why = "the device-wide wipe, and the reason this table exists. Its `compact()` t
 
 [[fs_removal]]
 file = "crates/rsk-fs/src/fs.rs"
-line = 671
 method = "delete"
 call = "self.storage.remove(fid)?;"
 rearms = false
@@ -713,7 +695,6 @@ why = "the family's own conditional removal. It cannot re-arm: `request_rescrub`
 
 [[fs_removal]]
 file = "crates/rsk-fs/src/fs.rs"
-line = 720
 method = "force_delete_halves"
 call = "if let Err(refused) = self.storage.remove(fid) {"
 rearms = false
@@ -722,7 +703,6 @@ why = "the unconditional twin, and `force_delete`'s body as well. Same reason: t
 
 [[fs_removal]]
 file = "crates/rsk-fs/src/fs.rs"
-line = 971
 method = "meta_delete"
 call = "self.storage.remove(EF_META)?;"
 rearms = false

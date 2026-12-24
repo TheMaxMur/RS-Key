@@ -48,6 +48,7 @@ pytestmark = pytest.mark.assurance
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = pathlib.Path(__file__).resolve().parents[1]
 FORMAL = ROOT / "formal"
+CONFIGS = verdict_gate.config_dir(FORMAL)
 REGISTRY = (FORMAL / "floors.txt").read_text(encoding="utf-8")
 RUNNER = (FORMAL / "run-tlc.sh").read_text(encoding="utf-8")
 
@@ -115,7 +116,7 @@ def rewrite(pattern, replacement):
 def members(pattern):
     """The configurations a family decides, under first match."""
     rows, _, _ = verdict_gate.read_registry(REGISTRY)
-    names = sorted(p.name for p in FORMAL.glob("*.cfg"))
+    names = sorted(p.name for p in CONFIGS.glob("*.cfg"))
     first, _ = verdict_gate.resolve(rows, names)
     return [n for n, hit in first.items() if hit and hit["pattern"] == pattern]
 
@@ -151,7 +152,7 @@ def tree(tmp_path):
     """
     into = tmp_path / "formal"
     into.mkdir()
-    for cfg in FORMAL.glob("*.cfg"):
+    for cfg in CONFIGS.glob("*.cfg"):
         shutil.copy(cfg, into / cfg.name)
     return into
 
@@ -175,7 +176,17 @@ def test_the_registry_parses_and_the_tree_is_clean():
     """Both halves, because a parse that quietly dropped every row would make
     each case below loop over nothing and pass."""
     assert not PARSE_PROBLEMS, PARSE_PROBLEMS
-    assert not findings(REGISTRY)
+    problems, summary = verdict_gate.audit()
+    assert not problems, problems
+    files = {path.name for path in CONFIGS.glob("*.cfg")}
+    checked = {p.name for row in ROWS for p in CONFIGS.glob(row["pattern"])}
+    assert files - checked == verdict_gate.NO_VERDICT.keys()
+    covered = {p.name for pattern in FAMILIES for p in CONFIGS.glob(pattern)}
+    assert (
+        f"ok — {len(checked)} configuration(s) held to {len(ROWS)} entries"
+        f" ({len(FAMILIES)} wildcard families covering {len(covered)}),"
+        f" {len(RATCHETS)} ratchets, {len(files - checked)} exempt,"
+    ) in summary
 
 
 def test_there_are_families_and_floors_to_check():
@@ -235,10 +246,10 @@ def test_a_wrong_reason_red_on_a_family_is_rejected(pattern):
     """A real invariant, of a module this family does not run: the colour is
     right and the reason is not, which is how 2 of 24 co-refutation patches in
     this tree scored a kill for the INVERSE defect."""
-    mine = set().union(*(set(verdict_gate.Config(FORMAL / n).invariants)
+    mine = set().union(*(set(verdict_gate.Config(CONFIGS / n).invariants)
                          for n in members(pattern)))
     every = set().union(*(set(verdict_gate.Config(p).invariants)
-                          for p in FORMAL.glob("*.cfg")))
+                          for p in CONFIGS.glob("*.cfg")))
     stranger = sorted(every - mine)[0]
     problems = findings(rewrite(pattern, f"{pattern} RED - - {stranger}"))
     for name in members(pattern):
@@ -285,9 +296,9 @@ def test_a_broad_row_above_an_exact_red_is_rejected(pattern):
 def test_a_wrong_reason_red_on_an_exact_row_is_rejected(pattern):
     """The colour right and the reason not — the shape that let 2 of 24
     co-refutation patches in this tree score a kill for the INVERSE defect."""
-    mine = set(verdict_gate.Config(FORMAL / pattern).invariants)
+    mine = set(verdict_gate.Config(CONFIGS / pattern).invariants)
     every = set().union(*(set(verdict_gate.Config(p).invariants)
-                          for p in FORMAL.glob("*.cfg")))
+                          for p in CONFIGS.glob("*.cfg")))
     stranger = sorted(every - mine)[0]
     problems = about(findings(rewrite(pattern, f"{pattern} RED - - {stranger}")), pattern)
     assert any("does not check" in p for p in problems), (pattern, stranger, problems)
@@ -598,9 +609,9 @@ REPAIR_FIX = "FixSweepDropsCredsBeforeRpEntries"
 def test_the_counterfactual_arms_the_fix_this_checkout_ships_off():
     """The premise of the three cases below, and the finding they came from: with
     the constant TRUE nowhere, every one of them would run over nothing."""
-    baseline = verdict_gate.Config(FORMAL / verdict_gate.BASELINE)
+    baseline = verdict_gate.Config(CONFIGS / verdict_gate.BASELINE)
     assert baseline.fixes[REPAIR_FIX] == "FALSE", baseline.fixes
-    assert verdict_gate.Config(FORMAL / REPAIR).fixes[REPAIR_FIX] == "TRUE"
+    assert verdict_gate.Config(CONFIGS / REPAIR).fixes[REPAIR_FIX] == "TRUE"
 
 
 def test_a_repair_the_tree_never_took_is_not_a_fix_taken_back_out(tree):
@@ -792,7 +803,7 @@ def test_first_match_wins_is_unexercisable_on_this_tree():
     `hits[0]` and `hits[1:]` rather than the resolution. Measured: no
     configuration is matched by more than one row. The assertion is the reason —
     if a pair ever overlaps, this goes red and the claim gets a case or goes."""
-    _, every = verdict_gate.resolve(ROWS, sorted(p.name for p in FORMAL.glob("*.cfg")))
+    _, every = verdict_gate.resolve(ROWS, sorted(p.name for p in CONFIGS.glob("*.cfg")))
     overlapping = {name: [row["pattern"] for row in hits]
                    for name, hits in every.items() if len(hits) > 1}
     assert not overlapping, overlapping
@@ -849,9 +860,10 @@ def checkout(tmp_path):
     root = tmp_path / "checkout"
     (root / "scripts/checks").mkdir(parents=True)
     (root / "formal").mkdir()
-    shutil.copy(HERE / "checks/verdict_gate.py", root / "scripts" / "checks/verdict_gate.py")
+    for name in ("verdict_gate.py", "config_gen_gate.py", "tlc_inputs.py"):
+        shutil.copy(HERE / "checks" / name, root / "scripts/checks")
     shutil.copy(FORMAL / "run-tlc.sh", root / "formal" / "run-tlc.sh")
-    for cfg in FORMAL.glob("*.cfg"):
+    for cfg in CONFIGS.glob("*.cfg"):
         shutil.copy(cfg, root / "formal" / cfg.name)
     registry = root / "formal" / "floors.txt"
     git(root, "init", "-q")
@@ -902,36 +914,3 @@ def test_the_script_takes_no_argument(checkout):
     done = gate(checkout, "--all")
     assert done.returncode == 2, (done.stdout, done.stderr)
     assert "usage:" in done.stderr
-
-
-#: The two files that quote the pre-fix reading above. It was transcribed into
-#: both by the commit that fixed the defect, and nothing has ever compared them.
-QUOTED_IN = ("formal/README.md", "scripts/tests/test_verdict_gate.py")
-QUOTE = re.compile(r"`ok — (\d+) configuration\(s\)`")
-
-
-def test_the_pre_fix_reading_is_quoted_with_one_number_in_both_places():
-    """A historical quotation's whole evidentiary value is that it is unchanged,
-    and this one was changed — by a bulk retype of every `191` on the page when
-    the roster grew to 196. Five of the six lines it moved were live claims about
-    the tree and were right to move; the sixth was this, and it went to a number
-    that was never true of anything: the derivation that printed it was fixed
-    when `formal/` held 192 configurations, and 192 - 1 exempt is 191.
-
-    The copy in this file survived only because no sweep reaches `scripts/`. So
-    the guard is the pair, not either one: the same measurement, quoted twice,
-    has to carry the same number.
-    """
-    said = {rel: set(QUOTE.findall((ROOT / rel).read_text())) for rel in QUOTED_IN}
-    assert all(len(v) == 1 for v in said.values()), said
-    assert len(set().union(*said.values())) == 1, said
-
-
-def test_the_baseline_row_quotes_this_gate_live_summary():
-    """The sibling of the case in `test_config_gen_gate.py`, for the other
-    mutation table on the same page: `formal/README.md` opens it with a `the
-    tree as it stands` row quoting this row's live summary, and only the gate
-    moves it when the tree does. Both rotted; neither was compared to anything.
-    """
-    body = verdict_gate.audit()[1].split("ok — ", 1)[1]
-    assert body in (ROOT / "formal/README.md").read_text(), body

@@ -106,6 +106,7 @@ def fake_tlc(tmp_path):
         # left behind by a run refuted in its initial state.
         "stamp = os.environ.get('FAKE_TLC_STAMP')\n"
         "if stamp:\n"
+        "    if '-metadir' not in sys.argv: print('using default states/')\n"
         "    root = sys.argv[sys.argv.index('-metadir') + 1] if '-metadir' in sys.argv else 'states'\n"
         # And never outside the test's own directory, whatever a cut runner hands it.
         f"    if os.path.isabs(root) and not root.startswith({str(tmp_path) + os.sep!r}):\n"
@@ -762,19 +763,9 @@ def test_the_recorded_verdict_of_a_properties_only_row_is_accepted(fake_tlc, cfg
 #: symmetry with the sibling branch below it, which carries the same guard for
 #: the same reason. No coherent falsifier exists: reaching it with a name set
 #: takes a `floors.txt` row naming something for a configuration that checks no
-#: invariant, and `verdict_gate.check_reasons` (scripts/checks/verdict_gate.py:619-634)
+#: invariant, and `verdict_gate.check_reasons` (scripts/checks/verdict_gate.py[terms…that name])
 #: refuses every filling of that column: `TypeOK`, a property name, and a name the
-#: configuration does not check. Named as well as numbered on purpose: `EXTS` in
-#: `citation_gate.py` gained `py` in the repair pass, so the span above is locked
-#: by content now — but a lock reports a span that MOVED, and only the name says
-#: what to look for once it has. What the widening still does not reach, measured
-#: over the pages that gate opens: 270 matches across 12 pages into `.toml` (115),
-#: `.tla` (78), `.md` (56), `.cfg` (16), `.yml` (4) and `.log` (1) — one of them
-#: this file's own `.log`. That is 188 citations as written, or 233 by the key its
-#: lock uses, one row per span per page — one blind spot counted two ways, and
-#: `citation_gate.py`'s own comment carries both so the copies cannot drift apart.
-#: `.c`, `.h` and `.S` are ZERO — but 107 `.sh`, `.py` and `.txt` citations on
-#: those pages DO resolve: what is blind here is prose, not this tree's source.
+#: configuration does not check.
 DELETION_ARMS = [
     (
         "names_a_property",
@@ -855,13 +846,20 @@ def arena(tmp_path):
     make one clause of one rule falsifiable."""
 
     def build(old: str = "", new: str = "", extra: dict | None = None):
-        d = tmp_path / f"arena{len(list(tmp_path.glob('arena*')))}"
-        d.mkdir()
+        tree = tmp_path / f"arena{len(list(tmp_path.glob('arena*')))}"
+        d = tree / "formal"
+        d.mkdir(parents=True)
+        (tree / "scripts").symlink_to(ROOT / "scripts", target_is_directory=True)
         for f in (ROOT / "formal").iterdir():
-            if f.suffix in (".cfg", ".tla") or f.name in ("floors.txt", "tla-lint.py"):
+            if f.suffix == ".tla" or f.name in (
+                "TokenExport.cfg", "floors.txt", "runs.toml", "traces", "tla-lint.py",
+            ):
                 (d / f.name).symlink_to(f)
-        for name, text in (extra or {}).items():
-            (d / name).write_text(text)
+        generator = d / "gen-configs.sh"
+        shutil.copy(ROOT / "formal/gen-configs.sh", generator)
+        with generator.open("a") as out:
+            for name, text in (extra or {}).items():
+                out.write(f"\ncat > {name} <<'CFG'\n{text}\nCFG\n")
         src = RUNNER.read_text()
         if old:
             assert src.count(old) == 1, f"anchor moved: {old!r}"
@@ -975,8 +973,7 @@ STAMP = "26-09-16-15-45-59"
 
 
 def _same_second(fake_tlc, runner):
-    """The leaver, then the victim, in one second. In an arena, because a runner cut
-    of its `-metadir` sends the stand-in to `states/` beside itself."""
+    """The leaver, then the victim, in one second."""
     first = run(fake_tlc, LEAVER, RED_SEAM, runner=runner, stamp=STAMP, leaves=True)
     assert first.returncode == 0, first.stdout + first.stderr
     return run(fake_tlc, VICTIM, RED_SEAM, runner=runner, stamp=STAMP)
@@ -1055,6 +1052,12 @@ def test_a_java_tmpdir_that_cannot_be_made_stops_the_runner_before_tlc(fake_tlc,
     assert not (fake_tlc[2] / VICTIM.replace(".cfg", ".log")).exists()
 
 
+def _default_metadir(fake_tlc, runner):
+    run(fake_tlc, VICTIM, RED_SEAM, runner=runner, stamp=STAMP)
+    log = fake_tlc[2] / VICTIM.replace(".cfg", ".log")
+    return "using default states/" in log.read_text()
+
+
 def _victim_refused(fake_tlc, runner):
     victim = _same_second(fake_tlc, runner)
     return victim.returncode == 1 and "!! expected RED: NoStatusOutsideItsSelection" in victim.stdout
@@ -1089,7 +1092,8 @@ def _ran_with_no_java_tmpdir(fake_tlc, runner):
 #: then shows its defect -- the first two in the measured direction, a start
 #: refused and its row RED with no reason.
 METADIR_ARMS = [
-    ("a metadir for the run", ' -metadir "$metaroot/${cfg%.cfg}"', "", _victim_refused),
+    ("a metadir for the run", '"$metaroot/${cfg%.cfg}"', '"$STATES"', _victim_refused),
+    ("explicit metadir", ' -metadir "$metaroot/${cfg%.cfg}"', "", _default_metadir),
     ("a directory per row", '"$metaroot/${cfg%.cfg}"', '"$metaroot"', _refused_in_a_tier),
     ("removing the root on exit", "  trap 'rm -rf \"$metaroot\"' EXIT\n", "", _metadir_left),
     (

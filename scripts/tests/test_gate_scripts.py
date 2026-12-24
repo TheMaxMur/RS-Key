@@ -54,12 +54,14 @@ import pytest
 
 import conftest
 import gate_lines
+from gate_tables import BOARD_TABLES, GATES, NAMED, tables
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = pathlib.Path(__file__).resolve().parents[1]
 
 
-def test_develop_scope_keeps_unmerged_code_in_view(tmp_path):
+@pytest.fixture
+def scope_history(tmp_path):
     def git(*args):
         return subprocess.check_output(["git", "-C", str(tmp_path), *args], text=True).strip()
 
@@ -78,6 +80,11 @@ def test_develop_scope_keeps_unmerged_code_in_view(tmp_path):
                                          cwd=tmp_path, env=env, text=True)
         return dict(line.split("=", 1) for line in output.splitlines())
 
+    return git, commit, scope
+
+
+def test_develop_scope_keeps_unmerged_code_in_view(scope_history):
+    git, commit, scope = scope_history
     git("init", "-q")
     main = commit("README.md")
     git("update-ref", "refs/remotes/origin/main", main)
@@ -102,6 +109,49 @@ def test_develop_scope_keeps_unmerged_code_in_view(tmp_path):
     commit("crates/rsk-fido/src/state_kani.rs", "// a Kani fixture\n" * 4000)
     assert scope("pull_request", "refs/pull/149/merge", "")["mutants_shards"] == '["1/3","2/3","3/3"]'
     assert scope("push", "refs/heads/develop", head)["mutants_shards"] == '["1/1"]'
+
+
+def test_only_modifying_existing_guides_can_use_the_short_pr_path(scope_history):
+    git, commit, scope = scope_history
+    git("init", "-q")
+    guide = "docs/guides/fido2.md"
+
+    def check(base, expected):
+        git("update-ref", "refs/remotes/origin/main", base)
+        result = scope("pull_request", "refs/pull/42/merge", "")
+        assert result["guides_only"] == expected, result
+        if expected == "true":
+            assert result["docs_only"] == "true"
+
+    start = commit("README.md")
+    added = commit(guide)
+    check(start, "false")
+    check(added, "false")
+    changed = commit(guide, "typo")
+    check(added, "true")
+    assert scope("push", "refs/heads/main", added)["guides_only"] == "false"
+    commit("crates/rsk-fido/src/state.rs")
+    mixed = commit(guide, "second edit")
+    check(changed, "false")
+    other = "docs/guides/renamed.md"
+    git("mv", guide, other)
+    git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "-c",
+        "commit.gpgsign=false", "commit", "-qm", "move")
+    check(mixed, "false")
+    moved = git("rev-parse", "HEAD")
+    git("rm", other)
+    git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "-c",
+        "commit.gpgsign=false", "commit", "-qm", "delete")
+    check(moved, "false")
+
+
+@pytest.mark.parametrize("paths", ["", "unknown/input", "docs/guides/fido2.md\nunknown/input"])
+def test_empty_or_unknown_paths_run_all_jobs(paths):
+    out = subprocess.check_output([str(HERE / "ci/ci-scope.sh")], input=paths, text=True)
+    jobs = dict(line.split("=", 1) for line in out.splitlines())
+    assert jobs["docs_only"] == "false"
+    for job in ("firmware", "emulator", "proofs", "proofs_state", "mutants"):
+        assert jobs[job] == "true", paths
 
 
 def test_mutants_scope_checks_the_old_name_of_a_moved_baseline(tmp_path):
@@ -163,78 +213,8 @@ def test_seal_row_checks_the_reopened_image(tmp_path, block, digest, signature, 
         assert done.returncode != 0 and error in done.stderr, done.stdout + done.stderr
 
 
-#: A gate script: run by `check.sh`, owed a mutation table. `gate_lines.py` is a
-#: shared helper with no rule of its own, and the two `gate_*.py` spellings that
-#: predate the convention are named here rather than pattern-matched, so the
-#: pattern stays exact.
-GATES = sorted(p.name for p in (HERE / "checks").glob("*_gate.py") if not p.name.startswith("test_"))
-#: Guards the `*_gate.py` pattern cannot reach, so they are owed a table by name
-#: rather than by glob. Each value is **(mutation table, the file that runs it)**:
-#: these guards are not wired in the same place, and "it has a table" says nothing
-#: about whether anything invokes it — which is the half that goes missing. Each
-#: once had no table at all, the same blind spot one file over; `run-tlc.sh` and
-#: `kani.sh` are additionally not `check.sh` rows at all, so a rule that assumed
-#: they were would be satisfied by the comments that name them.
-NAMED = {
-    "build.sh": ("test_trustzone_build.py", "check.sh"),
-    "../formal/run-tlc.sh": ("test_run_tlc.py", "../.github/workflows/deep-checks.yml"),
-    # The config generator: `config_gen_gate.py` is only as good as the script it
-    # re-runs, and nothing else in `scripts/` names it — that guard IS its runner.
-    "../formal/gen-configs.sh": ("test_config_gen_gate.py", "checks/config_gen_gate.py"),
-    "checks/impact.py": ("test_impact.py", "hooks/pre-commit"),
-    "testing/kani.sh": ("test_kani_sh.py", "../.github/workflows/ci.yml"),
-    "checks/comutate.py": ("test_comutate.py", "check-assurance.sh"),
-    "checks/crate_graph.py": ("test_crate_graph.py", "check.sh"),
-    # The font generator, the second of that shape: `check.sh` runs its `--check`
-    # as a row, the name does not end in `_gate.py`, and it landed with no table.
-    "generators/generate_ui_fonts.py": ("test_generate_ui_fonts.py", "check.sh"),
-    "fuzz/external_corpus.py": ("test_external_corpus.py", "check.sh"),
-    # The two `formal/` mappers: both are `check-assurance.sh` rows, neither ends
-    # in `_gate.py`, so their tables could have been deleted with this file green.
-    "formal/security_trace.py": ("test_security_trace.py", "check-assurance.sh"),
-    "formal/trace_map.py": ("test_trace_map.py", "check-assurance.sh"),
-    # The four that sat in `UNROSTERED` below under the plainest reason there is
-    # — "a `run` row with no mutation table" — until each got one. Two of them
-    # are `.sh`, which the `_gate.py` glob cannot see even when the name ends in
-    # `_gate`: `complexity_gate.sh` is that blind spot wearing a third suffix.
-    "checks/docs_constants.py": ("test_docs_constants.py", "check.sh"),
-    "checks/gate_union.py": ("test_gate_union.py", "check.sh"),
-    "metrics/complexity_gate.sh": ("test_complexity_gate.py", "check.sh"),
-    "formal/token_refinement.sh": ("test_token_refinement.py", "check-assurance.sh"),
-    # The reproduction runner: a `--self-test` row like the two in
-    # `UNROSTERED`, and the one of that shape with a table of its own, so it
-    # belongs here rather than in the carve-out that forbids one.
-    "reproduce.sh": ("test_reproduce.py", "check.sh"),
-    # The container is the workflow entry point and owns the bounded runner.
-    "mutants/mutants-all.sh": ("test_mutants_all.py", "mutants/mutants-container.sh"),
-    "mutants/mutants-container.sh": ("test_mutants_all.py", "../.github/workflows/deep-checks.yml"),
-    "mutants/mutants-nextest.sh": ("test_mutants_all.py", "mutants/mutants-all.sh"),
-}
-#: The board-only scripts under `tests/` that have a host table here, as
-#: **(script, its table)**. They are not guards and no `check.sh` row runs them —
-#: that is exactly why they need naming: neither rule above can see a table whose
-#: subject is not a row, so both members of this family could have been emptied
-#: with `pytest scripts` green. Measured on the newer one: truncated to its SPDX
-#: line, `python -m pytest scripts -q` was rc 0 until this dict existed.
-BOARD_TABLES = {
-    "../tests/54_sram_residue.py": "test_sram_residue_dump.py",
-    "../tests/29_reset_power_cut.py": "test_reset_power_cut.py",
-}
-
 #: The pytest invocation that has to reach the tests, wherever it is spelled.
 COLLECTS = re.compile(r"pytest\s+([^\n|;&]*)")
-
-#: A case of a mutation table. Counted as written rather than as pytest collects
-#: it: a parametrized table counts higher either way, and re-entering pytest to
-#: find that out costs more than the rule is worth.
-CASE = re.compile(r"^def test_", re.M)
-
-#: What a mutation table must carry. The smallest in the tree has 8 cases, so
-#: this catches the COLLAPSE and not a slide — and the collapse is what was
-#: measured: `test_verdict_gate.py` truncated to its SPDX line took 241 cases out
-#: of `pytest scripts -q` with ZERO new failures, because the rule below asked
-#: only whether the file exists.
-TABLE_FLOOR = 5
 
 #: The gate's two runners: `check.sh` on every commit, `check-assurance.sh` once
 #: before a pull request. A guard is a row of either, and both source `gate-lib.sh`.
@@ -274,28 +254,9 @@ def test_every_gate_is_run_by_a_runner():
     assert not missing, f"neither {RUNNERS} runs {missing}"
 
 
-def tables():
-    """(subject, its mutation table) for every half of the roster."""
-    return ([(g, f"test_{g}") for g in GATES]
-            + [(g, t) for g, (t, _) in NAMED.items()]
-            + sorted(BOARD_TABLES.items()))
-
-
 def test_every_gate_has_a_mutation_table():
     missing = [g for g, table in tables() if not (HERE / "tests" / table).is_file()]
     assert not missing, f"no scripts/tests/test_<name>.py for {missing}"
-
-
-def test_every_mutation_table_has_cases_in_it():
-    """A file, not an empty one: the rule above asked `is_file()` and nothing
-    else, so truncating `test_verdict_gate.py` to its SPDX line took 241 cases
-    out of the suite with zero new failures. Deleting it outright was caught —
-    which is the pair that says the hole is the emptying, not the removal."""
-    empty = {table: len(CASE.findall((HERE / "tests" / table).read_text()))
-             for _, table in tables()
-             if (HERE / "tests" / table).is_file()
-             and len(CASE.findall((HERE / "tests" / table).read_text())) < TABLE_FLOOR}
-    assert not empty, f"mutation tables under the floor of {TABLE_FLOOR}: {empty}"
 
 
 def test_the_board_scripts_with_a_table_still_exist():
@@ -394,7 +355,54 @@ def test_the_mutation_tables_are_collected():
         code = [gate_lines.split_at_comment(body)[0]
                 for _indent, body in gate_lines.logical_lines(runner_sh(runner))]
         runs = [m.group(1) for line in code for m in COLLECTS.finditer(line)]
-        assert any("scripts" in words and select in words for words in runs), (runner, runs)
+        assert any("scripts" in words and select in words and "-o gate_suite=true" in words
+                   for words in runs), (runner, runs)
+
+
+@pytest.mark.parametrize("selection", ["assurance", "not assurance"])
+def test_runner_requires_each_selected_case(tmp_path, selection):
+    room = tmp_path / "scripts/tests"
+    room.mkdir(parents=True)
+    shutil.copy(HERE / "tests/conftest.py", room)
+    (room / "gate_tables.py").write_text('def tables(): return [("probe", "test_probe.py")]\n')
+    example = """import pytest
+
+@pytest.mark.parametrize("number", [0, 1])
+def test_host(number):
+    assert number >= 0
+
+@pytest.mark.assurance
+@pytest.mark.parametrize("number", [0, 1])
+def test_model(number):
+    assert number >= 0
+"""
+    probe = room / "test_probe.py"
+    # Two functions with four cases cannot stand in for five independent tests.
+    extra = "".join(f"\ndef test_extra_{n}(): pass\n" for n in range(3))
+    probe.write_text(example + extra)
+    label = "model" if selection == "assurance" else "host"
+    node = f"scripts/tests/test_probe.py::test_{label}[1]"
+    runner = next(r for r, expr in SELECTS.items() if selection == expr[3:].strip('"'))
+    row, = [body for _, body in gate_lines.logical_lines(runner_sh(runner))
+            if body.startswith('run "pytest (') and "pytest scripts " in body]
+    (tmp_path / "tools/emu/tests").mkdir(parents=True)
+    script = f'GATE_PYTEST_TMP="$PWD/bt"\nGATE_PYTEST_KEEP=()\nrun() {{ shift; "$@"; }}\n{row} "$@"'
+    cmd = ["bash", "-ec", script, "gate"]
+
+    def invoke(*args):
+        return subprocess.run(cmd + list(args), cwd=tmp_path, text=True, capture_output=True)
+
+    red = invoke("--deselect", node)
+    assert red.returncode == 1 and f"did not run: {node}" in red.stdout, red.stdout + red.stderr
+    green = invoke()
+    passed = 2 if label == "model" else 5
+    assert green.returncode == 0 and f"{passed} passed" in green.stdout, green.stdout + green.stderr
+    probe.write_text(example)
+    short = invoke()
+    assert short.returncode != 0 and "test_probe.py: collected 2" in short.stderr, short.stderr
+    probe.write_text("# empty\n")
+    empty = invoke()
+    assert empty.returncode != 0 and "test_probe.py: collected 0" in empty.stderr, empty.stderr
 
 
 def test_ci_runs_both_runners():
@@ -412,6 +420,23 @@ def test_ci_runs_both_runners():
                 for body, executed in gate_lines.yaml_runs(text) if executed]
         missing = [c for c in commands if not any(c in line for line in live)]
         assert not missing, f"{workflow} runs none of {missing}"
+
+
+def test_only_the_pr_guide_signal_can_exempt_the_assurance_job():
+    ci = (ROOT / ".github/workflows/ci.yml").read_text()
+    def job(name):
+        return re.search(rf"^  {name}:\n((?:    .*\n|\n)*)", ci, re.M)[1]
+
+    outputs = job("changes").split("    steps:")[0]
+    assert "      guides_only: ${{ steps.scope.outputs.guides_only }}" in outputs.splitlines()
+    header = job("assurance").split("    steps:")[0].splitlines()
+    assert "    needs: changes" in header
+    assert "    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.guides_only != 'true') }}" in header
+    docs = job("docs")
+    assert not re.search(r"^\s+if:", docs, re.M)
+    commands = [body for body, run in gate_lines.yaml_runs(docs) if run]
+    for check in ("./scripts/docs.sh check", "betterleaks git", "actionlint"):
+        assert any(check in cmd for cmd in commands)
 
 
 def test_mutants_workflow_routes_pr_results_without_blocking_preview():
@@ -638,7 +663,7 @@ def test_the_shared_exit_case_can_go_red():
 #: rather than by oversight, and it is what check.sh shipped for the store row.
 MKTEMP_ASSIGN = re.compile(
     r'^(?:local\s+|declare\s+(?:-\w+\s+)*)?(?P<var>[A-Za-z_]\w*)='
-    r'(?P<q>"?)\$\(\s*mktemp[^()]*\)(?P=q)$'
+    r'(?P<q>"?)\$\(\s*mktemp[^()]*\)(?P=q)(?:\s*\|\|\s*exit [1-9]\d*)?$'
 )
 
 #: How a script may put a temp on a cleanup path. Two idioms, because there are
@@ -796,6 +821,10 @@ def test_a_quoted_mktemp_is_not_one():
     """
     assert not list(mktemp_sites("# dir=$(mktemp -d) used to leak here\n"))
     assert not list(mktemp_sites("true # log=$(mktemp)\n"))
+    guarded = "work=$(mktemp -d) || exit 2"
+    assert list(mktemp_sites(guarded)) == [(guarded, "work")]
+    leaked = "work=$(mktemp -d)/child || exit 2"
+    assert list(mktemp_sites(leaked)) == [(leaked, "")]
     assert list(mktemp_sites("log=$(mktemp)\n")) == [("log=$(mktemp)", "log")]
     assert not registered('# trap \'rm -rf "$d"\' EXIT\n', "d")
     assert not traps_exit("# trap cleanup EXIT\n")
@@ -987,17 +1016,8 @@ def test_the_pytest_temp_rules_can_go_red():
 
 # --- the third fact about the set: a case that is collected and does not RUN ---
 
-#: `pytest -q` prints a grey `s` for a skipped case and exits 0, `check.sh` reads
-#: that exit code and nothing else, and [`CASE`] above counts cases as WRITTEN by
-#: design. So a table neutralised to skips satisfies every rule in this file —
-#: the same shape as emptying one, which is measured two rules up. Measured on
-#: `test_elf_gate.py`, 7 of whose 13 cases were `skipif`'d on a built firmware —
-#: a checkout with no `target/` ran the row at `6 passed, 7 skipped`, rc 0.
-#:
-#: `scripts/tests/conftest.py` is the budget, and it is driven here through a real
-#: pytest rather than by calling its function: the hook has to move the EXIT CODE
-#: to reach a `run` row, and a guard whose wiring nothing exercises is one that
-#: can be deleted with the suite still green.
+# A skip reaches the runner through pytest's exit status. Drive a real
+# session so a hook that only prints a warning fails this test.
 BUDGET = pathlib.Path("scripts/tests/conftest.py")
 SKIPPING = "import pytest\n\n\ndef test_x():\n    pytest.skip('no subject here')\n"
 PASSING = "def test_x():\n    assert True\n"
@@ -1047,6 +1067,7 @@ def test_the_budget_is_a_parameter_and_not_a_global():
     """Both numbers are arguments, so a case drives both arms without patching
     down the value the session it is running in is judged by — and the shipped
     value is asserted here rather than read from wherever the caller passes it."""
+    assert conftest.TABLE_FLOOR == 5
     assert conftest.SKIP_BUDGET == 0
     assert conftest.verdict(0, 0) is None
     assert conftest.verdict(1, 1) is None
@@ -1157,8 +1178,7 @@ def test_the_tmpdir_rules_can_go_red():
 PYTEST_BASE = re.compile(r"^GATE_PYTEST_TMP=.*$", re.M)
 SHELL_OPTIONS = re.compile(r"^set -.*$", re.M)
 
-#: A session that holds a file in its `tmp_path` until told to let go. Indented
-#: here and dedented at use, so [`CASE`] does not count its `def test_` as a case.
+# Keep a live tmp_path while a second checkout starts pytest.
 HOLDER = textwrap.dedent("""\
     import os, pathlib, time
 

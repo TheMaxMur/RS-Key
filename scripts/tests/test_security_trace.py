@@ -421,7 +421,7 @@ def test_every_trace_configuration_has_a_verdict_and_the_roster_is_derived():
     verdicts = security_trace.trace_verdicts()
     assert verdicts["TraceSecurity.cfg"] == "GREEN"
     assert verdicts["TraceSecurityBadOutcome.cfg"] == "RED"
-    assert set(verdicts) == {p.name for p in security_trace.FORMAL.glob("TraceSecurity*.cfg")}
+    assert set(verdicts) == {p.name for p in security_trace.config_dir(security_trace.FORMAL).glob("TraceSecurity*.cfg")}
 
 
 def test_a_configuration_floors_txt_names_no_verdict_for_is_fatal(monkeypatch, tmp_path):
@@ -840,7 +840,7 @@ def test_an_unexcused_shrug_names_the_event_and_the_direction_c_answered():
 
 
 def test_a_power_cycle_carrying_a_status_is_not_the_pseudo_command_excused():
-    """`tools/emu/src/device.rs:916-917` passes the literal 0 as the status of a
+    """`tools/emu/src/device.rs::serve[POWER_CYCLE, 0,]` passes the literal 0 as the status of a
     replug, so `delta_c` of it is a placeholder, not the device answering — and
     THAT is the class's whole reason, so the arm asserts it.
 
@@ -916,9 +916,12 @@ class Row:
         (root / "scripts/formal").mkdir(parents=True)
         (root / "formal/traces").mkdir(parents=True)
         shutil.copy2(real / "scripts/formal/security_trace.py", root / "scripts/formal")
+        (root / "scripts/checks").mkdir(exist_ok=True)
+        for helper in ("config_gen_gate.py", "tlc_inputs.py"):
+            shutil.copy2(real / "scripts/checks" / helper, root / "scripts/checks")
         for name in ROW_FORMAL:
             shutil.copy2(real / "formal" / name, root / "formal" / name)
-        for cfg in sorted((real / "formal").glob("TraceSecurity*.cfg")):
+        for cfg in sorted(security_trace.config_dir(real / "formal").glob("TraceSecurity*.cfg")):
             shutil.copy2(cfg, root / "formal" / cfg.name)
         shutil.copy2(TRACE, root / "formal/traces" / TRACE.name)
 

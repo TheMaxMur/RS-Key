@@ -27,9 +27,9 @@
 # module it extends.
 #
 # HAND-WRITTEN FIELDS ONLY: id, kind, production, why, mutant, owed, carried_by.
-# `module`, `line`, `shape`, `site`, `clause`, `against` and `omits` address the
-# derived site and are held against it, so a clause edited rather than removed is
-# a finding rather than an unrelated diff.
+# Each row names a module, definition (`site`), clause and any comparison set
+# (`against`). For a repeated clause, `arm` quotes the code on its line without
+# comments or indentation. The gate derives `shape`, `omits` and current lines.
 #
 # kind
 #   narrowing   a hole in the model standing for a fact about the product: this
@@ -98,7 +98,6 @@
 [[exception]]
 id = "MX-SEAM-001"
 module = "RSKeyAppletSeams.tla"
-line = 147
 shape = "set"
 site = "Refs"
 clause = "Refs"
@@ -127,7 +126,6 @@ owed = "SeamSolo_BugRecoveryRefHoldsStatus.cfg"
 [[exception]]
 id = "MX-SEAM-002"
 module = "RSKeyAppletSeams.tla"
-line = 228
 shape = "clause"
 site = "ClearedFor"
 clause = 'r = "oathCode"'
@@ -149,7 +147,6 @@ carried_by = "NAR-OATH-REMOVAL"
 [[exception]]
 id = "MX-SEAM-003"
 module = "RSKeyAppletSeams.tla"
-line = 233
 shape = "clause"
 site = "AllCleared"
 clause = 'r = "oathCode"'
@@ -172,10 +169,10 @@ carried_by = "NAR-OATH-REMOVAL"
 [[exception]]
 id = "MX-SEAM-005"
 module = "RSKeyAppletSeams.tla"
-line = 263
 shape = "clause"
 site = "Reselect"
 clause = "a = Oath"
+arm = '\/ (a = Oath /\ ~BugOathReselectUnrecorded'
 kind = "narrowing"
 production = "The recorder: `ReselectPreservesAccessStatus` is a conformance claim about every applet's access status, and OATH's OTP PIN is exempted in the writer rather than in the invariant, because the exemption belongs to that applet. The PIN is Nitrokey's password-safe extension — a YubiKey answers 6D00 to INS B1–B5, so no oracle speaks for it — and `select` never lets it survive a SELECT (crates/rsk-oath/src/lib.rs). OATH's VALIDATE is not exempt: a YubiKey 5.8.0 keeps it through a re-SELECT, measured twice."
 why = '''
@@ -200,7 +197,6 @@ mutant = "SeamSolo_BugOathReselectUnrecorded.cfg"
 [[exception]]
 id = "MX-SEAM-006"
 module = "RSKeyAppletSeams.tla"
-line = 471
 shape = "clause"
 site = "PgpOneShotSpend"
 clause = 'r = "pw1"'
@@ -226,7 +222,6 @@ carried_by = "NAR-ASSIGNMENT-HOLES"
 [[exception]]
 id = "MX-SEAM-007"
 module = "RSKeyAppletSeams.tla"
-line = 479
 shape = "clause"
 site = "PgpSigFreshness"
 clause = 'r = "pw1"'
@@ -257,7 +252,6 @@ carried_by = "NAR-ASSIGNMENT-HOLES"
 [[exception]]
 id = "MX-SEAM-008"
 module = "RSKeyAppletSeams.tla"
-line = 672
 shape = "clause"
 site = "NoStatusOutsideItsSelection"
 clause = 'r = "oathCode"'
@@ -280,7 +274,6 @@ carried_by = "NAR-OATH-REMOVAL"
 [[exception]]
 id = "MX-SEAM-009"
 module = "RSKeyAppletSeams.tla"
-line = 212
 shape = "clause"
 site = "Init"
 clause = 'r = "oathCode"'
@@ -302,7 +295,6 @@ carried_by = "NAR-OATH-REMOVAL"
 [[exception]]
 id = "MX-SEAM-010"
 module = "RSKeyAppletSeams.tla"
-line = 630
 shape = "clause"
 site = "FactoryWipe"
 clause = 'r = "oathCode"'
@@ -325,10 +317,10 @@ carried_by = "NAR-OATH-REMOVAL"
 [[exception]]
 id = "MX-SEAM-011"
 module = "RSKeyAppletSeams.tla"
-line = 250
 shape = "clause"
 site = "Reselect"
 clause = "a = Oath"
+arm = 'ELSE IF a = Oath THEN [held EXCEPT !["oathOtpPin"] = FALSE]'
 kind = "narrowing"
 production = "`select` in crates/rsk-oath/src/lib.rs clears `otp_pin_verified` on every SELECT, a re-SELECT included, while a VALIDATE survives a re-SELECT. The OTP PIN guards Nitrokey's password safe — a YubiKey answers 6D00 to INS B1–B5, so no oracle speaks for keeping it — and what it opens is stored passwords."
 why = '''
@@ -348,7 +340,6 @@ owed = "SeamSolo_BugReselectKeepsOathOtpPin.cfg"
 [[exception]]
 id = "MX-SEAM-012"
 module = "RSKeyAppletSeams.tla"
-line = 340
 shape = "clause"
 site = "PgpVerify"
 clause = 'r = "pw1"'
@@ -368,7 +359,6 @@ mutant = "SeamSolo_BugAnyPgpVerifyArmsSig.cfg"
 [[exception]]
 id = "MX-SEAM-013"
 module = "RSKeyAppletSeams.tla"
-line = 351
 shape = "clause"
 site = "PgpChangeRefused"
 clause = 'r = "pw1"'
@@ -388,10 +378,10 @@ mutant = "SeamSolo_BugRefusedPw1ChangeKeepsSig.cfg"
 [[exception]]
 id = "MX-SEAM-014"
 module = "RSKeyAppletSeams.tla"
-line = 541
 shape = "clause"
 site = "AdminOpGuard"
 clause = "a = Piv"
+arm = 'THEN (IF a = Piv THEN held["pivMgm"] \/ held["pivPin"]'
 kind = "mutant-arm"
 production = "A user status opening the ADMIN surface — PIV's PIN beside its management key, PW1 beside PW3 — built on purpose so `NoKeyOpOnTheAdminStatus` has a converse that can go red."
 why = '''
@@ -403,10 +393,10 @@ mutant = "SeamSolo_BugUserStatusOpensAdmin.cfg"
 [[exception]]
 id = "MX-SEAM-015"
 module = "RSKeyAppletSeams.tla"
-line = 543
 shape = "clause"
 site = "AdminOpGuard"
 clause = "a = Piv"
+arm = 'ELSE (IF a = Piv THEN held["pivMgm"] ELSE held["pw3"])'
 kind = "dispatch"
 production = "PUT DATA of an administrative DO needs the 9B management key on PIV and PW3 on OpenPGP (crates/rsk-openpgp/src/putdata.rs `write_authorized`): each applet's own admin status, never a user one."
 why = '''
@@ -421,7 +411,6 @@ mutant = "SeamSolo_BugUserStatusOpensAdmin.cfg"
 [[exception]]
 id = "MX-SEAM-016"
 module = "RSKeyAppletSeams.tla"
-line = 546
 shape = "clause"
 site = "AdminOpPolicy"
 clause = "a = Piv"
@@ -442,7 +431,6 @@ mutant = "SeamSolo_BugAdminPolicyIgnoresApplet.cfg"
 [[exception]]
 id = "MX-LAT-001"
 module = "RSKeyRetryLattice.tla"
-line = 90
 shape = "set"
 site = "Refs"
 clause = "Refs"
@@ -457,7 +445,6 @@ owed = "LatSolo_BugPw2HasItsOwnCounter.cfg"
 [[exception]]
 id = "MX-LAT-002"
 module = "RSKeyRetryLattice.tla"
-line = 96
 shape = "set"
 site = "VerifyTargets"
 clause = "VerifyTargets"
@@ -472,7 +459,6 @@ owed = "LatSolo_BugRecoveryRefIsVerifiable.cfg"
 [[exception]]
 id = "MX-LAT-003"
 module = "RSKeyRetryLattice.tla"
-line = 101
 shape = "case"
 site = "RecoveryOf"
 clause = "RecoveryOf"
@@ -488,7 +474,6 @@ carried_by = "NAR-RETRY-LATTICE"
 [[exception]]
 id = "MX-LAT-004"
 module = "RSKeyRetryLattice.tla"
-line = 101
 shape = "case"
 site = "RecoveryOf"
 clause = "RecoveryOf"
@@ -504,7 +489,6 @@ carried_by = "NAR-RETRY-LATTICE"
 [[exception]]
 id = "MX-LAT-005"
 module = "RSKeyRetryLattice.tla"
-line = 107
 shape = "set"
 site = "PgpRefs"
 clause = "PgpRefs"
@@ -520,7 +504,6 @@ carried_by = "NAR-RETRY-LATTICE"
 [[exception]]
 id = "MX-LAT-006"
 module = "RSKeyRetryLattice.tla"
-line = 134
 shape = "clause"
 site = "Init"
 clause = 'r = "rc"'
@@ -534,7 +517,6 @@ carried_by = "NAR-RETRY-LATTICE"
 [[exception]]
 id = "MX-LAT-007"
 module = "RSKeyRetryLattice.tla"
-line = 171
 shape = "clause"
 site = "Verify"
 clause = 'r = "pw1"'
@@ -548,7 +530,6 @@ carried_by = "NAR-RETRY-LATTICE"
 [[exception]]
 id = "MX-LAT-008"
 module = "RSKeyRetryLattice.tla"
-line = 194
 shape = "clause"
 site = "Recover"
 clause = 'via # "rc"'
@@ -562,7 +543,6 @@ carried_by = "NAR-RETRY-LATTICE"
 [[exception]]
 id = "MX-LAT-009"
 module = "RSKeyRetryLattice.tla"
-line = 239
 shape = "clause"
 site = "SetRetries"
 clause = 'r = "rc"'
@@ -576,7 +556,6 @@ carried_by = "NAR-RETRY-LATTICE"
 [[exception]]
 id = "MX-POL-001"
 module = "RSKeyAppletPolicies.tla"
-line = 144
 shape = "clause"
 site = "PivKeyOp"
 clause = 'pivPolicy # "never"'
@@ -607,7 +586,6 @@ owed = "PolicySolo_BugNeverSlotSpendsFreshness.cfg"
 [[exception]]
 id = "MX-POL-002"
 module = "RSKeyAppletPolicies.tla"
-line = 152
 shape = "clause"
 site = "PivKeyOp"
 clause = 'pivPolicy = "always"'
@@ -634,7 +612,6 @@ mutant = "PolicySolo_BugNeverSlotOwesASpend.cfg"
 [[exception]]
 id = "MX-TOKG-001"
 module = "RSKeyTokenGate.tla"
-line = 86
 shape = "clause"
 site = "AuthorizedFrom"
 clause = 'op = "UseAcfg"'

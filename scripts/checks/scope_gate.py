@@ -60,6 +60,8 @@ import re
 import subprocess
 import sys
 
+from config_gen_gate import config_dir, tier_command
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FORMAL = ROOT / "formal"
 SCOPES = FORMAL / "scopes.txt"
@@ -282,7 +284,7 @@ def size_of(raw):
 
 
 def safety_tier(formal=FORMAL):
-    out = subprocess.run([str(formal / "run-tlc.sh"), "--tiers"],
+    out = subprocess.run(tier_command(formal),
                          capture_output=True, text=True, cwd=formal)
     for line in out.stdout.splitlines():
         if line.startswith("safety:"):
@@ -425,7 +427,7 @@ def audit(formal=FORMAL, scopes=SCOPES, safety=None, measured=MEASURED_MINIMA):
     defs = {m: defined_in(m, formal) for m in modules}
 
     cfg_module = {}
-    for cfg in sorted(formal.glob("*.cfg")):
+    for cfg in sorted(config_dir(formal).glob("*.cfg")):
         owner = owner_of(cfg, modules, const_sets, defs, formal)
         if owner is None:
             problems.append(f"{cfg.name}: no single module assigns exactly its "

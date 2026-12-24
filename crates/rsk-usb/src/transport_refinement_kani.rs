@@ -11,7 +11,7 @@
 //! whether a declared length can walk the copy past the array.
 //!
 //! The `Outcome` each one reads is what the production dispatcher branches on —
-//! `CtapHid::on_frame` (`crates/rsk-usb/src/ctaphid.rs:762-790`) is the only
+//! `CtapHid::on_frame` (`crates/rsk-usb/src/ctaphid.rs[fn on_frame…}]`) is the only
 //! caller of `feed` in the image, so a refusal proved here is a refusal there.
 
 use super::transport_assurance::{PROBE_MAX, cont_frame, init_frame};
@@ -35,7 +35,7 @@ fn posed() -> Reassembler {
 }
 
 /// `NoCrossChannelSplice`: a stranger's continuation is refused
-/// (`crates/rsk-usb/src/ctaphid.rs:503-505`) and changes nothing the owner's
+/// (`crates/rsk-usb/src/ctaphid.rs::feed[if cid != self.cid…}]`) and changes nothing the owner's
 /// transaction depends on.
 #[kani::proof]
 fn no_cross_channel_splice_from_a_continuation() {
@@ -59,7 +59,7 @@ fn no_cross_channel_splice_from_a_continuation() {
 }
 
 /// `NoCrossChannelSplice`, the init-type half: a stranger's non-`CTAPHID_INIT`
-/// frame mid-transaction is BUSY (`crates/rsk-usb/src/ctaphid.rs:473-477`), and
+/// frame mid-transaction is BUSY (`crates/rsk-usb/src/ctaphid.rs::feed[if self.cid != cid…}]`), and
 /// the owner's transaction survives it.
 #[kani::proof]
 fn no_cross_channel_splice_from_an_init_type_frame() {
@@ -81,7 +81,7 @@ fn no_cross_channel_splice_from_an_init_type_frame() {
 }
 
 /// `NoSequenceGap`: a continuation carrying the wrong sequence byte aborts the
-/// transaction (`crates/rsk-usb/src/ctaphid.rs:507-510`) instead of filling the
+/// transaction (`crates/rsk-usb/src/ctaphid.rs::feed[if seq != self.seq…}]`) instead of filling the
 /// gap. What must NOT happen is an append.
 #[kani::proof]
 fn no_sequence_gap_fills_a_hole() {
@@ -109,7 +109,7 @@ fn no_sequence_gap_fills_a_hole() {
 
 /// `NoBufferOverrun`: whatever one frame does, the assembled length stays inside
 /// the declared one and the declared one inside the buffer — the state the copy
-/// at `msg[cur..cur + n]` (`crates/rsk-usb/src/ctaphid.rs:514-520`) indexes
+/// at `msg[cur..cur + n]` (`crates/rsk-usb/src/ctaphid.rs::feed[CONT_DATA…dst.copy_from_slice(src);]`) indexes
 /// through.
 #[kani::proof]
 fn no_buffer_overrun_after_any_single_frame() {
@@ -129,7 +129,7 @@ fn no_buffer_overrun_after_any_single_frame() {
 }
 
 /// The declared length is refused before it is trusted
-/// (`crates/rsk-usb/src/ctaphid.rs:484-486`), at any value a frame can carry —
+/// (`crates/rsk-usb/src/ctaphid.rs::feed[if bcnt > CTAP_MAX_MESSAGE…}]`), at any value a frame can carry —
 /// the arm that needs no bound on the pre-state, since nothing indexes.
 #[kani::proof]
 fn an_over_length_init_is_refused_before_it_is_stored() {

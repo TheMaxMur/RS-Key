@@ -8,33 +8,17 @@
 # no threat: a property with no clause behind it is either mis-scoped or
 # unnecessary, and neither was visible.
 #
-# A CLAUSE is one addressable unit of that page: any heading, or any list item.
-# That set is DERIVED by `scripts/checks/threat_gate.py` straight from the markdown,
-# and this file must name every unit exactly once — so a new bullet arrives as a
-# clause nobody classified rather than as prose nothing traces to. What cannot be
-# derived is the naming and the judgement, and that is all this file holds:
+# Each named clause has a matching HTML anchor in docs/threat-model.md.
+# Place <span id="TM-..."></span> at the end of the heading or list item’s
+# first line. Properties cite docs/threat-model.md#TM-... directly.
 #
-#   id     the stable name a `source` entry cites, as `docs/threat-model.md#ID`.
-#          It is a registry id, NOT a rendered anchor — the page carries no HTML
-#          anchors and gains none for this. Renaming one is a two-file edit.
-#   where  the clause's FIRST LINE, verbatim. It is a content lock, not a line
-#          number: text moves down the page without rotting it, and a reworded or
-#          deleted clause goes red. What it does NOT see is a rewrite BELOW that
-#          first line — the same blind spot `formal/citations.lock` has, kept
-#          because this page's first line is its thesis while its body is edited
-#          constantly. Measured by `threat_gate.clause_bodies` over
-#          `git log --reverse 3d6ec61 -- docs/threat-model.md`: 34 bodies changed
-#          with their first line intact against 12 first lines reworded, so a lock
-#          over the whole body would have fired on 20 of those 30 commits and been
-#          suppressed like any alarm that is usually noise. `rests_on` is the
-#          narrow lock for the sentences that could not afford to be under it.
 #   kind   `defence` — the page states a defence or a defended threat here, so a
 #          property may serve it; `context` — assets, an out-of-scope
 #          declaration, a stated residual, a third-party result, a process. A
 #          `context` clause cannot be cited: "serving" the asset list is not a
 #          claim. Each carries the `why` in one sentence.
 #   rests_on
-#          the sentences UNDER a first line that some verdict argues FROM, held
+#          the sentences a verdict depends on, checked
 #          against the body of the clause they belong to. Whitespace-normalised,
 #          so a re-wrap is not a rewrite and a reword still is. Which ones are
 #          owed is READ OFF the tree rather than remembered — an `[[untraced]]`
@@ -108,7 +92,6 @@
 [[clause]]
 id = "TM-TITLE"
 kind = "context"
-where = "# Threat model"
 why = """
 the page's own title; the standing it sets is the whole document, and every \
 clause of it is one of the entries below"""
@@ -116,7 +99,6 @@ clause of it is one of the entries below"""
 [[clause]]
 id = "TM-ASSETS"
 kind = "context"
-where = "## Assets"
 why = """
 the asset inventory the rest of the page defends; it states no threat and \
 no defence"""
@@ -124,7 +106,6 @@ no defence"""
 [[clause]]
 id = "TM-ATTACKERS"
 kind = "context"
-where = "## Attacker capabilities"
 why = """
 a container heading that owns no prose of its own — unlike each attacker \
 below it, whose own paragraph states the threat that attacker brings"""
@@ -132,27 +113,22 @@ below it, whose own paragraph states the threat that attacker brings"""
 [[clause]]
 id = "TM-HOST"
 kind = "defence"
-where = "### 1. A hostile host (malware on the computer)"
 
 [[clause]]
 id = "TM-HOST-MEMSAFE"
 kind = "defence"
-where = "- **Memory safety.** The applet parsers and dispatch use safe Rust. The"
 
 [[clause]]
 id = "TM-HOST-FUZZ"
 kind = "defence"
-where = "- **Fuzzing.** Targets exercise parsers, applet dispatch and stateful command"
 
 [[clause]]
 id = "TM-HOST-GATES"
 kind = "defence"
-where = "- **Protocol gates.** PINs/UV with retry counters and lockout, physical-touch"
 
 [[clause]]
 id = "TM-HOST-AUTHORIZED-OPS"
 kind = "context"
-where = "- What a hostile host **can** do: drive any operation you have authorized"
 why = """
 a stated residual: it names what an authorized key deliberately does not \
 prevent"""
@@ -160,7 +136,6 @@ prevent"""
 [[clause]]
 id = "TM-HOST-POWER-CUT"
 kind = "defence"
-where = "- **A flash write can be interrupted, and a host picks which one is in flight.**"
 rests_on = ["""
 `PLAT-FLASH-001` remains pending a real supply-cut test \
 on hardware. See [Platform assumptions](platform-assumptions.md)."""]
@@ -168,17 +143,14 @@ on hardware. See [Platform assumptions](platform-assumptions.md)."""]
 [[clause]]
 id = "TM-HOST-READ-FAULT"
 kind = "defence"
-where = "- **A flash read can come back an error, and this firmware spells \"not"
 
 [[clause]]
 id = "TM-HOST-CRED-REVOCABLE"
 kind = "defence"
-where = "- **You must be able to see and revoke every credential the device holds.**"
 
 [[clause]]
 id = "TM-HOST-ALGO-CHANGE"
 kind = "defence"
-where = "- **A key must not outlive the algorithm attribute it was made under.** An"
 rests_on = ["""
 the card reads that record again at the moment of every *private-key*
 operation: `PSO:CDS`, the asymmetric arm of `PSO:DECIPHER` and `INTERNAL
@@ -192,7 +164,6 @@ is not dropped, and the attribute goes in over it."""]
 [[clause]]
 id = "TM-HOST-OTP-REPLAY"
 kind = "defence"
-where = "- **A Yubico OTP the host watched being typed must not validate twice.** The OTP"
 rests_on = ["""
 `SWAP` leaves the stored counter alone too — but it moves the record to the
 *other* slot index, and the RAM half travels with it, because the pair belongs
@@ -211,32 +182,26 @@ has already typed this power cycle"""]
 [[clause]]
 id = "TM-HOST-CONFIG-UNGATED"
 kind = "defence"
-where = "- **Device config is UNGATED on the default build.** The shipped default is the"
 
 [[clause]]
 id = "TM-HOST-TWO-TRANSPORTS"
 kind = "defence"
-where = "- **The FIDO applet answers on two transports, and the second one is easier to"
 
 [[clause]]
 id = "TM-HOST-INTENT"
 kind = "defence"
-where = "- **User intent.** A button confirms presence. Malware can substitute its own"
 
 [[clause]]
 id = "TM-THIEF"
 kind = "defence"
-where = "### 2. A thief with the powered-off device (at-rest)"
 
 [[clause]]
 id = "TM-THIEF-SEALED"
 kind = "defence"
-where = "- **Secret records.** The FIDO seed, attestation scalar and persistent UV"
 
 [[clause]]
 id = "TM-THIEF-OTP-ROOT"
 kind = "defence"
-where = "- **OTP master key.** Before provisioning, `kbase` derives from the public chip"
 rests_on = ["""
 A PIN-derived record can stay on the public root until its PIN or resetting \
 code is presented. See `PLAT-THREAT-002` and [Production setup](production.md#stage-1--otp-master-key)."""]
@@ -244,52 +209,42 @@ code is presented. See `PLAT-THREAT-002` and [Production setup](production.md#st
 [[clause]]
 id = "TM-THIEF-SEAL-FORGERY"
 kind = "defence"
-where = "- **Page-58 latch.** Before the latch, a raw flash writer can plant a record"
 
 [[clause]]
 id = "TM-THIEF-SOFTLOCK"
 kind = "defence"
-where = "- **Soft-lock.** The seed is wrapped with ChaCha20-Poly1305 under a 32-byte"
 
 [[clause]]
 id = "TM-THIEF-REMNANTS"
 kind = "defence"
-where = "- Caveat: superseded records linger. The flash log is append-only, so"
 
 [[clause]]
 id = "TM-THIEF-REMNANT-SCRUB"
 kind = "defence"
-where = "  - The **OTP-burn migration** supersedes the *pre-OTP* seed, which was sealed"
 
 [[clause]]
 id = "TM-THIEF-REMNANT-SOFTLOCK"
 kind = "defence"
-where = "  - The **soft-lock** transition leaves the same kind of lingering record, but"
 
 [[clause]]
 id = "TM-THIEF-SEED-NOT-PIN-WRAPPED"
 kind = "defence"
-where = "- **FIDO seed and PIN.** The current seed format uses the device root so"
 
 [[clause]]
 id = "TM-FLASHER"
 kind = "defence"
-where = "### 3. An attacker who can flash their own firmware"
 
 [[clause]]
 id = "TM-FLASHER-SECURE-BOOT"
 kind = "defence"
-where = "- **Secure Boot.** When enforced, the boot ROM authenticates the complete"
 
 [[clause]]
 id = "TM-FLASHER-ANTI-ROLLBACK"
 kind = "defence"
-where = "- **Anti-rollback** ([anti-rollback.md](anti-rollback.md), optional): with"
 
 [[clause]]
 id = "TM-FLASHER-PRE-SECURE-BOOT"
 kind = "context"
-where = "- Before secure boot is enabled, this attacker wins against the OTP tier:"
 why = """
 states that this attacker wins before secure boot is on; there is no \
 defence here to serve"""
@@ -297,12 +252,10 @@ defence here to serve"""
 [[clause]]
 id = "TM-FLASHER-IDENTITY-COSMETIC"
 kind = "defence"
-where = "- The **USB/smartcard identity** (VID/PID, manufacturer, product, OpenPGP AID"
 
 [[clause]]
 id = "TM-PHYSICAL-OOS"
 kind = "context"
-where = "### 4. Physical / lab attacks — OUT OF SCOPE"
 why = """
 declared out of scope; a property here would claim what this page refuses \
 to claim"""
@@ -316,7 +269,6 @@ rests_on = [
 [[clause]]
 id = "TM-NETWORK"
 kind = "context"
-where = "### 5. Network"
 why = """
 no attack surface exists: the device speaks USB only, so there is nothing \
 to defend"""
@@ -324,32 +276,26 @@ to defend"""
 [[clause]]
 id = "TM-ROLLBACK"
 kind = "defence"
-where = "## Flash snapshot rollback (the PIN-counter reset)"
 
 [[clause]]
 id = "TM-ROLLBACK-PARTITION"
 kind = "defence"
-where = "- **Partition table.** The default build embeds an RP2350"
 
 [[clause]]
 id = "TM-ROLLBACK-VERIFIER"
 kind = "defence"
-where = "- **OTP-seeded PIN verifier.** A FIDO PIN verifier created or migrated under"
 
 [[clause]]
 id = "TM-ROLLBACK-PIN-ENTROPY"
 kind = "defence"
-where = "- **`strong-pin` / `fips-profile` builds** (opt-in). Raise the clientPIN floor to six code"
 
 [[clause]]
 id = "TM-ROLLBACK-SOFTLOCK"
 kind = "defence"
-where = "- **Soft-lock** (opt-in). The FIDO seed is wrapped under a key only you hold"
 
 [[clause]]
 id = "TM-SILICON"
 kind = "context"
-where = "## Platform silicon: the RP2350 security challenges"
 why = """
 published silicon results that bound the physical posture; its mitigation \
 is a provisioning choice"""
@@ -357,42 +303,37 @@ is a provisioning choice"""
 [[clause]]
 id = "TM-SILICON-CULLEN"
 kind = "context"
-where = "- **Aedan Cullen**: voltage glitch on the `USB_OTP_VDD` rail, reading OTP"
 why = """
 a published third-party attack result in the out-of-scope physical class"""
 
 [[clause]]
 id = "TM-SILICON-MUENCH"
 kind = "context"
-where = "- **Marius Muench**: a glitch plus a boot-ROM flaw, bypassing secure boot to run"
 why = """
 a published third-party attack result in the out-of-scope physical class"""
 
 [[clause]]
 id = "TM-SILICON-COURDESSES"
 kind = "context"
-where = "- **Kévin Courdesses**: laser fault injection corrupting the boot-time signature"
 why = """
 a published third-party attack result in the out-of-scope physical class"""
 
 [[clause]]
 id = "TM-SILICON-IOACTIVE"
 kind = "context"
-where = "- **IOActive**: focused-ion-beam (FIB) plus passive voltage contrast (PVC),"
 why = """
 a published third-party attack result in the out-of-scope physical class"""
 
 [[clause]]
 id = "TM-SEED-BACKUP"
 kind = "defence"
-where = "## Seed backup (the deliberate exception)"
 
 [[clause]]
 id = "TM-ZEROIZATION"
 kind = "defence"
-where = "## Zeroization"
+
 # Three sentences the zeroization contract rests on, pinned because every one of
-# them is BELOW the locked first line: the claim `rsk_secret::Secret` and the
+# them is below the anchor: the claim `rsk_secret::Secret` and the
 # clippy.toml ban now hold by construction, the residuals no type reaches, and a
 # measurement with a stated revalidation trigger that covers the reboot exit.
 #
@@ -430,37 +371,30 @@ See `PLAT-MEM-001` in
 [[clause]]
 id = "TM-SUPPLY-CHAIN"
 kind = "defence"
-where = "## Supply chain & process"
 
 [[clause]]
 id = "TM-SUPPLY-SCANNERS"
 kind = "defence"
-where = "- `scripts/check.sh` runs `cargo audit`, `cargo deny` and Betterleaks. The"
 
 [[clause]]
 id = "TM-SUPPLY-PINNED"
 kind = "defence"
-where = "- Dependencies are pinned in the workspace lockfiles. Firmware Git"
 
 [[clause]]
 id = "TM-SUPPLY-ADVISORIES"
 kind = "defence"
-where = "- **Advisory exceptions.** `deny.toml` lists exceptions for unmaintained or"
 
 [[clause]]
 id = "TM-PQC"
 kind = "defence"
-where = "## Post-quantum notes"
 
 [[clause]]
 id = "TM-PIV-ISSUER"
 kind = "defence"
-where = "## PIV issuer trust"
 
 [[clause]]
 id = "TM-REPORTING"
 kind = "context"
-where = "## Reporting"
 why = """
 a private-disclosure process, not a threat or a defence a property could \
 serve"""

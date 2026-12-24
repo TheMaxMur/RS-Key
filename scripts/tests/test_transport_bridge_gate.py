@@ -28,7 +28,6 @@ pub const PROBE_CHUNKS: usize = 2;
 #[cfg(not(kani))]
 pub const PROBE_CHUNKS: usize = 128;
 
-/// `formal/Transport.cfg` runs `Cap = 3` and `formal/scopes.txt` records 2.
 pub const PROBE_MAX: usize = CTAP_MAX_MESSAGE;
 """
 
@@ -135,24 +134,23 @@ def test_a_configuration_below_the_floor_is_caught(tree):
     assert only(tree.problems(), "is under")
 
 
-# --- rule 3: the prose names the configuration's real Cap ----------------------
-
-
-def test_the_configuration_moving_without_the_prose_is_caught(tree):
-    """The constructed defect this gate exists for: `Cap = 3 -> 4` moved the
-    configuration and left every other gate green, because the floor is a `>=`
-    and no Rust file mentions it."""
+def test_the_book_uses_the_current_cap_even_above_the_floor(tree):
     tree.edit(gate.CONFIG, "Cap = 3", "Cap = 4")
-    assert only(tree.problems(), "the sentence is the only place these two")
+    problems, report = gate.audit(tree.root, publish=True)
+    assert not problems
+    assert "`Cap = 4`" in report
+    assert "floor of 2" in report
+    assert "128 continuations" in report
 
 
-def test_the_prose_moving_without_the_configuration_is_caught(tree):
-    """The same rule from the other side — a page cannot re-point itself."""
-    tree.edit(gate.BRIDGE, "runs `Cap = 3`", "runs `Cap = 9`")
-    assert only(tree.problems(), "the sentence is the only place these two")
+def test_a_mismatch_cannot_be_published(tree):
+    tree.write_scopes(3)
+    problems, report = gate.audit(tree.root, publish=True)
+    assert only(problems, "do not pose")
+    assert not report
 
 
-# --- rule 4: the shipped arm IS the shipped multiplier -------------------------
+# --- rule 3: the shipped arm IS the shipped multiplier -------------------------
 
 
 def test_a_shipped_width_that_moves_alone_is_caught(tree):
@@ -181,8 +179,6 @@ def test_the_shipped_arm_is_not_read_off_the_kani_one(tree):
         (gate.CONFIG, "    Cap = 3\n", "Cap matched 0 time(s)"),
         (gate.SCOPES, "RSKeyTransport         Cap                    2   NoBufferOverrun\n",
          "floor matched 0 time(s)"),
-        (gate.BRIDGE, "/// `formal/Transport.cfg` runs `Cap = 3` and `formal/scopes.txt` records 2.\n",
-         "sentence matched 0 time(s)"),
     ],
 )
 def test_a_pattern_that_stops_matching_is_a_problem_not_a_pass(tree, rel, old, needle):
@@ -190,6 +186,13 @@ def test_a_pattern_that_stops_matching_is_a_problem_not_a_pass(tree, rel, old, n
     this tree shipped with exactly that hole, so every read goes through `one`."""
     tree.edit(rel, old, "")
     assert only(tree.problems(), needle), tree.problems()
+
+
+@pytest.mark.parametrize("arm", ["kani", "not(kani)"])
+def test_a_second_definition_cannot_hide_a_width(tree, arm):
+    extra = f"#[cfg({arm})]\npub const PROBE_CHUNKS: usize = 7;\n"
+    tree.write(gate.BRIDGE, extra + BRIDGE)
+    assert only(tree.problems(), "exactly once")
 
 
 def test_a_missing_arm_is_named_rather_than_defaulted(tree):

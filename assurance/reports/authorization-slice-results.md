@@ -67,22 +67,9 @@ repeating here because they answer questions this page could only pose:
   the persistent grant authorize on its own and RS-Key additionally demands
   `EF_PIN`. The second family is the shipped tree being **stricter than the
   requirement** — which an oracle transcribed from the code could not have shown;
-- **the matrix closed no cell, and the reason is a number.** The model half of
-  the `firmware-always-uv` settling question is answered — `AlwaysUv.cfg` runs
-  the nine invariants its own `INVARIANTS` block names, with `alwaysUv` as the
-  compiled default — but `cargo test -p rsk-fido --features always-uv` was
-  446 passed and **172 failed** at `f52b720`, as recorded in
-  `assurance/bundle/logs/cargo-test-always-uv.log` records. Read the pair
-  with its run or not at all: the suite grows, so a later count of the same
-  command is a second true measurement and not a correction of this one, and a
-  bare pair names neither run. Re-running the command is what the settling
-  question in `assurance/configurations.toml` does, spelling the target the way
-  `scripts/check.sh` writes a host row; this page keeps the log's, because a
-  second pair transcribed here is only a third copy to hold in step — that
-  register's own was typed at `b245fee` and the command already answers
-  differently. alwaysUv with no PIN answers `PUAT_REQUIRED` and the suite is
-  written against the default door. No `check.sh` row exercises that column, and
-  `covered` may rest only on the default build or on such a row. The nine is
-  read off that block rather than restated here: this bullet said "all six
-  invariants" from the day it was typed, and the file has never named fewer than
-  nine, so the number was wrong when written rather than gone stale.
+- **The matrix still has a gap for `firmware-always-uv`.** The model checks
+  the default-on configuration in `AlwaysUv.cfg`. Without a PIN this build
+  returns `PUAT_REQUIRED`, which the default firmware tests do not expect.
+  The [host log](../bundle/logs/cargo-test-always-uv.log) at `f52b720`
+  records 172 failures. The [build register](../configurations.toml) gives
+  the command and distinguishes this run from the later measurement.

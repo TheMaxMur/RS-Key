@@ -88,10 +88,10 @@ def test_every_boot_mutant_runs_on_the_arm_that_carries_too():
     """
     arms = assumption_gate.assignments()["PowerOnClearsScratch2"]
     carries = {cfg for cfg, value in arms.items() if value == "FALSE"}
-    mutants = {p.name for p in assumption_gate.FORMAL.glob("BootCarryMut_*.cfg")}
+    mutants = {p.name for p in assumption_gate.config_dir(assumption_gate.FORMAL).glob("BootCarryMut_*.cfg")}
     assert mutants, "the carry-arm mutants have gone"
     assert carries == {"BootCarry.cfg"} | mutants
-    assert len(mutants) == len({p.name for p in assumption_gate.FORMAL.glob("BootMut_*.cfg")})
+    assert len(mutants) == len({p.name for p in assumption_gate.config_dir(assumption_gate.FORMAL).glob("BootMut_*.cfg")})
 
 
 def test_an_assumption_every_configuration_pins_the_same_way_is_an_axiom(tree):
@@ -291,7 +291,8 @@ def test_the_row_goes_red_on_a_planted_field_and_green_without_it(tmp_path):
     root = tmp_path / "tree"
     for sub in ("scripts/checks", "formal", "assurance"):
         (root / sub).mkdir(parents=True)
-    shutil.copy(HERE / "checks/assumption_gate.py", root / "scripts/checks")
+    for name in ("assumption_gate.py", "config_gen_gate.py", "tlc_inputs.py"):
+        shutil.copy(HERE / "checks" / name, root / "scripts/checks")
     (root / "formal" / "Probe.tla").write_text(MODULE, encoding="utf-8")
     (root / "formal" / "Probe.cfg").write_text(CFG.format(clears="TRUE"), encoding="utf-8")
     (root / "formal" / "ProbeCarry.cfg").write_text(CFG.format(clears="FALSE"), encoding="utf-8")

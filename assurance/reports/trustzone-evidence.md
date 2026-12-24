@@ -177,13 +177,9 @@ Both constants were restored, and that combined ELF has the same SHA-256
 as the positive-test image (`e0e3ae9c61b6d6f0582dcec342abe89c31b6b3bd08c6f365745ff0c6cadfeed6`).
 No board timing or full isolation test is recorded here.
 
-At `0x0AA4`, the full ordinary quality gate was rerun after the real-operation checks and
-returned `ALL CHECKS PASSED`. The final transport timing tests and all three
-emulator lint profiles also pass. Root workspace discovery uses the manifest's
-members and preserves the original first-party scope, so the nested Non-secure
-manifest cannot shadow the Secure firmware. Its 70 owner binding tests pass;
-restoring the old scan makes the namespace tests fail. Gate assertions and the
-ordinary image's optional-crate expectation are unchanged.
+At `0x0AA4`, root workspace discovery uses the manifest's first-party
+members. The nested Non-secure manifest cannot shadow the Secure firmware.
+Restoring the old scan fails the owner-binding namespace tests.
 
 The lifecycle changes at `0x0AA5` grew the NS startup frame to 16520 bytes.
 Keeping that frame in `main` left about 500 bytes for transport calls and USB
@@ -210,10 +206,9 @@ CTAPHID gap was 108 ms. A premature test start failed at the USB-ready barrier
 before dispatch and is not counted as a crypto failure; the harness now waits
 for readiness explicitly.
 
-Both prototype halves passed clippy with `-D warnings`. The host USB suite has
-115 passing tests, including default-handler compatibility and reset while an
-endpoint read is pending. The Secure ticket state has two passing Kani proofs:
-reset invalidates every dispatch stage, and a foreign ticket cannot consume or
+The host USB suite checks default-handler compatibility and reset while an
+endpoint read is pending. Two Kani proofs cover the Secure ticket state.
+Reset invalidates every dispatch stage, and a foreign ticket cannot consume or
 abandon another reply. A directed baseline run before the fix returned a valid
 ML-DSA signature after CANCEL and an old CBOR result to the new channel after
 bus reset; both are refused by the session test.
@@ -239,17 +234,10 @@ Its failure assertions were read: the added tests rejected an extra stale reply,
 an out-of-bounds copy, a lost new reply and unsolicited legacy cancellation.
 Logs are retained in `target/trustzone/session-checks/`.
 
-The ordinary quality gate is a composed pass on this change. The initial run
-reached emulator conformance; its existing vendor-read wall-time test failed
-at 7.563 s, then 3.008 s against its 3 s bound. That timer includes device boot;
-the isolated case passed in 0.33 s. Repeating the complete conformance row with
-`RUST_TEST_THREADS=4` passed all 213 cases, with the original assertions and
-timing bound. The two new session proofs required the existing Kani floors and
-current-count prose to rise by two; all 112 Kani gate tests passed after that
-update. The remaining gate rows passed, including 419 CLI tests, 59 interop
-tests and gitleaks. Extra final USB tests and host clippy passed after the
-initial gate started; production code did not change during these repeats.
-The full Kani tiers and `check-assurance.sh` were not rerun; no PR is being opened.
+The vendor-read timer includes boot. It exceeded its three-second limit
+in emulator conformance and passed with `RUST_TEST_THREADS=4` under the
+same limit. The session proofs above do not establish a full Kani or
+assurance result for this image.
 
 ### ABI relocation at bcdDevice 0x0AA6 (2026-10-14)
 
@@ -267,12 +255,7 @@ emulator was stopped afterward. The earlier RSA/ML-DSA and session matrices abov
 remain measurements of their named images, not new runs on this ELF. The S USB
 hardware front-end chosen in this contract is not implemented in this image.
 
-The ordinary quality gate is a composed pass for the ABI relocation. The full
-run passed through the image, host and roster checks, then refused a CHANGELOG
-entry that omitted the new build counter. After recording `bcdDevice 0x0AA6`,
-the failing row and every remaining row passed without firmware changes.
-The final documentation build and link check also passed. No new hardware or
-full Kani/assurance result is claimed for this refactor.
+The relocation has no new hardware measurement or full Kani or assurance result.
 
 ## Emulator source and isolation checks
 
@@ -314,8 +297,8 @@ cargo test --locked --manifest-path "$model" -p rp2350-emu -p picoem-common \
   --target "$(rustc -vV | sed -n 's/^host: //p')" --lib
 ```
 
-The full `scripts/check.sh` passed for the CPU-memory step. Controller, DMA
-and adversarial-image coverage are still needed before an isolation claim.
+The CPU-memory checks leave controller, DMA and adversarial-image coverage
+open. An isolation claim requires all three.
 
 
 Special-register and exception-return checks now preserve the separation of
@@ -571,8 +554,8 @@ separate checks before the production policy is closed.
 
 The resource/MPU image passes all eight real RSA and ML-DSA crypto operations.
 Four host region tests and one Kani partition harness pass, with both source
-covers reached. The full code gate and assurance gate pass on the integrated worktree. All 17
-lifecycle cases pass with both ordinary NS callbacks and deliberately suppressed
+covers reached. All 17 lifecycle cases pass with both ordinary NS
+callbacks and deliberately suppressed
 Secure reset callbacks. The final bounded mutation run catches 24 defects; two
 do not compile, and none survives. Its three initial survivors exposed incomplete
 alignment tests, including a needless extra executable alignment block.
@@ -628,8 +611,8 @@ wire deadline or the recovery budget.
 
 
 The integrated snapshot image passes all eight real crypto operations and all 17
-lifecycle cases with independent signature checks. The code and assurance gates
-pass. The bounded mutation run catches 46 defects; six do not compile and none
+lifecycle cases with independent signature checks. The bounded mutation
+run catches 46 defects. Six do not compile and none
 survives. Its first two survivors were size mutations hidden by self-consistent
 round trips; the completed tests also assert the exact public header and length.
 

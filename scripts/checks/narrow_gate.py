@@ -1,74 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
-"""Give the narrower-than-the-firmware roster a reader, and each row a tree.
+"""Check every model restriction against its disposition and cited evidence.
 
-Stage 4's exit asks that "all narrower abstractions are either closed or carry a
-separate complementary source obligation". The roster it asks that of is the
-`### Narrower than the firmware` list on `formal/README.md`, and NOTHING READ IT.
-Measured before this file: `grep -rn "Narrower than the firmware" scripts/`
-found no reader, and deleting a whole bullet was exit 0 on `citation_gate.py`,
-`claims_gate.py`, `run_count_gate.py`, `threat_gate.py`, `evidence_gate.py`,
-`scope_gate.py`, `config_gen_gate.py` and `comutate.py --lint` alike.
-
-One kind of bullet did redden a row, and for the wrong property: deleting the
-one carrying `crates/rsk-device/src/presence.rs:109` fails `citation_gate.py`
-because `formal/citations.lock` still locks that pair. That is the CITATION going
-stale, not the disposition going missing, and `--relock` clears it — so the
-abstraction could still be dropped, in two commands instead of one.
-
-So the roster moves into `assurance/abstractions.toml` and this writes the page
-back from it: markers, `--write`, a byte diff, a gate row. That is the
-shape `bounds_gate.py` uses on `docs/assurance-bounds.md` and `comutate.py`
-already uses on this very page, rather than a ninth mechanism. The page cannot
-exempt itself by saying it is generated, either: nothing here reads the "do not
-edit" line, the region is REBUILT from the ledger and compared byte for byte, so
-a hand edit inside the markers is a diff.
-
-## What is registered, and what is derived
-
-Registered, because no script can derive a judgement: the `id`, the
-`disposition`, which artifacts it rests on, the `why`, and the bullet's prose.
-Derived, because a hand-kept copy of a derivable fact is the rot this tree has
-paid for three times: whether each cited artifact is still there, whether a
-mutant configuration is still REQUIRED RED and still in a tier that runs it,
-whether a platform question still carries the status the disposition claims, and
-the page itself.
-
-The disposition vocabulary is the exit criterion's own four words, and each one
-may rest only on the kind of artifact that can carry it ([`ALLOWED`]) — the shape
-`matrix_gate.py` uses for `disposition` × `basis`. `closed` needs a configuration
-the runner runs and `floors.txt` requires RED, which is the difference between a
-hole that was repaired and a paragraph that says so; `open-obligation` needs a
-question that is still open somewhere else, and reddens when that question is
-settled, which is when this row has to be re-decided.
-
-## The `why`, and why non-emptiness is not a rule
-
-Every ledger in this tree that carries a `why` checked it for `.strip()` and
-nothing more. Measured the day this file was written: `why = "banana"` in
-`assurance/deleters.toml` is exit 0 on `deleter_gate.py`, and the same string in
-`assurance/ghost_actions.toml` is exit 0 on `ghost_gate.py`. A field that admits
-a fruit is a field that will admit `TODO`, and both read as a disposition in a
-verdict column. So the `why` here owes two things a scanner can check: the word
-floor `matrix_gate.py` already picked for exactly this ([`FLOOR_WORDS`],
-borrowed rather than re-picked), and it must NAME every artifact the row cites.
-The second is the load-bearing one — it is what makes the sentence be ABOUT the
-evidence rather than beside it, and it is what `"banana"` cannot satisfy at any
-length.
-
-## Limits, so the row is not read as more than it is
-
-Nothing here can say the roster is COMPLETE. Whether some other abstraction is
-narrower than the firmware and unlisted is a judgement, and the only defence
-against a quiet deletion is [`ROSTER_FLOOR`], which stands ON the count this tree
-has rather than under it: the roster's whole subject is completeness, so losing
-one row is the defect, and a floor at a third of it would be inert. Nor can this
-say a disposition is RIGHT — that `bounded-elsewhere` is honest, that the
-obligation cited is the one that would find the defect. What it keeps honest is
-that every listed abstraction has one of four dispositions, that the artifact
-each rests on is still in the tree and still says what the disposition claims,
-and that the list a reader sees is the list the ledger holds.
+A restriction can only be closed, covered elsewhere, accepted or left as
+an explicit obligation. Each disposition permits specific evidence types.
+The book renders the roster after the cited artifacts have been checked.
 """
 
 import pathlib
@@ -78,14 +15,14 @@ import sys
 import tomllib
 
 import claims_gate
-import matrix_gate
 import scope_gate
 import verdict_gate
+
+from config_gen_gate import config_dir, tier_command
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 LEDGER = pathlib.Path("assurance/abstractions.toml")
-PAGE = pathlib.Path("formal/README.md")
 FLOORS = pathlib.Path("formal/floors.txt")
 SCOPES = pathlib.Path("formal/scopes.txt")
 ASSUMPTIONS = pathlib.Path("assurance/assumptions.toml")
@@ -93,17 +30,6 @@ THREATS = pathlib.Path("assurance/threat_clauses.toml")
 PLATFORM = pathlib.Path("assurance/platform.toml")
 MATRIX = pathlib.Path("assurance/configurations.toml")
 CRATES = pathlib.Path("crates")
-
-#: The section this roster is, spelled as the page spells it. A literal because
-#: it is what a hand would retype, and the completeness half below is exactly the
-#: rule that it may not be retyped anywhere else.
-HEADING = "### Narrower than the firmware — the risk direction, and the whole list"
-#: The marker pair, spelled like the three this page already carries
-#: (`<!-- phase2-comutants:start -->`, `<!-- assurance-table:start -->`,
-#: `<!-- run-count-*:start -->`).
-START = "<!-- narrow-roster:start -->"
-END = "<!-- narrow-roster:end -->"
-GENERATED_BY = "Generated by scripts/checks/narrow_gate.py --write; do not edit."
 
 #: The exit criterion's own vocabulary: "closed, bounded elsewhere, accepted, or
 #: a separate issue with a P-level". The fourth is spelled `open-obligation`
@@ -140,10 +66,7 @@ FIELDS = ("id", "disposition", "cites", "why", "body")
 ID = re.compile(r"NAR-[A-Z0-9]+(?:-[A-Z0-9]+)*\Z")
 CITE = re.compile(r"([a-z]+):(\S+)\Z")
 
-#: Borrowed rather than re-picked, the way `threat_gate.py` borrows it: six words
-#: is what this tree decided a reason has to be to be one, and picking a second
-#: number here would make two rules that mean the same thing drift apart.
-FLOOR_WORDS = matrix_gate.FLOOR_WORDS
+FLOOR_WORDS = 6
 
 #: Stands ON the count, not under it. Every other floor in this tree that guards
 #: a DERIVATION (`bounds_gate.BOUNDS_FLOOR`, `floors.txt`'s distinct-state
@@ -193,11 +116,6 @@ REQUIRED = {
 #: `platform_gate.py` already holds, and a row here cites one when the page's
 #: roster is about it (four do). Requiring the reverse would duplicate that
 #: ledger into this one.
-
-
-def die(msg):
-    print(f"narrow-gate: {msg}", file=sys.stderr)
-    raise SystemExit(1)
 
 
 def entries(root, findings):
@@ -277,7 +195,7 @@ def tier_configs(root):
     if not runner.is_file():
         return None
     out = subprocess.run(
-        [str(runner), "--tiers"], capture_output=True, text=True, cwd=runner.parent
+        tier_command(runner.parent), capture_output=True, text=True, cwd=runner.parent
     )
     if out.returncode != 0:
         return None
@@ -382,7 +300,7 @@ def resolve(tree, entry, kind, name):
     """
     disposition, rid = entry["disposition"], entry["id"]
     if kind == "cfg":
-        if not (tree.root / "formal" / name).is_file():
+        if not (config_dir(tree.root / "formal") / name).is_file():
             return None, [f"{rid}: cites `formal/{name}`, which is not in the tree"]
         row = tree.verdict(name)
         if row is None or row["want"] != "RED":
@@ -502,29 +420,12 @@ def check_entry(tree, entry, findings, word_floor):
             )
 
     body = str(entry.get("body", ""))
-    #: A registered id may not be named in this ledger, and the reason is the
-    #: trap this file was written against rather than a style rule.
-    #: `claims_gate.mask_regions` blanks EVERY `<!-- name:start -->` region by
-    #: SHAPE — deliberately, so a new generator's output is not read as
-    #: hand-written prose — so the sixty lines this renders leave that row's sight
-    #: the moment they become a region. The roster names no id today (measured:
-    #: `SEC-` does not occur in the section), so this costs nothing and keeps it
-    #: that way. A row that genuinely needs to say something about `SEC-FIDO-001`
-    #: says it in the section's intro paragraph, which is not masked, or in the
-    #: registry that owns the status.
-    #: Matched over `claims_gate.normalise`, not over the raw string, because
-    #: the raw match is the rule's own evasion list read as a whitelist. Driven,
-    #: all three of the spellings that gate's docstring enumerates walked
-    #: through: `SEC-FIDO-**001**`, `SEC\u2011FIDO\u2011002` and a zero-width
-    #: space, published at `formal/README.md` with this row and the claims row
-    #: both at exit 0. Same function, so the two rules cannot disagree about
-    #: what an id looks like.
+    # The book inserts this table after the claims check. Keep statements
+    # about property IDs in the checked prose or the property registry.
     seen = claims_gate.normalise(f"{body} {why}")
     for found in sorted({m.group(0) for m in claims_gate.ID.finditer(seen)}):
         findings.append(
-            f"{rid}: names `{found}` — this ledger renders into a marked region,"
-            " which the claims row masks by shape, so a sentence about a"
-            " registered id would reach the page with nothing reading it"
+            f"{rid}: names `{found}` in a generated table outside the claims check"
         )
     heads = [line for line in body.splitlines() if line.startswith("- ")]
     if len(heads) != 1:
@@ -554,69 +455,11 @@ def trailer(entry, shown):
 
 def block(rows):
     """The generated region: every bullet, each followed by its disposition."""
-    lines = [START, f"<!-- {GENERATED_BY} -->"]
+    lines = []
     for entry, shown in rows:
         lines.append(str(entry["body"]).strip("\n"))
         lines.append(trailer(entry, shown))
-    lines.append(END)
     return "\n".join(lines)
-
-
-def replace_region(text, body):
-    if text.count(START) != 1 or text.count(END) != 1:
-        raise ValueError(
-            f"{PAGE} needs exactly one `{START}` / `{END}` pair — the roster is"
-            " generated into it and a page with no markers has taken it back"
-        )
-    start = text.index(START)
-    end = text.index(END, start) + len(END)
-    return text[:start] + body + text[end:]
-
-
-def section_of(text):
-    """The roster section, or None. Everything the parallel rule is about."""
-    if HEADING not in text:
-        return None
-    start = text.index(HEADING)
-    # `find`, not `index`: the last section of a page has no next heading, and a
-    # rule that raises there would report the page's SHAPE as a crash.
-    rest = text.find("\n### ", start + len(HEADING))
-    return text[start:rest if rest != -1 else len(text)]
-
-
-def no_parallel_roster(root, findings):
-    """The list may not be re-typed: not beside the region, not on another page.
-
-    Two directions, because closing one is what the driven mutations exploited
-    one gate over. The section keeps its heading and its warning paragraph and
-    carries no bullet of its own; and the heading occurs on no other tracked
-    page, which is the completeness half a rule naming one file cannot have.
-    """
-    text = (root / PAGE).read_text(encoding="utf-8") if (root / PAGE).is_file() else ""
-    section = section_of(text)
-    if section is None:
-        findings.append(
-            f"{PAGE} has no `{HEADING}` section — the page a reader reaches for"
-            " the narrow list has stopped naming it at all"
-        )
-    elif START in section:
-        outside = section.split(START)[0] + section.split(END)[-1]
-        typed = [line for line in outside.splitlines() if line.startswith("- ")]
-        if typed:
-            findings.append(
-                f"{PAGE} carries {len(typed)} roster bullet(s) outside the"
-                " generated region — a second list beside the derived one is the"
-                " hand-written roster again, with a generator's header on it"
-            )
-    for rel in claims_gate.markdown(root):
-        if rel == str(PAGE):
-            continue
-        if HEADING in (root / rel).read_text(errors="replace"):
-            findings.append(
-                f"{rel} carries this roster's heading — the list is generated"
-                f" into {PAGE} from {LEDGER}, and a second copy of it anywhere is"
-                " a copy that rots"
-            )
 
 
 def check_coverage(rows, findings, required):
@@ -646,7 +489,7 @@ def check_coverage(rows, findings, required):
 
 
 def audit(root, tiers=None, roster_floor: int = ROSTER_FLOOR,
-          word_floor: int = FLOOR_WORDS, required=REQUIRED):
+          word_floor: int = FLOOR_WORDS, required=REQUIRED, *, publish=False):
     """(findings, one-line summary) for the roster, its dispositions and its page."""
     root = pathlib.Path(root)
     findings = []
@@ -661,21 +504,6 @@ def audit(root, tiers=None, roster_floor: int = ROSTER_FLOOR,
             " completeness, so one fewer row is one abstraction nobody disposed of"
         )
     check_coverage(rows, findings, required)
-    no_parallel_roster(root, findings)
-
-    path = root / PAGE
-    if path.is_file():
-        text = path.read_text(encoding="utf-8")
-        try:
-            want = replace_region(text, block(rows))
-        except ValueError as error:
-            findings.append(str(error))
-        else:
-            if text != want:
-                findings.append(
-                    f"{PAGE} is not what the generator writes — run"
-                    " `python scripts/checks/narrow_gate.py --write` and commit the result"
-                )
 
     counts = {}
     for entry, _shown in rows:
@@ -685,23 +513,13 @@ def audit(root, tiers=None, roster_floor: int = ROSTER_FLOOR,
         f"narrow-gate: ok — {len(rows)} narrower-than-firmware abstractions"
         f" ({spread}), {sum(len(s) for _e, s in rows)} citations resolved"
     )
-    return findings, summary
+    if findings:
+        return findings, ""
+    return [], block(rows) if publish else summary
 
 
-def run(root, write=False):
-    if write:
-        findings = []
-        listed = entries(root, findings)
-        if findings:
-            die("; ".join(findings))
-        tree = Tree(root)
-        rows = [(entry, check_entry(tree, entry, [], FLOOR_WORDS)) for entry in listed]
-        path = root / PAGE
-        path.write_text(replace_region(path.read_text(encoding="utf-8"), block(rows)),
-                        encoding="utf-8")
-        print(f"narrow-gate: wrote the roster into {PAGE}")
-        return 0
-    findings, summary = audit(root)
+def run(root, publish=False):
+    findings, summary = audit(root, publish=publish)
     if findings:
         print("narrow-gate:", file=sys.stderr)
         for finding in findings:
@@ -719,10 +537,10 @@ def run(root, write=False):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if argv and argv != ["--write"]:
-        print("usage: narrow_gate.py [--write]", file=sys.stderr)
+    if argv and argv != ["--report"]:
+        print("usage: narrow_gate.py [--report]", file=sys.stderr)
         return 2
-    return run(ROOT, write=bool(argv))
+    return run(ROOT, publish=bool(argv))
 
 
 if __name__ == "__main__":

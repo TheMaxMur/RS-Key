@@ -758,7 +758,7 @@ impl<'d, D: Driver<'d>, H: MsgHandler> CtapHid<'d, D, H> {
     // Refines `RSKeyTransport!NoBufferOverrun` — SEC-TRANS-003.
     // The dispatcher half of the three: `feed`'s Outcome is acted on here and
     // nowhere else IN THE IMAGE. The emulator has its own, `serve`
-    // (`tools/emu/src/hid.rs:52-87`), and it is what `tests/*.py` run against.
+    // (`tools/emu/src/hid.rs[fn serve…}]`), and it is what `tests/*.py` run against.
     async fn on_frame(&mut self, f: &[u8; HID_RPT_SIZE]) {
         self.reset_if_new_session();
         match self.asm.feed(f) {

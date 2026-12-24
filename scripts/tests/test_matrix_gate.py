@@ -305,8 +305,6 @@ class Tree:
         self.write("scripts/check.sh", CHECK_SH)
         self.write("assurance/properties.toml", REGISTRY)
         self.write("assurance/configurations.toml", LEDGER)
-        (root / "docs").mkdir(parents=True, exist_ok=True)
-        matrix_gate.run(root, write=True)
 
     def write(self, rel, text):
         path = self.root / rel
@@ -360,15 +358,20 @@ def test_check_assurance_sh_runs_the_row():
     assert gate_lines.runs((ROOT / "scripts/check-assurance.sh").read_text(), "scripts/checks/matrix_gate.py")
 
 
-def test_the_shipped_matrix_is_the_one_the_generator_writes():
-    """The artifact half of the same rule, on the real tree rather than a fixture."""
-    assert matrix_gate.render(ROOT) == (ROOT / matrix_gate.ARTIFACT).read_text()
+def test_the_report_checks_the_ledger_before_printing(tree, capsys):
+    assert matrix_gate.run(tree.root, publish=True) == 0
+    assert capsys.readouterr().out == matrix_gate.render(tree.root)
+    tree.write("firmware/boards/unanswered.toml", BOARD_A)
+    assert matrix_gate.run(tree.root, publish=True) == 1
+    result = capsys.readouterr()
+    assert "unanswered" in result.err and "no settling question" in result.err
+    assert result.out == ""
 
 
 # --- the axes: a configuration with no column --------------------------------
 
 
-def test_a_new_flake_package_has_no_column_until_the_matrix_is_regenerated(tree, capsys):
+def test_a_new_flake_package_needs_a_settling_question(tree, capsys):
     """The roadmap's exit predicate, first half: a new `firmware-*` reddens the row."""
     tree.edit(
         "nix/firmware.nix",
@@ -376,18 +379,18 @@ def test_a_new_flake_package_has_no_column_until_the_matrix_is_regenerated(tree,
         '    firmware-fips = mkFirmware {\n      name = "firmware-fips";\n    };\n'
         "    firmware-pinned = mkFirmware {",
     )
-    assert "is not what the generator writes" in red(tree, capsys)
+    assert "no settling question" in red(tree, capsys)
 
 
-def test_a_new_board_preset_has_no_column_until_the_matrix_is_regenerated(tree, capsys):
+def test_a_new_board_preset_needs_a_settling_question(tree, capsys):
     tree.write("firmware/boards/board-b.toml", BOARD_A)
-    assert "is not what the generator writes" in red(tree, capsys)
+    assert "no settling question" in red(tree, capsys)
 
 
-def test_a_new_cargo_feature_has_no_column_until_the_matrix_is_regenerated(tree, capsys):
+def test_a_new_cargo_feature_needs_a_settling_question(tree, capsys):
     """The `largeblob-ext` shape: an orthogonal feature with no flake package."""
     tree.edit("firmware/Cargo.toml", "loud = []", 'loud = []\nquiet = []')
-    assert "is not what the generator writes" in red(tree, capsys)
+    assert "no settling question" in red(tree, capsys)
 
 
 def test_a_check_sh_row_for_a_feature_the_manifest_dropped_is_rejected(tree, capsys):
@@ -411,14 +414,14 @@ def test_a_new_p0_family_property_has_no_row_until_it_is_classified(tree, capsys
     assert "in no tranche" in said
 
 
-def test_classifying_a_new_property_still_needs_the_matrix_regenerated(tree, capsys):
+def test_classifying_a_new_property_adds_its_row(tree):
     tree.edit(
         "assurance/properties.toml",
         '[[property]]\nid = "SEC-C-001"',
         '[[property]]\nid = "SEC-D-001"\nname = "Fresh"\n\n[[property]]\nid = "SEC-C-001"',
     )
     tree.edit("assurance/configurations.toml", 'p0b = ["SEC-B-001"]', 'p0b = ["SEC-B-001", "SEC-D-001"]')
-    assert "is not what the generator writes" in red(tree, capsys)
+    assert "SEC-D-001" in matrix_gate.render(tree.root)
 
 
 def test_a_tranche_naming_a_property_the_registry_lost_is_rejected(tree, capsys):
@@ -451,7 +454,7 @@ def test_the_page_derives_what_each_column_compiles_unlike_the_default(tree):
     column compile that the default does not. So the page carries it per column,
     including the two ways it can be nothing — knobs only, and the default build
     itself."""
-    page = (tree.root / matrix_gate.ARTIFACT).read_text()
+    page = matrix_gate.render(tree.root)
     rows = {
         line.split("|")[2].strip(): line.split("|")[7].strip()
         for line in page.splitlines()
@@ -469,7 +472,7 @@ def test_the_page_and_the_refusal_are_the_same_derivation(tree, capsys):
     `equivalent` is refused on are asserted to be the crates the page names."""
     tree.edit("assurance/configurations.toml", 'same_as = "firmware"', 'same_as = "firmware-screen"')
     said = red(tree, capsys)
-    page = (tree.root / matrix_gate.ARTIFACT).read_text()
+    page = matrix_gate.render(tree.root)
     cell = next(
         line.split("|")[7] for line in page.splitlines() if "| `firmware-screen` |" in line
     )
@@ -484,7 +487,7 @@ def open_gaps(tree):
     having five of them, and gaining the owner and the route made every row
     invisible to it — which is a probe that stops probing without going red.
     """
-    page = (tree.root / matrix_gate.ARTIFACT).read_text()
+    page = matrix_gate.render(tree.root)
     body = page.split("## Open gaps", 1)[1].split("\n## ", 1)[0]
     return {
         line.split("|")[1].strip(): [cell.strip() for cell in line.split("|")[2:-1]]
@@ -834,7 +837,6 @@ def test_a_hook_the_owner_names_and_the_feature_gates_inside_is_accepted(tree):
     """Both directions: the rule has to let the real `no-touch` cell through, or
     it is a rule that refuses the 16 cells it was written to keep."""
     glue(tree)
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 
@@ -1021,7 +1023,6 @@ def test_a_column_with_gaps_and_no_question_is_rejected(tree, capsys):
     )
     said = red(tree, capsys)
     assert "`gap` cell(s) and no settling question" in said
-    assert "a shrug" in said
 
 
 def test_a_question_for_a_column_with_nothing_left_to_settle_is_rejected(tree, capsys):
@@ -1044,7 +1045,7 @@ def test_a_settling_question_that_is_a_placeholder_is_rejected(tree, capsys):
     )
     said = red(tree, capsys)
     assert "no settling question" in said
-    assert "is the same shrug" in said
+    assert "placeholder" in said
 
 
 # --- who owes the answer, and what would end the deferral --------------------
@@ -1391,7 +1392,7 @@ def test_a_board_in_a_subdirectory_is_a_column(tree, capsys):
     """`build.rs` reads `boards/{BOARD}.toml` with no rule against a `/`, so a
     flat glob calls a real, buildable preset no board at all."""
     tree.write("firmware/boards/vendor/board-c.toml", BOARD_A)
-    assert "is not what the generator writes" in red(tree, capsys)
+    assert "no settling question" in red(tree, capsys)
 
 
 def test_one_flavor_loop_is_under_the_floor(tree, capsys):
@@ -1542,20 +1543,12 @@ def test_current_shipping_trustzone_columns_do_not_claim_historical_coverage():
     assert matrix_gate.reference_column(list(cols.values())).name == "firmware"
 
 
-def test_a_hand_edited_matrix_is_rejected(tree, capsys):
-    """The artifact says "do not edit by hand" and nothing made that true until
-    this row; `config_gen_gate.py` shipped for the same reason one file over."""
-    tree.edit("docs/assurance-matrix.md", "## Open gaps", "## Open holes")
-    assert "is not what the generator writes" in red(tree, capsys)
-
-
-def test_a_matrix_rewritten_with_crlf_line_endings_is_rejected(tree, capsys):
-    """`read_text` folds `\\r\\n` to `\\n`, so a CRLF copy compared as text is
-    EQUAL to the LF one the generator writes — and the whole rewrite passed. The
-    lesson is `config_gen_gate.py`'s, in the file this row names as its model."""
-    path = tree.root / "docs/assurance-matrix.md"
-    path.write_bytes(path.read_text().replace("\n", "\r\n").encode())
-    assert "is not what the generator writes" in red(tree, capsys)
+def test_short_specific_explanations_are_valid(tree):
+    tree.edit("assurance/configurations.toml",
+              "identical feature closure; the delta is a USB identity pair.", "Only VID/PID changes.")
+    tree.edit("assurance/configurations.toml",
+              "does SEC-A-002 depend on the press indirectly?", "Does SEC-A-002 require presence?")
+    assert tree.run() == 0
 
 
 # --- what counts as production Rust ------------------------------------------
@@ -1614,7 +1607,6 @@ def test_a_cfg_site_a_buildable_image_does_compile_is_still_a_gate(tree):
     )
     matrix_gate.cfg_sites.cache_clear()
     matrix_gate.production_rust.cache_clear()
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 
@@ -1694,7 +1686,6 @@ def test_one_equivalent_cell_retargeted_at_the_default_build_is_accepted(tree):
         'columns = ["firmware-pinned-too"]\nsame_as = "firmware-pinned"',
         'columns = ["firmware-pinned-too"]\nsame_as = "firmware"',
     )
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 
@@ -1789,7 +1780,6 @@ def test_a_knob_a_dependency_reads_at_compile_time_still_pins_it(tree):
         " --harness shown_holds_on_every_build\n",
         "kani (board-a)",
     )
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 
@@ -1804,7 +1794,6 @@ def test_a_knob_the_named_package_reads_in_its_build_script_pins_it(tree):
         " --harness shown_holds_on_every_build\n",
         "kani (pinned)",
     )
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 
@@ -1859,7 +1848,6 @@ def test_a_manifest_path_names_the_owner_crate_too(tree):
         " --harness shown_holds_on_every_build\n",
         "kani (pinned)",
     )
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 
@@ -1896,7 +1884,6 @@ def test_an_exclude_that_keeps_the_reader_still_pins_the_knob(tree):
         " --harness shown_holds_on_every_build\n",
         "kani (board-a)",
     )
-    matrix_gate.run(tree.root, write=True)
     assert tree.run() == 0
 
 
@@ -1975,7 +1962,6 @@ def test_a_knob_read_only_in_a_spelling_this_gate_cannot_lex_still_pins_it(tree)
         " --harness shown_holds_on_every_build\n",
         "kani (pinned)",
     )
-    matrix_gate.run(tree.root, write=True)
     tree.edit("firmware/build.rs", 'std::env::var("VIDPID")', 'vaross("VIDPID")')
     problems = matrix_gate.audit(tree.root)[0]
     assert [p for p in problems if "rerun-if-env-changed" in p]

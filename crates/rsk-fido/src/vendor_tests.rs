@@ -2942,7 +2942,7 @@ fn an_att_chain_stored_by_a_build_with_a_larger_cap_does_not_fault_the_state_pro
 
 /// `vendor::pin_gate` takes the device-PIN branch only when the presence backend
 /// can COLLECT one, and `uv_available()` is false on every backend but the
-/// trusted display (`crates/rsk-sdk/src/presence.rs:92`). `EF_DEVICE_PIN` is not a
+/// trusted display (`crates/rsk-sdk/src/presence.rs[fn uv_available]`). `EF_DEVICE_PIN` is not a
 /// display-only record: `is_fido_fid` keeps it, so it survives a reflash from a
 /// display image to a screenless one — and then the branch that would ask for it
 /// cannot run, `EF_PIN` is absent, and the gate falls through to `Ok(())`.

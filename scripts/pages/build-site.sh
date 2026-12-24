@@ -11,7 +11,7 @@
 # per-version mdBook site-url so absolute links and the 404 page resolve under
 # the right subpath. A versions.json manifest is written at the site root.
 #
-# Needs git + mdbook + mdbook-mermaid on PATH. CI runs it inside the nix shell;
+# Needs git, Python 3, mdbook and mdbook-mermaid on PATH. CI runs it inside the nix shell;
 # the repo must have every ref available (actions/checkout fetch-depth: 0).
 # Locally:  nix develop -c ./scripts/pages/build-site.sh
 set -euo pipefail
@@ -63,8 +63,13 @@ build_version() {
     echo "build: $name ($ref) -> ${sub:-<root>}  site-url=$url"
     (
       cd "$wt"
-      mdbook-mermaid install . >/dev/null
-      MDBOOK_OUTPUT__HTML__SITE_URL="$url" mdbook build >/dev/null
+      export MDBOOK_OUTPUT__HTML__SITE_URL="$url"
+      if [ -f scripts/pages/assurance.py ]; then
+        ./scripts/docs.sh build >/dev/null
+      else
+        mdbook-mermaid install . >/dev/null
+        mdbook build >/dev/null
+      fi
     )
     mkdir -p "$dest"
     cp -R "$wt/book/." "$dest/"

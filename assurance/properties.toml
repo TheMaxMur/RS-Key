@@ -23,14 +23,9 @@
 # nowhere — a column that separates nothing is a weakening wearing the
 # separation's name.
 #
-# One derived column is worth naming because it changes how a status reads.
-# `Co-refuted` counts this property's model mutants whose CODE twin was patched
-# into the real tree and caught by the real suite (`formal/comutants.toml`). That
-# is evidence about the code, and the status ladder cannot see it — BOUNDED keys
-# on a Kani harness name. MODELLED-ONLY means "no Kani harness", never
-# "untested"; how many of those rows carry a twin is generated into
-# assurance/reports/assurance-vector.md, because this sentence carried "28 of the 44" while
-# the tree had 46 of them.
+# Expected code kills come from the patch entries in formal/comutants.toml.
+# A matching test may exist even when a property has no Kani harness.
+# The book shows the expectations. The weekly comutate run measures them.
 #
 # The gate holds this file against the tree in both directions: every invariant
 # any formal/*.cfg checks must have exactly one entry, and every entry must name
@@ -47,8 +42,7 @@
 #
 # `source` is the root of the evidence chain, so a threat-model source names the
 # CLAUSE — `docs/threat-model.md#TM-…`, an id of `assurance/threat_clauses.toml`
-# and not a rendered anchor. The bare file name is refused on a P0-family row:
-# it is what 33 rows said, and "against the threat model" names no threat.
+# and an HTML anchor on the published page. A P0-family source needs the ID.
 # A P0-family row with no clause is a finding recorded in that file's
 # `[[untraced]]`, not a silence here (`scripts/checks/threat_gate.py`).
 

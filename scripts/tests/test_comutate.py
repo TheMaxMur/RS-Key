@@ -6,8 +6,7 @@ The instrument injects defects and demands red, so the first question it must
 answer about itself is the same one: can its own lint go red, and does its
 verdict logic tell killed from gap? Every closed-world direction is broken
 here once on a fixture; the verdict half runs against a real throwaway git
-repo with `/usr/bin/false` and `/usr/bin/true` as the slice, so no cargo is
-paid for what a process exit code proves.
+repo with small shell commands standing in for cargo.
 """
 
 import os
@@ -69,10 +68,6 @@ def build(root: pathlib.Path) -> pathlib.Path:
     src = root / "src"
     src.mkdir()
     (src / "lib.rs").write_text("GUARD_LINE\nfn f() {}\n")
-    _, _, entries = comutate.load(root)
-    (formal / "README.md").write_text(
-        "# Fixture\n\n" + comutate.phase2_block(root, entries) + "\n"
-    )
     return root
 
 
@@ -97,7 +92,9 @@ def test_green_fixture_passes(tree):
 
 
 def test_phase2_table_excludes_later_module_mutants(tree):
-    text = (tree / "formal" / "README.md").read_text()
+    findings, text = comutate.audit(tree, publish=True)
+    assert findings == []
+    assert "Expected code results" in text and "Measured" not in text
     assert "BugAlpha" in text
     assert "BugBeta" in text
     assert "BugGamma" in text
@@ -106,11 +103,6 @@ def test_phase2_table_excludes_later_module_mutants(tree):
     assert "1 unreachable" in text
     assert "1 open gaps" in text
     assert "1 pending" in text
-
-
-def test_stale_phase2_table_fails(tree):
-    edit(tree / "formal" / "README.md", "`BugAlpha`", "`BugStale`")
-    red(tree, "phase-2 fidelity table is stale")
 
 
 def test_phase2_roster_wrong_count_fails(tree):
@@ -125,16 +117,16 @@ def test_phase2_table_maps_a_measured_kill_to_co_refuted(tree):
     assert "1/3 code-level kills" in block
 
 
-def test_write_readme_requires_every_patch_measurement(tree, capsys):
+def test_reporting_requires_every_patch_measurement(tree, capsys):
     _, _, entries = comutate.load(tree)
-    assert comutate.write_readme(tree, entries, {}) == 1
+    assert comutate.print_measured(tree, entries, {}) == 1
     assert "refusing an unmeasured" in capsys.readouterr().err
 
 
-def test_write_readme_publishes_a_complete_measurement(tree):
-    edit(tree / "formal" / "README.md", "`BugAlpha`", "`BugStale`")
+def test_reporting_a_complete_measurement(tree, capsys):
     _, _, entries = comutate.load(tree)
-    assert comutate.write_readme(tree, entries, {"BugAlpha": "gap"}) == 0
+    assert comutate.print_measured(tree, entries, {"BugAlpha": "gap"}) == 0
+    assert "Measured code results" in capsys.readouterr().out
     assert comutate.lint(tree) == []
 
 
@@ -304,16 +296,38 @@ def git_tree(tmp_path) -> pathlib.Path:
     return root
 
 
+@pytest.mark.parametrize("command", [
+    "exit 1",
+    "echo FAILED >&2; exit 1",
+    "echo 'test result: ok. 1 passed'; echo 'error: tool failed' >&2; exit 1",
+    "echo 'error: test failed' >&2; echo 'signal: 9, SIGKILL: kill' >&2; exit 101",
+    "echo 'test mod::t ... FAILED'; exit 124",
+    "echo 'test result: ok. 0 passed'; exit 0",
+])
+def test_no_test_verdict_cannot_kill_or_survive(tmp_path, command, capsys):
+    root = git_tree(tmp_path)
+    edit(root / "formal/comutants.toml", 'slice = ["true"]\nexpect = "gap"',
+         f'slice = ["sh", "-c", "{command}"]\nexpect = "killed"')
+    assert comutate.run(root, None) == 1
+    out = capsys.readouterr().out
+    assert "BugAlpha" in out and "slice-broke" in out, out
+    assert "Measured code results" not in out
+
+
+FAIL_TEST = ["sh", "-c", "echo 'test fixture ... FAILED'; exit 1"]
+PASS_TEST = ["sh", "-c", "echo 'test result: ok. 1 passed'"]
+
+
 def test_failing_slice_is_killed(tmp_path):
     root = git_tree(tmp_path)
-    entry = {"file": "src/lib.rs", "find": "GUARD_LINE\n", "slice": ["false"]}
+    entry = {"file": "src/lib.rs", "find": "GUARD_LINE\n", "slice": FAIL_TEST}
     verdict, _ = comutate.run_one(root, "BugAlpha", entry, "any-host")
     assert verdict == "killed"
 
 
 def test_green_slice_is_gap(tmp_path):
     root = git_tree(tmp_path)
-    entry = {"file": "src/lib.rs", "find": "GUARD_LINE\n", "slice": ["true"]}
+    entry = {"file": "src/lib.rs", "find": "GUARD_LINE\n", "slice": PASS_TEST}
     verdict, _ = comutate.run_one(root, "BugAlpha", entry, "any-host")
     assert verdict == "gap"
 
@@ -333,7 +347,7 @@ def test_a_registration_that_outlived_its_directory_still_measures(tmp_path):
     )
     shutil.rmtree(wt)
     assert not wt.exists(), "the reproduction needs the directory GONE"
-    entry = {"file": "src/lib.rs", "find": "GUARD_LINE\n", "slice": ["false"]}
+    entry = {"file": "src/lib.rs", "find": "GUARD_LINE\n", "slice": FAIL_TEST}
     verdict, _ = comutate.run_one(root, "BugAlpha", entry, "any-host")
     assert verdict == "killed", verdict
 
@@ -351,7 +365,7 @@ def test_a_measurement_leaves_another_checkouts_worktree_alone(tmp_path):
     )
     try:
         other = git_tree(tmp_path / "other")
-        entry = {"file": "src/lib.rs", "find": "GUARD_LINE\n", "slice": ["false"]}
+        entry = {"file": "src/lib.rs", "find": "GUARD_LINE\n", "slice": FAIL_TEST}
         verdict, _ = comutate.run_one(other, "BugAlpha", entry, "any-host")
         assert verdict == "killed", verdict
         assert (wt / "src/lib.rs").exists(), "the other checkout's run deleted this worktree"
@@ -361,7 +375,7 @@ def test_a_measurement_leaves_another_checkouts_worktree_alone(tmp_path):
 
 def test_drifted_anchor_in_run_is_named(tmp_path):
     root = git_tree(tmp_path)
-    entry = {"file": "src/lib.rs", "find": "NO_SUCH\n", "slice": ["true"]}
+    entry = {"file": "src/lib.rs", "find": "NO_SUCH\n", "slice": PASS_TEST}
     verdict, _ = comutate.run_one(root, "BugAlpha", entry, "any-host")
     assert verdict == "anchor-gone"
 
@@ -392,26 +406,6 @@ def test_test_failure_is_a_kill_even_with_error_word(tmp_path):
     }
     verdict, _ = comutate.run_one(root, "BugAlpha", entry, "any-host")
     assert verdict == "killed", verdict
-
-
-# The five below are one guard — read the two words only where a TEST wrote them
-# — and this is its mutation table, taken by deleting one clause of `run_one`'s
-# classifier at a time and driving `pytest scripts` (the gate's own row, not the
-# helper) over each. Unmutated: 82 passed.
-#
-#   clause deleted             the case that goes red
-#   RUSTC_QUOTES in `ran`      a_rustc_echo_of_the_word_is_not_a_kill
-#   RUSTC_QUOTES in `died`     a_rustc_echo_of_cargos_death_line_is_not_a_kill
-#   the `died` clause          a_test_binary_that_died_is_a_kill
-#   `"FAILED" in l`            a_terse_failure_line_is_a_kill
-#   `"test result" in l`       a_passing_summary_beside_a_failure_is_a_kill
-#   the `if not ran:` gate     those two, and test_failure_is_a_kill_even_with_…
-#   the `^error:` search       both echo cases, and compile_break_is_not_a_kill
-#
-# No row is empty, so no clause is decorative. The same seven arms were driven
-# over `cargo test -p rsk-fs` in a worktree, which is where the two verdicts
-# this fixes were measured in the first place; `sh -c` reaches the classifier
-# identically and costs no build, so that half is not repeated here.
 
 
 def test_a_rustc_echo_of_the_word_is_not_a_kill(tmp_path):
@@ -490,28 +484,13 @@ def test_a_terse_failure_line_is_a_kill(tmp_path):
     assert verdict == "killed", verdict
 
 
-def test_a_passing_summary_beside_a_failure_is_a_kill(tmp_path):
-    # And keeps "test result" load-bearing: one binary reported ok before the
-    # slice went red elsewhere, which is still evidence that tests RAN.
-    root = git_tree(tmp_path)
-    entry = {
-        "file": "src/lib.rs",
-        "find": "GUARD_LINE\n",
-        "slice": ["sh", "-c", 'echo "test result: ok. 5 passed"; echo "error: x" >&2; exit 1'],
-    }
-    verdict, _ = comutate.run_one(root, "BugAlpha", entry, "any-host")
-    assert verdict == "killed", verdict
-
-
 def test_run_flags_a_verdict_that_differs_from_the_record(tmp_path, capsys):
-    # The fixture records BugAlpha as expect="gap" over a `true` slice, which is
-    # a gap. Point its slice at `false` without touching `expect`: the run now
-    # measures killed, and that MUST be a failure — a killed where the record
-    # says gap (or the reverse) is the regression floors.txt gives that word.
     root = git_tree(tmp_path)
-    edit(root / "formal" / "comutants.toml", 'slice = ["true"]', 'slice = ["false"]')
+    edit(root / "formal/comutants.toml", 'slice = ["true"]',
+         'slice = ["sh", "-c", "echo test fixture ... FAILED; exit 1"]')
     assert comutate.run(root, "BugAlpha") == 1
-    assert "differ from the record" in capsys.readouterr().err
+    captured = capsys.readouterr()
+    assert "killed" in captured.out and "differ from the record" in captured.err
 
 
 def test_run_carries_uncommitted_work(tmp_path):
@@ -525,7 +504,7 @@ def test_run_carries_uncommitted_work(tmp_path):
     entry = {
         "file": "src/lib.rs",
         "find": "GUARD_LINE\n",
-        "slice": ["sh", "-c", "grep -q edited src/lib.rs"],
+        "slice": ["sh", "-c", "grep -q edited src/lib.rs && echo 'test result: ok. 1 passed'"],
     }
     verdict, _ = comutate.run_one(root, "BugAlpha", entry, "any-host")
     assert verdict == "gap", "the uncommitted edit was not carried into the worktree"
@@ -546,7 +525,7 @@ def test_the_shipped_families_share_no_bug_name():
     # convince a reviewer the wiring is covered; `test_a_collision_reddens_the_lint`
     # is the one that covers it. Green today because the eight families are
     # disjoint, not because the check is toothless: the case above proves it bites.
-    stems = [p.stem for p in (comutate.ROOT / "formal").glob("*.cfg")]
+    stems = [p.stem for p in comutate.config_dir(comutate.ROOT / "formal").glob("*.cfg")]
     assert comutate.prefix_collisions(stems) == []
     assert comutate.orphan_solos(stems) == []
 
@@ -646,7 +625,10 @@ def test_one_entry_patches_several_files(tmp_path):
         cwd=root,
         check=True,
     )
-    slice_ = ["sh", "-c", "! grep -q GUARD_LINE src/lib.rs && ! grep -q GUARD_B src/other.rs"]
+    slice_ = [
+        "sh", "-c", "if grep -q GUARD_LINE src/lib.rs || grep -q GUARD_B src/other.rs; then "
+        "echo 'test patch ... FAILED'; exit 1; fi; echo 'test result: ok. 1 passed'",
+    ]
     both = {
         "site": [
             {"file": "src/lib.rs", "find": "GUARD_LINE\n", "replace": ""},
@@ -834,7 +816,7 @@ def test_a_green_slice_never_reaches_the_proof(tmp_path):
     entry = {
         "file": "src/lib.rs",
         "find": "GUARD_LINE\n",
-        "slice": ["true"],
+        "slice": PASS_TEST,
         "proof": ["sh", "-c", "exit 1", "--harness"],
         "proof_names": "x",
     }
@@ -927,12 +909,6 @@ def build_proof_tree(tmp_path) -> pathlib.Path:
         'expect = "gap"',
         'expect = "killed"\nproof = ["cargo", "kani", "-p", "crate-alpha",'
         ' "--harness", "alpha_holds"]\nproof_names = "AlphaHolds"',
-    )
-    # After the spec, never before: the table is generated FROM it, and BugAlpha
-    # moving gap -> killed moves the row it publishes.
-    _, _, entries = comutate.load(root)
-    (root / "formal" / "README.md").write_text(
-        "# Fixture\n\n" + comutate.phase2_block(root, entries) + "\n"
     )
     return root
 

@@ -44,22 +44,32 @@ MUTANTS='^(crates/|Cargo\.(toml|lock)$|\.cargo/|\.config/nextest\.toml$|rust-too
 # KV store under that, and the wiper that is meant to leave none of it behind.
 PROOFS_STATE='^(crates/rsk-(fido|fs|store)/|rsk-wipe/|scripts/testing/kani\.sh$)'
 
+# These host and registry paths still run the ordinary checks and assurance.
+HOST_ONLY='^(tools/(rsk|tui|rs-key-sdk)/|assurance/|scripts/(checks/|tests/|(check-assurance|reproduce)\.sh$))'
+GUIDE='^docs/guides/[[:alnum:]_-]+\.md$'
+
 classify() {
   local files firmware=false emulator=false proofs=false proofs_state=false mutants=false
-  local docs_only=true n=0
+  local docs_only=true n=0 known
   files="$(cat)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     n=$((n + 1))
-    [[ "$f" =~ $DOCS_ONLY ]] || docs_only=false
-    [[ "$f" =~ $FIRMWARE ]] && firmware=true
-    [[ "$f" =~ $EMULATOR ]] && emulator=true
-    [[ "$f" =~ $PROOFS ]] && proofs=true
-    [[ "$f" =~ $PROOFS_STATE ]] && proofs_state=true
-    [[ "$f" =~ $MUTANTS ]] && mutants=true
+    [[ "$f" =~ $DOCS_ONLY ]] && continue
+    docs_only=false
+    known=false
+    if [[ "$f" =~ $FIRMWARE ]]; then firmware=true; known=true; fi
+    if [[ "$f" =~ $EMULATOR ]]; then emulator=true; known=true; fi
+    if [[ "$f" =~ $PROOFS ]]; then proofs=true; known=true; fi
+    if [[ "$f" =~ $PROOFS_STATE ]]; then proofs_state=true; known=true; fi
+    if [[ "$f" =~ $MUTANTS ]]; then mutants=true; known=true; fi
+    if [ "$known" = false ] && ! [[ "$f" =~ $HOST_ONLY ]]; then
+      n=0
+      break
+    fi
   done <<<"$files"
 
-  # No file list means we could not work out the base — treat it as "everything".
+  # A single unknown path is as uncertain as an empty diff.
   if [ "$n" -eq 0 ]; then
     firmware=true
     emulator=true
@@ -83,7 +93,7 @@ classify() {
 }
 
 github_scope() {
-  local files="" baseline="" merge_base scope integration_scope
+  local files="" baseline="" merge_base scope integration_scope cumulative guides_only=false
   case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
     pull_request:*)
       if [ -n "${BASE_SHA:-}" ]; then
@@ -101,12 +111,27 @@ github_scope() {
   scope="$(printf '%s\n' "$files" | classify)"
   integration_scope="$scope"
 
+  # Only modifications qualify. With --no-renames a move is a deletion and
+  # an addition. A missing base, an empty diff or a Git error keeps assurance.
+  if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ -n "$files" ] &&
+      git diff --quiet --no-renames --diff-filter=m "$baseline" HEAD; then
+    guides_only=true
+    while IFS= read -r path; do
+      [[ "$path" =~ $GUIDE ]] || guides_only=false
+    done <<<"$files"
+  fi
+  echo "guides_only=$guides_only"
+
   # Kani and the ARM image suite check the candidate as a whole. The build
   # matrix and diff mutants still follow the incoming push to avoid repeat work.
   if [ "$GITHUB_EVENT_NAME:$GITHUB_REF" = push:refs/heads/develop ]; then
     merge_base="$(git merge-base origin/main HEAD 2>/dev/null)" || merge_base=""
-    files="$(git diff --name-only --no-renames "$merge_base" HEAD 2>/dev/null)" || files=""
-    integration_scope="$(printf '%s\n' "$files" | classify)"
+    cumulative="$(git diff --name-only --no-renames "$merge_base" HEAD 2>/dev/null)" || cumulative=""
+    if [ -n "$files" ] && [ -n "$cumulative" ]; then
+      integration_scope="$(printf '%s\n' "$files" "$cumulative" | classify)"
+    else
+      integration_scope="$(classify </dev/null)"
+    fi
     baseline="${baseline:-$merge_base}"
   fi
   printf '%s\n' "$scope" | sed -n '/^firmware=/p; /^emulator=/p; /^docs_only=/p; /^mutants=/p'
@@ -164,8 +189,8 @@ crates/rsk-fido/src/getinfo.rs"                              "firmware=true emul
   check "nix/host-tools.nix"   "nix/host-tools.nix"          "firmware=false"
   check "this file"            "scripts/ci/ci-scope.sh"         "firmware=false emulator=false docs_only=false"
   check "nothing known"        ""                            "firmware=true emulator=true docs_only=false"
-  # A path nobody has classified must not read as documentation.
-  check "a new top-level dir"  "somewhere-new/thing.rs"      "docs_only=false"
+  check "a new top-level dir"  "somewhere-new/thing.rs"      "docs_only=false firmware=true emulator=true proofs=true proofs_state=true mutants=true"
+  check "a shared generator"   "scripts/generators/generate_ui_fonts.py" "firmware=true emulator=true proofs=true proofs_state=true mutants=true"
   # The Kani tiers. A crate change runs the fast tier; only the four paths the
   # sequence proofs are about also run the slow one, and each of them has to turn
   # the job on as well as the step.

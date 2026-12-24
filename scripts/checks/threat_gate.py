@@ -1,57 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
-"""Hold each P0-family property against the threat it is against.
+"""Check named threats against their defences, exclusions and assumptions.
 
-`docs/threat-model.md` is the root of the evidence chain every claim in
-`assurance/properties.toml` hangs from, and 33 rows cited it by the file name
-alone. "Against the threat model" names no threat: a property with no clause
-behind it is either mis-scoped or unnecessary, and neither was visible — while a
-stated threat with no property behind it was not visible either.
-
-Four rules, and the third is the one the file exists for:
-
-* the clause SET is derived from the markdown — every heading and every list
-  item — and `assurance/threat_clauses.toml` must name each one exactly once. A
-  new bullet is then a clause nobody classified, and a clause whose locked first
-  line moved or was reworded is a citation gone stale, both red. The lock is
-  content, not a line number: text inserted above a clause does not rot it.
-* every P0-family property (the `p0-launch` + `p0b` tranches of
-  `assurance/configurations.toml`, which is where "P0 family" is defined once)
-  cites at least one `defence` clause as `docs/threat-model.md#ID`. The bare
-  `docs/threat-model.md` spelling no longer satisfies it — naming the file is
-  what this row was written to stop.
-* a property with no clause is a FINDING, not a blank, and says which of the two
-  it is: `missing-clause` (the page does not state a threat this tree defends
-  against) or `defends-nothing`. Exactly one of the two lists holds each P0 row:
-  an entry that is untraced AND cites a clause is a stale exemption and refused,
-  and so is one for a property that has left the family. What is NOT refused is
-  an entry for a property some clause on the page would now serve. WHICH clause
-  serves which row is the judgement `why` records and nothing reads for truth, so
-  there is nothing here to derive it from — and nothing backstops it either:
-  measured, adding a clause while leaving the stale entry reddens only
-  `test_threat_gate.py`'s ratchet, on the CLAUSE count, and bumping
-  `FLOOR_CLAUSES` the way that failure asks for leaves both rows green with the
-  exemption still standing. Deleting the entry is on whoever writes the clause;
-  the report below prints the two halves side by side so it is at least legible.
-* a `where` locks a clause's FIRST LINE and nothing under it, so a verdict
-  elsewhere can rest on a sentence that is free to be rewritten. `rests_on` pins
-  those sentences, and WHICH ones are owed is derived rather than remembered: an
-  `[[untraced]]` whose `why` argues from a clause owes a pin inside that clause,
-  and a clause body that hands part of its claim to a `PLAT-…` assumption owes a
-  pin on the sentence that names it.
-
-What it cannot say, like its siblings: whether a mapping is RIGHT. `why` is prose
-and nothing reads it for truth. What it keeps honest is that the mapping is
-total in both directions, that a cited clause is really on the page, that the
-sentence a verdict argues from is still in the clause it argues from, and that a
-row with no threat behind it says so out loud instead of reading as traced.
-
-The unserved `defence` clauses are printed rather than refused: `firmware-flavor`
-sections like anti-rollback or supply chain are real defences that no *state*
-property is about, and refusing them would push a false mapping into the
-registry. They are the other half of the finding and belong in front of a reader,
-not in an exit code.
+A public TM anchor and its registry entry identify the same clause. A
+property can cite a defence or record why the link would be misleading.
+Keep the sentences on which those decisions depend inside the named clause.
 """
 
 from __future__ import annotations
@@ -78,8 +32,7 @@ LEDGER = matrix_gate.LEDGER
 #: ids, never against a second list of them kept here.
 ASSUMPTIONS = platform_gate.REGISTRY
 
-#: A clause reference inside a `source` entry. The fragment is a registry id, not
-#: a rendered anchor — `docs/threat-model.md` carries no HTML anchors.
+#: The public fragment and the registry ID must agree.
 REF = re.compile(rf"^{re.escape(str(DOC))}#([A-Z][A-Z0-9-]*)$")
 #: An in-tree path used as a source, with the optional ` — section` tail the
 #: registry already writes for `formal/README.md`. Checked for existence, so the
@@ -123,9 +76,7 @@ FLOOR_P0 = 41
 #: closed now, one clause each — `TM-HOST-ALGO-CHANGE` and `TM-HOST-OTP-REPLAY` —
 #: which leaves only the row whose verdict says the clause may never be written.
 CEILING_UNTRACED = 1
-#: A `why` shorter than this is a shrug with a verdict column. Same floor and
-#: same reason as `matrix_gate.FLOOR_WORDS`, borrowed rather than re-picked.
-FLOOR_WORDS = matrix_gate.FLOOR_WORDS
+FLOOR_WORDS = 6
 #: Who owes each untraced finding its clause. Borrowed the same way, from the
 #: register that chose the four roles — an obligation nobody owns is a wish, and
 #: this list is a register of obligations. Every entry today is `contributor`,
@@ -139,7 +90,7 @@ OWNERS = platform_gate.OWNERS
 #: it shipped and its `[[question]]` did not, which is how the hole was found;
 #: asked of this file, NEITHER record had a list and neither did the file, so a
 #: key or a whole section added here was read by nothing and printed by nothing.
-CLAUSE_FIELDS = ("id", "kind", "where", "why", "rests_on")
+CLAUSE_FIELDS = ("id", "kind", "why", "rests_on")
 UNTRACED_FIELDS = ("id", "verdict", "why", "rests_on", "owner")
 CLAUSE_TABLES = ("clause", "untraced")
 
@@ -148,25 +99,10 @@ CLAUSE_TABLES = ("clause", "untraced")
 #: is the minimum, and a longer run is the same fence, so `startswith` after the
 #: indent is the whole rule.
 FENCE = re.compile(r"^\s*(?:```|~~~)")
-#: A heading at ANY level, not the two this page happens to use: an `####` under
-#: a section would otherwise be a clause the derivation cannot see, which is the
-#: only direction that fails silently. Over-detection reddens instead.
-HEADING = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
-#: A list item in every marker CommonMark takes. The page writes `-` throughout;
-#: `*`, `+` and an ordered item are the same clause written by someone else.
-ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\S")
-#: A setext underline directly under text — a heading this derivation cannot see.
-#: The "previous line is prose" test keeps an ordinary thematic break (blank
-#: line, `---`, blank line) out of it. `-+` and not `-{3,}`: CommonMark makes a
-#: SINGLE `-` an H2, and the first draft of this line demanded three, so the two
-#: shortest spellings of the thing it refuses were the two it could not see.
-SETEXT = re.compile(r"^\s*(?:=+|-+)\s*$")
-#: Shapes that can carry a clause and that nothing above can read: a blockquote
-#: callout, a table row, an HTML list. Refused rather than missed, for the reason
-#: the whole file exists — a clause the derivation cannot see is the one
-#: direction that fails green. A table is the likeliest: this repo's other docs
-#: enumerate exactly this kind of thing in one.
-UNREADABLE = re.compile(r"^\s*(?:>|\||</?(?:ul|ol|li|table|tr|dl|dt|dd)\b)")
+# An unnamed heading or item delimits the previous clause without becoming
+# a new threat. A pin cannot move across that boundary.
+UNIT = re.compile(r"^\s{0,3}(?:#{1,6}|[-*+]|\d+[.)])\s+\S")
+ANCHOR = re.compile(r'<span id="(TM-[^"]+)"></span>')
 #: A clause id, in the one spelling `source` can cite (`REF` takes `[A-Z]…`), so
 #: a `TM-Host-Fuzz` is refused here rather than surfacing later as a message that
 #: blames the citing row's spelling.
@@ -191,46 +127,22 @@ CODE_SPAN = re.compile(r"`[^`]*`")
 RAW_HTML = re.compile(r"</?[A-Za-z]")
 
 
-def clause_units(text: str, problems: list[str] | None = None) -> list[tuple[int, str, str]]:
-    """(line, enclosing section, first line) for every addressable clause.
-
-    A heading or a list item, which is the whole structure this page has. Fenced
-    blocks are skipped: the seed-backup mermaid diagram carries `-` lines that
-    are arrows, not clauses. Lines are `rstrip`ped, so trailing whitespace is not
-    a clause moving.
-    """
-    units: list[tuple[int, str, str]] = []
-    section, fenced, previous = "", False, ""
-    for number, raw in enumerate(text.splitlines(), 1):
-        line = raw.rstrip()
+def clause_units(text: str, problems: list[str] | None = None) -> list[tuple[int, str]]:
+    """Line numbers and IDs, with an empty ID for an unnamed boundary."""
+    units = []
+    fenced = False
+    for number, line in enumerate(blank_comments(text).splitlines(), 1):
         if FENCE.match(line):
             fenced = not fenced
-            previous = line
             continue
         if fenced:
-            previous = line
             continue
-        heading = HEADING.match(line)
-        if heading:
-            section = heading.group(2)
-            units.append((number, section, line))
-        elif ITEM.match(line):
-            units.append((number, section, line))
-        elif problems is None:
-            pass
-        elif SETEXT.match(line) and previous.strip():
-            problems.append(
-                f"{DOC}:{number}: a setext heading (or a thematic break under"
-                " text) — this derivation reads `#` headings only, so a clause"
-                " written that way would be invisible to it"
-            )
-        elif UNREADABLE.match(line):
-            problems.append(
-                f"{DOC}:{number}: a blockquote, table row or HTML list — a clause"
-                " in one is invisible to this derivation. Write it as a `#`"
-                f" heading or a `-` item: {line.strip()[:40]!r}"
-            )
-        previous = line
+        anchors = ANCHOR.findall(CODE_SPAN.sub("", line))
+        named = len(anchors) == 1 and UNIT.match(ANCHOR.sub("", line).rstrip())
+        if anchors and not named and problems is not None:
+            problems.append(f"{DOC}:{number}: expected one threat anchor on a heading or list item")
+        if UNIT.match(line):
+            units.append((number, anchors[0] if named else ""))
     return units
 
 
@@ -249,38 +161,22 @@ def blank_comments(text: str) -> str:
     return text if opened < 0 else text[:opened] + blank(text[opened:])
 
 
-def clause_bodies(text: str, units: list[tuple[int, str, str]]) -> dict[str, str]:
-    """first line -> everything UNDER it, down to the next clause, as one run.
-
-    Whitespace is normalised, HTML comments and fenced blocks are dropped, so
-    what is matched is the page's prose as far as MARKDOWN decides it. Past that
-    it does not guess: raw HTML in a body some verdict pins is refused in
-    `check_rests_on`, because `<span hidden>` renders to nothing and reads here
-    as text still on the page. A pin is a sentence, not a
-    layout: re-wrapping a paragraph or re-indenting a bullet leaves the same
-    sentence, while a reword, a deletion, a character swap or a move into a
-    comment or a code sample does not. Measured with THIS function over
-    `git log --reverse 3d6ec61 -- docs/threat-model.md`, the page as it stood
-    when the choice was made: 34 clause bodies changed with their first line
-    intact against 12 first lines reworded, so a whole-body hash would have
-    fired on 20 of those 30 commits — an alarm that is usually noise, and a
-    suppressed ratchet is worse than none.
-    """
+def clause_bodies(text: str, units: list[tuple[int, str]]) -> dict[str, str]:
+    """Visible text up to the next heading or list item, indexed by anchor."""
     lines = blank_comments(text).splitlines()
-    bodies: dict[str, str] = {}
-    for index, (number, _section, first) in enumerate(units):
+    bodies = {}
+    for index, (number, cid) in enumerate(units):
+        if not cid:
+            continue
         end = units[index + 1][0] - 1 if index + 1 < len(units) else len(lines)
-        # Fenced lines are dropped for the same reason `clause_units` skips them:
-        # what is inside a fence is a sample, not a sentence the page asserts.
-        kept, fenced = [], False
+        kept = [ANCHOR.sub("", lines[number - 1])]
+        fenced = False
         for line in lines[number:end]:
             if FENCE.match(line):
                 fenced = not fenced
             elif not fenced:
                 kept.append(line)
-        # `setdefault`: two clauses reading alike is already its own finding, and
-        # a second body under the same key would only hide which one moved.
-        bodies.setdefault(first, " ".join("\n".join(kept).split()))
+        bodies[cid] = " ".join(" ".join(kept).split())
     return bodies
 
 
@@ -302,21 +198,14 @@ def check_clauses(
     """The roster, held against the page in both directions, and the bodies."""
     text = (root / DOC).read_text(encoding="utf-8")
     units = clause_units(text, problems)
-    by_line: dict[str, list[int]] = {}
-    for number, _section, line in units:
-        by_line.setdefault(line, []).append(number)
-    for line, numbers in sorted(by_line.items()):
-        if len(numbers) > 1:
-            problems.append(
-                f"{DOC}: lines {numbers} read identically — two clauses this"
-                f" roster cannot address apart: {line.strip()[:60]!r}"
-            )
-    if len(units) < FLOOR_CLAUSES:
-        problems.append(
-            f"{DOC}: derived {len(units)} clause(s), under the floor of"
-            f" {FLOOR_CLAUSES} — the page shrank, or the derivation stopped"
-            " seeing it. Shrink the floor here in the same diff"
-        )
+    anchors = {}
+    for number, cid in units:
+        if cid:
+            if cid in anchors:
+                problems.append(f"{DOC}:{number}: duplicate anchor {cid} on lines {anchors[cid]} and {number}")
+            anchors[cid] = number
+    if len(anchors) < FLOOR_CLAUSES:
+        problems.append(f"{DOC}: {len(anchors)} named clauses, under the floor of {FLOOR_CLAUSES}")
 
     document = load(root, CLAUSES)
     for table in sorted(set(document) - set(CLAUSE_TABLES)):
@@ -327,9 +216,9 @@ def check_clauses(
     entries = document.get("clause", [])
     clauses: dict[str, dict] = {}
     for index, entry in enumerate(entries, 1):
-        cid, where = entry.get("id"), entry.get("where")
-        if not cid or not where:
-            problems.append(f"{CLAUSES}: clause #{index} has no id or no `where`")
+        cid = entry.get("id")
+        if not cid:
+            problems.append(f"{CLAUSES}: clause #{index} has no id")
             continue
         if not CLAUSE_ID.fullmatch(cid):
             problems.append(
@@ -340,13 +229,6 @@ def check_clauses(
         if cid in clauses:
             problems.append(f"{CLAUSES}: duplicate clause id {cid}")
             continue
-        if twin := next((c for c, e in clauses.items() if e["where"] == where), None):
-            problems.append(
-                f"{cid} and {twin} claim the same clause of {DOC} — one unit, one"
-                " entry, or the page is classified twice and can be classified"
-                " two ways at once"
-            )
-            continue
         if entry.get("kind") not in KINDS:
             problems.append(
                 f"{cid}: kind {entry.get('kind')!r} is not one of {list(KINDS)}"
@@ -356,11 +238,8 @@ def check_clauses(
                 f"{cid}: `context` says no property can serve this clause, and under"
                 f" {FLOOR_WORDS} words that is an assertion with no argument"
             )
-        if where not in by_line:
-            problems.append(
-                f"{cid}: `where` is not a clause of {DOC} any more — it was"
-                f" reworded, deleted or re-indented: {where.strip()[:60]!r}"
-            )
+        if cid not in anchors:
+            problems.append(f"{cid}: missing anchor in {DOC}")
         if stray := sorted(set(entry) - set(CLAUSE_FIELDS)):
             problems.append(
                 f"{cid}: carries {stray}, which nothing reads — the same key-nobody"
@@ -368,13 +247,8 @@ def check_clauses(
             )
         clauses[cid] = entry
 
-    claimed = {entry["where"] for entry in clauses.values()}
-    for number, section, line in units:
-        if line not in claimed:
-            problems.append(
-                f"{DOC}:{number}: a clause nobody classified — add it to {CLAUSES}"
-                f" as `defence` or `context` (under {section!r}): {line.strip()[:60]!r}"
-            )
+    for cid in sorted(anchors.keys() - clauses.keys()):
+        problems.append(f"{DOC}:{anchors[cid]}: {cid} is a clause nobody classified in {CLAUSES}")
     return clauses, clause_bodies(text, units)
 
 
@@ -503,13 +377,7 @@ def check_rests_on(
     untraced: dict[str, dict],
     problems: list[str],
 ) -> None:
-    """The sentences below a locked first line that some verdict rests on.
-
-    `where` is the clause's thesis and the rest of it is free text, so a verdict
-    argued from a sentence FURTHER DOWN can be falsified by an edit this file
-    never sees. Deleting the one that scopes the power-cut clause away from
-    faulted reads is the worked example: three untraced verdicts turn wrong and
-    every rule above stays green.
+    """Check that the sentences each verdict relies on are still in scope.
 
     The pins are not a list somebody has to remember to extend. Both halves are
     read off the tree — an `[[untraced]]` `why` that names a clause id IS the
@@ -550,7 +418,7 @@ def check_rests_on(
                 f" body of {DOC}, and this is not one"
             )
             continue
-        hosts = {cid: bodies.get(clauses[cid]["where"], "") for cid in owners}
+        hosts = {cid: bodies.get(cid, "") for cid in owners}
         for cid, body in hosts.items():
             if pins and RAW_HTML.search(CODE_SPAN.sub(" ", body)):
                 whose = "its" if cid == label else f"{cid}'s"
@@ -572,7 +440,7 @@ def check_rests_on(
                 continue
             # Say WHERE it went when it went somewhere: a sentence moved to a
             # sibling bullet reads as a reword, and the two want different fixes.
-            elsewhere = [c for c, e in clauses.items() if want in bodies.get(e["where"], "")]
+            elsewhere = [c for c in clauses if want in bodies.get(c, "")]
             moved = f" — it is under {', '.join(elsewhere)} now" if elsewhere else ""
             problems.append(
                 f"{label}: `rests_on` pins text that is no longer in the body of"
@@ -584,12 +452,11 @@ def check_rests_on(
             if cid not in landed:
                 problems.append(
                     f"{label}: its `why` argues from {cid}, so it owes a `rests_on`"
-                    f" pin inside {cid} — {CLAUSES} locks that clause's first line"
-                    " only, and the sentence this rests on is below it"
+                    f" pin inside {cid}"
                 )
         if label not in clauses:
             continue
-        for plat in dict.fromkeys(PLAT_ID.findall(bodies.get(entry["where"], ""))):
+        for plat in dict.fromkeys(PLAT_ID.findall(bodies.get(label, ""))):
             if plat not in assumptions:
                 problems.append(
                     f"{label}: its body names {plat}, which is no assumption of"

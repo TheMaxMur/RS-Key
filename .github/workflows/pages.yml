@@ -10,10 +10,8 @@
 #
 # Every run rebuilds all versions from their own git refs (see
 # scripts/pages/build-site.sh) and replaces the published site, so the version
-# set always matches the live branches + tags. Branch pushes are path-filtered
-# to docs changes; tag pushes always run (GitHub does not apply `paths` to tag
-# pushes). Versioning takes effect for tags created after this workflow lands;
-# existing tags are picked up on the next main/develop docs push.
+# set always matches the live branches + tags. Source, build, evidence and
+# history changes can each change the book, even when docs/ is untouched.
 #
 # One-time repo setup: Settings -> Pages -> Build and deployment -> Source =
 # "GitHub Actions". The built site is never committed to the repo.
@@ -23,11 +21,6 @@ name: pages
 on:
   push:
     branches: [main, develop]
-    paths:
-      - "docs/**"
-      - "book.toml"
-      - ".github/workflows/pages.yml"
-      - "scripts/pages/**"
     tags:
       - "v*"
   workflow_dispatch:
@@ -56,7 +49,7 @@ jobs:
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         id: pages
 
-      # mdbook + mdbook-mermaid only (not the firmware dev shell), pinned to the
+      # The book uses Mermaid and a Python preprocessor, pinned to the
       # flake's nixpkgs via --inputs-from so the versions match the dev shell.
       # PAGES_BASE comes from configure-pages so the per-version site-url is
       # correct regardless of the repo name.
@@ -64,7 +57,7 @@ jobs:
         env:
           PAGES_BASE: ${{ steps.pages.outputs.base_path }}/
         run: |
-          nix shell --inputs-from . nixpkgs#mdbook nixpkgs#mdbook-mermaid -c \
+          nix shell --inputs-from . nixpkgs#mdbook nixpkgs#mdbook-mermaid nixpkgs#python3 -c \
             ./scripts/pages/build-site.sh site
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

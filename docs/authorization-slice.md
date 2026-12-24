@@ -316,20 +316,13 @@ board.
 
 ## The bounds
 
-Every shrink, and what each stops proving, is now [the bounds page](assurance-bounds.md):
-generated from `assurance/bundle/*.toml` by `scripts/checks/bounds_gate.py` and
-byte-diffed on every gate run. Fourteen rows stood here instead, and they were
-this stage's own exit criterion failing on its own page — no script read them,
-so a bound moved here while the bundle stood still was green on all eight gates,
-as was the reverse, as was a row named after a constant that does not exist.
+The [bounds page](assurance-bounds.md) groups evidence by property and
+method. The book builds its tables from `assurance/bundle/*.toml`. Each
+`bound_<name>` must have a matching `stops_<name>` in the same method.
+Run `python scripts/checks/bounds_gate.py --report` for the local tables.
 
-`formal/scopes.txt` still records the measured per-constant minima and which
-invariant each was measured against. What the generated page adds is the
-attribution — which property, which `[[method]]` obligation, which artifact —
-and the consequence, which is the column worth keeping and the one that has to
-travel *with* the number rather than beside it. So it is carried per bound in
-the bundle, `stops_<name>` next to `bound_<name>`, the way `shipped_relation`
-already travels with a method row.
+`formal/scopes.txt` records the measured per-constant minima and the
+invariant used for each measurement.
 
 Three rows that stood here name no bundle key at all: the two `cfg(not(kani))`
 compile-time assertions on the path, the safety-only symmetry argument, and the
@@ -377,10 +370,10 @@ What survives is below, with the repairs named.
 | E4a | at tier A: a configuration whose invariant is `RequiredGate(op, s) = GateFromRelation(op, s)` goes **RED**, and its counterexample set is written into the bundle | the two agree everywhere. Note the direction — `NoAuthorizationBypassA` is only about `Authorized` tuples, so a green A tier is compatible with agreement on all of them; the non-degeneracy evidence must therefore be this *separate* red configuration, over all three outcomes, and not the invariant itself |
 | E4b | at tier C: for each new harness, the bundle records the input class on which the **requirement** and the code differ, demonstrated by a patch that makes the harness red — not by a disagreement in the shipped tree | there is no such class, i.e. the oracle was transcribed from the code. A Kani oracle that disagrees with shipped code *is* a failed proof, so at this tier non-degeneracy can only be shown by mutation, never by a divergence count. This is the D5 refutation, restated so it is checkable at the tier it actually applies to |
 | E5 | `cargo kani -p rsk-fido --harness no_authorization_bypass_walk_owner` goes red under the `BugCmWalkIgnoresChannel` patch, and names `NoAuthorizationBypass/B1` or `/B2` | it reddens on a different assertion. The patch rewrites `may_walk_rps`'s body to drop the channel conjunct, so B1's equality must fail on the non-owning probe specifically; a different assertion means a different defect |
-| E6 | a schema check over the bundle: every one of the ten groups present, every leaf non-empty, and every numeric cost field a number rather than a range | ten headings with one line each. "Unabridged" is not a predicate until something counts leaves, so the contract below is written as leaves and the check is over them |
+| E6 | Check required fields, method evidence, artifact digests and recorded mutation outcomes. | Empty groups or an unresolved reference cannot support a claim. |
 | E7 | after the slice, each matrix cell it closed carries a `[[cell]]` whose `basis` `python3 scripts/checks/matrix_gate.py` re-derives; cells it did not close still read `gap` | using the existing state as the criterion. `matrix_gate.py` exits 0 today and the row already shows 24 `gap`, so "still shows 24 gap" was a no-op — it could only redden if someone edited the matrix, never as a consequence of failing to do the work |
 | E8 | `SEC-FIDO-001`'s `status` is still `BOUNDED` | nothing — and this is **not an exit**, it is a guard-rail, kept in the table under its own name so a reader counting ten rows does not read ten exits. It reddens only if someone moves the scalar `assurance_gate.py` derives from a harness *name* |
-| E9 | `nix develop -c ./scripts/check.sh` and `nix develop -c ./scripts/check-assurance.sh` each exit 0, taken **without a pipe**, and print `ALL CHECKS PASSED` and `ALL ASSURANCE CHECKS PASSED` — the slice's bundle and bounds rows run in the second | reading the exit code through a pipe. `check.sh` prints no row count — only `== <name> ==` per row and the final line — so the earlier form of this criterion compared a hand-counted number against a number the same work item wrote, and a bundle recording a lower count passed |
+| E9 | Both [local checks](testing.md#the-two-commands) complete successfully, including bundle and bounds validation | A pipeline that returns the status of the log writer can hide a failed check. Record the runner’s own exit status. |
 
 Nine exits and one guard-rail — E8, which reddens only if someone moves the
 scalar. **E4a and E4b decide whether the slice was worth doing; E2, E3 and E5
@@ -389,10 +382,9 @@ hygiene is where this programme has actually lost rows.
 
 ## The raw-bundle contract
 
-Stage 1A's minimal contract, in current formats, unabridged — the ten groups the
-implementation must emit. This is not the evidence schema; it exists so the first
-closed slice hands the schema work a real migration fixture instead of data
-scattered across logs. A missing field blocks exit.
+Each bundle records the following evidence. A missing required field
+blocks the check. Each method needs at least one named bound and a
+matching explanation of what remains outside its scope.
 
 1. **Property, subject and owners** — the registry id `SEC-FIDO-001`, the
    invariant name, the statement as the registry words it, the subject class per
@@ -448,9 +440,10 @@ scattered across logs. A missing field blocks exit.
    the triggers that expire it: toolchain bump, Kani or TLC version, RP2350
    stepping, linker script, dependency change, a change to any named Rust owner,
    the feature set, or a trace schema change.
-10. **Measured costs** — human time, runner wall time, and peak memory, per
-    artifact. These three are what item 11 exists to observe; an estimate in any
-    of them voids the measurement.
+
+**Optional cost observations.** Earlier bundles include human time,
+runner wall time and peak memory. A recorded value must be numeric and a
+reference to a log must identify one of the bundle's artifacts.
 
 ## The calibration counterpart
 

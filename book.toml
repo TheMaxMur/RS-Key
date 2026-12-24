@@ -27,5 +27,8 @@ additional-js = ["mermaid.min.js", "docs/mermaid-init.js"]
 enable = true
 level = 1
 
+[preprocessor.assurance]
+command = "python3 scripts/pages/assurance.py"
+
 [preprocessor.mermaid]
 command = "mdbook-mermaid"

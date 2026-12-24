@@ -95,6 +95,8 @@ import re
 import sys
 import tomllib
 
+from config_gen_gate import config_dir
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MODELS = pathlib.Path("formal")
 LEDGER = pathlib.Path("assurance/model_exceptions.toml")
@@ -174,11 +176,11 @@ OWES = "owes"
 
 ROW_FIELDS = (
     "against",
+    "arm",
     "carried_by",
     "clause",
     "id",
     "kind",
-    "line",
     "module",
     "mutant",
     "omits",
@@ -539,7 +541,10 @@ def case_sites(module, code):
 
 def exceptions(root):
     """Every derived narrowing of every model, in a stable order."""
-    code = modules(root)
+    return derive(modules(root))
+
+
+def derive(code):
     found = []
     for module, lines in code.items():
         found += clause_sites(module, code)
@@ -548,15 +553,12 @@ def exceptions(root):
     return sorted(found, key=lambda s: (s["module"], s["line"], s["clause"], s["against"]))
 
 
-def switches(root, module, line):
+def switches(lines, line):
     """The `Bug…` constants the definition holding `line` reads.
 
     What makes a claimed mutant falsifiable: a configuration may only be claimed
     by a row whose own definition reads the switch that configuration turns on.
     """
-    lines = modules(root).get(module)
-    if lines is None:
-        return set()
     for _name, _params, low, high in definitions(lines):
         if low <= line <= high:
             return set(SWITCH.findall("\n".join(lines[low - 1 : high])))
@@ -565,7 +567,7 @@ def switches(root, module, line):
 
 def switched_on(root, cfg):
     """The switches a configuration turns TRUE, or None when there is no such file."""
-    path = root / MODELS / cfg
+    path = config_dir(root / MODELS) / cfg
     if not path.is_file():
         return None
     return set(CFG_ON.findall(path.read_text(encoding="utf-8")))
@@ -585,31 +587,59 @@ def abstraction_ids(root):
 
 
 def key(site):
-    return (site["module"], site["line"], site["clause"], site["against"])
+    return site["module"], site["site"], site["clause"], site.get("against", "")
 
 
-def moved(derived, row):
-    """Where a row's clause is now, if it is anywhere — the deleter-gate message.
+def resolve(entries, derived, code, problems):
+    """Match one decision per occurrence, including repeated guards in one action."""
+    claimed = set()
+    for entry in entries:
+        try:
+            address = key(entry)
+        except KeyError as missing:
+            problems.append(f"{LEDGER}: an entry has no {missing}")
+            continue
+        module, name, clause, against = address
+        matches = [s for s in derived if key(s) == address]
+        if "arm" in entry:
+            matches = [s for s in matches if code[module][s["line"] - 1].strip() == entry["arm"]]
+        label = f"{module}::{name} `{clause}`"
+        if against:
+            label += f" against `{against}`"
+        if not matches:
+            problems.append(
+                f"{LEDGER} {entry.get('id', '?')} disposes of {label}, which the model no longer narrows"
+            )
+            continue
+        if len(matches) > 1:
+            locations = ", ".join(f"{module}:{s['line']}" for s in matches)
+            problems.append(f"{label} is ambiguous at {locations}")
+            continue
+        site = matches[0]
+        location = address, site["line"]
+        if location in claimed:
+            problems.append(
+                f"{LEDGER}: two entries name {label} at {module}:{site['line']},"
+                " so one of them addresses nothing"
+            )
+        claimed.add(location)
+        yield entry, site
 
-    A citation whose line has shifted and one whose clause has been deleted are
-    different findings, and reporting the second for the first sends the reader
-    to re-decide a narrowing that has not changed.
-    """
-    elsewhere = sorted(
-        str(s["line"])
-        for s in derived
-        if s["module"] == row["module"]
-        and s["clause"] == row["clause"]
-        and s["against"] == row.get("against", "")
-    )
-    return f"; it is at :{', :'.join(elsewhere)} now" if elsewhere else ""
+    for site in derived:
+        if (key(site), site["line"]) not in claimed:
+            against = f" against `{site['against']}`" if site["against"] else ""
+            problems.append(
+                f"{site['module']}:{site['line']} narrows `{site['clause']}`{against} in"
+                f" {site['site']} and {LEDGER} does not dispose of it"
+            )
 
 
 def audit(root):
     """Every disagreement between the registry and the models, reported once."""
     problems = []
     doc = rows(root)
-    derived = exceptions(root)
+    code = modules(root)
+    derived = derive(code)
     if len(derived) < FLOOR_SITES:
         problems.append(
             f"{len(derived)} narrowings derived over {MODELS}/*.tla, under the floor"
@@ -623,53 +653,14 @@ def audit(root):
             f"{LEDGER} carries {stray}, which nothing reads — a table added here is"
             " held by no rule and shown to no reader"
         )
-    # An entry that cannot be ADDRESSED is reported once and then left out of
-    # everything below, because the rules below read the keys it is missing: the
-    # first version raised out of the mutant check on a row with no `line`, and a
-    # `run()` that catches the exception then blames the whole file for one row.
-    entries, addressable = [], doc.get("exception", [])
-    ledger = {}
-    for entry in addressable:
-        try:
-            ledger[(entry["module"], entry["line"], entry["clause"], entry.get("against", ""))] = entry
-        except KeyError as missing:
-            problems.append(f"{LEDGER}: an entry has no {missing}")
-        else:
-            entries.append(entry)
-    # A duplicate key would otherwise be SILENT: the row that lost the race is
-    # still schema-checked by the loop below, so it reads as decided while the
-    # narrowing it was meant to address is disposed of by the other one.
-    if len(ledger) != len(entries):
-        problems.append(
-            f"{LEDGER}: two entries name the same module, line, clause and"
-            " against, so one of them addresses nothing"
-        )
+    known = abstraction_ids(root)
     seen = set()
-    for entry in entries:
+    for entry, site in resolve(doc.get("exception", []), derived, code, problems):
+        where = f"{site['module']}:{site['line']}"
         if (found := entry.get("id")) in seen:
             problems.append(f"{LEDGER}: two entries carry the id `{found}`")
         seen.add(found)
-
-    by_key = {key(site): site for site in derived}
-    for missing in sorted(by_key.keys() - ledger.keys()):
-        site = by_key[missing]
-        against = f" against `{site['against']}`" if site["against"] else ""
-        problems.append(
-            f"{site['module']}:{site['line']} narrows `{site['clause']}`{against} in"
-            f" {site['site']} and {LEDGER} does not dispose of it"
-        )
-    for gone in sorted(ledger.keys() - by_key.keys()):
-        module, line, clause, against = gone
-        where = f" against `{against}`" if against else ""
-        problems.append(
-            f"{LEDGER} disposes of {module}:{line} `{clause}`{where}, which the model"
-            f" no longer narrows{moved(derived, ledger[gone])}"
-        )
-
-    for shared in sorted(by_key.keys() & ledger.keys()):
-        site, entry = by_key[shared], ledger[shared]
-        where = f"{entry['module']}:{entry['line']}"
-        for field in ("shape", "site", "omits"):
+        for field in ("shape", "omits"):
             recorded = entry.get(field, [] if field == "omits" else "")
             if recorded != site[field]:
                 problems.append(
@@ -677,9 +668,6 @@ def audit(root):
                     f" {recorded!r} — re-decide the narrowing, do not re-label it"
                 )
 
-    known = abstraction_ids(root)
-    for entry in entries:
-        where = f"{entry.get('module', '?')}:{entry.get('line', '?')}"
         if stray := sorted(set(entry) - set(ROW_FIELDS)):
             problems.append(f"{where}: carries {stray}, which nothing reads")
         if not ID.match(entry.get("id", "")):
@@ -695,11 +683,12 @@ def audit(root):
             problems.append(
                 f"{where}: carried_by `{carried}` is not an id in {ABSTRACTIONS}"
             )
-        problems += mutant_problems(root, entry, where)
+        reads = switches(code[site["module"]], site["line"])
+        problems += mutant_problems(root, entry, where, reads)
     return problems
 
 
-def mutant_problems(root, entry, where):
+def mutant_problems(root, entry, where, reads):
     """The debt half of a row: a mutant that refutes it, or a debt that is unpaid."""
     problems, claimed, owed = [], entry.get("mutant", ""), entry.get("owed")
     if claimed == OWES:
@@ -741,7 +730,6 @@ def mutant_problems(root, entry, where):
             " does; it owes until the derivation can read a switched arm"
         )
         return problems
-    reads = switches(root, entry["module"], entry["line"])
     if not on & reads:
         problems.append(
             f"{where}: claims {claimed}, which switches {sorted(on) or 'nothing'} on,"

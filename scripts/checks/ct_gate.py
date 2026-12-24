@@ -106,7 +106,7 @@ descriptor could rot without the reasoning going wrong — and why a copy of
 another page's finding is worth this paragraph rather than a shorter sentence.
 
 What such a rule would still owe if anyone built it: the RP2350 puts a 16 KB
-cache in front of XIP flash (`crates/rsk-bench/src/lib.rs:12`), so a secret
+cache in front of XIP flash (`crates/rsk-bench/src/lib.rs[// 16 KB XIP cache]`), so a secret
 index into a `.rodata` table and the same index into SRAM are not the same
 access — and which of the two a `ldr` performs is not decidable from its base
 register. Any sink rule here is conservative by construction; that is a
@@ -358,7 +358,7 @@ REGISTER = re.compile(r"\b(r\d+|sl|fp|ip|sp|lr|pc)\b")
 BASE = re.compile(r"\[(r\d+|sl|fp|ip|sp|pc)")
 
 #: Predication. `IT` makes the next instructions conditional, and the shipped
-#: comparator uses it: `crates/rsk-crypto/src/mac.rs:75`'s public length-equality early return lowers
+#: comparator uses it: `crates/rsk-crypto/src/mac.rs::ct_eq[if a.len() != b.len()]`'s public length-equality early return lowers
 #: to `cmp r0,#1 / it eq / cmpeq fp,r1 / beq`. A blanket refusal of any run
 #: containing an `IT` was the first rule here and it reported that as a finding —
 #: the DOCUMENTED public early return, called secret-dependent. The rule instead
@@ -626,7 +626,7 @@ BARRIER = re.compile(r"^(bl|blx|bx|b|pop|cbz|cbnz)$")
 #: both rules stop there — so the whole behaviour change is the unsound half.
 #:
 #: What the finer rule is FOR, since a stop that reaches nothing is not one: an
-#: `OtpApplet` branch at `crates/rsk-otp/src/lib.rs:794` and the `CFG_HMAC_LT64`
+#: `OtpApplet` branch at `crates/rsk-otp/src/lib.rs::cmd_calculate[P1_CHAL_HMAC_SLOT2 {]` and the `CFG_HMAC_LT64`
 #: test below it were reported as reading the comparator's operand load, on the
 #: strength of a walk that crossed two `b.n` into `cmd_configure`'s inlined copy.
 #: Neither operand is a byte the comparator loaded. Nothing about `ct_eq` or its

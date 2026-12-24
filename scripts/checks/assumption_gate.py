@@ -39,6 +39,8 @@ import sys
 import tomllib
 from pathlib import Path
 
+from config_gen_gate import config_dir
+
 ROOT = Path(__file__).resolve().parents[2]
 FORMAL = ROOT / "formal"
 REGISTRY = ROOT / "assurance" / "assumptions.toml"
@@ -78,7 +80,7 @@ def constants_of(tla: Path) -> set[str]:
 def assignments() -> dict[str, dict[str, str]]:
     """constant -> {config name: assigned value} over every generated cfg."""
     out: dict[str, dict[str, str]] = {}
-    for cfg in sorted(FORMAL.glob("*.cfg")):
+    for cfg in sorted(config_dir(FORMAL).glob("*.cfg")):
         block = re.search(
             r"^CONSTANTS?\s*$(.*?)^(?:INVARIANT|PROPERT|SYMMETRY|SPECIF|CHECK|=)",
             cfg.read_text(encoding="utf-8"), re.S | re.M)
@@ -157,7 +159,7 @@ def checked_names() -> set[str]:
     keys = re.compile(
         r"^\s*(SPECIFICATION|INIT|NEXT|INVARIANTS?|PROPERT(?:Y|IES)"
         r"|CONSTRAINTS?|SYMMETRY|VIEW|ALIAS)\b(.*)$")
-    for cfg in sorted(FORMAL.glob("*.cfg")):
+    for cfg in sorted(config_dir(FORMAL).glob("*.cfg")):
         listing = False
         for line in cfg.read_text(encoding="utf-8").splitlines():
             head = keys.match(line)

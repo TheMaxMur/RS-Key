@@ -79,7 +79,6 @@ LEDGER = """\
 [[exception]]
 id = "MX-FIX-001"
 module = "RSKeyFixture.tla"
-line = 13
 shape = "clause"
 site = "Narrow"
 clause = "x = Oath"
@@ -91,7 +90,6 @@ mutant = "FixMut_BugFixtureSwitch.cfg"
 [[exception]]
 id = "MX-FIX-002"
 module = "RSKeyFixture.tla"
-line = 9
 shape = "set"
 site = "Small"
 clause = "Small"
@@ -106,7 +104,6 @@ owed = "FixSolo_BugThirdRefCounts.cfg"
 [[exception]]
 id = "MX-FIX-003"
 module = "RSKeyFixture.tla"
-line = 15
 shape = "case"
 site = "Recover"
 clause = "Recover"
@@ -121,7 +118,6 @@ owed = "FixSolo_BugTerminalRefRecovers.cfg"
 [[exception]]
 id = "MX-FIX-005"
 module = "RSKeyFixture.tla"
-line = 11
 shape = "clause"
 site = "Dispatch"
 clause = "x = Piv"
@@ -134,7 +130,6 @@ owed = "FixSolo_BugDispatchSwapsArms.cfg"
 [[exception]]
 id = "MX-FIX-004"
 module = "RSKeyFixture.tla"
-line = 15
 shape = "case"
 site = "Recover"
 clause = "Recover"
@@ -153,12 +148,6 @@ TERMINATOR = "==================================================================
 
 
 def plus(*bodies):
-    """`MODEL` with definitions APPENDED, so no existing line moves.
-
-    Inserting in the middle shifts every citation below it, and a case about one
-    rule then fails on every other row's line number — a red for the wrong
-    reason, which is what this file exists to refuse.
-    """
     return MODEL.replace(TERMINATOR, "\n\n".join(bodies) + "\n" + TERMINATOR)
 
 
@@ -190,15 +179,21 @@ def says(found, needle):
     return [p for p in found if needle in p]
 
 
-def scratch_tree(tmp_path):
-    """A copy of THIS checkout's models, registries and guard; returns (root, guard)."""
+@pytest.fixture
+def scratch_tree(tmp_path, monkeypatch):
+    """Use the scratch generator, including any defect planted in it."""
+    monkeypatch.delenv("RSK_TLC_MATRIX", raising=False)
     scratch = tmp_path / "tree"
     (scratch / "scripts/checks").mkdir(parents=True)
     shutil.copytree(ROOT / "formal", scratch / "formal", ignore=shutil.ignore_patterns("out", "states"))
     (scratch / "assurance").mkdir()
     for name in ("model_exceptions.toml", "abstractions.toml"):
         shutil.copy(ROOT / "assurance" / name, scratch / "assurance" / name)
-    shutil.copy(ROOT / "scripts" / "checks/model_exception_gate.py", scratch / "scripts/checks")
+    for name in ("model_exception_gate.py", "config_gen_gate.py", "tlc_inputs.py"):
+        shutil.copy(ROOT / "scripts/checks" / name, scratch / "scripts/checks")
+    (scratch / "scripts/formal").mkdir()
+    for name in ("security_trace.py", "trace_map.py"):
+        shutil.copy(ROOT / "scripts/formal" / name, scratch / "scripts/formal")
     return scratch, scratch / "scripts" / "checks/model_exception_gate.py"
 
 
@@ -230,7 +225,7 @@ def test_the_derivation_finds_every_shape(tmp_path):
 # ---- the criterion's own defect ----------------------------------------------
 
 
-def test_the_criterion_defect_reddens_the_row(tmp_path):
+def test_the_criterion_defect_reddens_the_row(scratch_tree):
     """The recorder's `\\/ (a = Oath …)` deleted from a copy of THIS tree, driven as
     `check.sh` drives it.
 
@@ -239,7 +234,7 @@ def test_the_criterion_defect_reddens_the_row(tmp_path):
     thirty guards here could not go red because their tables drove `audit()` and
     nothing joined that to what the row reads.
     """
-    scratch, guard = scratch_tree(tmp_path)
+    scratch, guard = scratch_tree
     clean = subprocess.run([sys.executable, str(guard)], capture_output=True, text=True)
     assert clean.returncode == 0, clean.stderr
 
@@ -250,12 +245,12 @@ def test_the_criterion_defect_reddens_the_row(tmp_path):
         "\n                      /\\ held' = [held EXCEPT ![\"oathOtpPin\"] = FALSE])"
     )
     assert exemption in text
-    # Two blank lines in its place, so every row below keeps its line.
-    seams.write_text(text.replace(exemption, "\n\n"))
+    seams.write_text(text.replace(exemption, ""))
 
     red = subprocess.run([sys.executable, str(guard)], capture_output=True, text=True)
     assert red.returncode == 1, red.stdout
-    assert "RSKeyAppletSeams.tla:263 `a = Oath`" in red.stderr, red.stderr
+    assert "MX-SEAM-005" in red.stderr and "MX-SEAM-011" not in red.stderr, red.stderr
+    assert "RSKeyAppletSeams.tla::Reselect `a = Oath`" in red.stderr, red.stderr
     assert "no longer narrows" in red.stderr
 
 
@@ -323,15 +318,25 @@ def test_a_row_whose_clause_is_gone_reddens_the_row(tmp_path):
     assert says(found, "which the model no longer narrows"), found
 
 
-def test_a_clause_that_only_moved_says_where_it_went(tmp_path):
-    """A shifted citation and a deleted clause are different findings.
+def test_line_shifts_preserve_all_three_shapes_and_the_switch_lookup(tmp_path):
+    model = MODEL.replace("EXTENDS Naturals", "EXTENDS Naturals\n" + "\n" * 8)
+    assert problems(tmp_path, model=model) == []
+    found = problems(tmp_path, model=model.replace("IF BugFixtureSwitch", "IF TRUE"))
+    assert says(found, "RSKeyFixture.tla:22: claims FixMut_BugFixtureSwitch.cfg"), found
+    assert says(found, "is not this row's"), found
 
-    Reporting the second for the first sends the reader to re-decide a narrowing
-    that has not changed — `citation_gate.py` and `deleter_gate.py` both learned
-    to say where a line went, and a message that cannot is why.
-    """
-    found = problems(tmp_path, model=MODEL.replace("EXTENDS Naturals", "EXTENDS Naturals\n"))
-    assert says(found, "it is at :14 now"), found
+
+def test_another_action_cannot_inherit_the_same_clause(tmp_path):
+    model = MODEL.replace("Narrow(x)", "Other(x)")
+    found = problems(tmp_path, model=model)
+    assert says(found, "in Other and assurance/model_exceptions.toml does not dispose"), found
+    assert says(found, "Narrow `x = Oath`, which the model no longer narrows"), found
+
+
+def test_two_occurrences_of_the_same_clause_are_ambiguous(tmp_path):
+    model = MODEL.replace("x = Oath THEN", "x = Oath \\/ x = Oath THEN")
+    found = problems(tmp_path, model=model)
+    assert says(found, "ambiguous") and says(found, "RSKeyFixture.tla:13"), found
 
 
 def test_an_edited_clause_is_not_an_unrelated_diff(tmp_path):
@@ -410,7 +415,7 @@ def test_a_switch_past_a_set_literal_does_not_carry_its_row(tmp_path):
         "CONSTANTS\n    BugThirdRefCounts = TRUE\n"
     )
     # The premise, both halves: the definition reads the switch, the derivation does not.
-    assert "BugThirdRefCounts" in gate.switches(tmp_path, "RSKeyFixture.tla", 9)
+    assert "BugThirdRefCounts" in gate.switches(gate.modules(tmp_path)["RSKeyFixture.tla"], 9)
     assert [s["omits"] for s in gate.exceptions(tmp_path) if s["site"] == "Small"] == [["c"]]
     found = problems(tmp_path, model=model, ledger=ledger)
     assert says(found, "RSKeyFixture.tla:9: claims FixSolo_BugThirdRefCounts.cfg, and a `set` row"), found
@@ -432,7 +437,7 @@ def test_a_switch_in_a_case_arm_does_not_carry_its_row(tmp_path):
         "CONSTANTS\n    BugTerminalRefRecovers = TRUE\n"
     )
     # The premise, both halves: the definition reads the switch, the derivation does not.
-    assert "BugTerminalRefRecovers" in gate.switches(tmp_path, "RSKeyFixture.tla", 15)
+    assert "BugTerminalRefRecovers" in gate.switches(gate.modules(tmp_path)["RSKeyFixture.tla"], 15)
     assert sorted((s["against"], s["omits"]) for s in gate.exceptions(tmp_path)
                   if s["site"] == "Recover") == [("Refs", ["b", "c"]), ("Small", ["b"])]
     found = problems(tmp_path, model=model, ledger=ledger)
@@ -440,11 +445,11 @@ def test_a_switch_in_a_case_arm_does_not_carry_its_row(tmp_path):
     assert len(found) == 1, found
 
 
-def test_a_switch_past_a_set_literal_reddens_the_row(tmp_path):
+def test_a_switch_past_a_set_literal_reddens_the_row(scratch_tree):
     """The same plant on THIS tree's `Refs` (MX-SEAM-001), paid with the very switch
     its row owes, and driven as the row drives it: a process and its exit code.
     Before the rule it exited 0 and counted the row as carried."""
-    scratch, guard = scratch_tree(tmp_path)
+    scratch, guard = scratch_tree
     clean = subprocess.run([sys.executable, str(guard)], capture_output=True, text=True)
     assert clean.returncode == 0, clean.stderr
 
@@ -457,9 +462,11 @@ def test_a_switch_past_a_set_literal_reddens_the_row(tmp_path):
         f"\n{literal}\n\n",
         f"\n{literal}\n        \\cup (IF BugRecoveryRefHoldsStatus THEN {{}} ELSE {{}})\n",
     ))
-    (scratch / "formal" / "SeamSolo_BugRecoveryRefHoldsStatus.cfg").write_text(
-        "CONSTANTS\n    BugRecoveryRefHoldsStatus = TRUE\n"
-    )
+    with (scratch / "formal/gen-configs.sh").open("a") as generator:
+        generator.write(
+            "printf 'CONSTANTS\\n    BugRecoveryRefHoldsStatus = TRUE\\n'"
+            " > SeamSolo_BugRecoveryRefHoldsStatus.cfg\n"
+        )
     ledger = scratch / "assurance" / "model_exceptions.toml"
     debt = 'mutant = "owes"\nowed = "SeamSolo_BugRecoveryRefHoldsStatus.cfg"'
     assert debt in ledger.read_text()
@@ -582,9 +589,7 @@ def test_two_rows_cannot_address_the_same_narrowing(tmp_path):
     written for is disposed of by the other one."""
     found = problems(
         tmp_path,
-        ledger=LEDGER.replace('id = "MX-FIX-004"\nmodule = "RSKeyFixture.tla"\nline = 15',
-                              'id = "MX-FIX-004"\nmodule = "RSKeyFixture.tla"\nline = 15')
-        + LEDGER[LEDGER.index('[[exception]]\nid = "MX-FIX-004"'):].replace(
+        ledger=LEDGER + LEDGER[LEDGER.index('[[exception]]\nid = "MX-FIX-004"'):].replace(
             'id = "MX-FIX-004"', 'id = "MX-FIX-006"'),
     )
     assert says(found, "addresses nothing"), found
@@ -592,8 +597,7 @@ def test_two_rows_cannot_address_the_same_narrowing(tmp_path):
 
 
 def test_a_row_that_addresses_nothing_is_a_finding_not_a_traceback(tmp_path):
-    """The `line` a row is keyed on is not optional."""
-    found = problems(tmp_path, ledger=LEDGER.replace("line = 13\n", "", 1))
+    found = problems(tmp_path, ledger=LEDGER.replace('site = "Narrow"\n', "", 1))
     assert says(found, "an entry has no"), found
 
 

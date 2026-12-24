@@ -19,12 +19,12 @@ nix develop -c ./scripts/check.sh
 nix develop -c ./scripts/check-assurance.sh
 ```
 
-`check.sh` is the per-commit gate. It builds and checks firmware, runs
+For changes beyond documentation, `check.sh` builds firmware, runs
 host tests across feature sets, checks the final image and tests the
 supporting tools. `check-assurance.sh` checks the model wiring, assurance
-registries, citations, test rosters and published evidence. Pull requests
-also run bounded proofs and emulator jobs. See [CI parity](#ci-parity)
-for the split.
+registries, citations, test rosters and published evidence. CI selects
+bounded proofs and emulator jobs from the changed paths. See
+[CI parity](#ci-parity) for the split.
 
 | Harness | What executes | Example failure it finds |
 |---|---|---|
@@ -550,9 +550,11 @@ the checks and covers each tier is expected to execute.
 Install the Kani version pinned in [CI](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/ci.yml)
 with `cargo install --locked kani-verifier --version <pin>`, then run
 `cargo kani setup` outside the Nix shell. Setup fetches the model checker
-bundle. Run the pull-request tiers from the repository root.
+bundle. From the repository root, inspect the current harness and cover
+counts, then run the pull-request tiers.
 
 ```sh
+nix develop -c python scripts/checks/kani_gate.py --report
 ./scripts/testing/kani.sh pr
 ./scripts/testing/kani.sh state
 ```
@@ -573,7 +575,8 @@ Safety checks look for forbidden states. Liveness checks ask whether
 modeled progress eventually occurs under the stated assumptions. The
 checked-in runners apply deliberate model mutations. A model mutant must
 violate the expected property. Co-refutation carries selected defects
-into Rust and expects a named test to fail for the matching reason.
+into Rust. Check the failing test or proof against the intended defect
+before citing the result.
 
 ```sh
 nix develop -c ./formal/run-tlc.sh safety
@@ -640,8 +643,10 @@ a board.
 
 | When | What runs |
 |---|---|
-| Per commit locally | `check.sh`, including builds, host tests, static checks and picoem library tests |
-| Pull request | The gate and assurance jobs, bounded proofs, and emulator jobs that include firmware image tests on picoem |
+| Before a commit | Docs checks for documentation alone, otherwise `check.sh` |
+| Before opening a PR | Run the full `check-assurance.sh` locally |
+| PR modifying existing guides only | Book with checked reports, claims and platform assumptions, links, history scan and workflow lint |
+| Other PRs | Docs and assurance, plus the builds, host checks, proofs, mutations and emulator jobs selected by the full diff |
 | Scheduled | Line and condition coverage, MC/DC, longer proof and TLC tiers, fuzzing and corpus reports, Miri, mutation and reproducibility checks |
 | Release | Clean build and reproducibility checks, artifact manifests, signing and verification. Board runs have separate records. |
 

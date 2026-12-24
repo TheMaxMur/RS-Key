@@ -57,43 +57,43 @@ threat_clause = "docs/threat-model.md#TM-ZEROIZATION"
 # transient key copies, transport buffers, the DEVK and the MKEK. It never names
 # the vendor-unlock seed copy, and it states no ordering between a RAM secret and
 # a flash record. Worse in the one direction that matters: `keydev_dec` is a
-# documented EXCEPTION to that rule. crates/rsk-fido/src/state.rs:393-394 —
+# documented EXCEPTION to that rule. crates/rsk-fido/src/state.rs[// UNLOCK…// AUT_DISABLE] —
 # "held until power-off, a reset, or an AUT_DISABLE" — and
-# crates/rsk-fido/src/config.rs:411-415 — "`keydev_dec` carries no channel, token
+# crates/rsk-fido/src/config.rs::aut_disable[// keydev_dec…// finding does close] — "`keydev_dec` carries no channel, token
 # or timer and lives until power-off (audit run-34 #28). That is accepted". So
 # the registered source is a clause the property's own subject is carved out of.
-threat_clause_reading = "the anchor is topical and not the claim: TM-ZEROIZATION is end-of-use wiping, this property is an ORDERING between the RAM copy and the flash record across a reset. What would fix it is a threat-model sentence naming the vendor-unlock RAM seed and the reset ordering — reset.rs:103-107 already carries the argument in prose — or a re-source onto a clause about the wipe order. TM-HOST-POWER-CUT is the nearest existing clause and is about a torn flash WRITE, not about volatile state outliving it"
+threat_clause_reading = "the anchor is topical and not the claim: TM-ZEROIZATION is end-of-use wiping, this property is an ORDERING between the RAM copy and the flash record across a reset. What would fix it is a threat-model sentence naming the vendor-unlock RAM seed and the reset ordering — reset.rs::wipe[// gates last…ctx.state.reset()] already carries the argument in prose — or a re-source onto a clause about the wipe order. TM-HOST-POWER-CUT is the nearest existing clause and is about a torn flash WRITE, not about volatile state outliving it"
 # What `assurance_gate.py` derives as `rust = 1`. Read the derivation before the
 # column: `grep_word` matches the bare invariant name ANYWHERE in a production
 # file and returns FILE NAMES, so the column counts files that MENTION it, not
 # sites that own it — and a second tag in an already-counted file adds nothing.
 # The `Refines` regex belongs to a different function, which only validates.
-owners_tagged = ["crates/rsk-fido/src/seed.rs:647 seed::ensure_seed", "crates/rsk-fido/src/vendor.rs::unlock — the producer, tagged after this bundle measured that it was not"]
+owners_tagged = ["crates/rsk-fido/src/seed.rs::ensure_seed[// SEC-FIDO-007] seed::ensure_seed", "crates/rsk-fido/src/vendor.rs::unlock — the producer, tagged after this bundle measured that it was not"]
 # AND THE TAG IS ON THE CONSEQUENT. `grep -c keydev_dec crates/rsk-fido/src/seed.rs`
 # is 0, and `ensure_seed` takes no `FidoState` at all, so it structurally cannot
 # touch the antecedent: it writes `EF_KEY_DEV`, which is `store.seed`. It can
 # never falsify `ram => store.seed`; it can only make the right side true.
-owners_tag_reading = "an independent measurement REFUTED the reading this bundle first wrote. The three SEC-FIDO-006 tags at reset.rs:35, state.rs:545 and crates/rsk-fido/src/lib.rs:117 are NOT a sibling's tag standing in this one's place: SEC-FIDO-006 is ResetNeverWeakensSurvivingState, two of whose three clauses contain SeedReachable == store.seed \\/ ram — the same `ram`. All three functions legitimately own BOTH properties, and crates/rsk-fido/src/lib.rs:118-127 `Ctx::load_keydev` IS SeedReachable's disjunction in Rust, cited for exactly that twice in RSKeySecurityState.tla. The defect is a MISSING SECOND TAG, not a wrong first one. The one genuinely untagged owner is vendor.rs:644 `unlock`, which the model names as `ram`'s only producer"
+owners_tag_reading = "an independent measurement REFUTED the reading this bundle first wrote. The three SEC-FIDO-006 tags at reset.rs::reset[// SEC-FIDO-006], state.rs::reset[// SEC-FIDO-006] and crates/rsk-fido/src/lib.rs::load_keydev[// SEC-FIDO-006] are NOT a sibling's tag standing in this one's place: SEC-FIDO-006 is ResetNeverWeakensSurvivingState, two of whose three clauses contain SeedReachable == store.seed \\/ ram — the same `ram`. All three functions legitimately own BOTH properties, and crates/rsk-fido/src/lib.rs[fn load_keydev…}] `Ctx::load_keydev` IS SeedReachable's disjunction in Rust, cited for exactly that twice in RSKeySecurityState.tla. The defect is a MISSING SECOND TAG, not a wrong first one. The one genuinely untagged owner is vendor.rs[fn unlock] `unlock`, which the model names as `ram`'s only producer"
 # Every production site that writes or reads the RAM copy, enumerated over five
 # spellings because one under-approximates: the field, `clear_keydev_dec`,
 # `ctx.state.reset()`, `*self = Self::new()` and the destructuring `Drop`.
 owners_writers = [
-  "crates/rsk-fido/src/vendor.rs:682 — `ctx.state.keydev_dec = Some(seed)`, the SOLE producer (model: DeviceUnlock)",
-  "crates/rsk-fido/src/vendor.rs:681 — the clear before it, so an unlock cannot stack two copies",
-  "crates/rsk-fido/src/state.rs:445 — `keydev_dec: None` in `FidoState::new`",
-  "crates/rsk-fido/src/state.rs:536 — `clear_keydev_dec`: the assignment drops the `Secret`, which wipes it, then None",
-  "crates/rsk-fido/src/state.rs:551 — `*self = Self::new()` inside `FidoState::reset`, which drops the old value",
-  "crates/rsk-fido/src/state.rs:818 — `Drop for FidoState`, whose exhaustive destructuring names it; a `Secret`, it wipes itself as the state drops",
-  "crates/rsk-fido/src/config.rs:435 — AUT_DISABLE's clear; the model omits this action outright",
-  "crates/rsk-fido/src/reset.rs:107 — `ctx.state.reset()` AHEAD of every flash write, which is the ordering the invariant IS",
+  "crates/rsk-fido/src/vendor.rs::unlock[ctx.state.keydev_dec = Some(seed);] — `ctx.state.keydev_dec = Some(seed)`, the SOLE producer (model: DeviceUnlock)",
+  "crates/rsk-fido/src/vendor.rs::unlock[ctx.state.clear_keydev_dec();] — the clear before it, so an unlock cannot stack two copies",
+  "crates/rsk-fido/src/state.rs::new[keydev_dec] — `keydev_dec: None` in `FidoState::new`",
+  "crates/rsk-fido/src/state.rs[fn clear_keydev_dec] — `clear_keydev_dec`: the assignment drops the `Secret`, which wipes it, then None",
+  "crates/rsk-fido/src/state.rs::reset[*self = Self::new();] — `*self = Self::new()` inside `FidoState::reset`, which drops the old value",
+  "crates/rsk-fido/src/state.rs::drop[keydev_dec: _,] — `Drop for FidoState`, whose exhaustive destructuring names it; a `Secret`, it wipes itself as the state drops",
+  "crates/rsk-fido/src/config.rs::aut_disable[ctx.state.clear_keydev_dec();] — AUT_DISABLE's clear; the model omits this action outright",
+  "crates/rsk-fido/src/reset.rs::wipe[ctx.state.reset();] — `ctx.state.reset()` AHEAD of every flash write, which is the ordering the invariant IS",
 ]
 owners_readers = [
-  "crates/rsk-fido/src/lib.rs:119 — `Ctx::load_keydev`, RAM first then flash: the concrete SeedReachable, and the chokepoint nine call sites reach it through",
-  "crates/rsk-fido/src/config.rs:421 — AUT_DISABLE's authorization gate",
-  "crates/rsk-fido/src/config.rs:427 — the borrow that re-seals it",
-  "crates/rsk-fido/src/vendor.rs:1085 — BACKUP_STATE's ungated `unlocked` bit",
-  "crates/rsk-device/src/ctap.rs:262 — the trace projection, cfg-gated",
-  "crates/rsk-fido/src/reset_assurance.rs:49 — the verification projection, cfg-gated",
+  "crates/rsk-fido/src/lib.rs::load_keydev[keydev_dec] — `Ctx::load_keydev`, RAM first then flash: the concrete SeedReachable, and the chokepoint nine call sites reach it through",
+  "crates/rsk-fido/src/config.rs::aut_disable[if ctx.state.keydev_dec.is_none()] — AUT_DISABLE's authorization gate",
+  "crates/rsk-fido/src/config.rs::aut_disable[keydev_dec.as_ref] — the borrow that re-seals it",
+  "crates/rsk-fido/src/vendor.rs::backup_state[let unlocked] — BACKUP_STATE's ungated `unlocked` bit",
+  "crates/rsk-device/src/ctap.rs::security_trace_snapshot[keydev_dec] — the trace projection, cfg-gated",
+  "crates/rsk-fido/src/reset_assurance.rs::from_state[keydev_dec] — the verification projection, cfg-gated",
 ]
 # The file the one killed code twin patches (formal/comutants.toml:370-393), and
 # what the `co = 1` column is. It is not among the owners above and not tagged.
@@ -101,7 +101,7 @@ owners_co_refuted = ["crates/rsk-fido/src/reset.rs"]
 # The unit test that kills that twin, recorded here because it counts in NO
 # derived column: `assurance_gate.py`'s `rust` axis drops filenames containing
 # `tests`, and its `test` axis reads only `tests/**/*.py`.
-owner_of_the_kill = "crates/rsk-fido/src/reset_tests.rs:1210 a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed"
+owner_of_the_kill = "crates/rsk-fido/src/reset_tests.rs[fn a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed] a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed"
 
 # ---- 2. Commit, build and features -------------------------------------------
 
@@ -144,7 +144,7 @@ bound_max_clock = 1
 stops_max_clock = "nothing this invariant can express. What one Tick costs is reach: a falsifying state needing a second unit of elapsed time is not in the set searched"
 bound_reset_window = 0
 stops_reset_window = "nothing this invariant can express. What zero costs is reach: a reset started inside the shipped window is a prefix no run here produces"
-shipped_relation = "MaxRetries and MismatchLimit ARE the shipped MAX_PIN_RETRIES (8) and PIN_MISMATCH_LIMIT (3) at crates/rsk-fido/src/consts.rs:391,395; RPs and Channels are 2 against an unbounded device; MaxClock 1 is the smallest value at which Tick is not dead; ResetWindow 0 runs the window closed only. AND NONE OF THE SIX IS ON THIS PROPERTY'S PATH: `ram => store.seed` names two booleans and no constant, so what the six buy is the reachable set a falsifying state would have to appear in, and what they cost this invariant is nothing it can express. That is the honest difference from SEC-FIDO-001, where MaxRetries IS the retry ladder the invariant is about"
+shipped_relation = "MaxRetries and MismatchLimit ARE the shipped MAX_PIN_RETRIES (8) and PIN_MISMATCH_LIMIT (3) at crates/rsk-fido/src/consts.rs[const MAX_PIN_RETRIES], crates/rsk-fido/src/consts.rs[const PIN_MISMATCH_LIMIT]; RPs and Channels are 2 against an unbounded device; MaxClock 1 is the smallest value at which Tick is not dead; ResetWindow 0 runs the window closed only. AND NONE OF THE SIX IS ON THIS PROPERTY'S PATH: `ram => store.seed` names two booleans and no constant, so what the six buy is the reachable set a falsifying state would have to appear in, and what they cost this invariant is nothing it can express. That is the honest difference from SEC-FIDO-001, where MaxRetries IS the retry ladder the invariant is about"
 cfg = "none"
 features = "none"
 
@@ -180,7 +180,7 @@ bound_rps = 2
 stops_rps = "a falsifying state that first arises over a third relying party, on the one row where this invariant is seen to fail"
 bound_channels = 2
 stops_channels = "a falsifying state that first arises over a third concurrent channel, on that same row"
-shipped_relation = "the configuration checks TypeOK and this invariant and NOTHING ELSE (formal/Solo_RamNeverOutlivesFlashSeed.cfg:50-52), and arms BugStateResetAfterWipe alone with every other Bug* FALSE — which is what tells this kill from a neighbouring invariant's. It is needed here in a way it is not on Shipped.cfg: formal/gen-configs.sh:109-114 keeps the two structural facts OUT of ALL_INV precisely so a mutant reports the first invariant it violates, and formal/runs.toml:93 records Mut_BugStateResetAfterWipe.cfg going `RED: ResetNeverWeakensSurvivingState` — a SIBLING's name — under the same switch. So the Solo row is the only place in the tree where this property is observed to fail"
+shipped_relation = "the configuration checks TypeOK and this invariant and NOTHING ELSE (formal/Solo_RamNeverOutlivesFlashSeed.cfg:50-52), and arms BugStateResetAfterWipe alone with every other Bug* FALSE — which is what tells this kill from a neighbouring invariant's. It is needed here in a way it is not on Shipped.cfg: formal/gen-configs.sh[# Structural facts…EXTRA_INV=(RamNeverOutlivesFlashSeed NoLiveTokenWithoutPinRecord)] keeps the two structural facts OUT of ALL_INV precisely so a mutant reports the first invariant it violates, and formal/runs.toml:93 records Mut_BugStateResetAfterWipe.cfg going `RED: ResetNeverWeakensSurvivingState` — a SIBLING's name — under the same switch. So the Solo row is the only place in the tree where this property is observed to fail"
 cfg = "none"
 features = "none"
 
@@ -200,7 +200,7 @@ bound_files_in_argument = 6
 stops_files_in_argument = "anything in a seventh file — and the measurement is the point: the slice page estimated three files, named the tag's file, and missed both writers and the ordering site"
 bound_crates = 2
 stops_crates = "a site outside the two crates. A holder of the RAM copy in a third would be outside the argument"
-shipped_relation = "the four writers are one producer (vendor.rs:682) and three destroyers (vendor.rs:681, config.rs:435, and reset.rs:107 through FidoState::reset -> Drop); the four readers are crates/rsk-fido/src/lib.rs:119, config.rs:421, config.rs:427 and vendor.rs:1085; the two projection sites are crates/rsk-device/src/ctap.rs:262 and crates/rsk-fido/src/reset_assurance.rs:49 and BOTH are cfg-gated, so neither is in a shipped image. Six files and two crates against the THREE files docs/authorization-slice.md:484-487 estimated (seed.rs, state.rs, lib.rs) — the estimate named the tag's file and missed both writers and the ordering site, and seed.rs is the one of the three that contains no `keydev_dec` at all. This bound is a count of sites, not a shrink of a shipped constant, because a review has no other unit"
+shipped_relation = "the four writers are one producer (vendor.rs::unlock[ctx.state.keydev_dec = Some(seed);]) and three destroyers (vendor.rs::unlock[ctx.state.clear_keydev_dec();], config.rs::aut_disable[ctx.state.clear_keydev_dec();], and reset.rs::wipe[ctx.state.reset();] through FidoState::reset -> Drop); the four readers are crates/rsk-fido/src/lib.rs::load_keydev[keydev_dec], config.rs::aut_disable[if ctx.state.keydev_dec.is_none()], config.rs::aut_disable[keydev_dec.as_ref] and vendor.rs::backup_state[let unlocked]; the two projection sites are crates/rsk-device/src/ctap.rs::security_trace_snapshot[keydev_dec] and crates/rsk-fido/src/reset_assurance.rs::from_state[keydev_dec] and BOTH are cfg-gated, so neither is in a shipped image. Six files and two crates against the THREE files docs/authorization-slice.md:484-487 estimated (seed.rs, state.rs, lib.rs) — the estimate named the tag's file and missed both writers and the ordering site, and seed.rs is the one of the three that contains no `keydev_dec` at all. This bound is a count of sites, not a shrink of a shipped constant, because a review has no other unit"
 cfg = "none — every writer and reader above is unconditional production code; the two projection sites are not, and the bound counts them apart for that reason"
 features = "none"
 
@@ -216,7 +216,7 @@ bound_slice_crates = 1
 stops_slice_crates = "any test outside the one crate the slice runs"
 bound_credited_configurations = 1
 stops_credited_configurations = "what the killing TEST is about. The one credit exists only because the index reads solo configurations by invariant name; the test that falls is not a test of this property, and the source says so"
-shipped_relation = "the patch moves `ctx.state.reset()` from ahead of the flash work to behind `ensure_seed` (formal/comutants.toml:373-386) — the E76 regression, in the shipped file, not a model edit — and `expect = \"killed\"` is a RECORDED verdict per that file's own status vocabulary (:19-21), not a plan. The one credited configuration is Solo_RamNeverOutlivesFlashSeed.cfg, which `comutate.solo_index` reads BY INVARIANT NAME (scripts/checks/comutate.py:338-366); without that reading the kill is credited to SEC-FIDO-006 and this row's column is the `co = 0` docs/authorization-slice.md:455-469 describes correcting. What the column does NOT say, and the source says so in as many words, is that the killing TEST is a test of this property"
+shipped_relation = "the patch moves `ctx.state.reset()` from ahead of the flash work to behind `ensure_seed` (formal/comutants.toml:373-386) — the E76 regression, in the shipped file, not a model edit — and `expect = \"killed\"` is a RECORDED verdict per that file's own status vocabulary (:19-21), not a plan. The one credited configuration is Solo_RamNeverOutlivesFlashSeed.cfg, which `comutate.solo_index` reads BY INVARIANT NAME (scripts/checks/comutate.py[def solo_index…def solo_invariant]); without that reading the kill is credited to SEC-FIDO-006 and this row's column is the `co = 0` docs/authorization-slice.md:455-469 describes correcting. What the column does NOT say, and the source says so in as many words, is that the killing TEST is a test of this property"
 cfg = "none"
 features = "none — the slice is `cargo test -p rsk-fido` on the default feature set"
 
@@ -238,7 +238,7 @@ features = "none — the slice is `cargo test -p rsk-fido` on the default featur
 id = "AS-RAM-1"
 statement = "The model's `ram` is `FidoState::keydev_dec.is_some()`, and nothing else in the tree is a second copy of the seed the model would have to see."
 kind = "model fidelity"
-discharger = "the projection is written down once, at crates/rsk-device/src/ctap.rs:262, and the recorded replay compares it: formal/TraceSecurity.tla:49 maps `keydevRam |-> raw.keydevRamRaw`, :67 maps it to `ram`, and R4aRawRefinesB (:90-91) equates the two at every boundary. MEASURED, and this is the finding: `keydev_ram_raw` is `false` in all 40 pre and all 40 post snapshots of formal/traces/security-phase4.jsonl, so the comparison never runs its TRUE arm and the field is carried rather than checked. What would discharge it is a recording that performs a vendor UNLOCK"
+discharger = "the projection is written down once, at crates/rsk-device/src/ctap.rs::security_trace_snapshot[keydev_dec], and the recorded replay compares it: formal/TraceSecurity.tla:49 maps `keydevRam |-> raw.keydevRamRaw`, :67 maps it to `ram`, and R4aRawRefinesB (:90-91) equates the two at every boundary. MEASURED, and this is the finding: `keydev_ram_raw` is `false` in all 40 pre and all 40 post snapshots of formal/traces/security-phase4.jsonl, so the comparison never runs its TRUE arm and the field is carried rather than checked. What would discharge it is a recording that performs a vendor UNLOCK"
 expressible = "no — a mapping between a model variable and a Rust field, not a boolean constant a configuration could assign"
 registered = "yes — assurance/platform.toml PLAT-MODEL-003, pending, refining PLAT-TOOL-002. Written BY this bundle: the entry did not exist, and its discharge route is the recording named above"
 
@@ -246,7 +246,7 @@ registered = "yes — assurance/platform.toml PLAT-MODEL-003, pending, refining 
 id = "AS-RAM-2"
 statement = "One `store.seed` boolean stands for two flash records, so the soft-locked device — `EF_KEY_DEV` gone, `EF_KEY_DEV_ENC` present — is a state the invariant cannot distinguish."
 kind = "model abstraction"
-discharger = "reading the two records apart: crates/rsk-fido/src/seed.rs:102 defines the lock as exactly `has_key(EF_KEY_DEV_ENC) && !has_key(EF_KEY_DEV)`, and crates/rsk-fido/src/reset_assurance.rs:18-19 and :173-174 already keep `owner_seed` and `owner_locked_seed` apart on the code side. formal/TraceSecurity.tla:38 collapses them — `seed |-> raw.seedPlainRecord \\/ raw.seedEncryptedRecord`. It matters here and not elsewhere: the locked state is the one where the RAM copy is the ONLY readable seed"
+discharger = "reading the two records apart: crates/rsk-fido/src/seed.rs::lock_state[EF_KEY_DEV] defines the lock as exactly `has_key(EF_KEY_DEV_ENC) && !has_key(EF_KEY_DEV)`, and crates/rsk-fido/src/reset_assurance.rs[owner_seed…pub owner_locked_seed: bool,] and :173-174 already keep `owner_seed` and `owner_locked_seed` apart on the code side. formal/TraceSecurity.tla:38 collapses them — `seed |-> raw.seedPlainRecord \\/ raw.seedEncryptedRecord`. It matters here and not elsewhere: the locked state is the one where the RAM copy is the ONLY readable seed"
 kind_note = "the same collapse is what makes AS-RAM-3's guard sound, so the two rows are read together or neither is"
 expressible = "no — the model has one `store.seed` field, and expressing the alternative needs a second VARIABLE; scripts/checks/assumption_gate.py accepts a boolean CONSTANT and nothing else"
 registered = "yes — assurance/platform.toml PLAT-MODEL-004, pending. Written BY this bundle; PLAT-MODEL-002 was the nearest shape and names SEC-FIDO-001 and -005, not this row"
@@ -255,15 +255,15 @@ registered = "yes — assurance/platform.toml PLAT-MODEL-004, pending. Written B
 id = "AS-RAM-3"
 statement = "`DeviceUnlock` may not create the RAM copy without a live flash seed — the `store.seed` conjunct at RSKeySecurityState.tla:1071 is what makes this invariant true, and the production unlock has no such conjunct."
 kind = "model fidelity"
-discharger = "running the other arm. crates/rsk-fido/src/vendor.rs:644-671 gates the unlock on the one-shot MSE channel (`take_mse`), a 32-byte lock key and `lock_engaged(fs)` — which requires the PLAIN record ABSENT — so the code's guard is the wrapped record and the model's is a disjunction of both (AS-RAM-2). A boolean pinning the conjunct and generated both ways would settle it; by construction the FALSE arm goes RED, because `Idle /\\ ~store.seed /\\ ~ram` is reachable through ResetAborts (:1392-1397) after ResetSweepSecrets has deleted the record (:1297-1303). ARGUED FROM THE MODULE TEXT AND NOT RUN — no configuration in this draft was executed"
+discharger = "running the other arm. crates/rsk-fido/src/vendor.rs::unlock[let Some(channel)…ctx.state.keydev_dec = Some(seed)] gates the unlock on the one-shot MSE channel (`take_mse`), a 32-byte lock key and `lock_engaged(fs)` — which requires the PLAIN record ABSENT — so the code's guard is the wrapped record and the model's is a disjunction of both (AS-RAM-2). A boolean pinning the conjunct and generated both ways would settle it; by construction the FALSE arm goes RED, because `Idle /\\ ~store.seed /\\ ~ram` is reachable through ResetAborts (:1392-1397) after ResetSweepSecrets has deleted the record (:1297-1303). ARGUED FROM THE MODULE TEXT AND NOT RUN — no configuration in this draft was executed"
 expressible = "yes, with work — a boolean `UnlockNeedsFlashSeed` read by DeviceUnlock and emitted both ways by formal/gen-configs.sh is the shape AlwaysUvShipped already has; the obstacle is writing the constant and its two arms, not the gate"
 registered = "yes — assurance/platform.toml PLAT-MODEL-005, pending, and it is the one row here that can LEAVE this registry: a boolean emitted both ways moves it to assurance/assumptions.toml"
 
 [[assumption]]
 id = "AS-RAM-4"
-statement = "The RAM copy dies by Rust drop-and-replace, not by an explicit clear, on the path the invariant is about: `reset.rs:107` calls `FidoState::reset`, which assigns `*self = Self::new()` and lets the field's `Secret` wipe itself as the old state drops."
+statement = "The RAM copy dies by Rust drop-and-replace, not by an explicit clear, on the path the invariant is about: `reset.rs::wipe[ctx.state.reset();]` calls `FidoState::reset`, which assigns `*self = Self::new()` and lets the field's `Secret` wipe itself as the old state drops."
 kind = "compiler"
-discharger = "stage 11's source-to-binary work, and nothing here. The model writes `ram' = FALSE` outright (RSKeySecurityState.tla:1225); the code's equivalent is state.rs:546-556 plus the exhaustive destructuring at :763-816, whose own comment says a field added later stops the pattern compiling. What no proof in this tree covers is that the emitted image does what the `Drop` says"
+discharger = "stage 11's source-to-binary work, and nothing here. The model writes `ram' = FALSE` outright (RSKeySecurityState.tla:1225); the code's equivalent is state.rs::reset[fn reset…channel; }] plus the exhaustive destructuring at :763-816, whose own comment says a field added later stops the pattern compiling. What no proof in this tree covers is that the emitted image does what the `Drop` says"
 expressible = "no — a fact about a compiler, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOOLCHAIN-001, whose `covers` this bundle extended. Not a new row: the statement is that entry at one site, and a second entry would be two answers about one premise"
 
@@ -279,7 +279,7 @@ registered = "yes — assurance/platform.toml PLAT-MODEL-006, pending. There was
 id = "AS-RAM-6"
 statement = "The invariant is about REACHABILITY through `Ctx::load_keydev`, not about residue in SRAM: a copy the code can no longer reach satisfies it whatever the memory holds."
 kind = "platform"
-discharger = "a board measurement, and one exists without its artifact — it is `assurance/platform.toml` PLAT-MEM-001 and its `discharge` field carries the part, the date and the procedure. Deliberately NOT restated here: nothing in this bundle was taken on silicon, `freshness.expires_on_stepping` says so, and a stepping named in this file's prose makes the evidence gate demand a `build.board_revision` the bundle would then be claiming falsely. What belongs here is the software half: crates/rsk-fido/src/lib.rs:118-127 is the reachability the antecedent means — the RAM copy wins over flash — and the residue question is a different subject under a different entry"
+discharger = "a board measurement, and one exists without its artifact — it is `assurance/platform.toml` PLAT-MEM-001 and its `discharge` field carries the part, the date and the procedure. Deliberately NOT restated here: nothing in this bundle was taken on silicon, `freshness.expires_on_stepping` says so, and a stepping named in this file's prose makes the evidence gate demand a `build.board_revision` the bundle would then be claiming falsely. What belongs here is the software half: crates/rsk-fido/src/lib.rs[fn load_keydev…}] is the reachability the antecedent means — the RAM copy wins over flash — and the residue question is a different subject under a different entry"
 expressible = "no — a fact about silicon and about what a projection means, not a constant"
 registered = "yes — assurance/platform.toml PLAT-MEM-001, whose `covers` this bundle extended with `slice:AS-RAM-6`. It was the near miss: the only entry whose `supports` already named SEC-FIDO-007, covering a board-only test and no slice id"
 
@@ -295,7 +295,7 @@ registered = "yes — assurance/platform.toml PLAT-TOOL-004, pending, and the en
 id = "AS-RAM-8"
 statement = "The existing C-tier bridge for the reset family cannot be reused as evidence here: it is deliberately WIDER than this invariant and admits the state the invariant forbids."
 kind = "model fidelity"
-discharger = "reading the bridge. crates/rsk-fido/src/reset_assurance.rs:245-268 `well_formed` constrains `volatile.owner_seed` only when a reset is in progress — at `ResetProgress::Idle` the conjunct is vacuous — and crates/rsk-fido/src/reset_refinement_kani.rs:41-46 draws it as a free `kani::any()` beside an equally free `persistent.owner_seed`. So all four harnesses in that file run over states where `ram /\\ ~store.seed`. Adding the conjunct would change what the SEC-FIDO-006 harnesses prove, which is why `kani = 0` here is correct rather than merely unfilled"
+discharger = "reading the bridge. crates/rsk-fido/src/reset_assurance.rs[fn well_formed…}] `well_formed` constrains `volatile.owner_seed` only when a reset is in progress — at `ResetProgress::Idle` the conjunct is vacuous — and crates/rsk-fido/src/reset_refinement_kani.rs[fn symbolic_volatile…}] draws it as a free `kani::any()` beside an equally free `persistent.owner_seed`. So all four harnesses in that file run over states where `ram /\\ ~store.seed`. Adding the conjunct would change what the SEC-FIDO-006 harnesses prove, which is why `kani = 0` here is correct rather than merely unfilled"
 expressible = "no — a scope statement about four existing proofs, not a constant"
 registered = "yes — assurance/platform.toml PLAT-MODEL-007, pending. It is the row that says what a Kani harness for this property would have to add, and stage 4 owns whether to write one"
 

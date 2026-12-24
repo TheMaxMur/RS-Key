@@ -1,32 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 RS-Key contributors
-"""Draw `docs/images/crate-graph.svg` from the workspace manifests.
+"""Check crate dependency layers and render the diagram for the book.
 
-The picture it replaces was hand-drawn under a footer reading "Source:
-workspace Cargo.toml manifests", and by the time anyone measured it the footer
-was the only true thing left. It named 17 crates against a 28-member workspace,
-so **57 of the 100 manifest edges had an endpoint it could not draw at all**; it
-showed seven applets against a registered eight; it still carried
-`rsk-piv -> rsk-openpgp`, an edge already deleted; it put `rsk-rsa` in the
-platform tier beside `rsk-sdk`; and its note said every applet builds on
-`rsk-crypto`, which `rsk-mgmt` and `rsk-vendor` do not. A diagram nothing
-regenerates rots exactly like the nine copies of the crate roster did, and reads
-as authoritative the whole way down.
-
-So every name, count and note on the drawing is emitted from the manifests
-here, and `--check` fails the gate when the committed SVG no longer matches
-what they say.
-
-What is *not* generated is the tier each crate sits in: `TIERS` below is the
-architecture, written down. The script's job is to hold the tree to it — a
-crate missing from `TIERS` (or a `TIERS` name that is not a member) is a hard
-failure, so a new crate cannot be silently left out of the picture the way
-eleven were; every edge must run into a later band, which is invariant R1; and
-`docs/architecture.md` owes the drawing both its alt text and a table row per
-member. R2 (applet -> applet is zero) is asserted here too, and the applet band
-is held to `deny.toml` — the stanza that *enforces* R2 against a build — so a
-ninth applet cannot land in the drawing without also landing in the ban list.
+Every workspace member needs a tier and an architecture row. Runtime
+dependencies must point down (R1), with no applet-to-applet edges (R2).
+The applet band must match the enforcing ban in deny.toml.
 
 Limits, so the row is not read as more than it is. Only `[dependencies]` count,
 a `[target.'cfg(…)'.dependencies]` table included, since that is a runtime edge
@@ -41,6 +20,7 @@ image is read off `optional = true`, not decided here.
 """
 
 import argparse
+import base64
 import collections
 import math
 import pathlib
@@ -49,9 +29,7 @@ import sys
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SVG = ROOT / "docs/images/crate-graph.svg"
-#: The page the drawing belongs to. It owes the alt text — a stale one is what
-#: told screen readers "seven applet crates" — and a table row per crate.
+LINK = "[Crate dependency diagram](https://themaxmur.github.io/RS-Key/images/crate-graph.svg)"
 ALT_PAGE = ROOT / "docs/architecture.md"
 DENY = ROOT / "deny.toml"
 
@@ -422,16 +400,11 @@ def render(members, edges, firm):
     return "\n".join(svg), desc
 
 
-def page_problems(members, desc):
-    """`docs/architecture.md` owes the drawing its alt text and a row per crate."""
+def page_problems(members):
     page = ALT_PAGE.read_text()
     out = []
-    alt = f"![{desc}](images/crate-graph.svg)"
-    if alt not in page:
-        out.append(
-            f"FAIL: {ALT_PAGE.relative_to(ROOT)} does not carry the drawing's own alt text.\n"
-            f"      Expected line:\n      {alt}"
-        )
+    if page.count(LINK) != 1:
+        out.append(f"FAIL: {ALT_PAGE.relative_to(ROOT)} must link the crate diagram exactly once.")
     tabled = set(CRATE_ROW.findall(page))
     if members - tabled:
         out.append(
@@ -446,35 +419,31 @@ def page_problems(members, desc):
     return out
 
 
-def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true", help="fail if the committed SVG is stale")
-    args = ap.parse_args(argv)
-
+def diagram():
     members, edges, firm = read_workspace()
-    placed = rank(members)
-    check_invariants(edges, placed)
+    check_invariants(edges, rank(members))
     check_deny_covers_the_applets()
-    svg, desc = render(members, edges, firm)
-
-    # Every problem is reported, and the drawing is written before the page is
-    # judged: a manifest edit moves the counts in both, and stopping at the first
-    # would send a contributor round the loop twice for one change.
-    problems = []
-    if args.check:
-        if not SVG.exists() or SVG.read_text() != svg:
-            problems.append(
-                f"FAIL: {SVG.relative_to(ROOT)} is stale.\n"
-                "      Regenerate it: python scripts/checks/crate_graph.py"
-            )
-    else:
-        SVG.write_text(svg)
-        print(f"wrote {SVG.relative_to(ROOT)} — {len(members)} crates, {len(edges)} edges")
-    problems += page_problems(members, desc)
+    problems = page_problems(members)
     if problems:
         raise SystemExit("\n".join(problems))
-    if args.check:
-        print(f"crate-graph.svg matches {len(members)} crates / {len(edges)} edges")
+    return render(members, edges, firm)
+
+
+def report(root, *, publish=True):
+    """Embed the diagram so a standalone mdBook preview needs no side files."""
+    if root.resolve() != ROOT.resolve():
+        return ["crate diagram must come from the book's checkout"], ""
+    svg, desc = diagram()
+    data = base64.b64encode(svg.encode()).decode()
+    return [], f"![{desc}](data:image/svg+xml;base64,{data})"
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--check", action="store_true", help="check the graph without printing the SVG")
+    args = ap.parse_args(argv)
+    svg, desc = diagram()
+    print(desc if args.check else svg, end="\n" if args.check else "")
     return 0
 
 

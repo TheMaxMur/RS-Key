@@ -254,13 +254,13 @@ fn the_secret_sweep_is_where_a_seed_the_medium_kept_stops_the_wipe() {
 ///
 /// The two tests that fall when `EF_BACKUP_SEALED` leaves `is_fido_gate_record`
 /// both transcribe that function's match arm, so they answer "did somebody edit
-/// the list" — measured: demoting `EF_MINPINLEN`, which `crates/rsk-fido/src/reset.rs:244-250` says
+/// the list" — measured: demoting `EF_MINPINLEN`, which `crates/rsk-fido/src/reset.rs::is_fido_gate_record[// EF_DEVICE_PIN…// of what this predicate]` says
 /// out loud is in the phase and in no clause, kills the slice the same way,
 /// 3 of 3 runs. And the one test that states the defect behaviourally,
 /// `reset_tests.rs::a_seed_the_medium_kept_stops_the_wipe_before_the_gates`, is a
 /// COIN FLIP: `RamStorage` is a `HashMap`
-/// (`crates/rsk-fs/src/storage.rs:119`) and `for_each_key` iterates it
-/// (`crates/rsk-fs/src/storage.rs:146`), so whether the aborted sweep reaches
+/// (`crates/rsk-fs/src/storage.rs[map: HashMap<u16, Vec<u8>>,]`) and `for_each_key` iterates it
+/// (`crates/rsk-fs/src/storage.rs::for_each_key[fn for_each_key…self.map.keys()]`), so whether the aborted sweep reaches
 /// 0xCC02 before it stops on the refused 0xCC00 is a fresh permutation per
 /// process — 167 of 400 fixtures lose the marker.
 ///

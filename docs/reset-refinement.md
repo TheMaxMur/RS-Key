@@ -39,7 +39,7 @@ is therefore not the owner's surviving seed and does not violate the clause.
 | Power-cut fuzz | `fuzz/fuzz_targets/power_cut.rs` | The real `rsk_fido::reset::reset` over `SeqStorage`, with byte-granular cuts inside writes/erases, fresh caches, `Fs::scan`, `ensure_seed`, and a second boot |
 | Real board | `tests/29_reset_power_cut.py` | The same owner seed/PIN/alwaysUv/resident-credential scenario with physical USB power removed while RESET is in flight |
 
-The generated table in `formal/README.md` derives the Kani, fuzz, and runtime
+The [coverage table](assurance-vector.md#property-and-crate-coverage) derives the Kani, fuzz and runtime
 columns by property name. A runtime column of one means that the HIL harness is
 owned and discoverable; it is not a stored claim that a particular board run
 passed.

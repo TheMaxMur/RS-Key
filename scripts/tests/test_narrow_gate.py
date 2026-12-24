@@ -80,7 +80,6 @@ class Tree:
             "assurance/threat_clauses.toml",
             "assurance/platform.toml",
             "assurance/configurations.toml",
-            "formal/README.md",
             "formal/scopes.txt",
             "formal/floors.txt",
             *cited_sources(ROOT),
@@ -88,7 +87,7 @@ class Tree:
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / rel, root / rel)
         for name in CITED:
-            shutil.copy(ROOT / "formal" / name, root / "formal" / name)
+            shutil.copy(narrow_gate.config_dir(ROOT / "formal") / name, root / "formal" / name)
         self.git("init", "-q")
         self.git("add", "-A")
 
@@ -160,11 +159,6 @@ class Tree:
     def problems(self, tiers=CITED, **floors):
         return narrow_gate.audit(self.root, set(tiers), **floors)[0]
 
-    def regenerate(self):
-        """`--write` after a ledger edit, so a case can ask what survives it."""
-        narrow_gate.run(self.root, write=True)
-        self.git("add", "-A")
-
 
 @pytest.fixture
 def tree(tmp_path):
@@ -195,15 +189,10 @@ def test_a_deleted_entry_is_under_the_floor(tree):
     assert only(tree.problems(), f"under the floor of {narrow_gate.ROSTER_FLOOR}")
 
 
-def test_a_deleted_entry_stays_red_after_the_page_is_regenerated(tree):
-    """The silent-deletion path, and the reason the floor stands ON the count:
-    drop a row, run `--write`, and the page agrees with the ledger again — the
-    byte diff has nothing to say and only the floor is left."""
+def test_a_deleted_entry_leaves_a_hole(tree):
     tree.drop_entry("NAR-TWO-TRANSPORTS")
-    tree.regenerate()
     problems = tree.problems()
     assert only(problems, "under the floor")
-    assert not only(problems, "not what the generator writes")
 
 
 def test_an_added_abstraction_is_not_a_finding(tree):
@@ -220,7 +209,6 @@ def test_an_added_abstraction_is_not_a_finding(tree):
         "body = '''\n- **An eleventh narrowing**, written down rather than"
         " remembered.\n'''\n",
     )
-    tree.regenerate()
     assert tree.problems() == []
 
 
@@ -410,67 +398,19 @@ def test_a_settling_question_that_is_gone(tree):
     assert only(tree.problems(), "no open settling question")
 
 
-# --- the page ----------------------------------------------------------------
-
-
-def test_a_hand_edit_inside_the_region(tree):
-    """The trap this file was written against: the region SAYS it is generated,
-    and nothing here reads that line — the bytes are rebuilt and compared."""
-    tree.edit("formal/README.md", "- **Two transports** (CTAPHID, CCID).",
-              "- **Three transports** (CTAPHID, CCID, OTP).")
-    assert only(tree.problems(), "not what the generator writes")
-
-
-def test_a_bullet_deleted_from_the_page(tree):
-    text = (tree.root / "formal/README.md").read_text()
-    start = text.index("- **Two transports** (CTAPHID, CCID).")
-    end = text.index("\n- **OATH", start)
-    tree.write("formal/README.md", text[:start] + text[end + 1:])
-    assert only(tree.problems(), "not what the generator writes")
-
-
-def test_the_markers_removed(tree):
-    tree.edit("formal/README.md", narrow_gate.START + "\n", "")
-    assert only(tree.problems(), "needs exactly one")
-
-
-def test_a_bullet_typed_beside_the_generated_one(tree):
-    tree.edit(
-        "formal/README.md",
-        f"\n{narrow_gate.START}",
-        "\n- **An eleventh narrowing**, typed straight onto the page.\n"
-        f"{narrow_gate.START}",
-    )
-    assert only(tree.problems(), "outside the generated region")
-
-
-def test_the_roster_copied_onto_another_page(tree):
-    """The completeness half — the half every guard in this tree has failed."""
-    tree.write("docs/copy.md", f"{narrow_gate.HEADING}\n\n- **One credential**\n")
-    assert only(tree.problems(), "carries this roster's heading")
-
-
-def test_the_section_renamed_away(tree):
-    tree.edit("formal/README.md", narrow_gate.HEADING, "### Some narrowing notes")
-    assert only(tree.problems(), "has stopped naming it at all")
-
-
-def test_prose_about_narrowness_elsewhere_is_not_a_copy(tree):
-    """The rule is the heading, not a keyword hunt: a page that DISCUSSES the
-    narrow list is what a doc tree is for, and reddening it would get the rule
-    deleted."""
-    tree.write(
-        "docs/notes.md",
-        "The model is narrower than the firmware in several places; formal/README.md"
-        " lists them and assurance/abstractions.toml disposes of each.\n",
-    )
-    assert tree.problems() == []
+def test_the_report_preserves_the_dispositions_and_refuses_a_missing_entry(tree):
+    findings, report = narrow_gate.audit(tree.root, set(CITED), publish=True)
+    assert findings == []
+    assert "- **Two transports** (CTAPHID, CCID)." in report
+    assert "**Disposition:" in report
+    tree.drop_entry("NAR-TWO-TRANSPORTS")
+    findings, report = narrow_gate.audit(tree.root, set(CITED), publish=True)
+    assert any("NAR-TWO-TRANSPORTS" in f for f in findings)
+    assert report == ""
 
 
 def test_a_registered_id_written_into_the_ledger(tree):
-    """The trap one layer down. `claims_gate.mask_regions` blanks every marked
-    region by SHAPE, so prose that becomes a region leaves the claims row's
-    sight — and this ledger's whole output is a region."""
+    """A generated row cannot publish a claim the claims check has never read."""
     tree.entry(
         "NAR-TWO-TRANSPORTS",
         "why",
@@ -533,7 +473,6 @@ def test_a_filler_row_cannot_take_a_deleted_one_s_place(tree):
         " row satisfies every other rule.\n'''\n"
         "body = '''\n- **Nothing in particular is narrowed here.**\n'''\n",
     )
-    tree.regenerate()
     assert only(tree.problems(), "NAR-TWO-TRANSPORTS is a registered abstraction")
 
 

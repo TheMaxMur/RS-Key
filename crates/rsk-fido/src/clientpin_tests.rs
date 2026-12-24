@@ -1576,7 +1576,7 @@ fn wrong_pin_decrements_then_locks_out() {
 fn the_legacy_get_pin_token_refuses_an_rp_id() {
     // CTAP 2.1 §6.5.5.7: subCommand 5 takes neither permissions nor an rpId —
     // it grants the fixed mc|ga set and no rp binding. The refusal was held by
-    // nothing: `clientpin.rs:426` hands `req.rp_id` to `issue_token` whatever the
+    // nothing: `clientpin.rs::get_pin_token[let res]` hands `req.rp_id` to `issue_token` whatever the
     // subcommand, so relaxing the guard mints a legacy token BOUND to an rp the
     // caller named. Found by the reverse mutation pass (D2).
     let (mut fs, mut rng) = setup();
@@ -2645,7 +2645,7 @@ fn cose_with_alg(x: &[u8; 32], y: &[u8; 32], alg: Option<i64>) -> std::vec::Vec<
     buf[..n].to_vec()
 }
 
-/// `pinHashEnc` arrives unbounded (`clientpin.rs:100`); its gate (`clientpin.rs:256-258`)
+/// `pinHashEnc` arrives unbounded (`clientpin.rs::parse[pin_hash_enc]`); its gate (`clientpin.rs::change_pin[if !PIN_HASH_ENC_LENGTHS.contains(&pin_hash_enc.len())…}]`)
 /// refuses what neither protocol sends before the MAC. Protocol two's empty hash is its
 /// IV alone, protocol one's length, so it passes and is refused after the MAC, unspent.
 #[test]

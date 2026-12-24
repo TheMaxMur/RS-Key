@@ -11,16 +11,9 @@ over it) rather than a no-op. Which callers may discard that answer and which ma
 not is a judgement per call site, and `assurance/deleters.toml` is where those
 judgements live.
 
-A ledger of judgements is only worth the roster under it. This one is DERIVED
-here and compared with the file; nothing about which sites exist is stored. Two
-findings in this tree are why:
-
-* `assurance/crates.toml` exists because two roadmap drafts enumerated crates
-  from memory and missed four, including the second-largest;
-* the audit this file comes out of began by refuting a sentence in
-  `docs/store-refinement.md` that named "the one caller in the tree that deletes
-  a fid carrying a head". There were two, and the second was the one hiding a
-  faulted drop, on the reset path.
+The address of a decision is the file, enclosing function and call, including
+any chained error conversion. Repeated calls can name an enclosing block.
+The source supplies the current line for diagnostics.
 
 What is checked, and the direction of each:
 
@@ -35,8 +28,8 @@ What is checked, and the direction of each:
 * `disposition` and `answer` must agree: `must-read` needs `read`,
   `best-effort` needs `discarded`. That is the pair that makes the judgement
   falsifiable by the code rather than by a reviewer's memory;
-* the call text at the recorded line must still be that call. A citation whose
-  line has moved reports where it went, the way `citation_gate.py` does;
+* each address selects one call and each call has one disposition. The
+  same text in another function cannot inherit the original decision;
 * the VALUE half of the contract, which the ledger did not carry at all. The
   three outcomes a caller can get are typed in `rsk-fs` — `Removal { value,
   record }` — and the verbs differ in the first of them: `delete`/`delete_key`
@@ -48,9 +41,7 @@ What is checked, and the direction of each:
   torn-migration false-absent key keeps re-finding it and loops forever. The
   limit it inherits, said here rather than left to be found: `class` is a
   hand-written disposition, so relabelling a sweep as `bookkeeping` dodges the
-  rule. `verb` cannot be relabelled — it is held against the call text at the
-  recorded line — but `class` is exactly the kind of judgement this file's last
-  paragraph says no script can check;
+  rule. The call determines the verb. The class still needs human review;
 * `metadata = "drops-head"` is allowed only for a crate that actually mints
   EF_META heads, and that set is derived too. The whole metadata axis rests on
   "`rsk-piv` mints the only heads"; a second minter arriving silently is how that
@@ -58,18 +49,10 @@ What is checked, and the direction of each:
 * the roster is not empty. A derivation that finds nothing satisfies every rule
   above, which is the failure mode a verdict column cannot show.
 
-And a SECOND roster, over the removals `Fs` performs on its own behalf. The
-delete family is not the only way a record leaves the medium: `Fs::factory_wipe`
-erases the whole device through `self.storage.remove`, which is not one of the
-four verbs, from inside `crates/rsk-fs` — which `SKIP_DIRS` excludes. So the 43
-sites above never included the one sweep that erases everything, and "all five
-`wipe-sweep` rows closed" said nothing about it. A registry that is complete
-over a predicate nobody checked measures the predicate's blind spot, not the
-tree. What is derived for each, and the direction:
+The second roster covers direct backend removals inside `rsk-fs`. A new
+`self.storage.remove` must have a disposition even when no caller uses the
+delete family. The same address rules apply. This roster also checks
 
-* the enclosing method, and the call text at the recorded line, the way the
-  citations above are held. A new removal path in `Fs` arrives undisposed-of and
-  the row goes red;
 * whether that method re-arms the at-rest scrub (`request_rescrub` or `attempt_rescrub`, rsk-fs
   `EF_HARDENED`). DERIVED from the method BODY, so deleting the call flips the
   axis rather than passing as an unrelated edit — a tombstone appends like a
@@ -84,6 +67,7 @@ is still about a site that exists, still describes what that site does with the
 answer, and still covers every site there is.
 """
 
+from dataclasses import dataclass
 import pathlib
 import re
 import sys
@@ -150,10 +134,8 @@ DISCARD_TAIL = re.compile(r"\.ok\s*\(\s*\)\s*;$")
 #: past that the forward walk is guessing.
 STATEMENT_LINES = 12
 
-#: A statement boundary: the line before a statement's first line ends in one of
-#: these, or is blank, or is a comment. Walking back to it is what lets a call on
-#: a `.method()` continuation line be read against the `let` that owns it.
-BOUNDARY = re.compile(r"[;{},]$|^$|^//|^/\*|^\*")
+#: Blank lines and comments can separate a call from its binding.
+BOUNDARY = re.compile(r"[;{},]$")
 
 #: The roster cannot shrink to nothing without someone saying so. Measured at 43
 #: (33 `delete`/`delete_key` + 10 of the two `force_delete` spellings) when this
@@ -234,8 +216,12 @@ def statement_head(lines, index):
     of those a reader, which is the direction that hides a discard.
     """
     at = index
-    while at > 0 and not BOUNDARY.search(lines[at - 1].strip()):
-        at -= 1
+    for earlier in range(index - 1, -1, -1):
+        previous = lines[earlier].strip()
+        if BOUNDARY.search(previous):
+            break
+        if previous:
+            at = earlier
     return lines[at]
 
 
@@ -260,25 +246,29 @@ def disposal(lines, index):
     """`"discarded"` or `"read"`: what the statement at `lines[index]` does with
     the deleter's `Result`. Both ends of the statement, because the spellings sit
     at both ends."""
-    if DISCARD.match(statement_head(lines, index)):
-        return "discarded"
     tail = statement_tail(lines, index)
+    if DISCARD.match(statement_head(lines, index)):
+        # In `let _ = fs.delete(fid)?;`, only the success value is discarded.
+        return "read" if tail and tail.endswith("?;") else "discarded"
     if tail is not None and DISCARD_TAIL.search(tail):
         return "discarded"
     return "read"
 
 
-def sites(root):
-    """[(file, line, call text, verb, answer)] for the whole checkout."""
-    found = []
-    for rel, path in sources(root):
-        lines = path.read_text().splitlines()
-        for number, line in enumerate(lines, 1):
-            for hit in CALL.finditer(line):
-                found.append(
-                    (rel, number, line.strip(), hit.group(1), disposal(lines, number - 1))
-                )
-    return found
+@dataclass(frozen=True)
+class Site:
+    file: str
+    line: int
+    method: str | None
+    call: str
+    blocks: tuple[str, ...]
+    verb: str = ""
+    answer: str = ""
+    rearms: bool = False
+
+    @property
+    def where(self):
+        return f"{self.file}:{self.line}"
 
 
 def one_liner(text):
@@ -289,49 +279,75 @@ def one_liner(text):
 
 
 def enclosing(lines, index):
-    """`(method name, body lines)` for the `fn` that `lines[index]` sits in.
-
-    The nearest preceding `fn` is NOT it: a nested helper sits between a method's
-    `fn` and its body, and walking back to the first one names the helper for a
-    removal that is not in it — with the whole entry then red about a function that
-    removes nothing. So a candidate must CONTAIN the line: its closing brace, at its
-    own indent, has to come after it. A helper whose body opens and closes on its
-    own line has no such brace to find and encloses nothing, so it is skipped by
-    shape. Taking the span to that brace rather than to the next `fn` is the other
-    half — a helper must not end a method's span early and hide the re-arm after it.
-    """
+    """Return the innermost rustfmt function containing the call and its bounds."""
     for at in range(index, -1, -1):
         opened = FN.match(lines[at])
-        if not opened or one_liner(lines[at]):
+        if not opened:
             continue
         indent, name = opened.group(1), opened.group(2)
-        close = f"{indent}}}"
+        if one_liner(lines[at]):
+            if at == index:
+                return name, at, at + 1
+            continue
         end = next(
-            (n for n in range(at + 1, len(lines)) if lines[n].rstrip() == close),
+            (n for n in range(at + 1, len(lines)) if lines[n].rstrip() == indent + "}"),
             len(lines),
         )
         if end > index:
-            return name, lines[at:end]
-    return None, []
+            return name, at, end
+    return None, index, index
+
+
+def enclosing_blocks(lines):
+    """Open blocks between the function declaration and the call."""
+    stack = []
+    for line in lines:
+        for brace in re.findall(r"[{}]", line):
+            if brace == "{":
+                stack.append(line.strip())
+            elif stack:
+                stack.pop()
+    return tuple(stack[1:])
+
+
+def calls(rel, path, pattern):
+    text = path.read_text()
+    if not pattern.search(text):
+        return
+    # rust_code preserves offsets but blanks newlines inside block comments.
+    code = gate_lines.rust_code(text)
+    lines = [code[m.start():m.end()] for m in re.finditer(r"^.*$", text, re.M)]
+    raw = [src[:len(line.rstrip())].strip() for src, line in zip(text.splitlines(), lines)]
+    for i, line in enumerate(lines):
+        for hit in pattern.finditer(line):
+            name, start, end = enclosing(lines, i)
+            blocks = enclosing_blocks(lines[start:i])
+            call = raw[i]
+            for j in range(i + 1, end):
+                if not lines[j].strip():
+                    continue
+                if not lines[j].lstrip().startswith("."):
+                    break
+                call += raw[j]
+            if pattern is FS_REMOVE:
+                rearms = any(REARM.search(b) for b in lines[start:end])
+                yield Site(rel, i + 1, name, call, blocks, rearms=rearms)
+            else:
+                yield Site(rel, i + 1, name, call, blocks, hit.group(1), disposal(lines, i))
+
+
+def sites(root):
+    return [site for rel, path in sources(root) for site in calls(rel, path, CALL)]
 
 
 def fs_removals(root):
-    """[(file, line, call text, method, re-arms)] — `Fs`'s own backend removals."""
     found = []
     for relative in sorted(gate_lines.tree_files(root)):
         rel = relative.as_posix()
         if relative.suffix != ".rs" or not rel.startswith(FS_CRATE + "/"):
             continue
-        if CFG_GATED.search(relative.name):
-            continue
-        lines = (root / relative).read_text().splitlines()
-        for number, line in enumerate(lines, 1):
-            if not FS_REMOVE.search(line):
-                continue
-            method, body = enclosing(lines, number - 1)
-            found.append(
-                (rel, number, line.strip(), method, any(REARM.search(b) for b in body))
-            )
+        if not CFG_GATED.search(relative.name):
+            found.extend(calls(rel, root / relative, FS_REMOVE))
     return found
 
 
@@ -360,7 +376,8 @@ SITE_FIELDS = (
     "class",
     "disposition",
     "file",
-    "line",
+    "method",
+    "within",
     "metadata",
     "verb",
     "why",
@@ -369,7 +386,44 @@ TABLES = ("fs_removal", "head_minters", "site")
 
 #: What an `[[fs_removal]]` may say. Same rule as `SITE_FIELDS`: a key nothing
 #: reads is a key nothing holds.
-FS_REMOVAL_FIELDS = ("call", "file", "line", "method", "rearms", "scrub", "why")
+FS_REMOVAL_FIELDS = ("call", "file", "method", "within", "rearms", "scrub", "why")
+
+
+def resolve(entries, derived, problems, *, backend=False):
+    """Match both ways without choosing the first of several identical calls."""
+    claimed = set()
+    for entry in entries:
+        file, method, call = entry["file"], entry["method"], entry["call"]
+        within = entry.get("within")
+        owner = f"{file}::{method}"
+        candidates = [s for s in derived if s.file == file and s.method == method]
+        if within is not None:
+            candidates = [s for s in candidates if (
+                not s.blocks if within == "body" else within in s.blocks
+            )]
+            owner += f" within `{within}`"
+        matches = [s for s in candidates if s.call == call]
+        if len(matches) > 1:
+            locations = ", ".join(s.where for s in matches)
+            problems.append(f"{owner}: ambiguous `{call}` at {locations}")
+            continue
+        if not matches:
+            missing = "removes nothing" if backend else "calls nothing"
+            problems.append(f"{LEDGER} disposes of {owner} `{call}`, which {missing}")
+            continue
+        site = matches[0]
+        if site in claimed:
+            problems.append(f"{site.where}: two entries name the same call in `{method}`")
+        claimed.add(site)
+        yield entry, site
+    for site in derived:
+        if site not in claimed:
+            action = ("removes from the backend" if backend
+                      else f"{PHRASE[site.answer]} the deleter's answer")
+            problems.append(
+                f"{site.where} `{site.call}` {action} inside `{site.method}`"
+                f" and {LEDGER} does not dispose of it"
+            )
 
 
 def audit(root):
@@ -378,52 +432,7 @@ def audit(root):
     doc = entries(root)
     derived = sites(root)
     if len(derived) < FLOOR_SITES:
-        problems.append(
-            f"{len(derived)} call sites derived, under the floor of {FLOOR_SITES}"
-            " — the derivation found (almost) nothing, so every rule below passed"
-            " over an empty roster"
-        )
-        return problems
-
-    ledger = {(e["file"], e["line"]): e for e in doc.get("site", [])}
-    if len(ledger) != len(doc.get("site", [])):
-        problems.append("two entries name the same file and line")
-
-    by_key = {(rel, line): (call, verb, answer) for rel, line, call, verb, answer in derived}
-    for key in sorted(by_key.keys() - ledger.keys()):
-        rel, line = key
-        problems.append(
-            f"{rel}:{line} `{by_key[key][0]}` calls the delete family and"
-            f" {LEDGER} does not dispose of it"
-        )
-    for key in sorted(ledger.keys() - by_key.keys()):
-        rel, line = key
-        elsewhere = [
-            str(n) for r, n, call, _, _ in derived
-            if r == rel and call == ledger[key]["call"]
-        ]
-        where = f"; it is at :{', :'.join(elsewhere)} now" if elsewhere else ""
-        problems.append(
-            f"{LEDGER} disposes of {rel}:{line}, which calls nothing{where}"
-        )
-
-    for key in sorted(by_key.keys() & ledger.keys()):
-        rel, line = key
-        call, verb, answer = by_key[key]
-        entry = ledger[key]
-        if entry["call"] != call:
-            problems.append(
-                f"{rel}:{line} was disposed of as `{entry['call']}` and reads"
-                f" `{call}` now"
-            )
-        if entry["verb"] != verb:
-            problems.append(f"{rel}:{line} calls `{verb}`, disposed of as `{entry['verb']}`")
-        if entry["answer"] != answer:
-            problems.append(
-                f"{rel}:{line} {PHRASE[answer]} the deleter's answer and is"
-                f" disposed of as `{entry['answer']}` — re-decide the site, do not"
-                " re-label it"
-            )
+        return [f"{len(derived)} call sites derived, under the floor of {FLOOR_SITES}"]
 
     mints = minters(root)
     if mints != set(doc["head_minters"]):
@@ -437,8 +446,16 @@ def audit(root):
             f"{LEDGER} carries {stray}, which nothing reads — a table added here is"
             " held by no rule and shown to no reader"
         )
-    for entry in doc.get("site", []):
-        where = f"{entry['file']}:{entry['line']}"
+    for entry, site in resolve(doc.get("site", []), derived, problems):
+        where = site.where
+        if entry["verb"] != site.verb:
+            problems.append(f"{where} calls `{site.verb}`, disposed of as `{entry['verb']}`")
+        if entry["answer"] != site.answer:
+            problems.append(
+                f"{where} {PHRASE[site.answer]} the deleter's answer and is"
+                f" disposed of as `{entry['answer']}` — re-decide the site, do not"
+                " re-label it"
+            )
         if stray := sorted(set(entry) - set(SITE_FIELDS)):
             problems.append(f"{where}: carries {stray}, which nothing reads")
         if entry["class"] not in CLASSES:
@@ -487,52 +504,15 @@ def audit_fs_removals(root, doc):
             " a tree with no wipe in it"
         ]
 
-    ledger = {(e["file"], e["line"]): e for e in doc.get("fs_removal", [])}
-    if len(ledger) != len(doc.get("fs_removal", [])):
-        problems.append("two `fs_removal` entries name the same file and line")
-    by_key = {(rel, line): (call, method, rearms) for rel, line, call, method, rearms in derived}
-    for key in sorted(by_key.keys() - ledger.keys()):
-        rel, line = key
-        problems.append(
-            f"{rel}:{line} `{by_key[key][0]}` removes from the backend inside"
-            f" `{by_key[key][1]}` and {LEDGER} does not dispose of it — the delete"
-            " family's roster cannot see this one, twice over"
-        )
-    for key in sorted(ledger.keys() - by_key.keys()):
-        rel, line = key
-        elsewhere = [
-            str(n) for r, n, call, _, _ in derived
-            if r == rel and call == ledger[key]["call"]
-        ]
-        where = f"; it is at :{', :'.join(elsewhere)} now" if elsewhere else ""
-        problems.append(
-            f"{LEDGER} disposes of a backend removal at {rel}:{line}, which removes"
-            f" nothing{where}"
-        )
-
-    for key in sorted(by_key.keys() & ledger.keys()):
-        rel, line = key
-        call, method, rearms = by_key[key]
-        entry = ledger[key]
-        where = f"{rel}:{line}"
-        if entry["call"] != call:
+    for entry, site in resolve(doc.get("fs_removal", []), derived, problems, backend=True):
+        where = site.where
+        if entry["rearms"] != site.rearms:
+            did = "re-arms" if site.rearms else "does not re-arm"
             problems.append(
-                f"{where} was disposed of as `{entry['call']}` and reads `{call}` now"
-            )
-        if entry["method"] != method:
-            problems.append(
-                f"{where} is in `{method}`, disposed of as `{entry['method']}`"
-            )
-        if entry["rearms"] != rearms:
-            did = "re-arms" if rearms else "does not re-arm"
-            problems.append(
-                f"{where}: `{method}` {did} the at-rest scrub and is disposed of as"
+                f"{where}: `{site.method}` {did} the at-rest scrub and is disposed of as"
                 f" `rearms = {str(entry['rearms']).lower()}` — a tombstone appends"
                 " like a re-seal, so re-decide the path, do not re-label it"
             )
-
-    for entry in doc.get("fs_removal", []):
-        where = f"{entry['file']}:{entry['line']}"
         if stray := sorted(set(entry) - set(FS_REMOVAL_FIELDS)):
             problems.append(f"{where}: carries {stray}, which nothing reads")
         if entry["scrub"] not in SCRUBS:
@@ -573,7 +553,7 @@ def run(root):
     for entry in doc.get("site", []):
         kinds[REMOVAL[entry["verb"]]] = kinds[REMOVAL[entry["verb"]]] + 1
     inside = fs_removals(root)
-    rearming = sum(1 for *_, rearms in inside if rearms)
+    rearming = sum(site.rearms for site in inside)
     print(
         f"deleter-gate: ok — {total} call sites, each disposed of; "
         + ", ".join(f"{n} {k}" for k, n in kinds.items())

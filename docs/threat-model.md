@@ -1,4 +1,4 @@
-# Threat model
+# Threat model <span id="TM-TITLE"></span>
 
 Assume the USB host is hostile and the Non-secure firmware can execute
 arbitrary privileged code. Secure code, the boot ROM and the chip's access
@@ -15,7 +15,7 @@ through it. See [Architecture](architecture.md#trustzone) and [Testing](testing.
 
 ![Secure USB handling, Non-secure command framing and Secure applet authorization. Separate protections cover flash dumps, BOOTSEL storage access and replacement firmware. Invasive lab attacks are outside this model.](images/threat-tiers.svg)
 
-## Assets
+## Assets <span id="TM-ASSETS"></span>
 
 The FIDO master seed (every non-resident credential derives from it),
 resident passkeys, OpenPGP private keys and their DEK chain, PIV private
@@ -23,27 +23,27 @@ keys, OATH secrets, OTP slot secrets, PINs.
 
 <span id="attackers-strongest-defense-first"></span>
 
-## Attacker capabilities
+## Attacker capabilities <span id="TM-ATTACKERS"></span>
 
-### 1. A hostile host (malware on the computer)
+### 1. A hostile host (malware on the computer) <span id="TM-HOST"></span>
 
 USB setup requests, CTAPHID frames, CCID messages, ISO-7816 APDUs and CTAP2
 CBOR all originate with the host. A compromised Non-secure image can also
 submit commands directly at the gateways.
 
-- **Memory safety.** The applet parsers and dispatch use safe Rust. The
+- **Memory safety.** The applet parsers and dispatch use safe Rust. The <span id="TM-HOST-MEMSAFE"></span>
   trusted code also includes low-level `unsafe` Rust and C, including the
   CMSE veneers and RSA arithmetic. See the [`unsafe` audit](unsafe.md).
-- **Fuzzing.** Targets exercise parsers, applet dispatch and stateful command
+- **Fuzzing.** Targets exercise parsers, applet dispatch and stateful command <span id="TM-HOST-FUZZ"></span>
   sequences. Coverage varies by path and profile. See [Testing](testing.md#fuzzing).
-- **Protocol gates.** PINs/UV with retry counters and lockout, physical-touch
+- **Protocol gates.** PINs/UV with retry counters and lockout, physical-touch <span id="TM-HOST-GATES"></span>
   requirements on FIDO operations and OpenPGP UIF, OATH access codes, PIV
   management-key auth.
-- What a hostile host **can** do: drive any operation you have authorized
+- What a hostile host **can** do: drive any operation you have authorized <span id="TM-HOST-AUTHORIZED-OPS"></span>
   while the device is plugged in and unlocked (sign, decrypt, assert). A
   security key authenticates *presence and possession*, not the intent of
   every byte the host sends. Touch requirements bound the rate.
-- **A flash write can be interrupted, and a host picks which one is in flight.**
+- **A flash write can be interrupted, and a host picks which one is in flight.** <span id="TM-HOST-POWER-CUT"></span>
   The device is bus-powered with no reserve, so the supply belongs to whoever
   holds the cable or the hub port, and because the host drives every operation it
   chooses which write a cut lands in. It needs no attacker — a knocked cable does
@@ -68,7 +68,7 @@ submit commands directly at the gateways.
   item header is deterministic *and* reads back as an error, and what keeps a
   store walk honest is that it skips that error on purpose rather than never
   meeting it.
-- **A flash read can come back an error, and this firmware spells "not
+- **A flash read can come back an error, and this firmware spells "not <span id="TM-HOST-READ-FAULT"></span>
   configured" as an absence.** The backend answers a probe with the value, with
   *no such key*, or with a failure — and its own API folds the last two together:
   `Storage::read` and `Storage::size` return `None` for either, which is why a
@@ -102,7 +102,7 @@ submit commands directly at the gateways.
   also reports as `Corrupted`, and that one does reach a per-key probe in the
   source. Whether any of it is reachable on a board is unmeasured. The three
   rules hold either way, because none of them asks who caused the refusal.
-- **You must be able to see and revoke every credential the device holds.**
+- **You must be able to see and revoke every credential the device holds.** <span id="TM-HOST-CRED-REVOCABLE"></span>
   Resident credentials live in `EF_CRED`, and the two surfaces that let you
   BROWSE them — `enumerateRPs` and the trusted-display Passkeys view — reach them
   through `EF_RP`. So a credential whose `EF_RP` entry is missing is one
@@ -122,7 +122,7 @@ submit commands directly at the gateways.
   an `EF_RP` entry after its last credential is gone. On a successful
   credential scan, boot reconciles existing RP records, correcting counts
   and removing empty entries. It leaves a missing RP record missing.
-- **A key must not outlive the algorithm attribute it was made under.** An
+- **A key must not outlive the algorithm attribute it was made under.** An <span id="TM-HOST-ALGO-CHANGE"></span>
   OpenPGP slot's algorithm attribute is one `PUT DATA` away for anyone holding
   PW3, and the card reads that record again at the moment of every *private-key*
   operation: `PSO:CDS`, the asymmetric arm of `PSO:DECIPHER` and `INTERNAL
@@ -163,7 +163,7 @@ submit commands directly at the gateways.
   the attribute when it starts the prime search and does not read it again when it
   stores the key. Nothing in the applet closes that window; what closes it is the
   worker dispatching one command at a time.
-- **A Yubico OTP the host watched being typed must not validate twice.** The OTP
+- **A Yubico OTP the host watched being typed must not validate twice.** The OTP <span id="TM-HOST-OTP-REPLAY"></span>
   applet types its ticket as keystrokes into whatever has focus, so a hostile host
   reads every OTP the key emits; what stops one being replayed is not secrecy but
   position. Among the fields each press of a Yubico-OTP slot encrypts into its
@@ -210,7 +210,7 @@ submit commands directly at the gateways.
   session halves its own, and the other slot can then type a position that id has
   already typed this power cycle — which a plain `ykman otp swap` reaches
   unauthenticated, an unprotected slot's stored access code being all-zero.
-- **Device config is UNGATED on the default build.** The shipped default is the
+- **Device config is UNGATED on the default build.** The shipped default is the <span id="TM-HOST-CONFIG-UNGATED"></span>
   full-ykman/YubiKey-compatible admin surface: a hostile USB host can silently
   rewrite the DeviceInfo / enabled-applications / USB identity — over CCID
   Management `WRITE CONFIG`, the FIDO vendor `CONFIG_WRITE`, and the CTAPHID
@@ -245,7 +245,7 @@ submit commands directly at the gateways.
   build/flash **`firmware-strict-config`**, which restores the presence/PIN gates
   and refuses the ungated transport writes ([build.md](build.md)). It is not the
   runtime flash flag `EF_HARDENED`.
-- **The FIDO applet answers on two transports, and the second one is easier to
+- **The FIDO applet answers on two transports, and the second one is easier to <span id="TM-HOST-TWO-TRANSPORTS"></span>
   reach.** CTAP2 and U2F are served over CCID as well as CTAPHID
   ([CTAP over CCID](protocol.md#53-ctap-over-ccid)), so any process that can talk
   to `pcscd` can drive the whole CTAP surface — no exclusive HID handle, and none
@@ -266,7 +266,7 @@ submit commands directly at the gateways.
   the mask gates the two applications apart, over both transports. Client or
   driver binding can affect reachability on a particular host. Treat CCID as
   exposed whenever the interface is enabled.
-- **User intent.** A button confirms presence. Malware can substitute its own
+- **User intent.** A button confirms presence. Malware can substitute its own <span id="TM-HOST-INTENT"></span>
   request before you press it. In a FIDO presence prompt, the trusted display
   shows the RP ID that the authenticator received and lets you approve or
   decline on the device. A deliberate approval applies to that prompt. A
@@ -285,9 +285,9 @@ read the ciphertext array with `authenticatorLargeBlobs get`. The optional
 seals it at rest under a seed-derived key with the credential ID as
 associated data. See the [CTAP specification](https://fidoalliance.org/specs/fido-v2.3-ps-20260226/fido-client-to-authenticator-protocol-v2.3-ps-20260226.html).
 
-### 2. A thief with the powered-off device (at-rest)
+### 2. A thief with the powered-off device (at-rest) <span id="TM-THIEF"></span>
 
-- **Secret records.** The FIDO seed, attestation scalar and persistent UV
+- **Secret records.** The FIDO seed, attestation scalar and persistent UV <span id="TM-THIEF-SEALED"></span>
   token use ChaCha20-Poly1305. PIV keys and OATH and OTP secret records use
   AES-256-GCM. Their keys derive from the device root `kbase`. OpenPGP private
   keys use a separate AES-256-GCM data-encryption key (DEK) wrapped under
@@ -296,13 +296,13 @@ associated data. See the [CTAP specification](https://fidoalliance.org/specs/fid
   requires OTP-backed authority for v2 records. Legacy import can create that
   authority from an unauthenticated file set after all v2 witnesses are removed;
   see the legacy-import limitation below. A flash image can contain public metadata.
-- **OTP master key.** Before provisioning, `kbase` derives from the public chip
+- **OTP master key.** Before provisioning, `kbase` derives from the public chip <span id="TM-THIEF-OTP-ROOT"></span>
   serial. A flash dump and that serial let an attacker recover device-sealed
   records and try guesses offline against legacy PIN verifiers. After
   migration under a fused MKEK, recovery from flash alone requires that MKEK.
   A PIN-derived record can stay on the public root until its PIN or resetting
   code is presented. See `PLAT-THREAT-002` and [Production setup](production.md#stage-1--otp-master-key).
-- **Page-58 latch.** Before the latch, a raw flash writer can plant a record
+- **Page-58 latch.** Before the latch, a raw flash writer can plant a record <span id="TM-THIEF-SEAL-FORGERY"></span>
   under a public pre-OTP key that migration would then re-seal under the
   fused root. Secure startup completes the latch after the migration checks
   pass and a fresh flash scrub succeeds. The completed lock denies BOOTSEL
@@ -332,14 +332,14 @@ associated data. See the [CTAP specification](https://fidoalliance.org/specs/fid
   which performs this import itself. Compatibility with old stores is retained;
   this attack is not covered by the store-integrity claim. See
   [Limitations](limitations.md#flash-storage).
-- **Soft-lock.** The seed is wrapped with ChaCha20-Poly1305 under a 32-byte
+- **Soft-lock.** The seed is wrapped with ChaCha20-Poly1305 under a 32-byte <span id="TM-THIEF-SOFTLOCK"></span>
   key supplied by the user. Operations that need the seed remain locked until
   that key is presented over an encrypted channel. A successful unlock keeps
   the seed in Secure RAM for use until it is cleared. See the [Soft-lock guide](guides/soft-lock.md).
-- Caveat: superseded records linger. The flash log is append-only, so
+- Caveat: superseded records linger. The flash log is append-only, so <span id="TM-THIEF-REMNANTS"></span>
   re-sealing or deleting a secret leaves the old copy on flash until its page
   is reclaimed. Two cases differ in how much that matters:
-  - The **OTP-burn migration** supersedes the *pre-OTP* seed, which was sealed
+  - The **OTP-burn migration** supersedes the *pre-OTP* seed, which was sealed <span id="TM-THIEF-REMNANT-SCRUB"></span>
     under the chip-serial-only root (no fuse secret), and the persistent `pcmr`
     grant, which provisioning mints at the first boot under that same root. Left
     alone, a flash dump plus the chip id would recover them, bypassing the burn.
@@ -347,30 +347,30 @@ associated data. See the [CTAP specification](https://fidoalliance.org/specs/fid
     `EF_HARDENED` marker when it replaces a record. Sealing page 58 requires
     successful migration and a fresh scrub, so an interrupted pass can leave
     the migration pending on a later boot.
-  - The **soft-lock** transition leaves the same kind of lingering record, but
+  - The **soft-lock** transition leaves the same kind of lingering record, but <span id="TM-THIEF-REMNANT-SOFTLOCK"></span>
     on a provisioned device it is already sealed under the fused root (moot
     against anything short of a fused-key compromise), so soft-lock's at-rest
     guarantee simply hardens over time as natural compaction overwrites it.
-- **FIDO seed and PIN.** The current seed format uses the device root so
+- **FIDO seed and PIN.** The current seed format uses the device root so <span id="TM-THIEF-SEED-NOT-PIN-WRAPPED"></span>
   UP-only operations such as U2F can work from a cold boot. The FIDO PIN
   controls use where policy requires UV. Soft-lock adds a separate wrapping
   key supplied by the user.
 
-### 3. An attacker who can flash their own firmware
+### 3. An attacker who can flash their own firmware <span id="TM-FLASHER"></span>
 
-- **Secure Boot.** When enforced, the boot ROM authenticates the complete
+- **Secure Boot.** When enforced, the boot ROM authenticates the complete <span id="TM-FLASHER-SECURE-BOOT"></span>
   combined image, including both worlds and the embedded partition table,
   using the enabled signing keys. The production procedure also provisions
   debug restrictions and glitch detectors. See [Production setup](production.md).
-- **Anti-rollback** ([anti-rollback.md](anti-rollback.md), optional): with
+- **Anti-rollback** ([anti-rollback.md](anti-rollback.md), optional): with <span id="TM-FLASHER-ANTI-ROLLBACK"></span>
   `ROLLBACK_REQUIRED` fused, images below your board's rollback floor (or
   carrying no version at all, i.e. anything sealed before the feature) no
   longer boot. A kept copy of an old signed release with a since-fixed bug
   stops being a downgrade path.
-- Before secure boot is enabled, this attacker wins against the OTP tier:
+- Before secure boot is enabled, this attacker wins against the OTP tier: <span id="TM-FLASHER-PRE-SECURE-BOOT"></span>
   their firmware reads the MKEK exactly like ours does. That is why the
   production page calls the two stages one story.
-- The **USB/smartcard identity** (VID/PID, manufacturer, product, OpenPGP AID
+- The **USB/smartcard identity** (VID/PID, manufacturer, product, OpenPGP AID <span id="TM-FLASHER-IDENTITY-COSMETIC"></span>
   vendor) is fully host-configurable at runtime via the phy record and is not an
   authenticity signal: a phy write that sets the Yubico VID makes a stock key
   present a full Yubico identity, and the manufacturer/product strings are also
@@ -380,7 +380,7 @@ associated data. See the [CTAP specification](https://fidoalliance.org/specs/fid
   cosmetic, never as proof a device is genuine — attestation (device-key / org
   cert) is the authenticity mechanism, and it is unaffected by any config write.
 
-### 4. Physical / lab attacks — OUT OF SCOPE
+### 4. Physical / lab attacks — OUT OF SCOPE <span id="TM-PHYSICAL-OOS"></span>
 
 Decapping, microprobing, advanced fault injection beyond the RP2350's glitch
 detectors, power/EM side channels, and the **XIP TOCTOU**: interposing on the
@@ -408,12 +408,12 @@ that would remove it is `PLAT-BUILD-005`, deferred with a stated price
 This paragraph adds a residual to the page; it excludes no observer the section
 did not already exclude.
 
-### 5. Network
+### 5. Network <span id="TM-NETWORK"></span>
 
 The firmware exposes its interfaces over USB. Network-originated input
 reaches the device through host software.
 
-## Flash snapshot rollback (the PIN-counter reset)
+## Flash snapshot rollback (the PIN-counter reset) <span id="TM-ROLLBACK"></span>
 
 Reported by Token2 ([issue #37](https://github.com/TheMaxMur/RS-Key/issues/37),
 [advisory PDF](https://github.com/user-attachments/files/30152894/T2-SA-RP2350-Dec2025.pdf)).
@@ -434,7 +434,7 @@ anti-rollback applies its floor to the image. A retry budget needs durable
 freshness of its own, which the current store has no independent way to
 check. See [Limitations](limitations.md) and [Anti-rollback](anti-rollback.md).
 
-- **Partition table.** The default build embeds an RP2350
+- **Partition table.** The default build embeds an RP2350 <span id="TM-ROLLBACK-PARTITION"></span>
   partition table that fences the KV store off from the USB bootloader. `picotool save` and
   `picotool load` over that range answer `permission failure` — enforced by the bootrom, not
   by us — while the running firmware keeps `secure: rw` and full access to its own data. The
@@ -446,15 +446,15 @@ check. See [Limitations](limitations.md) and [Anti-rollback](anti-rollback.md).
   replace the fence if the rollback policy allows it. Without enforcement,
   an attacker can install their own image with a permissive table. The fence
   covers BOOTSEL access to the store. Direct flash access can bypass it.
-- **OTP-seeded PIN verifier.** A FIDO PIN verifier created or migrated under
+- **OTP-seeded PIN verifier.** A FIDO PIN verifier created or migrated under <span id="TM-ROLLBACK-VERIFIER"></span>
   the fused root derives from `HKDF(serial_hash, HMAC(kbase, pin))`. A flash
   dump alone lacks the MKEK needed to check guesses against that verifier.
   Legacy verifiers that still use the public root retain their offline risk.
-- **`strong-pin` / `fips-profile` builds** (opt-in). Raise the clientPIN floor to six code
+- **`strong-pin` / `fips-profile` builds** (opt-in). Raise the clientPIN floor to six code <span id="TM-ROLLBACK-PIN-ENTROPY"></span>
   points and reject common patterns such as repeated digits and `123456`.
   This raises the cost of guessing, which still depends on the chosen PIN
   and the attacker's access. See [Build options](build.md).
-- **Soft-lock** (opt-in). The FIDO seed is wrapped under a key only you hold
+- **Soft-lock** (opt-in). The FIDO seed is wrapped under a key only you hold <span id="TM-ROLLBACK-SOFTLOCK"></span>
   ([guides/soft-lock.md](guides/soft-lock.md)), so a brute-forced PIN yields nothing until you
   present it. It covers the FIDO seed; the PIV, OpenPGP and OATH counters stay
   rollback-resettable.
@@ -464,7 +464,7 @@ for the FIDO seed. A device left in an attacker's hands, protected only by a sho
 safe here. This is the same boundary as ["anyone with the device and your PIN is
 you"](limitations.md).
 
-## Platform silicon: the RP2350 security challenges
+## Platform silicon: the RP2350 security challenges <span id="TM-SILICON"></span>
 
 Raspberry Pi has publicly stress-tested the RP2350 die. The results bound
 RS-Key's physical-attack posture.
@@ -472,13 +472,13 @@ RS-Key's physical-attack posture.
 **Challenge 1 broke the A2 stepping** ([results][c1]). The task was to extract an
 OTP secret from a board running secure boot. The winning attacks:
 
-- **Aedan Cullen**: voltage glitch on the `USB_OTP_VDD` rail, reading OTP
+- **Aedan Cullen**: voltage glitch on the `USB_OTP_VDD` rail, reading OTP <span id="TM-SILICON-CULLEN"></span>
   secrets out of the guarded path (erratum E16) ([writeup][cullen], [talk][c38c3]).
-- **Marius Muench**: a glitch plus a boot-ROM flaw, bypassing secure boot to run
+- **Marius Muench**: a glitch plus a boot-ROM flaw, bypassing secure boot to run <span id="TM-SILICON-MUENCH"></span>
   unsigned code.
-- **Kévin Courdesses**: laser fault injection corrupting the boot-time signature
+- **Kévin Courdesses**: laser fault injection corrupting the boot-time signature <span id="TM-SILICON-COURDESSES"></span>
   check (erratum E24) ([writeup][courk]).
-- **IOActive**: focused-ion-beam (FIB) plus passive voltage contrast (PVC),
+- **IOActive**: focused-ion-beam (FIB) plus passive voltage contrast (PVC), <span id="TM-SILICON-IOACTIVE"></span>
   reading the antifuse array directly: the bitwise OR of two physically paired
   bitcell rows ([writeup][ioactive]).
 
@@ -535,7 +535,7 @@ invalidate credentials already enrolled with a server.
 [donjon]: https://donjon.ledger.com/blog/rp2350-secure-debug-laser-fault-injection/
 [rpi-laser]: https://www.raspberrypi.com/news/everything-is-better-with-lasers/
 
-## Seed backup (the deliberate exception)
+## Seed backup (the deliberate exception) <span id="TM-SEED-BACKUP"></span>
 
 Host export sends the FIDO seed over an ephemeral channel using P-256 ECDH,
 HKDF and ChaCha20-Poly1305. The channel can add an ML-KEM-768 shared secret.
@@ -591,7 +591,7 @@ sequenceDiagram
     D-->>H: Export window closed
 ```
 
-## Zeroization
+## Zeroization <span id="TM-ZEROIZATION"></span>
 
 Session teardown wipes PIN/UV tokens. Transient copies in `Secret` or under a
 `WipeGuard` are wiped when their scopes end, including error returns. The
@@ -641,19 +641,19 @@ to the watchdog or power-manager registers through `rp_pac`, an `AIRCR` write
 through `SCB::PTR`, a ROM function called through its `ptr()`, and the ROM's
 `chain_image`.
 
-## Supply chain & process
+## Supply chain & process <span id="TM-SUPPLY-CHAIN"></span>
 
-- `scripts/check.sh` runs `cargo audit`, `cargo deny` and Betterleaks. The
+- `scripts/check.sh` runs `cargo audit`, `cargo deny` and Betterleaks. The <span id="TM-SUPPLY-SCANNERS"></span>
   pre-commit hook scans every staged diff with Betterleaks. It skips formatting,
   build and lint checks only for changes CI classifies as documentation-only.
-- Dependencies are pinned in the workspace lockfiles. Firmware Git
+- Dependencies are pinned in the workspace lockfiles. Firmware Git <span id="TM-SUPPLY-PINNED"></span>
   dependencies come from `embassy-rs`. The emulator has its own `picoem` pin.
-- **Advisory exceptions.** `deny.toml` lists exceptions for unmaintained or
+- **Advisory exceptions.** `deny.toml` lists exceptions for unmaintained or <span id="TM-SUPPLY-ADVISORIES"></span>
   deprecated dependencies. The firmware uses `rsk-rsa` for RSA private-key
   operations. The signing and deciphering paths blind the base on each
   operation. See the [constant-time audit](ct-audit.md) for scope and residuals.
 
-## Post-quantum notes
+## Post-quantum notes <span id="TM-PQC"></span>
 
 FIDO2 credentials support ML-DSA-44 (COSE −48), ML-DSA-65 (−49) and
 ML-DSA-87 (−50). `rsk-mldsa` uses hedged signing with 32 fresh DRBG bytes per
@@ -665,7 +665,7 @@ The vendor MSE channel uses ML-KEM-768 alongside P-256 when the client
 supplies an encapsulation key. The standard CTAP PIN/UV protocols use their
 own key agreement. See the [MSE protocol](protocol.md#91-the-mse-channel-0x41--0x01).
 
-## PIV issuer trust
+## PIV issuer trust <span id="TM-PIV-ISSUER"></span>
 
 The management key authorizes independent replacement of the attestation
 signer and issuer certificate. A default management key effectively grants
@@ -689,7 +689,7 @@ and policies. A self-signed RS-Key issuer and a corporate issuer both lack
 Yubico factory provenance. The compatible OIDs convey no such trust.
 See [PIV enrollment](guides/piv.md#attestation).
 
-## Reporting
+## Reporting <span id="TM-REPORTING"></span>
 
 This is an experimental hobby project. If you find a security issue, please
 report it privately to the maintainer rather than opening a public issue.

@@ -176,14 +176,6 @@ STORE = """impl<S: Storage> Fs<S> {
 }
 """
 
-MATRIX = """| # | Configuration | Kind | Published |
-|---|---|---|---|
-| 01 | `firmware` | package | yes |
-| 16 | `firmware-display` | package | yes |
-| 25 | `largeblob-ext` | feature | n/a |
-"""
-
-
 #: One family member per axis is what this fixture carries, so the shipped floors
 #: are the wrong ruler for it. Not a global anything reassigns — the gate takes
 #: them as an argument.
@@ -202,7 +194,14 @@ class Tree:
         self.write("crates/rsk-fido/src/state_assurance.rs", PROJECTION)
         self.write("crates/rsk-fido/src/harness.rs", "")
         self.write("crates/rsk-fs/src/fs.rs", STORE)
-        self.write("docs/assurance-matrix.md", MATRIX)
+        self.write("Cargo.toml", '[workspace]\nmembers = ["firmware"]\n')
+        self.write("firmware/Cargo.toml", '[package]\nname = "firmware"\n[features]\nlargeblob-ext = []\n')
+        self.write(".github/workflows/release-build.yml", "")
+        self.write("nix/firmware.nix", """
+          mkFirmware = { trustzone ? false, ... }: null;
+          firmware = mkFirmware { name = "firmware"; };
+          firmware-display = mkFirmware { name = "firmware-display"; };
+        """)
 
     def write(self, relative: str, text: str) -> None:
         path = self.root / relative
@@ -355,7 +354,7 @@ def test_the_persistent_domain_is_derived_from_the_projection(tree: Tree):
             "outcome: unowned",
         ),
         # The whole token replaced under a name that is not `self`, which is what
-        # `crates/rsk-device/src/ctap.rs:123` does at every power-up.
+        # `crates/rsk-device/src/ctap.rs::new[*st = rsk_fido::FidoState::new();]` does at every power-up.
         (
             "fn stray(c: &C) { let mut st = c.state.borrow_mut(); *st = FidoState::new(); }\n",
             "volatile: unowned",
@@ -410,7 +409,7 @@ def test_an_unowned_concrete_site_fails(tree: Tree, body: str, finding: str):
         # CONTROL. A local bound from a fid this projection does not own.
         "fn stray() { let fid = EF_ALWAYS_UV; let _ = fs.put(fid, &[]); }\n",
         # CONTROL. A fid built from a RUNTIME value folds to nothing —
-        # `credential.rs:978` really is `let fid = EF_RP + i`, and a rule that
+        # `credential.rs::bump_rp[let fid = EF_RP + i;]` really is `let fid = EF_RP + i`, and a rule that
         # guessed from the mention would own it.
         "fn stray(i: u16) { let fid = EF_PIN_BASE + i; let _ = fs.put(fid, &[]); }\n",
         # CONTROL. A gate that masks its own PARAMETER and that nobody hands the
@@ -441,7 +440,7 @@ def test_an_unowned_concrete_site_fails(tree: Tree, body: str, finding: str):
         "fn stray(gna: &RefCell<AssertionState>) {\n"
         "    let mut st = gna.borrow_mut();\n    *st = Default::default();\n}\n",
         # CONTROL for the swap clause: BUILDING a fresh state replaces nothing.
-        # `firmware/src/main.rs:1308` is exactly this, and a rule reading
+        # `firmware/src/main.rs::main[FidoState]` is exactly this, and a rule reading
         # `FidoState::new` anywhere would own the boot that makes the one cell.
         "fn stray() { let cell = RefCell::new(FidoState::new()); hand(cell); }\n",
     ],
