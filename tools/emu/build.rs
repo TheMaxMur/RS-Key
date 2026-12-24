@@ -4,11 +4,47 @@
 mod inputs;
 use sha2::{Digest, Sha256};
 use std::{env, fs, path::PathBuf};
+fn tagged_version(root: &std::path::Path) -> Option<String> {
+    let git = root.join(".git");
+    if !git.exists() {
+        return None;
+    }
+    println!("cargo:rerun-if-changed={}", git.join("refs/tags").display());
+    let tag = std::process::Command::new("git")
+        .current_dir(root)
+        .args(["describe", "--tags", "--exact-match", "--match", "v[0-9]*"])
+        .output()
+        .ok()?;
+    tag.status.success().then_some(())?;
+    Some(
+        String::from_utf8(tag.stdout)
+            .ok()?
+            .trim()
+            .strip_prefix('v')?
+            .to_owned(),
+    )
+}
+
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(native_worker)");
     println!("cargo:rustc-env=RSK_HOST={}", env::var("TARGET").unwrap());
+    println!("cargo:rerun-if-env-changed=RSK_RELEASE_VERSION");
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let version = env::var("RSK_RELEASE_VERSION")
+        .ok()
+        .or_else(|| tagged_version(&source))
+        .unwrap_or_else(|| "0.0.0-dev".to_owned());
+    let numbers = version.strip_suffix("-dev").unwrap_or(&version);
+    assert!(
+        numbers.split('.').count() == 3
+            && numbers
+                .split('.')
+                .all(|v| { v.parse::<u32>().is_ok_and(|n| n.to_string() == v) }),
+        "expected X.Y.Z release version"
+    );
+    println!("cargo:rustc-env=RSK_RELEASE_VERSION={version}");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = source;
     for item in inputs::ROOTS {
         println!("cargo:rerun-if-changed={}", root.join(item).display());
     }

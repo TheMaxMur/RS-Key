@@ -428,6 +428,8 @@ run_tests "test (tui)"               nix develop .#tui -c cargo test --manifest-
 # an emulator that stops compiling is found when someone tries to run the
 # protocol suites without a board, which is exactly when they have no board.
 run "fmt (emu)"                cargo fmt --manifest-path tools/emu/Cargo.toml --check
+run "fmt (emu builder)"        cargo fmt --manifest-path tools/emu/bundle/Cargo.toml --check
+run "clippy (emu builder)"     cargo clippy --locked --manifest-path tools/emu/bundle/Cargo.toml --target "$HOST" --all-targets -- -D warnings
 run "clippy (emu)"             cargo clippy --manifest-path tools/emu/Cargo.toml --target "$HOST" --all-targets -- -D warnings
 run "clippy (emu conformance)" cargo clippy --manifest-path tools/emu/Cargo.toml --target "$HOST" --all-targets --features fido-conformance -- -D warnings
 picoem_manifest() {
@@ -706,6 +708,7 @@ run_tests "test (emu)"               cargo test --manifest-path tools/emu/Cargo.
 run_tests "test (emu security trace)" cargo test --manifest-path tools/emu/Cargo.toml --target "$HOST" --features security-trace
 run_tests "test (emu conformance)"   cargo test --manifest-path tools/emu/Cargo.toml --target "$HOST" --features fido-conformance
 run "cargo-audit (emu SCA)"    cargo audit --file tools/emu/Cargo.lock
+run "cargo-audit (emu builder)" cargo audit --file tools/emu/bundle/Cargo.lock
 # Also the crate-tier rule (deny.toml `[bans] deny`): an applet may not name
 # another applet, and a crypto backend may only be named by the facade.
 # `-D unused-wrapper` is what keeps that allowlist honest — without it a wrapper

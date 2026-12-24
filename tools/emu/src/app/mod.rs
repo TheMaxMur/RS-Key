@@ -30,7 +30,7 @@ use std::time::{Duration, Instant};
 #[derive(Parser)]
 #[command(
     name = "rsk-emu",
-    version,
+    version = env!("RSK_RELEASE_VERSION"),
     about = "RS-Key virtual USB authenticator. No arguments opens the desktop.",
     help_template = "{about}
 

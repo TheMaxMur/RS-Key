@@ -228,7 +228,7 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
                     r#"{{"api":1,"arch":"{}","os":"{}","events":2,"panel":1,"version":"{}"}}"#,
                     std::env::consts::ARCH,
                     std::env::consts::OS,
-                    env!("CARGO_PKG_VERSION")
+                    option_env!("RSK_RELEASE_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
                 );
                 return;
             }

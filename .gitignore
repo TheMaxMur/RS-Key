@@ -24,6 +24,7 @@ secure_boot_*.pem
 !/third_party/p256/tests/examples/pkcs8-public-key.pem
 /tools/tui/target/
 /tools/emu/target/
+/tools/emu/bundle/target/
 # `rsk-emu --store <path>` writes a flash image, and that image holds the device
 # seed in the clear — there is no OTP root under an emulator to seal it to. The
 # default path is the working directory, so this is the difference between a

@@ -363,7 +363,7 @@ impl Desktop {
             bar,
             concat!(
                 "Closing the window leaves keys running    |    v",
-                env!("CARGO_PKG_VERSION")
+                env!("RSK_RELEASE_VERSION")
             ),
             SUB,
         );

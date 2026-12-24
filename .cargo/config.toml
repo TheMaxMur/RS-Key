@@ -17,3 +17,6 @@ rustflags = [
   # Looped SHA-2 rounds fit Cortex-M33 XIP; unrolled SHA-512 thrashes it.
   "--cfg", "sha2_backend_soft=\"compact\"",
 ]
+
+[alias]
+emu = "run --locked --manifest-path tools/emu/bundle/Cargo.toml --target-dir target/emu-builder --target host-tuple --"

@@ -633,12 +633,13 @@ fn resolve_build(
     } else {
         cache::effective(&features)?
     };
-    let mut metadata = json!({"version":env!("CARGO_PKG_VERSION"),"backend":args.backend.name(),"sha256":hash,
+    let mut metadata = json!({"version":env!("RSK_RELEASE_VERSION"),"backend":args.backend.name(),"sha256":hash,
         "board":board,"features":features,"enabled":enabled,"vid":p.usb.ids().0,"pid":p.usb.ids().1,
         "interfaces":(["fido","ccid","otp"].into_iter().filter(|s|p.usb.has(s)).collect::<Vec<_>>()),
         "auto_touch_ms":if args.auto {args.auto_touch_ms} else {0},
         "presence":if display {"panel"} else if args.auto {"auto"} else if args.free_button {"button"} else {"manual"}});
     metadata["control_api"] = json!(1);
+    metadata["emulator_revision"] = json!(source::REVISION);
     metadata["presence_timeout_s"] = json!(phy.presence_timeout);
     metadata["configured"] = json!(
         settings

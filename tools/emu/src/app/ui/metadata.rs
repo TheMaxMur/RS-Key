@@ -141,6 +141,7 @@ pub(super) fn show(ui: &mut Ui, s: &Value, r: Rect) {
         ui.add_space(8.);
         for (name, k) in [
             ("Emulator version", "version"),
+            ("Emulator revision", "emulator_revision"),
             ("RS-Key revision", "revision"),
             ("Source", "source"),
             ("Target", "target"),

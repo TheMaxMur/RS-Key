@@ -14,6 +14,21 @@ let
   darwin = pkgs.stdenv.hostPlatform.isDarwin;
   host = pkgs.stdenv.hostPlatform.rust.rustcTarget;
   emu = builtins.fromTOML (builtins.readFile ../tools/emu/Cargo.toml);
+  # A flake snapshot carries no Git tags. Only the empty Unreleased section
+  # immediately followed by a numbered release supplies a package version.
+  sections = lib.splitString "\n## [" (builtins.readFile ../CHANGELOG.md);
+  released =
+    if
+      revision != null
+      && builtins.length sections >= 3
+      && lib.trim (builtins.elemAt sections 1) == "Unreleased]"
+    then
+      builtins.match "([0-9]+[.][0-9]+[.][0-9]+)] - .*" (
+        builtins.head (lib.splitString "\n" (builtins.elemAt sections 2))
+      )
+    else
+      null;
+  version = if released == null then "0.0.0-dev" else builtins.head released;
   picoem = pkgs.fetchgit {
     url = emu.dependencies.rp2350-emu.git;
     inherit (emu.dependencies.rp2350-emu) rev;
@@ -30,7 +45,8 @@ let
     features:
     pkgs.stdenv.mkDerivation {
       pname = "rsk-emu";
-      version = emu.package.version;
+      inherit version;
+      RSK_RELEASE_VERSION = version;
       src = lib.fileset.toSource {
         root = ../.;
         fileset = lib.fileset.unions [
@@ -180,6 +196,7 @@ let
             <key>CFBundleExecutable</key><string>rsk-emu</string>
             <key>CFBundleName</key><string>RS-Key Emulator</string>
             <key>CFBundleIdentifier</key><string>org.rs-key.emulator</string>
+            <key>CFBundleShortVersionString</key><string>${version}</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>NSHighResolutionCapable</key><true/>
           </dict></plist>
