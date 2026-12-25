@@ -60,6 +60,7 @@ the first screen offers is a different one: it locks the menus.
   the page can reach them.
 - Of the WebAuthn extensions it answers only `credProps`. It returns `none` when
   a site does not ask for attestation.
-- An idle key keeps real time. Drawing and cryptography run slower than on the
-  board, and the page then shows the speed. The panel, the touch controller and
-  USB are models. See the [emulator's limits](limits.md).
+- On a recent desktop computer the key runs in real time, and only its start
+  takes about half a second longer than on the board. When a computer cannot keep
+  up, the page shows the speed. The panel, the touch controller and USB are
+  models. See the [emulator's limits](limits.md).

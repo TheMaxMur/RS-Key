@@ -261,7 +261,7 @@ impl Chip {
             .tear(cycle);
         if let Some((off, bytes, description)) = pending {
             self.emu.bus.memory.xip_write(off, &bytes);
-            self.qmi_ops_seen = u64::MAX;
+            self.flash_replaced = true;
             description
         } else {
             "idle".into()

@@ -32,7 +32,7 @@ let
   picoem = pkgs.fetchgit {
     url = emu.dependencies.rp2350-emu.git;
     inherit (emu.dependencies.rp2350-emu) rev;
-    hash = "sha256-ojQ/14xwsbsilqvXkmgksRRTzpsRrWSrSKEAtOhPMa4=";
+    hash = "sha256-b3kHFZgFBqP+jqCDan/Km+So4rGaLyEOaQv2ZA5nEUM=";
   };
   vendor = pkgs.rustPlatform.importCargoLock {
     lockFile = ../tools/emu/Cargo.lock;

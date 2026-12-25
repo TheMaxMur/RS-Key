@@ -257,7 +257,7 @@ from the second terminal. A failure before that message points to the
 server, the image or its files. If only OpenPGP fails, check the CCID
 address and try again with a fresh store.
 
-The [picoem fork](https://github.com/TheMaxMur/picoem) supplies the RP2350
+The [picoem fork](https://github.com/cofob/picoem) supplies the RP2350
 cores and bus. The model executes the Secure and Non-secure firmware
 through the A4 boot ROM. Keep the pinned checkout available for its
 `roms/rp2350` directory, or pass `--rom` with an explicit ROM path.

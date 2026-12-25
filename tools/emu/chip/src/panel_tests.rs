@@ -200,7 +200,7 @@ fn only_the_firmwares_own_shifter_is_batched() {
         panel.batch(pio, 64)
     };
     let mut emu = display_pio();
-    assert_eq!(idle(&mut emu.bus.pio[0]), Some(64));
+    assert_eq!(idle(&mut emu.bus.pio[0]), Some(Batch::Starved(64)));
     // Each register the batch assumes, one step away from what the firmware sets.
     for (offset, value) in [
         (0x048, 0x6002),
@@ -216,5 +216,73 @@ fn only_the_firmwares_own_shifter_is_batched() {
         let pio = &mut emu.bus.pio[0];
         pio.write32(offset, value, 0);
         assert_eq!(idle(pio), None, "register {offset:#x} = {value:#x}");
+    }
+}
+
+/// Pixels DMA moves from SRAM into the shifter, `most` cycles to a step, while
+/// core 0 sleeps or computes. Returns when the last byte left SRAM.
+fn paint(bytes: u32, most: Option<u32>, busy: bool) -> (Panel, u64) {
+    const DMA: u32 = 0x5000_0000;
+    const DMA_IRQ_0: u32 = 10;
+    let mut emu = display_pio();
+    emu.bus
+        .write32(0x4002_3000, 1 << rp2350_emu::bus::RESET_DMA, 0);
+    for at in 0..bytes {
+        let byte = (at * 73 + at / 251) as u8;
+        emu.bus.memory.sram_write8(0x100 + at, byte);
+    }
+    if busy {
+        // adds r0, #1; b .-2
+        emu.bus.memory.sram_write32(0x8000, 0xE7FD_3001);
+        emu.core_mut(0).regs.xpsr = 1 << 24;
+        emu.core_mut(0).regs.set_pc(0x2000_8000);
+        emu.bus.atomics.clear_halted(0);
+    }
+    let mut panel = Panel::default();
+    command(&mut panel, COLMOD, &[RGB565]);
+    command(&mut panel, CASET, &[0, 0, 0, 239]);
+    command(&mut panel, RASET, &[0, 0, 0, 63]);
+    command(&mut panel, RAMWR, &[]);
+    panel.sample(RESET | DC);
+    emu.bus.write32(DMA + 0x404, 1, 0);
+    emu.bus.write32(DMA, 0x2000_0100, 0);
+    emu.bus.write32(DMA + 4, 0x5020_0010, 0);
+    emu.bus.write32(DMA + 8, bytes, 0);
+    emu.bus.write32(DMA + 0xc, 1 | 1 << 4, 0);
+    let mut finished = 0;
+    let mut cycles = 0;
+    while panel.writes < u64::from(bytes) / 2 {
+        assert!(cycles < 40 * u64::from(bytes), "{} pixels", panel.writes);
+        if !most.is_some_and(|most| panel.step_batch(&mut emu, most).unwrap()) {
+            emu.step_quantum = 1;
+            emu.burst = 0;
+            emu.step().unwrap();
+            let pads = u64::from(emu.bus.pio[0].pad_out);
+            panel.sample(RESET | DC | (pads & (CLK | MOSI)));
+        }
+        cycles += u64::from(emu.elapsed);
+        if finished == 0 && emu.bus.atomics.irq_pending_load(0) & 1 << DMA_IRQ_0 != 0 {
+            finished = cycles;
+        }
+    }
+    (panel, finished)
+}
+
+#[test]
+fn a_painting_in_long_steps_has_the_same_pixels_and_ends_on_time() {
+    for busy in [false, true] {
+        let (exact, end) = paint(30_000, None, busy);
+        for most in [16, 40, 64, 1024] {
+            let (fast, ended) = paint(30_000, Some(most), busy);
+            assert_eq!(fast.error, None);
+            assert!(fast.pixels == exact.pixels, "steps of {most}");
+            assert_eq!(fast.bytes, exact.bytes);
+            // A step of slack at each end, out of 480000 cycles.
+            let slack = 256 + 2 * if busy { BURST } else { most };
+            assert!(
+                ended.abs_diff(end) <= u64::from(slack),
+                "{ended} instead of {end}, steps of {most}, busy {busy}"
+            );
+        }
     }
 }

@@ -136,7 +136,8 @@ fn a_chip_held_in_memory_reports_the_sectors_that_changed() {
     assert_eq!(f.take_dirty(), [0, 1], "the image's own sectors");
     let mut chip = f.bytes().to_vec();
     chip[KV..KV + 4].copy_from_slice(b"KV!!");
-    f.sync_from(&chip).unwrap();
+    assert_eq!(f.sync_sectors(&chip, [0, 1]).unwrap(), 0, "not these");
+    assert_eq!(f.sync_sectors(&chip, [KV / SECTOR]).unwrap(), 1);
     assert_eq!(f.take_dirty(), [KV / SECTOR]);
     assert!(f.take_dirty().is_empty());
 

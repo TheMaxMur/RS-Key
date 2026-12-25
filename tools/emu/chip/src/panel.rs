@@ -5,6 +5,8 @@
 
 use rp2350_emu::{Emulator, pio::PioBlock};
 
+use crate::chip::{BURST, RUN_QUANTUM};
+
 const CLK: u64 = 1 << 10;
 const MOSI: u64 = 1 << 11;
 const CS: u64 = 1 << 13;
@@ -45,6 +47,8 @@ pub struct Panel {
     rows: (usize, usize),
     cursor: (usize, usize),
     high: Option<u8>,
+    /// Cycles the cores are ahead of the shifter.
+    owed: u32,
     format: u8,
     madctl: u8,
     pub error: Option<String>,
@@ -68,6 +72,7 @@ impl Default for Panel {
             rows: (0, HEIGHT - 1),
             cursor: (0, 0),
             high: None,
+            owed: 0,
             format: 0,
             madctl: 0,
             error: None,
@@ -100,6 +105,18 @@ fn shifts_a_bit_every_two_cycles(pio: &mut PioBlock) -> bool {
         && pio.read32(PINCTRL) & PIN_FIELDS == PINS
 }
 
+/// The shifter's clocks for one byte.
+const BYTE_CYCLES: u32 = 2 * u8::BITS;
+
+/// Cycles the shifter can be stepped ahead of the cores.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Batch {
+    /// It waits for a word, its clock low.
+    Starved(u32),
+    /// It has whole bytes of pixels to shift.
+    Bytes(u32),
+}
+
 impl Panel {
     pub fn idle(&self) -> bool {
         self.previous & CS != 0 || self.previous & RESET == 0
@@ -109,11 +126,10 @@ impl Panel {
     // Any other program keeps the exact path.
     // Only batch the middle of RAMWR. Keep two words in reserve so
     // neither the last edge nor the firmware's flush can fall in a batch.
-    fn batch(&self, pio: &mut PioBlock, remaining: u32) -> Option<u32> {
+    fn batch(&self, pio: &mut PioBlock, remaining: u32) -> Option<Batch> {
         const FLEVEL: u32 = 0x00c;
         const EXECCTRL: u32 = 0x0cc;
         const STALLED: u32 = 1 << 31;
-        const BYTE_CYCLES: u32 = 2 * u8::BITS;
         if remaining < BYTE_CYCLES
             || pio.sm_enabled_mask() != 1
             || pio.gpio_base() != 0
@@ -123,44 +139,96 @@ impl Panel {
             return None;
         }
         let queued = pio.read32(FLEVEL) & 0xf;
-        if self.previous & (RESET | CS) == RESET | CS
+        // Selected or not, no clock edge can come before the FIFO gets a word.
+        if self.previous & (RESET | CLK) == RESET
             && queued == 0
             && u64::from(pio.pad_out) & CLK == 0
             && pio.read32(EXECCTRL) & STALLED != 0
         {
-            return Some(remaining);
+            return Some(Batch::Starved(remaining));
         }
         if self.previous & (RESET | CS | DC) == RESET | DC && self.command == RAMWR && queued > 2 {
-            return Some(remaining.min((queued - 2) * BYTE_CYCLES));
+            return Some(Batch::Bytes(remaining.min((queued - 2) * BYTE_CYCLES)));
         }
         None
     }
 
-    pub fn step_batch(&mut self, emu: &mut Emulator, remaining: u32) -> Result<bool, String> {
-        let pio = &mut emu.bus.pio[0];
-        let Some(n) = self.batch(pio, remaining) else {
-            return Ok(false);
-        };
-        if self.idle() {
-            // A CPU write during this quantum becomes visible on the next
-            // one, after we have sampled chip select and D/C.
-            pio.step_n_with_pins(n, 0);
-        } else {
-            let control = self.previous & !(CLK | MOSI);
-            for _ in 0..n {
+    /// Shift pixels for up to `most` cycles while DMA keeps the FIFO filled, and
+    /// return the cycles that took. Stops where [`Self::batch`] would.
+    fn shift(&mut self, emu: &mut Emulator, most: u32) -> u32 {
+        let control = self.previous & !(CLK | MOSI);
+        let mut done = 0;
+        let mut fed = true;
+        while let Some(Batch::Bytes(n)) = self.batch(&mut emu.bus.pio[0], most - done) {
+            let pio = &mut emu.bus.pio[0];
+            // Whole bytes from one byte's start end at the next one's.
+            let n = if self.bits == 0 {
+                n - n % BYTE_CYCLES
+            } else {
+                n
+            };
+            let mut left = n;
+            while left > 0 {
+                if left >= BYTE_CYCLES
+                    && self.bits == 0
+                    && let Some(byte) = pio.shift_byte(0)
+                {
+                    self.byte(true, byte);
+                    self.previous = control | (u64::from(pio.pad_out) & (CLK | MOSI));
+                    left -= BYTE_CYCLES;
+                    continue;
+                }
                 pio.step_with_pins(0);
                 self.sample(control | (u64::from(pio.pad_out) & (CLK | MOSI)));
+                left -= 1;
             }
+            done += n;
+            // The end of a transfer wakes a core: it has to come at its own time.
+            if !fed || done >= most {
+                break;
+            }
+            fed = emu.bus.refill_from_dma();
         }
+        done
+    }
+
+    pub fn step_batch(&mut self, emu: &mut Emulator, remaining: u32) -> Result<bool, String> {
+        let quantum = remaining.min(RUN_QUANTUM);
+        let Some(batch) = self.batch(&mut emu.bus.pio[0], quantum) else {
+            return Ok(false);
+        };
+        let asleep = |c| {
+            let core = emu.core(c);
+            core.is_halted() || core.is_wfe_waiting() || core.waits_on_dma()
+        };
+        let mut owed = 0;
+        let n = match batch {
+            Batch::Starved(n) => {
+                // A CPU write during this quantum becomes visible on the next
+                // one, after we have sampled chip select and D/C.
+                emu.bus.pio[0].step_n_with_pins(n, 0);
+                n
+            }
+            Batch::Bytes(_) if asleep(0) && asleep(1) => self.shift(emu, remaining),
+            // First what the shifter owes for the cores' last burst.
+            Batch::Bytes(_) => {
+                let shifted = self.shift(emu, quantum + self.owed);
+                owed = self.owed.saturating_sub(shifted.saturating_sub(quantum));
+                shifted.min(quantum)
+            }
+        };
         // The CPU and DMA still see the FIFO. Gate the already clocked
         // state machine for this step only, preserving its output latches.
+        let pio = &mut emu.bus.pio[0];
         let pads = (pio.pad_out, pio.pad_oe);
         pio.set_sm_enabled(0, false);
         (pio.pad_out, pio.pad_oe) = pads;
         emu.step_quantum = n;
+        emu.burst = BURST;
         let result = emu.step();
         emu.bus.pio[0].set_sm_enabled(0, true);
         result.map_err(|e| e.to_string())?;
+        self.owed = (owed + emu.elapsed - n).min(BURST);
         Ok(true)
     }
 

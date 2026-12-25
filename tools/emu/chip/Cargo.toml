@@ -19,7 +19,7 @@ path = "src/lib.rs"
 # The external AGPL fork runs the two Cortex-M33 cores and the bus. Its upstream
 # MIT/Apache notices remain intact; the pinned revision includes the TrustZone
 # isolation checks described in assurance/reports/trustzone-evidence.md.
-rp2350-emu = { git = "https://github.com/TheMaxMur/picoem", rev = "26b2ceecf8ab6b407f02bf36934e00c48b1c45ea" }
+rp2350-emu = { git = "https://github.com/cofob/picoem", rev = "4c05d6e7ea30c713cd4a2d4990fb6bb62610f206" }
 # The chip's SHA-256 block runs the bootrom's signature check through the bare
 # compression function; the crate is already in the graph, with this feature.
 sha2 = { version = "0.10", features = ["compress"] }

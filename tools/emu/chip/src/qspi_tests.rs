@@ -191,6 +191,7 @@ fn program_needs_wel_ands_bits_and_wraps_in_the_page() {
     r.put_get(&[0x00; 4], 4);
     assert_eq!(r.flash(0x1000, 4), [0xFF; 4]);
     assert!(r.q().flash.stats.protocol_events > 0);
+    assert!(r.q().flash.touched.is_empty());
     // With WREN: programs, clears WEL, sets WIP.
     r.cmd(0x06);
     assert_eq!(r.status() & SR1_WEL, SR1_WEL);
@@ -199,6 +200,7 @@ fn program_needs_wel_ands_bits_and_wraps_in_the_page() {
     // Bytes 0xFE, 0xFF, then wrap to 0x00, 0x01 of the same page.
     assert_eq!(r.flash(0x10FE, 2), [0x12, 0x34]);
     assert_eq!(r.flash(0x1000, 2), [0x56, 0x0F]);
+    assert!(r.q().flash.touched.iter().eq(&[0x1000 / SECTOR]));
     assert_eq!(r.status() & SR1_WEL, 0);
     // XIP sees it.
     assert_eq!(r.emu.bus.read8(0x1000_10FE, 0), 0x12);
@@ -226,6 +228,7 @@ fn erase_sets_ff_and_holds_wip_for_the_erase_time() {
     r.cmd_addr(0x20, 0x3_4567); // any address in the sector
     r.put_get(&[], 0);
     assert_eq!(r.flash(0x3_4000, 0x1000), vec![0xFF; 0x1000]);
+    assert!(r.q().flash.touched.iter().eq(&[0x3_4000 / SECTOR]));
     assert_eq!(r.status() & SR1_WIP, SR1_WIP);
     // A read while busy is ignored and logged.
     let ev = r.q().flash.stats.protocol_events;

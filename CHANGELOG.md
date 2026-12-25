@@ -54,6 +54,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   ([guide](docs/emulator/web.md)).
 - The display image backend finds the firmware's delay loops by what the core
   does. It no longer needs the symbol of `block_for` to skip an idle wait.
+- Run display images in real time in the browser. The cores run decoded blocks,
+  and the panel takes whole bytes from DMA, with the same pixels as before.
 
 ### Detailed changes
 

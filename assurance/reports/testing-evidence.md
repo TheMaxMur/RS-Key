@@ -1298,7 +1298,7 @@ cache.
 
 `--image <elf>` closes most of that gap: the same ports serve the firmware ELF,
 cold-booted through the real bootrom on an emulated RP2350
-([picoem](https://github.com/TheMaxMur/picoem), pinned in `tools/emu/Cargo.toml`),
+([picoem](https://github.com/cofob/picoem), pinned in `tools/emu/Cargo.toml`),
 with the USB controller, OTP, the QMI and its NOR flash, the SHA-256 block and the
 TRNG modelled in `tools/emu/chip/src/`. A host controller inside the emulator
 enumerates the image and carries the sockets over its endpoints, so what answers

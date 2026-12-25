@@ -101,9 +101,9 @@ hosts and [firmware builds](emulator/firmware-tests.md) for attestation.
 
 ### picoem model tests
 
-The [picoem fork](https://github.com/TheMaxMur/picoem) supplies the RP2350
+The [picoem fork](https://github.com/cofob/picoem) supplies the RP2350
 model for the image backend. `tools/emu/Cargo.toml` pins a commit from
-`main`. Nix reads the same revision and verifies the source hash in
+`perf/wasm-realtime`. Nix reads the same revision and verifies the source hash in
 `nix/emulator.nix`.
 `check.sh` runs rustfmt, Clippy and the library tests for `rp2350-emu` and
 `picoem-common` at that revision. These tests check the model itself,

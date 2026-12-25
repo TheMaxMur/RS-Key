@@ -111,8 +111,8 @@ lists a different commit, substitute it in the second command.
 Run these Git commands in the RS-Key root on any host.
 
 ```sh
-git clone --no-checkout https://github.com/TheMaxMur/picoem.git target/picoem
-git -C target/picoem checkout --detach 26b2ceecf8ab6b407f02bf36934e00c48b1c45ea
+git clone --no-checkout https://github.com/cofob/picoem.git target/picoem
+git -C target/picoem checkout --detach 4c05d6e7ea30c713cd4a2d4990fb6bb62610f206
 ```
 
 Compare the calculated SHA-256 with the value in the sibling

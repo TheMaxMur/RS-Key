@@ -5,7 +5,7 @@
 
 use std::collections::VecDeque;
 
-use super::{Chip, Qmi, ROM_END, RUN_QUANTUM};
+use super::{BURST, Chip, Qmi, ROM_END, RUN_QUANTUM};
 
 // Give timers, the USB controller and the second core a chance to wake
 // the chip at least eight times per USB frame.
@@ -96,10 +96,15 @@ impl DisplayWait {
 
 impl Chip {
     pub fn step_display(&mut self, steps: u64, parked: bool) -> Result<(), String> {
+        let painting = self.panel.as_ref().is_some_and(|p| !p.idle());
+        if painting && (parked || self.emu.core(0).waits_on_dma()) {
+            self.wait.seen.clear();
+            return self.advance(BURST, true);
+        }
         if !parked && !steps.is_multiple_of(SAMPLE_EVERY) {
             return self.advance(RUN_QUANTUM, true);
         }
-        if !self.panel.as_ref().is_some_and(|p| p.idle()) {
+        if painting || self.panel.is_none() {
             self.wait.seen.clear();
             return self.advance(RUN_QUANTUM, true);
         }

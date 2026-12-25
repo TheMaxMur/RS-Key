@@ -30,6 +30,9 @@ mod display_wait;
 
 /// The quantum while a core runs; a parked chip is stepped in larger ones.
 pub const RUN_QUANTUM: u32 = 64;
+/// A step of the display board may get this long while the firmware computes:
+/// about 7 us, far below a USB frame.
+pub(crate) const BURST: u32 = 1024;
 const WATCHDOG_SCRATCH0: u32 = WATCHDOG_BASE + 0x0C;
 pub const SCRATCH_REGS: usize = 8;
 /// AIRCR.SYSRESETREQ, which `SCB::sys_reset` writes (with VECTKEY).
@@ -79,7 +82,8 @@ pub struct Chip {
     core1_released_seen: u32,
     core1_hold: bool,
     nsboot_seen: bool,
-    qmi_ops_seen: u64,
+    /// The backing changed behind the QMI model's back.
+    flash_replaced: bool,
     otp_burns_seen: usize,
     emu_ns: f64,
     stacks: Option<Stacks>,
@@ -185,7 +189,7 @@ impl Chip {
             core1_released_seen: 0,
             core1_hold: false,
             nsboot_seen: false,
-            qmi_ops_seen: 0,
+            flash_replaced: false,
             otp_burns_seen: 0,
             emu_ns: 0.0,
             stacks: None,
@@ -350,24 +354,31 @@ impl Chip {
                 if let Some(touch) = &self.touch {
                     touch.lock().unwrap().now_ns = self.emu_ns as u64;
                 }
-                if !local_display || parked || !panel.step_batch(&mut self.emu, left)? {
+                let batch = local_display && !(parked && panel.idle());
+                if !batch || !panel.step_batch(&mut self.emu, left)? {
                     self.emu.step_quantum = panel.quantum(left, parked, reset_idle);
+                    self.emu.burst = if local_display && panel.idle() {
+                        BURST
+                    } else {
+                        0
+                    };
                     self.emu.step().map_err(|e| e.to_string())?;
                 }
-                left -= self.emu.step_quantum;
+                left = left.saturating_sub(self.emu.elapsed);
                 let pins = self.emu.gpio_read_all();
                 panel.sample(pins);
                 if let Some(touch) = &self.touch {
                     touch.lock().unwrap().sample(pins);
                 }
                 self.emu_ns +=
-                    f64::from(self.emu.step_quantum) * 1e9 / f64::from(self.emu.bus.sys_clk_hz());
+                    f64::from(self.emu.elapsed) * 1e9 / f64::from(self.emu.bus.sys_clk_hz());
                 if let Some(error) = &panel.error {
                     return Err(format!("panel model: {error}"));
                 }
             }
         } else {
             self.emu.step_quantum = cycles;
+            self.emu.burst = 0;
             self.emu.step().map_err(|e| e.to_string())?;
             self.emu_ns += f64::from(cycles) * 1e9 / f64::from(self.emu.bus.sys_clk_hz());
         }
@@ -495,14 +506,16 @@ impl Chip {
 
     /// Bring `flash` (and its file) up to what the QMI model erased or programmed.
     pub fn sync_flash(&mut self, flash: &mut Flash) -> Result<(), String> {
-        let ops = self
+        let touched = self
             .emu
             .bus
-            .mmio_device::<Qmi>(self.h_qmi)
-            .map_or(0, |q| q.flash.stats.array_ops);
-        if ops != self.qmi_ops_seen {
-            self.qmi_ops_seen = ops;
+            .mmio_device_mut::<Qmi>(self.h_qmi)
+            .map(|q| std::mem::take(&mut q.flash.touched))
+            .unwrap_or_default();
+        if std::mem::take(&mut self.flash_replaced) {
             flash.sync_from(self.emu.bus.memory.xip_bytes())?;
+        } else if !touched.is_empty() {
+            flash.sync_sectors(self.emu.bus.memory.xip_bytes(), touched)?;
         }
         Ok(())
     }

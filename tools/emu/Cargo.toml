@@ -114,7 +114,7 @@ embassy-usb = { git = "https://github.com/embassy-rs/embassy", branch = "main", 
 rsk-emu-chip = { path = "chip" }
 # Named here for the pinned boot ROM and because nix/emulator.nix reads the
 # revision from this manifest. chip/Cargo.toml must pin the same one.
-rp2350-emu = { git = "https://github.com/TheMaxMur/picoem", rev = "26b2ceecf8ab6b407f02bf36934e00c48b1c45ea" }
+rp2350-emu = { git = "https://github.com/cofob/picoem", rev = "4c05d6e7ea30c713cd4a2d4990fb6bb62610f206" }
 sha2 = "0.10"
 
 # Secure VERIFY keeps both the keypad entry and the assembled APDU in wiping buffers.

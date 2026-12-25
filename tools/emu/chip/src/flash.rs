@@ -145,8 +145,17 @@ impl Flash {
                 self.bytes.len()
             ));
         }
+        self.sync_sectors(backing, 0..backing.len() / SECTOR)
+    }
+
+    /// [`Flash::sync_from`] for the only sectors that may differ.
+    pub fn sync_sectors(
+        &mut self,
+        backing: &[u8],
+        sectors: impl IntoIterator<Item = usize>,
+    ) -> Result<usize, String> {
         let mut n = 0;
-        for s in (0..backing.len()).step_by(SECTOR) {
+        for s in sectors.into_iter().map(|sector| sector * SECTOR) {
             if self.bytes[s..s + SECTOR] != backing[s..s + SECTOR] {
                 self.bytes[s..s + SECTOR].copy_from_slice(&backing[s..s + SECTOR]);
                 self.persist(s, SECTOR)?;
