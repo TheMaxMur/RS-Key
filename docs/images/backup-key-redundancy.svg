@@ -1,57 +1,83 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg viewBox="0 0 780 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+<svg viewBox="0 0 780 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">Primary and backup key redundancy</title>
   <desc id="dsc">Two independent RS-Key devices enrolled at each account. The primary key (seed A, everyday carry) and the backup key (seed B, stored offsite) are both registered as separate credentials with each relying party. If the primary is lost, you sign in with the backup — no account is locked out on a single lost device.</desc>
   <defs>
     <style>
-      .h1{font-size:23px;font-weight:700;fill:#2B2723}
-      .sub{font-size:12.5px;fill:#948A7F}
-      .lg{font-size:11px;fill:#6B645C}
-      .name{font-size:14px;font-weight:700;fill:#fff}
-      .desc{font-size:10.5px;fill:#F3ECE4}
-      .ek{font-size:11px;font-weight:700;fill:#A9764F;font-family:'SF Mono','Roboto Mono',ui-monospace,monospace}
-      .fb{font-size:11px;font-weight:700;fill:#6B645C}
-      .foot{font-size:10.5px;fill:#ADA398}
-    </style>
-    <marker id="af" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#A9764F"/></marker>
-    <marker id="ag" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#948A7F"/></marker>
-  </defs>
-  <rect x="6" y="6" width="768" height="288" rx="16" fill="#FBFAF8" stroke="#E4DED5" stroke-width="1.5"/>
+      :root {
+        --paper: #f8fbff; --ink: #101a2b; --text: #455369;
+        --muted: #596980; --line: #dce4ed; --dots: #c8d8ea;
+        --blue: #0069e5; --wire: #497cb6; --guide: #a2b5cc;
+        --outline: #87b4ec; --active: #eaf3ff; --aqua: #e5f5f6;
+        --teal-edge: #82b7bd; --neutral: #f0f4f9;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --ink: #e7e8e5; --text: #c5c9c6;
+          --muted: #a9adaa; --line: #393b3b; --dots: #444745;
+          --blue: #8db9dc; --wire: #80abc9; --guide: #61717d;
+          --outline: #507799; --active: #253441; --aqua: #203535;
+          --teal-edge: #4c7978; --neutral: #2c2f30;
+        }
+      }
 
-  <text class="h1" x="34" y="46">Primary + backup key</text>
-  <text class="sub" x="34" y="68">two independent devices enrolled at every account · lose one, keep access</text>
+      .h1{font-size:22px;font-weight:630;letter-spacing:-.7px;fill:var(--ink)}
+      .sub{font-size:13px;fill:var(--text)}
+      .lg{font-size:12px;fill:var(--text)}
+      .name{font-size:15px;font-weight:600;fill:var(--ink)}
+      .desc{font-size:11.5px;fill:var(--ink)}
+      .ek{font-size:11px;font-weight:600;fill:var(--blue);font-family:'Geist Mono',ui-monospace,monospace}
+      .fb{font-size:12px;font-weight:600;fill:var(--text)}
+      .foot{font-size:11px;fill:var(--muted)}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
+  </defs>
+  <rect x="1" y="1" width="778" height="364" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="778" height="364" rx="12" fill="url(#grid)"/>
+  <path transform="translate(29 26.16) scale(0.82)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="h1" x="61" y="44">Primary + backup key</text>
+  <text class="sub" x="32" y="68">two independent devices enrolled at every account · lose one, keep access</text>
 
   <!-- legend -->
-  <rect x="540" y="34" width="13" height="13" rx="3" fill="#2F7E75"/>
-  <text class="lg" x="560" y="45">primary (everyday)</text>
-  <rect x="674" y="34" width="13" height="13" rx="3" fill="#C0562B"/>
-  <text class="lg" x="694" y="45">backup (offsite)</text>
+  <rect x="508" y="34" width="13" height="13" rx="3" fill="var(--aqua)" stroke="var(--teal-edge)"/>
+  <text class="lg" x="528" y="45">primary (everyday)</text>
+  <rect x="642" y="34" width="13" height="13" rx="3" fill="var(--active)" stroke="var(--outline)"/>
+  <text class="lg" x="662" y="45">backup (offsite)</text>
+  <path d="M32 86H748" stroke="var(--line)"/>
 
-  <!-- primary key -->
-  <rect x="46" y="104" width="214" height="56" rx="11" fill="#2F7E75"/>
-  <text class="name" x="153" y="130" text-anchor="middle">Primary key · seed A</text>
-  <text class="desc" x="153" y="148" text-anchor="middle">everyday carry</text>
+  <g transform="translate(0 24)">
+    <!-- primary key -->
+    <rect x="46" y="104" width="214" height="56" rx="8" fill="var(--aqua)" stroke="var(--teal-edge)"/>
+    <text class="name" x="153" y="130" text-anchor="middle">Primary key · seed A</text>
+    <text class="desc" x="153" y="148" text-anchor="middle">everyday carry</text>
 
-  <!-- backup key -->
-  <rect x="46" y="188" width="214" height="56" rx="11" fill="#C0562B"/>
-  <text class="name" x="153" y="214" text-anchor="middle">Backup key · seed B</text>
-  <text class="desc" x="153" y="232" text-anchor="middle">stored offsite</text>
+    <!-- backup key -->
+    <rect x="46" y="188" width="214" height="56" rx="8" fill="var(--active)" stroke="var(--outline)"/>
+    <text class="name" x="153" y="214" text-anchor="middle">Backup key · seed B</text>
+    <text class="desc" x="153" y="232" text-anchor="middle">stored offsite</text>
 
-  <!-- accounts -->
-  <rect x="500" y="146" width="236" height="56" rx="11" fill="#3E3A36"/>
-  <text class="name" x="618" y="172" text-anchor="middle">Each account</text>
-  <text class="desc" x="618" y="190" text-anchor="middle">GitHub · Google · …</text>
+    <!-- accounts -->
+    <rect x="500" y="146" width="236" height="56" rx="8" fill="var(--neutral)" stroke="var(--guide)"/>
+    <text class="name" x="618" y="172" text-anchor="middle">Each account</text>
+    <text class="desc" x="618" y="190" text-anchor="middle">GitHub · Google · …</text>
 
-  <!-- enrolled edges -->
-  <path d="M260 132 C 360 132, 400 174, 500 174" fill="none" stroke="#A9764F" stroke-width="2" marker-end="url(#af)"/>
-  <path d="M260 216 C 360 216, 400 174, 500 174" fill="none" stroke="#A9764F" stroke-width="2" marker-end="url(#af)"/>
-  <text class="ek" x="360" y="128" text-anchor="middle">enrolled</text>
-  <text class="ek" x="360" y="238" text-anchor="middle">enrolled</text>
+    <!-- enrolled edges -->
+    <path d="M261 132 H420 V162 H497" fill="none" stroke="var(--wire)" stroke-width="1.55" marker-end="url(#arrow)"/>
+    <path d="M261 216 H420 V186 H497" fill="none" stroke="var(--wire)" stroke-width="1.55" marker-end="url(#arrow)"/>
+    <text class="ek" x="360" y="124" text-anchor="middle">enrolled</text>
+    <text class="ek" x="360" y="208" text-anchor="middle">enrolled</text>
 
-  <!-- fallback dashed edge: account -> backup -->
-  <path d="M560 202 C 470 250, 320 250, 260 232" fill="none" stroke="#948A7F" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ag)"/>
-  <text class="fb" x="410" y="270" text-anchor="middle">lost the primary? sign in with the backup</text>
+    <!-- fallback dashed edge: account -> backup -->
+    <path d="M560 203 V250 H286 V232 H263" fill="none" stroke="var(--wire)" stroke-width="1.55" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+    <text class="fb" x="410" y="270" text-anchor="middle">lost the primary? sign in with the backup</text>
+  </g>
 
-  <text class="foot" x="34" y="282">Reference: guides/backup-key.md · each device is a distinct credential — the accounts never see one identity, they see two</text>
+  <path d="M32 321H748" stroke="var(--line)"/>
+  <text class="foot" x="34" y="342">Reference: guides/backup-key.md · each device is a distinct credential — the accounts never see one identity, they see two</text>
 </svg>

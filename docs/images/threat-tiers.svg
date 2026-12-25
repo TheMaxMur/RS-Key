@@ -1,73 +1,77 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg viewBox="0 0 840 482" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 526" role="img" aria-labelledby="title desc">
   <title id="title">RS-Key security boundaries</title>
   <desc id="desc">A hostile host sends traffic to the Secure USB controller. Non-secure code frames commands, checked gateways copy them, and Secure applets authorize operations. Separately, a migrated OTP root protects sealed records from a flash dump, the partition table fences off the store in BOOTSEL, and enforced Secure Boot authenticates firmware. Invasive lab attacks are out of scope.</desc>
   <defs>
     <style>
-      .title { fill: #29241f; font-size: 25px; font-weight: 700; }
-      .label { fill: #52473e; font-size: 15px; font-weight: 700; }
-      .note { fill: #52473e; font-size: 15px; }
-      .white { fill: #fff; }
-      .arrow { stroke: #61554c; stroke-width: 2; marker-end: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --ink: #101a2b; --text: #455369;
+        --line: #dce4ed; --blue: #0069e5; --wire: #497cb6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --ink: #e7e8e5; --text: #c5c9c6;
+          --line: #393b3b; --blue: #8db9dc; --wire: #80abc9;
+        }
+      }
+      text{font:16px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .title{font-size:22px;font-weight:630;letter-spacing:-.7px;fill:var(--ink)}
+      .section{font-weight:600;fill:var(--blue)}
+      .label{font-weight:580;fill:var(--ink)}
+      .sub{font-size:14px;fill:var(--text)}
+      .cap{font:500 14px 'Geist Mono', ui-monospace, monospace;fill:var(--blue)}
+      .rule{stroke:var(--line);fill:none}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.55;stroke-linejoin:round;marker-end:url(#arrow)}
+      .pin{fill:var(--paper);stroke:var(--blue);stroke-width:2}
+      .icon{fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     </style>
-    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L8 4 L0 8 Z" fill="#61554c"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
   </defs>
-  <rect x="1" y="1" width="838" height="480" rx="16" fill="#fbfaf8" stroke="#d8cfc6" stroke-width="2"/>
-  <text class="title" x="32" y="46">RS-Key security boundaries</text>
-
-  <rect x="24" y="68" width="792" height="150" rx="12" fill="#f1ece6"/>
-  <text class="label" x="40" y="93">USB command path</text>
-  <g text-anchor="middle">
-    <rect x="40" y="109" width="114" height="65" rx="9" fill="#963c22"/>
-    <text class="label white" x="97" y="134">Hostile host</text>
-    <text class="note white" x="97" y="156">USB traffic</text>
-
-    <rect x="176" y="109" width="136" height="65" rx="9" fill="#216b61"/>
-    <text class="label white" x="244" y="134">Secure USB</text>
-    <text class="note white" x="244" y="156">Controller &amp; setup</text>
-
-    <rect x="334" y="109" width="140" height="65" rx="9" fill="#435972"/>
-    <text class="label white" x="404" y="134">Non-secure</text>
-    <text class="note white" x="404" y="156">Classes &amp; framing</text>
-
-    <rect x="496" y="109" width="135" height="65" rx="9" fill="#216b61"/>
-    <text class="label white" x="563.5" y="134">Secure gateways</text>
-    <text class="note white" x="563.5" y="156">Check &amp; copy</text>
-
-    <rect x="653" y="109" width="147" height="65" rx="9" fill="#216b61"/>
-    <text class="label white" x="726.5" y="134">Secure applets</text>
-    <text class="note white" x="726.5" y="156">Authorize key use</text>
-  </g>
-  <path class="arrow" d="M154 142 H173"/>
-  <path class="arrow" d="M312 142 H331"/>
-  <path class="arrow" d="M474 142 H493"/>
-  <path class="arrow" d="M631 142 H650"/>
-  <text class="note" x="40" y="199">A hostile host can request operations that applet policy allows.</text>
-
-  <text class="label" x="32" y="254">Physical access to the board</text>
-  <g>
-    <rect x="32" y="271" width="244" height="114" rx="10" fill="#f1ece6"/>
-    <text class="label" x="48" y="301">Flash dump</text>
-    <text class="note" x="48" y="327">OTP root protects records</text>
-    <text class="note" x="48" y="349">migrated under it.</text>
-
-    <rect x="298" y="271" width="244" height="114" rx="10" fill="#f1ece6"/>
-    <text class="label" x="314" y="301">BOOTSEL access</text>
-    <text class="note" x="314" y="327">The partition table fences</text>
-    <text class="note" x="314" y="349">off the credential store.</text>
-    <text class="note" x="314" y="371">Raw writes can replay data.</text>
-
-    <rect x="564" y="271" width="244" height="114" rx="10" fill="#f1ece6"/>
-    <text class="label" x="580" y="301">Replacement firmware</text>
-    <text class="note" x="580" y="327">Enforced Secure Boot</text>
-    <text class="note" x="580" y="349">authenticates both worlds</text>
-    <text class="note" x="580" y="371">and the embedded table.</text>
-  </g>
-
-  <rect x="32" y="411" width="776" height="47" rx="9" fill="none" stroke="#b1a599" stroke-dasharray="6 4"/>
-  <text class="label" x="48" y="440">Out of scope</text>
-  <text class="note" x="161" y="440">Invasive debug, fault injection and physical side-channel attacks</text>
+  <rect x="1" y="1" width="798" height="524" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <path transform="translate(29 26.16) scale(0.82)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="title" x="61" y="44">RS-Key security boundaries</text>
+  <path class="rule" d="M30 66H770"/>
+  <text class="section" x="32" y="104">USB command path</text>
+  <path class="rule" d="M396 91V444"/>
+  <circle class="pin" cx="42" cy="142" r="5"/>
+  <text class="label" x="64" y="138">Hostile host</text>
+  <text class="sub" x="64" y="158">USB traffic</text>
+  <path class="flow" d="M42 151v35"/>
+  <circle class="pin" cx="42" cy="196" r="5"/>
+  <text class="label" x="64" y="192">Secure USB</text>
+  <text class="sub" x="64" y="212">Controller &amp; setup</text>
+  <path class="flow" d="M42 205v35"/>
+  <circle class="pin" cx="42" cy="250" r="5"/>
+  <text class="label" x="64" y="246">Non-secure</text>
+  <text class="sub" x="64" y="266">Classes &amp; framing</text>
+  <path class="flow" d="M42 259v35"/>
+  <circle class="pin" cx="42" cy="304" r="5"/>
+  <text class="label" x="64" y="300">Secure gateways</text>
+  <text class="sub" x="64" y="320">Check &amp; copy</text>
+  <path class="flow" d="M42 313v35"/>
+  <circle class="pin" cx="42" cy="358" r="5"/>
+  <text class="label" x="64" y="354">Secure applets</text>
+  <text class="sub" x="64" y="374">Authorize key use</text>
+  <text class="sub" x="32" y="418">A hostile host can request operations<tspan x="32" dy="20"> that applet policy allows.</tspan></text>
+  <text class="section" x="426" y="104">Physical access to the board</text>
+  <path class="icon" transform="translate(425 122)" d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>
+  <text class="label" x="462" y="138">Flash dump</text>
+  <text class="sub" x="462" y="162">OTP root protects records</text>
+  <text class="sub" x="462" y="182">migrated under it.</text>
+  <path class="icon" transform="translate(425 226)" d="M5 8h14v12H5zM8 8V5a4 4 0 0 1 8 0v3M12 12v4"/>
+  <text class="label" x="462" y="242">BOOTSEL access</text>
+  <text class="sub" x="462" y="266">The partition table fences</text>
+  <text class="sub" x="462" y="286">off the credential store.</text>
+  <text class="sub" x="462" y="306">Raw writes can replay data.</text>
+  <path class="icon" transform="translate(425 348)" d="M12 2l8 3v6q0 6-8 11-8-5-8-11V5zM8 11l3 3 5-6"/>
+  <text class="label" x="462" y="364">Replacement firmware</text>
+  <text class="sub" x="462" y="388">Enforced Secure Boot</text>
+  <text class="sub" x="462" y="408">authenticates both worlds</text>
+  <text class="sub" x="462" y="428">and the embedded table.</text>
+  <path class="rule" d="M425 211H770M425 333H770M30 464H770"/>
+  <text class="cap" x="32" y="500">Out of scope</text>
+  <text class="sub" x="174" y="500">Invasive debug, fault injection and physical side-channel attacks</text>
 </svg>

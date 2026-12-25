@@ -23,10 +23,10 @@ import crate_graph
 import gate_lines
 
 TIERS = [
-    ("BIN", "the binary", "#000", ["firmware"]),
-    ("APPLETS", "one AID each", "#111", ["rsk-a", "rsk-b"]),
-    ("SHARED", "a shared codec", "#222", ["rsk-rec", "rsk-rec2"]),
-    ("ALGO", "a primitive", "#333", ["rsk-alg"]),
+    ("BIN", "the binary", "binary", ["firmware"]),
+    ("APPLETS", "one AID each", "applet", ["rsk-a", "rsk-b"]),
+    ("SHARED", "a shared codec", "shared", ["rsk-rec", "rsk-rec2"]),
+    ("ALGO", "a primitive", "algorithm", ["rsk-alg"]),
 ]
 
 MEMBERS = {
@@ -134,7 +134,7 @@ def test_a_tier_name_that_left_the_workspace_fails(tree):
 
 
 def test_a_crate_in_two_tiers_fails(tree, monkeypatch):
-    doubled = [(label, sub, colour, list(crates)) for label, sub, colour, crates in TIERS]
+    doubled = [(label, sub, style, list(crates)) for label, sub, style, crates in TIERS]
     doubled[2][3].append("rsk-alg")
     monkeypatch.setattr(crate_graph, "TIERS", doubled)
     assert "rsk-alg is listed in two tiers" in fails(tree)
@@ -203,7 +203,13 @@ def test_the_book_and_standalone_image_have_identical_descriptions(tree, capsys)
     assert not (tree.root / "docs/images/crate-graph.svg").exists()
     problems, image = crate_graph.report(tree.root)
     assert not problems
-    desc = ElementTree.fromstring(svg).find("{*}desc").text
+    diagram = ElementTree.fromstring(svg)
+    styles = diagram.find(".//{*}style").text
+    light, dark = styles.split("@media (prefers-color-scheme:dark)")
+    for chip in diagram.findall("{*}rect"):
+        selector = re.compile(r"\." + re.escape(chip.attrib["class"]) + r"(?=[,{])")
+        assert selector.search(light) and selector.search(dark)
+    desc = diagram.find("{*}desc").text
     assert image == f"![{desc}](data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()})"
 
 

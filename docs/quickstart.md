@@ -129,12 +129,12 @@ documented in
 [protocol.md §11](protocol.md#11-integration-notes-for-picoforge). It is not part
 of this repo and ships on its own schedule.
 
-![PicoForge on its Device Overview page, reading a freshly flashed RS-Key: a sidebar of sections (Home, Passkeys, Accounts, Slots, PIV, OpenPGP, Audit, Backup, Lock, Attestation, Configuration, Security, Offboard) and four cards — Device Information (serial number, firmware "RS-Key build 0x0872", VID:PID 1209:0001, manufacturer and product name "RS-Key Security Key", storage 2 of 1536 KB, 4 MB flash chip), FIDO2 Information (AAGUID, U2F_V2 and FIDO 2.0 / 2.1 / 2.3, PIN "Not Set", resident keys supported, minimum PIN length 4, 256 remaining credentials), LED Configuration (GPIO 16, 30 s presence touch timeout) and Security Status (boot mode Development, debug enabled, secure lock pending)](images/picoforge-overview.png)
+![PicoForge Device Overview showing RS-Key v0.5.0, storage usage, FIDO2 PIN status, LED settings and boot mode](images/picoforge-overview.webp)
 
-This screenshot predates the allocated `1209:F1D2` identity and shows the former
-`1209:0001` test PID. No PIN is set yet (that is step 3), and
-the boot mode is still `Development`. [production.md](production.md) is what turns
-the last one into a locked-down key — irreversibly, so read it first.
+The example key already has a PIN and uses the optional `Yubikey5` USB identity
+(`1050:0407`). A new board with the default build shows `1209:F1D2` and no PIN.
+Step 3 covers PIN setup. Before changing the boot mode, read the
+[production setup guide](production.md). Some steps are irreversible.
 
 ## 3. Set a PIN (recommended)
 

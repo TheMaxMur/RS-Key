@@ -72,8 +72,8 @@ librekeys project) reads the device's state and writes the same config surface t
 `rsk` CLI does — see [Host tools](#host-tools).
 
 <p align="center">
-  <img src="docs/images/picoforge-overview.png" width="720" alt="PicoForge on its Device Overview page, reading a freshly flashed RS-Key: a sidebar of sections (Home, Passkeys, Accounts, Slots, PIV, OpenPGP, Audit, Backup, Lock, Attestation, Configuration, Security, Offboard) and four cards — Device Information (serial number, firmware RS-Key build 0x0872, VID:PID 1209:0001, product name RS-Key Security Key, storage 2 of 1536 KB, 4 MB flash chip), FIDO2 Information (AAGUID, U2F_V2 and FIDO 2.0 / 2.1 / 2.3, PIN Not Set, resident keys supported, 256 remaining credentials), LED Configuration (GPIO 16, 30 s presence touch timeout) and Security Status (boot mode Development, debug enabled, secure lock pending)"><br>
-  <sub>A board straight out of step 3, in PicoForge: the former test identity <code>1209:0001</code> (current builds use <code>1209:F1D2</code>), no PIN yet, boot mode still <code>Development</code></sub>
+  <img src="docs/images/picoforge-overview.webp" width="720" alt="PicoForge Device Overview showing RS-Key v0.5.0, storage usage, FIDO2 PIN status, LED settings and boot mode"><br>
+  <sub>This key already has a PIN and uses the optional <code>Yubikey5</code> USB identity (<code>1050:0407</code>). The default build uses <code>1209:F1D2</code>.</sub>
 </p>
 
 The demo below runs on a board with a screen. A plain RP2350 board behaves the
@@ -107,6 +107,28 @@ Capacities are flash-bound and generous (e.g. up to 256 resident passkeys,
 [feature guides](docs/guides/) and [build options](docs/build.md).
 
 ```mermaid
+---
+config:
+  theme: base
+  fontFamily: Geist, system-ui, sans-serif
+  flowchart:
+    curve: linear
+    padding: 12
+    nodeSpacing: 30
+    rankSpacing: 44
+  themeCSS: |
+    .node rect { rx: 8px; ry: 8px }
+    @media (prefers-color-scheme: dark) {
+      .node rect, .node polygon { fill: #1b1c1c; stroke: #484c4e }
+      .nodeLabel, .nodeLabel p { color: #e7e8e5 }
+      .flowchart-link { stroke: #80abc9 }
+    }
+  themeVariables:
+    primaryColor: "#f8fbff"
+    primaryBorderColor: "#87b4ec"
+    primaryTextColor: "#101a2b"
+    lineColor: "#497cb6"
+---
 flowchart TD
     host["Host software<br/>browser · ssh · gpg · ykman · rsk / rsk-tui"]
     host -->|USB| usb["Composite USB device"]
@@ -235,6 +257,32 @@ that: it fuses a random master key into RP2350 OTP and enables secure boot so
 the board runs only images you sign.
 
 ```mermaid
+---
+config:
+  theme: base
+  fontFamily: Geist, system-ui, sans-serif
+  flowchart:
+    curve: linear
+    padding: 12
+    nodeSpacing: 30
+    rankSpacing: 44
+  themeCSS: |
+    .node rect { rx: 8px; ry: 8px }
+    @media (prefers-color-scheme: dark) {
+      .node rect, .node polygon { fill: #1b1c1c; stroke: #484c4e }
+      .cluster rect { fill: #202121; stroke: #393b3b }
+      .nodeLabel, .nodeLabel p { color: #e7e8e5 }
+      .flowchart-link { stroke: #80abc9 }
+    }
+  themeVariables:
+    primaryColor: "#f8fbff"
+    primaryBorderColor: "#87b4ec"
+    primaryTextColor: "#101a2b"
+    lineColor: "#497cb6"
+    clusterBkg: "#ffffff"
+    clusterBorder: "#cdd7e3"
+    titleColor: "#0069e5"
+---
 flowchart LR
     subgraph dev["Default (development)"]
       d1["drag-and-drop UF2"] --> d2["flash-derived key"] --> d3["boots any image"]

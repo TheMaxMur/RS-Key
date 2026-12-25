@@ -1,44 +1,98 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 544 298"
-     role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 375" role="img" aria-labelledby="title desc">
   <title id="title">Rollback versions at OTP floor 3</title>
   <desc id="desc">The OTP thermometer has 48 logical bits. Three are programmed.
     Version 2 is rejected. Version 3 passes without advancing the floor.
     A successful normal flash boot of version 5 sets the fifth bit.</desc>
   <defs>
-    <pattern id="bits" x="32" y="59" width="10" height="20" patternUnits="userSpaceOnUse">
-      <rect width="8" height="20" rx="2" fill="#D7E0DE"/>
-    </pattern>
     <style>
-      text { font-family: system-ui, sans-serif; fill: #21332F; }
-      .heading { font-size: 26px; font-weight: 700; }
-      .label { font-size: 18px; font-weight: 650; }
-      .detail { font-size: 18px; }
-      .reject { fill: #963D26; }
+      :root {
+        --paper: #f8fbff; --ink: #101a2b; --text: #455369;
+        --line: #dce4ed; --edge: #cdd7e3; --blue: #0069e5;
+        --bad: #af3b32;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --ink: #e7e8e5; --text: #c5c9c6;
+          --line: #393b3b; --edge: #484c4e; --blue: #8db9dc;
+          --bad: #fda59b;
+        }
+      }
+      text{font:16px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .title{font-size:22px;font-weight:630;letter-spacing:-.7px;fill:var(--ink)}
+      .label{font-weight:580;fill:var(--ink)}
+      .sub{font-size:14px;fill:var(--text)}
+      .cap{font:500 14px 'Geist Mono', ui-monospace, monospace;fill:var(--blue)}
+      .rule{stroke:var(--line);fill:none}
+      .reject{font-size:14px;fill:var(--bad)}
     </style>
   </defs>
-
-  <rect x="1" y="1" width="542" height="296" rx="16" fill="#F8FAF8" stroke="#BBCBC6"/>
-  <text class="heading" x="32" y="43">OTP floor 3</text>
-  <rect x="32" y="59" width="480" height="20" fill="url(#bits)"/>
-  <g fill="#286A60">
-    <rect x="32" y="59" width="8" height="20" rx="2"/>
-    <rect x="42" y="59" width="8" height="20" rx="2"/>
-    <rect x="52" y="59" width="8" height="20" rx="2"/>
+  <rect x="1" y="1" width="798" height="373" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <path transform="translate(29 26.16) scale(0.82)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="title" x="61" y="44">OTP floor 3</text>
+  <path class="rule" d="M30 66H770"/>
+  <g fill="var(--edge)">
+    <rect x="42" y="94" width="10" height="29" rx="2" fill="var(--blue)"/>
+    <rect x="57" y="94" width="10" height="29" rx="2" fill="var(--blue)"/>
+    <rect x="72" y="94" width="10" height="29" rx="2" fill="var(--blue)"/>
+    <rect x="87" y="94" width="10" height="29" rx="2"/>
+    <rect x="102" y="94" width="10" height="29" rx="2"/>
+    <rect x="117" y="94" width="10" height="29" rx="2"/>
+    <rect x="132" y="94" width="10" height="29" rx="2"/>
+    <rect x="147" y="94" width="10" height="29" rx="2"/>
+    <rect x="162" y="94" width="10" height="29" rx="2"/>
+    <rect x="177" y="94" width="10" height="29" rx="2"/>
+    <rect x="192" y="94" width="10" height="29" rx="2"/>
+    <rect x="207" y="94" width="10" height="29" rx="2"/>
+    <rect x="222" y="94" width="10" height="29" rx="2"/>
+    <rect x="237" y="94" width="10" height="29" rx="2"/>
+    <rect x="252" y="94" width="10" height="29" rx="2"/>
+    <rect x="267" y="94" width="10" height="29" rx="2"/>
+    <rect x="282" y="94" width="10" height="29" rx="2"/>
+    <rect x="297" y="94" width="10" height="29" rx="2"/>
+    <rect x="312" y="94" width="10" height="29" rx="2"/>
+    <rect x="327" y="94" width="10" height="29" rx="2"/>
+    <rect x="342" y="94" width="10" height="29" rx="2"/>
+    <rect x="357" y="94" width="10" height="29" rx="2"/>
+    <rect x="372" y="94" width="10" height="29" rx="2"/>
+    <rect x="387" y="94" width="10" height="29" rx="2"/>
+    <rect x="402" y="94" width="10" height="29" rx="2"/>
+    <rect x="417" y="94" width="10" height="29" rx="2"/>
+    <rect x="432" y="94" width="10" height="29" rx="2"/>
+    <rect x="447" y="94" width="10" height="29" rx="2"/>
+    <rect x="462" y="94" width="10" height="29" rx="2"/>
+    <rect x="477" y="94" width="10" height="29" rx="2"/>
+    <rect x="492" y="94" width="10" height="29" rx="2"/>
+    <rect x="507" y="94" width="10" height="29" rx="2"/>
+    <rect x="522" y="94" width="10" height="29" rx="2"/>
+    <rect x="537" y="94" width="10" height="29" rx="2"/>
+    <rect x="552" y="94" width="10" height="29" rx="2"/>
+    <rect x="567" y="94" width="10" height="29" rx="2"/>
+    <rect x="582" y="94" width="10" height="29" rx="2"/>
+    <rect x="597" y="94" width="10" height="29" rx="2"/>
+    <rect x="612" y="94" width="10" height="29" rx="2"/>
+    <rect x="627" y="94" width="10" height="29" rx="2"/>
+    <rect x="642" y="94" width="10" height="29" rx="2"/>
+    <rect x="657" y="94" width="10" height="29" rx="2"/>
+    <rect x="672" y="94" width="10" height="29" rx="2"/>
+    <rect x="687" y="94" width="10" height="29" rx="2"/>
+    <rect x="702" y="94" width="10" height="29" rx="2"/>
+    <rect x="717" y="94" width="10" height="29" rx="2"/>
+    <rect x="732" y="94" width="10" height="29" rx="2"/>
+    <rect x="747" y="94" width="10" height="29" rx="2"/>
   </g>
-  <text class="detail" x="32" y="105">3 programmed bits</text>
-  <text class="detail" x="512" y="105" text-anchor="end">48 logical bits</text>
-
-  <g stroke="#CAD6D2">
-    <path d="M32 122H512 M32 165H512 M32 208H512 M32 251H512"/>
-  </g>
-  <text class="label" x="32" y="149">Version 2</text>
-  <text class="detail reject" x="164" y="149">Rejected below the floor</text>
-  <text class="label" x="32" y="192">Version 3</text>
-  <text class="detail" x="164" y="192">Passes, floor stays at 3</text>
-  <text class="label" x="32" y="235">Version 5</text>
-  <text class="detail" x="164" y="235">On boot, bit 5 raises the floor to 5</text>
-
-  <text class="detail" x="32" y="278">The image must also pass Secure Boot.</text>
+  <text class="cap" x="42" y="150">3 programmed bits</text>
+  <text class="sub" x="758" y="150" text-anchor="end">48 logical bits</text>
+  <path class="rule" d="M30 175H770"/>
+  <text class="label" x="36" y="204">Version 2</text>
+  <text class="reject" x="219" y="204">Rejected below the floor</text>
+  <path class="rule" d="M30 221H770"/>
+  <text class="label" x="36" y="250">Version 3</text>
+  <text class="sub" x="219" y="250">Passes, floor stays at 3</text>
+  <path class="rule" d="M30 267H770"/>
+  <text class="label" x="36" y="296">Version 5</text>
+  <text class="sub" x="219" y="296">On boot, bit 5 raises the floor to 5</text>
+  <path class="rule" d="M30 313H770"/>
+  <text class="sub" x="36" y="348">The image must also pass Secure Boot.</text>
 </svg>

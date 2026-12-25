@@ -5,69 +5,89 @@
   <desc id="description">On Native the owner forwards USB transfers to a host process. Picoem accepts the connection in the worker and delivers the transfers through a modeled controller to the firmware. Both run the Rust applets. Native provides board services on the host. Picoem models the peripherals used by the firmware.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
-      .both { marker-start: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --blue: #0069e5; --wire: #497cb6;
+        --outline: #87b4ec; --active: #eaf3ff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --blue: #8db9dc; --wire: #80abc9;
+          --outline: #507799; --active: #253441;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .highlight{fill:var(--active);stroke:var(--outline);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .section{text-anchor:start;font-size:21px;fill:var(--blue)}
+      .divider{fill:none;stroke:var(--edge);stroke-width:1.2}
+      .both{marker-start:url(#arrow)}
+      .both{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="852" style="fill:#292929;stroke:none"/>
-  <rect x="36" y="18" width="888" height="74" rx="9"/>
+  <rect x="1" y="1" width="958" height="850" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="850" rx="12" fill="url(#grid)"/>
+  <path class="divider" d="M480 129v697"/>
+  <rect class="highlight" x="36" y="18" width="888" height="74" rx="8"/>
   <text x="480" y="49">One FIDO client   ·   GetInfo</text>
   <text class="note" x="480" y="75">The OS sends USB transfers over USB/IP or usbredir</text>
-  <rect class="area" x="16" y="123" width="448" height="709" rx="4"/>
-  <rect class="area" x="496" y="123" width="448" height="709" rx="4"/>
-  <text class="heading" x="240" y="160">Native</text>
-  <text class="heading" x="720" y="160">Picoem</text>
+  <path transform="translate(99 142.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="132" y="160">Native</text>
+  <path transform="translate(514 142.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="547" y="160">Picoem</text>
   <path class="both" d="M72 94V185"/>
   <path class="both" d="M888 94V185"/>
   <!-- The listener and the executing device are in different processes only on Native. -->
-  <rect x="36" y="187" width="408" height="78" rx="9"/>
+  <rect class="node" x="36" y="187" width="408" height="78" rx="8"/>
   <text x="240" y="220">Owner process</text>
   <text class="note" x="240" y="246">USB bridge · submit and cancel</text>
-  <rect x="516" y="187" width="408" height="78" rx="9"/>
+  <rect class="node" x="516" y="187" width="408" height="78" rx="8"/>
   <text x="720" y="220">Worker process</text>
   <text class="note" x="720" y="246">USB server · submit and cancel</text>
   <path class="both" d="M240 267V333"/>
   <path class="both" d="M720 267V333"/>
   <text class="caption" x="329" y="306">Private IPC v1</text>
   <text class="caption" x="807" y="306">In process</text>
-  <rect x="36" y="335" width="408" height="80" rx="9"/>
+  <rect class="node" x="36" y="335" width="408" height="80" rx="8"/>
   <text x="240" y="369">Worker process</text>
   <text class="note" x="240" y="395">Virtual USB device · HID reports</text>
-  <rect x="516" y="335" width="408" height="80" rx="9"/>
+  <rect class="node" x="516" y="335" width="408" height="80" rx="8"/>
   <text x="720" y="369">RP2350 model</text>
   <text class="note" x="720" y="395">USB controller · endpoints · interrupts</text>
   <path class="both" d="M240 417V455"/>
   <path class="both" d="M720 417V455"/>
-  <rect x="36" y="457" width="408" height="80" rx="9"/>
+  <rect class="node" x="36" y="457" width="408" height="80" rx="8"/>
   <text x="240" y="491">Host implementation</text>
   <text class="note" x="240" y="517">CTAPHID framing · CTAP dispatch</text>
-  <rect x="516" y="457" width="408" height="80" rx="9"/>
+  <rect class="node" x="516" y="457" width="408" height="80" rx="8"/>
   <text x="720" y="491">Combined firmware ELF</text>
   <text class="note" x="720" y="517">Non-secure USB · secure worker</text>
   <path class="both" d="M240 539V577"/>
   <path class="both" d="M720 539V577"/>
-  <rect x="36" y="579" width="408" height="80" rx="9"/>
+  <rect class="node" x="36" y="579" width="408" height="80" rx="8"/>
   <text x="240" y="613">Rust applets</text>
   <text class="note" x="240" y="639">Compiled for the host CPU</text>
-  <rect x="516" y="579" width="408" height="80" rx="9"/>
+  <rect class="node" x="516" y="579" width="408" height="80" rx="8"/>
   <text x="720" y="613">Rust applets</text>
   <text class="note" x="720" y="639">Compiled for the emulated CPU</text>
   <path class="both" d="M240 661V699"/>
   <path class="both" d="M720 661V699"/>
-  <rect x="36" y="701" width="408" height="106" rx="9"/>
+  <rect class="node" x="36" y="701" width="408" height="106" rx="8"/>
   <text x="240" y="736">Host board services</text>
   <text class="note" x="240" y="762">Virtual flash · timers · presence</text>
   <text class="note" x="240" y="787">Display renderer · input</text>
-  <rect x="516" y="701" width="408" height="106" rx="9"/>
+  <rect class="node" x="516" y="701" width="408" height="106" rx="8"/>
   <text x="720" y="736">Firmware and peripherals</text>
   <text class="note" x="720" y="762">Flash · OTP · timers · GPIO</text>
   <text class="note" x="720" y="787">Panel output · I²C touch</text>

@@ -18,7 +18,7 @@ One reads an uncached flash byte. Three align and clear complete response buffer
 One restricts the shared flash context and backend to core0.
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph fw["firmware/src/main.rs + firmware/src/presence.rs"]
       c["heap init"]
       c2["zeroing allocator (×5)"]

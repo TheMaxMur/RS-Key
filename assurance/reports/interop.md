@@ -11,6 +11,28 @@ level: APDUs, CBOR, CTAPHID frames. They prove the wire format is correct
 against *our* reading of the specs and against three upstream suites.
 
 ```mermaid
+---
+config:
+  theme: base
+  fontFamily: Geist, system-ui, sans-serif
+  flowchart:
+    curve: linear
+    padding: 12
+    nodeSpacing: 30
+    rankSpacing: 44
+  themeCSS: |
+    .node rect { rx: 8px; ry: 8px }
+    @media (prefers-color-scheme: dark) {
+      .node rect, .node polygon { fill: #1b1c1c; stroke: #484c4e }
+      .nodeLabel, .nodeLabel p { color: #e7e8e5 }
+      .flowchart-link { stroke: #80abc9 }
+    }
+  themeVariables:
+    primaryColor: "#f8fbff"
+    primaryBorderColor: "#87b4ec"
+    primaryTextColor: "#101a2b"
+    lineColor: "#497cb6"
+---
 flowchart BT
     a["Host cargo test · fuzz · Kani<br/>(protocol logic)"] --> c
     b["Vendored third_party suites<br/>(python-fido2, OpenPGP card, ykman)"] --> c
@@ -281,6 +303,25 @@ send apdu: c=00 i=C0 00 00 ...                 ->  response sw=9000 (remaining 1
 ```
 
 ```mermaid
+---
+config:
+  theme: base
+  fontFamily: Geist, system-ui, sans-serif
+  themeCSS: |
+    .actor-line { stroke-dasharray: 5 5 }
+    text.actor, text.actor tspan { fill: #101a2b }
+    @media (prefers-color-scheme: dark) {
+      rect.actor { fill: #253441; stroke: #507799 }
+      text.actor, text.actor tspan, .messageText { fill: #e7e8e5 }
+    }
+  themeVariables:
+    actorBkg: "#eaf3ff"
+    actorBorder: "#87b4ec"
+    actorTextColor: "#101a2b"
+    actorLineColor: "#a2b5cc"
+    signalColor: "#497cb6"
+    signalTextColor: "#455369"
+---
 sequenceDiagram
     participant S as scdaemon
     participant F as firmware

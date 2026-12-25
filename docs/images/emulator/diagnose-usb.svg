@@ -5,52 +5,69 @@
   <desc id="description">Start with a running owner. If host is false, check USB on the importing OS. Otherwise, check the local attachment, the interface for your client, and the reply to its request.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --blue: #0069e5; --wire: #497cb6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --blue: #8db9dc; --wire: #80abc9;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .section{text-anchor:start;font-size:21px;fill:var(--blue)}
+      .divider{fill:none;stroke:var(--edge);stroke-width:1.2}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="610" style="fill:#292929;stroke:none"/>
-  <rect x="285" y="20" width="390" height="78" rx="9"/>
+  <rect x="1" y="1" width="958" height="608" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="608" rx="12" fill="url(#grid)"/>
+  <path class="divider" d="M480 153v433"/>
+  <rect class="node" x="285" y="20" width="390" height="78" rx="8"/>
   <text x="480" y="52">rsk-emu status alice</text>
   <text class="note" x="480" y="79">Running key · listening = true</text>
-  <path d="M480 98 V120 H238 V147"/>
-  <path d="M480 120 H722 V147"/>
-  <rect class="area" x="14" y="147" width="448" height="445" rx="4"/>
-  <text class="heading" x="238" y="179">host = false · external consumer</text>
-  <rect class="area" x="498" y="147" width="448" height="445" rx="4"/>
-  <text class="heading" x="722" y="179">host = true · local application</text>
-  <rect x="48" y="206" width="380" height="78" rx="9"/>
+  <path class="flow" d="M480 98 V120 H238 V147"/>
+  <path class="flow" d="M480 120 H722 V147"/>
+  <path transform="translate(76 161.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="109" y="179">host = false · external consumer</text>
+  <path transform="translate(560 161.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="593" y="179">host = true · local application</text>
+  <rect class="node" x="48" y="206" width="380" height="78" rx="8"/>
   <text x="238" y="238">Check usb</text>
   <text class="note" x="238" y="265">ready stays false on the exporter</text>
-  <rect x="532" y="206" width="380" height="78" rx="9"/>
+  <rect class="node" x="532" y="206" width="380" height="78" rx="8"/>
   <text x="722" y="238">Check ready</text>
   <text class="note" x="722" y="265">A local import should reach true</text>
-  <path d="M68 284 V341"/>
-  <path d="M552 284 V341"/>
+  <path class="flow" d="M68 284 V341"/>
+  <path class="flow" d="M552 284 V341"/>
   <text class="caption" x="250" y="319">If usb is false, attach in the other OS</text>
   <text class="caption" x="734" y="319">If detached, run rsk-emu connect alice</text>
-  <rect x="48" y="341" width="380" height="78" rx="9"/>
+  <rect class="node" x="48" y="341" width="380" height="78" rx="8"/>
   <text x="238" y="373">Check the importing OS</text>
   <text class="note" x="238" y="400">Find the key in the guest or remote OS</text>
-  <rect x="532" y="341" width="380" height="78" rx="9"/>
+  <rect class="node" x="532" y="341" width="380" height="78" rx="8"/>
   <text x="722" y="373">Read the current handles</text>
   <text class="note" x="722" y="400">hid · reader · otp_hid</text>
-  <path d="M68 419 V478"/>
-  <path d="M552 419 V478"/>
+  <path class="flow" d="M68 419 V478"/>
+  <path class="flow" d="M552 419 V478"/>
   <text class="caption" x="250" y="456">Run the client in that OS</text>
   <text class="caption" x="734" y="456">Reopen after a new attachment</text>
-  <rect x="48" y="478" width="380" height="78" rx="9"/>
+  <rect class="node" x="48" y="478" width="380" height="78" rx="8"/>
   <text x="238" y="510">Check the application</text>
   <text class="note" x="238" y="537">Send a request to the imported key</text>
-  <rect x="532" y="478" width="380" height="78" rx="9"/>
+  <rect class="node" x="532" y="478" width="380" height="78" rx="8"/>
   <text x="722" y="510">Test the selected interface</text>
   <text class="note" x="722" y="537">GetInfo · PIV SELECT · OTP report</text>
 </svg>

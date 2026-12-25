@@ -16,6 +16,7 @@ interfaces at boot.
 flowchart TD
     host["USB host"] <--> controller
     subgraph ns["Non-secure on core0"]
+      direction LR
       fido["FIDO HID<br/>CTAPHID"]
       ccid["CCID<br/>APDU and Secure PIN"]
       kbd["Keyboard HID<br/>OTP reports and typing"]

@@ -5,80 +5,99 @@
   <desc id="description">The device can be fresh, a saved key or a copy of a snapshot. A source build goes into the cache. Bundled builds and supplied Picoem images skip that step. A running key writes to its own store. Only saved state outlives a normal stop. Optional reports describe the run.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
-      .both { marker-start: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --blue: #0069e5; --wire: #497cb6;
+        --outline: #87b4ec; --active: #eaf3ff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --blue: #8db9dc; --wire: #80abc9;
+          --outline: #507799; --active: #253441;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .highlight{fill:var(--active);stroke:var(--outline);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .section{text-anchor:start;font-size:21px;fill:var(--blue)}
+      .divider{fill:none;stroke:var(--edge);stroke-width:1.2}
+      .both{marker-start:url(#arrow)}
+      .flow,.both{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="874" style="fill:#292929;stroke:none"/>
+  <rect x="1" y="1" width="958" height="872" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="872" rx="12" fill="url(#grid)"/>
+  <path class="divider" d="M480 22v472"/>
   <!-- The key state and the executable are chosen independently but checked together. -->
-  <rect class="area" x="16" y="16" width="450" height="484" rx="4"/>
-  <rect class="area" x="494" y="16" width="450" height="484" rx="4"/>
-  <text class="heading" x="241" y="53">Device state · choose one</text>
-  <text class="heading" x="719" y="53">Device code · choose one</text>
-  <rect x="36" y="78" width="358" height="80" rx="9"/>
+  <path transform="translate(34 35.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="67" y="53">Device state · choose one</text>
+  <path transform="translate(512 35.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="545" y="53">Device code · choose one</text>
+  <rect class="node" x="36" y="78" width="358" height="80" rx="8"/>
   <text x="215" y="112">Fresh key</text>
   <text class="note" x="215" y="138">Defaults or a TOML profile</text>
-  <rect x="36" y="194" width="358" height="80" rx="9"/>
+  <rect class="node" x="36" y="194" width="358" height="80" rx="8"/>
   <text x="215" y="228">Saved key</text>
   <text class="note" x="215" y="254">Reopen the original store</text>
-  <rect x="36" y="310" width="358" height="80" rx="9"/>
+  <rect class="node" x="36" y="310" width="358" height="80" rx="8"/>
   <text x="215" y="344">Named snapshot</text>
   <text class="note" x="215" y="370">Copy into a new store</text>
-  <path d="M396 118H420Q428 118 428 126V408Q428 416 420 416H340V433"/>
-  <path d="M396 234H401Q410 234 410 242V397Q410 405 402 405H270V433"/>
-  <path d="M215 392V433"/>
-  <rect x="36" y="435" width="410" height="48" rx="9"/>
+  <path class="flow" d="M396 118H420Q428 118 428 126V408Q428 416 420 416H340V433"/>
+  <path class="flow" d="M396 234H401Q410 234 410 242V397Q410 405 402 405H270V433"/>
+  <path class="flow" d="M215 392V433"/>
+  <rect class="node" x="36" y="435" width="410" height="48" rx="8"/>
   <text x="241" y="466">Store to open</text>
-  <rect x="514" y="78" width="410" height="78" rx="9"/>
+  <rect class="node" x="514" y="78" width="410" height="78" rx="8"/>
   <text x="719" y="111">Sources + profile features</text>
   <text class="note" x="719" y="137">Bundled source · checkout · Git revision</text>
-  <path d="M719 158V185"/>
-  <rect x="514" y="187" width="410" height="62" rx="9"/>
+  <path class="flow" d="M719 158V185"/>
+  <rect class="node" x="514" y="187" width="410" height="62" rx="8"/>
   <text x="719" y="225">Build for one target</text>
-  <path d="M719 251V278"/>
-  <rect x="514" y="280" width="410" height="64" rx="9"/>
+  <path class="flow" d="M719 251V278"/>
+  <rect class="node" x="514" y="280" width="410" height="64" rx="8"/>
   <text x="719" y="319">Cached worker or ELF</text>
-  <rect x="514" y="378" width="193" height="80" rx="9"/>
+  <rect class="node" x="514" y="378" width="193" height="80" rx="8"/>
   <text x="610.5" y="412">Bundled</text>
   <text class="note" x="610.5" y="438">Worker or ELF</text>
-  <rect x="731" y="378" width="193" height="80" rx="9"/>
+  <rect class="node" x="731" y="378" width="193" height="80" rx="8"/>
   <text x="827.5" y="412">Custom ELF</text>
   <text class="note" x="827.5" y="438">Picoem only</text>
-  <path d="M719 346V538"/>
-  <path d="M610 460V538"/>
-  <path d="M828 460V538"/>
-  <path d="M241 485V538"/>
-  <rect x="36" y="540" width="888" height="78" rx="9"/>
+  <path class="flow" d="M719 346V538"/>
+  <path class="flow" d="M610 460V538"/>
+  <path class="flow" d="M828 460V538"/>
+  <path class="flow" d="M241 485V538"/>
+  <rect class="highlight" x="36" y="540" width="888" height="78" rx="8"/>
   <text x="480" y="573">Open a compatible store and start the worker</text>
   <text class="note" x="480" y="599">The owner holds the lock for the session</text>
   <!-- A recording has no device state. -->
   <path class="both" d="M286 620V657"/>
-  <path d="M734 620V657"/>
-  <rect x="36" y="659" width="500" height="76" rx="9"/>
+  <path class="flow" d="M734 620V657"/>
+  <rect class="node" x="36" y="659" width="500" height="76" rx="8"/>
   <text x="286" y="691">Device writes</text>
   <text class="note" x="286" y="717">Flash · device state · modeled OTP</text>
-  <rect x="562" y="659" width="362" height="76" rx="9"/>
+  <rect class="node" x="562" y="659" width="362" height="76" rx="8"/>
   <text x="743" y="691">Optional recording</text>
   <text class="note" x="743" y="717">Events and timings</text>
-  <path d="M154 737V775"/>
-  <path d="M418 737V775"/>
-  <path d="M743 737V775"/>
-  <rect x="36" y="777" width="236" height="76" rx="9"/>
+  <path class="flow" d="M154 737V775"/>
+  <path class="flow" d="M418 737V775"/>
+  <path class="flow" d="M743 737V775"/>
+  <rect class="node" x="36" y="777" width="236" height="76" rx="8"/>
   <text x="154" y="809">Temporary</text>
   <text class="note" x="154" y="835">Discard on stop</text>
-  <rect x="300" y="777" width="236" height="76" rx="9"/>
+  <rect class="node" x="300" y="777" width="236" height="76" rx="8"/>
   <text x="418" y="809">Saved</text>
   <text class="note" x="418" y="835">Keep changes</text>
-  <rect x="562" y="777" width="362" height="76" rx="9"/>
+  <rect class="node" x="562" y="777" width="362" height="76" rx="8"/>
   <text x="743" y="809">Offline report</text>
   <text class="note" x="743" y="835">JSON · HTML · trace.zip</text>
 </svg>

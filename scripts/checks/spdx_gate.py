@@ -74,7 +74,7 @@ WINDOW = 3
 #: so a measurement landing as data would otherwise have been the one file in
 #: assurance/ whose terms a reader guesses.
 CHECKED = frozenset({".rs", ".py", ".sh", ".nix", ".svg", ".x", ".tla", ".js", ".mjs", ".ts", ".html",
-                     ".c", ".h", ".S", ".yml", ".tsv", ".dict",
+                     ".css", ".hbs", ".c", ".h", ".S", ".yml", ".tsv", ".dict",
                      ".bash", ".desktop", ".sudoers", ".wxs"})
 
 #: Below this the guard is green over nothing. It has no roster to go empty, but
@@ -105,6 +105,8 @@ UNCHECKED = {
     ".png": "binary",
     ".jpg": "binary",
     ".gif": "binary",
+    ".webp": "binary image",
+    ".woff2": "binary font with a separate licence file",
     # An evidence bundle's raw artifacts. A header cannot go in one: the log is
     # the unedited output of a run and `scripts/checks/bundle_gate.py` holds its byte
     # count AND its sha256, so writing into it would falsify the artifact this

@@ -10,16 +10,22 @@ the mdBook site.
 - Prefer **SVG** for diagrams (crisp, tiny, no theme baked in), **PNG** for
   screenshots, **GIF/APNG** for motion. Keep binaries small: the versioned site
   duplicates `docs/` per build.
-- Diagrams are hand-authored unless the Source column says **generated**, and
-  self-contained (their own light card, so they read on both the light `rust`
-  and dark `ayu` themes; mdBook embeds SVG as an `<img>`, which does not inherit
-  page CSS). Palette: two ramps only. Rust for the firmware/code, teal for the
-  KV store.
+- Diagrams are hand-authored unless the Source column says **generated**.
+  Keep SVGs self-contained for GitHub and mdBook. Match the light and dark
+  colors in `assets/theme/docs.css` with `prefers-color-scheme` inside the SVG.
+  Pair Geist with system fallbacks. Set commands and addresses in Geist Mono.
+  Use the two blue arcs beside the title, thin rules between groups and open
+  arrowheads for connections. Keep nodes neutral. Reserve blue for emphasis
+  and teal for a second data series or storage. Use the dot grid behind flows
+  and a plain background for tables and maps. Preserve the actual LED colors
+  and terminal output in both themes.
 - Third-party screenshots (browser dialogs, `ykman`, GnuPG, ...) keep their
   origin noted here.
 
 | File | What | Source |
 |---|---|---|
+| `rp2350-one.webp` | RP2350-One on the documentation home page | RS-Key landing page |
+| `picoforge-overview.webp` | PicoForge Device Overview in the README and Quick start | [Original screenshot](https://github.com/librekeys/picoforge/blob/9abee1bb10d424712e3ff050ec687259d59ec7f8/data/screenshots/screenshot-1.webp) © 2026 Suyog Tandel and PicoForge contributors, [AGPL-3.0](https://github.com/librekeys/picoforge/blob/9abee1bb10d424712e3ff050ec687259d59ec7f8/LICENSE) |
 | `what-it-is.svg` | Landing figure: board + this firmware = what it then does | original — from `README.md` / `index.md` |
 | `flash-map.svg` | RP2350-One 4 MB flash address map | original — from `firmware/memory.x` / `flash_storage.rs` |
 | `flash-map-sizes.svg` | 4 MB vs 16 MB layout (how `FLASH_SIZE` scales it) | original — from `firmware/build.rs` |

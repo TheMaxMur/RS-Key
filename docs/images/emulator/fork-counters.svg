@@ -5,50 +5,67 @@
   <desc id="description">The client retains the credential ID and public key outside the device. A snapshot of Alice after registration produces two independent forks. Fork A reports signed counters one and two. Fork B starts over at one.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --blue: #0069e5; --wire: #497cb6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --blue: #8db9dc; --wire: #80abc9;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .section{text-anchor:start;font-size:21px;fill:var(--blue)}
+      .divider{fill:none;stroke:var(--edge);stroke-width:1.2}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="569" style="fill:#292929;stroke:none"/>
-  <rect class="area" x="9" y="8" width="942" height="162" rx="4"/>
-  <text class="heading" x="480" y="40">One registration on the saved key</text>
-  <rect x="33" y="66" width="262" height="78" rx="9"/>
+  <rect x="1" y="1" width="958" height="567" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="567" rx="12" fill="url(#grid)"/>
+  <path class="divider" d="M480 352v199"/>
+  <path transform="translate(27 22.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="60" y="40">One registration on the saved key</text>
+  <rect class="node" x="33" y="66" width="262" height="78" rx="8"/>
   <text x="164" y="98">usb.toml</text>
   <text class="note" x="164" y="125">Default button, FIDO</text>
-  <rect x="350" y="66" width="256" height="78" rx="9"/>
+  <rect class="node" x="350" y="66" width="256" height="78" rx="8"/>
   <text x="478" y="98">Register Alice</text>
   <text class="note" x="478" y="125">Resident credential</text>
-  <rect x="661" y="66" width="268" height="78" rx="9"/>
+  <rect class="node" x="661" y="66" width="268" height="78" rx="8"/>
   <text x="795" y="98">Client file</text>
   <text class="note" x="795" y="125">ID and public key</text>
-  <path d="M295 105 H348"/>
-  <path d="M606 105 H659"/>
-  <rect x="290" y="220" width="376" height="78" rx="9"/>
+  <path class="flow" d="M295 105 H348"/>
+  <path class="flow" d="M606 105 H659"/>
+  <rect class="node" x="290" y="220" width="376" height="78" rx="8"/>
   <text x="478" y="252">Snapshot · enrolled</text>
   <text class="note" x="478" y="279">Created after the saved key stops</text>
-  <path d="M478 144 V218"/>
-  <rect class="area" x="9" y="346" width="460" height="211" rx="4"/>
-  <text class="heading" x="239" y="378">Fork A · first trial</text>
-  <rect class="area" x="491" y="346" width="460" height="211" rx="4"/>
-  <text class="heading" x="721" y="378">Fork B · new trial</text>
-  <path d="M405 298 V322 H239 V345"/>
-  <path d="M551 298 V322 H721 V345"/>
-  <rect x="34.5" y="401" width="183" height="78" rx="9"/>
+  <path class="flow" d="M478 144 V218"/>
+  <path transform="translate(27 360.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="60" y="378">Fork A · first trial</text>
+  <path transform="translate(509 360.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="542" y="378">Fork B · new trial</text>
+  <path class="flow" d="M405 298 V322 H239 V345"/>
+  <path class="flow" d="M551 298 V322 H721 V345"/>
+  <rect class="node" x="34.5" y="401" width="183" height="78" rx="8"/>
   <text x="126" y="433">Sign in</text>
   <text class="note" x="126" y="460">Counter 1</text>
-  <rect x="259.5" y="401" width="183" height="78" rx="9"/>
+  <rect class="node" x="259.5" y="401" width="183" height="78" rx="8"/>
   <text x="351" y="433">Sign in again</text>
   <text class="note" x="351" y="460">Counter 2</text>
-  <path d="M217.5 440 H257.5"/>
-  <rect x="582" y="401" width="278" height="78" rx="9"/>
+  <path class="flow" d="M217.5 440 H257.5"/>
+  <rect class="node" x="582" y="401" width="278" height="78" rx="8"/>
   <text x="721" y="433">Sign in</text>
   <text class="note" x="721" y="460">Counter 1</text>
   <text class="caption" x="239" y="524">Close A and discard both changes.</text>

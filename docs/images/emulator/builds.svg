@@ -5,59 +5,75 @@
   <desc id="description">Use the bundled code for a default key. Build a Native worker or Picoem ELF from matching sources for another version or feature set. Select the cached artifact by its profile or exact build ID. Only Picoem accepts an external combined ELF.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --blue: #0069e5; --wire: #497cb6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --blue: #8db9dc; --wire: #80abc9;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .section{text-anchor:start;font-size:21px;fill:var(--blue)}
+      .divider{fill:none;stroke:var(--edge);stroke-width:1.2}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="737" style="fill:#292929;stroke:none"/>
-  <rect class="area" x="16" y="16" width="928" height="285" rx="4"/>
-  <text class="heading" x="480" y="49">Prepare custom device code   ·   rsk-emu build</text>
-  <rect x="36" y="74" width="275" height="78" rx="9"/>
+  <rect x="1" y="1" width="958" height="735" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="735" rx="12" fill="url(#grid)"/>
+  <path class="divider" d="M31 324h898"/>
+  <path transform="translate(34 31.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="67" y="49">Prepare custom device code   ·   rsk-emu build</text>
+  <rect class="node" x="36" y="74" width="275" height="78" rx="8"/>
   <text x="173.5" y="107">Bundled sources</text>
   <text class="note" x="173.5" y="133">Bundled revision</text>
-  <rect x="342" y="74" width="276" height="78" rx="9"/>
+  <rect class="node" x="342" y="74" width="276" height="78" rx="8"/>
   <text x="480" y="107">Local checkout</text>
   <text class="note" x="480" y="133">--source</text>
-  <rect x="649" y="74" width="275" height="78" rx="9"/>
+  <rect class="node" x="649" y="74" width="275" height="78" rx="8"/>
   <text x="786.5" y="107">Git revision</text>
   <text class="note" x="786.5" y="133">Tag, branch or commit</text>
-  <path d="M173 152V176H256V204"/>
-  <path d="M480 152V204"/>
-  <path d="M787 152V176H704V204"/>
-  <rect x="133" y="204" width="694" height="75" rx="9"/>
+  <path class="flow" d="M173 152V176H256V204"/>
+  <path class="flow" d="M480 152V204"/>
+  <path class="flow" d="M787 152V176H704V204"/>
+  <rect class="node" x="133" y="204" width="694" height="75" rx="8"/>
   <text x="480" y="235.5">Build cache   ·   one ID per build</text>
   <text class="note" x="480" y="261.5">Native worker for the host   /   combined firmware ELF for Picoem</text>
-  <rect class="area" x="16" y="347" width="928" height="374" rx="4"/>
-  <text class="heading" x="187" y="385">rsk-emu start</text>
-  <path d="M480 279V407"/>
-  <rect x="37" y="407" width="276" height="73" rx="9"/>
+  <path transform="translate(34 367.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="67" y="385">rsk-emu start</text>
+  <path class="flow" d="M480 279V407"/>
+  <rect class="node" x="37" y="407" width="276" height="73" rx="8"/>
   <text x="175" y="437.5">Bundled build</text>
   <text class="note" x="175" y="463.5">Default board or display</text>
-  <rect x="342" y="407" width="276" height="73" rx="9"/>
+  <rect class="node" x="342" y="407" width="276" height="73" rx="8"/>
   <text x="480" y="437.5">Cached build</text>
   <text class="note" x="480" y="463.5">Profile match or --build-id</text>
-  <rect x="647" y="407" width="276" height="73" rx="9"/>
+  <rect class="node" x="647" y="407" width="276" height="73" rx="8"/>
   <text x="785" y="437.5">External ELF</text>
   <text class="note" x="785" y="463.5">--image combined.elf</text>
-  <path d="M175 480V524"/>
-  <path d="M480 480V524"/>
-  <rect x="37" y="524" width="581" height="62" rx="9"/>
+  <path class="flow" d="M175 480V524"/>
+  <path class="flow" d="M480 480V524"/>
+  <rect class="node" x="37" y="524" width="581" height="62" rx="8"/>
   <text x="327.5" y="562">Select the matching backend and board</text>
-  <path d="M185 586V624"/>
-  <path d="M480 586V660H539"/>
-  <path d="M785 480V624"/>
-  <rect x="37" y="624" width="313" height="72" rx="9"/>
+  <path class="flow" d="M185 586V624"/>
+  <path class="flow" d="M480 586V660H539"/>
+  <path class="flow" d="M785 480V624"/>
+  <rect class="node" x="37" y="624" width="313" height="72" rx="8"/>
   <text x="193.5" y="654">Native</text>
   <text class="note" x="193.5" y="680">Host process</text>
-  <rect x="539" y="624" width="385" height="72" rx="9"/>
+  <rect class="node" x="539" y="624" width="385" height="72" rx="8"/>
   <text x="731.5" y="654">Picoem</text>
   <text class="note" x="731.5" y="680">Emulated RP2350</text>
 </svg>

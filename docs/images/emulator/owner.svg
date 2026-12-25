@@ -5,128 +5,144 @@
   <desc id="description">Five clients use the owner’s local Control API. The owner manages input, events and the storage lock. It starts either a Native worker with an owner-side USB bridge or a Picoem worker with its own USB server. One OS imports the key through USB/IP or QEMU usbredir. Your application uses that OS’s USB interfaces.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
-      .both { marker-start: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --wire: #497cb6; --outline: #87b4ec;
+        --active: #eaf3ff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --wire: #80abc9; --outline: #507799;
+          --active: #253441;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .highlight{fill:var(--active);stroke:var(--outline);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .divider{fill:none;stroke:var(--edge);stroke-width:1.2}
+      .both{marker-start:url(#arrow)}
+      .flow,.both{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="1238" style="fill:#292929;stroke:none"/>
+  <rect x="1" y="1" width="958" height="1236" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="1236" rx="12" fill="url(#grid)"/>
+  <path class="divider" d="M31 90h898M480 556v238"/>
   <!-- Each client can return to the same running key. -->
-  <rect class="area" x="16" y="90" width="928" height="412" rx="4"/>
-  <rect x="36" y="18" width="182" height="52" rx="9"/>
+  <rect class="node" x="36" y="18" width="182" height="52" rx="8"/>
   <text x="127" y="51">Desktop GUI</text>
   <path class="both" d="M127 72V111"/>
-  <rect x="234" y="18" width="104" height="52" rx="9"/>
+  <rect class="node" x="234" y="18" width="104" height="52" rx="8"/>
   <text x="286" y="51">CLI</text>
   <path class="both" d="M286 72V111"/>
-  <rect x="354" y="18" width="176" height="52" rx="9"/>
+  <rect class="node" x="354" y="18" width="176" height="52" rx="8"/>
   <text x="442" y="51">Python SDK</text>
   <path class="both" d="M442 72V111"/>
-  <rect x="546" y="18" width="202" height="52" rx="9"/>
+  <rect class="node" x="546" y="18" width="202" height="52" rx="8"/>
   <text x="647" y="51">TypeScript SDK</text>
   <path class="both" d="M647 72V111"/>
-  <rect x="764" y="18" width="160" height="52" rx="9"/>
+  <rect class="node" x="764" y="18" width="160" height="52" rx="8"/>
   <text x="844" y="51">Other clients</text>
   <path class="both" d="M844 72V111"/>
-  <rect x="36" y="113" width="888" height="58" rx="9"/>
+  <rect class="highlight" x="36" y="113" width="888" height="58" rx="8"/>
   <text x="480" y="149">Control API v1   ·   Unix socket or Windows named pipe</text>
   <path class="both" d="M480 173V204"/>
-  <rect x="338" y="206" width="284" height="78" rx="9"/>
+  <rect class="node" x="338" y="206" width="284" height="78" rx="8"/>
   <text x="480" y="239">Instance owner</text>
   <text class="note" x="480" y="265">rsk-emu serve</text>
-  <rect x="36" y="206" width="260" height="78" rx="9"/>
+  <rect class="node" x="36" y="206" width="260" height="78" rx="8"/>
   <text x="166" y="239">Input control</text>
   <text class="note" x="166" y="265">Lease · prompt · action</text>
-  <rect x="664" y="206" width="260" height="78" rx="9"/>
+  <rect class="node" x="664" y="206" width="260" height="78" rx="8"/>
   <text x="794" y="239">Event history</text>
   <text class="note" x="794" y="265">USB exchanges · input</text>
   <path class="both" d="M298 245H336"/>
-  <path d="M624 245H662"/>
-  <rect x="36" y="320" width="260" height="68" rx="9"/>
+  <path class="flow" d="M624 245H662"/>
+  <rect class="node" x="36" y="320" width="260" height="68" rx="8"/>
   <text x="166" y="348">Button or panel</text>
   <text class="note" x="166" y="374">Touch · deny · gestures</text>
-  <path d="M166 286V318"/>
-  <rect x="338" y="320" width="284" height="68" rx="9"/>
+  <path class="flow" d="M166 286V318"/>
+  <rect class="node" x="338" y="320" width="284" height="68" rx="8"/>
   <text x="480" y="348">Worker supervision</text>
   <text class="note" x="480" y="374">Launch · monitor · restart</text>
   <path class="both" d="M480 286V318"/>
   <path class="both" d="M298 354H336"/>
-  <rect x="664" y="320" width="260" height="68" rx="9"/>
+  <rect class="node" x="664" y="320" width="260" height="68" rx="8"/>
   <text x="794" y="348">Inspector / recording</text>
   <text class="note" x="794" y="374">Timeline · JSON · HTML</text>
-  <path d="M794 286V318"/>
-  <rect x="36" y="422" width="260" height="60" rx="9"/>
+  <path class="flow" d="M794 286V318"/>
+  <rect class="node" x="36" y="422" width="260" height="60" rx="8"/>
   <text x="166" y="459">Locked device store</text>
-  <rect x="664" y="422" width="260" height="60" rx="9"/>
+  <rect class="node" x="664" y="422" width="260" height="60" rx="8"/>
   <text x="794" y="459">Selected build</text>
-  <rect x="338" y="422" width="284" height="60" rx="9"/>
+  <rect class="node" x="338" y="422" width="284" height="60" rx="8"/>
   <text x="480" y="459">One active backend</text>
-  <path d="M298 452H336"/>
-  <path d="M662 452H624"/>
-  <path d="M480 390V420"/>
+  <path class="flow" d="M298 452H336"/>
+  <path class="flow" d="M662 452H624"/>
+  <path class="flow" d="M480 390V420"/>
   <!-- Only the selected branch runs. The USB listener moves with the choice of engine. -->
-  <rect class="area" x="16" y="550" width="450" height="250" rx="4"/>
-  <rect class="area" x="494" y="550" width="450" height="250" rx="4"/>
   <path class="both" d="M414 484V516Q414 524 406 524H249Q241 524 241 532V568"/>
   <path class="both" d="M546 484V516Q546 524 554 524H711Q719 524 719 532V568"/>
-  <rect x="36" y="570" width="410" height="83" rx="9"/>
+  <rect class="node" x="36" y="570" width="410" height="83" rx="8"/>
   <text x="241" y="605.5">Native worker process</text>
   <text class="note" x="241" y="631.5">Rust applets · host board services</text>
-  <rect x="514" y="570" width="410" height="83" rx="9"/>
+  <rect class="node" x="514" y="570" width="410" height="83" rx="8"/>
   <text x="719" y="605.5">Picoem worker process</text>
   <text class="note" x="719" y="631.5">RP2350 · ROM · combined ELF</text>
   <path class="both" d="M241 655V702"/>
   <text class="caption" x="328" y="685">Private IPC v1</text>
   <path class="both" d="M719 655V702"/>
   <text class="caption" x="820" y="685">USB controller</text>
-  <rect x="36" y="704" width="410" height="76" rx="9"/>
+  <rect class="node" x="36" y="704" width="410" height="76" rx="8"/>
   <text x="241" y="736">USB bridge</text>
   <text class="note" x="241" y="762">In the owner process</text>
-  <rect x="514" y="704" width="410" height="76" rx="9"/>
+  <rect class="node" x="514" y="704" width="410" height="76" rx="8"/>
   <text x="719" y="736">USB server</text>
   <text class="note" x="719" y="762">In the worker process</text>
   <path class="both" d="M241 782V832"/>
   <path class="both" d="M719 782V832"/>
-  <rect x="36" y="834" width="888" height="52" rx="9"/>
+  <rect class="highlight" x="36" y="834" width="888" height="52" rx="8"/>
   <text x="480" y="867">One virtual USB device   ·   choose one transport</text>
   <!-- A local program stays on its own OS. A VM is optional. -->
   <path class="both" d="M330 888V927"/>
   <path class="both" d="M787 888V927"/>
-  <rect x="36" y="929" width="588" height="64" rx="9"/>
+  <rect class="node" x="36" y="929" width="588" height="64" rx="8"/>
   <text x="330" y="955">USB/IP</text>
   <text class="note" x="330" y="981">Host or external importer</text>
-  <rect x="650" y="929" width="274" height="64" rx="9"/>
+  <rect class="node" x="650" y="929" width="274" height="64" rx="8"/>
   <text x="787" y="955">usbredir</text>
   <text class="note" x="787" y="981">Unix socket to QEMU</text>
   <path class="both" d="M123 995V1028"/>
-  <rect x="36" y="1030" width="174" height="76" rx="9"/>
+  <rect class="node" x="36" y="1030" width="174" height="76" rx="8"/>
   <text x="123" y="1062">Linux</text>
   <text class="note" x="123" y="1088">vhci_hcd</text>
   <path class="both" d="M123 1108V1141"/>
   <path class="both" d="M318 995V1028"/>
-  <rect x="224" y="1030" width="188" height="76" rx="9"/>
+  <rect class="node" x="224" y="1030" width="188" height="76" rx="8"/>
   <text x="318" y="1062">macOS</text>
   <text class="note" x="318" y="1088">MacUSBIP</text>
   <path class="both" d="M318 1108V1141"/>
   <path class="both" d="M525 995V1028"/>
-  <rect x="426" y="1030" width="198" height="76" rx="9"/>
+  <rect class="node" x="426" y="1030" width="198" height="76" rx="8"/>
   <text x="525" y="1062">Windows</text>
   <text class="note" x="525" y="1088">usbip-win2</text>
   <path class="both" d="M525 1108V1141"/>
   <path class="both" d="M787 995V1028"/>
-  <rect x="650" y="1030" width="274" height="76" rx="9"/>
+  <rect class="node" x="650" y="1030" width="274" height="76" rx="8"/>
   <text x="787" y="1062">Guest OS</text>
   <text class="note" x="787" y="1088">Virtual USB controller</text>
   <path class="both" d="M787 1108V1141"/>
-  <rect x="36" y="1143" width="888" height="75" rx="9"/>
+  <rect class="highlight" x="36" y="1143" width="888" height="75" rx="8"/>
   <text x="480" y="1174.5">Your application or test suite</text>
   <text class="note" x="480" y="1200.5">FIDO HID · PC/SC via CCID · OTP HID in the OS that imported the key</text>
 </svg>

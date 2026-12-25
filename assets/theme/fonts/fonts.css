@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 RS-Key contributors */
+
+@font-face {
+  font-family: Geist;
+  src: url('{{ resource "fonts/geist.woff2" }}') format("woff2");
+  font-display: swap;
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Geist Mono;
+  src: url('{{ resource "fonts/geist-mono.woff2" }}') format("woff2");
+  font-display: swap;
+  font-weight: 100 900;
+}

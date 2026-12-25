@@ -1,7 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1018"
-     role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1118" role="img" aria-labelledby="title desc">
   <title id="title">RS-Key production provisioning</title>
   <desc id="desc">Sign the TrustZone ELF and prepare a signed wipe image.
     Load and test the signed firmware, then provision the boot-key fingerprint
@@ -11,110 +10,120 @@
     for a fixed key or leave it open for rotation. Then provision page 58.
     Later rollback increases require both signed images at the new version.</desc>
   <defs>
-    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4"
-            markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0L8 4L0 8Z" fill="#536B78"/>
-    </marker>
     <style>
-      text { font-family: system-ui, sans-serif; font-size: 18px; fill: #192C36; }
-      .title { font-size: 27px; font-weight: 700; }
-      .lane { font-size: 17px; font-weight: 700; }
-      .label { font-size: 20px; font-weight: 700; }
-      .code { font-family: ui-monospace, monospace; font-size: 17px; }
-      .muted { fill: #435C67; font-size: 17px; }
-      .host { fill: #FFF7EB; stroke: #D5B58B; }
-      .board { fill: #EFF6FA; stroke: #AAC3D0; }
-      .edge { fill: none; stroke: #536B78; stroke-width: 2; marker-end: url(#arrow); }
-      .gate-text { fill: #FFFFFF; }
-      .accept { fill: #20563D; }
-      .reject { fill: #873720; }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --blue: #0069e5; --wire: #497cb6;
+        --outline: #87b4ec; --active: #eaf3ff; --bad: #af3b32;
+        --ok: #177454;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --blue: #8db9dc; --wire: #80abc9;
+          --outline: #507799; --active: #253441; --bad: #fda59b;
+          --ok: #87d1b3;
+        }
+      }
+      text{font:16px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .title{font-size:22px;font-weight:630;letter-spacing:-.7px;fill:var(--ink)}
+      .section{font-weight:600;fill:var(--blue)}
+      .label{font-weight:580;fill:var(--ink)}
+      .sub{font-size:14px;fill:var(--text)}
+      .cap{font:500 14px 'Geist Mono', ui-monospace, monospace;fill:var(--blue)}
+      .code{font:14px 'Geist Mono', ui-monospace, monospace;fill:var(--text)}
+      .rule{stroke:var(--line);fill:none}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.55;stroke-linejoin:round;marker-end:url(#arrow)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.25}
+      .command{fill:var(--active);stroke:var(--outline);stroke-width:1.25}
+      .pin{fill:var(--paper);stroke:var(--blue);stroke-width:2}
+      .icon{fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+      .ok{font-weight:600;fill:var(--ok)}
+      .bad{font-weight:600;fill:var(--bad)}
     </style>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-
-  <rect x="1" y="1" width="638" height="1016" rx="16" fill="#FCFDFD" stroke="#B9C8CF"/>
-  <text class="title" x="28" y="41">RS-Key production provisioning</text>
-
-  <rect x="16" y="60" width="608" height="266" rx="12" fill="#FAF3E8"/>
-  <text class="lane" x="36" y="87">HOST</text>
-  <text class="muted" x="604" y="87" text-anchor="end">Prepare signed firmware and rsk-wipe</text>
-  <rect class="host" x="36" y="100" width="268" height="55" rx="9"/>
-  <rect class="host" x="336" y="100" width="268" height="55" rx="9"/>
-  <rect x="190" y="183" width="260" height="48" rx="9" fill="#F4D8AB" stroke="#C7985F"/>
-  <rect class="host" x="36" y="263" width="268" height="48" rx="9"/>
-  <rect class="host" x="336" y="263" width="268" height="48" rx="9"/>
-
-  <path class="edge" d="M170 156V168H240V179"/>
-  <path class="edge" d="M470 156V168H400V179"/>
-  <path class="edge" d="M320 232V246H170V259"/>
-  <path class="edge" d="M320 232V246H470V259"/>
-
-  <g text-anchor="middle">
-    <text class="label" x="170" y="124">Combined TrustZone ELF</text>
-    <text class="muted" x="170" y="145">Secure + NS + partition table</text>
-    <text class="label" x="470" y="124">Private signing key</text>
-    <text class="muted" x="470" y="145">Stays on the host</text>
-    <text class="code" x="320" y="213">picotool seal --sign</text>
-    <text class="label" x="170" y="283">Signed ELF → signed UF2</text>
-    <text class="code" x="170" y="303">picotool uf2 convert</text>
-    <text class="label" x="470" y="283">Boot-key fingerprint</text>
-    <text class="code" x="470" y="303">otp_secureboot.json</text>
-  </g>
-
-  <rect x="16" y="346" width="608" height="656" rx="12" fill="#E7F1F6"/>
-  <text class="lane" x="36" y="371">RP2350</text>
-  <text class="muted" x="320" y="371" text-anchor="middle">rsk secure-boot · BOOTSEL</text>
-
-  <rect class="board" x="36" y="384" width="268" height="62" rx="9"/>
-  <rect class="board" x="336" y="384" width="268" height="62" rx="9"/>
-  <rect class="board" x="36" y="474" width="568" height="55" rx="9"/>
-  <rect class="board" x="36" y="551" width="568" height="56" rx="9"/>
-  <rect x="36" y="629" width="568" height="67" rx="10" fill="#243F50"/>
-  <rect x="36" y="720" width="268" height="60" rx="9" fill="#E3F2E9" stroke="#8DBC9F"/>
-  <rect x="336" y="720" width="268" height="60" rx="9" fill="#FCECE5" stroke="#D6A28C"/>
-  <rect class="board" x="36" y="804" width="568" height="60" rx="9"/>
-  <rect class="board" x="36" y="888" width="568" height="56" rx="9"/>
-
-  <path class="edge" d="M170 312V380"/>
-  <path class="edge" d="M470 312V380"/>
-  <path class="edge" d="M305 415H332"/>
-  <path class="edge" d="M470 447V458H320V470"/>
-  <path class="edge" d="M320 530V547"/>
-  <path class="edge" d="M320 608V625"/>
-  <path class="edge" d="M320 697V706H170V716"/>
-  <path class="edge" d="M320 697V706H470V716"/>
-  <path class="edge" d="M170 781V800"/>
-  <path class="edge" d="M320 865V884"/>
-
-  <g text-anchor="middle">
-    <text class="label" x="170" y="409">Load signed UF2</text>
-    <text class="muted" x="170" y="432">BOOTSEL → prove it boots</text>
-    <text class="label" x="470" y="409">A · load-key</text>
-    <text class="muted" x="470" y="432">Write fingerprint to OTP page 2</text>
-    <text class="label gate-text" x="320" y="654">Boot ROM checks key, signature and rollback</text>
-    <text class="gate-text" x="320" y="679">First versioned flash boot can set ROLLBACK_REQUIRED</text>
-    <text class="label accept" x="170" y="744">Verify signed boot</text>
-    <text class="accept" x="170" y="768">Check flags and rollback floor</text>
-    <text class="label reject" x="470" y="744">Image rejected</text>
-    <text class="reject" x="470" y="768">Restore through BOOTSEL</text>
-  </g>
-
-  <text class="label" x="56" y="498">B · harden</text>
-  <text x="192" y="498">Disable debug and enable glitch detection</text>
-  <text class="muted" x="56" y="518">Cold-boot and verify debug denial</text>
-
-  <text class="label" x="56" y="575">C · enable</text>
-  <text class="code" x="192" y="575">Set SECURE_BOOT_ENABLE</text>
-  <text class="muted" x="56" y="597">Reboot into the signed firmware</text>
-
-  <text class="label" x="56" y="830">D · lock (optional)</text>
-  <text x="266" y="830">Fix the trusted key and lock pages 1–2</text>
-  <text class="muted" x="56" y="852">Skip to retain rotation. After a lock, verify another signed boot.</text>
-
-  <text class="label" x="56" y="912">Provision page 58</text>
-  <text class="code" x="266" y="912">rsk otp burn</text>
-  <text class="muted" x="584" y="912" text-anchor="end">BOOTSEL</text>
-  <text class="muted" x="56" y="933">Secure startup migrates storage, scrubs flash and seals the page</text>
-
-  <text class="label" x="36" y="974">Later rollback changes</text>
-  <text class="muted" x="604" y="974" text-anchor="end">Sign both images before raising the floor</text>
+  <rect x="1" y="1" width="798" height="1116" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="798" height="1116" rx="12" fill="url(#grid)"/>
+  <path transform="translate(29 26.16) scale(0.82)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="title" x="61" y="44">RS-Key production provisioning</text>
+  <path class="rule" d="M30 66H770"/>
+  <path class="icon" transform="translate(30 84)" d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM12 18v3m-5 0h10M7 9l2 2-2 2m5 0h4"/>
+  <text class="cap" x="66" y="103">HOST</text>
+  <text class="sub" x="172" y="103">Prepare signed firmware and rsk-wipe</text>
+  <path class="flow" d="M194 192V210H336V224"/>
+  <path class="flow" d="M606 192V210H464V224"/>
+  <path class="flow" d="M400 268V286H194V302"/>
+  <path class="flow" d="M400 268V286H606V302"/>
+  <rect class="node" x="31" y="126" width="326" height="66" rx="8"/>
+  <text class="label" x="194" y="153" text-anchor="middle">Combined TrustZone ELF</text>
+  <text class="sub" x="194" y="175" text-anchor="middle">Secure + NS + partition table</text>
+  <rect class="node" x="443" y="126" width="326" height="66" rx="8"/>
+  <text class="label" x="606" y="153" text-anchor="middle">Private signing key</text>
+  <text class="sub" x="606" y="175" text-anchor="middle">Stays on the host</text>
+  <rect class="command" x="264" y="225" width="272" height="43" rx="8"/>
+  <text class="cap" x="400" y="252" text-anchor="middle">picotool seal --sign</text>
+  <rect class="node" x="31" y="303" width="326" height="66" rx="8"/>
+  <text class="label" x="194" y="330" text-anchor="middle">Signed ELF → signed UF2</text>
+  <text class="code" x="194" y="352" text-anchor="middle">picotool uf2 convert</text>
+  <rect class="node" x="443" y="303" width="326" height="66" rx="8"/>
+  <text class="label" x="606" y="330" text-anchor="middle">Boot-key fingerprint</text>
+  <text class="code" x="606" y="352" text-anchor="middle">otp_secureboot.json</text>
+  <text class="cap" x="66" y="419">RP2350</text>
+  <path class="icon" transform="translate(30 401)" d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>
+  <text class="code" x="400" y="419" text-anchor="middle">rsk secure-boot · BOOTSEL</text>
+  <path class="rule" d="M226 413h45M529 413h45"/>
+  <path class="flow" d="M194 369V456"/>
+  <path class="flow" d="M606 369V456"/>
+  <path class="flow" d="M357 490H442"/>
+  <rect class="node" x="31" y="457" width="326" height="66" rx="8"/>
+  <text class="label" x="194" y="484" text-anchor="middle">Load signed UF2</text>
+  <text class="sub" x="194" y="506" text-anchor="middle">BOOTSEL → prove it boots</text>
+  <rect class="node" x="443" y="457" width="326" height="66" rx="8"/>
+  <text class="label" x="606" y="484" text-anchor="middle">A · load-key</text>
+  <text class="sub" x="606" y="506" text-anchor="middle">Write fingerprint to OTP page 2</text>
+  <path class="flow" d="M606 523V541H48V567"/>
+  <circle class="pin" cx="48" cy="577" r="5"/>
+  <text class="section" x="70" y="582">B · harden</text>
+  <text class="label" x="282" y="582">Disable debug and enable glitch detection</text>
+  <text class="sub" x="282" y="604">Cold-boot and verify debug denial</text>
+  <path class="flow" d="M48 586V641"/>
+  <circle class="pin" cx="48" cy="651" r="5"/>
+  <text class="section" x="70" y="656">C · enable</text>
+  <text class="code" x="282" y="656">Set SECURE_BOOT_ENABLE</text>
+  <text class="sub" x="282" y="678">Reboot into the signed firmware</text>
+  <path class="flow" d="M48 660V690H400V705"/>
+  <rect class="command" x="31" y="706" width="738" height="69" rx="8"/>
+  <text class="label" x="400" y="734" text-anchor="middle">Boot ROM checks key, signature and rollback</text>
+  <text class="sub" x="400" y="757" text-anchor="middle">First versioned flash boot can set ROLLBACK_REQUIRED</text>
+  <path class="flow" d="M400 775V792H194V808"/>
+  <path class="flow" d="M400 775V792H606V808"/>
+  <rect class="node" x="31" y="809" width="326" height="66" rx="8"/>
+  <rect class="node" x="443" y="809" width="326" height="66" rx="8"/>
+  <path class="icon" transform="translate(72 821)" d="M4 12l5 5L20 6"/>
+  <text class="ok" x="194" y="836" text-anchor="middle">Verify signed boot</text>
+  <text class="sub" x="194" y="858" text-anchor="middle">Check flags and rollback floor</text>
+  <text class="bad" x="606" y="836" text-anchor="middle">Image rejected</text>
+  <text class="sub" x="606" y="858" text-anchor="middle">Restore through BOOTSEL</text>
+  <path class="flow" d="M194 875V893H48V914"/>
+  <circle class="pin" cx="48" cy="924" r="5"/>
+  <text class="section" x="70" y="929">D · lock (optional)</text>
+  <text class="label" x="282" y="929">Fix the trusted key and lock pages 1–2</text>
+  <text class="sub" x="282" y="951">Skip to retain rotation. After a lock, verify another signed boot.</text>
+  <path class="flow" d="M48 933V984"/>
+  <circle class="pin" cx="48" cy="994" r="5"/>
+  <text class="section" x="70" y="999">Provision page 58</text>
+  <text class="code" x="282" y="999">rsk otp burn</text>
+  <text class="cap" x="766" y="999" text-anchor="end">BOOTSEL</text>
+  <text class="sub" x="282" y="1021">Secure startup migrates storage, scrubs flash and seals the page</text>
+  <path class="rule" d="M30 1053H770"/>
+  <text class="label" x="32" y="1088">Later rollback changes</text>
+  <text class="sub" x="282" y="1088">Sign both images before raising the floor</text>
 </svg>

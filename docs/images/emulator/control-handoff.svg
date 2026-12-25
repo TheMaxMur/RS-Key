@@ -5,55 +5,71 @@
   <desc id="description">Python claims the key. A second client can read status but a step returns busy. Python releases its lease and pauses. The desktop resumes the test. Python checks the session and claims again before recording a step.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
-      .guide { stroke: #777; stroke-dasharray: 6 6; marker-end: none; }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --wire: #497cb6; --guide: #a2b5cc;
+        --outline: #87b4ec; --active: #eaf3ff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --wire: #80abc9; --guide: #61717d;
+          --outline: #507799; --active: #253441;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .highlight{fill:var(--active);stroke:var(--outline);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .guide{fill:none;stroke:var(--guide);stroke-width:1.4;stroke-dasharray:5 6}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="672" style="fill:#292929;stroke:none"/>
-  <rect class="area" x="16" y="16" width="928" height="640" rx="4"/>
-  <rect x="40" y="38" width="218" height="58" rx="9"/>
+  <rect x="1" y="1" width="958" height="670" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="670" rx="12" fill="url(#grid)"/>
+  <rect class="highlight" x="40" y="38" width="218" height="58" rx="8"/>
   <text x="149" y="74">Python test</text>
-  <rect x="371" y="38" width="218" height="58" rx="9"/>
+  <rect class="highlight" x="371" y="38" width="218" height="58" rx="8"/>
   <text x="480" y="74">Key owner</text>
-  <rect x="702" y="38" width="218" height="58" rx="9"/>
+  <rect class="highlight" x="702" y="38" width="218" height="58" rx="8"/>
   <text x="811" y="74">CLI or desktop</text>
   <path class="guide" d="M149 96V635"/>
   <path class="guide" d="M480 96V635"/>
   <path class="guide" d="M811 96V635"/>
   <text class="caption" x="314.5" y="140">#2   Claim input</text>
-  <path d="M149 150H480"/>
+  <path class="flow" d="M149 150H480"/>
   <text class="caption" x="645.5" y="188">Read status</text>
-  <path d="M811 198H480"/>
+  <path class="flow" d="M811 198H480"/>
   <text class="caption" x="645.5" y="236">Try to add a step</text>
-  <path d="M811 246H480"/>
+  <path class="flow" d="M811 246H480"/>
   <text class="caption" x="645.5" y="284">busy</text>
-  <path d="M480 294H811"/>
+  <path class="flow" d="M480 294H811"/>
   <text class="caption" x="314.5" y="332">#3   Release input</text>
-  <path d="M149 342H480"/>
+  <path class="flow" d="M149 342H480"/>
   <text class="caption" x="314.5" y="380">#4   Pause</text>
-  <path d="M149 390H480"/>
+  <path class="flow" d="M149 390H480"/>
   <text class="caption" x="645.5" y="428">#5   Resume</text>
-  <path d="M811 438H480"/>
+  <path class="flow" d="M811 438H480"/>
   <text class="caption" x="314.5" y="476">Status returns paused = false</text>
-  <path d="M480 486H149"/>
+  <path class="flow" d="M480 486H149"/>
   <text class="caption" x="314.5" y="524">#6   Claim again</text>
-  <path d="M149 534H480"/>
+  <path class="flow" d="M149 534H480"/>
   <text class="caption" x="314.5" y="572">#7   Record a step</text>
-  <path d="M149 582H480"/>
+  <path class="flow" d="M149 582H480"/>
   <text class="caption" x="314.5" y="620">#8   Release input</text>
-  <path d="M149 630H480"/>
-  <rect x="51" y="200" width="196" height="70" rx="9"/>
+  <path class="flow" d="M149 630H480"/>
+  <rect class="node" x="51" y="200" width="196" height="70" rx="8"/>
   <text x="149" y="229">Inside</text>
   <text class="note" x="149" y="255">key.control()</text>
-  <rect x="701" y="360" width="220" height="53" rx="9"/>
+  <rect class="node" x="701" y="360" width="220" height="53" rx="8"/>
   <text x="811" y="393.5">Input available</text>
 </svg>

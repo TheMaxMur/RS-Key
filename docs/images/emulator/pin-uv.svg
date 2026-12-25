@@ -5,49 +5,66 @@
   <desc id="description">Native sign-in on localhost. A denied ClientPIN command ends the first attempt before an assertion. A new PIN token and a confirmed assertion let the server verify the signature, user presence and verification.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --blue: #0069e5; --wire: #497cb6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --blue: #8db9dc; --wire: #80abc9;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .section{text-anchor:start;font-size:21px;fill:var(--blue)}
+      .divider{fill:none;stroke:var(--edge);stroke-width:1.2}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="627" style="fill:#292929;stroke:none"/>
-  <rect class="area" x="16" y="16" width="444" height="595" rx="4"/>
-  <rect class="area" x="500" y="16" width="444" height="595" rx="4"/>
-  <text class="heading" x="238" y="53">Decline at the first prompt</text>
-  <text class="heading" x="722" y="53">Start a fresh sign-in</text>
-  <rect x="42" y="78" width="392" height="58" rx="9"/>
+  <rect x="1" y="1" width="958" height="625" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="625" rx="12" fill="url(#grid)"/>
+  <path class="divider" d="M480 22v583"/>
+  <path transform="translate(34 35.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="67" y="53">Decline at the first prompt</text>
+  <path transform="translate(518 35.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="551" y="53">Start a fresh sign-in</text>
+  <rect class="node" x="42" y="78" width="392" height="58" rx="8"/>
   <text x="238" y="114">#62   ClientPIN</text>
-  <path d="M238 136v58"/>
+  <path class="flow" d="M238 136v58"/>
   <text class="caption" x="334" y="171">#65   Deny</text>
-  <rect x="42" y="194" width="392" height="80" rx="9"/>
+  <rect class="node" x="42" y="194" width="392" height="80" rx="8"/>
   <text x="238" y="228">#66   27   Operation denied</text>
   <text class="note" x="238" y="254">The site stays signed out</text>
-  <rect x="526" y="78" width="392" height="58" rx="9"/>
+  <rect class="node" x="526" y="78" width="392" height="58" rx="8"/>
   <text x="722" y="114">#71   ClientPIN</text>
-  <path d="M722 136v58"/>
+  <path class="flow" d="M722 136v58"/>
   <text class="caption" x="818" y="171">#74   Confirm</text>
-  <rect x="526" y="194" width="392" height="80" rx="9"/>
+  <rect class="node" x="526" y="194" width="392" height="80" rx="8"/>
   <text x="722" y="228">#75   00   Success</text>
   <text class="note" x="722" y="254">The key returns a PIN token</text>
-  <path d="M238 274V353"/>
-  <rect x="42" y="353" width="392" height="83" rx="9"/>
+  <path class="flow" d="M238 274V353"/>
+  <rect class="node" x="42" y="353" width="392" height="83" rx="8"/>
   <text x="238" y="388.5">No GetAssertion</text>
   <text class="note" x="238" y="414.5">The client stops here</text>
-  <path d="M722 274V353"/>
+  <path class="flow" d="M722 274V353"/>
   <text class="caption" x="804" y="305">#78–79</text>
   <text class="caption" x="816" y="331">Preliminary check</text>
-  <rect x="526" y="353" width="392" height="83" rx="9"/>
+  <rect class="node" x="526" y="353" width="392" height="83" rx="8"/>
   <text x="722" y="388.5">#80   GetAssertion</text>
   <text class="note" x="722" y="414.5">#83   Confirm the sign-in</text>
-  <path d="M722 436V494"/>
-  <rect x="526" y="494" width="392" height="96" rx="9"/>
+  <path class="flow" d="M722 436V494"/>
+  <rect class="node" x="526" y="494" width="392" height="96" rx="8"/>
   <text x="722" y="524">#84   00   Success</text>
   <text class="note" x="722" y="550">UP true   ·   UV true</text>
   <text class="note" x="722" y="575">The site verifies the signature</text>

@@ -5,51 +5,68 @@
   <desc id="description">Import makes a library copy of the TOML file. The owner provisions a new key once. A later start reads the saved device store, even if the original file and library profile have been removed.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --blue: #0069e5; --wire: #497cb6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --blue: #8db9dc; --wire: #80abc9;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .section{text-anchor:start;font-size:21px;fill:var(--blue)}
+      .divider{fill:none;stroke:var(--edge);stroke-width:1.2}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="572" style="fill:#292929;stroke:none"/>
-  <rect class="area" x="16" y="16" width="928" height="151" rx="4"/>
-  <text class="heading" x="480" y="49">1   ·   Save the settings</text>
-  <rect x="42" y="69" width="297" height="76" rx="9"/>
+  <rect x="1" y="1" width="958" height="570" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="570" rx="12" fill="url(#grid)"/>
+  <path class="divider" d="M31 186.5h898M31 385.5h898"/>
+  <path transform="translate(34 31.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="67" y="49">1   ·   Save the settings</text>
+  <rect class="node" x="42" y="69" width="297" height="76" rx="8"/>
   <text x="190.5" y="101">pin.toml</text>
   <text class="note" x="190.5" y="127">File on your computer</text>
-  <path d="M339 107H619"/>
+  <path class="flow" d="M339 107H619"/>
   <text class="caption" x="479" y="93">profile import</text>
-  <rect x="619" y="69" width="297" height="76" rx="9"/>
+  <rect class="node" x="619" y="69" width="297" height="76" rx="8"/>
   <text x="767.5" y="101">@login</text>
   <text class="note" x="767.5" y="127">Copy in the library</text>
-  <rect class="area" x="16" y="206" width="928" height="159" rx="4"/>
-  <text class="heading" x="298" y="239">2   ·   Create the device once</text>
-  <path d="M767 145V260"/>
-  <rect x="619" y="260" width="297" height="80" rx="9"/>
+  <path transform="translate(152 221.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="185" y="239">2   ·   Create the device once</text>
+  <path class="flow" d="M767 145V260"/>
+  <rect class="node" x="619" y="260" width="297" height="80" rx="8"/>
   <text x="767.5" y="294">create alice</text>
   <text class="note" x="767.5" y="320">--profile @login</text>
-  <rect x="42" y="260" width="297" height="80" rx="9"/>
+  <rect class="node" x="42" y="260" width="297" height="80" rx="8"/>
   <text x="190.5" y="294">Saved key   ·   alice</text>
   <text class="note" x="190.5" y="320">Initial PIN and policy</text>
-  <path d="M619 300H339"/>
+  <path class="flow" d="M619 300H339"/>
   <text class="caption" x="480" y="285">Provision and check</text>
-  <rect class="area" x="16" y="406" width="928" height="150" rx="4"/>
-  <text class="heading" x="595" y="440">3   ·   Return to the same device</text>
-  <path d="M190 340V458"/>
-  <rect x="42" y="458" width="297" height="76" rx="9"/>
+  <path transform="translate(400 422.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="433" y="440">3   ·   Return to the same device</text>
+  <path class="flow" d="M190 340V458"/>
+  <rect class="node" x="42" y="458" width="297" height="76" rx="8"/>
   <text x="190.5" y="490">Device store</text>
   <text class="note" x="190.5" y="516">PIN, passkeys, counters</text>
-  <rect x="619" y="458" width="297" height="76" rx="9"/>
+  <rect class="node" x="619" y="458" width="297" height="76" rx="8"/>
   <text x="767.5" y="490">Running key</text>
   <text class="note" x="767.5" y="516">Current device state</text>
-  <path d="M339 480H619"/>
+  <path class="flow" d="M339 480H619"/>
   <text class="caption" x="480" y="470">start alice</text>
-  <path d="M619 512H339"/>
+  <path class="flow" d="M619 512H339"/>
   <text class="caption" x="480" y="537">stop alice</text>
 </svg>

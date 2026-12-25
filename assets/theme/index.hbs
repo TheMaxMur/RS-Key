@@ -1,0 +1,187 @@
+{{! SPDX-License-Identifier: AGPL-3.0-only }}
+{{! Copyright (C) 2026 RS-Key contributors }}
+{{! Layout for the built-in mdBook 0.5 renderer, search, sidebar and keyboard controls. }}
+<!doctype html>
+<html lang="{{language}}" dir="{{text_direction}}" class="{{default_theme}} sidebar-visible">
+<head>
+  <meta charset="utf-8">
+  <title>{{title}}</title>
+  {{#if is_print}}<meta name="robots" content="noindex">{{/if}}
+  {{#if base_url}}<base href="{{base_url}}">{{/if}}
+  <meta name="description" content="{{description}}">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="{{resource "favicon.svg"}}">
+  <link rel="stylesheet" href="{{resource "fonts/fonts.css"}}">
+  <link rel="stylesheet" id="mdbook-highlight-css" href="{{resource "highlight.css"}}">
+  <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="{{resource "tomorrow-night.css"}}">
+  <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="{{resource "ayu-highlight.css"}}">
+  {{#each additional_css}}<link rel="stylesheet" href="{{resource this}}">{{/each}}
+  <script>
+    const path_to_root = "{{path_to_root}}";
+    const default_light_theme = "{{default_theme}}";
+    const default_dark_theme = "{{preferred_dark_theme}}";
+    const default_theme = matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+    let initialTheme = default_theme;
+    try {
+      const saved = localStorage.getItem("mdbook-theme");
+      if ([default_dark_theme, default_light_theme].includes(saved)) initialTheme = saved;
+    } catch {}
+    document.documentElement.className = "js " + initialTheme + (matchMedia("(min-width: 960px)").matches ? " sidebar-visible" : "");
+    {{#if search_js}}window.path_to_searchindex_js = "{{resource "searchindex.js"}}";{{/if}}
+  </script>
+  <script src="{{resource "toc.js"}}"></script>
+</head>
+<body>
+  <a class="skip" href="#mdbook-content">Skip to content</a>
+  <div id="mdbook-help-container">
+    <div id="mdbook-help-popup">
+      <h2>Keyboard shortcuts</h2>
+      <p><kbd>←</kbd> <kbd>→</kbd> Previous and next chapters</p>
+      <p><kbd>/</kbd> or <kbd>S</kbd> Search docs</p>
+      <p><kbd>?</kbd> Show help &nbsp; <kbd>Esc</kbd> Close</p>
+    </div>
+  </div>
+  <div id="mdbook-body-container">
+    <header id="mdbook-menu-bar" class="menu-bar">
+      <div class="topbar">
+        <button id="mdbook-sidebar-toggle" aria-label="Toggle chapters" aria-controls="mdbook-sidebar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+        </button>
+        <div class="brand">
+          <a class="wordmark" href="https://rskey.dev/"><img src="{{resource "favicon.svg"}}" width="42" height="42" alt="">RS-Key</a>
+          <a href="{{path_to_root}}index.html" class="menu-title">Docs</a>
+          <div class="right-buttons"></div>
+        </div>
+        {{#if search_enabled}}
+        <button id="mdbook-search-toggle" type="button" aria-label="Search docs" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-search-wrapper">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+          <span>Search docs</span><kbd>/</kbd>
+        </button>
+        {{/if}}
+        <nav class="utilities" aria-label="Project">
+          <a href="https://demo.rskey.dev/" class="demo">Demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          <button class="appearance" type="button" aria-label="Dark theme" title="Toggle dark theme">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14a9 9 0 0 1-10.8-11 9.2 9.2 0 1 0 10.8 11Z"/></svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          </button>
+          <a href="{{git_repository_url}}" class="github" aria-label="GitHub">{{fa "brands" "github"}}<span>GitHub</span></a>
+        </nav>
+      </div>
+      {{#if search_enabled}}
+      <div id="mdbook-search-wrapper" class="hidden">
+        <div class="search-panel">
+          <form id="mdbook-searchbar-outer" role="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+            <input id="mdbook-searchbar" type="search" name="searchbar" placeholder="Search docs" aria-label="Search docs" aria-controls="mdbook-searchresults-outer" autocomplete="off">
+            <button type="button" aria-label="Close search">Esc</button>
+          </form>
+          <div id="mdbook-searchresults-outer" class="hidden">
+            <div id="mdbook-searchresults-header" role="status"></div>
+            <ul id="mdbook-searchresults"></ul>
+          </div>
+        </div>
+      </div>
+      {{/if}}
+    </header>
+    <div hidden>
+      {{! Keep mdBook in charge of preference storage, system changes and code themes. }}
+      <button id="mdbook-theme-toggle"></button>
+      <div id="mdbook-theme-list">
+        <button class="theme" id="mdbook-theme-default_theme">Auto</button>
+        <button class="theme" id="mdbook-theme-light">Light</button>
+        <button class="theme" id="mdbook-theme-ayu">Dark</button>
+      </div>
+      <input type="checkbox" id="mdbook-sidebar-toggle-anchor">
+      <div id="mdbook-sidebar-resize-handle"></div>
+    </div>
+    <div class="layout">
+      <nav id="mdbook-sidebar" aria-label="Chapters">
+        <mdbook-sidebar-scrollbox></mdbook-sidebar-scrollbox>
+        <noscript><iframe title="Chapters" src="{{path_to_root}}toc.html"></iframe></noscript>
+        <div class="project-links">
+          <a href="https://demo.rskey.dev/">Demo ↗</a>
+          <a href="{{git_repository_url}}">GitHub ↗</a>
+        </div>
+      </nav>
+      <div class="scrim"></div>
+      <div id="mdbook-content" tabindex="-1">
+        <div class="eyebrow">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" stroke-width="5"/></svg>
+          <span>Documentation</span>
+          <details class="jump" hidden>
+            <summary>On this page</summary>
+            <nav class="outline" aria-label="On this page"></nav>
+          </details>
+        </div>
+        <main>{{{content}}}</main>
+        <nav class="pager" aria-label="Page navigation">
+          {{#if previous}}<a href="{{path_to_root}}{{previous.link}}" class="nav-chapters previous" rel="prev"><span>← Previous</span>{{previous.title}}</a>{{/if}}
+          {{#if next}}<a href="{{path_to_root}}{{next.link}}" class="nav-chapters next" rel="next"><span>Next →</span>{{next.title}}</a>{{/if}}
+        </nav>
+      </div>
+      <aside>
+        <nav class="outline" aria-label="On this page" hidden>
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h10M8 19h8M3 5h.2M3 12h.2M3 19h.2"/></svg>On this page</h2>
+        </nav>
+        <div class="tools">
+          {{#if git_repository_edit_url}}
+          <a href="{{git_repository_edit_url}}" rel="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L21 7a2.83 2.83 0 0 0-4-4L5 15z"/></svg>Edit this page</a>
+          {{/if}}
+          {{#if print_enable}}
+          <a href="{{path_to_root}}print.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>Print book</a>
+          {{/if}}
+        </div>
+      </aside>
+    </div>
+  </div>
+  <dialog class="diagram-view" aria-label="Enlarged diagram">
+    <button type="button" aria-label="Close diagram" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+    <div tabindex="0"></div>
+  </dialog>
+  {{#if (eq path "index.md")}}
+  <template id="board-overview">
+    <figure class="overview">
+      <a class="device" href="hardware.html">
+        <img src="images/rp2350-one.webp" width="1920" height="1440" alt="Waveshare RP2350-One">
+        <span>RP2350-One</span>
+      </a>
+      <svg class="traces" viewBox="0 0 120 200" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 100H120M18 100L58 60H120M18 100L58 140H120M6 100L86 20H120M6 100L86 180H120"/>
+        <circle cx="4" cy="100" r="3"/>
+      </svg>
+      <nav aria-label="Feature guides">
+        <a href="guides/fido2.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15a12 12 0 0 1 24 0v2M7.5 5.5a15 15 0 0 1 17 0M3.5 20v1M6.5 25C8 22 8 19 8 15a8 8 0 0 1 16 0c0 3 .1 6 1.5 9M10 28c2-4 2-8 2-13a4 4 0 0 1 8 0v3M16 15c0 6 0 10-1.5 14M20 22c.15 2.5.7 4.5 1.7 6"/></svg>Passkeys & WebAuthn</a>
+        <a href="guides/ssh.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="4"/><path d="m9 12 4 4-4 4m7 0h6"/></svg>SSH & Git signing</a>
+        <a href="guides/openpgp.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 26H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v5M4 8l12 9L28 8"/><rect x="19" y="20" width="11" height="9" rx="2"/><path d="M21.5 20v-2a3 3 0 0 1 6 0v2"/></svg>OpenPGP</a>
+        <a href="guides/piv.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2.5" y="5.5" width="27" height="21" rx="4"/><rect x="7.5" y="12" width="8" height="8" rx="1.5"/><path d="M20 14h5m-5 5h3M11.5 12v8"/></svg>PIV smart card</a>
+        <a href="guides/oath.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11"/><path d="M13 3h6m-3 0v4m0 11 4-5m4-3 2-2"/></svg>TOTP & HOTP codes</a>
+      </nav>
+    </figure>
+  </template>
+  {{/if}}
+  <template id="fa-eye">{{fa "solid" "eye"}}</template>
+  <template id="fa-eye-slash">{{fa "solid" "eye-slash"}}</template>
+  <template id="fa-play">{{fa "solid" "play"}}</template>
+  <template id="fa-clock-rotate-left">{{fa "solid" "clock-rotate-left"}}</template>
+  {{#if live_reload_endpoint}}
+  <script>
+    const socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/{{{live_reload_endpoint}}}');
+    socket.onmessage = event => { if (event.data === 'reload') location.reload(); };
+  </script>
+  {{/if}}
+  {{#if playground_copyable}}<script>window.playground_copyable = true;</script>{{/if}}
+  {{#if search_js}}
+  <script src="{{resource "elasticlunr.min.js"}}"></script>
+  <script src="{{resource "mark.min.js"}}"></script>
+  <script src="{{resource "searcher.js"}}"></script>
+  {{/if}}
+  <script src="{{resource "clipboard.min.js"}}"></script>
+  <script src="{{resource "highlight.js"}}"></script>
+  <script src="{{resource "book.js"}}"></script>
+  {{#each additional_js}}<script src="{{resource this}}"></script>{{/each}}
+  {{#if is_print}}<script>window.addEventListener('load', () => window.print());</script>{{/if}}
+</body>
+</html>

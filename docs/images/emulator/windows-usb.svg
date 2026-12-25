@@ -5,53 +5,73 @@
   <desc id="description">RS-Key Emulator serves one key over USB/IP on loopback. The usbip-win2 virtual controller imports it into Windows. Browsers use WebAuthn, smart card clients use WinSCard and OTP applications use the HID keyboard.</desc>
   <defs>
     <style>
-      text { font: 500 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; fill: #dedede; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .system { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #b4b4b4; stroke-width: 1.6; marker-start: url(#arrow); marker-end: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --wire: #497cb6; --outline: #87b4ec;
+        --active: #eaf3ff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --wire: #80abc9; --outline: #507799;
+          --active: #253441;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .highlight{fill:var(--active);stroke:var(--outline);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .divider{fill:none;stroke:var(--edge);stroke-width:1.2}
+      .both{marker-start:url(#arrow)}
+      .both{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#b4b4b4"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="920" height="420" style="fill:#292929;stroke:none"/>
+  <rect x="1" y="1" width="918" height="418" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="918" height="418" rx="12" fill="url(#grid)"/>
+  <path class="divider" d="M33 138h854"/>
 
-  <rect x="34" y="20" width="278" height="80" rx="11"/>
+  <rect class="node" x="34" y="20" width="278" height="80" rx="8"/>
   <text x="173" y="54">RS-Key Emulator</text>
   <text x="173" y="81" class="note">Native or Picoem</text>
-  <path d="M314 60H606"/>
+  <path class="both" d="M314 60H606"/>
   <text x="460" y="46" class="caption">USB/IP</text>
   <text x="460" y="86" class="caption">127.0.0.1</text>
-  <rect x="608" y="20" width="278" height="80" rx="11"/>
+  <rect class="node" x="608" y="20" width="278" height="80" rx="8"/>
   <text x="747" y="54">usbip-win2</text>
   <text x="747" y="81" class="note">Virtual USB controller</text>
 
-  <rect class="system" x="18" y="138" width="884" height="178" rx="4"/>
-  <path d="M747 102V153"/>
-  <rect x="34" y="155" width="852" height="45" rx="10"/>
+  <path class="both" d="M747 102V153"/>
+  <rect class="highlight" x="34" y="155" width="852" height="45" rx="8"/>
   <text x="460" y="185">Windows USB stack</text>
-  <path d="M170 202V234"/>
-  <path d="M460 202V234"/>
-  <path d="M750 202V234"/>
-  <rect x="34" y="236" width="272" height="66" rx="10"/>
+  <path class="both" d="M170 202V234"/>
+  <path class="both" d="M460 202V234"/>
+  <path class="both" d="M750 202V234"/>
+  <rect class="node" x="34" y="236" width="272" height="66" rx="8"/>
   <text x="170" y="264">FIDO HID</text>
   <text x="170" y="289" class="note">Windows WebAuthn</text>
-  <rect x="324" y="236" width="272" height="66" rx="10"/>
+  <rect class="node" x="324" y="236" width="272" height="66" rx="8"/>
   <text x="460" y="264">CCID</text>
   <text x="460" y="289" class="note">WinSCard (PC/SC)</text>
-  <rect x="614" y="236" width="272" height="66" rx="10"/>
+  <rect class="node" x="614" y="236" width="272" height="66" rx="8"/>
   <text x="750" y="264">OTP HID</text>
   <text x="750" y="289" class="note">HID keyboard</text>
 
-  <path d="M170 304V345"/>
-  <path d="M460 304V345"/>
-  <path d="M750 304V345"/>
-  <rect x="34" y="347" width="272" height="52" rx="10"/>
+  <path class="both" d="M170 304V345"/>
+  <path class="both" d="M460 304V345"/>
+  <path class="both" d="M750 304V345"/>
+  <rect class="node" x="34" y="347" width="272" height="52" rx="8"/>
   <text x="170" y="381">Browser</text>
-  <rect x="324" y="347" width="272" height="52" rx="10"/>
+  <rect class="node" x="324" y="347" width="272" height="52" rx="8"/>
   <text x="460" y="381">PIV or OpenPGP client</text>
-  <rect x="614" y="347" width="272" height="52" rx="10"/>
+  <rect class="node" x="614" y="347" width="272" height="52" rx="8"/>
   <text x="750" y="381">OTP application</text>
 </svg>

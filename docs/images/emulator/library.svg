@@ -5,56 +5,71 @@
   <desc id="description">A temporary key loses its changes. Start a saved device by name or reopen an explicit store by directory. A session name alone does not save state.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
+      :root {
+        --paper: #f8fbff; --surface: #fff; --ink: #101a2b;
+        --text: #455369; --line: #dce4ed; --edge: #cdd7e3;
+        --dots: #c8d8ea; --blue: #0069e5; --wire: #497cb6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --surface: #1b1c1c; --ink: #e7e8e5;
+          --text: #c5c9c6; --line: #393b3b; --edge: #484c4e;
+          --dots: #444745; --blue: #8db9dc; --wire: #80abc9;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .node{fill:var(--surface);stroke:var(--edge);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .section{text-anchor:start;font-size:21px;fill:var(--blue)}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="513" style="fill:#292929;stroke:none"/>
-  <rect class="area" x="16" y="16" width="928" height="480" rx="4"/>
-  <text class="heading" x="480" y="48">Choose storage before the first registration</text>
-  <rect x="41" y="76" width="270" height="78" rx="9"/>
+  <rect x="1" y="1" width="958" height="511" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="511" rx="12" fill="url(#grid)"/>
+  <path transform="translate(34 30.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="section" x="67" y="48">Choose storage before the first registration</text>
+  <rect class="node" x="41" y="76" width="270" height="78" rx="8"/>
   <text x="176" y="108">Temporary key</text>
   <text class="note" x="176" y="135">start --name trial</text>
-  <rect x="345" y="76" width="270" height="78" rx="9"/>
+  <rect class="node" x="345" y="76" width="270" height="78" rx="8"/>
   <text x="480" y="108">Saved key</text>
   <text class="note" x="480" y="135">create alice</text>
-  <rect x="649" y="76" width="270" height="78" rx="9"/>
+  <rect class="node" x="649" y="76" width="270" height="78" rx="8"/>
   <text x="784" y="108">Directory store</text>
   <text class="note" x="784" y="135">start --store work</text>
-  <rect x="41" y="233" width="270" height="78" rx="9"/>
+  <rect class="node" x="41" y="233" width="270" height="78" rx="8"/>
   <text x="176" y="265">One session</text>
   <text class="note" x="176" y="292">Temporary workspace</text>
-  <rect x="345" y="233" width="270" height="78" rx="9"/>
+  <rect class="node" x="345" y="233" width="270" height="78" rx="8"/>
   <text x="480" y="265">Library entry</text>
   <text class="note" x="480" y="292">Stable device ID</text>
-  <rect x="649" y="233" width="270" height="78" rx="9"/>
+  <rect class="node" x="649" y="233" width="270" height="78" rx="8"/>
   <text x="784" y="265">Private directory</text>
   <text class="note" x="784" y="292">Path chosen by you</text>
-  <path d="M176 154V233"/>
-  <path d="M176 311V390"/>
+  <path class="flow" d="M176 154V233"/>
+  <path class="flow" d="M176 311V390"/>
   <text class="caption" x="211" y="357">stop</text>
-  <path d="M480 154V233"/>
-  <path d="M480 311V390"/>
+  <path class="flow" d="M480 154V233"/>
+  <path class="flow" d="M480 311V390"/>
   <text class="caption" x="515" y="357">stop</text>
-  <path d="M784 154V233"/>
-  <path d="M784 311V390"/>
+  <path class="flow" d="M784 154V233"/>
+  <path class="flow" d="M784 311V390"/>
   <text class="caption" x="819" y="357">stop</text>
   <text class="caption" x="548" y="201">start alice</text>
-  <rect x="41" y="390" width="270" height="78" rx="9"/>
+  <rect class="node" x="41" y="390" width="270" height="78" rx="8"/>
   <text x="176" y="422">Changes discarded</text>
   <text class="note" x="176" y="449">Name available again</text>
-  <rect x="345" y="390" width="270" height="78" rx="9"/>
+  <rect class="node" x="345" y="390" width="270" height="78" rx="8"/>
   <text x="480" y="422">Start by name or ID</text>
   <text class="note" x="480" y="449">start alice</text>
-  <rect x="649" y="390" width="270" height="78" rx="9"/>
+  <rect class="node" x="649" y="390" width="270" height="78" rx="8"/>
   <text x="784" y="422">Reuse the path</text>
   <text class="note" x="784" y="449">start --store work</text>
 </svg>

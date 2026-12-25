@@ -5,64 +5,77 @@
   <desc id="description">Time runs down the page. A browser requests an assertion. The control client sees event 75, reads a prompt and sends a touch. The worker signs and the owner returns the USB reply. Event 79 links to request 75. Only the site can confirm that sign-in succeeded.</desc>
   <defs>
     <style>
-      text { font: 520 21px system-ui, sans-serif; fill: #e0efff; text-anchor: middle; }
-      .note { font-size: 18px; font-weight: 400; fill: #b6d7f0; }
-      .caption { font-size: 18px; font-weight: 450; fill: #dedede; }
-      .heading { font-size: 20px; font-weight: 600; fill: #f0f0f0; }
-      rect { fill: #062d50; stroke: #285070; stroke-width: 1.2; }
-      .area { fill: #333; stroke: #515151; }
-      path { fill: none; stroke: #bababa; stroke-width: 1.7; marker-end: url(#arrow); }
-      .mask { fill: #333; stroke: none; }
-      .guide { stroke: #777; stroke-dasharray: 6 6; marker-end: none; }
+      :root {
+        --paper: #f8fbff; --ink: #101a2b; --text: #455369;
+        --line: #dce4ed; --dots: #c8d8ea; --wire: #497cb6;
+        --guide: #a2b5cc; --outline: #87b4ec; --active: #eaf3ff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --ink: #e7e8e5; --text: #c5c9c6;
+          --line: #393b3b; --dots: #444745; --wire: #80abc9;
+          --guide: #61717d; --outline: #507799; --active: #253441;
+        }
+      }
+      text{text-anchor:middle;letter-spacing:-.3px;font:570 21px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .highlight{fill:var(--active);stroke:var(--outline);stroke-width:1.4}
+      .note{font-size:18px;font-weight:400;fill:var(--text);letter-spacing:0}
+      .caption{font-size:18px;font-weight:450;fill:var(--text);letter-spacing:0}
+      .mask{fill:var(--paper)}
+      .guide{fill:none;stroke:var(--guide);stroke-width:1.4;stroke-dasharray:5 6}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.7;marker-end:url(#arrow);stroke-linejoin:round}
     </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
-      <polygon points="0,1 7,4 0,7 2,4" fill="#bababa"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
     </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="var(--dots)" opacity=".55"/>
+    </pattern>
   </defs>
-  <rect width="960" height="782" style="fill:#292929;stroke:none"/>
-  <rect class="area" x="16" y="16" width="928" height="750" rx="4"/>
-  <rect x="36" y="36" width="198" height="74" rx="9"/>
+  <rect x="1" y="1" width="958" height="780" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <rect x="1" y="1" width="958" height="780" rx="12" fill="url(#grid)"/>
+  <rect class="highlight" x="36" y="36" width="198" height="74" rx="8"/>
   <text x="135" y="67">Browser + OS</text>
   <text class="note" x="135" y="93">USB/IP</text>
   <path class="guide" d="M135 112V738"/>
-  <rect x="266" y="36" width="198" height="74" rx="9"/>
+  <rect class="highlight" x="266" y="36" width="198" height="74" rx="8"/>
   <text x="365" y="67">Owner</text>
   <text class="note" x="365" y="93">USB bridge</text>
   <path class="guide" d="M365 112V738"/>
-  <rect x="496" y="36" width="198" height="74" rx="9"/>
+  <rect class="highlight" x="496" y="36" width="198" height="74" rx="8"/>
   <text x="595" y="67">Native worker</text>
   <text class="note" x="595" y="93">FIDO applet</text>
   <path class="guide" d="M595 112V738"/>
-  <rect x="726" y="36" width="198" height="74" rx="9"/>
+  <rect class="highlight" x="726" y="36" width="198" height="74" rx="8"/>
   <text x="825" y="67">Control client</text>
   <text class="note" x="825" y="93">Desktop or SDK</text>
   <path class="guide" d="M825 112V738"/>
   <!-- An application request and the corresponding input arrive on separate connections. -->
-  <path d="M825 163H365"/>
+  <path class="flow" d="M825 163H365"/>
   <rect class="mask" x="582" y="132" width="26" height="28" rx="0"/>
   <text class="caption" x="595" y="153">Read status and save the event cursor</text>
-  <path d="M135 219H365"/>
+  <path class="flow" d="M135 219H365"/>
   <text class="caption" x="250" y="209">GetAssertion</text>
-  <path d="M365 275H595"/>
+  <path class="flow" d="M365 275H595"/>
   <text class="caption" x="480" y="265">USB transfers</text>
-  <path d="M595 331H365"/>
+  <path class="flow" d="M595 331H365"/>
   <text class="caption" x="480" y="321">Presence required</text>
-  <path d="M825 387H365"/>
+  <path class="flow" d="M825 387H365"/>
   <rect class="mask" x="582" y="356" width="26" height="28" rx="0"/>
   <text class="caption" x="595" y="377">Poll events and read the prompt</text>
-  <path d="M365 443H825"/>
+  <path class="flow" d="M365 443H825"/>
   <rect class="mask" x="582" y="412" width="26" height="28" rx="0"/>
   <text class="caption" x="595" y="433">Request #75 and a separate prompt token</text>
-  <path d="M825 499H365"/>
+  <path class="flow" d="M825 499H365"/>
   <rect class="mask" x="582" y="468" width="26" height="28" rx="0"/>
   <text class="caption" x="595" y="489">Touch with the prompt token</text>
-  <path d="M365 555H595"/>
+  <path class="flow" d="M365 555H595"/>
   <text class="caption" x="480" y="545">Button input</text>
-  <path d="M595 611H365"/>
+  <path class="flow" d="M595 611H365"/>
   <text class="caption" x="480" y="601">Signed assertion</text>
-  <path d="M365 667H135"/>
+  <path class="flow" d="M365 667H135"/>
   <text class="caption" x="250" y="657">USB reply</text>
-  <path d="M365 723H825"/>
+  <path class="flow" d="M365 723H825"/>
   <rect class="mask" x="582" y="692" width="26" height="28" rx="0"/>
   <text class="caption" x="595" y="713">Next poll returns #79 with request_seq = 75</text>
 </svg>

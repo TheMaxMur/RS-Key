@@ -1,37 +1,72 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="451" viewBox="0 0 960 451" role="img" aria-labelledby="name">
-<title id="name">The test runner owns retries and cleanup</title>
-<defs><marker id="end" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#455b69"/></marker></defs>
-<rect width="960" height="451" fill="#f7fafb"/>
-<g font-family="system-ui,sans-serif" text-anchor="middle" fill="#162d3d">
-<text x="480" y="33" font-weight="700" font-size="24">The test runner owns retries and cleanup</text>
-<text x="146" y="77" font-size="18" font-weight="600">Isolated worker</text>
-<text x="480" y="77" font-size="18" font-weight="600">USB application</text>
-<text x="814" y="77" font-size="18" font-weight="600">After the job</text>
-<rect x="29" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="135" font-weight="650" font-size="20">Job A · attempt 1</text><text x="146" y="163" font-size="17">library A</text>
-<path d="M269 146h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="132" font-size="16">USB</text>
-<rect x="363" y="98" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="135" font-weight="650" font-size="20">Test A + key A</text><text x="480" y="163" font-size="17">own control path</text>
-<path d="M603 146h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="132" font-size="16">cancel</text>
-<rect x="697" y="98" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="135" font-weight="650" font-size="20">Stop A</text><text x="814" y="163" font-size="17">keep failure</text>
-<rect x="29" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="250" font-weight="650" font-size="20">Job B · attempt 1</text><text x="146" y="278" font-size="17">library B</text>
-<path d="M269 261h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="247" font-size="16">USB</text>
-<rect x="363" y="213" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="250" font-weight="650" font-size="20">Test B + key B</text><text x="480" y="278" font-size="17">independent owner</text>
-<path d="M603 261h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="247" font-size="16">finish</text>
-<rect x="697" y="213" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="250" font-weight="650" font-size="20">Stop B</text><text x="814" y="278" font-size="17">review report B</text>
-<rect x="29" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="146" y="365" font-weight="650" font-size="20">Job A · retry</text><text x="146" y="393" font-size="17">new library</text>
-<path d="M269 376h88" stroke="#455b69" stroke-width="2"  marker-start="url(#end)" marker-end="url(#end)"/><text x="313" y="362" font-size="16">USB</text>
-<rect x="363" y="328" width="234" height="90" rx="5" fill="#ffede3" stroke="#af6644"/>
-<text x="480" y="365" font-weight="650" font-size="20">Test A + new key</text><text x="480" y="393" font-size="17">start from baseline</text>
-<path d="M603 376h88" stroke="#455b69" stroke-width="2"   marker-end="url(#end)"/><text x="647" y="362" font-size="16">finish</text>
-<rect x="697" y="328" width="234" height="90" rx="5" fill="#dff2ef" stroke="#42817a"/>
-<text x="814" y="365" font-weight="650" font-size="20">Stop retry</text><text x="814" y="393" font-size="17">keep both verdicts</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" role="img" aria-labelledby="name">
+  <title id="name">The test runner owns retries and cleanup</title>
+  <defs>
+    <style>
+      :root {
+        --paper: #f8fbff; --ink: #101a2b; --text: #455369;
+        --line: #dce4ed; --blue: #0069e5; --wire: #497cb6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #202121; --ink: #e7e8e5; --text: #c5c9c6;
+          --line: #393b3b; --blue: #8db9dc; --wire: #80abc9;
+        }
+      }
+      text{font:16px Geist, system-ui, sans-serif;fill:var(--ink)}
+      .title{font-size:22px;font-weight:630;letter-spacing:-.7px;fill:var(--ink)}
+      .section{font-weight:600;fill:var(--blue)}
+      .label{font-weight:580;fill:var(--ink)}
+      .sub{font-size:14px;fill:var(--text)}
+      .cap{font:500 14px 'Geist Mono', ui-monospace, monospace;fill:var(--blue)}
+      .rule{stroke:var(--line);fill:none}
+      .flow{fill:none;stroke:var(--wire);stroke-width:1.55;stroke-linejoin:round;marker-end:url(#arrow)}
+      .icon{fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="12" markerUnits="userSpaceOnUse" refX="8" refY="6" orient="auto-start-reverse">
+      <polyline points="2,1.5 8,6 2,10.5" fill="none" stroke="var(--wire)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="798" height="378" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
+  <path transform="translate(29 26.16) scale(0.82)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
+  <text class="title" x="61" y="44">The test runner owns retries and cleanup</text>
+  <path class="rule" d="M30 66H770"/>
+  <path class="icon" transform="translate(32 84)" d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>
+  <text class="section" x="66" y="102">Isolated worker</text>
+  <path class="icon" transform="translate(309 84)" d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM12 18v3m-5 0h10M7 9l2 2-2 2m5 0h4"/>
+  <text class="section" x="343" y="102">USB application</text>
+  <path class="icon" transform="translate(592 84)" d="M6 3h8l5 5v13H5V3h1m8 0v5h5m-10 6 2 2 4-4"/>
+  <text class="section" x="626" y="102">After the job</text>
+  <path class="rule" d="M30 124H770M30 204H770M30 284H770"/>
+  <text class="label" x="34" y="162">Job A · attempt 1</text>
+  <text class="sub" x="34" y="184">library A</text>
+  <path class="flow" d="M207 173h72" marker-start="url(#arrow)"/>
+  <text class="cap" x="243" y="159" text-anchor="middle">USB</text>
+  <text class="label" x="311" y="162">Test A + key A</text>
+  <text class="sub" x="311" y="184">own control path</text>
+  <path class="flow" d="M488 173h72"/>
+  <text class="cap" x="524" y="159" text-anchor="middle">cancel</text>
+  <text class="label" x="594" y="162">Stop A</text>
+  <text class="sub" x="594" y="184">keep failure</text>
+  <text class="label" x="34" y="242">Job B · attempt 1</text>
+  <text class="sub" x="34" y="264">library B</text>
+  <path class="flow" d="M207 253h72" marker-start="url(#arrow)"/>
+  <text class="cap" x="243" y="239" text-anchor="middle">USB</text>
+  <text class="label" x="311" y="242">Test B + key B</text>
+  <text class="sub" x="311" y="264">independent owner</text>
+  <path class="flow" d="M488 253h72"/>
+  <text class="cap" x="524" y="239" text-anchor="middle">finish</text>
+  <text class="label" x="594" y="242">Stop B</text>
+  <text class="sub" x="594" y="264">review report B</text>
+  <text class="label" x="34" y="322">Job A · retry</text>
+  <text class="sub" x="34" y="344">new library</text>
+  <path class="flow" d="M207 333h72" marker-start="url(#arrow)"/>
+  <text class="cap" x="243" y="319" text-anchor="middle">USB</text>
+  <text class="label" x="311" y="322">Test A + new key</text>
+  <text class="sub" x="311" y="344">start from baseline</text>
+  <path class="flow" d="M488 333h72"/>
+  <text class="cap" x="524" y="319" text-anchor="middle">finish</text>
+  <text class="label" x="594" y="322">Stop retry</text>
+  <text class="sub" x="594" y="344">keep both verdicts</text>
 </svg>
