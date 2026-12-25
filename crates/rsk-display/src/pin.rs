@@ -191,12 +191,13 @@ where
     /// the pad under the finger doing the typing.
     fn repaint_rename(&mut self, t9: &T9, painted_group: &mut Option<usize>) {
         assert!(
-            rsk_ui::render_rename_field(&mut self.panel, t9.value().as_str(), t9.pending).is_ok(),
+            rsk_ui::render_rename_field(&mut self.direct(), t9.value().as_str(), t9.pending)
+                .is_ok(),
             "direct display presentation failed"
         );
         if *painted_group != t9.group {
             assert!(
-                rsk_ui::render_rename_keys(&mut self.panel, t9.group).is_ok(),
+                rsk_ui::render_rename_keys(&mut self.direct(), t9.group).is_ok(),
                 "direct display presentation failed"
             );
             *painted_group = t9.group;
@@ -241,7 +242,8 @@ where
         let _ = rsk_ui::render_firmware(&mut self.frame(), info.0, info.1, secure_boot);
         self.shown = None;
         self.touch.wait_release(Instant::now(), idle_limit);
-        if self.hold_to_confirm("Verify & install", rsk_ui::theme::ACCENT_FILL) {
+        let fill = self.theme.palette().accent_fill;
+        if self.hold_to_confirm("Verify & install", fill) {
             let _ = rsk_ui::render_rebooting(&mut self.frame());
             self.hooks.request_reboot(true);
             return true;
@@ -436,7 +438,8 @@ where
                 if repaint && done.is_none() {
                     let shown = if reveal { Some(&out[..entered]) } else { None };
                     assert!(
-                        rsk_ui::render_pin_dots(&mut self.panel, entered, expected, shown).is_ok(),
+                        rsk_ui::render_pin_dots(&mut self.direct(), entered, expected, shown)
+                            .is_ok(),
                         "direct display presentation failed"
                     );
                 }
@@ -450,7 +453,7 @@ where
             if reveal && last_input.elapsed() >= Duration::from_millis(REVEAL_MASK_MS) {
                 reveal = false;
                 assert!(
-                    rsk_ui::render_pin_dots(&mut self.panel, entered, expected, None).is_ok(),
+                    rsk_ui::render_pin_dots(&mut self.direct(), entered, expected, None).is_ok(),
                     "direct display presentation failed"
                 );
             }
@@ -549,7 +552,7 @@ where
         let _ = rsk_ui::render_success(&mut self.frame(), kind, wait_done);
         for pct in [55u16, 85, 106, 100] {
             assert!(
-                rsk_ui::render_success_circle(&mut self.panel, kind, pct).is_ok(),
+                rsk_ui::render_success_circle(&mut self.direct(), kind, pct).is_ok(),
                 "direct display presentation failed"
             );
             block_for(Duration::from_millis(70));
@@ -625,7 +628,8 @@ where
         self.shown = None;
         self.touch.wait_release(Instant::now(), idle_limit);
 
-        if self.hold_to_confirm("Hold to delete", rsk_ui::theme::DANGER_FILL) {
+        let fill = self.theme.palette().danger_fill;
+        if self.hold_to_confirm("Hold to delete", fill) {
             let removed = rsk_fido::passkeys::delete_cred(
                 &mut self.cells.fs.borrow_mut(),
                 &mut *self.cells.rng.borrow_mut(),
@@ -677,7 +681,7 @@ where
                     let num = held.as_millis().min(HOLD_MS) as u16;
                     assert!(
                         rsk_ui::render_hold_fill(
-                            &mut self.panel,
+                            &mut self.direct(),
                             rsk_ui::DEL_HOLD_RECT,
                             label,
                             last_num,
@@ -698,7 +702,7 @@ where
             if !on_hold && hold_start.take().is_some() {
                 assert!(
                     rsk_ui::render_hold_button(
-                        &mut self.panel,
+                        &mut self.direct(),
                         rsk_ui::DEL_HOLD_RECT,
                         label,
                         fill,
@@ -762,7 +766,8 @@ where
         self.shown = None;
         self.touch.wait_release(Instant::now(), idle_limit);
 
-        if self.hold_to_confirm("Hold to wipe", rsk_ui::theme::DANGER_FILL) {
+        let fill = self.theme.palette().danger_fill;
+        if self.hold_to_confirm("Hold to wipe", fill) {
             // The scrub blocks the panel for seconds, so paint the notice first, then
             // wipe everything but the attestation and reboot into a fresh device. The
             // reboot clears RAM and re-seeds at boot, so no rng/state is needed here.
@@ -1210,7 +1215,8 @@ where
         let _ = rsk_ui::render_piv_protect_confirm(&mut self.frame());
         self.shown = None;
         self.touch.wait_release(Instant::now(), idle);
-        if !self.hold_to_confirm("Hold to protect", rsk_ui::theme::ACCENT_FILL) {
+        let fill = self.theme.palette().accent_fill;
+        if !self.hold_to_confirm("Hold to protect", fill) {
             return;
         }
         // The generate + seal holds the dev/rng/fs borrows across a synchronous, no-await span

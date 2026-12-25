@@ -27,9 +27,7 @@ pub(super) const CEREMONY_TITLE_BAND: Rect = Rect::new(
     (PANEL_W - 13) - CEREMONY_TITLE_X as u16,
     TITLE_BAR_H,
 );
-/// The service header sits just under the chrome; the info / caution plate below it.
-const CEREMONY_HEAD_TOP: i32 = CONTENT_TOP as i32 + 6;
-const CEREMONY_PLATE_TOP: i32 = CONTENT_TOP as i32 + 54;
+const CEREMONY_PLATE_TOP: i32 = 180;
 const CEREMONY_PLATE_H: u16 = 46;
 
 /// Centred text that, when too wide to fit `clip`, falls back to left-aligned and is
@@ -47,7 +45,7 @@ const CEREMONY_PLATE_H: u16 = 46;
 /// (account / user-chosen labels), `true` keeps the suffix (domain / relying-party
 /// ids, so the registrable domain stays visible).
 #[allow(clippy::too_many_arguments)]
-pub(super) fn centered_clipped<D: DrawTarget<Color = Rgb565>>(
+pub(super) fn centered_clipped<D: theme::Themed>(
     t: &mut D,
     s: &str,
     cx: i32,
@@ -84,69 +82,45 @@ pub(super) fn centered_clipped<D: DrawTarget<Color = Rgb565>>(
     }
 }
 
-/// The service header shared by the request and approve ceremonies: a rounded chip
-/// with the generic relying-party globe (we ship no per-brand logos), then the
-/// relying party and — when present — the account beneath it. Both untrusted fields
-/// are clipped to the panel so a long rp id is cut, never overrun. Drawn from `y`
-/// (the chip's top); the caller lays content out below it.
-fn service_head<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    y: i32,
-    rp: &Label,
-    account: &Label,
-) -> Result<(), D::Error> {
-    let chip = Rect::new(14, y as u16, 38, 38);
-    crate::aa::rounded_rect(t, chip, 9, Some(theme::CHIP), None, BG)?;
-    glyph::draw(
+/// Keep the entire width for the domain. The authority suffix and any
+/// upstream truncation marker must survive even on the narrow panel.
+fn service_head<D: theme::Themed>(t: &mut D, rp: &Label, account: &Label) -> Result<(), D::Error> {
+    let pal = t.palette();
+    let tile = Rect::new(97, 60, 46, 46);
+    crate::aa::rounded_rect(t, tile, 12, Some(pal.chip), None, pal.bg)?;
+    glyph_centered(t, Glyph::Globe, tile, 28, pal.accent, pal.chip)?;
+    let y = if account.is_empty() { 136 } else { 124 };
+    centered_clipped(
         t,
-        Glyph::Globe,
-        Point::new(chip.x + 8, chip.y + 8),
-        22,
-        theme::TEXT,
-        theme::CHIP,
+        rp.as_str(),
+        MIDX,
+        y,
+        Role::Strong,
+        pal.text,
+        Rect::new(12, (y - 12) as u16, PANEL_W - 24, 24),
+        rp.truncated,
+        true,
     )?;
-    let tx = chip.x as i32 + chip.w as i32 + 11;
-    let clip = Rect::new(tx as u16, y as u16, PANEL_W - 14 - tx as u16, 38);
-    // The relying party is attacker-chosen text: head-ellipsize (never hard-cut) so the
-    // registrable-domain *suffix* stays on screen, and force the marker when the label
-    // was already clamped, so a padded look-alike id can't hide the real domain behind
-    // the cut on the very screen meant to expose it.
-    if account.as_str().is_empty() {
-        text_right_ellipsized(
-            t,
-            rp.as_str(),
-            EgPoint::new(tx, y + 19),
-            Role::Strong,
-            theme::TEXT,
-            clip,
-            rp.truncated,
-        )
-    } else {
-        text_right_ellipsized(
-            t,
-            rp.as_str(),
-            EgPoint::new(tx, y + 12),
-            Role::Strong,
-            theme::TEXT,
-            clip,
-            rp.truncated,
-        )?;
-        text_left_ellipsized(
+    if !account.is_empty() {
+        centered_clipped(
             t,
             account.as_str(),
-            EgPoint::new(tx, y + 28),
+            MIDX,
+            149,
             Role::Body,
-            theme::GREY,
-            clip,
+            pal.muted,
+            Rect::new(12, 138, PANEL_W - 24, 22),
             account.truncated,
-        )
+            false,
+        )?;
     }
+    Ok(())
 }
 
 /// A full-width info / caution plate (rounded, tinted) below the service header — the
 /// "Sign in with passkey" hint on the request screen, the amber "did you start this?"
 /// caution on the approve screen. Two short lines fit; the caller supplies them.
-fn ceremony_plate<D: DrawTarget<Color = Rgb565>>(
+fn ceremony_plate<D: theme::Themed>(
     t: &mut D,
     icon: Glyph,
     line1: &str,
@@ -155,13 +129,14 @@ fn ceremony_plate<D: DrawTarget<Color = Rgb565>>(
     border: Rgb565,
     text_color: Rgb565,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let plate = Rect::new(
         14,
         CEREMONY_PLATE_TOP as u16,
         PANEL_W - 28,
         CEREMONY_PLATE_H,
     );
-    crate::aa::rounded_rect(t, plate, 11, Some(fill), Some((border, 1)), BG)?;
+    crate::aa::rounded_rect(t, plate, BTN_RADIUS, Some(fill), Some((border, 1)), pal.bg)?;
     glyph::draw(
         t,
         icon,
@@ -206,19 +181,17 @@ fn ceremony_plate<D: DrawTarget<Color = Rgb565>>(
 /// starts empty; the firmware fills it via [`render_hold_button`] as the user holds.
 /// Shared by the FIDO sign-in approve and the generic OpenPGP/PIV/OATH/OTP touch
 /// policies — for those the title is the operation, and `primary` may be empty.
-pub(super) fn confirm<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    p: &ConfirmPrompt,
-) -> Result<(), D::Error> {
-    t.clear(BG)?;
+pub(super) fn confirm<D: theme::Themed>(t: &mut D, p: &ConfirmPrompt) -> Result<(), D::Error> {
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
     glyph::draw(
         t,
-        Glyph::Shield,
+        Glyph::Key,
         Point::new(CEREMONY_ICON_X as u16, (CEREMONY_TITLE_CY - 9) as u16),
         18,
-        theme::ACCENT,
-        BG,
+        pal.accent,
+        pal.bg,
     )?;
     // Clipped like every other label on this screen: an over-wide title used to paint
     // past the panel edge, and on a title-only prompt (`Confirm::titled`, e.g. the OTP
@@ -228,14 +201,16 @@ pub(super) fn confirm<D: DrawTarget<Color = Rgb565>>(
         p.title,
         EgPoint::new(CEREMONY_TITLE_X, CEREMONY_TITLE_CY),
         CEREMONY_TITLE_ROLE,
-        theme::TEXT,
+        pal.text,
         CEREMONY_TITLE_BAND,
         false,
     )?;
     // Relying-party header, only when the request carries rp text (generic confirms
     // such as an OpenPGP signature may not).
     if !p.primary.is_empty() {
-        service_head(t, CEREMONY_HEAD_TOP, &p.primary, &p.secondary)?;
+        service_head(t, &p.primary, &p.secondary)?;
+    } else {
+        glyph::draw(t, Glyph::Shield, Point::new(98, 90), 44, pal.accent, pal.bg)?;
     }
     // Caution — a deliberate, plain-language warning against phishing.
     ceremony_plate(
@@ -243,13 +218,13 @@ pub(super) fn confirm<D: DrawTarget<Color = Rgb565>>(
         Glyph::Warn,
         "Approve only if you",
         "started this",
-        theme::WARN_BG,
-        theme::WARN_BORDER,
-        theme::WARN,
+        pal.warn_bg,
+        pal.warn_border,
+        pal.warn,
     )?;
     // Deny is a single tap (low emphasis); Approve is a deliberate hold that fills.
-    outline_button(t, DENY_RECT, "Deny", theme::DENY)?;
-    render_hold_button(t, ALLOW_RECT, "Hold to approve", theme::APPROVE)
+    outline_button(t, DENY_RECT, "Deny", pal.danger)?;
+    render_hold_button(t, ALLOW_RECT, "Hold to approve", pal.accent_fill)
 }
 
 /// The trusted **add-passkey** prompt (the design's `makeCredential` step): a dashed
@@ -260,22 +235,23 @@ pub(super) fn confirm<D: DrawTarget<Color = Rgb565>>(
 /// left-clipped) so a long rp id cannot overrun the trusted display.
 pub fn render_add_passkey<D>(t: &mut D, rp: &Label, account: &Label) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar(t, "Add passkey", theme::ACCENT, false)?;
+    title_bar(t, "Add passkey", pal.accent, false)?;
     // Placeholder tile for the (logo-less) relying party. embedded-graphics has no
     // dashed stroke, so the border is solid — the tile still reads as "new / pending".
     let tile = Rect::new((MIDX - 37) as u16, CONTENT_TOP + 16, 74, 74);
-    crate::aa::rounded_rect(t, tile, 16, None, Some((theme::BORDER_CARD, 2)), BG)?;
+    crate::aa::rounded_rect(t, tile, 16, None, Some((pal.border_card, 2)), pal.bg)?;
     glyph::draw(
         t,
         Glyph::Globe,
         Point::new(tile.x + 18, tile.y + 18),
         38,
-        theme::TEXT,
-        BG,
+        pal.text,
+        pal.bg,
     )?;
     // Untrusted fields, clipped to the panel (with side margins) so they cannot overrun.
     let rp_y = tile.y as i32 + 90;
@@ -286,7 +262,7 @@ where
         MIDX,
         rp_y,
         Role::Strong,
-        theme::TEXT,
+        pal.text,
         Rect::new(6, (rp_y - 11) as u16, PANEL_W - 12, 22),
         rp.truncated,
         true, // rp is a domain — keep the registrable-domain suffix visible
@@ -298,7 +274,7 @@ where
             MIDX,
             acct_y,
             Role::Body,
-            theme::GREY,
+            pal.grey,
             Rect::new(6, (acct_y - 11) as u16, PANEL_W - 12, 22),
             account.truncated,
             false, // account is a user-chosen label — keep the head
@@ -309,17 +285,17 @@ where
         "Save new passkey",
         EgPoint::new(MIDX, tile.y as i32 + 134),
         Role::Body,
-        theme::TEXT_2,
+        pal.text_2,
     )?;
     text(
         t,
         "for this account?",
         EgPoint::new(MIDX, tile.y as i32 + 150),
         Role::Body,
-        theme::TEXT_2,
+        pal.text_2,
     )?;
-    outline_button(t, DENY_RECT, "Cancel", theme::DENY)?;
-    button(t, ALLOW_RECT, "Save", theme::ACCENT_FILL)
+    outline_button(t, DENY_RECT, "Cancel", pal.danger)?;
+    button(t, ALLOW_RECT, "Save", pal.accent_fill)
 }
 
 #[cfg(test)]

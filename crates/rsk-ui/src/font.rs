@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! Four-bit IBM Plex text for the direct-write trusted display.
+//! Four-bit Manrope and IBM Plex Mono text for the direct-write trusted display.
 
 use embedded_graphics::{
     draw_target::DrawTarget,
@@ -18,15 +18,15 @@ const MAX_TEXT_ROW: usize = 320;
 /// A typographic role from the display design.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Role {
-    /// IBM Plex Sans SemiBold, 30 px.
+    /// Manrope SemiBold, 30 px.
     Ready,
-    /// IBM Plex Sans SemiBold, 19 px.
+    /// Manrope SemiBold, 19 px.
     Heading,
-    /// IBM Plex Sans SemiBold, 18 px.
+    /// Manrope SemiBold, 18 px.
     Strong,
-    /// IBM Plex Sans Regular, 13 px.
+    /// Manrope Regular, 13 px.
     Body,
-    /// IBM Plex Sans SemiBold, 13 px.
+    /// Manrope SemiBold, 13 px.
     BodyStrong,
     /// IBM Plex Mono Regular, 12 px.
     Mono,

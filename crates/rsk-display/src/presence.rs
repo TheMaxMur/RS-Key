@@ -119,6 +119,7 @@ where
                 if u.sleep_button_pressed() {
                     break Outcome::Cancelled;
                 }
+                let approve = u.theme.palette().accent_fill;
                 match u.touch.read().and_then(rsk_ui::hit_confirm) {
                     Some(Button::Deny) => break Outcome::Declined,
                     Some(Button::Allow) => {
@@ -126,13 +127,13 @@ where
                         let num = held.as_millis().min(HOLD_MS) as u16;
                         assert!(
                             rsk_ui::render_hold_fill(
-                                &mut u.panel,
+                                &mut u.direct(),
                                 ALLOW_RECT,
                                 "Hold to approve",
                                 last_num,
                                 num,
                                 HOLD_MS as u16,
-                                rsk_ui::theme::APPROVE,
+                                approve,
                             )
                             .is_ok(),
                             "direct display presentation failed"
@@ -147,10 +148,10 @@ where
                         if hold_start.take().is_some() {
                             assert!(
                                 rsk_ui::render_hold_button(
-                                    &mut u.panel,
+                                    &mut u.direct(),
                                     ALLOW_RECT,
                                     "Hold to approve",
-                                    rsk_ui::theme::APPROVE,
+                                    approve,
                                 )
                                 .is_ok(),
                                 "direct display presentation failed"

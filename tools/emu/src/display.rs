@@ -68,6 +68,7 @@ impl Dimensions for Panel {
     }
 }
 
+impl rsk_ui::theme::Themed for Panel {}
 impl DrawTarget for Panel {
     type Color = Rgb565;
     type Error = core::convert::Infallible;

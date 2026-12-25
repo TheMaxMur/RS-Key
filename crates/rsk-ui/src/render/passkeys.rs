@@ -19,21 +19,22 @@ pub fn render_passkeys_list<D>(
     total: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
     list_body(t, rows, page, total)?;
     render_nav(t, NavTab::Passkeys)
 }
 
-pub(super) fn list_body<D: DrawTarget<Color = Rgb565>>(
+pub(super) fn list_body<D: theme::Themed>(
     t: &mut D,
     rows: &[RpRow],
     page: u16,
     total: u16,
 ) -> Result<(), D::Error> {
-    title_bar(t, "Passkeys", theme::ACCENT, false)?;
+    title_bar(t, "Passkeys", t.palette().accent, false)?;
     passkeys_body(t, rows, page, total)
 }
 
@@ -49,7 +50,7 @@ pub fn render_passkeys_page<D>(
     total: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
     if previous_rows == rows && previous_page == page && previous_total == total {
         return Ok(());
@@ -72,23 +73,33 @@ where
 
 fn passkeys_body<D>(t: &mut D, rows: &[RpRow], page: u16, total: u16) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
+    let pal = t.palette();
     if rows.is_empty() {
-        glyph::draw(
-            t,
-            Glyph::Key,
-            Point::new(MIDX as u16 - 18, 96),
-            36,
-            MUTED,
-            BG,
-        )?;
+        let tile = Rect::new(92, 88, 56, 56);
+        crate::aa::rounded_rect(t, tile, 12, Some(pal.tint_blue), None, pal.bg)?;
+        glyph_centered(t, Glyph::Key, tile, 36, pal.accent, pal.tint_blue)?;
         text(
             t,
             "No passkeys yet",
             EgPoint::new(MIDX, 160),
+            Role::BodyStrong,
+            pal.text,
+        )?;
+        text(
+            t,
+            "Save one when you sign in",
+            EgPoint::new(MIDX, 184),
             Role::Body,
-            MUTED,
+            pal.muted,
+        )?;
+        text(
+            t,
+            "to a website or app.",
+            EgPoint::new(MIDX, 202),
+            Role::Body,
+            pal.muted,
         )?;
     } else {
         components::list::group_card(t, PK_LIST_TOP, rows.len() as u16)?;
@@ -100,14 +111,11 @@ where
     Ok(())
 }
 
-fn passkey_row<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    index: u16,
-    row: &RpRow,
-) -> Result<(), D::Error> {
+fn passkey_row<D: theme::Themed>(t: &mut D, index: u16, row: &RpRow) -> Result<(), D::Error> {
+    let pal = t.palette();
     let mut buf = [0u8; 5];
     let trailing = if row.accounts > 1 {
-        Some((fmt_u16(row.accounts as u16, &mut buf), MUTED))
+        Some((fmt_u16(row.accounts as u16, &mut buf), pal.muted))
     } else {
         None
     };
@@ -132,19 +140,21 @@ fn passkey_row<D: DrawTarget<Color = Rgb565>>(
     )
 }
 
-fn repaint_passkey_row<D: DrawTarget<Color = Rgb565>>(
+fn repaint_passkey_row<D: theme::Themed>(
     t: &mut D,
     count: u16,
     index: u16,
     row: &RpRow,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let bounds = crate::row_rect(PK_LIST_TOP, index);
-    let mut clipped = t.clipped(&eg_rect(bounds));
+    let mut clip = t.clipped(&eg_rect(bounds));
+    let mut clipped = theme::Direct::new(&mut clip, pal);
     components::list::group_card(&mut clipped, PK_LIST_TOP, count)?;
     passkey_row(&mut clipped, index, row)
 }
 
-fn clear_list_tail<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Error> {
+fn clear_list_tail<D: theme::Themed>(t: &mut D) -> Result<(), D::Error> {
     let y = crate::row_rect(PK_LIST_TOP, crate::PK_ROWS_MAX as u16).y;
     clear_region(t, Rect::new(0, y, PANEL_W, NAV_TOP - y))
 }
@@ -164,17 +174,18 @@ pub fn render_service<D>(
     total: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
     // The title is the attacker-chosen rpId unless the user set a device-local nickname; when
     // it is the rpId, head-ellipsize so the registrable-domain suffix stays visible (matches
     // the list row and the Confirm-Delete card).
     if title_is_rp {
-        title_bar_domain(t, title, theme::ACCENT, true)?;
+        title_bar_domain(t, title, pal.accent, true)?;
     } else {
-        title_bar(t, title.as_str(), theme::ACCENT, true)?;
+        title_bar(t, title.as_str(), pal.accent, true)?;
     }
     // Pencil icon: drawn right-aligned inside its hit rect, with a 4 px inset
     // from the right edge so the glyph doesn't touch the panel border.
@@ -184,8 +195,8 @@ where
         Glyph::Edit,
         Point::new(er.x + er.w - 18 - 4, er.y + er.h / 2 - 9),
         18,
-        theme::ACCENT,
-        BG,
+        pal.accent,
+        pal.bg,
     )?;
     service_body(t, accounts, page, total)?;
     render_nav(t, NavTab::Passkeys)
@@ -203,7 +214,7 @@ pub fn render_service_page<D>(
     total: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
     if previous_accounts == accounts && previous_page == page && previous_total == total {
         return Ok(());
@@ -231,7 +242,7 @@ fn service_body<D>(
     total: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
     components::list::group_card(t, PK_LIST_TOP, accounts.len() as u16)?;
     for (i, a) in accounts.iter().enumerate() {
@@ -240,13 +251,14 @@ where
     list_tail(t, page, total, "account", "accounts")
 }
 
-fn account_row<D: DrawTarget<Color = Rgb565>>(
+fn account_row<D: theme::Themed>(
     t: &mut D,
     index: u16,
     account: &AccountRow,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let trailing = if account.protected {
-        Some(("UV", theme::ACCENT))
+        Some(("UV", pal.accent))
     } else {
         None
     };
@@ -264,14 +276,16 @@ fn account_row<D: DrawTarget<Color = Rgb565>>(
     )
 }
 
-fn repaint_account_row<D: DrawTarget<Color = Rgb565>>(
+fn repaint_account_row<D: theme::Themed>(
     t: &mut D,
     count: u16,
     index: u16,
     account: &AccountRow,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let bounds = crate::row_rect(PK_LIST_TOP, index);
-    let mut clipped = t.clipped(&eg_rect(bounds));
+    let mut clip = t.clipped(&eg_rect(bounds));
+    let mut clipped = theme::Direct::new(&mut clip, pal);
     components::list::group_card(&mut clipped, PK_LIST_TOP, count)?;
     account_row(&mut clipped, index, account)
 }
@@ -285,34 +299,37 @@ pub fn render_rename<D>(
     active_group: Option<usize>,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     render_rename_chrome(t)?;
     render_rename_field(t, value, pending)?;
     render_rename_keys(t, active_group)
 }
 
 /// Status + title bar + caption (static chrome).
-fn render_rename_chrome<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Error> {
+fn render_rename_chrome<D: theme::Themed>(t: &mut D) -> Result<(), D::Error> {
+    let pal = t.palette();
     status_bar(t)?;
-    title_bar(t, "Rename", theme::ACCENT, true)?;
+    title_bar(t, "Rename", pal.accent, true)?;
     text_left(
         t,
         "NICKNAME",
         EgPoint::new(14, RN_FIELD_RECT.y as i32 - 10),
         Role::Mono,
-        theme::CAPTION,
+        pal.caption,
     )
 }
 
 /// Repaint just the text field: committed `value` + optional `pending` char (underlined).
 /// Clears the field area to BG first so shorter text erases longer prior text.
-pub fn render_rename_field<D: DrawTarget<Color = Rgb565>>(
+pub fn render_rename_field<D: theme::Themed>(
     t: &mut D,
     value: &str,
     pending: Option<u8>,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     // Clear the field area + a few px margin
     let clear = Rect::new(
         RN_FIELD_RECT.x.saturating_sub(4),
@@ -324,7 +341,7 @@ pub fn render_rename_field<D: DrawTarget<Color = Rgb565>>(
         EgPoint::new(clear.x as i32, clear.y as i32),
         Size::new(clear.w as u32, clear.h as u32),
     )
-    .into_styled(PrimitiveStyle::with_fill(BG))
+    .into_styled(PrimitiveStyle::with_fill(pal.bg))
     .draw(t)?;
 
     let field = RN_FIELD_RECT;
@@ -332,9 +349,9 @@ pub fn render_rename_field<D: DrawTarget<Color = Rgb565>>(
         t,
         field,
         8,
-        Some(theme::SURFACE),
-        Some((theme::BORDER_FIELD, 1)),
-        BG,
+        Some(pal.surface),
+        Some((pal.border_field, 1)),
+        pal.bg,
     )?;
     let pad = 10i32;
     let inner = Rect::new(
@@ -349,8 +366,8 @@ pub fn render_rename_field<D: DrawTarget<Color = Rgb565>>(
         value,
         EgPoint::new(inner.x as i32, baseline),
         Role::Body,
-        FG,
-        theme::SURFACE,
+        pal.text,
+        pal.surface,
         inner,
     )?;
     let text_w = font::width(value, Role::Body).unwrap_or(0) as i32;
@@ -366,21 +383,21 @@ pub fn render_rename_field<D: DrawTarget<Color = Rgb565>>(
             ps,
             EgPoint::new(px, baseline),
             Role::Body,
-            theme::ACCENT,
-            theme::SURFACE,
+            pal.accent,
+            pal.surface,
         )?;
         Line::new(
             EgPoint::new(px, baseline + 4),
             EgPoint::new(px + pw, baseline + 4),
         )
-        .into_styled(PrimitiveStyle::with_stroke(theme::ACCENT, 2))
+        .into_styled(PrimitiveStyle::with_stroke(pal.accent, 2))
         .draw(t)?;
     } else {
         Line::new(
             EgPoint::new(cursor_x, field.y as i32 + 7),
             EgPoint::new(cursor_x, field.y as i32 + field.h as i32 - 7),
         )
-        .into_styled(PrimitiveStyle::with_stroke(theme::ACCENT, 1))
+        .into_styled(PrimitiveStyle::with_stroke(pal.accent, 1))
         .draw(t)?;
     }
     Ok(())
@@ -389,32 +406,40 @@ pub fn render_rename_field<D: DrawTarget<Color = Rgb565>>(
 /// Repaint just the T9 keypad (when `active_group` changes).
 /// Paints every key — the keypad is 12 small rects, repainting all of them
 /// is still much cheaper than a full-frame redraw.
-pub fn render_rename_keys<D: DrawTarget<Color = Rgb565>>(
+pub fn render_rename_keys<D: theme::Themed>(
     t: &mut D,
     active_group: Option<usize>,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     for row in 0..4u16 {
         for col in 0..3u16 {
             let r = t9_key_rect(row, col);
             match (row, col) {
                 (3, 0) => {
-                    key_surface(t, r, theme::KEY_DARK, true)?;
-                    glyph_centered(t, Glyph::Backspace, r, 20, MUTED, theme::KEY_DARK)?;
+                    key_surface(t, r, pal.key_dark, true)?;
+                    glyph_centered(t, Glyph::Backspace, r, 20, pal.muted, pal.key_dark)?;
                 }
                 (3, 2) => {
-                    crate::aa::rounded_rect(t, r, KEY_RADIUS, Some(ALLOW_FILL), None, BG)?;
-                    text_on(t, "Save", center(r), Role::Strong, FG, ALLOW_FILL)?;
+                    crate::aa::rounded_rect(t, r, KEY_RADIUS, Some(pal.accent_fill), None, pal.bg)?;
+                    text_on(
+                        t,
+                        "Save",
+                        center(r),
+                        Role::Strong,
+                        pal.on_fill,
+                        pal.accent_fill,
+                    )?;
                 }
                 _ => {
                     let idx = if row < 3 { (row * 3 + col) as usize } else { 9 };
                     let is_active = active_group == Some(idx);
                     let fill = if is_active {
-                        theme::ACCENT_FILL
+                        pal.accent_fill
                     } else {
-                        KEY_FILL
+                        pal.key_bg
                     };
                     key_surface(t, r, fill, !is_active)?;
-                    let color = if is_active { FG } else { theme::TEXT };
+                    let color = if is_active { pal.on_fill } else { pal.text };
                     let (digit, letters) = T9_KEY_LABELS[idx];
                     let cx = r.x as i32 + r.w as i32 / 2;
                     text_on(
@@ -448,27 +473,28 @@ pub fn render_rename_keys<D: DrawTarget<Color = Rgb565>>(
 /// [`render_service`]) — the labels are too large for the `Copy` `Screen` enum.
 pub fn render_confirm_delete<D>(t: &mut D, rp: &Label, account: &Label) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
-    back_button(t, PK_BACK_RECT, theme::DENY)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
+    back_button(t, PK_BACK_RECT, pal.danger)?;
     text_left(
         t,
         "Delete passkey",
         EgPoint::new(PK_BACK_RECT.x as i32 + PK_BACK_RECT.w as i32 + 8, 22),
         Role::Heading,
-        theme::DENY,
+        pal.danger,
     )?;
     // Card naming exactly what is about to be removed: relying party + account.
     let card = Rect::new(14, 54, PANEL_W - 28, 46);
-    crate::aa::rounded_rect(t, card, 8, Some(theme::ROW_BG), None, BG)?;
+    crate::aa::rounded_rect(t, card, 8, Some(pal.surface), None, pal.bg)?;
     glyph::draw(
         t,
         Glyph::Globe,
         Point::new(card.x + 10, card.y + 13),
         20,
-        theme::MUTED,
-        theme::ROW_BG,
+        pal.muted,
+        pal.surface,
     )?;
     let tx = card.x as i32 + 40;
     // Clip + ellipsize the untrusted rp/account to the card, marking any truncation —
@@ -483,8 +509,8 @@ where
         rp.as_str(),
         EgPoint::new(tx, card.y as i32 + 16),
         Role::Body,
-        theme::TEXT,
-        theme::ROW_BG,
+        pal.text,
+        pal.surface,
         clip,
         rp.truncated,
     )?;
@@ -493,8 +519,8 @@ where
         account.as_str(),
         EgPoint::new(tx, card.y as i32 + 32),
         Role::Body,
-        theme::MUTED,
-        theme::ROW_BG,
+        pal.muted,
+        pal.surface,
         clip,
         account.truncated,
     )?;
@@ -504,23 +530,23 @@ where
         "This removes the passkey",
         EgPoint::new(16, 124),
         Role::Body,
-        theme::WARN,
+        pal.warn,
     )?;
     text_left(
         t,
-        "from RS-Key. The site may",
+        "from cfb-Key. The site may",
         EgPoint::new(16, 142),
         Role::Body,
-        theme::WARN,
+        pal.warn,
     )?;
     text_left(
         t,
         "still expect it.",
         EgPoint::new(16, 160),
         Role::Body,
-        theme::WARN,
+        pal.warn,
     )?;
-    render_hold_button(t, DEL_HOLD_RECT, "Hold to delete", theme::DANGER_FILL)
+    render_hold_button(t, DEL_HOLD_RECT, "Hold to delete", pal.danger_fill)
 }
 
 #[cfg(test)]

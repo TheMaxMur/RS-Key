@@ -166,7 +166,7 @@ const FIXED_GLYPHS: [u32; FIXED_SIZES.len()] = [
 ];
 const GLYPH_COUNT: usize = 24;
 const FIXED_MASK_COUNT: usize = GLYPH_COUNT * FIXED_SIZES.len();
-const FIXED_MASK_BYTES: usize = 37_857;
+const FIXED_MASK_BYTES: usize = 48_003;
 const SOURCE_SIZE_OFFSETS: [usize; 7] = [0, 98, 226, 388, 588, 1236, 2204];
 const SOURCE_BYTES_PER_GLYPH: usize = 2204;
 const SOURCE_MASK_BYTES: usize = GLYPH_COUNT * SOURCE_BYTES_PER_GLYPH;

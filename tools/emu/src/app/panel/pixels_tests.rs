@@ -75,3 +75,52 @@ fn denial_waits_for_dismissal_before_accepting_an_identical_prompt() {
         assert!(panel.prompt.is_null());
     }
 }
+
+fn paint(theme: ThemeId, view: rsk_ui::Screen) -> Frame {
+    let mut panel = embedded_graphics_simulator::SimulatorDisplay::new(Size::new(240, 320));
+    rsk_ui::render(
+        &mut rsk_ui::theme::Direct::new(&mut panel, theme.palette()),
+        &view,
+    )
+    .unwrap();
+    Frame(
+        (0..240 * 320)
+            .map(|p| panel.get_pixel(Point::new(p % 240, p / 240)).into_storage())
+            .collect(),
+    )
+}
+
+#[test]
+fn prompts_and_pin_state_are_recognized_from_every_palette() {
+    use rsk_ui::{ConfirmPrompt, HomeView, PinPad, Screen as View, StatusKind};
+    for &theme in ThemeId::ALL {
+        let home = |pin_set| {
+            paint(
+                theme,
+                View::Home(HomeView {
+                    pin_set,
+                    status: StatusKind::Idle,
+                    passkeys: 1,
+                }),
+            )
+        };
+        assert!(home(true).home_with_pin(), "{theme:?}");
+        assert!(!home(false).home_with_pin(), "{theme:?}");
+        for (frame, purpose) in [
+            (View::Locked, "unlock"),
+            (View::Onboard, "onboarding"),
+            (
+                View::Confirm(ConfirmPrompt::new("Sign in?", b"example.org", b"user")),
+                "hold",
+            ),
+            (View::Pin(PinPad::with_title(0, "FIDO PIN")), "fido"),
+        ] {
+            let frame = paint(theme, frame);
+            assert_eq!(
+                frame.describe().map(|s| s.purpose),
+                Some(purpose),
+                "{theme:?}"
+            );
+        }
+    }
+}

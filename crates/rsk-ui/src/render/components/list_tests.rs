@@ -80,7 +80,7 @@ fn expected_row(
         icon,
         Point::new(gx, (cy - 7) as u16),
         14,
-        theme::GREY,
+        if chip { theme::ACCENT } else { theme::GREY },
         if chip { theme::CHIP } else { theme::ROW_BG },
     )
     .unwrap();

@@ -7,13 +7,9 @@ use super::gates::PinScope;
 use super::status::{adjust_sleep, adjust_timeout};
 use super::*;
 
-/// Persisted display-settings record: the backlight level and display-sleep timeout
-/// edited in Settings → Display, read at boot ([`Ui::new`]) and rewritten on
-/// Settings exit ([`Local::persist_settings`]) so they survive a reboot. In the system
-/// config FID range next to `EF_PHY` (`0xE020`) / `EF_META`, outside every applet's
-/// reset scope; not reachable by any host APDU. The touch timeout is *not* here — it
-/// rides `EF_PHY`'s `PresenceTimeout` tag, the same record `rsk hw --touch-timeout`
-/// writes (see [`rsk_ui::DisplayConfig`]).
+/// Local brightness, sleep, PIN flags and theme. No host APDU addresses this
+/// record. The touch timeout stays in `EF_PHY` so edits from the panel and
+/// `rsk hw --touch-timeout` share a value.
 pub(super) const EF_DISPLAY: u16 = 0xE030;
 
 /// What a Settings page did with a tap. The menu used to carry this as three
@@ -54,8 +50,8 @@ fn adjust_exit(p: rsk_ui::Point) -> Nav {
     }
 }
 
-/// Display: the back chevron, or a drill-down into one of the three knobs.
-fn settings_display(p: rsk_ui::Point) -> Nav {
+/// Display: the back chevron, or a drill-down into one of the display settings.
+fn settings_display(p: rsk_ui::Point, theme: rsk_ui::ThemeId) -> Nav {
     if rsk_ui::hit_title_back(p) {
         return Nav::Goto(SettingsPage::Root);
     }
@@ -63,6 +59,12 @@ fn settings_display(p: rsk_ui::Point) -> Nav {
         Some(DisplayEntry::Brightness) => Nav::Goto(SettingsPage::Brightness),
         Some(DisplayEntry::Sleep) => Nav::Goto(SettingsPage::Sleep),
         Some(DisplayEntry::Timeout) => Nav::Goto(SettingsPage::Timeout),
+        Some(DisplayEntry::Theme) => {
+            let page = (0..rsk_ui::THEME_PAGES)
+                .find(|&page| rsk_ui::theme_rows(page).any(|(_, id)| id == theme))
+                .unwrap_or(0);
+            Nav::Goto(SettingsPage::Theme(page))
+        }
         None => Nav::Idle,
     }
 }
@@ -154,7 +156,8 @@ where
                 last = Instant::now();
                 let repaint = match match page {
                     SettingsPage::Root => self.settings_root(p, &mut last),
-                    SettingsPage::Display => settings_display(p),
+                    SettingsPage::Display => settings_display(p, self.theme),
+                    SettingsPage::Theme(index) => self.settings_theme(index, p, &mut display_dirty),
                     SettingsPage::Security => {
                         self.settings_security(p, &mut last, &mut display_dirty)
                     }
@@ -226,7 +229,7 @@ where
             };
         }
         match rsk_ui::hit_settings_root(p) {
-            // Display drills into the brightness / sleep / touch-timeout knobs.
+            // Display drills into the panel and touch preferences.
             Some(RootEntry::Display) => Nav::Goto(SettingsPage::Display),
             // Security drills into Set/Change PIN + Factory reset (the destructive
             // reset lives one tap deeper).
@@ -280,6 +283,27 @@ where
         Nav::Stay
     }
 
+    fn settings_theme(&mut self, page: u16, p: rsk_ui::Point, dirty: &mut bool) -> Nav {
+        if rsk_ui::hit_title_back(p) {
+            return Nav::Goto(SettingsPage::Display);
+        }
+        if let Some((_, id)) = rsk_ui::theme_rows(page).find(|(rect, _)| rect.contains(p)) {
+            if id == self.theme {
+                return Nav::Idle;
+            }
+            self.theme = id;
+            *dirty = true;
+            return Nav::Stay;
+        }
+        match rsk_ui::hit_pager(p) {
+            Some(rsk_ui::PagerKey::Prev) if page > 0 => Nav::Goto(SettingsPage::Theme(page - 1)),
+            Some(rsk_ui::PagerKey::Next) if page + 1 < rsk_ui::THEME_PAGES => {
+                Nav::Goto(SettingsPage::Theme(page + 1))
+            }
+            _ => Nav::Idle,
+        }
+    }
+
     /// Brightness: −/+ applies live, and only a value that actually moved marks the
     /// session dirty — a tap at a clamp boundary must not cost a flash write.
     fn settings_brightness(&mut self, p: rsk_ui::Point, dirty: &mut bool) -> Nav {
@@ -324,12 +348,11 @@ where
         }
     }
 
-    /// Write the live display settings (brightness + sleep) plus the persisted
-    /// `pin_declined` and `scramble_pin` flags to `EF_DISPLAY` in one record. Every `EF_DISPLAY` write goes
-    /// through here so the onboarding flag is never dropped by a brightness/sleep save (and
-    /// vice-versa) — the record carries all four fields. Synchronous; the worker is parked.
+    /// Keep the theme, brightness, sleep and PIN flags together so editing one
+    /// preference cannot silently reset the others.
     pub(super) fn save_display_config(&mut self) {
         let cfg = rsk_ui::DisplayConfig {
+            theme: self.theme,
             brightness: self.brightness,
             sleep_secs: (SLEEP_TIMEOUT_MS.load(Ordering::Relaxed) / 1000) as u16,
             pin_declined: self.pin_declined,

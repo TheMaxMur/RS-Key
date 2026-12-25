@@ -15,7 +15,7 @@ fn empty_body_frame(d: &mut Rec, logging: bool) {
     } else {
         (Glyph::Warn, theme::WARN, "Logging is off")
     };
-    glyph::draw(d, icon, Point::new(102, 96), 36, color, BG).unwrap();
+    glyph::draw(d, icon, Point::new(102, 102), 36, color, BG).unwrap();
     text(d, headline, EgPoint::new(120, 160), Role::Body, color).unwrap();
     if !logging {
         text(

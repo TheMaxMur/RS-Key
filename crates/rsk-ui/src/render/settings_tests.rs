@@ -237,7 +237,7 @@ fn rebooting_notice_matches_its_literal_layout() {
     .unwrap();
     text(
         &mut expected,
-        "Flash from the RS-Key app.",
+        "Flash from the cfb-Key app.",
         EgPoint::new(MIDX, 200),
         Role::Body,
         MUTED,

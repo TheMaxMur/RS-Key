@@ -130,5 +130,5 @@ pub fn prepare(engine: &mut Engine, pin: &str, verify: bool) -> Result<()> {
             digits(engine, pin, "device")?;
         }
     }
-    wait(engine, |frame| frame.label("Device PIN set")).context("waiting for home")
+    wait(engine, Frame::home_with_pin).context("waiting for home")
 }

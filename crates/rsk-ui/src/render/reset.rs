@@ -12,16 +12,17 @@ use super::*;
 /// hold commits. The firmware gates it on the device PIN (if set) before the hold.
 pub fn render_confirm_factory_reset<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
-    back_button(t, PK_BACK_RECT, theme::DENY)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
+    back_button(t, PK_BACK_RECT, pal.danger)?;
     text_left(
         t,
         "Factory reset",
         EgPoint::new(PK_BACK_RECT.x as i32 + PK_BACK_RECT.w as i32 + 8, 22),
         Role::Heading,
-        theme::DENY,
+        pal.danger,
     )?;
     // A red-tinted disc around the warning triangle marks this as the destructive
     // ceremony — danger red, not the amber of a recoverable caution.
@@ -31,8 +32,8 @@ where
         t,
         EgPoint::new(MIDX - DIA as i32 / 2, circle_top),
         DIA,
-        theme::DANGER_BG,
-        theme::BG,
+        pal.danger_bg,
+        pal.bg,
     )?;
     let cyc = circle_top + DIA as i32 / 2;
     glyph::draw(
@@ -40,53 +41,44 @@ where
         Glyph::Warn,
         Point::new((MIDX - 14) as u16, (cyc - 13) as u16),
         28,
-        theme::DANGER,
-        theme::DANGER_BG,
+        pal.danger,
+        pal.danger_bg,
     )?;
     text(
         t,
-        "Erase RS-Key?",
+        "Erase cfb-Key?",
         EgPoint::new(MIDX, 124),
         Role::Strong,
-        FG,
+        pal.text,
     )?;
     text(
         t,
         "This erases everything.",
         EgPoint::new(MIDX, 150),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     text(
         t,
         "It cannot be undone.",
         EgPoint::new(MIDX, 168),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     // The what-gets-wiped checklist: a red dot per item, so the stakes are explicit.
     erase_item(t, 196, "All passkeys")?;
     erase_item(t, 216, "Device PIN & lock")?;
     erase_item(t, 236, "All applet keys")?;
-    render_hold_button(t, DEL_HOLD_RECT, "Hold to wipe", theme::DANGER_FILL)
+    render_hold_button(t, DEL_HOLD_RECT, "Hold to wipe", pal.danger_fill)
 }
 
 /// One red-dot row of the factory-reset "what gets wiped" checklist, the block centred
 /// under the heading (dot at a fixed indent, label flush after it).
-fn erase_item<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    cy: i32,
-    label: &str,
-) -> Result<(), D::Error> {
+fn erase_item<D: theme::Themed>(t: &mut D, cy: i32, label: &str) -> Result<(), D::Error> {
+    let pal = t.palette();
     const X: i32 = 60;
-    crate::aa::filled_circle(t, EgPoint::new(X, cy - 3), 6, theme::DANGER, theme::BG)?;
-    text_left(
-        t,
-        label,
-        EgPoint::new(X + 14, cy),
-        Role::Body,
-        theme::TEXT_2,
-    )
+    crate::aa::filled_circle(t, EgPoint::new(X, cy - 3), 6, pal.danger, pal.bg)?;
+    text_left(t, label, EgPoint::new(X + 14, cy), Role::Body, pal.text_2)
 }
 
 /// The "wiping" notice shown after a factory reset is confirmed: a centred warning
@@ -95,30 +87,31 @@ fn erase_item<D: DrawTarget<Color = Rgb565>>(
 /// controls — the device reboots itself when the wipe finishes.
 pub fn render_erasing<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     glyph::draw(
         t,
         Glyph::Warn,
         Point::new(PANEL_W / 2 - 16, 104),
         32,
-        theme::DENY,
-        BG,
+        pal.danger,
+        pal.bg,
     )?;
     text(
         t,
         "Erasing...",
         EgPoint::new(MIDX, 168),
         Role::Heading,
-        theme::TEXT,
+        pal.text,
     )?;
     text(
         t,
         "Do not unplug",
         EgPoint::new(MIDX, 196),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     Ok(())
 }
@@ -131,17 +124,18 @@ where
 /// waits for a tap or a short timeout, then returns.
 pub fn render_pin_blocked<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     const DIA: u32 = 70;
     let circle_top = 84;
     crate::aa::filled_circle(
         t,
         EgPoint::new(MIDX - DIA as i32 / 2, circle_top),
         DIA,
-        theme::DANGER_BG,
-        theme::BG,
+        pal.danger_bg,
+        pal.bg,
     )?;
     let cyc = circle_top + DIA as i32 / 2;
     glyph::draw(
@@ -149,29 +143,29 @@ where
         Glyph::Lock,
         Point::new((MIDX - 17) as u16, (cyc - 17) as u16),
         34,
-        theme::DANGER,
-        theme::DANGER_BG,
+        pal.danger,
+        pal.danger_bg,
     )?;
     text(
         t,
         "PIN blocked",
         EgPoint::new(MIDX, 188),
         Role::Heading,
-        theme::DANGER,
+        pal.danger,
     )?;
     text(
         t,
         "Too many wrong PINs.",
         EgPoint::new(MIDX, 216),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     text(
         t,
         "Reset from a host to recover.",
         EgPoint::new(MIDX, 236),
         Role::Body,
-        MUTED,
+        pal.muted,
     )
 }
 
@@ -181,17 +175,18 @@ where
 /// about to act on succeeded. Same shape and dwell as [`render_pin_blocked`].
 pub fn render_wipe_failed<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     const DIA: u32 = 70;
     let circle_top = 84;
     crate::aa::filled_circle(
         t,
         EgPoint::new(MIDX - DIA as i32 / 2, circle_top),
         DIA,
-        theme::DANGER_BG,
-        theme::BG,
+        pal.danger_bg,
+        pal.bg,
     )?;
     let cyc = circle_top + DIA as i32 / 2;
     glyph::draw(
@@ -199,29 +194,29 @@ where
         Glyph::Warn,
         Point::new((MIDX - 17) as u16, (cyc - 17) as u16),
         34,
-        theme::DANGER,
-        theme::DANGER_BG,
+        pal.danger,
+        pal.danger_bg,
     )?;
     text(
         t,
         "Erase failed",
         EgPoint::new(MIDX, 188),
         Role::Heading,
-        theme::DANGER,
+        pal.danger,
     )?;
     text(
         t,
         "The store was not proven",
         EgPoint::new(MIDX, 216),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     text(
         t,
         "empty. Data may remain.",
         EgPoint::new(MIDX, 236),
         Role::Body,
-        MUTED,
+        pal.muted,
     )
 }
 
@@ -240,33 +235,28 @@ const SUCCESS_BOX: u32 = SUCCESS_DIA + 18;
 /// green check on a green tint for approve/delete; the grey [`Glyph::Rotate`] on a
 /// neutral chip for the wipe (which restarts, hence no green "all-good" check).
 pub(super) fn success_visuals(
+    pal: &theme::Palette,
     kind: SuccessKind,
 ) -> (Rgb565, Rgb565, Glyph, &'static str, &'static str) {
     match kind {
-        SuccessKind::Approved => (
-            theme::SUCCESS,
-            theme::SUCCESS_BG,
-            Glyph::Check,
-            "Approved",
-            "",
-        ),
+        SuccessKind::Approved => (pal.success, pal.success_bg, Glyph::Check, "Approved", ""),
         SuccessKind::Deleted => (
-            theme::SUCCESS,
-            theme::SUCCESS_BG,
+            pal.success,
+            pal.success_bg,
             Glyph::Check,
             "Passkey deleted",
-            "Removed from RS-Key.",
+            "Removed from cfb-Key.",
         ),
         SuccessKind::Wiped => (
-            theme::GREY,
-            theme::CHIP,
+            pal.grey,
+            pal.chip,
             Glyph::Rotate,
-            "RS-Key erased",
+            "cfb-Key erased",
             "Restarting...",
         ),
         SuccessKind::Generated => (
-            theme::SUCCESS,
-            theme::SUCCESS_BG,
+            pal.success,
+            pal.success_bg,
             Glyph::Check,
             "Key generated",
             "Stored in the retired slot.",
@@ -281,30 +271,31 @@ pub(super) fn success_visuals(
 /// which repaints *only* the circle and so never disturbs (or flickers) this chrome.
 pub fn render_success<D>(t: &mut D, kind: SuccessKind, with_button: bool) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
-    let (_, _, _, heading, subtitle) = success_visuals(kind);
-    text(t, heading, EgPoint::new(MIDX, 178), Role::Heading, FG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
+    let (_, _, _, heading, subtitle) = success_visuals(pal, kind);
+    text(t, heading, EgPoint::new(MIDX, 178), Role::Heading, pal.text)?;
     if !subtitle.is_empty() {
-        text(t, subtitle, EgPoint::new(MIDX, 206), Role::Body, MUTED)?;
+        text(t, subtitle, EgPoint::new(MIDX, 206), Role::Body, pal.muted)?;
     }
     if with_button {
         crate::aa::rounded_rect(
             t,
             DEL_HOLD_RECT,
             BTN_RADIUS,
-            Some(theme::ACCENT_FILL),
+            Some(pal.accent_fill),
             None,
-            BG,
+            pal.bg,
         )?;
         text_on(
             t,
             "Done",
             center(DEL_HOLD_RECT),
             Role::Strong,
-            FG,
-            theme::ACCENT_FILL,
+            pal.on_fill,
+            pal.accent_fill,
         )?;
     }
     Ok(())
@@ -321,9 +312,10 @@ pub fn render_success_circle<D>(
     scale_pct: u16,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    let (mark, fill, mark_glyph, _, _) = success_visuals(kind);
+    let pal = t.palette();
+    let (mark, fill, mark_glyph, _, _) = success_visuals(pal, kind);
     Rectangle::new(
         EgPoint::new(
             MIDX - SUCCESS_BOX as i32 / 2,
@@ -331,7 +323,7 @@ where
         ),
         Size::new(SUCCESS_BOX, SUCCESS_BOX),
     )
-    .into_styled(PrimitiveStyle::with_fill(BG))
+    .into_styled(PrimitiveStyle::with_fill(pal.bg))
     .draw(t)?;
     let dia = (SUCCESS_DIA * scale_pct as u32 / 100).max(4);
     crate::aa::filled_circle(
@@ -339,7 +331,7 @@ where
         EgPoint::new(MIDX - dia as i32 / 2, SUCCESS_CY - dia as i32 / 2),
         dia,
         fill,
-        theme::BG,
+        pal.bg,
     )?;
     let gs = (dia * 48 / 100).max(10) as u16;
     glyph::draw(

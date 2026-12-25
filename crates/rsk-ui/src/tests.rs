@@ -265,13 +265,13 @@ fn settings_root_rows_map_in_order() {
     let want = [RootEntry::Display, RootEntry::Security, RootEntry::Firmware];
     assert_eq!(want.len() as u16, SETTINGS_ROWS);
     for (i, &e) in want.iter().enumerate() {
-        let r = settings_row_rect(i as u16);
+        let r = launcher_rect(i as u16);
         let c = Point::new(r.x + r.w / 2, r.y + r.h / 2);
         assert_eq!(hit_settings_root(c), Some(e));
         assert_eq!(settings_row_entry(i as u16), e);
     }
     // The gap between two rows selects nothing.
-    let r0 = settings_row_rect(0);
+    let r0 = launcher_rect(0);
     assert_eq!(
         hit_settings_root(Point::new(r0.x + r0.w / 2, r0.y + r0.h + 1)),
         None
@@ -279,7 +279,7 @@ fn settings_root_rows_map_in_order() {
     // Above the list (header area) selects nothing.
     assert_eq!(hit_settings_root(Point::new(PANEL_W / 2, 10)), None);
     assert_eq!(
-        hit_settings_root(ctr(settings_row_rect(SETTINGS_ROWS))),
+        hit_settings_root(ctr(launcher_rect(SETTINGS_ROWS))),
         None,
         "an unpainted root row must select nothing"
     );
@@ -291,6 +291,7 @@ fn display_rows_map_in_order() {
         DisplayEntry::Brightness,
         DisplayEntry::Sleep,
         DisplayEntry::Timeout,
+        DisplayEntry::Theme,
     ];
     assert_eq!(want.len() as u16, DISPLAY_ROWS);
     for (i, &e) in want.iter().enumerate() {
@@ -547,12 +548,12 @@ fn apps_chooser_rows_select_the_named_applet_and_refuse_an_unpainted_row() {
         (2, AppEntry::Oath),
     ] {
         assert_eq!(
-            hit_apps(ctr(row_rect(PK_LIST_TOP, row))),
+            hit_apps(ctr(launcher_rect(row))),
             Some(entry),
             "an apps row must select its named applet"
         );
     }
-    assert_eq!(hit_apps(ctr(row_rect(PK_LIST_TOP, APP_ROWS))), None);
+    assert_eq!(hit_apps(ctr(launcher_rect(APP_ROWS))), None);
 }
 
 #[test]

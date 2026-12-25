@@ -11,13 +11,11 @@ use super::*;
 /// Paint the on-screen settings menu — dispatch by page. Every tappable control is
 /// painted in the exact rect its `hit_*` test maps a tap to (the Allow/Deny contract,
 /// extended to the menu).
-pub(super) fn settings<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    v: &SettingsView,
-) -> Result<(), D::Error> {
+pub(super) fn settings<D: theme::Themed>(t: &mut D, v: &SettingsView) -> Result<(), D::Error> {
     match v.page {
         SettingsPage::Root => settings_root(t, v.version),
         SettingsPage::Display => settings_display(t),
+        SettingsPage::Theme(page) => settings_theme(t, page),
         SettingsPage::Brightness => settings_brightness(t, v.brightness),
         SettingsPage::Timeout => settings_timeout(t, v.timeout_secs),
         SettingsPage::Sleep => settings_sleep(t, v.sleep_secs),
@@ -35,52 +33,26 @@ pub(super) fn settings<D: DrawTarget<Color = Rgb565>>(
 /// **Firmware** last (a rare maintenance action, its installed build inline). Settings is a
 /// top-level tab, so it paints the four-tab nav (with itself active) like Home / Passkeys /
 /// Apps — no back chevron; the nav is the way out.
-fn settings_root<D: DrawTarget<Color = Rgb565>>(t: &mut D, version: u16) -> Result<(), D::Error> {
+fn settings_root<D: theme::Themed>(t: &mut D, version: u16) -> Result<(), D::Error> {
     status_bar(t)?;
     root_body(t, version)?;
     render_nav(t, NavTab::Settings)
 }
 
-pub(super) fn root_body<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    version: u16,
-) -> Result<(), D::Error> {
-    title_bar(t, "Settings", theme::ACCENT, false)?;
-    // Display drills into the brightness / sleep / touch-timeout panel knobs.
-    components::rect_card(t, settings_row_rect(0))?;
-    components::rect_row(t, settings_row_rect(0), Glyph::Sun, "Display", None, true)?;
-    // Security drills into the Set/Change PIN + Audit / Backup + Factory reset sub-page,
-    // keeping the destructive reset one tap deeper.
-    components::rect_card(t, settings_row_rect(1))?;
-    components::rect_row(
-        t,
-        settings_row_rect(1),
-        Glyph::Shield,
-        "Security",
-        None,
-        true,
-    )?;
-    // Firmware (last): the installed build (bcdDevice) inline, drilling into the
-    // reboot-to-update-over-USB screen.
+pub(super) fn root_body<D: theme::Themed>(t: &mut D, version: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
+    title_bar(t, "Settings", pal.accent, false)?;
     let mut vbuf = [b'0', b'x', 0, 0, 0, 0];
     vbuf[2..].copy_from_slice(&hex_u16(version));
-    components::rect_card(t, settings_row_rect(2))?;
-    components::rect_row(
-        t,
-        settings_row_rect(2),
-        Glyph::Cpu,
-        "Firmware",
-        Some((str8(&vbuf), theme::FAINT)),
-        true,
-    )
+    components::launcher(t, 0, Glyph::Sun, "Display", "Brightness & theme")?;
+    components::launcher(t, 1, Glyph::Shield, "Security", "PIN, backup & reset")?;
+    components::launcher(t, 2, Glyph::Cpu, "Firmware", str8(&vbuf))
 }
 
-/// The Display sub-page: the three panel/interaction knobs — Brightness, Display sleep, and
-/// the Touch timeout — each drilling into its −/+ adjust page (which backs out to here). The
-/// title-bar back chevron returns to the Root list; no nav (a sub-page).
-fn settings_display<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Error> {
+fn settings_display<D: theme::Themed>(t: &mut D) -> Result<(), D::Error> {
+    let pal = t.palette();
     status_bar(t)?;
-    title_bar(t, "Display", theme::ACCENT, true)?;
+    title_bar(t, "Display", pal.accent, true)?;
     // Row order must match [`crate::display_row_entry`] — paint and tap-dispatch share
     // `settings_row_rect(i)`.
     components::rect_card(t, settings_row_rect(0))?;
@@ -109,22 +81,79 @@ fn settings_display<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::E
         "Touch timeout",
         None,
         true,
+    )?;
+    let rect = settings_row_rect(3);
+    components::rect_card(t, rect)?;
+    components::rect_row(
+        t,
+        rect,
+        Glyph::Eye,
+        "Theme",
+        Some((pal.name, pal.muted)),
+        true,
     )
 }
 
-/// The Security sub-page: the three credential PINs (device and FIDO labelled by whether
-/// that PIN is set, PIV a drill-in), the scramble toggle, the audit log and the backup
-/// status, above the danger-styled Factory reset. Every row reuses the Root list geometry;
-/// the title-bar back chevron returns to the Root list.
-fn settings_security<D: DrawTarget<Color = Rgb565>>(
+fn settings_theme<D: theme::Themed>(t: &mut D, page: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
+    status_bar(t)?;
+    title_bar(t, "Theme", pal.accent, true)?;
+    for (rect, id) in crate::theme_rows(page) {
+        let sample = id.palette();
+        let selected = id == pal.id;
+        let (bg, border) = if selected {
+            (pal.tint_blue, pal.accent)
+        } else {
+            (pal.surface, pal.border_card)
+        };
+        crate::aa::rounded_rect(
+            t,
+            rect,
+            components::CARD_RADIUS,
+            Some(bg),
+            Some((border, 1)),
+            pal.bg,
+        )?;
+        let y = rect.y + rect.h / 2;
+        if selected {
+            glyph::draw(
+                t,
+                Glyph::Check,
+                Point::new(rect.x + 6, y - 7),
+                14,
+                pal.accent,
+                bg,
+            )?;
+        }
+        text_left_on(
+            t,
+            sample.name,
+            EgPoint::new(i32::from(rect.x + 25), i32::from(y)),
+            Role::Body,
+            pal.text,
+            bg,
+        )?;
+        let mut x = rect.x + rect.w - 44;
+        t.fill_solid(&eg_rect(Rect::new(x - 1, y - 7, 38, 14)), pal.border_key)?;
+        for color in [sample.bg, sample.text, sample.accent] {
+            t.fill_solid(&eg_rect(Rect::new(x, y - 6, 12, 12)), color)?;
+            x += 12;
+        }
+    }
+    render_pager(t, page, crate::THEME_PAGES)
+}
+
+/// Keep Factory reset last and visually separate from the PIN and backup controls.
+fn settings_security<D: theme::Themed>(
     t: &mut D,
     device_pin_set: bool,
     fido_pin_set: bool,
     backup_sealed: bool,
     scramble_pin: bool,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     status_bar(t)?;
-    title_bar(t, "Security", theme::ACCENT, true)?;
+    title_bar(t, "Security", pal.accent, true)?;
     // Row order here must match [`crate::security_row_entry`] — the paint and the tap-dispatch
     // share `settings_row_rect(i)` but not a single table, so the danger Factory reset stays
     // last on both. Two independent PINs: the device PIN (lock glyph) gates the on-device UI;
@@ -170,9 +199,9 @@ fn settings_security<D: DrawTarget<Color = Rgb565>>(
         Glyph::Rotate,
         "Scramble PIN pad",
         Some(if scramble_pin {
-            ("On", theme::OK)
+            ("On", pal.ok)
         } else {
-            ("Off", theme::MUTED)
+            ("Off", pal.muted)
         }),
         false,
     )?;
@@ -195,9 +224,9 @@ fn settings_security<D: DrawTarget<Color = Rgb565>>(
         Glyph::Lifebuoy,
         "Backup",
         Some(if backup_sealed {
-            ("Sealed", theme::OK)
+            ("Sealed", pal.ok)
         } else {
-            ("Review", theme::WARN)
+            ("Review", pal.warn)
         }),
         true,
     )?;
@@ -206,19 +235,16 @@ fn settings_security<D: DrawTarget<Color = Rgb565>>(
 
 /// A destructive option row: a red-tinted rounded card with a warning glyph, label,
 /// and drill-in chevron — so a destructive action stands out from the neutral rows.
-fn danger_row<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    rect: Rect,
-    label: &str,
-) -> Result<(), D::Error> {
+fn danger_row<D: theme::Themed>(t: &mut D, rect: Rect, label: &str) -> Result<(), D::Error> {
+    let pal = t.palette();
     let r = components::CARD_RADIUS;
     crate::aa::rounded_rect(
         t,
         rect,
         r,
-        Some(theme::DANGER_BG),
-        Some((theme::DANGER_BORDER, 1)),
-        BG,
+        Some(pal.danger_bg),
+        Some((pal.danger_border, 1)),
+        pal.bg,
     )?;
     let cy = rect.y as i32 + rect.h as i32 / 2;
     glyph::draw(
@@ -226,65 +252,59 @@ fn danger_row<D: DrawTarget<Color = Rgb565>>(
         Glyph::Warn,
         Point::new(rect.x + 8, (cy - 7) as u16),
         14,
-        theme::DENY,
-        theme::DANGER_BG,
+        pal.danger,
+        pal.danger_bg,
     )?;
     text_left_on(
         t,
         label,
         EgPoint::new(rect.x as i32 + 28, cy),
         Role::Body,
-        theme::DENY,
-        theme::DANGER_BG,
+        pal.danger,
+        pal.danger_bg,
     )?;
     glyph::draw(
         t,
         Glyph::Chevron,
         Point::new(rect.x + rect.w - 20, (cy - 6) as u16),
         12,
-        theme::DENY,
-        theme::DANGER_BG,
+        pal.danger,
+        pal.danger_bg,
     )
 }
 
 /// Brightness adjust: a coarse level bar plus the shared −/+/Back controls.
-fn settings_brightness<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    level: u8,
-) -> Result<(), D::Error> {
+fn settings_brightness<D: theme::Themed>(t: &mut D, level: u8) -> Result<(), D::Error> {
+    let pal = t.palette();
     status_bar(t)?;
-    title_bar(t, "Brightness", theme::ACCENT, true)?;
+    title_bar(t, "Brightness", pal.accent, true)?;
     level_bar(t, level)?;
     adjust_controls(t)
 }
 
 /// Touch-timeout adjust: the current value in seconds plus −/+/Back.
-fn settings_timeout<D: DrawTarget<Color = Rgb565>>(t: &mut D, secs: u16) -> Result<(), D::Error> {
+fn settings_timeout<D: theme::Themed>(t: &mut D, secs: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
     status_bar(t)?;
-    title_bar(t, "Touch timeout", theme::ACCENT, true)?;
+    title_bar(t, "Touch timeout", pal.accent, true)?;
     let mut buf = [0u8; 8];
     text(
         t,
         fmt_secs(secs, &mut buf),
         EgPoint::new(MIDX, 104),
         Role::Heading,
-        theme::TEXT,
+        pal.text,
     )?;
     adjust_controls(t)
 }
 
 /// Display-sleep adjust: the current timeout (or "Off") plus the shared −/+/Back.
-fn settings_sleep<D: DrawTarget<Color = Rgb565>>(t: &mut D, secs: u16) -> Result<(), D::Error> {
+fn settings_sleep<D: theme::Themed>(t: &mut D, secs: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
     status_bar(t)?;
-    title_bar(t, "Display sleep", theme::ACCENT, true)?;
+    title_bar(t, "Display sleep", pal.accent, true)?;
     if secs == 0 {
-        text(
-            t,
-            "Off",
-            EgPoint::new(MIDX, 104),
-            Role::Heading,
-            theme::TEXT,
-        )?;
+        text(t, "Off", EgPoint::new(MIDX, 104), Role::Heading, pal.text)?;
     } else {
         let mut buf = [0u8; 8];
         text(
@@ -292,7 +312,7 @@ fn settings_sleep<D: DrawTarget<Color = Rgb565>>(t: &mut D, secs: u16) -> Result
             fmt_secs(secs, &mut buf),
             EgPoint::new(MIDX, 104),
             Role::Heading,
-            theme::TEXT,
+            pal.text,
         )?;
     }
     adjust_controls(t)
@@ -300,7 +320,7 @@ fn settings_sleep<D: DrawTarget<Color = Rgb565>>(t: &mut D, secs: u16) -> Result
 
 /// The **Firmware** screen (Settings → Firmware): the installed build (bcdDevice) above the
 /// honest update story and the device serial. This authenticator can't discover updates on
-/// its own — the RS-Key host app delivers a signed image over USB, and a deliberate hold
+/// its own — the cfb-Key host app delivers a signed image over USB, and a deliberate hold
 /// reboots into the BOOTSEL bootloader so the host can flash. `secure_boot` is the device's
 /// *real* OTP fuse state: only when it is set does the RP2350 boot ROM verify the image
 /// signature, so the screen states the verification as fact only then — on an un-fused board
@@ -315,41 +335,48 @@ pub fn render_firmware<D>(
     secure_boot: bool,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
-    back_button(t, PK_BACK_RECT, theme::ACCENT)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
+    back_button(t, PK_BACK_RECT, pal.accent)?;
     text_left(
         t,
         "Firmware",
         EgPoint::new(PK_BACK_RECT.x as i32 + PK_BACK_RECT.w as i32 + 8, 22),
         Role::Heading,
-        theme::TEXT,
+        pal.text,
     )?;
     glyph::draw(
         t,
         Glyph::Cpu,
         Point::new(PANEL_W / 2 - 14, 48),
         28,
-        theme::ACCENT,
-        BG,
+        pal.accent,
+        pal.bg,
     )?;
     text(
         t,
         "INSTALLED",
         EgPoint::new(MIDX, 96),
         Role::Mono,
-        theme::CAPTION,
+        pal.caption,
     )?;
     let mut vbuf = [b'0', b'x', 0, 0, 0, 0];
     vbuf[2..].copy_from_slice(&hex_u16(version));
-    text(t, str8(&vbuf), EgPoint::new(MIDX, 118), Role::Heading, FG)?;
+    text(
+        t,
+        str8(&vbuf),
+        EgPoint::new(MIDX, 118),
+        Role::Heading,
+        pal.text,
+    )?;
     text(
         t,
         "Updates arrive over USB.",
         EgPoint::new(MIDX, 150),
         Role::Body,
-        MUTED,
+        pal.muted,
     )?;
     // Only claim a signature check when secure boot is actually fused; otherwise the
     // bootloader takes any image, so say so rather than vouch for a check that isn't run.
@@ -359,14 +386,14 @@ where
             "Secure boot checks the",
             EgPoint::new(MIDX, 170),
             Role::Body,
-            MUTED,
+            pal.muted,
         )?;
         text(
             t,
             "signature before it runs.",
             EgPoint::new(MIDX, 188),
             Role::Body,
-            MUTED,
+            pal.muted,
         )?;
     } else {
         text(
@@ -374,14 +401,14 @@ where
             "Secure boot is off —",
             EgPoint::new(MIDX, 170),
             Role::Body,
-            theme::WARN,
+            pal.warn,
         )?;
         text(
             t,
             "updates are NOT verified.",
             EgPoint::new(MIDX, 188),
             Role::Body,
-            theme::WARN,
+            pal.warn,
         )?;
     }
     let sh = hex_u64(chipid);
@@ -390,9 +417,9 @@ where
         str8(&sh),
         EgPoint::new(MIDX, 222),
         Role::Mono,
-        theme::CAPTION,
+        pal.caption,
     )?;
-    render_hold_button(t, DEL_HOLD_RECT, "Verify & install", theme::ACCENT_FILL)
+    render_hold_button(t, DEL_HOLD_RECT, "Verify & install", pal.accent_fill)
 }
 
 /// The brief notice painted the instant a [`render_firmware`] hold commits, before the
@@ -400,45 +427,62 @@ where
 /// the host. The reboot follows within a worker tick, so this shows only momentarily.
 pub fn render_rebooting<D>(t: &mut D) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     glyph::draw(
         t,
         Glyph::Usb,
         Point::new(PANEL_W / 2 - 16, 110),
         32,
-        theme::ACCENT,
-        BG,
+        pal.accent,
+        pal.bg,
     )?;
     text(
         t,
         "Rebooting to update",
         EgPoint::new(MIDX, 176),
         Role::Strong,
-        FG,
+        pal.text,
     )?;
     text(
         t,
-        "Flash from the RS-Key app.",
+        "Flash from the cfb-Key app.",
         EgPoint::new(MIDX, 200),
         Role::Body,
-        MUTED,
+        pal.muted,
     )
 }
 
 /// The −/+ controls shared by the adjust pages, painted in their hit rects. Back is the
 /// title-bar chevron (like every other screen), so these pages carry no bottom Back slab.
-fn adjust_controls<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::Error> {
-    key_surface(t, ADJ_MINUS_RECT, KEY_FILL, true)?;
-    text_on(t, "-", center(ADJ_MINUS_RECT), Role::Strong, FG, KEY_FILL)?;
-    key_surface(t, ADJ_PLUS_RECT, KEY_FILL, true)?;
-    text_on(t, "+", center(ADJ_PLUS_RECT), Role::Strong, FG, KEY_FILL)
+fn adjust_controls<D: theme::Themed>(t: &mut D) -> Result<(), D::Error> {
+    let pal = t.palette();
+    key_surface(t, ADJ_MINUS_RECT, pal.key_bg, true)?;
+    text_on(
+        t,
+        "-",
+        center(ADJ_MINUS_RECT),
+        Role::Strong,
+        pal.text,
+        pal.key_bg,
+    )?;
+    key_surface(t, ADJ_PLUS_RECT, pal.key_bg, true)?;
+    text_on(
+        t,
+        "+",
+        center(ADJ_PLUS_RECT),
+        Role::Strong,
+        pal.text,
+        pal.key_bg,
+    )
 }
 
 /// A row of `BRIGHTNESS_LEVELS` segments, the first `filled` lit green — a coarse
 /// gauge, centered above the −/+ controls.
-fn level_bar<D: DrawTarget<Color = Rgb565>>(t: &mut D, filled: u8) -> Result<(), D::Error> {
+fn level_bar<D: theme::Themed>(t: &mut D, filled: u8) -> Result<(), D::Error> {
+    let pal = t.palette();
     const SEG_W: u16 = 32;
     const SEG_H: u16 = 28;
     const SEG_GAP: u16 = 8;
@@ -447,7 +491,11 @@ fn level_bar<D: DrawTarget<Color = Rgb565>>(t: &mut D, filled: u8) -> Result<(),
     let span = total * SEG_W + (total - 1) * SEG_GAP;
     let x0 = MIDX - span as i32 / 2;
     for i in 0..total {
-        let fill = if i < filled as u16 { ALLOW_FILL } else { MUTED };
+        let fill = if i < filled as u16 {
+            pal.accent_fill
+        } else {
+            pal.muted
+        };
         Rectangle::new(
             EgPoint::new(x0 + i as i32 * (SEG_W + SEG_GAP) as i32, BAR_Y),
             Size::new(SEG_W as u32, SEG_H as u32),

@@ -23,11 +23,12 @@ pub fn render_audit_log<D>(
     logging: bool,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
-    t.clear(BG)?;
+    let pal = t.palette();
+    t.clear(pal.bg)?;
     status_bar(t)?;
-    title_bar(t, "Audit log", theme::ACCENT, true)?;
+    title_bar(t, "Audit log", pal.accent, true)?;
     audit_body_list(t, rows, page, total, logging)
 }
 
@@ -40,7 +41,7 @@ pub fn render_audit_page<D>(
     logging: bool,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
     clear_region(t, PUSHED_BODY_RECT)?;
     audit_body_list(t, rows, page, total, logging)
@@ -54,18 +55,26 @@ fn audit_body_list<D>(
     logging: bool,
 ) -> Result<(), D::Error>
 where
-    D: DrawTarget<Color = Rgb565>,
+    D: theme::Themed,
 {
+    let pal = t.palette();
     if rows.is_empty() {
         // "No activity yet" is a claim about the world, and journalling is off by
         // default — so only make it when the device was actually watching. An owner
         // checking for evidence must not read "none was found" as "none exists".
         let (icon, color, headline) = if logging {
-            (Glyph::Clock, MUTED, "No activity yet")
+            (Glyph::Clock, pal.muted, "No activity yet")
         } else {
-            (Glyph::Warn, theme::WARN, "Logging is off")
+            (Glyph::Warn, pal.warn, "Logging is off")
         };
-        glyph::draw(t, icon, Point::new(MIDX as u16 - 18, 96), 36, color, BG)?;
+        glyph::draw(
+            t,
+            icon,
+            Point::new(MIDX as u16 - 18, 102),
+            36,
+            color,
+            pal.bg,
+        )?;
         text(t, headline, EgPoint::new(MIDX, 160), Role::Body, color)?;
         if !logging {
             text(
@@ -73,7 +82,7 @@ where
                 "Nothing is being recorded",
                 EgPoint::new(MIDX, 184),
                 Role::MonoSmall,
-                theme::CAPTION,
+                pal.caption,
             )?;
         }
     } else {
@@ -89,19 +98,16 @@ where
 /// One audit row: a status dot (its colour the at-a-glance signal), the event label, and
 /// a right-aligned "time ago". Mirrors `components::list::row`'s card + clip metrics,
 /// but leads with a coloured dot instead of a muted glyph.
-fn audit_body<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    rect: Rect,
-    r: &AuditRow,
-) -> Result<(), D::Error> {
+fn audit_body<D: theme::Themed>(t: &mut D, rect: Rect, r: &AuditRow) -> Result<(), D::Error> {
+    let pal = t.palette();
     let cy = rect.y as i32 + rect.h as i32 / 2;
     let dot: u32 = 8;
     crate::aa::filled_circle(
         t,
         EgPoint::new(rect.x as i32 + 10, cy - dot as i32 / 2),
         dot,
-        audit_dot(r.kind),
-        theme::ROW_BG,
+        audit_dot(pal, r.kind),
+        pal.surface,
     )?;
     // Trailing time first (right), then the label clipped to end before it.
     let right_x = rect.x as i32 + rect.w as i32 - 8;
@@ -114,8 +120,8 @@ fn audit_body<D: DrawTarget<Color = Rgb565>>(
             s,
             EgPoint::new(right_x, cy),
             Role::Mono,
-            theme::CAPTION,
-            theme::ROW_BG,
+            pal.caption,
+            pal.surface,
         )?;
         right_x - font::width(s, Role::Mono).unwrap_or(0) as i32 - ROW_TRAILING_GAP
     } else {
@@ -132,8 +138,8 @@ fn audit_body<D: DrawTarget<Color = Rgb565>>(
         r.kind.label(),
         EgPoint::new(label_x, cy),
         Role::Body,
-        FG,
-        theme::ROW_BG,
+        pal.text,
+        pal.surface,
         clip,
         false,
     )
@@ -141,12 +147,12 @@ fn audit_body<D: DrawTarget<Color = Rgb565>>(
 
 /// The status-dot colour for an audit event class (green = sign-in, blue = add/backup,
 /// red = lockout/reset, grey = everything else).
-fn audit_dot(kind: AuditKind) -> Rgb565 {
+fn audit_dot(pal: &theme::Palette, kind: AuditKind) -> Rgb565 {
     match kind {
-        AuditKind::Login => theme::SUCCESS,
-        AuditKind::Register | AuditKind::Backup => theme::ACCENT,
-        AuditKind::Denied | AuditKind::Reset => theme::DANGER,
-        _ => theme::GREY,
+        AuditKind::Login => pal.success,
+        AuditKind::Register | AuditKind::Backup => pal.accent,
+        AuditKind::Denied | AuditKind::Reset => pal.danger,
+        _ => pal.grey,
     }
 }
 

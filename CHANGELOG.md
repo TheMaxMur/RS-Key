@@ -40,6 +40,12 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Firmware
 
+- **Trusted display (#181, #182).** New navigation, icons, PIN pad and
+  approval screens. The display now uses the cfb-Key name.
+  Choose cofob Dark (default), cofob Light, cfb-Key Original
+  or seven Base16 palettes in **Settings → Display → Theme**. The choice
+  persists across reboots. **bcdDevice → 0x0C08**.
+
 - Keep the reproducible UF2 builds and the separate Secure and Non-secure
   dependency inventories in the same release as the emulator.
 

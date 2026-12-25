@@ -19,31 +19,39 @@ fn status_bar_places_the_wordmark_and_usb_indicator_at_the_panel_margins() {
     let mut actual = Rec::new();
     status_bar(&mut actual).unwrap();
     let mut expected = Rec::new();
+    glyph::draw(
+        &mut expected,
+        Glyph::Shield,
+        Point::new(12, 5),
+        14,
+        theme::ACCENT,
+        BG,
+    )
+    .unwrap();
     font::left(
         &mut expected,
-        "RS-Key",
-        EgPoint::new(13, 13),
-        Role::MonoSmall,
-        theme::FAINT,
+        "cfb-Key",
+        EgPoint::new(30, 12),
+        Role::BodyStrong,
+        FG,
         BG,
     )
     .unwrap();
     font::right(
         &mut expected,
         "USB",
-        EgPoint::new(227, 13),
+        EgPoint::new(228, 12),
         Role::MonoSmall,
-        theme::FAINT,
+        MUTED,
         BG,
     )
     .unwrap();
-    let width = font::width("USB", Role::MonoSmall).unwrap() as u16;
     glyph::draw(
         &mut expected,
         Glyph::Usb,
-        Point::new(211 - width, 6),
+        Point::new(188, 5),
         14,
-        theme::GREY,
+        theme::SUCCESS,
         BG,
     )
     .unwrap();
@@ -249,7 +257,7 @@ fn an_overflowing_plain_title_still_stops_at_the_content_margin() {
     let mut expected = Rec::new();
     font::left(
         &mut expected.clipped(&eg_rect(Rect::new(13, 24, 214, 30))),
-        "WWWWWWWWWW...",
+        "WWWWWWWWWWW...",
         EgPoint::new(13, 39),
         Role::Heading,
         FG,
@@ -271,7 +279,7 @@ fn a_wide_credential_title_still_clips_at_the_panel_margin() {
     let mut expected = Rec::new();
     font::left(
         &mut expected.clipped(&eg_rect(Rect::new(13, 24, 214, 30))),
-        "WWWWWWWWWW...",
+        "WWWWWWWWWWW...",
         EgPoint::new(13, 39),
         Role::Heading,
         FG,
@@ -502,22 +510,27 @@ fn nav_icons_and_captions_share_the_centers_of_their_four_hit_cells() {
         } else {
             theme::NAV_INACTIVE
         };
-        glyph::draw(
-            &mut expected,
-            glyph,
-            Point::new(cx - 8, 288),
-            16,
-            color,
-            theme::NAV_BG,
-        )
-        .unwrap();
+        let bg = if active {
+            theme::TINT_BLUE
+        } else {
+            theme::NAV_BG
+        };
+        if active {
+            expected
+                .fill_solid(&eg_rect(Rect::new(cx - 30, 284, 60, 36)), bg)
+                .unwrap();
+            expected
+                .fill_solid(&eg_rect(Rect::new(cx - 30, 284, 60, 2)), color)
+                .unwrap();
+        }
+        glyph::draw(&mut expected, glyph, Point::new(cx - 8, 288), 16, color, bg).unwrap();
         font::centered(
             &mut expected,
             label,
-            EgPoint::new(i32::from(cx), 312),
-            Role::MonoSmall,
+            EgPoint::new(i32::from(cx), 311),
+            Role::Body,
             color,
-            theme::NAV_BG,
+            bg,
         )
         .unwrap();
     }

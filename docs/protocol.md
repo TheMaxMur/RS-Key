@@ -1049,6 +1049,12 @@ none on a YubiKey.
   display's own settings (the touch timeout, for one) are not a host write and stay
   open.
 
+On display builds the panel stores its local preferences in `EF_DISPLAY`
+(`0xE030`). No host APDU reads or writes this record. The five bytes hold
+brightness, big-endian sleep seconds (two bytes), PIN flags and the
+[theme ID](guides/display.md#display-themes). Three- and four-byte records
+retain their existing fields. The touch timeout remains in `EF_PHY`.
+
 **Capability bits** (`USB_SUPPORTED` / `USB_ENABLED`):
 
 | Bit | Application |

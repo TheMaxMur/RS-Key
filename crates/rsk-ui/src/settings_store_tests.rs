@@ -5,7 +5,7 @@ use super::*;
 
 #[test]
 fn conf_len_matches_layout() {
-    assert_eq!(CONF_LEN, 4);
+    assert_eq!(CONF_LEN, 5);
     assert_eq!(CORE_LEN, 3);
 }
 
@@ -24,6 +24,7 @@ fn encode_decode_roundtrip() {
         sleep_secs: 120,
         pin_declined: true,
         scramble_pin: false,
+        theme: Default::default(),
     };
     let mut got = DisplayConfig::default();
     got.apply_block(&cfg.encode());
@@ -37,9 +38,10 @@ fn encode_layout_is_brightness_then_be_sleep_then_flags() {
         sleep_secs: 300,
         pin_declined: true,
         scramble_pin: false,
+        theme: Default::default(),
     }
     .encode();
-    assert_eq!(b.len(), 4);
+    assert_eq!(b.len(), CONF_LEN);
     assert_eq!(b[0], 4);
     assert_eq!(u16::from_be_bytes([b[1], b[2]]), 300);
     assert_eq!(b[3], FLAG_PIN_DECLINED);
@@ -52,6 +54,7 @@ fn pin_declined_clear_encodes_zero_flags() {
         sleep_secs: 60,
         pin_declined: false,
         scramble_pin: false,
+        theme: Default::default(),
     }
     .encode();
     assert_eq!(b[3], 0);
@@ -64,6 +67,7 @@ fn off_sentinel_roundtrips() {
         sleep_secs: 0, // Off
         pin_declined: false,
         scramble_pin: false,
+        theme: Default::default(),
     };
     let mut got = DisplayConfig::default();
     got.apply_block(&cfg.encode());
@@ -118,6 +122,7 @@ fn longer_future_block_reads_known_prefix() {
         sleep_secs: 30,
         pin_declined: true,
         scramble_pin: false,
+        theme: Default::default(),
     };
     let mut b = [0u8; 7];
     b[..CONF_LEN].copy_from_slice(&cfg.encode());
@@ -129,7 +134,7 @@ fn longer_future_block_reads_known_prefix() {
 /// Deterministic property sweep: `apply_block` must never panic and must be
 /// idempotent on an *arbitrary* byte slice — the persisted record is attacker-
 /// or corruption-influenced flash, and `Storage::read` returns the value's *full*
-/// length (which can exceed the firmware's 4-byte read buffer), so the codec is
+/// length (which can exceed the firmware's 5-byte read buffer), so the codec is
 /// the chokepoint that guarantees an out-of-range, truncated, all-0xFF, empty, or
 /// over-long record can only mis-load fields, never index OOB or brick the boot.
 #[test]
@@ -176,7 +181,7 @@ fn apply_block_no_panic_and_idempotent_over_random_slices() {
             assert_eq!(a.brightness, DisplayConfig::default().brightness);
             assert_eq!(a.sleep_secs, DisplayConfig::default().sleep_secs);
         }
-        if len >= CONF_LEN {
+        if len >= FLAGS_LEN {
             assert_eq!(a.pin_declined, block[3] & FLAG_PIN_DECLINED != 0);
         } else {
             assert!(!a.pin_declined); // default
@@ -208,6 +213,7 @@ fn the_scramble_flag_is_independent_of_the_onboarding_flag() {
             sleep_secs: 45,
             pin_declined: declined,
             scramble_pin: scramble,
+            theme: crate::ThemeId::Nord,
         };
         let mut back = DisplayConfig::default();
         back.apply_block(&cfg.encode());
@@ -239,10 +245,31 @@ fn an_older_firmware_still_reads_a_record_carrying_the_new_bit() {
         sleep_secs: 30,
         pin_declined: true,
         scramble_pin: true,
+        theme: Default::default(),
     }
     .encode();
-    assert_eq!(block.len(), CONF_LEN, "the record must not have grown");
+    assert_eq!(block.len(), CONF_LEN);
     assert_eq!(block[0], 2);
     assert_eq!(u16::from_be_bytes([block[1], block[2]]), 30);
     assert_eq!(block[3] & FLAG_PIN_DECLINED, FLAG_PIN_DECLINED);
+}
+
+#[test]
+fn the_theme_extends_the_flags_record_without_changing_its_prefix() {
+    for id in 0..=u8::MAX {
+        let block = [2, 0, 30, FLAG_PIN_DECLINED | FLAG_SCRAMBLE_PIN, id];
+        let mut cfg = DisplayConfig::default();
+        cfg.apply_block(&block[..4]);
+        assert!(cfg.scramble_pin && cfg.pin_declined);
+        assert_eq!(cfg.theme, crate::ThemeId::CofobDark);
+        cfg.apply_block(&block);
+        let expected = crate::ThemeId::ALL
+            .iter()
+            .find(|&&theme| theme as u8 == id)
+            .copied()
+            .unwrap_or_default();
+        assert_eq!(cfg.theme, expected);
+        assert_eq!(&cfg.encode()[..4], &block[..4]);
+        assert_eq!(cfg.encode()[4], expected as u8);
+    }
 }

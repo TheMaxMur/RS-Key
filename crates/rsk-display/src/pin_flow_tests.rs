@@ -276,10 +276,10 @@ fn a_long_pin_title_scrolls_and_power_cancels_without_an_attempt() {
 fn an_overflowing_pin_title_advances_by_elapsed_pixel_steps() {
     let env = Env::new();
     let title = "PIV signing PIN check";
-    const PERIOD: u32 = 220;
+    const PERIOD: u32 = 223;
     assert_eq!(
         rsk_ui::font::width(title, rsk_ui::font::Role::Heading),
-        Some(192)
+        Some(195)
     );
     assert!(rsk_ui::pin_title_overflows(title));
     let mut ui = env.ui(Pad::idle());

@@ -25,7 +25,7 @@ fn sleeping_in_each_applet_detail_unwinds_the_overview_and_hub() {
             panel, hooks, info, ..
         } = env.ui(Pad::idle());
         let mut samples = std::collections::VecDeque::from([None; 4]);
-        for point in [row(entry), row(0)] {
+        for point in [center(rsk_ui::launcher_rect(entry)), row(0)] {
             samples.extend([Some(point), None, None, None, None]);
         }
         let touch = SignalAfterTouches {
@@ -201,7 +201,7 @@ fn each_applet_drills_in_and_returns_to_the_hub() {
         let env = Env::new();
         seed_metadata(&env);
         seed_oath(&env, 1);
-        let mut taps = vec![row(i)];
+        let mut taps = vec![center(rsk_ui::launcher_rect(i))];
         for detail in 0..entries {
             taps.extend([row(detail), nowhere(), center(rsk_ui::TITLE_BACK_RECT)]);
         }
@@ -218,7 +218,7 @@ fn applet_navigation_can_leave_the_hub_directly() {
     for i in 0..3 {
         for target in [NavTab::Home, NavTab::Passkeys, NavTab::Settings] {
             let env = Env::new();
-            let mut ui = env.ui(Pad::taps(&[row(i), nav(target)]));
+            let mut ui = env.ui(Pad::taps(&[center(rsk_ui::launcher_rect(i)), nav(target)]));
             assert_eq!(env.local(&mut ui).run_apps(), Some(target));
         }
     }

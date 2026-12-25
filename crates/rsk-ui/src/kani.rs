@@ -186,22 +186,16 @@ fn settings_keys_disjoint() {
     let (i, j): (u16, u16) = (kani::any(), kani::any());
     kani::assume(i < SECURITY_ROWS && j < SECURITY_ROWS && i != j);
     assert!(!(settings_row_rect(i).contains(p) && settings_row_rect(j).contains(p)));
+    if i < SETTINGS_ROWS && j < SETTINGS_ROWS {
+        assert!(!(launcher_rect(i).contains(p) && launcher_rect(j).contains(p)));
+    }
     assert!(!(ADJ_MINUS_RECT.contains(p) && ADJ_PLUS_RECT.contains(p)));
     assert!(!(ADJ_MINUS_RECT.contains(p) && TITLE_BACK_RECT.contains(p)));
     assert!(!(ADJ_PLUS_RECT.contains(p) && TITLE_BACK_RECT.contains(p)));
 }
 
-/// Each settings page answers on exactly its own rows and nowhere else: the Root's three,
-/// the Display sub-page's three, and the Security sub-page's seven — the last four of
-/// which, [`SecurityEntry::ScramblePin`] through the danger [`SecurityEntry::FactoryReset`],
-/// sit below where either short list ends.
-///
-/// The geometry cannot promise this and the disjointness above does not either:
-/// [`settings_row_rect`] is defined for a row a short page never walks, so the band under
-/// its list is a live rect — the space where the longer sibling paints. Only the dispatch
-/// can say a tap there selects nothing on the short page, which is
-/// [`confirm_hit_selects_at_most_one_button`]'s security-margin clause over a row geometry
-/// three pages share.
+/// Each settings page must reject taps outside its own rows, including the
+/// space where a longer sibling would have painted another control.
 #[kani::proof]
 fn settings_pages_answer_on_their_own_rows_only() {
     let p = Point::new(kani::any(), kani::any());
@@ -213,14 +207,14 @@ fn settings_pages_answer_on_their_own_rows_only() {
     let (mut on_root, mut on_display, mut on_security) = (false, false, false);
     let mut i = 0;
     while i < SECURITY_ROWS {
+        if i < SETTINGS_ROWS && launcher_rect(i).contains(p) {
+            on_root = true;
+            assert!(
+                root == Some(settings_row_entry(i)),
+                "the Root list answered another row's entry"
+            );
+        }
         if settings_row_rect(i).contains(p) {
-            if i < SETTINGS_ROWS {
-                on_root = true;
-                assert!(
-                    root == Some(settings_row_entry(i)),
-                    "the Root list answered another row's entry"
-                );
-            }
             if i < DISPLAY_ROWS {
                 on_display = true;
                 assert!(

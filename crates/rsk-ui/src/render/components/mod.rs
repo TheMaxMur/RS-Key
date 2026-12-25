@@ -8,9 +8,7 @@
 pub mod list;
 
 use embedded_graphics::{
-    draw_target::{DrawTarget, DrawTargetExt},
-    pixelcolor::Rgb565,
-    prelude::Point as EgPoint,
+    draw_target::DrawTargetExt, pixelcolor::Rgb565, prelude::Point as EgPoint,
 };
 
 use super::{eg_rect, text, text_left_ellipsized_on, text_left_on, text_on};
@@ -25,48 +23,91 @@ pub const ROW_H: u16 = 44;
 /// Gap between card rows.
 pub const ROW_GAP: u16 = 4;
 /// Card corner radius.
-pub const CARD_RADIUS: u32 = 10;
+pub const CARD_RADIUS: u32 = 8;
+
+pub(super) fn launcher<D: theme::Themed>(
+    t: &mut D,
+    index: u16,
+    icon: Glyph,
+    title: &str,
+    detail: &str,
+) -> Result<(), D::Error> {
+    let pal = t.palette();
+    let rect = crate::launcher_rect(index);
+    rect_card(t, rect)?;
+    let cy = rect.y + rect.h / 2;
+    let tile = Rect::new(rect.x + 10, cy - 18, 36, 36);
+    crate::aa::rounded_rect(t, tile, CARD_RADIUS, Some(pal.tint_blue), None, pal.surface)?;
+    super::glyph_centered(t, icon, tile, 22, pal.accent, pal.tint_blue)?;
+    let x = i32::from(rect.x + 56);
+    text_left_on(
+        t,
+        title,
+        EgPoint::new(x, i32::from(cy - 10)),
+        font::Role::Strong,
+        pal.text,
+        pal.surface,
+    )?;
+    text_left_on(
+        t,
+        detail,
+        EgPoint::new(x, i32::from(cy + 11)),
+        font::Role::Body,
+        pal.muted,
+        pal.surface,
+    )?;
+    glyph::draw(
+        t,
+        Glyph::Chevron,
+        Point::new(rect.x + rect.w - 24, cy - 7),
+        14,
+        pal.grey,
+        pal.surface,
+    )
+}
 
 /// Draw a full-width rounded card surface.
-pub fn card<D: DrawTarget<Color = Rgb565>>(t: &mut D, y: u16, h: u16) -> Result<(), D::Error> {
+pub fn card<D: theme::Themed>(t: &mut D, y: u16, h: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
     crate::aa::rounded_rect(
         t,
         Rect::new(MARGIN, y, PANEL_W - 2 * MARGIN, h),
         CARD_RADIUS,
-        Some(theme::SURFACE),
+        Some(pal.surface),
         None,
-        theme::BG,
+        pal.bg,
     )
 }
 
 /// A card title row: icon + heading text, left-aligned.
-pub fn card_title<D: DrawTarget<Color = Rgb565>>(
+pub fn card_title<D: theme::Themed>(
     t: &mut D,
     card_y: u16,
     icon: Glyph,
     label: &str,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let y = card_y + PAD;
     glyph::draw(
         t,
         icon,
         Point::new(MARGIN + PAD, y),
         28,
-        theme::ACCENT,
-        theme::SURFACE,
+        pal.accent,
+        pal.surface,
     )?;
     text_left_on(
         t,
         label,
         EgPoint::new((MARGIN + PAD + 28 + 8) as i32, y as i32 + 20),
         font::Role::Heading,
-        theme::TEXT,
-        theme::SURFACE,
+        pal.text,
+        pal.surface,
     )
 }
 
 /// A card content row: icon + label + optional right-aligned value.
-pub fn card_row<D: DrawTarget<Color = Rgb565>>(
+pub fn card_row<D: theme::Themed>(
     t: &mut D,
     card_y: u16,
     row_idx: u16,
@@ -74,16 +115,17 @@ pub fn card_row<D: DrawTarget<Color = Rgb565>>(
     label: &str,
     value: Option<(&str, Rgb565)>,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let y = card_y + PAD + ROW_H + row_idx * (ROW_H + ROW_GAP);
     let x = MARGIN + PAD;
-    glyph::draw(t, icon, Point::new(x, y), 22, theme::MUTED, theme::SURFACE)?;
+    glyph::draw(t, icon, Point::new(x, y), 22, pal.muted, pal.surface)?;
     text_left_on(
         t,
         label,
         EgPoint::new((x + 22 + 8) as i32, y as i32 + 16),
         font::Role::Body,
-        theme::TEXT,
-        theme::SURFACE,
+        pal.text,
+        pal.surface,
     )?;
     if let Some((val, color)) = value {
         let w = font::width(val, font::Role::Body).unwrap_or(0) as i32;
@@ -93,7 +135,7 @@ pub fn card_row<D: DrawTarget<Color = Rgb565>>(
             EgPoint::new((PANEL_W - MARGIN - PAD) as i32 - w, y as i32 + 16),
             font::Role::Body,
             color,
-            theme::SURFACE,
+            pal.surface,
         )?;
     }
     Ok(())
@@ -101,14 +143,15 @@ pub fn card_row<D: DrawTarget<Color = Rgb565>>(
 
 /// Draw a rounded card surface at an arbitrary `rect` (for settings rows and other
 /// screens that use non-standard geometry).
-pub fn rect_card<D: DrawTarget<Color = Rgb565>>(t: &mut D, rect: Rect) -> Result<(), D::Error> {
+pub fn rect_card<D: theme::Themed>(t: &mut D, rect: Rect) -> Result<(), D::Error> {
+    let pal = t.palette();
     crate::aa::rounded_rect(
         t,
         rect,
         CARD_RADIUS,
-        Some(theme::ROW_BG),
-        Some((theme::BORDER_CARD, 1)),
-        theme::BG,
+        Some(pal.surface),
+        Some((pal.border_card, 1)),
+        pal.bg,
     )
 }
 
@@ -120,7 +163,7 @@ pub fn card_h(has_title: bool, rows: u16) -> u16 {
 }
 
 /// A card row with a right chevron (for drill-in navigation).
-pub fn card_row_chevron<D: DrawTarget<Color = Rgb565>>(
+pub fn card_row_chevron<D: theme::Themed>(
     t: &mut D,
     card_y: u16,
     row_idx: u16,
@@ -128,6 +171,7 @@ pub fn card_row_chevron<D: DrawTarget<Color = Rgb565>>(
     label: &str,
     value: Option<(&str, Rgb565)>,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     card_row(t, card_y, row_idx, icon, label, value)?;
     let y = card_y + PAD + ROW_H + row_idx * (ROW_H + ROW_GAP);
     glyph::draw(
@@ -135,8 +179,8 @@ pub fn card_row_chevron<D: DrawTarget<Color = Rgb565>>(
         Glyph::Chevron,
         Point::new(PANEL_W - MARGIN - PAD - 14, y + (ROW_H - 14) / 2),
         14,
-        theme::MUTED,
-        theme::SURFACE,
+        pal.muted,
+        pal.surface,
     )?;
     Ok(())
 }
@@ -144,7 +188,7 @@ pub fn card_row_chevron<D: DrawTarget<Color = Rgb565>>(
 /// A single content row at an arbitrary `rect` (for settings and other screens
 /// with non-standard geometry).
 #[allow(clippy::too_many_arguments)]
-pub fn rect_row<D: DrawTarget<Color = Rgb565>>(
+pub fn rect_row<D: theme::Themed>(
     t: &mut D,
     rect: Rect,
     icon: Glyph,
@@ -152,6 +196,7 @@ pub fn rect_row<D: DrawTarget<Color = Rgb565>>(
     trailing: Option<(&str, Rgb565)>,
     chevron: bool,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let cy = rect.y as i32 + rect.h as i32 / 2;
     let gx = rect.x + 8;
     glyph::draw(
@@ -159,8 +204,8 @@ pub fn rect_row<D: DrawTarget<Color = Rgb565>>(
         icon,
         Point::new(gx, (cy - 7) as u16),
         14,
-        theme::GREY,
-        theme::ROW_BG,
+        pal.accent,
+        pal.surface,
     )?;
     let mut right_x = rect.x as i32 + rect.w as i32 - 8;
     if chevron {
@@ -170,8 +215,8 @@ pub fn rect_row<D: DrawTarget<Color = Rgb565>>(
             Glyph::Chevron,
             Point::new(right_x as u16, (cy - 6) as u16),
             12,
-            theme::MUTED,
-            theme::ROW_BG,
+            pal.muted,
+            pal.surface,
         )?;
     }
     let label_x = rect.x as i32 + 28;
@@ -188,7 +233,7 @@ pub fn rect_row<D: DrawTarget<Color = Rgb565>>(
             EgPoint::new(tx, cy),
             font::Role::Body,
             col,
-            theme::ROW_BG,
+            pal.surface,
         )?;
         tx - font::width(txt, font::Role::Body).unwrap_or(0) as i32 - 8
     } else {
@@ -205,36 +250,37 @@ pub fn rect_row<D: DrawTarget<Color = Rgb565>>(
         label,
         EgPoint::new(label_x, cy),
         font::Role::Body,
-        theme::TEXT,
-        theme::ROW_BG,
+        pal.text,
+        pal.surface,
         clip,
         false,
     )
 }
 
 /// Centered empty-state message: large icon + body text.
-pub fn empty_state<D: DrawTarget<Color = Rgb565>>(
+pub fn empty_state<D: theme::Themed>(
     t: &mut D,
     card_y: u16,
     card_h: u16,
     icon: Glyph,
     label: &str,
 ) -> Result<(), D::Error> {
+    let pal = t.palette();
     let cy = card_y + card_h / 2;
     glyph::draw(
         t,
         icon,
         Point::new((crate::PANEL_W as i32 / 2) as u16 - 18, cy - 30),
         36,
-        theme::MUTED,
-        theme::BG,
+        pal.muted,
+        pal.bg,
     )?;
     text(
         t,
         label,
         EgPoint::new(crate::PANEL_W as i32 / 2, cy as i32 + 8),
         font::Role::Body,
-        theme::MUTED,
+        pal.muted,
     )
 }
 

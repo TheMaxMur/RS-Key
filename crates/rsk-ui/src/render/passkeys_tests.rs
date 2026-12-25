@@ -185,7 +185,7 @@ fn the_confirm_delete_screen_names_the_relying_party_and_account() {
     .unwrap();
     for (line, y) in [
         ("This removes the passkey", 124),
-        ("from RS-Key. The site may", 142),
+        ("from cfb-Key. The site may", 142),
         ("still expect it.", 160),
     ] {
         text_left(
@@ -383,19 +383,44 @@ fn the_empty_passkeys_body_draws_its_glyph_and_hint() {
     let mut actual = crate::render::tests::Rec::new();
     passkeys_body(&mut actual, &[], 0, 0).unwrap();
     let mut expected = crate::render::tests::Rec::new();
+    crate::aa::rounded_rect(
+        &mut expected,
+        Rect::new(92, 88, 56, 56),
+        12,
+        Some(theme::TINT_BLUE),
+        None,
+        BG,
+    )
+    .unwrap();
     glyph::draw(
         &mut expected,
         Glyph::Key,
-        Point::new(MIDX as u16 - 18, 96),
+        Point::new(102, 98),
         36,
-        MUTED,
-        BG,
+        theme::ACCENT,
+        theme::TINT_BLUE,
     )
     .unwrap();
     text(
         &mut expected,
         "No passkeys yet",
-        EgPoint::new(MIDX, 160),
+        EgPoint::new(120, 160),
+        Role::BodyStrong,
+        FG,
+    )
+    .unwrap();
+    text(
+        &mut expected,
+        "Save one when you sign in",
+        EgPoint::new(120, 184),
+        Role::Body,
+        MUTED,
+    )
+    .unwrap();
+    text(
+        &mut expected,
+        "to a website or app.",
+        EgPoint::new(120, 202),
         Role::Body,
         MUTED,
     )

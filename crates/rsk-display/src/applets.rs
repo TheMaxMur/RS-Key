@@ -834,7 +834,8 @@ where
         );
         self.shown = None;
         self.touch.wait_release(Instant::now(), idle_limit);
-        if !self.hold_to_confirm("Hold to generate", rsk_ui::theme::ACCENT_FILL) {
+        let fill = self.theme.palette().accent_fill;
+        if !self.hold_to_confirm("Hold to generate", fill) {
             return;
         }
         if self.piv_store_generated(algo) {
@@ -955,14 +956,24 @@ where
         let _ = rsk_ui::render_piv_keygen_working(&mut self.frame());
         self.shown = None;
         let mut rng = self.cells.rng.borrow_mut();
-        let Ui { panel, hooks, .. } = &mut *self.ui;
+        let Ui {
+            panel,
+            hooks,
+            theme,
+            ..
+        } = &mut *self.ui;
         let mut spin = rsk_ui::STATUS_ARC_START;
         let mut last_paint = Instant::now();
         let mut tick = || {
             if last_paint.elapsed() >= Duration::from_millis(KEYGEN_SPIN_MS) {
                 spin = spin.wrapping_add(SPIN_STEP_DEG);
                 assert!(
-                    rsk_ui::render_status_arc(panel, StatusKind::Processing, spin).is_ok(),
+                    rsk_ui::render_status_arc(
+                        &mut rsk_ui::theme::Direct::new(panel, theme.palette()),
+                        StatusKind::Processing,
+                        spin
+                    )
+                    .is_ok(),
                     "direct display presentation failed"
                 );
                 last_paint = Instant::now();

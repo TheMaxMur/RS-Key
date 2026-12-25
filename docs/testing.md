@@ -185,6 +185,7 @@ returned through the transport.
 | `stale` | A queued touch from an earlier prompt cannot approve a new one. |
 | `tabs` | Visit each tab and the three applet overviews, measure stack use and verify that Home returns pixel for pixel. |
 | `physical` | A slide, lift or cancel from another channel does not authorize the pending request. |
+| `theme` | Select cofob Light on the panel and verify its colours on Home before and after a power cycle. |
 | `timeout` | The image clock expires the prompt and the host receives the terminal response. |
 | `pin` | Device PIN setup, mismatch, cancellation, retries and recovery across reboot follow policy. |
 | `fido-pin` | ClientPIN obtains a token via the display and uses it in an authenticated command. |

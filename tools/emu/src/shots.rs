@@ -42,13 +42,24 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     let settings = OutputSettingsBuilder::new().scale(1).build();
     let mut written = Vec::new();
 
-    let mut save = |name: &str, draw: &dyn Fn(&mut SimulatorDisplay<Rgb565>)| {
-        let mut panel = SimulatorDisplay::<Rgb565>::new(PANEL);
-        draw(&mut panel);
-        let path = dir.join(format!("{name}.png"));
-        match panel.to_rgb_output_image(&settings).save_png(&path) {
-            Ok(()) => written.push(path.display().to_string()),
-            Err(e) => eprintln!("emu: cannot write {}: {e}", path.display()),
+    type Target<'a> = rsk_ui::theme::Direct<'a, SimulatorDisplay<Rgb565>>;
+    let mut failure = None;
+    let mut save = |name: &str, draw: &dyn Fn(&mut Target)| {
+        for (suffix, theme) in [
+            ("", rsk_ui::ThemeId::CofobDark),
+            ("-light", rsk_ui::ThemeId::CofobLight),
+        ] {
+            let mut panel = SimulatorDisplay::<Rgb565>::new(PANEL);
+            draw(&mut rsk_ui::theme::Direct::new(&mut panel, theme.palette()));
+            let path = dir.join(format!("{name}{suffix}.png"));
+            if let Err(error) = panel.to_rgb_output_image(&settings).save_png(&path) {
+                failure = Some(std::io::Error::other(format!(
+                    "{}: {error}",
+                    path.display()
+                )));
+                return;
+            }
+            written.push(path.display().to_string());
         }
     };
 
@@ -63,6 +74,12 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
         );
     });
 
+    save("display-splash", &|p| {
+        let _ = rsk_ui::render(p, &Screen::Splash);
+    });
+    save("display-welcome", &|p| {
+        let _ = rsk_ui::render(p, &Screen::Onboard);
+    });
     save("display-locked", &|p| {
         let _ = rsk_ui::render(p, &Screen::Locked);
     });
@@ -82,6 +99,14 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
         );
     });
 
+    // The pixel decoder has a known scrambled layout for its negative controls.
+    save("display-scrambled", &|p| {
+        let mut entropy = [0; rsk_ui::PIN_SHUFFLE_ENTROPY];
+        entropy[..9].copy_from_slice(&[9, 1, 4, 3, 5, 1, 3, 1, 1]);
+        let pad =
+            PinPad::with_title(0, "Device PIN").laid_out(rsk_ui::PinLayout::shuffled(&entropy));
+        let _ = rsk_ui::render(p, &Screen::Pin(pad));
+    });
     save("display-passkeys", &|p| {
         let _ = rsk_ui::render_passkeys_list(p, &[], 0, 0);
     });
@@ -97,22 +122,37 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
         );
     });
 
+    let menu = |page| {
+        Screen::Settings(SettingsView {
+            page,
+            brightness: rsk_ui::BRIGHTNESS_LEVELS,
+            timeout_secs: 15,
+            sleep_secs: 30,
+            version: crate::bcd::BCD_DEVICE,
+            chipid: 0,
+            device_pin_set: true,
+            fido_pin_set: false,
+            backup_sealed: false,
+            scramble_pin: false,
+        })
+    };
     save("display-settings", &|p| {
-        let _ = rsk_ui::render(
-            p,
-            &Screen::Settings(SettingsView {
-                page: SettingsPage::Root,
-                brightness: rsk_ui::BRIGHTNESS_LEVELS,
-                timeout_secs: 15,
-                sleep_secs: 30,
-                version: crate::bcd::BCD_DEVICE,
-                chipid: 0,
-                device_pin_set: true,
-                fido_pin_set: false,
-                backup_sealed: false,
-                scramble_pin: false,
-            }),
-        );
+        let _ = rsk_ui::render(p, &menu(SettingsPage::Root));
+    });
+    save("display-security", &|p| {
+        let _ = rsk_ui::render(p, &menu(SettingsPage::Security));
+    });
+    save("display-theme", &|p| {
+        let _ = rsk_ui::render(p, &menu(SettingsPage::Theme(0)));
+    });
+    save("display-theme-next", &|p| {
+        let _ = rsk_ui::render(p, &menu(SettingsPage::Theme(1)));
+    });
+    save("display-theme-last", &|p| {
+        let _ = rsk_ui::render(p, &menu(SettingsPage::Theme(2)));
+    });
+    save("display-controls", &|p| {
+        let _ = rsk_ui::render(p, &menu(SettingsPage::Display));
     });
 
     // The ceremony the whole guide is about: a trusted title the device owns, and
@@ -120,7 +160,7 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     save("display-approve", &|p| {
         let _ = rsk_ui::render(
             p,
-            &Screen::Confirm(ConfirmPrompt::new("Sign in?", b"github.com", b"maxmur")),
+            &Screen::Confirm(ConfirmPrompt::new("Sign in?", b"github.com", b"cofob")),
         );
     });
 
@@ -133,19 +173,16 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
             &Screen::Confirm(ConfirmPrompt::new(
                 "Sign in?",
                 b"accounts.google.com.attacker.com",
-                b"maxmur",
+                b"cofob",
             )),
         );
     });
 
     save("display-register", &|p| {
-        let _ = rsk_ui::render(
+        let _ = rsk_ui::render_add_passkey(
             p,
-            &Screen::Confirm(ConfirmPrompt::new(
-                "Save new passkey?",
-                b"github.com",
-                b"maxmur",
-            )),
+            &Label::clamp_domain(b"github.com"),
+            &Label::clamp(b"cofob"),
         );
     });
 
@@ -198,11 +235,11 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     save("display-service", &|p| {
         let accounts = [
             AccountRow {
-                name: Label::clamp(b"maxmur"),
+                name: Label::clamp(b"cofob"),
                 protected: false,
             },
             AccountRow {
-                name: Label::clamp(b"maxmur-work"),
+                name: Label::clamp(b"cofob-work"),
                 protected: true,
             },
         ];
@@ -237,7 +274,7 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
                         touch: false,
                     },
                 ],
-                cardholder_name: Label::clamp(b"Maxim Muravev"),
+                cardholder_name: Label::clamp(b"cofob"),
                 sig_count: 7,
                 pw1: 3,
                 pw3: 3,
@@ -271,7 +308,7 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     save("display-oath", &|p| {
         let rows = [
             OathRow {
-                name: Label::clamp(b"GitHub:maxmur"),
+                name: Label::clamp(b"GitHub:cofob"),
                 hotp: false,
                 touch: true,
             },
@@ -289,7 +326,7 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
         let _ = rsk_ui::render_oath(p, &rows, 0, rows.len() as u16);
     });
 
-    Ok(written)
+    failure.map_or(Ok(written), Err)
 }
 
 /// Write the docs' display screenshots into `dir` and report what landed.

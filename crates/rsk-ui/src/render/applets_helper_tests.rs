@@ -65,7 +65,7 @@ fn retry_counts_distinguish_lockout_last_attempt_and_normal_caption() {
         (2, theme::CAPTION),
         (255, theme::CAPTION),
     ] {
-        assert_eq!(retry_color(remaining), expected);
+        assert_eq!(retry_color(&crate::theme::ORIGINAL, remaining), expected);
     }
 }
 
@@ -264,21 +264,8 @@ fn apps_frame(d: &mut Rec, v: &AppsView) {
             ),
         ),
     ];
-    components::list::group_card(d, PK_LIST_TOP, 3).unwrap();
     for (i, (g, name, trailing)) in rows.into_iter().enumerate() {
-        components::list::row(
-            d,
-            PK_LIST_TOP,
-            i as u16,
-            g,
-            name,
-            Some((trailing, MUTED)),
-            true,
-            true,
-            false,
-            false,
-        )
-        .unwrap();
+        components::launcher(d, i as u16, g, name, trailing).unwrap();
     }
     render_nav(d, NavTab::Apps).unwrap();
 }
@@ -349,7 +336,7 @@ fn openpgp_frame(d: &mut Rec, v: &OpenpgpView) {
         PK_LIST_TOP,
         3,
         Glyph::User,
-        "Card holder",
+        "Holder",
         Some(ch_trailing),
         true,
         true,
@@ -373,7 +360,7 @@ fn openpgp_frame(d: &mut Rec, v: &OpenpgpView) {
         fmt_pair("PIN", v.pw1, v.pw3, &mut pbuf),
         EgPoint::new(PANEL_W as i32 - 13, cy),
         Role::Mono,
-        retry_color(v.pw1.min(v.pw3)),
+        retry_color(&crate::theme::ORIGINAL, v.pw1.min(v.pw3)),
     )
     .unwrap();
     render_nav(d, NavTab::Apps).unwrap();
@@ -567,7 +554,7 @@ fn piv_frame(d: &mut Rec, v: &PivView) {
         fmt_labeled("PIN", v.pin as u32, &mut a),
         EgPoint::new(13, cy),
         Role::Mono,
-        retry_color(v.pin),
+        retry_color(&crate::theme::ORIGINAL, v.pin),
     )
     .unwrap();
     let mut b = [0u8; 12];
@@ -576,7 +563,7 @@ fn piv_frame(d: &mut Rec, v: &PivView) {
         fmt_labeled("PUK", v.puk as u32, &mut b),
         EgPoint::new(PANEL_W as i32 - 13, cy),
         Role::Mono,
-        retry_color(v.puk),
+        retry_color(&crate::theme::ORIGINAL, v.puk),
     )
     .unwrap();
     render_nav(d, NavTab::Apps).unwrap();
@@ -722,7 +709,7 @@ fn oath_body_frame(d: &mut Rec, rows: &[OathRow], page: u16, total: u16) {
         } else {
             text(
                 d,
-                "Codes shown in the RS-Key app",
+                "Codes shown in the cfb-Key app",
                 EgPoint::new(MIDX, NAV_TOP as i32 - 10),
                 Role::MonoSmall,
                 theme::CAPTION,
@@ -828,7 +815,7 @@ fn oath_cred_frame(d: &mut Rec, v: &OathDetailView) {
     .unwrap();
     text_left(
         d,
-        "Codes shown in the RS-Key app",
+        "Codes shown in the cfb-Key app",
         EgPoint::new(14, PANEL_H as i32 - 18),
         Role::MonoSmall,
         theme::CAPTION,

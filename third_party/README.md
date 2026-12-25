@@ -1,6 +1,6 @@
 # third_party — code from elsewhere
 
-Code that is not RS-Key's, kept in the tree so a checkout has what it needs. Six
+Code that is not RS-Key's, kept in the tree so a checkout has what it needs. Seven
 unrelated kinds live here:
 
 - **Four external conformance suites** — `pico-fido-tests/`,
@@ -35,14 +35,17 @@ unrelated kinds live here:
   `mcdc-picoem-cps.patch` support coverage experiments. The
   [MC/DC reports](../assurance/reports/README.md) record the application order
   and the measurement scope.
-- **Generated font data** — `ibm-plex/`, the four-bit coverage tables the
-  trusted display draws its text from, emitted by
-  `scripts/generators/generate_ui_fonts.py` from the Nix-pinned IBM Plex Sans/Mono files
-  (`scripts/check.sh` re-runs the generator and fails when the committed copy
-  drifted). Unlike the two above, this one **is compiled into the firmware** —
-  the display flavor links it — under **OFL-1.1**, which `ibm-plex/LICENSE.txt`
-  carries. OFL governs the font data, AGPL-3.0-only the rest of the image; the
-  two coexist because neither is a derivative of the other.
+- **Base16 palettes** — `base16/` contains seven MIT-licensed colour schemes
+  from [Tinted Theming](https://github.com/tinted-theming/schemes/tree/6f92e2d42f1ecff784a7a7b2e1dc9da00a97b8b6/base16).
+  Each file keeps its author and uses the `.yml` extension. See the
+  [theme authoring guide](base16/README.md) for regeneration.
+- **Panel fonts** — `manrope/` holds Manrope Regular and SemiBold from the
+  [cofob design system](https://github.com/cofob/design-system) native assets.
+  `scripts/generators/generate_ui_fonts.py` combines them with the Nix-pinned
+  IBM Plex Mono into four-bit coverage tables in `ibm-plex/font_data.rs`.
+  Only the display firmware links these tables. `scripts/check.sh` checks
+  that the committed data matches the inputs. Both fonts use OFL-1.1
+  ([Manrope](manrope/LICENSE.txt), [IBM Plex](ibm-plex/LICENSE.txt)).
 - **Test vectors** — `acvp/`, NIST's ACVP-Server ML-DSA keyGen/sigGen/sigVer
   and ML-KEM-768 keyGen/encapsulation/decapsulation
   cases, filtered to what `crates/rsk-mldsa` can express and written one line of

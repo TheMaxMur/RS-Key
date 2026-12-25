@@ -167,6 +167,11 @@ impl OriginDimensions for Panel {
     }
 }
 
+impl rsk_ui::theme::Themed for Panel {
+    fn palette(&self) -> &'static rsk_ui::Palette {
+        rsk_ui::ThemeId::default().palette()
+    }
+}
 impl DrawTarget for Panel {
     type Color = Rgb565;
     type Error = core::convert::Infallible;
@@ -737,7 +742,13 @@ pub fn settings_row<E: PartialEq>(
     want: E,
 ) -> rsk_ui::Point {
     (0..rows)
-        .map(|i| center(rsk_ui::settings_row_rect(i)))
+        .map(|i| {
+            center(if rows == rsk_ui::SETTINGS_ROWS {
+                rsk_ui::launcher_rect(i)
+            } else {
+                rsk_ui::settings_row_rect(i)
+            })
+        })
         .find(|&p| hit(p).as_ref() == Some(&want))
         .expect("the list has that row")
 }
@@ -1082,6 +1093,7 @@ fn boot_restores_the_saved_display_settings() {
         sleep_secs: 15,
         pin_declined: false,
         scramble_pin: false,
+        theme: Default::default(),
     };
     env.fs
         .borrow_mut()

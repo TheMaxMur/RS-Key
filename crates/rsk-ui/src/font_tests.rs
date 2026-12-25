@@ -160,10 +160,10 @@ fn middle_dot_has_its_own_glyph() {
 #[test]
 fn width_includes_the_last_glyph_overhang() {
     let font = font(Role::Heading);
-    let glyph = font.glyphs[glyph_index('g')];
+    let glyph = font.glyphs[glyph_index('k')];
     assert!(glyph.left as i16 + glyph.width as i16 > glyph.advance as i16);
     assert_eq!(
-        width("Ag", Role::Heading),
+        width("Ak", Role::Heading),
         Some(
             u32::from(font.glyphs[glyph_index('A')].advance)
                 + (glyph.left as u32 + u32::from(glyph.width))
@@ -193,27 +193,30 @@ fn sparse_left(target: &mut Rec, text: &str, at: EgPoint, role: Role, color: Rgb
     let font = font(role);
     let baseline = at.y + (i32::from(font.ascent) - i32::from(font.descent)) / 2;
     let mut pen_x = at.x;
+    // Manrope has overlapping side bearings. A later edge cannot erase
+    // stronger ink already present at the same coordinate.
+    let mut ink = std::collections::BTreeMap::new();
     for char in text.chars() {
         let glyph = font.glyphs[glyph_index(char)];
         let x = pen_x + i32::from(glyph.left);
         let y = baseline + i32::from(glyph.top);
-        let width = usize::from(glyph.width);
-        let height = usize::from(glyph.height);
-        target
-            .draw_iter((0..height).flat_map(|row| {
-                (0..width).filter_map(move |column| {
-                    let alpha = coverage(font, glyph, row * width + column);
-                    (alpha > 0).then(|| {
-                        Pixel(
-                            EgPoint::new(x + column as i32, y + row as i32),
-                            blend_coverage(color, bg, alpha),
-                        )
-                    })
-                })
-            }))
-            .unwrap();
+        for row in 0..glyph.height {
+            for column in 0..glyph.width {
+                let index = usize::from(row) * usize::from(glyph.width) + usize::from(column);
+                let at = (x + i32::from(column), y + i32::from(row));
+                let alpha = ink.entry(at).or_insert(0u8);
+                *alpha = (*alpha).max(coverage(font, glyph, index));
+            }
+        }
         pen_x += i32::from(glyph.advance);
     }
+    target
+        .draw_iter(
+            ink.into_iter()
+                .filter(|(_, alpha)| *alpha > 0)
+                .map(|((x, y), alpha)| Pixel(EgPoint::new(x, y), blend_coverage(color, bg, alpha))),
+        )
+        .unwrap();
 }
 
 #[test]

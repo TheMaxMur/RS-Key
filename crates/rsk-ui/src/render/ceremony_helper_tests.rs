@@ -43,7 +43,7 @@ fn a_direct_one_line_ceremony_plate_has_a_distinct_caption_layout() {
 /// The frame `confirm` must paint for a prompt, reconstructed from literals.
 fn confirm_frame(d: &mut Rec, title: &str, primary: &Label, secondary: &Label) {
     status_bar(d).unwrap();
-    glyph::draw(d, Glyph::Shield, Point::new(13, 30), 18, theme::ACCENT, BG).unwrap();
+    glyph::draw(d, Glyph::Key, Point::new(13, 30), 18, theme::ACCENT, BG).unwrap();
     text_left_ellipsized(
         d,
         title,
@@ -55,56 +55,56 @@ fn confirm_frame(d: &mut Rec, title: &str, primary: &Label, secondary: &Label) {
     )
     .unwrap();
     if !primary.as_str().is_empty() {
-        crate::aa::rounded_rect(d, Rect::new(14, 60, 38, 38), 9, Some(theme::CHIP), None, BG)
-            .unwrap();
+        crate::aa::rounded_rect(
+            d,
+            Rect::new(97, 60, 46, 46),
+            12,
+            Some(theme::CHIP),
+            None,
+            BG,
+        )
+        .unwrap();
         glyph::draw(
             d,
             Glyph::Globe,
-            Point::new(22, 68),
-            22,
-            theme::TEXT,
+            Point::new(106, 69),
+            28,
+            theme::ACCENT,
             theme::CHIP,
         )
         .unwrap();
-        let clip = Rect::new(63, 60, 163, 38);
-        if secondary.as_str().is_empty() {
-            text_right_ellipsized(
-                d,
-                primary.as_str(),
-                EgPoint::new(63, 79),
-                Role::Strong,
-                theme::TEXT,
-                clip,
-                primary.truncated,
-            )
-            .unwrap();
-        } else {
-            text_right_ellipsized(
-                d,
-                primary.as_str(),
-                EgPoint::new(63, 72),
-                Role::Strong,
-                theme::TEXT,
-                clip,
-                primary.truncated,
-            )
-            .unwrap();
-            text_left_ellipsized(
+        let y = if secondary.is_empty() { 136 } else { 124 };
+        centered_clipped(
+            d,
+            primary.as_str(),
+            120,
+            y,
+            Role::Strong,
+            theme::TEXT,
+            Rect::new(12, (y - 12) as u16, 216, 24),
+            primary.truncated,
+            true,
+        )
+        .unwrap();
+        if !secondary.is_empty() {
+            centered_clipped(
                 d,
                 secondary.as_str(),
-                EgPoint::new(63, 88),
+                120,
+                149,
                 Role::Body,
-                theme::GREY,
-                clip,
+                MUTED,
+                Rect::new(12, 138, 216, 22),
                 secondary.truncated,
+                false,
             )
             .unwrap();
         }
     }
     crate::aa::rounded_rect(
         d,
-        Rect::new(14, 108, 212, 46),
-        11,
+        Rect::new(14, 180, 212, 46),
+        8,
         Some(theme::WARN_BG),
         Some((theme::WARN_BORDER, 1)),
         BG,
@@ -113,7 +113,7 @@ fn confirm_frame(d: &mut Rec, title: &str, primary: &Label, secondary: &Label) {
     glyph::draw(
         d,
         Glyph::Warn,
-        Point::new(26, 121),
+        Point::new(26, 193),
         16,
         theme::WARN,
         theme::WARN_BG,
@@ -122,7 +122,7 @@ fn confirm_frame(d: &mut Rec, title: &str, primary: &Label, secondary: &Label) {
     text_left_on(
         d,
         "Approve only if you",
-        EgPoint::new(52, 124),
+        EgPoint::new(52, 196),
         Role::Body,
         theme::WARN,
         theme::WARN_BG,
@@ -131,7 +131,7 @@ fn confirm_frame(d: &mut Rec, title: &str, primary: &Label, secondary: &Label) {
     text_left_on(
         d,
         "started this",
-        EgPoint::new(52, 140),
+        EgPoint::new(52, 212),
         Role::Body,
         theme::WARN,
         theme::WARN_BG,
@@ -247,8 +247,8 @@ fn ceremony_plate_one_line_branch_matches_its_geometry() {
     let mut expected = Rec::new();
     crate::aa::rounded_rect(
         &mut expected,
-        Rect::new(14, 108, 212, 46),
-        11,
+        Rect::new(14, 180, 212, 46),
+        8,
         Some(theme::SURFACE),
         Some((theme::BORDER_CARD, 1)),
         BG,
@@ -257,7 +257,7 @@ fn ceremony_plate_one_line_branch_matches_its_geometry() {
     glyph::draw(
         &mut expected,
         Glyph::Key,
-        Point::new(26, 121),
+        Point::new(26, 193),
         16,
         FG,
         theme::SURFACE,
@@ -266,7 +266,7 @@ fn ceremony_plate_one_line_branch_matches_its_geometry() {
     text_left_on(
         &mut expected,
         "first",
-        EgPoint::new(52, 108 + 23),
+        EgPoint::new(52, 180 + 23),
         Role::Body,
         FG,
         theme::SURFACE,

@@ -24,6 +24,7 @@ pub mod render;
 pub mod scene;
 pub mod settings_store;
 pub mod theme;
+pub use theme::{Palette, ThemeId};
 pub mod touch;
 pub use glyph::Glyph;
 pub use render::{
@@ -589,10 +590,12 @@ pub enum SettingsPage {
     /// The top-level list: Display / Security / Firmware — three domains (the title-bar is
     /// gone here; the bottom nav, Settings active, is the way out).
     Root,
-    /// The Display sub-page: Brightness / Display sleep / Touch timeout. Reached from the
+    /// The Display sub-page: Brightness / Display sleep / Touch timeout / Theme. Reached from the
     /// Root "Display" row; its back chevron returns to Root, and each row drills into an
     /// adjust page that backs out to *this* page.
     Display,
+    /// Zero-based page of colour presets.
+    Theme(u16),
     /// Backlight-level adjust (−/+/Back).
     Brightness,
     /// Touch-timeout adjust (−/+/Back).
@@ -671,6 +674,7 @@ pub enum DisplayEntry {
     /// Touch / presence-confirm timeout — how long a touch request waits for a tap (and how
     /// long a revealed PIN stays lit).
     Timeout,
+    Theme,
 }
 
 /// An entry on the Security sub-page list.
@@ -707,12 +711,8 @@ pub enum AdjustKey {
     Back,
 }
 
-/// Settings list rows, shared by the Root list and its Display / Security sub-pages — each
-/// is a full-width row in `settings_row_rect(i)`. The Root has three (Display / Security /
-/// Firmware); Security has the most (seven). Sized so the longest list (Security) fits below
-/// the chrome and above the panel bottom (a const-assert validates it) at a touch-comfortable
-/// row height, with a clear gap below the title-bar back chevron so a stray reach for it can't
-/// land on the first row.
+/// The launcher and compact lists share margins. The seven Security rows
+/// must clear both the back button and the bottom of the panel.
 const ROW_X: u16 = 13;
 const ROW_W: u16 = PANEL_W - 2 * ROW_X;
 const ROW_H: u16 = 32;
@@ -721,9 +721,14 @@ const ROW_Y0: u16 = CONTENT_TOP + CONTENT_GAP;
 /// Number of Root list rows (Display / Security / Firmware).
 pub const SETTINGS_ROWS: u16 = 3;
 
-/// The rectangle of settings list row `i` — single source of truth for the Root,
-/// [`hit_settings_root`], the Display sub-page ([`hit_display`]) and the Security sub-page
-/// ([`hit_security`]).
+/// The two three-item tabs share larger targets with room for a second line.
+pub const fn launcher_rect(i: u16) -> Rect {
+    const HEIGHT: u16 = 60;
+    const GAP: u16 = 8;
+    Rect::new(ROW_X, ROW_Y0 + i * (HEIGHT + GAP), ROW_W, HEIGHT)
+}
+
+/// Compact rows on Display, Theme and Security.
 pub const fn settings_row_rect(i: u16) -> Rect {
     Rect::new(ROW_X, ROW_Y0 + i * (ROW_H + ROW_GAP), ROW_W, ROW_H)
 }
@@ -738,16 +743,16 @@ pub const fn settings_row_entry(i: u16) -> RootEntry {
     }
 }
 
-/// Number of Display sub-page rows (Brightness / Display sleep / Touch timeout).
-pub const DISPLAY_ROWS: u16 = 3;
+/// Number of Display sub-page rows (Brightness / Display sleep / Touch timeout / Theme).
+pub const DISPLAY_ROWS: u16 = 4;
 
-/// The Display entry on row `i`, in list order (the two screen-output knobs first, then the
-/// touch timeout).
+/// The Display entry on row `i`, in list order.
 pub const fn display_row_entry(i: u16) -> DisplayEntry {
     match i {
         0 => DisplayEntry::Brightness,
         1 => DisplayEntry::Sleep,
-        _ => DisplayEntry::Timeout,
+        2 => DisplayEntry::Timeout,
+        _ => DisplayEntry::Theme,
     }
 }
 
@@ -762,6 +767,18 @@ pub fn hit_display(p: Point) -> Option<DisplayEntry> {
         i += 1;
     }
     None
+}
+
+pub const THEME_ROWS: u16 = 4;
+pub const THEME_PAGES: u16 = (ThemeId::ALL.len() as u16).div_ceil(THEME_ROWS);
+
+pub fn theme_rows(page: u16) -> impl Iterator<Item = (Rect, ThemeId)> {
+    ThemeId::ALL
+        .iter()
+        .copied()
+        .skip(usize::from(page) * usize::from(THEME_ROWS))
+        .zip(0..THEME_ROWS)
+        .map(|(id, row)| (settings_row_rect(row), id))
 }
 
 /// Number of Security sub-page rows (Device PIN, FIDO PIN, PIV PIN, Scramble PIN pad,
@@ -819,7 +836,7 @@ const _: () = {
     // The settings sub-pages (Display / Security) are no-nav — a back chevron, no bottom
     // nav bar — so the longest list (Security) is bounded by the panel bottom, not NAV_TOP.
     // The Root settings list IS a nav tab, so it must still clear the nav bar.
-    let root_last = settings_row_rect(SETTINGS_ROWS - 1);
+    let root_last = launcher_rect(SETTINGS_ROWS - 1);
     assert!(root_last.y + root_last.h <= NAV_TOP);
     let last = settings_row_rect(SECURITY_ROWS - 1);
     assert!(last.x + last.w <= PANEL_W && last.y + last.h <= PANEL_H);
@@ -833,7 +850,7 @@ const _: () = {
 pub fn hit_settings_root(p: Point) -> Option<RootEntry> {
     let mut i = 0;
     while i < SETTINGS_ROWS {
-        if settings_row_rect(i).contains(p) {
+        if launcher_rect(i).contains(p) {
             return Some(settings_row_entry(i));
         }
         i += 1;
@@ -940,7 +957,7 @@ pub fn hex_u64(v: u64) -> [u8; 16] {
 /// ([`Screen::Confirm`]); the tab screens use the two-tier chrome below instead.
 pub const HEADER_H: u16 = 30;
 
-/// The persistent top **status bar**: a mono "RS-Key" wordmark at the left and the USB
+/// The persistent top **status bar**: a "cfb-Key" wordmark at the left and the USB
 /// power indicator at the right. Present on every tab screen (the design's framing
 /// chrome).
 pub const STATUS_BAR_H: u16 = 24;
@@ -1650,7 +1667,7 @@ pub enum AppEntry {
 
 /// Number of Apps chooser rows.
 pub const APP_ROWS: u16 = 3;
-const _: () = assert!(APP_ROWS <= PK_ROWS_MAX as u16);
+const _: () = assert!(APP_ROWS == SETTINGS_ROWS);
 
 /// Top of the on-device PIV key-generate algorithm chooser (its two rows sit below a
 /// one-line slot caption, so it starts lower than the tab lists).
@@ -1677,17 +1694,15 @@ const _: () = assert!(PIV_KEYGEN_PICK_ROWS <= PK_ROWS_MAX as u16);
 const _: () = assert!(PIV_RSA_PICK_ROWS <= PK_ROWS_MAX as u16);
 const _: () = assert!(PIV_PIN_MENU_ROWS <= PK_ROWS_MAX as u16);
 
-/// Which applet, if any, a tap selects on the Apps chooser. The chooser reuses the
-/// tab-list row geometry ([`row_rect`] from [`PK_LIST_TOP`]), so paint + hit share it.
+/// Apps uses the same three hit targets as the Settings root.
 pub fn hit_apps(p: Point) -> Option<AppEntry> {
-    hit_list(p, PK_LIST_TOP, APP_ROWS).map(|i| match i {
-        0 => AppEntry::OpenPgp,
-        1 => AppEntry::Piv,
-        _ => AppEntry::Oath,
-    })
+    [AppEntry::OpenPgp, AppEntry::Piv, AppEntry::Oath]
+        .into_iter()
+        .zip(0..APP_ROWS)
+        .find_map(|(app, i)| launcher_rect(i).contains(p).then_some(app))
 }
 
-/// The Apps chooser's per-applet item counts, shown as each row's trailing value.
+/// Each launcher row shows the item count under the applet name.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct AppsView {
     pub openpgp_keys: u8,

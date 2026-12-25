@@ -14,6 +14,7 @@ NAMED = {
     "testing/kani.sh": ("test_kani_sh.py", "../.github/workflows/ci.yml"),
     "checks/comutate.py": ("test_comutate.py", "check-assurance.sh"),
     "checks/crate_graph.py": ("test_crate_graph.py", "check.sh"),
+    "generators/generate_ui_themes.py": ("test_generate_ui_themes.py", "check.sh"),
     "generators/generate_ui_fonts.py": ("test_generate_ui_fonts.py", "check.sh"),
     "fuzz/external_corpus.py": ("test_external_corpus.py", "check.sh"),
     "formal/security_trace.py": ("test_security_trace.py", "check-assurance.sh"),

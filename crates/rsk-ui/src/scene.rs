@@ -1111,6 +1111,7 @@ impl Dimensions for Scene {
     }
 }
 
+impl crate::theme::Themed for Scene {}
 impl DrawTarget for Scene {
     type Color = Rgb565;
     type Error = SceneError;
@@ -1202,16 +1203,32 @@ pub trait FrameTarget: DrawTarget<Color = Rgb565> {
 
 /// A draw target that records one frame and presents it when the value drops.
 pub struct Frame<'a, P: FrameTarget> {
+    palette: &'static crate::Palette,
     panel: &'a mut P,
     scene: Scene,
 }
 
 impl<'a, P: FrameTarget> Frame<'a, P> {
     pub fn new(panel: &'a mut P) -> Self {
+        Self::themed(panel, &crate::theme::ORIGINAL)
+    }
+
+    pub fn themed(panel: &'a mut P, palette: &'static crate::Palette) -> Self {
+        let scene = Scene {
+            background: palette.bg,
+            ..Scene::default()
+        };
         Self {
             panel,
-            scene: Scene::default(),
+            scene,
+            palette,
         }
+    }
+}
+
+impl<P: FrameTarget> crate::theme::Themed for Frame<'_, P> {
+    fn palette(&self) -> &'static crate::Palette {
+        self.palette
     }
 }
 
@@ -1257,17 +1274,32 @@ impl<P: FrameTarget> DrawTarget for Frame<'_, P> {
 
 /// A draw target that records one semantic repaint and presents its exact damage.
 pub struct DamageFrame<'a, P: FrameTarget> {
+    palette: &'static crate::Palette,
     panel: &'a mut P,
     scene: Scene,
 }
 
 impl<'a, P: FrameTarget> DamageFrame<'a, P> {
     pub fn new(panel: &'a mut P) -> Self {
+        Self::themed(panel, &crate::theme::ORIGINAL)
+    }
+
+    pub fn themed(panel: &'a mut P, palette: &'static crate::Palette) -> Self {
         let scene = Scene {
-            background: crate::theme::PANEL_BG,
+            background: palette.bg,
             ..Scene::default()
         };
-        Self { panel, scene }
+        Self {
+            panel,
+            scene,
+            palette,
+        }
+    }
+}
+
+impl<P: FrameTarget> crate::theme::Themed for DamageFrame<'_, P> {
+    fn palette(&self) -> &'static crate::Palette {
+        self.palette
     }
 }
 

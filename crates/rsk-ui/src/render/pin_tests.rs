@@ -173,14 +173,14 @@ fn pin_paints_the_lock_glyph_in_its_literal_header_slot() {
     glyph::draw(
         &mut expected,
         Glyph::Lock,
-        Point::new(PANEL_W - 26, 6),
+        Point::new(PANEL_W - 26, 11),
         18,
         theme::ACCENT,
         BG,
     )
     .unwrap();
 
-    let slot = Rect::new(PANEL_W - 26, 6, 18, 18);
+    let slot = Rect::new(PANEL_W - 26, 11, 18, 18);
     for y in slot.y..slot.y + slot.h {
         for x in slot.x..slot.x + slot.w {
             let i = y as usize * PANEL_W as usize + x as usize;

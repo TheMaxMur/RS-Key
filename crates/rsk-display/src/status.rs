@@ -224,14 +224,14 @@ where
             Screen::Home(v) if v.status != StatusKind::Idle => {
                 *spin = spin.wrapping_add(SPIN_STEP_DEG);
                 assert!(
-                    rsk_ui::render_status_arc(&mut self.panel, v.status, *spin).is_ok(),
+                    rsk_ui::render_status_arc(&mut self.direct(), v.status, *spin).is_ok(),
                     "direct display presentation failed"
                 );
             }
             Screen::Locked if tick.is_multiple_of(BREATHE_TICKS) => {
                 *breathe = breathe.wrapping_add(1);
                 assert!(
-                    rsk_ui::render_locked_breathe(&mut self.panel, *breathe).is_ok(),
+                    rsk_ui::render_locked_breathe(&mut self.direct(), *breathe).is_ok(),
                     "direct display presentation failed"
                 );
             }

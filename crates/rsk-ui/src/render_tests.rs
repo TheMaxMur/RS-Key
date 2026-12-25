@@ -301,6 +301,7 @@ impl OriginDimensions for Rec {
     }
 }
 
+impl crate::theme::Themed for Rec {}
 impl DrawTarget for Rec {
     type Color = Rgb565;
     type Error = core::convert::Infallible;
@@ -960,7 +961,7 @@ fn applet_detail_screens_fit_and_clip_max_values() {
     // The hold button paints in DEL_HOLD_RECT, where hold_to_confirm reads the gesture.
     assert!(has_color(&d, crate::DEL_HOLD_RECT, theme::ACCENT_FILL));
     // It must stay a chrome-less modal: no status bar, so the top-left PK_BACK_RECT cancel
-    // chevron has nothing ("RS-Key" / battery) painted behind it (the y=6 overlap fix).
+    // chevron has nothing ("cfb-Key" / battery) painted behind it (the y=6 overlap fix).
     assert!(
         !d.any_non_bg_in(Rect::new(PANEL_W - 36, 2, 30, 18)),
         "generate-confirm must be chrome-less (no status bar behind the cancel chevron)"
@@ -1169,7 +1170,7 @@ fn success_screens_fit_and_mark_their_kind() {
         render_success_circle(&mut d, kind, 100).unwrap();
         assert!(!d.oob, "{kind:?} success drew outside the panel");
         assert!(d.drew_anything(), "{kind:?} success drew nothing");
-        let fill = super::reset::success_visuals(kind).1;
+        let fill = super::reset::success_visuals(&crate::theme::ORIGINAL, kind).1;
         assert!(
             has_aa_color(&d, SUCCESS_BAND, mark, fill),
             "{kind:?} success mark colour missing from the circle"
@@ -1642,6 +1643,8 @@ fn every_settings_page_fits_and_draws() {
     for page in [
         SettingsPage::Root,
         SettingsPage::Display,
+        SettingsPage::Theme(0),
+        SettingsPage::Theme(1),
         SettingsPage::Brightness,
         SettingsPage::Timeout,
         SettingsPage::Sleep,
@@ -2009,7 +2012,7 @@ fn settings_root_paints_every_row_in_its_hit_rect() {
     render(&mut d, &Screen::Settings(view(SettingsPage::Root))).unwrap();
     for i in 0..crate::SETTINGS_ROWS {
         assert!(
-            d.any_non_bg_in(settings_row_rect(i)),
+            d.any_non_bg_in(crate::launcher_rect(i)),
             "root row {i} unpainted"
         );
     }
@@ -2119,7 +2122,7 @@ fn chrome_bars_draw_in_their_strips() {
     status_bar(&mut d).unwrap();
     title_bar(&mut d, "Passkeys", theme::ACCENT, true).unwrap();
     assert!(!d.oob, "chrome drew outside the panel");
-    // The status strip carries the RS-Key wordmark + USB indicator.
+    // The status strip carries the cfb-Key wordmark + USB indicator.
     assert!(
         d.any_non_bg_in(Rect::new(0, 0, PANEL_W, STATUS_BAR_H)),
         "status bar painted nothing"
@@ -2639,3 +2642,151 @@ mod geometry;
 
 #[path = "render_hold_tests.rs"]
 mod hold;
+
+#[test]
+fn every_palette_keeps_partial_updates_consistent_with_full_frames() {
+    let home = HomeView {
+        status: StatusKind::Idle,
+        pin_set: true,
+        passkeys: 1,
+    };
+    let next = HomeView {
+        passkeys: 2,
+        ..home
+    };
+    for &id in crate::ThemeId::ALL {
+        let pal = id.palette();
+        assert_eq!(pal.id, id);
+        let mut actual = Rec::new();
+        let mut expected = Rec::new();
+        let mut target = theme::Direct::new(&mut actual, pal);
+        render(&mut target, &Screen::Home(home)).unwrap();
+        render_home_change(&mut target, &home, &next).unwrap();
+        render(
+            &mut theme::Direct::new(&mut expected, pal),
+            &Screen::Home(next),
+        )
+        .unwrap();
+        assert_eq!(actual.px, expected.px);
+        assert_eq!(actual.at(0, 0), pal.bg);
+    }
+}
+
+#[test]
+fn theme_pages_keep_the_checkmark_and_names_clear_of_the_swatches() {
+    assert_eq!(crate::THEME_PAGES, 3);
+    for &id in crate::ThemeId::ALL {
+        let pal = id.palette();
+        let mut actual = Rec::new();
+        let mut expected = Rec::new();
+        for (page, choices) in crate::ThemeId::ALL.chunks(4).enumerate() {
+            render(
+                &mut theme::Direct::new(&mut actual, pal),
+                &Screen::Settings(view(SettingsPage::Theme(page as u16))),
+            )
+            .unwrap();
+            for (row, &choice) in choices.iter().enumerate() {
+                let r = settings_row_rect(row as u16);
+                let x = r.x + r.w - 44;
+                let y = r.y + r.h / 2;
+                let sample = choice.palette();
+                assert_eq!(actual.at(x, y), sample.bg);
+                assert_eq!(actual.at(x + 12, y), sample.text);
+                assert_eq!(actual.at(x + 24, y), sample.accent);
+                let bg = if id == choice {
+                    pal.tint_blue
+                } else {
+                    pal.surface
+                };
+                expected.clear(bg).unwrap();
+                assert_eq!(actual.at(x - 1, y), pal.border_key);
+                if id == choice {
+                    glyph::draw(
+                        &mut expected,
+                        Glyph::Check,
+                        Point::new(19, y - 7),
+                        14,
+                        pal.accent,
+                        bg,
+                    )
+                    .unwrap();
+                }
+                assert!(font::width(sample.name, Role::Body).unwrap() <= u32::from(x - 1 - 38));
+                text_left_on(
+                    &mut expected,
+                    sample.name,
+                    EgPoint::new(38, i32::from(y)),
+                    Role::Body,
+                    pal.text,
+                    bg,
+                )
+                .unwrap();
+                for py in y - 10..y + 10 {
+                    for px in 18..x - 1 {
+                        assert_eq!(
+                            actual.at(px, py),
+                            expected.at(px, py),
+                            "{choice:?} at {px},{py}"
+                        );
+                    }
+                }
+            }
+            assert!(!actual.oob);
+        }
+    }
+}
+
+#[test]
+fn button_labels_use_the_foreground_for_their_fill() {
+    for &id in crate::ThemeId::ALL {
+        let pal = id.palette();
+        for (fill, ink) in [(pal.accent_fill, pal.on_fill), (pal.key_bg, pal.text)] {
+            let mut d = Rec::new();
+            button(
+                &mut theme::Direct::new(&mut d, pal),
+                ALLOW_RECT,
+                "Continue",
+                fill,
+            )
+            .unwrap();
+            assert!(has_color(&d, ALLOW_RECT, ink), "{id:?}");
+        }
+    }
+}
+
+#[test]
+fn each_theme_keeps_approval_and_destructive_holds_distinct() {
+    for &id in crate::ThemeId::ALL {
+        let pal = id.palette();
+        let mut d = Rec::new();
+        let prompt = ConfirmPrompt::new("Sign in?", b"example.org", b"alice");
+        render(
+            &mut theme::Direct::new(&mut d, pal),
+            &Screen::Confirm(prompt),
+        )
+        .unwrap();
+        assert!(has_color(&d, DENY_RECT, pal.danger));
+        assert!(has_color(&d, ALLOW_RECT, pal.accent_fill));
+        assert_ne!(pal.danger_fill, pal.accent_fill);
+        for (fill, overlay) in [
+            (pal.accent_fill, pal.hold_on_blue),
+            (pal.danger_fill, pal.hold_on_red),
+        ] {
+            let mut target = theme::Direct::new(&mut d, pal);
+            render_hold_button(&mut target, ALLOW_RECT, "Hold", fill).unwrap();
+            render_hold_fill(&mut target, ALLOW_RECT, "Hold", 0, 1, 2, fill).unwrap();
+            assert!(has_color(&d, ALLOW_RECT, overlay));
+            assert!(has_color(&d, ALLOW_RECT, fill));
+            assert!(has_color(
+                &d,
+                ALLOW_RECT,
+                if fill == pal.danger_fill {
+                    pal.on_danger
+                } else {
+                    pal.on_fill
+                }
+            ));
+            assert!(!d.oob);
+        }
+    }
+}

@@ -165,6 +165,7 @@ impl OriginDimensions for Canvas {
     }
 }
 
+impl crate::theme::Themed for Canvas {}
 impl DrawTarget for Canvas {
     type Color = Rgb565;
     type Error = Infallible;
@@ -210,6 +211,7 @@ impl OriginDimensions for DamageSink {
     }
 }
 
+impl crate::theme::Themed for DamageSink {}
 impl DrawTarget for DamageSink {
     type Color = Rgb565;
     type Error = Infallible;
@@ -257,6 +259,7 @@ impl OriginDimensions for SemanticDamageSink {
     }
 }
 
+impl crate::theme::Themed for SemanticDamageSink {}
 impl DrawTarget for SemanticDamageSink {
     type Color = Rgb565;
     type Error = Infallible;
@@ -339,51 +342,63 @@ fn tab_switches_match_complete_frames_and_keep_unchanged_chrome() {
         }),
         TabView::Settings { version: u16::MAX },
     ];
-    for to in tabs {
-        let mut reference = Canvas::new();
-        match to {
-            TabView::Home(v) => crate::render(&mut reference, &Screen::Home(*v)),
-            TabView::Passkeys { rows, page, total } => {
-                crate::render_passkeys_list(&mut reference, rows, page, total)
+    for &theme in crate::ThemeId::ALL {
+        for to in tabs {
+            let mut canvas = Canvas::new();
+            let mut reference = crate::theme::Direct::new(&mut canvas, theme.palette());
+            match to {
+                TabView::Home(v) => crate::render(&mut reference, &Screen::Home(*v)),
+                TabView::Passkeys { rows, page, total } => {
+                    crate::render_passkeys_list(&mut reference, rows, page, total)
+                }
+                TabView::Apps(v) => crate::render_apps(&mut reference, v),
+                TabView::Settings { version } => crate::render(
+                    &mut reference,
+                    &Screen::Settings(SettingsView {
+                        page: SettingsPage::Root,
+                        brightness: crate::BRIGHTNESS_LEVELS,
+                        timeout_secs: 30,
+                        sleep_secs: 60,
+                        version,
+                        chipid: u64::MAX,
+                        device_pin_set: true,
+                        fido_pin_set: true,
+                        backup_sealed: true,
+                        scramble_pin: true,
+                    }),
+                ),
             }
-            TabView::Apps(v) => crate::render_apps(&mut reference, v),
-            TabView::Settings { version } => crate::render(
-                &mut reference,
-                &Screen::Settings(SettingsView {
-                    page: SettingsPage::Root,
-                    brightness: crate::BRIGHTNESS_LEVELS,
-                    timeout_secs: 30,
-                    sleep_secs: 60,
-                    version,
-                    chipid: u64::MAX,
-                    device_pin_set: true,
-                    fido_pin_set: true,
-                    backup_sealed: true,
-                    scramble_pin: true,
-                }),
-            ),
-        }
-        .unwrap();
-        let mut initial = DamageSink::filled(Rgb565::BLUE);
-        let full = to.present(&mut initial, None);
-        let active = full.active;
-        assert!(initial.canvas.pixels == reference.pixels, "{active:?}");
-        for from in tabs {
-            let mut sink = DamageSink::filled(Rgb565::RED);
-            let previous = from.present(&mut sink, None);
-            let old = previous.active;
-            let changed = to.present(&mut sink, Some(previous));
-            assert_eq!(changed, full);
-            assert_eq!(sink.presentations, 1);
+            .unwrap();
+            let mut initial = DamageSink::filled(Rgb565::BLUE);
+            let full = to.present(&mut initial, None, theme);
+            let active = full.active;
+            assert!(initial.canvas.pixels == canvas.pixels, "{active:?}");
+            let mut switched = DamageSink::filled(Rgb565::RED);
+            let other = if theme == crate::ThemeId::CofobLight {
+                crate::ThemeId::CofobDark
+            } else {
+                crate::ThemeId::CofobLight
+            };
+            let prior = to.present(&mut switched, None, other);
+            to.present(&mut switched, Some(prior), theme);
             assert!(
-                sink.canvas.pixels == reference.pixels,
-                "{old:?} to {active:?}"
+                switched.canvas.pixels == canvas.pixels,
+                "{other:?} to {theme:?}"
             );
-            for rect in sink.rects {
-                assert!(rect.y >= crate::STATUS_BAR_H);
-                for (i, tab) in crate::NAV_TABS.into_iter().enumerate() {
-                    if old == active || (tab != old && tab != active) {
-                        assert!(intersection(rect, crate::nav_tab_rect(i as u16)).is_none());
+            for from in tabs {
+                let mut sink = DamageSink::filled(Rgb565::RED);
+                let previous = from.present(&mut sink, None, theme);
+                let old = previous.active;
+                let changed = to.present(&mut sink, Some(previous), theme);
+                assert_eq!(changed, full);
+                assert_eq!(sink.presentations, 1);
+                assert!(sink.canvas.pixels == canvas.pixels, "{old:?} to {active:?}");
+                for rect in sink.rects {
+                    assert!(rect.y >= crate::STATUS_BAR_H);
+                    for (i, tab) in crate::NAV_TABS.into_iter().enumerate() {
+                        if old == active || (tab != old && tab != active) {
+                            assert!(intersection(rect, crate::nav_tab_rect(i as u16)).is_none());
+                        }
                     }
                 }
             }
@@ -1084,6 +1099,8 @@ fn census_full_frames(label: crate::Label) {
     for page in [
         SettingsPage::Root,
         SettingsPage::Display,
+        SettingsPage::Theme(0),
+        SettingsPage::Theme(1),
         SettingsPage::Brightness,
         SettingsPage::Timeout,
         SettingsPage::Sleep,
@@ -1465,6 +1482,7 @@ impl OriginDimensions for Sink {
     }
 }
 
+impl crate::theme::Themed for Sink {}
 impl DrawTarget for Sink {
     type Color = Rgb565;
     type Error = Infallible;
@@ -1572,6 +1590,7 @@ impl OriginDimensions for DefaultDamageSink {
     }
 }
 
+impl crate::theme::Themed for DefaultDamageSink {}
 impl DrawTarget for DefaultDamageSink {
     type Color = Rgb565;
     type Error = ();

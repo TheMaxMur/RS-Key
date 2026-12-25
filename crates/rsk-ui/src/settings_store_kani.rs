@@ -12,6 +12,7 @@ fn encode_apply_block_roundtrip() {
         sleep_secs: kani::any(),
         pin_declined: kani::any(),
         scramble_pin: kani::any(),
+        theme: crate::ThemeId::from_byte(kani::any()),
     };
     let mut got = DisplayConfig::default();
     got.apply_block(&cfg.encode());

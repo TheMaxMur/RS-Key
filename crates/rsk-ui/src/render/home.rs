@@ -5,39 +5,39 @@
 
 use super::*;
 
-/// Top of the Home status card — below the left-aligned "Ready" header, clear of the nav.
-pub(super) const HOME_CARD_TOP: u16 = 92;
+pub(super) const HOME_CARD_TOP: u16 = 132;
 
 /// Home content excluding the fixed status and navigation bars. A status-mode
 /// change replaces this complete region because the idle card and busy ring overlap.
 const HOME_CONTENT_RECT: Rect = Rect::new(0, STATUS_BAR_H, PANEL_W, NAV_TOP - STATUS_BAR_H);
 
-/// The Home tab: a left-aligned "✓ Ready" header, the three-row status card (USB, device
-/// PIN, passkey count) backed by live data, and the bottom nav. While busy it shows the
-/// centred status indicator instead. The old MENU affordance is gone — the nav bar is the
-/// way into Passkeys / Settings now.
-pub(super) fn home<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
+pub(super) fn home<D: theme::Themed>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
     status_bar(t)?;
     home_body(t, v)?;
     render_nav(t, NavTab::Home)
 }
 
-pub(super) fn home_body<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    v: &HomeView,
-) -> Result<(), D::Error> {
+pub(super) fn home_body<D: theme::Themed>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
+    let pal = t.palette();
     if matches!(v.status, StatusKind::Idle) {
-        // The design's left-aligned "✓ Ready" header — a calm white headline beside the
-        // accent check, not a lone centred accent word.
+        let banner = Rect::new(8, 36, PANEL_W - 16, 80);
+        crate::aa::rounded_rect(t, banner, 12, Some(pal.success_bg), None, pal.bg)?;
+        text_left_on(
+            t,
+            "Ready",
+            EgPoint::new(24, 75),
+            Role::Ready,
+            pal.success,
+            pal.success_bg,
+        )?;
         glyph::draw(
             t,
             Glyph::CheckCircle,
-            Point::new(14, 40),
-            38,
-            theme::ACCENT,
-            BG,
+            Point::new(172, 54),
+            44,
+            pal.success,
+            pal.success_bg,
         )?;
-        text_left(t, "Ready", EgPoint::new(60, 58), Role::Ready, FG)?;
         home_card(t, v)?;
     } else {
         // A themed ring + bright 270° arc reads as an in-progress spinner (the design's
@@ -50,94 +50,78 @@ pub(super) fn home_body<D: DrawTarget<Color = Rgb565>>(
             v.status.label(),
             EgPoint::new(MIDX, 158),
             Role::Heading,
-            FG,
+            pal.text,
         )?;
     }
     Ok(())
 }
 
-fn home_card<D: DrawTarget<Color = Rgb565>>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
-    // One grouped status card (USB / device PIN / passkey count), the design's panel —
-    // not three floating pills.
+fn home_card<D: theme::Themed>(t: &mut D, v: &HomeView) -> Result<(), D::Error> {
     group_card(t, HOME_CARD_TOP, 3)?;
-    row_body(
-        t,
-        crate::row_rect(HOME_CARD_TOP, 0),
-        Glyph::Usb,
-        "USB connected",
-        None,
-        false,
-        false,
-    )?;
-    row_body(
-        t,
-        crate::row_rect(HOME_CARD_TOP, 1),
-        Glyph::Lock,
-        if v.pin_set {
-            "Device PIN set"
-        } else {
-            "No device PIN"
-        },
-        None,
-        false,
-        false,
-    )?;
-    // The passkey count comes from the firmware's cached enumeration (refreshed at
-    // modal boundaries, never per idle frame — a per-frame partition scan would stall
-    // the panel, the lesson the PIV `has_data` lag taught).
-    let mut buf = [0u8; 5];
-    row_body(
-        t,
-        crate::row_rect(HOME_CARD_TOP, 2),
-        Glyph::Key,
-        "Passkeys",
-        Some((fmt_u16(v.passkeys, &mut buf), theme::GREY)),
-        false,
-        false,
-    )
+    for index in 0..3 {
+        home_row(t, v, index)?;
+    }
+    Ok(())
 }
 
-fn repaint_home_row<D: DrawTarget<Color = Rgb565>>(
-    t: &mut D,
-    v: &HomeView,
-    index: u16,
-) -> Result<(), D::Error> {
-    let bounds = crate::row_rect(HOME_CARD_TOP, index);
-    let mut clipped = t.clipped(&eg_rect(bounds));
-    group_card(&mut clipped, HOME_CARD_TOP, 3)?;
-    match index {
-        1 => row_body(
-            &mut clipped,
-            bounds,
+fn home_row<D: theme::Themed>(t: &mut D, v: &HomeView, index: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
+    let mut count = [0; 5];
+    let (icon, name, value, ink, fill) = match index {
+        0 => (Glyph::Usb, "USB", "Connected", pal.success, pal.success_bg),
+        1 if v.pin_set => (
             Glyph::Lock,
-            if v.pin_set {
-                "Device PIN set"
-            } else {
-                "No device PIN"
-            },
-            None,
-            false,
-            false,
+            "Device PIN",
+            "Set",
+            pal.success,
+            pal.success_bg,
         ),
-        _ => {
-            let mut buf = [0u8; 5];
-            row_body(
-                &mut clipped,
-                bounds,
-                Glyph::Key,
-                "Passkeys",
-                Some((fmt_u16(v.passkeys, &mut buf), theme::GREY)),
-                false,
-                false,
-            )
-        }
-    }
+        1 => (Glyph::Lock, "Device PIN", "Not set", pal.warn, pal.warn_bg),
+        _ => (
+            Glyph::Key,
+            "Passkeys",
+            fmt_u16(v.passkeys, &mut count),
+            pal.accent,
+            pal.tint_blue,
+        ),
+    };
+    let row = crate::row_rect(HOME_CARD_TOP, index);
+    let cy = row.y + row.h / 2;
+    glyph::draw(
+        t,
+        icon,
+        Point::new(row.x + 10, cy - 8),
+        16,
+        pal.muted,
+        pal.surface,
+    )?;
+    text_left_on(
+        t,
+        name,
+        EgPoint::new(i32::from(row.x + 34), cy.into()),
+        Role::Body,
+        pal.text,
+        pal.surface,
+    )?;
+    let width = font::width(value, Role::BodyStrong).unwrap_or(0) as u16 + 16;
+    let badge = Rect::new(row.x + row.w - width - 10, cy - 11, width, 22);
+    crate::aa::rounded_rect(t, badge, 6, Some(fill), None, pal.surface)?;
+    text_on(t, value, center(badge), Role::BodyStrong, ink, fill)
+}
+
+fn repaint_home_row<D: theme::Themed>(t: &mut D, v: &HomeView, index: u16) -> Result<(), D::Error> {
+    let pal = t.palette();
+    let bounds = crate::row_rect(HOME_CARD_TOP, index);
+    let mut clip = t.clipped(&eg_rect(bounds));
+    let mut clipped = theme::Direct::new(&mut clip, pal);
+    group_card(&mut clipped, HOME_CARD_TOP, 3)?;
+    home_row(&mut clipped, v, index)
 }
 
 /// Repaint only the Home component whose typed visual state changed. The status
 /// bar and navigation are stable for every `HomeView`. Unknown screen transitions
 /// stay on [`crate::render()`]'s complete-frame path in the caller.
-pub fn render_home_change<D: DrawTarget<Color = Rgb565>>(
+pub fn render_home_change<D: theme::Themed>(
     t: &mut D,
     previous: &HomeView,
     next: &HomeView,
@@ -180,12 +164,13 @@ const STATUS_RING_D: u32 = 50;
 /// colour (no background clear), so stepping `angle_deg` spins the arc flicker-free. The
 /// firmware calls this on a timer while the status is non-idle; the "Working…" label and
 /// the rest of the Home frame are untouched.
-pub fn render_status_arc<D: DrawTarget<Color = Rgb565>>(
+pub fn render_status_arc<D: theme::Themed>(
     t: &mut D,
     kind: StatusKind,
     angle_deg: i32,
 ) -> Result<(), D::Error> {
-    let (track, mark) = status_ring(kind);
+    let pal = t.palette();
+    let (track, mark) = status_ring(pal, kind);
     crate::aa::ring_arc(
         t,
         EgPoint::new(MIDX, STATUS_RING_CY),
@@ -195,17 +180,17 @@ pub fn render_status_arc<D: DrawTarget<Color = Rgb565>>(
         270,
         track,
         mark,
-        BG,
+        pal.bg,
     )
 }
 
 /// Track + accent colours for the non-idle status ring (themed, not the LED layer's raw
 /// RGB): blue = working, amber = awaiting touch, muted = booting.
-fn status_ring(kind: StatusKind) -> (Rgb565, Rgb565) {
+fn status_ring(pal: &theme::Palette, kind: StatusKind) -> (Rgb565, Rgb565) {
     match kind {
-        StatusKind::Touch => (theme::BORDER_CARD, theme::WARN),
-        StatusKind::Boot => (theme::BORDER_CARD, theme::MUTED),
-        _ => (theme::BORDER_CARD, theme::ACCENT),
+        StatusKind::Touch => (pal.border_card, pal.warn),
+        StatusKind::Boot => (pal.border_card, pal.muted),
+        _ => (pal.border_card, pal.accent),
     }
 }
 

@@ -8,13 +8,9 @@ use embedded_graphics::{
     prelude::*,
 };
 use rsk_ui::font::{self, Role};
+use rsk_ui::{Palette, ThemeId};
 use sha2::{Digest, Sha256};
 use std::convert::Infallible;
-const BG: u16 = 0x0862;
-const FG: u16 = 0xef9e;
-const KEY: u16 = 0x10c3;
-const BLUE: u16 = (47 >> 3) << 11 | (125 >> 2) << 5 | (240 >> 3);
-const MUTED: u16 = (154 >> 3) << 11 | (163 >> 2) << 5 | (173 >> 3);
 
 #[derive(Default)]
 struct Template(Vec<(Point, u16)>);
@@ -94,10 +90,23 @@ impl Frame {
                 )
         })
     }
-    fn keypad(&self) -> Option<Pad> {
+    // The top-left pixel is always bare canvas on a finished prompt.
+    fn palette(&self) -> Option<&'static Palette> {
+        let bg = *self.0.first()?;
+        ThemeId::ALL
+            .iter()
+            .map(|id| id.palette())
+            .find(|p| p.bg.into_storage() == bg)
+    }
+    fn keypad(&self, pal: &Palette) -> Option<Pad> {
         let mut keys = [(0, 0); 10];
         for (n, item) in keys.iter_mut().enumerate() {
-            let stamp = template(&n.to_string(), Role::Strong, FG, KEY);
+            let stamp = template(
+                &n.to_string(),
+                Role::Strong,
+                pal.text.into_storage(),
+                pal.key_bg.into_storage(),
+            );
             let mut cells = (0..9)
                 .chain([10])
                 .map(|index| (49 + index % 3 * 71, 108 + index / 3 * 55))
@@ -111,21 +120,65 @@ impl Frame {
         Some(keys)
     }
     pub fn label(&self, text: &str) -> bool {
-        if text == "Device PIN set" {
-            self.find(text, Role::Body, FG, 0x10a3, 0, 320)
-        } else {
-            self.find(text, Role::Body, MUTED, BG, 290, 320)
-        }
+        self.palette().is_some_and(|p| {
+            self.find(
+                text,
+                Role::Body,
+                p.muted.into_storage(),
+                p.bg.into_storage(),
+                290,
+                320,
+            )
+        })
+    }
+    pub fn home_with_pin(&self) -> bool {
+        self.palette().is_some_and(|p| {
+            self.find(
+                "Device PIN",
+                Role::Body,
+                p.text.into_storage(),
+                p.surface.into_storage(),
+                168,
+                202,
+            ) && self.find(
+                "Set",
+                Role::BodyStrong,
+                p.success.into_storage(),
+                p.success_bg.into_storage(),
+                168,
+                202,
+            )
+        })
     }
     pub fn describe(&self) -> Option<Screen> {
-        let heading = |text, start, end| self.find(text, Role::Heading, FG, BG, start, end);
+        let pal = self.palette()?;
+        let heading = |text, start, end| {
+            self.find(
+                text,
+                Role::Heading,
+                pal.text.into_storage(),
+                pal.bg.into_storage(),
+                start,
+                end,
+            )
+        };
+        let action = |text, role| {
+            self.find(
+                text,
+                role,
+                pal.on_fill.into_storage(),
+                pal.accent_fill.into_storage(),
+                245,
+                305,
+            )
+        };
         let (kind, purpose, pad, region) = if heading("Locked", 40, 230) {
             ("pin", "unlock", None, 0..0)
         } else if heading("Set a PIN?", 90, 145) {
             ("selection", "onboarding", None, 0..0)
-        } else if self.find("Save", Role::Strong, FG, BLUE, 245, 305) {
+        } else if action("Save", Role::Strong) {
             ("confirmation", "save", None, 35..220)
-        } else if self.find("Hold to approve", Role::Body, FG, BLUE, 245, 305) {
+        } else if action("Hold to approve", Role::Body) {
             ("confirmation", "hold", None, 35..220)
         } else {
             let (_, scope) = [
@@ -136,7 +189,7 @@ impl Frame {
             ]
             .into_iter()
             .find(|(text, _)| heading(text, 0, 42))?;
-            ("pin", scope, Some(self.keypad()?), 294..320)
+            ("pin", scope, Some(self.keypad(pal)?), 294..320)
         };
         let mut hash = Sha256::new();
         for pixel in &self.0[region.start * 240..region.end * 240] {

@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::render::tests::Rec;
+use crate::theme::rgb;
 use embedded_graphics::prelude::RgbColor;
 
 #[test]
@@ -26,12 +27,13 @@ fn locked_frame_matches_its_geometry() {
     locked(&mut actual).unwrap();
 
     let mut expected = Rec::new();
-    crate::aa::filled_circle(
+    crate::aa::rounded_rect(
         &mut expected,
-        EgPoint::new(85, 96),
-        70,
-        theme::SURFACE,
-        theme::BG,
+        Rect::new(85, 96, 70, 70),
+        16,
+        Some(theme::TINT_BLUE),
+        Some((theme::BORDER_UPDATE, 1)),
+        BG,
     )
     .unwrap();
     glyph::draw(
@@ -40,7 +42,7 @@ fn locked_frame_matches_its_geometry() {
         Point::new(103, 114),
         34,
         theme::ACCENT,
-        theme::SURFACE,
+        theme::TINT_BLUE,
     )
     .unwrap();
     text(
@@ -62,6 +64,27 @@ fn locked_frame_matches_its_geometry() {
 
     assert_eq!(actual.px, expected.px);
     assert!(!actual.oob && !expected.oob);
+}
+
+#[test]
+fn locked_hint_retraces_the_selected_palette_after_the_midpoint() {
+    for &id in crate::ThemeId::ALL {
+        let pal = id.palette();
+        for (phase, shade) in [(4, 4), (5, 3), (6, 2), (7, 1), (255, 1)] {
+            let mut actual = Rec::new();
+            render_locked_breathe(&mut theme::Direct::new(&mut actual, pal), phase).unwrap();
+            let mut expected = Rec::new();
+            text(
+                &mut theme::Direct::new(&mut expected, pal),
+                "Touch to unlock",
+                EgPoint::new(120, 228),
+                Role::Body,
+                pal.breathe[shade],
+            )
+            .unwrap();
+            assert_eq!(actual.px, expected.px);
+        }
+    }
 }
 
 /// A full ramp cycle wraps: phase 8 is the brightest shade again, so the hint reads
@@ -91,12 +114,13 @@ fn onboard_frame_matches_its_geometry() {
     onboard(&mut actual).unwrap();
 
     let mut expected = Rec::new();
-    crate::aa::filled_circle(
+    crate::aa::rounded_rect(
         &mut expected,
-        EgPoint::new(88, 36),
-        64,
-        theme::SURFACE,
-        theme::BG,
+        Rect::new(88, 36, 64, 64),
+        16,
+        Some(theme::TINT_BLUE),
+        Some((theme::BORDER_UPDATE, 1)),
+        BG,
     )
     .unwrap();
     glyph::draw(
@@ -105,7 +129,7 @@ fn onboard_frame_matches_its_geometry() {
         Point::new(104, 52),
         32,
         theme::ACCENT,
-        theme::SURFACE,
+        theme::TINT_BLUE,
     )
     .unwrap();
     text(
@@ -178,7 +202,7 @@ fn splash_frame_matches_its_geometry() {
     .unwrap();
     text(
         &mut expected,
-        "RS-Key",
+        "cfb-Key",
         EgPoint::new(120, 158),
         Role::Heading,
         FG,

@@ -29,7 +29,14 @@ fn factory_reset_frame(d: &mut Rec) {
         theme::DANGER_BG,
     )
     .unwrap();
-    text(d, "Erase RS-Key?", EgPoint::new(120, 124), Role::Strong, FG).unwrap();
+    text(
+        d,
+        "Erase cfb-Key?",
+        EgPoint::new(120, 124),
+        Role::Strong,
+        FG,
+    )
+    .unwrap();
     text(
         d,
         "This erases everything.",
@@ -198,7 +205,7 @@ fn wipe_failed_frame_matches_its_geometry() {
 }
 
 fn success_frame(d: &mut Rec, kind: SuccessKind, with_button: bool) {
-    let (_, _, _, heading, subtitle) = success_visuals(kind);
+    let (_, _, _, heading, subtitle) = success_visuals(&crate::theme::ORIGINAL, kind);
     text(d, heading, EgPoint::new(120, 178), Role::Heading, FG).unwrap();
     if !subtitle.is_empty() {
         text(d, subtitle, EgPoint::new(120, 206), Role::Body, MUTED).unwrap();
@@ -207,7 +214,7 @@ fn success_frame(d: &mut Rec, kind: SuccessKind, with_button: bool) {
         crate::aa::rounded_rect(
             d,
             Rect::new(14, 248, 212, 56),
-            11,
+            8,
             Some(theme::ACCENT_FILL),
             None,
             BG,
@@ -251,7 +258,7 @@ fn success_circle_frame(d: &mut Rec, kind: SuccessKind, scale_pct: u16) {
         .into_styled(PrimitiveStyle::with_fill(theme::DANGER_FILL))
         .draw(d)
         .unwrap();
-    let (mark, fill, mark_glyph, _, _) = success_visuals(kind);
+    let (mark, fill, mark_glyph, _, _) = success_visuals(&crate::theme::ORIGINAL, kind);
     Rectangle::new(EgPoint::new(75, 67), Size::new(90, 90))
         .into_styled(PrimitiveStyle::with_fill(BG))
         .draw(d)

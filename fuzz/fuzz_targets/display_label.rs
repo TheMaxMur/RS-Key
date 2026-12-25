@@ -39,6 +39,7 @@ impl OriginDimensions for Sink {
         Size::new(PANEL_W as u32, PANEL_H as u32)
     }
 }
+impl rsk_ui::theme::Themed for Sink {}
 impl DrawTarget for Sink {
     type Color = Rgb565;
     type Error = usize;
@@ -64,7 +65,7 @@ impl DrawTarget for Sink {
     }
 }
 
-fn render_public_view<D: DrawTarget<Color = Rgb565>>(
+fn render_public_view<D: rsk_ui::theme::Themed>(
     sink: &mut D,
     data: &[u8],
     name: Label,
