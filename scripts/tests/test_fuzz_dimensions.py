@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The log buckets, and the line the reporter reads.
 
 Small, because the reporter gates nothing — but the bucketing is the whole claim

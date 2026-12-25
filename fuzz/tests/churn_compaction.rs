@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! At-rest hardening scrub proof.
 //!
@@ -41,14 +41,14 @@ const SECTOR: usize = 4096;
 const PARTITION_LEN: usize = PAGES * SECTOR;
 const RANGE: core::ops::Range<u32> = 0..(PARTITION_LEN as u32);
 // See `kv_durability`: derived from the published ceiling, never a literal.
-const KV_BUF: usize = rsk_fs::MAX_VALUE_BYTES + 2;
+const KV_BUF: usize = cfbk_fs::MAX_VALUE_BYTES + 2;
 type Cache =
     SsCache<ArrayPageStates<PAGES>, ArrayPagePointers<PAGES>, ArrayKeyPointers<u16, 16>, u16>;
 type Store = MapStorage<u16, SharedMock, Cache>;
 
 // The churn parameters mirror `firmware/src/flash_storage.rs` exactly; only the
 // partition length differs (scaled to the test ring).
-const SCRUB_FILLER_FID: u16 = rsk_fs::EF_SCRUB_FILLER;
+const SCRUB_FILLER_FID: u16 = cfbk_fs::EF_SCRUB_FILLER;
 const SCRUB_FILLER: [u8; 1024] = [0xA5; 1024];
 
 #[derive(Clone)]

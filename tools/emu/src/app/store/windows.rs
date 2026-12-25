@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -40,14 +40,14 @@ pub(in crate::app) fn library(path: &Path) -> Result<()> {
             let result = Command::new(
                 PathBuf::from(win).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"),
             )
-            .env("RSK_ACL_PATH", path)
+            .env("CFBK_ACL_PATH", path)
             .args([
                 "-NonInteractive",
                 "-NoProfile",
                 "-Command",
                 r"
                     $ErrorActionPreference = 'Stop'
-                    $acl = Get-Acl -LiteralPath $env:RSK_ACL_PATH
+                    $acl = Get-Acl -LiteralPath $env:CFBK_ACL_PATH
                     $user = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
                     $trusted = @($user,'S-1-5-18','S-1-5-32-544')
                     $type = [Security.Principal.SecurityIdentifier]

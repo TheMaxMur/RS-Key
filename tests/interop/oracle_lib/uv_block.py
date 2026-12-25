@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Local UV soft/hard blocks share the host PIN counter and explicit reset recovery."""
 import hashlib

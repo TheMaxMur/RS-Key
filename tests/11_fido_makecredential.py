@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: authenticatorMakeCredential over CTAPHID_CBOR.
 
@@ -149,7 +149,7 @@ def main():
         write(dev, b"\xff\xff\xff\xff" + bytes([CTAPHID_INIT, 0, 8]) + bytes(range(8)))
         cid = read(dev)[15:19]
 
-        client_data_hash = hashlib.sha256(b"rs-key test").digest()
+        client_data_hash = hashlib.sha256(b"cfb-key test").digest()
         req = bytes([0x01]) + enc({
             1: client_data_hash,
             2: {"id": RP_ID},

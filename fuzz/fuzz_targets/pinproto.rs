@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -8,7 +8,7 @@
 //! never panic; and any block-multiple plaintext must survive encrypt → decrypt.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::pinproto::{self, PinProto};
+use cfbk_crypto::pinproto::{self, PinProto};
 
 fuzz_target!(|data: &[u8]| {
     let shared = [0x5Au8; 64];

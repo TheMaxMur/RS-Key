@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""Run the vendored upstream suites against RS-Key, with every divergence named.
+"""Run the vendored upstream suites against cfb-Key, with every divergence named.
 
 `third_party/` holds three ecosystems' own conformance suites — pico-fido's,
 pico-openpgp/Gnuk's and Yubico's (ykman's `tests/device`). They are somebody
 else's tests under somebody else's license, so the run is steered from outside
-by a pytest plugin and everything RS-Key deliberately does not do for them is
+by a pytest plugin and everything cfb-Key deliberately does not do for them is
 listed in [`DIVERGENCES`] with its reason.
 
 No assertion in those directories is ever edited — a disagreement about
@@ -31,7 +31,7 @@ by one that did (`tests/interop`).
 The suites want a device that answers like a flashed no-touch build. Against
 `tools/emu` that means `--usbip` on a Linux host (they use python-fido2's and
 pyscard's own transports, which want real USB), and `pcscd` carrying the
-`ccid-rs-key` reader list for the card half. The card suites also run over the
+`ccid-cfb-key` reader list for the card half. The card suites also run over the
 emulator's socket; ykman's runs only there, the emulator started `--yubico`.
 """
 import atexit
@@ -61,11 +61,11 @@ SUITES = {
     "python-fido2": ("third_party/python-fido2-tests/tests/device", False),
 }
 
-# What RS-Key deliberately does not do the way these suites expect. The key is a
+# What cfb-Key deliberately does not do the way these suites expect. The key is a
 # substring of the pytest node id (`$` anchors its end); the value is why, in
 # one line, aimed at whoever finds the entry in three years.
 #
-# Only *deliberate* divergences belong here. A test failing because RS-Key is
+# Only *deliberate* divergences belong here. A test failing because cfb-Key is
 # wrong is a bug, and putting it here hides it.
 DIVERGENCES: dict[str, dict[str, str]] = {
     "python-fido2": {},
@@ -80,7 +80,7 @@ DIVERGENCES: dict[str, dict[str, str]] = {
         # that is the reference behaviour: measured on a YubiKey 5.7.4, its
         # enumerate walk dies on an unrelated command, on a credentialManagement
         # subcommand that is not one of the two *Next* walkers, on a largeBlobs
-        # command, and on a 35-second gap. RS-Key matches all four.
+        # command, and on a 35-second gap. cfb-Key matches all four.
         "test_multiple_enumeration[12345678-_test_enumeration_interleaved]": "an interleaved command retires the enumerate walk, as it does on a YubiKey 5.7.4",
         "test_multiple_enumeration_with_deletions[12345678-_test_enumeration_interleaved]": "an interleaved command retires the enumerate walk, as it does on a YubiKey 5.7.4",
         # Not a behaviour difference — the stream is there and matches the
@@ -94,19 +94,19 @@ DIVERGENCES: dict[str, dict[str, str]] = {
         #
         # That 6 ms is the emulator's; nobody has timed it on a board. If a board's
         # keygen-and-flash outlasts `KEEPALIVE_MS` this XPASSes there — then gate
-        # the entry on the serial (emulator `RSKEMU\0\1`, board `rs-key-0001`)
+        # the entry on the serial (emulator `\x52\x53\x4bEMU\0\1`, board `cfb-key-0001`)
         # rather than dropping it.
         "test_055_hid.py::TestHID::test_keep_alive": "the no-touch build answers in 6 ms, inside KEEPALIVE_MS — no window to stream one (emulator; a slower board may XPASS)",
         # CTAP 2.1 §6.1.2: `up` is implicitly true for makeCredential and an
         # explicit `up: true` is accepted — only `up: false` is INVALID_OPTION.
         # The FIDO conformance tool checks both (MakeCredential Req-6, P-3/F-1)
-        # and RS-Key passes it; the suite asserts the opposite for `up: true`.
+        # and cfb-Key passes it; the suite asserts the opposite for `up: true`.
         "test_000_getinfo.py::test_Check_up_option": "CTAP 2.1 accepts an explicit up:true; only up:false is INVALID_OPTION",
         # CTAP 2.1 zero-length-pinUvAuthParam probe: PIN_INVALID when a PIN is set,
         # PIN_NOT_SET when it is not. The suite wants PIN_AUTH_INVALID — again the
         # 2.0 answer. Both halves are pinned by `conformance::pin`.
         "test_010_pin.py::test_zero_length_pin_auth": "the CTAP 2.1 probe answers PIN_INVALID, not PIN_AUTH_INVALID",
-        # RS-Key advertises `makeCredUvNotRqd`, under which CTAP 2.1 §6.1.2 lets a
+        # cfb-Key advertises `makeCredUvNotRqd`, under which CTAP 2.1 §6.1.2 lets a
         # NON-discoverable credential be made on presence alone. The suite asserts
         # PUAT_REQUIRED unconditionally, without reading the option.
         "test_010_pin.py::test_get_no_pin_auth": "makeCredUvNotRqd: a non-discoverable credential needs no token",
@@ -138,16 +138,16 @@ DIVERGENCES: dict[str, dict[str, str]] = {
         "test_070_oath.py::test_noauth": "a 13-byte access code; and a card reset deselects the applet, so LIST without SELECT is 6D00",
         # These send CALCULATE with a bare `74` tag — no length byte, no value —
         # which is not a TLV. With the encoded empty challenge `74 00` that ykman
-        # actually sends, RS-Key computes the same truncation these expect. It no
+        # actually sends, cfb-Key computes the same truncation these expect. It no
         # longer sends the same *bytes*: their literals (`45 d9 0f 25` for the IMF
         # case) are the raw 31-bit truncation, and a YubiKey 5.7.4 reduces it to
-        # the credential's six digits, which RS-Key now does too (E65).
+        # the credential's six digits, which cfb-Key now does too (E65).
         "test_070_oath.py::test_bothoath": "the challenge TLV is sent truncated (`74` with no length)",
         "test_070_oath.py::test_imf_overwrite": "the challenge TLV is sent truncated (`74` with no length)",
         "test_070_oath.py::test_imf_more": "the challenge TLV is sent truncated (`74` with no length)",
         # These enroll 7-byte and 9-byte HMAC secrets (`foo bar`, `blahonga!`).
         # A YubiKey 5.7.4 answers `6A80` and stores nothing below a 16-byte KEY
-        # TLV — measured across the whole boundary — and RS-Key matches the card
+        # TLV — measured across the whole boundary — and cfb-Key matches the card
         # rather than pico-fido here (E34). `test_bothoath` and
         # `test_imf_overwrite` above enroll short secrets too; they were already
         # listed for the challenge TLV and now fail one step earlier.
@@ -156,23 +156,23 @@ DIVERGENCES: dict[str, dict[str, str]] = {
         # The suite hardcodes its own device's limit (120) instead of reading
         # `maxRPIDsForSetMinPINLength`, which §6.11.4 tells platforms to read:
         # "Platform can track how many RP IDs it can set, by checking value of the
-        # maxRPIDsForSetMinPINLength member". RS-Key advertises 8, so 121 RP IDs
+        # maxRPIDsForSetMinPINLength member". cfb-Key advertises 8, so 121 RP IDs
         # overrun MAX_RAW_SUBPARA before the count is reached and the answer is
         # REQUEST_TOO_LARGE. At *this* device's limit + 1 the answer is the
         # KEY_STORE_FULL the test wants — measured, not assumed.
         "test_037_minpinlength.py::test_setminpin_too_many_rpids": "the suite sends 121 RP IDs, ignoring the maxRPIDsForSetMinPINLength (8) §6.11.4 says to read",
         # CTAP 2.3.1 §12.9, verbatim: "authenticatorMakeCredential authenticator
         # extension output: None." The test asserts an authData extension output
-        # the extension does not define. RS-Key persists the flag and returns it
+        # the extension does not define. cfb-Key persists the flag and returns it
         # where §12.9 does define an output — getAssertion, and credMgmt 0x0C.
         "test_040_cred_mgmt.py::test_credential_management_reports_third_party_payment": "§12.9 defines NO makeCredential extension output for thirdPartyPayment",
-        # The CTAPHID MSG channel exposes the RS-Key vendor AID (`F0 00 00 00 01`),
+        # The CTAPHID MSG channel exposes the cfb-Key vendor AID (`F0 00 00 00 01`),
         # not the Yubico Management one — device config over FIDO is CTAPHID `0x41`
         # here (docs/protocol.md §9), and ykman reaches management over CCID or its
         # own CTAPHID vendor commands, never an AID SELECT on MSG. The property the
         # test is named for holds: with the vendor applet selected a U2F VERSION is
         # 6D00, and after CTAPHID_INIT it is `U2F_V2 9000` again (`deselect_msg`).
-        "test_055_hid.py::TestHID::test_msg_vendor_select_does_not_hijack_u2f_after_init": "the FIDO MSG channel carries the RS-Key vendor AID, not the Management one",
+        "test_055_hid.py::TestHID::test_msg_vendor_select_does_not_hijack_u2f_after_init": "the FIDO MSG channel carries the cfb-Key vendor AID, not the Management one",
     },
     # The first three entries are one question, and the spec answers it twice,
     # differently.
@@ -182,7 +182,7 @@ DIVERGENCES: dict[str, dict[str, str]] = {
     # §7.2.6, worked example: `00 CA 00 65 00` → `5B 0B … 5F2D 02 … 5F35 01 31`,
     # with no `65` wrapper at all.
     #
-    # RS-Key follows §4.4.1 and sends the wrapper (`7a 05 93 03 …`); the
+    # cfb-Key follows §4.4.1 and sends the wrapper (`7a 05 93 03 …`); the
     # Gnuk-derived suite follows the §7.2.6 example and expects the children alone.
     # GnuPG 2.4.8 reads our card completely — every field of `gpg --card-status`,
     # including everything inside DO 6E — so both framings are live in the wild and
@@ -190,7 +190,7 @@ DIVERGENCES: dict[str, dict[str, str]] = {
     #
     # Listed rather than "fixed" because moving to the other reading is a wire
     # change: a `bcdDevice` bump and every reader of these DOs (`tools/tui`'s
-    # `ber_find`, `tools/rsk`, the trusted display's OpenPGP screens) revisited.
+    # `ber_find`, `tools/cfbk`, the trusted display's OpenPGP screens) revisited.
     # That is the maintainer's call on an ambiguous spec, not a test's.
     "openpgp": {
         "::test_ds_counter": "§4.4.1 vs §7.2.6: we send DO 7A with its own tag; the example omits it",
@@ -213,7 +213,7 @@ DIVERGENCES: dict[str, dict[str, str]] = {
         # Measured on a YubiKey 5.7.4, each phase from its own power cycle:
         # VERIFY 82 -> GET 0103 9000 -> RESET RETRY COUNTER (admin, new PW1) ->
         # GET 0103 still 9000; the same across CHANGE REFERENCE DATA. The
-        # reference keeps the latch, so RS-Key does. The `_fail_` name describes
+        # reference keeps the latch, so cfb-Key does. The `_fail_` name describes
         # the state the suite believes it is in: no VERIFY appears in these cases.
         "::test_private_do_0101_write_fail_with_pw1_81": "a replaced PW1 does not drop the old PW1.82 latch; a YubiKey 5.7.4 keeps it too",
         "::test_private_do_0102_write_fail_with_pw1": "a replaced PW1 does not drop the old PW3 latch; a YubiKey 5.7.4 keeps it too",
@@ -223,7 +223,7 @@ DIVERGENCES: dict[str, dict[str, str]] = {
         "::test_private_do_0104_read_fail_with_pw1": "a replaced PW1 does not drop the old PW3 latch; a YubiKey 5.7.4 keeps it too",
         # C0 read alone is 6B00, as on a YubiKey 5.8.0, where the suite skips this.
         # Past that, the pattern pins byte 1 to one of Gnuk's four values and the
-        # DO's shape to Gnuk's build; RS-Key advertises a different set (no secure
+        # DO's shape to Gnuk's build; cfb-Key advertises a different set (no secure
         # messaging, a different maximum challenge, its own DO lengths), so the
         # string could not match either, and nothing about that is a defect.
         "test_000_initial_card.py::test_extended_capabilities": "C0 is 6B00 read alone, as on a YubiKey 5.8.0, where the suite skips this; past it the pattern pins Gnuk's own capability bits",
@@ -238,14 +238,14 @@ DIVERGENCES: dict[str, dict[str, str]] = {
         # attribute whose OID is 16 zero bytes, and an RSA attribute truncated to
         # two. The spec's own gloss splits them — `6700 Wrong length (Lc and/or
         # Le)` is about the ISO length fields, `6A80 Incorrect parameters in the
-        # command data field` is about the content. RS-Key answers 6A80 to both;
+        # command data field` is about the content. cfb-Key answers 6A80 to both;
         # the rejection the test is named for happens either way.
         "::test_openpgp_rejects_invalid_algorithm_attributes": "6A80 (bad data field) rather than 6700, whose gloss is 'Lc and/or Le'",
         # CHANGE REFERENCE DATA with P2 = 82, **on OpenPGP**. §7.2.3 defines exactly
         # two: "P2 81 (PW1) or 83 (PW3)", and an undefined P2 there is what
         # `6B00 Wrong parameters P1-P2` is for. Not a rule about the status word in
         # general: PIV's own CHANGE REFERENCE DATA answers 6A88 to an undefined P2,
-        # because a YubiKey 5.7.4 does — measured, 3 runs. RS-Key answers 6B00 for
+        # because a YubiKey 5.7.4 does — measured, 3 runs. cfb-Key answers 6B00 for
         # OpenPGP's 82 and 84 alike.
         "::test_openpgp_reset_code_and_pw_status": "§7.2.3 defines P2 81/83 only, so 82 is 6B00 (wrong P1-P2), not 6A88",
         # A wrong password is 6982, a YubiKey 5.8.0's answer, where OpenPGP 3.4 §7.2.2
@@ -256,20 +256,20 @@ DIVERGENCES: dict[str, dict[str, str]] = {
         "::test_openpgp_imported_ec_crypto": "PSO:CDS 6982: no PW1 status, which test_openpgp_pin_put_data_and_change leaves before its wrong-password 6982 stops it",
         "::test_openpgp_imported_rsa_crypto": "PSO:CDS 6982: no PW1 status, which test_openpgp_pin_put_data_and_change leaves before its wrong-password 6982 stops it",
         "::test_openpgp_keygen_public_key_round_trip": "PSO:CDS 6982: no PW1 status, which test_openpgp_pin_put_data_and_change leaves before its wrong-password 6982 stops it",
-        # Reported firmware version. RS-Key reports `FW_VERSION` — a current YubiKey 5's
+        # Reported firmware version. cfb-Key reports `FW_VERSION` — a current YubiKey 5's
         # by default, `FW_VERSION=X.Y.Z` at build time — and the suite hardcodes its own
         # device's 5.7.0. One number, read through the Management DeviceInfo TLV and
         # through PIV GET VERSION.
-        "::test_management_applet_config": "the suite hardcodes its own 5.7.0; RS-Key reports FW_VERSION",
-        "::test_piv_basic_version_serial_and_object_round_trip": "the suite hardcodes its own 5.7.0; RS-Key reports FW_VERSION",
-        # Replaying a single-auth challenge as a mutual-auth witness. RS-Key
+        "::test_management_applet_config": "the suite hardcodes its own 5.7.0; cfb-Key reports FW_VERSION",
+        "::test_piv_basic_version_serial_and_object_round_trip": "the suite hardcodes its own 5.7.0; cfb-Key reports FW_VERSION",
+        # Replaying a single-auth challenge as a mutual-auth witness. cfb-Key
         # refuses it a step earlier than the suite expects — on the challenge
         # *kind* (`ChallengeKind::MutualWitness`, audit run-34), so it never
         # reaches the witness comparison that would answer 6984. 6A80 is the
         # bad-data-field code for a witness the card never issued.
         "::test_piv_management_auth_flow_binding": "the replayed witness is refused by challenge kind (6A80) before the comparison that answers 6984",
         # GET PUBLIC KEY on an empty slot: the suite wants 6581 only from a card it
-        # knows is a YubiKey, and this harness never says so. RS-Key answers 6581 as
+        # knows is a YubiKey, and this harness never says so. cfb-Key answers 6581 as
         # a YubiKey 5.8.0 does — all three slots, RSA and P-256 attributes, two rounds.
         "test_000_initial_card.py::test_public_key_1": "6581 for an empty slot, as a YubiKey 5.8.0 answers; the suite wants 6A88 from a card it does not know is one",
         "test_000_initial_card.py::test_public_key_2": "6581 for an empty slot, as a YubiKey 5.8.0 answers; the suite wants 6A88 from a card it does not know is one",
@@ -284,14 +284,14 @@ DIVERGENCES: dict[str, dict[str, str]] = {
         "test_091_reset_attr.py::Test_Reset_ATTRS::test_keyattr_reset_": "the PUT restores the attribute; C1-C3 read alone after it are 6B00, as on a YubiKey 5.8.0, where the suite skips the read; past it the card stores 0011 for the 0020 it was sent",
     },
     "ykman": {
-        # A capacity RS-Key keeps on purpose: more accounts than a YubiKey holds.
-        "cli/test_oath.py::TestOATH::test_add_max_creds": "RS-Key holds 255 OATH accounts; the suite wants a YubiKey 5.7's 64, the 65th refused",
+        # A capacity cfb-Key keeps on purpose: more accounts than a YubiKey holds.
+        "cli/test_oath.py::TestOATH::test_add_max_creds": "cfb-Key holds 255 OATH accounts; the suite wants a YubiKey 5.7's 64, the 65th refused",
         # brainpoolP512r1 (OID tail 01 01 0D): no no_std arithmetic for it yet.
         "\\x01\\x01\\r]": "brainpoolP512r1 is not offered: no no_std arithmetic for it (docs/guides/openpgp.md)",
     },
 }
 
-# Whole modules that exercise a *vendor extension* RS-Key does not implement.
+# Whole modules that exercise a *vendor extension* cfb-Key does not implement.
 # Unlike a divergence these are removed at collection, because an xfail still runs
 # the test: admin-less mode expects PW3 verification to fail, and on a card without
 # it those are three wrong admin PINs — the counter blocks and every later module
@@ -299,7 +299,7 @@ DIVERGENCES: dict[str, dict[str, str]] = {
 # from 192 failures to 13; the difference was all cascade.
 #
 # This is upstream's own `skip_gnuk_only_tests` fixture, reinstated from outside
-# after upstream deleted it. Removing an entry is a claim that RS-Key grew the
+# after upstream deleted it. Removing an entry is a claim that cfb-Key grew the
 # feature, and the tests are here to check that claim.
 INAPPLICABLE: dict[str, dict[str, str]] = {
     "python-fido2": {},
@@ -335,10 +335,10 @@ INAPPLICABLE: dict[str, dict[str, str]] = {
         "030_kdfsingle/test_076_adminless_kdfsingle.py": "clearing PW3 to empty: §4.3.1 sets an 8-character minimum",
     },
     "ykman": {
-        "test_hsmauth.py": "YubiHSM Auth: RS-Key has no hsmauth application",
-        "test_securitydomain.py": "the GlobalPlatform security domain: RS-Key has no SCP03/SCP11",
-        "test_scp.py": "SCP03/SCP11 secure channels: RS-Key has none",
-        # This runner's limit, not RS-Key's: it serves CCID and hides HID, and on USB
+        "test_hsmauth.py": "YubiHSM Auth: cfb-Key has no hsmauth application",
+        "test_securitydomain.py": "the GlobalPlatform security domain: cfb-Key has no SCP03/SCP11",
+        "test_scp.py": "SCP03/SCP11 secure channels: cfb-Key has none",
+        # This runner's limit, not cfb-Key's: it serves CCID and hides HID, and on USB
         # ykman reaches OTP over the keyboard interface. They stay deselected here.
         "[OtpConnection": "OTP over the keyboard HID interface: the socket shim serves CCID only",
         "test_interfaces.py": "reopens every USB interface, HID ones included",
@@ -380,7 +380,7 @@ class Plugin:
     def pytest_configure(self, config):
         _install_power_cycle()
         _install_reboot()
-        config.addinivalue_line("markers", "rsk_divergence: expected, and why")
+        config.addinivalue_line("markers", "cfbk_divergence: expected, and why")
 
     def pytest_fixture_setup(self, fixturedef, request):
         if self.suite == "python-fido2" and fixturedef.argname == "dev_manager":
@@ -400,7 +400,7 @@ class Plugin:
             _, reason = _match(DIVERGENCES[self.suite], item.nodeid)
             if reason:
                 item.add_marker(
-                    pytest.mark.xfail(reason=f"RS-Key: {reason}", strict=True)
+                    pytest.mark.xfail(reason=f"cfb-Key: {reason}", strict=True)
                 )
                 self.marked.append((item.nodeid, reason))
             keep.append(item)
@@ -413,12 +413,12 @@ class Plugin:
 
     def pytest_terminal_summary(self, terminalreporter):
         if self.dropped:
-            terminalreporter.write_sep("=", "RS-Key: not applicable (deselected)")
+            terminalreporter.write_sep("=", "cfb-Key: not applicable (deselected)")
             for pattern, (reason, count) in self.dropped.items():
                 terminalreporter.write_line(f"  {pattern} ({count})\n      {reason}")
         if not self.marked:
             return
-        terminalreporter.write_sep("=", "RS-Key divergences (expected, xfail)")
+        terminalreporter.write_sep("=", "cfb-Key divergences (expected, xfail)")
         for nodeid, reason in self.marked:
             terminalreporter.write_line(f"  {nodeid}\n      {reason}")
 
@@ -432,7 +432,7 @@ def _install_fido2(manager):
     def select(self):
         device = find_fido2()
         if device is None:
-            raise RuntimeError("python-fido2: no RS-Key USB/IP device")
+            raise RuntimeError("python-fido2: no cfb-Key USB/IP device")
         Ctap2(device).reset()
         return device
 
@@ -451,7 +451,7 @@ def _install_fido2(manager):
 def _install_power_cycle():
     """Let `authenticatorReset` through.
 
-    RS-Key accepts a reset only inside the CTAP 2.1 §6.6 power-up window, which
+    cfb-Key accepts a reset only inside the CTAP 2.1 §6.6 power-up window, which
     an operator reopens by unplugging; pico-fido has no such window, so its
     fixtures reset whenever they like and every one of them would fail. On a
     board that gap is a human with a USB port. Against the emulator it is one
@@ -477,7 +477,7 @@ def _install_reboot():
     """Answer the suite's "Please reboot authenticator and hit enter".
 
     pico-fido's `Device.reboot()` prompts an operator and waits five seconds; the
-    tests that call it are checking state a power cycle clears — RS-Key's
+    tests that call it are checking state a power cycle clears — cfb-Key's
     three-wrong-PINs-per-boot soft lock, which is exactly what the prompt is for.
     Left unanswered it times out and the device never actually rebooted, so those
     tests measure a lockout that was never lifted.
@@ -509,7 +509,7 @@ def _install_ykman():
     would reach every real key on this host."""
     emu.EmuReader.name = YKMAN_READER
     # ykman's CLI records every serial it meets; the emulator's is none of the user's.
-    os.environ["XDG_DATA_HOME"] = tempfile.mkdtemp(prefix="rsk-ykman-")
+    os.environ["XDG_DATA_HOME"] = tempfile.mkdtemp(prefix="cfbk-ykman-")
     atexit.register(shutil.rmtree, os.environ["XDG_DATA_HOME"], True)
     if sys.platform == "darwin":
         _stub_macos_hid()

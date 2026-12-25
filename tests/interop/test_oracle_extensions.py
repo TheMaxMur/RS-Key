@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Extension outputs are independently encrypted and signed by an offline peer."""
 import hashlib
@@ -73,7 +73,7 @@ class ExtensionPeer(CtapPeer):
         if ext.get("largeBlob", {}).get("support") == "required" and not resident:
             return 0x18, {}
         self.serial += 1
-        algorithm = next(alg["alg"] for alg in fields[4] if alg["alg"] in fido.RSK_ALGORITHMS)
+        algorithm = next(alg["alg"] for alg in fields[4] if alg["alg"] in fido.CFBK_ALGORITHMS)
         curves = {-7: (1, ec.SECP256R1), -9: (1, ec.SECP256R1), -35: (2, ec.SECP384R1),
                   -51: (2, ec.SECP384R1), -36: (3, ec.SECP521R1), -52: (3, ec.SECP521R1)}
         if algorithm in (-8, -19):

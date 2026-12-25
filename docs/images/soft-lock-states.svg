@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 377" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">Soft-lock state machine</title>
-  <desc id="dsc">The seed's at-rest soft-lock has three states. From power-on the device is Sealed (the seed is device-root-sealed). rsk lock enable (PIN + touch) moves it to Locked, where every FIDO operation is refused and the seed carries an extra ChaCha20-Poly1305 wrap. rsk lock unlock with the 256-bit key moves it to Unlocked, serving with the key held in RAM. A power cycle returns Unlocked to Locked and zeroizes the RAM key; rsk lock disable (PIN + touch) returns it to Sealed.</desc>
+  <desc id="dsc">The seed's at-rest soft-lock has three states. From power-on the device is Sealed (the seed is device-root-sealed). cfbk lock enable (PIN + touch) moves it to Locked, where every FIDO operation is refused and the seed carries an extra ChaCha20-Poly1305 wrap. cfbk lock unlock with the 256-bit key moves it to Unlocked, serving with the key held in RAM. A power cycle returns Unlocked to Locked and zeroizes the RAM key; cfbk lock disable (PIN + touch) returns it to Sealed.</desc>
   <defs>
     <style>
       :root {
@@ -74,11 +74,11 @@
 
     <!-- forward transitions (top) -->
     <line x1="210" y1="143" x2="301" y2="143" stroke="var(--wire)" stroke-width="1.55" marker-end="url(#arrow)"/>
-    <text class="tk" x="262" y="104" text-anchor="middle">rsk lock enable</text>
+    <text class="tk" x="262" y="104" text-anchor="middle">cfbk lock enable</text>
     <text class="tc" x="262" y="190" text-anchor="middle">PIN + touch</text>
 
     <line x1="478" y1="143" x2="570" y2="143" stroke="var(--wire)" stroke-width="1.55" marker-end="url(#arrow)"/>
-    <text class="tk" x="518" y="104" text-anchor="middle">rsk lock unlock</text>
+    <text class="tk" x="518" y="104" text-anchor="middle">cfbk lock unlock</text>
     <text class="tc" x="518" y="190" text-anchor="middle">256-bit key</text>
 
     <!-- return transitions (bottom curves) -->
@@ -86,7 +86,7 @@
     <text class="rk" x="505" y="226" text-anchor="middle">power cycle · RAM zeroized</text>
 
     <path d="M672 175 V252 H134 V177" fill="none" stroke="var(--wire)" stroke-width="1.55" marker-end="url(#arrow)"/>
-    <text class="rk" x="403" y="271" text-anchor="middle">rsk lock disable · PIN + touch</text>
+    <text class="rk" x="403" y="271" text-anchor="middle">cfbk lock disable · PIN + touch</text>
   </g>
 
   <path d="M32 328H748" stroke="var(--line)"/>

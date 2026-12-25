@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Both protected slots and all offset/length layouts survive refused swaps."""
 import pytest
@@ -15,7 +15,7 @@ from test_oracle_otp_commands import Features, Peer
 def test_swap_pairs_codes_layouts_and_feature_transport_refusal(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "OTP-swap", {})
-    session = Session(trace, card=peer, otp_hid=Features(peer), profile="rsk", options=Options(exercise=True,
+    session = Session(trace, card=peer, otp_hid=Features(peer), profile="cfbk", options=Options(exercise=True,
         allow_effects=("otp_both_slots", "otp_extra_slots")))
     oracle.execute(session, ["otp-swap"])
     trace.finish()

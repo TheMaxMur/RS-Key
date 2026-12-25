@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 662" role="img" aria-labelledby="title desc">
-  <title id="title">RP2350 OTP rows used by RS-Key</title>
+  <title id="title">RP2350 OTP rows used by cfb-Key</title>
   <desc id="desc">Page 1 holds boot flags and the rollback floor. Page 2 holds
     four ECC-encoded boot-key fingerprints. Page 58 holds DEVK and MKEK, with
     paired chaff 32 rows above each key. The lock words are stored separately.

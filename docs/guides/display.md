@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Trusted display
 
-**Experimental.** An RS-Key variant for a screen-and-touch RP2350 board (the
+**Experimental.** A cfb-Key variant for a screen-and-touch RP2350 board (the
 reference target is the **Waveshare RP2350-Touch-LCD-2.8**). The screen turns the
 key into a *trusted display*: the operations that matter (approving a sign-in,
 typing a PIN) happen on the device's own glass, not on the host. A compromised or
@@ -18,14 +18,23 @@ phishing host cannot fake what you see or capture what you type. Concretely:
   passkey, read the applet state) without a host.
 
 The whole feature is `dep:`-gated. A standard key without a screen compiles
-**none** of the UI or driver code (the gate asserts the `rsk-ui` crate is absent
+**none** of the UI or driver code (the gate asserts the `cfbk-ui` crate is absent
 from the default firmware image), so an ordinary build is byte-for-byte
 unaffected.
 
-![The trusted display's Home screen: a bright "Ready" status beside a check, a status card reading USB connected / Device PIN set / Passkeys 0, and a bottom navigation bar with Home, Passkeys, Apps and Settings tabs](../images/display-home.png)
+The splash screen and status bar read **cfb-Key**. USB product identification
+stays the same. The two built-in cofob themes follow the
+[cofob design system](https://design.cofob.dev/llms.txt), with colours
+quantized to RGB565 for this panel.
 
-The full GUI uses always-on antialiasing. Text uses four-bit IBM Plex Sans and
-Mono coverage data. Icons, circles, status rings, rounded cards, and controls
+| cofob Dark (default) | cofob Light |
+|---|---|
+| ![Ready with USB connected, PIN set and zero passkeys](../images/display-home.png) | ![The same Home screen in light mode](../images/display-home-light.png) |
+| ![Sign-in request for cofob at github.com](../images/display-approve.png) | ![Sign-in request in light mode](../images/display-approve-light.png) |
+| ![PIN entry with eight tries remaining](../images/display-pin.png) | ![PIN entry in light mode](../images/display-pin-light.png) |
+
+The display uses four-bit coverage for Manrope labels and IBM Plex Mono
+values. Icons, status indicators, rounded cards and controls
 blend their edges into the surface below them. The device does this with integer
 geometry even for controls narrower than their rounded corners.
 It uses retained panel writes without a framebuffer or a heap. A full
@@ -57,7 +66,7 @@ is unaffected.
 
 ## Try it without a board
 
-The screens on this page are not photographs — they are what `rsk_ui::render`
+The screens on this page are not photographs — they are what `cfbk_ui::render`
 draws, at the panel's own 240×320. The same renderer runs in a window:
 
 ```sh
@@ -66,7 +75,7 @@ cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" --features raw-s
 
 That is the whole flow, not a viewer. The ambient loop, the Approve/Deny hold,
 the on-screen PIN pad and the Settings menu are the code the board runs
-(`crates/rsk-display`); a mouse held on a button enters it through the same
+(`crates/cfbk-display`); a mouse held on a button enters it through the same
 `TouchPad` a finger does, and the power button is the space bar. So the ceremony
 this page is about — *a signature cannot be had without a tap on a screen naming
 the true relying party* — can be tried before deciding whether to buy the
@@ -79,15 +88,15 @@ takes six taps to reach can be replayed instead of performed:
 ```text
 # Settings → Security → FIDO PIN
 209,301
-119,123
+119,162
 119,123
 ```
 
-The images themselves are regenerated with `rsk-emu raw --screenshots docs/images`
-when a screen changes.
+Run `cfbk-emu raw --screenshots docs/images` to regenerate the examples.
+Each screen has a dark version and a second file ending in `-light.png`.
 
 To run the compiled firmware itself, build the ordinary display image below,
-then launch it with `rsk-emu raw --image target/trustzone/combined.elf --display`.
+then launch it with `cfbk-emu raw --image target/trustzone/combined.elf --display`.
 The window shows pixels captured from the firmware's PIO serial output. Mouse
 contacts become CST328 or CST3530 I2C reports; Space drives the board's wake GPIO. Add
 `--headless` for scripted runs. In image mode, tap-script hold and gap durations
@@ -158,14 +167,14 @@ A bottom **navigation bar** carries four peer tabs, each captioned:
 Any operation that needs user presence paints a **trusted prompt** naming the
 operation and the **real relying party**, and waits for a deliberate action:
 
-- A WebAuthn **registration** shows a *Save new passkey?* card (relying party +
+- A WebAuthn **registration** shows an *Add passkey* screen (relying party +
   account, **Cancel / Save**).
 - A **sign-in** and the generic OpenPGP / PIV touch prompts share an **approve**
-  screen (shield + relying party + a hold-to-approve button). **Deny** refuses
+  screen with the relying party and a **Hold to approve** button. **Deny** refuses
   with `OPERATION_DENIED`.
 
-![The trusted display's sign-in prompt: the trusted title "Sign in?", a globe glyph beside the relying party "github.com" with the account "maxmur" under it, an amber "Approve only if you started this" caution, and a red Deny button beside a blue Hold to approve button](../images/display-approve.png)
-![The trusted display's registration prompt: the same card under the trusted title "Save new passkey?", showing relying party github.com and account maxmur above Deny and Hold to approve](../images/display-register.png)
+![Add passkey for cofob at github.com, with Cancel and Save](../images/display-register.png)
+![Add passkey in light mode](../images/display-register-light.png)
 
 Every prompt waits for the previous finger to lift before it will accept a tap,
 and a prompt that runs out of time is denied rather than approved — a finger
@@ -180,15 +189,17 @@ the **registrable-domain suffix** (a leading `…` ellipsis) rather than the hea
 So a padded look-alike such as `accounts.google.com.attacker.com` can never hide
 its real domain (`…attacker.com`) behind the cut.
 
-![The same sign-in prompt against a padded look-alike relying party: the name is clipped from the front with a leading ellipsis so it reads "…m.attacker.com", leaving the real registrable domain in view rather than the "accounts.google.com" head the attacker padded it with](../images/display-approve-lookalike.png)
- This holds on every screen that
+![A clipped domain still shows attacker.com at the end](../images/display-approve-lookalike.png)
+
+This holds on every screen that
 shows an attacker-chosen `rpId`: the approve and enrollment prompts and the
 Passkeys manager's list, service-detail title and Confirm-Delete card. A
 device-local nickname (which you set, not the host) keeps its head instead.
 
 ## Entering a PIN on the trusted screen
 
-![The trusted display's Device PIN screen: a row of masked entry dots and an eye reveal toggle above a 3×4 numeric keypad (1–9, a backspace key, 0, and a blue confirm key), with "8 tries remaining" beneath](../images/display-pin.png)
+![Device PIN with Scramble PIN pad enabled](../images/display-scrambled.png)
+![Scrambled keypad in light mode](../images/display-scrambled-light.png)
 
 The panel has an on-screen numeric **PIN pad**: digits are masked, an **eye
 toggle** reveals them briefly so you can check before committing, and the minimum
@@ -250,7 +261,7 @@ wiped by a reset, and (unlike a host `updateUserInformation`) never re-seals the
 credential, so the passkey keeps working. The trade-off: the nickname is
 device-local and not seen by host credential managers.
 
-![The trusted display's per-service passkey detail for github.com: a back chevron and a pencil rename affordance beside the title, two account rows (maxmur, and maxmur-work marked UV), and a "2 accounts" footer](../images/display-service.png)
+![The trusted display's per-service passkey detail for github.com: a back chevron and a pencil rename affordance beside the title, two account rows (cofob, and cofob-work marked UV), and a "2 accounts" footer](../images/display-service.png)
 
 ## Apps — a read-only credential browser
 
@@ -278,18 +289,39 @@ point is ever shown, and no OATH code is computed (the device has no clock).
 
 ![The trusted display's OpenPGP overview: Signature (Ed25519), Encryption (X25519), an empty Authentication slot and a Card holder row, with the signature counter and PIN attempts along the bottom](../images/display-openpgp.png)
 ![The trusted display's PIV overview: Authentication (P-256), Signature (RSA-2048), empty Key Management and Card Auth slots, a "Retired & F9" row showing 2 populated slots, and the PIN / PUK attempt counts](../images/display-piv.png)
-![The trusted display's OATH list: three credentials — GitHub:maxmur (TOTP, padlocked for touch), AWS:root (TOTP) and Bank:counter (HOTP) — above the note that codes are shown in the RS-Key app](../images/display-oath.png)
+![The trusted display's OATH list: three credentials — GitHub:cofob (TOTP, padlocked for touch), AWS:root (TOTP) and Bank:counter (HOTP) — above the note that codes are shown in the cfb-Key app](../images/display-oath.png)
 
 ## Settings
 
+### Display themes
+
+Open **Settings → Display → Theme**. Tap **cofob Dark** or **cofob Light**
+on the first page to switch immediately. A checkmark marks the current
+selection. Each row previews the background, text and accent colours.
+Use the arrows to browse the three pages. The original palette and all seven
+Base16 choices remain available.
+
+![Theme picker with cofob Dark selected](../images/display-theme.png)
+![Theme picker with cofob Light selected](../images/display-theme-light.png)
+
+The key saves a selection after a short pause or when you leave Settings.
+A new or factory-reset key starts in **cofob Dark**. Upgrading keeps a
+previously saved theme, including **cfb-Key Original**. A settings record
+without a theme or with an unknown ID starts in **cofob Dark**.
+
+### Settings menu
+
 ![The trusted display's Settings menu with three entries, Display, Security, and Firmware (showing the running bcdDevice build), above the navigation bar](../images/display-settings.png)
 
-Grouped into three domains, plus the journal / backup / reset actions:
+![The Display menu includes Theme](../images/display-controls-light.png)
+![Security includes PIN settings, audit log, backup and reset](../images/display-security-light.png)
 
-- **Display**: backlight brightness (PWM), the display-sleep timeout, and the
-  touch timeout, each adjusted live. All three **persist across reboots**:
-  brightness and sleep in an `EF_DISPLAY` flash record; the touch timeout in
-  `EF_PHY`'s `PresenceTimeout`, the same field `rsk hw --touch-timeout` writes,
+The three rows open the following menus.
+
+- **Display**: backlight brightness (PWM), the display-sleep timeout,
+  the touch timeout and the theme. All four persist across reboots. Brightness,
+  sleep and theme use the `EF_DISPLAY` flash record. The touch timeout uses
+  `EF_PHY`'s `PresenceTimeout`, the same field `cfbk hw --touch-timeout` writes,
   so the panel and the host tool stay in sync. A configuration lock shuts the host
   tool's write and not the panel's, which no host can reach.
 - **Security**: set / change the **device PIN** and the **FIDO clientPIN** (each
@@ -318,7 +350,7 @@ Grouped into three domains, plus the journal / backup / reset actions:
   check it isn't doing), and the hold-to-**reboot into BOOTSEL** for an over-USB
   update.
 
-![The trusted display's Firmware screen: the installed build 0x0875 under a chip glyph, "Updates arrive over USB." and an amber warning that updates are NOT verified, the chip serial, and a blue Verify & install button](../images/display-firmware.png)
+![The trusted display's Firmware screen: the installed build number under a chip glyph, "Updates arrive over USB." and an amber warning that updates are NOT verified, the chip serial, and a blue Verify & install button](../images/display-firmware.png)
 - **Audit log**: the most recent device-journal events (sign-ins, passkeys
   added, PIN changes, lockouts, resets, power cycles), colour-coded, newest first.
 

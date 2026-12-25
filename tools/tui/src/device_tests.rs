@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
 #[test]
 fn pcsc_friendly_name_matches_the_firmware_serial() {
     let other_key = c"Yubico YubiKey (12345678) 00 00";
-    let serial_match = c"Yubico YubiKey (rs-key-0001) 01 00";
-    assert_eq!(rs_key_reader(&[other_key, serial_match]), Ok(serial_match));
-    assert!(rs_key_reader(&[other_key]).is_err());
-    assert!(rs_key_reader(&[serial_match, c"RS-Key Security Key 02 00"]).is_err());
+    let serial_match = c"Yubico YubiKey (cfb-key-0001) 01 00";
+    assert_eq!(cfb_key_reader(&[other_key, serial_match]), Ok(serial_match));
+    assert!(cfb_key_reader(&[other_key]).is_err());
+    assert!(cfb_key_reader(&[serial_match, c"cfb-Key Security Key 02 00"]).is_err());
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn chain_get_response_bounds_a_hostile_oversized_stream() {
 }
 
 // --- device binding: which actions refuse to guess ----------------------------
-// `tools/rsk`'s half of this is test_refuse_to_guess.py. Deleting the refusal
+// `tools/cfbk`'s half of this is test_refuse_to_guess.py. Deleting the refusal
 // here left the TUI suite green (audit run-34 #9), so pin the decision and the
 // call sites that reach it.
 

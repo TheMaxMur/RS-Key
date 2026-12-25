@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The emulated device: one thread that owns the file system, the applet wiring
 //! and the cross-message FIDO state, and answers one job at a time.
 //!
-//! The wiring is `rsk-device` — the same `AppletHandler` and `CcidApplets` the
+//! The wiring is `cfbk-device` — the same `AppletHandler` and `CcidApplets` the
 //! firmware runs, not a second implementation of them. What is left here is this
 //! build's half: the store, the DRBG, the presence prompt, and the [`Hooks`] that
 //! answer for hardware it does not have. The worker's own sequencing (refresh the
@@ -27,9 +27,9 @@ use std::sync::mpsc::RecvError;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::time::Instant;
 
-use rsk_crypto::Device;
-use rsk_device::{AppletHandler, BootState, CcidApplets, Hooks};
-use rsk_fs::Fs;
+use cfbk_crypto::Device;
+use cfbk_device::{AppletHandler, BootState, CcidApplets, Hooks};
+use cfbk_fs::Fs;
 
 use crate::platform::EmuPlatform;
 use crate::presence::{EmuPresence, PresenceMode};
@@ -43,9 +43,9 @@ use crate::store::EmuStore;
 /// different cards depending on which DO you read.
 fn openpgp_mfr(yubico: bool) -> u16 {
     if yubico {
-        rsk_openpgp::consts::OPGP_MFR_YUBICO
+        cfbk_openpgp::consts::OPGP_MFR_YUBICO
     } else {
-        rsk_openpgp::consts::OPGP_MFR_UNMANAGED
+        cfbk_openpgp::consts::OPGP_MFR_UNMANAGED
     }
 }
 
@@ -53,24 +53,24 @@ fn openpgp_mfr(yubico: bool) -> u16 {
 #[derive(Clone, Default)]
 pub struct EmuVendorPlatform {
     reboot: Rc<Cell<bool>>,
-    led: Rc<Cell<rsk_led::LedConfig>>,
+    led: Rc<Cell<cfbk_led::LedConfig>>,
 }
 
-fn led_config(fs: &mut Fs<EmuStore>) -> rsk_led::LedConfig {
-    let mut cfg = rsk_led::LedConfig {
+fn led_config(fs: &mut Fs<EmuStore>) -> cfbk_led::LedConfig {
+    let mut cfg = cfbk_led::LedConfig {
         steady: false,
-        status: [0, 1, 2, 3].map(rsk_led::default_status),
+        status: [0, 1, 2, 3].map(cfbk_led::default_status),
     };
-    let mut block = [0; rsk_led::CONF_LEN];
-    if let Some(len) = fs.read(rsk_led::EF_LED_CONF, &mut block) {
-        cfg.apply_block(&block[..len.min(rsk_led::CONF_LEN)]);
+    let mut block = [0; cfbk_led::CONF_LEN];
+    if let Some(len) = fs.read(cfbk_led::EF_LED_CONF, &mut block) {
+        cfg.apply_block(&block[..len.min(cfbk_led::CONF_LEN)]);
     }
     cfg.enforce_touch_invariants();
     cfg
 }
 
-impl rsk_vendor::Platform for EmuVendorPlatform {
-    fn led_block(&self) -> Option<[u8; rsk_led::CONF_LEN]> {
+impl cfbk_vendor::Platform for EmuVendorPlatform {
+    fn led_block(&self) -> Option<[u8; cfbk_led::CONF_LEN]> {
         Some(self.led.get().encode())
     }
 
@@ -82,7 +82,7 @@ impl rsk_vendor::Platform for EmuVendorPlatform {
         steady: bool,
         effect: Option<u8>,
         speed: Option<u8>,
-    ) -> Option<[u8; rsk_led::CONF_LEN]> {
+    ) -> Option<[u8; cfbk_led::CONF_LEN]> {
         let mut cfg = self.led.get();
         let entry = cfg.status.get_mut(usize::from(status))?;
         entry.color = color;
@@ -104,13 +104,13 @@ impl rsk_vendor::Platform for EmuVendorPlatform {
     }
 }
 
-/// What `rsk-device` reaches back into the board for. The emulator has none of
+/// What `cfbk-device` reaches back into the board for. The emulator has none of
 /// that hardware, so every method keeps the trait's default — except the warm
 /// boot, which it *can* report, because a warm reboot is a thing it really does,
 /// and the panel's PIN signal, which it can report on a `--display` run.
 pub struct EmuHooks {
     warm: bool,
-    led: Rc<Cell<rsk_led::LedConfig>>,
+    led: Rc<Cell<cfbk_led::LedConfig>>,
     /// Set by `EmuDisplayHooks` when the panel re-keyed or refused the clientPIN.
     local_pin: Rc<Cell<bool>>,
     local_piv: Rc<Cell<bool>>,
@@ -264,7 +264,7 @@ pub struct Req {
 ///
 /// The board reads the same fact off `firmware/src/worker.rs`'s `REQ.signaled()`,
 /// and an on-panel modal polls it to hand the parked worker its executor back
-/// (`rsk_display::Hooks::host_request_pending`). An `mpsc::Receiver` cannot be
+/// (`cfbk_display::Hooks::host_request_pending`). An `mpsc::Receiver` cannot be
 /// peeked, so the count is kept by the queue itself rather than by each of the
 /// four transports — a fifth one cannot forget what it never had to remember.
 #[derive(Clone, Default)]
@@ -449,16 +449,16 @@ pub fn run(
     // The presence backend is the one thing the two builds disagree about, and it
     // is a *type*, not a value — so the split is here and everything below is
     // generic over it. With `--display` it is the trusted screen in a window,
-    // driven by the same `rsk_display` flow the board runs.
-    let seconds = rsk_phy::load(&mut fs.borrow_mut())
+    // driven by the same `cfbk_display` flow the board runs.
+    let seconds = cfbk_phy::load(&mut fs.borrow_mut())
         .and_then(|p| p.presence_timeout)
         .unwrap_or(0);
     if cfg.display {
         let (mut parts, quit) = crate::display::open(taps, jobs.queued(), signals.clone(), socket);
         let _ = quit;
-        let timing = rsk_device::presence::Arbiter::new();
+        let timing = cfbk_device::presence::Arbiter::new();
         timing.set_timeout_secs(seconds);
-        rsk_display::Hooks::set_presence_timeout_ms(&mut parts.hooks, timing.timeout_ms());
+        cfbk_display::Hooks::set_presence_timeout_ms(&mut parts.hooks, timing.timeout_ms());
         serve_display(cfg, jobs, signals, fs, rng, parts);
     } else {
         let presence = RefCell::new(EmuPresence::new(cfg.presence, lines, signals.clone()));
@@ -484,33 +484,33 @@ pub fn serve_display<P, T>(
     rng: &'static RefCell<EmuRng>,
     parts: crate::display::PanelParts<P, T>,
 ) where
-    P: rsk_ui::scene::FrameTarget + 'static,
-    T: rsk_display::TouchPad + 'static,
+    P: cfbk_ui::scene::FrameTarget + 'static,
+    T: cfbk_display::TouchPad + 'static,
 {
     // Read off the hooks, not passed in beside them: the panel and the worker must
     // hold one pair, and two that do not match fail nothing.
     let links = parts.hooks.links();
     let pump = parts.hooks.panel_pump();
-    let keys = Box::leak(Box::new(rsk_display::DeviceKeys {
+    let keys = Box::leak(Box::new(cfbk_display::DeviceKeys {
         serial_id: cfg.serial,
-        serial_hash: rsk_crypto::sha256(&cfg.serial),
+        serial_hash: cfbk_crypto::sha256(&cfg.serial),
         mkek_source: None,
     }));
     // The panel's own screens get the cells; the presence backend gets the `Ui` alone.
-    let cells = rsk_display::Parked::new(fs, keys, rng);
-    let ui = Box::leak(Box::new(RefCell::new(rsk_display::Ui::new(
+    let cells = cfbk_display::Parked::new(fs, keys, rng);
+    let ui = Box::leak(Box::new(RefCell::new(cfbk_display::Ui::new(
         parts.panel,
         parts.touch,
         parts.hooks,
-        rsk_display::DeviceInfo {
+        cfbk_display::DeviceInfo {
             version: crate::bcd::BCD_DEVICE,
             chipid: u64::from_le_bytes(cfg.serial),
         },
         cells,
     ))));
-    let presence = RefCell::new(rsk_display::TouchPresence::new(ui));
+    let presence = RefCell::new(cfbk_display::TouchPresence::new(ui));
     crate::park::block_on(embassy_futures::select::select3(
-        rsk_display::status_loop(ui, cells),
+        cfbk_display::status_loop(ui, cells),
         serve(cfg, jobs, signals, links, fs, rng, &presence),
         pump,
     ));
@@ -553,12 +553,12 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
     let platform = RefCell::new(EmuPlatform::new());
 
     let serial_id = cfg.serial;
-    let serial_hash = rsk_crypto::sha256(&serial_id);
+    let serial_hash = cfbk_crypto::sha256(&serial_id);
     // No OTP block and no device key: an emulator has no fuses to hold them, so
     // records are sealed under the chip-serial-only root — the same context a
     // device that has never been provisioned uses.
-    let mkek_source: Option<rsk_crypto::FusedKey> = None;
-    let devk_source: Option<rsk_crypto::FusedKey> = None;
+    let mkek_source: Option<cfbk_crypto::FusedKey> = None;
+    let devk_source: Option<cfbk_crypto::FusedKey> = None;
     let dev = || Device {
         serial_hash: &serial_hash,
         serial_id: &serial_id,
@@ -566,26 +566,26 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
         latched: false,
     };
 
-    let mut fido_state = rsk_fido::FidoState::new();
+    let mut fido_state = cfbk_fido::FidoState::new();
     // `main.rs`'s boot block in its order, at process start, replug and warm reboot
     // alike. The seal migrations are no-ops without an OTP root; `scan_files` lays
     // down the OpenPGP DOs, without which SELECT succeeds over an empty PW-status DO.
     let boot_block = || {
         let mut fsb = rescan(fs);
-        if fsb.storage_state() == rsk_fs::storage::StorageState::Recovery {
+        if fsb.storage_state() == cfbk_fs::storage::StorageState::Recovery {
             return Ok(());
         }
         let mut rngb = rng.borrow_mut();
-        let _ = rsk_fido::seed::migrate_keydev_boot(&dev(), &mut fsb);
-        rsk_rescue::keydev::migrate_kbase(&dev(), &mut fsb, &mut *rngb);
-        rsk_piv::migrate_kbase(&dev(), &mut fsb, &mut *rngb);
-        rsk_oath::migrate_seal(&dev(), &mut fsb, &mut *rngb);
-        rsk_otp::migrate_seal(&dev(), &mut fsb, &mut *rngb);
-        rsk_fido::credential::migrate_rp_seal(&dev(), &mut fsb);
-        let seeded = rsk_fido::seed::ensure_seed(&dev(), &mut fsb, &mut *rngb);
-        let _ = rsk_openpgp::scan_files(&dev(), &mut fsb, &mut *rngb);
-        let _ = rsk_devconf::scrub_legacy_lock(&mut fsb);
-        let _ = rsk_fido::credmgmt::settle_rp_records(&mut fsb);
+        let _ = cfbk_fido::seed::migrate_keydev_boot(&dev(), &mut fsb);
+        cfbk_rescue::keydev::migrate_kbase(&dev(), &mut fsb, &mut *rngb);
+        cfbk_piv::migrate_kbase(&dev(), &mut fsb, &mut *rngb);
+        cfbk_oath::migrate_seal(&dev(), &mut fsb, &mut *rngb);
+        cfbk_otp::migrate_seal(&dev(), &mut fsb, &mut *rngb);
+        cfbk_fido::credential::migrate_rp_seal(&dev(), &mut fsb);
+        let seeded = cfbk_fido::seed::ensure_seed(&dev(), &mut fsb, &mut *rngb);
+        let _ = cfbk_openpgp::scan_files(&dev(), &mut fsb, &mut *rngb);
+        let _ = cfbk_devconf::scrub_legacy_lock(&mut fsb);
+        let _ = cfbk_fido::credmgmt::settle_rp_records(&mut fsb);
         seeded
     };
     if let Err(e) = boot_block() {
@@ -608,7 +608,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
     let reboot_requested = vendor_platform.reboot.clone();
     // One FIDO session state for the whole device, as the firmware worker holds it:
     // the CTAPHID handler and the CCID FIDO applet borrow the same cell.
-    let fido_state = RefCell::new(rsk_fido::FidoState::new());
+    let fido_state = RefCell::new(cfbk_fido::FidoState::new());
     let mut ctap = AppletHandler::new(
         fs,
         rng,
@@ -645,8 +645,8 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
 
     // A named key may be stopped as soon as the owner receives this line.
     // Wait for applet initialization even when the USB thread is ready first.
-    if std::env::var_os("RSK_EMU_OWNED").is_some()
-        && std::env::var_os("RSK_EMU_OWNER_BUS").is_some()
+    if std::env::var_os("CFBK_EMU_OWNED").is_some()
+        && std::env::var_os("CFBK_EMU_OWNER_BUS").is_some()
     {
         println!("!{}", crate::native_info::identity());
     }
@@ -658,7 +658,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
     let mut last_msg_cid: Option<u32> = None;
     // Whether the last pass answered a job, so what that job queued runs before the next one.
     let mut answered = false;
-    let mut clicks = rsk_device::click::Clicks::new();
+    let mut clicks = cfbk_device::click::Clicks::new();
 
     loop {
         let next = jobs.try_next();
@@ -941,7 +941,7 @@ async fn serve<PR: crate::pinpad::Pad + 'static>(
 
         // The worker's own sequencing, mirrored: a config write flips the dirty
         // latch and every gate has to see the new set before the next request.
-        if rsk_devconf::take_dev_conf_dirty() {
+        if cfbk_devconf::take_dev_conf_dirty() {
             ccid.refresh_enabled();
         }
     }
@@ -967,16 +967,16 @@ fn request_record(data: &[u8]) -> crate::security_trace::RequestRecord {
         return RequestRecord::Silent;
     };
     match cmd {
-        rsk_fido::consts::CTAP_MAKE_CREDENTIAL => {
-            match rsk_fido::makecredential::assurance::trace_request_flags(params) {
+        cfbk_fido::consts::CTAP_MAKE_CREDENTIAL => {
+            match cfbk_fido::makecredential::assurance::trace_request_flags(params) {
                 Some((rk, pin_uv_auth)) => {
                     RequestRecord::MakeCredential(RequestFlags { rk, pin_uv_auth })
                 }
                 None => RequestRecord::Silent,
             }
         }
-        rsk_fido::consts::CTAP_CLIENT_PIN => {
-            match rsk_fido::clientpin::assurance::trace_subcommand(params) {
+        cfbk_fido::consts::CTAP_CLIENT_PIN => {
+            match cfbk_fido::clientpin::assurance::trace_subcommand(params) {
                 Some(sub) => RequestRecord::ClientPin(sub),
                 None => RequestRecord::Silent,
             }

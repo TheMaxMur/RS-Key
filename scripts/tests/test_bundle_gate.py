@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Check bundle claims, artifact identity and mutation evidence on the shipped roster."""
 
 import json
@@ -417,7 +417,7 @@ def test_a_method_artifact_naming_a_harness_that_is_gone(tmp_path):
     """The measured hole: deleting one of the four harnesses left the exit at 0,
     and the bundle's own `kani=4` line green at 3."""
     root = tree(tmp_path)
-    harness = root / "crates/rsk-fido/src/state_kani.rs"
+    harness = root / "crates/cfbk-fido/src/state_kani.rs"
     harness.write_text(
         harness.read_text().replace("no_authorization_bypass_walk_owner", "a_harness_by_another_name")
     )
@@ -429,7 +429,7 @@ def test_a_file_that_mentions_the_harness_is_not_the_file_that_has_it(tmp_path):
     `credmgmt_kani.rs` names `no_authorization_bypass_walk_owner` in a doc
     comment — so pointing the walk row at the wrong file resolved at exit 0."""
     root = tree(tmp_path)
-    mentions = (root / "crates/rsk-fido/src/credmgmt_kani.rs").read_text()
+    mentions = (root / "crates/cfbk-fido/src/credmgmt_kani.rs").read_text()
     assert "no_authorization_bypass_walk_owner" in mentions, "the fixture lost the mention"
     edit(root, "state_kani.rs::no_authorization_bypass_walk_owner",
          "credmgmt_kani.rs::no_authorization_bypass_walk_owner")
@@ -460,7 +460,7 @@ def test_a_harness_that_lost_its_proof_attribute(tmp_path):
     this, only `kani_gate.py`'s global count floor moved — 92 to 91, a different
     row, and blind to WHICH harness went."""
     root = tree(tmp_path)
-    harness = root / "crates/rsk-fido/src/state_kani.rs"
+    harness = root / "crates/cfbk-fido/src/state_kani.rs"
     harness.write_text(harness.read_text().replace("#[kani::proof]\nfn no_authorization_bypass_walk_owner",
                                                    "fn no_authorization_bypass_walk_owner"))
     assert any("naming no `#[kani::proof]`" in p for p in findings(root)), findings(root)
@@ -475,7 +475,7 @@ def test_a_bounded_proof_discharged_by_any_file_in_the_tree(tmp_path, target):
     root = tree(tmp_path)
     (root / target).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / target, root / target)
-    edit(root, 'artifact = "crates/rsk-fido/src/state_kani.rs'
+    edit(root, 'artifact = "crates/cfbk-fido/src/state_kani.rs'
                '::no_authorization_bypass_walk_owner"', f'artifact = "{target}"')
     assert any("and no .rs" in p for p in findings(root)), findings(root)
 
@@ -491,8 +491,8 @@ def test_a_model_check_row_discharged_by_something_that_is_not_a_configuration(t
 
 #: The check that RAN a published vector table, and the table it ran. Both real:
 #: the arms below are about which of the two discharges the obligation.
-KAT_TEST = "crates/rsk-mldsa/src/sign_tests.rs::acvp_keygen_pk_exact"
-KAT_VECTORS = "crates/rsk-mldsa/src/testvectors.rs::KeyGenKat"
+KAT_TEST = "crates/cfbk-mldsa/src/sign_tests.rs::acvp_keygen_pk_exact"
+KAT_VECTORS = "crates/cfbk-mldsa/src/testvectors.rs::KeyGenKat"
 
 #: A `tests/*.py` — a runner by the directory it is in — and the two `.py` files
 #: that resolved a KAT row at exit 0 before the `.py` arm had teeth. The second
@@ -500,11 +500,11 @@ KAT_VECTORS = "crates/rsk-mldsa/src/testvectors.rs::KeyGenKat"
 #: so the refusal is about the row naming no RUNNER and not about the file being
 #: empty of functions.
 KAT_RUNNER = "tests/00_ctaphid_transport.py"
-KAT_NOT_A_RUNNER = ("scripts/checks/bundle_gate.py", "tools/rsk/__init__.py")
+KAT_NOT_A_RUNNER = ("scripts/checks/bundle_gate.py", "tools/cfbk/__init__.py")
 
 #: A `.py` outside `tests/` that a runner really does collect — the shape the
 #: `def` arm exists for, once the arm stopped taking any `def` at all.
-KAT_COLLECTED_CASE = "tools/rsk/test_audit.py::test_detail_of_a_single_config_write"
+KAT_COLLECTED_CASE = "tools/cfbk/test_audit.py::test_detail_of_a_single_config_write"
 
 
 def as_kat(root, artifact):
@@ -733,7 +733,7 @@ def test_an_extension_the_resolver_does_not_read_is_not_silence(tmp_path):
     because the row's OTHER token resolved, so `resolved > 0` and the typo was
     never looked at — EXIT=0, while `formal/DoesNotExist.tla` reddened."""
     root = tree(tmp_path)
-    edit(root, "formal/RSKeySecurityState.tla", "formal/RSKeySecurityState.tlaa")
+    edit(root, "formal/CfbKeySecurityState.tla", "formal/CfbKeySecurityState.tlaa")
     assert any("extension this resolver does not read" in p for p in findings(root)), findings(root)
 
 

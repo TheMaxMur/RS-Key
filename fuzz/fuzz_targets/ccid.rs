@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
-//! Fuzz the CCID transport framing (`rsk_usb::ccid::process_message`): the
+//! Fuzz the CCID transport framing (`cfbk_usb::ccid::process_message`): the
 //! whole 10-byte CCID header + payload comes off the USB bulk-OUT endpoint
 //! attacker-controlled, so parsing `dwLength` / the message type and writing the
 //! response header must never panic — only ever produce a (possibly empty)

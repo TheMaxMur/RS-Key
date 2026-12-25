@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The PSM as far as FRCE_OFF.PROC1: embassy-rp pulses it to put core 1 back
 //! into the bootrom's launch wait. The chip watches `core1_off` and

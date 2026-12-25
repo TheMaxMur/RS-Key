@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
 //! Fuzz OpenPGP RSA key reconstruction from imported MPIs
-//! (`rsk_rsa::rsa_from_pqe`): the attacker-chosen `e`/`p`/`q` an authenticated
+//! (`cfbk_rsa::rsa_from_pqe`): the attacker-chosen `e`/`p`/`q` an authenticated
 //! PW3 IMPORT feeds into `RsaKey::from_p_q`. Must never panic; and any key it
 //! accepts must have modulus exactly `p * q` and the supplied exponent — a
 //! differential against a plain big-integer multiply, so a wrapper that ever
@@ -12,7 +12,7 @@
 
 use libfuzzer_sys::fuzz_target;
 use num_bigint_dig::BigUint;
-use rsk_rsa::rsa_from_pqe;
+use cfbk_rsa::rsa_from_pqe;
 
 fuzz_target!(|data: &[u8]| {
     if data.len() < 3 {

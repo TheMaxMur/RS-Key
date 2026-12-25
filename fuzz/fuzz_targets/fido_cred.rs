@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -8,7 +8,7 @@
 //! Unauthenticated input must not decode to a credential.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_fido::credential::credential_load;
+use cfbk_fido::credential::credential_load;
 
 fuzz_target!(|data: &[u8]| {
     let seed = [0x42u8; 32];

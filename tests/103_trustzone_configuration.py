@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Verify Secure SETUP sampling and EP0 status ACK ordering on disposable loopback-only images."""
 
@@ -27,7 +27,7 @@ def inspect(port, command):
 def probe(image, emulator, base, next_setup, accepted, *, late_setup=False):
     symbols = subprocess.check_output(["arm-none-eabi-nm", "-n", str(image)], text=True)
     marker = int(next(line.split()[0] for line in symbols.splitlines()
-                      if line.endswith(" RSK_USB_ADMITTED")), 16)
+                      if line.endswith(" CFBK_USB_ADMITTED")), 16)
     assert 0x20000000 <= marker < 0x20070000
     with tempfile.TemporaryFile(mode="w+") as log:
         proc = subprocess.Popen([str(emulator), "raw", "--image", str(image),
@@ -52,7 +52,7 @@ def probe(image, emulator, base, next_setup, accepted, *, late_setup=False):
             assert before == "ok 00000000", "missed the deferred status-completion window"
             if late_setup:
                 flag = int(next(line.split()[0] for line in symbols.splitlines()
-                                if line.endswith(" RSK_USB_LATE_SETUP")), 16)
+                                if line.endswith(" CFBK_USB_LATE_SETUP")), 16)
                 assert inspect(base + 2, f"read {flag:x} 4") == "ok 01000000", "missed late SETUP"
             if next_setup:
                 result = inspect(base + 2, "usb-control 0003010000000000")
@@ -103,11 +103,11 @@ def fixture(root, tree):
     body = usb.read_text()
     needle = "mod endpoints;"
     assert body.count(needle) == 1
-    body = body.replace(needle, needle + "\n#[unsafe(no_mangle)]\npub static RSK_USB_ADMITTED: "
+    body = body.replace(needle, needle + "\n#[unsafe(no_mangle)]\npub static CFBK_USB_ADMITTED: "
         "core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);")
     needle = "    bulk::observe(state);"
     assert body.count(needle) == 1
-    usb.write_text(body.replace(needle, "    RSK_USB_ADMITTED.store(u32::from(state.bus_epoch.accepts("
+    usb.write_text(body.replace(needle, "    CFBK_USB_ADMITTED.store(u32::from(state.bus_epoch.accepts("
         "state.bus_epoch.current())), core::sync::atomic::Ordering::Relaxed);\n" + needle))
     control = tree / "firmware/src/trustzone/usb/control.rs"
     body = control.read_text()
@@ -133,12 +133,12 @@ def late_setup_fixture(tree):
     assert body.count(needle) == 1
     control.write_text(body.replace(needle, needle + """
                             #[unsafe(no_mangle)]
-                            pub static RSK_USB_LATE_SETUP: core::sync::atomic::AtomicU32 =
+                            pub static CFBK_USB_LATE_SETUP: core::sync::atomic::AtomicU32 =
                                 core::sync::atomic::AtomicU32::new(0);
                             with_controller(|state| {
                                 if operation == abi::CTRL_SETUP && state.setup_seen
                                     && state.setup == [0, 9, 1, 0, 0, 0, 0, 0]
-                                    && RSK_USB_LATE_SETUP.swap(1, core::sync::atomic::Ordering::Relaxed) == 0 {
+                                    && CFBK_USB_LATE_SETUP.swap(1, core::sync::atomic::Ordering::Relaxed) == 0 {
                                     state.setup_seen = false;
                                     state.setup = [0; 8];
                                 }
@@ -156,10 +156,10 @@ def main():
             link.bind(("127.0.0.1", port))
     emulator = args.emulator.resolve()
     root = Path(__file__).resolve().parents[1]
-    with tempfile.TemporaryDirectory(prefix="rskey-configuration-") as folder:
+    with tempfile.TemporaryDirectory(prefix="cfbkey-configuration-") as folder:
         tree = Path(folder) / "source"
         fixture(root, tree)
-        env = os.environ | {"RSK_TZ_NO_TOUCH": "1", "LED_KIND": "none", "FLASH_SIZE": "4M",
+        env = os.environ | {"CFBK_TZ_NO_TOUCH": "1", "LED_KIND": "none", "FLASH_SIZE": "4M",
                             "CARGO_BUILD_JOBS": "2"}
         image = tree / "target/trustzone/combined.elf"
         control = tree / "firmware/src/trustzone/usb/control.rs"

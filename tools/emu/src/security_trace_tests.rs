@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
 #[test]
 fn wide_record_lengths_remain_numbers_in_the_snapshot_json() {
-    for width in [0, 255, 256, rsk_fs::MAX_VALUE_BYTES] {
+    for width in [0, 255, 256, cfbk_fs::MAX_VALUE_BYTES] {
         let raw = SecurityTraceSnapshot {
             pin_record_len: Some(width),
             pin_retries_raw: None,

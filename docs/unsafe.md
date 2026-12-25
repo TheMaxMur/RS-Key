@@ -34,7 +34,7 @@ flowchart LR
       s2["residue probe (bench builds)"]
       s3["complete response buffers (×3)"]
     end
-    subgraph wipe["rsk-wipe"]
+    subgraph wipe["cfbk-wipe"]
       g["raw flash erase/program (×2)"]
     end
 ```
@@ -43,8 +43,8 @@ The `unsafe` lives only in plumbing. None of it is in a parser, applet, crypto
 wrapper, or the filesystem.
 
 The compiler holds the crate boundary: the workspace denies `unsafe_code`, and
-only `firmware`, `firmware-ns`, `rsk-wipe` and — on the device target, for SRAM
-link-section attributes — `rsk-rsa` lift the denial at their crate root. The build scripts
+only `firmware`, `firmware-ns`, `cfbk-wipe` and — on the device target, for SRAM
+link-section attributes — `cfbk-rsa` lift the denial at their crate root. The build scripts
 lift it at their one `set_var` statement. Which file and site inside those
 crates is this page's business, held against the tree by
 `scripts/checks/platform_gate.py`. Every `unsafe` block and `unsafe impl` also carries a
@@ -59,7 +59,7 @@ without.
 unsafe { HEAP.0.init(core::ptr::addr_of_mut!(HEAP_MEM) as usize, HEAP_SIZE) }
 ```
 
-A 128 KiB heap exists for `rsk-rsa`'s big integers (`num-bigint-dig`, the only
+A 128 KiB heap exists for `cfbk-rsa`'s big integers (`num-bigint-dig`, the only
 allocating dependency) and for FIDO's boxed ML-DSA keys. `init`'s contract (call once, with exclusive access
 to the region) is met: it runs once at the top of `main`, on a dedicated
 static buffer used by nothing else.
@@ -96,7 +96,7 @@ unsafe impl GlobalAlloc for ZeroingHeap {
 
 The global allocator is `LlffHeap` behind a wrapper that zeroes each block as it
 is freed. `num-bigint-dig` frees the limbs of its own working buffers unwiped —
-a division's, an inverse's, a modular exponentiation's — `rsk-rsa` drops the
+a division's, an inverse's, a modular exponentiation's — `cfbk-rsa` drops the
 primes of a key `RsaKey::from_p_q` refuses, and a freed block keeps its bytes
 until an allocation reuses it.
 `alloc` forwards unchanged. `dealloc` writes zeroes over exactly the
@@ -251,7 +251,7 @@ called at three points in the worker, from the display's hooks, in core1's job
 loop and before a failed boot's halt, each after the work's frames have returned;
 the probe only reads.
 
-## Flash wiper (`rsk-wipe/src/main.rs`)
+## Flash wiper (`cfbk-wipe/src/main.rs`)
 
 ### 22–23. Raw flash erase/program in a critical section — `PLAT-UNSAFE-008`
 
@@ -261,7 +261,7 @@ RAM-resident image. It calls the ROM flash-erase/program routines inside
 nothing else running.
 *Safe alternative:* none; erasing the chip out from under yourself is
 inherently unsafe and is the tool's purpose.
-*Containment:* rsk-wipe is a separate opt-in UF2 you flash deliberately; it
+*Containment:* cfbk-wipe is a separate opt-in UF2 you flash deliberately; it
 never ships inside the firmware.
 
 ## Build-time (not runtime)
@@ -275,13 +275,13 @@ never ships inside the firmware.
   linker-symbol/FFI declaration blocks. These mark declarations the compiler
   cannot check. The symbols are addresses read via `addr_of!`, never
   dereferenced as data.
-- Edition-2024 *placements* in `crates/rsk-rsa/src/lib.rs`:
+- Edition-2024 *placements* in `crates/cfbk-rsa/src/lib.rs`:
   `#[cfg_attr(target_os = "none", unsafe(link_section = ".data.small_primes"))]`
   on the small-prime table, and `.data.sieve_step` for `IncrementalSieve::step`.
-  The RSA window loop (`crates/rsk-rsa/src/privexp.rs`) and Montgomery
+  The RSA window loop (`crates/cfbk-rsa/src/privexp.rs`) and Montgomery
   conversion, multiplication, squaring and reduction
-  (`crates/rsk-rsa/src/montgomery.rs`) use `.data.bignum_*` (`PLAT-UNSAFE-011`).
-  The Secure linker collects those code inputs into `.rsk_exec`. The window
+  (`crates/cfbk-rsa/src/montgomery.rs`) use `.data.bignum_*` (`PLAT-UNSAFE-011`).
+  The Secure linker collects those code inputs into `.cfbk_exec`. The window
   closure uses executable scratch SRAM so its code leaves room for the main stack.
 
 ### SRAM placement for public journal hashing — `PLAT-UNSAFE-011`

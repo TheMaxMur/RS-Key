@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! What stands in front of the emulated chip: `tests/emu.py`'s two ports, framed as
 //! `hid.rs` and `ccid.rs` frame them, the terminal's touch, and USB/IP — each one
@@ -10,8 +10,8 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
-use rsk_usb::ccid::MAX_CCID_MSG;
-use rsk_usb::ctaphid::HID_RPT_SIZE;
+use cfbk_usb::ccid::MAX_CCID_MSG;
+use cfbk_usb::ctaphid::HID_RPT_SIZE;
 
 use crate::ccid::{OP_CCID, OP_REPLUG, send};
 use crate::usb_port::UrbSink;

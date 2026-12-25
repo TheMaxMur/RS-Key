@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # The coverage ledger: every [workspace] member, classified. The rule this file
 # exists for: NO CRATE FALLS OUT SILENTLY. The first two drafts of the formal-
@@ -27,79 +27,79 @@
 
 [crate.firmware]
 class = "embedded-binary"
-reason = "no_std binary: boot, worker sequencing, board halves of Hooks/Platform. The boot path's cross-boot state — the EF_HARDENED lap and scratch-word lock carry — is RSKeyBootHardening (M7), precisely because this crate has no host tests; the FIDO state it builds is reconstructed host-side in rsk-device (ctap.rs[struct AppletHandler…}]). Worker scheduling and USB bring-up remain implementation mechanics, with transport state owned by RSKeyTransport."
+reason = "no_std binary: boot, worker sequencing, board halves of Hooks/Platform. The boot path's cross-boot state — the EF_HARDENED lap and scratch-word lock carry — is CfbKeyBootHardening (M7), precisely because this crate has no host tests; the FIDO state it builds is reconstructed host-side in cfbk-device (ctap.rs[struct AppletHandler…}]). Worker scheduling and USB bring-up remain implementation mechanics, with transport state owned by CfbKeyTransport."
 
 [crate.firmware-ns]
 class = "embedded-binary"
-reason = "TrustZone Non-secure classes, packet framing and TIMER1; no worker or applet state is instantiated here. Protocol state is host-tested in rsk-usb; full ELF crypto, lifecycle, presence and hostile-access checks are tests/95 through tests/99. Hardware attribution and complete exception/FP fidelity remain separate platform obligations."
+reason = "TrustZone Non-secure classes, packet framing and TIMER1; no worker or applet state is instantiated here. Protocol state is host-tested in cfbk-usb; full ELF crypto, lifecycle, presence and hostile-access checks are tests/95 through tests/99. Hardware attribution and complete exception/FP fidelity remain separate platform obligations."
 
-[crate.rsk-wipe]
+[crate.cfbk-wipe]
 class = "out-of-scope"
 reason = "flash-erase utility, runs once in a maintainer's hands; not part of the runtime security argument."
 
-[crate.rsk-fido]
+[crate.cfbk-fido]
 class = "state-modelled"
-model = "RSKeySecurityState"
+model = "CfbKeySecurityState"
 
-[crate.rsk-device]
+[crate.cfbk-device]
 class = "state-partial"
-model = "RSKeySecurityState"
-gap = "presence arbitration is modelled and Kani-proved; capability gating is RSKeyAdminSurface. Dispatcher selection/reset semantics are RSKeyAppletSeams; the remaining fast-path wiring is single-dispatch glue rather than a separately modelled state machine."
+model = "CfbKeySecurityState"
+gap = "presence arbitration is modelled and Kani-proved; capability gating is CfbKeyAdminSurface. Dispatcher selection/reset semantics are CfbKeyAppletSeams; the remaining fast-path wiring is single-dispatch glue rather than a separately modelled state machine."
 
-[crate.rsk-sdk]
+[crate.cfbk-sdk]
 class = "state-partial"
-model = "RSKeyAppletSeams"
-gap = "Dispatcher::current is the seam module's sel. APDU command chaining remains outside RSKeyTransport, which covers CTAPHID framing rather than the SDK's per-applet chain buffer."
+model = "CfbKeyAppletSeams"
+gap = "Dispatcher::current is the seam module's sel. APDU command chaining remains outside CfbKeyTransport, which covers CTAPHID framing rather than the SDK's per-applet chain buffer."
 
-[crate.rsk-piv]
+[crate.cfbk-piv]
 class = "state-partial"
-model = "RSKeyAppletSeams"
-gap = "status lifetime is RSKeyAppletSeams; PIN/PUK budgets are RSKeyRetryLattice; NEVER/ONCE/ALWAYS slot policy and freshness spending are RSKeyAppletPolicies. Key material and touch I/O stay below these state abstractions."
+model = "CfbKeyAppletSeams"
+gap = "status lifetime is CfbKeyAppletSeams; PIN/PUK budgets are CfbKeyRetryLattice; NEVER/ONCE/ALWAYS slot policy and freshness spending are CfbKeyAppletPolicies. Key material and touch I/O stay below these state abstractions."
 
-[crate.rsk-openpgp]
+[crate.cfbk-openpgp]
 class = "state-partial"
-model = "RSKeyAppletSeams"
-gap = "status lifetime is RSKeyAppletSeams; PW1/PW3/RC budgets are RSKeyRetryLattice; algorithm-attribute changes invalidating the old key pair are RSKeyAppletPolicies. MSE repointing and the per-slot UIF value space remain below the abstraction."
+model = "CfbKeyAppletSeams"
+gap = "status lifetime is CfbKeyAppletSeams; PW1/PW3/RC budgets are CfbKeyRetryLattice; algorithm-attribute changes invalidating the old key pair are CfbKeyAppletPolicies. MSE repointing and the per-slot UIF value space remain below the abstraction."
 
-[crate.rsk-oath]
+[crate.cfbk-oath]
 class = "state-partial"
-model = "RSKeyAppletSeams"
-gap = "status lifetime and access-code removal are RSKeyAppletSeams; calculation's access-code and touch gates are RSKeyAppletPolicies. The MAC access code has no retry budget, so its byte-level mutual-auth acceptance remains differential-oracle territory rather than a fabricated lattice counter."
+model = "CfbKeyAppletSeams"
+gap = "status lifetime and access-code removal are CfbKeyAppletSeams; calculation's access-code and touch gates are CfbKeyAppletPolicies. The MAC access code has no retry budget, so its byte-level mutual-auth acceptance remains differential-oracle territory rather than a fabricated lattice counter."
 
-[crate.rsk-otp]
+[crate.cfbk-otp]
 class = "state-partial"
-model = "RSKeyAppletSeams"
-gap = "oathOtpPin status is in RSKeyAppletSeams; protected-slot configure/update/delete/swap and the combined use/session anti-replay step are RSKeyAppletPolicies. The six-byte slot code has no retry counter; four physical slots collapse to one symmetric lifecycle in the model."
+model = "CfbKeyAppletSeams"
+gap = "oathOtpPin status is in CfbKeyAppletSeams; protected-slot configure/update/delete/swap and the combined use/session anti-replay step are CfbKeyAppletPolicies. The six-byte slot code has no retry counter; four physical slots collapse to one symmetric lifecycle in the model."
 
-[crate.rsk-vendor]
+[crate.cfbk-vendor]
 class = "state-partial"
-model = "RSKeySecurityState"
-gap = "ConfigOp/plat in the security model; the config-write pipeline it shares with rsk-devconf (persist_dev_conf) is RSKeyAdminSurface now. Still open: UNLOCK is modelled wider than its real gate (the one-shot MSE channel + lock_engaged)."
+model = "CfbKeySecurityState"
+gap = "ConfigOp/plat in the security model; the config-write pipeline it shares with cfbk-devconf (persist_dev_conf) is CfbKeyAdminSurface now. Still open: UNLOCK is modelled wider than its real gate (the one-shot MSE channel + lock_engaged)."
 
-[crate.rsk-display]
+[crate.cfbk-display]
 class = "state-partial"
-model = "RSKeyTrustedDisplay"
-gap = "the confirm ceremony (WhatIsConfirmedIsWhatIsShown, decomposed as SEC-DISP-001..003) is modelled; the wait owner and the fourth PIN door stay in RSKeySecurityState. The menus and settings flows are navigation over that same armed-touch chokepoint. The device-PIN SCREENS are too, but `EF_DEVICE_PIN` itself is not: it carries a second independent persistent retry ladder that `local_pin_gate` spends, and it is the PIN half of the host-side vendor gate as well — PLAT-MODEL-011 is where that scope obligation lives."
+model = "CfbKeyTrustedDisplay"
+gap = "the confirm ceremony (WhatIsConfirmedIsWhatIsShown, decomposed as SEC-DISP-001..003) is modelled; the wait owner and the fourth PIN door stay in CfbKeySecurityState. The menus and settings flows are navigation over that same armed-touch chokepoint. The device-PIN SCREENS are too, but `EF_DEVICE_PIN` itself is not: it carries a second independent persistent retry ladder that `local_pin_gate` spends, and it is the PIN half of the host-side vendor gate as well — PLAT-MODEL-011 is where that scope obligation lives."
 
-[crate.rsk-ui]
+[crate.cfbk-ui]
 class = "state-partial"
-model = "RSKeyTrustedDisplay"
-gap = "hit_confirm's disjoint Allow/Deny zones are the modelled seam (OnlyAllowConfirms's Rust owner); rendering, fonts and the settings codec are pure functions under their own 14 Kani proofs and render tests — no screen-transition state lives in this crate (the ceremony state machine is rsk-display's)."
+model = "CfbKeyTrustedDisplay"
+gap = "hit_confirm's disjoint Allow/Deny zones are the modelled seam (OnlyAllowConfirms's Rust owner); rendering, fonts and the settings codec are pure functions under their own 14 Kani proofs and render tests — no screen-transition state lives in this crate (the ceremony state machine is cfbk-display's)."
 
-[crate.rsk-usb]
+[crate.cfbk-usb]
 class = "state-partial"
-model = "RSKeyTransport"
+model = "CfbKeyTransport"
 gap = "the CTAPHID reassembler's channel/sequence/length state machine is modelled (M8), and SEC-TRANS-001..003 are tagged on feed and on the dispatcher that consumes its Outcome. The async transport loop's bounded-write liveness (the 0x075D wedge fix) is NOT proved: two host regressions cover write_frames, the response path, and no mutation record stands behind them. CCID framing and the secure_pin codec are single-step, Kani-proved and unit-tested; keyboard framing is unit-tested only — kbd.rs has no Kani harness."
 
-[crate.rsk-fs]
+[crate.cfbk-fs]
 class = "state-partial"
-model = "RSKeyStore"
+model = "CfbKeyStore"
 gap = "the committed store, the delete write-order and the present-cache soundness are modelled (M3 lifted powercut_model.rs to TLA+ and ties R0p to it); phase 6 composes the FIDO reset projection with delete_landed and the real byte-cuttable Fs stack. Command status, uncertain-write rescan, mutation generation and dynamic-capacity admission are outside this status-free projection and are exercised by real-NOR fault tests. Values are still two opaque tokens, so a content-corrupting defect is out of reach, and Fs::factory_wipe's two-phase sweep remains the security module's ordering (SeedLeadsTheWipe), not this one's."
 
-[crate.rsk-store]
+[crate.cfbk-store]
 class = "state-partial"
-model = "RSKeyStore"
-gap = "the Storage contract it implements — atomic append, an enumeration-completeness flag — is taken as RSKeyStore's backend assumption; the two-partition counter/main ring, is_counter_fid routing, wear and page reclaim, and compact are backend mechanics the model abstracts. Storage v2 authentication, complete-set authority, root migration and attended legacy import are outside this model; authenticated_store and native fault tests exercise those concrete mechanisms. Program/erase readback, a committed mutation followed by an error, and multi-fault recovery are held by real-backend controls rather than that model's pre-commit-refusal arm."
+model = "CfbKeyStore"
+gap = "the Storage contract it implements — atomic append, an enumeration-completeness flag — is taken as CfbKeyStore's backend assumption; the two-partition counter/main ring, is_counter_fid routing, wear and page reclaim, and compact are backend mechanics the model abstracts. Storage v2 authentication, complete-set authority, root migration and attended legacy import are outside this model; authenticated_store and native fault tests exercise those concrete mechanisms. Program/erase readback, a committed mutation followed by an error, and multi-fault recovery are held by real-backend controls rather than that model's pre-commit-refusal arm."
 # Which of the six the `gap` sentence names are OBLIGATIONS, one candidate each
 # for scripts/checks/platform_gate.py. The list is here and not there so that deleting a
 # `PLAT-STORE-*` row from assurance/platform.toml alone goes red instead of green;
@@ -110,77 +110,77 @@ gap = "the Storage contract it implements — atomic append, an enumeration-comp
 # vendored fork's measured falsification the other four have.
 abstracts = ["tear", "scan-completeness", "reboot-recovery", "partition-routing"]
 
-[crate.rsk-rescue]
+[crate.cfbk-rescue]
 class = "state-partial"
-model = "RSKeyAdminSurface"
-gap = "the operator-presence gate on every privileged command is modelled (PrivilegedOpNeedsPresence); the commands' own payloads — the phy identity record (its codec is rsk-phy now), KEYDEV signing, the fuse/rollback state machines — are single-step data handling carried by the crate's four test files, not a state machine."
+model = "CfbKeyAdminSurface"
+gap = "the operator-presence gate on every privileged command is modelled (PrivilegedOpNeedsPresence); the commands' own payloads — the phy identity record (its codec is cfbk-phy now), KEYDEV signing, the fuse/rollback state machines — are single-step data handling carried by the crate's four test files, not a state machine."
 
-[crate.rsk-mgmt]
+[crate.cfbk-mgmt]
 class = "state-partial"
-model = "RSKeyAdminSurface"
-gap = "what is left after the EF_DEV_CONF codec moved to rsk-devconf: the CCID command surface (INS 0x1C/0x1D, and 0x1E acknowledged with nothing done) and the strict-config presence gate on WRITE CONFIG. AdminSurfaceAlwaysReachable models this applet as the always-on carve-out, and the applet holds no flash state of its own."
+model = "CfbKeyAdminSurface"
+gap = "what is left after the EF_DEV_CONF codec moved to cfbk-devconf: the CCID command surface (INS 0x1C/0x1D, and 0x1E acknowledged with nothing done) and the strict-config presence gate on WRITE CONFIG. AdminSurfaceAlwaysReachable models this applet as the always-on carve-out, and the applet holds no flash state of its own."
 
-[crate.rsk-devconf]
+[crate.cfbk-devconf]
 class = "state-partial"
-model = "RSKeyAdminSurface"
+model = "CfbKeyAdminSurface"
 gap = "the enabled-set lifecycle is modelled (mask writes, the lock-code-only write, the clamp as a construction). This crate DOES touch flash — it owns EF_DEV_CONF end to end (validate, merge onto the stored record, trim to cap, put) and the DEV_CONF_DIRTY latch the composition roots drain to reload their cached mask; who may drive a write is the four callers' gate, plus the configuration lock this crate enforces for all four. The lock is not modelled: it only removes WriteConfig transitions, which leaves every invariant here standing, but it narrows what AdminSurfaceAlwaysReachable promises in English — the channel stays open, and a device locked with a code its owner does not hold is re-enabled only through a factory wipe. Its tests are the crate's own and ykman's lock-code test. The TLV codec itself — well-formedness, merge widths, the two-parsers refusal — is single-step and carried by the crate's tests; still zero Kani proofs."
 
-[crate.rsk-x509]
+[crate.cfbk-x509]
 class = "pure"
-evidence = ["crates/rsk-x509/src/tests.rs"]
-note = "the certificate builder both card applets sign with, moved out of rsk-piv. Pure — no flash, no session; its errors become status words at each caller. Zero Kani proofs and NOT a gap: every certificate shape is re-parsed by x509-parser and its signature verified by an independent verifier (p256, p384), and rsk-piv's own certificate tests run over it unchanged."
+evidence = ["crates/cfbk-x509/src/tests.rs"]
+note = "the certificate builder both card applets sign with, moved out of cfbk-piv. Pure — no flash, no session; its errors become status words at each caller. Zero Kani proofs and NOT a gap: every certificate shape is re-parsed by x509-parser and its signature verified by an independent verifier (p256, p384), and cfbk-piv's own certificate tests run over it unchanged."
 
-[crate.rsk-crypto]
+[crate.cfbk-crypto]
 class = "pure"
-evidence = ["crates/rsk-crypto/src/base64url_kani.rs", "fuzz/fuzz_targets/aes_gcm.rs", "fuzz/fuzz_targets/chachapoly.rs"]
+evidence = ["crates/cfbk-crypto/src/base64url_kani.rs", "fuzz/fuzz_targets/aes_gcm.rs", "fuzz/fuzz_targets/chachapoly.rs"]
 
-[crate.rsk-mldsa]
+[crate.cfbk-mldsa]
 class = "pure"
-evidence = ["crates/rsk-mldsa/src/round_kani.rs", "fuzz/fuzz_targets/mldsa_roundtrip.rs", "fuzz/fuzz_targets/mldsa_verify.rs"]
+evidence = ["crates/cfbk-mldsa/src/round_kani.rs", "fuzz/fuzz_targets/mldsa_roundtrip.rs", "fuzz/fuzz_targets/mldsa_verify.rs"]
 note = "byte-exact vs ACVP KATs; -87 is a recorded stack dead-end, not a gap."
 
-[crate.rsk-rsa]
+[crate.cfbk-rsa]
 class = "pure"
-evidence = ["crates/rsk-rsa/src/kani.rs"]
+evidence = ["crates/cfbk-rsa/src/kani.rs"]
 note = "functional division spec + the sieve, proved."
 
-[crate.rsk-ec]
+[crate.cfbk-ec]
 class = "pure"
-evidence = ["crates/rsk-ec/src/tests.rs", "crates/rsk-ec/src/key_tests.rs", "crates/rsk-ec/src/key_x25519_tests.rs", "crates/rsk-ec/src/key_bp_kat.rs", "crates/rsk-ec/src/curve_tests.rs", "crates/rsk-ec/src/pubdo_tests.rs"]
-note = "the crate is the comb signers AND, since the key type came down out of rsk-openpgp, the PrivKey/Curve both card applets seal plus the 7F49 public-key DO. Still pure — no flash, no status word, no session. Zero Kani proofs and NOT a gap: every operation is checked against an independent reference rather than a model — byte-identical differential vs p256/p384/k256/p521 for the comb, OpenSSL 3.6 vectors for brainpool, RFC 7748 for X25519, and a re-parse of the DO for the wrapper. The one thing no differential can catch is a renumbered curve tag, because both sides would move together: curve_tests.rs writes the eight persisted bytes out one by one instead."
+evidence = ["crates/cfbk-ec/src/tests.rs", "crates/cfbk-ec/src/key_tests.rs", "crates/cfbk-ec/src/key_x25519_tests.rs", "crates/cfbk-ec/src/key_bp_kat.rs", "crates/cfbk-ec/src/curve_tests.rs", "crates/cfbk-ec/src/pubdo_tests.rs"]
+note = "the crate is the comb signers AND, since the key type came down out of cfbk-openpgp, the PrivKey/Curve both card applets seal plus the 7F49 public-key DO. Still pure — no flash, no status word, no session. Zero Kani proofs and NOT a gap: every operation is checked against an independent reference rather than a model — byte-identical differential vs p256/p384/k256/p521 for the comb, OpenSSL 3.6 vectors for brainpool, RFC 7748 for X25519, and a re-parse of the DO for the wrapper. The one thing no differential can catch is a renumbered curve tag, because both sides would move together: curve_tests.rs writes the eight persisted bytes out one by one instead."
 
-[crate.rsk-sha256]
+[crate.cfbk-sha256]
 class = "pure"
-evidence = ["crates/rsk-sha256/src/tests.rs", "fuzz/fuzz_targets/sha256_diff.rs"]
+evidence = ["crates/cfbk-sha256/src/tests.rs", "fuzz/fuzz_targets/sha256_diff.rs"]
 note = "independent SHA-256, HMAC and HKDF differentials against sha2/hmac/hkdf; streaming, clone, reset and long-input boundaries. Zero Kani proofs; this is functional differential evidence, not a state-machine or silicon timing proof."
 
-[crate.rsk-sha512]
+[crate.cfbk-sha512]
 class = "pure"
 evidence = ["fuzz/fuzz_targets/sha512_diff.rs"]
 note = "zero Kani proofs and NOT a gap: differential vs the sha2 crate."
 
-[crate.rsk-led]
+[crate.cfbk-led]
 class = "pure"
-evidence = ["crates/rsk-led/src/kani.rs"]
+evidence = ["crates/cfbk-led/src/kani.rs"]
 
-[crate.rsk-phy]
+[crate.cfbk-phy]
 class = "pure"
-evidence = ["crates/rsk-phy/src/kani.rs", "fuzz/fuzz_targets/phy_tlv.rs"]
-note = "the EF_PHY codec, lifted out of rsk-rescue: parse/overlay/serialize are total functions over host- and flash-reachable bytes. `load`/`save`/`merge_save` travel with them and DO touch flash — one FID, a read-modify-write, no lifecycle of its own — and who may drive that write is the callers' gate, not this crate's."
+evidence = ["crates/cfbk-phy/src/kani.rs", "fuzz/fuzz_targets/phy_tlv.rs"]
+note = "the EF_PHY codec, lifted out of cfbk-rescue: parse/overlay/serialize are total functions over host- and flash-reachable bytes. `load`/`save`/`merge_save` travel with them and DO touch flash — one FID, a read-modify-write, no lifecycle of its own — and who may drive that write is the callers' gate, not this crate's."
 
-[crate.rsk-bip39]
+[crate.cfbk-bip39]
 class = "pure"
-evidence = ["crates/rsk-bip39/src/kani.rs"]
+evidence = ["crates/cfbk-bip39/src/kani.rs"]
 
-[crate.rsk-slip39]
+[crate.cfbk-slip39]
 class = "pure"
-evidence = ["crates/rsk-slip39/src/kani.rs", "crates/rsk-slip39/src/tests.rs"]
+evidence = ["crates/cfbk-slip39/src/kani.rs", "crates/cfbk-slip39/src/tests.rs"]
 
-[crate.rsk-bench]
+[crate.cfbk-bench]
 class = "out-of-scope"
 reason = "latency statistics for the on-device harness; not part of the security argument."
 
-[crate.rsk-secret]
+[crate.cfbk-secret]
 class = "pure"
-evidence = ["crates/rsk-secret/src/tests.rs"]
+evidence = ["crates/cfbk-secret/src/tests.rs"]
 note = "the secret-holding type every crate that keeps key-grade bytes wraps them in: no Copy, Clone, Debug or PartialEq, and a Drop that zeroizes on every exit. Pure, no flash; its contract is held by compile_fail doctests (clone, ==, Debug, use after move) and by tests that watch Drop reach zeroize on an early return."

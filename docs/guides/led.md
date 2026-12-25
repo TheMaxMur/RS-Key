@@ -7,7 +7,7 @@ The status LED is the device's only display. On the reference board (the
 
 Three hardware properties of the indicator are **compile-time** knobs set by build
 flags. A fourth, `MAX_LEDS`, sets the upper bound for the PIO buffer. The actual
-number of connected LEDs is configured at **runtime** via `rsk hw --led-num` (or
+number of connected LEDs is configured at **runtime** via `cfbk hw --led-num` (or
 [PicoForge](https://github.com/librekeys/picoforge)) and must be ≤ `MAX_LEDS`.
 
 | Knob | Default | When to change it |
@@ -15,17 +15,17 @@ number of connected LEDs is configured at **runtime** via `rsk hw --led-num` (or
 | `LED_KIND` | `ws2812` | `ws2812` (addressable RGB), `gpio` (plain on/off), `pimoroni` (3-pin PWM RGB), `rgb_gpio` (Romu's fixed discrete RGB), or `none` (headless). See [build.md](../build.md). |
 | `LED_PIN` | `16` | A board whose addressable LED is on a different GPIO (`0..=29`). |
 | `LED_ORDER` | `rgb` | A WS2812 board with swapped red/green: set `grb` (the WS2812B standard). The Waveshare RP2350-One is `rgb`; most other parts are `grb`. |
-| `MAX_LEDS` | `1` | A board with **multiple** daisy-chained addressable LEDs: set it to the chain length (max `64`). Default `1` is a single onboard LED. The actual connected count is set at runtime with `rsk hw --led-num`. |
+| `MAX_LEDS` | `1` | A board with **multiple** daisy-chained addressable LEDs: set it to the chain length (max `64`). Default `1` is a single onboard LED. The actual connected count is set at runtime with `cfbk hw --led-num`. |
 
 ```sh
 # example: build for a 4-LED board with standard GRB order
 env MAX_LEDS=4 LED_ORDER=grb bash scripts/build.sh
 # then set the runtime count (persists across reboots):
-rsk hw --led-num 4
+cfbk hw --led-num 4
 ```
 
 Once built, a non-`none` build compiles all backends, so the pin, driver, wire
-order, and LED count are **runtime-changeable** (no reflash) with `rsk hw`
+order, and LED count are **runtime-changeable** (no reflash) with `cfbk hw`
 ([build.md](../build.md)). The build knobs set the boot defaults.
 
 What the LED shows (colour, brightness, and the **visual effect**) is
@@ -90,17 +90,17 @@ Per-state colour and per-channel brightness are configurable. The values
 persist in flash (`EF_LED_CONF`) and apply live, no reboot:
 
 ```sh
-rsk led --get                                  # print the current config
-rsk led --status idle --color blue             # recolor a state
-rsk led --status idle --brightness 64          # 0–255; 0 = that state goes dark
-rsk led --status idle --color blue --brightness 64
+cfbk led --get                                  # print the current config
+cfbk led --status idle --color blue             # recolor a state
+cfbk led --status idle --brightness 64          # 0–255; 0 = that state goes dark
+cfbk led --status idle --color blue --brightness 64
 ```
 
 > **`touch` cannot be switched off, and its colour is reserved.** On a build
 > without the trusted display the touch state is the only signal that the key is
 > waiting for your consent. You can restyle it — colour, effect, speed, brighter —
 > but the firmware normalizes four things on every write, whatever transport it came
-> in on (`rsk led`, `rsk led --transport fido`, or a boot reload of the stored
+> in on (`cfbk led`, `cfbk led --transport fido`, or a boot reload of the stored
 > record):
 >
 > - `--color off` on `--status touch` becomes the default yellow.
@@ -112,7 +112,7 @@ rsk led --status idle --color blue --brightness 64
 >   colour alone because a brightness or speed one unit off is identical to the eye,
 >   and the effect is no signal at all in `--steady` mode or on a one-LED board.
 >
-> Every other state still goes fully dark on `--brightness 0`. `rsk led --get`
+> Every other state still goes fully dark on `--brightness 0`. `cfbk led --get`
 > shows what the device is actually rendering, so read it back after a write that
 > hits one of these rules.
 
@@ -122,9 +122,9 @@ the clash, so `touch` reverts to its factory look (yellow, bounce). Only `boot`
 (red) and `idle`/`processing` (green) can trigger that:
 
 ```sh
-rsk led --status touch --color red      # sticks — unless boot is red
-rsk led --status touch --color green    # sticks — unless idle or processing is green
-rsk led --status boot  --color blue     # …then a red touch is legitimate and kept
+cfbk led --status touch --color red      # sticks — unless boot is red
+cfbk led --status touch --color green    # sticks — unless idle or processing is green
+cfbk led --status boot  --color blue     # …then a red touch is legitimate and kept
 ```
 
 **What this does not promise.** Two states in *different* colours can still be
@@ -145,9 +145,9 @@ nothing to distinguish them. If the consent signal has to be unambiguous, use a
 Each state's effect and animation speed are configurable the same way:
 
 ```sh
-rsk led --status idle --effect vapor          # change the effect
-rsk led --status touch --effect bounce --speed 15  # custom speed (ticks per step)
-rsk led --status processing --effect legacy   # revert to classic on/off blink
+cfbk led --status idle --effect vapor          # change the effect
+cfbk led --status touch --effect bounce --speed 15  # custom speed (ticks per step)
+cfbk led --status processing --effect legacy   # revert to classic on/off blink
 ```
 
 `--speed 0` (or omitting `--speed`) uses the effect's built-in default.
@@ -160,13 +160,13 @@ blink. `--steady` makes the whole indicator a solid lamp whose colour tracks
 the current state. `--blink` brings the blink patterns back.
 
 ```sh
-rsk led --status idle --color cyan --steady    # solid cyan at idle, no pulse
-rsk led --blink                                # back to the blink patterns
+cfbk led --status idle --color cyan --steady    # solid cyan at idle, no pulse
+cfbk led --blink                                # back to the blink patterns
 ```
 
-`rsk-tui` has a "cycle idle color" action that steps the idle state through
+`cfbk-tui` has a "cycle idle color" action that steps the idle state through
 the palette, plus "Read LED state". For per-state colour, brightness, or the
-steady toggle, use `rsk led`.
+steady toggle, use `cfbk led`.
 
 ### Identify (CTAPHID wink)
 
@@ -176,16 +176,16 @@ fast blinks over about half a second in the **touch** colour, then goes back to
 whatever it was showing.
 
 ```sh
-rsk identify              # wink every attached key in turn, naming each
-rsk identify --repeat 3   # three bursts each, if you looked away
+cfbk identify              # wink every attached key in turn, naming each
+cfbk identify --repeat 3   # three bursts each, if you looked away
 ```
 
-`rsk-tui` has the same thing as "Identify this key" in Overview — that one winks
+`cfbk-tui` has the same thing as "Identify this key" in Overview — that one winks
 the device the dashboard is showing, rather than walking them all.
 
 The burst deliberately overrides the configured effect *and* `--steady`: the
 command is only useful if the key visibly flashes. It also uses the touch
-colour because that is the one state `rsk led` keeps above a visibility floor,
+colour because that is the one state `cfbk led` keeps above a visibility floor,
 so a key dimmed everywhere else still answers something you can see.
 
 Two bounds follow from borrowing that colour. Repeated WINKs do **not** extend a
@@ -210,26 +210,26 @@ and doing nothing.
 | `--steady` | solid colour, no blinking, **global**, affects every state |
 | `--blink` | the opposite: restore blinking |
 
-## Hardware wiring (`rsk hw`)
+## Hardware wiring (`cfbk hw`)
 
 See the [phy record spec](../protocol.md) for the full reference. The LED wiring
 (pin, driver, wire order) lives in the `phy` record, shared with PicoForge:
 
 ```sh
-rsk hw --led-pin 22                     # move the WS2812/gpio data pin to GPIO22
-rsk hw --led-driver gpio                # switch to a plain on/off LED
-rsk hw --led-order grb                  # fix a red/green swap on a GRB part
+cfbk hw --led-pin 22                     # move the WS2812/gpio data pin to GPIO22
+cfbk hw --led-driver gpio                # switch to a plain on/off LED
+cfbk hw --led-order grb                  # fix a red/green swap on a GRB part
 ```
 
-By default `rsk hw` speaks CCID (PC/SC). On a host where `pcscd` can't read or
+By default `cfbk hw` speaks CCID (PC/SC). On a host where `pcscd` can't read or
 write the card, add `--transport fido` to do the same read-modify-write over the
 FIDO HID transport instead. It is gated by a device touch and, if a PIN is set,
-`--pin` (a `pinUvAuthToken`). `rsk led` takes the same flag. Wiring (`rsk hw`)
-applies on the next boot, so re-plug the device. Colours (`rsk led`) apply live:
+`--pin` (a `pinUvAuthToken`). `cfbk led` takes the same flag. Wiring (`cfbk hw`)
+applies on the next boot, so re-plug the device. Colours (`cfbk led`) apply live:
 
 ```sh
-rsk hw  --transport fido --touch-timeout 45   # wiring; approve with a touch
-rsk led --transport fido --status idle --color blue   # colours, applied live
+cfbk hw  --transport fido --touch-timeout 45   # wiring; approve with a touch
+cfbk led --transport fido --status idle --color blue   # colours, applied live
 ```
 
 A [configuration lock](fleet.md#configuration-lock) shuts both commands, on either
@@ -238,7 +238,7 @@ settings stay open.
 
 `--touch-timeout` has a floor of **10 seconds**. A shorter window can expire
 while your finger is still on the button, and the next queued request would then
-inherit that same press as its consent. `rsk hw` refuses anything below 10, and
+inherit that same press as its consent. `cfbk hw` refuses anything below 10, and
 the firmware raises it anyway if some other host writes the record directly.
 
 It bounds the **whole** ceremony, not just the wait for a press: a key that
@@ -250,17 +250,17 @@ panel.)
 ### Reset to defaults
 
 ```sh
-rsk led --status idle       --color green  --brightness 16 --effect vapor
-rsk led --status processing --color green  --brightness 16 --effect flow
-rsk led --status touch      --color yellow --brightness 16 --effect bounce
-rsk led --status boot       --color red    --brightness 16 --effect sparkle
-rsk led --blink
+cfbk led --status idle       --color green  --brightness 16 --effect vapor
+cfbk led --status processing --color green  --brightness 16 --effect flow
+cfbk led --status touch      --color yellow --brightness 16 --effect bounce
+cfbk led --status boot       --color red    --brightness 16 --effect sparkle
+cfbk led --blink
 ```
 
 ## Under the hood
 
-`rsk led` talks to the firmware's vendor applet over CCID
-(`tools/rsk/led.py`, `firmware/src/vendor.rs`):
+`cfbk led` talks to the firmware's vendor applet over CCID
+(`tools/cfbk/led.py`, `firmware/src/vendor.rs`):
 
 - **SET LED** (`INS 0x10`) packs brightness into `P1` and colour + the steady
   bit + the target state into `P2`. When the caller sends 1–2 data bytes, they
@@ -275,33 +275,33 @@ that the render task reads live. SET LED updates them immediately, then
 persists the full block to flash — unless the record already holds exactly that
 block, in which case it answers `9000` and leaves the flash alone.
 
-The touch rules above live in the block codec (`crates/rsk-led`), not in any one
+The touch rules above live in the block codec (`crates/cfbk-led`), not in any one
 command handler, so they apply wherever a block is decoded: the CCID setter, the
 FIDO `CONFIG_WRITE` LED target, and the boot reload. The CCID path persists the
 normalized block; a FIDO `CONFIG_WRITE` stores your bytes as sent and normalizes
 them on the way to the pixels, so `CONFIG_READ` can echo a record the device is
-not rendering. `rsk led --get` (`GET LED`) always reports the rendered values.
+not rendering. `cfbk led --get` (`GET LED`) always reports the rendered values.
 
-For the wiring half (`rsk hw`), see the [phy record spec](../protocol.md). It
+For the wiring half (`cfbk hw`), see the [phy record spec](../protocol.md). It
 writes to `EF_PHY` via the rescue applet and applies at next boot.
 
 ## Troubleshooting
 
 - **LED is dark and stays dark.** Either the board has no addressable LED, or
-  the data pin / driver is wrong for your wiring. Fix it live with `rsk hw
+  the data pin / driver is wrong for your wiring. Fix it live with `cfbk hw
   --led-pin N` / `--led-driver …` (or rebuild with the right `LED_PIN` /
   `LED_KIND`, [build.md](../build.md)). If a known-good board goes dark
   mid-session, the firmware task is likely wedged, not the LED.
 - **Red and green look swapped.** Wrong wire order for your LED part. Flip it
-  with `rsk hw --led-order grb` (or build with `LED_ORDER=grb`). See the
+  with `cfbk hw --led-order grb` (or build with `LED_ORDER=grb`). See the
   RGB-vs-GRB note above.
 - **Only the first LED lights up; the rest stay dark.** The board has multiple
   daisy-chained addressable LEDs, but the runtime LED count was never set.
-  Run `rsk hw --led-num <your count>` to configure it (persists across reboots;
+  Run `cfbk hw --led-num <your count>` to configure it (persists across reboots;
   the change applies after a warm reboot). If you need a higher buffer ceiling,
   rebuild with `MAX_LEDS=<n>`.
-- **`rsk led` can't reach the device.** It needs the CCID interface up
-  (`pcscd` on Linux). If `gpg --card-status` / `rsk status` also fail, fix that
+- **`cfbk led` can't reach the device.** It needs the CCID interface up
+  (`pcscd` on Linux). If `gpg --card-status` / `cfbk status` also fail, fix that
   first ([linux.md](../linux.md)).
 - **An app looks frozen.** Check for the long-on yellow touch state and tap the
   button. If the LED is idle-green and the app is still stuck, it isn't waiting

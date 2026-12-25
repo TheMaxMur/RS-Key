@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Numeric vendor configuration is checked against separate PHY and live state."""
 import pytest
@@ -63,7 +63,7 @@ def test_all_numeric_vendor_IDs_truncation_default_replay_lock_and_effective_sta
     card = Card(None)
     original = dict(card.fields)
     trace = Trace(tmp_path / "vendor-config-IDs", {})
-    session = Session(trace, card=card, hid=Hid(card, defect), profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=card, hid=Hid(card, defect), profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", allow_effects=("config_change",)))
     oracle.execute(session, ["config-vendor"])
     trace.finish()

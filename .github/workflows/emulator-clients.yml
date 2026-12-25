@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 name: Emulator and SDK
 
@@ -12,8 +12,8 @@ on:
       - ".github/workflows/emulator-clients.yml"
       - "tools/emu/**"
       - "tests/compat/**"
-      - "tools/rs-key-sdk/**"
-      - "nix/rs-key-sdk.nix"
+      - "tools/cfb-key-sdk/**"
+      - "nix/cfb-key-sdk.nix"
       - "nix/compat*.nix"
       - "nix/emulator.nix"
       - "flake.nix"
@@ -38,19 +38,19 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - name: Check the emulator without a USB driver
         run: |
-          nix build .#rsk-emu
+          nix build .#cfbk-emu
           export PATH="$PWD/result/bin:$PATH"
-          export RSK_EMU_MACUSBIP="$RUNNER_TEMP/absent"
-          rsk-emu --version
-          rsk-emu doctor | grep -q RSK_EMU_MACUSBIP
+          export CFBK_EMU_MACUSBIP="$RUNNER_TEMP/absent"
+          cfbk-emu --version
+          cfbk-emu doctor | grep -q CFBK_EMU_MACUSBIP
           for backend in native picoem; do
-            rsk-emu start --backend "$backend" --export-only --name ci
-            trap 'rsk-emu stop --name ci' EXIT
-            rsk-emu status --name ci | grep -q '"listening":true'
-            rsk-emu stop --name ci
+            cfbk-emu start --backend "$backend" --export-only --name ci
+            trap 'cfbk-emu stop --name ci' EXIT
+            cfbk-emu status --name ci | grep -q '"listening":true'
+            cfbk-emu stop --name ci
             trap - EXIT
           done
-          nix develop -c python -m pytest tests/compat/guest/tests tests/compat/tests tools/rs-key-sdk/python/tests -q
+          nix develop -c python -m pytest tests/compat/guest/tests tests/compat/tests tools/cfb-key-sdk/python/tests -q
 
   windows:
     if: github.event_name == 'pull_request'
@@ -76,22 +76,22 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - name: Test and install the Node package outside the checkout
         run: |
-          nix build .#rsk-emu -o "$RUNNER_TEMP/emulator"
+          nix build .#cfbk-emu -o "$RUNNER_TEMP/emulator"
           nix develop -c bash -eu <<'NODE_TEST'
-            cd tools/rs-key-sdk/node
+            cd tools/cfb-key-sdk/node
             npm ci --no-audit --no-fund --ignore-scripts
             npm test
             npm pack
-            mv rs-key-sdk-*.tgz "$RUNNER_TEMP/"
+            mv cfb-key-sdk-*.tgz "$RUNNER_TEMP/"
             cd "$(mktemp -d)"
-            npm install --ignore-scripts --offline "$RUNNER_TEMP"/rs-key-sdk-*.tgz
-            node --input-type=module -e 'import {Emulator, Device} from "@rs-key/sdk"; if (!Emulator.start || !Device.prototype.restore) process.exit(1)'
-            cp "$GITHUB_WORKSPACE/tests/compat/library_check.mjs" "$GITHUB_WORKSPACE/tools/rs-key-sdk/contracts/library.json" .
+            npm install --ignore-scripts --offline "$RUNNER_TEMP"/cfb-key-sdk-*.tgz
+            node --input-type=module -e 'import {Emulator, Device} from "@cfb-key/sdk"; if (!Emulator.start || !Device.prototype.restore) process.exit(1)'
+            cp "$GITHUB_WORKSPACE/tests/compat/library_check.mjs" "$GITHUB_WORKSPACE/tools/cfb-key-sdk/contracts/library.json" .
             PATH="$RUNNER_TEMP/emulator/bin:$PATH" node library_check.mjs
           NODE_TEST
 
   linux:
-    if: github.event_name == 'pull_request' || (github.repository == 'TheMaxMur/RS-Key' && !github.event.deleted)
+    if: github.event_name == 'pull_request' || (github.repository == 'cofob/cfb-Key' && !github.event.deleted)
     strategy:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
@@ -107,11 +107,11 @@ jobs:
 
       - name: Check both backends without a USB driver
         run: |
-          nix build .#rsk-emu -o "$RUNNER_TEMP/launcher"
+          nix build .#cfbk-emu -o "$RUNNER_TEMP/launcher"
           export PATH="$RUNNER_TEMP/launcher/bin:$PATH"
           for backend in native picoem; do
             ready="$RUNNER_TEMP/$backend.ready"
-            rsk-emu serve --backend "$backend" --export-only --name ci > "$ready" &
+            cfbk-emu serve --backend "$backend" --export-only --name ci > "$ready" &
             pid=$!
             trap 'kill "$pid"' EXIT
             for _ in {1..60}; do
@@ -120,7 +120,7 @@ jobs:
               sleep 1
             done
             test -s "$ready"
-            rsk-emu status --name ci > status.json
+            cfbk-emu status --name ci > status.json
             jq -e --arg b "$backend" '.listening and .backend == $b and .host == false' status.json
             kill "$pid"
             wait "$pid"
@@ -129,31 +129,31 @@ jobs:
 
       - name: Check USB fixtures and SDK
         run: |
-          nix build .#rs-key-tests-smoke -o tests.tar
-          nix build .#rs-key-sdk -o sdk
-          nix develop -c python -m pytest tests/compat/guest/tests tests/compat/tests tools/rs-key-sdk/python/tests -q \
+          nix build .#cfb-key-tests-smoke -o tests.tar
+          nix build .#cfb-key-sdk -o sdk
+          nix develop -c python -m pytest tests/compat/guest/tests tests/compat/tests tools/cfb-key-sdk/python/tests -q \
             --basetemp="$RUNNER_TEMP/emulator-tests"
 
       - name: Run standalone clients with the installed wheel
         run: |
           work=$(mktemp -d)
           git archive HEAD:tests/compat/guest/examples | tar -x -C "$work"
-          nix build .#rs-key-tests-vm -o "$work/resources.json"
-          nix build '.#rs-key-sdk^dist' -o "$work/sdk-wheel"
+          nix build .#cfb-key-tests-vm -o "$work/resources.json"
+          nix build '.#cfb-key-sdk^dist' -o "$work/sdk-wheel"
           cd "$work"
           python3 -m venv venv
           export PATH="$PWD/venv/bin:$RUNNER_TEMP/launcher/bin:$PATH"
-          export RSK_TEST_VM="$PWD/resources.json"
+          export CFBK_TEST_VM="$PWD/resources.json"
           wheel=(sdk-wheel-dist/*.whl)
           python -I -m pip install --no-index "${wheel[0]}"
-          python -I -c 'from rs_key import Device, Emulator, async_api; assert type(async_api.Device("key").impl) is Device'
+          python -I -c 'from cfb_key import Device, Emulator, async_api; assert type(async_api.Device("key").impl) is Device'
           python -I -m pip install "${wheel[0]}[pytest]"
           python -I "$GITHUB_WORKSPACE/tests/compat/library_check.py"
           bash "$GITHUB_WORKSPACE/tests/compat/smoke.sh" "$GITHUB_WORKSPACE/tests.tar"
           python -I "$GITHUB_WORKSPACE/tests/compat/uv_check.py" "$GITHUB_WORKSPACE/tests.tar"
           for file in */Dockerfile; do
             name=${file%/Dockerfile}
-            docker build -t "rsk-example:$name" "$name"
-            docker save -o "$name.tar" "rsk-example:$name"
+            docker build -t "cfbk-example:$name" "$name"
+            docker save -o "$name.tar" "cfbk-example:$name"
           done
           bash "$GITHUB_WORKSPACE/tests/compat/guest-examples.sh"

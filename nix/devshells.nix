@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # The dev shells: `default` (toolchain + picotool + security tooling + the host
-# `rsk` command), `tui` (host dashboard) and `fuzz` (nightly for cargo-fuzz).
+# `cfbk` command), `tui` (host dashboard) and `fuzz` (nightly for cargo-fuzz).
 {
   pkgs,
   sdl2,
   target,
   toolchain,
   fuzzToolchain,
-  rskPython,
-  rskBin,
-  rskTui,
+  cfbkPython,
+  cfbkBin,
+  cfbkTui,
 }:
 let
   llvmBin = "${toolchain}/lib/rustlib/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/bin";
@@ -93,8 +93,8 @@ rec {
       pkgs.lychee
 
       # Host CLI and device tests; the dashboard lives in the tui shell.
-      rskPython
-      rskBin
+      cfbkPython
+      cfbkBin
 
       # Host-only inputs for scripts/generators/generate_ui_fonts.py. The generated 4-bit
       # coverage data is committed, so neither package enters the firmware.
@@ -168,7 +168,7 @@ rec {
       # days is longer than any run here by orders of magnitude, so the sweep
       # cannot reach a live invocation -- which is what lets it be safe while
       # two `nix develop` shells are open at once.
-      export TMPDIR="''${XDG_CACHE_HOME:-$HOME/.cache}/rs-key/tmp"
+      export TMPDIR="''${XDG_CACHE_HOME:-$HOME/.cache}/cfb-key/tmp"
       export TMP="$TMPDIR" TEMP="$TMPDIR" TEMPDIR="$TMPDIR"
       mkdir -p "$TMPDIR"
       find "$TMPDIR" -mindepth 1 -maxdepth 1 -mtime +7 -exec rm -rf {} + 2>/dev/null || true
@@ -178,7 +178,7 @@ rec {
         ln -sf ../../scripts/hooks/pre-commit .git/hooks/pre-commit
       fi
 
-      echo "rs-key devshell"
+      echo "cfb-key devshell"
       echo "  rustc:    $(rustc --version 2>/dev/null)"
       echo "  target:   ${target}"
       echo "  picotool: $(picotool version 2>/dev/null | head -1 || echo 'n/a')"
@@ -189,20 +189,20 @@ rec {
       echo "Flash:  hold BOOTSEL, plug in the RP2350, drag firmware.uf2 to the RP2350 drive"
       echo "Check:  ./scripts/check.sh        # fmt + clippy + test + audit + deny + betterleaks"
       echo "Fuzz:   nix develop .#fuzz -c cargo fuzz run <target>"
-      echo "CLI:    rsk status | rsk backup … | rsk secure-boot … | rsk otp … (rsk --help)"
-      echo "TUI:    nix develop .#tui -c rsk-tui       # separate dashboard shell"
+      echo "CLI:    cfbk status | cfbk backup … | cfbk secure-boot … | cfbk otp … (cfbk --help)"
+      echo "TUI:    nix develop .#tui -c cfbk-tui       # separate dashboard shell"
       echo "Docs:   ./scripts/docs.sh serve    # preview the docs site (build|check)"
     '';
   };
 
   tui = pkgs.mkShell {
     inputsFrom = [ default ];
-    packages = [ rskTui ];
+    packages = [ cfbkTui ];
     buildInputs = pkgs.lib.optionals pkgs.stdenv.isLinux [
       pkgs.pcsclite
       pkgs.udev
     ];
-    RSK_TUI_SHELL = "1";
+    CFBK_TUI_SHELL = "1";
     shellHook = pkgs.lib.optionalString pkgs.stdenv.isLinux ''
       export LD_LIBRARY_PATH="${
         pkgs.lib.makeLibraryPath [
@@ -222,7 +222,7 @@ rec {
       pkgs.cargo-fuzz
       cargoLlvmCov # branch and condition instrumentation require nightly
       pkgs.git # coverage provenance must not depend on the host's Git installation
-      rskPython # corpus preparation uses the same pinned stack as the host tests
+      cfbkPython # corpus preparation uses the same pinned stack as the host tests
     ];
     # `-Zmiri-many-seeds` (bare) re-runs the whole suite once per seed over a
     # large default range; under the interpreter, with ML-KEM/ML-DSA/EC/RSA in
@@ -243,7 +243,7 @@ rec {
       pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ]
     );
     shellHook = ''
-      echo "rs-key fuzz devshell (nightly)"
+      echo "cfb-key fuzz devshell (nightly)"
       echo "  rustc: $(rustc --version 2>/dev/null)"
       echo "List:   cargo fuzz list"
       echo "Run:    cargo fuzz run <target> -- -max_total_time=30"

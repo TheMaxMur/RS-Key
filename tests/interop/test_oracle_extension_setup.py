@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Trusted setup runs once before samples and cannot run on a wallet profile."""
 import pytest
@@ -29,7 +29,7 @@ def test_extension_configures_before_each_sample_uses_the_same_driver_then_relea
     script = tmp_path / "driver.py"
     script.write_text("# offline trusted adapter fixture\n")
     trace = Trace(tmp_path / "extension", {})
-    session = Session(trace, hid=Interface(), profile="rsk")
+    session = Session(trace, hid=Interface(), profile="cfbk")
     extension = oracle.load_extension(session, script)
     for sample in range(3):
         trace.sample = sample
@@ -52,5 +52,5 @@ def test_extension_contract_errors_are_explicit(tmp_path, monkeypatch, module):
     monkeypatch.setattr(oracle.runpy, "run_path", lambda path: module)
     trace = Trace(tmp_path / "extension-error", {})
     with pytest.raises(ValueError, match="must"):
-        oracle.load_extension(Session(trace, profile="rsk"), tmp_path / "not-read-after-error.py")
+        oracle.load_extension(Session(trace, profile="cfbk"), tmp_path / "not-read-after-error.py")
     trace.finish()

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """`METHODS` against the page it says it is a copy of.
 
 `bundle_gate.METHODS` carried "in `docs/authorization-slice.md` item 3's order" as a

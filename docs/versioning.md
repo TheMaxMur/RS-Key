@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Versions
 
 What the firmware advertises itself as, per protocol: the place to look when a
 host tool gates a feature on a version number. The build knobs that change any of
 this are documented in [Build options](build.md); what has actually been checked
-against real host software is in the [interop report](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/interop.md).
+against real host software is in the [interop report](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/interop.md).
 
 ## Firmware version
 
-`5.8.0` (`rsk_sdk::FIRMWARE_VERSION`) is reported everywhere a tool reads a device
+`5.8.0` (`cfbk_sdk::FIRMWARE_VERSION`) is reported everywhere a tool reads a device
 firmware version: FIDO getInfo and CTAPHID `INIT`, the YubiKey Management
 `DeviceInfo` (`ykman info`), the OATH / OTP / PIV version fields, and OpenPGP's
 vendor `VERSION` command (INS 0xF1). It mimics a current YubiKey 5 so Yubico
@@ -25,7 +25,7 @@ variable. It is **not** the OpenPGP card version and **not** the USB
 | PIV | `5.8.0` | NIST SP 800-73-4 (command subset) |
 | OATH | SELECT version `5.8.0` | YKOATH (Yubico OATH over CCID), AID `A0 00 00 05 27 21 01 01` |
 | Management | `DeviceInfo` version `5.8.0` | YubiKey Management over the FIDO / CCID transports |
-| USB `bcdDevice` | a four-digit hex counter (current value: the top of [the changelog](https://github.com/TheMaxMur/RS-Key/blob/main/CHANGELOG.md)) | internal build counter — bumped on every behaviour change, **not** a protocol version |
+| USB `bcdDevice` | a four-digit hex counter (current value: the top of [the changelog](https://github.com/cofob/cfb-Key/blob/main/CHANGELOG.md)) | internal build counter — bumped on every behaviour change, **not** a protocol version |
 
 `U2F_V2` drops out of `versions` on a build with `alwaysUv` enabled (CTAP 2.1
 §7.2.4 disables U2F there). `FIDO_2_2` is deliberately absent: CTAP 2.3 §6.4 says
@@ -40,12 +40,12 @@ will Yubico tooling unlock", never "what is flashed here". The build identity is
 the **`bcdDevice`** counter:
 
 ```sh
-rsk-tui --once          # prints "bcdDevice 0x…" alongside the applet state
+cfbk-tui --once          # prints "bcdDevice 0x…" alongside the applet state
 lsusb -v -d 1209:F1D2 | grep bcdDevice          # Linux
 ioreg -p IOUSB -l | grep -i bcdDevice           # macOS
 ```
 
-Map that value to a release through the [changelog](https://github.com/TheMaxMur/RS-Key/blob/main/CHANGELOG.md);
+Map that value to a release through the [changelog](https://github.com/cofob/cfb-Key/blob/main/CHANGELOG.md);
 each entry names the counter it shipped at. A host tool that shows `bcdDevice`
 and calls it "the version" is reading the right field — it is the only number
 that changes between builds.

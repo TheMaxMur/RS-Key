@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Populated identity peers validate framing and authenticate before decrypting scalars."""
 import hashlib
@@ -117,7 +117,7 @@ class Peer(EnterprisePeer):
 def test_populated_identity_chain_framing_auth_scalar_and_private_key_controls(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "identity-chain", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", allow_effects=("replace_identity",)))
     oracle.execute(session, ["identity-chain"])
     trace.finish()

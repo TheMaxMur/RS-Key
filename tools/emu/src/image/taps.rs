@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The existing tap grammar, timed by the image's clock at controller reads.
 
@@ -27,7 +27,7 @@ impl Pad {
         }
     }
 
-    pub fn read(&mut self, now: u64) -> Option<rsk_ui::Point> {
+    pub fn read(&mut self, now: u64) -> Option<cfbk_ui::Point> {
         if matches!(self.current, Some((_, Phase::Hold(end))) if now >= end) {
             self.current = None;
         }

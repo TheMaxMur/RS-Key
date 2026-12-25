@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Independent seed peers decrypt real channels and bind old private references."""
 import hmac
@@ -122,7 +122,7 @@ class Peer(PinPeer):
 def test_seed_auth_crypto_refusal_and_populated_reference_controls(tmp_path, monkeypatch, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "seed-matrix", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
         operator=True, timeout=140, features=("display",), allow_effects=("seed_change",)))
     original = seed_matrix.cue
     def cue(session, mode):
@@ -144,7 +144,7 @@ def test_seed_auth_crypto_refusal_and_populated_reference_controls(tmp_path, mon
         assert any(needle in reason for _, reason in failures), failures[:15]
     else:
         assert trace.cases and not failures, failures[:15]
-        assert all(row["verdict"] == "pass" or row["scenario_id"].startswith(("rsk.seed.no-host-or-device-PIN.", "rsk.seed.no-PIN.")) or row["applicability"] == "excluded_by_profile" for row in trace.cases), trace.cases
+        assert all(row["verdict"] == "pass" or row["scenario_id"].startswith(("cfbk.seed.no-host-or-device-PIN.", "cfbk.seed.no-PIN.")) or row["applicability"] == "excluded_by_profile" for row in trace.cases), trace.cases
         assert peer.vendor.seed == bytes(range(32)) and not peer.sealed
 
 
@@ -153,7 +153,7 @@ def test_seed_no_PIN_profile_requires_both_named_LOAD_confirmations(tmp_path, mo
     peer = Peer(defect)
     peer.pin_value = None
     trace = Trace(tmp_path / "seed-no-PIN", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         operator=True, device_pin_state="unset", features=("display",), timeout=140, allow_effects=("seed_change",)))
     def cue(session, mode):
         peer.confirmations = (False, True) if "at Replace device seed" in mode else (True, False) if "at Load seed" in mode else (True, True)

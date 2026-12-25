@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Single type defects cover parsed fields, independently of authorization gates."""
 import copy
@@ -87,7 +87,7 @@ def run(session):
     for label, command, fields, family, required, path in inputs():
         with session.case("fields." + label, ("G02", "G14", family), effects=("malformed_known_command",),
                           parameters={"command": command, "field_path": list(path), "defect": "single wrong CBOR type"}):
-            session.require(session.profile == "rsk", "field readers here follow the confirmed RS-Key catalog", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "field readers here follow the confirmed cfb-Key catalog", "excluded_by_profile")
             session.require(all(info(session).get(4, {}).get(option) for option in required), "optional command not advertised", "unknown")
             session.observe("input_basis", "parser template with invalid crypto/auth placeholders; exact type error is required, not a semantic-command success claim")
             before = session.ctap_value(session.ctap(4))

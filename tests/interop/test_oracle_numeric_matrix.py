@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A typed peer rejects wire widths before authentication or state mutation."""
 import pytest
@@ -47,7 +47,7 @@ class Peer(PinPeer):
     ("truncates-u32", "reject before semantic"), ("numeric-refusal-deletes-key", "CTAP success")])
 def test_all_typed_integer_fields_have_width_signedness_and_private_recovery_controls(tmp_path, defect, needle):
     trace = Trace(tmp_path / "numeric", {})
-    session = Session(trace, hid=Peer(defect), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
+    session = Session(trace, hid=Peer(defect), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
     oracle.execute(session, ["numeric-matrix"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

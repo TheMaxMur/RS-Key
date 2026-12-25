@@ -1845,7 +1845,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rsk-crypto"
+name = "cfbk-crypto"
 version = "0.1.0"
 dependencies = [
  "aes 0.9.4",
@@ -1858,56 +1858,56 @@ dependencies = [
  "hmac 0.13.0",
  "ml-kem",
  "p256",
- "rsk-mldsa",
- "rsk-secret",
- "rsk-sha256",
- "rsk-sha512",
+ "cfbk-mldsa",
+ "cfbk-secret",
+ "cfbk-sha256",
+ "cfbk-sha512",
  "sha1",
  "sha2 0.11.0",
 ]
 
 [[package]]
-name = "rsk-mldsa"
+name = "cfbk-mldsa"
 version = "0.1.0"
 dependencies = [
- "rsk-secret",
+ "cfbk-secret",
  "sha3",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-secret"
+name = "cfbk-secret"
 version = "0.1.0"
 dependencies = [
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-sha256"
+name = "cfbk-sha256"
 version = "0.1.0"
 dependencies = [
- "rsk-secret",
+ "cfbk-secret",
  "sha2 0.11.0",
 ]
 
 [[package]]
-name = "rsk-sha512"
+name = "cfbk-sha512"
 version = "0.1.0"
 dependencies = [
  "digest 0.11.3",
 ]
 
 [[package]]
-name = "rsk-slip39"
+name = "cfbk-slip39"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-secret",
+ "cfbk-crypto",
+ "cfbk-secret",
 ]
 
 [[package]]
-name = "rsk-tui"
-version = "0.3.27"
+name = "cfbk-tui"
+version = "0.3.28"
 dependencies = [
  "aes 0.8.4",
  "bip39",
@@ -1923,7 +1923,7 @@ dependencies = [
  "pcsc",
  "rand_core 0.6.4",
  "ratatui",
- "rsk-slip39",
+ "cfbk-slip39",
  "serde_json",
  "sha2 0.10.9",
  "zeroize",

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! cargo emu builds the desktop binary and its default devices from one checkout.
 #[path = "../../build_env.rs"]
@@ -99,8 +99,8 @@ fn main() -> Result<()> {
         .find_map(|s| s.strip_prefix("host: "))
         .context("missing host triple")?;
     let (source, checkout) = picoem(host)?;
-    let dir = env::current_dir()?.join("target/rsk-emu");
-    let revision = env::var("RSK_SOURCE_REVISION")
+    let dir = env::current_dir()?.join("target/cfbk-emu");
+    let revision = env::var("CFBK_SOURCE_REVISION")
         .ok()
         .or_else(|| capture(Command::new("git").args(["rev-parse", "HEAD"])).ok())
         .unwrap_or_else(|| "unknown".into());
@@ -202,7 +202,7 @@ fn main() -> Result<()> {
         "--manifest-path",
         "tools/emu/Cargo.toml",
         "-p",
-        "rsk-emu",
+        "cfbk-emu",
         "--target",
         host,
         "--edges",
@@ -220,7 +220,7 @@ fn main() -> Result<()> {
             .next()
             .and_then(|v| v.strip_prefix('v'))
             .context("missing cargo version")?;
-        if name != "rsk-emu" {
+        if name != "cfbk-emu" {
             crates.insert((name.to_owned(), version.to_owned()));
         }
     }
@@ -235,12 +235,12 @@ fn main() -> Result<()> {
         "--target-dir",
     ])
     .arg(dir.join("host"))
-    .env("RSK_EMU_ELF", &button)
-    .env("RSK_EMU_DISPLAY_ELF", &panel)
-    .env("RSK_EMU_ROM", &rom)
-    .env("RSK_SOURCE_REVISION", &revision);
+    .env("CFBK_EMU_ELF", &button)
+    .env("CFBK_EMU_DISPLAY_ELF", &panel)
+    .env("CFBK_EMU_ROM", &rom)
+    .env("CFBK_SOURCE_REVISION", &revision);
     ensure!(cmd.status()?.success(), "emulator build failed");
-    let exe = format!("rsk-emu{}", env::consts::EXE_SUFFIX);
+    let exe = format!("cfbk-emu{}", env::consts::EXE_SUFFIX);
     let bin = dir.join(&exe);
     fs::copy(dir.join("host").join(host).join("release").join(exe), &bin)?;
     let cap: Value = serde_json::from_str(&capture(

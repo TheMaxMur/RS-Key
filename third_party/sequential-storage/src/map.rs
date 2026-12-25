@@ -1030,7 +1030,7 @@ impl<S: NorFlash, C: CacheImpl<K>, K: Key> MapStorage<K, S, C> {
         // so the newest copy is erased LAST — that is what stops a torn remove from
         // returning an old version of the key on the next fetch.
         //
-        // RS-Key fix: upstream `find_first_page(PartialOpen).unwrap_or_default()` fell back
+        // cfb-Key fix: upstream `find_first_page(PartialOpen).unwrap_or_default()` fell back
         // to page 0 whenever there is no partial-open page (the normal steady state: a closed
         // frontier page + an open buffer page). That inverted the erase order — page 0 (oldest)
         // was scheduled LAST instead of the true newest page — so a power cut mid-remove erased
@@ -1511,7 +1511,7 @@ impl<K: Key, S: NorFlash, C: CacheImpl<K>> MapItemIter<'_, K, S, C> {
         &mut self, data_buffer: &'a mut [u8], prefix_len: Option<usize>, skip: impl Fn(&K) -> bool,
     ) -> Result<Option<(K, V)>, Error<S::Error>> {
         // Find the next item
-        // RS-Key: surface the item's flash address so the warm below can seed the
+        // cfb-Key: surface the item's flash address so the warm below can seed the
         // key-pointer cache (upstream discards it as `_address`).
         let (item, address) = loop {
             if let Some((item, address)) = self
@@ -1531,7 +1531,7 @@ impl<K: Key, S: NorFlash, C: CacheImpl<K>> MapItemIter<'_, K, S, C> {
 
                 // We've looped back to the first page, which means all pages are checked, there's nothing left so we return None
                 if self.current_page_index == self.first_page {
-                    // RS-Key: the walk completed, so every present item has been
+                    // cfb-Key: the walk completed, so every present item has been
                     // warmed to its newest copy and the pointer cache is consistent —
                     // clear the in-progress dirty flag the warm below set.
                     self.storage.inner.cache.unmark_dirty();
@@ -1557,7 +1557,7 @@ impl<K: Key, S: NorFlash, C: CacheImpl<K>> MapItemIter<'_, K, S, C> {
                         );
                         break;
                     }
-                    // RS-Key: an Open page has nothing to warm — skip it. An
+                    // cfb-Key: an Open page has nothing to warm — skip it. An
                     // interrupted-erase page (Corrupted) is a fully-migrated source
                     // whose live items already sit forward, so skipping it keeps the
                     // enumeration complete. But a genuine flash read fault (any other
@@ -1576,7 +1576,7 @@ impl<K: Key, S: NorFlash, C: CacheImpl<K>> MapItemIter<'_, K, S, C> {
         let (value, _value_len) = V::deserialize_from(&data_buffer[..data_len][key_len..])
             .map_err(Error::SerializationError)?;
 
-        // RS-Key: warm the key-pointer cache from this full-store walk. The boot scan
+        // cfb-Key: warm the key-pointer cache from this full-store walk. The boot scan
         // / for_each_key already reads every item, so seeding key -> address here makes
         // the first fetch_item per key after a power-cycle O(1) instead of a cold
         // backward ring-scan (the ~9 s first-list at 256 passkeys). dirty=true keeps the

@@ -2,12 +2,12 @@
 
 Two jobs you do with git and a hardware key: **sign** your commits and tags, and
 **authenticate** to push, pull, and clear the forge's 2FA / "confirm access"
-challenges. The same RS-Key handles both. They are just different credentials on
+challenges. The same cfb-Key handles both. They are just different credentials on
 it. Signing comes first. [Authentication and 2FA](#authenticating-push-pull-and-2fa)
 are at the end.
 
 Signing keeps the key off the disk and takes a touch per signature. It has two
-flavours. RS-Key supports both:
+flavours. cfb-Key supports both:
 
 | | SSH signing | OpenPGP signing |
 |---|---|---|
@@ -160,7 +160,7 @@ security key", you touch, and the challenge clears.
 
 > One device, three jobs: a **signing** key for commits, an **SSH auth** key for
 > push/pull, and a **passkey / 2FA** credential for the account. Three
-> independent credentials on the same RS-Key, each its own touch.
+> independent credentials on the same cfb-Key, each its own touch.
 
 ## Living with the touch
 

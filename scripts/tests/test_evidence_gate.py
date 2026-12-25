@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `evidence_gate.py` is verified against.
 
 Every rule is broken once on a fixture and the break must be the finding it
@@ -9,7 +9,7 @@ cannot go green is deleted as fast as one that cannot go red.
 Two cases are here because the derivation was measured WRONG before it shipped,
 and both are the same family — a rule closed in one spelling of the thing it is
 about. `trace_data_modules` first asked whether `check.sh` names the generator
-and, anywhere in the same file, a recorded session; `RSKeySecurityState` names
+and, anywhere in the same file, a recorded session; `CfbKeySecurityState` names
 `ghost_gate.py`, `ghost_gate.py` has a row, and a different row names the
 session — so 92 configurations came back trace-linked instead of 11 and every
 FIDO property grew trace evidence it does not have. And a bundle listing
@@ -135,7 +135,7 @@ pending_floor = 0
 [comutant.BugFooOpens]
 status = "patch"
 expect = "killed"
-file = "crates/rsk-a/src/twin.rs"
+file = "crates/cfbk-a/src/twin.rs"
 find = "closed"
 replace = "open"
 """
@@ -238,11 +238,11 @@ class Tree:
         self.write("scripts/check.sh", CHECK_SH)
         self.write("scripts/formal/replay_gen.py", "# writes formal/ReplayData.tla\n")
         self.write("scripts/other_gate.py", "# a guard with no session\n")
-        self.write("crates/rsk-a/src/lib.rs", LIB_RS)
-        self.write("crates/rsk-a/src/kani.rs", KANI_RS)
+        self.write("crates/cfbk-a/src/lib.rs", LIB_RS)
+        self.write("crates/cfbk-a/src/kani.rs", KANI_RS)
         # The co-refutation patch target: an owner with no `Refines` tag, which
         # is five of the seven the real bundle names.
-        self.write("crates/rsk-a/src/twin.rs", "pub const DOOR: &str = \"closed\";\n")
+        self.write("crates/cfbk-a/src/twin.rs", "pub const DOOR: &str = \"closed\";\n")
         self.write("assurance/properties.toml", PROPERTIES)
         self.write("assurance/configurations.toml", CONFIGURATIONS)
         self.write("assurance/platform.toml", PLATFORM)
@@ -391,7 +391,7 @@ def test_a_risk_a_configuration_checks_does_not_rebuild(tree):
 
 def test_deleting_the_only_harness_moves_the_word(tree):
     """The `BOUNDED` half of the reconstruction is a Kani harness, not a wish."""
-    tree.edit("crates/rsk-a/src/kani.rs", "foo_stays_closed_probe", "unrelated_probe")
+    tree.edit("crates/cfbk-a/src/kani.rs", "foo_stays_closed_probe", "unrelated_probe")
     assert tree.vector("SEC-T-001")["kani"] == 0
     assert only(tree.problems(), "does not rebuild from the vector")
 
@@ -542,11 +542,11 @@ def test_a_tree_with_no_recorded_session_is_a_fact_not_a_finding(tree):
 
 def test_an_input_committed_after_the_bundle_goes_stale(tree):
     """Stage 1B's "a security owner change marks dependent evidence stale"."""
-    tree.append("crates/rsk-a/src/lib.rs", "// a later edit to the owner\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "// a later edit to the owner\n")
     tree.commit("touch the owner after the evidence was taken")
     vector = tree.vector("SEC-T-001")
     assert vector["freshness"] == "stale"
-    assert "crates/rsk-a/src/lib.rs" in vector["behind"]
+    assert "crates/cfbk-a/src/lib.rs" in vector["behind"]
     assert "stale" in evidence_gate.render(tree.root)
 
 
@@ -598,7 +598,7 @@ def test_the_page_cannot_claim_more_than_the_axes(tree):
     """Delete the evidence and the sentence shrinks with it, on its own."""
     before = evidence_gate.render(tree.root)
     assert "**1 of 3** carry at least one Kani harness" in before
-    tree.edit("crates/rsk-a/src/kani.rs", "foo_stays_closed_probe", "unrelated_probe")
+    tree.edit("crates/cfbk-a/src/kani.rs", "foo_stays_closed_probe", "unrelated_probe")
     tree.edit("assurance/properties.toml", 'status = "BOUNDED"', 'status = "MODELLED-ONLY"')
     assert "**0 of 3** carry at least one Kani harness" in evidence_gate.render(tree.root)
 
@@ -758,11 +758,11 @@ def test_a_row_that_stopped_naming_its_session(tree):
 
 def test_a_kani_harness_committed_after_the_bundle_goes_stale(tree):
     """The clause the first table could not fail: deleting it left 37 green."""
-    tree.append("crates/rsk-a/src/kani.rs", "\n// a later edit to the harness\n")
+    tree.append("crates/cfbk-a/src/kani.rs", "\n// a later edit to the harness\n")
     tree.commit("touch the harness after the evidence was taken")
     vector = tree.vector("SEC-T-001")
     assert vector["freshness"] == "stale"
-    assert "crates/rsk-a/src/kani.rs" in vector["behind"]
+    assert "crates/cfbk-a/src/kani.rs" in vector["behind"]
 
 
 def test_a_configuration_committed_after_the_bundle_goes_stale(tree):
@@ -835,12 +835,12 @@ def test_a_comutant_patch_target_committed_after_the_bundle_goes_stale(tree):
     freshness axis built on the tag alone calls evidence fresh over an edit to
     the very code the kill was measured against.
     """
-    assert "crates/rsk-a/src/twin.rs" in evidence_gate.comutant_patch_files(
+    assert "crates/cfbk-a/src/twin.rs" in evidence_gate.comutant_patch_files(
         tree.root, "FooStaysClosed"
     )
-    tree.append("crates/rsk-a/src/twin.rs", "// a later edit to the twin\n")
+    tree.append("crates/cfbk-a/src/twin.rs", "// a later edit to the twin\n")
     tree.commit("touch the co-refutation target after the evidence was taken")
-    assert "crates/rsk-a/src/twin.rs" in tree.vector("SEC-T-001")["behind"]
+    assert "crates/cfbk-a/src/twin.rs" in tree.vector("SEC-T-001")["behind"]
 
 
 def test_a_module_the_model_extends_is_an_evidence_input(tree):

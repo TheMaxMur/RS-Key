@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Seed replacement, export sealing, soft lock and organization identity fixtures."""
 import hashlib
@@ -14,7 +14,7 @@ from cryptography.x509.oid import NameOID
 from . import codec
 from .fido import info, pin_token, token_mac, u2f_apdu, verified
 from .fido_fixtures import credential
-from .vendor_cases import rsk, vendor, handshake, audit
+from .vendor_cases import cfbk, vendor, handshake, audit
 
 AUT_ENABLE, AUT_DISABLE = 0x03E43F56B34285E2, 0x1831A40F04A25ED9
 
@@ -44,8 +44,8 @@ def export_seed(session):
 
 def seeds(session):
     for hybrid in (False, True):
-        with session.case("rsk.seed.load." + ("hybrid" if hybrid else "classical"), ("V01", "V02", "V03", "U06", "FE14", "G14"), effects=("seed_change", "create_fido_credential"), touch=True):
-            rsk(session)
+        with session.case("cfbk.seed.load." + ("hybrid" if hybrid else "classical"), ("V01", "V02", "V03", "U06", "FE14", "G14"), effects=("seed_change", "create_fido_credential"), touch=True):
+            cfbk(session)
             original_state = session.ctap_value(vendor(session, 5))
             session.require(not original_state[1] and not original_state[3], "seed fixture requires an open export window and no soft lock")
             original = export_seed(session)
@@ -81,8 +81,8 @@ def seeds(session):
 
 
 def finalize(session):
-    with session.case("rsk.seed.finalize", ("V04", "V02", "G11", "G14"), effects=("seed_change",), touch=True):
-        rsk(session)
+    with session.case("cfbk.seed.finalize", ("V04", "V02", "G11", "G14"), effects=("seed_change",), touch=True):
+        cfbk(session)
         session.ctap_value(vendor(session, 4, authenticated=True))
         session.check("finalize seals export window", session.ctap_value(vendor(session, 5))[1], True)
         session.ctap_value(vendor(session, 4, authenticated=True))
@@ -94,8 +94,8 @@ def finalize(session):
 
 
 def soft_lock(session):
-    with session.case("rsk.soft-lock.enable-unlock-disable", ("V05", "V01", "G10", "G14"), effects=("config_change",), touch=True):
-        rsk(session)
+    with session.case("cfbk.soft-lock.enable-unlock-disable", ("V05", "V01", "G10", "G14"), effects=("config_change",), touch=True):
+        cfbk(session)
         initial = session.ctap_value(vendor(session, 5))
         session.require(not initial[3], "existing soft lock is not replaced")
         lock_key = session.fixture("vendor.soft-lock")
@@ -130,8 +130,8 @@ def identity_fixture(session):
 
 
 def attestation(session):
-    with session.case("rsk.organization-attestation.import-clear", ("V06", "FE12", "G14"), effects=("replace_identity",), touch=True):
-        rsk(session)
+    with session.case("cfbk.organization-attestation.import-clear", ("V06", "FE12", "G14"), effects=("replace_identity",), touch=True):
+        cfbk(session)
         session.require(not info(session).get(4, {}).get("alwaysUv"), "organization U2F witness needs U2F enabled by the current verification policy")
         session.require(not session.ctap_value(vendor(session, 11))[1], "existing organization identity cannot be exported for restoration")
         private, chain = identity_fixture(session)
@@ -164,8 +164,8 @@ def attestation(session):
 
 
 def audit_configuration(session):
-    with session.case("rsk.audit.enable-disable-invalid", ("V07", "V08", "G14"), effects=("config_change",), touch=True):
-        rsk(session)
+    with session.case("cfbk.audit.enable-disable-invalid", ("V07", "V08", "G14"), effects=("config_change",), touch=True):
+        cfbk(session)
         original = session.ctap_value(vendor(session, 14, {1: 2}))[1]
         try:
             for enabled in (False, True):

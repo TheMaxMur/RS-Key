@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="402" viewBox="0 0 960 402" role="img" aria-labelledby="title description">
   <title id="title">Running an existing USB test with a virtual key</title>
   <desc id="description">On the same computer, Terminal A controls the virtual key over the local Control API. Terminal B runs the project's own tests. The application opens FIDO HID, PC/SC or OTP HID through the operating system. The USB/IP client connects the host to the virtual key over loopback. The test runner reports the result in Terminal B.</desc>
@@ -38,7 +38,7 @@
   <text class="section" x="67" y="48">One host · Linux, macOS or Windows</text>
 
   <rect class="node" x="38" y="72" width="342" height="89" rx="8"/>
-  <text x="209" y="107">Terminal A · rsk-emu</text>
+  <text x="209" y="107">Terminal A · cfbk-emu</text>
   <text class="note" x="209" y="137">Start, inspect, confirm or deny</text>
   <rect class="node" x="580" y="72" width="342" height="89" rx="8"/>
   <text x="751" y="107">Terminal B · your project</text>

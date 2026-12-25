@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `impact.py` never had.
 
 It is the one guard in `scripts/` that `check.sh` does not run — the pre-commit

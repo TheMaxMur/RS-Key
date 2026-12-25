@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # AAGUID & metadata
 
@@ -9,11 +9,11 @@ credential data of every `makeCredential`. A relying party (RP) uses it to
 look up the model's **Metadata Statement**: a machine-readable description of
 what the model can do and how it attests.
 
-This page explains RS-Key's AAGUID, the self-published Metadata Statement that
+This page explains cfb-Key's AAGUID, the self-published Metadata Statement that
 ships in the repo, and (importantly) the line between what that buys you for
 free and what is gated behind FIDO certification.
 
-## RS-Key's AAGUID
+## cfb-Key's AAGUID
 
 ```
 2479c7bf-6b30-5683-9ec8-0e8171a918b7
@@ -22,12 +22,12 @@ free and what is gated behind FIDO certification.
 It is a **UUIDv5**, derived reproducibly so its provenance is self-evident:
 
 ```sh
-python -c 'import uuid; print(uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/TheMaxMur/RS-Key"))'
+python -c 'import uuid; print(uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/cofob/cfb-Key"))'
 # -> 2479c7bf-6b30-5683-9ec8-0e8171a918b7
 ```
 
 An AAGUID is **self-assigned**. No central registration is required to pick
-one. Earlier RS-Key builds inherited an upstream AAGUID (the bytes of
+one. Earlier cfb-Key builds inherited an upstream AAGUID (the bytes of
 `SHA-256("Pico FIDO2")`), which meant the device claimed another project's model
 identity. As of firmware `bcdDevice 0x075F` it carries its own.
 
@@ -50,14 +50,14 @@ A few consequences worth knowing:
 
 ## The Metadata Statement
 
-[`metadata/rs-key.metadata.json`](https://github.com/TheMaxMur/RS-Key/blob/main/metadata/rs-key.metadata.json)
+[`metadata/cfb-key.metadata.json`](https://github.com/cofob/cfb-Key/blob/main/metadata/cfb-key.metadata.json)
 is a [FIDO Metadata Statement v3.1.1](https://fidoalliance.org/specs/mds/fido-metadata-statement-v3.1.1-ps-20260105.html)
 describing the **default build profile**. It declares the AAGUID, the supported
 authentication algorithms, the attestation type, key/matcher protection, and an
 embedded `authenticatorGetInfo` that mirrors exactly what the device returns to
 `authenticatorGetInfo` (CTAP `0x04`).
 
-| Field | RS-Key value |
+| Field | cfb-Key value |
 |---|---|
 | `attestationTypes` | `["basic_full", "basic_surrogate"]`: packed self attestation by default, with [certificate-based exceptions](attestation.md#ordinary-registration) for standalone Ed25519, ML-DSA-87 and enterprise requests |
 | `attestationRootCertificates` | `[]`: the leaf is per-device and self-signed, so there is no shareable root; a relying party requiring a trust anchor treats this attestation as untrusted |
@@ -68,7 +68,7 @@ embedded `authenticatorGetInfo` that mirrors exactly what the device returns to
 | `attachmentHint` | `["external", "wired"]`: a USB roaming token |
 | `upv` | `1.0`, `1.1`, `1.3`: one per FIDO2 entry the device advertises in `versions`. MDS 3.1.1 maps CTAP 2.0, 2.1 and 2.3 there and reserves 1.2, because CTAP 2.2 was skipped |
 
-A drift guard, [`tests/62_metadata_statement.py`](https://github.com/TheMaxMur/RS-Key/blob/main/tests/62_metadata_statement.py),
+A drift guard, [`tests/62_metadata_statement.py`](https://github.com/cofob/cfb-Key/blob/main/tests/62_metadata_statement.py),
 checks the statement against both the firmware source (the default AAGUID in
 `build.rs`) and a live device (the embedded `authenticatorGetInfo` vs the real
 one). Run it by hand. It is not in the hardware gate.
@@ -89,7 +89,7 @@ one). Run it by hand. It is not in the hardware gate.
 
 ## What this does — and does not — get you
 
-RS-Key works as a passkey/security key with the overwhelming majority of relying
+cfb-Key works as a passkey/security key with the overwhelming majority of relying
 parties **without any of this**. Self-attestation is accepted by GitHub,
 Google, Microsoft consumer accounts, browsers, `ssh`, and any RP that does not
 *enforce* attestation. The AAGUID and statement add a stable, honest identity
@@ -99,18 +99,18 @@ The hard boundary is **attestation enforcement**. Taking
 [Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-fido2-hardware-vendor)
 as the strict reference:
 
-| Entra policy | What RS-Key needs |
+| Entra policy | What cfb-Key needs |
 |---|---|
-| Attestation **not** enforced (the common case) | Nothing extra: `none` / packed-surrogate / a custom format ≤ 32 chars is accepted. RS-Key works today. |
+| Attestation **not** enforced (the common case) | Nothing extra: `none` / packed-surrogate / a custom format ≤ 32 chars is accepted. cfb-Key works today. |
 | Attestation **enforced** | A packed attestation chaining to a root **extracted from the FIDO MDS**, the model's metadata **uploaded to the FIDO MDS**, and a **FIDO2 certification** (any level). |
 
 That second row is a deliberate **non-goal** here: official MDS listing and FIDO
 certification require FIDO Alliance membership, a certification lab, and money,
 none of which is a code change. The self-published statement is the part that
 *is* actionable: an RP or library that can import a local metadata file (rather
-than only trusting the MDS BLOB) can consume it directly. If RS-Key is ever
+than only trusting the MDS BLOB) can consume it directly. If cfb-Key is ever
 certified, the statement is already authored and ready to submit.
 
 See also: [Enterprise attestation](attestation.md) for the org-provisioned
-cert-chain path, and the [FIDO2 interop results](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/interop.md#fido2--webauthn--u2f)
+cert-chain path, and the [FIDO2 interop results](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/interop.md#fido2--webauthn--u2f)
 for hardware runs.

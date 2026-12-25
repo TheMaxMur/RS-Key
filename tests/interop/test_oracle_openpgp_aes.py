@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Independent CBC calculations expose ACL, length, DEC coupling and UIF defects."""
 import pytest
@@ -62,7 +62,7 @@ def test_AES_authentication_touch_blocks_key_writes_and_DEC_independence(tmp_pat
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-AES", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         timeout=131, features=("display",), openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change", "reboot")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
     def operator(session, mode):

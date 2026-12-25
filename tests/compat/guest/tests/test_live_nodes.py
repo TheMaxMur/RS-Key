@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A device bind mount retains the disconnected inode even if its name is reused."""
 
@@ -16,7 +16,7 @@ import oci
 
 @pytest.fixture
 def dev(tmp_path, monkeypatch):
-    for key in ("RSK_TEST_HID", "RSK_TEST_USB", "RSK_TEST_OTP_HID"):
+    for key in ("CFBK_TEST_HID", "CFBK_TEST_USB", "CFBK_TEST_OTP_HID"):
         monkeypatch.delenv(key, raising=False)
     root = tmp_path / "dev"
     root.mkdir()
@@ -86,7 +86,7 @@ def test_permissions_precede_publication_and_only_selected_nodes_follow_hotplug(
 def test_raw_access_preserves_the_reader_group(monkeypatch):
     from interfaces import Interfaces
     nodes = Interfaces(dict(controlled=False))
-    nodes.nodes = dict(RSK_TEST_HID="hid", RSK_TEST_USB="reader")
+    nodes.nodes = dict(CFBK_TEST_HID="hid", CFBK_TEST_USB="reader")
     ownership = []
     monkeypatch.setattr("interfaces.os.chown", lambda *args: ownership.append(args))
     nodes.grant(dict(uid=1000, gid=1010))

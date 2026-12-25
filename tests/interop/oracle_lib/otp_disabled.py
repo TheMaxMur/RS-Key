@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Disabling OTP preserves slots while identify/config routes remain reachable."""
 from contextlib import ExitStack
@@ -14,7 +14,7 @@ FUNCTIONS = (1, 3, 4, 5, 6, 8, 9, 0x12, 0x20, 0x28, 0x30, 0x38)
 
 
 def require(session):
-    session.require(session.profile == "rsk", "disabled OTP routing/caching requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "disabled OTP routing/caching requires cfb-Key", "excluded_by_profile")
     session.require(session.card is not None and session.otp_hid is not None and session.hid is not None,
         "disabled-routing matrix requires explicitly selected card, OTP and FIDO interfaces", "excluded_by_mode")
     from .binding import require_pair

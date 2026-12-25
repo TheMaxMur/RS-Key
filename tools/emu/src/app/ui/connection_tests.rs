@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use std::{env, fs, os::unix::fs::PermissionsExt, process::Command};
@@ -20,20 +20,20 @@ fn choose(dialog: &mut Connection, doctor: &mut Value, path: Option<&Path>) {
 #[test]
 fn macusbip_selection_survives_reopen_and_rejects_a_moved_app() {
     // Keep HOME private without changing the environment of parallel tests.
-    const CHILD: &str = "RSK_TEST_MACUSBIP_HOME";
+    const CHILD: &str = "CFBK_TEST_MACUSBIP_HOME";
     let Some(dir) = env::var_os(CHILD) else {
         let home = tempfile::tempdir().unwrap();
         let result = Command::new(env::current_exe().unwrap())
             .arg("macusbip_selection_survives_reopen_and_rejects_a_moved_app")
             .env(CHILD, home.path())
             .env("HOME", home.path())
-            .env_remove("RSK_EMU_MACUSBIP")
+            .env_remove("CFBK_EMU_MACUSBIP")
             .status()
             .unwrap();
         assert!(result.success());
         assert!(
             home.path()
-                .join("Library/Application Support/RS-Key Emulator/macusbip.json")
+                .join("Library/Application Support/cfb-Key Emulator/macusbip.json")
                 .is_file()
         );
         return;

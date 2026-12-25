@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `platform_gate.py` is verified against.
 
 Every rule is broken once on a fixture and the break must be the finding it
@@ -227,7 +227,7 @@ pub fn steal() {
 """
 
 #: Two sites that AGREE on all six of [`platform_gate.SITE_WORDS`] and part on the
-#: seventh — `rsk-wipe`'s pair one word further along. Written out rather than
+#: seventh — `cfbk-wipe`'s pair one word further along. Written out rather than
 #: derived from `UNSAFE_RS`, because the collision has to be at the boundary: with
 #: five words against six the keys differ with no rule applied at all, and every
 #: case here then passes over a derivation that only counts.
@@ -261,7 +261,7 @@ pub const N: u8 = 1;
 UNSAFE_MD = """\
 # The `unsafe` audit
 
-**Runtime sites: 2.** One in `crates/rsk-a/src/lib.rs` and one in
+**Runtime sites: 2.** One in `crates/cfbk-a/src/lib.rs` and one in
 `firmware/src/main.rs`, each a read through a null pointer.
 
 ### 1\u20132. The null reads \u2014 `PLAT-TOOLCHAIN-001`
@@ -275,13 +275,13 @@ UNSAFE_MD = """\
 #: names a semantic the list leaves out, which is the real ledger's shape too: a
 #: mechanic can be named without being an obligation.
 CRATE_LEDGER = """\
-[crate.rsk-a]
+[crate.cfbk-a]
 class = "state-partial"
 model = "Mini"
 gap = "the tear guarantee, and page reclaim, are backend mechanics the model abstracts."
 abstracts = ["tear"]
 
-[crate.rsk-b]
+[crate.cfbk-b]
 class = "pure"
 evidence = ["assurance/properties.toml"]
 """
@@ -352,18 +352,18 @@ discharge = "A recorded verdict for the durability target."
 discharge_owner = "contributor"
 status = "pending"
 failure_direction = "security: a torn remove restoring an older committed value"
-covers = ["backend:rsk-a/tear"]
+covers = ["backend:cfbk-a/tear"]
 
 [[assumption]]
 id = "PLAT-TOOLCHAIN-001"
 class = "toolchain"
 statement = "Every unsafe upholds an invariant the compiler cannot check."
-discharge = "A source audit per site, in crates/rsk-a/src/lib.rs and firmware/src/main.rs."
+discharge = "A source audit per site, in crates/cfbk-a/src/lib.rs and firmware/src/main.rs."
 discharge_owner = "contributor"
 status = "pending"
 failure_direction = "security: the one class safe Rust does not rule out"
 covers = [
-  "unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",
+  "unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",
   "unsafe:firmware/src/main.rs#block:core-ptr-null-u8-read",
 ]
 """
@@ -491,14 +491,14 @@ class Tree:
         self.write("scripts/checks/platform_gate.py", SELF_GATE)
         self.write("tests/emu.py", EMU_SHIM)
         self.write("scripts/testing/usbip-guest.sh", USBIP_GUEST)
-        self.write("crates/rsk-a/src/lib.rs", UNSAFE_RS)
+        self.write("crates/cfbk-a/src/lib.rs", UNSAFE_RS)
         self.write("firmware/src/main.rs", UNSAFE_RS)
         # Tracked-but-safe Rust, so the `unsafe:` derivation is selecting rather
         # than returning everything it walks.
-        self.write("crates/rsk-a/src/safe.rs", "pub const N: u8 = 1;\n")
+        self.write("crates/cfbk-a/src/safe.rs", "pub const N: u8 = 1;\n")
         # Three spellings of the word OUTSIDE code, in one file. Four of the
         # twelve files the first derivation produced were exactly this.
-        self.write("crates/rsk-a/src/prose.rs", PROSE_RS)
+        self.write("crates/cfbk-a/src/prose.rs", PROSE_RS)
         self.write("docs/unsafe.md", UNSAFE_MD)
         self.git("init", "-q")
         # A real commit, because the freshness axis is pure committed history and
@@ -615,9 +615,9 @@ def test_the_fixture_derives_all_five_candidate_kinds(tree):
         "slice:AS-T-2",
         "model:WorldIsFlat",
         "board-only:29_reset_power_cut",
-        "unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",
+        "unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",
         "unsafe:firmware/src/main.rs#block:core-ptr-null-u8-read",
-        "backend:rsk-a/tear",
+        "backend:cfbk-a/tear",
     }, sorted(found)
 
 
@@ -630,10 +630,10 @@ def test_the_backend_derivation_reads_the_list_and_not_the_gap_prose(tree):
     Which mechanics are OBLIGATIONS is a decision, so it is a list.
     """
     found = platform_gate.candidates(tree.root)
-    assert "backend:rsk-a/tear" in found
+    assert "backend:cfbk-a/tear" in found
     assert not [k for k in found if "reclaim" in k], sorted(found)
-    # And the key is per-crate: `rsk-b` declares no list, so it produces nothing.
-    assert not [k for k in found if k.startswith("backend:rsk-b/")], sorted(found)
+    # And the key is per-crate: `cfbk-b` declares no list, so it produces nothing.
+    assert not [k for k in found if k.startswith("backend:cfbk-b/")], sorted(found)
 
 
 def test_the_checkout_derives_what_it_is_measured_at():
@@ -713,11 +713,11 @@ def test_an_unclaimed_board_only_suite_is_a_finding(tree):
 
 
 def test_an_unclaimed_unsafe_site_is_a_finding(tree):
-    tree.write("crates/rsk-b/src/lib.rs", UNSAFE_RS)
+    tree.write("crates/cfbk-b/src/lib.rs", UNSAFE_RS)
     tree.git("add", "-A")
     assert only(
         tree.problems(),
-        "unsafe:crates/rsk-b/src/lib.rs#block:core-ptr-null-u8-read: derived from",
+        "unsafe:crates/cfbk-b/src/lib.rs#block:core-ptr-null-u8-read: derived from",
     )
 
 
@@ -725,7 +725,7 @@ def test_a_deleted_store_row_leaves_its_backend_semantic_unclaimed(tree):
     """The anchor. Before `abstracts` the four `PLAT-STORE-*` rows covered nothing,
     so deleting one -- or all of them -- was exit 0 on every rule."""
     tree.edit("assurance/platform.toml", STORE_ROW, "")
-    assert only(tree.problems(), "backend:rsk-a/tear: derived from")
+    assert only(tree.problems(), "backend:cfbk-a/tear: derived from")
 
 
 def test_a_usbip_glob_covers_its_suite(tree):
@@ -1121,7 +1121,7 @@ def test_the_slice_derivation_is_floored(tree):
 
 
 def test_the_unsafe_derivation_is_floored(tree):
-    tree.write("crates/rsk-a/src/lib.rs", "pub const N: u8 = 1;\n")
+    tree.write("crates/cfbk-a/src/lib.rs", "pub const N: u8 = 1;\n")
     tree.write("firmware/src/main.rs", "pub const N: u8 = 1;\n")
     assert only(tree.problems(), "the `unsafe:` derivation found 0 candidate(s)")
 
@@ -1176,7 +1176,7 @@ def test_the_word_in_a_comment_or_a_string_is_not_an_unsafe_site(tree):
     string. Stripping first is what makes the form list unnecessary."""
     found = platform_gate.candidates(tree.root)
     assert not [k for k in found if "prose.rs" in k], sorted(found)
-    assert "unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read" in found
+    assert "unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read" in found
 
 
 def test_every_syntactic_form_of_unsafe_still_counts(tree):
@@ -1189,10 +1189,10 @@ def test_every_syntactic_form_of_unsafe_still_counts(tree):
         ('#[unsafe(link_section = ".data")]\npub static X: u8 = 0;',
          "attr:link_section-data-pub-static-x-u8"),
     ):
-        tree.write("crates/rsk-c/src/lib.rs", body + "\n")
+        tree.write("crates/cfbk-c/src/lib.rs", body + "\n")
         tree.git("add", "-A")
         found = platform_gate.candidates(tree.root)
-        assert f"unsafe:crates/rsk-c/src/lib.rs#{want}" in found, (body, sorted(found))
+        assert f"unsafe:crates/cfbk-c/src/lib.rs#{want}" in found, (body, sorted(found))
 
 
 def test_a_comment_in_the_usbip_guest_neither_covers_nor_uncovers(tree):
@@ -1226,12 +1226,12 @@ def test_four_legal_spellings_of_an_unsupported_entry(tree):
 
 
 def test_a_new_top_level_crate_is_not_invisible(tree):
-    """`rsk-wipe/`'s own shape. A whitelist of roots missed it silently."""
-    tree.write("rsk-probe/src/main.rs", UNSAFE_RS)
+    """`cfbk-wipe/`'s own shape. A whitelist of roots missed it silently."""
+    tree.write("cfbk-probe/src/main.rs", UNSAFE_RS)
     tree.git("add", "-A")
     assert only(
         tree.problems(),
-        "unsafe:rsk-probe/src/main.rs#block:core-ptr-null-u8-read: derived from",
+        "unsafe:cfbk-probe/src/main.rs#block:core-ptr-null-u8-read: derived from",
     )
 
 
@@ -2591,8 +2591,8 @@ def test_the_anchor_is_mdbooks_own_normalisation(tree):
     assert platform_gate.normalize_id("Hardware / physical") == "hardware--physical"
     assert platform_gate.normalize_id("Protocol / compatibility") == "protocol--compatibility"
     assert platform_gate.normalize_id(
-        "Limitations — what RS-Key does not do, and why"
-    ) == "limitations--what-rs-key-does-not-do-and-why"
+        "Limitations — what cfb-Key does not do, and why"
+    ) == "limitations--what-cfb-key-does-not-do-and-why"
 
 
 def test_an_id_on_the_page_that_is_no_row_of_the_registry_is_a_finding(tree):
@@ -2692,19 +2692,19 @@ def test_a_heading_of_the_published_page_is_a_table_cell_too(tree):
 def test_a_second_site_in_a_file_that_already_has_one_is_a_finding(tree):
     """The whole reason the derivation moved off the FILE.
 
-    Keyed by file, this append changes no candidate: `crates/rsk-a/src/lib.rs`
+    Keyed by file, this append changes no candidate: `crates/cfbk-a/src/lib.rs`
     was already produced and already claimed, so a fresh `unsafe` under a row
     that had never been read for it was exit 0 — measured on this fixture before
     the move. Keyed by site it is a candidate nobody claims.
     """
-    tree.append("crates/rsk-a/src/lib.rs", "pub fn two() {\n    unsafe { q() };\n}\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "pub fn two() {\n    unsafe { q() };\n}\n")
     assert only(
         tree.problems(),
-        "unsafe:crates/rsk-a/src/lib.rs#block:q: derived from",
+        "unsafe:crates/cfbk-a/src/lib.rs#block:q: derived from",
     )
     # And the site that WAS there is still the one the row claims: the new one
     # did not renumber it onto a neighbour.
-    assert not only(tree.problems(), "covers 'unsafe:crates/rsk-a/src/lib.rs#block:core-ptr")
+    assert not only(tree.problems(), "covers 'unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr")
 
 
 def test_a_row_naming_a_site_that_is_gone_is_a_finding(tree):
@@ -2714,10 +2714,10 @@ def test_a_row_naming_a_site_that_is_gone_is_a_finding(tree):
     something else, which is the state a file key could never reach: the file
     still carries `unsafe`, so the candidate was identical either way.
     """
-    tree.edit("crates/rsk-a/src/lib.rs", "core::ptr::null::<u8>().read()", "other()")
+    tree.edit("crates/cfbk-a/src/lib.rs", "core::ptr::null::<u8>().read()", "other()")
     assert only(
         tree.problems(),
-        "covers 'unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read', which no"
+        "covers 'unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read', which no"
         " derivation produces",
     )
 
@@ -2732,19 +2732,19 @@ def test_inserting_a_site_does_not_re_point_an_existing_row(tree):
     derives, and the only finding is the new site being unclaimed.
     """
     tree.edit(
-        "crates/rsk-a/src/lib.rs",
+        "crates/cfbk-a/src/lib.rs",
         "pub fn steal() {",
         "pub fn first() {\n    unsafe { earlier() };\n}\n\npub fn steal() {",
     )
     found = platform_gate.candidates(tree.root)
-    assert "unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read" in found
-    assert "unsafe:crates/rsk-a/src/lib.rs#block:earlier" in found
-    assert only(tree.problems(), "unsafe:crates/rsk-a/src/lib.rs#block:earlier: derived from")
+    assert "unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read" in found
+    assert "unsafe:crates/cfbk-a/src/lib.rs#block:earlier" in found
+    assert only(tree.problems(), "unsafe:crates/cfbk-a/src/lib.rs#block:earlier: derived from")
     assert not only(tree.problems(), "which no derivation produces")
 
 
 def test_two_colliding_sites_are_separated_by_their_own_words(tree):
-    """`rsk-wipe`'s shape at six words, forced here at one — and the arm that
+    """`cfbk-wipe`'s shape at six words, forced here at one — and the arm that
     refuses the ordinal a second time, one level down.
 
     `~2` over the duplicates was the first version, and it carries the exact
@@ -2753,12 +2753,12 @@ def test_two_colliding_sites_are_separated_by_their_own_words(tree):
     byte-identical at exit 0 with each row's justification now attached to the
     other one. So a collision spends MORE of the sites' own words instead.
     """
-    tree.write("crates/rsk-c/src/lib.rs", COLLIDING_RS)
+    tree.write("crates/cfbk-c/src/lib.rs", COLLIDING_RS)
     tree.git("add", "-A")
-    found = {k for k in platform_gate.candidates(tree.root) if "rsk-c" in k}
+    found = {k for k in platform_gate.candidates(tree.root) if "cfbk-c" in k}
     assert found == {
-        "unsafe:crates/rsk-c/src/lib.rs#block:core-ptr-null-u8-read-wrapping_add-alpha",
-        "unsafe:crates/rsk-c/src/lib.rs#block:core-ptr-null-u8-read-wrapping_add-beta",
+        "unsafe:crates/cfbk-c/src/lib.rs#block:core-ptr-null-u8-read-wrapping_add-alpha",
+        "unsafe:crates/cfbk-c/src/lib.rs#block:core-ptr-null-u8-read-wrapping_add-beta",
     }, sorted(found)
     assert not [k for k in found if platform_gate.TIED_MARK in k], sorted(found)
 
@@ -2772,21 +2772,21 @@ def test_reordering_two_colliding_sites_does_not_re_point_a_row(tree):
     that separates them DOES move one — which under `~2` was byte-identical,
     because the seventh word was past the end of the slug either way.
     """
-    tree.write("crates/rsk-c/src/lib.rs", COLLIDING_RS)
+    tree.write("crates/cfbk-c/src/lib.rs", COLLIDING_RS)
     tree.git("add", "-A")
-    before = sites_by_key(tree, "crates/rsk-c/src/lib.rs")
+    before = sites_by_key(tree, "crates/cfbk-c/src/lib.rs")
     first, second = COLLIDING_RS.split("\n\n")
-    tree.edit("crates/rsk-c/src/lib.rs", f"{first}\n\n{second}", f"{second}\n\n{first}")
+    tree.edit("crates/cfbk-c/src/lib.rs", f"{first}\n\n{second}", f"{second}\n\n{first}")
     # The MAPPING and not the key set. A set comparison passes under the ordinal
     # BY CONSTRUCTION — `~1` and `~2` are the same two strings after a swap, and
     # each denoting the other body is the whole defect. Measured: with the
     # extension removed this assertion is the one that falls.
-    assert sites_by_key(tree, "crates/rsk-c/src/lib.rs") == before, "a swap re-pointed a key"
-    tree.edit("crates/rsk-c/src/lib.rs", "BETA", "GAMMA")
-    moved = {k for k in platform_gate.candidates(tree.root) if "rsk-c" in k}
-    assert "unsafe:crates/rsk-c/src/lib.rs#block:core-ptr-null-u8-read-wrapping_add-gamma" in moved
+    assert sites_by_key(tree, "crates/cfbk-c/src/lib.rs") == before, "a swap re-pointed a key"
+    tree.edit("crates/cfbk-c/src/lib.rs", "BETA", "GAMMA")
+    moved = {k for k in platform_gate.candidates(tree.root) if "cfbk-c" in k}
+    assert "unsafe:crates/cfbk-c/src/lib.rs#block:core-ptr-null-u8-read-wrapping_add-gamma" in moved
     assert (
-        "unsafe:crates/rsk-c/src/lib.rs#block:core-ptr-null-u8-read-wrapping_add-beta" not in moved
+        "unsafe:crates/cfbk-c/src/lib.rs#block:core-ptr-null-u8-read-wrapping_add-beta" not in moved
     ), sorted(moved)
 
 
@@ -2798,16 +2798,16 @@ def test_sites_their_own_code_cannot_separate_are_reported(tree):
     candidates into one and lose a site — but the pair is a finding, because a
     row naming `~2` re-points if anyone reorders them.
     """
-    tree.append("crates/rsk-a/src/lib.rs", UNSAFE_RS.replace("steal", "again"))
+    tree.append("crates/cfbk-a/src/lib.rs", UNSAFE_RS.replace("steal", "again"))
     found = platform_gate.candidates(tree.root)
-    assert "unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read~2" in found, sorted(found)
+    assert "unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read~2" in found, sorted(found)
     assert only(tree.problems(), "whose own code is identical")
 
 
 def test_an_attribute_site_is_named_by_its_section_and_by_its_item(tree):
     """Both halves, because each was a hole on its own.
 
-    The ITEM half first: `rsk-rsa` carries the attribute twice with an
+    The ITEM half first: `cfbk-rsa` carries the attribute twice with an
     `#[inline(never)]` between the second and its `fn`, and reading the attribute
     alone made the two placements one candidate.
 
@@ -2819,22 +2819,22 @@ def test_an_attribute_site_is_named_by_its_section_and_by_its_item(tree):
     item shape that differ ONLY in the section they name.
     """
     tree.write(
-        "crates/rsk-c/src/lib.rs",
+        "crates/cfbk-c/src/lib.rs",
         '#[unsafe(link_section = ".data.one")]\npub static A: u8 = 0;\n'
         '#[unsafe(link_section = ".data.two")]\n#[inline(never)]\npub fn b() {}\n',
     )
     tree.git("add", "-A")
-    found = {k for k in platform_gate.candidates(tree.root) if "rsk-c" in k}
+    found = {k for k in platform_gate.candidates(tree.root) if "cfbk-c" in k}
     assert found == {
-        "unsafe:crates/rsk-c/src/lib.rs#attr:link_section-data-one-pub-static-a",
-        "unsafe:crates/rsk-c/src/lib.rs#attr:link_section-data-two-pub-fn-b",
+        "unsafe:crates/cfbk-c/src/lib.rs#attr:link_section-data-one-pub-static-a",
+        "unsafe:crates/cfbk-c/src/lib.rs#attr:link_section-data-two-pub-fn-b",
     }, sorted(found)
     # And the section name is the discriminator, not decoration beside it: the
     # arm that was exit 0 before the raw literal was read.
-    tree.edit("crates/rsk-c/src/lib.rs", ".data.two", ".data.three")
-    moved = {k for k in platform_gate.candidates(tree.root) if "rsk-c" in k}
-    assert "unsafe:crates/rsk-c/src/lib.rs#attr:link_section-data-three-pub-fn-b" in moved
-    assert "unsafe:crates/rsk-c/src/lib.rs#attr:link_section-data-two-pub-fn-b" not in moved
+    tree.edit("crates/cfbk-c/src/lib.rs", ".data.two", ".data.three")
+    moved = {k for k in platform_gate.candidates(tree.root) if "cfbk-c" in k}
+    assert "unsafe:crates/cfbk-c/src/lib.rs#attr:link_section-data-three-pub-fn-b" in moved
+    assert "unsafe:crates/cfbk-c/src/lib.rs#attr:link_section-data-two-pub-fn-b" not in moved
 
 
 def test_a_comment_inside_an_attribute_cannot_write_a_slug(tree):
@@ -2850,25 +2850,25 @@ def test_a_comment_inside_an_attribute_cannot_write_a_slug(tree):
     re-anchor and capture the text between the two literals — the slug then read
     `export_name-link_section-link_section` and the section name was gone.
     """
-    plain = 'unsafe:crates/rsk-c/src/lib.rs#attr:link_section-data-one-pub-static-a'
+    plain = 'unsafe:crates/cfbk-c/src/lib.rs#attr:link_section-data-one-pub-static-a'
     for body in (
         '#[unsafe(/* see "alpha" */ link_section = ".data.one")]\npub static A: u8 = 0;\n',
         '#[unsafe(/* q = "boom" */ link_section = ".data.one")]\npub static A: u8 = 0;\n',
         '#[unsafe(link_section = ".data.one")]\npub static A: u8 = 0;\n',
     ):
-        tree.write("crates/rsk-c/src/lib.rs", body)
+        tree.write("crates/cfbk-c/src/lib.rs", body)
         tree.git("add", "-A")
-        found = {k for k in platform_gate.candidates(tree.root) if "rsk-c" in k}
+        found = {k for k in platform_gate.candidates(tree.root) if "cfbk-c" in k}
         assert found == {plain}, (body, sorted(found))
     # The escape case keeps BOTH declared values and does not lose the section.
     tree.write(
-        "crates/rsk-c/src/lib.rs",
+        "crates/cfbk-c/src/lib.rs",
         '#[unsafe(export_name = "a\\b", link_section = ".data.one")]\npub static A: u8 = 0;\n',
     )
     tree.git("add", "-A")
-    found = {k for k in platform_gate.candidates(tree.root) if "rsk-c" in k}
+    found = {k for k in platform_gate.candidates(tree.root) if "cfbk-c" in k}
     assert found == {
-        "unsafe:crates/rsk-c/src/lib.rs#attr:export_name-link_section-a-b-data-one"
+        "unsafe:crates/cfbk-c/src/lib.rs#attr:export_name-link_section-a-b-data-one"
     }, sorted(found)
 
 
@@ -2897,20 +2897,20 @@ def test_the_unsafe_page_states_its_count_exactly_once(tree):
 def test_a_file_carrying_a_site_must_be_named_on_the_unsafe_page(tree):
     """A count alone is met by editing one digit. This is the half that costs
     prose, and it is the direction a new FILE of `unsafe` arrives in."""
-    tree.write("crates/rsk-b/src/lib.rs", UNSAFE_RS)
+    tree.write("crates/cfbk-b/src/lib.rs", UNSAFE_RS)
     tree.edit("assurance/platform.toml",
-              '"unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",',
-              '"unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
-              '  "unsafe:crates/rsk-b/src/lib.rs#block:core-ptr-null-u8-read",')
+              '"unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",',
+              '"unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
+              '  "unsafe:crates/cfbk-b/src/lib.rs#block:core-ptr-null-u8-read",')
     tree.edit("assurance/platform.toml", "and firmware/src/main.rs.",
-              "firmware/src/main.rs and crates/rsk-b/src/lib.rs.")
+              "firmware/src/main.rs and crates/cfbk-b/src/lib.rs.")
     tree.edit("docs/unsafe.md", "Runtime sites: 2.", "Runtime sites: 3.")
     tree.edit("docs/unsafe.md", "### 1\u20132.", "### 1\u20133.")
     tree.git("add", "-A")
-    assert only(tree.problems(), "names no site in crates/rsk-b/src/lib.rs")
+    assert only(tree.problems(), "names no site in crates/cfbk-b/src/lib.rs")
     # And the green arm, so the rule is not "every file, always": naming it is
     # what settles it, and nothing else about the page changed.
-    tree.append("docs/unsafe.md", "\nAlso `crates/rsk-b/src/lib.rs`.\n")
+    tree.append("docs/unsafe.md", "\nAlso `crates/cfbk-b/src/lib.rs`.\n")
     assert tree.problems() == []
 
 
@@ -2922,9 +2922,9 @@ def test_the_page_may_not_name_a_file_that_carries_no_site(tree):
     coverage of code that is gone, which is the same lie as the count being low.
     Only a PATH counts — the page's own `main.rs` shorthand is not a claim.
     """
-    tree.append("docs/unsafe.md", "\nAlso `crates/rsk-gone/src/lib.rs`.\n")
-    assert only(tree.problems(), "names crates/rsk-gone/src/lib.rs, which carries no")
-    tree.edit("docs/unsafe.md", "`crates/rsk-gone/src/lib.rs`", "`gone.rs`")
+    tree.append("docs/unsafe.md", "\nAlso `crates/cfbk-gone/src/lib.rs`.\n")
+    assert only(tree.problems(), "names crates/cfbk-gone/src/lib.rs, which carries no")
+    tree.edit("docs/unsafe.md", "`crates/cfbk-gone/src/lib.rs`", "`gone.rs`")
     assert tree.problems() == []
 
 
@@ -2939,19 +2939,19 @@ def test_one_row_may_not_answer_for_every_site(tree):
     """
     tree.edit(
         "assurance/platform.toml",
-        'covers = [\n  "unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
+        'covers = [\n  "unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
         '  "unsafe:firmware/src/main.rs#block:core-ptr-null-u8-read",\n]',
         'covers = []',
     )
     tree.edit(
         "assurance/platform.toml",
-        'covers = ["backend:rsk-a/tear"]',
-        'covers = [\n  "backend:rsk-a/tear",\n'
-        '  "unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
+        'covers = ["backend:cfbk-a/tear"]',
+        'covers = [\n  "backend:cfbk-a/tear",\n'
+        '  "unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
         '  "unsafe:firmware/src/main.rs#block:core-ptr-null-u8-read",\n]',
     )
     problems = tree.problems()
-    assert only(problems, "PLAT-STORE-001: covers an `unsafe` site in crates/rsk-a/src/lib.rs")
+    assert only(problems, "PLAT-STORE-001: covers an `unsafe` site in crates/cfbk-a/src/lib.rs")
     assert only(problems, "PLAT-STORE-001: covers an `unsafe` site in firmware/src/main.rs")
     assert only(problems, "PLAT-STORE-001: covers 2 runtime `unsafe` site(s) and has no")
     assert only(problems, "PLAT-TOOLCHAIN-001: its docs/unsafe.md section spans 2 site(s)")
@@ -3071,20 +3071,20 @@ def test_a_build_script_site_is_not_a_runtime_site(tree):
     """The page's own partition, derived. A build-script `unsafe` is host-side
     and never in the image, and that page files it apart from the numbered
     sites — so counting it would make the page's honest number red."""
-    tree.write("crates/rsk-a/build.rs", UNSAFE_RS)
+    tree.write("crates/cfbk-a/build.rs", UNSAFE_RS)
     tree.edit("assurance/platform.toml",
-              '"unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",',
-              '"unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
-              '  "unsafe:crates/rsk-a/build.rs#block:core-ptr-null-u8-read",')
+              '"unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",',
+              '"unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
+              '  "unsafe:crates/cfbk-a/build.rs#block:core-ptr-null-u8-read",')
     tree.edit("assurance/platform.toml", "and firmware/src/main.rs.",
-              "firmware/src/main.rs and crates/rsk-a/build.rs.")
+              "firmware/src/main.rs and crates/cfbk-a/build.rs.")
     # Named on the page like the real build scripts are — the file half of the
     # rule is about EVERY file with a site, and only the COUNT is partitioned.
-    tree.append("docs/unsafe.md", "\nBuild-time: `crates/rsk-a/build.rs`.\n")
+    tree.append("docs/unsafe.md", "\nBuild-time: `crates/cfbk-a/build.rs`.\n")
     tree.git("add", "-A")
     assert tree.problems() == []
     assert platform_gate.runtime_sites(platform_gate.candidates(tree.root)) == [
-        "crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",
+        "crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",
         "firmware/src/main.rs#block:core-ptr-null-u8-read",
     ]
 
@@ -3094,12 +3094,12 @@ def test_a_declaration_site_is_not_a_runtime_site(tree):
     declarations rather than operations, and the page files them with the build
     scripts. Both kinds, because one of them alone was the first version."""
     tree.append(
-        "crates/rsk-a/src/lib.rs",
+        "crates/cfbk-a/src/lib.rs",
         'unsafe extern "C" {\n    fn r();\n}\n#[unsafe(link_section = ".x")]\npub static Z: u8 = 0;\n',
     )
     tree.edit("assurance/platform.toml",
-              '"unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",',
-              '"unsafe:crates/rsk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
-              '  "unsafe:crates/rsk-a/src/lib.rs#extern:fn-r",\n'
-              '  "unsafe:crates/rsk-a/src/lib.rs#attr:link_section-x-pub-static-z-u8",')
+              '"unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",',
+              '"unsafe:crates/cfbk-a/src/lib.rs#block:core-ptr-null-u8-read",\n'
+              '  "unsafe:crates/cfbk-a/src/lib.rs#extern:fn-r",\n'
+              '  "unsafe:crates/cfbk-a/src/lib.rs#attr:link_section-x-pub-static-z-u8",')
     assert tree.problems() == []

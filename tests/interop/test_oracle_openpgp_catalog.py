@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """DO owners and persistence use an independent card with real signing keys."""
 import pytest
@@ -79,7 +79,7 @@ def test_complete_DO_ownership_and_connection_catalog(tmp_path, monkeypatch, def
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "DO-catalog", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("reboot",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("reboot",)))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_type(session))
     oracle.execute(session, ["openpgp-catalog"])
     trace.finish()
@@ -97,7 +97,7 @@ def test_every_mutable_DO_returns_to_factory_default(tmp_path, monkeypatch):
     peer = Peer()
     peer.certs = {index: b"" for index in range(3)}
     trace = Trace(tmp_path / "DO-reset", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("applet_reset",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("applet_reset",)))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_type(session))
     monkeypatch.setattr(reset_witness, "snapshot", lambda session, excluded: None)
     original_factory = peer.factory

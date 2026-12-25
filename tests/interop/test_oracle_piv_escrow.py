@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Protected-management opt-in is independent of host PRINTED record contents."""
 import pytest
@@ -57,7 +57,7 @@ class Peer(ObjectPeer):
 def test_PIV_escrow_and_immutable_object_state(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "escrow", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, piv_pin="123456", management_key=DEFAULT_KEY, allow_effects=("config_change",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, piv_pin="123456", management_key=DEFAULT_KEY, allow_effects=("config_change",)))
     oracle.execute(session, ["piv-escrow"])
     trace.finish()
     failures = [row["reason"] for row in trace.cases if row["verdict"] == "fail"]

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Actual applet reset peers must retain a separately provisioned signing identity."""
 import pytest
@@ -30,7 +30,7 @@ def test_batch_identity_private_key_survives_each_actual_applet_reset(tmp_path, 
             return result
     card = ResetCard(hid, None)
     trace = Trace(tmp_path / "identity-reset", {})
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", piv_pin="123456", piv_puk="12345678", management_key=DEFAULT_KEY,
         openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("replace_identity", "applet_reset", "pin_change", "pin_attempts", "reboot")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_type(session))
@@ -40,7 +40,7 @@ def test_batch_identity_private_key_survives_each_actual_applet_reset(tmp_path, 
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]
     if target:
-        assert any(name == "rsk.identity.reset." + target + ".private-witness" and "packed-chain commitment" in reason for name, reason in failures), failures
+        assert any(name == "cfbk.identity.reset." + target + ".private-witness" and "packed-chain commitment" in reason for name, reason in failures), failures
     else:
         assert trace.cases and all(row["verdict"] == "pass" for row in trace.cases), [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] != "pass"]
         assert sum(row["scenario_id"].endswith(".private-witness") for row in trace.cases) == 4

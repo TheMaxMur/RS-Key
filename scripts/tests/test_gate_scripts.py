@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The rule the guards cannot state about themselves: every one is wired in.
 
 Each `scripts/checks/*_gate.py` asserts that `check.sh` runs *it* and that its own test
@@ -88,7 +88,7 @@ def test_develop_scope_keeps_unmerged_code_in_view(scope_history):
     git("init", "-q")
     main = commit("README.md")
     git("update-ref", "refs/remotes/origin/main", main)
-    before = commit("crates/rsk-fido/src/lib.rs")
+    before = commit("crates/cfbk-fido/src/lib.rs")
     commit("CHANGELOG.md")
 
     develop = scope("push", "refs/heads/develop", before)
@@ -105,8 +105,8 @@ def test_develop_scope_keeps_unmerged_code_in_view(scope_history):
     assert scope("push", "refs/heads/develop", main)["mutants"] == "true"
     assert develop["mutants_shards"] == pr["mutants_shards"] == '["1/1"]'
 
-    head = commit("crates/rsk-fido/src/large.rs", "const _: () = ();\n" * 2100)
-    commit("crates/rsk-fido/src/state_kani.rs", "// a Kani fixture\n" * 4000)
+    head = commit("crates/cfbk-fido/src/large.rs", "const _: () = ();\n" * 2100)
+    commit("crates/cfbk-fido/src/state_kani.rs", "// a Kani fixture\n" * 4000)
     assert scope("pull_request", "refs/pull/149/merge", "")["mutants_shards"] == '["1/3","2/3","3/3"]'
     assert scope("push", "refs/heads/develop", head)["mutants_shards"] == '["1/1"]'
 
@@ -130,7 +130,7 @@ def test_only_modifying_existing_guides_can_use_the_short_pr_path(scope_history)
     changed = commit(guide, "typo")
     check(added, "true")
     assert scope("push", "refs/heads/main", added)["guides_only"] == "false"
-    commit("crates/rsk-fido/src/state.rs")
+    commit("crates/cfbk-fido/src/state.rs")
     mixed = commit(guide, "second edit")
     check(changed, "false")
     other = "docs/guides/renamed.md"
@@ -883,7 +883,7 @@ def test_the_temp_rules_can_go_red():
 #: `echo "third_party (fido): pytest exit $tp"` is prose the shell prints and
 #: reading it as an invocation would demand a `--basetemp` on an `echo`. It is
 #: also what stops `run "pytest (gate scripts)" …` matching on its own label, and
-#: `GATE_PYTEST_TMP=".../rs-key/pytest"` on the name of its own directory.
+#: `GATE_PYTEST_TMP=".../cfb-key/pytest"` on the name of its own directory.
 QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
 
 #: A live pytest invocation, at a command position rather than anywhere in the
@@ -931,7 +931,7 @@ def test_every_pytest_row_pins_a_basetemp():
     directory and recreates it at startup, so the row holds one run instead of
     every run. What this cannot say is WHERE: the path is a variable by the time
     it reaches here. That half is covered where it bites — a base inside the
-    checkout lets `git rev-parse` answer from RS-Key's own .git, and
+    checkout lets `git rev-parse` answer from cfb-Key's own .git, and
     `test_verdict_gate.py`'s "git cannot answer here" case fails on it (measured:
     `--basetemp=target/pytest/scripts` → 1788 of 1789, at that assertion).
     """
@@ -961,18 +961,18 @@ def test_a_quoted_pytest_is_not_a_call():
     not be excused by prose. One line in the tree needs the quote-cut and only
     one: `usbip-guest.sh` prints `pytest exit $tp`, where the word follows a
     space *inside* a string and matched. `emu-suites.sh`'s `tp_note="pytest exit
-    $tp"` and `check.sh`'s own `…/rs-key/pytest` never did — [`PYTEST_CALL`] asks
+    $tp"` and `check.sh`'s own `…/cfb-key/pytest` never did — [`PYTEST_CALL`] asks
     for a command position, so a `"` and a `/` in front of the word already
     answered for those two. Measured, both ways, before writing this down.
     """
     assert not PYTEST_CALL.search(unquoted('echo "third_party (fido): pytest exit $tp"'))
-    assert not PYTEST_CALL.search(unquoted('GATE_PYTEST_TMP="${X:-$HOME/.cache}/rs-key/pytest"'))
+    assert not PYTEST_CALL.search(unquoted('GATE_PYTEST_TMP="${X:-$HOME/.cache}/cfb-key/pytest"'))
     assert PYTEST_CALL.search(unquoted('run "pytest (x)" python -m pytest scripts -q'))
     assert PYTEST_CALL.search(unquoted("pytest scripts -q"))
     # The comment-cut is `code_lines`', so this pins that a commented-out row
     # neither owes a pin nor answers for one — the way `NAMED` learned to.
     assert not [c for c in code_lines("# python -m pytest scripts -q\n") if PYTEST_CALL.search(unquoted(c))]
-    assert not [c for c in code_lines("true # pytest tools/rsk -q\n") if PYTEST_CALL.search(unquoted(c))]
+    assert not [c for c in code_lines("true # pytest tools/cfbk -q\n") if PYTEST_CALL.search(unquoted(c))]
 
 
 def test_the_pytest_temp_rules_can_go_red():
@@ -983,8 +983,8 @@ def test_the_pytest_temp_rules_can_go_red():
     rather than the return code trusted. Unmutated: rc 0, 1794 passed.
 
     * the gate row's `--basetemp` deleted → `..._pins_a_basetemp`, rc 1
-    * the `tools/rsk` row's deleted instead → the same rule, rc 1, other row
-    * `tools/rsk` re-pinned onto the `gate` leaf → `..._share_a_basetemp`, rc 1
+    * the `tools/cfbk` row's deleted instead → the same rule, rc 1, other row
+    * `tools/cfbk` re-pinned onto the `gate` leaf → `..._share_a_basetemp`, rc 1
     * all three deleted → `..._pins_a_basetemp` names all three, rc 1
     * …and rewritten as a bare `pytest foo -q` → the same rule again, rc 1
     * every row's `pytest` renamed away → `..._there_are_pytest_rows`, rc 1
@@ -1005,9 +1005,9 @@ def test_the_pytest_temp_rules_can_go_red():
     # 1. no pin at all — every row, before this fix
     assert not pinned_at('run "x" python -m pytest scripts -q')
     # 2. the bare spelling, which a `python -m`-only pattern would not see
-    assert PYTEST_CALL.search(unquoted("pytest tools/rsk -q"))
+    assert PYTEST_CALL.search(unquoted("pytest tools/cfbk -q"))
     # 3. two rows on one leaf: the second wipes the first at startup
-    rows = ['python -m pytest scripts -q --basetemp="$T/a"', "pytest tools/rsk -q --basetemp=$T/a"]
+    rows = ['python -m pytest scripts -q --basetemp="$T/a"', "pytest tools/cfbk -q --basetemp=$T/a"]
     seen = [pinned_at(r) for r in rows]
     assert len(set(seen)) == 1, seen
     # 4. …and the quoting must not be what makes two paths look different
@@ -1112,7 +1112,7 @@ DEVSHELL = pathlib.Path("nix/devshells.nix")
 #: The cache root, read out of `gate-lib.sh` rather than written here a second time:
 #: the gate's pytest bases already live under it, and a pin that drifted away
 #: from them would leave two temp roots where the file claims one.
-CACHE_ROOT = re.compile(r"\$\{XDG_CACHE_HOME:-\$HOME/\.cache\}/rs-key")
+CACHE_ROOT = re.compile(r"\$\{XDG_CACHE_HOME:-\$HOME/\.cache\}/cfb-key")
 #: `export TMPDIR=` to somewhere. The value is captured so the rule can ask WHERE,
 #: which is the half the pytest rules explicitly cannot ask.
 TMPDIR_EXPORT = re.compile(r'^\s*export TMPDIR="(?P<path>[^"]+)"', re.M)
@@ -1158,13 +1158,13 @@ def test_the_tmpdir_rules_can_go_red():
     through the `pytest (gate scripts)` row with the exit code taken unpiped.
 
     * the `export TMPDIR=` line deleted → `..._moves_tmpdir_off_…`, rc 1
-    * repointed at `/tmp/rs-key` → the same rule, on the path rather than absence
+    * repointed at `/tmp/cfb-key` → the same rule, on the path rather than absence
     * the `find … -mtime` sweep deleted → `..._is_bounded`, rc 1
     * the sweep left at `-mtime +0` → `..._is_bounded`, at the days assertion
     * the cache-root spelling changed on ONE side → `..._is_one_root`, rc 1
     """
     assert not TMPDIR_EXPORT.search('export TMP="$X"\n')
-    moved = TMPDIR_EXPORT.search('  export TMPDIR="/tmp/rs-key"\n')
+    moved = TMPDIR_EXPORT.search('  export TMPDIR="/tmp/cfb-key"\n')
     assert moved and not CACHE_ROOT.search(moved["path"])
     assert not TMPDIR_SWEEP.search('find "$TMPDIR" -mindepth 1 -exec rm -rf {} +\n')
     zero = TMPDIR_SWEEP.search('find "$TMPDIR" -mindepth 1 -mtime +0 -exec rm -rf {} +\n')
@@ -1205,7 +1205,7 @@ def no_git_env(**extra):
 def two_checkouts(tmp_path):
     """A repository and a worktree of it, with one basename between them: the shape
     of the collision, which was two checkouts of ONE repository."""
-    one, two = tmp_path.resolve() / "one" / "RS-Key", tmp_path.resolve() / "two" / "RS-Key"
+    one, two = tmp_path.resolve() / "one" / "cfb-Key", tmp_path.resolve() / "two" / "cfb-Key"
     one.mkdir(parents=True)
     two.parent.mkdir(parents=True)
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
@@ -1249,14 +1249,14 @@ def base_of(checkout, cache, line=None):
 
 
 def test_two_checkouts_get_two_pytest_bases(tmp_path):
-    """The base was `…/rs-key/pytest` for every checkout of this user, and pytest
+    """The base was `…/cfb-key/pytest` for every checkout of this user, and pytest
     removes a pinned base when a session starts. Each base must still sit under the
     cache root, which is what keeps it out of the checkout it was moved out of."""
     cache = tmp_path.resolve() / "cache"
     bases = [base_of(c, cache) for c in two_checkouts(tmp_path)]
     assert bases[0] != bases[1], bases
     for base in bases:
-        assert base.is_relative_to(cache / "rs-key" / "pytest"), base
+        assert base.is_relative_to(cache / "cfb-key" / "pytest"), base
 
 
 def test_every_gate_pytest_row_pins_under_the_checkout_s_base():
@@ -1271,7 +1271,7 @@ def test_every_gate_pytest_row_pins_under_the_checkout_s_base():
 
 def test_a_gate_in_one_checkout_does_not_wipe_another_s_pytest_base(tmp_path):
     """On 2026-09-16 two sessions ran the full gate in two checkouts of this
-    repository at once, both gate rows pinned to `~/.cache/rs-key/pytest/gate`,
+    repository at once, both gate rows pinned to `~/.cache/cfb-key/pytest/gate`,
     where the later start removes the earlier run's tree. Here each session is
     pinned where `check.sh` pins its checkout's gate row, and the first holds a file
     while the second starts."""
@@ -1310,7 +1310,7 @@ def test_a_gate_in_one_checkout_does_not_wipe_another_s_pytest_base(tmp_path):
 @pytest.mark.parametrize("runner", RUNNERS)
 def test_a_base_that_cannot_be_keyed_stops_the_gate(tmp_path, runner):
     """With no git to key it the assignment must stop the gate, not hand back
-    `…/rs-key/pytest/`, which is the shared base again, silently. `pipefail` in
+    `…/cfb-key/pytest/`, which is the shared base again, silently. `pipefail` in
     each runner's `set` line is what makes the failing git the assignment's status."""
     checkout = two_checkouts(tmp_path)[0]
     options = SHELL_OPTIONS.search(runner_sh(runner))[0]
@@ -1334,11 +1334,11 @@ def test_the_per_checkout_base_can_go_red(tmp_path):
     """
     cache = tmp_path.resolve() / "cache"
     checkouts = two_checkouts(tmp_path)
-    root = cache / "rs-key" / "pytest"
+    root = cache / "cfb-key" / "pytest"
     arms = (
-        ('GATE_PYTEST_TMP="${XDG_CACHE_HOME:-$HOME/.cache}/rs-key/pytest"', True, True),
-        ('GATE_PYTEST_TMP="${XDG_CACHE_HOME:-$HOME/.cache}/rs-key/pytest/$(basename "$PWD")"', True, True),
-        ('GATE_PYTEST_TMP="${XDG_CACHE_HOME:-$HOME/.cache}/rs-key/pytest/'
+        ('GATE_PYTEST_TMP="${XDG_CACHE_HOME:-$HOME/.cache}/cfb-key/pytest"', True, True),
+        ('GATE_PYTEST_TMP="${XDG_CACHE_HOME:-$HOME/.cache}/cfb-key/pytest/$(basename "$PWD")"', True, True),
+        ('GATE_PYTEST_TMP="${XDG_CACHE_HOME:-$HOME/.cache}/cfb-key/pytest/'
          '$(cd "$(git rev-parse --git-common-dir)" && pwd -P | git hash-object --stdin | cut -c1-12)"', True, True),
         ('GATE_PYTEST_TMP="$PWD/target/pytest"', False, False),
     )
@@ -1346,12 +1346,12 @@ def test_the_per_checkout_base_can_go_red(tmp_path):
         bases = [base_of(c, cache, line) for c in checkouts]
         assert (bases[0] == bases[1]) is shared, (line, bases)
         assert bases[0].is_relative_to(root) is under_root, (line, bases)
-    row = 'run "x" python -m pytest scripts -q --basetemp="${XDG_CACHE_HOME:-$HOME/.cache}/rs-key/pytest/gate"'
+    row = 'run "x" python -m pytest scripts -q --basetemp="${XDG_CACHE_HOME:-$HOME/.cache}/cfb-key/pytest/gate"'
     assert not pinned_at(row).startswith("$GATE_PYTEST_TMP/")
     assert len(PYTEST_BASE.findall('GATE_PYTEST_TMP="$A/x"\nrun x\nGATE_PYTEST_TMP="$HOME/x"\n')) == 2
     # The keyed spelling itself, not the live line: an arm about `set` must not
     # also fall whenever the assignment is the thing a mutation changed.
-    keyed = ('GATE_PYTEST_TMP="${XDG_CACHE_HOME:-$HOME/.cache}/rs-key/pytest/'
+    keyed = ('GATE_PYTEST_TMP="${XDG_CACHE_HOME:-$HOME/.cache}/cfb-key/pytest/'
              '$(git rev-parse --show-toplevel | git hash-object --stdin | cut -c1-12)"')
     keyless = gate_pytest_base(checkouts[0], cache, keyed, "set -eu", a_bin_without_git(tmp_path))
-    assert keyless.returncode == 0 and keyless.stdout.endswith("/rs-key/pytest/"), keyless
+    assert keyless.returncode == 0 and keyless.stdout.endswith("/cfb-key/pytest/"), keyless

@@ -115,7 +115,7 @@ Prereqs: on Linux, `pcscd` + the `scdaemon.conf` lines from
 [linux.md](../linux.md). Check the card is visible:
 
 ```sh
-gpg --card-status            # reader: RS-Key Security Key …, OpenPGP v3.4
+gpg --card-status            # reader: cfb-Key Security Key …, OpenPGP v3.4
 ```
 
 From build `0x0ABF`, card-status queries use fewer flash reads on authenticated
@@ -126,7 +126,7 @@ child refuses the complete response.
 
 gpg works regardless of the reader name. scdaemon identifies the card by its
 ATR and applet SELECT, not the USB identity. The default build reports the
-reader as "RS-Key"; the opt-in `VIDPID=Yubikey5` flavor reports it as "Yubico
+reader as "cfb-Key"; the opt-in `VIDPID=Yubikey5` flavor reports it as "Yubico
 YubiKey" ([build.md](../build.md)).
 
 ## PINs
@@ -139,14 +139,14 @@ YubiKey" ([build.md](../build.md)).
 
 Those columns are exclusive: the admin PIN authorises no key operation. It
 cannot sign, decrypt or authenticate, however recently it was entered — that is
-the card spec's rule and what a YubiKey does. (Earlier RS-Key builds let PW3
+the card spec's rule and what a YubiKey does. (Earlier cfb-Key builds let PW3
 stand in for PW1 here. If you have a script that unlocks signing with the admin
 PIN, it needs the user PIN now.)
 
 The same split governs the four private-use data objects: `0101` and `0103` are
 the cardholder's and open to the **user** PIN, `0102` and `0104` are the admin's.
 There is no admin override on the cardholder's pair — `0101` and `0103` answer
-`6982` to PW3, as a YubiKey does. (Earlier RS-Key builds took the admin PIN on
+`6982` to PW3, as a YubiKey does. (Earlier cfb-Key builds took the admin PIN on
 those two as well; a script that stashes data there needs the user PIN now.)
 
 The card enforces those lengths itself: a `CHANGE REFERENCE DATA` or `RESET
@@ -240,7 +240,7 @@ Two consequences worth knowing:
   initial hash, so there is nothing to carry it across; set a new one with
   `passwd` option 4 afterwards. (A YubiKey leaves the Reset Code in place here
   and goes on advertising three tries for it, but the code itself stops working —
-  measured, `RESET RETRY` then answers `6A80` whatever you send it. RS-Key
+  measured, `RESET RETRY` then answers `6A80` whatever you send it. cfb-Key
   deactivates it so the counter tells the truth.)
 
 Both PIN retry counters go back to 3 with the PINs, and an admin PIN entered
@@ -400,8 +400,8 @@ gpg --list-keys --with-keygrip YOURKEY     # find the [A] subkey's keygrip
 echo <KEYGRIP> >> ~/.gnupg/sshcontrol
 
 # export the public key in OpenSSH format and install it
-gpg --export-ssh-key YOURKEY > ~/.ssh/id_rsk.pub
-ssh-copy-id -f -i ~/.ssh/id_rsk.pub you@server
+gpg --export-ssh-key YOURKEY > ~/.ssh/id_cfbk.pub
+ssh-copy-id -f -i ~/.ssh/id_cfbk.pub you@server
 ```
 
 Then `export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)` (in your
@@ -551,10 +551,10 @@ owner-set reset code. PW1/PW3 and the keys they open are unchanged.
 ### Factory reset (OpenPGP only)
 
 ```sh
-rsk openpgp reset      # or: gpg --card-edit → admin → factory-reset
+cfbk openpgp reset      # or: gpg --card-edit → admin → factory-reset
 ```
 
-`rsk openpgp reset` blocks both PINs, however many tries they have, then
+`cfbk openpgp reset` blocks both PINs, however many tries they have, then
 drives the spec-compliant `TERMINATE` (0xE6) + `ACTIVATE` (0x44) and reseeds
 factory defaults (PW1 `123456`, PW3 `12345678`). It wipes the OpenPGP applet (keys, PINs, DOs,
 reset code) and **nothing else**. FIDO / PIV / OATH / OTP survive (the
@@ -572,7 +572,7 @@ VERIFY).
 Between the two commands the applet is terminated, as a YubiKey's is: every
 command, SELECT included, answers `6285` until ACTIVATE FILE, across a replug
 too. An interrupted reset leaves it there rather than half-wiped; run
-`rsk openpgp reset` or `gpg-card factory-reset` again, or send ACTIVATE FILE
+`cfbk openpgp reset` or `gpg-card factory-reset` again, or send ACTIVATE FILE
 (`00 44 00 00`) yourself.
 
 ## Troubleshooting
@@ -594,7 +594,7 @@ too. An interrupted reset leaves it there rather than half-wiped; run
   `ERROR: Incorrect TLV length` on firmware **before
   `0x0759`**: the GET DATA `6E` reply was missing its constructed-DO wrapper,
   which ykman's strict parser requires (`gpg` tolerated it). Fixed in `0x0759`;
-  flash it and re-run. See the [GET DATA reproduction](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/interop.md#known-issues).
+  flash it and re-run. See the [GET DATA reproduction](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/interop.md#known-issues).
 
 A CHANGE REFERENCE DATA request shorter than the stored old PIN is treated as
 an incorrect PIN attempt when its length is otherwise valid for that reference.

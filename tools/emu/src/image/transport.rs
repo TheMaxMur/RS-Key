@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Socket transaction timing at USB completion, before host scheduling delays.
 
@@ -11,8 +11,8 @@
     clippy::cast_possible_truncation
 )]
 
-use rsk_usb::ccid::{CCID_DATA_BLOCK_RET, HEADER, STATUS_TIMEEXT};
-use rsk_usb::ctaphid::{CTAPHID_CBOR, CTAPHID_KEEPALIVE};
+use cfbk_usb::ccid::{CCID_DATA_BLOCK_RET, HEADER, STATUS_TIMEEXT};
+use cfbk_usb::ctaphid::{CTAPHID_CBOR, CTAPHID_KEEPALIVE};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Owner {

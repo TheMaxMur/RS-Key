@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Measurement selectors have explicit build gates and device-timer response shapes."""
 from itertools import product
@@ -33,10 +33,10 @@ def expected(ins, p1, size):
 
 def run(session):
     for enabled, (ins, p1, p2, size) in product((False, True), vectors()):
-        with session.case(f"rsk.measurement.selector.{ins:02x}.feature-{enabled}.P1-{p1}.P2-{p2}.length-{size}", ("V13", "G03", "G04", "G13", "G14"),
+        with session.case(f"cfbk.measurement.selector.{ins:02x}.feature-{enabled}.P1-{p1}.P2-{p2}.length-{size}", ("V13", "G03", "G04", "G13", "G14"),
                 effects=("config_change",) if enabled and ins == 0x15 and p1 in (1, 2) else (),
                 parameters={"build_feature": FEATURES[ins], "feature_declared": enabled, "selector": p1, "warmup": p2, "body_length": size}):
-            session.require(session.profile == "rsk", "measurement command map requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "measurement command map requires cfb-Key", "excluded_by_profile")
             session.require((FEATURES[ins] in session.options.features) == enabled, "scenario needs its explicitly declared measurement/shipping profile", "excluded_by_profile")
             session.select("vendor")
             before = session.card_value(session.apdu(codec.apdu(2)))

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Exercise installed files with no USB driver, display or development tools."""
 
@@ -15,9 +15,9 @@ import time
 def smoke(exe, version, revision):
     # Leave room for Unix socket names even with a long per-user TMPDIR.
     with tempfile.TemporaryDirectory(dir="/tmp" if os.name == "posix" else None) as tmp:
-        env = dict(os.environ, RSK_EMU_HOME=str(Path(tmp) / "library"), XDG_RUNTIME_DIR=tmp)
-        for name in ("DISPLAY", "WAYLAND_DISPLAY", "RSK_EMU_ROM", "RSK_EMU_ELF",
-                     "RSK_EMU_DISPLAY_ELF"):
+        env = dict(os.environ, CFBK_EMU_HOME=str(Path(tmp) / "library"), XDG_RUNTIME_DIR=tmp)
+        for name in ("DISPLAY", "WAYLAND_DISPLAY", "CFBK_EMU_ROM", "CFBK_EMU_ELF",
+                     "CFBK_EMU_DISPLAY_ELF"):
             env.pop(name, None)
 
         def run(*args):

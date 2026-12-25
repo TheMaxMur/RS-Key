@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Every writer's actual dispatch mask and lock persist across nine boundaries."""
 import pytest
@@ -89,7 +89,7 @@ def test_actual_shared_mask_flags_and_lock_lifetime_product(tmp_path, defect, ne
     hid = Hid(config)
     trace = Trace(tmp_path / "configuration-lifetimes", {})
     original = config.read()
-    session = Session(trace, hid=hid, card=Card(config, defect), otp_hid=Otp(config), profile="rsk",
+    session = Session(trace, hid=hid, card=Card(config, defect), otp_hid=Otp(config), profile="cfbk",
         options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("config_change", "reboot", "session_recovery")))
     session.values["same_instance_confirmed"] = True
     oracle.execute(session, ["config-lifetimes"])

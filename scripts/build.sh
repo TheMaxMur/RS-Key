@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 invocation=$PWD
-out="${RSK_TZ_OUT:-${CARGO_TARGET_DIR:-$root/target}/trustzone}"
+out="${CFBK_TZ_OUT:-${CARGO_TARGET_DIR:-$root/target}/trustzone}"
 cargo_args=()
 resolve_args=()
 secure_features="${FEATURES:-}"
@@ -27,14 +27,14 @@ Target, release profile and packages are fixed by the TrustZone link sequence.
 --no-partition-table skips the BOOTSEL storage fence in both outputs.
 
 Output: --target-dir DIR puts artifacts in DIR/trustzone. Otherwise use
-RSK_TZ_OUT, then CARGO_TARGET_DIR/trustzone, then <repo>/target/trustzone.
+CFBK_TZ_OUT, then CARGO_TARGET_DIR/trustzone, then <repo>/target/trustzone.
 Relative paths are resolved from the calling directory. S and NS use separate
 Cargo directories under that output; combined.elf and combined.uf2 are final.
 
 Examples (inside nix develop):
   BOARD=waveshare-one scripts/build.sh --features strong-pin,strict-config
   FEATURES=strong-pin scripts/build.sh -F advertise-pqc --offline --jobs 4
-  scripts/build.sh --config 'build.jobs=4' --target-dir /tmp/rs-key-build
+  scripts/build.sh --config 'build.jobs=4' --target-dir /tmp/cfb-key-build
 EOF
 }
 
@@ -51,7 +51,7 @@ add_config() {
     resolve_args+=(--config "$value")
 }
 
-if [[ -n "${RSK_TZ_CARGO_CONFIG:-}" ]]; then add_config "$RSK_TZ_CARGO_CONFIG"; fi
+if [[ -n "${CFBK_TZ_CARGO_CONFIG:-}" ]]; then add_config "$CFBK_TZ_CARGO_CONFIG"; fi
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --help|-h) usage; exit 0 ;;
@@ -90,8 +90,8 @@ if [[ "$out" != /* ]]; then out="$invocation/$out"; fi
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 cd "$root"
-if [[ "${RSK_TZ_NO_TOUCH:-0}" == 1 ]]; then secure_features+=,no-touch; fi
-if [[ "${RSK_TZ_DISPLAY:-0}" == 1 ]]; then secure_features+=,display; fi
+if [[ "${CFBK_TZ_NO_TOUCH:-0}" == 1 ]]; then secure_features+=,no-touch; fi
+if [[ "${CFBK_TZ_DISPLAY:-0}" == 1 ]]; then secure_features+=,display; fi
 image_tmp=$(mktemp -d "$out/.image.XXXXXX")
 trap 'rm -rf "$image_tmp"' EXIT
 rustc --edition=2024 scripts/build/host.rs -o "$image_tmp/compose"

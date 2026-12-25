@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Certificate occurrence and walk state are independent of selector parsing."""
 import pytest
@@ -52,7 +52,7 @@ def test_certificate_selector_precedence_refusals_cursor_and_lifetimes(tmp_path,
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-certificates", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("reboot",)))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
     original = dict(peer.certs)

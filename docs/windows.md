@@ -1,8 +1,8 @@
 # Windows host setup
 
 The board enumerates as a composite **FIDO HID + CCID** device. By default it
-uses the project's own RS-Key USB identity `0x1209:0xF1D2` (pid.codes), with the
-PC/SC reader name containing `RS-Key`. The opt-in `VIDPID=Yubikey5` interop build
+uses the project's own cfb-Key USB identity `0x1209:0xF1D2` (pid.codes), with the
+PC/SC reader name containing `cfb-Key`. The opt-in `VIDPID=Yubikey5` interop build
 instead presents the YubiKey identity `0x1050:0x0407` (other presets:
 [build.md](build.md)). The two transports have different host requirements on
 Windows:
@@ -26,7 +26,7 @@ Windows friction below.
 
 ## The single-reader contention (issue #44)
 
-RS-Key presents OpenPGP and PIV on **one** CCID card, exactly as a YubiKey does.
+cfb-Key presents OpenPGP and PIV on **one** CCID card, exactly as a YubiKey does.
 On Windows two different stacks then compete for that one card:
 
 - **GnuPG's `scdaemon`** claims it to drive the **OpenPGP** applet (Kleopatra,
@@ -101,7 +101,7 @@ See [ssh.md](guides/ssh.md) for the WebAuthn/OpenSSH details.
   certificate login failing with `NTE_BAD_KEYSET` ("the keyset does not exist"):**
   the Windows inbox PIV minidriver enumerates the card's containers from its CHUID
   and reads the mandatory Card Capability Container (`5FC107`) while opening one.
-  RS-Key serves both objects automatically. If either is missing on an older
+  cfb-Key serves both objects automatically. If either is missing on an older
   image, use `ykman piv objects generate chuid` or `ykman piv objects generate ccc`
   to provision it.
 - **PicoForge / a PC/SC tool cannot connect until re-plug:** another program is
@@ -110,6 +110,6 @@ See [ssh.md](guides/ssh.md) for the WebAuthn/OpenSSH details.
 - **`gpg --card-status` and another PC/SC tool cannot coexist:** apply the
   `pcsc-shared` + `disable-ccid` config above, then `gpgconf --kill scdaemon`.
 - **`ykman` does not see the device:** `ykman` matches on the PC/SC reader name
-  containing `Yubico YubiKey`, which the default RS-Key build does not present.
-  Build the opt-in `VIDPID=Yubikey5` flavor (reader name `Yubico YubiKey RSK
+  containing `Yubico YubiKey`, which the default cfb-Key build does not present.
+  Build the opt-in `VIDPID=Yubikey5` flavor (reader name `Yubico YubiKey CFBK
   OTP+FIDO+CCID`) to use `ykman` (see [build.md](build.md)).

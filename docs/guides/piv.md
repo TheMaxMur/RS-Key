@@ -14,7 +14,7 @@ S/MIME, PIV-aware OS login, SSH and `age` through PKCS#11. Driven with
 `ykman piv` or `yubico-piv-tool`; the applet also speaks the Yubico extensions
 (metadata, serial, attestation, move/delete, set-retries) those tools use.
 `ykman piv` and `yubico-piv-tool` gate on the "Yubico YubiKey" reader name,
-which the default RS-Key build (VID:PID `0x1209:0xF1D2`) does not present. They
+which the default cfb-Key build (VID:PID `0x1209:0xF1D2`) does not present. They
 need the opt-in `VIDPID=Yubikey5` interop build ([build.md](../build.md)). The
 PKCS#11 / OpenSC and OS-native (macOS CryptoTokenKit, Windows) routes below
 identify the card by its applet, not the reader name, so they work on the default
@@ -37,7 +37,7 @@ malformed management-key seal keeps certificate access and recovery available.
 
 > **Windows.** The PIV minidriver uses the CHUID to enumerate the card's
 > containers and reads the Card Capability Container (`5FC107`) when opening
-> one. RS-Key supplies defaults for both objects.
+> one. cfb-Key supplies defaults for both objects.
 
 Prereqs: on Linux, `pcscd` plus the polkit rule from [linux.md](../linux.md);
 if you also use GnuPG, the `disable-ccid` line so `scdaemon` and `pcscd` stop
@@ -192,7 +192,7 @@ ykman piv info
 Generating writes the key alone, as on a YubiKey: the slot's certificate object
 is left as it was, empty on a fresh slot, until `certificates generate` or
 `certificates import` fills it. A certificate already there stays through a new
-key, one an older RS-Key build wrote included, so replace it with the new key's.
+key, one an older cfb-Key build wrote included, so replace it with the new key's.
 Management-key auth is required to generate.
 
 For a real CA, emit a CSR instead of a self-signed cert:
@@ -324,21 +324,21 @@ public key and policies of a **generated** slot. Imported user keys return
 statement or read the F9 certificate. There is no private-key export, MOVE,
 DELETE KEY or general signing operation for F9.
 
-On first use the card generates a P-384 key and a self-signed RS-Key CA.
+On first use the card generates a P-384 key and a self-signed cfb-Key CA.
 Trust that CA only if you enrolled it through a trusted channel. You can
 replace it with a dedicated issuer under your own CA. Neither chain proves
 Yubico manufacture. [FIDO enterprise attestation](attestation.md) is separate.
 
 ### Compatibility with YubiKey 5
 
-| Operation | RS-Key from `0x0BFD` | Evidence or limit |
+| Operation | cfb-Key from `0x0BFD` | Evidence or limit |
 |---|---|---|
 | Import F9, then write and read `5FFF01` | P-256, P-384, RSA-2048, RSA-3072 and RSA-4096 | All five via ykman 5.9.2 and yubico-piv-tool 2.7.3 on the emulator |
 | Generate F9, then issue a certificate for its public key | Same five algorithms | Both tools on the emulator |
 | Independent updates | The other half stays unchanged. A mismatch can produce an unverifiable statement | [Yubico replacement guidance](https://docs.yubico.com/yesdk/users-manual/application-piv/attestation.html) and emulator tests |
-| Certificate input | One uncompressed DER X.509 v2 or v3 issuer with a nonempty subject | RS-Key checks structure and lengths before writing. No gzip or chain bundle |
+| Certificate input | One uncompressed DER X.509 v2 or v3 issuer with a nonempty subject | cfb-Key checks structure and lengths before writing. No gzip or chain bundle |
 | PIV reset | Retains the current F9 key and certificate, including a deliberate certificate deletion | [Yubico PIV slots](https://docs.yubico.com/yesdk/users-manual/application-piv/slots.html) and emulator reset |
-| RS-Key device reset | Also retains F9 | RS-Key policy, tested on simulated storage |
+| cfb-Key device reset | Also retains F9 | cfb-Key policy, tested on simulated storage |
 
 The client tests use emulated CCID. The native tool ran with a test PC/SC
 reader. These checks cover APDUs and certificate verification. USB discovery
@@ -355,7 +355,7 @@ with RSA-4096 for the root, F9 and the user slot.
 ### Enrolling an issuer under a corporate CA
 
 **Check the device serial first.** Replacing F9 permanently retires the
-previous key. Use a dedicated test RS-Key for this example. Set a unique
+previous key. Use a dedicated test cfb-Key for this example. Set a unique
 management key before enrollment. Let ykman prompt for it. Keep the CA
 private key on the CA service.
 
@@ -374,7 +374,7 @@ Any retained copy can issue statements independently of the card.
 ```sh
 umask 077
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -aes-256-cbc -out f9-key.pem
-openssl req -new -key f9-key.pem -subj '/O=Example/CN=RS-Key 42 PIV issuer' -out f9.csr
+openssl req -new -key f9-key.pem -subj '/O=Example/CN=cfb-Key 42 PIV issuer' -out f9.csr
 openssl pkey -in f9-key.pem -pubout -out f9-public.pem
 ```
 
@@ -492,7 +492,7 @@ management-key auth.
 
 ## Use it
 
-The card shows up as a standard PIV token; nothing here is RS-Key-specific.
+The card shows up as a standard PIV token; nothing here is cfb-Key-specific.
 
 - **PKCS#11** (browsers, VPNs, SSH, `age`): point the app at OpenSC's
   `opensc-pkcs11.so`, found at `/usr/lib/x86_64-linux-gnu/opensc-pkcs11.so` on
@@ -512,7 +512,7 @@ The card shows up as a standard PIV token; nothing here is RS-Key-specific.
 
 - **`age` encryption**: `age-plugin-yubikey` drives PIV slots directly for
   identity files but, like `ykman`, keys off the "Yubico YubiKey" reader name, so
-  it wants the opt-in `VIDPID=Yubikey5` build; on the default RS-Key build use any
+  it wants the opt-in `VIDPID=Yubikey5` build; on the default cfb-Key build use any
   PKCS#11-aware `age` build against `opensc-pkcs11.so`. [age.md](age.md) covers
   the other route, over FIDO2, which needs neither.
 
@@ -523,7 +523,7 @@ The card shows up as a standard PIV token; nothing here is RS-Key-specific.
 
 - **Windows / macOS native** smart-card stacks pick the PIV applet up as-is;
   macOS CryptoTokenKit binds its `pivtoken.appex` to the reader
-  ([PIV interop results](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/interop.md#piv)).
+  ([PIV interop results](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/interop.md#piv)).
 
 ## At rest
 
@@ -545,7 +545,7 @@ ykman piv reset
 Clears PIV user keys, certificates and PINs. F9 and other applets survive.
 The reset is **only accepted once both the PIN and the PUK are blocked**;
 `ykman` blocks them for you first. To wipe *every* applet at once (PIV included),
-use `rsk offboard`, which blocks PIN+PUK then resets PIV as part of a full-device
+use `cfbk offboard`, which blocks PIN+PUK then resets PIV as part of a full-device
 wipe with a signed receipt (see [fleet.md](fleet.md#offboarding)).
 
 `9000` means the reset removed user keys, their caches and certificates,
@@ -562,8 +562,8 @@ provisioned" and retry: a failed reset still re-creates the PIN, PUK and
 retry-counter files it deleted first, so the next attempt behaves like the first
 one instead of answering `6A88` for the rest of the power cycle.
 
-There is no `rsk piv` command group: PIV is provisioned entirely through
-`ykman piv` / `yubico-piv-tool` / PKCS#11, with `rsk` only involved for a
+There is no `cfbk piv` command group: PIV is provisioned entirely through
+`ykman piv` / `yubico-piv-tool` / PKCS#11, with `cfbk` only involved for a
 whole-device offboard.
 
 ## Troubleshooting

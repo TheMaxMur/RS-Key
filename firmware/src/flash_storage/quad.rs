@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::AsyncFlash;
 use core::cell::RefCell;
 use embassy_futures::block_on;
 use embedded_storage_async::nor_flash::ReadNorFlash;
-use rsk_store::flash_quad::{CONTINUOUS_SUFFIX, QUAD_READ, ReadMode, ReadStep};
+use cfbk_store::flash_quad::{CONTINUOUS_SUFFIX, QUAD_READ, ReadMode, ReadStep};
 
 const SAMPLE_OFFSET: u32 = 0x100;
 const SAMPLE_BYTES: usize = 128;
@@ -154,13 +154,13 @@ fn command(code: u8, payload: Option<u8>, bytes: &mut [u8]) -> bool {
 #[inline(never)]
 fn enable_volatile_quad() -> bool {
     struct Port;
-    impl rsk_store::flash_quad::Commands for Port {
+    impl cfbk_store::flash_quad::Commands for Port {
         #[inline(always)]
         fn transfer(&mut self, code: u8, payload: Option<u8>, bytes: &mut [u8]) -> bool {
             command(code, payload, bytes)
         }
     }
-    rsk_store::flash_quad::enable(&mut Port)
+    cfbk_store::flash_quad::enable(&mut Port)
 }
 
 #[inline(always)]
@@ -193,7 +193,7 @@ fn apply(expected: &[u8; SAMPLE_BYTES], sample: &mut [u8; SAMPLE_BYTES]) -> bool
     let saved_command = mem.rcmd().read();
     let mut direct = saved_csr;
     direct.set_en(true);
-    let mode = rsk_store::flash_quad::continuous_read(|step| match step {
+    let mode = cfbk_store::flash_quad::continuous_read(|step| match step {
         ReadStep::Prepare => {
             // An unknown original protocol cannot be safely reconstructed on rollback.
             if saved_format.prefix_len() != vals::PrefixLen::_8

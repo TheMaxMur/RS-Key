@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Fuzz the PQC deserialization paths: the ML-DSA-44 public-key/signature
 //! decode behind `mldsa44_verify`, the ML-KEM-768 encapsulation-key decode
@@ -9,9 +9,9 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::mlkem::{MLKEM768_CT_LEN, MLKEM768_EK_LEN, MLKEM768_SEED_LEN};
-use rsk_crypto::{MLDSA44_PK_LEN, MLDSA44_SIG_LEN};
-use rsk_crypto::{MlKem768Pair, mldsa44_verify, mlkem768_encapsulate};
+use cfbk_crypto::mlkem::{MLKEM768_CT_LEN, MLKEM768_EK_LEN, MLKEM768_SEED_LEN};
+use cfbk_crypto::{MLDSA44_PK_LEN, MLDSA44_SIG_LEN};
+use cfbk_crypto::{MlKem768Pair, mldsa44_verify, mlkem768_encapsulate};
 
 fuzz_target!(|data: &[u8]| {
     let mut pk = [0u8; MLDSA44_PK_LEN];

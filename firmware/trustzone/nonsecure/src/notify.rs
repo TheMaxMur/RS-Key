@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use core::sync::atomic::{AtomicU32, Ordering};
 use core::{cell::RefCell, future::Future, future::poll_fn, pin::pin, task::Poll};

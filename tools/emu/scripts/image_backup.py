@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Seed replacement, certificate binding and temporary secrets in the image."""
 
@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from rsk import backup  # noqa: E402
+from cfbk import backup  # noqa: E402
 from image_operations import CDH, RP, verify_fido  # noqa: E402
 from ctaphid import decode  # noqa: E402
 

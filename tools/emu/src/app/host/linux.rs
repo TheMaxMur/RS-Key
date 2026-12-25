@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use std::os::unix::fs::MetadataExt;
 
-const HELPER: &str = "/usr/libexec/rsk-emu-usb";
+const HELPER: &str = "/usr/libexec/cfbk-emu-usb";
 
 pub(super) fn helper() -> bool {
     !rustix::process::getuid().is_root() && Path::new(HELPER).is_file()
@@ -14,7 +14,7 @@ pub(super) fn command(port: u16, args: &[&str]) -> Result<Command> {
     let mut cmd = Command::new("sudo");
     cmd.args(["-n", "--", HELPER, &port.to_string()]);
     match args {
-        ["attach", "-r", "127.0.0.1", "-b", "rsk-emu"] => cmd.arg("attach"),
+        ["attach", "-r", "127.0.0.1", "-b", "cfbk-emu"] => cmd.arg("attach"),
         ["port"] => cmd.arg("port"),
         ["grant"] => cmd.arg("grant"),
         ["detach", "-p", port] => cmd.args(["detach", port]),

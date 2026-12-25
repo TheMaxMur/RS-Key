@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The board's half of the applet wiring: the TRNG-backed DRBG every applet draws
-//! from, the store type, and the [`rsk_device::Hooks`] that reach the hardware the
-//! wiring itself cannot have. The wiring is `crates/rsk-device`.
+//! from, the store type, and the [`cfbk_device::Hooks`] that reach the hardware the
+//! wiring itself cannot have. The wiring is `crates/cfbk-device`.
 
 use embassy_rp::peripherals::TRNG;
 use embassy_rp::trng::Trng;
 
-use rsk_crypto::HmacDrbg;
-use rsk_fs::Fs;
-use rsk_secret::Secret;
+use cfbk_crypto::HmacDrbg;
+use cfbk_fs::Fs;
+use cfbk_secret::Secret;
 
 use crate::flash_storage::FlashStorage;
 use crate::vendor::VendorPlatform;
@@ -46,7 +46,7 @@ pub fn note_local_piv_changed() {
 /// The applet-dispatch context (the flash file system).
 pub type Store = Fs<FlashStorage>;
 
-/// Hardware-seeded HMAC-DRBG ([`rsk_crypto::HmacDrbg`]) over the RP2350 TRNG.
+/// Hardware-seeded HMAC-DRBG ([`cfbk_crypto::HmacDrbg`]) over the RP2350 TRNG.
 ///
 /// Per-operation randomness comes from the DRBG (a few HMAC-SHA256 ops, microseconds,
 /// uniform). The slow health-checked TRNG block is touched only to seed + periodically
@@ -119,12 +119,12 @@ const TRNG_BLOCK: usize = 24;
 
 /// Fill `out` from the TRNG, never with a draw holding an all-zero block (the part's
 /// failed-check answer, if one ever reached us). A TRNG that answers only those for
-/// [`rsk_crypto::drbg::ENTROPY_TRIES`] draws is a fault, and `out` is wiped.
+/// [`cfbk_crypto::drbg::ENTROPY_TRIES`] draws is a fault, and `out` is wiped.
 fn draw_trng<const N: usize>(
     trng: &mut Trng<'static, TRNG>,
     out: &mut Secret<[u8; N]>,
-) -> Result<(), rsk_crypto::drbg::EntropyFault> {
-    let drawn = rsk_crypto::drbg::draw_entropy(out.expose_mut(), TRNG_BLOCK, |b| {
+) -> Result<(), cfbk_crypto::drbg::EntropyFault> {
+    let drawn = cfbk_crypto::drbg::draw_entropy(out.expose_mut(), TRNG_BLOCK, |b| {
         trng.blocking_fill_bytes(b)
     });
     if drawn.is_err() {
@@ -141,26 +141,26 @@ fn halt_at_boot() -> ! {
     panic!("the TRNG answered only draws with an all-zero block at boot");
 }
 
-// One impl for every applet: the randomness seam is `rsk-sdk`'s, not one
+// One impl for every applet: the randomness seam is `cfbk-sdk`'s, not one
 // declaration per applet.
-impl rsk_sdk::Rng for FidoRng {
+impl cfbk_sdk::Rng for FidoRng {
     fn fill(&mut self, buf: &mut [u8]) {
         self.draw(buf);
     }
 }
 
 /// The applet wiring, bound to this board's types. The wiring itself is
-/// `rsk-device`; these aliases are what the worker names.
-pub type Ctap<'a> = rsk_device::AppletHandler<'a, FlashStorage, FidoRng, VendorPlatform>;
-pub type Ccid<'a> = rsk_device::CcidApplets<'a, FlashStorage, FidoRng, VendorPlatform>;
+/// `cfbk-device`; these aliases are what the worker names.
+pub type Ctap<'a> = cfbk_device::AppletHandler<'a, FlashStorage, FidoRng, VendorPlatform>;
+pub type Ccid<'a> = cfbk_device::CcidApplets<'a, FlashStorage, FidoRng, VendorPlatform>;
 
-/// What `rsk-device` reaches back into the board for: the LED atomics a flash
+/// What `cfbk-device` reaches back into the board for: the LED atomics a flash
 /// record cannot reach, the watchdog register that carries the clientPIN soft
 /// lock across a warm reset, the trusted display's PIN latch, and the second
 /// core's prime search.
 pub struct DeviceHooks;
 
-impl rsk_device::Hooks<FlashStorage> for DeviceHooks {
+impl cfbk_device::Hooks<FlashStorage> for DeviceHooks {
     fn config_written(&mut self, fs: &mut Store) {
         crate::vendor::load_led_config(fs);
     }
@@ -169,16 +169,16 @@ impl rsk_device::Hooks<FlashStorage> for DeviceHooks {
         crate::vendor::request_reboot(false);
     }
 
-    fn store_pin_lock(&mut self, lock: rsk_fido::state::PinLock) {
+    fn store_pin_lock(&mut self, lock: cfbk_fido::state::PinLock) {
         crate::pin_lock::set(lock);
     }
 
     /// Restores the soft lock and reports whether this power cycle was entered
     /// warm. Runs exactly once — `restore_and_arm` consumes the tag — which is why
-    /// `rsk-device` calls it only when the handler is built.
-    fn boot_state(&mut self) -> rsk_device::BootState {
+    /// `cfbk-device` calls it only when the handler is built.
+    fn boot_state(&mut self) -> cfbk_device::BootState {
         let boot = crate::pin_lock::restore_and_arm();
-        rsk_device::BootState {
+        cfbk_device::BootState {
             warm: boot.warm,
             lock: boot.lock,
         }
@@ -200,7 +200,7 @@ impl rsk_device::Hooks<FlashStorage> for DeviceHooks {
     /// Both cores race the prime search while the transports keep the host alive.
     /// `Some` either way: this board *has* an accelerator, so a failed search is a
     /// failed command, not a fall-through to the single-core path.
-    fn rsa_search(&mut self, nbits: usize, rng: &mut dyn rsk_sdk::Rng) -> rsk_device::SearchResult {
+    fn rsa_search(&mut self, nbits: usize, rng: &mut dyn cfbk_sdk::Rng) -> cfbk_device::SearchResult {
         Some(crate::core1::run_rsa_search(nbits, rng))
     }
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Match the imported controller before reporting a HID path.
 use super::*;
@@ -56,7 +56,7 @@ impl Usb {
 
 pub fn doctor() -> Value {
     let check = os::available();
-    let row = json!({"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"version":env!("RSK_RELEASE_VERSION"),
+    let row = json!({"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"version":env!("CFBK_RELEASE_VERSION"),
     "native":true,"picoem":!profile::ELF.is_empty(),"display_image":!profile::SCREEN.is_empty(),
     "host":check.is_ok(),"diagnosis":check.err().map(|e|e.to_string())});
     #[cfg(target_os = "macos")]

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """List the production `fn` spans of a Rust file, for the stage C1 inventory.
 
 THIS IS A MEASUREMENT, NOT A GATE. It is not wired into `scripts/check.sh` and

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Drive stateful suite entry points with functional peers and directed defects."""
 import hashlib
@@ -206,7 +206,7 @@ def test_catalog_uses_normal_dispatch_without_enumeration(tmp_path, monkeypatch,
     result = json.loads(destination.read_text())
     names = {row["scenario_id"] for row in result["cases"]}
     assert {"oath.transition.access-code", "fido.transition.pin-change", "piv.transition.pin-policy.always",
-            "transport.assembly.missing-continuation", "rsk.audit.checkpoint", "management.transition.lock.card"} <= names
+            "transport.assembly.missing-continuation", "cfbk.audit.checkpoint", "management.transition.lock.card"} <= names
     assert all(row["applicability"] == "not_run" for row in result["cases"])
     assert {row["coverage"] for row in result["coverage"]["families"]} == {"implemented_not_run"}
     assert all(row["executed"] == row["passed"] == 0 for row in result["coverage"]["families"])
@@ -222,7 +222,7 @@ def test_wallet_catalog_excludes_card_vendor_and_raw_fault_suites(tmp_path, caps
     names = {row["scenario_id"] for row in json.loads(destination.read_text())["cases"]}
     assert "vendor.profile-exclusion" in names
     assert "transport.profile-exclusion" in names
-    assert not any(name.startswith(("negative.piv.", "negative.oath.", "rsk.transition.", "card.selection.")) for name in names)
+    assert not any(name.startswith(("negative.piv.", "negative.oath.", "cfbk.transition.", "card.selection.")) for name in names)
     capsys.readouterr()
 
 
@@ -329,7 +329,7 @@ def test_raw_report_faults_pass_through_real_adapter(tmp_path, wrong_error):
     trace = Trace(tmp_path / "reports", {})
     hid = Hid({}, trace.now, ReportPeer(wrong_error))
     hid.cid = b"\x00\x00\x00\x01"
-    session = Session(trace, hid=hid, profile="rsk")
+    session = Session(trace, hid=hid, profile="cfbk")
     oracle.execute(session, ["transport"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]
@@ -436,7 +436,7 @@ class ManagementOtp:
 def test_configuration_lock_each_writer_detects_its_own_bypass(tmp_path, bypass):
     trace = Trace(tmp_path / "locks", {})
     peer = ManagementPeer(bypass)
-    session = Session(trace, card=peer, hid=peer, otp_hid=ManagementOtp(peer), profile="rsk",
+    session = Session(trace, card=peer, hid=peer, otp_hid=ManagementOtp(peer), profile="cfbk",
                       options=Options(exercise=True, touch=True, allow_effects=("config_change",)))
     session.values["fido.info"] = {4: {"clientPin": False}}
     oracle.execute(session, ["management-states"])

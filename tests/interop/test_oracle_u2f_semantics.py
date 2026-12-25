@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """U2F controls verify real attestation and signatures on both recorded transports."""
 import hashlib
@@ -101,7 +101,7 @@ class Card(Identity):
 def test_u2f_semantics_with_independent_attestation_key_and_counter(tmp_path, defect, expected):
     peer = Peer(defect)
     trace = Trace(tmp_path / "U2F-semantics", {})
-    session = Session(trace, hid=peer, card=Card(peer), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("reboot",)))
+    session = Session(trace, hid=peer, card=Card(peer), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("reboot",)))
     oracle.execute(session, ["u2f-semantics"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]

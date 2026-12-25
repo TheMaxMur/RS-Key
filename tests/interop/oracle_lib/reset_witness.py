@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Observe neighboring public records and configuration across applet resets."""
 from . import codec
@@ -7,8 +7,8 @@ from .runner import AIDS
 
 
 def snapshot(session, excluded):
-    if session.profile != "rsk" or session.card is None:
-        session.observe("reset_neighbor_scope", "RS-Key card witness unavailable; no neighboring-state preservation claim")
+    if session.profile != "cfbk" or session.card is None:
+        session.observe("reset_neighbor_scope", "cfb-Key card witness unavailable; no neighboring-state preservation claim")
         return None
     result = {}
     for applet in ("management", "piv", "openpgp", "oath"):

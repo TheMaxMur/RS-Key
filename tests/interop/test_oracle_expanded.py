@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Functional peers exercise new state transitions and falsify their witnesses."""
 import hashlib
@@ -107,7 +107,7 @@ class PasswordPeer:
 def test_password_record_and_PIN_lifecycle_dispatch(tmp_path, defect, expected):
     peer = PasswordPeer(defect)
     trace = Trace(tmp_path / "passwords", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, oath_pin="fixture-PIN",
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, oath_pin="fixture-PIN",
                       allow_effects=("pin_change", "pin_attempts", "applet_reset")))
     oracle.execute(session, ["oath-records"])
     trace.finish()
@@ -146,7 +146,7 @@ def test_PIN_attempt_budget_is_explicit_bounded_and_recovers(tmp_path):
     trace.finish()
 
 
-@pytest.mark.parametrize("profile,allowed", [("rsk", ()), ("trezor", ("pin_attempts",))])
+@pytest.mark.parametrize("profile,allowed", [("cfbk", ()), ("trezor", ("pin_attempts",))])
 def test_budget_permission_and_wallet_guard_run_before_IO(tmp_path, profile, allowed):
     trace = Trace(tmp_path / profile, {})
     session = Session(trace, profile=profile, options=Options(exercise=True, allow_effects=allowed))

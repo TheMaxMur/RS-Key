@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OATH touch refusal cannot spend HOTP/increasing state or install a PIN."""
 import sys
@@ -15,7 +15,7 @@ MODES = ("confirm", "decline", "panel-cancel", "timeout")
 
 
 def ready(session, mode):
-    session.require(session.profile == "rsk", "OATH touch/refusal state contract requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "OATH touch/refusal state contract requires cfb-Key", "excluded_by_profile")
     session.require(session.options.operator, "controlled OATH presence needs the declared operator action")
     session.require(mode not in ("decline", "panel-cancel") or "display" in session.options.features, "explicit refusal requires a positively declared display")
     session.require(mode != "timeout" or session.options.timeout > 130, "withheld presence needs the full device timeout")

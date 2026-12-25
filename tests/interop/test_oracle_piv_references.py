@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reference syntax never bypasses independent retry and private-key state."""
 import pytest
@@ -107,7 +107,7 @@ def test_reference_catalog_binary_padding_precedence_policy_and_blocked_PUK(tmp_
         peer.presence = mode == "accept"
         original_cue(session, mode)
     monkeypatch.setattr(piv_references, "cue", operator)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True, features=("display",), timeout=131, piv_pin="123456", piv_puk="12345678",
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, features=("display",), timeout=131, piv_pin="123456", piv_puk="12345678",
         management_key=DEFAULT_KEY, allow_effects=("pin_change", "pin_attempts", "reboot", "config_change")))
     oracle.execute(session, ["piv-references"])
     trace.finish()

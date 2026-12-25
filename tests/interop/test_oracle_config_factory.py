@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Factory configuration rejection preserves independently held credential keys."""
 import pytest
@@ -23,7 +23,7 @@ class Peer(PolicyPeer):
 def test_factory_unset_PIN_never_authorizes_configuration_by_absence(tmp_path, monkeypatch, defect):
     peer = Peer(defect)
     trace = Trace(tmp_path / "CONFIG-factory", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
+    session = Session(trace, hid=peer, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
         allow_effects=("applet_reset", "pin_change", "config_change", "reboot")))
     monkeypatch.setattr(binding, "check_pair", lambda session: None)
     monkeypatch.setattr(config_factory, "snapshot", lambda *args: None)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Read-only grants, local UV, biometric command profiles and reset witnesses."""
 from cryptography.hazmat.primitives import hashes
@@ -169,7 +169,7 @@ def reconnect(session):
     for action in (Action.USB_RECONNECT, Action.POWER_CYCLE):
         with session.case("fido.persistent-read-only." + action.value, ("F10", "FE14", "X11", "G14"),
                           effects=("reboot",) if action == Action.POWER_CYCLE else ()):
-            session.require(session.profile == "rsk", "multi-interface reconnect witness requires RS-Key identity binding", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "multi-interface reconnect witness requires cfb-Key identity binding", "excluded_by_profile")
             session.require(session.card is not None and hasattr(session.card, "control"), "explicit USB rebind backend required", "excluded_by_mode")
             session.require(info(session).get(4, {}).get("perCredMgmtRO"), "persistent read-only management not advertised", "unknown")
             version, token = pin_token(session, 64)

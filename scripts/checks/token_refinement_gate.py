@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Tree-wide completeness gate for the phase-5 concrete event boundary.
 
@@ -22,7 +22,7 @@ and only the first two had ever been written down anywhere:
     by nothing anywhere: it spells neither `EF_PIN` nor `0x1080`;
   * a permission mask behind a helper taking `permissions: u8`, or one `let`
     away (`let p = paut.permissions; p & PERM_MC`);
-  * `*st = rsk_fido::FidoState::new()` — the whole token replaced, spelling
+  * `*st = cfbk_fido::FidoState::new()` — the whole token replaced, spelling
     neither `self` nor a `.paut.`, in a crate the writer axes could not see.
 
 Five shapes a §7.7 review drove through are STATED EXCLUSIONS rather than rules,
@@ -59,11 +59,11 @@ import matrix_gate
 
 ROOT = Path(__file__).resolve().parents[2]
 
-FIDO = Path("crates/rsk-fido/src")
+FIDO = Path("crates/cfbk-fido/src")
 STATE = FIDO / "state.rs"
 PROJECTION = FIDO / "state_assurance.rs"
 CONSTS = FIDO / "consts.rs"
-STORE = Path("crates/rsk-fs/src/fs.rs")
+STORE = Path("crates/cfbk-fs/src/fs.rs")
 MANIFEST = Path("assurance/token_refinement.toml")
 EXPORT = Path("formal/generated/token_relation.txt")
 
@@ -87,11 +87,11 @@ AXES = (
 RESET = FIDO / "reset.rs"
 #: The three units the guard axes reach. The soft lock is marshalled across a
 #: warm reset by the BOARD — `FidoState::pin_lock` has ZERO callers inside
-#: `rsk-fido`, measured — so a family scanned with `catalogue()` alone derives an
+#: `cfbk-fido`, measured — so a family scanned with `catalogue()` alone derives an
 #: empty roster and every rule below passes over it.
 UNITS = (
     (FIDO, "lib.rs"),
-    (Path("crates/rsk-device/src"), "lib.rs"),
+    (Path("crates/cfbk-device/src"), "lib.rs"),
     (Path("firmware/src"), "main.rs"),
 )
 #: A roster cannot derive to nothing without someone saying so. Set under the
@@ -341,7 +341,7 @@ def parameters(body: str) -> dict[str, str]:
 #: A `const` item is a fid spelling no `let` reader can see: it lives outside every
 #: `fn`, so `bindings()` walks straight past `const ALIAS: u16 = 0x1080;` and the
 #: `fs.put(ALIAS, ..)` under it is discovered by nothing. Folded to the VALUE, so
-#: `rsk-piv`'s own `EF_PIN = 0xD180` is not one of these by name.
+#: `cfbk-piv`'s own `EF_PIN = 0xD180` is not one of these by name.
 CONST_ITEM = re.compile(r"\bconst\s+([A-Z][A-Z0-9_]*)\s*:[^=;]*=\s*([^;]*);")
 
 
@@ -388,8 +388,8 @@ def scanned_sources(root: Path) -> list[Path]:
     """Every production `.rs` of the units the axes are derived over.
 
     ONE exclusion set for the writer axes and the guard axes, because there were
-    two and they differed. And `UNITS`, not `rsk-fido` alone: measured 2026-08-31,
-    `rsk-device`'s `AppletHandler::new` replaces the whole session token at
+    two and they differed. And `UNITS`, not `cfbk-fido` alone: measured 2026-08-31,
+    `cfbk-device`'s `AppletHandler::new` replaces the whole session token at
     power-up and was owned by nobody, because the writer axes could not see the
     crate at all — the guard axes had scanned it since the day they were written.
     """
@@ -579,7 +579,7 @@ def discovered_volatile(
     # `FidoState::reset` is `*self = Self::new()`, which replaces the token
     # wholesale — every abstract bit at once, and not one `.paut.` in sight.
     # `Self` only means the token's owner in the file that declares it; one crate
-    # over the same write names the TYPE, and `crates/rsk-device/src/ctap.rs::new[*st = rsk_fido::FidoState::new();]`
+    # over the same write names the TYPE, and `crates/cfbk-device/src/ctap.rs::new[*st = cfbk_fido::FidoState::new();]`
     # is that write at every power-up.
     typed = re.compile(WHOLE_TYPED.format(state=state)) if state else None
     # `mem::replace(st, FidoState::new())` moves the same bits with no `=` in
@@ -904,7 +904,7 @@ def lock_vocabulary(root: Path):
 def guard_sites(root: Path, guards: list[str], kind: str | None) -> set[tuple[str, str]]:
     """The guards themselves and every production function that calls one.
 
-    Scanned over `UNITS` rather than `crates/rsk-fido` alone, and the reason is
+    Scanned over `UNITS` rather than `crates/cfbk-fido` alone, and the reason is
     the measurement: `pin_lock` / `restore_pin_lock` have no caller inside the
     applet at all. `kind`, where a family has one, also catches a board half that
     only ever names the wire TYPE — `Hooks::store_pin_lock` calls neither guard.
@@ -931,11 +931,11 @@ def guard_sites(root: Path, guards: list[str], kind: str | None) -> set[tuple[st
 def foreign_writers(root: Path, writers: set[str], keys: set[str]) -> list[str]:
     """Token-record writes outside the SCANNED units, which the axes assume away.
 
-    Scoped by the import rather than by the name: `rsk-piv` defines its own
+    Scoped by the import rather than by the name: `cfbk-piv` defines its own
     `EF_PIN` (0xD180 against FIDO's 0x1080), so a name-only sweep of the tree
     reports three PIV sites that write a different record entirely.
 
-    `UNITS` and not `FIDO` alone since 2026-08-31: `rsk-device` and `firmware`
+    `UNITS` and not `FIDO` alone since 2026-08-31: `cfbk-device` and `firmware`
     are on the persistent axis proper now, and a site reported by both rules
     reads as two sites — one message per write, or the roster is a count of
     spellings.
@@ -943,16 +943,16 @@ def foreign_writers(root: Path, writers: set[str], keys: set[str]) -> list[str]:
     call = rf"(?:\.|::)(?:{'|'.join(sorted(writers, key=len, reverse=True))})\s*\("
     alternation = "|".join(sorted(keys, key=len, reverse=True))
     named = re.compile(rf"{call}\s*(?:{RECEIVER})?(?:[a-z_]+::)*(?:{alternation})\b")
-    # The module, not the two names: `use rsk_fido::consts;` then `consts::EF_PIN`
+    # The module, not the two names: `use cfbk_fido::consts;` then `consts::EF_PIN`
     # reaches the same record, and a glob import names neither.
-    imports = re.compile(r"rsk_fido::consts\b")
+    imports = re.compile(r"cfbk_fido::consts\b")
     findings = []
     # `tools/` is in the bases, and that is a DECISION rather than a default: the
     # emulator holds a live `FidoState` and is the phase-4 recording apparatus —
     # every trace-linked claim in the programme rests on it — so a token write in
     # there is exactly the write nobody would see. It matched 0 files' writes when
-    # it was added; leaving it out silently is what let `rsk-device` hide.
-    # `rsk-mgmt`/`rsk-oath`/`rsk-openpgp` are reached by the same walk and match
+    # it was added; leaving it out silently is what let `cfbk-device` hide.
+    # `cfbk-mgmt`/`cfbk-oath`/`cfbk-openpgp` are reached by the same walk and match
     # nothing, because the scope is the IMPORT and they do not take it.
     for base in (root / "crates", root / "firmware", root / "tools"):
         for path in sorted(base.rglob("*.rs")):

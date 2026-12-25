@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """UP-only seed load after a reboot (needs firmware bcdDevice 0x073D+).
 
@@ -119,7 +119,7 @@ def get_pin_token(dev, cid, pin):
 def warm_reboot():
     target = find_reader(require_marker=True)
     if target is None:
-        sys.exit("FAIL: no RSK CCID reader for the reboot step")
+        sys.exit("FAIL: no CFBK CCID reader for the reboot step")
     conn = target.createConnection()
     conn.connect()
     _, sw1, sw2 = conn.transmit([0x00, 0xA4, 0x04, 0x00, 0x05, 0xF0, 0, 0, 0, 1])

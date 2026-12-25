@@ -1,11 +1,11 @@
 # third_party — code from elsewhere
 
-Code that is not RS-Key's, kept in the tree so a checkout has what it needs. Six
+Code that is not cfb-Key's, kept in the tree so a checkout has what it needs. Seven
 unrelated kinds live here:
 
 - **Four external conformance suites** — `pico-fido-tests/`,
   `openpgp-card-tests/`, `ykman-tests/`, `python-fido2-tests/` — vendored so the firmware can be
-  validated without checking out the upstream repos. They are **not** part of RS-Key's own test
+  validated without checking out the upstream repos. They are **not** part of cfb-Key's own test
   suite (`tests/`, `cargo test`) — they are the upstream ecosystems' own tests,
   kept runnable against this implementation. Everything below is about them.
 - **Vendored crates carrying local forks** — `sequential-storage/` plus
@@ -35,22 +35,25 @@ unrelated kinds live here:
   `mcdc-picoem-cps.patch` support coverage experiments. The
   [MC/DC reports](../assurance/reports/README.md) record the application order
   and the measurement scope.
-- **Generated font data** — `ibm-plex/`, the four-bit coverage tables the
-  trusted display draws its text from, emitted by
-  `scripts/generators/generate_ui_fonts.py` from the Nix-pinned IBM Plex Sans/Mono files
-  (`scripts/check.sh` re-runs the generator and fails when the committed copy
-  drifted). Unlike the two above, this one **is compiled into the firmware** —
-  the display flavor links it — under **OFL-1.1**, which `ibm-plex/LICENSE.txt`
-  carries. OFL governs the font data, AGPL-3.0-only the rest of the image; the
-  two coexist because neither is a derivative of the other.
+- **Base16 palettes** — `base16/` contains seven MIT-licensed colour schemes
+  from [Tinted Theming](https://github.com/tinted-theming/schemes/tree/6f92e2d42f1ecff784a7a7b2e1dc9da00a97b8b6/base16).
+  Each file keeps its author and uses the `.yml` extension. See the
+  [theme authoring guide](base16/README.md) for regeneration.
+- **Panel fonts** — `manrope/` holds Manrope Regular and SemiBold from the
+  [cofob design system](https://github.com/cofob/design-system) native assets.
+  `scripts/generators/generate_ui_fonts.py` combines them with the Nix-pinned
+  IBM Plex Mono into four-bit coverage tables in `ibm-plex/font_data.rs`.
+  Only the display firmware links these tables. `scripts/check.sh` checks
+  that the committed data matches the inputs. Both fonts use OFL-1.1
+  ([Manrope](manrope/LICENSE.txt), [IBM Plex](ibm-plex/LICENSE.txt)).
 - **Test vectors** — `acvp/`, NIST's ACVP-Server ML-DSA keyGen/sigGen/sigVer
   and ML-KEM-768 keyGen/encapsulation/decapsulation
-  cases, filtered to what `crates/rsk-mldsa` can express and written one line of
+  cases, filtered to what `crates/cfbk-mldsa` can express and written one line of
   hex per case by `scripts/generators/acvp_vectors.py`; and `wycheproof/`, C2SP
   Wycheproof's RSA PKCS#1 v1.5 decryption and signing cases and its ECDH and
   X25519 cases, plus AES-256-GCM, HMAC and HKDF cases, written the same way by
   `scripts/generators/wycheproof_vectors.py`. Read
-  only by host tests (`include_str!` under `#[cfg(test)]` or `rsk-rsa`'s
+  only by host tests (`include_str!` under `#[cfg(test)]` or `cfbk-rsa`'s
   dev-only `test-util`), never by the firmware. ACVP-Server keeps its terms in a
   README notice rather than a licence file, so `acvp/LICENSE` carries that
   notice intact, with the origin and what was changed; `wycheproof/LICENSE` is
@@ -97,7 +100,7 @@ reconnect are supplied by `tests/third_party.py`, outside the vendored files.
 
 These suites are **run-only** (pytest/pyscard) — they are never compiled or
 linked into the firmware, and every upstream header is preserved verbatim, so
-the GPL/AGPL split above does not interact with RS-Key's own AGPL-3.0-only
+the GPL/AGPL split above does not interact with cfb-Key's own AGPL-3.0-only
 build.
 
 Local modifications are minimal and marked in-place. **No assertion is ever
@@ -115,7 +118,7 @@ only record that it is broken.
 
 ## Running them
 
-The supported way is `tests/third_party.py`, which runs them **against RS-Key**
+The supported way is `tests/third_party.py`, which runs them **against cfb-Key**
 rather than against the device they were written for:
 
 ```sh
@@ -128,15 +131,15 @@ It touches nothing in these directories at run time — the run is steered from
 outside by a pytest plugin (the in-place repairs above are the separate, listed
 exception). Four things it supplies that the suites cannot ask for themselves:
 
-- **the power cycle.** RS-Key takes `authenticatorReset` only inside the CTAP 2.1
+- **the power cycle.** cfb-Key takes `authenticatorReset` only inside the CTAP 2.1
   §6.6 power-up window, which an operator reopens by unplugging. pico-fido has no
   such window and resets in fixtures, so on a board a human is the missing piece
   and against `tools/emu` one message on the card socket is. Without it, 61 of the
   suite's tests error in setup.
-- **the divergence list.** Everything RS-Key deliberately does not do for these
+- **the divergence list.** Everything cfb-Key deliberately does not do for these
   suites is named in `DIVERGENCES` with its reason, as `xfail(strict=True)` — so a
   divergence that gets fixed *fails* the run instead of quietly staying listed.
-- **the inapplicable list.** Whole modules exercising a *vendor extension* RS-Key
+- **the inapplicable list.** Whole modules exercising a *vendor extension* cfb-Key
   does not implement — Gnuk's admin-less mode, and clearing PW3 to the empty
   string — are removed at collection rather than xfailed, because an xfailed test
   still runs: those modules expect PW3 verification to fail, which on a card

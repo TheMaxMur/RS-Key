@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Testing evidence
 
@@ -11,7 +11,7 @@ controls and outcomes.
 
 The [crate tiers](../../docs/architecture.md#crates) constrain dependencies.
 `cargo-deny` enforces them through `[bans]`. An applet that names
-another applet, or any crate but `rsk-crypto` that names one of the four
+another applet, or any crate but `cfbk-crypto` that names one of the four
 hash/signature backends, is a banned edge and the row exits 2. The
 `-D unused-wrapper` flag fails it the other way too, when an allowlisted edge is
 gone and its entry has quietly become decoration. The `crate graph` row checks the layers, applet
@@ -24,7 +24,7 @@ same manifests. See `scripts/tests/test_crate_graph.py` for the controls.
 `thumbv8m`):
 
 ```sh
-nix develop -c cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe \
+nix develop -c cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe \
     --target aarch64-apple-darwin
 ```
 
@@ -43,8 +43,8 @@ The USB tests also execute `Ccid::run` and `CtapHid::run` over scripted
 endpoints, with the real host time driver. They check fragmented requests,
 power-transition resets, receive and transmit timeouts, CCID time extensions,
 CTAPHID keepalives and CANCEL ownership, pipelined requests, and buffer wiping.
-The fixtures live in `crates/rsk-usb/src/ccid_transport_tests.rs` and
-`crates/rsk-usb/src/ctaphid_transport_tests.rs`; they do not test a physical USB
+The fixtures live in `crates/cfbk-usb/src/ccid_transport_tests.rs` and
+`crates/cfbk-usb/src/ctaphid_transport_tests.rs`; they do not test a physical USB
 controller or host enumeration.
 
 A default-profile measurement on 2026-10-04 raised line coverage over the four
@@ -132,13 +132,13 @@ OUT=target/coverage-decisions
 mkdir -p "$OUT"
 
 CARGO_TARGET_DIR="$OUT/branch-build" cargo llvm-cov --branch \
-    --target "$HOST_TARGET" --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe \
+    --target "$HOST_TARGET" --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe \
     --json --output-path "$OUT/branch.json" -- --test-threads=1
 
 export CARGO_TARGET_DIR="$OUT/condition-build"
 export RUSTFLAGS='-Z coverage-options=condition'
 cargo llvm-cov --target "$HOST_TARGET" \
-    --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe \
+    --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe \
     --json --output-path "$OUT/condition.json" -- --test-threads=1
 cargo llvm-cov report --branch --target "$HOST_TARGET" \
     --html --output-dir "$OUT/condition-html"
@@ -170,7 +170,7 @@ passed after the fix (`bcdDevice` `0x0A8C`). Its final report is retained in
 repeat, five ignored cases, 38398/39598 lines (96.97%) and 6797/7975 outcomes
 (85.23%). The condition-outcome denominator remains comparable to the first
 condition run; the fix adds seven executable lines. ClientPIN reached 215/234 outcomes (91.88%),
-and `rsk-store/src/lib.rs` reached 14/14 outcomes and 88/88 lines. These are
+and `cfbk-store/src/lib.rs` reached 14/14 outcomes and 88/88 lines. These are
 instrumented file subtotals; they do not establish exhaustive control-flow
 coverage or coverage of the vendored storage backend. Three semantic controls
 survived the old package suites and failed the new refusal/state assertions.
@@ -370,7 +370,7 @@ The unmodified USB suite passed all 88 tests.
 
 A command that writes can be put through a **cut sweep**: run it once per cut point
 — the flash refuses everything past the k-th mutation — reboot on the same medium,
-and read what survived. `rsk_fs::cut::sweep` holds the loop, k grows
+and read what survived. `cfbk_fs::cut::sweep` holds the loop, k grows
 until the command completes, and the oracle is the command's own, since only it knows
 what it owns: setPIN leaves no PIN or a whole one with the old grant revoked, a
 two-fragment large-blob write leaves an array that still hashes to its own trailer,
@@ -386,13 +386,13 @@ two records lives.
 
 RSA has no second implementation in the tree to check itself against — the `rsa`
 crate that used to serve as one left with RUSTSEC-2023-0071 — so its ground
-truth is frozen instead: `crates/rsk-rsa/src/vectors.rs` holds OpenSSL
+truth is frozen instead: `crates/cfbk-rsa/src/vectors.rs` holds OpenSSL
 signatures and ciphertexts under three fixed keys, and every signature the card
 produces is compared to them byte for byte. `scripts/generators/rsa_vectors.py` regenerates
 that file from python-cryptography; run it inside `nix develop`.
 
 ML-DSA's ground truth is NIST's own. `third_party/acvp/` holds every ACVP-Server
-case `rsk-mldsa` can express — the external interface, pure, μ computed inside:
+case `cfbk-mldsa` can express — the external interface, pure, μ computed inside:
 75 keyGen, 90 sigGen (deterministic and hedged) and 45 sigVer across ML-DSA-44,
 -65 and -87, one line of hex each. The host tests read them with `include_str!`,
 so a missing file fails the build instead of running zero cases, and each test
@@ -413,7 +413,7 @@ run through both private operations, byte for byte: the asm CRT signer OpenPGP
 signs with, fed the DigestInfo a host sends, and the software one a legacy key's
 PSO:DECIPHER takes, fed the same PKCS#1 v1.5 block.
 
-The `rsk-crypto` tests also replay 496 Wycheproof cases: AES-256-GCM at the
+The `cfbk-crypto` tests also replay 496 Wycheproof cases: AES-256-GCM at the
 card's fixed key/nonce/tag widths, full-width HMAC-SHA1/SHA256/SHA512 tags and
 HKDF-SHA256/SHA512. Valid vectors must match the output bytes; forged GCM and
 HMAC tags must fail authentication, and HKDF lengths above 255 hash blocks
@@ -436,7 +436,7 @@ agree as RFC 7748 computes them.
 
 Fixed vectors cannot say which imported `(p, q, e)` a key assembly *refuses*, so
 that half is settled by a differential against `rsa` 0.9.10 in a throwaway crate
-**outside** the workspace — `rsk-rsa` by path with `test-util`, plus
+**outside** the workspace — `cfbk-rsa` by path with `test-util`, plus
 `rsa = "=0.9.10"` — because the crate must not come back into any lockfile the
 SCA rows read. Rebuild it whenever the key assembly moves. Two things it teaches
 about itself: the comparison has to be *reachable* (a first attempt gated it
@@ -446,7 +446,7 @@ upstream cannot be asked about an unbalanced key at all, because its CRT
 recombination is `while m.is_negative() { m += p }` and for `q ≫ p` that does not
 return.
 
-`rsk-display` is the odd one: its subject is a *screen*, and it is tested by
+`cfbk-display` is the odd one: its subject is a *screen*, and it is tested by
 giving the flow a panel that records what was drawn, a touch pad that reads back
 a scripted sequence of samples, and a board whose backlight, wake button and
 presence flags are plain fields. The panel and the touch controller are type
@@ -454,7 +454,7 @@ parameters and the rest sits behind `Hooks`, so the gestures that carry the
 security — the hold that approves a ceremony, the retry ladder behind the PIN
 pad, the auto-lock a host must not be able to postpone — run on the host at the
 same code the board runs. `embassy-time`'s `std` feature supplies the clock, so
-the deadlines and debounces are the real ones (see `crates/rsk-display/src/tests.rs`).
+the deadlines and debounces are the real ones (see `crates/cfbk-display/src/tests.rs`).
 
 ## Fuzzing
 
@@ -524,7 +524,7 @@ multi-step):
   `META_MAX` boundary, and the live key set must equal the model's after any
   prefix of operations.
 - `power_cut` is the torture extension of `fs_ops`: the same op-sequence
-  shadow model, but over the on-device storage stack itself — `rsk-store`,
+  shadow model, but over the on-device storage stack itself — `cfbk-store`,
   the two `sequential-storage` partitions with their counter-FID routing and
   caches — on a mock NOR flash whose power can be cut after any byte of any
   write or erase. It tortured a hand-written mirror of that stack until the
@@ -585,7 +585,7 @@ the `flavours` union in `fuzz/Cargo.toml` instead, and CI runs each row once per
 config. The knob belongs to the two runners — a bare `cargo miri test` takes
 `--features flavours` itself. The union forwards as the firmware's manifest does,
 with one difference it cannot dodge: this workspace always enables
-`rsk-device/display`, so two sites written `any(not(strict-config), display)` stay
+`cfbk-device/display`, so two sites written `any(not(strict-config), display)` stay
 compiled here where a display-less `strict-config` image drops them.
 
 ```sh
@@ -638,7 +638,7 @@ Coverage says which *lines* a corpus reached. `scripts/fuzz/fuzz-dimensions.py` 
 which **inputs** it explored, for `power_cut`: how much of the storage was
 invalid before init, how many operations and distinct FIDs an exec drove, how
 many times the power went, how many erases and bytes the store spent. It replays
-a corpus with `RSK_POWER_CUT_STATS=1` and prints one log-bucket row per axis.
+a corpus with `CFBK_POWER_CUT_STATS=1` and prints one log-bucket row per axis.
 
 ```sh
 nix develop .#fuzz -c ./scripts/fuzz/fuzz-dimensions.py fuzz/corpus/power_cut
@@ -656,7 +656,7 @@ invariants hold. The harnesses live next to the unit tests as
 `#[cfg(kani)] mod proofs` and cover the small, total, attacker- or
 crypto-critical helpers, where a proof genuinely beats a sample:
 
-- `rsk-sdk`: BER-TLV walk over arbitrary bytes — every yielded value is a
+- `cfbk-sdk`: BER-TLV walk over arbitrary bytes — every yielded value is a
   sub-slice of the input, and successive values neither overlap nor run
   backwards; `format_len` round-trip for every `u16`; APDU case-1..4 parsing
   over every buffer up to the bound; and the **dispatcher over every *pair* of
@@ -670,25 +670,25 @@ crypto-critical helpers, where a proof genuinely beats a sample:
   a `cfg(kani)` shrink of production source — the table below is the whole set —
   and it states what it stops proving where it is written, this one in
   `applet_kani.rs`.
-- `rsk-fs`: the `EF_META` record-walk (`rebuild_meta`) over arbitrary (corrupt)
+- `cfbk-fs`: the `EF_META` record-walk (`rebuild_meta`) over arbitrary (corrupt)
   blobs — nothing written past the length it reports, and the old record for the
   rebuilt fid is **gone** from the output, which is what `meta_delete` and
   `meta_add`'s replace both mean. Stated by feeding the output back through the
   same function rather than by a second decoder, which would only prove two
   copies of one walk agree.
-- `rsk-rsa`: `mod_small` proven *functionally* (`== v % m`, every
+- `cfbk-rsa`: `mod_small` proven *functionally* (`== v % m`, every
   dividend up to 2 bytes and every modulus) and panic-free / `< m` for every
   input up to 8 bytes; the `IncrementalSieve` residue invariant
   (`res[i] == cand mod p_i` after a step, verdict identical to the flat
   sieve) for every seed, plus the concrete-seed twin that keeps that invariant
   from holding over a sieve which never steps.
-- `rsk-crypto`: the `base64url` length helpers (`encoded_len` / `decoded_len`)
+- `cfbk-crypto`: the `base64url` length helpers (`encoded_len` / `decoded_len`)
   panic-free (no overflow/underflow) and mutually inverse for every length up
   to 64 KiB; `encode∘decode == id` for every input up to 9 bytes (every
   `len % 3` tail, with and without preceding full chunks); `decode` panic-free
   over every byte string up to 8 chars and writing exactly the length it
   reports, never a byte past it.
-- `rsk-phy`: the `EF_PHY` device-configuration record: `parse` total over
+- `cfbk-phy`: the `EF_PHY` device-configuration record: `parse` total over
   every byte string up to 12 bytes, always materializing an interface mask and
   always yielding a record that serializes back into `PHY_MAX_SIZE` (the
   read-modify-write the rescue interface performs); `overlay` never turning a
@@ -697,7 +697,7 @@ crypto-critical helpers, where a proof genuinely beats a sample:
   data-loss one; `serialize∘parse == id` for every `PhyData` (every
   field-presence combination and value, product strings up to 4 bytes), modulo
   the documented missing-ENABLED_USB_ITF→ALL normalization.
-- `rsk-device`: the presence-scope arbitration — one physical button, four
+- `cfbk-device`: the presence-scope arbitration — one physical button, four
   transports. Over a symbolic interleaving of button samples and host cancels,
   a touch wait ends `Cancelled` only for the transport that owns it (so a CCID
   or on-panel wait cannot be cancelled at all), is advertised as pending to that
@@ -705,7 +705,7 @@ crypto-critical helpers, where a proof genuinely beats a sample:
   Those are `NoCrossTransportTouchConsumption`'s `TouchCancel` and `TouchConfirm`
   clauses; the arbitration was lifted out of `firmware/src/presence.rs` so a
   harness could reach it, since no `cargo kani -p` builds a thumbv8m binary.
-- `rsk-fido`: the tree's only **state-sequence** proofs. The others each check
+- `cfbk-fido`: the tree's only **state-sequence** proofs. The others each check
   one call; these drive a symbolic four- to five-operation sequence over the
   real `FidoState` and check an invariant after every step — a pinUvAuthToken
   dies on each invalidation and only a fresh issuance brings one back
@@ -713,7 +713,7 @@ crypto-critical helpers, where a proof genuinely beats a sample:
   and on the real `verify_cm_token` with a replayed genuine MAC), and a
   credentialManagement enumerate walk is servable only to the channel whose
   *Begin* opened it (`NoAuthorizationBypass`). The names are the ones
-  `formal/RSKeySecurityState.tla` uses, so one property can be traced model →
+  `formal/CfbKeySecurityState.tla` uses, so one property can be traced model →
   code → harness by grep. Phase 6 adds four one-step induction harnesses over
   the reset's security-visible concrete projection: initialization and every
   begin/delete/advance/abort/finish/power-cut step preserve
@@ -730,23 +730,23 @@ can, about the width that ships.
 
 | Crate | Source | Kani-only item |
 |---|---|---|
-| `rsk-device` | `ccid.rs` | `const _` |
-| `rsk-device` | `ccid.rs` | `const _` |
-| `rsk-device` | `ccid.rs` | `const _` |
-| `rsk-device` | `ccid.rs` | `const _` |
-| `rsk-device` | `ctap.rs` | `const _` |
-| `rsk-device` | `ctap.rs` | `const _` |
-| `rsk-fs` | `fs.rs` | `FID_PRESENT_BYTES` |
-| `rsk-fs` | `fs.rs` | `const _` |
-| `rsk-fs` | `lib.rs` | `EF_META` |
-| `rsk-openpgp` | `lib.rs` | `const _` |
-| `rsk-sdk` | `applet.rs` | `CHAIN_BUF_SIZE` |
-| `rsk-sdk` | `applet.rs` | `FRAME_BODY` |
-| `rsk-sdk` | `applet.rs` | `RESP_BUILD` |
-| `rsk-sdk` | `applet.rs` | `RESP_CHAIN_CAP` |
-| `rsk-usb` | `ctaphid.rs` | `CTAP_MAX_MESSAGE` |
-| `rsk-usb` | `ctaphid.rs` | `CTAP_MAX_RESPONSE` |
-| `rsk-usb` | `ctaphid.rs` | `const _` |
+| `cfbk-device` | `ccid.rs` | `const _` |
+| `cfbk-device` | `ccid.rs` | `const _` |
+| `cfbk-device` | `ccid.rs` | `const _` |
+| `cfbk-device` | `ccid.rs` | `const _` |
+| `cfbk-device` | `ctap.rs` | `const _` |
+| `cfbk-device` | `ctap.rs` | `const _` |
+| `cfbk-fs` | `fs.rs` | `FID_PRESENT_BYTES` |
+| `cfbk-fs` | `fs.rs` | `const _` |
+| `cfbk-fs` | `lib.rs` | `EF_META` |
+| `cfbk-openpgp` | `lib.rs` | `const _` |
+| `cfbk-sdk` | `applet.rs` | `CHAIN_BUF_SIZE` |
+| `cfbk-sdk` | `applet.rs` | `FRAME_BODY` |
+| `cfbk-sdk` | `applet.rs` | `RESP_BUILD` |
+| `cfbk-sdk` | `applet.rs` | `RESP_CHAIN_CAP` |
+| `cfbk-usb` | `ctaphid.rs` | `CTAP_MAX_MESSAGE` |
+| `cfbk-usb` | `ctaphid.rs` | `CTAP_MAX_RESPONSE` |
+| `cfbk-usb` | `ctaphid.rs` | `const _` |
 
 The table lists every production item that changes under `cfg(kani)`.
 The rationale belongs beside the affected arm. `shrink_gate.py` checks
@@ -759,12 +759,12 @@ shell):
 ```sh
 cargo install --locked kani-verifier --version 0.67.0 && cargo kani setup
 ./scripts/testing/kani.sh pr       # the fast tier — what every pull request runs
-./scripts/testing/kani.sh state    # rsk-fido + rsk-fs, the security-state sequences
+./scripts/testing/kani.sh state    # cfbk-fido + cfbk-fs, the security-state sequences
 ./scripts/testing/kani.sh all      # every harness — the roster, and the local command
 ./scripts/testing/kani.sh light1   # one of the three weekly shards of "all but heavy"
 ./scripts/testing/kani.sh light2
 ./scripts/testing/kani.sh light3
-./scripts/testing/kani.sh heavy    # rsk-phy alone, in its own job
+./scripts/testing/kani.sh heavy    # cfbk-phy alone, in its own job
 ```
 
 `scripts/testing/kani.sh` owns the tier → crate table and nothing else does, and it
@@ -818,18 +818,18 @@ Peak measures the largest individual process with `/usr/bin/time -l`.
 
 | Tier | Solve | Wall | Peak | Slowest harness |
 |---|---|---|---|---|
-| `pr` | 229 s | 251 s | 2.8 GiB | `rsk-usb::no_buffer_overrun_after_any_single_frame`, 39 s |
-| `state` | 1341 s | 1365 s | 15.3 GiB | `rsk-fido::…_at_call_site`, 6 m 06 s |
-| `all` | 3735 s | 3770 s | 19.0 GiB | `rsk-phy::serialize_parse_roundtrip`, 19 m 07 s |
-| `light1` | 528 s | 538 s | 9.3 GiB | `rsk-fido::…_at_call_site`, 5 m 35 s |
-| `light2` | 1289 s | 1300 s | 8.9 GiB | `rsk-rsa::sieve_step_keeps_residues`, 17 m 38 s |
-| `light3` | 162 s | 176 s | 2.4 GiB | `rsk-usb::no_buffer_overrun_after_any_single_frame`, 36 s |
-| `heavy` | 1785 s | 1788 s | 19.9 GiB | `rsk-phy::serialize_parse_roundtrip`, 18 m 35 s |
+| `pr` | 229 s | 251 s | 2.8 GiB | `cfbk-usb::no_buffer_overrun_after_any_single_frame`, 39 s |
+| `state` | 1341 s | 1365 s | 15.3 GiB | `cfbk-fido::…_at_call_site`, 6 m 06 s |
+| `all` | 3735 s | 3770 s | 19.0 GiB | `cfbk-phy::serialize_parse_roundtrip`, 19 m 07 s |
+| `light1` | 528 s | 538 s | 9.3 GiB | `cfbk-fido::…_at_call_site`, 5 m 35 s |
+| `light2` | 1289 s | 1300 s | 8.9 GiB | `cfbk-rsa::sieve_step_keeps_residues`, 17 m 38 s |
+| `light3` | 162 s | 176 s | 2.4 GiB | `cfbk-usb::no_buffer_overrun_after_any_single_frame`, 36 s |
+| `heavy` | 1785 s | 1788 s | 19.9 GiB | `cfbk-phy::serialize_parse_roundtrip`, 18 m 35 s |
 
 - On 2026-08-26 all four weekly shards together verified the same 89
   harness names as `all`, checked against the individual logs. The shards
   took 3,763 seconds of solving and 3,802 seconds of wall time together.
-  The separate `heavy` job isolates the peak memory use of `rsk-phy`.
+  The separate `heavy` job isolates the peak memory use of `cfbk-phy`.
   On `light3`, USB and LED took 54 and 36 seconds respectively, compared
   with 3.7 seconds for the four ML-DSA rounding harnesses.
 - On 2026-10-05 `pr` verified 70 harnesses and reached 58 covers with
@@ -920,7 +920,7 @@ division-free reformulation. Anything bigger gets a fuzz target.
 CI runs the tiers above, from this same script (rustup-based, version pinned,
 `~/.kani` cached — Kani is the one tool outside the nix shell). `ci.yml`'s
 `proofs` job runs `pr` on any change under `crates/`, and adds `state` when the
-diff reaches `rsk-fido`, `rsk-fs`, `rsk-store` or `rsk-wipe` — the surface those
+diff reaches `cfbk-fido`, `cfbk-fs`, `cfbk-store` or `cfbk-wipe` — the surface those
 sequence proofs are about (`scripts/ci/ci-scope.sh`, `PROOFS` / `PROOFS_STATE`,
 both covered by its `--self-test`). `deep-checks.yml`'s weekly `kani` job runs the
 three `light*` shards and `heavy`, one runner each, which together are `all`.
@@ -934,24 +934,24 @@ by a CI row and written on this page, and no workflow or page may hand-write a
 line out once left the file's other copies agreeing with each other over a job
 that proved nothing. Its own mutation table is `scripts/tests/test_kani_gate.py`.
 
-One crate is deliberately off the tiers. `rsk-bench`'s `summarize` sorts
+One crate is deliberately off the tiers. `cfbk-bench`'s `summarize` sorts
 `samples[warmup..]`, whose length is symbolic, so CBMC unwinds it unbounded and
 returns no verdict — not in 5 minutes, and not with `--default-unwind 5`. The
 exclusion and its reason live in that guard, next to the roster it belongs to.
 
 ## The security-state model (TLA+)
 
-`formal/RSKeySecurityState.tla` models the authenticator's security state
+`formal/CfbKeySecurityState.tla` models the authenticator's security state
 machine — PIN retries, the pinUvAuthToken and its permissions, which transport
 owns the touch, which channel owns a stateful walk, the reset window, the
 persistent gate records, and the position at which power is lost inside a
 multi-write flash sequence. TLC checks eight security invariants exhaustively at
 the firmware's own PIN-retry constants — `Shipped.cfg`'s INVARIANTS block names
 nine, and `TypeOK` is the one no mutant targets. Four of the eight are also Kani
-harness names — three in `rsk-fido`, `NoCrossTransportTouchConsumption` in
-`rsk-device` — so those four read model → code → harness by grep.
+harness names — three in `cfbk-fido`, `NoCrossTransportTouchConsumption` in
+`cfbk-device` — so those four read model → code → harness by grep.
 
-It exists because Kani proves a property over *one call* and RS-Key's dangerous
+It exists because Kani proves a property over *one call* and cfb-Key's dangerous
 defects have lived in *orderings*. A green run applies to the model. Read the
 [model guide](../../formal/README.md) and [limitations](../../docs/assurance-bounds.md)
 before quoting a result.
@@ -969,7 +969,7 @@ heap settings in [floors.txt](../../formal/floors.txt). The full liveness
 configuration is a separate manual experiment.
 
 The emulator CI also records raw security-state snapshots from the real
-`21_pin_webauthn` suite and replays them against `RSKeySecurityState`. R4a
+`21_pin_webauthn` suite and replays them against `CfbKeySecurityState`. R4a
 independently computes β from the raw fields; R4b compares the implementation's
 untrusted `abstract_token()` hint with the canonical TLA+ γ. The gate floors the
 trace at 10 commands, 20 B steps and 12 distinct actions, reports model actions
@@ -984,7 +984,7 @@ for the exact InitC/wf boundary and the reset evidence table.
 
 Phase 6 closes that pilot's reset/reboot seam for
 `ResetNeverWeakensSurvivingState`. The bounded C→B projection uses the shipped
-reset classifier, the existing `rsk-fs` torn-delete rules compose underneath
+reset classifier, the existing `cfbk-fs` torn-delete rules compose underneath
 it, the `power_cut` target runs the real reset over byte-cuttable flash, and a
 destructive HIL script performs the same check across physical USB power loss.
 See [Cross-reset refinement pilot](../../docs/reset-refinement.md) for the abstraction
@@ -1000,7 +1000,7 @@ to measure whether each test or proof detects its designated change.
 This is the paragraph to quote, and it is deliberately narrow. Everything in it
 is measured; nothing in it is an aspiration.
 
-> **RS-Key is not formally verified.** Two narrow, bounded layers exist. With
+> **cfb-Key is not formally verified.** Two narrow, bounded layers exist. With
 > **Kani** (a bounded model checker) the tree proves specific properties of
 > parsers, codecs, file metadata and arithmetic helpers — over all inputs *up to
 > a stated bound*, not over all inputs — and three proofs about short
@@ -1054,7 +1054,7 @@ nix develop -c python tests/75_seed_backup.py --pin <your PIN>
   to retain public fault observations across a reset. Build with
   `python tests/108_trustzone_hardware.py build --work target/tz-hw-image` inside
   `nix develop`; the maintainer loads that directory's combined image. Run
-  `physical --image-dir target/tz-hw-image --serial rs-key-0001 --work target/tz-hw-run`
+  `physical --image-dir target/tz-hw-image --serial cfb-key-0001 --work target/tz-hw-run`
   through the same script, or use its `model` subcommand with `--emulator`.
   `--matrix read` and `--matrix write` add the resource list from suite 97;
   the write matrix excludes the OTP controller and its data/atomic aliases.
@@ -1077,16 +1077,16 @@ nix develop -c python tests/75_seed_backup.py --pin <your PIN>
 - **One key attached, or name the one you mean.** A board built `VIDPID=Yubikey5`
   answers on the same `1050:0407` as a real YubiKey, so a first match over the HID
   enumeration can run the suite against the wrong device and report its answers as
-  your failures. `tests/_device.py` breaks the tie on the `RSK` marker, in the HID
+  your failures. `tests/_device.py` breaks the tie on the `CFBK` marker, in the HID
   product string and in the PC/SC reader name alike, and stops the run instead of
-  guessing when that is not enough. Name a target with `RSK_TEST_SERIAL=rs-key-0001`
-  (or `RSK_TEST_PATH`, when two boards answer to the same serial), and over CCID with
-  `RSK_TEST_READER=<part of the reader name>`; every run prints the device it picked.
+  guessing when that is not enough. Name a target with `CFBK_TEST_SERIAL=cfb-key-0001`
+  (or `CFBK_TEST_PATH`, when two boards answer to the same serial), and over CCID with
+  `CFBK_TEST_READER=<part of the reader name>`; every run prints the device it picked.
 - **The destructive and reboot-polling suites want that marker.** `80` and `90`
   rewrite the card, and `14`, `51` and `76` ask "is the board back yet?" of a reader
   a real YubiKey would answer just as well (`51` probes Yubico's own management AID).
   Those five refuse an unmarked reader rather than accept a lone stranger, so a build
-  whose `USB_PRODUCT` drops the marker has to name its reader with `RSK_TEST_READER`.
+  whose `USB_PRODUCT` drops the marker has to name its reader with `CFBK_TEST_READER`.
 - Version assertions follow `FW_VERSION` (default 5.8.0, [build.md](../../docs/build.md)). An
   image built with an override needs the same value in the test environment:
   `FW_VERSION=1.4.0 python tests/31_openpgp_select.py`.
@@ -1149,9 +1149,9 @@ corpus directories from it. Each adaptation and source revision is recorded in
 `third_party/corpus/README.md`. These inputs carry no expected response codes.
 
 Three other ecosystems' own conformance suites live in
-[third_party/](https://github.com/TheMaxMur/RS-Key/tree/main/third_party) —
+[third_party/](https://github.com/cofob/cfb-Key/tree/main/third_party) —
 pico-fido's, pico-openpgp/Gnuk's and Yubico's `ykman` and `python-fido2` device tests — and
-`tests/third_party.py` runs them against RS-Key:
+`tests/third_party.py` runs them against cfb-Key:
 
 ```sh
 nix develop -c python tests/third_party.py openpgp   # over the emulator's card socket
@@ -1162,7 +1162,7 @@ nix develop -c python tests/third_party.py python-fido2 # isolated USB/IP guest
 
 ykman's suite covers PIV, OATH, OpenPGP, OTP and the management applet over CCID,
 through ykman's own library and CLI. Over the socket it sees no HID, so its OTP-HID
-and interface tests are deselected, as are the applications RS-Key has none of
+and interface tests are deselected, as are the applications cfb-Key has none of
 (YubiHSM Auth, SCP03/SCP11). Its first run found the defects fixed in 0x09EA
 (OpenPGP RSA attributes) and 0x09EB (OTP INS 03).
 
@@ -1175,7 +1175,7 @@ an initial reset and the emulator's power-cycle stand-in.
 
 No assertion in those directories is edited. The run is steered from outside by a
 pytest plugin that supplies the power cycle the CTAP 2.1 §6.6 reset window needs,
-names every divergence as a strict `xfail`, and deselects what RS-Key does not
+names every divergence as a strict `xfail`, and deselects what cfb-Key does not
 implement or the runner cannot serve. Every entry carries its reason, a spec
 clause or a measurement, and `strict` means a divergence that gets fixed *fails*
 the run instead of staying listed for ever — which is how the last refresh caught
@@ -1184,7 +1184,7 @@ one that upstream had corrected.
 The one thing repaired in place is a suite's own harness: a test that raises in
 its own Python before a byte reaches the device measures nothing, so listing it
 would record only that it is broken. Those edits are marked at the site and in
-[third_party/README.md](https://github.com/TheMaxMur/RS-Key/blob/main/third_party/README.md).
+[third_party/README.md](https://github.com/cofob/cfb-Key/blob/main/third_party/README.md).
 
 Running an upstream corpus shows conformance on the cases it covers; it is not a
 security audit.
@@ -1207,7 +1207,7 @@ opcode, so no test file changes and neither hidapi nor pyscard need be installed
 `--yubico`; a 43rd needs an enrolled `ed25519-sk` key and skips without one); the
 other 9 are refused by name with their reason and exit 77 — they need raw USB,
 python-fido2, or hardware, and `tools/emu/README.md` lists which is which. The
-store underneath is the device's own (`crates/rsk-store`) over a mock NOR flash
+store underneath is the device's own (`crates/cfbk-store`) over a mock NOR flash
 with the board's geometry, so the suites run against a log-structured ring that
 migrates and reclaims — not a map that overwrites in place. A harness that cannot
 tell "does not apply here" from "broken" hides the second one, which is the whole
@@ -1244,7 +1244,7 @@ drive the same command surface either way.
 `--usbip` goes further: it serves the USB/IP protocol, so a Linux host's
 `vhci_hcd` attaches the emulator as a genuine USB device — `/dev/hidraw*`, a
 PC/SC reader, something a browser can talk to. What enumerates there is the
-device's own stack (the same `embassy_usb::Builder`, the same `rsk-usb`
+device's own stack (the same `embassy_usb::Builder`, the same `cfbk-usb`
 transports, over a driver written against URBs), so the descriptors and the
 interface order are the real ones. The suites this shim refuses for wanting raw
 USB — `02_usb_interfaces`, `61`/`65` (python-fido2's own transport),
@@ -1253,7 +1253,7 @@ suites with nothing faked, and so does the pico-fido conformance suite. So does
 OpenSC's own PKCS#11 suite, p11test (`tests/p11test/run.sh`): it reads PIV and
 OpenPGP through `opensc-pkcs11.so`, as ssh and a browser do, and diffs each result
 against the reference beside it. A YubiKey 5.8.0 provisioned the same way answers PIV
-identically; its OpenPGP differs only where RS-Key keeps RSA-1024 and MSE. Needs
+identically; its OpenPGP differs only where cfb-Key keeps RSA-1024 and MSE. Needs
 Linux and root; the emulator itself can stay on a Mac, because USB/IP is
 network-transparent. See `tools/emu/README.md`.
 
@@ -1279,10 +1279,10 @@ OTP, no fuses — and the flash is a mock: the log structure and the `--power-cu
 injector are real, the medium's wear and partial-erase physics are not. The USB
 stack is real under `--usbip` and absent otherwise, so a plain run proves nothing
 about enumeration or interface order. The applet wiring
-*is* shared (`crates/rsk-device`), so a routing or gating bug does show up here;
+*is* shared (`crates/cfbk-device`), so a routing or gating bug does show up here;
 what is still written twice is the worker's sequencing and the board's own
 `firmware/src/{main,worker,presence,led}.rs`
-([tools/emu/README.md](https://github.com/TheMaxMur/RS-Key/tree/main/tools/emu)
+([tools/emu/README.md](https://github.com/cofob/cfb-Key/tree/main/tools/emu)
 lists the gaps). A green emulator run is a protocol result, not a device result.
 
 ### The image itself — `--image`
@@ -1292,7 +1292,7 @@ Linux build fix: affinity helpers compile only on x86_64 hosts supported by its
 threaded runtime; ARM hosts use the serial emulator. `tools/emu/Cargo.toml` and
 `Cargo.lock` pin the exact fork commit. The gate resolves that checkout through
 Cargo metadata and runs both model libraries' formatting, Clippy and unit tests.
-Publish the pinned fork commit before publishing an RS-Key revision that uses it;
+Publish the pinned fork commit before publishing a cfb-Key revision that uses it;
 unpublished local revisions need the corresponding fork objects in Cargo's Git
 cache.
 
@@ -1418,7 +1418,7 @@ Secure buffer-validation counters.
 
 The three host tools are measured in their **own** workspaces, apart from the
 crate workspace above. `tools/tui` and `tools/emu` are detached Cargo workspaces
-(their own manifests and locks); the CLI is the `rsk` Python package. None is a
+(their own manifests and locks); the CLI is the `cfbk` Python package. None is a
 member of the `crates/` workspace, so none of their totals is folded into the
 firmware core line, branch/condition or function percentages — those describe the
 crate workspace alone.
@@ -1428,14 +1428,14 @@ Measured on 2026-10-15 on macOS (`aarch64-apple-darwin`):
 ```sh
 nix develop .#tui -c cargo test --manifest-path tools/tui/Cargo.toml --target aarch64-apple-darwin
 nix develop -c cargo test --manifest-path tools/emu/Cargo.toml --target aarch64-apple-darwin
-nix develop -c python -m pytest tools/rsk -q
+nix develop -c python -m pytest tools/cfbk -q
 ```
 
 | Tool | Result |
 |---|---|
 | `tools/tui` | 61 passed — 56 unit plus 5 process-level (`tests/cli.rs`) |
 | `tools/emu` | 220 passed — 208 unit plus 12 process-level (`tests/cli.rs`) |
-| `tools/rsk` | 426 passed |
+| `tools/cfbk` | 426 passed |
 
 Phase 6 asks for invalid arguments, transport failure, cancellation and
 machine-readable output contracts at the tool boundary. For `tools/emu` and
@@ -1447,7 +1447,7 @@ serial/byte-count/delay, both transports disabled, image-only flags without
 that is already held. `tools/tui`'s 5 cover `-h`, both `--selftest` refusals, and
 `--json` — parsed by `serde_json` (a test-only dev-dependency) as one object with
 the documented fields, with `--once` as the control that the demo banner reaches
-the human path and not the JSON one. `tools/rsk`'s 7 cover invalid invocations
+the human path and not the JSON one. `tools/cfbk`'s 7 cover invalid invocations
 (exit 2 with `usage:` on stderr), `--version`, and the two `--json` streams
 (`status --json` one object, `inventory list --json` pure JSON lines, with the
 human `note:` line shown present on the non-JSON path as the positive control).
@@ -1468,26 +1468,26 @@ cache, so which cache lines evict depends on where the linker placed the code.
 Steady-state EC latency then swings ±~30 ms from an innocent code move, and a
 host-timed mean over a few USB round-trips reports that swing as a regression.
 
-`rsk bench` measures on the device instead. The `bench` firmware feature adds a
+`cfbk bench` measures on the device instead. The `bench` firmware feature adds a
 vendor command (like `keygen-bench`, never shipped) that times a primitive with
 the RP2350's own timer, so there is no USB jitter, and returns a robust summary:
 a `median` and `MAD` over the warm samples plus a separate `cold` first sample
 (the ~1.4x cold-cache op right after a power-cycle). The summary is computed
-on-device by the Kani-proved `rsk-bench` crate, so the number is not re-derived
+on-device by the Kani-proved `cfbk-bench` crate, so the number is not re-derived
 host-side.
 
 ```sh
 # build + flash a bench image (it is a --features bench build, so never ship it)
 bash scripts/build.sh --features bench,no-touch
 # then, from the dev shell or the venv that has pyscard:
-rsk bench ecdh                 # variable-base P-256 ECDH (the layout-sensitive one)
-rsk bench sign                 # P-256 comb sign (the getAssertion hot path)
-rsk bench ratchet              # the HKDF-SHA512 key-derivation ratchet
+cfbk bench ecdh                 # variable-base P-256 ECDH (the layout-sensitive one)
+cfbk bench sign                 # P-256 comb sign (the getAssertion hot path)
+cfbk bench ratchet              # the HKDF-SHA512 key-derivation ratchet
 ```
 
 To A/B two builds without the cross-session trap that faked a "-33%" during the
 0.14 EC migration: measure one build with `--save a.json`, flash the other,
-measure with `--save b.json`, then `rsk bench --compare a.json b.json` prints
+measure with `--save b.json`, then `cfbk bench --compare a.json b.json` prints
 whether the median moved by more than the pooled noise. Always compare in one
 sitting; comparing raw numbers across sessions or builds reads cache-layout luck
 as a real change.
@@ -1535,7 +1535,7 @@ CTAP2.3 runner are separate suites; their totals cannot update this table.
 The Go catalog's `uvm P-1`, `pin-complexity-policy P-1/P-2` and
 `authenticator-config P-6` were marked not applicable in the 2026-09-29
 coverage map. They now have independent dispatcher tests in
-`crates/rsk-fido/src/conformance/policy.rs`: no makeCredential options,
+`crates/cfbk-fido/src/conformance/policy.rs`: no makeCredential options,
 RP-scoped true and false policy outputs, enabling complexity and reset.
 Additional cases check signed extension bytes, internal and external PIN
 methods, getNextAssertion, wrong input types and preservation of RP hashes.
@@ -1591,7 +1591,7 @@ Current metadata declares `basic_full` with a per-device self-signed `x5c`
 leaf and an empty `attestationRootCertificates` list. The official tool's
 MakeCred-Resp P-04 and Metadata P-27 require an anchor; Metadata P-36 also
 requires the exact MDS legal boilerplate when `legalHeader` is present. The
-October 4 run still used RS-Key's custom header; all three metadata files now
+October 4 run still used cfb-Key's custom header; all three metadata files now
 use the expected standard text. The metadata suite checks it as P-36, including
 a changed-header control. A subsequent official Metadata-group rerun reached
 **25 passed / 1 failed / 11 pending** in **0.07 seconds**: P-36 passed, and P-27
@@ -1610,7 +1610,7 @@ Two honest caveats:
 
 - **This is a self-run pass, not a "FIDO Certified" mark.** Those are the
   publicly available conformance tools (the same ones a lab uses), so a clean
-  result is strong evidence the protocol behaviour is spec-correct, but RS-Key
+  result is strong evidence the protocol behaviour is spec-correct, but cfb-Key
   is not listed in the FIDO Metadata Service and claims no certification. That
   is a deliberate non-goal (membership + a lab + fees, not a code change). See
   [AAGUID & metadata](../../docs/guides/aaguid-metadata.md).
@@ -1632,7 +1632,7 @@ The nine failures in the October hardware run were:
 | Metadata P-36 | Custom `legalHeader` | Passed in the subsequent official Metadata-group run with the standard text restored. |
 | GetAssertion-Resp P-3 | Expected `0 < 0` | Non-resident credentials intentionally report `signCount = 0`. |
 
-The old tool requires a rising counter in GetAssertion-Resp P-3. RS-Key's
+The old tool requires a rising counter in GetAssertion-Resp P-3. cfb-Key's
 non-resident credentials keep no counter state; a constant zero is allowed by
 [WebAuthn §6.1.1](https://www.w3.org/TR/webauthn-3/#sctn-sign-counter).
 Resident credentials and legacy U2F counters retain their separate contracts
@@ -1671,7 +1671,7 @@ drives the *real* consumer software (`gpg`, `ssh`, libfido2, `ykman`,
 OpenSC, browsers) and records whether the device works end to end. The
 `ykman` and Yubico Authenticator cells gate on the "Yubico YubiKey" reader
 name, so they run against the opt-in `VIDPID=Yubikey5` interop flavor (never
-distributed); the default RS-Key build (0x1209:0xF1D2) does not expose itself
+distributed); the default cfb-Key build (0x1209:0xF1D2) does not expose itself
 to them. The sweep `tests/interop/run.py` automates the read-only CLI cells;
 the full matrix (including the GUI/ceremony cells) lives in
 [the interop report](interop.md). It is how the `ykman openpgp info` GET DATA `6E`
@@ -1728,7 +1728,7 @@ shell or a shipping build:
 
 ```sh
 nix develop -c ./scripts/metrics/metrics.sh            # applet handlers by default
-nix develop -c ./scripts/metrics/metrics.sh crates/rsk-piv/src
+nix develop -c ./scripts/metrics/metrics.sh crates/cfbk-piv/src
 ```
 
 Read the cognitive column, not cyclomatic: a high cyclomatic with a low
@@ -1856,8 +1856,8 @@ their own criteria.
 ### Critical policy and cryptographic mutations, 2026-10-11
 
 The reviewed slice uses the complete `formal/comutants.toml` roster and host
-mutation sweeps of `rsk-crypto`, `rsk-ec`, `rsk-mldsa`, `rsk-rsa`, `rsk-secret`
-and `rsk-sha512`, on `aarch64-apple-darwin` with the pinned stable shell.
+mutation sweeps of `cfbk-crypto`, `cfbk-ec`, `cfbk-mldsa`, `cfbk-rsa`, `cfbk-secret`
+and `cfbk-sha512`, on `aarch64-apple-darwin` with the pinned stable shell.
 All 97 executable semantic patches were killed, including the registered Kani
 half. The six existing non-patch dispositions remain scoped model/code
 exceptions; they are not six measured host kills.
@@ -2056,7 +2056,7 @@ duration search is a documented contract.
 All eight exact mutations fail at these assertions. The malformed shuffle
 weights are observed directly, the extra rows return `Some` instead of `None`,
 and the sleep sentinel mutation returns Off instead of the next duration.
-That `rsk-ui` control snapshot passes all 256 tests, with formatting and clippy
+That `cfbk-ui` control snapshot passes all 256 tests, with formatting and clippy
 green. These controls use the same bounded container as the storage controls;
 none is credited through a timeout or allocation failure.
 
@@ -2611,7 +2611,7 @@ a correctly ordered persisted record rather than a mark/read round trip, which a
 swapped `slot_idx` would cancel.
 
 Two pin-wipe controls round out the slice. `pin::Session`'s destructor now calls
-a `#[cfg(test)]` observer, after the `rsk-fido` `CredKey` pattern: the test seeds
+a `#[cfg(test)]` observer, after the `cfbk-fido` `CredKey` pattern: the test seeds
 all three reference arrays, observes them live and requires the zeroed tuple only
 after the scope drop. A read-back medium that under-reports to exactly the
 addressed retry counter's offset must not authorize a last correct try, and a DEK
@@ -2693,7 +2693,7 @@ fully triaged: 66 caught of 66. Evidence: `target/mutants/passkeys2/` (29
 caught of 39, ten clip/clear cases rerun), `passkeys3/` (10 of 10),
 `passkeys4/` (17 of 17), `passkeys5/` (5 of 5) and `passkeys6/` (5 of 5).
 
-The `rsk-x509` chunk closed its 8 occurrences: exact-fit `raw`, minimal
+The `cfbk-x509` chunk closed its 8 occurrences: exact-fit `raw`, minimal
 lengths at `0x7F`/`0x80`/`0xFF`/`0x100`, and a P-521-signed certificate that
 must fit the DER signature buffer (6 caught); the oversized `MAX_EC_SIG * 9`
 buffer and the last-zero INTEGER strip are identities. Evidence:
@@ -2744,7 +2744,7 @@ both ellipsis clips bite — 22 caught; the remaining `tx - tleft` clip widening
 an identity (the right-aligned trailing never draws past its `tx` anchor, the
 same argument as `rect_row` above). Evidence: `target/mutants/list/`.
 
-The `rsk-usb` CTAPHID chunk closed its 22 pending survivors. Two are reachable and
+The `cfbk-usb` CTAPHID chunk closed its 22 pending survivors. Two are reachable and
 caught: `the_command_bytes_are_the_protocol_constants` pins the command bytes to
 their protocol literals and kills the `TYPE_INIT & 0x11` neighbour, and
 `a_lock_lasts_its_whole_seconds_field` kills the `seconds + 1000` lock (a
@@ -2763,7 +2763,7 @@ ahead of the per-test timeout. Evidence:
 `target/mutants/ctaphid-controls/` (2 caught of 22) and
 `target/mutants/ctaphid-resource-controls/` (2 of 2).
 
-The `rsk-usb` CCID chunk closed all 5 pending survivors, each by an assertion:
+The `cfbk-usb` CCID chunk closed all 5 pending survivors, each by an assertion:
 the refusal's `bStatus` keeps a failed bit the slot already reports (`|` versus
 `^` in `refuse_short_xfr`), a reply buffer exactly one header long is answered
 (`process_message`'s `<`), the framing-error reply zeroes both body bytes over a
@@ -2771,20 +2771,20 @@ stale `tx` byte (`HEADER + 1` versus `HEADER - 1`), and a handler claiming the
 whole message is clamped to the `tx.len() - HEADER` body space it was handed.
 Evidence: `target/mutants/ccid-controls/` (5 caught of 5).
 
-The `rsk-usb` secure-PIN chunk closed its one pending survivor: a reply buffer
+The `cfbk-usb` secure-PIN chunk closed its one pending survivor: a reply buffer
 holding exactly `5 + body_len` bytes is the exact fit a caller sizes on purpose,
 so `assemble_verify` must accept it — the `>` relaxed to `>=` refuses it, and the
 one byte shorter buffer is still refused. Evidence:
 `target/mutants/secure-pin-controls/` (1 caught of 1).
 
-The `rsk-usb` transport-assurance chunk closed its one pending survivor: the
+The `cfbk-usb` transport-assurance chunk closed its one pending survivor: the
 probe's `init_frame` carries `bcnt` big-endian, so a 300-byte declaration must
 read `bcnt_hi` 1 / `bcnt_lo` 44 and leave the reassembler mid-transaction. The
 `>>`→`<<` mutant zeroes the high lane, which makes the same frame declare 44 and
 complete from the INIT alone. Evidence:
 `target/mutants/transport-assurance-controls/` (1 caught of 1).
 
-The `rsk-vendor` chunk closed 5 of its 6: `the_measurement_instructions_reach_the_platform_hooks`
+The `cfbk-vendor` chunk closed 5 of its 6: `the_measurement_instructions_reach_the_platform_hooks`
 routes INS 0x13/0x14/0x15 to a platform that serves them (a deleted arm falls to
 `_ => INS_NOT_SUPPORTED`, which is invisible against the default platform), and
 `the_steady_bit_is_bit_three_alone` kills both `P2_STEADY` byte mutants with a
@@ -2819,14 +2819,14 @@ and start angle — killing the sign-flipped constant, the all-default
 ### Silent storage mutations, 2026-10-15
 
 The remaining Phase 3 fault kind is now a shared storage double.
-`rsk_fs::storage::faults::Silent` is a RAM medium whose `write` and `remove`
+`cfbk_fs::storage::faults::Silent` is a RAM medium whose `write` and `remove`
 report `Ok` and apply nothing for one armed fid, while every read and every other
 mutation still works; `SilentMedium` arms the drop (`arm`/`arm_once`), counts the
 mutations it swallowed, and reads the medium past `Fs`'s present cache with
 `live`/`value`. It is the write-side sibling of `Undead`'s budget-limited silent
 removes.
 
-Five host tests in `crates/rsk-fs/src/fs_fault_provider_tests.rs` cover it. Two
+Five host tests in `crates/cfbk-fs/src/fs_fault_provider_tests.rs` cover it. Two
 drive the public store API through a persist-then-read-back fixture (the shape of
 FIDO's `spend_and_verify_pin_hash` and OATH's `spend_otp_retry`): the command must
 report the read-back's failure over a silently dropped overwrite, and a dropped
@@ -2841,9 +2841,9 @@ Positive control: restoring the cache-satisfied probe makes that test
 fail on `Ok(Rearmed)` over a live marker (`left: None`, `right: Some(MemoryFatal)`);
 removing the read-back makes the two command tests fail on `Ok(()) !=
 Err(MemoryFatal)`; restoring the byte-identical source makes them pass. The full
-`rsk-fs` crate runs 148 tests.
+`cfbk-fs` crate runs 148 tests.
 
-The read-fault sweep (`rsk_fs::probe::sweep`) then pinned the OATH contract this
+The read-fault sweep (`cfbk_fs::probe::sweep`) then pinned the OATH contract this
 probe changes: `cmd_verify_otp_pin` was best-effort on a refused re-arm (skip the
 upgrade, still answer `OK`), which "a read fault may only fail the command"
 forbids once the marker probe reads the medium. VERIFY now answers
@@ -2858,7 +2858,7 @@ CRC/legacy and authenticated record formats remain open.
 ### Torn storage writes, 2026-10-15
 
 Phase 3's correlated residual — a medium that lies on read as well as write — is
-now a double too. `rsk_fs::storage::faults::Torn` lands only a PREFIX of a write's
+now a double too. `cfbk_fs::storage::faults::Torn` lands only a PREFIX of a write's
 bytes and reports `Ok`, so a read of that fid answers the torn value: the new
 prefix over whatever the slot held (`new[..k] ++ old[k..]`), or a plain prefix
 where it held nothing. That is one interrupted slot program, so the write that lies
@@ -2868,7 +2868,7 @@ separate read fault; the answer is a THIRD value no clean state ever held, where
 offset (`arm`/`arm_once`), counts the writes it reached, and reads the medium past
 `Fs`'s present cache with `live`/`value`.
 
-Three host tests in `crates/rsk-fs/src/fs_fault_provider_tests.rs` cover it. Over
+Three host tests in `crates/cfbk-fs/src/fs_fault_provider_tests.rs` cover it. Over
 the same persist-then-read-back fixture, a torn overwrite must be reported as the
 read-back's failure rather than `Ok` over a record the medium never held, and a
 reboot over the same medium must expose the torn bytes — present, but neither the
@@ -2879,7 +2879,7 @@ longer record, and a forwarded removal. Positive control: the disarmed leg insid
 each test confirms the same fixture over a healthy medium, and temporarily
 disabling the tear makes both command tests fail on `left: Ok(())`, `right:
 Err(MemoryFatal)`; restoring the byte-identical source makes them pass. The full
-`rsk-fs` crate runs 151 tests.
+`cfbk-fs` crate runs 151 tests.
 
 This adds one correlated read+write story, the torn write. It does not close Phase
 3: longer retained campaigns and semantic record-loss detection beyond the current
@@ -2913,7 +2913,7 @@ warm overwrites, post-activation damage). Replay: `power_cut` 820 runs, cov
 `cross_applet` gained a privileged OATH record-lifecycle oracle: it records the
 names an acknowledged PUT leaves live, removes them on an acknowledged DELETE,
 and requires an OK CALCULATE to name a live credential. The 97-byte seed
-`rs-key-cross-applet-oath-put-calculate-delete` (SELECT OATH, then PUT /
+`cfb-key-cross-applet-oath-put-calculate-delete` (SELECT OATH, then PUT /
 CALCULATE / DELETE / CALCULATE via the raw-APDU selector `0x08`) is mirrored in
 the Miri fixture; the seed replay covers 12 seeds and `miri_cross_applet_seeds`
 passes (1 test, 144.93 s). Negative control: making `cmd_delete` answer `9000`
@@ -2958,7 +2958,7 @@ units, final cov 2 312, peak RSS 413 MB) with no new artifact (the original
 5-byte crash input is retained). Negative control: restoring
 `Twice` fails the replay test at `authenticated_store.rs:148` with
 `called Result::unwrap() on an Err value: MemoryFatal`; restoring the fixed
-source byte-identically passes. That dated `rsk-store` run covered 215 tests.
+source byte-identically passes. That dated `cfbk-store` run covered 215 tests.
 The test slice left device behavior unchanged; its later build-counter chore
 assigned `0x0AA8` before integration with the newer TrustZone build.
 

@@ -3135,15 +3135,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "rsk-bip39"
+name = "cfbk-bip39"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-secret",
+ "cfbk-crypto",
+ "cfbk-secret",
 ]
 
 [[package]]
-name = "rsk-crypto"
+name = "cfbk-crypto"
 version = "0.1.0"
 dependencies = [
  "aes",
@@ -3156,73 +3156,73 @@ dependencies = [
  "hmac",
  "ml-kem",
  "p256",
- "rsk-mldsa",
- "rsk-secret",
- "rsk-sha256",
- "rsk-sha512",
+ "cfbk-mldsa",
+ "cfbk-secret",
+ "cfbk-sha256",
+ "cfbk-sha512",
  "sha1",
  "sha2 0.11.0",
 ]
 
 [[package]]
-name = "rsk-devconf"
+name = "cfbk-devconf"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-fs",
- "rsk-sdk",
- "rsk-secret",
+ "cfbk-crypto",
+ "cfbk-fs",
+ "cfbk-sdk",
+ "cfbk-secret",
 ]
 
 [[package]]
-name = "rsk-device"
+name = "cfbk-device"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-devconf",
- "rsk-fido",
- "rsk-fs",
- "rsk-mgmt",
- "rsk-oath",
- "rsk-openpgp",
- "rsk-otp",
- "rsk-phy",
- "rsk-piv",
- "rsk-rescue",
- "rsk-rsa",
- "rsk-sdk",
- "rsk-usb",
- "rsk-vendor",
+ "cfbk-crypto",
+ "cfbk-devconf",
+ "cfbk-fido",
+ "cfbk-fs",
+ "cfbk-mgmt",
+ "cfbk-oath",
+ "cfbk-openpgp",
+ "cfbk-otp",
+ "cfbk-phy",
+ "cfbk-piv",
+ "cfbk-rescue",
+ "cfbk-rsa",
+ "cfbk-sdk",
+ "cfbk-usb",
+ "cfbk-vendor",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-display"
+name = "cfbk-display"
 version = "0.1.0"
 dependencies = [
  "embassy-time",
  "embedded-graphics",
- "rsk-bip39",
- "rsk-crypto",
- "rsk-device",
- "rsk-fido",
- "rsk-fs",
- "rsk-led",
- "rsk-mgmt",
- "rsk-oath",
- "rsk-openpgp",
- "rsk-otp",
- "rsk-phy",
- "rsk-piv",
- "rsk-sdk",
- "rsk-secret",
- "rsk-slip39",
- "rsk-ui",
- "rsk-vendor",
+ "cfbk-bip39",
+ "cfbk-crypto",
+ "cfbk-device",
+ "cfbk-fido",
+ "cfbk-fs",
+ "cfbk-led",
+ "cfbk-mgmt",
+ "cfbk-oath",
+ "cfbk-openpgp",
+ "cfbk-otp",
+ "cfbk-phy",
+ "cfbk-piv",
+ "cfbk-sdk",
+ "cfbk-secret",
+ "cfbk-slip39",
+ "cfbk-ui",
+ "cfbk-vendor",
 ]
 
 [[package]]
-name = "rsk-ec"
+name = "cfbk-ec"
 version = "0.1.0"
 dependencies = [
  "bp256",
@@ -3236,13 +3236,13 @@ dependencies = [
  "p521",
  "primeorder",
  "rfc6979",
- "rsk-secret",
+ "cfbk-secret",
  "x25519-dalek",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-emu"
+name = "cfbk-emu"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -3265,27 +3265,27 @@ dependencies = [
  "plist",
  "quick-xml 0.42.0",
  "rp2350-emu",
- "rsk-crypto",
- "rsk-devconf",
- "rsk-device",
- "rsk-display",
- "rsk-fido",
- "rsk-fs",
- "rsk-led",
- "rsk-mgmt",
- "rsk-oath",
- "rsk-openpgp",
- "rsk-otp",
- "rsk-phy",
- "rsk-piv",
- "rsk-rescue",
- "rsk-rsa",
- "rsk-sdk",
- "rsk-secret",
- "rsk-store",
- "rsk-ui",
- "rsk-usb",
- "rsk-vendor",
+ "cfbk-crypto",
+ "cfbk-devconf",
+ "cfbk-device",
+ "cfbk-display",
+ "cfbk-fido",
+ "cfbk-fs",
+ "cfbk-led",
+ "cfbk-mgmt",
+ "cfbk-oath",
+ "cfbk-openpgp",
+ "cfbk-otp",
+ "cfbk-phy",
+ "cfbk-piv",
+ "cfbk-rescue",
+ "cfbk-rsa",
+ "cfbk-sdk",
+ "cfbk-secret",
+ "cfbk-store",
+ "cfbk-ui",
+ "cfbk-usb",
+ "cfbk-vendor",
  "rustix 1.1.6",
  "sequential-storage",
  "serde",
@@ -3300,7 +3300,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rsk-fido"
+name = "cfbk-fido"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
@@ -3309,49 +3309,49 @@ dependencies = [
  "p256",
  "p384",
  "p521",
- "rsk-crypto",
- "rsk-devconf",
- "rsk-ec",
- "rsk-fs",
- "rsk-led",
- "rsk-phy",
- "rsk-sdk",
- "rsk-secret",
+ "cfbk-crypto",
+ "cfbk-devconf",
+ "cfbk-ec",
+ "cfbk-fs",
+ "cfbk-led",
+ "cfbk-phy",
+ "cfbk-sdk",
+ "cfbk-secret",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-fs"
+name = "cfbk-fs"
 version = "0.1.0"
 dependencies = [
  "heapless 0.9.3",
- "rsk-sdk",
+ "cfbk-sdk",
 ]
 
 [[package]]
-name = "rsk-led"
+name = "cfbk-led"
 version = "0.1.0"
 
 [[package]]
-name = "rsk-mgmt"
+name = "cfbk-mgmt"
 version = "0.1.0"
 dependencies = [
- "rsk-devconf",
- "rsk-fs",
- "rsk-sdk",
+ "cfbk-devconf",
+ "cfbk-fs",
+ "cfbk-sdk",
 ]
 
 [[package]]
-name = "rsk-mldsa"
+name = "cfbk-mldsa"
 version = "0.1.0"
 dependencies = [
- "rsk-secret",
+ "cfbk-secret",
  "sha3",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-native"
+name = "cfbk-native"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -3366,27 +3366,27 @@ dependencies = [
  "embedded-storage-async",
  "getrandom",
  "minicbor",
- "rsk-crypto",
- "rsk-devconf",
- "rsk-device",
- "rsk-display",
- "rsk-fido",
- "rsk-fs",
- "rsk-led",
- "rsk-mgmt",
- "rsk-oath",
- "rsk-openpgp",
- "rsk-otp",
- "rsk-phy",
- "rsk-piv",
- "rsk-rescue",
- "rsk-rsa",
- "rsk-sdk",
- "rsk-secret",
- "rsk-store",
- "rsk-ui",
- "rsk-usb",
- "rsk-vendor",
+ "cfbk-crypto",
+ "cfbk-devconf",
+ "cfbk-device",
+ "cfbk-display",
+ "cfbk-fido",
+ "cfbk-fs",
+ "cfbk-led",
+ "cfbk-mgmt",
+ "cfbk-oath",
+ "cfbk-openpgp",
+ "cfbk-otp",
+ "cfbk-phy",
+ "cfbk-piv",
+ "cfbk-rescue",
+ "cfbk-rsa",
+ "cfbk-sdk",
+ "cfbk-secret",
+ "cfbk-store",
+ "cfbk-ui",
+ "cfbk-usb",
+ "cfbk-vendor",
  "sequential-storage",
  "serde",
  "serde_json",
@@ -3394,140 +3394,140 @@ dependencies = [
 ]
 
 [[package]]
-name = "rsk-oath"
+name = "cfbk-oath"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-fs",
- "rsk-sdk",
- "rsk-secret",
+ "cfbk-crypto",
+ "cfbk-fs",
+ "cfbk-sdk",
+ "cfbk-secret",
 ]
 
 [[package]]
-name = "rsk-openpgp"
+name = "cfbk-openpgp"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-ec",
- "rsk-fs",
- "rsk-rsa",
- "rsk-sdk",
- "rsk-secret",
- "rsk-x509",
+ "cfbk-crypto",
+ "cfbk-ec",
+ "cfbk-fs",
+ "cfbk-rsa",
+ "cfbk-sdk",
+ "cfbk-secret",
+ "cfbk-x509",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-otp"
+name = "cfbk-otp"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-devconf",
- "rsk-fs",
- "rsk-sdk",
- "rsk-secret",
+ "cfbk-crypto",
+ "cfbk-devconf",
+ "cfbk-fs",
+ "cfbk-sdk",
+ "cfbk-secret",
 ]
 
 [[package]]
-name = "rsk-phy"
+name = "cfbk-phy"
 version = "0.1.0"
 dependencies = [
- "rsk-fs",
- "rsk-sdk",
+ "cfbk-fs",
+ "cfbk-sdk",
 ]
 
 [[package]]
-name = "rsk-piv"
+name = "cfbk-piv"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-ec",
- "rsk-fs",
- "rsk-rsa",
- "rsk-sdk",
- "rsk-secret",
- "rsk-x509",
+ "cfbk-crypto",
+ "cfbk-ec",
+ "cfbk-fs",
+ "cfbk-rsa",
+ "cfbk-sdk",
+ "cfbk-secret",
+ "cfbk-x509",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-rescue"
+name = "cfbk-rescue"
 version = "0.1.0"
 dependencies = [
  "k256",
- "rsk-crypto",
- "rsk-devconf",
- "rsk-fs",
- "rsk-phy",
- "rsk-sdk",
- "rsk-secret",
+ "cfbk-crypto",
+ "cfbk-devconf",
+ "cfbk-fs",
+ "cfbk-phy",
+ "cfbk-sdk",
+ "cfbk-secret",
 ]
 
 [[package]]
-name = "rsk-rsa"
+name = "cfbk-rsa"
 version = "0.1.0"
 dependencies = [
  "num-bigint-dig",
  "num-integer",
- "rsk-secret",
+ "cfbk-secret",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-sdk"
+name = "cfbk-sdk"
 version = "0.1.0"
 dependencies = [
- "rsk-secret",
+ "cfbk-secret",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-secret"
+name = "cfbk-secret"
 version = "0.1.0"
 dependencies = [
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-sha256"
+name = "cfbk-sha256"
 version = "0.1.0"
 dependencies = [
- "rsk-secret",
+ "cfbk-secret",
  "sha2 0.11.0",
 ]
 
 [[package]]
-name = "rsk-sha512"
+name = "cfbk-sha512"
 version = "0.1.0"
 dependencies = [
  "digest 0.11.3",
 ]
 
 [[package]]
-name = "rsk-slip39"
+name = "cfbk-slip39"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-secret",
+ "cfbk-crypto",
+ "cfbk-secret",
 ]
 
 [[package]]
-name = "rsk-store"
+name = "cfbk-store"
 version = "0.1.0"
 dependencies = [
  "embassy-futures",
  "embedded-storage-async",
  "heapless 0.9.3",
- "rsk-crypto",
- "rsk-fs",
- "rsk-sdk",
- "rsk-secret",
+ "cfbk-crypto",
+ "cfbk-fs",
+ "cfbk-sdk",
+ "cfbk-secret",
  "sequential-storage",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-ui"
+name = "cfbk-ui"
 version = "0.1.0"
 dependencies = [
  "embedded-graphics",
@@ -3535,34 +3535,34 @@ dependencies = [
 ]
 
 [[package]]
-name = "rsk-usb"
+name = "cfbk-usb"
 version = "0.1.0"
 dependencies = [
  "embassy-futures",
  "embassy-time",
  "embassy-usb",
- "rsk-sdk",
- "rsk-secret",
+ "cfbk-sdk",
+ "cfbk-secret",
  "zeroize",
 ]
 
 [[package]]
-name = "rsk-vendor"
+name = "cfbk-vendor"
 version = "0.1.0"
 dependencies = [
- "rsk-devconf",
- "rsk-fs",
- "rsk-led",
- "rsk-sdk",
+ "cfbk-devconf",
+ "cfbk-fs",
+ "cfbk-led",
+ "cfbk-sdk",
 ]
 
 [[package]]
-name = "rsk-x509"
+name = "cfbk-x509"
 version = "0.1.0"
 dependencies = [
- "rsk-crypto",
- "rsk-ec",
- "rsk-sdk",
+ "cfbk-crypto",
+ "cfbk-ec",
+ "cfbk-sdk",
 ]
 
 [[package]]

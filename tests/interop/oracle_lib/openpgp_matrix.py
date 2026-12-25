@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Malformed key commands and KDF changes retain populated private-key controls."""
 from cryptography.hazmat.primitives import serialization
@@ -52,7 +52,7 @@ def keys(session):
             for defect in defects:
                 with session.case(f"openpgp.IMPORT.{slot.name}.{algorithm}.{defect}", ("O08", "O09", "O10", "O11", "O12", "O13", "O22", "G01", "G03", "G05", "G14"),
                                   effects=("replace_openpgp_keys",), touch=True):
-                    session.require(session.profile == "rsk", "OpenPGP import rejection catalog is RS-Key only", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "OpenPGP import rejection catalog is cfb-Key only", "excluded_by_profile")
                     sdk = fixture_session(session)
                     private = fixture_key(session, algorithm)
                     created = False
@@ -163,7 +163,7 @@ def terminated(session):
         (0xF1, 0, 0, b""), (0xF2, 0, 0, b"\x03\x03\x03"), (0xFB, 1, 0, b""),
         (0xA5, 0, 4, bytes.fromhex("60045c027f21")), (0xE6, 0, 0, b""))
     with session.case("openpgp.TERMINATE.all-command-gates-and-ACTIVATE", ("O21", "O22", "G09", "G10", "G14"), effects=("applet_reset", "replace_openpgp_sig_key"), touch=True):
-        session.require(session.profile == "rsk", "terminated command catalog requires RS-Key", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "terminated command catalog requires cfb-Key", "excluded_by_profile")
         sdk = fixture_session(session)
         private = fixture_key(session, "ECCP256")
         from yubikit.openpgp import KEY_REF

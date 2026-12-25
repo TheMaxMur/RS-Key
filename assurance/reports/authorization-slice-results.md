@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Authorization slice results
 
@@ -45,8 +45,8 @@ present-tense claims are now false, and each was made false deliberately:
   `assurance/token_refinement.toml` gained three **guard** axes beside its three
   writer axes, derived rather than listed, and `scripts/checks/token_refinement_gate.py`
   holds 4 walk sites, 12 soft-lock sites and 2 reset-window sites both ways. The
-  soft-lock scan reaches `crates/rsk-device` and `firmware/` because
-  `FidoState::pin_lock` has **zero** callers inside `rsk-fido`;
+  soft-lock scan reaches `crates/cfbk-device` and `firmware/` because
+  `FidoState::pin_lock` has **zero** callers inside `cfbk-fido`;
 - *"nothing in the tree compares the sentence to the set"* — `scripts/checks/ghost_gate.py`
   does. 21 actions, 24 routes, and routes rather than names because three actions
   record twice;
@@ -64,7 +64,7 @@ repeating here because they answer questions this page could only pose:
   states, in two families. Every state disagrees on `ClearPin`, where the
   relation's `pre.pinSet` is a frame condition and §6.6's real gate is a window
   and a touch tier A cannot see; nine also disagree on `UseCm`, where §6.8.2 lets
-  the persistent grant authorize on its own and RS-Key additionally demands
+  the persistent grant authorize on its own and cfb-Key additionally demands
   `EF_PIN`. The second family is the shipped tree being **stricter than the
   requirement** — which an oracle transcribed from the code could not have shown;
 - **The matrix still has a gap for `firmware-always-uv`.** The model checks

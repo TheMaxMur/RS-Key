@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -47,7 +47,7 @@ fn op_header_refuses_a_short_read() {
 /// `device_info` really serves.
 pub(crate) fn dev() -> UsbDeviceInfo {
     UsbDeviceInfo {
-        path: "/sys/devices/rsk-emu/1-1",
+        path: "/sys/devices/cfbk-emu/1-1",
         busid: "1-1",
         busnum: 1,
         devnum: 1,
@@ -68,7 +68,7 @@ pub(crate) fn dev() -> UsbDeviceInfo {
 fn device_info_lands_in_the_kernels_field_offsets() {
     let b = dev().encode();
     assert_eq!(b.len(), 312);
-    assert!(b.starts_with(b"/sys/devices/rsk-emu/1-1\0"));
+    assert!(b.starts_with(b"/sys/devices/cfbk-emu/1-1\0"));
     assert_eq!(&b[256..259], b"1-1");
     assert_eq!(b[256 + 3], 0, "busid must be NUL-padded, not left dirty");
     // busnum / devnum / speed

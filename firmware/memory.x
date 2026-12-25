@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Copyright (C) 2026 RS-Key contributors */
+/* Copyright (C) 2026 cfb-Key contributors */
 
 /* RP2350A (Waveshare RP2350-One): 4 MB external QSPI flash, 520 KB on-chip SRAM.
    Layout follows the canonical rp235x linker script: the bootrom requires an
@@ -13,7 +13,7 @@
    back by flash_storage.rs (MAIN_LEN), so build.rs keeps the two in step; KVCNT is
    fixed. Change these defaults here AND in build.rs (DEFAULT_KVMAIN) together. */
 
-/* The top 1.5 MB is reserved for the rsk-fs KV store, split into two partitions so
+/* The top 1.5 MB is reserved for the cfbk-fs KV store, split into two partitions so
    the hot per-operation counters can't churn the credential pages (see
    flash_storage.rs): KVMAIN (1408 KB default, creds/keys/DOs) + KVCNT (128 KB,
    counters). FLASH (code) shrinks to 2560 KB — ~1.1 MB headroom over the current

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
-use rsk_fs::Storage;
-use rsk_fs::storage::StorageState;
+use cfbk_fs::Storage;
+use cfbk_fs::storage::StorageState;
 
 #[test]
 fn torn_program_preserves_the_rest_of_the_mounted_image() {
     use std::io::{Seek, SeekFrom, Write};
     #[repr(align(4))]
     struct Word([u8; WORD]);
-    let path = std::env::temp_dir().join(format!("rsk-program-{}.store", std::process::id()));
+    let path = std::env::temp_dir().join(format!("cfbk-program-{}.store", std::process::id()));
     let mut file = fs::File::create_new(&path).unwrap();
     file.write_all(MAGIC).unwrap();
     file.write_all(&vec![0xff; PAGES * WORD * PAGE_WORDS])
@@ -33,10 +33,10 @@ fn torn_program_preserves_the_rest_of_the_mounted_image() {
 
 #[test]
 fn existing_legacy_image_migrates_on_open_and_keeps_its_geometry_and_values() {
-    let path = std::env::temp_dir().join(format!("rsk-auto-legacy-{}.store", std::process::id()));
+    let path = std::env::temp_dir().join(format!("cfbk-auto-legacy-{}.store", std::process::id()));
     assert!(!path.exists());
     let flash = FlashFile::open(Some(path.clone()), None).unwrap();
-    let mut legacy = rsk_store::SeqStorage::new(
+    let mut legacy = cfbk_store::SeqStorage::new(
         flash,
         MAIN_RANGE,
         COUNTER_RANGE,
@@ -44,10 +44,10 @@ fn existing_legacy_image_migrates_on_open_and_keeps_its_geometry_and_values() {
         Cache::new_uncached(),
     );
     legacy.write(0xB000, b"existing owner").unwrap();
-    let counter = rsk_fs::counter::COUNTER_FIDS[0].get();
+    let counter = cfbk_fs::counter::COUNTER_FIDS[0].get();
     legacy.write(counter, &1234_u32.to_le_bytes()).unwrap();
     drop(legacy);
-    let mut store = open(Some(path.clone()), None, b"RSKEMU01").unwrap();
+    let mut store = open(Some(path.clone()), None, b"\x52\x53\x4bEMU01").unwrap();
     assert_eq!(store.state(), StorageState::Ready);
     let mut out = [0; 16];
     assert_eq!(store.read(0xB000, &mut out), Some(14));
@@ -58,7 +58,7 @@ fn existing_legacy_image_migrates_on_open_and_keeps_its_geometry_and_values() {
     assert_eq!(medium.len(), MAGIC.len() + PAGES * WORD * PAGE_WORDS);
     assert_eq!(&medium[..MAGIC.len()], MAGIC);
     drop(store);
-    let mut reboot = open(Some(path.clone()), None, b"RSKEMU01").unwrap();
+    let mut reboot = open(Some(path.clone()), None, b"\x52\x53\x4bEMU01").unwrap();
     assert_eq!(reboot.read(0xB000, &mut out), Some(14));
     assert_eq!(fs::read(&path).unwrap(), medium);
     let refused = open(Some(path.clone()), None, b"DIFFERNT").unwrap();
@@ -69,12 +69,12 @@ fn existing_legacy_image_migrates_on_open_and_keeps_its_geometry_and_values() {
 
 #[test]
 fn existing_wholly_erased_image_initializes_without_a_setup_command() {
-    let path = std::env::temp_dir().join(format!("rsk-auto-blank-{}.store", std::process::id()));
+    let path = std::env::temp_dir().join(format!("cfbk-auto-blank-{}.store", std::process::id()));
     assert!(!path.exists());
     let mut bytes = MAGIC.to_vec();
     bytes.resize(MAGIC.len() + PAGES * WORD * PAGE_WORDS, 0xFF);
     fs::write(&path, bytes).unwrap();
-    let mut store = open(Some(path.clone()), None, b"RSKEMU01").unwrap();
+    let mut store = open(Some(path.clone()), None, b"\x52\x53\x4bEMU01").unwrap();
     assert_eq!(store.state(), StorageState::Ready);
     assert_eq!(store.read(0xB000, &mut []), None);
     assert!(!store.last_error());

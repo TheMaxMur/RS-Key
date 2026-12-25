@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">Primary and backup key redundancy</title>
-  <desc id="dsc">Two independent RS-Key devices enrolled at each account. The primary key (seed A, everyday carry) and the backup key (seed B, stored offsite) are both registered as separate credentials with each relying party. If the primary is lost, you sign in with the backup — no account is locked out on a single lost device.</desc>
+  <desc id="dsc">Two independent cfb-Key devices enrolled at each account. The primary key (seed A, everyday carry) and the backup key (seed B, stored offsite) are both registered as separate credentials with each relying party. If the primary is lost, you sign in with the backup — no account is locked out on a single lost device.</desc>
   <defs>
     <style>
       :root {

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Waveshare RP2350-Touch-LCD-2.8 — the trusted-display build.
 # ST7789 240×320 panel over a PIO serial link, CST328 touch over I2C1.
@@ -7,7 +7,7 @@
 # No addressable LED (LED_KIND=none); the panel is the indicator.
 
 [usb]
-vidpid = "RSKey"
+vidpid = "CfbKey"
 
 [led]
 kind = "none"

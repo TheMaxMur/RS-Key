@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! An explicit connection check uses a disposable worker without publishing
 //! a control endpoint or discovering any of the user's saved keys.

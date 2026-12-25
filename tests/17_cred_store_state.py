@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: getInfo's encCredStoreState (0x1E) over CTAPHID_CBOR.
 
@@ -104,7 +104,7 @@ def mac(token, msg):
 
 def make_rk(dev, cid, uid, name):
     """A discoverable credential, PIN-authorised — the create path."""
-    cdh = hashlib.sha256(b"rs-key cred store state").digest()
+    cdh = hashlib.sha256(b"cfb-key cred store state").digest()
     tok = pin_token(dev, cid, PERM_MC)
     req = enc({
         1: cdh,

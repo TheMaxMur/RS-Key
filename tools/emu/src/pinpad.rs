@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! CCID Secure VERIFY mirrors the consent and reference checks of the firmware worker.
 
-use rsk_sdk::{Confirm, PinEntry, Presence, UserPresence};
-use rsk_secret::Secret;
-use rsk_usb::ccid::{
+use cfbk_sdk::{Confirm, PinEntry, Presence, UserPresence};
+use cfbk_secret::Secret;
+use cfbk_usb::ccid::{
     SECURE_ERR_CANCELLED, SECURE_ERR_TIMEOUT, SECURE_STATUS_FAILED, SECURE_STATUS_OK,
 };
-use rsk_usb::secure_pin::{MAX_PIN, PIV_PIN_P2, assemble_verify, parse_secure};
+use cfbk_usb::secure_pin::{MAX_PIN, PIV_PIN_P2, assemble_verify, parse_secure};
 use std::cell::RefCell;
 
 pub trait Pad: UserPresence {
@@ -24,8 +24,8 @@ impl Pad for crate::presence::EmuPresence {
     }
 }
 
-impl<P: rsk_ui::scene::FrameTarget, T: rsk_display::TouchPad, H: rsk_display::Hooks> Pad
-    for rsk_display::TouchPresence<'_, P, T, H>
+impl<P: cfbk_ui::scene::FrameTarget, T: cfbk_display::TouchPad, H: cfbk_display::Hooks> Pad
+    for cfbk_display::TouchPresence<'_, P, T, H>
 {
     const AVAILABLE: bool = true;
 
@@ -34,9 +34,9 @@ impl<P: rsk_ui::scene::FrameTarget, T: rsk_display::TouchPad, H: rsk_display::Ho
     }
 }
 
-pub fn verify<PR: Pad, S: rsk_fs::Storage, R: rsk_sdk::Rng + 'static, V: rsk_vendor::Platform>(
+pub fn verify<PR: Pad, S: cfbk_fs::Storage, R: cfbk_sdk::Rng + 'static, V: cfbk_vendor::Platform>(
     data: &[u8],
-    card: &mut rsk_device::CcidApplets<'_, S, R, V>,
+    card: &mut cfbk_device::CcidApplets<'_, S, R, V>,
     presence: &RefCell<PR>,
     now: u64,
 ) -> Vec<u8> {
@@ -49,10 +49,10 @@ pub fn verify<PR: Pad, S: rsk_fs::Storage, R: rsk_sdk::Rng + 'static, V: rsk_ven
         return failed(0);
     }
     let title = match p2 {
-        rsk_openpgp::consts::PW1_MODE81 => "OpenPGP Sign PIN",
-        rsk_openpgp::consts::PW1_MODE82 => "OpenPGP PIN",
-        rsk_openpgp::consts::PW3_MODE83 => "OpenPGP Admin PIN",
-        PIV_PIN_P2 => rsk_display::piv_ref_title(rsk_piv::PinRef::Pin),
+        cfbk_openpgp::consts::PW1_MODE81 => "OpenPGP Sign PIN",
+        cfbk_openpgp::consts::PW1_MODE82 => "OpenPGP PIN",
+        cfbk_openpgp::consts::PW3_MODE83 => "OpenPGP Admin PIN",
+        PIV_PIN_P2 => cfbk_display::piv_ref_title(cfbk_piv::PinRef::Pin),
         _ => return failed(0),
     };
     if !matches!(

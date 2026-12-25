@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Shared interfaces expose stale status, disabled dispatch and actual HOTP state."""
 import pytest
@@ -100,7 +100,7 @@ class Keyboard(CounterKeyboard):
 def test_disabling_all_OTP_functions_preserves_keys_counters_and_identify_routes(tmp_path, monkeypatch, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "OTP-disabled", {})
-    session = Session(trace, card=peer, hid=peer, otp_hid=Otp(peer), profile="rsk",
+    session = Session(trace, card=peer, hid=peer, otp_hid=Otp(peer), profile="cfbk",
         options=Options(exercise=True, touch=True, operator=True, allow_effects=("config_change", "otp_both_slots", "otp_extra_slots")))
     session.keyboard = Keyboard(peer, trace)
     session.values.update({"same_instance_confirmed": True, "fido.info": {4: {"clientPin": False}}})

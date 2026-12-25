@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """AES PSO uses PW1.82 and DEC UIF independently of the asymmetric key and MSE."""
 from contextlib import contextmanager
@@ -21,7 +21,7 @@ def crypt(key, data):
 
 @contextmanager
 def fixture(session, width):
-    session.require(session.profile == "rsk", "AES PSO routing requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "AES PSO routing requires cfb-Key", "excluded_by_profile")
     session.select("piv")
     sdk = fixture_session(session)
     uif = sdk.get_data(0xd7)

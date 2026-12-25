@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """End-to-end CTAP operations through the Linux guest's HID device."""
 
@@ -11,7 +11,7 @@ from fido2.hid import CtapHidDevice
 
 from . import signatures
 
-RP = "rs-key.example.com"
+RP = "cfb-key.example.com"
 SUITES = {"fido2": (-7, -35, -36, -8), "pqc": tuple(signatures.MLDSA),
           "composite": tuple(signatures.COMPOSITE)}
 
@@ -29,7 +29,7 @@ def open_token(path):
 
 
 def sign(ctap, alg, vectors):
-    rp = {"id": RP, "name": "RS-Key Lab"}
+    rp = {"id": RP, "name": "cfb-Key Lab"}
     user = {"id": os.urandom(16), "name": "lab"}
     result = ctap.make_credential(os.urandom(32), rp, user, [{"alg": alg, "type": "public-key"}])
     data = result.auth_data
@@ -87,7 +87,7 @@ def webauthn(path, policy="discouraged", *, set_pin=False):
             info = Ctap2(device).info
         client = Fido2Client(device, DefaultClientDataCollector("https://" + RP),
                              user_interaction=Interaction())
-        server = Fido2Server(PublicKeyCredentialRpEntity(id=RP, name="RS-Key Lab"))
+        server = Fido2Server(PublicKeyCredentialRpEntity(id=RP, name="cfb-Key Lab"))
         user = PublicKeyCredentialUserEntity(id=os.urandom(16), name="lab")
         options, state = server.register_begin(user, user_verification=policy)
         registration = client.make_credential(options.public_key)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Exercise the installed SDK against only the virtual key's own host interface."""
 
@@ -10,7 +10,7 @@ from hashlib import sha256
 
 from fido2.ctap import CtapError
 from fido2.ctap2 import ClientPin, Ctap2
-from rs_key import Library
+from cfb_key import Library
 from standalone import RP, client
 
 

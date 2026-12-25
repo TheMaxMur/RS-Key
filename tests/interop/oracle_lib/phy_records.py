@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PHY uses a one-byte-length overlay, not a strict BER-TLV transaction."""
 from contextlib import contextmanager

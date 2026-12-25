@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Selection presence and competition do not authorize any credential operation."""
 import sys
@@ -14,7 +14,7 @@ def run(session):
     for mode in ("confirm", "decline", "no-touch", "cancel", "competing-selection"):
         with session.case("fido.selection.matrix." + mode, ("F22", "T06", "T07", "T08", "X05", "G14"),
                 effects=("create_fido_credential",), touch=True, parameters={"selection_action": mode}):
-            session.require(session.profile == "rsk", "selection status/ownership contract requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "selection status/ownership contract requires cfb-Key", "excluded_by_profile")
             session.require(mode not in ("confirm", "decline", "no-touch") or session.options.operator, "selection needs the declared operator action")
             session.require(mode != "decline" or "display" in session.options.features, "explicit decline requires a display")
             session.require(mode != "no-touch" or session.options.timeout > 130, "withheld selection presence needs the complete device timeout")

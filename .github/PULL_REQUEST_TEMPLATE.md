@@ -22,4 +22,4 @@
 - [ ] New or changed `unsafe` → justified in `docs/unsafe.md`
 - [ ] User-visible behavior → the matching guide under `docs/` updated
 - [ ] New files carry the SPDX header (`AGPL-3.0-only`)
-- [ ] Commit messages use the zone prefix style (`fido:`, `piv:`, `rsk:`, `docs:`, …)
+- [ ] Commit messages use the zone prefix style (`fido:`, `piv:`, `cfbk:`, `docs:`, …)

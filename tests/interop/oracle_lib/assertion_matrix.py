@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Assertion field boundaries are exercised against retained private credentials."""
 from . import codec
@@ -35,7 +35,7 @@ def fields(session):
         for label, key, value, expected, omit in vectors(resident):
             with session.case(f"fido.assertion.fields.rk-{resident}.{label}", ("F12", "FE13", "G01", "G03", "G04", "G08", "G13", "G14"),
                     effects=("create_fido_credential",), touch=True, parameters={"field": key, "defect": label, "resident": resident}):
-                session.require(session.profile == "rsk", "assertion boundary outcomes require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "assertion boundary outcomes require cfb-Key", "excluded_by_profile")
                 session.require(not info(session).get(4, {}).get("alwaysUv"), "omitted options need a profile permitting non-UV assertions")
                 with credential(session, session.current.name, resident) as fixture:
                     before = fixture.assertion(session)[1]["counter"]
@@ -57,7 +57,7 @@ def authentication(session):
         for defect in ("omit-auth", "omit-protocol", "empty-auth", "short-auth", "long-auth", "wrong-auth", "zero-protocol", "unknown-protocol", "overflow-protocol"):
             with session.case(f"fido.assertion.auth.protocol-{version}.{defect}", ("F02", "F09", "F12", "G01", "G03", "G04", "G10", "G13", "G14"),
                     effects=("create_fido_credential",), touch=True):
-                session.require(session.profile == "rsk", "assertion authorization order requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "assertion authorization order requires cfb-Key", "excluded_by_profile")
                 with credential(session, session.current.name, True) as fixture:
                     query = fixture.query(session, options={"up": False})
                     from .fido import pin_token, token_mac

@@ -1,5 +1,5 @@
-warning: Git tree '/Users/maxmur/Code/RS-Key' has uncommitted changes
-rs-key devshell
+warning: Git tree '/Users/maxmur/Code/cfb-Key' has uncommitted changes
+cfb-key devshell
   rustc:    rustc 1.96.0 (ac68faa20 2026-05-25)
   target:   thumbv8m.main-none-eabihf
   picotool: picotool v2.2.0-a4 (Darwin, Clang-21.1.8, Release)
@@ -11,31 +11,31 @@ UF2:    picotool uf2 convert fw-pt.elf -t elf firmware.uf2
 Flash:  hold BOOTSEL, plug in the RP2350, drag firmware.uf2 to the RP2350 drive
 Check:  ./scripts/check.sh        # fmt + clippy + test + audit + deny + gitleaks
 Fuzz:   nix develop .#fuzz -c cargo fuzz run <target>
-CLI:    rsk status | rsk backup … | rsk secure-boot … | rsk otp … (rsk --help)
-TUI:    rsk-tui                    # live device dashboard
+CLI:    cfbk status | cfbk backup … | cfbk secure-boot … | cfbk otp … (cfbk --help)
+TUI:    cfbk-tui                    # live device dashboard
 Docs:   ./scripts/docs.sh serve    # preview the docs site (build|check)
-   Compiling rsk-sdk v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-sdk)
-   Compiling rsk-sha512 v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-sha512)
-   Compiling rsk-mldsa v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-mldsa)
-   Compiling rsk-ec v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-ec)
-   Compiling rsk-rsa v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-rsa)
-   Compiling rsk-fido v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-fido)
-   Compiling rsk-led v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-led)
-   Compiling rsk-crypto v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-crypto)
-   Compiling rsk-fs v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-fs)
-   Compiling rsk-usb v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-usb)
-   Compiling rsk-devconf v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-devconf)
-   Compiling rsk-phy v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-phy)
-   Compiling rsk-vendor v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-vendor)
-   Compiling rsk-openpgp v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-openpgp)
-   Compiling rsk-piv v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-piv)
-   Compiling rsk-oath v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-oath)
-   Compiling rsk-otp v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-otp)
-   Compiling rsk-mgmt v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-mgmt)
-   Compiling rsk-rescue v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-rescue)
-   Compiling rsk-device v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/rsk-device)
+   Compiling cfbk-sdk v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-sdk)
+   Compiling cfbk-sha512 v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-sha512)
+   Compiling cfbk-mldsa v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-mldsa)
+   Compiling cfbk-ec v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-ec)
+   Compiling cfbk-rsa v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-rsa)
+   Compiling cfbk-fido v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-fido)
+   Compiling cfbk-led v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-led)
+   Compiling cfbk-crypto v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-crypto)
+   Compiling cfbk-fs v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-fs)
+   Compiling cfbk-usb v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-usb)
+   Compiling cfbk-devconf v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-devconf)
+   Compiling cfbk-phy v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-phy)
+   Compiling cfbk-vendor v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-vendor)
+   Compiling cfbk-openpgp v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-openpgp)
+   Compiling cfbk-piv v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-piv)
+   Compiling cfbk-oath v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-oath)
+   Compiling cfbk-otp v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-otp)
+   Compiling cfbk-mgmt v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-mgmt)
+   Compiling cfbk-rescue v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-rescue)
+   Compiling cfbk-device v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f002/crates/cfbk-device)
     Finished `test` profile [optimized + debuginfo] target(s) in 6.64s
-     Running unittests src/lib.rs (/Users/maxmur/Code/RS-Key/target/aarch64-apple-darwin/debug/deps/rsk_device-ff62945e84f049d4)
+     Running unittests src/lib.rs (/Users/maxmur/Code/cfb-Key/target/aarch64-apple-darwin/debug/deps/cfbk_device-ff62945e84f049d4)
 
 running 78 tests
 test ccid::tests::a_refused_config_write_is_never_acked_as_a_written_one ... ok
@@ -121,7 +121,7 @@ failures:
 
 ---- presence::tests::a5_a6_request_cancel_only_bites_under_the_fido_scope stdout ----
 
-thread 'presence::tests::a5_a6_request_cancel_only_bites_under_the_fido_scope' (125770474) panicked at crates/rsk-device/src/presence_tests.rs:149:9:
+thread 'presence::tests::a5_a6_request_cancel_only_bites_under_the_fido_scope' (125770474) panicked at crates/cfbk-device/src/presence_tests.rs:149:9:
 assertion `left == right` failed: CTAPHID_CANCEL reached a wait scoped to 0
   left: true
  right: false
@@ -129,14 +129,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- presence::tests::a_scope_change_mid_wait_moves_the_advertisement_and_the_cancel_right stdout ----
 
-thread 'presence::tests::a_scope_change_mid_wait_moves_the_advertisement_and_the_cancel_right' (125770477) panicked at crates/rsk-device/src/presence_tests.rs:476:5:
+thread 'presence::tests::a_scope_change_mid_wait_moves_the_advertisement_and_the_cancel_right' (125770477) panicked at crates/cfbk-device/src/presence_tests.rs:476:5:
 assertion `left == right` failed
   left: Cancelled
  right: Timeout
 
 ---- presence::tests::w4c_no_cancel_crosses_a_transport_boundary stdout ----
 
-thread 'presence::tests::w4c_no_cancel_crosses_a_transport_boundary' (125770487) panicked at crates/rsk-device/src/presence_tests.rs:289:13:
+thread 'presence::tests::w4c_no_cancel_crosses_a_transport_boundary' (125770487) panicked at crates/cfbk-device/src/presence_tests.rs:289:13:
 assertion `left == right` failed: FidoCancel ended a wait owned by 0
   left: Cancelled
  right: Timeout
@@ -149,7 +149,7 @@ failures:
 
 test result: FAILED. 75 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-error: test failed, to rerun pass `-p rsk-device --lib`
+error: test failed, to rerun pass `-p cfbk-device --lib`
         8.20 real        19.57 user        10.03 sys
            384483328  maximum resident set size
                    0  average shared memory size

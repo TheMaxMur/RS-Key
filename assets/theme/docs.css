@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Copyright (C) 2026 RS-Key contributors */
+/* Copyright (C) 2026 cfb-Key contributors */
 
 :root {
   color-scheme: light;
@@ -102,8 +102,8 @@ kbd, #mdbook-searchbar-outer button {
 .wordmark:hover { color: var(--ink) }
 .menu-title { color: var(--text); font-size: 18px; letter-spacing: -.03em }
 .menu-title::before { content: "/"; margin-right: 14px; color: var(--edge); font-size: 21px; font-weight: 400 }
-.brand .rsk-version { margin: 0 }
-.brand .rsk-version select {
+.brand .cfbk-version { margin: 0 }
+.brand .cfbk-version select {
   border-color: var(--line);
   color: var(--muted);
   opacity: 1;
@@ -551,7 +551,7 @@ html:has(.diagram-view[open]) { overflow: hidden }
   .overview nav { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line) }
   .overview nav a { justify-content: start; gap: 14px; height: 37px; padding-left: 10px }
   .overview nav a::after { content: "→"; color: var(--action); margin-left: auto; padding-right: 10px }
-  .brand .rsk-version select { font-size: 11px; padding: 3px 1px }
+  .brand .cfbk-version select { font-size: 11px; padding: 3px 1px }
 }
 @media (max-width: 410px) {
   .utilities .github { display: none }

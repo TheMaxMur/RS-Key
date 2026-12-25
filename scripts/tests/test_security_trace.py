@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 import copy
 import json
@@ -902,8 +902,8 @@ def test_a_boundary_where_real_actions_ran_has_no_excuse_at_all():
 #: — so a copy at the same relative depth IS the row, and the real checkout is
 #: never patched by a test that another agent could be running rows against.
 ROW_FORMAL = (
-    "floors.txt", "TraceSecurityData.tla", "RSKeySecurityState.tla",
-    "RSKeyTokenView.tla", "TraceSecurity.tla",
+    "floors.txt", "TraceSecurityData.tla", "CfbKeySecurityState.tla",
+    "CfbKeyTokenView.tla", "TraceSecurity.tla",
 )
 
 

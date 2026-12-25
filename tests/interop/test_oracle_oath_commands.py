@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Command-level OATH guards are checked with populated private records and counters."""
 import pytest
@@ -45,7 +45,7 @@ def test_OATH_command_parameter_and_authorization_matrix(tmp_path, monkeypatch, 
     monkeypatch.setattr(oath_commands, "PARAMETERS", (0, 1, 2))
     trace = Trace(tmp_path / "OATH-commands", {})
     peer = Peer(defect)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, allow_effects=("pin_change", "applet_reset", "config_change")))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, allow_effects=("pin_change", "applet_reset", "config_change")))
     oracle.execute(session, ["oath-commands"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

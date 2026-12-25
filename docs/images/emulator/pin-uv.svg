@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="627" viewBox="0 0 960 627" role="img" aria-labelledby="title description">
   <title id="title">Decline the PIN request, then sign in again</title>
   <desc id="description">Native sign-in on localhost. A denied ClientPIN command ends the first attempt before an assertion. A new PIN token and a confirmed assertion let the server verify the signature, user presence and verification.</desc>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Which CI jobs a change can possibly affect.
 #
@@ -42,10 +42,10 @@ MUTANTS='^(crates/|Cargo\.(toml|lock)$|\.cargo/|\.config/nextest\.toml$|rust-too
 # worth twelve minutes on a pull request rather than a day later: the FIDO token
 # and credential-management state machine, the filesystem its records live in, the
 # KV store under that, and the wiper that is meant to leave none of it behind.
-PROOFS_STATE='^(crates/rsk-(fido|fs|store)/|rsk-wipe/|scripts/testing/kani\.sh$)'
+PROOFS_STATE='^(crates/cfbk-(fido|fs|store)/|cfbk-wipe/|scripts/testing/kani\.sh$)'
 
 # These host and registry paths still run the ordinary checks and assurance.
-HOST_ONLY='^(tools/(rsk|tui|rs-key-sdk)/|assurance/|scripts/(checks/|tests/|(check-assurance|reproduce)\.sh$))'
+HOST_ONLY='^(tools/(cfbk|tui|cfb-key-sdk)/|assurance/|scripts/(checks/|tests/|(check-assurance|reproduce)\.sh$))'
 GUIDE='^docs/guides/[[:alnum:]_-]+\.md$'
 
 classify() {
@@ -80,7 +80,7 @@ classify() {
   fi
 
   # The state tier is a step inside the job the `proofs` output gates, so a change
-  # that wants it has to turn the job on as well. `rsk-wipe/` is outside `crates/`
+  # that wants it has to turn the job on as well. `cfbk-wipe/` is outside `crates/`
   # and would otherwise ask for a step in a job that never ran.
   [ "$proofs_state" = true ] && proofs=true
 
@@ -176,11 +176,11 @@ self_test() {
   check "the README"           "README.md"                   "docs_only=true"
   check "a screenshot"         "docs/images/display-pin.png" "docs_only=true"
   check "a doc + a crate"      "docs/x.md
-crates/rsk-fido/src/getinfo.rs"                              "firmware=true emulator=true docs_only=false"
+crates/cfbk-fido/src/getinfo.rs"                              "firmware=true emulator=true docs_only=false"
   check "the firmware"         "firmware/src/main.rs"        "firmware=true docs_only=false"
   check "an on-device test"    "tests/10_fido_getinfo.py"    "firmware=false emulator=true docs_only=false"
   check "the image runner"     "scripts/testing/image-suites.sh"    "firmware=false emulator=true docs_only=false"
-  check "the host CLI"         "tools/rsk/led.py"            "firmware=false emulator=false docs_only=false"
+  check "the host CLI"         "tools/cfbk/led.py"            "firmware=false emulator=false docs_only=false"
   check "the toolchain pin"    "flake.lock"                  "firmware=true emulator=true docs_only=false"
   # The nix tree is split: what pins the toolchain reaches every image, what
   # packages a host tool reaches none of them.
@@ -194,14 +194,14 @@ crates/rsk-fido/src/getinfo.rs"                              "firmware=true emul
   # The Kani tiers. A crate change runs the fast tier; only the four paths the
   # sequence proofs are about also run the slow one, and each of them has to turn
   # the job on as well as the step.
-  check "a proven crate"       "crates/rsk-oath/src/lib.rs"  "proofs=true proofs_state=false"
-  check "the fido state"       "crates/rsk-fido/src/state.rs" "proofs=true proofs_state=true"
-  check "the filesystem"       "crates/rsk-fs/src/fs.rs"     "proofs=true proofs_state=true"
-  check "the kv store"         "crates/rsk-store/src/lib.rs" "proofs=true proofs_state=true"
-  check "the wiper"            "rsk-wipe/src/main.rs"        "proofs=true proofs_state=true"
+  check "a proven crate"       "crates/cfbk-oath/src/lib.rs"  "proofs=true proofs_state=false"
+  check "the fido state"       "crates/cfbk-fido/src/state.rs" "proofs=true proofs_state=true"
+  check "the filesystem"       "crates/cfbk-fs/src/fs.rs"     "proofs=true proofs_state=true"
+  check "the kv store"         "crates/cfbk-store/src/lib.rs" "proofs=true proofs_state=true"
+  check "the wiper"            "cfbk-wipe/src/main.rs"        "proofs=true proofs_state=true"
   check "the tier script"      "scripts/testing/kani.sh"             "proofs=true proofs_state=true"
   check "a doc alone, proofs"  "docs/guides/display.md"      "proofs=false proofs_state=false"
-  check "the host CLI, proofs" "tools/rsk/led.py"            "proofs=false proofs_state=false"
+  check "the host CLI, proofs" "tools/cfbk/led.py"            "proofs=false proofs_state=false"
   check "nothing known, proofs" ""                           "proofs=true proofs_state=true"
   check "accepted mutants"      "scripts/mutants/mutants-accepted.txt" "mutants=true proofs=false"
   check "mutation toolchain"    "flake.lock"                  "mutants=true"

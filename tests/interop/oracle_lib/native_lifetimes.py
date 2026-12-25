@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Rebind a measured native boundary without an intervening card applet SELECT."""
 from . import codec
@@ -12,7 +12,7 @@ from .vendor_boot import Boundary
 
 
 def preflight(session, boundary):
-    session.require(session.profile == "rsk", "native lifetime contracts require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "native lifetime contracts require cfb-Key", "excluded_by_profile")
     session.require(boundary in (Boundary.WARM, Boundary.USB_RESET), "native boundary must be warm CPU reboot or USB bus reset")
     require_pair(session)
     require_action(session, Action.USB_RECONNECT)

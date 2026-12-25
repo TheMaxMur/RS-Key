@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run real picotool against an owned image backend through Linux vhci_hcd."""
 
@@ -48,7 +48,7 @@ def advertised(tcp_port):
         assert struct.unpack(">HHI", receive(sock, 8)) == (USBIP_VERSION, 5, 0)
         assert struct.unpack(">I", receive(sock, 4))[0] == 1
         info = receive(sock, USBIP_DEVICE_LEN)
-        assert info[256:288].rstrip(b"\0") == b"rsk-emu"
+        assert info[256:288].rstrip(b"\0") == b"cfbk-emu"
         vid, pid = struct.unpack_from(">HH", info, 300)
         classes = [list(receive(sock, 4)[:3]) for _ in range(info[311])]
         return {"vid": vid, "pid": pid, "interfaces": info[311], "classes": classes}
@@ -88,7 +88,7 @@ class Client:
         assert advertised(self.tcp_port) == {"vid": BOOTLOADER_VID, "pid": BOOTLOADER_PID,
                                               "interfaces": 2, "classes": [[8, 6, 80], [255, 0, 0]]}
         subprocess.run([self.args.usbip, f"--tcp-port={self.tcp_port}", "attach",
-                        "-r", "127.0.0.1", "-b", "rsk-emu"], check=True, timeout=30)
+                        "-r", "127.0.0.1", "-b", "cfbk-emu"], check=True, timeout=30)
         deadline = time.monotonic() + ENUMERATION_TIMEOUT
         while time.monotonic() < deadline:
             active = active_ports()

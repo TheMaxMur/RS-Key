@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Native fake USB endpoints change descriptors only on a real modeled reboot."""
 import pytest
@@ -83,7 +83,7 @@ class Bulk(Endpoint):
         if wire[0] == 0x6f:
             body = self.device.model.apdu(wire[10:]).data
         else:
-            label = "3bfd1300008131fe158073c021c057597562694b657940" if self.device.idVendor == 0x1050 and self.device.model.fault != "ATR-stuck-RS-Key" else "3bfc1300008131fe158073c021c05652532d4b65794b"
+            label = "3bfd1300008131fe158073c021c057597562694b657940" if self.device.idVendor == 0x1050 and self.device.model.fault != "ATR-stuck-cfb-Key" else "3bfd1300008131fe158073c021c0576366622d4b65792d"
             body = bytes.fromhex(label) if wire[0] == 0x62 else b""
         packet = response(0x80 if wire[0] in (0x6f, 0x62) else 0x81, wire[6], body)
         self.device.queue.extend(packet[at:at + 64] for at in range(0, len(packet), 64))
@@ -171,7 +171,7 @@ class Model:
                 continue
             result.append({"vendor_id": self.device.idVendor, "product_id": self.device.idProduct, "serial_number": "offline-key",
                 "interface_number": index, "usage_page": 0xf1d0 if role == "hid" else 1, "usage": 1 if role == "hid" else 6,
-                "product_string": self.device.strings[2], "manufacturer_string": self.device.strings[1], "path_hex": bytes([self.address, index]).hex(), "profile": "rsk"})
+                "product_string": self.device.strings[2], "manufacturer_string": self.device.strings[1], "path_hex": bytes([self.address, index]).hex(), "profile": "cfbk"})
         return result
 
 
@@ -205,7 +205,7 @@ class Hid:
 
 @pytest.mark.parametrize("fault,sparse,needle", [(None, False, None), (None, True, None), ("mask-ignored", False, "predeclared identity and interface topology"),
     ("identity-loses-key", False, "CTAP success"), ("replays-old-continuity-proof", False, "InvalidSignature"),
-    ("ATR-stuck-RS-Key", False, "CCID ATR follows"), ("OpenPGP-manufacturer-stuck", False, "manufacturer follows effective VID"),
+    ("ATR-stuck-cfb-Key", False, "CCID ATR follows"), ("OpenPGP-manufacturer-stuck", False, "manufacturer follows effective VID"),
     ("restore-corrupts-PHY", False, "complete original PHY fields"),
     ("initial-HID-neighbor", False, None)])
 def test_actual_native_USB_identity_masks_rebind_and_restore_with_private_key_continuity(tmp_path, monkeypatch, fault, sparse, needle):
@@ -221,13 +221,13 @@ def test_actual_native_USB_identity_masks_rebind_and_restore_with_private_key_co
         return [model.device] if (kwargs["idVendor"], kwargs["idProduct"]) == (model.device.idVendor, model.device.idProduct) else []
     monkeypatch.setattr(usb.core, "find", find)
     trace = Trace(tmp_path / "USB-identity", {})
-    descriptor = {**usb_identity.read_device(model.device), "interface_number": 2, "profile": "rsk"}
+    descriptor = {**usb_identity.read_device(model.device), "interface_number": 2, "profile": "cfbk"}
     card = usb_ccid.UsbCard(descriptor, trace.now, backend=model.device, operator=True)
     card.initialize(trace, 15)
     initial_hid = model.descriptors()[1]
     if fault == "initial-HID-neighbor":
         initial_hid = {**initial_hid, "product_id": 65535}
-    session = Session(trace, card=card, hid=Hid(model, initial_hid), profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=card, hid=Hid(model, initial_hid), profile="cfbk", options=Options(exercise=True, touch=True,
         operator=True, pin="fixture-PIN", allow_effects=("config_change", "reboot")))
     session.values["same_instance_confirmed"] = True
     oracle.execute(session, ["usb-identity"])
@@ -243,7 +243,7 @@ def test_actual_native_USB_identity_masks_rebind_and_restore_with_private_key_co
             assert len(model.writes) == 1, "no restoration write may reach an unproved rebound key"
         elif fault == "replays-old-continuity-proof":
             assert failures[0][0].endswith(".00") and len(model.writes) == 2, "replayed first-case proof must fail before any next-case mutation"
-        elif fault in ("ATR-stuck-RS-Key", "OpenPGP-manufacturer-stuck"):
+        elif fault in ("ATR-stuck-cfb-Key", "OpenPGP-manufacturer-stuck"):
             assert model.phy.fields == model.initial, "a proved key must still restore after public identity assertions fail"
         elif fault == "restore-corrupts-PHY":
             assert failures[0][0].endswith(".00") and len(model.writes) == 2
@@ -262,7 +262,7 @@ def test_every_mask_preserves_a_real_manageable_interface_and_does_not_invent_WC
 
 
 def test_USB_transition_never_selects_a_neighbor_with_an_almost_matching_identity():
-    identity = usb_identity.Identity(0x1209, 0xf1d2, "owner", "RS-Key", "RS-Key", 4)
+    identity = usb_identity.Identity(0x1209, 0xf1d2, "owner", "cfb-Key", "cfb-Key", 4)
     wanted = {"vendor_id": identity.vid, "product_id": identity.pid, "serial_number": identity.serial, "interface_number": 0, "usage_page": 0xf1d0}
     for key, changed in (("serial_number", "neighbor"), ("interface_number", 1), ("vendor_id", 0x534c)):
         with pytest.raises(TransferError, match="absent or ambiguous"):

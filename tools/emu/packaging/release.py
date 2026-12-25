@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Check candidate inputs and assemble the unsigned release in a new directory."""
 
@@ -16,7 +16,7 @@ import zipfile
 from package import TARGETS, VERSION, digest, package_names
 
 ROOT = Path(__file__).resolve().parents[3]
-REPO = "TheMaxMur/RS-Key"
+REPO = "cofob/cfb-Key"
 WORKFLOW = f"{REPO}/.github/workflows/release-build.yml"
 RECORD = "build-record.json"
 
@@ -33,7 +33,7 @@ def firmware_packages():
 
 
 def firmware(version):
-    return {package: f"rs-key-v{version}-{package.removeprefix('firmware').lstrip('-') or 'default'}.uf2"
+    return {package: f"cfb-key-v{version}-{package.removeprefix('firmware').lstrip('-') or 'default'}.uf2"
             for package in firmware_packages()}
 
 
@@ -52,18 +52,18 @@ def build_firmware(dest, version, revision):
         subprocess.run(["nix", "develop", "-c", "cargo", "cyclonedx", "--manifest-path",
                         folder / "Cargo.toml", "--target", "thumbv8m.main-none-eabihf",
                         "--format", "json"], check=True)
-        shutil.copyfile(folder / f"{name}.cdx.json", dest / f"rs-key-v{version}-sbom{suffix}.cdx.json")
+        shutil.copyfile(folder / f"{name}.cdx.json", dest / f"cfb-key-v{version}-sbom{suffix}.cdx.json")
     record(dest, version, revision)
 
 
 def expected(version):
     if not re.fullmatch(VERSION, version):
         raise ValueError("use a numeric X.Y.Z version")
-    files = set(firmware(version).values()) | {f"rs-key-v{version}-sbom{suffix}.cdx.json"
+    files = set(firmware(version).values()) | {f"cfb-key-v{version}-sbom{suffix}.cdx.json"
                                 for suffix in ("", "-nonsecure")}
     for platform in TARGETS.values():
         files.update(package_names(version, platform).values())
-        files.add(f"rsk-emu-v{version}-{platform}.cdx.json")
+        files.add(f"cfbk-emu-v{version}-{platform}.cdx.json")
     return files
 
 
@@ -129,16 +129,16 @@ def inputs(files, version, revision):
         raise ValueError("full source commit required")
     common = None
     for suffix, name in (("", "firmware"), ("-nonsecure", "firmware-ns")):
-        bom = json.loads(files[f"rs-key-v{version}-sbom{suffix}.cdx.json"].read_bytes())
+        bom = json.loads(files[f"cfb-key-v{version}-sbom{suffix}.cdx.json"].read_bytes())
         if bom["bomFormat"] != "CycloneDX" or bom["metadata"]["component"]["name"] != name:
             raise ValueError("firmware SBOM mismatch")
     for host, platform in TARGETS.items():
-        bom = json.loads(files[f"rsk-emu-v{version}-{platform}.cdx.json"].read_bytes())
+        bom = json.loads(files[f"cfbk-emu-v{version}-{platform}.cdx.json"].read_bytes())
         app = bom["metadata"]["component"]
         fields = {p["name"]: p["value"] for p in app["properties"]}
-        if (bom["bomFormat"] != "CycloneDX" or app["name"] != "rsk-emu"
-                or app["version"] != version or fields["rs-key:revision"] != revision
-                or fields["rs-key:host"] != host):
+        if (bom["bomFormat"] != "CycloneDX" or app["name"] != "cfbk-emu"
+                or app["version"] != version or fields["cfb-key:revision"] != revision
+                or fields["cfb-key:host"] != host):
             raise ValueError(f"different source or platform in {platform}")
         images = [p for p in bom["components"] if p["type"] == "firmware"]
         if sorted(p["name"] for p in images) != ["bootrom", "button", "display"]:
@@ -149,15 +149,15 @@ def inputs(files, version, revision):
         packages = package_names(version, platform)
         if "zip" in packages:
             with zipfile.ZipFile(files[packages["zip"]]) as archive:
-                if archive.namelist().count("rsk-emu.exe") != 1:
+                if archive.namelist().count("cfbk-emu.exe") != 1:
                     raise ValueError("expected one Windows executable")
-                with archive.open("rsk-emu.exe") as file:
+                with archive.open("cfbk-emu.exe") as file:
                     verify_binary(file, app)
         if "tar" in packages:
             with tarfile.open(files[packages["tar"]], "r:gz") as archive:
-                if archive.getnames().count("rsk-emu") != 1 or not archive.getmember("rsk-emu").isfile():
+                if archive.getnames().count("cfbk-emu") != 1 or not archive.getmember("cfbk-emu").isfile():
                     raise ValueError("expected one Linux executable")
-                with archive.extractfile("rsk-emu") as file:
+                with archive.extractfile("cfbk-emu") as file:
                     verify_binary(file, app)
 
 
@@ -170,15 +170,15 @@ def verify_binary(file, app):
 def compare(first, second, version, revision):
     """Compare the executable via the SBOM and each deterministic archive directly."""
     for platform in TARGETS.values():
-        name = f"rsk-emu-v{version}-{platform}.cdx.json"
+        name = f"cfbk-emu-v{version}-{platform}.cdx.json"
         if (first / name).is_file():
             break
     else:
         raise ValueError("missing package SBOM")
     component = json.loads((first / name).read_bytes())["metadata"]["component"]
     fields = {p["name"]: p["value"] for p in component["properties"]}
-    if (component["version"] != version or fields["rs-key:revision"] != revision
-            or TARGETS[fields["rs-key:host"]] != platform):
+    if (component["version"] != version or fields["cfb-key:revision"] != revision
+            or TARGETS[fields["cfb-key:host"]] != platform):
         raise ValueError("wrong build for comparison")
     names = {name, *package_names(version, platform).values()}
     for folder in (first, second):
@@ -221,7 +221,7 @@ def verify_checksums(folder, version, revision):
         raise ValueError("full source commit required")
     sums = folder / "SHA256SUMS"
     bundle = folder / "SHA256SUMS.sigstore.json"
-    provenance = folder / f"rs-key-v{version}.intoto.jsonl"
+    provenance = folder / f"cfb-key-v{version}.intoto.jsonl"
     for path in (sums, bundle, provenance):
         if not path.is_file() or path.is_symlink() or path.stat().st_size == 0:
             raise ValueError(f"missing release evidence {path.name}")
@@ -264,7 +264,7 @@ def verify_asset(asset, version, revision, listed):
     if (asset.is_symlink() or not asset.is_file() or listed[asset.name] != digest(asset)):
         raise ValueError("asset or release inventory differs from signed checksums")
     ref = f"refs/tags/v{version}"
-    provenance = asset.parent / f"rs-key-v{version}.intoto.jsonl"
+    provenance = asset.parent / f"cfb-key-v{version}.intoto.jsonl"
     subprocess.run(["gh", "attestation", "verify", asset, "--bundle", provenance, "--repo", REPO,
                     "--signer-workflow", WORKFLOW, "--source-ref", ref,
                     "--source-digest", revision], check=True)
@@ -279,7 +279,7 @@ def verify_download(asset, version, revision):
 
 def verify_set(folder, version, revision):
     files = expected(version)
-    evidence = {"SHA256SUMS", "SHA256SUMS.sigstore.json", f"rs-key-v{version}.intoto.jsonl"}
+    evidence = {"SHA256SUMS", "SHA256SUMS.sigstore.json", f"cfb-key-v{version}.intoto.jsonl"}
     if {p.name for p in folder.iterdir()} != files | evidence:
         raise ValueError("unexpected or incomplete release directory")
     for name in evidence:

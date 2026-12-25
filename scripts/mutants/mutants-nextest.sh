@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 set -euo pipefail
 
@@ -39,8 +39,8 @@ profile_args=()
 for arg in "$@"; do
   case "$arg" in
     --no-run) build_only=true ;;
-    --package=rsk-fido|--package=rsk-fido@*) fido="$arg"; continue ;;
-    --package=rsk-usb|--package=rsk-usb@*) usb="$arg"; continue ;;
+    --package=cfbk-fido|--package=cfbk-fido@*) fido="$arg"; continue ;;
+    --package=cfbk-usb|--package=cfbk-usb@*) usb="$arg"; continue ;;
     --package=*) continue ;;
   esac
   profile_args+=("$arg")
@@ -58,15 +58,15 @@ run_profile() (
 run_profile --no-tests=pass "$@"
 if [ -n "$fido" ]; then
   # cargo-mutants discovers cfg-gated code even when the default binary omits it.
-  composite=rsk-fido/composite-pqc,rsk-fido/advertise-pqc,rsk-fido/preview-sign
-  echo "mutants: rsk-fido with composite-pqc, advertise-pqc and preview-sign"
+  composite=cfbk-fido/composite-pqc,cfbk-fido/advertise-pqc,cfbk-fido/preview-sign
+  echo "mutants: cfbk-fido with composite-pqc, advertise-pqc and preview-sign"
   run_profile "$fido" "${profile_args[@]}" --features "$composite"
-  echo "mutants: rsk-fido with PQ attestation"
-  run_profile "$fido" "${profile_args[@]}" --features "$composite,rsk-fido/pqc-self-attestation,rsk-fido/pqc-long-attestation"
+  echo "mutants: cfbk-fido with PQ attestation"
+  run_profile "$fido" "${profile_args[@]}" --features "$composite,cfbk-fido/pqc-self-attestation,cfbk-fido/pqc-long-attestation"
 fi
 if [ -n "$usb" ]; then
-  echo "mutants: rsk-usb with long responses"
-  run_profile "$usb" "${profile_args[@]}" --features rsk-usb/pqc-long-attestation
+  echo "mutants: cfbk-usb with long responses"
+  run_profile "$usb" "${profile_args[@]}" --features cfbk-usb/pqc-long-attestation
 fi
 "$build_only" && exit 0
 

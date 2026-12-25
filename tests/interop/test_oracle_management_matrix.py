@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """All DeviceInfo writers use one independent validator and preserve deltas."""
 import pytest
@@ -49,7 +49,7 @@ class DeviceInfoPeer(ManagementPeer):
 def test_management_tag_matrix_uses_every_selected_writer(tmp_path, defect, expected):
     peer = DeviceInfoPeer(defect)
     trace = Trace(tmp_path / "management-fields", {})
-    session = Session(trace, hid=peer, card=peer, otp_hid=ManagementOtp(peer), profile="rsk",
+    session = Session(trace, hid=peer, card=peer, otp_hid=ManagementOtp(peer), profile="cfbk",
                       options=Options(exercise=True, touch=True, allow_effects=("config_change",)))
     session.values["fido.info"] = {4: {"clientPin": False}}
     oracle.execute(session, ["management-matrix"])

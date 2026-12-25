@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Encrypted PIN semantics use real ECDH, owned keys and bounded recovery."""
 import hashlib
@@ -128,7 +128,7 @@ def retries(session, version):
 
 
 def configured(session):
-    session.require(session.profile == "rsk", "PIN semantic status catalog requires the RS-Key profile", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "PIN semantic status catalog requires the cfb-Key profile", "excluded_by_profile")
     session.require(session.options.pin is not None and info(session).get(4, {}).get("clientPin"), "known configured fixture PIN required")
     session.require(not info(session).get(27, False), "complexity-enabled profile uses the dedicated complexity-policy scenarios")
 
@@ -214,7 +214,7 @@ def setup(session):
             with session.case(f"fido.PIN.set.protocol-{version}.{defect}", ("F01", "F02", "F03", "F04", "G03", "G08", "G14"),
                               effects=("pin_change", "applet_reset", "reboot", "create_fido_credential"), touch=True,
                               parameters={"protocol": version, "defect": defect, "initial_state": "factory PIN unset"}):
-                session.require(session.profile == "rsk", "factory PIN boundary catalog is RS-Key only", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "factory PIN boundary catalog is cfb-Key only", "excluded_by_profile")
                 session.require(session.card is not None and hasattr(session.card, "control") and (session.options.operator or getattr(session.card, "emulated", False)),
                                 "PIN setup matrix requires explicit power-cycle and reset recovery")
                 session.require(session.initial_pin is not None, "original fixture PIN required for final reprovisioning")

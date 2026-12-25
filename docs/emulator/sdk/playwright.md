@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Playwright with a USB key
 
@@ -16,7 +16,7 @@ authenticators disconnected. For a worker without USB access, try the
 ## Set up the project
 
 Start with [the SDK tarball installed](node.md#install-in-another-project)
-and `rsk-emu` on PATH. Use a Python environment with `python` available
+and `cfbk-emu` on PATH. Use a Python environment with `python` available
 to the server. In a fresh Node project run the following commands.
 
 ```sh
@@ -26,7 +26,7 @@ npx playwright install chromium
 ```
 
 If you already have a compatible Chrome installation you can skip the
-browser download and set `RSK_CHROME` to its absolute executable path.
+browser download and set `CFBK_CHROME` to its absolute executable path.
 The local macOS runs here used Chrome with MacUSBIP.
 
 Save the two files from the [sample site](../first-key.md#start-the-sample-site)
@@ -54,7 +54,7 @@ uses one worker, one page and zero runner retries.
 ```js
 import { defineConfig } from "@playwright/test"
 
-const uv = process.env.RSK_UV === "1"
+const uv = process.env.CFBK_UV === "1"
 const run = uv ? "display" : "button"
 const url = "http://localhost:8765"
 
@@ -77,7 +77,7 @@ export default defineConfig({
   use: {
     baseURL: url,
     browserName: "chromium",
-    launchOptions: { executablePath: process.env.RSK_CHROME },
+    launchOptions: { executablePath: process.env.CFBK_CHROME },
   },
 })
 ```
@@ -88,9 +88,9 @@ export default defineConfig({
 <summary><code>login.spec.mjs</code> — register, refuse one sign-in and verify the next one</summary>
 
 ```js
-import { test, expect } from "@rs-key/sdk/playwright"
+import { test, expect } from "@cfb-key/sdk/playwright"
 
-const uv = process.env.RSK_UV === "1"
+const uv = process.env.CFBK_UV === "1"
 test.use({
   keyOptions: uv ? { profile: "screen.toml", trace: "on" } : { trace: "on" },
 })
@@ -226,15 +226,15 @@ Select the display for both the server and the key.
 **Linux and macOS**
 
 ```sh
-RSK_UV=1 npx playwright test --config=key.config.mjs
+CFBK_UV=1 npx playwright test --config=key.config.mjs
 ```
 
 **Windows PowerShell**
 
 ```powershell
-$env:RSK_UV = "1"
+$env:CFBK_UV = "1"
 try { npx playwright test --config=key.config.mjs }
-finally { Remove-Item Env:RSK_UV }
+finally { Remove-Item Env:CFBK_UV }
 ```
 
 The config runs `python site.py --uv`. The site requests required
@@ -257,21 +257,21 @@ and the server returned the verified flags.
 
 [![Passing display test with register, decline and login steps above the four key attachments](../../images/emulator/pw-site.png)](../../images/emulator/pw-site.png)
 
-Expand **Attachments**. `rs-key-usb` identifies the key at startup.
-`rs-key-interval` bounds this attempt. Open `rs-key-report` to read the
-timeline and `rs-key-trace` for its archive. The [report reader](../ci/reports.md)
+Expand **Attachments**. `cfb-key-usb` identifies the key at startup.
+`cfb-key-interval` bounds this attempt. Open `cfb-key-report` to read the
+timeline and `cfb-key-trace` for its archive. The [report reader](../ci/reports.md)
 can check the same data against `runs/display/results.json`.
 Keep a copy of the run directory before rerunning the same mode.
 Playwright can replace the output on its next invocation.
 
 ## Borrow a running key
 
-Set `KEY_SOCKET` to the absolute `control` path from `rsk-emu status NAME`.
+Set `KEY_SOCKET` to the absolute `control` path from `cfbk-emu status NAME`.
 Save this as `borrow.spec.mjs` in the example project. It uses no browser
 or server and works with an export-only owner.
 
 ```js
-import { test, expect } from "@rs-key/sdk/playwright"
+import { test, expect } from "@cfb-key/sdk/playwright"
 
 const keySocket = process.env.KEY_SOCKET
 if (!keySocket) throw new Error("Set KEY_SOCKET to the control path")

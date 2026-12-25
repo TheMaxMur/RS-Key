@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: authenticatorLargeBlobs (0x0C) over CTAPHID_CBOR.
 
@@ -46,8 +46,8 @@ from ctaphid import (  # noqa: E402
 PIN = b"1234"
 PERM_LBW = 0x10
 LARGE_BLOBS = 0x0C
-# `MAX_LARGE_BLOB_SIZE` = 4078 — crates/rsk-fido/src/consts.rs, which defines it as
-# `rsk_fs::MAX_VALUE_BYTES` (the backend's per-record ceiling, KV_BUF - 2). It was a
+# `MAX_LARGE_BLOB_SIZE` = 4078 — crates/cfbk-fido/src/consts.rs, which defines it as
+# `cfbk_fs::MAX_VALUE_BYTES` (the backend's per-record ceiling, KV_BUF - 2). It was a
 # flat 2048 until 2026-08-04; the literal here went on asserting the old value for
 # four days, and the interop allow-list rotted on the same move (scripts/check.sh).
 MAX_LARGE_BLOB_SIZE = 4078

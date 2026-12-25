@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 447" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">Status-LED cheat sheet</title>
   <desc id="dsc">The four device states and their default LED look: idle breathes green (vapor), processing flows a yellow-to-red gradient (flow), waiting-for-touch bounces yellow (bounce), and boot sparkles red (sparkle). WS2812 boards animate; gpio and pimoroni backends fall back to a classic on/off blink.</desc>
@@ -95,5 +95,5 @@
   </g>
 
   <path d="M32 400H748" stroke="var(--line)"/>
-  <text class="foot" x="34" y="421">legacy (0) = classic on/off blink · gpio &amp; pimoroni backends always blink whatever the effect · rsk led sets it. Source: guides/led.md</text>
+  <text class="foot" x="34" y="421">legacy (0) = classic on/off blink · gpio &amp; pimoroni backends always blink whatever the effect · cfbk led sets it. Source: guides/led.md</text>
 </svg>

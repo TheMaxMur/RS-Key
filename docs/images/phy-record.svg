@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 475" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">EF_PHY device-config record</title>
   <desc id="dsc">The phy record is a flat sequence of TAG(1) LEN(1) VALUE(LEN) records in any order. A worked example concatenates three records: VIDPID 00 04 12 09 F1 D2, LED_DRIVER 0C 01 03, and OPTS 06 02 00 08. TAG bytes are blue, LEN pale, VALUE teal.</desc>
@@ -122,5 +122,5 @@
   </g>
 
   <path d="M32 420H748" stroke="var(--line)"/>
-  <text class="foot" x="34" y="441">Source: crates/rsk-phy/src/lib.rs · reference client tools/rsk/hw.py (rsk hw)</text>
+  <text class="foot" x="34" y="441">Source: crates/cfbk-phy/src/lib.rs · reference client tools/cfbk/hw.py (cfbk hw)</text>
 </svg>

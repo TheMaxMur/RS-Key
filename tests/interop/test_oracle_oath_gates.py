@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Code/PIN bypasses and secret leakage after reset fail independent witnesses."""
 import pytest
@@ -96,7 +96,7 @@ class Peer(CodePeer):
 def test_OTP_PIN_access_code_reset_and_full_store_matrix(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "OATH-gates", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         allow_effects=("config_change", "pin_change", "applet_reset", "capacity")))
     oracle.execute(session, ["oath-gates"])
     trace.finish()

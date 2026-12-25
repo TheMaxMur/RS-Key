@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Runs the partitioned no-touch ELF, not just the native applet backend.
 set -euo pipefail
@@ -16,11 +16,11 @@ case "$suite" in
 esac
 
 HOST_TARGET="${HOST_TARGET:-$(rustc -vV | sed -n 's/^host: //p')}"
-EMU="tools/emu/target/$HOST_TARGET/release/rsk-emu"
-TZ_OUT="${RSK_TZ_OUT:-${CARGO_TARGET_DIR:-target}/trustzone}"
+EMU="tools/emu/target/$HOST_TARGET/release/cfbk-emu"
+TZ_OUT="${CFBK_TZ_OUT:-${CARGO_TARGET_DIR:-target}/trustzone}"
 HOSTILE_USBCTRL=0x50110000
 HOSTILE_DMA=0x50000400
-export RSK_TZ_PROBE_ACCESS=read
+export CFBK_TZ_PROBE_ACCESS=read
 WORK="${1:-target/image-assurance-$(date +%Y%m%d-%H%M%S)-$$}"
 mkdir -p "$(dirname "$WORK")"
 mkdir "$WORK"
@@ -29,13 +29,13 @@ echo "image suites: logs and reports in $WORK"
 
 build_hostile() {
   local name="$1" address="$2" access="$3"
-  RSK_TZ_PROBE_NAME="$name" RSK_TZ_PROBE_ACCESS="$access" RSK_TZ_PROBE_ADDRESS="$address" \
-    RSK_TZ_GATEWAY_PROBES=0 bash scripts/build.sh --features no-touch
+  CFBK_TZ_PROBE_NAME="$name" CFBK_TZ_PROBE_ACCESS="$access" CFBK_TZ_PROBE_ADDRESS="$address" \
+    CFBK_TZ_GATEWAY_PROBES=0 bash scripts/build.sh --features no-touch
   cp "$TZ_OUT/combined.elf" "$WORK/hostile-$name.elf"
   cp "$TZ_OUT/nonsecure/thumbv8m.main-none-eabihf/release/firmware-ns" "$WORK/hostile-$name-ns.elf"
 }
 if "$platform"; then
-  RSK_TZ_PROBE_NAME= RSK_TZ_PROBE_ADDRESS= RSK_TZ_GATEWAY_PROBES=1 bash scripts/build.sh --features no-touch
+  CFBK_TZ_PROBE_NAME= CFBK_TZ_PROBE_ADDRESS= CFBK_TZ_GATEWAY_PROBES=1 bash scripts/build.sh --features no-touch
   cp "$TZ_OUT/combined.elf" "$WORK/gateway.elf"
   build_hostile usbctrl-read "$HOSTILE_USBCTRL" read
   build_hostile usbctrl-write "$HOSTILE_USBCTRL" write
@@ -43,7 +43,7 @@ if "$platform"; then
   build_hostile matrix-read 0 read
   build_hostile matrix-write 0 write
 fi
-RSK_TZ_PROBE_NAME= RSK_TZ_PROBE_ADDRESS= RSK_TZ_GATEWAY_PROBES=0 bash scripts/build.sh --features no-touch
+CFBK_TZ_PROBE_NAME= CFBK_TZ_PROBE_ADDRESS= CFBK_TZ_GATEWAY_PROBES=0 bash scripts/build.sh --features no-touch
 cp "$TZ_OUT/combined.elf" "$WORK/firmware-pt.elf"
 cp "$TZ_OUT/import.elf" "$WORK/import.elf"
 CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true \

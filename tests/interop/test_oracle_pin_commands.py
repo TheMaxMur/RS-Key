@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """ClientPIN dispatch guards precede semantics and retain a real private key."""
 import pytest
@@ -53,7 +53,7 @@ class Peer(Tokens):
 def test_protocol_subcommand_and_unused_field_products(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "PIN-commands", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
     oracle.execute(session, ["pin-command-matrix"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

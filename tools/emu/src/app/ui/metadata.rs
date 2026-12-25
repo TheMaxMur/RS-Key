@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -142,7 +142,7 @@ pub(super) fn show(ui: &mut Ui, s: &Value, r: Rect) {
         for (name, k) in [
             ("Emulator version", "version"),
             ("Emulator revision", "emulator_revision"),
-            ("RS-Key revision", "revision"),
+            ("cfb-Key revision", "revision"),
             ("Source", "source"),
             ("Target", "target"),
             ("Control API", "control_api"),

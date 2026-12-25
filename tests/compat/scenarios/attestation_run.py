@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Exercise a fresh, export-only emulator. Never discover or open a host HID device."""
 
@@ -21,11 +21,11 @@ from cryptography.hazmat.primitives.serialization import Encoding
 from fido2.ctap import CtapError
 from fido2.ctap2 import ClientPin, Config, Ctap2
 from fido2.hid import CAPABILITY
-from rs_key import Emulator
-from rsk import pq_attestation as pq
-from rsk.backup import _vendor
-from rsk.fido import CONFIG_EA_RPIDS
-from rsk.lock import _config_vendor
+from cfb_key import Emulator
+from cfbk import pq_attestation as pq
+from cfbk.backup import _vendor
+from cfbk.fido import CONFIG_EA_RPIDS
+from cfbk.lock import _config_vendor
 
 from .attestation import require, roundtrip
 from .emulated_hid import Key
@@ -36,7 +36,7 @@ PIN = "12345678"  # Disposable emulator only.
 
 
 class Client:
-    """Expose the same USB/IP endpoint to python-fido2 and the rsk HID helpers."""
+    """Expose the same USB/IP endpoint to python-fido2 and the cfbk HID helpers."""
 
     capabilities = CAPABILITY.CBOR
 
@@ -62,14 +62,14 @@ def issue(client, cid):
     proof = pq.request(client, cid, PIN, challenge)
     pk = mldsa.MLDSA44PublicKey.from_public_bytes(proof[1])
     require(proof[3] == challenge, "issuer challenge")
-    pk.verify(proof[2], b"RS-Key ML-DSA-44 enrollment v1\x00" + challenge + sha256(proof[1]).digest())
+    pk.verify(proof[2], b"\x52\x53\x2d\x4b\x65\x79 ML-DSA-44 enrollment v1\x00" + challenge + sha256(proof[1]).digest())
     ca = mldsa.MLDSA44PrivateKey.generate()
-    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "RS-Key Test")])
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "cfb-Key Test")])
     subject = x509.Name([
         x509.NameAttribute(x509.NameOID.COUNTRY_NAME, "XX"),
-        x509.NameAttribute(x509.NameOID.ORGANIZATION_NAME, "RS-Key"),
+        x509.NameAttribute(x509.NameOID.ORGANIZATION_NAME, "cfb-Key"),
         x509.NameAttribute(x509.NameOID.ORGANIZATIONAL_UNIT_NAME, "Authenticator Attestation"),
-        x509.NameAttribute(x509.NameOID.COMMON_NAME, "RS-Key"),
+        x509.NameAttribute(x509.NameOID.COMMON_NAME, "cfb-Key"),
     ])
     now = datetime.now(timezone.utc)
 
@@ -237,7 +237,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=["native", "picoem"], required=True)
     parser.add_argument("--build-id", required=True)
-    parser.add_argument("--launcher", default="rsk-emu")
+    parser.add_argument("--launcher", default="cfbk-emu")
     parser.add_argument("--cache")
     screen = parser.add_mutually_exclusive_group()
     screen.add_argument("--display", action="store_true", help="skip onboarding and approve on screen")

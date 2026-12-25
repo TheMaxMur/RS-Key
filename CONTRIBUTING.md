@@ -29,7 +29,7 @@ nix develop
 ```
 
 That is the whole setup: Rust stable with the `thumbv8m.main-none-eabihf`
-target, picotool, Betterleaks, cargo-audit/deny, the Python stack for `rsk` and
+target, picotool, Betterleaks, cargo-audit/deny, the Python stack for `cfbk` and
 the device tests. Entering the shell also symlinks the repo's pre-commit hook
 into `.git/hooks`. Commit inside the shell. The hook runs Betterleaks on every
 staged diff. For [docs-only commits](#the-gate) it stops there. Otherwise it
@@ -100,14 +100,14 @@ works. The policy itself lives once, in `[workspace.lints]` of the root
 `Cargo.toml`; a new crate opts in with `[lints] workspace = true`.
 
 `unsafe` is the expensive keyword. The workspace denies it everywhere but the
-three crates that need it — `firmware`, `rsk-wipe` and `rsk-rsa` — and each
+three crates that need it — `firmware`, `cfbk-wipe` and `cfbk-rsa` — and each
 of their sites is documented in [docs/unsafe.md](docs/unsafe.md); a new
 `unsafe` site needs an entry there explaining why safe Rust can't do the job,
 and a new `unsafe` block or `unsafe impl` a `// SAFETY:` comment, which clippy
 refuses to build without. PRs that add undocumented `unsafe` don't get merged,
 full stop.
 
-Key-grade bytes live in `rsk_secret::Secret` (or under a `WipeGuard` when the
+Key-grade bytes live in `cfbk_secret::Secret` (or under a `WipeGuard` when the
 buffer outlives the scope), which wipes on every exit, a `?` included; the root
 `clippy.toml` refuses a bare `Zeroize::zeroize` or a `Zeroizing` in every crate.
 A wipe written by hand at the end of a function is the bug that type exists to
@@ -136,7 +136,7 @@ remove. The rest follows from what the type can and cannot see:
 Resets are held the same way: `clippy.toml` refuses `SCB::sys_reset`,
 `rom_data::reset_to_usb_boot`, `reboot`, `reboot_ns` and
 `Watchdog::trigger_reset`, because a reset that skips `Worker::reboot` skips its
-scrub of the RAM secrets. The secure reboot and `rsk-wipe` (a RAM-only image with
+scrub of the RAM secrets. The secure reboot and `cfbk-wipe` (a RAM-only image with
 no secret to lose) keep their calls under an `#[expect]`.
 
 Host bytes cannot panic a parser: under `panic-halt` a panic is a board that
@@ -157,7 +157,7 @@ Every file starts with the SPDX header:
 
 ```rust
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 ```
 
 Comments explain constraints, not mechanics — the reader can see *what* the
@@ -170,23 +170,23 @@ New dependencies are a conversation, not a default. cargo-deny enforces
 licenses and advisories mechanically, but the real bar is: does this belong
 in an authenticator's trust base? Say in the PR what the crate buys us.
 
-For the Python side (`tools/rsk`): match the neighbouring modules — argparse
+For the Python side (`tools/cfbk`): match the neighbouring modules — argparse
 subcommand groups via `register(sub)`, `die()` for errors, 4-space indents,
 dependencies provided by the flake (don't reach for pip).
 
 ## Firmware changes bump bcdDevice
 
 Any change to device behavior bumps `config.device_release` in
-`firmware/src/main.rs` by one (hex). It's the build counter: `rsk inventory
+`firmware/src/main.rs` by one (hex). It's the build counter: `cfbk inventory
 list` reports it, fleet records key on it, and "which build is this key
 actually running" stops being archaeology. Host-only changes (CLI, docs, CI)
-don't bump it — but a user-facing change to `tools/rsk` (the Python CLI) or
+don't bump it — but a user-facing change to `tools/cfbk` (the Python CLI) or
 `tools/tui` (the Rust TUI) **does** bump that package's own version
-(`tools/rsk/__init__.py`'s `__version__` / `tools/tui/Cargo.toml`'s `version`):
+(`tools/cfbk/__init__.py`'s `__version__` / `tools/tui/Cargo.toml`'s `version`):
 `pipx` / `pip` / a published `uvx` install key off it, so an unbumped tool change
-leaves those users on a stale build — e.g. an old `rsk led` silently mis-parsing
+leaves those users on a stale build — e.g. an old `cfbk led` silently mis-parsing
 a new device's config block. (For local dev, run current source with `uv run
---project tools rsk …` or `nix develop` → `rsk`; `uvx --from tools/` caches the
+--project tools cfbk …` or `nix develop` → `cfbk`; `uvx --from tools/` caches the
 built env regardless of version — `uv cache clean` busts it.)
 
 Don't confuse it with the **anti-rollback epoch** — a separate, much coarser
@@ -239,7 +239,7 @@ it. The site deploys on push to `main` via `.github/workflows/pages.yml`.
 ## Commits and PRs
 
 Commit subjects use the zone prefix you see in `git log` — `fido:`, `piv:`,
-`rsk:` (host CLI), `docs:`, a crate or area name for anything else
+`cfbk:` (host CLI), `docs:`, a crate or area name for anything else
 (`fido,piv:` when one change genuinely spans two). History reads as a
 changelog; keep it that way. Signed commits are appreciated but not required.
 

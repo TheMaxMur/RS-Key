@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use std::io::Write;
@@ -172,7 +172,7 @@ impl Editor {
             .filter_map(Value::as_str)
             .collect::<Vec<_>>()
             .join(",");
-        ui.label("RS-Key revision");
+        ui.label("cfb-Key revision");
         if ui
             .add(
                 input(&mut revision, ui.available_width())

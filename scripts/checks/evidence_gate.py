@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Present each property's evidence as a vector, and hold the scalar to it.
 
 `assurance/properties.toml` carries one word per property, and roadmap §4.1 says
@@ -187,7 +187,7 @@ def trace_data_modules(root):
     that exists. Both halves are load-bearing. `security_trace.py` never names
     its session; the row passes it as an argument. And reading `check.sh` whole
     rather than per row was measured wrong here before it shipped:
-    `RSKeySecurityState` names `ghost_gate.py`, `ghost_gate.py` has a row, and
+    `CfbKeySecurityState` names `ghost_gate.py`, `ghost_gate.py` has a row, and
     another row names the session — so 92 configurations came back trace-linked
     instead of 11, and every FIDO property grew trace evidence it does not have.
 

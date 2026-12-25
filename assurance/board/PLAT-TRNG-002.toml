@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Every key, nonce, blinding factor and pinUvAuthToken rests on this source. A
 # statistical test of the WHITENED output is not this measurement: whitening

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Replay previously proved public references without opening the source device."""
 import hashlib
@@ -68,7 +68,7 @@ def run(session):
         for index in range(max(1, len(entries))):
             with session.case(f"reference.other-device.{kind}.{index}", ("G09", "G14", "F12" if kind == "fido2" else "U04"),
                     effects=("create_fido_credential" if kind == "fido2" else "create_u2f_credential",), touch=True):
-                session.require(session.profile in ("rsk", "yubikey"), "foreign identity rejection expectations require a confirmed security-key profile", "excluded_by_profile")
+                session.require(session.profile in ("cfbk", "yubikey"), "foreign identity rejection expectations require a confirmed security-key profile", "excluded_by_profile")
                 session.require(bool(entries), "supply --foreign-references with a previously recorded and signed public reference from another test key")
                 entry = entries[index]
                 serial = getattr(session.hid, "descriptor", {}).get("serial_number")

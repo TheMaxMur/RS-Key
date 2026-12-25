@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `complexity_gate.sh` was carved out of a roster for lacking.
 
 `test_gate_scripts.UNROSTERED` carved it out with the reason spelled: "a `run` row
@@ -87,7 +87,7 @@ raise SystemExit(int(os.environ.get("RCA_RC", "0")))
 HOTTEST = "fn cool_one() {} // cog=3"
 #: Built rather than spelt, because `citation_gate` reads every `path:line`
 #: in this file as a citation and would send a reader to a fixture crate.
-HOT_FILE = "crates/rsk-a/src/lib.rs"
+HOT_FILE = "crates/cfbk-a/src/lib.rs"
 
 
 def ceiling():
@@ -105,9 +105,9 @@ class Tree:
 
     def __init__(self, root):
         self.root = root
-        self.write("crates/rsk-a/src/lib.rs",
+        self.write("crates/cfbk-a/src/lib.rs",
                    f"fn cool_one() {{}} // cog=3\nfn at_the_ceiling() {{}} // cog={ceiling()}\n")
-        self.write("crates/rsk-b/src/deep/mod.rs", "fn deep_one() {} // cog=5\n")
+        self.write("crates/cfbk-b/src/deep/mod.rs", "fn deep_one() {} // cog=5\n")
         self.write("firmware/src/main.rs", "fn hot_firmware() {} // cog=99\n")
         self.write("bin/nix", NIX_STUB)
         (root / "bin/nix").chmod(0o755)
@@ -185,7 +185,7 @@ def test_check_sh_runs_the_row():
 
 def test_one_function_over_the_ceiling_fails_the_row(tree):
     """The alarm itself: a new hotspot trips the row the moment it lands."""
-    tree.edit("crates/rsk-a/src/lib.rs", HOTTEST, f"fn cool_one() {{}} // cog={ceiling() + 1}")
+    tree.edit("crates/cfbk-a/src/lib.rs", HOTTEST, f"fn cool_one() {{}} // cog={ceiling() + 1}")
     result = tree.run()
     assert result.returncode == 1
     assert f"FAIL: 1 function(s) over the cognitive ceiling of {ceiling()}" in result.stdout
@@ -197,14 +197,14 @@ def test_the_ceiling_is_the_knob_the_environment_moves(tree):
     """`COGNITIVE_CEILING` is how deep-checks and a bisect drive the same script;
     a default that stopped being overridable is a ratchet that cannot be tested."""
     assert tree.run(env={"COGNITIVE_CEILING": "2"}).returncode == 1
-    tree.edit("crates/rsk-a/src/lib.rs", HOTTEST, f"fn cool_one() {{}} // cog={ceiling() + 1}")
+    tree.edit("crates/cfbk-a/src/lib.rs", HOTTEST, f"fn cool_one() {{}} // cog={ceiling() + 1}")
     assert tree.run(env={"COGNITIVE_CEILING": str(ceiling() + 1)}).returncode == 0
 
 
 def test_a_source_deep_inside_a_crate_is_analysed(tree):
     """`-p crates/*/src` is a directory, and the analyzer walks it: a hotspot in a
     submodule is in scope like any other."""
-    tree.edit("crates/rsk-b/src/deep/mod.rs", "cog=5", f"cog={ceiling() + 2}")
+    tree.edit("crates/cfbk-b/src/deep/mod.rs", "cog=5", f"cog={ceiling() + 2}")
     result = tree.run()
     assert result.returncode == 1
     assert "deep_one" in result.stdout
@@ -217,7 +217,7 @@ def test_the_analyzer_failing_fails_the_row(tree):
     result = tree.run(rca_rc=7)
     assert result.returncode == 7
     assert "OK: peak cognitive" not in result.stdout
-    assert tree.analysed() == ["crates/rsk-a/src", "crates/rsk-b/src"]
+    assert tree.analysed() == ["crates/cfbk-a/src", "crates/cfbk-b/src"]
 
 
 # --- the controls: what the ratchet is right to be indifferent to --------------
@@ -228,8 +228,8 @@ def test_a_hotspot_in_the_firmware_is_out_of_scope(tree):
     machines, whose reduction is a separate effort. The same function inside a
     crate goes red, so the green is the scope and not an analysis that stopped."""
     assert tree.run().returncode == 0
-    assert tree.analysed() == ["crates/rsk-a/src", "crates/rsk-b/src"]
-    tree.write("crates/rsk-a/src/board.rs", "fn hot_firmware() {} // cog=99\n")
+    assert tree.analysed() == ["crates/cfbk-a/src", "crates/cfbk-b/src"]
+    tree.write("crates/cfbk-a/src/board.rs", "fn hot_firmware() {} // cog=99\n")
     assert tree.run().returncode == 1
 
 
@@ -239,9 +239,9 @@ def test_a_hotspot_in_the_firmware_is_out_of_scope(tree):
 def test_a_hotspot_in_a_test_or_proof_file_is_not_a_refactor_target(tree, name):
     """Every shape `is_test_or_proof` covers, because a table that drove one of
     them would leave the other four to rot. The same body in `lib.rs` is red."""
-    tree.write(f"crates/rsk-a/src/{name}", "fn hot_fixture() {} // cog=99\n")
+    tree.write(f"crates/cfbk-a/src/{name}", "fn hot_fixture() {} // cog=99\n")
     assert tree.run().returncode == 0
-    tree.write("crates/rsk-a/src/hot.rs", "fn hot_fixture() {} // cog=99\n")
+    tree.write("crates/cfbk-a/src/hot.rs", "fn hot_fixture() {} // cog=99\n")
     assert tree.run().returncode == 1
 
 
@@ -250,9 +250,9 @@ def test_a_src_below_the_crate_root_is_never_looked_at(tree):
     and nothing deeper, so a crate laid out as `crates/x/nested/src` is invisible
     to the ratchet. No crate is laid out that way today; this is what it costs if
     one ever is."""
-    tree.write("crates/rsk-b/nested/src/lib.rs", "fn hidden_hotspot() {} // cog=99\n")
+    tree.write("crates/cfbk-b/nested/src/lib.rs", "fn hidden_hotspot() {} // cog=99\n")
     assert tree.run().returncode == 0
-    assert tree.analysed() == ["crates/rsk-a/src", "crates/rsk-b/src"]
+    assert tree.analysed() == ["crates/cfbk-a/src", "crates/cfbk-b/src"]
 
 
 def test_an_analysis_of_nothing_is_green(tree):
@@ -275,7 +275,7 @@ def test_an_analysis_of_nothing_is_green(tree):
 def test_deleting_the_ceiling_flag_leaves_a_ranking_that_cannot_refuse(tree):
     """The clause the row IS. Cut, the hotspot still prints in the top-25 — the
     output looks like a gate that ran — and the row is green."""
-    tree.edit("crates/rsk-a/src/lib.rs", HOTTEST, f"fn cool_one() {{}} // cog={ceiling() + 1}")
+    tree.edit("crates/cfbk-a/src/lib.rs", HOTTEST, f"fn cool_one() {{}} // cog={ceiling() + 1}")
     assert tree.run().returncode == 1
     result = tree.run(cuts=[(' --max-cognitive "$COGNITIVE_CEILING"', "")])
     assert result.returncode == 0
@@ -301,7 +301,7 @@ def test_deleting_the_crate_scope_takes_every_finding_with_it(tree):
     arm went red on its first run for the OTHER hotspot, which would have read as
     a kill for a clause it says nothing about.
     """
-    tree.edit("crates/rsk-a/src/lib.rs", HOTTEST, f"fn cool_one() {{}} // cog={ceiling() + 1}")
+    tree.edit("crates/cfbk-a/src/lib.rs", HOTTEST, f"fn cool_one() {{}} // cog={ceiling() + 1}")
     tree.edit("firmware/src/main.rs", "cog=99", "cog=1")
     assert tree.run().returncode == 1
     result = tree.run(cuts=[("find crates -maxdepth 2", "find firmware -maxdepth 2")])
@@ -314,7 +314,7 @@ def test_deleting_the_test_file_exclusion_makes_a_fixture_a_hotspot(tree):
     """The half of the row that lives in `metrics_complexity.py`. Cut, the control
     above goes red on a proof harness — which is how a correct ratchet gets
     'repaired' by raising the ceiling for a function nobody ships."""
-    tree.write("crates/rsk-a/src/lib_tests.rs", "fn hot_fixture() {} // cog=99\n")
+    tree.write("crates/cfbk-a/src/lib_tests.rs", "fn hot_fixture() {} // cog=99\n")
     assert tree.run().returncode == 0
     cut = [('code = [f for f in funcs if not is_test_or_proof(f["file"])]', "code = funcs")]
     result = tree.run(ranker_cuts=cut)

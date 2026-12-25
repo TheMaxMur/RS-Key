@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A panel peer shares its persistent retry counter with encrypted host PIN requests."""
 import pytest
@@ -65,7 +65,7 @@ def test_local_UV_blocking_and_cold_power_recovery(tmp_path, monkeypatch, defect
         original_cue(session, choice)
     monkeypatch.setattr(uv_block, "cue", operator)
     trace = Trace(tmp_path / "UV-block", {})
-    session = Session(trace, hid=peer, card=Card(peer), profile="rsk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN", allow_effects=("pin_attempts", "pin_change", "applet_reset", "reboot")))
+    session = Session(trace, hid=peer, card=Card(peer), profile="cfbk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN", allow_effects=("pin_attempts", "pin_change", "applet_reset", "reboot")))
     peer.session = session
     oracle.execute(session, ["uv-block"])
     trace.finish()

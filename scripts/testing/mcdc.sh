@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -31,23 +31,23 @@ supercov="$scratch/tool-target/$host_target/debug/supercov"
 # Cached depinfo can carry feature-only decisions into a later report.
 source="$scratch/source"
 mkdir "$source"
-cp -R .cargo .gitignore Cargo.toml Cargo.lock crates firmware rsk-wipe third_party "$source"
+cp -R .cargo .gitignore Cargo.toml Cargo.lock crates firmware cfbk-wipe third_party "$source"
 cd "$source"
 
 # Per-test traces for the whole workspace exceed the hosted runner's disk.
 sources=(
-    crates/rsk-fido/src/getassertion.rs
-    crates/rsk-fido/src/state.rs
-    crates/rsk-piv/src/auth.rs
-    crates/rsk-openpgp/src/pin.rs
-    crates/rsk-device/src/presence.rs
-    crates/rsk-fs/src/fs.rs
-    crates/rsk-store/src/verified_flash.rs
+    crates/cfbk-fido/src/getassertion.rs
+    crates/cfbk-fido/src/state.rs
+    crates/cfbk-piv/src/auth.rs
+    crates/cfbk-openpgp/src/pin.rs
+    crates/cfbk-device/src/presence.rs
+    crates/cfbk-fs/src/fs.rs
+    crates/cfbk-store/src/verified_flash.rs
 )
 source_roots=$(IFS=,; echo "${sources[*]}")
 SUPERCOV_SOURCE_ROOTS="$source_roots" SUPERCOV_KEEP_WORKSPACE=1 "$supercov" -- \
     cargo test --locked --target "$host_target" --lib \
-        -p rsk-fido -p rsk-piv -p rsk-openpgp -p rsk-device -p rsk-fs -p rsk-store \
+        -p cfbk-fido -p cfbk-piv -p cfbk-openpgp -p cfbk-device -p cfbk-fs -p cfbk-store \
         -- issued_tokens_exercise_each_getassertion_condition pin_uv_auth_token_ \
         auth_decisions pin::tests:: presence::tests:: fs:: \
         verification_checks_later_program_chunks_and_the_last_word_of_an_erase \

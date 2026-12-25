@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Host entry point for scripts/build.sh. Keep Cargo arguments as separate OS strings.
 mod compose;
@@ -20,10 +20,10 @@ fn main() -> io::Result<()> {
         .ok_or_else(|| Error::other("invalid Cargo argument count"))?;
     let (build, resolve) = rest.split_at(split);
     let mut ns_probes = vec![];
-    if env::var("RSK_TZ_GATEWAY_PROBES").as_deref() == Ok("1") {
+    if env::var("CFBK_TZ_GATEWAY_PROBES").as_deref() == Ok("1") {
         ns_probes.push("test-gateway-probes");
     }
-    if env::var_os("RSK_TZ_PROBE_ADDRESS").is_some_and(|s| !s.is_empty()) {
+    if env::var_os("CFBK_TZ_PROBE_ADDRESS").is_some_and(|s| !s.is_empty()) {
         ns_probes.push("test-hostile-access");
     }
     let plan = compose::Plan {

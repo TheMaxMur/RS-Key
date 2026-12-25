@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="672" viewBox="0 0 960 672" role="img" aria-labelledby="title description">
   <title id="title">Return input before pausing a test</title>
   <desc id="description">Python claims the key. A second client can read status but a step returns busy. Python releases its lease and pauses. The desktop resumes the test. Python checks the session and claims again before recording a step.</desc>

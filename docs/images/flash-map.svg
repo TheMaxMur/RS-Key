@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 557" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">RP2350-One 4 MB flash map</title>
   <desc id="dsc">Address-space map: firmware code region (signed, ~845 KB used of 2.5 MB) then two KV partitions, KVMAIN 1408 KB and KVCNT 128 KB, which survive a reflash.</desc>
@@ -96,5 +96,5 @@
   </g>
 
   <path d="M32 510H748" stroke="var(--line)"/>
-  <text class="foot" x="34" y="531">KV = rsk-fs over two sequential-storage partitions · layout defined in firmware/memory.x</text>
+  <text class="foot" x="34" y="531">KV = cfbk-fs over two sequential-storage partitions · layout defined in firmware/memory.x</text>
 </svg>

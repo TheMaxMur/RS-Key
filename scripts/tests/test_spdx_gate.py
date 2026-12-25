@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `spdx_gate.py` is verified against.
 
 The rule it enforces is one line of AGENTS.md that nothing had ever checked, so
@@ -18,7 +18,7 @@ import pytest
 import gate_lines
 import spdx_gate
 
-HEADER = f"// {spdx_gate.HEADER}\n// Copyright (C) 2026 RS-Key contributors\n"
+HEADER = f"// {spdx_gate.HEADER}\n// Copyright (C) 2026 cfb-Key contributors\n"
 
 
 class Tree:
@@ -26,10 +26,10 @@ class Tree:
 
     def __init__(self, root):
         self.root = root
-        self.write("crates/rsk-a/src/lib.rs", HEADER + "\npub fn a() {}\n")
+        self.write("crates/cfbk-a/src/lib.rs", HEADER + "\npub fn a() {}\n")
         self.write("scripts/thing.py", f"#!/usr/bin/env python3\n# {spdx_gate.HEADER}\n")
         self.write("scripts/hooks/pre-commit", f"#!/usr/bin/env bash\n# {spdx_gate.HEADER}\n")
-        self.write("crates/rsk-a/Cargo.toml", '[package]\nname = "rsk-a"\n')
+        self.write("crates/cfbk-a/Cargo.toml", '[package]\nname = "cfbk-a"\n')
         self.write("README.md", "# no header here, and none is asked for\n")
         self.write(".github/workflows/ci.yml", f"# {spdx_gate.HEADER}\nname: ci\n")
         for form in spdx_gate.UNHEADERED:
@@ -80,8 +80,8 @@ def test_this_checkout_is_green():
 
 
 def test_a_rust_file_with_no_header(tree):
-    tree.write("crates/rsk-a/src/extra.rs", "pub fn extra() {}\n")
-    assert only(tree.problems(), "crates/rsk-a/src/extra.rs has no")
+    tree.write("crates/cfbk-a/src/extra.rs", "pub fn extra() {}\n")
+    assert only(tree.problems(), "crates/cfbk-a/src/extra.rs has no")
 
 
 def test_a_python_file_with_no_header(tree):
@@ -95,8 +95,8 @@ def test_an_mjs_file_with_no_header(tree):
 
 
 def test_a_typescript_file_with_no_header(tree):
-    tree.write("tools/rs-key-sdk/node/src/extra.ts", "export const value = 1;\n")
-    assert only(tree.problems(), "tools/rs-key-sdk/node/src/extra.ts has no")
+    tree.write("tools/cfb-key-sdk/node/src/extra.ts", "export const value = 1;\n")
+    assert only(tree.problems(), "tools/cfb-key-sdk/node/src/extra.ts has no")
 
 
 @pytest.mark.parametrize("suffix", ["bash", "desktop", "sudoers", "wxs"])
@@ -116,15 +116,15 @@ def test_book_theme_sources_require_a_header(tree, suffix):
 def test_a_header_below_the_window(tree):
     """Buried under code, where nobody scanning the top would ever see it."""
     tree.write(
-        "crates/rsk-a/src/extra.rs",
+        "crates/cfbk-a/src/extra.rs",
         f"pub fn a() {{}}\npub fn b() {{}}\npub fn c() {{}}\n// {spdx_gate.HEADER}\n",
     )
     assert only(tree.problems(), "in its first 3 lines")
 
 
 def test_the_wrong_licence(tree):
-    tree.write("crates/rsk-a/src/extra.rs", "// SPDX-License-Identifier: MIT\n")
-    assert only(tree.problems(), "crates/rsk-a/src/extra.rs has no")
+    tree.write("crates/cfbk-a/src/extra.rs", "// SPDX-License-Identifier: MIT\n")
+    assert only(tree.problems(), "crates/cfbk-a/src/extra.rs has no")
 
 
 def test_a_shebang_script_with_no_extension(tree):
@@ -152,15 +152,15 @@ def test_only_the_empty_typing_marker_is_data(tree):
 def test_an_untracked_file_counts(tree):
     """`git ls-files` without `--others` would never see one, and new is the case."""
     subprocess.run(["git", "-C", str(tree.root), "add", "-A"], check=True, capture_output=True)
-    tree.write("crates/rsk-a/src/fresh.rs", "pub fn fresh() {}\n")
-    assert only(tree.problems(), "crates/rsk-a/src/fresh.rs has no")
+    tree.write("crates/cfbk-a/src/fresh.rs", "pub fn fresh() {}\n")
+    assert only(tree.problems(), "crates/cfbk-a/src/fresh.rs has no")
 
 
 # --- files that do not --------------------------------------------------------
 
 
 def test_a_manifest(tree):
-    tree.write("crates/rsk-b/Cargo.toml", '[package]\nname = "rsk-b"\n')
+    tree.write("crates/cfbk-b/Cargo.toml", '[package]\nname = "cfbk-b"\n')
     assert tree.problems() == []
 
 

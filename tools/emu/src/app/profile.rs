@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 pub(super) mod cache;
 mod compiler;
@@ -13,9 +13,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 pub(super) const DISPLAY: &str = "waveshare-rp2350-touch-lcd-2.8";
 pub(super) const DISPLAY_V2: &str = "waveshare-rp2350-touch-lcd-2.8-v2";
-pub const ELF: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/RSK_EMU_ELF"));
-pub const SCREEN: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/RSK_EMU_DISPLAY_ELF"));
-pub const ROM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/RSK_EMU_ROM"));
+pub const ELF: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/CFBK_EMU_ELF"));
+pub const SCREEN: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/CFBK_EMU_DISPLAY_ELF"));
+pub const ROM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/CFBK_EMU_ROM"));
 
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -58,20 +58,20 @@ struct Presence {
 use crate::native_info::compiled_features;
 pub use crate::usb_profile::Usb;
 impl Usb {
-    fn phy(&self, presence: Option<Presence>) -> Result<rsk_phy::PhyData> {
-        use rsk_phy::{USB_ITF_CCID, USB_ITF_HID, USB_ITF_KB};
+    fn phy(&self, presence: Option<Presence>) -> Result<cfbk_phy::PhyData> {
+        use cfbk_phy::{USB_ITF_CCID, USB_ITF_HID, USB_ITF_KB};
         let mask = self.interfaces.as_ref().map(|_| {
             (u8::from(self.has("ccid")) * USB_ITF_CCID)
                 | (u8::from(self.has("fido")) * USB_ITF_HID)
                 | (u8::from(self.has("otp")) * USB_ITF_KB)
         });
-        let name = |s: &String| rsk_phy::Product::new(s.as_bytes()).context("invalid USB string");
+        let name = |s: &String| cfbk_phy::Product::new(s.as_bytes()).context("invalid USB string");
         let timeout = presence.map(|p| p.timeout);
         ensure!(
-            timeout.is_none_or(|t| t >= rsk_device::presence::MIN_TIMEOUT_SECS),
+            timeout.is_none_or(|t| t >= cfbk_device::presence::MIN_TIMEOUT_SECS),
             "presence.timeout must be 10 to 255 seconds"
         );
-        Ok(rsk_phy::PhyData {
+        Ok(cfbk_phy::PhyData {
             vid_pid: (self.vidpid.is_some() || self.vid.is_some()).then(|| self.ids()),
             usb_product: self.product.as_ref().map(name).transpose()?,
             usb_manufacturer: self.manufacturer.as_ref().map(name).transpose()?,
@@ -88,7 +88,7 @@ pub struct Build {
     pub identity: Option<String>,
     pub display: bool,
     pub settings: Value,
-    pub phy: rsk_phy::PhyData,
+    pub phy: cfbk_phy::PhyData,
     pub image: Option<PathBuf>,
     _temp: Option<tempfile::NamedTempFile>,
     _lease: Option<fs::File>,
@@ -174,12 +174,12 @@ pub(super) fn document(text: &str) -> Result<Value> {
     Ok(data)
 }
 pub(super) const APPLICATIONS: [(&str, u16); 6] = [
-    ("fido", rsk_devconf::CAP_FIDO2),
-    ("u2f", rsk_devconf::CAP_U2F),
-    ("piv", rsk_devconf::CAP_PIV),
-    ("openpgp", rsk_devconf::CAP_OPENPGP),
-    ("otp", rsk_devconf::CAP_OTP),
-    ("oath", rsk_devconf::CAP_OATH),
+    ("fido", cfbk_devconf::CAP_FIDO2),
+    ("u2f", cfbk_devconf::CAP_U2F),
+    ("piv", cfbk_devconf::CAP_PIV),
+    ("openpgp", cfbk_devconf::CAP_OPENPGP),
+    ("otp", cfbk_devconf::CAP_OTP),
+    ("oath", cfbk_devconf::CAP_OATH),
 ];
 
 fn settings(p: &mut Profile, source: Option<&Path>, validate_only: bool) -> Result<Value> {
@@ -412,7 +412,7 @@ fn resolve_build(
     let mut saved_revision = None;
     let settings = settings(&mut p, args.secrets.as_deref(), validate_only)?;
     if let Some(src) = args.restore.as_ref().or(args.store.as_ref())
-        && src.join(".rs-key-lab").is_file()
+        && src.join(".cfb-key-lab").is_file()
     {
         let meta = [".build.json", "manifest.json"]
             .map(|f| src.join(f))
@@ -493,7 +493,7 @@ fn resolve_build(
     let phy = if args.profile.is_some() {
         p.usb.phy(p.presence)?
     } else {
-        rsk_phy::PhyData::default()
+        cfbk_phy::PhyData::default()
     };
     ensure!(
         !args.wait_pcsc || p.usb.has("ccid"),
@@ -633,7 +633,7 @@ fn resolve_build(
     } else {
         cache::effective(&features)?
     };
-    let mut metadata = json!({"version":env!("RSK_RELEASE_VERSION"),"backend":args.backend.name(),"sha256":hash,
+    let mut metadata = json!({"version":env!("CFBK_RELEASE_VERSION"),"backend":args.backend.name(),"sha256":hash,
         "board":board,"features":features,"enabled":enabled,"vid":p.usb.ids().0,"pid":p.usb.ids().1,
         "interfaces":(["fido","ccid","otp"].into_iter().filter(|s|p.usb.has(s)).collect::<Vec<_>>()),
         "auto_touch_ms":if args.auto {args.auto_touch_ms} else {0},

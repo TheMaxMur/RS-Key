@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Every registered δC/Step owner, bound to the image that ships.
 
 `assurance/token_refinement.toml` owns 48 rows over 45 source sites, and until
@@ -26,7 +26,7 @@ four functions — `AssertionState`, `CredMgmtState`, `LargeBlobState` and
 concrete instance from one and its symbol from another. Driven: deleting the two
 production callers of the `authenticatorReset` session wipe
 (`reset.rs::ctx.state.reset()`, `ctap.rs::scrub_secrets`) and rebuilding drops
-`_ZN8rsk_fido5state9FidoState5reset17h…E` from the image, and the gate still said
+`_ZN9cfbk_fido5state9FidoState5reset17h…E` from the image, and the gate still said
 `ok` — the owner reclassified `symbol`→`inlined` on the 15 call sites of its
 three SIBLINGS. So identity is the demangled linkage name, and the count a file
 must produce comes from the SOURCE (`declarations`): a function that vanishes
@@ -161,7 +161,7 @@ TRAIT_ITEM = re.compile(r"^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:unsafe[ \t]+)?tr
 #: An `impl` or `trait` header, so a `fn` can be attributed to the item it sits
 #: in. Which one is prose for the reader; the RULE is how many there are. Read to
 #: the OPENING BRACE and not to the newline: `AppletHandler`'s impl in
-#: `crates/rsk-device/src/ctap.rs` puts its parameter list on one line and the
+#: `crates/cfbk-device/src/ctap.rs` puts its parameter list on one line and the
 #: self type on the next.
 ITEM = re.compile(
     r"^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:unsafe[ \t]+)?(?:impl|trait)\b([^{;]*)", re.M
@@ -170,7 +170,7 @@ ITEM = re.compile(
 #: The trees a caller is looked for in, and the trees a crate is looked for in.
 #: NOT `token_refinement_gate.catalogue`, whose three directories are the WRITER
 #: AXES' scope: measured, that scope answered `callers elsewhere: []` for two
-#: owners whose production caller is `crates/rsk-display`, so an owner called
+#: owners whose production caller is `crates/cfbk-display`, so an owner called
 #: only from a fourth crate could be registered `unreached` and accepted.
 FIRST_PARTY = ("crates", "firmware")
 
@@ -285,7 +285,7 @@ def source_paths(rawline: str) -> dict[int, dict[int, str]]:
 
     The path a `DW_AT_decl_file` index means lives in the CU's own file-name
     table, not in the DIE, and the tables differ per CU — index 87 is one file in
-    the firmware unit and another in `rsk-fs`. Keyed by the offset the CU DIE's
+    the firmware unit and another in `cfbk-fs`. Keyed by the offset the CU DIE's
     `DW_AT_stmt_list` names, which is the only thing that ties the two dumps.
     """
     tables: dict[int, dict[int, str]] = {}
@@ -479,7 +479,7 @@ def default_features(root: pathlib.Path, rel: str) -> set[str]:
     crate's own `default`, the image crate's `default` closure, and what
     `firmware`'s dependency table asks of that crate. Measured on this tree: all
     three are empty — neither manifest declares a `default` list and
-    `rsk-device = { workspace = true }` enables nothing — which is the fact that
+    `cfbk-device = { workspace = true }` enables nothing — which is the fact that
     makes `security-trace` an honest absence rather than a hopeful one, and also
     the reason this function cannot be driven from the tree in the direction that
     matters. Its cases build the manifests they read.
@@ -508,7 +508,7 @@ def default_features(root: pathlib.Path, rel: str) -> set[str]:
         queue.extend(table.get(entry, []))
     crate = manifest.parent.name
     # `"/" in e` before the split: an optional dependency mints an IMPLICIT
-    # feature of its own name, so `default = ["rsk-display"]` is a legal entry
+    # feature of its own name, so `default = ["cfbk-display"]` is a legal entry
     # with no slash in it — and this line used to raise IndexError on one.
     on |= {e.split("/", 1)[1] for e in walked if "/" in e and e.split("/", 1)[0].rstrip("?") == crate}
     if manifest == binary:
@@ -614,7 +614,7 @@ def callers(root: pathlib.Path) -> dict[tuple[str, str], str]:
     `token_refinement_gate.functions` is the reader, but NOT its `catalogue`: that
     walks the three directories the writer axes are derived over, and measured,
     71 files against this walk's 244 — which is how two owners called only from
-    `crates/rsk-display` read as called by nobody.
+    `crates/cfbk-display` read as called by nobody.
     """
     found = {}
     for base in FIRST_PARTY:
@@ -655,7 +655,7 @@ def linked_crates(root: pathlib.Path) -> set[str]:
     """The directories the DEFAULT image links, walked from `firmware`'s manifest.
 
     An `optional` dependency is out unless a default feature turns it on, which
-    is the whole rule here: `rsk-display` and `rsk-ui` are optional behind
+    is the whole rule here: `cfbk-display` and `cfbk-ui` are optional behind
     `display`, and no manifest in this tree declares a `default` list at all.
     """
     where = crates(root)

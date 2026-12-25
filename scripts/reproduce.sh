@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # One command for an independent reviewer: reproduce the SOFTWARE evidence this
 # tree publishes, from a clean checkout, in tiers.
@@ -62,7 +62,7 @@ PHASES=(
   "emu|deep|~15 min|the on-device suites, the vendored OpenPGP and ykman suites and the diff against a frozen YubiKey 5.8.0, against tools/emu instead of a board|./scripts/testing/emu-suites.sh"
   "image|deep|~5 min|command stacks, known-secret lifetimes and interrupted writes in the partitioned firmware ELF on the emulated RP2350|./scripts/testing/image-suites.sh"
   "proofs-all|deep|~8 h|the weekly Kani roster: every harness in every proven crate, in the four tiers CI shards it into|./scripts/testing/kani.sh light1 && ./scripts/testing/kani.sh light2 && ./scripts/testing/kani.sh light3 && ./scripts/testing/kani.sh heavy"
-  "coverage|deep|~20 min|the default host line floor and MC/DC witness report|cargo llvm-cov --summary-only --fail-under-lines 80 --target \$HOST_TRIPLE --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe && ./scripts/testing/mcdc.sh"
+  "coverage|deep|~20 min|the default host line floor and MC/DC witness report|cargo llvm-cov --summary-only --fail-under-lines 80 --target \$HOST_TRIPLE --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe && ./scripts/testing/mcdc.sh"
   "repro|deep|~30 min|the hermetic firmware build is bit-identical on a rebuild|nix build .#firmware -o result-repro && nix build .#firmware --rebuild"
   "miri|deep|~40 min|every fuzz target's logic under Miri's UB checker|nix develop .#fuzz -c ./scripts/testing/miri-all.sh"
   "fuzz|deep|~2 h|a timed libFuzzer run over every fuzz target, from whatever corpus this checkout has|nix develop .#fuzz -c ./scripts/fuzz/fuzz-all.sh"
@@ -89,7 +89,7 @@ TIERS=(
 REFUSED=(
   "on-device suites|the numbered tests/*.py drive real USB and real flash on an RP2350 board; the emu phase runs the subset supported by tools/emu"
   "USB-stack suites|tests that need a host USB stack run tools/emu --usbip inside a Linux guest with vhci_hcd and KVM (scripts/testing/usbip-suites.sh); a macOS or hosted-runner checkout has neither"
-  "two-key interop|the RS-Key/YubiKey differential cells under tests/interop need both keys attached; the emu phase runs three of them (getInfo, ATR, DeviceInfo) against a frozen YubiKey 5.8.0, the rest are not run"
+  "two-key interop|the cfb-Key/YubiKey differential cells under tests/interop need both keys attached; the emu phase runs three of them (getInfo, ATR, DeviceInfo) against a frozen YubiKey 5.8.0, the rest are not run"
   "fuzz corpus coverage|scripts/fuzz/fuzz-coverage.sh measures the corpus the weekly job has accumulated across runs, which is a CI cache artefact and not a property of this checkout"
   "CodeQL|the buildless CodeQL pass runs on GitHub's own infrastructure, is advisory, and has no local entry point"
   "release provenance|signing, attestation and the published-artifact half of the release manifest need a tag and the maintainer's signing identity; scripts/checks/release_gate.py checks the recipe, not a release"
@@ -206,7 +206,7 @@ CLAIM_ROWS=(
   "^nix develop \\.#tui -c env RUSTDOCFLAGS=.* cargo doc --manifest-path tools/tui/|gate|the separate TUI shell provides host dependencies, with no board or secrets"
   "^python3? scripts/|gate|"
   "^python3? -m pytest scripts\\b|gate|"
-  "^python3? -m pytest tools/rsk\\b|gate|"
+  "^python3? -m pytest tools/cfbk\\b|gate|"
   "^python3? -m pytest tests/compat/guest/tests\\b|gate|guest harness tests use neither a VM nor a board"
   "^python3? -m pytest tests/interop\\b|gate|"
   "^\\./scripts/([a-z_0-9-]+/)*[a-z_0-9-]+\\.sh|gate|"
@@ -224,7 +224,7 @@ CLAIM_ROWS=(
 #: and two TLC runs on `formal/out/<cfg>.log`, so a second copy is refused rather
 #: than started -- silently interleaved runs are how a recorded model tier stops
 #: describing anything.
-LOCK="${XDG_CACHE_HOME:-$HOME/.cache}/rs-key/reproduce.lock"
+LOCK="${XDG_CACHE_HOME:-$HOME/.cache}/cfb-key/reproduce.lock"
 
 # `[r]…` so the pattern cannot match the `pgrep` that carries it, which is the
 # oldest way to make this check report a run that is only itself.
@@ -562,7 +562,7 @@ for arg in "$@"; do
 done
 
 take_lock
-echo "RS-Key — reproducing the software evidence of $(git rev-parse --short HEAD 2>/dev/null || echo 'this checkout')"
+echo "cfb-Key — reproducing the software evidence of $(git rev-parse --short HEAD 2>/dev/null || echo 'this checkout')"
 echo "phases: ${WANTED[*]}"
 print_refusals
 

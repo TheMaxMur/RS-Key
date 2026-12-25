@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Foreign public fixtures need real origin signatures and a different serial."""
 import hashlib
@@ -59,7 +59,7 @@ class Hid(Tokens):
 def test_foreign_reference_isolation_and_explicit_seed_portability(tmp_path, accept, relation):
     trace = Trace(tmp_path / "foreign-references", {})
     entries = tuple(foreign_references.validate(row) for row in bundle(relation))
-    session = Session(trace, hid=Hid(accept), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", foreign_references=entries))
+    session = Session(trace, hid=Hid(accept), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", foreign_references=entries))
     oracle.execute(session, ["foreign-references"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]
@@ -95,7 +95,7 @@ def test_same_device_serial_cannot_be_claimed_as_a_foreign_key(tmp_path):
     for entry in entries:
         entry["source_serial"] = "target"
     trace = Trace(tmp_path / "same-device", {})
-    session = Session(trace, hid=Hid(), profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=Hid(), profile="cfbk", options=Options(exercise=True, touch=True,
         foreign_references=tuple(foreign_references.validate(entry) for entry in entries)))
     oracle.execute(session, ["foreign-references"])
     trace.finish()

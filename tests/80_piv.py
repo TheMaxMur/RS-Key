@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PIV applet test — drive the PIV application over PC/SC the way `ykman
 piv` / `yubico-piv-tool` do, verifying every crypto result host-side.
@@ -179,7 +179,7 @@ def hash_for(algo):
 
 def test_sign(piv, slot, algo, point):
     piv.verify_pin()
-    msg = b"rs-key PIV sign test"
+    msg = b"cfb-key PIV sign test"
     digest_algo = hash_for(algo)
     h = hashes.Hash(digest_algo)
     h.update(msg)
@@ -293,7 +293,7 @@ def test_rsa(piv):
     from cryptography.hazmat.primitives.asymmetric import rsa as rsa_mod
     pub = rsa_mod.RSAPublicNumbers(e, n).public_key()
     piv.verify_pin()
-    msg = b"rs-key PIV RSA"
+    msg = b"cfb-key PIV RSA"
     h = hashes.Hash(hashes.SHA256())
     h.update(msg)
     digest = h.finalize()
@@ -326,7 +326,7 @@ def main():
     # and the old matcher also accepted "Yubico"/"PIV" — i.e. a real YubiKey's PIV.
     target = find_reader(require_marker=True)
     if target is None:
-        fail("no RSK CCID reader found (gpgconf --kill scdaemon if held)")
+        fail("no CFBK CCID reader found (gpgconf --kill scdaemon if held)")
     try:
         conn = target.createConnection()
         conn.connect()

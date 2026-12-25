@@ -1,15 +1,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
-# RS-Key Emulator
+# cfb-Key Emulator
 
-`rsk-emu` connects a virtual USB security key to Linux, macOS or Windows.
+`cfbk-emu` connects a virtual USB security key to Linux, macOS or Windows.
 Register a passkey in a browser, open a PIV session or run your existing
 USB tests from your own project directory. Applications use the same
 FIDO HID, PC/SC and OTP HID interfaces they use with a physical key.
 
 You can press the button in the desktop window, answer a request from a
-terminal or automate it with the [Python and TypeScript SDK](../rs-key-sdk/README.md).
+terminal or automate it with the [Python and TypeScript SDK](../cfb-key-sdk/README.md).
 All three can control the same running key.
 
 Follow the [first sign-in](../../docs/emulator/first-key.md) or go straight
@@ -27,30 +27,30 @@ On Linux or macOS with Nix flakes enabled, launch the desktop from the
 repository root. The package includes both firmware images and the boot ROM.
 
 ```sh
-nix run .#rsk-emu
+nix run .#cfbk-emu
 ```
 
-For the terminal examples, run `nix shell .#rsk-emu` from the repository
-root. On Windows, add the folder containing `rsk-emu.exe` to PATH and run
-`rsk-emu` in PowerShell. You can also [build with Cargo](#building-from-source).
+For the terminal examples, run `nix shell .#cfbk-emu` from the repository
+root. On Windows, add the folder containing `cfbk-emu.exe` to PATH and run
+`cfbk-emu` in PowerShell. You can also [build with Cargo](#building-from-source).
 
 To connect to local applications, set up the USB/IP client once. Run
-`rsk-emu doctor` and look for `"host":true`. If it reports `false`,
+`cfbk-emu doctor` and look for `"host":true`. If it reports `false`,
 check `diagnosis` for the missing prerequisite.
 
 | Host | What you need for a local connection |
 | --- | --- |
 | Linux | `usbip`, the `vhci_hcd` module and access to the virtual HID devices. Smart cards also need pcscd and libccid. |
-| macOS | MacUSBIP in Applications, or `RSK_EMU_MACUSBIP` set to the absolute path of `USBIPMac`. |
+| macOS | MacUSBIP in Applications, or `CFBK_EMU_MACUSBIP` set to the absolute path of `USBIPMac`. |
 | Windows 11 x64 | The usbip-win2 client and its signed driver. |
 
 <details>
 <summary>Try the emulator without a USB driver</summary>
 
 ```sh
-rsk-emu start --name demo --export-only
-rsk-emu status demo
-rsk-emu stop demo
+cfbk-emu start --name demo --export-only
+cfbk-emu status demo
+cfbk-emu stop demo
 ```
 
 Look for `"listening":true` in the status output. The key waits for a
@@ -93,9 +93,9 @@ for USB.
 
 ## Work from a terminal
 
-Run `rsk-emu start` for a temporary button key. When the application
-asks for a touch, run `rsk-emu touch`. Use `rsk-emu stop` to finish.
-For unattended tests, `rsk-emu start --auto` approves button requests
+Run `cfbk-emu start` for a temporary button key. When the application
+asks for a touch, run `cfbk-emu touch`. Use `cfbk-emu stop` to finish.
+For unattended tests, `cfbk-emu start --auto` approves button requests
 automatically. Your test runner still starts the application and checks
 the result.
 
@@ -105,25 +105,25 @@ Create a saved key in the local library. A name lets you target it even
 when several keys are running.
 
 ```sh
-rsk-emu create alice
-rsk-emu start alice
-rsk-emu status alice
+cfbk-emu create alice
+cfbk-emu start alice
+cfbk-emu status alice
 ```
 
-Wait for `"ready":true`. To watch the exchange, open `rsk-emu gui alice`
+Wait for `"ready":true`. To watch the exchange, open `cfbk-emu gui alice`
 in another terminal. Start registration in your application and run
-`rsk-emu touch alice` when it asks for a touch. Once registration succeeds,
+`cfbk-emu touch alice` when it asks for a touch. Once registration succeeds,
 stop the key and save its state.
 
 ```sh
-rsk-emu stop alice
-rsk-emu snapshot create alice enrolled
-rsk-emu start --snapshot enrolled --name trial
+cfbk-emu stop alice
+cfbk-emu snapshot create alice enrolled
+cfbk-emu start --snapshot enrolled --name trial
 ```
 
-Sign in with the same test account. Run `rsk-emu touch trial` to approve,
-or `rsk-emu deny trial` to test refusal on the native button key. Run
-`rsk-emu stop trial` and repeat the last `start` command for a fresh attempt.
+Sign in with the same test account. Run `cfbk-emu touch trial` to approve,
+or `cfbk-emu deny trial` to test refusal on the native button key. Run
+`cfbk-emu stop trial` and repeat the last `start` command for a fresh attempt.
 The original key and the snapshot stay unchanged. Save the application's
 test data separately if you need to reset both sides.
 
@@ -131,21 +131,21 @@ test data separately if you need to reset both sides.
 
 Start a fresh `trial` from the snapshot above. Run either snippet, then
 initiate sign-in. The SDK approves one button request and leaves the key
-running. Finish with `rsk-emu stop trial`.
+running. Finish with `cfbk-emu stop trial`.
 
-[Python](../rs-key-sdk/python/README.md)
+[Python](../cfb-key-sdk/python/README.md)
 
 ```python
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with Emulator.attach(name="trial") as key:
     key.presence().touch()
 ```
 
-[TypeScript and Node.js](../rs-key-sdk/node/README.md)
+[TypeScript and Node.js](../cfb-key-sdk/node/README.md)
 
 ```js
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const session = await Emulator.attach({ name: "trial" })
 try {
@@ -156,7 +156,7 @@ try {
 ```
 
 The SDK includes optional pytest and Playwright fixtures. For other
-languages see the [Control API schema](../rs-key-sdk/contracts/v1.schema.json)
+languages see the [Control API schema](../cfb-key-sdk/contracts/v1.schema.json)
 and a [Unix socket example](../../tests/compat/guest/examples/control/monitor.py).
 To investigate a failure, start the key with `--record reports`.
 
@@ -173,10 +173,10 @@ pin = "04829071"
 always_uv = true
 ```
 
-Run `rsk-emu start --profile pin.toml` and enter the test PIN when
-your application requests verification. Stop with `rsk-emu stop`.
+Run `cfbk-emu start --profile pin.toml` and enter the test PIN when
+your application requests verification. Stop with `cfbk-emu stop`.
 To test the same profile against the firmware, repeat with
-`rsk-emu start --backend picoem --profile pin.toml`. Each start creates
+`cfbk-emu start --backend picoem --profile pin.toml`. Each start creates
 a fresh key. Use a snapshot to reuse an enrolled credential.
 
 ## Building from source
@@ -194,7 +194,7 @@ headers for libudev and PC/SC. On macOS install the Xcode command line tools.
 host=$(rustc --print host-tuple)
 cargo build --release --locked --manifest-path tools/emu/Cargo.toml --target "$host"
 export PATH="$PWD/tools/emu/target/$host/release:$PATH"
-rsk-emu doctor
+cfbk-emu doctor
 ```
 
 </details>
@@ -207,7 +207,7 @@ Use a Developer PowerShell with the MSVC build tools and Rust installed.
 ```powershell
 cargo build --release --locked --manifest-path tools/emu/Cargo.toml --target x86_64-pc-windows-msvc
 $env:Path = "$PWD\tools\emu\target\x86_64-pc-windows-msvc\release;$env:Path"
-rsk-emu doctor
+cfbk-emu doctor
 ```
 
 </details>
@@ -217,20 +217,20 @@ as Nix, set these variables to absolute paths **before** building.
 
 | Variable | File |
 | --- | --- |
-| `RSK_EMU_ELF` | Combined Secure and Non-secure ELF for the button board |
-| `RSK_EMU_DISPLAY_ELF` | Combined ELF for the touchscreen board |
-| `RSK_EMU_ROM` | `roms/rp2350/bootrom-combined.bin` from the picoem revision in [Cargo.toml](Cargo.toml) |
+| `CFBK_EMU_ELF` | Combined Secure and Non-secure ELF for the button board |
+| `CFBK_EMU_DISPLAY_ELF` | Combined ELF for the touchscreen board |
+| `CFBK_EMU_ROM` | `roms/rp2350/bootrom-combined.bin` from the picoem revision in [Cargo.toml](Cargo.toml) |
 
-To try another revision or Cargo feature set, run `rsk-emu build --help`.
-Use `rsk-emu doctor --build --backend both` to check the build tools.
+To try another revision or Cargo feature set, run `cfbk-emu build --help`.
+Use `cfbk-emu doctor --build --backend both` to check the build tools.
 
 ## Protocol and firmware tests
 
-`rsk-emu raw` serves CTAPHID and CCID over local TCP sockets. With it
+`cfbk-emu raw` serves CTAPHID and CCID over local TCP sockets. With it
 running, open a second terminal at the repository root and run
 `nix develop -c python tests/emu.py tests/10_fido_getinfo.py`.
 See [the test wrapper](../../tests/emu.py) for suite selection and
-`rsk-emu raw --help` for transport options.
+`cfbk-emu raw --help` for transport options.
 
 ### Image laboratory
 

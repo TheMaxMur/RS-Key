@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Resolve source citations in models, evidence, proof headers and scripts.
 
 Use file.rs::owner[guard] for a decision, file.rs[fn name] for a declaration,
@@ -131,15 +131,15 @@ class Source:
 
 
 PAGES = (
-    pathlib.Path("formal/RSKeySecurityState.tla"),
-    pathlib.Path("formal/RSKeyAppletSeams.tla"),
-    pathlib.Path("formal/RSKeyStore.tla"),
-    pathlib.Path("formal/RSKeyRetryLattice.tla"),
-    pathlib.Path("formal/RSKeyAdminSurface.tla"),
-    pathlib.Path("formal/RSKeyTrustedDisplay.tla"),
-    pathlib.Path("formal/RSKeyBootHardening.tla"),
-    pathlib.Path("formal/RSKeyTransport.tla"),
-    pathlib.Path("formal/RSKeyAppletPolicies.tla"),
+    pathlib.Path("formal/CfbKeySecurityState.tla"),
+    pathlib.Path("formal/CfbKeyAppletSeams.tla"),
+    pathlib.Path("formal/CfbKeyStore.tla"),
+    pathlib.Path("formal/CfbKeyRetryLattice.tla"),
+    pathlib.Path("formal/CfbKeyAdminSurface.tla"),
+    pathlib.Path("formal/CfbKeyTrustedDisplay.tla"),
+    pathlib.Path("formal/CfbKeyBootHardening.tla"),
+    pathlib.Path("formal/CfbKeyTransport.tla"),
+    pathlib.Path("formal/CfbKeyAppletPolicies.tla"),
     pathlib.Path("formal/TraceSecurity.tla"),
     pathlib.Path("formal/README.md"),
     pathlib.Path("formal/comutants.toml"),
@@ -147,7 +147,7 @@ PAGES = (
 )
 
 
-CODE_ROOTS = ("crates/", "firmware/", "fuzz/", "tools/", "rsk-wipe/")
+CODE_ROOTS = ("crates/", "firmware/", "fuzz/", "tools/", "cfbk-wipe/")
 CODE_PAGES_FLOOR = 1
 SCRIPT_ROOT = "scripts/"
 SCRIPT_PAGES_FLOOR = 1
@@ -168,33 +168,33 @@ SCRIPT_EXEMPT = frozenset(
 )
 
 
-PATHS_ONLY = frozenset({"comutants.toml", "RSKeyAppletPolicies.tla"})
+PATHS_ONLY = frozenset({"comutants.toml", "CfbKeyAppletPolicies.tla"})
 
 SEARCH = (
-    "crates/rsk-fido/src",
-    "crates/rsk-device/src",
-    "crates/rsk-usb/src",
-    "crates/rsk-fs/src",
+    "crates/cfbk-fido/src",
+    "crates/cfbk-device/src",
+    "crates/cfbk-usb/src",
+    "crates/cfbk-fs/src",
     "firmware/src",
 )
 
 
 # Bare vendor.rs in the model names the FIDO applet. Board references use a path.
-AMBIGUOUS = {"vendor.rs": ("crates/rsk-fido/src/vendor.rs", "FIDO backup operations")}
+AMBIGUOUS = {"vendor.rs": ("crates/cfbk-fido/src/vendor.rs", "FIDO backup operations")}
 PENDING: dict[str, str] = {}
 
 
 FLOOR = 25
 
 FLOOR_BY_PAGE = {
-    "RSKeyStore.tla": 9,
-    "RSKeyRetryLattice.tla": 6,
-    "RSKeyAdminSurface.tla": 5,
-    "RSKeyTrustedDisplay.tla": 6,
-    "RSKeyBootHardening.tla": 6,
-    "RSKeyTransport.tla": 5,
+    "CfbKeyStore.tla": 9,
+    "CfbKeyRetryLattice.tla": 6,
+    "CfbKeyAdminSurface.tla": 5,
+    "CfbKeyTrustedDisplay.tla": 6,
+    "CfbKeyBootHardening.tla": 6,
+    "CfbKeyTransport.tla": 5,
     "comutants.toml": 8,
-    "RSKeyAppletPolicies.tla": 3,
+    "CfbKeyAppletPolicies.tla": 3,
     "gen-configs.sh": 1,
     "TraceSecurity.tla": 3,
 }

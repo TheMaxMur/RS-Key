@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -7,15 +7,15 @@
 //! EF_META blob and reading several FIDs back out.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_fs::{Fs, Storage};
-use rsk_sdk::error::Result;
+use cfbk_fs::{Fs, Storage};
+use cfbk_sdk::error::Result;
 
 /// Storage exposing the fuzz input as EF_META and nothing else.
 struct MetaBlob<'a>(&'a [u8]);
 
 impl Storage for MetaBlob<'_> {
     fn read(&mut self, fid: u16, buf: &mut [u8]) -> Option<usize> {
-        if fid != rsk_fs::EF_META {
+        if fid != cfbk_fs::EF_META {
             return None;
         }
         let n = self.0.len().min(buf.len());
@@ -29,7 +29,7 @@ impl Storage for MetaBlob<'_> {
         Ok(())
     }
     fn size(&mut self, fid: u16) -> Option<usize> {
-        (fid == rsk_fs::EF_META).then_some(self.0.len())
+        (fid == cfbk_fs::EF_META).then_some(self.0.len())
     }
     // Non-enumerating stub: report "incomplete" so `scan` keeps confirm-on-miss.
     fn for_each_key(&mut self, _f: &mut dyn FnMut(u16)) -> bool {

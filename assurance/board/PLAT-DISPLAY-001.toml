@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
-# The glass, and nothing in this repository can see it. `crates/rsk-ui`'s
+# The glass, and nothing in this repository can see it. `crates/cfbk-ui`'s
 # render tests prove what the model would paint; whether the panel painted it
 # is a photograph.
 

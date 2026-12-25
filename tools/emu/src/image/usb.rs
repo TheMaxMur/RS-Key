@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The USB controller in device mode: the firmware drives its registers and
 //! DPRAM (pico-sdk `usb.h`, `usb_device_dpram.h`), and the host controller in

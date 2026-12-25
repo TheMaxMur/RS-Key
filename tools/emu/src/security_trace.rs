@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! JSONL writer for the phase-4 formal trace gate. Only non-secret raw fields
 //! cross this boundary; β and γ live outside the emulator.
@@ -8,8 +8,8 @@ use std::fs::File;
 use std::io::{BufWriter, Result, Write};
 use std::path::Path;
 
-use rsk_device::SecurityTraceSnapshot;
-use rsk_fido::AbstractTokenState;
+use cfbk_device::SecurityTraceSnapshot;
+use cfbk_fido::AbstractTokenState;
 
 pub struct Writer {
     out: BufWriter<File>,

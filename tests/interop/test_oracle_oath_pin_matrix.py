@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OTP-PIN parsing and connection persistence have independent secret storage."""
 import pytest
@@ -82,7 +82,7 @@ class Peer(GatePeer):
 def test_OTP_PIN_TLV_binary_values_and_private_connection_persistence(tmp_path, defect, needle):
     trace = Trace(tmp_path / "OTP-PIN-matrix", {})
     peer = Peer(defect)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, allow_effects=("pin_change", "applet_reset", "config_change", "reboot")))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, allow_effects=("pin_change", "applet_reset", "config_change", "reboot")))
     oracle.execute(session, ["oath-pin-matrix"])
     trace.finish()
     failures = [row["reason"] for row in trace.cases if row["verdict"] == "fail"]

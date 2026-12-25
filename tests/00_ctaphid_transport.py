@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""Smoke test: find the rs-key FIDO HID device and run CTAPHID INIT + PING.
+"""Smoke test: find the cfb-key FIDO HID device and run CTAPHID INIT + PING.
 
     pip install hidapi      # or: uv pip install hidapi
     python tests/00_ctaphid_transport.py
@@ -53,7 +53,7 @@ def main():
         )
 
         # ---- CTAPHID_PING (single frame) ----
-        payload = b"rs-key transport ping"
+        payload = b"cfb-key transport ping"
         write(dev, newcid + b"\x81" + bytes([len(payload) >> 8, len(payload) & 0xFF]) + payload)
         r = read(dev)
         bcnt = (r[5] << 8) | r[6]

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
-"""Regenerate crates/rsk-rsa/src/vectors.rs from OpenSSL.
+# Copyright (C) 2026 cfb-Key contributors
+"""Regenerate crates/cfbk-rsa/src/vectors.rs from OpenSSL.
 
-`rsk-rsa` has no second RSA implementation to check itself against — the `rsa`
+`cfbk-rsa` has no second RSA implementation to check itself against — the `rsa`
 crate that used to serve as one left the tree with RUSTSEC-2023-0071. So the
 ground truth is frozen here instead: python-cryptography's OpenSSL signs and
 encrypts under fixed keys, and the host tests must reproduce it byte for byte.
@@ -21,7 +21,7 @@ import pathlib
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
-OUT = pathlib.Path(__file__).resolve().parents[2] / "crates/rsk-rsa/src/vectors.rs"
+OUT = pathlib.Path(__file__).resolve().parents[2] / "crates/cfbk-rsa/src/vectors.rs"
 
 E = 65537
 
@@ -56,7 +56,7 @@ Q640 = int(
     "b8fc53d5ecde86a7", 16)
 
 ENC_MSGS = [b"", b"x", b"a-32-byte-openpgp-session-key!!!"]
-SIG_MSGS = [b"", b"rs-key", b"the quick brown fox"]
+SIG_MSGS = [b"", b"cfb-key", b"the quick brown fox"]
 
 
 def key(p, q):
@@ -99,7 +99,7 @@ def main():
     ]
 
     OUT.write_text(f"""// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! OpenSSL Known-Answer-Test vectors for RSA PKCS#1 v1.5 — the independent
 //! ground truth the host tests check this crate against, so the suite needs no

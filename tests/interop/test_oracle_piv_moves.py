@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """MOVE keeps certificate references and carries the key's authorization policy."""
 import pytest
@@ -70,7 +70,7 @@ def test_MOVE_metadata_private_controls_and_stationary_certificates(tmp_path, mo
     monkeypatch.setattr(piv_moves, "PIV_SLOTS", (0x82, 0x83))
     peer = Peer(defect)
     trace = Trace(tmp_path / "PIV-MOVE", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, piv_pin="123456", management_key=DEFAULT_KEY, allow_effects=("replace_identity",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, piv_pin="123456", management_key=DEFAULT_KEY, allow_effects=("replace_identity",)))
     oracle.execute(session, ["piv-moves"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

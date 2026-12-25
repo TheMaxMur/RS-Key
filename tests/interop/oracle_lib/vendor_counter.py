@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """The vendor counter is shared, persistent and increments only after consent."""
 from enum import Enum
@@ -26,7 +26,7 @@ def cue(session, mode):
 
 
 def ready(session):
-    session.require(session.profile == "rsk", "vendor counter profile requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "vendor counter profile requires cfb-Key", "excluded_by_profile")
     session.require(session.hid is not None and session.card is not None, "counter sharing needs both explicitly selected transports", "excluded_by_mode")
     require_pair(session)
 
@@ -57,7 +57,7 @@ def shared(session, value):
 
 def consent(session):
     for route, mode in product(Route, ("accept", "decline", "panel-cancel", "timeout")):
-        with session.case(f"rsk.counter.consent.{route.value}.{mode}", ("V11", "X08", "G10", "G11", "G14"), effects=("increment_vendor_counter",), touch=True):
+        with session.case(f"cfbk.counter.consent.{route.value}.{mode}", ("V11", "X08", "G10", "G11", "G14"), effects=("increment_vendor_counter",), touch=True):
             ready(session)
             session.require(session.options.operator, "counter consent/refusal needs a controlled operator action")
             session.require(mode not in ("decline", "panel-cancel") or "display" in session.options.features, "explicit counter refusal requires the display profile", "excluded_by_profile")
@@ -81,7 +81,7 @@ def consent(session):
 
 def parameters(session):
     for route, ins, p1, p2, size in product(Route, (1, 2), (0, 1, 127, 255), (0, 255), (0, 1, 255)):
-        with session.case(f"rsk.counter.parameters.{route.value}.INS-{ins}.P1-{p1}.P2-{p2}.length-{size}", ("V11", "G01", "G03", "G04", "G11", "G14"), effects=("increment_vendor_counter",) if ins == 1 else (), touch=ins == 1):
+        with session.case(f"cfbk.counter.parameters.{route.value}.INS-{ins}.P1-{p1}.P2-{p2}.length-{size}", ("V11", "G01", "G03", "G04", "G11", "G14"), effects=("increment_vendor_counter",) if ins == 1 else (), touch=ins == 1):
             ready(session)
             before = read(session, route)
             cue(session, "accept")
@@ -93,7 +93,7 @@ def parameters(session):
 
 def persistence(session):
     for route, action in product(Route, Action):
-        with session.case(f"rsk.counter.persistence.{route.value}.{action.value}", ("V11", "X08", "X11", "G11", "G14"), effects=("increment_vendor_counter", "reboot"), touch=True):
+        with session.case(f"cfbk.counter.persistence.{route.value}.{action.value}", ("V11", "X08", "X11", "G11", "G14"), effects=("increment_vendor_counter", "reboot"), touch=True):
             ready(session)
             session.require(hasattr(session.card, "control"), "counter persistence needs a defined connection backend", "excluded_by_mode")
             require_action(session, action)
@@ -106,7 +106,7 @@ def persistence(session):
 
 
 def lost_response(session):
-    with session.case("rsk.counter.lost-increment-response.no-replay", ("V11", "X10", "G11", "G12", "G14"), effects=("increment_vendor_counter", "session_recovery"), touch=True):
+    with session.case("cfbk.counter.lost-increment-response.no-replay", ("V11", "X10", "G11", "G12", "G14"), effects=("increment_vendor_counter", "session_recovery"), touch=True):
         ready(session)
         session.require(hasattr(session.card, "drop_response"), "counter response-loss injection requires an explicit backend boundary", "excluded_by_mode")
         before, wire = read(session, Route.CARD), codec.apdu(1)

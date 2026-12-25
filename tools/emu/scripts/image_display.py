@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Drive the display firmware's physical inputs and inspect its captured pixels.
 
@@ -24,7 +24,8 @@ from PIL import Image
 
 import image_assurance as a
 from ctaphid import Protocol2, decode, write
-from pixels import (ACCENT, BODY, BODY_STRONG, DANGER, HEADING, HEIGHT, MUTED,
+from pixels import (ACCENT, BODY, DANGER, HEADING, HEIGHT, MUTED, ON_ACCENT,
+                    STRONG, SUCCESS, SUCCESS_BG,
                     SURFACE, WIDTH, Font, confirm, keypad, rgb565)
 
 HOST_WATCHDOG = 600
@@ -77,6 +78,17 @@ class Panel:
 
     def text(self, label, text, font=HEADING, future=None, **kwargs):
         return self.wait(label, lambda frame: font.find(frame, text, **kwargs), future)
+
+    def settled_page(self, label, title, font=HEADING, **colors):
+        def settled(frame):
+            if not font.find(frame, title, **colors):
+                return False
+            # The title can reach the panel before the lower bands. Require
+            # an unchanged frame across two touch polls after input resumes.
+            self.armed()
+            return frame == self.frame()
+
+        return self.wait(label, settled)
 
     def tap(self, x, y, hold=0, gap=80):
         assert self.taps, "this scenario has no scripted finger"
@@ -178,7 +190,7 @@ def worker():
 
 
 def hold_prompt(frame):
-    return BODY.find(frame, "Hold to approve", (90, 245, 230, 305), bg=rgb565(47, 125, 240))
+    return BODY.find(frame, "Hold to approve", (90, 245, 230, 305), fg=ON_ACCENT, bg=ACCENT)
 
 
 def ceremonies(dev, panel, report, cases=None):
@@ -267,29 +279,18 @@ def stale_touch(dev, panel, report):
 
 
 def tabs(dev, panel, report):
-    def page(label, title, font=HEADING, **colors):
-        def settled(frame):
-            if not font.find(frame, title, **colors):
-                return False
-            # The title can reach the panel before the lower bands. Require
-            # an unchanged frame across two touch polls after input resumes.
-            panel.armed()
-            return frame == panel.frame()
-
-        return panel.wait(f"tabs-{label}", settled)
-
-    page("onboarding", "Set a PIN?")
+    panel.settled_page("tabs-onboarding", "Set a PIN?")
     panel.tap(120, 272)
-    home = page("home", "Ready", Font("READY"))
+    home = panel.settled_page("tabs-home", "Ready", Font("READY"), fg=SUCCESS, bg=SUCCESS_BG)
 
     def open_page(x, y, title, label):
         panel.tap(x, y)
-        page(label, title, fg=ACCENT)
+        panel.settled_page(f"tabs-{label}", title, fg=ACCENT)
 
     def browse():
         open_page(90, 302, "Passkeys", "passkeys")
         open_page(150, 302, "Apps", "apps")
-        for y, title in [(81, "OpenPGP"), (117, "PIV"), (153, "OATH")]:
+        for y, title in [(94, "OpenPGP"), (162, "PIV"), (230, "OATH")]:
             open_page(120, y, title, title.lower())
             open_page(26, 40, "Apps", f"back-{title.lower()}")
         open_page(210, 302, "Settings", "settings")
@@ -298,6 +299,33 @@ def tabs(dev, panel, report):
 
     dev.measured("tabs-stack", browse, report)
     print("PASS tab navigation and Home restoration", flush=True)
+
+
+def theme(dev, panel, report):
+    panel.settled_page("theme-onboarding", "Set a PIN?")
+    panel.tap(120, 272)
+    panel.elapsed(300_000_000)
+    panel.tap(210, 302)
+    panel.settled_page("theme-settings", "Settings", fg=ACCENT)
+    panel.tap(120, 80)
+    panel.settled_page("theme-display", "Display", fg=ACCENT)
+    panel.tap(120, 188)
+    panel.settled_page("theme-dark", "Nord", BODY, bg=SURFACE)
+    panel.tap(120, 116)
+    light = dict(fg=rgb565(24, 24, 27), bg=rgb565(250, 250, 250))
+    panel.settled_page("theme-light", "Nord", BODY, **light)
+    panel.tap(26, 40)
+    panel.settled_page("theme-display-return", "Brightness", BODY, **light)
+    panel.tap(26, 40)
+    panel.settled_page("theme-root-return", "Security", STRONG, **light)
+    panel.tap(30, 302)
+    ready = dict(fg=rgb565(22, 101, 52), bg=rgb565(240, 253, 244))
+    home = panel.settled_page("theme-home", "Ready", Font("READY"), **ready)
+    dev.power_cycle()
+    restored = panel.settled_page("theme-restored", "Ready", Font("READY"), **ready)
+    assert restored == home, "the restored home screen differs from the selected theme"
+    report["theme"] = "cofob Light"
+    print("PASS theme switch and restore", flush=True)
 
 
 def timeout(dev, panel, report):
@@ -375,7 +403,7 @@ def device_pin(dev, panel, report):
         panel.elapsed(300_000_000)
         panel.tap(210, 302)
         panel.text("settings", "Settings", fg=ACCENT)
-        panel.tap(120, 116)
+        panel.tap(120, 162)
         panel.menu("security", "Set device PIN")
         panel.tap(120, 188)
         panel.elapsed(300_000_000)
@@ -440,7 +468,7 @@ def scramble(panel):
     panel.elapsed(300_000_000)
     panel.tap(210, 302)
     panel.text("settings", "Settings", fg=ACCENT)
-    panel.tap(120, 116)
+    panel.tap(120, 162)
     panel.menu("security", "Set device PIN")
     panel.tap(120, 188)
     panel.elapsed(300_000_000)
@@ -563,14 +591,14 @@ def main():
     parser.add_argument("--emulator", required=True, type=Path)
     parser.add_argument("--image", required=True, type=Path)
     parser.add_argument("--work", required=True, type=Path)
-    parser.add_argument("--only", choices=["ceremonies", "stale", "physical", "tabs", "timeout",
+    parser.add_argument("--only", choices=["ceremonies", "stale", "physical", "tabs", "timeout", "theme",
                                            "pin", "fido-pin", "ccid-pin"], default="ceremonies")
     parser.add_argument("--case", choices=["deny", "cancel", "short-hold", "approve"])
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=False)
     artifacts = args.work / "artifacts"
     artifacts.mkdir()
-    binary, image = artifacts / "rsk-emu", artifacts / "display.elf"
+    binary, image = artifacts / "cfbk-emu", artifacts / "display.elf"
     shutil.copy2(args.emulator, binary)
     shutil.copy2(args.image, image)
     report = {"inputs": {str(path.name): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -590,7 +618,7 @@ def main():
                 if args.only == "ceremonies":
                     ceremonies(dev, panel, report, [args.case] if args.case else None)
                 else:
-                    {"stale": stale_touch, "physical": physical, "tabs": tabs, "timeout": timeout, "pin": device_pin,
+                    {"stale": stale_touch, "physical": physical, "tabs": tabs, "timeout": timeout, "theme": theme, "pin": device_pin,
                      "fido-pin": fido_pin, "ccid-pin": ccid_pin}[args.only](dev, panel, report)
             finally:
                 panel.close()

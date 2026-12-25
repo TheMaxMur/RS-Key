@@ -1,15 +1,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Constant-time / timing side-channel audit
 
 This is a source-level constant-time and timing side-channel audit of the
-RS-Key firmware (Rust, `no_std`, RP2350 / Cortex-M33). Its scope is every
+cfb-Key firmware (Rust, `no_std`, RP2350 / Cortex-M33). Its scope is every
 secret-dependent comparison, branch, memory access, and private-key arithmetic
 operation that an attacker holding the device can probe over USB (CCID /
 ISO-7816 APDUs and CTAPHID / CTAP2): PIN/PUK/password verifiers, the FIDO
 `pinUvAuthToken` MAC, OATH and OTP access codes, RSA private operations, and the
-hand-written `rsk-rsa` modexp, sieve and primality primitives — the modexp on
+hand-written `cfbk-rsa` modexp, sieve and primality primitives — the modexp on
 both of its callers, the prime search and the `sign_crt` that PIV
 GENERAL AUTHENTICATE and OpenPGP PSO:CDS / INTERNAL AUTHENTICATE / DECIPHER
 reach over USB against a long-lived key.
@@ -25,7 +25,7 @@ reach over USB against a long-lived key.
 The audit checks the machine code of the comparisons used for PINs,
 MACs and access codes. It also covers private RSA operations reachable
 over USB. The constant-time comparison loops branch on public lengths.
-The [audit findings](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/constant-time-findings.md)
+The [audit findings](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/constant-time-findings.md)
 record the old RSA fallback and OTP access-code defects.
 
 ## Methodology
@@ -51,7 +51,7 @@ by standalone `thumbv8m` compiles at the production `opt-level=s` and at
 
 The assurance result. Sites checked and found **correct**:
 
-- **The canonical comparator `rsk_crypto::ct_eq` is constant-time.** Public
+- **The canonical comparator `cfbk_crypto::ct_eq` is constant-time.** Public
   length-equality early-return, then a full-width OR-accumulate with no in-loop
   branch on the accumulator. Verified in the on-device LTO ELF: the inlined
   copies lower to a loop whose only branch is governed by the *public* length
@@ -65,7 +65,7 @@ The assurance result. Sites checked and found **correct**:
 - **The `pinUvAuthToken` MAC verify, OATH access-code/HOTP verifies, and PIV
   mutual-auth** all route through the constant-time comparator (PIV against a
   single-use per-session challenge, not the persistent management key).
-- **The RSA sign/decipher mainline is blinded** — one helper inside `rsk-rsa`
+- **The RSA sign/decipher mainline is blinded** — one helper inside `cfbk-rsa`
   draws a fresh `r` around every secret-exponent modexp, fixed-width CRT and software
   alike, and with the fix above so was the raw fallback, until 0x0A4F removed
   it. (Re-checked at 0.4.12, when the operation moved off `rsa` 0.9.10's own
@@ -85,7 +85,7 @@ Read out of `target/trustzone/combined.elf` with `arm-none-eabi-objdump -d -l --
 
 | Site | Class | Verdict | Surfaces that inline it |
 |---|---|---|---|
-| `rsk_crypto::mac::ct_eq` | comparator | constant-time | OATH SET CODE, OATH VALIDATE, OATH PIN match helper, OATH PIN-gated code match, OTP applet APDU dispatch onto the access-code comparator, OTP slot configure access code, OTP command dispatch access code, OTP slot swap access code, OTP slot swap access code, inner, OTP slot update access code, OTP access-code sweep, PIV slot metadata default-value check, PIV mutual authenticate, PIV single authenticate, storage v2 root-bound SHA prefix before extending an authenticated append, mounted storage root equality before same-arm snapshot replacement, the mounted directory binding on a warm backend read, the exact mounted context for volatile read-tag hints, fresh root binding for storage v2 cached main authority reads, the full mounted directory binding with a command-local HMAC context, the full mounted directory binding with a command-local HMAC context, storage v2 freshly read complete journal against the exact expected append, storage v2 authority-header MAC at boot and before persistent operations, PIN/HOTP counter entry identity before copying its physical frame, storage v2 complete counter-bank authentication before counter reads or updates, storage v2 counter checkpoint publication and full-set digest validation, storage v2 counter checkpoint publication and full-set digest validation, storage v2 counter checkpoint publication and full-set digest validation, PIN/HOTP entry, payload and padding equality across both physical replicas, PIN/HOTP entry, payload and padding equality across both physical replicas, fresh-root counter proof and complete-bank equality for public counter reads, PIN/HOTP mounted authority lookup before counter reads, the fresh complete counter-bank fingerprint match before mounted-directory reuse, fresh-root authenticated counter reads and failure invalidation, storage v2 replicated counter authority agreement and recovery, storage v2 fresh counter-bank fingerprints and root binding before mounted-directory reuse, storage v2 freshly observed counter-bank fingerprints before mounted-directory reuse, storage v2 replicated counter authority agreement after complete replay, counter authority context equality before returning a mounted proof, the cached counter authority context match during proof lookup, fresh-root complete counter payload authentication before returning bytes, counter payload tag equality with the current authority context, counter payload MAC equality under its authenticated entry and authority, attended storage v2 legacy-import manifest authentication, attended storage v2 legacy-import root, epoch and frozen-set validation, storage v2 main authority checkpoint and complete-directory validation, storage v2 complete physical bank fingerprints before reusing mounted state for mutation, the fresh-root complete payload proof before returning backend bytes, the optional cached complete-payload tag match on a backend read, storage v2 main authority selection and repeated recovery, storage v2 main journal directory agreement during resolution and recovery, the fresh-root mounted proof before absence or recovery, binding volatile read tags to the exact mounted authority, mounted-context equality before retaining volatile read tags, mounted-context equality before reusing a complete-payload tag, the cached context match for a complete-payload tag lookup, mounted-context equality before remembering a complete-payload tag, the cached context match for complete-payload tag insertion, mounted-context equality before reusing a mounted-authority tag, the cached context match for a mounted-authority tag lookup, storage v2 full-value MAC before decoding stored security records, the complete stored payload and expected entry, the complete stored payload and expected entry, the complete stored payload with a command-local HMAC context, storage v2 authenticated main write/delete transaction decoding, storage v2 main transaction chain and publication validation, CTAP pinUvAuthProtocol MAC verify, management configuration lock code verify, FIDO device-local PIN verify, FIDO's forwarder onto the canonical comparator, FIDO device-PIN hash verify, FIDO clientPIN hash verify, panel path, FIDO clientPIN hash verify, FIDO credential key-handle verify, vendor device-PIN gate, pad path, vendor device-PIN gate, OATH's forwarder onto the canonical comparator, OpenPGP default reset-code neutralisation, OpenPGP PW1/PW3/RC verify, OpenPGP's forwarder onto the canonical comparator, PIV PIN/PUK reference verify, PIV's forwarder onto the canonical comparator, storage v2 counter scan engine complete-directory digest verification, storage v2 main journal replay and complete-directory validation |
+| `cfbk_crypto::mac::ct_eq` | comparator | constant-time | OATH SET CODE, OATH VALIDATE, OATH PIN match helper, OATH PIN-gated code match, OTP applet APDU dispatch onto the access-code comparator, OTP slot configure access code, OTP command dispatch access code, OTP slot swap access code, OTP slot swap access code, inner, OTP slot update access code, OTP access-code sweep, PIV slot metadata default-value check, PIV mutual authenticate, PIV single authenticate, storage v2 root-bound SHA prefix before extending an authenticated append, mounted storage root equality before same-arm snapshot replacement, the mounted directory binding on a warm backend read, the exact mounted context for volatile read-tag hints, fresh root binding for storage v2 cached main authority reads, the full mounted directory binding with a command-local HMAC context, the full mounted directory binding with a command-local HMAC context, storage v2 freshly read complete journal against the exact expected append, storage v2 authority-header MAC at boot and before persistent operations, PIN/HOTP counter entry identity before copying its physical frame, storage v2 complete counter-bank authentication before counter reads or updates, storage v2 counter checkpoint publication and full-set digest validation, storage v2 counter checkpoint publication and full-set digest validation, storage v2 counter checkpoint publication and full-set digest validation, PIN/HOTP entry, payload and padding equality across both physical replicas, PIN/HOTP entry, payload and padding equality across both physical replicas, fresh-root counter proof and complete-bank equality for public counter reads, PIN/HOTP mounted authority lookup before counter reads, the fresh complete counter-bank fingerprint match before mounted-directory reuse, fresh-root authenticated counter reads and failure invalidation, storage v2 replicated counter authority agreement and recovery, storage v2 fresh counter-bank fingerprints and root binding before mounted-directory reuse, storage v2 freshly observed counter-bank fingerprints before mounted-directory reuse, storage v2 replicated counter authority agreement after complete replay, counter authority context equality before returning a mounted proof, the cached counter authority context match during proof lookup, fresh-root complete counter payload authentication before returning bytes, counter payload tag equality with the current authority context, counter payload MAC equality under its authenticated entry and authority, attended storage v2 legacy-import manifest authentication, attended storage v2 legacy-import root, epoch and frozen-set validation, storage v2 main authority checkpoint and complete-directory validation, storage v2 complete physical bank fingerprints before reusing mounted state for mutation, the fresh-root complete payload proof before returning backend bytes, the optional cached complete-payload tag match on a backend read, storage v2 main authority selection and repeated recovery, storage v2 main journal directory agreement during resolution and recovery, the fresh-root mounted proof before absence or recovery, binding volatile read tags to the exact mounted authority, mounted-context equality before retaining volatile read tags, mounted-context equality before reusing a complete-payload tag, the cached context match for a complete-payload tag lookup, mounted-context equality before remembering a complete-payload tag, the cached context match for complete-payload tag insertion, mounted-context equality before reusing a mounted-authority tag, the cached context match for a mounted-authority tag lookup, storage v2 full-value MAC before decoding stored security records, the complete stored payload and expected entry, the complete stored payload and expected entry, the complete stored payload with a command-local HMAC context, storage v2 authenticated main write/delete transaction decoding, storage v2 main transaction chain and publication validation, CTAP pinUvAuthProtocol MAC verify, management configuration lock code verify, FIDO device-local PIN verify, FIDO's forwarder onto the canonical comparator, FIDO device-PIN hash verify, FIDO clientPIN hash verify, panel path, FIDO clientPIN hash verify, FIDO credential key-handle verify, vendor device-PIN gate, pad path, vendor device-PIN gate, OATH's forwarder onto the canonical comparator, OpenPGP default reset-code neutralisation, OpenPGP PW1/PW3/RC verify, OpenPGP's forwarder onto the canonical comparator, PIV PIN/PUK reference verify, PIV's forwarder onto the canonical comparator, storage v2 counter scan engine complete-directory digest verification, storage v2 main journal replay and complete-directory validation |
 
 <!-- ct-sites:end -->
 
@@ -97,7 +97,7 @@ sentence naming a registered `SEC-…` id, and this page names none. Measured wi
 a refuted scope sentence in place: the claims, run-count and constant-time gates
 and `docs.sh check` were all exit 0, and the citation gate, red that day over
 line drift in other files, said nothing about this page. The single exception is
-the scope paragraph at the top of this page. `ct_gate` anchors on its `rsk-rsa`
+the scope paragraph at the top of this page. `ct_gate` anchors on its `cfbk-rsa`
 clause and asks three things of the paragraph that carries it: it must name the
 modexp and the `sign_crt` that reaches it over USB, it may not
 re-scope them to key generation, and it may not be one of two paragraphs
@@ -111,7 +111,7 @@ Nothing holds the findings table, the residuals, or this sentence.
 
 The five hand-rolled comparators (one canonical plus four byte-identical
 duplicates across the applet crates) were **consolidated onto the single
-`rsk_crypto::ct_eq`**, and a `core::hint::black_box` barrier was added before its
+`cfbk_crypto::ct_eq`**, and a `core::hint::black_box` barrier was added before its
 final reduction. The comparator was already constant-time on the audited
 toolchain. The barrier pins that property so a future LLVM/rustc cannot fold the
 accumulate into an early-exit branch. It does not change the code generated
@@ -128,12 +128,12 @@ today.
   Euclidean fallback. The operands are the fresh random blinding factor and the
   public modulus. Private exponentiation and the final Bellcore check use the
   existing schedules.
-- **`rsk-rsa` modexp secret-indexed window lookup**: the window index is a secret
+- **`cfbk-rsa` modexp secret-indexed window lookup**: the window index is a secret
   nibble — of the candidate in the keygen prime search, and of `dP`/`dQ` in
   `sign_crt`. Both reach `privexp::backend::pow` on the device. The index folds
   into the table's base pointer. The instruction sequence is independent of the
   nibble's value; only the *address* changes
-  (`crates/rsk-rsa/src/privexp.rs`, the `&table[index * w..][..w]` input to
+  (`crates/cfbk-rsa/src/privexp.rs`, the `&table[index * w..][..w]` input to
   `mul`).
 
   *There is no XIP-cache channel — and not because the core is cacheless.* The
@@ -142,7 +142,7 @@ today.
   ([architecture.md](architecture.md), [limitations.md](limitations.md),
   [testing.md](testing.md)). That cache sits on the *flash* path, and neither end
   of this access is on it. The table is in `scratch`, a stack buffer in
-  `crates/rsk-rsa/src/privexp.rs`,
+  `crates/cfbk-rsa/src/privexp.rs`,
   and every stack it can sit on is SRAM: core0's, which the linker bounds with
   `_stack_end` and `_stack_start`, and — for the keygen half, which core1 runs
   too — core1's `CORE1_STACK` (`firmware/src/core1.rs`), a `.bss` static outside
@@ -182,7 +182,7 @@ today.
   recovering the window sequence needs a time-resolved look inside one operation,
   and no in-scope observer has one. On all four surfaces the private operation
   runs to completion before any response byte leaves, and the 61xx / GET RESPONSE
-  chaining that may follow is transport-level (`crates/rsk-device/src/ccid.rs`)
+  chaining that may follow is transport-level (`crates/cfbk-device/src/ccid.rs`)
   over a buffer already computed — so a host measures a single end-to-end
   latency, and the exponent is fixed for the life of the key, so that latency is
   the same scalar for every signature and carries nothing about which nibble sat
@@ -206,7 +206,7 @@ today.
 **Covered:** all hand-rolled comparator definitions and call sites; every
 PIN/PUK/password/MAC/verifier comparison across FIDO, PIV, OpenPGP, OATH; OTP
 slot access-code compares; HOTP/TOTP; RSA private sign/decrypt/raw paths; the
-`rsk-rsa` modexp, sieve, and primality primitives; secret-indexed
+`cfbk-rsa` modexp, sieve, and primality primitives; secret-indexed
 lookups; and status-word/error-path oracles.
 
 **What a source/disassembly audit cannot prove:**

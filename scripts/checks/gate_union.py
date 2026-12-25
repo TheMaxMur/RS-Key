@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Assert the device-wide wipe names every applet's gate predicate.
 
 `Fs::factory_wipe` deletes the records that *gate* an applet in a second phase,
@@ -27,7 +27,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-UNION = ROOT / "crates/rsk-device/src/ccid.rs"
+UNION = ROOT / "crates/cfbk-device/src/ccid.rs"
 UNION_FN = "gates_wiped_last"
 
 # `fn is_<applet>_gate_fid(fid: u16) -> bool` / `..._lock_fid`, at any visibility.
@@ -40,10 +40,10 @@ EXPORT = re.compile(
 )
 
 #: Applets whose records gate access to secrets, so each owes the union one arm,
-#: and `rsk-devconf`, whose lock is the only gate on the OTP slots once a code is set.
+#: and `cfbk-devconf`, whose lock is the only gate on the OTP slots once a code is set.
 #: Without a roster an absent predicate shows up as nothing at all — deleting one
 #: reads exactly like an applet that has no gate records (audit run-37).
-APPLETS_OWING_A_GATE = ("rsk-devconf", "rsk-fido", "rsk-oath", "rsk-openpgp", "rsk-piv")
+APPLETS_OWING_A_GATE = ("cfbk-devconf", "cfbk-fido", "cfbk-oath", "cfbk-openpgp", "cfbk-piv")
 
 
 def union_body(text):
@@ -72,7 +72,7 @@ def union_body(text):
 
 def sources():
     """Every non-test Rust file a gate predicate can live in. `firmware/src` stays in
-    scope even though the union moved to `crates/rsk-device`: a predicate defined
+    scope even though the union moved to `crates/cfbk-device`: a predicate defined
     there can still be named, and a tree that stops being scanned is a tree whose
     missing arms stop being reported."""
     for path in sorted((ROOT / "crates").glob("*/src/**/*.rs")) + sorted(

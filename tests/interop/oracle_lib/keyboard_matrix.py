@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Raw static material, flags and lengths are witnessed as exact HID press edges."""
 from itertools import product
@@ -25,7 +25,7 @@ def static(session):
     for slot in range(1, 5):
         for label, length, fixed_length, flags, ticket in vectors():
             with session.case(f"otp.keyboard.static.slot-{slot}.{label}", ("Y01", "Y02", "Y03", "Y06", "Y11", "Y12", "Y14", "G03", "G04", "G14"), effects=("otp_extra_slots", "keyboard_output") if slot > 2 else (f"replace_otp_slot_{slot}", "keyboard_output"), parameters={"slot": slot, "layout": "US", "length": length, "fixed_size": fixed_length, "cfg_flags": flags, "ticket_flags": ticket}):
-                session.require(session.profile == "rsk", "raw static and flag semantics require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "raw static and flag semantics require cfb-Key", "excluded_by_profile")
                 session.require(session.keyboard is not None and session.options.operator, "static output needs the selected keyboard interface and operator")
                 pairs = [SCANCODES[index % len(SCANCODES)] for index in range(length)]
                 body = bytearray(52)
@@ -44,7 +44,7 @@ def static(session):
                     session.observe("static_keyboard_timing", {"listen_started_ns": started, "first_report_ns": timestamps[0] if timestamps else None,
                         "final_report_ns": timestamps[-1] if timestamps else None, "report_count": len(frames),
                         "report_intervals_ns": [b - a for a, b in zip(timestamps, timestamps[1:])], "gesture_started_ns": None,
-                        "pacing_profile": "stored pacing/TAB flags do not change the current RS-Key raw ticket builder; host report times remain observations"}, "presence")
+                        "pacing_profile": "stored pacing/TAB flags do not change the current cfb-Key raw ticket builder; host report times remain observations"}, "presence")
 
 
 def run(session):

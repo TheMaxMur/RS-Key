@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """previewSign v4 signatures are verified with an independently derived ARKG key."""
 from cryptography.exceptions import InvalidSignature

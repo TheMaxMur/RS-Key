@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """What a corpus actually explored, in log buckets. A diagnostic, not a check.
 
 Ported from Wasefire's `crates/store/fuzz/src/{stats,histogram}.rs`, which bucket
@@ -8,7 +8,7 @@ the axes that make a store hard — how much of the storage was invalid before
 init, how many pages were erased, how many times the power went — and are
 explicitly *not* run during fuzzing, only when replaying a corpus.
 
-Nothing in RS-Key gates on fuzz coverage. `scripts/fuzz/fuzz-coverage.sh` has no
+Nothing in cfb-Key gates on fuzz coverage. `scripts/fuzz/fuzz-coverage.sh` has no
 coverage floor at all; its only failures are the `.#fuzz` shell check and a
 target-count floor. So this exits 0 on anything it can read, prints a table, and
 gates nothing. A reporter that looks like a gate is worse than no reporter,
@@ -35,7 +35,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-#: What the target prints per exec under `RSK_POWER_CUT_STATS`. Parsed rather
+#: What the target prints per exec under `CFBK_POWER_CUT_STATS`. Parsed rather
 #: than agreed by convention: an axis the target stops printing simply stops
 #: having a row, and an axis it adds appears without this file changing.
 LINE = re.compile(r"^power-cut-stats((?: \w+=\d+)+)$", re.M)
@@ -62,7 +62,7 @@ def measure(target, corpus):
         [str(binary), "-runs=0", "-shuffle=0", str(corpus)],
         capture_output=True,
         text=True,
-        env={**__import__("os").environ, "RSK_POWER_CUT_STATS": "1"},
+        env={**__import__("os").environ, "CFBK_POWER_CUT_STATS": "1"},
         check=False,
     )
     if done.returncode:
@@ -110,7 +110,7 @@ def main():
     runs = measure("power_cut", corpus)
     if not runs:
         print("the target printed no `power-cut-stats` line: it is an older build,", file=sys.stderr)
-        print("or RSK_POWER_CUT_STATS is no longer the switch it reads", file=sys.stderr)
+        print("or CFBK_POWER_CUT_STATS is no longer the switch it reads", file=sys.stderr)
         return 0
     print(f"{len(runs)} execs over {sum(1 for _ in corpus.iterdir())} corpus inputs\n")
     render(runs)

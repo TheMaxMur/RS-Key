@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Offline OATH state and page peer with deliberate counter/cursor defects."""
 import hmac
@@ -98,7 +98,7 @@ class Card:
 def test_oath_state_boundaries_through_dispatch(tmp_path, defect, expected):
     trace = Trace(tmp_path / "oath", {})
     card = Card(defect)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, allow_effects=("reboot",)))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, allow_effects=("reboot",)))
     oracle.execute(session, ["oath-matrix", "oath-reconnect"])
     trace.finish()
     failed = [row for row in trace.cases if row["verdict"] == "fail"]

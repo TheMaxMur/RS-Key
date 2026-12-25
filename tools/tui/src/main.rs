@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! rsk-tui — a self-contained ratatui cockpit for rs-key.
+//! cfbk-tui — a self-contained ratatui cockpit for cfb-key.
 //!
 //! Talks to the key directly (CTAPHID over hidapi + the CCID applets over PC/SC,
 //! see `device.rs`) — no external processes. A live, sectioned dashboard plus
 //! in-band actions, including a native seed backup (MSE channel + clientPIN
 //! token + BIP-39, all in Rust). The SLIP-39 export and the picotool/BOOTSEL
-//! fuse rituals stay in the `rsk` CLI.
+//! fuse rituals stay in the `cfbk` CLI.
 //!
-//!     rsk-tui                  # interactive cockpit
-//!     rsk-tui --demo           # same UI, simulated device (no hardware)
-//!     rsk-tui --once           # print the gathered status once and exit
-//!     rsk-tui --identify       # blink the indicator so you can tell this key apart
-//!     rsk-tui --json           # one-shot machine-readable status
-//!     rsk-tui --selftest [PIN] # native backup round-trip self-test (no-touch build)
+//!     cfbk-tui                  # interactive cockpit
+//!     cfbk-tui --demo           # same UI, simulated device (no hardware)
+//!     cfbk-tui --once           # print the gathered status once and exit
+//!     cfbk-tui --identify       # blink the indicator so you can tell this key apart
+//!     cfbk-tui --json           # one-shot machine-readable status
+//!     cfbk-tui --selftest [PIN] # native backup round-trip self-test (no-touch build)
 #![allow(
     clippy::disallowed_methods,
     clippy::disallowed_types,
@@ -60,7 +60,7 @@ fn main() -> io::Result<()> {
         let pin = match selftest_pin(&args, i) {
             Ok(p) => p,
             Err(msg) => {
-                eprintln!("rsk-tui: {msg}\ntry `rsk-tui --help`");
+                eprintln!("cfbk-tui: {msg}\ntry `cfbk-tui --help`");
                 std::process::exit(2);
             }
         };
@@ -74,7 +74,7 @@ fn main() -> io::Result<()> {
         return Ok(());
     }
 
-    // Non-interactive twin of the Overview action. `rsk identify` is the usual
+    // Non-interactive twin of the Overview action. `cfbk identify` is the usual
     // route, but the Python CLI needs hidapi, and on hosts where that cannot open a
     // FIDO device this is the only first-party way to make a key point at itself.
     if has("--identify") {
@@ -176,9 +176,9 @@ fn run(term: &mut Term, mut app: App) -> io::Result<()> {
 
 fn print_help() {
     println!(
-        "rsk-tui — rs-key device cockpit\n\n\
+        "cfbk-tui — cfb-key device cockpit\n\n\
          USAGE:\n  \
-         rsk-tui [FLAGS]\n\n\
+         cfbk-tui [FLAGS]\n\n\
          FLAGS:\n  \
          (none)            interactive cockpit\n  \
          --demo,--mock     interactive cockpit against a simulated device (no hardware)\n  \

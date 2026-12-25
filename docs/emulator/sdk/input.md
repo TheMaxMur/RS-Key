@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Wait for the right input
 
@@ -115,7 +115,7 @@ firmware.
 
 import argparse
 
-from rs_key import DeviceError, Emulator
+from cfb_key import DeviceError, Emulator
 
 
 def handoff(key, other):
@@ -169,7 +169,7 @@ python handoff.py native
 
 ```ts
 import assert from "node:assert/strict"
-import { DeviceError, Emulator, type Device } from "@rs-key/sdk"
+import { DeviceError, Emulator, type Device } from "@cfb-key/sdk"
 
 async function handoff(key: Device, other: Device) {
   const first = await key.selection("onboarding").wait({ timeout: 30_000 })
@@ -257,7 +257,7 @@ Save as `unlock.py` and run `python unlock.py native`.
 
 ```python
 import sys
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with Emulator(sys.argv[1], profile="screen.toml", export_only=True) as key:
     unlock = key.pin("unlock")
@@ -273,7 +273,7 @@ Or save as `unlock.ts` and run the compiled file.
 
 ```ts
 import assert from "node:assert/strict"
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const backend = process.argv[2]
 if (backend !== "native" && backend !== "picoem") throw new Error("Choose a backend")
@@ -324,7 +324,7 @@ numbers.
 
 ```python
 from queue import Queue
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with Emulator(export_only=True) as key:
     steps = Queue()
@@ -351,7 +351,7 @@ starting the loop.
 
 ```ts
 import assert from "node:assert/strict"
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const owner = await Emulator.start({ exportOnly: true })
 try {

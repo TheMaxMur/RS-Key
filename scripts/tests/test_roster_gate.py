@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `roster_gate.py` was verified by hand against, kept.
 
 Each round of that guard was checked by editing the real tree, running it, and
@@ -25,11 +25,11 @@ import roster_gate
 
 CHECK = """#!/usr/bin/env bash
 run "clippy (embedded)"   env BOARD=x cargo clippy --workspace -- -D warnings
-run "clippy (host tests)" cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST" --all-targets -- -D warnings
-run "rustdoc (host)"      cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --no-deps --target "$HOST"
-run "rustdoc (embedded)"  env BOARD=x cargo doc -p firmware -p rsk-wipe --no-deps
-run "test (host)"         cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST"
-run "test (strict-cfg)"   cargo test -p rsk-a -p rsk-b --features strict-config --target "$HOST"
+run "clippy (host tests)" cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST" --all-targets -- -D warnings
+run "rustdoc (host)"      cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --no-deps --target "$HOST"
+run "rustdoc (embedded)"  env BOARD=x cargo doc -p firmware -p cfbk-wipe --no-deps
+run "test (host)"         cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST"
+run "test (strict-cfg)"   cargo test -p cfbk-a -p cfbk-b --features strict-config --target "$HOST"
 run "crate roster"        python scripts/checks/roster_gate.py
 run "pytest (gate)"       python -m pytest scripts -q
 """
@@ -37,15 +37,15 @@ run "pytest (gate)"       python -m pytest scripts -q
 DOCS = """# Testing
 
 ```sh
-nix develop -c cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe \\
+nix develop -c cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe \\
     --target aarch64-apple-darwin
 ```
 
-One crate at a time: `cargo test -p rsk-a`.
+One crate at a time: `cargo test -p cfbk-a`.
 """
 
 WORKFLOW = """# Local equivalents:
-#   nix develop -c cargo llvm-cov --summary-only --fail-under-lines 80 --target <host> --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe
+#   nix develop -c cargo llvm-cov --summary-only --fail-under-lines 80 --target <host> --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe
 
 name: deep-checks
 jobs:
@@ -55,20 +55,20 @@ jobs:
         run: |
           nix develop -c cargo llvm-cov --summary-only --fail-under-lines 80 \\
             --target x86_64-unknown-linux-gnu \\
-            --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe
+            --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe
 """
 
 FLAKE = """{
   cargo-test = {
     buildPhase = ''
       cargo test --offline --frozen --target ${hostTarget} \\
-        --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe
+        --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe
     '';
   };
 }
 """
 
-MEMBERS = ("firmware", "firmware-ns", "rsk-wipe", "crates/rsk-a", "crates/rsk-b")
+MEMBERS = ("firmware", "firmware-ns", "cfbk-wipe", "crates/cfbk-a", "crates/cfbk-b")
 
 
 class Tree:
@@ -130,7 +130,7 @@ def test_this_checkout_is_green():
 def test_summary_counts_every_selection(tree):
     assert "4 crates under crates/" not in roster_gate.audit(tree.root)[1]
     assert "2 crates under crates/" in roster_gate.audit(tree.root)[1]
-    assert "firmware and firmware-ns and rsk-wipe excluded" in roster_gate.audit(tree.root)[1]
+    assert "firmware and firmware-ns and cfbk-wipe excluded" in roster_gate.audit(tree.root)[1]
 
 
 # --- a row stops selecting the whole tree ------------------------------------
@@ -139,10 +139,10 @@ def test_summary_counts_every_selection(tree):
 def test_row_reverted_to_a_hand_written_list(tree):
     tree.edit(
         roster_gate.CHECK,
-        'cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST"',
-        'cargo test -p rsk-a -p rsk-b --target "$HOST"',
+        'cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST"',
+        'cargo test -p cfbk-a -p cfbk-b --target "$HOST"',
     )
-    assert only(tree.problems(), "`cargo test` picks rsk-a rsk-b by name")
+    assert only(tree.problems(), "`cargo test` picks cfbk-a cfbk-b by name")
     assert only(tree.problems(), "no `cargo test --workspace`")
 
 
@@ -150,10 +150,10 @@ def test_a_row_narrowed_to_one_crate(tree):
     """One crate is an example everywhere else; not for a verb the file promised."""
     tree.edit(
         roster_gate.CHECK,
-        'cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --no-deps --target "$HOST"',
-        'cargo doc -p rsk-a --no-deps --target "$HOST"',
+        'cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --no-deps --target "$HOST"',
+        'cargo doc -p cfbk-a --no-deps --target "$HOST"',
     )
-    assert only(tree.problems(), "`cargo doc` picks rsk-a by name")
+    assert only(tree.problems(), "`cargo doc` picks cfbk-a by name")
 
 
 def test_a_narrowed_row_for_a_verb_the_file_never_promised(tree):
@@ -161,7 +161,7 @@ def test_a_narrowed_row_for_a_verb_the_file_never_promised(tree):
     tree.edit(
         roster_gate.CHECK,
         'run "crate roster"',
-        'run "cov (one)" cargo llvm-cov -p rsk-a\nrun "crate roster"',
+        'run "cov (one)" cargo llvm-cov -p cfbk-a\nrun "crate roster"',
     )
     assert tree.problems() == []
 
@@ -169,7 +169,7 @@ def test_a_narrowed_row_for_a_verb_the_file_never_promised(tree):
 def test_an_exclude_dropped(tree):
     tree.edit(
         roster_gate.WORKFLOW,
-        "            --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe\n",
+        "            --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe\n",
         "            --workspace --exclude firmware\n",
     )
     assert only(tree.problems(), "excludes firmware from a cargo `--workspace`")
@@ -178,16 +178,16 @@ def test_an_exclude_dropped(tree):
 def test_a_host_library_exclude_added(tree):
     tree.edit(
         roster_gate.CHECK,
-        'cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST"',
-        'cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --exclude rsk-b --target "$HOST"',
+        'cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST"',
+        'cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --exclude cfbk-b --target "$HOST"',
     )
-    assert only(tree.problems(), "excludes firmware firmware-ns rsk-b rsk-wipe")
+    assert only(tree.problems(), "excludes firmware firmware-ns cfbk-b cfbk-wipe")
 
 
 def test_the_row_deleted(tree):
     tree.edit(
         roster_gate.CHECK,
-        'run "test (host)"         cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST"\n',
+        'run "test (host)"         cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST"\n',
         "",
     )
     assert only(tree.problems(), "no `cargo test --workspace`")
@@ -208,7 +208,7 @@ def test_the_header_copy_deleted_while_the_row_runs(tree):
     tree.edit(
         roster_gate.WORKFLOW,
         "#   nix develop -c cargo llvm-cov --summary-only --fail-under-lines 80"
-        " --target <host> --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe\n",
+        " --target <host> --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe\n",
         "#   see the coverage step below\n",
     )
     assert only(tree.problems(), "is quoted")
@@ -219,7 +219,7 @@ def test_the_embedded_row_cannot_answer_for_the_host_one(tree):
     covers the two crates a host row cannot build — not the other way round."""
     tree.edit(
         roster_gate.CHECK,
-        'run "clippy (host tests)" cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST" --all-targets -- -D warnings\n',
+        'run "clippy (host tests)" cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST" --all-targets -- -D warnings\n',
         "",
     )
     assert only(tree.problems(), "no `cargo clippy --workspace`")
@@ -231,30 +231,30 @@ def test_the_docs_copy_deleted(tree):
 
 
 def test_an_exclude_built_from_a_substitution(tree):
-    tree.edit(roster_gate.FLAKE, "--exclude firmware --exclude firmware-ns --exclude rsk-wipe", "--exclude ${skip}")
+    tree.edit(roster_gate.FLAKE, "--exclude firmware --exclude firmware-ns --exclude cfbk-wipe", "--exclude ${skip}")
     assert only(tree.problems(), "cannot read")
 
 
 def test_a_stray_exclude_in_an_unregistered_file(tree):
     """The ninth-copy shape: a file nobody registered, selecting its own way."""
-    tree.write("ci/nightly.sh", "cargo test --workspace --exclude rsk-a\n")
-    assert only(tree.problems(), "ci/nightly.sh excludes rsk-a")
+    tree.write("ci/nightly.sh", "cargo test --workspace --exclude cfbk-a\n")
+    assert only(tree.problems(), "ci/nightly.sh excludes cfbk-a")
 
 
 def test_two_commands_on_one_line_stay_two(tree):
     tree.edit(
         roster_gate.CHECK,
         'run "crate roster"',
-        'run "extra" sh -c \'cargo build --workspace --exclude rsk-a && cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe\'\nrun "crate roster"',
+        'run "extra" sh -c \'cargo build --workspace --exclude cfbk-a && cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe\'\nrun "crate roster"',
     )
-    assert only(tree.problems(), "excludes rsk-a")
+    assert only(tree.problems(), "excludes cfbk-a")
 
 
 # --- what must stay green ----------------------------------------------------
 
 
 def test_a_one_crate_example_in_the_docs(tree):
-    tree.edit(roster_gate.DOCS, "`cargo test -p rsk-a`", "`cargo test -p rsk-a` or `cargo llvm-cov -p rsk-b`")
+    tree.edit(roster_gate.DOCS, "`cargo test -p cfbk-a`", "`cargo test -p cfbk-a` or `cargo llvm-cov -p cfbk-b`")
     assert tree.problems() == []
 
 
@@ -262,9 +262,9 @@ def test_a_parameterised_helper(tree):
     """Five rows DRY'd into one: the verb is a variable, the flags are not."""
     tree.edit(
         roster_gate.CHECK,
-        'run "clippy (host tests)" cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST" --all-targets -- -D warnings\n'
-        'run "rustdoc (host)"      cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --no-deps --target "$HOST"\n',
-        'host() { cargo "$1" --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST" "${@:2}"; }\n'
+        'run "clippy (host tests)" cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST" --all-targets -- -D warnings\n'
+        'run "rustdoc (host)"      cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --no-deps --target "$HOST"\n',
+        'host() { cargo "$1" --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST" "${@:2}"; }\n'
         'run "clippy (host tests)" host clippy --all-targets -- -D warnings\n'
         'run "rustdoc (host)"      host doc --no-deps\n',
     )
@@ -274,14 +274,14 @@ def test_a_parameterised_helper(tree):
 def test_a_features_filtered_multi_crate_row(tree):
     """`--features X` is about the crates that declare X, not about the tree."""
     assert only(tree.problems(), "strict-cfg") == []
-    assert only(tree.problems(), "picks rsk-a rsk-b") == []
+    assert only(tree.problems(), "picks cfbk-a cfbk-b") == []
 
 
 def test_a_features_filtered_one_crate_row(tree):
     tree.edit(
         roster_gate.CHECK,
         'run "crate roster"',
-        'run "test (bench)" cargo test -p rsk-a --features bench --target "$HOST" bench\n'
+        'run "test (bench)" cargo test -p cfbk-a --features bench --target "$HOST" bench\n'
         'run "crate roster"',
     )
     assert tree.problems() == []
@@ -290,24 +290,24 @@ def test_a_features_filtered_one_crate_row(tree):
 def test_a_deliberate_list_says_so(tree):
     tree.edit(
         roster_gate.CHECK,
-        'run "test (strict-cfg)"   cargo test -p rsk-a -p rsk-b --features strict-config --target "$HOST"',
-        'run "test (two)"          cargo test -p rsk-a -p rsk-b --target "$HOST"  # roster: scoped — the two with fixtures',
+        'run "test (strict-cfg)"   cargo test -p cfbk-a -p cfbk-b --features strict-config --target "$HOST"',
+        'run "test (two)"          cargo test -p cfbk-a -p cfbk-b --target "$HOST"  # roster: scoped — the two with fixtures',
     )
     assert tree.problems() == []
 
 
 def test_a_source_comment_naming_two_crates(tree):
-    tree.write("crates/rsk-a/src/lib.rs", "//! Run with `cargo test -p rsk-a -p rsk-b`.\n")
+    tree.write("crates/cfbk-a/src/lib.rs", "//! Run with `cargo test -p cfbk-a -p cfbk-b`.\n")
     assert tree.problems() == []
 
 
 def test_a_changelog_line(tree):
-    tree.write("CHANGELOG.md", "- the host rows ran `cargo test -p rsk-a -p rsk-b` until now\n")
+    tree.write("CHANGELOG.md", "- the host rows ran `cargo test -p cfbk-a -p cfbk-b` until now\n")
     assert tree.problems() == []
 
 
 def test_the_embedded_rows_owe_nothing(tree):
-    """`cargo doc -p firmware -p rsk-wipe` names two crates and no `crates/` one."""
+    """`cargo doc -p firmware -p cfbk-wipe` names two crates and no `crates/` one."""
     assert only(tree.problems(), "rustdoc (embedded)") == []
 
 
@@ -320,13 +320,13 @@ def test_a_member_outside_crates_is_not_excluded(tree, tmp_path):
 
 
 def test_an_excluded_name_that_left_the_workspace(tree, tmp_path):
-    tree = Tree(tmp_path / "b", ("firmware", "crates/rsk-a", "crates/rsk-b"))
-    assert only(tree.problems(), "rsk-wipe is excluded by every host row")
+    tree = Tree(tmp_path / "b", ("firmware", "crates/cfbk-a", "crates/cfbk-b"))
+    assert only(tree.problems(), "cfbk-wipe is excluded by every host row")
 
 
 def test_a_crate_that_is_not_a_member(tree):
-    tree.write("crates/rsk-c/Cargo.toml", '[package]\nname = "rsk-c"\n')
-    assert only(tree.problems(), "crates/rsk-c is not in Cargo.toml's [workspace] members")
+    tree.write("crates/cfbk-c/Cargo.toml", '[package]\nname = "cfbk-c"\n')
+    assert only(tree.problems(), "crates/cfbk-c is not in Cargo.toml's [workspace] members")
 
 
 def test_a_member_with_no_manifest(tree, tmp_path):
@@ -337,7 +337,7 @@ def test_a_member_with_no_manifest(tree, tmp_path):
 
 def test_the_package_name_is_read_from_the_manifest(tree, tmp_path):
     """`--exclude` takes the package name; nothing makes it match the directory."""
-    tree = Tree(tmp_path / "b", ("fw", "firmware-ns", "rsk-wipe", "crates/rsk-a", "crates/rsk-b"))
+    tree = Tree(tmp_path / "b", ("fw", "firmware-ns", "cfbk-wipe", "crates/cfbk-a", "crates/cfbk-b"))
     tree.write("fw/Cargo.toml", '[package]\nname = "firmware"\n')
     assert tree.problems() == []
 
@@ -361,7 +361,7 @@ def test_a_kani_row_is_not_judged_by_the_whole_tree_rule(tree):
     tree.edit(
         roster_gate.CHECK,
         'run "crate roster"        python scripts/checks/roster_gate.py',
-        'run "kani (fast)"         cargo kani -p rsk-a -p rsk-b\n'
+        'run "kani (fast)"         cargo kani -p cfbk-a -p cfbk-b\n'
         'run "crate roster"        python scripts/checks/roster_gate.py',
     )
     assert tree.problems() == []
@@ -378,7 +378,7 @@ def test_the_kani_hand_over_has_a_catcher():
 
     Over EVERY file this guard reads, not `check.sh` alone. Naming one file was
     the first repair and it left the identical hand-off open on the next: a live
-    `cargo kani -p rsk-sha512 -p rsk-ec` in `nix/checks.nix` — read here since
+    `cargo kani -p cfbk-sha512 -p cfbk-ec` in `nix/checks.nix` — read here since
     the day this guard was written, handed over by the line above — measured
     GREEN under both guards afterwards. Derived from `READ` so the next file
     added here cannot be the third instance.
@@ -404,7 +404,7 @@ def test_check_sh_no_longer_runs_the_guard(tree):
 
 
 def test_check_sh_no_longer_collects_the_tests(tree):
-    tree.edit(roster_gate.CHECK, "python -m pytest scripts -q", "python -m pytest tools/rsk -q")
+    tree.edit(roster_gate.CHECK, "python -m pytest scripts -q", "python -m pytest tools/cfbk -q")
     assert only(tree.problems(), f"no longer runs {roster_gate.TESTS}")
 
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # libccid binds only listed USB ids. Keep the allocated identity and the former
 # shared test PID in this opt-in overlay until upstream covers the allocation;
@@ -10,16 +10,16 @@ let
   productId = "0xF1D2";
   legacyProductId = "0x0001";
 
-  # PC/SC may fall back to this name; keep the host tools' RS-Key reader token.
-  friendlyName = "RS-Key";
-  legacyFriendlyName = "RS-Key (legacy test PID)";
+  # PC/SC may fall back to this name; keep the host tools' cfb-Key reader token.
+  friendlyName = "cfb-Key";
+  legacyFriendlyName = "cfb-Key (legacy test PID)";
 
   # Keep both rows in the section create_Info_plist.pl reads; fail on upstream drift.
   anchor = "# F-Secure Foundry";
   entry = "# ${friendlyName}\n${vendorId}:${productId}:${friendlyName}\n${vendorId}:${legacyProductId}:${legacyFriendlyName}\n\n${anchor}";
 in
 pkgs.ccid.overrideAttrs (old: {
-  pname = "ccid-rs-key";
+  pname = "ccid-cfb-key";
 
   postPatch = (old.postPatch or "") + ''
     substituteInPlace src/supported_readers.txt --replace-fail '${anchor}' '${entry}'

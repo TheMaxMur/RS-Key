@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A lost answer triggers readback, never a replay of the unknown mutation."""
 import hashlib
@@ -13,7 +13,7 @@ from .trace import TransferError
 
 
 def require_loss(session):
-    session.require(session.profile == "rsk", "uncertain-write recovery contracts require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "uncertain-write recovery contracts require cfb-Key", "excluded_by_profile")
     require_action(session, Action.RECONNECT)
     session.require(hasattr(session.card, "drop_response"), "backend has no defined pre-response loss boundary", "excluded_by_mode")
 

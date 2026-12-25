@@ -4,7 +4,7 @@
 > the board unable to boot or recover enrolled credentials. Keep the
 > signing key and the recovery artifacts before enabling enforcement.
 
-RS-Key always runs a combined TrustZone image. The Secure half owns OTP,
+cfb-Key always runs a combined TrustZone image. The Secure half owns OTP,
 storage and the applets. Enforced Secure Boot authenticates the combined
 image before either half runs. The OTP master key protects device-sealed
 records at rest. The rollback floor lets the ROM reject older signed
@@ -20,7 +20,7 @@ images.
   [FIDO seed backup](guides/seed-backup.md) restores non-resident credentials.
   Plan separate recovery or re-enrolment for resident passkeys, OpenPGP, PIV,
   OATH and OTP slots.
-- Check `rsk secure-boot status` in BOOTSEL and `rsk otp status` in the
+- Check `cfbk secure-boot status` in BOOTSEL and `cfbk otp status` in the
   running firmware before working on an existing board. Use the update path
   for a board that already enforces Secure Boot. Current firmware can
   finish a pending page-58 seal automatically at startup.
@@ -31,7 +31,7 @@ images.
 
 ## Every command on this page, in order
 
-![Production provisioning order. Sign the combined TrustZone ELF and the recovery image, then load and test the signed firmware. Provision the fingerprint with load-key, run harden, and run enable. Check the first enforced boot and read back the rollback policy. Run lock for a fixed key or skip it to retain rotation. Then provision page 58 with rsk otp burn.](images/secure-boot-chain.svg)
+![Production provisioning order. Sign the combined TrustZone ELF and the recovery image, then load and test the signed firmware. Provision the fingerprint with load-key, run harden, and run enable. Check the first enforced boot and read back the rollback policy. Run lock for a fixed key or skip it to retain rotation. Then provision page 58 with cfbk otp burn.](images/secure-boot-chain.svg)
 
 
 This order establishes which firmware the board trusts before it
@@ -39,13 +39,13 @@ provisions the device secrets on page 58.
 
 | Step | Where | Action |
 |---|---|---|
-| Prepare | Host | Generate and back up the signing key. Build the combined ELF and `rsk-wipe` for this board. Seal both ELFs, convert them to UF2 and inspect the files. |
+| Prepare | Host | Generate and back up the signing key. Build the combined ELF and `cfbk-wipe` for this board. Seal both ELFs, convert them to UF2 and inspect the files. |
 | Check the image | BOOTSEL, then running firmware | Load the signed firmware and check that the application starts before changing the boot policy. |
-| Stage A | BOOTSEL | `rsk secure-boot load-key` writes the signing-key fingerprint and sets `KEY_VALID`. Reboot and check the signed image again. |
-| Stage B | BOOTSEL | `rsk secure-boot harden` sets both debug disables and configures glitch detection. Cold-boot and verify debug denial. |
-| Stage C | BOOTSEL, then normal flash boot | `rsk secure-boot enable` sets `SECURE_BOOT_ENABLE`. Boot the signed firmware. With `--rollback 1` on a fresh board, the ROM can also set floor 1 and `ROLLBACK_REQUIRED` on this boot. Verify enforcement. |
-| Stage D | BOOTSEL | `rsk secure-boot lock` revokes the other slots and makes the boot-policy and key pages read-only from BOOTSEL. Decide about rotation before this step. |
-| Provision storage | BOOTSEL, then running firmware | `rsk otp burn` writes DEVK and MKEK. Secure startup migrates storage, scrubs flash and seals page 58. Check `rsk otp status`. |
+| Stage A | BOOTSEL | `cfbk secure-boot load-key` writes the signing-key fingerprint and sets `KEY_VALID`. Reboot and check the signed image again. |
+| Stage B | BOOTSEL | `cfbk secure-boot harden` sets both debug disables and configures glitch detection. Cold-boot and verify debug denial. |
+| Stage C | BOOTSEL, then normal flash boot | `cfbk secure-boot enable` sets `SECURE_BOOT_ENABLE`. Boot the signed firmware. With `--rollback 1` on a fresh board, the ROM can also set floor 1 and `ROLLBACK_REQUIRED` on this boot. Verify enforcement. |
+| Stage D | BOOTSEL | `cfbk secure-boot lock` revokes the other slots and makes the boot-policy and key pages read-only from BOOTSEL. Decide about rotation before this step. |
+| Provision storage | BOOTSEL, then running firmware | `cfbk otp burn` writes DEVK and MKEK. Secure startup migrates storage, scrubs flash and seals page 58. Check `cfbk otp status`. |
 | Change rollback policy | Host, then device | For later activation or an increase, follow [Stage 3](#stage-3--anti-rollback-optional). Prepare both signed images at the intended version before booting a higher one. |
 
 <a id="stage-2--secure-boot"></a>
@@ -58,8 +58,8 @@ Generate a separate secp256k1 signing key for this board. The example
 paths are for one board. Keep another board's files in a separate directory.
 
 ```sh
-mkdir -p ~/.rs-key-secrets
-cd ~/.rs-key-secrets
+mkdir -p ~/.cfb-key-secrets
+cd ~/.cfb-key-secrets
 openssl ecparam -genkey -name secp256k1 -noout -out secure_boot_key.pem
 openssl ec -in secure_boot_key.pem -pubout -out secure_boot_pub.pem
 ```
@@ -105,7 +105,7 @@ version fields.
 
 ```sh
 picotool seal --sign --hash target/trustzone/combined.elf -t elf firmware-signed.elf -t elf \
-    ~/.rs-key-secrets/secure_boot_key.pem ~/.rs-key-secrets/otp_secureboot.json \
+    ~/.cfb-key-secrets/secure_boot_key.pem ~/.cfb-key-secrets/otp_secureboot.json \
     --major 1 --minor 0 --rollback 1
 picotool uf2 convert firmware-signed.elf -t elf firmware-signed.uf2
 picotool info -a firmware-signed.uf2
@@ -114,23 +114,23 @@ picotool info -a firmware-signed.uf2
 Check `hash: verified`, `signature: verified` and the intended rollback
 version in the signed block. For a versioned combined image, check that
 metadata block 1 is `ignored`. The firmware partition should show
-`NSBOOT(rw)`; the `RS-Key Store` partition should show
+`NSBOOT(rw)`; the `cfb-Key Store` partition should show
 `S(rw) NSBOOT(-) NS(-)`. The signature covers both firmware halves, the
 gateways and the partition table. File inspection verifies the artifact
 against its embedded key. The board boot after Stage C tests whether its
 OTP trusts that key.
 
-Build `rsk-wipe` for the same hardware and physical flash size, including
+Build `cfbk-wipe` for the same hardware and physical flash size, including
 any explicit `FLASH_SIZE` override. It is a separate SRAM program for
 erasing flash. Sign it with the same key and intended rollback version.
 
 ```sh
-BOARD=waveshare-one cargo build --locked --release -p rsk-wipe
-picotool seal --sign --hash target/thumbv8m.main-none-eabihf/release/rsk-wipe -t elf \
-    rsk-wipe-signed.elf -t elf ~/.rs-key-secrets/secure_boot_key.pem \
+BOARD=waveshare-one cargo build --locked --release -p cfbk-wipe
+picotool seal --sign --hash target/thumbv8m.main-none-eabihf/release/cfbk-wipe -t elf \
+    cfbk-wipe-signed.elf -t elf ~/.cfb-key-secrets/secure_boot_key.pem \
     --major 1 --minor 0 --rollback 1
-picotool uf2 convert rsk-wipe-signed.elf -t elf rsk-wipe-signed.uf2
-picotool info -a rsk-wipe-signed.uf2
+picotool uf2 convert cfbk-wipe-signed.elf -t elf cfbk-wipe-signed.uf2
+picotool info -a cfbk-wipe-signed.uf2
 ```
 
 Check the signature, hash and intended rollback version. The wipe UF2
@@ -139,8 +139,8 @@ definition in SRAM (`0x2000_0000`–`0x2007_FFFF`). Keep both signed UF2s.
 Launching the wipe image erases flash, so test it only on a board whose
 contents you can lose.
 
-Enter BOOTSEL using the board button or `rsk reboot bootsel` from a
-running RS-Key. Load **the signed firmware**, then confirm that it
+Enter BOOTSEL using the board button or `cfbk reboot bootsel` from a
+running cfb-Key. Load **the signed firmware**, then confirm that it
 enumerates and responds. At this point you are checking the image can
 run on this hardware. Stage C checks signature enforcement.
 
@@ -148,14 +148,14 @@ run on this hardware. Stage C checks signature enforcement.
 picotool load -v firmware-signed.uf2 && picotool reboot
 ```
 
-Wait for RS-Key to enumerate, then run `rsk status` and check that the
+Wait for cfb-Key to enumerate, then run `cfbk status` and check that the
 expected device responds over FIDO or CCID before moving on.
 
 #### What `otp_secureboot.json` is for
 
 `picotool seal` writes `bootkey0`, the SHA-256 fingerprint of the
 public key it embedded in the image, to this host-side file. It also
-emits provisioning flags. `rsk secure-boot load-key` takes the
+emits provisioning flags. `cfbk secure-boot load-key` takes the
 fingerprint, writes it to the selected slot and sets that slot's
 `KEY_VALID` bit. It reads both back. The separate `enable` command sets
 enforcement. Use the JSON produced by the same seal as the firmware
@@ -167,8 +167,8 @@ the same private key.
 ### 1c. Program the boot policy in stages
 
 Run each block separately and check its result before continuing.
-Every `rsk secure-boot` command below runs in BOOTSEL. From the app,
-use `rsk reboot bootsel` and approve on the device, or hold the board's
+Every `cfbk secure-boot` command below runs in BOOTSEL. From the app,
+use `cfbk reboot bootsel` and approve on the device, or hold the board's
 BOOTSEL button while reconnecting it. Wait for BOOTSEL to enumerate.
 To preview a fuse write, run its command with `--dry-run` first.
 
@@ -177,8 +177,8 @@ To preview a fuse write, run its command with `--dry-run` first.
 After the signed firmware has booted in Stage 1b, enter BOOTSEL.
 
 ```sh
-rsk secure-boot load-key ~/.rs-key-secrets/otp_secureboot.json &&
-    rsk secure-boot status
+cfbk secure-boot load-key ~/.cfb-key-secrets/otp_secureboot.json &&
+    cfbk secure-boot status
 ```
 
 Slot 0 should show `[0]KV.` and `SECURE_BOOT_ENABLE` should still be
@@ -191,7 +191,7 @@ before you harden it.
 Return to BOOTSEL for hardening.
 
 ```sh
-rsk secure-boot harden && rsk secure-boot status
+cfbk secure-boot harden && cfbk secure-boot status
 ```
 
 Check that `DEBUG_DISABLE`, `SECURE_DEBUG_DISABLE` and
@@ -201,20 +201,20 @@ debug probe is denied and the firmware still runs. Return to BOOTSEL.
 
 #### C. Enable Secure Boot and verify the first boot
 
-Keep `firmware-signed.uf2` and `rsk-wipe-signed.uf2` ready. The checked
+Keep `firmware-signed.uf2` and `cfbk-wipe-signed.uf2` ready. The checked
 signed firmware should already be in flash. Enable enforcement from BOOTSEL.
 
 ```sh
-rsk secure-boot enable && rsk secure-boot status
+cfbk secure-boot enable && cfbk secure-boot status
 ```
 
 Check `SECURE_BOOT_ENABLE: True`, then run `picotool reboot`. Wait for
-USB and run `rsk status`. Confirm that the expected applets work. On the
+USB and run `cfbk status`. Confirm that the expected applets work. On the
 first normal flash boot the ROM can also advance the rollback floor.
 Return to BOOTSEL and read the resulting fuse state.
 
 ```sh
-rsk secure-boot status
+cfbk secure-boot status
 ```
 
 With the version-1 recipe on a fresh board expect `SECURE_BOOT_ENABLE`
@@ -246,7 +246,7 @@ slot and skip this step. For a fixed key, enter BOOTSEL after proving
 enforcement.
 
 ```sh
-rsk secure-boot lock && rsk secure-boot status
+cfbk secure-boot lock && cfbk secure-boot status
 ```
 
 The command requires one trusted slot and completed hardening. It revokes
@@ -266,25 +266,25 @@ the required migration and a fresh flash scrub before it locks page 58.
 The scrub can delay USB enumeration and successful sealing requests a
 restart. Leave the device powered through that boot.
 
-Enter BOOTSEL from the running signed firmware with `rsk reboot bootsel`
+Enter BOOTSEL from the running signed firmware with `cfbk reboot bootsel`
 and approve on the device. Wait for BOOTSEL to enumerate, then check
 that page 58 is ready for provisioning.
 
 ```sh
-rsk otp burn --dry-run
+cfbk otp burn --dry-run
 ```
 
 If preflight succeeds, run the burn in BOOTSEL.
 
 ```sh
-rsk otp burn
+cfbk otp burn
 ```
 
-The command reboots the device. Wait for RS-Key to enumerate again,
+The command reboots the device. Wait for cfb-Key to enumerate again,
 then read the result from the running app.
 
 ```sh
-rsk otp status
+cfbk otp status
 ```
 
 The burn command generates DEVK (device attestation) and MKEK (storage
@@ -293,7 +293,7 @@ The fused keys stay on the chip. DEVK changes the rescue attestation
 public key. Re-record that identity if you use
 [fleet verification](guides/fleet.md).
 
-`rsk otp status` reports whether sealing finished. If it reports
+`cfbk otp status` reports whether sealing finished. If it reports
 pending migration, follow the listed actions and restart. A legacy
 FIDO seed wrapped by a PIN or a legacy OATH OTP PIN can delay the latch.
 Until the access lock takes effect, BOOTSEL can still read page 58.
@@ -309,7 +309,7 @@ fused root. OpenPGP also rewraps the DEK copy associated with that
 reference. A successful migration of one reference leaves the others
 to be migrated separately.
 
-- **FIDO PIN.** Use a PIN operation such as `rsk fido list-passkeys`, or
+- **FIDO PIN.** Use a PIN operation such as `cfbk fido list-passkeys`, or
   enter the PIN on the device display to unlock it.
 - **PIV PIN and PUK.** Perform a PIN VERIFY. To migrate the PUK, use
   `ykman piv access change-puk` or the panel's Change PUK and supply
@@ -342,7 +342,7 @@ first boot after `enable`. See the
 Read the current floor and flag in BOOTSEL.
 
 ```sh
-rsk secure-boot status
+cfbk secure-boot status
 ```
 
 For floor 0, choose a positive version to start. To block a vulnerable
@@ -356,7 +356,7 @@ picotool load -v firmware-signed.uf2 && picotool reboot
 ```
 
 Confirm the app starts, then return to BOOTSEL and run
-`rsk secure-boot status` again. If the floor differs from the intended
+`cfbk secure-boot status` again. If the floor differs from the intended
 version, stop and investigate the image and boot path. If the floor is
 correct and `ROLLBACK_REQUIRED` is already set, the policy is active.
 
@@ -365,18 +365,18 @@ image files carry the intended rollback version. Use `picotool reboot`
 from BOOTSEL and wait for the app. Preview the explicit fuse write.
 
 ```sh
-rsk otp rollback-require --dry-run
+cfbk otp rollback-require --dry-run
 ```
 
 If it reports the expected floor with the flag still clear, run the
 write and confirm on the device.
 
 ```sh
-rsk otp rollback-require
+cfbk otp rollback-require
 ```
 
-Read back the flag with `rsk status` or return to BOOTSEL and run
-`rsk secure-boot status`. On a test board, check that trusted signed
+Read back the flag with `cfbk status` or return to BOOTSEL and run
+`cfbk secure-boot status`. On a test board, check that trusted signed
 images without a rollback version or below the floor are refused.
 Restore the known-good image and check that it boots.
 
@@ -385,7 +385,7 @@ Restore the known-good image and check that it boots.
 Reuse the floor for routine updates. Raising it from 3 to 5 sets the
 fifth bit and excludes signed versioned images below 5. The two
 standard OTP words hold 48 logical bits, which is the denominator in
-`rsk secure-boot status`. **47 is the highest version supported by the
+`cfbk secure-boot status`. **47 is the highest version supported by the
 pinned `picotool` with those two words.** Version 48 requires a third
 row. Updates at 47 can still use 47. To exclude vulnerable images also
 signed at 47, use [key rotation or a replacement board](anti-rollback.md#when-the-rollback-floor-reaches-47)
@@ -407,7 +407,7 @@ picotool load -v firmware-signed.uf2 && picotool reboot
 This assumes the board is in BOOTSEL. After reboot, confirm the
 expected USB identity, applets and access to existing credentials.
 `nix run .#flash` signs and flashes in one step. It uses the configured
-signing key and stamps `RSK_ROLLBACK`, which defaults to 1. Set it
+signing key and stamps `CFBK_ROLLBACK`, which defaults to 1. Set it
 explicitly for the target board or use the manual flow above.
 
 ## Recovery and failure cases
@@ -418,12 +418,12 @@ explicitly for the target board or use the manual flow above.
 | The only trusted signing key is lost | Keep the accepted signed artifacts. Creating new images requires that private key, or an available rotation path on a board provisioned for it. See [Signing keys](signing-keys.md). |
 | The rollback floor advanced unexpectedly | Read the new floor in BOOTSEL and prepare both signed images at it. OTP keeps the higher floor. |
 | The signed wipe image fails to start | Check its SRAM layout, board geometry, trusted signing key and rollback version against [Stage 1b](#1b-sign-and-check-both-images). |
-| BOOTSEL refuses a read of page 58 | This is expected after the page is sealed. Read `rsk otp status` from the running firmware for the sealing result. |
-| BOOTSEL denies access to the KV partition | This is the [partition table](build.md#the-partition-table) protecting the store. Use the running applets for data management. Use `rsk-wipe` only when you intend to erase all flash. |
+| BOOTSEL refuses a read of page 58 | This is expected after the page is sealed. Read `cfbk otp status` from the running firmware for the sealing result. |
+| BOOTSEL denies access to the KV partition | This is the [partition table](build.md#the-partition-table) protecting the store. Use the running applets for data management. Use `cfbk-wipe` only when you intend to erase all flash. |
 | Replacing the board | Provision a fresh signing key and restore each credential type through its recovery path. See [Moving to a new board](anti-rollback.md#moving-to-a-new-board). |
 
 > ⚠️ To **erase all flash**, enter BOOTSEL and run
-> `picotool load -v -x rsk-wipe-signed.uf2`. The `-x` selects the
+> `picotool load -v -x cfbk-wipe-signed.uf2`. The `-x` selects the
 > downloaded SRAM image for execution. Reinstall the eligible signed
 > firmware through BOOTSEL after the wipe. The signing fuses, page-58
 > keys and rollback floor survive the erase.
@@ -452,9 +452,9 @@ The separate `SECURE_DEBUG_DISABLE` flag is still part of the production
 policy. A change in the summary alone does not establish that a page
 became writable.
 
-`rsk secure-boot status` shows both effective debug-disable flags and
+`cfbk secure-boot status` shows both effective debug-disable flags and
 whether all eight hardening copies are complete. If page 1 remains
-BOOTSEL-writable, `rsk secure-boot harden` can fill in missing bits and
+BOOTSEL-writable, `cfbk secure-boot harden` can fill in missing bits and
 preserves the bits already set. Stop if readback fails. If page 1 is
 already bootloader-read-only and hardening is incomplete, the CLI
 cannot finish the write through BOOTSEL. Leave the existing OTP settings

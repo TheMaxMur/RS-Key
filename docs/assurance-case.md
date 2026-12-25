@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Assurance case
 
-**RS-Key is not formally verified.** Each result has a specific scope.
+**cfb-Key is not formally verified.** Each result has a specific scope.
 See the [evidence vector](assurance-vector.md) and [proof bounds](assurance-bounds.md).
 
-One argument, in four parts, for why RS-Key's security claims hold: what it
+One argument, in four parts, for why cfb-Key's security claims hold: what it
 promises, what it is defending against, where the trust boundaries run, and why
 the design and the implementation are expected to survive contact with each.
 
@@ -187,7 +187,7 @@ What this case does **not** justify:
   bounds the rate; nothing eliminates the class.
 - **Before the OTP burn**, at-rest sealing is not worth much: the root derives
   from on-chip state a chip-level attacker can reconstruct.
-- **Hand-written cryptography.** `rsk-mldsa`'s constant-time posture is a
+- **Hand-written cryptography.** `cfbk-mldsa`'s constant-time posture is a
   source-level claim — branch-free reductions, masked norm checks, no secret
   division — not proven at machine code, and none of the post-quantum code has
   had a third-party audit.
@@ -200,7 +200,7 @@ What this case does **not** justify:
   site belongs to is a judgment.
 - **One maintainer.** Review by a second pair of eyes is not a property this
   project can currently claim
-  ([GOVERNANCE.md](https://github.com/TheMaxMur/RS-Key/blob/main/GOVERNANCE.md)).
+  ([GOVERNANCE.md](https://github.com/cofob/cfb-Key/blob/main/GOVERNANCE.md)).
 
 ## Checking it yourself
 
@@ -209,5 +209,5 @@ is reproducible without special access: [testing.md](testing.md) for the layers,
 [reproducing.md](reproducing.md) for the evidence artifacts,
 [formal.md](formal.md) for the models and what they do and do not cover. A claim
 here that you cannot reproduce is a bug in this page; report it under
-[SECURITY.md](https://github.com/TheMaxMur/RS-Key/blob/main/SECURITY.md) if it
+[SECURITY.md](https://github.com/cofob/cfb-Key/blob/main/SECURITY.md) if it
 is exploitable, and as an issue if it is not.

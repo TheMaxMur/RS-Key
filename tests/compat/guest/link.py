@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Guest owner operations. Only the launcher has access to QMP."""
 
@@ -37,9 +37,9 @@ def plug(work, connected):
             if connected:
                 address = dict(type="unix", data=dict(path=str(work / "usb.sock")))
                 send("chardev-add", id="key", backend=dict(type="socket", data=dict(addr=address, server=False)))
-                send("device_add", driver="usb-redir", bus="rskusb.0", chardev="key", id="rskkey")
+                send("device_add", driver="usb-redir", bus="cfbkusb.0", chardev="key", id="cfbkkey")
             else:
-                send("device_del", id="rskkey")
+                send("device_del", id="cfbkkey")
 
 
 class GuestUSB:

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use std::sync::{
@@ -43,7 +43,7 @@ impl Connection {
             if let Some(why) = doctor["diagnosis"].as_str() { ui.colored_label(AMBER,why); }
             #[cfg(target_os="linux")]
             if doctor["usb_helper"] == true {
-                ui.label("The USB helper needs local administrator approval. Check group membership and /usr/share/rsk-emu/rsk-emu.sudoers.");
+                ui.label("The USB helper needs local administrator approval. Check group membership and /usr/share/cfbk-emu/cfbk-emu.sudoers.");
             }
             #[cfg(target_os="macos")]
             ui.add_enabled_ui(self.pending.is_none(), |ui| self.mac(ui, doctor));
@@ -108,7 +108,7 @@ impl Connection {
             ui.label(format!("MacUSBIP {v}"));
         }
         if doctor["client_override"] == true {
-            ui.label("Using RSK_EMU_MACUSBIP");
+            ui.label("Using CFBK_EMU_MACUSBIP");
         }
         ui.horizontal(|ui| {
             ui.hyperlink_to(
@@ -131,7 +131,7 @@ impl Connection {
             ui.label("Command-line tool");
             ui.monospace(dest.display().to_string());
             let found = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
-                .map(|dir| dir.join("rsk-emu"))
+                .map(|dir| dir.join("cfbk-emu"))
                 .find(|file| file.is_file());
             match found {
                 Some(p) if p != dest => {

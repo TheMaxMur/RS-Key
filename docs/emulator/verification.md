@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Test verification and retry budgets
 
@@ -31,8 +31,8 @@ this exercise both require verification.
    directory containing `pin.toml`. Open the window on the same key.
 
 ```sh
-rsk-emu start --name trial --profile pin.toml
-rsk-emu attach trial
+cfbk-emu start --name trial --profile pin.toml
+cfbk-emu attach trial
 ```
 
 Open [localhost](http://localhost:8765), choose **Register** and
@@ -71,7 +71,7 @@ and **signed in**. For a refusal test, sign out, try again and
 [decline the prompt](desktop/input.md#button). Cancel any remaining
 browser chooser and check that Alice stayed signed out.
 
-Stop this key with `rsk-emu stop trial`. Restart the sample server
+Stop this key with `cfbk-emu stop trial`. Restart the sample server
 before registering a different device. It keeps one account in memory.
 
 ## Check a wrong PIN and change it
@@ -85,7 +85,7 @@ and disconnect other test clients before running the script.
 <summary><code>check_pin.py</code> — check a rejected PIN, change it and verify the new PIN</summary>
 
 ```python
-"""Exercise the documented test PIN on a new temporary RS-Key."""
+"""Exercise the documented test PIN on a new temporary cfb-Key."""
 
 import argparse
 import json
@@ -100,7 +100,7 @@ from fido2.hid import open_device
 
 
 def run(*args):
-    return subprocess.check_output(["rsk-emu", *args])
+    return subprocess.check_output(["cfbk-emu", *args])
 
 
 def check(device):
@@ -230,8 +230,8 @@ under **PINs & secrets**. In the terminal, the board comes from the
 profile.
 
 ```sh
-rsk-emu start --name panel --profile screen.toml
-rsk-emu attach panel
+cfbk-emu start --name panel --profile screen.toml
+cfbk-emu attach panel
 ```
 
 ### Unlock before opening a client
@@ -270,7 +270,7 @@ This sequence worked with the Python FIDO client on Native and
 Picoem. A browser may instead ask for the Client PIN in its own
 dialog.
 
-Stop the key with `rsk-emu stop panel`. To repeat with Picoem, add
+Stop the key with `cfbk-emu stop panel`. To repeat with Picoem, add
 `--backend picoem` to the start command. For browser automation see
 [Playwright](sdk/playwright.md#require-user-verification).
 PIV, OpenPGP and OATH use [their own credentials](reference/profile.md#application-settings).

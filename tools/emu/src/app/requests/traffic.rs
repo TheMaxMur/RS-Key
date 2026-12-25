@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Join USB completions to submitted reads before decoding a logical reply.
 //! Only the redacted event crosses the worker boundary.
 use super::*;
 use crate::usbip::{Ret, Urb};
-use rsk_otp::hid::{FrameRx, REPORT_SIZE, RxOutcome};
+use cfbk_otp::hid::{FrameRx, REPORT_SIZE, RxOutcome};
 use std::collections::BTreeMap;
 
 const MAX_PENDING: usize = 128;
@@ -75,7 +75,7 @@ impl Inspection {
             if !matches!(urb.setup, [0x21, 9, _, 3, 0, 0, 8, 0]) {
                 return None;
             }
-            let mut payload = rsk_secret::Secret::zeroed();
+            let mut payload = cfbk_secret::Secret::zeroed();
             let decoded = self
                 .otp
                 .feed(urb.out.as_slice().try_into().ok()?, &mut payload);
@@ -219,7 +219,7 @@ impl Inspection {
             return None;
         }
         let limit = match (order.kind, flag) {
-            (Kind::Ctap(Some(rsk_fido::consts::CTAP_MAKE_CREDENTIAL)), CTAPHID_CBOR) => {
+            (Kind::Ctap(Some(cfbk_fido::consts::CTAP_MAKE_CREDENTIAL)), CTAPHID_CBOR) => {
                 MAX_EA_REPLY
             }
             _ => CTAP_MAX_MESSAGE,

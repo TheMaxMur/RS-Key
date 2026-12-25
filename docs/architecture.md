@@ -1,6 +1,6 @@
 # Architecture
 
-RS-Key is a composite USB authenticator for the RP2350. The Non-secure
+cfb-Key is a composite USB authenticator for the RP2350. The Non-secure
 firmware handles USB classes and framing. The Secure firmware owns the
 USB controller, runs the applets and decides whether a command may use a
 credential. See the [threat model](threat-model.md) for security assumptions.
@@ -33,8 +33,8 @@ flowchart TD
     worker <-->|"RSA prime search"| rsa["Secure core1"]
 ```
 
-`rsk-usb` reassembles CTAPHID messages and handles CCID framing. The
-Secure worker dispatches the copied request through `rsk-device`, which
+`cfbk-usb` reassembles CTAPHID messages and handles CCID framing. The
+Secure worker dispatches the copied request through `cfbk-device`, which
 applies applet availability and routing policy. USB interface availability
 and applet availability are separate settings. For example, CCID can
 carry FIDO commands as well as OpenPGP, PIV, OATH and management APDUs.
@@ -104,7 +104,7 @@ separate region for code that must run off flash.
 
 ### Gateway and data contract
 
-`rsk_usb::worker_abi` defines the worker exchange. The gateway checks the
+`cfbk_usb::worker_abi` defines the worker exchange. The gateway checks the
 whole NS buffer span, and the worker checks the command kind and length
 before copying it into Secure memory. S parses and authorizes the copied
 command. It retains no pointer into the caller's memory.
@@ -156,7 +156,7 @@ for board and feature settings.
 
 TrustZone controls access after boot. Enforced Secure Boot authenticates
 the image before execution. OTP provisioning supplies the fused storage
-roots. `rsk-wipe` is a separate SRAM-resident recovery utility.
+roots. `cfbk-wipe` is a separate SRAM-resident recovery utility.
 
 ## Boot sequence
 
@@ -199,46 +199,46 @@ the worker runs a scrubbed reboot.
 ## Crates
 
 `firmware` and `firmware-ns` are the two halves of the authenticator.
-`rsk-wipe` builds separately. The applet and supporting crates have host
+`cfbk-wipe` builds separately. The applet and supporting crates have host
 tests. The book derives its diagram and dependency counts from
 the workspace manifests.
 
-[Crate dependency diagram](https://docs.rskey.dev/images/crate-graph.svg)
+[Crate dependency diagram](https://docs.cfbkey.dev/images/crate-graph.svg)
 
 | Crate | Role |
 |---|---|
 | `firmware` | Secure board startup, USB controller, worker, OTP, storage, presence and RSA core1 |
 | `firmware-ns` | USB descriptors and classes, CTAPHID and CCID framing, OTP HID, keyboard and TIMER1 |
-| `rsk-wipe` | SRAM-resident flash erase utility that reboots to BOOTSEL |
-| `rsk-device` | Applet composition, dispatch and capability gates, transport sessions, presence arbitration and reboot requests |
-| `rsk-sdk` | APDU and BER-TLV codecs, applet dispatch, status words, RNG and presence traits |
-| `rsk-usb` | CTAPHID and CCID transport state, USB identity and the shared worker ABI |
-| `rsk-fido` | CTAP2 and U2F, credential and PIN/UV policy, extensions, attestation and seed management |
-| `rsk-openpgp` | OpenPGP card data, PIN state, key lifecycle, crypto and attestation |
-| `rsk-piv` | PIV slot policies, PIN and management authentication, key and certificate lifecycle and private operations |
-| `rsk-oath` | YKOATH TOTP and HOTP credentials, access codes and touch policy |
-| `rsk-otp` | Four Yubico OTP slots, CCID commands, OTP HID reports and keyboard tickets |
-| `rsk-mgmt` | YubiKey management commands, including reading and writing the device configuration |
-| `rsk-rescue` | Recovery and provisioning commands for board config, flash, attestation, reboot and OTP sealing |
-| `rsk-vendor` | Vendor AID commands for LED settings, reboot and diagnostics |
-| `rsk-fs` | File IDs, metadata, applet storage APIs and record lifecycle over the `Storage` trait |
-| `rsk-store` | NOR flash backend, authenticated directory and counter banks, legacy import, fault recovery and compaction |
-| `rsk-devconf` | `EF_DEV_CONF` codec, application capability masks, config lock and updates |
-| `rsk-phy` | `EF_PHY` codec and boot policy for USB identity, interface mask and board settings |
-| `rsk-led` | `EF_LED_CONF` codec for status LED behavior |
-| `rsk-crypto` | Hashes, MACs, KDFs, symmetric crypto, DRBG and post-quantum primitives |
-| `rsk-ec` | EC and Edwards key formats, public-key derivation, signing and key agreement |
-| `rsk-rsa` | RSA key generation and sealed CRT key layout, blinded and fault-checked private operations, with Rust Montgomery arithmetic shared by the host and device |
-| `rsk-mldsa` | Stack-bounded ML-DSA for the three parameter sets |
-| `rsk-sha256` | SHA-256 compression and digest implementation |
-| `rsk-sha512` | Compact SHA-512 and SHA-384 implementations for XIP |
-| `rsk-secret` | `Secret` and `WipeGuard` for wiping key material |
-| `rsk-x509` | DER and certificate construction shared by the card applets |
-| `rsk-bench` | Cold sample, median and median absolute deviation for on-device benchmarks |
-| `rsk-bip39` | BIP-39 mnemonic encoding for the display's recovery screen |
-| `rsk-slip39` | SLIP-39 share encoding for the display's recovery screen |
-| `rsk-ui` | Display layout, prompt text and sanitization, retained scenes and rasterization |
-| `rsk-display` | Trusted-display flows for confirmation, PIN entry and local applet screens over panel and touch traits |
+| `cfbk-wipe` | SRAM-resident flash erase utility that reboots to BOOTSEL |
+| `cfbk-device` | Applet composition, dispatch and capability gates, transport sessions, presence arbitration and reboot requests |
+| `cfbk-sdk` | APDU and BER-TLV codecs, applet dispatch, status words, RNG and presence traits |
+| `cfbk-usb` | CTAPHID and CCID transport state, USB identity and the shared worker ABI |
+| `cfbk-fido` | CTAP2 and U2F, credential and PIN/UV policy, extensions, attestation and seed management |
+| `cfbk-openpgp` | OpenPGP card data, PIN state, key lifecycle, crypto and attestation |
+| `cfbk-piv` | PIV slot policies, PIN and management authentication, key and certificate lifecycle and private operations |
+| `cfbk-oath` | YKOATH TOTP and HOTP credentials, access codes and touch policy |
+| `cfbk-otp` | Four Yubico OTP slots, CCID commands, OTP HID reports and keyboard tickets |
+| `cfbk-mgmt` | YubiKey management commands, including reading and writing the device configuration |
+| `cfbk-rescue` | Recovery and provisioning commands for board config, flash, attestation, reboot and OTP sealing |
+| `cfbk-vendor` | Vendor AID commands for LED settings, reboot and diagnostics |
+| `cfbk-fs` | File IDs, metadata, applet storage APIs and record lifecycle over the `Storage` trait |
+| `cfbk-store` | NOR flash backend, authenticated directory and counter banks, legacy import, fault recovery and compaction |
+| `cfbk-devconf` | `EF_DEV_CONF` codec, application capability masks, config lock and updates |
+| `cfbk-phy` | `EF_PHY` codec and boot policy for USB identity, interface mask and board settings |
+| `cfbk-led` | `EF_LED_CONF` codec for status LED behavior |
+| `cfbk-crypto` | Hashes, MACs, KDFs, symmetric crypto, DRBG and post-quantum primitives |
+| `cfbk-ec` | EC and Edwards key formats, public-key derivation, signing and key agreement |
+| `cfbk-rsa` | RSA key generation and sealed CRT key layout, blinded and fault-checked private operations, with Rust Montgomery arithmetic shared by the host and device |
+| `cfbk-mldsa` | Stack-bounded ML-DSA for the three parameter sets |
+| `cfbk-sha256` | SHA-256 compression and digest implementation |
+| `cfbk-sha512` | Compact SHA-512 and SHA-384 implementations for XIP |
+| `cfbk-secret` | `Secret` and `WipeGuard` for wiping key material |
+| `cfbk-x509` | DER and certificate construction shared by the card applets |
+| `cfbk-bench` | Cold sample, median and median absolute deviation for on-device benchmarks |
+| `cfbk-bip39` | BIP-39 mnemonic encoding for the display's recovery screen |
+| `cfbk-slip39` | SLIP-39 share encoding for the display's recovery screen |
+| `cfbk-ui` | Display layout, prompt text and sanitization, retained scenes and rasterization |
+| `cfbk-display` | Trusted-display flows for confirmation, PIN entry and local applet screens over panel and touch traits |
 
 ## Flash layout
 
@@ -259,7 +259,7 @@ The last 64 KiB of the firmware region holds the NS image, with a
 4 KiB sector for the RP2350-E10 workaround. The storage regions end below
 that sector.
 
-The partition table groups KVMAIN and KVCNT into one `RS-Key Store`
+The partition table groups KVMAIN and KVCNT into one `cfb-Key Store`
 partition. The TrustZone builder reads `__kvmain_start` and `__kvcnt_end` from
 the combined ELF. The table grants Secure read and write and denies
 both to NS and BOOTSEL. The firmware region remains available for an
@@ -345,14 +345,14 @@ for attended recovery.
 ## Device identity
 
 The default USB VID:PID is `0x1209:0xF1D2`, with manufacturer
-`RS-Key` and product `RS-Key Security Key`. The optional `VIDPID=Yubikey5`
+`cfb-Key` and product `cfb-Key Security Key`. The optional `VIDPID=Yubikey5`
 preset uses `0x1050:0x0407` for tools that recognize the Yubico reader
 name. See [Build options](build.md) for identity overrides.
 
 A valid `EF_PHY` can override VID/PID, manufacturer, product and the
 interface mask. S resolves the effective identity before NS builds its
 descriptors. The effective VID also selects the default reader strings
-and the CCID ATR variant. The USB serial descriptor is `rs-key-0001`.
+and the CCID ATR variant. The USB serial descriptor is `cfb-key-0001`.
 Chip-derived identifiers used by the applets are separate from that
 descriptor. `FW_VERSION` sets the reported applet firmware version.
 USB `bcdDevice` is the build counter described in [Versions](versioning.md).
@@ -361,7 +361,7 @@ USB `bcdDevice` is the build counter described in [Versions](versioning.md).
 
 Headless boards use BOOTSEL or a configured `PRESENCE_PIN`. A display
 build uses the touchscreen as its presence source. Both go through
-`rsk_sdk::UserPresence`, shared by the Secure applets.
+`cfbk_sdk::UserPresence`, shared by the Secure applets.
 
 `request` serves a touch policy such as OpenPGP UIF, a PIV slot or an
 OATH credential. `request_ceremony` handles host ceremonies such as
@@ -395,10 +395,10 @@ for which cases each backend can exercise.
 
 ## Provenance
 
-RS-Key reimplements applet behavior and protocol surfaces from
+cfb-Key reimplements applet behavior and protocol surfaces from
 [pico-keys](https://github.com/polhenarejos). The firmware uses Embassy
 for the runtime and USB stack, RustCrypto and in-tree crypto crates,
 and `minicbor` for CBOR. Embedded RSA arithmetic and CMSE entry code
 also use C and ARM assembly. See
-[NOTICE](https://github.com/TheMaxMur/RS-Key/blob/main/NOTICE) for
+[NOTICE](https://github.com/cofob/cfb-Key/blob/main/NOTICE) for
 upstream components and licenses.

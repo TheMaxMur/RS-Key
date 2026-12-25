@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for `claims_gate.py`.
 
 The fixture is the SHIPPED corpus with one sentence appended, because the rule is
@@ -266,9 +266,9 @@ def test_the_page_that_carried_the_measured_rows_no_longer_does():
 @pytest.mark.parametrize("rel", sorted(claims_gate.REPORT_PAGES))
 def test_public_reports_state_the_limit_of_the_claim(tree, rel):
     page = tree / rel
-    page.write_text("RS-Key **is not** formally verified.\n")
+    page.write_text("cfb-Key **is not** formally verified.\n")
     assert not any(f.startswith(rel) for f in findings(tree))
-    page.write_text("RS-Key is formally verified.\n")
+    page.write_text("cfb-Key is formally verified.\n")
     assert any(rel in f and "does not say" in f for f in findings(tree))
 
 
@@ -326,7 +326,7 @@ def test_a_list_after_a_claim_does_not_steal_it(tree):
         tree,
         "`SEC-STORE-002` rises to BOUNDED. `SEC-STORE-001`, `SEC-STORE-003`,"
         " `SEC-STORE-004`, `SEC-STORE-005` and `SEC-STORE-006` stay MODELLED-ONLY."
-        "\n\n**RS-Key is not formally verified.**",
+        "\n\n**cfb-Key is not formally verified.**",
         page="README.md",
     )
     assert findings(tree) == []
@@ -833,7 +833,7 @@ def test_widening_the_shape_would_redden_the_shipped_tree():
     [
         # The first three are quoted from the shipped corpus.
         "The three `SEC-DISP-*` cells stay `gap` for that reason.",
-        "Refines `RSKeySecurityState!<Invariant>` — SEC-FIDO-NNN. So a reader can tell.",
+        "Refines `CfbKeySecurityState!<Invariant>` — SEC-FIDO-NNN. So a reader can tell.",
         "One cell moved: `SEC-DISP-001/002/003 × firmware-display` is now `gap`.",
         "`PLAT-TOOL-004` is PROVEN and `TM-HOST-GATES` is MEASURED.",
         "See `formal/SEC-Boot.cfg`, `scripts/sec-fido-001.py` and the key `sec-boot-042`.",

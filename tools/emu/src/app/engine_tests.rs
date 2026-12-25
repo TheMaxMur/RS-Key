@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
 #[test]
 fn factory_and_runtime_use_the_image_identity_instead_of_native_flags() {
-    let cli = Cli::try_parse_from(["rsk-emu", "start", "--export-only"]).unwrap();
+    let cli = Cli::try_parse_from(["cfbk-emu", "start", "--export-only"]).unwrap();
     let Some(Cmd::Start(key)) = cli.cmd else {
         unreachable!()
     };
@@ -44,17 +44,17 @@ fn firmware_provisioning_allows_a_cold_boot_but_obeys_an_explicit_deadline() {
         };
         key.timeout_seconds()
     };
-    assert_eq!(parse(&["rsk-emu", "start"]), 90);
-    assert_eq!(parse(&["rsk-emu", "start", "--backend", "picoem"]), 420);
+    assert_eq!(parse(&["cfbk-emu", "start"]), 90);
+    assert_eq!(parse(&["cfbk-emu", "start", "--backend", "picoem"]), 420);
     assert_eq!(
-        parse(&["rsk-emu", "start", "--backend", "picoem", "--timeout", "3"]),
+        parse(&["cfbk-emu", "start", "--backend", "picoem", "--timeout", "3"]),
         3
     );
 }
 
 #[test]
 fn keyboard_opt_in_only_reaches_a_free_button_on_an_exported_otp_interface() {
-    let Some(Cmd::Start(mut key)) = Cli::try_parse_from(["rsk-emu", "start", "--free-button"])
+    let Some(Cmd::Start(mut key)) = Cli::try_parse_from(["cfbk-emu", "start", "--free-button"])
         .unwrap()
         .cmd
     else {

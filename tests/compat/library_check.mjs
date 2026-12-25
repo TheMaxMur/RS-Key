@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 import assert from "node:assert/strict"
 import {readFile, stat} from "node:fs/promises"
 import {setTimeout as sleep} from "node:timers/promises"
 import {join} from "node:path"
-import {Emulator, Library} from "@rs-key/sdk"
+import {Emulator, Library} from "@cfb-key/sdk"
 
 const contract = JSON.parse(await readFile(new URL("library.json", import.meta.url), "utf8"))
 assert.ok(contract.variants.length)
@@ -87,7 +87,7 @@ for (const {backend, board, panel} of contract.variants) {
     await assert.rejects(device.status(), error => contract.owner_closed.includes(error.code))
     await assert.rejects(library.create("wrong", {snapshot:"registered", features:["strict-up"]}))
     assert.ok((await saved.restore("registered", true)).backup.name)
-    const file = join(library.options.home, "key.rsk")
+    const file = join(library.options.home, "key.cfbk")
     await snap.export(file)
     await library.importState(file, "copy")
     await snap.delete(true)

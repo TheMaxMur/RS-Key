@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Physical user presence over either the BOOTSEL button (default) or a dedicated
 //! GPIO button (`PRESENCE_PIN`). BOOTSEL samples use the QSPI-CS-to-Hi-Z trick in a
@@ -15,7 +15,7 @@
 //!
 //! The arbitration itself — which transport owns the wait, whose cancel may end
 //! it, and the `spent` latch that stops one hold satisfying two ceremonies —
-//! lives in [`rsk_device::presence`], where it is host-tested and carries the
+//! lives in [`cfbk_device::presence`], where it is host-tested and carries the
 //! Kani harnesses for `NoCrossTransportTouchConsumption`. What stays here is the
 //! board half: the button sample, the embassy clock, the LED indicator, and the
 //! one `static` the transport and worker executors share.
@@ -33,18 +33,18 @@ use embassy_rp::bootsel::is_bootsel_pressed;
 use embassy_time::{Duration, Instant, block_for};
 
 #[cfg(not(feature = "display"))]
-use rsk_device::presence::ButtonWait;
+use cfbk_device::presence::ButtonWait;
 #[cfg(all(not(feature = "no-touch"), not(feature = "display")))]
-use rsk_device::presence::{Board, Outcome};
+use cfbk_device::presence::{Board, Outcome};
 
-use rsk_device::presence::Arbiter;
+use cfbk_device::presence::Arbiter;
 
 #[cfg_attr(
     all(feature = "no-touch", led_kind = "none", not(feature = "display")),
     expect(unused_imports, reason = "the USB handler lives in Non-secure")
 )]
-pub(crate) use rsk_device::presence::MIN_TIMEOUT_SECS;
-pub use rsk_device::presence::{SCOPE_CCID, SCOPE_FIDO, SCOPE_NONE, SCOPE_OTP};
+pub(crate) use cfbk_device::presence::MIN_TIMEOUT_SECS;
+pub use cfbk_device::presence::{SCOPE_CCID, SCOPE_FIDO, SCOPE_NONE, SCOPE_OTP};
 
 /// The one presence arbiter. Cross-executor: the CTAPHID / keyboard transports
 /// run on the high-priority interrupt executor and raise cancels or read
@@ -52,7 +52,7 @@ pub use rsk_device::presence::{SCOPE_CCID, SCOPE_FIDO, SCOPE_NONE, SCOPE_OTP};
 static ARBITER: Arbiter = Arbiter::new();
 
 #[cfg(feature = "display")]
-const _: () = assert!(MIN_TIMEOUT_SECS as u16 == rsk_ui::TIMEOUT_CHOICES[0]);
+const _: () = assert!(MIN_TIMEOUT_SECS as u16 == cfbk_ui::TIMEOUT_CHOICES[0]);
 
 /// Mark which transport the worker is dispatching for. Set around every dispatch,
 /// `SCOPE_NONE` between them so an on-panel ceremony is nobody's to cancel.
@@ -165,7 +165,7 @@ impl Board for Button {
 /// with the BOOTSEL button (or a `PRESENCE_PIN` GPIO); the `display` build swaps
 /// this alias to the `crate::display::TouchPresence` that renders on-screen
 /// Approve/Deny and returns a real `Declined`. Both satisfy the one
-/// `rsk_sdk::UserPresence` every applet asks through, so only this alias changes.
+/// `cfbk_sdk::UserPresence` every applet asks through, so only this alias changes.
 #[cfg(not(feature = "display"))]
 pub type Presence = ButtonPresence;
 #[cfg(feature = "display")]
@@ -228,44 +228,44 @@ impl ButtonPresence {
 }
 
 #[cfg(not(feature = "display"))]
-impl rsk_sdk::UserPresence for ButtonPresence {
+impl cfbk_sdk::UserPresence for ButtonPresence {
     /// A smartcard touch policy (OpenPGP UIF, a PIV slot, OATH/OTP, management,
     /// rescue, vendor). Those applets are reached over CCID, which carries no
     /// `CTAPHID_CANCEL`, so a cancel is just a non-confirmation here.
-    fn request(&mut self, _confirm: rsk_sdk::Confirm<'_>) -> rsk_sdk::Presence {
+    fn request(&mut self, _confirm: cfbk_sdk::Confirm<'_>) -> cfbk_sdk::Presence {
         #[cfg(not(feature = "no-touch"))]
         {
             match self.wait() {
-                Outcome::Confirmed => rsk_sdk::Presence::Confirmed,
-                Outcome::Timeout | Outcome::Cancelled => rsk_sdk::Presence::Timeout,
+                Outcome::Confirmed => cfbk_sdk::Presence::Confirmed,
+                Outcome::Timeout | Outcome::Cancelled => cfbk_sdk::Presence::Timeout,
             }
         }
         #[cfg(feature = "no-touch")]
         {
-            rsk_sdk::Presence::Confirmed
+            cfbk_sdk::Presence::Confirmed
         }
     }
 
     /// A CTAP2 ceremony, which *can* be cancelled mid-wait — the in-flight
     /// command owes `CTAP2_ERR_KEEPALIVE_CANCEL`, so report it.
-    fn request_ceremony(&mut self, _confirm: rsk_sdk::Confirm<'_>) -> rsk_sdk::Presence {
+    fn request_ceremony(&mut self, _confirm: cfbk_sdk::Confirm<'_>) -> cfbk_sdk::Presence {
         #[cfg(not(feature = "no-touch"))]
         {
             match self.wait() {
-                Outcome::Confirmed => rsk_sdk::Presence::Confirmed,
-                Outcome::Timeout => rsk_sdk::Presence::Timeout,
-                Outcome::Cancelled => rsk_sdk::Presence::Cancelled,
+                Outcome::Confirmed => cfbk_sdk::Presence::Confirmed,
+                Outcome::Timeout => cfbk_sdk::Presence::Timeout,
+                Outcome::Cancelled => cfbk_sdk::Presence::Cancelled,
             }
         }
         #[cfg(feature = "no-touch")]
         {
-            rsk_sdk::Presence::Confirmed
+            cfbk_sdk::Presence::Confirmed
         }
     }
 }
 
 // Accessors for the trusted display, which reaches these through
-// `rsk_display::Hooks` rather than naming the arbiter across a crate boundary.
+// `cfbk_display::Hooks` rather than naming the arbiter across a crate boundary.
 #[cfg(feature = "display")]
 pub fn set_up_pending(pending: bool) {
     ARBITER.set_up_pending(pending);

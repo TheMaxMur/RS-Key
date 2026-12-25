@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """ClientPIN's protocol gate precedes subcommands and unused public-read fields."""
 from itertools import product
@@ -28,7 +28,7 @@ def run(session):
     for label, fields, expected in inputs():
         with session.case("fido.ClientPIN.dispatch." + label, ("F02", "F03", "F04", "F05", "F06", "G01", "G03", "G04", "G08", "G13", "G14"),
                 effects=("create_fido_credential",), touch=True, parameters={"protocol": fields.get(1), "subcommand": fields.get(2), "variant": label}):
-            session.require(session.profile == "rsk", "ClientPIN dispatch/ignored-field contracts require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "ClientPIN dispatch/ignored-field contracts require cfb-Key", "excluded_by_profile")
             session.require(session.options.pin and info(session).get(4, {}).get("clientPin"), "known host PIN required before private controls")
             with credential(session, session.current.name) as retained:
                 before = session.ctap_value(session.ctap(4))

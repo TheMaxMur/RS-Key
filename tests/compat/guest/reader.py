@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Optional PC/SC readiness with the host's SCard ABI."""
 
@@ -55,7 +55,7 @@ def readers(library):
             return set()
         if result:
             raise RuntimeError(f"SCardListReaders failed ({result:#x})")
-        return {name for name in names.raw[:size.value].split(b"\0") if b"RS-Key" in name}
+        return {name for name in names.raw[:size.value].split(b"\0") if b"cfb-Key" in name}
     finally:
         library.SCardReleaseContext(context)
 
@@ -68,7 +68,7 @@ def usb_parent(hid):
                     (node / "idProduct").read_text().strip().lower()) == ("1209", "f1d2"):
                 return node
             break
-    raise FileNotFoundError("no RS-Key USB parent")
+    raise FileNotFoundError("no cfb-Key USB parent")
 
 
 def matches_bus(node, controller):
@@ -118,8 +118,8 @@ def wait_for_reader(path, timeout=30, *, node=None):
         if len(found) > 1:
             # Wait out re-enumeration without guessing which slot belongs to us.
             if node is None:
-                raise RuntimeError("multiple RS-Key PC/SC readers")
-            detail = "multiple RS-Key PC/SC readers"
+                raise RuntimeError("multiple cfb-Key PC/SC readers")
+            detail = "multiple cfb-Key PC/SC readers"
             time.sleep(0.25)
             continue
         if found:
@@ -132,7 +132,7 @@ def wait_for_reader(path, timeout=30, *, node=None):
         else:
             detail = "reader missing"
         time.sleep(0.25)
-    raise TimeoutError(f"RS-Key PC/SC not ready ({detail}), check the CCID driver for 1209:f1d2")
+    raise TimeoutError(f"cfb-Key PC/SC not ready ({detail}), check the CCID driver for 1209:f1d2")
 
 
 def discover(controller, *, keyboard=False):

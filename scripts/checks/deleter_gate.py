@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold the delete-family caller dispositions against the tree, both ways.
 
 `Fs::delete`, `Fs::delete_key`, `Fs::force_delete` and `Fs::force_delete_halves`
@@ -31,7 +31,7 @@ What is checked, and the direction of each:
 * each address selects one call and each call has one disposition. The
   same text in another function cannot inherit the original decision;
 * the VALUE half of the contract, which the ledger did not carry at all. The
-  three outcomes a caller can get are typed in `rsk-fs` — `Removal { value,
+  three outcomes a caller can get are typed in `cfbk-fs` — `Removal { value,
   record }` — and the verbs differ in the first of them: `delete`/`delete_key`
   skip the backend removal when the present cache reads absent, `force_delete`
   and `force_delete_halves` do not. That is DERIVED from the verb, so it is not
@@ -44,16 +44,16 @@ What is checked, and the direction of each:
   rule. The call determines the verb. The class still needs human review;
 * `metadata = "drops-head"` is allowed only for a crate that actually mints
   EF_META heads, and that set is derived too. The whole metadata axis rests on
-  "`rsk-piv` mints the only heads"; a second minter arriving silently is how that
+  "`cfbk-piv` mints the only heads"; a second minter arriving silently is how that
   premise stops being true while every disposition still reads as though it is;
 * the roster is not empty. A derivation that finds nothing satisfies every rule
   above, which is the failure mode a verdict column cannot show.
 
-The second roster covers direct backend removals inside `rsk-fs`. A new
+The second roster covers direct backend removals inside `cfbk-fs`. A new
 `self.storage.remove` must have a disposition even when no caller uses the
 delete family. The same address rules apply. This roster also checks
 
-* whether that method re-arms the at-rest scrub (`request_rescrub` or `attempt_rescrub`, rsk-fs
+* whether that method re-arms the at-rest scrub (`request_rescrub` or `attempt_rescrub`, cfbk-fs
   `EF_HARDENED`). DERIVED from the method BODY, so deleting the call flips the
   axis rather than passing as an unrelated edit — a tombstone appends like a
   re-seal, so a sweep that supersedes a pre-OTP-sealed record under a latched
@@ -95,12 +95,12 @@ VERBS = ("delete", "delete_key", "force_delete", "force_delete_halves",
 #: back for the longer one.
 CALL = re.compile(rf"(?:\.|(?:\bFs\b|>)::)({'|'.join(VERBS)})\s*\(")
 
-#: Where a delete caller cannot be. `crates/rsk-fs` defines the family, so its
+#: Where a delete caller cannot be. `crates/cfbk-fs` defines the family, so its
 #: own uses are the implementation rather than callers of it; `fuzz/` drives the
 #: API rather than shipping a decision. Held to the roadmap's own wording, so the
 #: counts here reproduce the ones §3.4 records. Nothing else is excluded by name:
 #: `third_party/` stays in, because a call there would be a decision too.
-SKIP_DIRS = ("crates/rsk-fs", "fuzz")
+SKIP_DIRS = ("crates/cfbk-fs", "fuzz")
 
 #: Not scope — determinism. `tools/emu` and `tools/tui` are their own workspaces
 #: with their own `target/`, and a build there drops generated `.rs` under the
@@ -144,10 +144,10 @@ BOUNDARY = re.compile(r"[;{},]$")
 FLOOR_SITES = 30
 
 #: A removal `Fs` performs on its own behalf, through the backend rather than
-#: through the delete family. `crates/rsk-fs` is out of `SKIP_DIRS`' scope and
+#: through the delete family. `crates/cfbk-fs` is out of `SKIP_DIRS`' scope and
 #: `remove` is not one of `VERBS`, so these are invisible to the roster above —
 #: twice over, which is why they are derived here instead of by widening either.
-FS_CRATE = "crates/rsk-fs"
+FS_CRATE = "crates/cfbk-fs"
 FS_REMOVE = re.compile(r"\.storage\.remove\s*\(")
 
 #: The method a removal sits in, walked back to. `rustfmt` puts an `impl` method's
@@ -155,7 +155,7 @@ FS_REMOVE = re.compile(r"\.storage\.remove\s*\(")
 #: and the span is what the `rearms` axis is derived over.
 FN = re.compile(r"^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+(\w+)")
 
-#: The at-rest lap's re-arm (`crate::request_rescrub`, rsk-fs `EF_HARDENED`).
+#: The at-rest lap's re-arm (`crate::request_rescrub`, cfbk-fs `EF_HARDENED`).
 REARM = re.compile(r"\b(?:request_rescrub|attempt_rescrub)\s*\(")
 
 

@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Changelog
 
-All notable changes to RS-Key are recorded here. The format follows
+All notable changes to cfb-Key are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and **releases** are
 versioned with [SemVer](https://semver.org/).
 
@@ -40,25 +40,35 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Firmware
 
+- Rename the project to **cfb-Key**, including the USB label, host tools
+  and libraries. Use `cfbk` for the CLI and `cfbk-tui` for the cockpit.
+  Existing device records retain their original format. **bcdDevice → 0x0C09**.
+
+- **Trusted display (#181, #182).** New navigation, icons, PIN pad and
+  approval screens. The display now uses the cfb-Key name.
+  Choose cofob Dark (default), cofob Light, cfb-Key Original
+  or seven Base16 palettes in **Settings → Display → Theme**. The choice
+  persists across reboots. **bcdDevice → 0x0C08**.
+
 - Keep the reproducible UF2 builds and the separate Secure and Non-secure
   dependency inventories in the same release as the emulator.
 
 ### Emulator
 
-- Package RS-Key Emulator for Linux x86-64 and ARM64, Apple silicon and
+- Package cfb-Key Emulator for Linux x86-64 and ARM64, Apple silicon and
   Windows x64. The release tag sets the application version. Verify each
   download against the common Sigstore checksum bundle and build provenance.
 
 ### Detailed changes
 
-- Retire the `rsk-emu` container image. Linux CI checks the installed
+- Retire the `cfbk-emu` container image. Linux CI checks the installed
   emulator and SDK on x86-64 and ARM64.
 - Record each USB SETUP before the controller driver consumes it. A late
   `SET_CONFIGURATION` could otherwise leave a configured key silent on
   the first HID INIT. **bcdDevice → 0x0C07**
 - The emulator inspector pairs extended enterprise MakeCredential replies
   with their requests, including replies above 7,609 bytes.
-- `rsk` 0.3.62 checks the packed certificate subject and validity period
+- `cfbk` 0.3.62 checks the packed certificate subject and validity period
   before starting an ML-DSA-44 enterprise attestation rotation.
 
 - **FIDO credentials self-attest by default.** Ordinary packed registrations
@@ -86,7 +96,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   temporary directory grants access to other accounts.
 
 - Run compatibility tests through the installed emulator and SDK. Retire
-  the Lab test runner and use `RSK_TEST_*` inside the private guest fixtures.
+  the Lab test runner and use `CFBK_TEST_*` inside the private guest fixtures.
   Reject inconsistent guest results and links in exported artifacts.
 
 - Link pytest and Playwright attempts to Inspector events. Show changes
@@ -138,7 +148,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   visible when the editor opens at 1024 × 768.
 
 - Manage persistent virtual keys, imported profiles and independent named
-  snapshots from the desktop, `rsk-emu` and the Python and TypeScript SDKs.
+  snapshots from the desktop, `cfbk-emu` and the Python and TypeScript SDKs.
   Restore a saved key with a backup or start a disposable copy for a test.
 - Inspect CTAPHID, CCID and OTP HID requests and replies together in
   Events. Search by applet, operation, status or request number. Read
@@ -212,7 +222,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   the original revision for a pinned build when a branch moves.
 
 - Wait for a virtual PC/SC reader to leave the system before reconnecting.
-  Set `RSK_EMU_MACUSBIP` for a nonstandard MacUSBIP installation.
+  Set `CFBK_EMU_MACUSBIP` for a nonstandard MacUSBIP installation.
 
 - Preview device reproduction with `reproduce --check-only`. Use `step`
   to mark application actions and `follow` to check a live repeat.
@@ -231,17 +241,17 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - Repository scripts are [grouped by task](scripts/README.md). The five
   top-level commands keep their paths. Emulator utilities now live in
-  `tools/emu/scripts/` and the RS-Key compatibility suite in `tests/compat/`.
+  `tools/emu/scripts/` and the cfb-Key compatibility suite in `tests/compat/`.
 
-- [RS-Key Emulator](docs/emulator/overview.md) now uses one Rust
+- [cfb-Key Emulator](docs/emulator/overview.md) now uses one Rust
   executable for the desktop and command line. A new key uses manual
   presence. Choose native or picoem, save a profile, reconnect a key or
-  restore an independent snapshot. Protocol scripts now use `rsk-emu raw`.
+  restore an independent snapshot. Protocol scripts now use `cfbk-emu raw`.
 - [Device recordings](docs/emulator/control.md#record-a-device-session)
   include a local timeline, JSON statistics and a portable archive.
   Recordings omit credentials and snapshots. Reproduction requires the
   original inputs and starts a separate disposable key.
-- The [RS-Key SDK](docs/emulator/sdk.md) exposes `Emulator` and `Device`
+- The [cfb-Key SDK](docs/emulator/sdk.md) exposes `Emulator` and `Device`
   in Python and TypeScript. The optional pytest and Playwright fixtures
   link event intervals to each attempt and retain device reports on
   unexpected failures, including failed cleanup. Application processes
@@ -265,7 +275,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   in `check.sh` and CI. Re-enter `nix develop` to pick up the new scanner.
 
 - **Experimental ML-DSA-44 enterprise enrollment.** With `pqc-attestation`,
-  `rsk fido attestation pq` requests a key, installs a directly issued
+  `cfbk fido attestation pq` requests a key, installs a directly issued
   certificate, reports its presence or clears it. The separate
   `pqc-long-attestation` experiment requires a matching test client.
   Offboarding checks for active or pending PQ records before wiping and
@@ -281,8 +291,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   Builds without the feature keep composite credentials in storage and skip
   them during sign-in and per-RP credential enumeration. **bcdDevice → 0x0BFF**.
 
-- **Token2 Pico release image.** `rs-key-<tag>-token2-pico.uf2` combines
-  the 16 MiB board preset with `pinplus`. It keeps the RS-Key AAGUID and
+- **Token2 Pico release image.** `cfb-key-<tag>-token2-pico.uf2` combines
+  the 16 MiB board preset with `pinplus`. It keeps the cfb-Key AAGUID and
   USB identity. `strict-up` and `advertise-pqc` stay off.
 - **[PIV attestation provisioning](docs/guides/piv.md#attestation).**
   Management authentication now allows importing or generating F9 and
@@ -290,22 +300,22 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   including corporate chains, and encodes the device serial as a DER INTEGER.
   **PIV reset, factory reset and offboarding retain F9.** Revoke or rotate
   the issuer before reassignment. Existing self-signed identities load in
-  place. Avoid downgrading after provisioning. `rsk offboard` warns before
-  confirmation. **bcdDevice → 0x0BFD**, rsk 0.3.60.
+  place. Avoid downgrading after provisioning. `cfbk offboard` warns before
+  confirmation. **bcdDevice → 0x0BFD**, cfbk 0.3.60.
 
 - **Rollback and storage diagnostics (#158).** The firmware and
-  `rsk secure-boot status` now read the highest set rollback bit after
+  `cfbk secure-boot status` now read the highest set rollback bit after
   majority voting, including skipped versions. Rescue READ `1E/07` and
   `1E/09` distinguish storage recovery (`0020`) from an unreadable fused
-  key (`FFFE`). `rsk otp status` explains the ambiguity on older firmware.
-  **bcdDevice → 0x0BFC**, rsk 0.3.59.
-- **Secure Boot status (#161).** `rsk status`, `rsk inventory list` and
-  `rsk-tui` show page 1 and 2 lock completeness separately from hardening.
+  key (`FFFE`). `cfbk otp status` explains the ambiguity on older firmware.
+  **bcdDevice → 0x0BFC**, cfbk 0.3.59.
+- **Secure Boot status (#161).** `cfbk status`, `cfbk inventory list` and
+  `cfbk-tui` show page 1 and 2 lock completeness separately from hardening.
   Rescue READ `1E/03` with P2 `01` adds those details. P2 `00` retains
-  the three-byte reply. `rsk secure-boot status` warns when page 1 already
+  the three-byte reply. `cfbk secure-boot status` warns when page 1 already
   blocks further hardening through BOOTSEL. The `LOCKED` requirements are
-  unchanged. **bcdDevice → 0x0BFB**, rsk 0.3.58, rsk-tui 0.3.26.
-- **TUI dependencies.** rsk-tui 0.3.27 updates `ecdsa` to 0.17.1
+  unchanged. **bcdDevice → 0x0BFB**, cfbk 0.3.58, cfbk-tui 0.3.26.
+- **TUI dependencies.** cfbk-tui 0.3.27 updates `ecdsa` to 0.17.1
   (RUSTSEC-2026-0675) and `elliptic-curve` to 0.14.3, matching the
   firmware and emulator.
 - Update `p521` to 0.14.1 for RUSTSEC-2026-0662 in the firmware, emulator, and
@@ -355,7 +365,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   used with hostile inputs of 66 bytes or more on an older build.
 - **Block vulnerable firmware downgrades on secured devices.** Choose a rollback
   version above every vulnerable image trusted by the board when signing this
-  update. See [anti-rollback](https://github.com/TheMaxMur/RS-Key/blob/v0.5.0/docs/anti-rollback.md).
+  update. See [anti-rollback](https://github.com/cofob/cfb-Key/blob/v0.5.0/docs/anti-rollback.md).
 - **TrustZone in every build.** The Secure worker owns credentials and policy.
   USB framing runs on the Non-secure side. Build the combined image with
   `nix build .#firmware` or `nix develop -c bash scripts/build.sh`.
@@ -363,7 +373,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   RP2354A board with a discrete RGB LED and a touch pad.
 - **Provisioned devices seal OTP page 58 during boot** after migration and
   a flash scrub. PIN-dependent records can delay sealing until migration
-  completes. The [production guide](https://github.com/TheMaxMur/RS-Key/blob/v0.5.0/docs/production.md)
+  completes. The [production guide](https://github.com/cofob/cfb-Key/blob/v0.5.0/docs/production.md)
   covers the status checks and recovery steps.
 - **Authenticated storage and mirrored retry counters.** Damaged or unreadable
   records cause storage errors instead of triggering factory defaults. FIDO,
@@ -374,10 +384,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   that included blinding and the Bellcore check (bcdDevice `0x0BE9`).
 - **Compatibility and tools.** PIV serves a default Card Capability Container
   for Windows. The CLI and TUI recognize Linux PC/SC readers by USB serial.
-  The Waveshare V2 display supports CST3530 touch. `rsk flash` verifies the
+  The Waveshare V2 display supports CST3530 touch. `cfbk flash` verifies the
   release signature and pins provenance checks to the release tag when `gh`
-  is installed. Seed export requires current host tools (`rsk` 0.3.57 or
-  `rsk-tui` 0.3.24); older export requests are refused.
+  is installed. Seed export requires current host tools (`cfbk` 0.3.57 or
+  `cfbk-tui` 0.3.24); older export requests are refused.
 
 ### Detailed changes
 
@@ -392,7 +402,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   CANCEL arriving between the stores cannot cancel the next local panel prompt
   (bcdDevice `0x0BF6`).
 
-- `rsk` 0.3.57 recovers an abandoned MSE channel and retries its handshake once
+- `cfbk` 0.3.57 recovers an abandoned MSE channel and retries its handshake once
   without a reconnect or any seed change.
 
 - Update `curve25519-dalek` to 5.1.0 for RUSTSEC-2026-0620, the AVX-512
@@ -417,7 +427,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   token is present (C3). Refuse non-ES256/P-256 credentials through U2F (H2).
 - Preserve a live MSE channel on repeated handshakes and bind export token MACs
   to the handshake's device public key (H3). Every export names its handshake
-  public key, including without a clientPIN. Use updated `rsk` or `rsk-tui`;
+  public key, including without a clientPIN. Use updated `cfbk` or `cfbk-tui`;
   older export requests are refused.
 - Revoke the PIV host session when the panel changes its PIN, PUK or management
   key (H4). Seal the Secure stack before entering Non-secure code (M1).
@@ -429,7 +439,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - Correct the FIDO/SSH silent-assertion guides and OATH PIN touch description.
   Legacy import after the latch remains enabled for compatibility; document
   the raw-flash downgrade and its effect on PINs and export finalization (H1).
-  These changes use bcdDevice `0x0BF4`, `rsk` 0.3.56 and `rsk-tui` 0.3.24.
+  These changes use bcdDevice `0x0BF4`, `cfbk` 0.3.56 and `cfbk-tui` 0.3.24.
 
 - Restart RSA prime searches from independent entropy after every accepted
   prime and enforce the FIPS 186-5 prime-distance bound during generation
@@ -439,10 +449,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - Share cipher 0.5, AEAD 0.6 and crypto-common 0.2 across firmware symmetric
   crypto, preserving legacy CFB/3DES, sealed records, fixed nonce/tag widths
-  and ChaCha key wiping (bcdDevice `0x0BF2`, `rsk-tui` 0.3.23).
+  and ChaCha key wiping (bcdDevice `0x0BF2`, `cfbk-tui` 0.3.23).
 - Share digest 0.11, SHA-1/SHA-2 0.11 and HMAC/HKDF 0.13 across firmware
   consumers, retaining the local SHA compression cores, PIN derivation and
-  existing sealed records (bcdDevice `0x0BF1`, `rsk-tui` 0.3.22).
+  existing sealed records (bcdDevice `0x0BF1`, `cfbk-tui` 0.3.22).
 - Move Ed25519 and X25519 to Dalek 3 with the shared Curve25519 5 backend
   and signature 3 traits, preserving stored keys and credential formats
   (bcdDevice `0x0BF0`).
@@ -450,14 +460,14 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   primality oracle in host tests, share SHAKE and fixed-capacity collections
   across applets, and use local panel options instead of a second display
   driver. Protocols, storage formats and capacities are unchanged
-  (bcdDevice `0x0BEF`, `rsk-tui` 0.3.21).
+  (bcdDevice `0x0BEF`, `cfbk-tui` 0.3.21).
 
 - Derive the FIDO record nonce and legacy CBC IV directly from their inputs
   (bcdDevice 0x0BED). The on-flash formats are unchanged.
 
 - Add the Bitmerse Romu board profile and release image, with its active-high
   touch sensor and common-anode RGB driver from Jaydeep Dhrangdhariya.
-  `rsk hw` recognizes the Romu LED driver (bcdDevice 0x0BEC, `rsk` 0.3.55).
+  `cfbk hw` recognizes the Romu LED driver (bcdDevice 0x0BEC, `cfbk` 0.3.55).
 
 - Reject FIDO relying-party records with mismatched domain hashes on read
   and simplify SHA-256 outputs and encrypted-record parsing (bcdDevice 0x0BEB).
@@ -492,10 +502,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - Serve the PIV Card Capability Container by default for Windows key-container
   opens, while preserving a provisioned container. Support the CST3530 touch
   controller on the Waveshare V2 display board (bcdDevice 0x0BE2).
-- Recognize the RS-Key PC/SC reader by its USB serial when Linux pcscd uses the
+- Recognize the cfb-Key PC/SC reader by its USB serial when Linux pcscd uses the
   driver's friendly name (CLI and TUI).
 
-- Run display firmware images with `rsk-emu --image --display`: capture ST7789
+- Run display firmware images with `cfbk-emu --image --display`: capture ST7789
   pixels from PIO, deliver CST328 touch reports over I2C1, and show the panel in
   SDL. Add headless image-time tap input and a display-image laboratory for
   consent, cancellation and the device, FIDO and CCID PIN paths.
@@ -572,7 +582,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - Regenerate IBM Plex tables from the updated font and rasterizer packages;
   glyph metrics and table sizes are unchanged.
 - Keep the picoem model and its TrustZone changes in the external fork, pinned
-  by Cargo Git revision. Image suites and model checks remain in the RS-Key gate.
+  by Cargo Git revision. Image suites and model checks remain in the cfb-Key gate.
 
 ### bcdDevice → 0x0BD8: TrustZone by default and complete debug hardening
 
@@ -599,9 +609,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   ROM cannot complete its remaining bits, and boot does not repeatedly try.
   If that old tear left BOOTSEL/Non-secure access open, root reads and migration
   are blocked in recovery instead of treating the device as sealed.
-- **CLI 0.3.52:** `rsk otp burn` independently reads back keys and chaff, then
+- **CLI 0.3.52:** `cfbk otp burn` independently reads back keys and chaff, then
   reboots into automatic sealing. It no longer trusts picotool's exit status
-  alone. `rsk otp status` reports completion or the action still needed, and
+  alone. `cfbk otp status` reports completion or the action still needed, and
   discovers Linux readers by the rescue protocol. `lock-page58` remains only
   for servicing older firmware.
 
@@ -1027,7 +1037,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - TrustZone: record the production trust boundary and Secure USB reset observer
   decision in one documentation page, and share the transport/worker ABI through
-  `rsk-usb` instead of including a source file across firmware directories.
+  `cfbk-usb` instead of including a source file across firmware directories.
   Refactor: request/reply values and command behavior are unchanged.
   bcdDevice `0x0AA5` → `0x0AA6`.
 
@@ -1048,7 +1058,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   read-back, a second cut during recovery, the credential/config/PIV/reset and
   authenticated-store seeds, and the cross-applet OATH record-lifecycle oracle.
   Behaviour is unchanged; the build counter advances because the test-util code
-  lives in `crates/rsk-fs/src/storage.rs`, which is shipped code.
+  lives in `crates/cfbk-fs/src/storage.rs`, which is shipped code.
   bcdDevice `0x0AA7` → `0x0AA8`.
 
 - Complete the bounded USB oracle requirement matrix for confirmed profiles:
@@ -1086,7 +1096,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `inventory list --json`), and process-level contract tests for `tools/tui`'s
   one-shot flags and `tools/emu`'s argument and bind refusals. The totals are
   host-tool measurements, not folded into the firmware core percentage.
-  `rsk` → `0.3.51`, `rsk-tui` → `0.3.17`; `rsk-emu` keeps its version.
+  `cfbk` → `0.3.51`, `cfbk-tui` → `0.3.17`; `cfbk-emu` keeps its version.
 
 - Add the test-only torn-write storage double (`faults::Torn`) and its read-back
   oracle. Behaviour is unchanged: the module is `cfg(test-util)`, but the row
@@ -1143,7 +1153,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   gate requires a counter bump for inline test hooks and test helper exports;
   these hooks are compiled only by host tests, with firmware behavior preserved.
 
-- Align the store's flash staging buffer to the flash write unit. `rsk-store`
+- Align the store's flash staging buffer to the flash write unit. `cfbk-store`
   wrote to flash through an align-1 `[u8; _]`, which only lands 4-byte aligned
   by how the compiler happened to place the stack; the RP2350 ROM program (`and
   the vendored NOR mock`) require a word-aligned buffer. A new `FlashBuf` type
@@ -1184,12 +1194,12 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   counters, exact-candidate recovery and full-value integrity before decoding.
   Lost expected records fail closed instead of becoming a first boot or an older
   CRC-valid record. Unknown media exposes attended CCID rescue setup;
-  `rsk storage initialize` and `import-legacy` establish or migrate authority.
+  `cfbk storage initialize` and `import-legacy` establish or migrate authority.
   Preserve backups before upgrading; activated stores need v2-aware firmware.
   File/value limits and partition offsets remain unchanged. The smaller mirrored
   counter area increases programming and erase costs; measured workload figures
   and remaining freshness limits are in `docs/limitations.md`.
-  bcdDevice → `0x0A9C`; rsk CLI → `0.3.50`.
+  bcdDevice → `0x0A9C`; cfbk CLI → `0.3.50`.
 
 ### Fixed
 
@@ -1353,7 +1363,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   authorized registration RPs; authenticatorConfig can enable it until reset.
   Legacy PIN-policy records remain readable, and PIN changes preserve the
   policy and RP allowlist. `bcdDevice` → `0x0A8B`.
-- `rsk fido pin-policy` shows or strengthens PIN length, complexity, RP access
+- `cfbk fido pin-policy` shows or strengthens PIN length, complexity, RP access
   and the forced-change requirement (CLI 0.3.49).
 
 - **Firmware-image emulator inspection and fault injection.** An opt-in loopback
@@ -1364,7 +1374,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - **OpenPGP takes Yubico's SET PIN RETRIES (INS `F2`), as a YubiKey 5.8.0 does.**
   `ykman openpgp access set-retries` sets how many tries PW1, the resetting code and
-  PW3 each get; RS-Key answered it `6D00`. Under PW3 (`6982` otherwise) a body of
+  PW3 each get; cfb-Key answered it `6D00`. Under PW3 (`6982` otherwise) a body of
   exactly three bytes (`6A80` otherwise, P1 and P2 not judged) sets each PIN's
   maximum from 1 to 255 and gives it that many tries at once, unblocking a blocked
   PIN with its value kept, while a 0 leaves a PIN as it is. The resetting code's
@@ -1379,7 +1389,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - **`tools/emu --image` serves the firmware image itself** — host only, no
   `bcdDevice` bump. The emulator ran the applet crates, so what a board runs
   around them — `main.rs`, the worker, the USB stack, the flash driver, the
-  bootrom — was exercised only on a board. `rsk-emu --image <elf>` cold-boots the
+  bootrom — was exercised only on a board. `cfbk-emu --image <elf>` cold-boots the
   ELF through the real bootrom on picoem's RP2350 (a fork, pinned by rev in
   `tools/emu/Cargo.toml`), over models of the USB controller, OTP, the QMI and its
   NOR flash, the SHA-256 block, the TRNG, BOOTRAM and the PSM; an emulated host
@@ -1401,7 +1411,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   subcommands; a build that predates it answers `0x02`.
   `bcdDevice` 0x0A7F → 0x0A80.
 
-- **`rsk flash` checks a release image before it writes it** (`rsk` 0.3.44).
+- **`cfbk flash` checks a release image before it writes it** (`cfbk` 0.3.44).
   Give it a release `.uf2` with `SHA256SUMS` and `SHA256SUMS.sigstore.json`
   from the same release beside it. It runs `cosign verify-blob` with the
   identity and issuer [supply-chain.md](docs/supply-chain.md#verifying-a-download)
@@ -1410,7 +1420,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `gh attestation verify` pinned to `release-build.yml` when the GitHub CLI is
   installed, saying so when it is not. Only then does it run `picotool load -v`
   and `picotool reboot`. A missing file, a missing cosign or a failed check stops
-  it with nothing written. cosign and gh are run as programs, so `rsk` gains no
+  it with nothing written. cosign and gh are run as programs, so `cfbk` gains no
   dependency. `--dry-run` checks and writes nothing, and an image you built
   yourself flashes only with `--local-build`, which warns that nothing was
   checked.
@@ -1481,8 +1491,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   survive upgrades, and stored keys and credentials are unchanged. Upstream
   libccid support is still pending; use the local overlay in the meantime.
 
-- **`rsk flash` accepts only a signature from a release built at a tag**
-  (`rsk` 0.3.46). The cosign identity it checks, copied from the verify command
+- **`cfbk flash` accepts only a signature from a release built at a tag**
+  (`cfbk` 0.3.46). The cosign identity it checks, copied from the verify command
   in [supply-chain.md](docs/supply-chain.md#verifying-a-download), took
   `release-build.yml` at any ref of this repo (`@.*$`). Both now take a `v*` tag
   only (`@refs/tags/v.*$`), the form [releases.md](docs/releases.md#verify-a-download)
@@ -1506,33 +1516,33 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   The tag pin in the cosign step and `gh attestation verify --source-ref` refuse
   it (entries below).
 
-- **`rsk flash` checks the build provenance at the release's own tag, and its
-  cosign identity escapes the host's dot** (`rsk` 0.3.48). `gh attestation
+- **`cfbk flash` checks the build provenance at the release's own tag, and its
+  cosign identity escapes the host's dot** (`cfbk` 0.3.48). `gh attestation
   verify --signer-workflow` takes the workflow at any ref, so provenance from a
-  run at a branch passed. `rsk flash` adds `--source-ref refs/tags/<tag>`, the
+  run at a branch passed. `cfbk flash` adds `--source-ref refs/tags/<tag>`, the
   tag read from the SBOM's name in the signed `SHA256SUMS`
-  (`rs-key-<tag>-sbom.cdx.json`), and refuses a `SHA256SUMS` that names no tag
+  (`cfb-key-<tag>-sbom.cdx.json`), and refuses a `SHA256SUMS` that names no tag
   or more than one; [supply-chain.md](docs/supply-chain.md#verifying-a-download)'s
   step 3 prints the same flag. The identity regexp matched any character in
-  place of the dot in `github.com`; it is `github\.com` in `rsk flash` and on both
+  place of the dot in `github.com`; it is `github\.com` in `cfbk flash` and on both
   pages. The issuer is pinned, so that dot let no real certificate through. A
   `gh` too old to know `--source-ref` stops it with a message to upgrade the
   GitHub CLI, rather than as a failed check.
 
-- **`rsk flash` checks which repository's run signed `SHA256SUMS`** (`rsk`
+- **`cfbk flash` checks which repository's run signed `SHA256SUMS`** (`cfbk`
   0.3.48). The cosign identity names `release-build.yml`, a reusable workflow
   any repository can call from its own, and a run elsewhere that called it
-  signed as that same identity. Without `gh`, which pins the repository, `rsk
+  signed as that same identity. Without `gh`, which pins the repository, `cfbk
   flash` accepted such a signature. It now passes
-  `--certificate-github-workflow-repository TheMaxMur/RS-Key`, and so do the
+  `--certificate-github-workflow-repository cofob/cfb-Key`, and so do the
   verify commands on [supply-chain.md](docs/supply-chain.md#verifying-a-download)
   and [releases.md](docs/releases.md#verify-a-download). Checked with cosign
   3.1.3 on v0.4.11's own `SHA256SUMS`: it verifies, and pinned to
-  `someone/RS-Key` cosign refuses it on the certificate's repository.
+  `someone/cfb-Key` cosign refuses it on the certificate's repository.
 
-- **`rsk flash` checks the tag the signature was made at** (`rsk` 0.3.48). The
+- **`cfbk flash` checks the tag the signature was made at** (`cfbk` 0.3.48). The
   identity regexp takes any `v*` tag, and a release run dispatched from an older
-  tag signs a new release under that tag's name. `rsk flash` now reads the tag
+  tag signs a new release under that tag's name. `cfbk flash` now reads the tag
   from the SBOM's name in `SHA256SUMS` before it runs cosign, which is sound
   because the signature covers that file, and passes
   `--certificate-github-workflow-ref refs/tags/<tag>`. It refuses a `SHA256SUMS`
@@ -1552,7 +1562,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   either not done or still terminated, never half-wiped; running it again finishes
   it. A PW1 or PW3 verified before TERMINATE is still verified after ACTIVATE, as
   on the YubiKey, now against the factory password. ACTIVATE on an applet that is
-  not terminated still answers `9000` and changes nothing. `rsk openpgp reset`,
+  not terminated still answers `9000` and changes nothing. `cfbk openpgp reset`,
   `ykman openpgp reset` and `gpg-card factory-reset` send ACTIVATE right after
   TERMINATE and work as before. The state is a new record, `0x10A2`, which an
   older build never reads: flashing one over a terminated applet leaves it usable,
@@ -1571,8 +1581,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   upgrade on. The trusted display's own settings, the touch timeout included, stay
   open. `bcdDevice` 0x0A7B → 0x0A7C.
 
-- **`rsk hw` and `rsk led` say when the configuration lock refused their write**
-  (`rsk` 0.3.45). A device refuses a phy or LED write for its configuration lock
+- **`cfbk hw` and `cfbk led` say when the configuration lock refused their write**
+  (`cfbk` 0.3.45). A device refuses a phy or LED write for its configuration lock
   with `6986` over CCID and `0x30` over the FIDO `CONFIG_WRITE`, the answers a
   locked device-config write gets, and both commands printed only that bare code.
   On either transport they now say that the lock is set, keep the device's
@@ -1592,7 +1602,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   ends it, as for a CBOR command: a vendor command had neither, so a host gave up
   in silence while a later touch still armed the lock. `bcdDevice` 0x0A64 → 0x0A65.
 
-- **`rsk otp lock-page58` burns only over a device the migration has finished.**
+- **`cfbk otp lock-page58` burns only over a device the migration has finished.**
   A record sealed under the pre-burn key derives from the public chip serial, so
   a flash writer can plant one and the boot pass re-seals it under the fused key
   (audit run-27 #8); a later latch that closes those arms must not strand a
@@ -1608,9 +1618,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   first and names the fix (usually a replug; a PIN-wrapped seed or a legacy
   OTP-PIN moves at its next use). PIN verifiers cannot be told apart by arm and
   do not hold it back. It never burns what it would not have burnt before.
-  `bcdDevice` 0x0A56 → 0x0A57; `rsk` 0.3.38.
+  `bcdDevice` 0x0A56 → 0x0A57; `cfbk` 0.3.38.
 
-- **`rsk otp lock-page58` now also latches the migration shut** (audit run-27
+- **`cfbk otp lock-page58` now also latches the migration shut** (audit run-27
   #8). It burns `0x3D3D3D` where it burnt `0x3C3C3C`: the same lock against
   BOOTSEL, with the secure side read-only too, which still reads the keys. A boot
   that finds it opens no FIDO seed, attestation key or grant, device key, PIV
@@ -1626,7 +1636,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   burns the latch over its lock under the same guards. PIN verifiers and the
   OpenPGP DEK copies wrapped under a PIN keep their pre-burn arm
   ([limitations](docs/limitations.md)).
-  `bcdDevice` 0x0A66 → 0x0A67; `rsk` 0.3.40.
+  `bcdDevice` 0x0A66 → 0x0A67; `cfbk` 0.3.40.
 
 - **A wrong OpenPGP password answers `6982`, as a YubiKey 5.8.0 does**, in
   VERIFY, CHANGE REFERENCE DATA and a RESET RETRY COUNTER with the reset code.
@@ -1638,7 +1648,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   and says so in tests/third_party.py. `bcdDevice` 0x0A50 → 0x0A51.
 
 - PIV GENERATE writes no certificate, from the host or the panel, as a YubiKey
-  5.8.0's writes none. RS-Key wrote a self-signed one into the slot's certificate
+  5.8.0's writes none. cfb-Key wrote a self-signed one into the slot's certificate
   object for every key but X25519, so a slot showed a certificate the host never
   asked for, and a key-management key's said `digitalSignature`. Make the
   certificate as on a YubiKey: `ykman piv certificates generate`, or import one a
@@ -1664,10 +1674,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   The reset wire test checks that a working credential becomes unavailable.
   Host only; no firmware change or `bcdDevice` bump.
 
-- **`rsk openpgp reset` blocks a PIN however many tries it has** (`rsk` 0.3.47).
+- **`cfbk openpgp reset` blocks a PIN however many tries it has** (`cfbk` 0.3.47).
   It sent five wrong VERIFYs per PIN, enough for the factory three but not for a
   PIN that SET PIN RETRIES gave more, and TERMINATE DF then refused the reset, as
-  it refused `rsk offboard`'s OpenPGP wipe. It now sends wrong VERIFYs until the
+  it refused `cfbk offboard`'s OpenPGP wipe. It now sends wrong VERIFYs until the
   card answers `6983`, up to 255, a byte's worth, and stops at the first.
 
 - **A U2F registration over an org attestation key the flash could not read is
@@ -1684,18 +1694,18 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - **A U2F registration asserted over CTAP2 counts on the U2F counter, as on a
   YubiKey 5.8.0.** A site that moved from U2F to WebAuthn logs its old
   registrations in with the `appid` extension, a CTAP2 getAssertion whose rpId is
-  the AppID. RS-Key reported signCount 0 there while U2F AUTHENTICATE went on
+  the AppID. cfb-Key reported signCount 0 there while U2F AUTHENTICATE went on
   advancing its own counter, so the site saw the counter fall back to 0, the sign
   of a cloned key. The YubiKey reports one rising counter for the credential on
   both paths (measured: 1, 4, 7, 11 across AUTHENTICATE, CTAP2 with `up: false`,
-  CTAP2 with `up: true`, AUTHENTICATE). RS-Key now reports and advances U2F's
+  CTAP2 with `up: true`, AUTHENTICATE). cfb-Key now reports and advances U2F's
   counter on the CTAP2 path too, `up: false` included, in steps of one, and stores
   it before anything is signed; a counter the flash will not serve fails the
   assertion (`CTAP1_ERR_OTHER`), as it fails U2F AUTHENTICATE. Other non-resident
   credentials still report 0. `bcdDevice` 0x0A86 → 0x0A87.
 
 - **A command whose lengths fit no ISO 7816-4 case is `6700`, as on a YubiKey
-  5.8.0.** RS-Key ignored bytes past the `Le`: `00 A4 04 00 07 <OATH AID> 00 AA`
+  5.8.0.** cfb-Key ignored bytes past the `Le`: `00 A4 04 00 07 <OATH AID> 00 AA`
   selected OATH, and an extended `Le` followed by one more byte read the whole DO.
   The YubiKey answers both `6700` before any application sees the command
   (measured over raw USB). A byte past the `Le`, short or extended, is now `6700`
@@ -1743,7 +1753,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   changes on a working TRNG, which answers an all-zero block with probability
   2^-192. `bcdDevice` 0x0A7D → 0x0A7E.
 
-- **A page-58 latch a power cut tore can be completed.** `rsk otp lock-page58`
+- **A page-58 latch a power cut tore can be completed.** `cfbk otp lock-page58`
   burns `3D3D3D` into the lock row, and a burn cut short leaves some of those bits
   and not others. The firmware took any row but blank, `3C3C3C` or `3D3D3D` as
   foreign and refused it for good, so the latch could never close. A row whose
@@ -1767,8 +1777,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `6A80`, as on a YubiKey 5.8.0.** GENERAL AUTHENTICATE signed the leftmost 32 bytes
   of a longer challenge with a P-256 key, and the leftmost 48 with a P-384 one. The
   YubiKey answers `6A80` to a 33-, 48- or 64-byte challenge on P-256 (measured);
-  RS-Key now refuses any challenge longer than the field, on P-384 from 49 bytes by
-  the same rule (not yet measured on a YubiKey). RS-Key refuses it before the touch
+  cfb-Key now refuses any challenge longer than the field, on P-384 from 49 bytes by
+  the same rule (not yet measured on a YubiKey). cfb-Key refuses it before the touch
   and before a PIN-ALWAYS slot's VERIFY is spent. A shorter challenge is still
   left-padded to the field, as on the YubiKey. `bcdDevice` 0x0A79 → 0x0A7A.
 
@@ -1786,7 +1796,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `UNSUPPORTED_ALGORITHM` (`0x26`), as on a YubiKey 5.8.0.** CTAP §6.1.2 step 3
   walks the list for an algorithm the authenticator supports, and with no list, or an
   empty one, it chooses nothing, exactly as with a list of only unsupported ones. The
-  YubiKey answers all three `0x26` (measured); RS-Key answered the first two
+  YubiKey answers all three `0x26` (measured); cfb-Key answered the first two
   `MISSING_PARAMETER` (`0x14`). A request without its clientDataHash, rp or user is
   still `0x14`, ahead of the algorithm, on both keys. `bcdDevice` 0x0A77 → 0x0A78.
 
@@ -1797,16 +1807,16 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   SELECT of the FIDO applet answered `U2F_V2`, which is how a host decides CTAP1 is
   served. The YubiKey answers VERSION `6986` over both transports and SELECTs as
   `FIDO_2_0`, the version string CTAP 2.3 §11.3.3 gives an authenticator that
-  implements CTAP2 alone; RS-Key now does both. The display build with a PIN set keeps
+  implements CTAP2 alone; cfb-Key now does both. The display build with a PIN set keeps
   U2F on, as before, and SELECT, VERSION, REGISTER, AUTHENTICATE and getInfo now read
   one predicate for it. `bcdDevice` 0x0A76 → 0x0A77.
 
 - **setPIN over a PIN already set answers `NOT_ALLOWED` (`0x30`), as a YubiKey 5.8.0
-  does.** CTAP §6.5.5.5 names `PIN_AUTH_INVALID` (`0x33`) there, and RS-Key answered
+  does.** CTAP §6.5.5.5 names `PIN_AUTH_INVALID` (`0x33`) there, and cfb-Key answered
   it. The YubiKey answers `0x30` whether or not the request carries a newPinEnc, and
   in this order: a missing keyAgreement or pinUvAuthParam is `MISSING_PARAMETER`
   (`0x14`), then a newPinEnc that fails the length gate is `PIN_POLICY_VIOLATION`
-  (`0x37`), then the PIN already set. RS-Key answered a missing newPinEnc `0x14` and
+  (`0x37`), then the PIN already set. cfb-Key answered a missing newPinEnc `0x14` and
   a gated one `0x33`. With no PIN set a missing newPinEnc stays `0x14`, and the PIN
   already set is never touched. pico-fido's `test_set_pin_twice` asserts `0x30`, so its
   divergence entry goes. `bcdDevice` 0x0A75 → 0x0A76.
@@ -1830,15 +1840,15 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   bytes is `PIN_POLICY_VIOLATION` (`0x37`) before the MAC is checked, under protocol
   one as under two. A length that passes is held to the padded PIN's only after the
   MAC (`0x33` first), and on changePIN only after the current PIN, as
-  `INVALID_PARAMETER` (`0x02`). RS-Key judged the exact length before the MAC, `0x02`
+  `INVALID_PARAMETER` (`0x02`). cfb-Key judged the exact length before the MAC, `0x02`
   below it and `0x37` above it, so a short newPinEnc with a bad MAC was never a MAC
   failure, and an 80-byte one under protocol one was a policy violation. Measured
   cell by cell over both protocols and both MACs. Protocol two's 16 bytes, an IV
-  with no ciphertext, re-enumerate the YubiKey when the MAC is good; RS-Key answers
+  with no ciphertext, re-enumerate the YubiKey when the MAC is good; cfb-Key answers
   them `0x02`, as it answers their neighbours. `bcdDevice` 0x0A73 → 0x0A74.
 
-- **`rsk otp lock-page58` exits 0 on a key whose lock row already holds the
-  latch** (`rsk` 0.3.43). A boot past the latch can still report a record under
+- **`cfbk otp lock-page58` exits 0 on a key whose lock row already holds the
+  latch** (`cfbk` 0.3.43). A boot past the latch can still report a record under
   the pre-burn key on READ `1E/07` (a legacy OATH OTP-PIN, or a record the flash
   failed to read), and the tool then listed the remedies and exited 2 over a key
   that needed nothing. No READ reports the lock row, but while `1E/07` is nonzero
@@ -1848,7 +1858,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - **A U2F VERSION that carries data is a wrong length, `6700`, as on a YubiKey
   5.8.0.** U2F Raw Message Formats §6.1 has VERSION take no data, and a YubiKey
-  refuses one with a data field `6700` over CTAPHID and CCID alike; RS-Key
+  refuses one with a data field `6700` over CTAPHID and CCID alike; cfb-Key
   answered `U2F_V2`. It now answers `6700` on both transports. P1 and P2 are still
   not judged, as there. `bcdDevice` 0x0A72 → 0x0A73.
 
@@ -1930,32 +1940,32 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   read still fails the registration, so the host can retry it. Re-import the
   chain within the cap to restore org attestation. `bcdDevice` 0x0A69 → 0x0A6A.
 
-- **`rsk fido attestation status` reports an org key whose chain the device
-  cannot use instead of crashing** (`rsk` 0.3.41). The device leaves the chain
+- **`cfbk fido attestation status` reports an org key whose chain the device
+  cannot use instead of crashing** (`cfbk` 0.3.41). The device leaves the chain
   hash out of its answer for a chain that does not read back whole, as one
   firmware before 0.4.11 stored past today's cap does, and `status` died on a
   `KeyError`. It now says the chain is missing, unreadable or over the cap, what
   enterprise registrations get meanwhile, and how to repair it.
 
-- **`rsk inventory list` and `rsk-tui` flag an org key whose chain the device
-  cannot use** (`rsk` 0.3.42, `rsk-tui` 0.3.14). Both showed it as a healthy
+- **`cfbk inventory list` and `cfbk-tui` flag an org key whose chain the device
+  cannot use** (`cfbk` 0.3.42, `cfbk-tui` 0.3.14). Both showed it as a healthy
   "installed". The inventory record gains a `chain_unusable` field and `list`
   prints the chain as `UNUSABLE`; the TUI's org-attestation row turns `WARN` and
   reads "installed, chain unusable", and its `--json` carries the same field.
 
-- **`rsk-tui`'s Audit section names the key the checkpoint signs with**
-  (`rsk-tui` 0.3.15). With an org attestation key installed its "checkpoint
+- **`cfbk-tui`'s Audit section names the key the checkpoint signs with**
+  (`cfbk-tui` 0.3.15). With an org attestation key installed its "checkpoint
   key" row read "org key installed", but `AUDIT_CHECKPOINT` always signs with
   the DEVK-derived key; the row now says so whatever is installed.
 
-- **`rsk-tui`'s hints name the commands that do the job** (`rsk-tui` 0.3.16).
-  Four named commands the CLI does not have: `rsk fido change-pin` and `rsk fido
-  reset` (the CLI changes the PIN with `rsk fido set-pin`; a FIDO reset is
+- **`cfbk-tui`'s hints name the commands that do the job** (`cfbk-tui` 0.3.16).
+  Four named commands the CLI does not have: `cfbk fido change-pin` and `cfbk fido
+  reset` (the CLI changes the PIN with `cfbk fido set-pin`; a FIDO reset is
   `ykman fido reset` on the `VIDPID=Yubikey5` build, or a browser's "reset
-  security key"), `rsk lock engage | disengage` (`enable | disable`) and `rsk
-  fido attest` (`attestation`). The OTP-slot note sent users to `rsk otp`, the
+  security key"), `cfbk lock engage | disengage` (`enable | disable`) and `cfbk
+  fido attest` (`attestation`). The OTP-slot note sent users to `cfbk otp`, the
   OTP-fuse ritual, for what `ykman otp` does. A test now holds the subcommand
-  path of every `rsk …` hint in the TUI's sources to the CLI's parser.
+  path of every `cfbk …` hint in the TUI's sources to the CLI's parser.
 
 - **A Yubico-OTP use counter planted at `0xFFFF` no longer wraps to 0.** Only a
   flash writer can store a counter above the 15-bit ceiling, and the power-up
@@ -1970,8 +1980,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   migrate what only the fused key should hold. The fused-key read now tells a
   blank page from an unreadable one, and on an unreadable one the boot skips
   every step that seals, reporting `FFFE` on READ `1E/07`, which keeps the
-  page-58 burn refused. `rsk otp lock-page58` names that answer and says to
-  replug (rsk 0.3.39). `bcdDevice` 0x0A61 → 0x0A62.
+  page-58 burn refused. `cfbk otp lock-page58` names that answer and says to
+  replug (cfbk 0.3.39). `bcdDevice` 0x0A61 → 0x0A62.
 
 - **A Yubico OTP typed after a warm reboot no longer repeats a position.** The
   use counter advanced once per cold boot, before USB came up. A warm reboot,
@@ -2115,7 +2125,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   code of 16 zero bytes clears it (`--clear`). The code is never stored: a new
   record, `EF_DEV_LOCK`, holds its SHA-256 salted with the serial. No retry
   counter, as on a YubiKey. The lock survives `authenticatorReset`; the display
-  build's factory reset or an `rsk-wipe` erase clears it. The phy and LED records
+  build's factory reset or an `cfbk-wipe` erase clears it. The phy and LED records
   stay outside it. A device upgrades unlocked, as every older build reported it,
   and a code one stored in plaintext is not honoured (below). Setting a code on a
   key that has none takes a touch (above), and one its owner does not hold keeps
@@ -2166,7 +2176,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   it took a memory read on the live device. **bcdDevice → 0x0A4D.**
 
 - Freed heap blocks kept key material until an allocation reused them. The heap
-  serves `rsk-rsa`'s big integers, and `num-bigint-dig` frees the limbs of its
+  serves `cfbk-rsa`'s big integers, and `num-bigint-dig` frees the limbs of its
   own working buffers without wiping them: a key rebuild's arithmetic (import,
   OpenPGP ATTEST, key generation) and a key `RsaKey::from_p_q` refuses left
   primes, `d` and CRT values in freed blocks. The allocator now zeroes every
@@ -2195,8 +2205,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   eight bytes the allocator's header overwrites, which is enough of a prime to
   factor the modulus. ATTEST rebuilt the whole private key only to certify its
   modulus, and that arithmetic's working buffers kept both primes and `dQ`.
-  `rsk-rsa` now reads a secret big-endian value through a reversed copy it
-  holds in a `rsk_secret::Secret`, which the library reads little-endian
+  `cfbk-rsa` now reads a secret big-endian value through a reversed copy it
+  holds in a `cfbk_secret::Secret`, which the library reads little-endian
   without a copy of its own — every private operation, key load and import
   reads its primes that way — and PIV ATTEST reads the modulus alone, as GET
   METADATA does. The replay finds no prime after either command now. A key
@@ -2212,8 +2222,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   buffer in its own frame and returned without wiping it; CALCULATE and the
   keyboard ticket also copied the key out into bare arrays, three handlers held
   the presented access code in one, and a keyboard slot write passed the whole
-  frame through two more copies on its way to the applet. `rsk-otp`'s unseal
-  now writes only into a `rsk_secret::Secret`, which the compiler holds every
+  frame through two more copies on its way to the applet. `cfbk-otp`'s unseal
+  now writes only into a `cfbk_secret::Secret`, which the compiler holds every
   reader to, the key, code and request copies are `Secret`s, and the keyboard
   frame is copied straight into the request buffer that wipes itself. The
   `hmac` and `aes` crates left the key in their own dead frames, as a padded
@@ -2230,8 +2240,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   key the same way. A failed VALIDATE also left the right answer to the
   session's challenge, which unlocks the applet until the next SELECT, and
   VERIFY CODE the HOTP code the next CALCULATE returns. Only the credential
-  walk and the boot pass that reseals legacy records wiped theirs. `rsk-oath`'s
-  unseal now writes only into a `rsk_secret::Secret`, which the compiler holds
+  walk and the boot pass that reseals legacy records wiped theirs. `cfbk-oath`'s
+  unseal now writes only into a `cfbk_secret::Secret`, which the compiler holds
   every reader to, and the builders' buffers and those two MACs are `Secret`s
   too, so each is wiped on every exit. The `hmac` crate left the key, XORed
   with its pad, in its own dead frame after every MAC until the dead-stack sweep
@@ -2240,7 +2250,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - An RSA decipher left the deciphered block in freed RAM. OpenPGP's
   PSO:DECIPHER and PIV's GENERAL AUTHENTICATE both run
-  `rsk_rsa::crt::private_op`, whose unblinded result — for a decipher, the
+  `cfbk_rsa::crt::private_op`, whose unblinded result — for a decipher, the
   PKCS#1 block that carries the session key — was a plain bignum, reduced from
   a product equal to it modulo the public n and copied into two byte vectors on
   its way out, one for the fault check and one for the answer. All four were
@@ -2249,7 +2259,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   certificate PIV GENERATE wrote until 0x0A15), freed its product the same way and every step
   of its CRT recombination too — a CRT half, which with the blinded input
   factors the key — and both paths their blinding temporaries. All of them are
-  `rsk_secret::Secret`s now, wiped before they are freed. What is left is
+  `cfbk_secret::Secret`s now, wiped before they are freed. What is left is
   `num-bigint-dig`'s own working buffers — the reduction's, and on the
   software path the fault check's — each freed holding the result, less the
   eight bytes the allocator's free-list header takes, until the heap wiped what
@@ -2257,7 +2267,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   device. **bcdDevice → 0x0A1F.**
 
 - An ML-DSA credential key was copied into its box through the stack, leaving
-  the whole expanded key behind each time it was derived. `rsk-fido` boxed
+  the whole expanded key behind each time it was derived. `cfbk-fido` boxed
   `MlDsa*::from_seed(&xi)`, which built the key — the NTT-domain s1, s2 and
   t0, the signing seed K — on the stack; the copy into the box left that stack
   image unwiped. The key is now expanded field by field into a zeroed box
@@ -2288,7 +2298,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   returned past the wipe. A fused-key read that
   failed part-way — an OTP ECC error while reading the MKEK or DEVK — likewise
   left the bytes read so far in the reader's frame. Both are wiped on every
-  exit now: key derivation hands out `rsk_secret::Secret`s and the fused read
+  exit now: key derivation hands out `cfbk_secret::Secret`s and the fused read
   writes straight into one (see Internal). A session key opens the DEK only
   together with the device root key. **bcdDevice → 0x0A17.**
 
@@ -2296,8 +2306,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   RAM. The firmware took its own copy of the request — for a slot configure,
   the AES key, the private UID and the access code — and never wiped it, and
   the response body (for a challenge-response, the HMAC under the slot secret)
-  likewise; only the transport's buffer was cleared. `rsk-otp` now hands the
-  request over as a `rsk_secret::Secret`, copied straight into it, and the
+  likewise; only the transport's buffer was cleared. `cfbk-otp` now hands the
+  request over as a `cfbk_secret::Secret`, copied straight into it, and the
   worker wipes the response in place. **bcdDevice → 0x0A14.**
 
 - OpenPGP left PIN-derived session keys in RAM unwiped. The session key a new
@@ -2307,7 +2317,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   a caller discarded it: on SUCCESS when `PUT DATA D3` sets a resetting code
   and when a pre-OTP DEK copy is migrated at VERIFY, and on every flash-error
   path after staging (CHANGE, RESET RETRY, the KDF-DO write). VERIFY's derived
-  verifier was never wiped either. They are held in `rsk_secret::Secret` now,
+  verifier was never wiped either. They are held in `cfbk_secret::Secret` now,
   which wipes on every exit, and the KDF-DO write hands its two new keys over by
   reference instead of by value. Exposure needs a memory read on a live device,
   and a session key opens the DEK only together with the device root key, which
@@ -2324,17 +2334,17 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - An `XfrBlock` of one or three bytes, too short for `CLA INS P1 P2`, is refused
   by the reader as a YubiKey 5.8.0 refuses one: a failed `RDR_to_PC_SlotStatus`,
   `bStatus` `40` with the slot powered, whose `bError` `01` names `dwLength`, and
-  no APDU runs. RS-Key ran it as an APDU and answered a data block with `6700`.
-  Read off the YubiKey over raw USB; RS-Key refuses none and two bytes the same
+  no APDU runs. cfb-Key ran it as an APDU and answered a data block with `6700`.
+  Read off the YubiKey over raw USB; cfb-Key refuses none and two bytes the same
   way, which was not measured.
   `bcdDevice` 0x0A15 → 0x0A16.
 
 - Over CCID the card passes on only the classes a YubiKey 5.8.0 does: `00`,
   `04`, `80`, `84`, and any with the chaining bit. Every other class gets an
-  empty data block, no body and no status word, as from the YubiKey. RS-Key ran
+  empty data block, no body and no status word, as from the YubiKey. cfb-Key ran
   those commands instead (a SELECT under `01`, `20`, `40` or `C0` selected, and
   PIV and OpenPGP served what followed) or answered `6E00`. A SELECT under `04`
-  or `84` selects as under `00`, where RS-Key answered `6E00` (over CTAPHID's
+  or `84` selects as under `00`, where cfb-Key answered `6E00` (over CTAPHID's
   vendor channel too); any other command there is still `6E00`. The classes were
   read off a YubiKey 5.8.0 one by one over raw USB. As before, a GET RESPONSE for
   an answer already begun is served under any class (the YubiKey serves one under
@@ -2343,7 +2353,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x0A13 → 0x0A14.
 
 - An attestation statement names no key usage: a YubiKey 5.8.0's OpenPGP
-  statement carries Yubico's extensions and nothing else. RS-Key's put a critical
+  statement carries Yubico's extensions and nothing else. cfb-Key's put a critical
   keyUsage in every statement, `digitalSignature` for all but an X25519 key, so a
   PIV `9D` or OpenPGP DEC key meant for key agreement or decryption was stated as
   a signing key. The PIV statement follows the OpenPGP one's measured shape;
@@ -2352,36 +2362,36 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x0A12 → 0x0A13.
 
 - The management applet answers its SELECT with a YubiKey 5.8.0's words,
-  `Virtual mgr - FW version 5.8.0`, where RS-Key sent the bare `5.8.0`. yubikit
+  `Virtual mgr - FW version 5.8.0`, where cfb-Key sent the bare `5.8.0`. yubikit
   and ykman read the version out of either. A host that compared the whole
   answer to `5.8.0`, as `docs/protocol.md` once described it, needs to take the
   last word instead, or DeviceInfo tag `05`. `bcdDevice` 0x0A11 → 0x0A12.
 
 - PIV answers its SELECT with a YubiKey 5.8.0's application property template,
-  byte for byte: the PIX in `4F` and the NIST RID in `79`, 19 bytes. RS-Key added
+  byte for byte: the PIX in `4F` and the NIST RID in `79`, 19 bytes. cfb-Key added
   a `50` label and an `AC` algorithm list, 45 bytes in all; SP 800-73-4 makes the
-  label optional and the list a condition of secure messaging, which RS-Key's PIV
+  label optional and the list a condition of secure messaging, which cfb-Key's PIV
   does not do, and no host needs either from a YubiKey. The application has no
   SELECT of its own either: every other form that reaches it is `6D00`, as on the
-  YubiKey, where RS-Key answered a `P2` of `01` with the template (a bare `9000`
+  YubiKey, where cfb-Key answered a `P2` of `01` with the template (a bare `9000`
   for a body that was no AID prefix) and anything else with `6B00`.
   `bcdDevice` 0x0A10 → 0x0A11.
 
-- OpenPGP answers its SELECT with no FCI, as a YubiKey 5.8.0 does, where RS-Key
+- OpenPGP answers its SELECT with no FCI, as a YubiKey 5.8.0 does, where cfb-Key
   sent a 34-byte `6F` template; a truncated AID selects the same way. The
   application has no SELECT of its own either: every other form that reaches it,
   by file id, by path or by AID with a `P2` other than `00` or `04`, is `6D00` and
-  leaves it selected, as on the YubiKey. RS-Key selected files by id (`9000` or
+  leaves it selected, as on the YubiKey. cfb-Key selected files by id (`9000` or
   `6A88`) and answered `6A86` to some `P2`s. GnuPG and yubikit never read that
   FCI, and OpenSC takes an empty answer as it takes a YubiKey's.
   `bcdDevice` 0x0A0F → 0x0A10.
 
-- `rsk-tui` shows the OpenPGP PIN retry counters and how many keys the card holds.
+- `cfbk-tui` shows the OpenPGP PIN retry counters and how many keys the card holds.
   It looked for `C4` and `C5` at the top of `6E`, where neither a YubiKey 5.8.0
-  nor RS-Key sends them — both carry them inside `73` — so the counters stayed
-  blank and the key count read 0. `rsk-tui` 0.3.13.
+  nor cfb-Key sends them — both carry them inside `73` — so the counters stayed
+  blank and the key count read 0. `cfbk-tui` 0.3.13.
 
-- PIV stores a data object of up to 3063 bytes, as a YubiKey 5.8.0 does; RS-Key
+- PIV stores a data object of up to 3063 bytes, as a YubiKey 5.8.0 does; cfb-Key
   took 2029. The CCID class descriptor's `dwMaxCCIDMessageLength` is the
   YubiKey's 3072, up from 2048, so a host sends one extended APDU of up to 3062
   bytes, and a command chain reassembles 3072: the object and its
@@ -2391,7 +2401,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   the frame, OpenPGP's DO `7F66` announces 3062 each way, what one frame carries
   (a YubiKey says 3070), and DO `C0` announces 2048 for the cardholder
   certificate, as the YubiKey does, and for the special DOs, where it says 255 and
-  keeps a longer one modulo 256; RS-Key said 2036 for both. The certificate
+  keeps a longer one modulo 256; cfb-Key said 2036 for both. The certificate
   stores 2048 bytes and refuses 2049 with `6A80`, keeping what it held, as on the
   YubiKey. FIDO over CCID takes a command and builds a response of up to 3072
   bytes, and OATH, management and OTP answer up to 3060 in a frame. The larger
@@ -2400,11 +2410,11 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - OpenPGP templates give their length in BER's shortest form, as a YubiKey
   5.8.0 does: a reset card's `65` reads `65 09 5B 00 5F 2D 00 5F 35 01 39`, byte
-  for byte the YubiKey's, where RS-Key wrote `65 82 00 09`. `73` and `6E` are
+  for byte the YubiKey's, where cfb-Key wrote `65 82 00 09`. `73` and `6E` are
   always past 255 bytes and keep their `82` form. `bcdDevice` 0x0A0C → 0x0A0D.
 
 - OpenPGP DO `7F66`, the extended-length information, sits inside `73` right
-  after `DE`, where a YubiKey 5.8.0 carries it; RS-Key had it at `6E`'s top
+  after `DE`, where a YubiKey 5.8.0 carries it; cfb-Key had it at `6E`'s top
   level, before `7F74`. `6E` reads `4F`, `5F52`, `7F74`, `73` now, as on the
   YubiKey, and GET DATA `7F66` still serves it alone. yubikit reads the DO only
   from `6E`'s top level and uses it for nothing, so it no longer sees one, as
@@ -2413,14 +2423,14 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - OpenPGP SELECT DATA answers as a YubiKey 5.8.0 does. It judges P1 and P2
   first — an occurrence past the third or a `P2` other than `04` is `6B00` —
   and then takes one body only, `60 04 5C 02 7F 21` byte for byte, answering
-  `6A80` to anything else. RS-Key answered `6A86` to a wrong `P2`, `6700` to a
+  `6A80` to anything else. cfb-Key answered `6A86` to a wrong `P2`, `6700` to a
   body of the wrong shape and `6A88` to another tag, and judged the tag before
   the occurrence. A refused SELECT DATA moves neither the occurrence nor the
   walk. `bcdDevice` 0x0A0A → 0x0A0B.
 
 - OpenPGP GET NEXT DATA stops walking the cardholder certificates after a GET
   DATA or PUT DATA of any other DO, whatever that command answered, as a YubiKey
-  5.8.0 does. A GET DATA RS-Key refused (`6B00`) and any PUT DATA, refused or
+  5.8.0 does. A GET DATA cfb-Key refused (`6B00`) and any PUT DATA, refused or
   written, left the walk open, so the next GET NEXT DATA still served the next
   occurrence where a YubiKey answers `6A80`. A GET DATA or PUT DATA of `7F21`
   itself, SELECT DATA, IMPORT, VERIFY's status check, GET CHALLENGE, GET
@@ -2430,7 +2440,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - OpenPGP GET DATA answers `6B00` to a DO only a template carries, as a YubiKey
   5.8.0 does with keys and a name set: `5B`, `5F2D` and `5F35` (inside `65`),
   `93` (inside `7A`), and `73`, `C0`–`C3`, `C5`, `C6`, `CD` and the `C7`–`D0`
-  slices (inside `6E`). RS-Key served all 21 on their own. The templates carry
+  slices (inside `6E`). cfb-Key served all 21 on their own. The templates carry
   them as before and PUT DATA still takes the writable ones; a host that read,
   say, `C5` by itself must read `6E` instead ([protocol](docs/protocol.md)).
   `bcdDevice` 0x0A07 → 0x0A08.
@@ -2452,13 +2462,13 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - PIV stores any `5Fxxxx` data object a YubiKey 5.8.0 stores, except the
   attestation certificate `5FFF01`: the Yubico minidriver's `5FFF10`–`5FFF15`,
-  `5FC1F0`–`5FC1FF`, `5FFF02`–`5FFFFF` and every other id, where RS-Key refused
+  `5FC1F0`–`5FC1FF`, `5FFF02`–`5FFFFF` and every other id, where cfb-Key refused
   all but `5FC100`–`5FC1EF` and `5FFF00` with `6A80`. The ids outside the
   standard set share room for 256 objects and 32 KiB of bodies; the next one
   answers `6A84`, as a full YubiKey does, and so does a PUT DATA past the
   device's shared file budget, which answered `6581`. An object is up to 2029
   bytes, from 1900: what a command chain reassembles, 2022 through ykman's single
-  extended APDU; a YubiKey reassembles 3072 bytes and takes 3063, as RS-Key does
+  extended APDU; a YubiKey reassembles 3072 bytes and takes 3063, as cfb-Key does
   from 0x0A0F. A PIV reset takes the pool with the rest of the applet.
   `bcdDevice` 0x0A03 → 0x0A04.
 
@@ -2466,7 +2476,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   command chain took effect only at the next reboot: the LED block did not reload
   and a changed USB identity did not re-enumerate. The router looked for the
   vendor command in the chain's last segment, whose data is the tail of the CBOR
-  message. RS-Key's own tools never chain these writes (`rsk led` over PC/SC sends
+  message. cfb-Key's own tools never chain these writes (`cfbk led` over PC/SC sends
   the vendor applet's SET LED, and python-fido2 chains only past 250 bytes); a
   third-party PC/SC host that chains short commands met it. The live effects now
   follow the write itself, on both transports and however it was framed, and a
@@ -2495,7 +2505,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   any of those sent while another PC/SC client had Management selected asked for
   a touch, which a BOOTSEL reboot expects, and wiped the device. The trusted
   display's factory reset and every applet's own reset are unchanged; a board
-  without the display wipes itself only with `rsk-wipe` over BOOTSEL.
+  without the display wipes itself only with `cfbk-wipe` over BOOTSEL.
   `bcdDevice` 0x0A00 → 0x0A01.
 
 - A refused OpenPGP RSA import no longer marks the slot as imported. The key
@@ -2507,14 +2517,14 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   leading zero byte was imported); a pair of the right widths that makes no
   working key — `p = q`, composite primes a trial signature exposes, a short
   modulus — is `6581` (was `6400` or `6A80`, or stored as a key that then refused
-  every signature). On those a YubiKey also destroys the slot's key; RS-Key keeps
+  every signature). On those a YubiKey also destroys the slot's key; cfb-Key keeps
   it.
   `bcdDevice` 0x09FF → 0x0A00.
 
 - PIV RSA IMPORT refuses every key it will not use with `6A80`, as a YubiKey
   5.8.0 does, and keeps the slot's key. It takes each prime at exactly half the
   modulus width (a prime sent with a leading zero byte was taken), and a key
-  must sign one trial block before it replaces anything: RS-Key stored a pair of
+  must sign one trial block before it replaces anything: cfb-Key stored a pair of
   composite "primes", which assembles into a key that then refused every
   signature (`6400`). A pair it could not lay out for the CRT signer answered
   `6700` or `6400`, and one it could not assemble at all (`p = q` among them)
@@ -2526,7 +2536,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   stays every PIV command's `6A80`); with it, a P1-P2
   other than `3FFF` is `6A80` (was `6A86`, judged before the key), and so is any
   body that is not `5C 03 <id>` followed directly by `53` with its length in the
-  shortest form. RS-Key searched the body for either tag, so it stored an
+  shortest form. cfb-Key searched the body for either tag, so it stored an
   object whose `53` came before the `5C` or after a second `5C`, or whose length
   was written longer than it needs; and it answered `9000` to a discovery
   (`7E`) or BIT group template (`7F61`) write it did not store. Bytes after the
@@ -2542,7 +2552,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x09FC → 0x09FD.
 
 - PIV MOVE KEY and its delete (`ykman piv keys move` / `keys delete`) leave
-  every certificate object where it is, as a YubiKey 5.8.0 does. RS-Key carried
+  every certificate object where it is, as a YubiKey 5.8.0 does. cfb-Key carried
   the source slot's certificate to the destination, deleted the destination's
   own certificate when the source had none, and deleted the slot's certificate
   on a key delete, so a certificate held in a slot with no key was lost to a
@@ -2551,7 +2561,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x09FB → 0x09FC.
 
 - PIV's discovery object (`7E`) carries the PIN usage policy `40 00`, as a
-  YubiKey 5.8.0's does. RS-Key sent `40 10`, whose second byte ranks the
+  YubiKey 5.8.0's does. cfb-Key sent `40 10`, whose second byte ranks the
   application PIN above a global PIN the card does not have.
   `bcdDevice` 0x09FA → 0x09FB.
 
@@ -2559,20 +2569,20 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   under class `00` as under `80`, as a YubiKey 5.8.0 does; answers a poll or
   cancel with nothing pending `9000` with `CTAP2_ERR_USER_ACTION_TIMEOUT`,
   whatever its P1-P2; answers CONTROL `01 00` `9000` and any other P1-P2
-  `6A86`; and refuses a U2F instruction under `80` with `6E00`. RS-Key answered
+  `6A86`; and refuses a U2F instruction under `80` with `6E00`. cfb-Key answered
   each of those `6D00`, or a poll `9000` with no body.
   `bcdDevice` 0x09F9 → 0x09FA.
 
 - PIV GET DATA answers `6A82` to a tag list it cannot read and to a P1-P2 other
   than `3FFF`, the answer for an object it does not hold, as a YubiKey 5.8.0
-  does. RS-Key answered a missing or malformed list (no data, `5C 00`, a length
+  does. cfb-Key answered a missing or malformed list (no data, `5C 00`, a length
   the data does not carry, a long-form length, a four-byte tag, another outer
   tag) `6A80`, and a wrong P1-P2 `6A86`. A one-byte body stays `6A80`, as on
   every PIV command.
   `bcdDevice` 0x09F8 → 0x09F9.
 
 - PIV MOVE KEY onto a slot that already holds a key is refused `6A80` and keeps
-  both keys, as a YubiKey 5.8.0 refuses it; RS-Key moved over it and destroyed
+  both keys, as a YubiKey 5.8.0 refuses it; cfb-Key moved over it and destroyed
   the key that was there, with its certificate. Its other refusals follow the
   same reading: an empty source, or deleting an empty slot, `6A88` (was
   `6A82`); a destination that takes no key, or a move onto itself, `6A80` (was
@@ -2595,7 +2605,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x09F5 → 0x09F6.
 
 - PIV IMPORT ASYMMETRIC KEY into a slot that takes no key is refused `6A80` once
-  the management key is in, as a YubiKey 5.8.0 refuses it and as RS-Key already
+  the management key is in, as a YubiKey 5.8.0 refuses it and as cfb-Key already
   refused a bad algorithm, policy or key encoding there; it was `6A86`. A
   YubiKey refused an authenticated IMPORT with nothing else across P1
   `00`/`07`/`11`/`FF`, P2 `9A`/`9B`/`80`/`00`/`82` and three bodies. Slot `f9`
@@ -2604,15 +2614,15 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - A GET RESPONSE is judged by its class byte as a YubiKey 5.8.0 judges it. While
   a tail is owed, a secure-messaging class (`84 C0`) is served that tail, where
-  RS-Key answered `6E00`. With the chaining bit (`10`, `90`, `1C`) it is a
-  `9000` that changes nothing, owed tail or not: RS-Key served the tail to it,
+  cfb-Key answered `6E00`. With the chaining bit (`10`, `90`, `1C`) it is a
+  `9000` that changes nothing, owed tail or not: cfb-Key served the tail to it,
   or, with none owed, opened a chain on its header that the next command then
   broke or ended (a GET DATA got `6883`). Inside an open chain it stays `6883`.
   `bcdDevice` 0x09F3 → 0x09F4.
 
 - OATH, management and OTP serve a command under class `80` as they do under
   `00`: a known instruction runs, an unknown one is `6D00`. A YubiKey 5.8.0 does
-  that on every card applet; RS-Key refused every class but `00` there with
+  that on every card applet; cfb-Key refused every class but `00` there with
   `6E00`, while PIV and OpenPGP already took `80`.
   `bcdDevice` 0x09F2 → 0x09F3.
 
@@ -2627,7 +2637,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x09F1 → 0x09F2.
 
 - PIV answers a GET RESPONSE (`00 C0`) with nothing left to serve `6A80`, as a
-  YubiKey 5.8.0's PIV does in every form it was read in; RS-Key answered
+  YubiKey 5.8.0's PIV does in every form it was read in; cfb-Key answered
   `6D00`, and `6A80` only to a one-byte body. OpenPGP, OATH, management, OTP
   and FIDO keep `6D00`, which is what the YubiKey's answer.
   `bcdDevice` 0x09F0 → 0x09F1.
@@ -2635,7 +2645,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - PIV, OpenPGP and CTAP over CCID answer an extended command that carries no
   `Le` with the whole response in one frame, as a YubiKey 5.8.0 does, and an
   extended GET RESPONSE with no `Le` takes the rest of a chained response
-  whole. RS-Key cut both at 256 bytes and chained the rest through `61xx`.
+  whole. cfb-Key cut both at 256 bytes and chained the rest through `61xx`.
   python-fido2's `CtapPcscDevice` with `use_ext_apdu` sends exactly that form
   and does not follow `61xx`, so its getInfo failed outright; ykman and Yubico
   Authenticator send it too over USB, and paid a GET RESPONSE round trip per
@@ -2647,7 +2657,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   as a YubiKey 5.8.0 does: a short command with no `Le` gets 256 bytes, and
   the rest comes through SEND REMAINING, cut at the byte and with the bytes
   left named in `61xx` once fewer than 256 remain. An extended command still
-  gets as much as one CCID frame holds. RS-Key sent the whole list in one
+  gets as much as one CCID frame holds. cfb-Key sent the whole list in one
   frame to a short command, past the 256 bytes ISO 7816-4 allows it, and cut
   its own pages only at whole entries. ykman and Yubico Authenticator join
   `61xx` frames, so they read the same list.
@@ -2655,7 +2665,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - OATH SEND REMAINING (`00 A5`) with no LIST or CALCULATE ALL page owed
   answers `6D00`, as a YubiKey 5.8.0 does, and a page that is owed is served
-  whatever P1-P2 carry. With no page owed RS-Key answered `9000` and an empty
+  whatever P1-P2 carry. With no page owed cfb-Key answered `9000` and an empty
   body under `00 00` and `6B00` under any other pair, and it refused an owed
   page with `6B00` unless P1-P2 were `00 00`. ykman and Yubico Authenticator
   send SEND REMAINING only after a `61xx`, with `00 00`, so they saw neither
@@ -2664,7 +2674,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - A SELECT of the OATH applet while it is already selected keeps a VALIDATE, as
   a YubiKey 5.8.0 does; selecting another application and coming back, a card
-  reset, or a replug still locks it. RS-Key re-locked on every SELECT, so a
+  reset, or a replug still locks it. cfb-Key re-locked on every SELECT, so a
   client that re-selects between commands was asked for the access code again
   where a YubiKey does not ask. This widens how long a VALIDATE holds, as the
   same rule did for PIV and OpenPGP. The password-safe OTP PIN is still dropped
@@ -2673,13 +2683,13 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - An unconfigured device reports `DEVICE_FLAGS = 00` in its management
   DeviceInfo, as a factory YubiKey 5.8.0 does. It reported `80`, the touch-eject
-  flag, for a mode RS-Key never implemented; `ykman --diagnose` and any raw
+  flag, for a mode cfb-Key never implemented; `ykman --diagnose` and any raw
   DeviceInfo reader saw it set.
   `bcdDevice` 0x09EB → 0x09EC.
 
 - The OTP applet answers INS `03` over CCID with its status, as a YubiKey does,
   so a yubikit client driving it over CCID can write an NDEF configuration. That
-  write answers no status and yubikit asks for it with `03`, which RS-Key
+  write answers no status and yubikit asks for it with `03`, which cfb-Key
   answered `6D00`: the write landed and the client reported a failure. A YubiKey
   5.8.0 answers `03` with the 6-byte status SELECT returns, for any P1, P2, body
   or Le.
@@ -2692,7 +2702,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   YubiKey lists: it refused RSA outright. PUT DATA C1/C2/C3 took nothing but 32
   either, so a host writing a YubiKey's `0011` got `6A80`. A YubiKey 5.8.0 lists
   17, takes any length from 17 bits up and stores 17, and refuses 16, another
-  import format or another width; RS-Key now does all of that, and the default
+  import format or another width; cfb-Key now does all of that, and the default
   is `01 0800 0011 00`. An attribute an older build stored with 32 reads back as
   17 and keeps its key; only a change of size retires one. Back on an older
   build, which takes only 32, a slot set here refuses GENERATE and IMPORT until a
@@ -2718,7 +2728,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   YubiKey does. With PW1 valid for one signature (`C4` byte `00`), a PSO:CDS
   the card refused — no key in the slot, an input past k − 11 — left the
   verification standing, so the next PSO:CDS signed without a new VERIFY. A
-  YubiKey 5.8.0 spends it on those refused attempts too, and RS-Key now spends
+  YubiKey 5.8.0 spends it on those refused attempts too, and cfb-Key now spends
   it after every PSO:CDS past the PIN check; the signature counter still moves
   only for a signature, on both.
   `bcdDevice` 0x09E6 → 0x09E7.
@@ -2729,7 +2739,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   DigestInfo with a byte appended, an empty block, 102 bytes — was signed raw,
   with no padding at all, up to the modulus width. A YubiKey 5.8.0 pads anything
   from 0 to k − 11 bytes as type 1 and answers `6581` past that (measured at
-  RSA-2048; the tests hold the same limit at every size to 4096), and RS-Key now
+  RSA-2048; the tests hold the same limit at every size to 4096), and cfb-Key now
   does both. A host that sends a SHA-1 or SHA-2 DigestInfo, as gpg does, gets the
   signature it always got; a DigestInfo for any other hash — scdaemon still
   builds RIPEMD-160's — was signed raw and now gets one that verifies; and a host
@@ -2751,7 +2761,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   appended. It read the first modulus-width bytes after the padding indicator and
   dropped the rest, so `ct ‖ 00 00` gave back the message `ct` carries. A
   YubiKey 5.8.0 answers `6581` to it, one byte appended or two, and so does
-  RS-Key now: the cryptogram must be exactly one modulus wide. Wycheproof's
+  cfb-Key now: the cryptogram must be exactly one modulus wide. Wycheproof's
   `appended bytes to ciphertext` case found it, on RSA-2048, -3072 and -4096 and
   both DECIPHER arms. `bcdDevice` 0x09E3 → 0x09E4.
 
@@ -2760,7 +2770,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   and a YubiKey 5.8.0 answers `6A80` to it in OpenPGP and PIV even around a good
   point. A Weierstrass peer is the uncompressed `04 ‖ x ‖ y`; a compressed or
   compact (`05 ‖ x`) one had its y rebuilt and was used, and the YubiKey answers
-  `6A80` to both on every curve it has. RS-Key now refuses all three with
+  `6A80` to both on every curve it has. cfb-Key now refuses all three with
   `6A80`. A host that already decrypts on a YubiKey sends the accepted forms, so
   it is unaffected. `bcdDevice` 0x09E2 → 0x09E3.
 
@@ -2769,7 +2779,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   tells two cases apart on each of its curves (P-256/384/521, brainpool
   P-256/384, secp256k1, X25519): `6A80` for bytes the curve cannot decode, the
   identity included, and `6581` for a decoded point with a coordinate off the
-  field or the curve. RS-Key now does the same. PIV already answered `6A80` to
+  field or the curve. cfb-Key now does the same. PIV already answered `6A80` to
   both, as a YubiKey's PIV does, and is unchanged. One neighbour moved with it:
   an agreement over a stored scalar the curve refuses answered `6984` and now
   answers `6400`, as signing with that key always has — a key only an older
@@ -2779,7 +2789,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   refuses it. Such a point agrees to 32 zero bytes whatever the key, and both
   PSO:DECIPHER (OpenPGP Cv25519) and GENERAL AUTHENTICATE (PIV X25519) handed
   those zeros back with `9000`. A YubiKey 5.8.0 answers `6581` in OpenPGP and
-  `6A80` in PIV to all seven small-order encodings, measured twice, and RS-Key
+  `6A80` in PIV to all seven small-order encodings, measured twice, and cfb-Key
   answers the same. No key material was exposed — the zeros are the same for
   every key — so this is parity, not a disclosure.
   `bcdDevice` 0x09E0 → 0x09E1.
@@ -2793,7 +2803,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   neither: a vendor `CONFIG_WRITE` with the LED target sent that way took no effect
   until the next reboot, and — worse — a phy write over CCID left the one-shot "phy
   changed" flag standing, so the next unrelated CTAPHID `0x41` command (even an audit
-  read) consumed it and rebooted the device. (This is distinct from the `rsk led`
+  read) consumed it and rebooted the device. (This is distinct from the `cfbk led`
   path, which selects the Vendor AID and writes the live LED atomics directly.) Both
   effects now run through one shared helper that either transport calls for a `0x41`
   command. Host tests over CCID assert the LED reload happens and that the phy write
@@ -2808,7 +2818,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   holds no token take the next leg of a walk a CTAPHID credential manager had opened,
   reading its RP ids, user entities, credential ids and public keys, and knocking the
   manager's own walk out of step. CCID now stamps the reserved channel 0 (which
-  `rsk_usb::ctaphid::CidAllocator` never hands out) before every dispatch, so a walk or
+  `cfbk_usb::ctaphid::CidAllocator` never hands out) before every dispatch, so a walk or
   MSE key one transport opened is not continuable from the other; two PC/SC clients on
   the one reader still share it, as they already share the card. A host test opens a
   walk on a CTAPHID channel and asserts the CCID getNextRP is refused `NOT_ALLOWED`.
@@ -2862,7 +2872,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   still answered before the reboot, and could spend the token the wipe left alive
   (`authenticatorConfig` writing `EF_EA_ENABLED` into the wiped store).
   `PLAT-TOKEN-004` records what still runs in that window. The slot lives in
-  `rsk-device`; host tests drive the panel's own loop against a stand-in worker that
+  `cfbk-device`; host tests drive the panel's own loop against a stand-in worker that
   a source check holds to `firmware/src/worker.rs`. **bcdDevice → 0x09DC.**
 
 - An on-panel factory reset no longer leaves a pending Settings edit behind. The
@@ -2892,7 +2902,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   arm. One whose owed configuration exists is told that, not to claim it. None
   claimed one; the three `set` rows and the two `case` rows owe.
 
-- **`check.sh` runs the rsk-fido tests on the `always-uv` build** — host only, no
+- **`check.sh` runs the cfbk-fido tests on the `always-uv` build** — host only, no
   `bcdDevice` bump. No row did, and 251 of the 882 cases failed there: every one
   on a fixture that took alwaysUv to be off (a registration with no PIN, U2F
   enabled), none on a defect. The fixtures now say so through
@@ -2908,7 +2918,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   top level, and on an entry with no `constant`, which used to stop the gate with
   a traceback.
 
-- **`check.sh` runs the rsk-fido tests with `preview-sign` and `largeblob-ext`
+- **`check.sh` runs the cfbk-fido tests with `preview-sign` and `largeblob-ext`
   together** — host only, no `bcdDevice` bump. The previewSign test of how the two
   extensions share makeCredential's unsigned outputs compiles only with both on,
   and no row set both, so it had never run. It passes, and swapping the two
@@ -2973,9 +2983,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   (0x0A15), every certificate the card makes is signed by an EC key, PIV's F9
   and attestation ones and OpenPGP's attestation root and statements, and each
   carries a keyUsage exactly when it is a CA. What only that self-signed
-  certificate used is gone: `rsk-x509`'s RSA and Ed25519 signers (`build` takes
+  certificate used is gone: `cfbk-x509`'s RSA and Ed25519 signers (`build` takes
   the EC `PrivKey`), its keyUsage for a leaf, and with them its dependency on
-  `rsk-rsa`; in `rsk-rsa`, the full-key `rsa_sign`, the DigestInfo recogniser
+  `cfbk-rsa`; in `cfbk-rsa`, the full-key `rsa_sign`, the DigestInfo recogniser
   `rsa_sign_em` and the unpadded `rsa_raw` it fell back to, with the
   `openpgp_rsa_sign` fuzz target that drove the recogniser. The Wycheproof and
   OpenSSL signing vectors still run through `rsa_sign_crt`, the signer OpenPGP
@@ -2996,20 +3006,20 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   host sent denies `clippy::indexing_slicing`, `unwrap_used`, `expect_used`,
   `panic` and `cast_possible_truncation`, so every access there is one whose
   failure the code handles: under `panic-halt` a panic on a host's bytes is a
-  board that answers nothing until it is unplugged. So far: `rsk-sdk`'s TLV walk,
+  board that answers nothing until it is unplugged. So far: `cfbk-sdk`'s TLV walk,
   whose `format_len` now takes the `[u8; 3]` it writes at most, its APDU
-  parser and applet dispatcher, `rsk-usb`'s CTAPHID and CCID transports,
-  `rsk-fido`'s credential-descriptor list decoder, `rsk-openpgp`'s data-object
-  writer, the two record codecs, `rsk-devconf` (the device configuration) and
-  `rsk-phy` (the board record the boot path reads), and the whole OTP applet,
-  `rsk-otp`, whose slot configure/update now takes the 52-byte config as a
+  parser and applet dispatcher, `cfbk-usb`'s CTAPHID and CCID transports,
+  `cfbk-fido`'s credential-descriptor list decoder, `cfbk-openpgp`'s data-object
+  writer, the two record codecs, `cfbk-devconf` (the device configuration) and
+  `cfbk-phy` (the board record the boot path reads), and the whole OTP applet,
+  `cfbk-otp`, whose slot configure/update now takes the 52-byte config as a
   `[u8; 52]` it cannot be handed short. A length narrowed into a byte is a
   checked conversion, or a cast under a stated `#[expect]`, rather than a byte
-  picked out of a wider integer. The PIV applet, `rsk-piv`, whole crate,
+  picked out of a wider integer. The PIV applet, `cfbk-piv`, whole crate,
   follows the OTP one; its data-object reader takes the `[u8; RECORD_MAX]` it
-  fills. The OATH applet, `rsk-oath`, follows too; its PUT keeps a HOTP
+  fills. The OATH applet, `cfbk-oath`, follows too; its PUT keeps a HOTP
   credential's initial moving factor as the `[u8; 4]` it was checked to be.
-  In `rsk-fido` the CTAP handlers follow, a module at a time: `credential.rs`,
+  In `cfbk-fido` the CTAP handlers follow, a module at a time: `credential.rs`,
   the credential-id box codec, `getassertion.rs`, `makecredential.rs`,
   `u2f.rs`, `credmgmt.rs` and `clientpin.rs`. The allowList and excludeList take
   their length from the constant `getNextAssertion`'s list does, not a cast each.
@@ -3049,18 +3059,18 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x0A32 → 0x0A33.
 
 - **A write over a pre-OTP copy takes the at-rest re-arm's token** — refactor;
-  the same appends in the same order. `rsk_fs::request_rescrub` answers
+  the same appends in the same order. `cfbk_fs::request_rescrub` answers
   `Result<Rearmed>`, and the writes that supersede or tombstone a record the
   chip serial alone keys (`Fs::put_over`, `put_key_over`, `delete_over`,
   `delete_key_over`, and the applets' seal and verifier writers above them)
   take it, so a write that passes it comes neither before the re-arm nor after
   a refused one; which writes supersede such a copy stays the caller's call. The wipe
-  sweeps take the `RearmAttempted` that `rsk_fs::attempt_rescrub` returns, so
+  sweeps take the `RearmAttempted` that `cfbk_fs::attempt_rescrub` returns, so
   none runs without the best-effort re-arm ahead of it.
   `bcdDevice` 0x0A31 → 0x0A32.
 
 - **An OTP slot's use counter moves only by the record's own methods** —
-  refactor; the same bytes reach flash for every command. `rsk-otp`'s slot
+  refactor; the same bytes reach flash for every command. `cfbk-otp`'s slot
   record is a type, `SlotRecord`, whose tail (the Yubico-OTP use counter or the
   OATH-HOTP moving factor) is private: it is read from a slot, zeroed by a
   CONFIGURE, carried by an UPDATE, or moved by a press, and
@@ -3070,10 +3080,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x0A30 → 0x0A31.
 
 - **The counter partition's FIDs are written once** — refactor; the records stay
-  where they are on flash. `rsk-fs` declares the four counters (FIDO's global
+  where they are on flash. `cfbk-fs` declares the four counters (FIDO's global
   and per-credential signature counters, OpenPGP's signature counter, the vendor
-  test counter) as `rsk_fs::counter::CounterFid`s with the one list
-  `COUNTER_FIDS`, which `rsk_store::is_counter_fid`, its test and the
+  test counter) as `cfbk_fs::counter::CounterFid`s with the one list
+  `COUNTER_FIDS`, which `cfbk_store::is_counter_fid`, its test and the
   `power_cut` fuzz target now read instead of their own copies of the four
   numbers; a counter is written and read through `Fs::put_counter` and its
   readers, since the plaintext `Fs::put` does not take one. The gate that held
@@ -3084,33 +3094,33 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   the code is the same. `clippy.toml` refuses `SCB::sys_reset`,
   `rom_data::reset_to_usb_boot`, `reboot`, `reboot_ns` and
   `Watchdog::trigger_reset`; the secure reboot, which scrubs the RAM secrets
-  first, and `rsk-wipe`, which holds none, keep their calls under an
+  first, and `cfbk-wipe`, which holds none, keep their calls under an
   `#[expect]`. `bcdDevice` 0x0A2E → 0x0A2F.
 
 - **The zeroize ban covers every crate** — a lint-policy change; the code is
   the same. The workspace's clippy table now refuses a bare `Zeroize::zeroize`
   and a `Zeroizing` everywhere, where each crate used to switch the ban on at
-  its own root as its secrets moved into `rsk_secret`; with every crate moved,
+  its own root as its secrets moved into `cfbk_secret`; with every crate moved,
   those per-crate switches are gone. `bcdDevice` 0x0A2D → 0x0A2E.
 
 - **The panel's PINs and backup words are typed** — refactor; nothing on the
-  panel or the wire changes. `rsk-display`'s PIN buffers (the device, FIDO and
+  panel or the wire changes. `cfbk-display`'s PIN buffers (the device, FIDO and
   PIV PIN and PUK flows), the pad-scramble entropy and the SLIP-39 share
-  indices are `rsk_secret::Secret`s, wiped where the hand wipes were and
-  again when dropped, and `rsk_piv::pad_pin` hands the padded PIN out in one.
+  indices are `cfbk_secret::Secret`s, wiped where the hand wipes were and
+  again when dropped, and `cfbk_piv::pad_pin` hands the padded PIN out in one.
   The crate takes the zeroize ban at its root. `bcdDevice` 0x0A2C → 0x0A2D.
 
 - **The recovery phrase's word indices are typed** — refactor; the phrase is
-  the same, word for word. `rsk-bip39` builds the 24 indices, which
-  reconstruct the seed, in a `rsk_secret::Secret` and hands them out in it,
+  the same, word for word. `cfbk-bip39` builds the 24 indices, which
+  reconstruct the seed, in a `cfbk_secret::Secret` and hands them out in it,
   so the display's seed-phrase screen can only hold them in a type that wipes
   itself. The crate takes the zeroize ban at its root.
   `bcdDevice` 0x0A2B → 0x0A2C.
 
 - **FIDO's seed and the keys derived from it are typed** — refactor; nothing a
-  host sees changes. `rsk-fido`'s seed loaders, the credential, hmac-secret and
+  host sees changes. `cfbk-fido`'s seed loaders, the credential, hmac-secret and
   key-handle derivations, the ratchet, the persistent token and the vendor
-  channel key hand their bytes out in `rsk_secret::Secret`s instead of bare
+  channel key hand their bytes out in `cfbk_secret::Secret`s instead of bare
   arrays their callers wiped, and the PIN-protocol shared secrets, PIN hashes,
   unsealed records and field bytes are `Secret`s too, wiped in place where the
   hand wipes were and on every other exit — three callers that never wiped a
@@ -3123,8 +3133,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x0A29 → 0x0A2A.
 
 - **OpenPGP's DEK and sealed keys are typed** — refactor; nothing a host sees
-  changes. `rsk-openpgp`'s DEK load and its unseal write only into a
-  `rsk_secret::Secret`, the DEK's split keys and the AES key are handed out in
+  changes. `cfbk-openpgp`'s DEK load and its unseal write only into a
+  `cfbk_secret::Secret`, the DEK's split keys and the AES key are handed out in
   `Secret`s, and every DEK, staged DEK record, key-data and sealed-blob buffer
   it wiped by hand is one, wiped in place where the hand wipes were and on
   every other exit — which now includes a failed DEK load in six callers and
@@ -3135,7 +3145,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   zeroize ban at its root. `bcdDevice` 0x0A28 → 0x0A29.
 
 - **PIV's keys and sealed plaintext are typed** — refactor; nothing a host
-  sees changes. `rsk-piv`'s unseal writes only into a `rsk_secret::Secret`,
+  sees changes. `cfbk-piv`'s unseal writes only into a `cfbk_secret::Secret`,
   and the seal key, the sealing blob, every unsealed key buffer, the
   management key in GENERAL AUTHENTICATE and its reads, the RSA decipher
   output, the ECDH secret, the PIN record a PIN change writes and the X25519
@@ -3149,45 +3159,45 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   crate takes the zeroize ban at its root. `bcdDevice` 0x0A27 → 0x0A28.
 
 - **SLIP-39's working buffers are typed** — refactor; the shares are the same,
-  byte for byte. `rsk-slip39`'s Feistel halves, round outputs, PBKDF2 state,
+  byte for byte. `cfbk-slip39`'s Feistel halves, round outputs, PBKDF2 state,
   the random part, the Shamir base points and the split shares are
-  `rsk_secret::Secret`s, wiped where the hand wipes were and again when
+  `cfbk_secret::Secret`s, wiped where the hand wipes were and again when
   dropped; the Feistel swap copies bytes into the halves rather than moving
   arrays between them. The crate takes the zeroize ban at its root.
   `bcdDevice` 0x0A26 → 0x0A27.
 
 - **The device key's scalar is typed** — refactor; nothing a host sees
-  changes. `rsk-rescue`'s keydev unseal hands the scalar out in a
-  `rsk_secret::Secret` instead of a bare array its callers wiped, its seal key
+  changes. `cfbk-rescue`'s keydev unseal hands the scalar out in a
+  `cfbk_secret::Secret` instead of a bare array its callers wiped, its seal key
   and the sealed record's buffers are `Secret`s, and the signing key is built
   from a reference to the scalar rather than a copy of it. The crate takes the
   zeroize ban at its root. `bcdDevice` 0x0A25 → 0x0A26.
 
 - **The dispatchers' response buffers take the zeroize ban** — refactor;
-  nothing a host sees changes. `rsk-device`'s CTAP and CCID handlers keep their
+  nothing a host sees changes. `cfbk-device`'s CTAP and CCID handlers keep their
   response buffer for their whole life and wipe it after each hand-off and on
   a secure reboot, so those three wipes stay bare under an `#[expect]` that
   names the wipe point; the crate takes the zeroize ban at its root.
   `bcdDevice` 0x0A24 → 0x0A25.
 
 - **Yubico OTP's seal and frame buffers are typed** — refactor; nothing a host
-  sees changes. `rsk-otp`'s seal key, the sealing and unsealing blob, the
+  sees changes. `cfbk-otp`'s seal key, the sealing and unsealing blob, the
   reseal pass's two buffers, the keyboard frame's reassembly buffer and the
-  taken request's payload are `rsk_secret::Secret`s, wiped in place where the
+  taken request's payload are `cfbk_secret::Secret`s, wiped in place where the
   hand wipes were and on every other exit. The crate takes the zeroize ban at
   its root, and `zeroize` is left to its tests. `bcdDevice` 0x0A21 → 0x0A22.
 
 - **OATH's seal buffers are typed** — refactor; nothing a host sees changes.
-  `rsk-oath`'s seal key, the sealing and unsealing blob, the credential walk's
-  scratch and the reseal pass's two buffers are `rsk_secret::Secret`s, wiped in
+  `cfbk-oath`'s seal key, the sealing and unsealing blob, the credential walk's
+  scratch and the reseal pass's two buffers are `cfbk_secret::Secret`s, wiped in
   place where the hand wipes were and on every other exit. The crate takes the
   zeroize ban at its root. `bcdDevice` 0x0A1F → 0x0A20.
 
 - **RSA's working buffers and bignums are typed** — refactor; nothing a host
-  sees changes. `rsk-rsa`'s modexp and CRT buffers (the assembly's limb arrays,
+  sees changes. `cfbk-rsa`'s modexp and CRT buffers (the assembly's limb arrays,
   a prime candidate among them), the CRT field bytes, the blinding factor, the
   keygen's transport bytes and the software decryption's padded plaintext are
-  `rsk_secret::Secret`s or sit under a `WipeGuard`, wiped in place where the
+  `cfbk_secret::Secret`s or sit under a `WipeGuard`, wiped in place where the
   hand wipes were and on every other exit; its 29 `Zeroizing` uses are
   `Secret`s.
   `RsaKey`, its CRT parameters, `RsaCrt` and the keygen state keep their
@@ -3199,8 +3209,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x0A1D → 0x0A1E.
 
 - **The EC key's scalars are typed** — refactor; nothing a host sees changes.
-  `rsk-ec`'s key generation draws each candidate scalar into a
-  `rsk_secret::Secret` and wipes it in place where the hand wipe was; the
+  `cfbk-ec`'s key generation draws each candidate scalar into a
+  `cfbk_secret::Secret` and wipes it in place where the hand wipe was; the
   scalars signing and public-point derivation lift out of the stored key, and
   the X25519 little-endian scalar and ECDH shared secret, are `Secret`s instead
   of `Zeroizing` or plain arrays. `PrivKey` keeps its hand-written wiping
@@ -3208,9 +3218,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x0A1C → 0x0A1D.
 
 - **ML-DSA's secrets are typed, and it drops its zeroize proc-macro** —
-  refactor; nothing a host sees changes. The two 64-byte seeds `rsk-mldsa`
+  refactor; nothing a host sees changes. The two 64-byte seeds `cfbk-mldsa`
   wiped by hand — ρ′, which expands to the whole secret key, and ρ″, the
-  per-signature mask seed — are `rsk_secret::Secret`s, wiped in place where the
+  per-signature mask seed — are `cfbk_secret::Secret`s, wiped in place where the
   hand wipe was and on every other exit. `Poly` and `ExpandedKey` keep wiping
   themselves on drop through hand-written `Drop` impls instead of
   `derive(Zeroize, ZeroizeOnDrop)`, whose generated field wipes the zeroize ban
@@ -3227,12 +3237,12 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   dispatch, and its four inline chain drops call `clear_chaining`. What stays
   bare, under `#[expect(clippy::disallowed_methods)]` with the reason, are wipes
   of buffers that outlive a call: the dispatcher's held chain and GET RESPONSE
-  tail, and CTAPHID's reassembly buffer. `rsk-usb` and `rsk-sdk` take the
+  tail, and CTAPHID's reassembly buffer. `cfbk-usb` and `cfbk-sdk` take the
   zeroize ban at their roots. `bcdDevice` 0x0A19 → 0x0A1A.
 
 - **The firmware's own secrets are typed too** — refactor; nothing a host sees
   changes. The core1 mailbox holds the keygen's DRBG seed and each prime in
-  transit as `rsk_secret::Secret`, so assigning a slot wipes the static in
+  transit as `cfbk_secret::Secret`, so assigning a slot wipes the static in
   place; the TRNG seed and reseed buffers, and the pinpad's PIN and assembled
   VERIFY, are `Secret`s wiped in place where the hand wipes were; the three
   transport round trips copy the response out through one `WipeGuard`. The two
@@ -3241,18 +3251,18 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   the reason, so a stale one fails the build. The firmware crate takes the
   zeroize ban at its root. `bcdDevice` 0x0A17 → 0x0A18.
 
-- **Derived keys leave `rsk-crypto` as `Secret`s** — refactor; nothing a host
+- **Derived keys leave `cfbk-crypto` as `Secret`s** — refactor; nothing a host
   sees changes. The PIN KDF (`derive_kbase`, `derive_kver`,
   `pin_derive_verifier`, `pin_derive_session`, `pin_derive_kenc`,
   `pin_derive_kenc2`, `double_hash_pin`), the pinUvAuth ECDH shared secret and
-  the HMAC-DRBG's state are `rsk_secret::Secret` now, so a caller's copy is
+  the HMAC-DRBG's state are `cfbk_secret::Secret` now, so a caller's copy is
   wiped when it goes out of scope. Of the 31 hand wipes that followed them at
   call sites, the 16 that sat before a scope's end are `Secret::wipe()`, which
   zeroizes in place: `drop(secret)` would move the value and wipe only the
   copy. The PIN verifiers that clientPIN, OATH, OpenPGP and PIV
   derive to check a PIN were never wiped; they are now. A `FusedKey` fills the
   caller's buffer instead of returning the key, so the OTP read lands in a
-  `Secret`. `rsk-crypto` takes the zeroize ban at its root and no longer
+  `Secret`. `cfbk-crypto` takes the zeroize ban at its root and no longer
   depends on `zeroize` itself. `bcdDevice` 0x0A16 → 0x0A17.
 
 - **The reboot's scrubs are held by the compiler** — refactor, no behaviour
@@ -3264,9 +3274,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 - **A bare wipe no longer compiles** — build, no behaviour change. The root
   `clippy.toml` refuses `Zeroize::zeroize` and `Zeroizing` outside
-  `rsk-secret`'s two `Drop` impls, so a new secret has to live in `Secret` or
+  `cfbk-secret`'s two `Drop` impls, so a new secret has to live in `Secret` or
   under a `WipeGuard` and is wiped on every exit, a `?` included. It is on per
-  crate: `rsk-secret` takes it now, and each crate takes it at its root as its
+  crate: `cfbk-secret` takes it now, and each crate takes it at its root as its
   secrets move over, the workspace leaving it at allow until the last one
   does. `scripts/secrets_gate.py` and
   `assurance/secrets.toml` are gone: they counted wipes, and could not see a
@@ -3274,7 +3284,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   threat model states the two exits no type reaches, a panic and a move.
   `bcdDevice` 0x0A14 → 0x0A15.
 
-- **`rsk-secret`: a type for key-grade bytes that wipes itself** — new crate,
+- **`cfbk-secret`: a type for key-grade bytes that wipes itself** — new crate,
   nothing uses it yet. `Secret<T>` has no `Copy`, `Clone`, `Debug` or
   `PartialEq`, so a secret cannot be duplicated, printed or compared in variable
   time by accident, and its `Drop` zeroizes it on every exit — a `?` included,
@@ -3285,8 +3295,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   `bcdDevice` 0x0A11 → 0x0A12.
 
 - **`unsafe` compiles only in the three crates docs/unsafe.md names** — build, no
-  behaviour change. The workspace denies `unsafe_code`; `firmware`, `rsk-wipe`
-  and `rsk-rsa` (on the device target, where it links the assembly) lift it at
+  behaviour change. The workspace denies `unsafe_code`; `firmware`, `cfbk-wipe`
+  and `cfbk-rsa` (on the device target, where it links the assembly) lift it at
   their crate root, the two build scripts at their one `set_var`. In the other
   twenty-six crates a new `unsafe` now fails to compile instead of failing
   `platform_gate.py`'s census afterwards. `clippy::undocumented_unsafe_blocks`
@@ -3318,7 +3328,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   re-recorded against the new runner.
 
 - **Two gates at once measured one comutant in one worktree.** `comutate.py` put
-  every bug's worktree at `/tmp/rsk-comutant-<bug>` whatever the checkout, and
+  every bug's worktree at `/tmp/cfbk-comutant-<bug>` whatever the checkout, and
   clears what it finds there first, so a second gate on the same bug deleted the
   first's live tree or died "already exists". The directory is keyed by the
   checkout now; one checkout keeps one, which the stale-registration case needs.
@@ -3341,11 +3351,11 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   (`01 05 7F 7F …`), which boot's repair puts back unless that write fails, read
   cut to its last five bytes and now reads whole. `bcdDevice` 0x0A08 → 0x0A09.
 
-- **The X.509 builder moved out of `rsk-piv` into `rsk-x509`** — refactor, no
+- **The X.509 builder moved out of `cfbk-piv` into `cfbk-x509`** — refactor, no
   behaviour change. OpenPGP's attestation statements are X.509 certificates too,
   and no applet may name another, so the builder PIV's slot, F9 and attestation
-  certificates use now sits below both, as `rsk-ec` and `rsk-rsa` did before it.
-  `rsk_piv::x509` keeps its interface over it. Seven PIV certificates, one of every
+  certificates use now sits below both, as `cfbk-ec` and `cfbk-rsa` did before it.
+  `cfbk_piv::x509` keeps its interface over it. Seven PIV certificates, one of every
   shape the applet builds, and the ECDSA answer encoding come out byte-identical
   under a fixed RNG before and after the move. `bcdDevice` 0x0A04 → 0x0A05.
 
@@ -3388,7 +3398,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 The catch-up release, and the one where the instruments were audited harder than
 the firmware — then it kept going for two more weeks, and the second half is one
-defect repeated. Everything CTAP 2.2 and 2.3 added that RS-Key was missing is
+defect repeated. Everything CTAP 2.2 and 2.3 added that cfb-Key was missing is
 here — including FIDO over the card interface, so `ykman` and `python-fido2` can
 drive the same device the browser does — along with ML-DSA-87, a trusted display
 that antialiases, and a PIN policy that finally refuses the shapes it always
@@ -3400,7 +3410,7 @@ the formal model replays against a real device's recorded state, and the gates
 that hold *it* honest found that several earlier instruments had been proving
 nothing at all.
 
-**RS-Key is not formally verified.** Entries below say what evidence a change
+**cfb-Key is not formally verified.** Entries below say what evidence a change
 added; none of them says a whole-system theorem exists. `scripts/claims_gate.py`
 holds every page naming three or more registered properties to that sentence,
 and to the statuses it quotes.
@@ -3427,24 +3437,24 @@ If you read nothing else:
   and an enterprise-attestation RP-ID list you can actually aim. Two members are
   deliberately absent and say why at the skip.
 - **Host tools read firmware `5.8.0` now, not `5.7.4`.** One default in
-  `crates/rsk-sdk/build.rs` feeds getInfo, CTAPHID `INIT`, the management
+  `crates/cfbk-sdk/build.rs` feeds getInfo, CTAPHID `INIT`, the management
   `DeviceInfo`, the PIV, OATH and OTP applets and OpenPGP's vendor `VERSION`
   command, so they move together; `FW_VERSION` still overrides it. The reference
-  key RS-Key is measured against is a YubiKey 5.8.0 now, and `ykman` reads the
+  key cfb-Key is measured against is a YubiKey 5.8.0 now, and `ykman` reads the
   newer `DeviceInfo` fields through defaults rather than version gates, so it
-  needs no tag RS-Key does not emit. It is a compatibility constant, not a build
+  needs no tag cfb-Key does not emit. It is a compatibility constant, not a build
   identity — that is `bcdDevice`, below.
 - **FIDO now answers on the card interface too.** CTAP 2.x as ISO 7816 APDUs over
   CCID, so tools that never learned CTAPHID reach the same authenticator.
 - **`gpg`'s `kdf-setup` ran both OpenPGP references down to blocked
-  ([#104](https://github.com/TheMaxMur/RS-Key/issues/104)).** The `00F9` DO went
+  ([#104](https://github.com/cofob/cfb-Key/issues/104)).** The `00F9` DO went
   down the generic PUT DATA arm and was stored as opaque bytes, so the two
   password hashes it carries for exactly this purpose were never adopted — and
   `gpg` issues no `CHANGE REFERENCE DATA` of its own, so the card was the only
   party that could move them. The only way back was a factory reset. Sixteen
   questions run against a real YubiKey 5.7.4, sixteen identical answers.
 - **Two defects broke OATH and Passkeys in Yubico Authenticator for Android
-  ([#111](https://github.com/TheMaxMur/RS-Key/issues/111)).** On a
+  ([#111](https://github.com/cofob/cfb-Key/issues/111)).** On a
   Yubico-identity key, OATH answered `6A82` on every connection: Yubico's
   Android SDK selects by the full 8-byte instance AID, and since 0.4.10 a SELECT
   must name a prefix of a registered AID, while OATH and OTP were registered by
@@ -3477,7 +3487,7 @@ If you read nothing else:
   sweeps all 95 against every full-frame renderer instead of the one hand-picked
   label that let it certify a ceiling it never reached.
 - **`ssh-keygen -O resident` no longer opens a PIN pad on a display board
-  ([#107](https://github.com/TheMaxMur/RS-Key/issues/107)).** Before enrolling,
+  ([#107](https://github.com/cofob/cfb-Key/issues/107)).** Before enrolling,
   OpenSSH looks for an existing credential with a silent `up:false` probe,
   adding `uv: true` when it was given no PIN and the key advertises `uv`. On a
   display board with a PIN that ran built-in UV — a modal PIN pad inside a probe
@@ -3507,7 +3517,7 @@ If you read nothing else:
   no PKCS#11, no reader name, no PIV slot spent. What it trades away in exchange
   is on the page.
 - **A downgrade-fix release says so in a form a flasher can read**
-  ([#100](https://github.com/TheMaxMur/RS-Key/issues/100)). The project signs no
+  ([#100](https://github.com/cofob/cfb-Key/issues/100)). The project signs no
   images and assigns no epochs, so all it can do is flag which releases fix a
   downgrade-exploitable bug — and that flag was a sentence in a changelog. It is a
   machine-readable line in the release body now, spelled in
@@ -3549,7 +3559,7 @@ the release carries the flag, the decision stays yours
   says so ([`docs/guides/age.md`](docs/guides/age.md)).** The only `age` story
   the docs told was the PIV one, and it comes with a caveat that has nothing to
   do with the card: `age-plugin-yubikey` matches on the "Yubico YubiKey" reader
-  name, so the stock RS-Key build needs `opensc-pkcs11.so` or the opt-in
+  name, so the stock cfb-Key build needs `opensc-pkcs11.so` or the opt-in
   `VIDPID=Yubikey5` image before it is even seen. `age-plugin-fido2-hmac` goes
   over CTAPHID and asks only for the `hmac-secret` extension, which every
   shipped build advertises — no PKCS#11, no reader name, no PIV slot spent, and
@@ -3561,14 +3571,14 @@ the release carries the flag, the decision stays yours
   Measured against `tools/emu` by reproducing the plugin's CTAP exchange
   call-for-call from its source: the `getInfo` filter it applies passes, its
   `makeCredential` is served for `es256` and `eddsa` and refused for `rs256`
-  (RS-Key advertises no RSA), and its `getAssertion` returns the deterministic
+  (cfb-Key advertises no RSA), and its `getAssertion` returns the deterministic
   32-byte output it checks for. `secretspec`'s `age` provider was driven
   through `set`/`get`/`run` and does spawn the plugin for a plugin identity.
   Not measured, and the page says so: the plugin against a real board —
   `libfido2` wants a USB HID device and the emulator is a socket.
 
 - **A downgrade-fix release says so in a form a flasher can read
-  ([#100](https://github.com/TheMaxMur/RS-Key/issues/100)).**
+  ([#100](https://github.com/cofob/cfb-Key/issues/100)).**
   [`docs/anti-rollback.md`](docs/anti-rollback.md) already made this the
   project's one job — there are no project-signed images, every owner signs and
   picks their own floor, so all the project can do is flag which releases fix a
@@ -3621,7 +3631,7 @@ the release carries the flag, the decision stays yours
   vacuously.
 
   Written while looking for
-  [#109](https://github.com/TheMaxMur/RS-Key/issues/109), which they do not
+  [#109](https://github.com/cofob/cfb-Key/issues/109), which they do not
   reproduce: the shipped answers agree across pinUvAuthProtocol 1 and 2, one and
   two salts, `allowList` and discoverable, and credProtect 0/2/3. One thing the
   new case did surface, and it is behaviour rather than a defect — registration
@@ -3630,10 +3640,10 @@ the release carries the flag, the decision stays yours
 
 - **The counter/main partition table is derived from the applet crates now, and
   every hand-written copy of it is held to what they say.**
-  `rsk_store::is_counter_fid` decides which partition a record is written to and
+  `cfbk_store::is_counter_fid` decides which partition a record is written to and
   read back from, and it is a `matches!` over four bare literals whose named
-  homes are in three other crates: `EF_COUNTER` and `EF_CRED_CTR` in `rsk-fido`,
-  `EF_SIG_COUNT` in `rsk-openpgp`, `COUNTER_FID` in `rsk-vendor`. Nothing linked
+  homes are in three other crates: `EF_COUNTER` and `EF_CRED_CTR` in `cfbk-fido`,
+  `EF_SIG_COUNT` in `cfbk-openpgp`, `COUNTER_FID` in `cfbk-vendor`. Nothing linked
   a literal to its constant, so the table and the constants drifted with no
   compile error — and the set has already moved twice in copies nothing derived:
   `EF_CRED_CTR` joined the table at `0x0821`, after `0x081D` had been writing
@@ -3646,10 +3656,10 @@ the release carries the flag, the decision stays yours
 
   `scripts/partition_routing_gate.py` reads the constant NAMES out of the doc
   comment over `is_counter_fid` and resolves each to a `const … : u16` in a
-  crate that is **not** `rsk-store`, then holds all four copies to the values
+  crate that is **not** `cfbk-store`, then holds all four copies to the values
   that come back: that doc comment's own numbers, the `matches!` arms read out
   of `is_counter_fid`'s own body, the two loops in
-  `crates/rsk-store/src/tests.rs` — found by what they assert rather than by the
+  `crates/cfbk-store/src/tests.rs` — found by what they assert rather than by the
   test's name, which spells a cardinal of its own — and the fuzz mirror's
   `FIDS`, a superset there, plus the rule that every index into it ENDS in
   `% FIDS.len()`, which is the half a list check cannot see. An arm the reader
@@ -3687,7 +3697,7 @@ the release carries the flag, the decision stays yours
   must stay GREEN.
 
   What the row deliberately does not decide is whether a FID *belongs* in the
-  counter partition — that is `rsk-store`'s judgement, and dropping a member
+  counter partition — that is `cfbk-store`'s judgement, and dropping a member
   from the doc comment and every copy in one edit is green — and the ROSTER is
   that doc comment, so a hot record declared at its home and named nowhere over
   the table derives nothing. It is the derivation `assurance/platform.toml`'s
@@ -3704,7 +3714,7 @@ the release carries the flag, the decision stays yours
   driven, not reasoned: with the new gate removed, a cut at t=0 and a write the
   host stack buffered into a void both come back `PASS`, exit 0.
 
-  The device settles it. `rsk_usb::ctaphid`'s `run_with_keepalive` is entered
+  The device settles it. `cfbk_usb::ctaphid`'s `run_with_keepalive` is entered
   only after the whole CBOR request has been reassembled, and it writes its
   first `CTAPHID_KEEPALIVE` one `KEEPALIVE_MS` (100 ms) later, so one frame
   carrying `STATUS_PROCESSING` says the request arrived AND the handler had
@@ -3719,7 +3729,7 @@ the release carries the flag, the decision stays yours
 
   Each cut also appends one JSON object to a record — one run is one cut, so a
   sweep is a series of runs — defaulting outside the checkout, with
-  `RSK_POWER_CUT_LOG` to aim it at a file meant to be committed. Four instants
+  `CFBK_POWER_CUT_LOG` to aim it at a file meant to be committed. Four instants
   go in, none of them the moment the supply went: when the device was first
   seen inside the reset, the newest frame that came back (a LOWER bound, and an
   empty read is not a frame — hidapi returns an empty list on a timed-out read
@@ -3756,12 +3766,12 @@ the release carries the flag, the decision stays yours
   The read comment saying the device "sends one upfront keepalive, not a
   stream" — it streams one every `KEEPALIVE_MS` and the first is not upfront,
   and that sentence is why the signal read as unavailable — is fixed in BOTH
-  copies, `tests/ctaphid.py` and `tools/rsk/ctaphid.py`. One site was left
+  copies, `tests/ctaphid.py` and `tools/cfbk/ctaphid.py`. One site was left
   alone in an earlier draft on the grounds that it is a different package; the
   tree's own rule is to sweep a defect by class rather than by site, and the
-  `tools/rsk` copy contradicted itself in place, three lines from its own
+  `tools/cfbk` copy contradicted itself in place, three lines from its own
   `KEEPALIVE_DEADLINE_S = 120` comment describing the stream. No
-  `tools/rsk/__init__.py` version bump rides with it: CONTRIBUTING.md scopes
+  `tools/cfbk/__init__.py` version bump rides with it: CONTRIBUTING.md scopes
   that to a **user-facing** change, and a comment reaches no build a `pipx`
   user could be stale against. And `SEC-FIDO-006A`'s and `SEC-FIDO-006C`'s
   references to the sibling clauses' folded assertion were bare `:NNN` outside
@@ -3833,7 +3843,7 @@ the release carries the flag, the decision stays yours
   the exclusion that hid them was covering two sites nobody had opened.**
   `formal/comutants.toml` pairs every model mutant with a real Rust patch that
   must make a named host test fail — 76 entries, and not one of them was
-  `RSKeyBootHardening`'s. The mechanism was worse than an omission:
+  `CfbKeyBootHardening`'s. The mechanism was worse than an omission:
   `comutate.py`'s `PREFIXES` closes the world over the prefixes it lists, and
   `BootMut_` matched none, so the family was invisible in BOTH directions — no
   "configuration without an entry", no "entry without a configuration" — while
@@ -3842,7 +3852,7 @@ the release carries the flag, the decision stays yours
   The exclusion's stated ground was that two of the three defended sites live in
   `firmware/`, which has no host tests by construction. **One did.** The
   scratch-word carry's model conjunct is `Boot`'s `lock' = recorded`, and that
-  assignment is `restore_pin_lock` in `crates/rsk-fido/src/state.rs:442-445`;
+  assignment is `restore_pin_lock` in `crates/cfbk-fido/src/state.rs:442-445`;
   `firmware/src/pin_lock.rs` holds the register encode, not the restore. The
   marker-after-lap order really was in `firmware/` — where a patch scores
   `build-broke` and never a kill — which is why the entry under *Changed* moved
@@ -3956,15 +3966,15 @@ the release carries the flag, the decision stays yours
   and `ledKind = "none"` together. The row builds `FLASH_SIZE=16M` now. The
   matrix column's own settling question had named this; it is updated to say
   that the BUILD half is answered and the EVIDENCE half is not — `Display.cfg`,
-  the `rsk-ui`/`rsk-display` host tests and the three co-mutants all still run at
-  the default geometry, and one of them runs in `rsk-fido` with no display
+  the `cfbk-ui`/`cfbk-display` host tests and the three co-mutants all still run at
+  the default geometry, and one of them runs in `cfbk-fido` with no display
   feature at all. The three `SEC-DISP-*` cells stay `gap` for that reason.
 
 - **The delete ledger carried the record half of the contract and not the value
   half.** Stage 5A item 6 of the formal programme asks the `Fs` contract to
   distinguish three outcomes — "value removed, metadata left", "both removed",
   "the medium refused" — and to name which each `force_delete` site requires.
-  The three are already typed in `rsk-fs` as `Removal { value, record }`, and
+  The three are already typed in `cfbk-fs` as `Removal { value, record }`, and
   `assurance/deleters.toml` already recorded the record half in its `metadata`
   field. What nothing recorded is that the VERBS differ in the value half:
   `delete` and `delete_key` skip the backend removal when the present cache
@@ -4050,7 +4060,7 @@ the release carries the flag, the decision stays yours
 
   The half no widening can do is the three bits outside the model's alphabet —
   `be`, `lbw` and `pcmr`, whose admission rules are cross-bit — and that is the
-  512-case sweep already in `crates/rsk-fido/src/clientpin_perms_tests.rs`.
+  512-case sweep already in `crates/cfbk-fido/src/clientpin_perms_tests.rs`.
 
 - **The constant-time audit is now read out of the shipped ELF, not asserted in
   prose.** `docs/ct-audit.md` says the canonical comparator's inlined copies
@@ -4077,7 +4087,7 @@ the release carries the flag, the decision stays yours
   **0 secret-dependent branches over 39 attributed runs and 26 conditional
   branches**, exit 0; with `if diff != 0 { return false; }` compiled back into
   `ct_eq`'s accumulate loop, **27 over 60 runs**, exit 1, each naming its own
-  `cmp` of two byte loads. `crates/rsk-crypto/src/mac.rs` restored
+  `cmp` of two byte loads. `crates/cfbk-crypto/src/mac.rs` restored
   byte-identical and the control re-run green.
 
   Two rules the first version got wrong, both found by reading which assertion
@@ -4177,7 +4187,7 @@ the release carries the flag, the decision stays yours
   the recorded run.
 
 - **Every citation the transport model made had rotted, and the pages carrying
-  its evidence made none.** `formal/RSKeyTransport.tla`'s eight
+  its evidence made none.** `formal/CfbKeyTransport.tla`'s eight
   `ctaphid.rs:NNN` were all correct at `a6eff75`, the commit that wrote the
   module; `c91dff0` shifted six of them by +19, one by +15 and one by +1, and
   the lock was regenerated over the result, so `NoCrossChannelSplice`'s `:433-435` named the INIT-type
@@ -4210,7 +4220,7 @@ the release carries the flag, the decision stays yours
   a `cfg` attribute or an anonymous const, which is what `scripts/bcd_gate.py`
   excuses. The row reading green on the shared tree was NOT evidence for that —
   a concurrent change had already bumped to 0x09B7, and reverting
-  `firmware/src/main.rs` to HEAD makes the row exit 1 naming `crates/rsk-otp/`
+  `firmware/src/main.rs` to HEAD makes the row exit 1 naming `crates/cfbk-otp/`
   and nothing of this change's.
 
 - **`--relock` now says what it launders, which is the mechanism that made the
@@ -4256,7 +4266,7 @@ the release carries the flag, the decision stays yours
   it is stated, five switches, and a measured code twin for each.**
   `assurance/model_exceptions.toml` carried sixteen rows saying `owes`, and five
   of them were one fact restated: `validated = !code_set`
-  (`crates/rsk-oath/src/lib.rs:214-215`) appears in `RSKeyAppletSeams`'s initial
+  (`crates/cfbk-oath/src/lib.rs:214-215`) appears in `CfbKeyAppletSeams`'s initial
   predicate, in `ClearedFor`, in `AllCleared`, in `FactoryWipe` and inside
   `NoStatusOutsideItsSelection` itself, and deleting any of them changed the
   input of no gate. Each has a `Bug…` switch now, all five aimed at the existing
@@ -4273,7 +4283,7 @@ the release carries the flag, the decision stays yours
   `SeamMut_*`, so each switch also carries a code twin, and those were measured
   too: four are `killed` (the witness assertions and their directions are in the
   entries) and **one is a recorded GAP** — dropping the trusted display's
-  `request_reboot` after a completed factory wipe leaves all 127 `rsk-display`
+  `request_reboot` after a completed factory wipe leaves all 127 `cfbk-display`
   tests green, so nothing at host level asserts that the wipe asks for the
   reboot the model folds into the same step. Only one direction of each clause
   is refutable here and the rows say so: a status that goes FALSE is never one
@@ -4289,7 +4299,7 @@ the release carries the flag, the decision stays yours
   recorder at the step.
 
 - **Settings → Security → "Scramble PIN pad", off by default**
-  ([#90](https://github.com/TheMaxMur/RS-Key/issues/90)). On, the ten digit keys are
+  ([#90](https://github.com/cofob/cfb-Key/issues/90)). On, the ten digit keys are
   laid out afresh at random for every PIN entry — and again between the "New PIN" and
   "Confirm PIN" steps — so a fingerprint trail, a worn patch of glass, or an onlooker
   who sees the hand but not the panel learns nothing from *where* the taps landed.
@@ -4329,7 +4339,7 @@ the release carries the flag, the decision stays yours
   described.** Not a meta-only-file curiosity: over a medium whose EF_META read
   fails once and then works, `Fs::delete` of a file that HAS data returns `Ok(())`
   with the value gone and the record standing — the 0x077C end state, no power
-  cut. Reachable on hardware, and `rsk-piv`'s `files.rs:302-310` already reaches
+  cut. Reachable on hardware, and `cfbk-piv`'s `files.rs:302-310` already reaches
   for `force_delete` because of it. Two ways to close it are named in
   [store-refinement.md](docs/store-refinement.md); both change what `delete`
   returns to every applet, so both are the maintainer's.
@@ -4345,7 +4355,7 @@ the release carries the flag, the decision stays yours
   range for slice of length 112`. Driven at both PIN protocols, because 112 is
   `80 + 32` on two and `64 + 48` on one.
 
-- **`RSKeyStore`'s persistent half has a bridge to the code at last, and the two
+- **`CfbKeyStore`'s persistent half has a bridge to the code at last, and the two
   reasons it could not have the obvious one are both measured.** The per-FID
   state projection was refuted last round — every predicate came out as the same
   boolean function as its `powercut.rs` twin. The second reason is new and is
@@ -4403,7 +4413,7 @@ the release carries the flag, the decision stays yours
   PIN_AUTH_INVALID over an already-live token matched it and B reported
   Authorized against a refusal. Coverage: commands 21 → 32, steps 49 → 60,
   distinct actions 21 → 22, **gate boundaries 3 → 5**, AMBIGUOUS still 0.
-  `bcdDevice` 0x097C → 0x097D: `crates/rsk-device/src/ctap.rs` gained the
+  `bcdDevice` 0x097C → 0x097D: `crates/cfbk-device/src/ctap.rs` gained the
   accessor, and `scripts/bcd_gate.py` asks whether a line can reach the image
   rather than whether this feature is on — the same call `250be31` made.
 
@@ -4449,8 +4459,8 @@ the release carries the flag, the decision stays yours
   and never stated.** Running an invariant as TLC's INIT predicate with `Next` as
   the next-state relation asks whether one step from ANY state the invariant
   admits lands inside it — a proof that needs no reachability argument, and no
-  second tool. `RSKeyBootHardening` is inductive as it stands (48 admitted
-  states, GREEN). `RSKeyStore` is not: from a type-correct state where the cache
+  second tool. `CfbKeyBootHardening` is inductive as it stands (48 admitted
+  states, GREEN). `CfbKeyStore` is not: from a type-correct state where the cache
   says `EF_META` is absent while a record stands, `MetaAdd` trusts it and rebuilds
   the blob from empty — SEC-STORE-004's damage arriving from a state rather than
   from the step that made the cache lie. `CacheHonest == metaAbsent => \A f :
@@ -4468,7 +4478,7 @@ the release carries the flag, the decision stays yours
   the counterexample. Formal artefacts and host tooling only.
 
 - **The store model's persistent half cannot be bridged the obvious way, and the
-  measurement says so.** Writing `RSKeyStore`'s per-FID steps as Rust predicates
+  measurement says so.** Writing `CfbKeyStore`'s per-FID steps as Rust predicates
   and holding them against `powercut.rs`'s four `*_landed` rules produces the
   SAME boolean function each time — 0 disagreements over a five-valued domain —
   because `delete_landed`'s `untouched` disjunct expands to the model's stutter
@@ -4537,7 +4547,7 @@ the release carries the flag, the decision stays yours
   as a maintainer decision. Host tooling and formal artefacts only.
 
 - **The CTAPHID reassembler's three properties are proved against the real
-  `feed`, and the proof found a test the suite was missing.** `RSKeyTransport` was
+  `feed`, and the proof found a test the suite was missing.** `CfbKeyTransport` was
   modelled but unbridged; five Kani harnesses now drive the real `Reassembler`
   from a symbolic live transaction. Six mutations of `feed`'s guards, and the
   survivor is the interesting one: the copy bound `CONT_DATA.min(bcnt - cur)`
@@ -4556,7 +4566,7 @@ the release carries the flag, the decision stays yours
   with no behaviour change.
 
 - **ML-DSA-87 (COSE `-50`), the NIST category-5 parameter set.** All three FIPS 204
-  sets now have in-tree backends: `rsk-mldsa` gained `MlDsa87`/`mldsa87_verify` over
+  sets now have in-tree backends: `cfbk-mldsa` gained `MlDsa87`/`mldsa87_verify` over
   `ExpandedKey<8, 7>`, checked byte-for-byte against NIST ACVP keyGen/sigGen/sigVer
   vectors like its siblings. Under `advertise-pqc` getInfo lists `-50` ahead of `-49`
   and `-48`. Measured on the RP2350: `mldsa87_from_raw` reserves 123,160 B and
@@ -4594,7 +4604,7 @@ the release carries the flag, the decision stays yours
   **Reachability changed, so [threat-model.md](docs/threat-model.md) says so.**
   ⚠️ On the default `0x1209:0x0001` identity most hosts never bind the CCID
   interface, so none of this appears there — a `VIDPID=Yubikey5` build or the
-  `ccid-rs-key` overlay is what makes it visible. `bcdDevice` 0x096A → 0x096B.
+  `ccid-cfb-key` overlay is what makes it visible. `bcdDevice` 0x096A → 0x096B.
 
 - **A platform had no way to know its credential cache was stale.**
   CTAP 2.3's `encCredStoreState` (getInfo `0x1E`) was absent, so a platform that had
@@ -4622,7 +4632,7 @@ the release carries the flag, the decision stays yours
   (`EF_EA_RPIDS`, up to **8** `sha256(rpId)` entries), written by a new
   `authenticatorConfig` vendorPrototype command `0x0e6841934e719be7` taking the
   rpIds as text at subCommandParams key 4 and hashing them on the device, so the
-  stored form and the makeCredential lookup cannot drift apart. `rsk fido
+  stored form and the makeCredential lookup cannot drift apart. `cfbk fido
   attestation rpids` drives it. **An absent record is an empty list**, which is
   what every already-provisioned device reads: type-1 keeps qualifying nobody
   until an administrator writes the list, and nothing else changes across the
@@ -4655,10 +4665,10 @@ the release carries the flag, the decision stays yours
   required, and a reader that finds none sees an incomplete attestation object.
   `bcdDevice` 0x0965 → 0x0966.
 
-- **A paired platform had no way to tell one RS-Key from another.** CTAP 2.2's
+- **A paired platform had no way to tell one cfb-Key from another.** CTAP 2.2's
   `encIdentifier` (`0x19`) is how an authenticator lets a platform that already
   holds its persistent pinUvAuthToken recognise it again, without handing every
-  caller a stable serial to track. RS-Key now emits it: 32 bytes of
+  caller a stable serial to track. cfb-Key now emits it: 32 bytes of
   `iv ‖ AES-128-CBC(k, id)`, where `id` is a 128-bit device identifier and `k` is
   `HKDF-SHA-256(salt = 32 zero bytes, IKM = the persistent token,
   info = "encIdentifier", L = 16)`.
@@ -4680,13 +4690,13 @@ the release carries the flag, the decision stays yours
 - **getInfo did not say whether a reset needs a long touch, and the answer was
   believed to be contested.** CTAP 2.2's `longTouchForReset` (`0x18`) is a boolean
   a platform reads to know whether the reset ceremony wants a held touch rather
-  than a tap. RS-Key requires no such gesture, so it now answers `false` —
+  than a tap. cfb-Key requires no such gesture, so it now answers `false` —
   explicit, and one line away from `true` if the gesture is ever built.
   The reason this sat unanswered was a supposed standard-versus-implementation
   conflict: CTAP 2.2 specifies a 10-second hold while a shipping YubiKey holds 5.
   There is no conflict. **CTAP 2.3 itself reduced the hold from 10 seconds to 5**,
   so the 5-second device is conformant to the version it implements and the
-  10-second figure is superseded text. RS-Key advertises `FIDO_2_3`, so 5 s is the
+  10-second figure is superseded text. cfb-Key advertises `FIDO_2_3`, so 5 s is the
   number that would apply here too — recorded now so the question does not have to
   be re-opened if the gesture is ever wanted.
   `bcdDevice` 0x0963 → 0x0964.
@@ -4711,7 +4721,7 @@ the release carries the flag, the decision stays yours
   `transportsForReset` (`0x1A`) tells a platform which transports will accept an
   `authenticatorReset`, so a platform that can only reach the key over a transport
   the authenticator refuses resets on learns that before it prompts. The member was
-  absent entirely, leaving the platform to assume. RS-Key is USB-HID only, so the
+  absent entirely, leaving the platform to assume. cfb-Key is USB-HID only, so the
   answer is `["usb"]` — the same list `transports` (`0x09`) already carried, and
   both now come from one `TRANSPORTS` const through one writer, so the two cannot
   drift into saying different things. Note the wire type: an **array of
@@ -4721,7 +4731,7 @@ the release carries the flag, the decision stays yours
   `bcdDevice` 0x0961 → 0x0962.
 
 - **The store model's in-RAM half had no evidence at all, and its clauses are
-  the ones that read as obvious.** `RSKeyStore`'s persistent variables were
+  the ones that read as obvious.** `CfbKeyStore`'s persistent variables were
   already covered — `powercut.rs`'s four `*_landed` predicates, their Kani
   proofs and the `power_cut` fuzz target are what the module was lifted from —
   but `present` and `decided` are private to `fs.rs`, invisible to a power-cut
@@ -4805,7 +4815,7 @@ the release carries the flag, the decision stays yours
   is why `cancel_in` exists — but nothing read it back, so the whole entry could
   be skipped. The model does hold that last rule
   (`NoCrossTransportTouchConsumption`), and its co-mutant patches the BOOTSEL
-  wait in `rsk-device`; the display half is a second implementation of the same
+  wait in `cfbk-device`; the display half is a second implementation of the same
   rule and had no cover at either level. No firmware behaviour change.
 
 - **The device-config cap's arithmetic is 18 bytes of slack, and the test that
@@ -4824,7 +4834,7 @@ the release carries the flag, the decision stays yours
   asserts both halves against it. No firmware behaviour change.
 
 - **The panel's key grids and the certificate date helper were both untested.**
-  Thirteen `rsk-ui` rows are the touch hit-test — loop bounds in `hit_pin` and
+  Thirteen `cfbk-ui` rows are the touch hit-test — loop bounds in `hit_pin` and
   `hit_rename`, both `+` in `t9_key_rect`, the centring in `T9_LEFT`, and
   `hit_del_hold` replaced outright; nine fall to one grid-walking test and four
   do not compile. The obvious test cannot fail: a key's own centre hits that key
@@ -4841,7 +4851,7 @@ the release carries the flag, the decision stays yours
   `base + p2` that decides which slot is addressed — eight mutations, all
   surviving, every rule already pinned on the CONFIGURE path by
   `configure_validates_crc_and_rfu`. One test closes all eight. That completes
-  `rsk-otp`: all 25 of its rows on cited lines are triaged — 20 killed by four
+  `cfbk-otp`: all 25 of its rows on cited lines are triaged — 20 killed by four
   tests, 3 equivalent (`(stored & !MASK) | (data & MASK)` folds complementary
   bit sets, so `|` and `^` cannot disagree), 2 unviable. No firmware behaviour
   change.
@@ -4861,7 +4871,7 @@ the release carries the flag, the decision stays yours
   turns that into a reboot; replacing the whole function with `true` or with
   `false` left the suite green, and the `true` direction is audit run-32 — a
   wipe reporting a range clear it never enumerated, with the trusted display
-  painting "RS-Key erased" over live credentials. The honest direction is pinned
+  painting "cfb-Key erased" over live credentials. The honest direction is pinned
   now; the laundering direction needs a backend that can fail, and the shared
   `Env` fixture is wired to `RamStorage`, so it stays open. The same pass closed
   two rows as non-gaps rather than defects: the five `|` → `^` mutations on
@@ -4885,11 +4895,11 @@ the release carries the flag, the decision stays yours
   `unseal_rp_id` falls through to its legacy cleartext domain. No firmware
   behaviour change.
 
-- **Two paths the tree already tested one applet over.** `rsk-fido`'s
+- **Two paths the tree already tested one applet over.** `cfbk-fido`'s
   `reset::sweep` deletes in 64-key batches exactly as PIV's reset does, and PIV
   has `reset_sweeps_more_files_than_one_batch` while FIDO's had nothing — the
   bound that keeps the batch index in range was untested, and the mutation that
-  breaks it indexes past the array. Likewise `rsk-openpgp`'s `check_pin` accepts
+  breaks it indexes past the array. Likewise `cfbk-openpgp`'s `check_pin` accepts
   a PIN record only at `n >= 3 && rec[0] != 0`, the same poisoned-record shape
   PIV pins with `a_poisoned_reference_keeps_every_exit_it_had`, and neither half
   of the guard was tested: a record too short to hold `[len, fmt, verifier]`, or
@@ -4921,7 +4931,7 @@ the release carries the flag, the decision stays yours
   `issue_token` is handed `req.rp_id` whatever the subcommand, so relaxing that
   one guard mints a legacy token bound to an rp the caller named — CTAP 2.1
   §6.5.5.7 does not allow it and nothing tested the refusal. Both now have tests.
-  A third, in `rsk-sdk`: every fake applet took `_reselect` and ignored it, so
+  A third, in `cfbk-sdk`: every fake applet took `_reselect` and ignored it, so
   the dispatcher's `current == Some(i)` — the flag PIV and OpenPGP branch on to
   keep or drop a session — was handed to nobody who looked; inverting it is what
   the model calls `BugReselectResetsStatus`. Each proved by driving its real
@@ -4941,17 +4951,17 @@ the release carries the flag, the decision stays yours
   each proved by driving its real mutation with the whole suite watched — one
   failure each, always the intended test. The first also narrows a recorded
   exclusion: co-refutation skips the boot module because `firmware/` has no host
-  tests, but `request_rescrub` is in `crates/rsk-fs`, host-testable, and was
+  tests, but `request_rescrub` is in `crates/cfbk-fs`, host-testable, and was
   covered by nothing. The tree as shipped is correct throughout. No firmware
   behaviour change.
 
-- **Five more `rsk-fs` paths the suite could not tell from broken.** The same
+- **Five more `cfbk-fs` paths the suite could not tell from broken.** The same
   reverse pass that found the `meta_delete` guard flagged the boot scan's
   dynamic-file registry (three separate mutations), `has_data`'s zero-length
   test, `factory_wipe`'s 64-key batch bound and `delete`'s registry retain — all
   on lines the model cites, none killed by any test. These are closed as test
   gaps rather than model gaps on purpose: the capacity budget's bookkeeping and a
-  loop bound are not what `RSKeyStore` carries. Four tests own them, each proved
+  loop bound are not what `CfbKeyStore` carries. Four tests own them, each proved
   by driving its real mutation with the whole suite watched — six for six,
   exactly one failure each, always the intended test. One of the six SURVIVED the
   first attempt because the new test asserted a *count*: the inverted retain
@@ -5025,7 +5035,7 @@ the release carries the flag, the decision stays yours
   tooling only, no firmware behaviour change.
 
 - **Formal-verification phase 6 adds a cross-reset refinement pilot over the
-  real `rsk-fs` power-cut stack.** `ResetNeverWeakensSurvivingState` and its
+  real `cfbk-fs` power-cut stack.** `ResetNeverWeakensSurvivingState` and its
   PIN, alwaysUv and backup-seal clauses now have bounded one-step Kani proofs,
   byte-granular reset/reboot fuzz coverage, and a destructive real-power HIL
   harness. A measured full-`FidoState` Kani expansion established the tool
@@ -5045,7 +5055,7 @@ the release carries the flag, the decision stays yours
 - **Formal-verification phase 4 now checks real emulator state against the full
   security model.** A host-only `--security-trace` mode exports non-secret raw
   FIDO state; an independent β mapper replays real `21_pin_webauthn` traffic
-  through `RSKeySecurityState`, while the implementation's untrusted α is
+  through `CfbKeySecurityState`, while the implementation's untrusted α is
   compared with a single canonical TLA+ γ. CI floors commands, model steps and
   distinct actions and reports every model action not reached. Two artificial
   divergences are pinned: shifting one raw retry field is caught by R4a, and
@@ -5058,7 +5068,7 @@ the release carries the flag, the decision stays yours
 - **Formal-verification phase 3 is closed across the stateful workspace.** Six
   roadmap modules now cover the flash layer, PIV/OpenPGP retry lattice,
   management/rescue surface, trusted display, cross-boot hardening and CTAPHID
-  reassembly; `RSKeyAppletPolicies.tla` adds the remaining four-app operation
+  reassembly; `CfbKeyAppletPolicies.tla` adds the remaining four-app operation
   policies without inventing retry counters for OATH/OTP codes. Its single
   exhaustive graph is 2,268 distinct states at depth 14, and all seven mutants
   hit their named invariant. The three pre-existing shape holes are structural
@@ -5067,7 +5077,7 @@ the release carries the flag, the decision stays yours
 
   The assurance gate now requires production `Refines` tags for every shipped
   model (including `firmware/`), validates cross-model `Supports` edges from
-  `RSKeyStore` to the two FIDO persistent-state properties, and generates the
+  `CfbKeyStore` to the two FIDO persistent-state properties, and generates the
   full 26-crate coverage ledger beside the property table. A workspace member,
   model property or owner can no longer disappear silently.
 
@@ -5161,7 +5171,7 @@ the release carries the flag, the decision stays yours
 
 - **Property tags in production Rust.** The owner functions the phase-1 models'
   ownership tables document now carry a doc line —
-  `` Refines `RSKeySecurityState!<Invariant>` — SEC-FIDO-NNN. `` — so a
+  `` Refines `CfbKeySecurityState!<Invariant>` — SEC-FIDO-NNN. `` — so a
   property greps from the model to the code that owns it in both directions,
   which was the one all-zero column of the traceability table. The gate
   validates every tag (module exists, defines the invariant, id is registered,
@@ -5196,13 +5206,13 @@ the release carries the flag, the decision stays yours
 ### Changed
 
 - The version reported to host tools moves from **5.7.4 to 5.8.0**. It is one
-  default in `crates/rsk-sdk/build.rs` (`FW_VERSION` still overrides it) and every
+  default in `crates/cfbk-sdk/build.rs` (`FW_VERSION` still overrides it) and every
   applet derives from it, so CTAP getInfo 0x0E, the management DeviceInfo TLV,
   PIV, OATH, OTP, OpenPGP and the CTAPHID INIT bytes all move together. The
   reference key this project is measured against is a YubiKey 5.8.0 now, and the
-  CTAP 2.2/2.3 surface it gained is the surface RS-Key already implements.
+  CTAP 2.2/2.3 surface it gained is the surface cfb-Key already implements.
   `ykman` reads the newer DeviceInfo fields through defaults rather than version
-  gates, so nothing on the host requires the tags RS-Key does not emit.
+  gates, so nothing on the host requires the tags cfb-Key does not emit.
   **bcdDevice → 0x09CC.**
 
 - getInfo publishes `encIdentifier` (0x19) and `encCredStoreState` (0x1E) from
@@ -5223,7 +5233,7 @@ the release carries the flag, the decision stays yours
   measured (allowList with and without a token, and a discoverable walk), and a
   client can act on "retry with user presence" where "unsupported option" invites
   it to abandon the extension. Relevant to
-  [#109](https://github.com/TheMaxMur/RS-Key/issues/109). **bcdDevice → 0x09C9.**
+  [#109](https://github.com/cofob/cfb-Key/issues/109). **bcdDevice → 0x09C9.**
 
 - **Trusted-display page changes now use a retained, framebuffer-less DMA
   compositor.** One scene build records the laid-out frame. Per-boot keyed
@@ -5250,7 +5260,7 @@ the release carries the flag, the decision stays yours
   compile-time ceiling.** The existing row measures the space left *over* after
   `.data`/`.bss`, which is the wrong instrument for this change: moving a 4 KiB
   static pixel buffer onto the stack improves that number while the peak grows by
-  ~26 KiB. `rsk_ui::scene::RETAINED_FRAME_STACK_BYTES` bounds the half the linker
+  ~26 KiB. `cfbk_ui::scene::RETAINED_FRAME_STACK_BYTES` bounds the half the linker
   cannot see — `size_of::<Scene>()` plus the two DMA bands plus the tag array — at
   32 KiB, held by a const assert, and `display_stack_floor` spends it against the
   171 KiB that build has.
@@ -5294,7 +5304,7 @@ the release carries the flag, the decision stays yours
   ever falsify it: a patch that compiles firmware scores `build-broke`, which is
   not a kill.
 
-  The gate, the lap and the ordered `put` are `rsk_fs::run_at_rest_lap` now;
+  The gate, the lap and the ordered `put` are `cfbk_fs::run_at_rest_lap` now;
   `firmware/` keeps the OTP gate (`mkek.is_some()` is a firmware value) and the
   placement of the stall before USB attach. Behaviour is unchanged — the
   short-circuit chain becomes an early return plus the same `is_ok()` guard.
@@ -5357,7 +5367,7 @@ the release carries the flag, the decision stays yours
 
   And its caller half keyed on the OUTERMOST frame, so a bypass added BESIDE a
   surviving call in the same enclosing function was invisible: the review
-  reproduced this page's own Medium finding — `rsk-otp`'s `cmd_update` back to a
+  reproduced this page's own Medium finding — `cfbk-otp`'s `cmd_update` back to a
   slice `!=` over the access code with `cmd_configure` untouched — and the row
   stayed green with the page still listing the surface as routing through the
   comparator. EVERY first-party frame is registered now, 28 of them, and that arm
@@ -5425,8 +5435,8 @@ the release carries the flag, the decision stays yours
   `scripts/comutate.py` excludes liveness switches from the roster by design. The
   header now names the two tests, says no liveness proof is claimed from CTAPHID
   evidence, and says no mutation record stands behind either. Swept by CLASS:
-  the same sentence stood in `assurance/crates.toml`'s `rsk-usb` row, which also
-  said the keyboard framing was "Kani-proved" — `crates/rsk-usb/src/kbd.rs` has
+  the same sentence stood in `assurance/crates.toml`'s `cfbk-usb` row, which also
+  said the keyboard framing was "Kani-proved" — `crates/cfbk-usb/src/kbd.rs` has
   **zero** occurrences of `kani`. Both corrected there; `formal/README.md`
   carries the third and fourth copies and is regenerated from the registry.
 
@@ -5438,11 +5448,11 @@ the release carries the flag, the decision stays yours
   records `Channels 2` for it. And there is nothing to buy: the quotient in
   `emit` is priced at 61 215 504 distinct states to 25 829 584, while
   `Transport.cfg`'s whole graph is 13 distinct states at depth 4 in under a
-  second. `RSKeyTransport` defines no `Symm` either, so it would be a model
+  second. `CfbKeyTransport` defines no `Symm` either, so it would be a model
   change and a re-run of all seven transport rows to halve thirteen.
 
 - **The `strong-pin` / `fips-profile` PIN policy refuses three more families, and counts
-  code points like the floor beside it** ([#89](https://github.com/TheMaxMur/RS-Key/issues/89)).
+  code points like the floor beside it** ([#89](https://github.com/cofob/cfb-Key/issues/89)).
   It caught a repeated code point and a ±1 run; `121212`, `123123` and `112211` walked
   through. It now refuses any PIN that is a repeated period (which subsumes the old
   repeated-code-point rule at period 1), a ±1 run in either direction, one with **two or
@@ -5473,7 +5483,7 @@ the release carries the flag, the decision stays yours
   problem: it is byte-for-byte a
   `application/vnd.dev.sigstore.bundle.v0.3+json` (read off the published
   v0.4.10 asset), so `.sigstore.json` is simply its canonical extension.
-  Alongside it, `rs-key-<tag>.intoto.jsonl` now carries the attestation as a
+  Alongside it, `cfb-key-<tag>.intoto.jsonl` now carries the attestation as a
   release file — the copy in GitHub's attestation API and in Rekor stays
   authoritative, but a consumer holding only a download could not reach either.
   **The five releases already out cannot be corrected**: this repository has
@@ -5502,7 +5512,7 @@ the release carries the flag, the decision stays yours
 
 - **A weekly `cargo-mutants` sweep, advisory.** Line coverage says a line ran;
   this says a test would notice if it changed. The first full sweep — 13 232
-  mutants over `crates/` — found `rsk-fido`'s `require_pin_inputs` replaceable by
+  mutants over `crates/` — found `cfbk-fido`'s `require_pin_inputs` replaceable by
   `Ok(())` with the gate green (its removal turns a missing parameter into a
   panic, and no host test drives that path), and the trusted display's four
   applet loaders exercised by no test at all. It reports rather than gates:
@@ -5516,12 +5526,12 @@ the release carries the flag, the decision stays yours
   every n-th mutant — measured, by reproducing the tool's own list at the commit
   CI ran — so where the boundaries fall decides a shard's crate mix, and with it
   how much build output piles up on the runner's ~14 GB. At 8, the 6th slice was
-  1802 mutants over six crates ending in `rsk-rsa-asm`, and it took the hosted
+  1802 mutants over six crates ending in `cfbk-rsa-asm`, and it took the hosted
   runner down twice: SIGTERM at 85 % of the shard, the same 358 survivors both
   times, the tool healthy to its last line (`Auto-set test timeout to 44s`, 14
   timeouts reported and survived). Both of the shard's suspect crates were then
-  re-run locally at that commit and completed clean — 255 `rsk-rsa-asm` mutants
-  with the same 12 timeouts CI saw, 264 in `rsk-sha512` + `rsk-slip39` in three
+  re-run locally at that commit and completed clean — 255 `cfbk-rsa-asm` mutants
+  with the same 12 timeouts CI saw, 264 in `cfbk-sha512` + `cfbk-slip39` in three
   minutes — so nothing in the shard is poisoned and what died was the host. At 12
   the slices are ~1201 over five crates. **A reduction in pressure, not a proven
   fix:** the runner's own resource state was never in the log, and this entry
@@ -5645,7 +5655,7 @@ the release carries the flag, the decision stays yours
   then, and a display build blocks for at least ~370 ms on panel and touch init
   before the worker starts, so a host polling that early could read a version no
   other interface reports. Found by reading the boot order, not measured on a
-  board. The placeholder takes `rsk_otp::VERSION` now and a host test pins it;
+  board. The placeholder takes `cfbk_otp::VERSION` now and a host test pins it;
   its program sequence and slot bits still wait for the worker.
   **bcdDevice → 0x09D6.**
 
@@ -5680,7 +5690,7 @@ the release carries the flag, the decision stays yours
   registered AID, and both applets were registered by the 7-byte prefix ykman
   sends, so the whole AID stopped matching; that change lengthened PIV's
   registration and not these two. A YubiKey 5.8.0 selects both forms and refuses
-  `…01 00` and a ninth byte, and so does this build; the 7-byte form every RS-Key
+  `…01 00` and a ninth byte, and so does this build; the 7-byte form every cfb-Key
   host tool sends still selects.
   **bcdDevice → 0x09D4.**
 
@@ -5711,7 +5721,7 @@ the release carries the flag, the decision stays yours
 - getInfo's `transports` (0x09) and `transportsForReset` (0x1A) now say
   `["usb", "smart-card"]`. They said `["usb"]` on the reading that the FIDO applet
   lives on USB-HID only, and it does not: the FIDO AID is routed onto CCID, and
-  `rsk_device::ccid_fido` forwards every CTAP2 command to the same `process_cbor`
+  `cfbk_device::ccid_fido` forwards every CTAP2 command to the same `process_cbor`
   the HID transport calls, with no per-command filter. Measured on hardware —
   `SELECT A0000006472F0001` over PC/SC answers `U2F_V2`, `NFCCTAP_MSG` carrying
   `authenticatorGetInfo` returns the whole map, and `authenticatorReset` reaches
@@ -5757,7 +5767,7 @@ the release carries the flag, the decision stays yours
   `rng.borrow_mut()` was a `BorrowMutError` — under `panic-halt`, a key that
   answers nothing until it is unplugged. It needed built-in UV, `scramble_pin` on
   and a display build, which is the other half of
-  ([#107](https://github.com/TheMaxMur/RS-Key/issues/107)): dropping the probe's
+  ([#107](https://github.com/cofob/cfb-Key/issues/107)): dropping the probe's
   `uv` stopped the pad being raised by `ssh-keygen`, and any client that asks for
   built-in UV deliberately still raised it. The order comes from a per-panel seed
   drawn once at construction and an HMAC-SHA256 counter now, so it is still
@@ -5773,7 +5783,7 @@ the release carries the flag, the decision stays yours
   any browser registering a discoverable credential — turned a probe the user never
   sees into a modal ceremony: libfido2 gave up with `FIDO_ERR_RX`, and a display
   board sat on its screen until it was physically reset
-  ([#107](https://github.com/TheMaxMur/RS-Key/issues/107)). `uv` is dropped rather
+  ([#107](https://github.com/cofob/cfb-Key/issues/107)). `uv` is dropped rather
   than refused, because `sk_enroll` continues only when that probe answers
   `NO_CREDENTIALS`; refusing it would have swapped a wedge for a fast failure and
   left `-O resident` broken. The response's UV flag stays 0, and a client gets the
@@ -5790,7 +5800,7 @@ the release carries the flag, the decision stays yours
   carry other fields is now `MISSING_PARAMETER` rather than the ECDH's
   `INVALID_PARAMETER`, matching the same device. An indefinite-length map is
   unchanged — it is a map, and still `INVALID_CBOR`. Relevant to
-  [#109](https://github.com/TheMaxMur/RS-Key/issues/109). **bcdDevice → 0x09CA.**
+  [#109](https://github.com/cofob/cfb-Key/issues/109). **bcdDevice → 0x09CA.**
 
 - **A relying party could pick a name that halted the trusted display.** The
   retained scene records a frame as RLE'd drawing commands in a 12 KiB buffer, and
@@ -5829,7 +5839,7 @@ the release carries the flag, the decision stays yours
   shorter than the flow it scripted.
 
 - **`gpg`'s `kdf-setup` locked the owner out of both OpenPGP references
-  ([#104](https://github.com/TheMaxMur/RS-Key/issues/104)).** DO `C0`'s byte 1
+  ([#104](https://github.com/cofob/cfb-Key/issues/104)).** DO `C0`'s byte 1
   announces KDF-DO support, so `gpg` offers `kdf-setup`; the DO itself (`00F9`)
   went down the *generic* PUT DATA arm and was stored as opaque bytes. From that
   write on, `gpg` sends the KDF **output** as the password on every VERIFY and
@@ -5843,7 +5853,7 @@ the release carries the flag, the decision stays yours
   bytes of a 32-byte hash. Both counters then ran down to blocked, and the only
   way back was another factory reset.
 
-  `crates/rsk-openpgp/src/kdf.rs` owns the tag now: it validates the three bodies
+  `crates/cfbk-openpgp/src/kdf.rs` owns the tag now: it validates the three bodies
   `gpg` produces — `81 01 00` ("off"), the 90-byte `kdf-setup single` and the
   110-byte bare `kdf-setup` — against a table of
   offsets, then makes the two hashes the PW1/PW3 reference values, re-sealing
@@ -5937,12 +5947,12 @@ the release carries the flag, the decision stays yours
 
 - **`CONFIG_READ` over FIDO reported a record it could not read as an empty one.**
   Found by asking the other spellings of the four fixes above the same question.
-  Both targets are the baseline a host read-modify-writes: `rsk hw` and `rsk led`
+  Both targets are the baseline a host read-modify-writes: `cfbk hw` and `cfbk led`
   read the record, apply what the user asked for and send the result back. An empty
-  answer makes `rsk hw --get` print "(build default)" for every field the owner
-  actually set. It is the weakest member of the class — `rsk led` already refuses a
+  answer makes `cfbk hw --get` print "(build default)" for every field the owner
+  actually set. It is the weakest member of the class — `cfbk led` already refuses a
   block shorter than 17 bytes, and the phy answer contributes nothing to the
-  device-side merge, so no field is lost — but `rsk hw --get` over CCID refuses
+  device-side merge, so no field is lost — but `cfbk hw --get` over CCID refuses
   after this release while the same command over FIDO showed a phantom baseline,
   and one command should not answer two ways. `CtapError::Other` now; an absent
   record still answers empty, which is what a first use of either tool needs.
@@ -5962,12 +5972,12 @@ the release carries the flag, the decision stays yours
   still seeded. Only a truncated walk leaves the probe live, and there it refuses:
   nothing applied, nothing stored.
 
-  The decision moved to `rsk_vendor::load_or_seed_led_config`, where the host can
+  The decision moved to `cfbk_vendor::load_or_seed_led_config`, where the host can
   run it; `firmware/src/vendor.rs` keeps the four lines that marshal the LED atomics.
 
 - **The phy read-modify-write existed in three copies, and each one read a failed
-  flash probe as "no record was ever written".** `rsk_phy::merge_save` is what closes
-  picoforge#102 / RS-Key#33 — a host tool that sends only the fields it changed can
+  flash probe as "no record was ever written".** `cfbk_phy::merge_save` is what closes
+  picoforge#102 / cfb-Key#33 — a host tool that sends only the fields it changed can
   no longer wipe the VID/PID, product string or LED wiring it omitted. The FIDO
   `set_phy` and the trusted display's touch-timeout save did not call it; each
   inlined the same `load(..).unwrap_or_default()` sequence. On a `ProbeStuck` medium
@@ -5977,13 +5987,13 @@ the release carries the flag, the decision stays yours
   defaults with the one edited field on top. On the default build FIDO `CONFIG_WRITE`
   is ungated, so that path is reachable unauthenticated.
 
-  There is one copy now: `rsk_phy::update` takes the edit as a closure and refuses
+  There is one copy now: `cfbk_phy::update` takes the edit as a closure and refuses
   on a failed probe — nothing is stored, which is the only safe answer for a
   read-modify-write. `merge_save` is one call to it. `load` keeps its `Option` for
   the readers that only report, and `try_load` is the fallible probe underneath.
 
   A fourth spelling turned up in the enumeration and is fixed with them: the rescue
-  applet's READ phy is the baseline `rsk hw` read-modify-writes **on the host**, so
+  applet's READ phy is the baseline `cfbk hw` read-modify-writes **on the host**, so
   reporting a synthesised default record for a probe the flash could not answer
   hands the host a phantom baseline to edit and write back, and shows the owner a
   configuration that is not theirs. It answers `MEMORY_FAILURE` now. A genuine
@@ -6083,12 +6093,12 @@ the release carries the flag, the decision stays yours
   1.5 MB.
 
   Each row pins a `--basetemp` of its own now, under
-  `${XDG_CACHE_HOME:-$HOME/.cache}/rs-key/pytest`. That flag is not the retention
+  `${XDG_CACHE_HOME:-$HOME/.cache}/cfb-key/pytest`. That flag is not the retention
   the documentation describes: pytest removes the directory and recreates it at
   startup, so a row holds one run instead of every run and numbered `pytest-N`
   directories stop being made at all. Three things had to be right. It cannot live
   in the checkout, which was the obvious place and is the one that fails — under
-  `target/` a `tmp_path` is inside RS-Key's own repository, `git rev-parse HEAD`
+  `target/` a `tmp_path` is inside cfb-Key's own repository, `git rev-parse HEAD`
   answers there, and `test_verdict_gate.py`'s "git answers None rather than
   nothing when it cannot answer" case goes red on it: 1788 of 1789, at that
   assertion, against 1789 of 1789 for the same pin one directory outside the tree.
@@ -6223,7 +6233,7 @@ the release carries the flag, the decision stays yours
   the measurement does buy is the size of the delta, and it separates the three:
   `keygen-bench` and `core1-stats` move `firmware` and nothing else (the crate set
   is identical, and 1 of each column's 37 open rows is owned by a crate that
-  moved), while `bench` also turns on `rsk-fido/bench` and pulls `rsk-bench` into
+  moved), while `bench` also turns on `cfbk-fido/bench` and pulls `cfbk-bench` into
   the image (8 of 37). The publication argument is refuted in the ledger from
   both ends by columns already in it: `firmware-pico` is unpublished and disposed
   of in full, and **8** columns are told "never ship" in `firmware/Cargo.toml`'s
@@ -6267,12 +6277,12 @@ the release carries the flag, the decision stays yours
 - **Three of the four store rows were filed against the wrong threat, and the
   registry said so in prose nothing had checked.** `SEC-STORE-003/-004/-005` were
   recorded as wanting a power-interruption clause; only `SEC-STORE-001` does. Four
-  independent readings, each re-derived: `formal/RSKeyStore.tla` says of `Put` and
+  independent readings, each re-derived: `formal/CfbKeyStore.tla` says of `Put` and
   `MetaAdd` that *"neither carries a cut point; only Delete does"*; the writers
   that violate `-003` and `-004` are `BugMetaAddDropsOnFault` and
   `BugMetaDeleteDropsOnFault`, both **faulted EF_META reads**; `Reboot` sets
   `metaAbsent' = FALSE`, so a power cycle structurally cannot reach the false
-  absence `-004` forbids; and `crates/rsk-store/src/lib.rs:238` states outright
+  absence `-004` forbids; and `crates/cfbk-store/src/lib.rs:238` states outright
   that a read fault is *"which a NOR power cut never produces (a torn write yields
   deterministic bytes, not a read error)"*. Their `why` now says that, names
   `TM-HOST-POWER-CUT` as the clause it is **not**, and pins the sentence it rests
@@ -6537,9 +6547,9 @@ the release carries the flag, the decision stays yours
 - **The `cfg(kani)` shrinks are derived now, and the hand-written count was
   wrong.** `docs/testing.md` enumerated the production source that means
   something different under the model checker, and rotted twice doing it: it said
-  "the tree's only one" while `rsk-usb`'s `CTAP_MAX_MESSAGE` was already there,
-  stayed green through `rsk-fs`'s `FID_PRESENT_BYTES`, and was then retyped as
-  "one of four" — which is wrong the other way, because `rsk-sdk` shrinks
+  "the tree's only one" while `cfbk-usb`'s `CTAP_MAX_MESSAGE` was already there,
+  stayed green through `cfbk-fs`'s `FID_PRESENT_BYTES`, and was then retyped as
+  "one of four" — which is wrong the other way, because `cfbk-sdk` shrinks
   **two** constants, `CHAIN_BUF_SIZE` and `RESP_CHAIN_CAP`, not one.
   `scripts/shrink_gate.py` walks each crate's modules from its `lib.rs`, parses
   the attributes rather than grepping them, and holds the page's table to the
@@ -6549,13 +6559,13 @@ the release carries the flag, the decision stays yours
   which is inside a module `#[cfg(any(kani, test))]` keeps out of the firmware.
 - **A shrink that carries no reason reddens the same row.** The rule is a comment
   block above the arm Kani compiles, or above the run it belongs to, since
-  `rsk-sdk` writes one paragraph over both of its constants and says so. The
+  `cfbk-sdk` writes one paragraph over both of its constants and says so. The
   floor is 80 characters against a measured minimum of 203. Requiring `///` was
   rejected — two of the five shrinks and one of the three assertions use `//`,
   all of them are real reasons — and so was requiring the word "kani" in the
-  block, which `// kani` satisfies and `rsk-sdk`'s paragraph does not.
+  block, which `// kani` satisfies and `cfbk-sdk`'s paragraph does not.
 - **`gate_lines.rust_code` reads Rust for both guards, and closes a gap the one
-  copy had.** `b'"'` in `rsk-usb`'s keyboard map opened a string that ran to the
+  copy had.** `b'"'` in `cfbk-usb`'s keyboard map opened a string that ran to the
   end of the file, so the module walk read `kbd.rs` as declaring nothing. 154
   `.rs` files lex differently with char and byte literals handled;
   `platform_gate.py`'s unsafe inventory is unchanged on every one of them.
@@ -6731,7 +6741,7 @@ the release carries the flag, the decision stays yours
   `pinUvAuthParam` MAC and the `cm` permission bit and the rpId binding, was
   never evaluated. The harness proved what follows an authorization it assumed;
   the property is about the authorization. Three new harnesses in
-  `crates/rsk-fido/src/credmgmt_kani.rs` drive the real `verify_cm_token` and
+  `crates/cfbk-fido/src/credmgmt_kani.rs` drive the real `verify_cm_token` and
   `check_rp_binding` in `authorize_cm`'s own order, behind the `cm.reset()` the
   subcommand demux performs first, and then the cursor writes verbatim from
   `enumerate_rps` / `enumerate_creds`. Five claims, all equalities. Two of them
@@ -6769,7 +6779,7 @@ the release carries the flag, the decision stays yours
   than the argument that the arm the image ships did not move. The
   `firmware-always-uv` settling question records the other half: its model arm is
   answered and its code arm is not, and the cost of the second is now a number —
-  `cargo test -p rsk-fido --features always-uv` was 446 passed and **172 failed**
+  `cargo test -p cfbk-fido --features always-uv` was 446 passed and **172 failed**
   at `f52b720` on 2026-08-27, over the 619 tests the suite held that day, which is
   the run `assurance/bundle/logs/cargo-test-always-uv.log` records. That reading
   is dated because it is this entry's and stays this entry's: the suite grows, so
@@ -6862,7 +6872,7 @@ the release carries the flag, the decision stays yours
   out of `FidoState::pin_lock` itself; the window's guard is the `reset.rs`
   predicate that reads both halves of the power-up. **The scan covers three
   units, not one, and that is a measurement rather than a preference:
-  `pin_lock`/`restore_pin_lock` have ZERO callers inside `rsk-fido`** — the board
+  `pin_lock`/`restore_pin_lock` have ZERO callers inside `cfbk-fido`** — the board
   marshals the lock across a warm reset — so an applet-only scan derives 2 sites
   of 12 and silently loses the half the clause is about. Each axis carries a
   floor, which is the rule the file did not have before: a derivation that finds
@@ -6891,7 +6901,7 @@ the release carries the flag, the decision stays yours
   delete-every-route cases against the real module.
 
 - **Tier A of the authorization slice now has an oracle that is not the model
-  it checks.** `formal/RSKeyTokenGate.tla` carries `RequiredGate`, one line per
+  it checks.** `formal/CfbKeyTokenGate.tla` carries `RequiredGate`, one line per
   abstract operation, transcribed from CTAP 2.3 §6.1/§6.2/§6.5/§6.6/§6.8/§6.11 —
   never read off `AllowedEventRel`, because a postcondition that transcribes its
   subject satisfies every other condition and still cannot fail (§4.3's eleventh,
@@ -6910,7 +6920,7 @@ the release carries the flag, the decision stays yours
   over 22 states, in two families** — every state disagrees on `ClearPin`, where
   the relation's `pre.pinSet` is a frame condition and §6.6's real gate is a
   window and a touch that tier A cannot see; and nine also disagree on `UseCm`,
-  where §6.8.2 lets the persistent grant authorize on its own and RS-Key
+  where §6.8.2 lets the persistent grant authorize on its own and cfb-Key
   additionally demands `EF_PIN`. The second family is the shipped tree being
   **stricter than the requirement**, which an oracle taken from the code could
   not have shown.
@@ -6931,14 +6941,14 @@ the release carries the flag, the decision stays yours
   reason.
   **An adversarial review refuted the page's own strongest negative claim**, and
   the repair is in it: the bounds table said no `cfg(kani)` constant shrink was
-  reachable from this slice. **Three are.** `rsk-usb`'s `CTAP_MAX_MESSAGE` drops
-  from 129 frames to 3 and `crates/rsk-device/src/ctap.rs` defines `RESP_CAP` as
+  reachable from this slice. **Three are.** `cfbk-usb`'s `CTAP_MAX_MESSAGE` drops
+  from 129 frames to 3 and `crates/cfbk-device/src/ctap.rs` defines `RESP_CAP` as
   exactly that constant, so all seven `presence_kani.rs` harnesses prove over a
-  two-continuation transport; `rsk-sdk`'s `CHAIN_BUF_SIZE`/`RESP_CHAIN_CAP` drop
-  2038/2048 -> **16**, and `rsk-device`'s FIDO CCID applet is an
-  `rsk_sdk::Applet`. The census is 14 sites across four crates. The same review
+  two-continuation transport; `cfbk-sdk`'s `CHAIN_BUF_SIZE`/`RESP_CHAIN_CAP` drop
+  2038/2048 -> **16**, and `cfbk-device`'s FIDO CCID applet is an
+  `cfbk_sdk::Applet`. The census is 14 sites across four crates. The same review
   refuted the assumption split — `PowerOnClearsScratch2` is registered in
-  `RSKeyBootHardening` and the overlap between the 13 configurations that assign
+  `CfbKeyBootHardening` and the overlap between the 13 configurations that assign
   it and the 44 that check `NoAuthorizationBypass` is **zero**, so this slice has
   **0 of 8** assumptions registered, not 1 — and five of nine exit criteria that
   could not go red, including one satisfiable by pasting a doc comment into five
@@ -6965,7 +6975,7 @@ the release carries the flag, the decision stays yours
 - **The model refused a registration the firmware serves.** CTAP 2.1 §6.1.2
   steps 7/10 — `makeCredUvNotRqd` — create a NON-discoverable credential on the
   touch alone even where a PIN is set
-  (`crates/rsk-fido/src/makecredential.rs:543-545`), and `RSKeySecurityState`'s
+  (`crates/cfbk-fido/src/makecredential.rs:543-545`), and `CfbKeySecurityState`'s
   `RegisterStart` conjoined `OpGuard("mc", r)`, which is `TRUE` only where
   `~UvRequired`. So the exhaustive model met a token-less registration only on a
   PIN-less key and **never the carve-out itself** — the one region a defect in
@@ -7020,7 +7030,7 @@ the release carries the flag, the decision stays yours
   `EF_META`'s VALUE (`0xE010`, index 7170 of a map `FID_PRESENT_BYTES` shrinks to
   three bytes) rather than the map's width. Re-measured on this tree: the same
   probe with `#[cfg(kani)] EF_META = 0x0017` is `SUCCESSFUL` in **0.223 s**.
-  `crates/rsk-fs/src/store_meta_kani.rs` takes the two obligations that sit there
+  `crates/cfbk-fs/src/store_meta_kani.rs` takes the two obligations that sit there
   — `meta_add` refusing a FAILED EF_META read instead of rebuilding from an empty
   blob (0.317 s), `meta_delete` never caching that read as a decided absence
   (0.156 s) — over the `FaultBackend` the cache clauses already use, both
@@ -7119,7 +7129,7 @@ the release carries the flag, the decision stays yours
 
 - **Every caller of the delete family carries a written decision now, over a
   roster nothing hand-keeps.** `assurance/deleters.toml` disposes of all 43 sites
-  outside `crates/rsk-fs` — 24 `Fs::delete`, 9 `delete_key`, 10 across the two
+  outside `crates/cfbk-fs` — 24 `Fs::delete`, 9 `delete_key`, 10 across the two
   `force_delete` spellings —
   each classed, each naming whether its fid can carry an EF_META head (the axis
   `force_delete`'s postcondition differs on, and the one the 0x077C databug turned
@@ -7131,7 +7141,7 @@ the release carries the flag, the decision stays yours
   so a new caller arriving unaudited, a `must-read` site quietly becoming a
   `let _ =`, or a relabelling in place of a re-decision all redden the new
   `delete-caller dispositions` row. It derives the head-minting crates too,
-  because every `drops-head` decision rests on that set being `rsk-piv` alone.
+  because every `drops-head` decision rests on that set being `cfbk-piv` alone.
   19 cases in `scripts/test_deleter_gate.py`, and the row itself was driven red
   through `./scripts/check.sh` (EXIT=1 at `== delete-caller dispositions ==`)
   rather than only through the function — five of the five guards this repo
@@ -7192,7 +7202,7 @@ the release carries the flag, the decision stays yours
   a row that merely compiles an image is not evidence about a property.
   `gate-compiled-out` names the `cfg` site instead of proving the feature exists
   somewhere (eight store rows were out-of-scope on `firmware-fips` for a PIN
-  policy in rsk-fido); an `equivalent` chain is followed to a `covered` cell and
+  policy in cfbk-fido); an `equivalent` chain is followed to a `covered` cell and
   a cycle is refused; a `cargoFlags` token that is not `--features` is a knob
   rather than nothing, and `cargoFlags= [` is read like the canonical spelling —
   it erased a *published* flavor's whole feature set; two `mkFirmware` blocks
@@ -7226,7 +7236,7 @@ the release carries the flag, the decision stays yours
   that is: `missing-clause` or `defends-nothing`. All seven are the first, and
   **four of them name the same absent clause** — `SEC-STORE-001`, `-003`, `-004`
   and `-005`, because the page states **no power-interruption threat** though a
-  host can cut USB power at a chosen instant and the whole `RSKeyStore` module
+  host can cut USB power at a chosen instant and the whole `CfbKeyStore` module
   exists for that attacker. The other three: `SEC-FIDO-005` (nothing says the
   owner must be able to see and revoke what the device holds), `SEC-POL-003`
   (nothing covers key material surviving a slot's re-parameterisation) and
@@ -7528,7 +7538,7 @@ the release carries the flag, the decision stays yours
   non-table row now and the roster rule's finding is what prints.
 - **A bundle's `method.artifact` named a proof nothing resolved against the
   tree.** The first closed slice's evidence register names, per method row, the
-  artifact that discharged the obligation — `crates/rsk-fido/src/state_kani.rs::no_authorization_bypass_walk_owner`
+  artifact that discharged the obligation — `crates/cfbk-fido/src/state_kani.rs::no_authorization_bypass_walk_owner`
   among them — and `bundle_gate.py` required the *field* and read nothing inside
   it. Measured: renaming that one harness left `slice evidence bundle` at
   **EXIT=0**, and the bundle's own `gate_registry = "… kani=4 …"` line green at
@@ -7568,7 +7578,7 @@ the release carries the flag, the decision stays yours
   `superseded_by` refuses one function away. An elision must end exactly one
   declaration the row has not already named, and an empty one is a finding.
   *And a reference the resolver did not recognise said nothing at all.*
-  `formal/RSKeySecurityState.tla` typed `.tlaa` in row 8 was **EXIT=0**: the
+  `formal/CfbKeySecurityState.tla` typed `.tlaa` in row 8 was **EXIT=0**: the
   extension is in no list, so the token was read as prose, and the row's other
   token resolved. A file-shaped token with an unknown extension is a finding
   now — "unresolvable, so fine" is the same hole with more code.
@@ -7629,8 +7639,8 @@ the release carries the flag, the decision stays yours
 
 - **The sweep class has five members and the entry below closed three.** An
   adversarial review of that commit ran `grep -B3 for_each_key` over `crates/` and
-  found six batched collectors, not three: `rsk-rescue`'s already derives its test
-  fixture from `FS_USAGE_WINDOW`, but **`rsk_oath`'s `sweep` (`[0u16; 32]`) and
+  found six batched collectors, not three: `cfbk-rescue`'s already derives its test
+  fixture from `FS_USAGE_WINDOW`, but **`cfbk_oath`'s `sweep` (`[0u16; 32]`) and
   `wipe_openpgp` (`[0u16; 64]`) had no wrap test at all** — every fixture in both
   suites puts FIVE records live, so the bound that keeps `fids[n]` / `keys[k]` in
   range was never approached. Measured: delete `n < fids.len()` and `k <
@@ -7673,7 +7683,7 @@ the release carries the flag, the decision stays yours
   down.** `tools/emu`'s two menu-yield tests separate "the menu handed the
   executor back" from "the menu timed out" with a 20 s bound that only works
   while it sits strictly between `UI_YIELD_FLOOR_MS` (2.5 s, public) and
-  `MENU_INACTIVITY_MS` (60 s, private to `rsk-display`) — and the file said so:
+  `MENU_INACTIVITY_MS` (60 s, private to `cfbk-display`) — and the file said so:
   "the upper end is prose until it is not". Measured: at
   `MENU_INACTIVITY_MS = 15_000` a Settings menu with the
   `host_request_pending_after` yield deleted — a host command waiting out the
@@ -7703,7 +7713,7 @@ the release carries the flag, the decision stays yours
   after delete" where before it passed.
 
 - **Three sweep tests spanned a batch that was a bare literal none of them could
-  see.** `rsk_fido`'s reset sweep, `Fs::factory_wipe` and `rsk_piv`'s
+  see.** `cfbk_fido`'s reset sweep, `Fs::factory_wipe` and `cfbk_piv`'s
   `wipe_piv` each collect fids in a fixed-size batch, and each has a test whose
   only job is to cross the wrap to a second pass — the bound that keeps `keys[n]`
   in range is untested otherwise, and what breaks it is an out-of-bounds index,
@@ -7738,7 +7748,7 @@ the release carries the flag, the decision stays yours
   see it, because the loop then spins on the fid the medium kept straight into
   the VALVE, which returns the *same* error. The removal COUNT is what separates
   a sweep that stopped from one the budget stopped, so
-  `rsk_fs::storage::faults::RemoveMedium` counts them now and one test per applet
+  `cfbk_fs::storage::faults::RemoveMedium` counts them now and one test per applet
   bounds the spend at the five files it seeded. Driven: the swallow turns exactly
   one test red in each crate, reading "the sweep asked for 1039 removals over 5
   files" — the runaway, not its inverse.
@@ -7754,13 +7764,13 @@ the release carries the flag, the decision stays yours
   "the range is clear" when the medium truncated the enumeration, and forcing it
   true left 615 / 118 / 197 passing — PIV alone owned it, because the only fixture
   in the tree that truncates a walk was PIV's own local `TruncatedWalk`. Promoted
-  to `rsk_fs::storage::faults::TruncatedWalk` (PIV's copy deleted, its test
+  to `cfbk_fs::storage::faults::TruncatedWalk` (PIV's copy deleted, its test
   re-pointed) with one test per applet. Driven: the forced arm turns exactly one
   test red in each of the four, reading `left: Ok(false) right: Err(Other)` —
   success over key material the sweep never looked at.
   `bcdDevice -> 0x098E`, then `0x098F` for the shared fixture, for the same reason
   as the entry below: nothing here can reach the image, and the row counts
-  `crates/rsk-fs/src/storage.rs` wholesale.
+  `crates/cfbk-fs/src/storage.rs` wholesale.
 
 - **The reset runaway valve was falsifiable in none of its four applets, and the
   reason was the batch, not the cardinality.** `deleted > RESET_MAX_DELETES` is
@@ -7776,7 +7786,7 @@ the release carries the flag, the decision stays yours
   `reset_reports_failure_when_the_sweep_cannot_converge` (PIV) pass it by
   construction. OATH and OpenPGP reached the valve with nothing at all: their fault
   backends *error*, which stops the sweep at a `?` above it.
-  One fixture for the class — `rsk_fs::storage::faults::Undead`, whose records die
+  One fixture for the class — `cfbk_fs::storage::faults::Undead`, whose records die
   only after a stated ceiling so a valve that has stopped guarding *converges and
   answers success* instead of hanging the suite — and one test per applet over
   **five** undead records, 5 dividing none of 1039 · 257 · 768 · 512. Driven: `==`
@@ -7790,14 +7800,14 @@ the release carries the flag, the decision stays yours
   a non-dividing batch rules out.
   `bcdDevice -> 0x098D`: no behaviour change and no line of this can reach the
   image — `storage::faults` is `#[cfg(any(test, feature = "test-util"))]` — but the
-  bcd row counts `crates/rsk-fs/src/storage.rs` wholesale, because the file is a
+  bcd row counts `crates/cfbk-fs/src/storage.rs` wholesale, because the file is a
   plain module even where its contents are gated.
 
 - **Eleven more citations in the same class, found by sweeping it instead of
   fixing the three that were reported.** The class is every `reset.rs` and
   `is_*_fid` citation the model carries: 59 read by hand against the code they
   land on, 11 wrong. Two were the `is_fido_fid`/`is_fido_gate_fid` confusion the
-  previous round left behind — the `store` variable and `RSKeyAppletSeams`'s
+  previous round left behind — the `store` variable and `CfbKeyAppletSeams`'s
   `FidoReset` both cited the *gate* predicate's `EF_BACKUP_SEALED` paragraph while
   their prose is about `is_fido_fid`, now `214-256` on both pages. Two were ranges
   that stop short of what they name: `authenticatorReset` cited as `31-74` when
@@ -7821,7 +7831,7 @@ the release carries the flag, the decision stays yours
   **45**. The share has not moved (39% then, 38% now), which is the point: a
   rule that rejects two citations in five is not a rule.
 
-- **Six `reset.rs` citations in `RSKeySecurityState.tla` pointed at code their
+- **Six `reset.rs` citations in `CfbKeySecurityState.tla` pointed at code their
   prose was never about, three of them re-blessed by a mechanical +6 shift.** The
   shift moved sixteen line numbers without a content check, and the commit's own
   `citations.lock` recorded the proof: the citation *labelled*
@@ -7912,7 +7922,7 @@ the release carries the flag, the decision stays yours
   one layer up. Measured over ONE transient EF_META read fault with the medium
   healthy afterwards: `first=6581 reprovisioned=[] retry=6A88`, and a persistent
   fault gave the same row, so the status word named the wrong cause in both.
-  `rsk_piv::files::reset_files` has answered `wiped.and(ensured)` since 0x0987
+  `cfbk_piv::files::reset_files` has answered `wiped.and(ensured)` since 0x0987
   with a comment naming this hazard verbatim; the OpenPGP sibling does now too,
   and the same fixture reads `first=6581 reprovisioned=[PW1, PW3, PW_PRIV,
   PW_RETRIES] retry=9000` transient and `retry=6581` persistent — usable again,
@@ -7962,7 +7972,7 @@ the release carries the flag, the decision stays yours
   metadata drop is carried to the end of the range and answered for there — so the
   wipe erases everything it can reach AND does not report success over what it
   could not. `force_delete` is the fold of the two and is unchanged at the five
-  sites outside `rsk-fs` that delete one named record, `att_clear`'s ordered pair
+  sites outside `cfbk-fs` that delete one named record, `att_clear`'s ordered pair
   included — three distinct functions, and a count `scripts/deleter_gate.py`
   derives from the tree rather than one written here from memory (this line said
   *six*, and nothing in the tree is six).
@@ -7990,13 +8000,13 @@ the release carries the flag, the decision stays yours
   sweeps already treat a flash read fault as "the range cannot be proven clear",
   so the fault now fails the wipe it could not prove instead of being reported
   complete. Held at both layers, each driven red before the fix:
-  `a_faulted_metadata_drop_is_reported_by_force_delete_too` (`rsk-fs`) and
-  `a_reset_answers_for_the_heads_it_could_not_drop` (`rsk-piv`, over a medium that
+  `a_faulted_metadata_drop_is_reported_by_force_delete_too` (`cfbk-fs`) and
+  `a_reset_answers_for_the_heads_it_could_not_drop` (`cfbk-piv`, over a medium that
   refuses EF_META's own `remove`). **bcdDevice → 0x0987.**
 
 - **Three removal commands answered `9000` over what they had not removed.** The
   caller half of the same audit: of the 23 `let _ = fs.delete…` sites outside
-  `rsk-fs`, most are best-effort by design and stay that way — an index the store
+  `cfbk-fs`, most are best-effort by design and stay that way — an index the store
   rebuilds, a sealed nickname the rpIdHash AAD already invalidates, a large blob
   its slot's next owner cannot open, an OTP slot whose *reply* is the status
   record recomputed from flash, a staging record every later `load_dek` retires
@@ -8051,7 +8061,7 @@ the release carries the flag, the decision stays yours
   the code. **bcdDevice → 0x09AE.**
 
 - **A boot that could not read `EF_PHY` opened every USB interface, including ones
-  the owner had disabled.** `rsk_phy::load` folds "no record was ever written" into
+  the owner had disabled.** `cfbk_phy::load` folds "no record was ever written" into
   "the flash would not answer", so one refused probe handed the boot the build
   defaults — build VID/PID, build strings and `USB_ITF_ALL`. The identity fields
   cost a host tool a lookup; the interface mask is a gate. The boot takes a typed
@@ -8073,8 +8083,8 @@ the release carries the flag, the decision stays yours
   did not land answered `63Cx` to a wrong password with the counter frozen, i.e.
   unlimited guesses at one power cycle apiece. `check_pin` now charges the attempt
   before the comparison and reads the counter back, and the success path gives the
-  charge back — the shape `rsk-piv`'s `check_ref`, `rsk-fido`'s
-  `spend_and_verify_pin_hash` and `rsk-oath`'s `spend_and_match_otp_pin` have
+  charge back — the shape `cfbk-piv`'s `check_ref`, `cfbk-fido`'s
+  `spend_and_verify_pin_hash` and `cfbk-oath`'s `spend_and_match_otp_pin` have
   carried for four audits; OpenPGP was the applet the sweep never reached.
   **Ordering is what closes it, not the read-back:** on a full counter the success
   path rewrites the value it already holds, so a read-back placed after the
@@ -8137,7 +8147,7 @@ the release carries the flag, the decision stays yours
 - **The pinpad's "Allow host PIN entry?" gate lost its Approved card when the
   presence seam moved.** `handle_secure_req` — the CCID `PC_to_RDR_Secure` path
   behind an OpenPGP/PIV pinpad VERIFY on a trusted-display build — asked for
-  presence through `rsk_fido::UserPresence`, the only presence trait its scope
+  presence through `cfbk_fido::UserPresence`, the only presence trait its scope
   imported. Splitting the merged trait into `request` (a per-signature smartcard
   touch policy) and `request_ceremony` (a host-raised ceremony) re-pointed that
   one call at the leaner ask, silently: it still compiled, because the FIDO name
@@ -8145,7 +8155,7 @@ the release carries the flag, the decision stays yours
   and every CCID status byte was unchanged, but the ~0.43 s "Approved" card that
   told the holder their tap had landed stopped playing before the pad appeared.
   It asks `request_ceremony` now — the same ask its twin, clientPIN built-in UV,
-  has always used — and names the seam `rsk_sdk::` so the resolution is a choice
+  has always used — and names the seam `cfbk_sdk::` so the resolution is a choice
   rather than whichever trait happened to be in scope.
 
   Nothing could have caught it: the path is `display`-gated firmware, which no
@@ -8185,7 +8195,7 @@ the release carries the flag, the decision stays yours
   declaring 25 members while writing 24, which the byte comparison accepted and the
   decode rejects.
 
-- **A doc comment in `rsk-fs` described the function below the one it sat on.**
+- **A doc comment in `cfbk-fs` described the function below the one it sat on.**
   `mark_absent`'s one-line doc and its `#[inline]` had both landed on
   `record_unless_faulted` during an earlier edit, leaving `mark_absent`
   undocumented and its neighbour carrying someone else's description ahead of its
@@ -8204,7 +8214,7 @@ the release carries the flag, the decision stays yours
   only the standard table cannot name such a key with any byte the card would
   take. `msclmd.dll`, the PIV minidriver Windows uses when Yubico's is not
   installed, is exactly that host, and BitLocker unlock through it stopped
-  working ([#79](https://github.com/TheMaxMur/RS-Key/issues/79)).
+  working ([#79](https://github.com/cofob/cfb-Key/issues/79)).
 
   Inside the RSA family the byte may now differ. It still chooses neither the key
   nor its size — both come from the slot — so the body is pinned to the *slot's*
@@ -8217,14 +8227,14 @@ the release carries the flag, the decision stays yours
   5.7.4 insists on the exact byte — nine P1 values at a provisioned slot, only
   its own is `9000` — and is itself unusable for an RSA-4096 key under that
   minidriver, failing with the same `SCARD_E_INVALID_PARAMETER` on the same test.
-  So this is RS-Key working where the reference does not. Found by bisecting six
+  So this is cfb-Key working where the reference does not. Found by bisecting six
   firmware builds against `certutil -scinfo` on real hardware.
   **bcdDevice → 0x095A.**
 
 ### Security
 
 - **A wipe that could not re-arm the at-rest scrub says so now — out of band, and
-  never in the wipe's own answer.** The wipe paths call `rsk_fs::request_rescrub`
+  never in the wipe's own answer.** The wipe paths call `cfbk_fs::request_rescrub`
   best-effort (`let _ = …`), deliberately: on a wipe "leave the record in force"
   means leave the secrets live, so a refused re-arm must not stop a factory reset.
   Most carry a head call and a retry, and the retry recovers a **single-shot**
@@ -8235,7 +8245,7 @@ the release carries the flag, the decision stays yours
   `Fs` now latches it in RAM (`Fs::rescrub_refused`), set on `request_rescrub`'s
   `Err` path — which is why **no call site changed** — and
   `authenticatorVendor 0x41 / 0x05` BACKUP_STATE carries it as key `5`
-  (`docs/protocol.md` §9). `rsk status` prints a line only when it is set; older
+  (`docs/protocol.md` §9). `cfbk status` prints a line only when it is set; older
   hosts ignore an unknown key and older builds omit it.
 
   **What it does NOT say**, because that is the whole trap: not "the marker lies",
@@ -8246,7 +8256,7 @@ the release carries the flag, the decision stays yours
   refused — and it is worded that way in the wire spec and at the field.
 
   **Why a latch and not a read.** A latched `EF_HARDENED` is the steady state of
-  every OTP-provisioned device past its first lap (`RSKeyBootHardening`'s `Init` is
+  every OTP-provisioned device past its first lap (`CfbKeyBootHardening`'s `Init` is
   `marker = TRUE`), so reading the marker on demand would report trouble on a
   healthy key; the condition is a fact about a *transition*, and after a healthy
   wipe the marker is absent. So something must remember, and RAM is the floor: a
@@ -8264,7 +8274,7 @@ the release carries the flag, the decision stays yours
   while the READ-BACK faults, which no case drove and which a latch set only on the
   marker-still-there arm would have reported as a healthy device.
 
-  **No `tests/*.py` repro exists and none is claimed.** `rsk_fs::run_at_rest_lap`
+  **No `tests/*.py` repro exists and none is claimed.** `cfbk_fs::run_at_rest_lap`
   has exactly one caller, `firmware/src/main.rs:634`, gated on `mkek.is_some()`;
   `tools/emu` never calls it and builds its device with `otp_key: None`, so on the
   emulator `EF_HARDENED` is never latched and its RAM medium refuses nothing. A
@@ -8369,7 +8379,7 @@ the release carries the flag, the decision stays yours
 
 - **`scripts/deleter_gate.py` could not see the wipe that erases everything, twice
   over.** `factory_wipe` removes through `self.storage.remove` — not one of the
-  four delete verbs — from inside `crates/rsk-fs`, which the roster's scope
+  four delete verbs — from inside `crates/cfbk-fs`, which the roster's scope
   excludes. So "5 of 5 `wipe-sweep` rows closed" was a statement about 43 sites
   that never included the device-wide one. Measured before choosing: widening
   `VERBS` with `remove` alone still finds it zero times (43 -> 45 sites, none in
@@ -8387,7 +8397,7 @@ the release carries the flag, the decision stays yours
   survives a wipe that faults on the way.** `wipe_oath` and `wipe_piv` were
   closed at 0x09C0; the three `wipe-sweep` rows of `assurance/deleters.toml` left
   un-re-armed there were FIDO `authenticatorReset` (two rows, one function) and
-  OpenPGP TERMINATE DF. A tombstone appends like a re-seal — `rsk-fs`'s
+  OpenPGP TERMINATE DF. A tombstone appends like a re-seal — `cfbk-fs`'s
   `EF_HARDENED` doc has always said "and from any that deletes one" — and neither
   `is_fido_fid` nor `is_openpgp_fid` covers `0xCE14`, so the marker outlived every
   one of these wipes. FIDO's `EF_PIN` and OpenPGP's PW1 / PW3 / RC have no eager
@@ -8477,7 +8487,7 @@ the release carries the flag, the decision stays yours
   `wipe_oath` and `wipe_piv` **retry the re-arm once the sweep is done**. Where
   the head landed it costs no append at all — `Fs::delete` skips a backend it
   already marked absent — and a single-shot refusal is the only kind either call
-  recovers from, which is the same bound `rsk_otp`'s `BUMP_TRIES` states. Pinned
+  recovers from, which is the same bound `cfbk_otp`'s `BUMP_TRIES` states. Pinned
   by a case per applet on a medium refusing only the FIRST `remove(EF_HARDENED)`,
   each with the persistent refusal as its control so the assertion is about the
   retry landing and not about a marker the fixture never latched. Two mutants per
@@ -8486,14 +8496,14 @@ the release carries the flag, the decision stays yours
   since the property is an order — says `0x10a0 was superseded BEFORE the lap was
   re-armed` over `[Remove(0x10a0), Remove(0xce14)]` (OATH) and `0xd181` over the
   full PIV log. **RESIDUAL, unchanged and now stated: a PERSISTENT refusal still
-  latches.** `crates/rsk-oath` 130 → 133, `crates/rsk-piv` 159 → 160.
+  latches.** `crates/cfbk-oath` 130 → 133, `crates/cfbk-piv` 159 → 160.
   **bcdDevice → 0x09C1** — the only line in this batch that reaches the image;
   every entry below it is a comment, a test or a host script.
 
 - **The boot migrations' refused-re-arm arm ORPHANS the record at three of six
   sites, and 0x09BE's "does not create a new failure" was wrong about it.**
   Skipping the write leaves the pre-OTP copy unsuperseded, which is the safe
-  direction at rest — but at `rsk-piv`, `rsk-oath` and `rsk-otp` the command
+  direction at rest — but at `cfbk-piv`, `cfbk-oath` and `cfbk-otp` the command
   paths open the CURRENT arm only, so the record is unreadable until a later boot
   migrates it. Measured end to end, each with the fault cleared as its control: a
   Yubico-OTP slot programmed before the burn **types nothing** (`button_ticket`
@@ -8504,7 +8514,7 @@ the release carries the flag, the decision stays yours
   `open_any`, the rescue devcert key through `unseal_scalar`, and
   `migrate_rp_seal` displaces a CLEARTEXT rpId that stays readable either way.
   **A read-both fallback in those command paths was measured and REFUSED**, not
-  argued: with one added to `rsk_otp::try_read_slot`, `power_up_bump` — which
+  argued: with one added to `cfbk_otp::try_read_slot`, `power_up_bump` — which
   runs AFTER the lap — read the pre-OTP copy and re-sealed it under the current
   arm with `EF_HARDENED` still latched, on a healthy medium with no fault in it
   at all. That is the defect 0x09BD and 0x09BE closed at nineteen sites, rebuilt
@@ -8513,8 +8523,8 @@ the release carries the flag, the decision stays yours
   and **the cost is written at each of the three sites**: a transient fault costs
   one boot (the pass is unconditional and reruns), a persistent one costs the
   slot until the medium recovers. PIV and OATH take it at the migration arm;
-  `rsk-otp` takes it in `try_read_slot`'s own doc instead, rewritten four lines
-  for four, because `RSKeyAppletPolicies.tla` cites `power_up_bump` by line and
+  `cfbk-otp` takes it in `try_read_slot`'s own doc instead, rewritten four lines
+  for four, because `CfbKeyAppletPolicies.tla` cites `power_up_bump` by line and
   any insertion above it moves that citation. No image change — comments and test
   messages, five of which said the copy "must stay in force" and now say what
   that actually leaves; the three that still say it are the arms where the record
@@ -8544,7 +8554,7 @@ the release carries the flag, the decision stays yours
   opens the store. No ordering closes it — dropping the PIN first trades a false
   lock for a silent loss of protection — so it is **stated as the residual and
   pinned by a test** that also records what the arm does buy: the lock-down,
-  which stands ahead of the drop. "`rsk-oath` has three `request_rescrub` sites"
+  which stands ahead of the drop. "`cfbk-oath` has three `request_rescrub` sites"
   was the count at 0x09BD; at `f07a2dd`'s own tree there were FIVE, because
   0x09BE had added `reseal_if_plaintext`'s pair two commits earlier. Both read:
   the conclusion survives, each has its re-arm ahead of its write.
@@ -8559,7 +8569,7 @@ the release carries the flag, the decision stays yours
   creates, which a refused re-arm never created. Both mutants read for direction:
   the order reversion says `left: Sw(27010)` where `9000` is required, and moving
   `self.validated = false` below the drop says `left: Sw(36864)` where the
-  installed-code arm must lock down. `crates/rsk-oath` gains both cases.
+  installed-code arm must lock down. `crates/cfbk-oath` gains both cases.
 
 - **Two more tombstones were checked for this class and are OUT of it, by
   measurement rather than by shape.** OATH's `73 00` removal arm and `cmd_delete`
@@ -8600,15 +8610,15 @@ the release carries the flag, the decision stays yours
 
 - **No applet reset path in the tree re-armed the at-rest scrub — measured at
   five wipe-sweep sites across four applets, zero of them — and OATH RESET and
-  PIV RESET do now.** A tombstone appends like a re-seal, which `rsk-fs`'s
+  PIV RESET do now.** A tombstone appends like a re-seal, which `cfbk-fs`'s
   `EF_HARDENED` doc has always said ("and from any that deletes one"). `EF_OTP_PIN`
   and PIV's `EF_PIN` / `EF_PUK` have no eager boot migration — they migrate on
   their own verify — so a factory reset can tombstone a verifier still rooted in
   the public chip serial, brute-forceable offline from a flash dump, while
   `EF_HARDENED` stays latched and no later boot ever laps. Derived from
   `assurance/deleters.toml`'s 43 dispositions, not from memory: 5 `wipe-sweep`
-  sites (`rsk-fido/src/reset.rs` ×2, `rsk-oath`, `rsk-openpgp/src/terminate.rs`,
-  `rsk-piv/src/files.rs`), and no `request_rescrub` in any of their functions.
+  sites (`cfbk-fido/src/reset.rs` ×2, `cfbk-oath`, `cfbk-openpgp/src/terminate.rs`,
+  `cfbk-piv/src/files.rs`), and no `request_rescrub` in any of their functions.
   None of the four applet predicates covers `0xCE14`, so the marker survives every
   one of them; `Fs::factory_wipe` is the exception and needs no re-arm, because it
   ends with `self.storage.compact()` and scrubs directly.
@@ -8625,7 +8635,7 @@ the release carries the flag, the decision stays yours
   FIDO `authenticatorReset` ×2 and OpenPGP TERMINATE DF — are the same shape and
   are not closed here.
 
-  **A claim about `rsk_piv::set_retries` was checked rather than inherited, and it
+  **A claim about `cfbk_piv::set_retries` was checked rather than inherited, and it
   holds.** Its `EF_RETRIES` write stands ahead of the re-arm gate; the reason it
   stays there is that four plaintext counter bytes supersede no chip-serial-rooted
   copy, so a refused re-arm leaves a *retriable command* — new totals, both
@@ -8633,7 +8643,7 @@ the release carries the flag, the decision stays yours
   `remove(EF_HARDENED)`: `6581`, `EF_RETRIES` `3,3,3,3` → `5,5,5,5`, `EF_PIN` and
   `EF_PUK` byte-identical, `EF_PUK` still chip-serial-rooted. The reason is
   recorded at the site, and the gate it never had is now a case that reddens when
-  the answer is swallowed. `crates/rsk-piv` 157 → 159 tests.
+  the answer is swallowed. `crates/cfbk-piv` 157 → 159 tests.
 
   Not verified, and the same limit the class has carried since 0x09BD: no board
   was touched, and `RamStorage` overwrites in place, so no host test can read a
@@ -8674,13 +8684,13 @@ the release carries the flag, the decision stays yours
   — the seal ahead of the re-arm — where the fixed order puts `Remove(0xce14)`
   first. Tests 126 → 127.
 
-  Swept by shape, not by name. `rsk-oath` has three `request_rescrub` sites and
+  Swept by shape, not by name. `cfbk-oath` has three `request_rescrub` sites and
   this was the only one with a write ahead of its gate: OTP-PIN `CHANGE` and
   `VERIFY` are preceded only by `spend_otp_retry`'s counter rewrite, which stores
   the same verifier bytes (the fixture's `still_weak` arm) and narrows the retry
   budget rather than granting anything, so their refusal paths leave no
   authorization live. One other site in the family has the ordering shape and is
-  NOT this hazard, named here rather than changed: `rsk_piv`'s `SET RETRIES`
+  NOT this hazard, named here rather than changed: `cfbk_piv`'s `SET RETRIES`
   writes `EF_RETRIES` before its gate, so a refused re-arm leaves the new totals
   with PIN and PUK un-reset — a partial application of a command that already
   required both the management key and the PIN, with the old references still in
@@ -8710,14 +8720,14 @@ the release carries the flag, the decision stays yours
   compact lap that runs after this pass" would take it.
 
   **Six superseding arms across five crates**, each now calling
-  `rsk_fs::request_rescrub` ahead of its write and skipping (or failing) the write
-  when the medium refuses it: `migrate_slot` in `crates/rsk-fido/src/seed.rs` (the
+  `cfbk_fs::request_rescrub` ahead of its write and skipping (or failing) the write
+  when the medium refuses it: `migrate_slot` in `crates/cfbk-fido/src/seed.rs` (the
   seed and the attestation key, tags `0x01`/`0x02`), `migrate_kbase` in
-  `crates/rsk-rescue/src/keydev.rs` (a pre-OTP GCM blob or a bare 32-byte CBC
-  record), `migrate_kbase` in `crates/rsk-piv/src/seal.rs`, both arms of
-  `migrate_seal` in `crates/rsk-otp/src/lib.rs` — the pre-OTP one and the legacy
+  `crates/cfbk-rescue/src/keydev.rs` (a pre-OTP GCM blob or a bare 32-byte CBC
+  record), `migrate_kbase` in `crates/cfbk-piv/src/seal.rs`, both arms of
+  `migrate_seal` in `crates/cfbk-otp/src/lib.rs` — the pre-OTP one and the legacy
   plaintext one, whose superseded copy holds the slot's AES key in the clear — and
-  `migrate_rp_seal` in `crates/rsk-fido/src/credential.rs`. Each is gated on
+  `migrate_rp_seal` in `crates/cfbk-fido/src/credential.rs`. Each is gated on
   `dev.otp_key`, the same gate the boot glue puts on the lap, so a pre-OTP board
   neither re-arms nor has its migration made conditional on one.
 
@@ -8730,7 +8740,7 @@ the release carries the flag, the decision stays yours
   Three boot calls were measured and are **not** in the class: `ensure_seed` writes
   only records it found absent; `scan_files` writes factory defaults, its one
   superseding path (`neutralize_default_reset_code`) having re-armed since 0x09BD;
-  and `rsk_otp::power_up_bump`, which runs *after* the lap, reads through a
+  and `cfbk_otp::power_up_bump`, which runs *after* the lap, reads through a
   `try_read_slot` that opens under the current arm only, with no pre-OTP fallback,
   so it can never supersede a chip-serial-rooted copy.
 
@@ -8747,13 +8757,13 @@ the release carries the flag, the decision stays yours
   (dropping the legacy `0x01` tag from the seed's `weak` predicate) is killed too,
   and one arm was first written as a DELETION, reported `nothing re-armed the
   at-rest lap at all`, and was redone as a reversion — the same correction 0x09BD's
-  entry records. rsk-fido 672 → 674, rsk-piv 155 → 156, rsk-otp 79 → 81,
-  rsk-rescue 41 → 42.
+  entry records. cfbk-fido 672 → 674, cfbk-piv 155 → 156, cfbk-otp 79 → 81,
+  cfbk-rescue 41 → 42.
 
   **Not closed, and named so the next sweep starts from a list.**
-  `rsk_oath::migrate_seal`'s `reseal_if_plaintext` carries the same two arms — a
+  `cfbk_oath::migrate_seal`'s `reseal_if_plaintext` carries the same two arms — a
   pre-OTP re-seal and a legacy plaintext one — and is unfixed here. And the model
-  would not have caught this: `RSKeyBootHardening`'s `Boot` is one atomic step with
+  would not have caught this: `CfbKeyBootHardening`'s `Boot` is one atomic step with
   no state between the migrations and the lap, and `LazyRekey` / `RekeyBegin` are
   guarded on `phase = "serving"` — so a boot-phase re-key, and a migration that
   fails on one boot and succeeds on the next, are states that module cannot enter.
@@ -8761,9 +8771,9 @@ the release carries the flag, the decision stays yours
   applies it. **bcdDevice → 0x09BE.**
 
 - **OATH's boot pass was the sixth member of the boot-migration class, and it
-  carries the two arms the other five did.** `rsk_oath::migrate_seal` runs at
+  carries the two arms the other five did.** `cfbk_oath::migrate_seal` runs at
   `firmware/src/main.rs:614`, ahead of `run_at_rest_lap`, and standing ahead of
-  the lap is not the same as standing ahead of every lap — `rsk-fs`'s own doc now
+  the lap is not the same as standing ahead of every lap — `cfbk-fs`'s own doc now
   says so. `reseal_if_plaintext` re-seals a credential (or the SET CODE key) that
   opens only under `dev.without_otp()`, i.e. under `HKDF("NO-OTP", serial_hash)`,
   which the public chip serial alone derives; and it seals a legacy record whose
@@ -8788,12 +8798,12 @@ the release carries the flag, the decision stays yours
   each re-arm's answer swallowed says the copy was superseded with the marker
   still on the medium. Each case carries a control on the same medium with the
   fault cleared, so the refusal assertion is about the gate and not about a pass
-  that never fires. `crates/rsk-oath` 127 → 130 tests. **bcdDevice → 0x09BE**, the same
+  that never fires. `crates/cfbk-oath` 127 → 130 tests. **bcdDevice → 0x09BE**, the same
   bump as the entry above — one commit carried both arms of this class.
 
 - **Every lazy re-key re-arms the at-rest scrub before it writes, *and does not
   write when the re-arm did not land*.** The re-key and the
-  `rsk_fs::request_rescrub` under it are two separate flash appends with no
+  `cfbk_fs::request_rescrub` under it are two separate flash appends with no
   atomicity between them, and all thirteen call sites shipped them in the order
   that loses the wrong one: `fs.put` first, `fs.delete(EF_HARDENED)` second. A
   reset landing between the two left `EF_HARDENED` **set** over a copy the write
@@ -8826,7 +8836,7 @@ the release carries the flag, the decision stays yours
   other eleven: there the dangerous act is *proceeding*, refusing leaves the
   pre-existing record in force, and none of the thirteen is on a wipe path.
 
-  Found by an adversarial review of `RSKeyBootHardening`'s marker rows, then
+  Found by an adversarial review of `CfbKeyBootHardening`'s marker rows, then
   measured in code. The sweep is the class, not the report: it named five sites,
   `git grep request_rescrub` has **thirteen** — the two FIDO PIN verifies, OATH
   SET CODE / CHANGE / VERIFY OTP PIN, OpenPGP `migrate_pin_kbase`, `load_dek`'s
@@ -8868,7 +8878,7 @@ the release carries the flag, the decision stays yours
   write it covers. That claim rested on one of the four sequences; all four carry
   an ordering assertion now, and removing the chokepoint reddens five rows.
 
-  The order is host-testable and now tested: `rsk_fs::storage::faults::Cut` is a
+  The order is host-testable and now tested: `cfbk_fs::storage::faults::Cut` is a
   medium that serves a budget of mutations and then refuses every one after,
   keeping the ordered log of those that landed — the shape of a reset between two
   appends. `CutMedium::assert_re_armed_before` is the oracle, with both halves
@@ -8959,7 +8969,7 @@ the release carries the flag, the decision stays yours
   future edit makes it conditional.
 
 - **PIV re-keys a reference on two paths that never verified the one they
-  overwrite, and the run-35 class is four crates wide, not two.** `rsk-fs`'s
+  overwrite, and the run-35 class is four crates wide, not two.** `cfbk-fs`'s
   `EF_HARDENED` doc defines the class as *any* applet that lazily re-keys a
   pre-OTP record after the lap has run; the sweep one commit ago read it as the
   two applet crates it had open. RESET RETRY COUNTER (`unblock_pin_with_puk`)
@@ -8974,7 +8984,7 @@ the release carries the flag, the decision stays yours
   write, in the shape the OATH site already used.
 
   Measured before it was fixed, and as someone else's claim rather than a given:
-  each new case in `crates/rsk-piv/src/tests.rs` reads the record back to prove
+  each new case in `crates/cfbk-piv/src/tests.rs` reads the record back to prove
   it is chip-serial-rooted, proves the *other* reference's own migrating verify
   does re-arm, latches the marker, and then falls on the marker assertion — the
   marker SURVIVES a re-key that should have cleared it, which is the missing-
@@ -8998,7 +9008,7 @@ the release carries the flag, the decision stays yours
   and absence is the default. A shared-path defect that makes `Fs::put` answer
   `Ok(())` without storing for that FID left all ten cases GREEN while hiding the
   very re-arm they exist to pin. With the latch now asserted at all ten (the
-  shape `crates/rsk-fs/src/fs_tests.rs:382` already used), the same defect
+  shape `crates/cfbk-fs/src/fs_tests.rs:382` already used), the same defect
   reddens every one of them. Their messages also claimed a superseded copy was
   "readable in a flash dump", which no host test can witness: `RamStorage` is a
   map that overwrites in place, so these are call-presence oracles on the marker,
@@ -9016,7 +9026,7 @@ the release carries the flag, the decision stays yours
   `cmd_change_otp_pin` re-arms the lap now, after the store write and in the
   sibling's shape.
 
-  Measured, not argued: the new test in `crates/rsk-oath/src/otp_pin_tests.rs`
+  Measured, not argued: the new test in `crates/cfbk-oath/src/otp_pin_tests.rs`
   reads the record back before the CHANGE to prove it is chip-serial-rooted,
   latches the marker, and fails on today's code at the marker assertion — the
   marker SURVIVES a re-key that should have cleared it, which is the missing-
@@ -9058,7 +9068,7 @@ the release carries the flag, the decision stays yours
 
 - **A faulted flash read spelled *unprogrammed slot*, so an unauthenticated
   `SLOT_SWAP` destroyed both records.** `Storage::read` answers `None` for a
-  value that is absent and for one it could not serve, and `rsk-otp` reads a
+  value that is absent and for one it could not serve, and `cfbk-otp` reads a
   slot's access code out of the record it just probed — so a refused probe
   presented a protected slot as a free one. Six sites acted on that collapse, and
   the swap is the one that loses data rather than a gate: `cmd_swap` read both
@@ -9268,7 +9278,7 @@ the release carries the flag, the decision stays yours
 
 - **One faulted probe minted a new device-certificate key over the live one and
   persisted it, unauthenticated, retiring every certificate the old key issued.**
-  `rsk-rescue`'s `load_or_generate` mints and persists a fresh secp256k1 key when
+  `cfbk-rescue`'s `load_or_generate` mints and persists a fresh secp256k1 key when
   `EF_DEVCERT_KEY` reads absent — the documented first use. It probed with
   `fs.read_key`, whose `None` covers both that and a read the flash could not serve.
   `KEYDEV_SIGN P1=0x02` (read the device public key) takes no user presence at all,
@@ -9398,7 +9408,7 @@ the release carries the flag, the decision stays yours
   `Ok(())`. Both destroy material that only a management-key-authenticated host
   command is supposed to be able to touch.
 
-  It is two copies, not one. `rsk-piv`'s `info::next_free_retired` inlines the same
+  It is two copies, not one. `cfbk-piv`'s `info::next_free_retired` inlines the same
   predicate to pick the target slot, and it offered the occupied slot in both rows.
   The two are fixed differently because they answer different questions.
   `retired_slot_is_free` **refuses** — `Sw::MEMORY_FAILURE` — because a generate
@@ -9574,7 +9584,7 @@ the release carries the flag, the decision stays yours
   rather than raising its gate.
 
 - **The comment that scoped a threat-model clause was wrong about the physics,
-  and three registry verdicts argued from it.** `crates/rsk-store/src/lib.rs`
+  and three registry verdicts argued from it.** `crates/cfbk-store/src/lib.rs`
   said the walk's early exit is a read fault *"which a NOR power cut never
   produces (a torn write yields deterministic bytes, not a read error)"*. All
   four legs re-derived, and the claim is refuted: `WRITE_SIZE` is **1** on this
@@ -9593,7 +9603,7 @@ the release carries the flag, the decision stays yours
 
   What actually keeps the enumeration honest is that `ItemHeaderIter::traverse`
   advances one word past `Corrupted` on purpose instead of propagating it. The
-  comment says that now, and so does its second copy in `crates/rsk-store/src/
+  comment says that now, and so does its second copy in `crates/cfbk-store/src/
   tests.rs` — which no list of consumers had, and which the same wording had been
   retyped into. `docs/threat-model.md`'s clause A keeps its scope and drops the
   false reason; the `rests_on` pin moves with the sentence in the same change, and
@@ -9637,13 +9647,13 @@ the release carries the flag, the decision stays yours
   four crates** take the fallible probe — every one whose *absent* arm overwrites
   configured material or opens a gate. The recipe, because two of those three
   numbers shipped wrong the first time: a guard is a `try_*` call **site** (one per
-  line, tests, Kani, assurance shims and `rsk-fs` itself excluded), minus the three
+  line, tests, Kani, assurance shims and `cfbk-fs` itself excluded), minus the three
   module-local wrapper bodies (`piv::files::provisioned`,
   `openpgp::init::provisioned` and `read_file`), plus every call of those wrappers —
   32 − 3 + 21. A function counts once if it holds any guard, which is the reading
   that makes the sentence say what it looks like it says; the wrapper bodies are not
   among them. `17` matched no reading of the tree it described, and `five` counted
-  `rsk-fs` — which publishes the probes and holds no guard. `docs/limitations.md`
+  `cfbk-fs` — which publishes the probes and holds no guard. `docs/limitations.md`
   named four crates all along, so the two copies disagreed. Guards whose absent arm only reports a status field, repeats an
   idempotent repair, or already fails the command closed keep `has_data` — the
   `EF_MINPINLEN` floor among them, where the weaker reading costs the OWNER a
@@ -9668,7 +9678,7 @@ the release carries the flag, the decision stays yours
   Marvin timing side channel has **no fixed release** — OSV gives
   `introduced: 0.0.0-0` with no `fixed` event, so every version is affected —
   and the crate sat inside an authenticator's trust base behind a documented
-  carve-out. The two paths that still reached it are `rsk-rsa`'s own now: PIV
+  carve-out. The two paths that still reached it are `cfbk-rsa`'s own now: PIV
   certificate signing at key generation, and PSO:DECIPHER for a legacy `P‖Q` key
   whose prime width is not a multiple of 32 (which the asm CRT core cannot take).
   Both run the same base-blinded, Bellcore-fault-checked private operation the
@@ -9692,14 +9702,14 @@ the release carries the flag, the decision stays yours
   [limitations](docs/limitations.md).
 
   The tests lost their oracle with the crate, so they gained a better one:
-  `crates/rsk-rsa/src/vectors.rs` holds OpenSSL 3.6.2 known-answer vectors
+  `crates/cfbk-rsa/src/vectors.rs` holds OpenSSL 3.6.2 known-answer vectors
   (regenerate with `scripts/rsa_vectors.py`), and every signature the card
   produces is now compared to OpenSSL's byte for byte rather than merely
   round-tripped against our own verifier.
 
 - **PSO:DECIPHER no longer runs its private operation on the `rsa` crate.** It
   takes the same blinded, Bellcore-fault-checked asm CRT core as PSO:CDS
-  (`rsk_rsa::sign_crt`) and unpads PKCS#1 v1.5 with the applet's own
+  (`cfbk_rsa::sign_crt`) and unpads PKCS#1 v1.5 with the applet's own
   constant-time `pkcs1v15`, so RUSTSEC-2023-0071 — which has no fixed release —
   no longer sits under the one command that decrypts a ciphertext the host chose.
   The wire surface does not move with the implementation: a malformed block still
@@ -9719,11 +9729,11 @@ the release carries the flag, the decision stays yours
   actually exists.** Its justification still claimed the crate was "the OpenPGP
   RSA backend" and that the `hazmat` feature was there because PIV GENERAL
   AUTHENTICATE needed the raw private op. Both stopped being true when signing
-  moved onto `rsk_rsa`: three of the five private-RSA paths never enter the
+  moved onto `cfbk_rsa`: three of the five private-RSA paths never enter the
   crate at all, and `rsa::hazmat` is referenced nowhere in the tree. The feature
   is dropped — a smaller API surface for a dependency inside an authenticator's
   trust base — and the two paths that do reach the crate (both since taken over
-  by `rsk-rsa`, see above) are named in `deny.toml` and in
+  by `cfbk-rsa`, see above) are named in `deny.toml` and in
   [limitations](docs/limitations.md), together with the
   residual risk on PSO:DECIPHER. No behaviour change, measured: no loadable
   section moves or changes size and every symbol keeps its size — the only image
@@ -9768,10 +9778,10 @@ the release carries the flag, the decision stays yours
   fix and one re-run records both.
 
 - **Two gates in two checkouts no longer share one pytest base.** `check.sh`
-  pinned its three pytest rows under `~/.cache/rs-key/pytest`, one base per user,
+  pinned its three pytest rows under `~/.cache/cfb-key/pytest`, one base per user,
   and pytest removes a pinned base when a session starts. Two sessions ran the
   full gate in two checkouts of this repository at once, both gate rows pinned to
-  `~/.cache/rs-key/pytest/gate`, where the later start removes the earlier run's
+  `~/.cache/cfb-key/pytest/gate`, where the later start removes the earlier run's
   `tmp_path` tree under it — a row that can go red for nothing in the code. The
   base is keyed by the checkout now, a short hash of `git rev-parse
   --show-toplevel` under the same cache root. A base still holds one run per row;
@@ -9833,7 +9843,7 @@ the release carries the flag, the decision stays yours
 - **The trace replay CI runs against the emulator went red on the grant `0x09CB`
   mints at provisioning.** Since then `ensure_seed` has written the persistent
   grant record beside the seed, so a factory key holds `EF_PAUTHTOKEN` with no PIN
-  behind it. `RSKeySecurityState` still began without one, and `TraceSecurity`
+  behind it. `CfbKeySecurityState` still began without one, and `TraceSecurity`
   failed `R4aRawRefinesB` on its initial state. Local `check.sh` replays only the
   committed recording, which predated the change, so it stayed green.
   The model now keeps the record apart from the grant a platform was handed.
@@ -9881,7 +9891,7 @@ the release carries the flag, the decision stays yours
   exactly as it fails here. Measured on one: a YubiKey 5.7.4 answers `9000` to
   `PUT DATA F9` with the suite's own `KDF_FULL`, `6982` to the CHANGE carrying the
   raw old password — PW1 retries 3 → 2, so the try is spent — `9000` to `VERIFY
-  81` with the DO's own hash, and `6A80` to an empty body. RS-Key answers the same
+  81` with the DO's own hash, and `6A80` to an empty body. cfb-Key answers the same
   on all three, so this is a harness defect and is fixed as one: a
   `kdf_moves_references` flag carries the one thing those two were saying about
   KDF, and `is_yubikey` is left alone because it also gates the Le on GET DATA,
@@ -9905,7 +9915,7 @@ the release carries the flag, the decision stays yours
   its vocabulary and their test.
 
 - **The store model could not judge a delete the medium had refused.**
-  `RSKeyStore!Delete` carried one disjunct — the power cut — so the faulted
+  `CfbKeyStore!Delete` carried one disjunct — the power cut — so the faulted
   metadata drop was a transition nothing stated, and the sweep that walks it
   armed its injector for `MetaAdd` and `MetaDelete` alone. It has the second
   disjunct now, and a second enumeration clause to go with it: `NoSilentOrphan`
@@ -9925,7 +9935,7 @@ the release carries the flag, the decision stays yours
   and the value went anyway — over a medium whose EF_META read faults once, that
   is a value gone with its record still standing, which is the 0x077C databug's
   end state reached with no power cut in it. Reachable on hardware:
-  `rsk-store`'s `read`/`size` set `last_err` straight from `sequential-storage`'s
+  `cfbk-store`'s `read`/`size` set `last_err` straight from `sequential-storage`'s
   `fetch_item`. The obvious repair — propagate before removing the value — is the
   wrong one and is not what shipped: EF_META is **one blob shared by every
   applet**, a failed read of it means "cannot tell" rather than "no record", and
@@ -9935,25 +9945,25 @@ the release carries the flag, the decision stays yours
   secret outliving its erase. The removal stays unconditional and the error is
   **returned**: `Err` now names a state (value gone, record may stand) instead of
   hiding it, and the five callers that check a delete report failure where they
-  used to claim success. The heads are minted by `rsk-piv` alone, so the one
+  used to claim success. The heads are minted by `cfbk-piv` alone, so the one
   caller that deletes a fid carrying one is PIV's MOVE with `to = 0xFF` — the
   slot delete — and it reads the answer now: the head gets a retry, because one
   EF_META read can fault where the next lands, and the key is read back, because
   a `remove` that failed leaves the source holding a live key. Both directions
   answer `6581` instead of `9000`. bcdDevice 0x0985 → 0x0986. The model's half is
   **not** in this change and is recorded in `docs/store-refinement.md`:
-  `RSKeyStore!Delete` still carries no faulted disjunct, so the sweep cannot yet
+  `CfbKeyStore!Delete` still carries no faulted disjunct, so the sweep cannot yet
   judge the shape.
 
 - **Two build flavours were gated by rows that ran four tests between them.**
-  `check.sh`'s `test (fips: rsk-fido)`, `test (fips: rsk-piv)` and
+  `check.sh`'s `test (fips: cfbk-fido)`, `test (fips: cfbk-piv)` and
   `test (strong-pin)` each passed a bare name to `cargo test`, so the only
   behavioural coverage the shipped `firmware-fips` and `firmware-strong-pin`
   images get was 4, 1 and 4 cases — measured, with 605, 134 and 611 reported as
   "filtered out" on the same line. They run the whole suite now, as
   `test (fido-conformance)` already did: the build for the permutation happens
   either way, so the filter bought seconds and cost each flavour its coverage.
-  rsk-fido's fixtures had been swept already; rsk-piv was still red in the same
+  cfbk-fido's fixtures had been swept already; cfbk-piv was still red in the same
   shape — six cases provision an RSA-1024 key or a 3DES management key, both of
   which `fips-profile` refuses (SP 800-131A), so each asserted in its *setup* an
   error the build cannot produce. Where the size is a case's fixture the two RSA
@@ -9964,12 +9974,12 @@ the release carries the flag, the decision stays yours
   the case's subject, the case is `cfg`'d out and
   `fips_refuses_3des_mgm_and_rsa1024` carries the profile's half; it gained the
   import arm, which is the second guard on the same rule and had nothing
-  asserting it. The default profile does not move (136 rsk-piv cases before and
+  asserting it. The default profile does not move (136 cfbk-piv cases before and
   after), and the three widened rows were each driven red through a mutation the
   filtered row stayed green on.
 
 - **bcdDevice 0x0984 → 0x0985, no behaviour change.** The security-trace
-  recorder's edit in `crates/rsk-device/src/ctap.rs` landed without one. It sits
+  recorder's edit in `crates/cfbk-device/src/ctap.rs` landed without one. It sits
   under `#[cfg(feature = "security-trace")]`, a feature no firmware flavour
   declares — only `tools/emu` turns it on — so no image differs. The counter
   counts builds rather than behaviour, and `bcd_gate.py` deliberately cannot tell
@@ -9997,7 +10007,7 @@ the release carries the flag, the decision stays yours
   are the only yanked ones. Now 0.14.101, 0.3.55 and 0.9.9 — four lines per
   lockfile, nothing else moved. Refactor-grade: no behaviour change, and the
   counter moves only because `spin` genuinely reaches the image
-  (`spin` → `lazy_static` → `num-bigint-dig` → `rsk-rsa` → `firmware`, confirmed
+  (`spin` → `lazy_static` → `num-bigint-dig` → `cfbk-rsa` → `firmware`, confirmed
   with `cargo tree -i --target thumbv8m.main-none-eabihf`) and `bcdDevice`
   counts builds. Worth recording that nothing asked for that bump:
   `scripts/bcd_gate.py`'s `VISIBLE` is `("firmware/", "crates/")`, so a root
@@ -10012,7 +10022,7 @@ the release carries the flag, the decision stays yours
 
 - **CodeQL's first run would have reported 289 alerts, 229 of them test
   vectors.** `rust/hard-coded-cryptographic-value` cannot tell a KAT from a
-  secret, and this tree is built out of KATs — `crates/rsk-oath/src/tests.rs`
+  secret, and this tree is built out of KATs — `crates/cfbk-oath/src/tests.rs`
   alone accounted for 37. An alert list that is 79% noise is one nobody reads.
   `.github/codeql/codeql-config.yml` keeps the test suites, the Kani siblings,
   `fuzz/`, `tests/` and `third_party/` out of extraction; measured against the
@@ -10057,8 +10067,8 @@ the release carries the flag, the decision stays yours
   than decorative. Host tooling and CI only, so no `bcdDevice` bump.
 
 - **Two hand-written curve rosters bounded a buffer size, and nothing said so.**
-  `rsk-piv`'s `MAX_EC_POINT` is 97 — a P-384 point — while
-  `rsk_ec::PrivKey::public_point` writes up to 133 for P-521 and writes with
+  `cfbk-piv`'s `MAX_EC_POINT` is 97 — a P-384 point — while
+  `cfbk_ec::PrivKey::public_point` writes up to 133 for P-521 and writes with
   `copy_from_slice`, so a curve one byte too wide is a panic on the first key
   operation, not an error. 97 was safe only because `curve_for_algo` and
   `curve_from_id` each accept four curves and no wider one; no test tied either
@@ -10076,8 +10086,8 @@ the release carries the flag, the decision stays yours
   none — and the only thing holding them there was that everyone remembered.
   `deny.toml` now states the rule as a graph assertion on the existing
   `cargo-deny` row: each of the eight applet crates is reachable only from
-  `firmware`, `rsk-device` and `rsk-display`; `sha2`, `sha1`, `rsk-sha512` and
-  `rsk-mldsa` only from `rsk-crypto`; `rsk-ec` and `rsk-rsa` from a named
+  `firmware`, `cfbk-device` and `cfbk-display`; `sha2`, `sha1`, `cfbk-sha512` and
+  `cfbk-mldsa` only from `cfbk-crypto`; `cfbk-ec` and `cfbk-rsa` from a named
   allowlist rather than through the facade, because routing them behind it would
   put 11 and 12 third-party crates into the closure of the five that do neither.
   A sideways edge exits 2 there instead of waiting for a reviewer to notice it,
@@ -10088,9 +10098,9 @@ the release carries the flag, the decision stays yours
 - **The crate-layer drawing named 17 of 28 crates, under a footer reading
   "Source: workspace Cargo.toml manifests".** So 57 of the 100 manifest edges
   had an endpoint it could not draw at all. It also showed seven applets against
-  a registered eight, still carried the already-deleted `rsk-piv → rsk-openpgp`,
-  put `rsk-rsa` in the platform tier beside `rsk-sdk`, and claimed every applet
-  builds on `rsk-crypto` when `rsk-mgmt` and `rsk-vendor` do not.
+  a registered eight, still carried the already-deleted `cfbk-piv → cfbk-openpgp`,
+  put `cfbk-rsa` in the platform tier beside `cfbk-sdk`, and claimed every applet
+  builds on `cfbk-crypto` when `cfbk-mgmt` and `cfbk-vendor` do not.
   `scripts/crate_graph.py` emits it now — every name, count and note off the
   manifests — and a new `crate graph` gate row fails when the committed SVG has
   drifted. The tier table is the one thing still written down, and the script
@@ -10100,23 +10110,23 @@ the release carries the flag, the decision stays yours
   is how it came to say "seven applet crates" for a month.
 
 - **The FIDO applet declared the hash backend the crypto facade exists to hide,
-  and compiled not one line against it.** `crates/rsk-fido/Cargo.toml` carried
+  and compiled not one line against it.** `crates/cfbk-fido/Cargo.toml` carried
   `sha2` in `[dependencies]`, while every digest the applet takes goes through
-  `rsk_crypto::{sha256, hmac_sha256, hkdf_sha256, hkdf_sha512}`: no `sha2::`
+  `cfbk_crypto::{sha256, hmac_sha256, hkdf_sha256, hkdf_sha512}`: no `sha2::`
   path, no `use sha2`, no `Sha256`/`Sha384`/`Sha512`/`Digest`/`FixedOutput`
-  anywhere under its `src/` — and the same grep, pointed at `rsk-crypto/src`,
+  anywhere under its `src/` — and the same grep, pointed at `cfbk-crypto/src`,
   returns 17 lines, so it can see one when there is one to see. That edge is
   what the facade's own receipt is against:
-  `5fbeeb3` swapped SHA-512 from `sha2` to `rsk-sha512` by editing
-  `rsk-crypto/src/hash.rs` and `mac.rs` and no applet file at all. The
+  `5fbeeb3` swapped SHA-512 from `sha2` to `cfbk-sha512` by editing
+  `cfbk-crypto/src/hash.rs` and `mac.rs` and no applet file at all. The
   `kani-soft` feature's `sha2/force-soft` came down with the dependency and was
-  redundant next to `rsk-crypto/kani-soft`, which already sets it — which is
-  what `rsk-openpgp`, `rsk-oath` and `rsk-otp` forward and nothing else, along
-  with `rsk-bip39` and `rsk-slip39`. (`rsk-piv` still names its own beside that
+  redundant next to `cfbk-crypto/kani-soft`, which already sets it — which is
+  what `cfbk-openpgp`, `cfbk-oath` and `cfbk-otp` forward and nothing else, along
+  with `cfbk-bip39` and `cfbk-slip39`. (`cfbk-piv` still names its own beside that
   one. Different shape, and left alone: its `sha2` is a dev-dependency its
   `src/tests.rs` hashes with seven times.) Both are gone, and the dependency's
-  five-line explanation with them — the three-line pointer at `rsk-crypto` that
-  every other forwarder carries says it now. `cargo tree -p rsk-fido --features
+  five-line explanation with them — the three-line pointer at `cfbk-crypto` that
+  every other forwarder carries says it now. `cargo tree -p cfbk-fido --features
   kani-soft` still resolves `sha2 v0.10.9|force-soft`, and the SLOW and LIGHT1
   tier selections still `cargo check` one package at a time, which is how
   `cargo kani` re-invokes them — worth doing by hand, because **no row in
@@ -10124,9 +10134,9 @@ the release carries the flag, the decision stays yours
   tiers do. Refactor, no behaviour change — but the image moves, so the counter
   does. Nothing grew: all 28 workspace members' normal-dependency closures
   (`cargo tree --edges normal`) are identical before and after, and the
-  comparator was falsified first — pointed at an injected `rsk-oath → rsk-ec`
+  comparator was falsified first — pointed at an injected `cfbk-oath → cfbk-ec`
   it names the 12 crates that edge would add. `sha2 0.10.9` still reaches
-  `rsk-fido` through `rsk-crypto` and `ed25519-dalek`. And the default shipping
+  `cfbk-fido` through `cfbk-crypto` and `ed25519-dalek`. And the default shipping
   image — `cargo build --release -p firmware`, no features, taken before the
   16M/display/no-touch rebuilds overwrite the ELF — is the same program:
   `.text` 810 500 and `.bss` 337 556 bytes on both sides, 1343 function labels
@@ -10154,7 +10164,7 @@ the release carries the flag, the decision stays yours
   But the encoder is `pub` in a tier-0 crate that exists to be called from more
   than one place, and its own signature accepts the two widths it cannot encode.
   Each length now takes the long form when the value *it* encodes reaches 128 —
-  the rule `rsk_sdk::tlv::format_len` already states two tiers up, where an
+  the rule `cfbk_sdk::tlv::format_len` already states two tiers up, where an
   algorithm crate cannot reach it. The walk over reachable widths could not see
   this (all four sit clear of the boundary), so a second one covers every width
   the encoder is documented for, and its reader rejects a non-canonical length
@@ -10165,21 +10175,21 @@ the release carries the flag, the decision stays yours
 
 - **The PIV applet borrowed the OpenPGP applet's elliptic-curve key type, and
   that was the last applet reaching sideways.** `Curve`, `PrivKey` and
-  `make_ec_pubkey_do` lived in `rsk-openpgp/src/keys.rs`, so `rsk-piv` — which
+  `make_ec_pubkey_do` lived in `cfbk-openpgp/src/keys.rs`, so `cfbk-piv` — which
   shares none of OpenPGP's DO model, PW1/PW3 sessions or DEK seal — depended on
   the whole applet for a key type, an eight-value curve tag and a TLV wrapper.
-  Six `use rsk_openpgp::keys::…` sites and one manifest dependency; both are
+  Six `use cfbk_openpgp::keys::…` sites and one manifest dependency; both are
   now zero, and with them the last applet→applet edge in the tree. Measured
-  over all 56 ordered applet pairs: **0 manifest edges, 0 `rsk_x::` uses in
-  code**. Six `rsk_<applet>::` references survive, every one inside a comment
+  over all 56 ordered applet pairs: **0 manifest edges, 0 `cfbk_x::` uses in
+  code**. Six `cfbk_<applet>::` references survive, every one inside a comment
   where one applet explains its ordering by pointing at a sibling that does the
   same thing — prose, not a dependency. Both halves are a `git grep` anyone can
-  re-run — `^rsk-<b> = ` in `crates/rsk-<a>/Cargo.toml`, and `rsk_<b>::` under
-  `crates/rsk-<a>/src` — and the counter was falsified before it was believed:
-  pointed at `rsk-sdk` the same two greps find the edge from all eight applets,
+  re-run — `^cfbk-<b> = ` in `crates/cfbk-<a>/Cargo.toml`, and `cfbk_<b>::` under
+  `crates/cfbk-<a>/src` — and the counter was falsified before it was believed:
+  pointed at `cfbk-sdk` the same two greps find the edge from all eight applets,
   2 to 48 uses each.
 
-  The key type went to `rsk-ec`, beside the fixed-base comb it already signs
+  The key type went to `cfbk-ec`, beside the fixed-base comb it already signs
   through, and the crate's charter grew to match: it is the EC layer now, not
   just the comb. `Curve::id` — the persisted `[curve_id]` byte both applets tag
   a sealed key with — became public, which deleted PIV's byte-identical hand
@@ -10188,29 +10198,29 @@ the release carries the flag, the decision stays yours
   maps an OpenPGP *algorithm attribute* to a curve and stays with the DO model
   that defines those attributes, and `store_ec_key` / `load_ec_key` stay with
   the DEK seal they are I/O for. All 17 tests of the moved code went with it or
-  stayed with what they test — 14 to `rsk-ec` (4 raw-signature, 3 X25519, 7
-  brainpool KAT), 3 kept in `rsk-openpgp` (the attribute mapping, and the two
+  stayed with what they test — 14 to `cfbk-ec` (4 raw-signature, 3 X25519, 7
+  brainpool KAT), 3 kept in `cfbk-openpgp` (the attribute mapping, and the two
   DEK-seal tests, in a file that no longer calls itself `keys_x25519_tests`) —
   none rewritten, none lost, and 8 new ones on top.
 
   `make_ec_pubkey_do` is not curve vocabulary — it is the `7F49 { 86 <point> }`
   data object both applets answer GENERATE and IMPORT with. It went to
-  `rsk-ec/src/pubdo.rs`, which is where `rsk_rsa::pubdo` already holds
+  `cfbk-ec/src/pubdo.rs`, which is where `cfbk_rsa::pubdo` already holds
   `7F49 { 81 <N> · 82 <E> }` for exactly the same reason; splitting the two
   halves of one DO family across two crates would have been the worse answer.
-  `rsk-sdk::tlv` was the other candidate and is the wrong one: it holds generic
+  `cfbk-sdk::tlv` was the other candidate and is the wrong one: it holds generic
   BER primitives, not named objects. Its new `MAX_EC_PUBDO` replaces PIV's
   `[0u8; 110]` and OpenPGP's twice-written `8 + MAX_EC_POINT`.
 
-  `rsk-ec` is tier 0 and gained **no** `rsk-*` dependency (`cargo tree -p rsk-ec
-  -e normal --depth 1`: twelve third-party crates, not one of them `rsk-*`).
-  Two things had to be cut for that, both along seams `rsk-rsa` had already
+  `cfbk-ec` is tier 0 and gained **no** `cfbk-*` dependency (`cargo tree -p cfbk-ec
+  -e normal --depth 1`: twelve third-party crates, not one of them `cfbk-*`).
+  Two things had to be cut for that, both along seams `cfbk-rsa` had already
   cut. `Sw` became `EcError` — three variants, each naming the status word its
   callers answer with, reproduced at each applet's APDU edge by `ec_sw` and
   pinned arm by arm (`ec_sw_reproduces_every_status_word`, in both crates). The
   split between `Failed` and `BadPoint` is load-bearing: it is what keeps a
   refused signature at `6400` while a malformed ECDH peer point stays `6984`.
-  And `PrivKey::generate` takes `rsk_ec::Rng`, bridged by an `EcRng` beside each
+  And `PrivKey::generate` takes `cfbk_ec::Rng`, bridged by an `EcRng` beside each
   applet's existing `RsaRng`. `PrivKey::sign` needed no bridge at all — its
   `_rng` parameter had been dead since every curve here became deterministic,
   and carrying it would have meant building an adapter for an argument nobody
@@ -10219,7 +10229,7 @@ the release carries the flag, the decision stays yours
   **Nothing an already-provisioned key depends on moved**, and that is measured
   rather than intended. Undo the one mechanical substitution the tier boundary
   forced — `Sw::EXEC_ERROR`/`DATA_INVALID`/`FUNC_NOT_SUPPORTED` → the matching
-  `EcError` variant, and `rsk_ec::` → `crate::` — and the three moved spans
+  `EcError` variant, and `cfbk_ec::` → `crate::` — and the three moved spans
   differ from their parent (`868653b`) **only** in the crate header, the module
   docs, the test hooks, two `pub`s and `sign`'s signature. No arithmetic, no
   control flow, no buffer width and no error direction moved. The
@@ -10227,12 +10237,12 @@ the release carries the flag, the decision stays yours
   one by one in a test rather than round-tripped (a renumbering would move both
   sides of a round-trip together), and four real records sealed by the
   `868653b` build — P-256, P-384, Ed25519, X25519 — are checked into
-  `rsk-piv`'s tests and must still load. Falsified: remapping PIV's
+  `cfbk-piv`'s tests and must still load. Falsified: remapping PIV's
   `curve_from_id` fails that test with "P256 decoded as the wrong curve",
   flipping one fixture byte with "record from the old build refused". Remapping
-  `rsk_ec::Curve::from_id` leaves it GREEN — PIV reads through its own,
+  `cfbk_ec::Curve::from_id` leaves it GREEN — PIV reads through its own,
   deliberately narrower table — and `curve_id_round_trips_and_rejects_unknown_tags`
-  in `rsk-ec` catches it instead (its sibling `curve_id_tags_are_frozen` reads
+  in `cfbk-ec` catches it instead (its sibling `curve_id_tags_are_frozen` reads
   only `id()` and stays green, so it is one test, not two).
   `docs/protocol.md` describes neither of these: the curve tag is
   at-rest only, and the `7F49` DO is the public spec's, byte-unchanged.
@@ -10250,7 +10260,7 @@ the release carries the flag, the decision stays yours
   large methods crossing a crate boundary re-cut the cross-crate inlining, 1047
   symbols changed size, 80 512 bytes of gross movement, and −920 is the 1.2 %
   that did not cancel. Nothing left the image. Every symbol that disappears is
-  one of the six that reappear under `rsk_ec::key::`, or a wrapper now inlined
+  one of the six that reappear under `cfbk_ec::key::`, or a wrapper now inlined
   into a caller that grew to match (`p521`'s `FieldElement::mul` into
   `primeorder`, `sha2`'s `Sha512::finalize_into` into `hmac`), or two identical
   one-instruction `Rng::fill` shims the linker folded (`RsaRng`, `EcRng`) — and
@@ -10259,27 +10269,27 @@ the release carries the flag, the decision stays yours
 - **Four applets reached into the management applet for a config record and a
   serial.** `EF_DEV_CONF` — the Yubico DeviceInfo record `ykman config usb`
   writes, and the READ CONFIG response built around it — lived inside
-  `rsk-mgmt`, so `rsk-fido` and `rsk-otp` depended on the management applet to
-  write it, while `rsk-openpgp` and `rsk-piv` depended on it for five lines that
+  `cfbk-mgmt`, so `cfbk-fido` and `cfbk-otp` depended on the management applet to
+  write it, while `cfbk-openpgp` and `cfbk-piv` depended on it for five lines that
   derive the 8-digit serial from the chip id. Those are two different things and
   they went to two different places. The record is its own crate now,
-  `rsk-devconf`, in the shape `rsk-led` and `rsk-phy` already had — below the
-  applets, depending only on `rsk-fs` and `rsk-sdk`. `serial4` is
-  `rsk_sdk::serial4`, beside `FIRMWARE_VERSION`: the same device identity four
+  `cfbk-devconf`, in the shape `cfbk-led` and `cfbk-phy` already had — below the
+  applets, depending only on `cfbk-fs` and `cfbk-sdk`. `serial4` is
+  `cfbk_sdk::serial4`, beside `FIRMWARE_VERSION`: the same device identity four
   applets report for four unrelated reasons, declared once where every applet
-  already looks. `git grep -c rsk_mgmt` over `rsk-fido`, `rsk-otp`,
-  `rsk-openpgp` and `rsk-piv` goes 3/7/5/3 → **0**, and all four drop the
+  already looks. `git grep -c cfbk_mgmt` over `cfbk-fido`, `cfbk-otp`,
+  `cfbk-openpgp` and `cfbk-piv` goes 3/7/5/3 → **0**, and all four drop the
   dependency.
 
   Crossing a crate boundary did **not** publish the record's vocabulary. Inside
-  `rsk-mgmt` the FID was crate-private, which is what let the FIDO vendor
+  `cfbk-mgmt` the FID was crate-private, which is what let the FIDO vendor
   `CONFIG_WRITE` say "ask the codec, you cannot reach the record"; a `pub const`
   would have demoted that to a convention on a record which survives
   `authenticatorReset` and which one unparseable byte hides the device behind
   for good (audit run-33). So the FID, the stored-size cap and the thirteen
-  DeviceInfo tags stay private — as `rsk-phy` keeps its own twelve tags — and
-  are re-exported as `rsk_devconf::raw` only under `test-util`, which just the
-  applet tests and two fuzz targets turn on. Naming `rsk_devconf::EF_DEV_CONF`
+  DeviceInfo tags stay private — as `cfbk-phy` keeps its own twelve tags — and
+  are re-exported as `cfbk_devconf::raw` only under `test-util`, which just the
+  applet tests and two fuzz targets turn on. Naming `cfbk_devconf::EF_DEV_CONF`
   from an applet is `error[E0603]`, and `raw` does not exist in an image build.
   One constant is genuinely shared and genuinely public: `DEV_CONF_WRITE_MAX`,
   the request bound the CCID WRITE CONFIG applies before the codec strips.
@@ -10293,7 +10303,7 @@ the release carries the flag, the decision stays yours
   **No byte of the record moved**, and that is checked rather than intended:
   every moved span of the codec is byte-identical to its old self bar eight
   lines — that one `pub`, the import and the version tag naming
-  `rsk_sdk::FIRMWARE_VERSION` directly, and two doc clauses that named the
+  `cfbk_sdk::FIRMWARE_VERSION` directly, and two doc clauses that named the
   applet the codec no longer lives in. All 37 tests moved byte-identical, 21
   to the record and 16 to the applet, none rewritten and none lost.
   `EF_DEV_CONF = 0x1122` and every size constant keep their values, so a key
@@ -10304,12 +10314,12 @@ the release carries the flag, the decision stays yours
 - **FIDO reached across the applet tier for a config record, and only the crate
   graph said so.** `EF_PHY` — the PicoForge-compatible device-config TLV that
   carries USB identity, LED wiring and the interface mask — lived inside the
-  rescue applet, so everything that reads it depended on `rsk-rescue`: 19
-  references from `rsk-fido` alone, plus `rsk-device`, `rsk-display`,
+  rescue applet, so everything that reads it depended on `cfbk-rescue`: 19
+  references from `cfbk-fido` alone, plus `cfbk-device`, `cfbk-display`,
   `firmware`, `tools/emu`, a fuzz target and the Miri harness. It is its own
-  crate now, `rsk-phy`, in the shape `rsk-led` already had for `EF_LED_CONF` —
-  below the applets, depending only on `rsk-fs` and `rsk-sdk`. `rsk-fido` and
-  `rsk-display` no longer name `rsk-rescue` at all.
+  crate now, `cfbk-phy`, in the shape `cfbk-led` already had for `EF_LED_CONF` —
+  below the applets, depending only on `cfbk-fs` and `cfbk-sdk`. `cfbk-fido` and
+  `cfbk-display` no longer name `cfbk-rescue` at all.
 
   **No byte of the record moved**, and that is checked rather than intended:
   the codec is line-for-line its old self — `diff` against the parent moves the
@@ -10317,20 +10327,20 @@ the release carries the flag, the decision stays yours
   them — and its tests and Kani harnesses are byte-identical files, wire
   vectors included. A key provisioned by an older build reads the same
   `EF_PHY = 0xE020` through the same parser, so there is nothing to migrate.
-  `docs/protocol.md` §7.1 and `rsk hw` describe the same tags; only the
+  `docs/protocol.md` §7.1 and `cfbk hw` describe the same tags; only the
   "Source:" pointers follow the file.
 
-  The Kani `heavy` tier moves with the proofs — it was `rsk-rescue` because of
-  this record's 11.1 GB round-trip, and is `rsk-phy` now; the harness and cover
+  The Kani `heavy` tier moves with the proofs — it was `cfbk-rescue` because of
+  this record's 11.1 GB round-trip, and is `cfbk-phy` now; the harness and cover
   floors are unchanged because nothing was added or dropped.
 
 - **Seven applets each declared the same presence seam, and the board answered
   all seven.** `Rng`, `UserPresence`, `Presence`, `PinEntry` and `AlwaysConfirm`
   were 29 declarations across the applet tier, byte-identical apart from FIDO's
-  fourth `Presence::Cancelled`; `rsk-device` carried two supertrait blocks and
+  fourth `Presence::Cancelled`; `cfbk-device` carried two supertrait blocks and
   their blanket impls purely to reconcile them, and `firmware`, `tools/emu` and
-  `rsk-display` wrote the same impl five and seven times over. They are declared
-  once now, in `rsk-sdk` — the crate every applet already depended on, so the
+  `cfbk-display` wrote the same impl five and seven times over. They are declared
+  once now, in `cfbk-sdk` — the crate every applet already depended on, so the
   move added no dependency edge — and the glue is gone: `firmware` and the
   emulator implement one `Rng` and one `UserPresence` each.
 
@@ -10346,13 +10356,13 @@ the release carries the flag, the decision stays yours
   defaulting to the former — so every status word, every CTAP error and the pop's
   scope are what they were.
 
-  The randomness seam stays split in two on purpose. `rsk-rsa` is an algorithm
-  crate below `rsk-sdk` and may not reach up for it, so it keeps its own `Rng`
-  and the two are bridged where they meet (`rsk_openpgp::keys::RsaRng`,
-  `rsk_piv::RsaRng`, `firmware`'s `core1::SdkRng`, the emulator's `EmuRsaRng`).
-  The alternative — `rsk-sdk` re-exporting `rsk_rsa::Rng` — was measured rather
-  than argued: `rsk-sdk` has 14 direct dependents and `rsk-rsa` has 4, so that
-  edge would pull `rsk-rsa` and `num-bigint-dig` into the closure of ten crates
+  The randomness seam stays split in two on purpose. `cfbk-rsa` is an algorithm
+  crate below `cfbk-sdk` and may not reach up for it, so it keeps its own `Rng`
+  and the two are bridged where they meet (`cfbk_openpgp::keys::RsaRng`,
+  `cfbk_piv::RsaRng`, `firmware`'s `core1::SdkRng`, the emulator's `EmuRsaRng`).
+  The alternative — `cfbk-sdk` re-exporting `cfbk_rsa::Rng` — was measured rather
+  than argued: `cfbk-sdk` has 14 direct dependents and `cfbk-rsa` has 4, so that
+  edge would pull `cfbk-rsa` and `num-bigint-dig` into the closure of ten crates
   that do no RSA. Same reasoning that kept the `RsaError → Sw` table duplicated.
 
 - **Two rows of that mutation table asserted the right outcome for the wrong
@@ -10379,7 +10389,7 @@ the release carries the flag, the decision stays yours
   arrived with five call sites and not one negative case, so a version hard-wired
   to `true` left the suite green — and the generated-key half of both applets'
   RSA tests had nothing else checking them. It now has its own mutation table
-  (`crates/rsk-rsa/src/verify_tests.rs`): a flipped signature bit, a flipped
+  (`crates/cfbk-rsa/src/verify_tests.rs`): a flipped signature bit, a flipped
   digest bit, another message's signature, the wrong modulus, the wrong exponent,
   three wrong lengths, `s = n`, and over-wide data. Falsified by stubbing the
   function to `true` and reading which assertions fell.
@@ -10389,7 +10399,7 @@ the release carries the flag, the decision stays yours
   in two places; it is one `emsa_block` now. `rsa_sign`'s DigestInfo arm maps
   every failure back to `Failed`, which is the single status word the `rsa`
   crate's `sign_with_rng` could answer there — the new width errors were
-  unreachable through `rsk-piv`'s certificate path, but "unreachable" is not
+  unreachable through `cfbk-piv`'s certificate path, but "unreachable" is not
   "identical". And three `mod_inverse` results — the private exponent, `qInv`,
   and each blinding factor's inverse — were signed intermediates dropped without
   scrubbing, where the crate they replaced wiped its own; they ride in
@@ -10403,13 +10413,13 @@ the release carries the flag, the decision stays yours
   A safety argument stated narrower than it is invites the next reader to weaken
   it.
 
-- **`rsk-rsa` owns the RSA key type, so nothing above tier 0 names a foreign
+- **`cfbk-rsa` owns the RSA key type, so nothing above tier 0 names a foreign
   one.** `rsa::RsaPrivateKey` used to cross from an algorithm crate into both
-  card applets, `rsk-device` and `firmware` — five manifests and eleven source
-  files spelling a dependency's type in their own signatures. `rsk_rsa::RsaKey`
+  card applets, `cfbk-device` and `firmware` — five manifests and eleven source
+  files spelling a dependency's type in their own signatures. `cfbk_rsa::RsaKey`
   replaces it, and its public surface is bytes: `size()`, `n_be()`, `e_be()`, and
-  a `from_p_q` reached through the byte-taking `rsa_from_pqe`. `rsk-piv` and
-  `rsk-openpgp` no longer name a bignum at all; `rsk-rsa` still has no `rsk-*`
+  a `from_p_q` reached through the byte-taking `rsa_from_pqe`. `cfbk-piv` and
+  `cfbk-openpgp` no longer name a bignum at all; `cfbk-rsa` still has no `cfbk-*`
   dependency. Three PKCS#1 v1.5 helpers moved with it — the software private
   operation, `rsa_sign` and a new `rsa_decrypt` — each a port of what the `rsa`
   crate ran, arm for arm, including which of `check_public` and `validate`
@@ -10431,27 +10441,27 @@ the release carries the flag, the decision stays yours
 - **Why the RSA status-word table is allowed to exist twice.** `rsa_sw` maps
   `RsaError` to a status word in both card applets, and the comment defending
   that named the orphan rule — which in fact permits the shared
-  `impl From<RsaError> for Sw`, because `Sw` is `rsk-sdk`'s own type and the
-  `rsk-sdk` → `rsk-rsa` edge it needs points downward. What rules it out is the
-  cost: `rsk-sdk` is the seam every applet depends on, so that impl puts
-  `rsk-rsa` in FIDO's, OATH's, OTP's, mgmt's, rescue's, fs's and usb's
+  `impl From<RsaError> for Sw`, because `Sw` is `cfbk-sdk`'s own type and the
+  `cfbk-sdk` → `cfbk-rsa` edge it needs points downward. What rules it out is the
+  cost: `cfbk-sdk` is the seam every applet depends on, so that impl puts
+  `cfbk-rsa` in FIDO's, OATH's, OTP's, mgmt's, rescue's, fs's and usb's
   dependency closures, none of which do RSA. Both halves measured; both copies
   stay, each pinned arm by arm. Comments only — refactor, no behaviour change,
   and the counter moves because a bump counts builds.
 
-- **The RSA layer moved out of the OpenPGP applet and into `rsk-rsa`.** The CRT
+- **The RSA layer moved out of the OpenPGP applet and into `cfbk-rsa`.** The CRT
   parameter layout and its blinded, Bellcore-fault-checked private operation,
   PKCS#1 v1.5 (the DigestInfo encoding, both signers, the constant-time decrypt
   unpad), the key type, keygen, and the `7F49` public-key DO now live in the
   crate that already held the assembly under them. PIV was reaching across a
-  tier for all of it — `rsk_openpgp::rsa_crt`, `keys::rsa_sign`,
+  tier for all of it — `cfbk_openpgp::rsa_crt`, `keys::rsa_sign`,
   `keys::RsaKeygen`, `keys::MAX_RSA_BYTES` and four more — and reaches down for
   it now instead; the applets keep only what is theirs, the APDU framing and the
   seal I/O. Behaviour-preserving: the `rsa` crate rode along with the code that
   used it (the entry above has since dropped it), and no wire byte moves.
 
   The status words could not ride along, because a tier-0 crate must not name
-  `rsk_sdk::Sw`. `rsk-rsa` returns its own four-variant `RsaError` and each
+  `cfbk_sdk::Sw`. `cfbk-rsa` returns its own four-variant `RsaError` and each
   applet maps it at its APDU edge, reproducing every status word the old code
   answered — including PSO:DECIPHER's deliberate `EXEC_ERROR` on a malformed
   block. Both mappings are pinned arm by arm, and both pins were checked by
@@ -10460,12 +10470,12 @@ the release carries the flag, the decision stays yours
   Two constants that were written out twice collapsed on the way:
   `MAX_RSA_BYTES` (`512` in `keys.rs`, `2 * MAX_MOD` in `rsa_crt.rs`) and the
   maximum sealed plaintext (`5 * MAX_MOD` in `rsa_crt.rs` and again in
-  `rsk-piv/src/seal.rs`). Both survivors derive from `rsk_rsa::MAX_MOD`, so
+  `cfbk-piv/src/seal.rs`). Both survivors derive from `cfbk_rsa::MAX_MOD`, so
   neither can drift from the width the assembly actually accepts, and every
   remaining user of both was read. `num-bigint-dig` left the OpenPGP and PIV
   manifests, where nothing referenced it any more.
 
-- **`rsk-rsa-asm` is now `rsk-rsa`.** The crate held the vendored UMAAL assembly
+- **`cfbk-rsa-asm` is now `cfbk-rsa`.** The crate held the vendored UMAAL assembly
   and nothing else, while the RSA layer above it — CRT parameters, PKCS#1 v1.5,
   the key type, keygen — lived inside the OpenPGP *applet*, which is why PIV
   reaches across a tier to sign. RSA was the only algorithm family in the tree
@@ -10535,10 +10545,10 @@ below in the usual four sections, security last.
 
 - **Three Kani harnesses that prove things about *sequences* of security
   states, not single calls.** The 53 harnesses this tree already had are all
-  single-call: a parser, a codec, one arithmetic step. RS-Key's dangerous
+  single-call: a parser, a codec, one arithmetic step. cfb-Key's dangerous
   defects have not lived there — they have lived in orderings (a token
   surviving a PIN change, one channel continuing another's enumerate walk, a
-  gate deleted before the key it guards). `rsk-fido` now carries a symbolic
+  gate deleted before the key it guards). `cfbk-fido` now carries a symbolic
   four- to five-operation sequence over the **real** `FidoState`, checked after
   every step: `NoTokenAfterInvalidation` (a pinUvAuthToken retired by
   `stopUsingPinUvAuthToken`, a reroll, an `authenticatorReset`, a power cycle or
@@ -10567,13 +10577,13 @@ below in the usual four sections, security last.
   `formal/`, so one property reads model → code → harness. **cfg-gated code
   never reaches the image, so no `bcdDevice` bump.**
 
-- **A TLA+ model of the security state, `formal/RSKeySecurityState.tla`.** 41
+- **A TLA+ model of the security state, `formal/CfbKeySecurityState.tla`.** 41
   actions over PIN retries, the pinUvAuthToken and its permissions, the touch
   and channel owners, the reset window, the persistent gate records and the
   position at which power is lost inside a multi-write flash sequence. TLC
-  checks six named invariants — the same six the `rsk-fido` Kani harnesses use —
+  checks six named invariants — the same six the `cfbk-fido` Kani harnesses use —
   exhaustively over 13 232 120 distinct states at small constants. Fourteen
-  mutation switches rebuild real RS-Key defects and **all fourteen are caught by
+  mutation switches rebuild real cfb-Key defects and **all fourteen are caught by
   the invariant that names them**, each proved solo so a mutant caught by a
   sibling cannot pass for one that names its own; `-coverage` shows no dead
   action. It has produced **two counterexamples on the shipped tree** (a torn
@@ -10623,12 +10633,12 @@ below in the usual four sections, security last.
 
 - **The Kani proofs run on pull requests now, split into tiers by measured
   cost.** They used to run only in the daily `deep-checks` row, because one
-  harness in `rsk-rescue` costs ~80 minutes — so every proof sat a day away from
+  harness in `cfbk-rescue` costs ~80 minutes — so every proof sat a day away from
   the change that broke it. Measured, they are not one population: 38 harnesses
   over 12 crates discharge in 209 s of solving all told, and four crates hold
   everything slow. `ci.yml` has a `proofs` job running the fast tier on any change
-  under `crates/`, plus the `rsk-fido` + `rsk-fs` sequence proofs (~13 min) when
-  the diff reaches `rsk-fido`, `rsk-fs`, `rsk-store` or `rsk-wipe` — the state
+  under `crates/`, plus the `cfbk-fido` + `cfbk-fs` sequence proofs (~13 min) when
+  the diff reaches `cfbk-fido`, `cfbk-fs`, `cfbk-store` or `cfbk-wipe` — the state
   those proofs are about. The daily row still runs **all** of them; nothing was
   dropped from it.
 
@@ -10654,13 +10664,13 @@ below in the usual four sections, security last.
 
 ### Changed
 
-- **The presence-scope arbitration moved into `crates/rsk-device`.** Which
+- **The presence-scope arbitration moved into `crates/cfbk-device`.** Which
   transport owns the one physical button, whose cancel may end its touch wait,
   and the `spent` latch that stops one hold satisfying two ceremonies all lived
   in `firmware/src/presence.rs` — a `no_std` embassy-rp binary for thumbv8m that
   neither `cargo test` nor `cargo kani -p` can build, so the rule an unprivileged
   FIDO-HID process must not be able to cancel an OpenPGP signature had no test
-  and no proof. It has both now: the arbitration is `rsk_device::presence`, with
+  and no proof. It has both now: the arbitration is `cfbk_device::presence`, with
   the button, the clock and the blocking delay behind a `Board` trait, and
   `firmware/src/presence.rs` keeps the board half and the seven `UserPresence`
   impls. `NoCrossTransportTouchConsumption` — the fourth of the six TLA+
@@ -10878,15 +10888,15 @@ below in the usual four sections, security last.
 ### Fixed
 
 - **…and then the proof runner could not start at all.** The fix below landed as
-  `--features rsk-crypto/kani-soft`, which survives the pass where `cargo kani`
+  `--features cfbk-crypto/kani-soft`, which survives the pass where `cargo kani`
   compiles the whole selection and dies on the one where it re-invokes cargo once
   per selected package: there, a feature the package does not have is a hard
   error, whatever a sibling in the same run declares. The fast tier failed at
-  `rsk-fs` having proved nothing, and it could not be reproduced with a plain
+  `cfbk-fs` having proved nothing, and it could not be reproduced with a plain
   `cargo check`, which has no second pass. Every crate a tier selects now declares
   `kani-soft` — forwarding to the dependency that hashes, empty where there is
   none — and `scripts/kani.sh` asserts that roster rather than assuming it, so a
-  crate added to a tier is told what it is missing. `rsk-piv` pulls `sha2`
+  crate added to a tier is told what it is missing. `cfbk-piv` pulls `sha2`
   directly and had been missed. Verified on real x86_64: the fast tier proves 50
   of 50, the security-state tier 8 of 8. The image is byte-identical with the new
   manifests and without them, measured, so this is again the guard charging for a
@@ -10899,7 +10909,7 @@ below in the usual four sections, security last.
   a property violation. It never showed on aarch64, where that call does not
   exist, so the harness that hit it was green on the author's machine and red the
   first time CI ran it. `poly1305` and `sha1` take a `--cfg` to drop the probe;
-  `sha2` 0.10 takes a Cargo feature, so `rsk-crypto` and `rsk-fido` gained an
+  `sha2` 0.10 takes a Cargo feature, so `cfbk-crypto` and `cfbk-fido` gained an
   opt-in `kani-soft` that only `scripts/kani.sh` turns on. It must stay opt-in:
   forcing the soft backend swaps sha2's XIP-cache-sized compressor for its ~28 KB
   unrolled one and moves the image, measured. With the feature off the image is
@@ -11034,7 +11044,7 @@ below in the usual four sections, security last.
   already folds into the writer for the DeviceInfo record. It is ungated on the
   default build and reachable over both CCID and CTAPHID, and `EF_LED_CONF` is
   **not** a counter FID, so the churn landed in the main partition, where the
-  credentials live. Measured over the device's own store (`rsk_store::SeqStorage`
+  credentials live. Measured over the device's own store (`cfbk_store::SeqStorage`
   on the board's 352-page main ring), driving byte-identical APDUs: 28.1 B appended
   per replay on an empty key, and 117.0 B / 203.8 B once the ring was 74.8% / 85.2%
   live and reclaim had to migrate credential records past it — one main-page erase
@@ -11049,7 +11059,7 @@ below in the usual four sections, security last.
   to the maintainer rather than half-applied here. **bcdDevice → 0x0950.**
 
 - **A U2F command on a new CTAPHID channel no longer inherits another channel's
-  applet selection under `rsk-emu`.** The MSG applet selection is one global for
+  applet selection under `cfbk-emu`.** The MSG applet selection is one global for
   every channel and U2F has no SELECT of its own, so a board drops it when the
   channel changes as well as on a `CTAPHID_INIT` (audit run-34 #27, run-35). The
   emulator had only the INIT half — the one
@@ -11141,7 +11151,7 @@ below in the usual four sections, security last.
   into `EF_PHY`'s `PresenceTimeout`. The worker is single-threaded, so every other
   request queues behind it, and the key keeps reporting `UPNEEDED` the whole
   time. The debounce now runs inside the remainder of the ceremony's budget,
-  which is what `rsk-display`'s touch-panel ceremonies already did. A debounce
+  which is what `cfbk-display`'s touch-panel ceremonies already did. A debounce
   that gives up early loses nothing the `spent` latch does not already carry —
   it is set from the button sample either way — and the release edge it leaves
   behind is the click counter's to discount, which is the fix above.
@@ -11156,7 +11166,7 @@ below in the usual four sections, security last.
   and, a second later, typed slot 1's Yubico-OTP into whatever had focus. A
   ceremony now hands the counter the button's live level, and the release it
   produces is discounted once. The gesture itself is unchanged: a press made
-  while the key is idle still counts. The logic moved to `rsk_device::click`,
+  while the key is idle still counts. The logic moved to `cfbk_device::click`,
   where it is host-tested. **bcdDevice → 0x0902.**
 
 - **A PIV card whose `0x9B` metadata was lost no longer comes back demanding a
@@ -11402,7 +11412,7 @@ below in the usual four sections, security last.
 
 - **OATH `SET CODE` with no body at all is `6A80`, not "remove the access code".**
   A YubiKey 5.7.4 refuses a body-less `SET CODE` and removes a code only for the
-  `73 00` spelling — the one ykman actually sends, and the one RS-Key already
+  `73 00` spelling — the one ykman actually sends, and the one cfb-Key already
   implements. The earlier entry above kept the body-less form because YKOATH's own
   document says "if length 0 is sent, authentication is removed"; measured against
   the card, that sentence describes the `73` value's length and not the APDU's.
@@ -11508,7 +11518,7 @@ below in the usual four sections, security last.
   exception, where the `74` must be first and the rest is ignored. Same class as
   the `PUT` grammar that shipped earlier. Checked before tightening: ykman 5.9.2
   (`yubikit/oath.py`) and the vendored pico-fido suite send exactly these
-  orders, `tools/rsk` and the TUI have no OATH path, and the in-tree suites
+  orders, `tools/cfbk` and the TUI have no OATH path, and the in-tree suites
   built two of them the other way round — those were ours, and are corrected.
   The password-safe commands (`B1`..`B5`) are left as they were: no YubiKey
   implements them, so there is nothing to match. **bcdDevice → 0x08BB.**
@@ -11741,7 +11751,7 @@ below in the usual four sections, security last.
   indicators in the PIV Card Application shall be unchanged". OpenPGP 3.4.1 §4.2
   gives the access status "up to a RESET of the card, a SELECT to a **different**
   DF or an internal resetting", and §7.2.2 repeats it for PW1 82 —
-  `rsk-openpgp` even quoted that sentence and then did the opposite. Measured on
+  `cfbk-openpgp` even quoted that sentence and then did the opposite. Measured on
   a YubiKey 5.7.4, 3/3 on both applets, including the right-truncated AID: a
   re-SELECT keeps everything and an unsupported AID never reaches an applet at
   all. **This holds authentication longer than before** and is a deliberate
@@ -11757,8 +11767,8 @@ below in the usual four sections, security last.
   the pair as "the total amount of bytes sent to or received from the card in any
   command", header and lengths included, so the number to announce is the frame:
   2038, in both directions. It is now derived from one named constant instead of
-  written out twice, and `rsk-device` — the only crate that sees both `rsk-openpgp`
-  and `rsk-usb` — carries the compile-time assertion tying it to
+  written out twice, and `cfbk-device` — the only crate that sees both `cfbk-openpgp`
+  and `cfbk-usb` — carries the compile-time assertion tying it to
   `MAX_CCID_MSG - HEADER`, so the two cannot drift again. Measured against a
   YubiKey 5.7.4: it announces 3070 and carries 3062, so the exact-fit property is
   not something the oracle demonstrates — the spec and the arithmetic are what
@@ -12050,7 +12060,7 @@ below in the usual four sections, security last.
   neighbours on the same AID were already gated for exactly that reason
   (`keygen-bench` for `INS 13`, `bench` for `INS 14`); this one is now behind
   `core1-stats`, and a default build answers `6D00` from the `Platform` trait's own
-  default. Nothing host-side ever called it — not `tools/rsk`, not `tools/tui`, not
+  default. Nothing host-side ever called it — not `tools/cfbk`, not `tools/tui`, not
   a `tests/*.py` — so no tool loses a command. The gate now reads the built image
   and refuses any of the three debug commands in it, with a sibling method as the
   positive control so a nameless artifact fails instead of passing.
@@ -12181,7 +12191,7 @@ below in the usual four sections, security last.
 
 - **The OATH `only increasing` property is enforced instead of stored and
   ignored.** YKOATH's PROPERTIES bit 0 promises that a credential's challenge
-  never goes backwards. RS-Key accepted the byte at `PUT`, persisted it, and then
+  never goes backwards. cfb-Key accepted the byte at `PUT`, persisted it, and then
   consulted only bit 1 (touch) — `PROP_INCREASING` did not exist in the applet.
   Measured: a credential stored with `78 01` served challenge 100, then 101,
   then **50**, then **101 again with the same code**, and a control stored
@@ -12218,7 +12228,7 @@ below in the usual four sections, security last.
   The body was barely parsed: any algorithm nibble, any type nibble, any digit
   count, any name length, any secret length and any extra tag were stored and
   served back under `9000`. Three of those bite. A **2-byte KEY TLV is an empty
-  HMAC secret** — every RS-Key would then answer the same code for the same
+  HMAC secret** — every cfb-Key would then answer the same code for the same
   challenge, computable offline by anyone. An **algorithm nibble outside 1/2/3**
   stores a credential that `LIST` shows and `CALCULATE` can never compute
   (`6400` forever), which `CALCULATE ALL` framed as a `0x76` response TLV one
@@ -12239,23 +12249,23 @@ below in the usual four sections, security last.
   legal 7-digit credential rejected its own correct code (`6700`) and accepted
   the 8-digit reduction; and `CALCULATE ALL` now reports a credential it cannot
   compute with the protocol's own "no response" tag instead of that truncated
-  frame. RS-Key's password-safe fields are its own extension, not a YubiKey tag,
+  frame. cfb-Key's password-safe fields are its own extension, not a YubiKey tag,
   and stay accepted. Stored credentials are untouched — the rule is on the write
   path only, and an out-of-range one an older build wrote still lists, renames
   and deletes.
   **bcdDevice → 0x08A0.**
 
 - **The advertised `maxMsgSize` is now tied to the transport that has to carry
-  it.** getInfo advertised a literal `7609` in `rsk-fido`; the frame that is
-  actually refused is sized by a *computed* constant in `rsk-usb`, and `rsk-fido`
-  does not depend on `rsk-usb`, so nothing linked them — the two tests that name
+  it.** getInfo advertised a literal `7609` in `cfbk-fido`; the frame that is
+  actually refused is sized by a *computed* constant in `cfbk-usb`, and `cfbk-fido`
+  does not depend on `cfbk-usb`, so nothing linked them — the two tests that name
   the constant only check getInfo echoes it back, which holds for any value. The
   declared number is a conforming platform's only licence to send a larger
   message: over-declare it and the platform sends one the transport drops before
   any CBOR is read, with no way to have predicted it. A YubiKey 5.7.4 demonstrates
   the invariant — it advertises 1536 and its largest accepted CTAPHID payload is
   exactly 1536, with 1537 killed by an `ERR_INVALID_LEN` frame; `maxMsgSize` and
-  the enforced ceiling are one number. `rsk-device` sees both crates and now
+  the enforced ceiling are one number. `cfbk-device` sees both crates and now
   carries a compile-time assertion between them, so the *firmware build* fails
   rather than a test — and the largeBlobs fragment ceiling, derived from the same
   literal, rides on it. The sibling assertion that was already there compared the
@@ -12629,7 +12639,7 @@ below in the usual four sections, security last.
   rather than by a test, which is the point of the other half of this entry:
   that change altered a rule shared by seven applets and two transports and
   shipped with no test at all, since every existing suite selects by an exact
-  constant. `rsk-sdk` now pins it — every prefix selects, `AID ‖ byte` and a
+  constant. `cfbk-sdk` now pins it — every prefix selects, `AID ‖ byte` and a
   divergence inside the AID do not, an empty candidate is refused, and a prefix
   two applets share resolves to the first registered one.
   **bcdDevice → 0x088F.**
@@ -12640,14 +12650,14 @@ below in the usual four sections, security last.
   the real `P1=0x01` grew the phy record in the same run. The comment called it a
   no-op OK, framed as forward compatibility, and for a write that is backwards:
   this is the **provisioning** path, where `P1=0x01` writes VID/PID, the USB
-  interfaces and the LED — the device's identity. A newer `rsk` or PicoForge
+  interfaces and the LED — the device's identity. A newer `cfbk` or PicoForge
   against older firmware sends a selector that firmware does not know, is told the
   write landed, and the operator moves on believing the device is provisioned.
   Silent success is precisely what stops a host detecting the version mismatch,
   which is what `0x6A86` exists for. The inconsistency was inside one function:
   the inner P2 dispatch and `keydev_sign` directly above already refuse an unknown
   selector that way. No YubiKey comparison is possible and that is a measured
-  fact, not a skipped step — the rescue applet is RS-Key's own and has no
+  fact, not a skipped step — the rescue applet is cfb-Key's own and has no
   counterpart on any other card. **bcdDevice → 0x088E.**
 
 - **OpenPGP's security-status reset refuses a password reference that does not
@@ -12771,7 +12781,7 @@ below in the usual four sections, security last.
   own limit. **The announcement went down, not up:** 2048 was never deliverable,
   because `ResBuf::extend` writes *nothing* when a body does not fit, so an
   over-long DO would have come back empty with `9000` — the same lie twelve bytes
-  further out. `rsk-device`, the one crate that sees both, now carries a
+  further out. `cfbk-device`, the one crate that sees both, now carries a
   compile-time assertion tying them. The length is checked once, before `PUT
   DATA` routes, because the cardholder certificate is the one DO whose target
   file is chosen by session state (`SELECT DATA`'s occurrence) rather than by its
@@ -12886,7 +12896,7 @@ affect instead of everything.
   ceremony — the screen whose whole promise is that a signature cannot be had
   without a tap on a panel naming the true relying party — could until now only be
   seen on a board with a screen soldered to it. It renders on the host, from the
-  same `rsk_ui::render` and the same `crates/rsk-display` flow, and a mouse held on
+  same `cfbk_ui::render` and the same `crates/cfbk-display` flow, and a mouse held on
   the button enters that flow through the same `TouchPad` a finger does. The
   ambient loop runs alongside the host's, on one executor, as on the board — so
   the window is a device you can pick up and use, not just a ceremony viewer.
@@ -12895,7 +12905,7 @@ affect instead of everything.
   `/dev/hidraw*` and a PC/SC reader with no USB hardware anywhere — and what it
   enumerates is the device's own stack, not a description of it: the same
   `embassy_usb::Builder`, the same three interfaces in the same order, the same
-  `rsk-usb` transports, over an `embassy_usb::driver::Driver` written against the
+  `cfbk-usb` transports, over an `embassy_usb::driver::Driver` written against the
   USB/IP protocol. `fido2-token`, a browser, `ykman` and `gpg` reach the emulator
   through it, and the interface order issue #55 was about is now checked against
   the descriptors a host actually reads. USB/IP is network-transparent, so the
@@ -12905,8 +12915,8 @@ affect instead of everything.
 - **The trusted-display guide shows the display, not photographs of it.** The six
   screens in [docs/guides/display.md](docs/guides/display.md) were camera shots of
   a 2.8" panel, complete with the room's white balance — the background reads blue
-  in them and is near-black on the device. They are now what `rsk_ui::render`
-  draws, at the panel's own 240×320, written by `rsk-emu --screenshots` and
+  in them and is near-black on the device. They are now what `cfbk_ui::render`
+  draws, at the panel's own 240×320, written by `cfbk-emu --screenshots` and
   regenerable the day a screen changes. The guide also says the display can be
   tried in a window (`--display`) before buying the board. Ten screens it only
   described in prose are now shown too — including the Approve / Deny ceremony the
@@ -12930,10 +12940,10 @@ affect instead of everything.
   (`02`, `61`, `65`, `73`, `77` and the pico-fido suite) still needs a runner with
   `vhci_hcd` and is not in CI yet.
 
-- **`tests/third_party.py` runs the vendored upstream suites against RS-Key.**
+- **`tests/third_party.py` runs the vendored upstream suites against cfb-Key.**
   `third_party/` has carried pico-fido's and pico-openpgp/Gnuk's own conformance
   suites for a while with no way to run them that did not need a board and a
-  person. The runner supplies what they cannot ask for — the power cycle RS-Key's
+  person. The runner supplies what they cannot ask for — the power cycle cfb-Key's
   CTAP 2.1 §6.6 reset window needs, which against `tools/emu` is one message on the
   card socket — and names every deliberate divergence as a strict `xfail`, so one
   that gets fixed fails the run rather than staying listed for ever. Nothing in
@@ -12950,7 +12960,7 @@ affect instead of everything.
   place where the spec contradicts itself (§4.4.1 says a constructed DO is returned
   *including* its tag and length; §7.2.6's worked example omits it). The
   deselections are a separate list, and a narrower claim: whole modules exercising
-  a vendor extension RS-Key does not implement — Gnuk's admin-less mode, where PW1
+  a vendor extension cfb-Key does not implement — Gnuk's admin-less mode, where PW1
   gains admin rights, which OpenPGP Card 3.4.1 never mentions. They are removed at
   collection rather than xfailed because an xfailed test still runs, and these ones
   block the card's admin PIN on the way past: deselecting the feature took the card
@@ -12959,7 +12969,7 @@ affect instead of everything.
 - **The emulator speaks the OTP frame protocol.** The keyboard interface's feature
   reports — the transport `ykman otp` uses, and the one `ykpers`/KeePassXC drive —
   now answer on `--usbip`, running the device's own state machine
-  (`rsk_otp::hid::OtpHid`, moved out of `firmware/` so both builds share it). With
+  (`cfbk_otp::hid::OtpHid`, moved out of `firmware/` so both builds share it). With
   it, `tests/02_usb_interfaces.py`, `73_otp_keyboard.py` and `77_otp_touch_wait.py`
   run with no hardware: interface order, an HMAC-SHA1 challenge-response through
   ykman's own `OtpConnection`, and a touch wait the host can abandon — as do
@@ -12979,14 +12989,14 @@ affect instead of everything.
   card they cannot see at all, which is why the firmware ties all of it to one
   effective VID.
 
-- The CTAPHID and CCID message vocabularies in `rsk-usb` are public, so the
+- The CTAPHID and CCID message vocabularies in `cfbk-usb` are public, so the
   emulator's transports name the same values instead of redeclaring them.
 - `scripts/docs_constants.py` now checks the constants copied into `tests/*.py`
   and `metadata/*.json`, not only those quoted in `docs/`, and resolves one
   `const A = B;` indirection — which is where the large-blob value below hid.
   66 copies checked, up from 5; the gate prints the live count on every run.
 
-- **The applet wiring moved into `crates/rsk-device`.** `firmware/src/handler.rs`
+- **The applet wiring moved into `crates/cfbk-device`.** `firmware/src/handler.rs`
   and `ccid_handler.rs` were the last of the device that no test could reach and
   the emulator had to reimplement — and what they hold is exactly the load-bearing
   part: whether a U2F command can land on the vendor applet, whether a disabled
@@ -12996,7 +13006,7 @@ affect instead of everything.
   reset, the dual-core prime search, the display's PIN latch) sit behind a `Hooks`
   trait whose defaults are exact no-ops. Behaviour and wire surface unchanged; no
   `bcdDevice` bump.
-- **The vendor applet moved into `crates/rsk-vendor`.** It was the last applet
+- **The vendor applet moved into `crates/cfbk-vendor`.** It was the last applet
   living in `firmware/`, so it was the only one with no host tests and the only
   one the emulator could not serve. Its hardware — the LED atomics, the second
   core's counters, the measurement benches, the reset — now sits behind a
@@ -13005,7 +13015,7 @@ affect instead of everything.
   same status words (a build without an LED answers `INS_NOT_SUPPORTED` exactly
   as the unmatched instruction did before). No `bcdDevice` bump — nothing the
   device does over the wire changed.
-- **The flash backend moved into `crates/rsk-store`.** The two
+- **The flash backend moved into `crates/cfbk-store`.** The two
   `sequential-storage` partitions, the counter-FID routing and the scrub lap
   lived only in `firmware/src/flash_storage.rs`, so nothing that is not a board
   could run them: the `power_cut` fuzz target tortured a hand-written mirror, and
@@ -13014,7 +13024,7 @@ affect instead of everything.
   device's geometry, with `--power-cut <n>` arming the injector. The firmware
   keeps what is the board's: the shared flash peripheral and its cache sizes.
   Behaviour unchanged; no `bcdDevice` bump.
-- **The trusted display's flow moved into `crates/rsk-display`.** `rsk-ui` already
+- **The trusted display's flow moved into `crates/cfbk-display`.** `cfbk-ui` already
   held *what to draw*, host-tested and Kani-proved; the layer that decides *which
   screen when* — the PIN pad's state machine, the browse modals, the Approve/Deny
   wait that is the anti-phishing guarantee — lived in `firmware/`, so the only
@@ -13121,12 +13131,12 @@ affect instead of everything.
   `compact`, so the scrub lap that destroys superseded secrets was never fuzzed;
   and `EF_CRED_CTR` (0xC001) routed to the main partition where the device routes
   it to the counter one, tearing the store's busiest key in the wrong place. It
-  now drives `rsk_store::SeqStorage` directly.
+  now drives `cfbk_store::SeqStorage` directly.
 
 - **The published metadata statements said `maxSerializedLargeBlobArray` was
   2048.** The value moved to 2046 on 2026-08-04, when `MAX_LARGE_BLOB_SIZE`
-  became `rsk_fs::MAX_VALUE_BYTES` — the store's real per-record ceiling — and
-  both `metadata/rs-key.metadata.json` and its conformance variant kept
+  became `cfbk_fs::MAX_VALUE_BYTES` — the store's real per-record ceiling — and
+  both `metadata/cfb-key.metadata.json` and its conformance variant kept
   advertising the old number to whoever reads them. `tests/62_metadata_statement.py`
   is the check for exactly this drift, and it had not been run since.
 
@@ -13134,7 +13144,7 @@ affect instead of everything.
   `authenticatorConfigCommands` (`0x1F`) listed `0x01`, `0x02` and `0x03` but not
   `0xFF`, and CTAP 2.3.1 §6.11.7 is explicit: "authenticatorConfigCommands MUST
   contain an array member with the value 0xFF if this subcommand is supported".
-  RS-Key does support it — it is the phy/soft-lock configuration arm
+  cfb-Key does support it — it is the phy/soft-lock configuration arm
   [docs/protocol.md](docs/protocol.md) §11 publishes for PicoForge — so a client
   reading the member to decide whether to use it was told the arm was absent while
   the wire spec documented it. Not obscurity in either direction: the same section
@@ -13222,7 +13232,7 @@ several sites of a rule the codebase had already decided once and swept incomple
   consent prompt, from any unprivileged process, with FIDO2 and U2F disabled and nothing
   written to the journal. A burst now always ends `WINK_MS` after the *first* arm, and a
   wink arriving during a touch wait shows the real prompt instead. The re-arm rule lives in
-  `rsk-led` with a Kani proof rather than in the firmware.
+  `cfbk-led` with a Kani proof rather than in the firmware.
 - **`CTAPHID_WINK` on a build with no indicator now answers `ERR_INVALID_CMD`.** It left
   `CAPABILITY_WINK` clear and then reported a successful wink anyway — the device saying
   both "I have no indicator" and "yes, I winked". `docs/guides/led.md` already described
@@ -13239,7 +13249,7 @@ several sites of a rule the codebase had already decided once and swept incomple
   the GPIO range and the presence pin, so on a board with an LED-power or USR-LED pin a
   host could point it at either — falsifying a containment precondition `docs/unsafe.md`
   states for eleven `AnyPin::steal` sites.
-- **`rsk secure-boot load-key` verifies the burn it made.** The post-burn check tested
+- **`cfbk secure-boot load-key` verifies the burn it made.** The post-burn check tested
   that the first two ECC rows were non-zero, which passes on any garbage — including
   picotool's replication of a two-byte `bootkey0` across all sixteen rows, the one
   malformed shape the tool's own type gates let through. It now reads the slot back and
@@ -13260,7 +13270,7 @@ several sites of a rule the codebase had already decided once and swept incomple
   (five sites, one idiom — unreachable today, but a panic there bricks the device before
   USB comes up); `Sw::retries` clamps its argument so a large retry total cannot collide
   with `63C0` "blocked"; the vendor CTAPHID path scrubs its scratch like its sibling; both
-  host tools verify the CTAPHID INIT nonce echo and bound-check the response; `rsk identify`
+  host tools verify the CTAPHID INIT nonce echo and bound-check the response; `cfbk identify`
   reports a refusing device instead of aborting the walk; and `docs_constants.py` stops
   scanning test files, where a stale literal masked a moved constant.
 
@@ -13279,23 +13289,23 @@ several sites of a rule the codebase had already decided once and swept incomple
 - **The on-panel PIV generate no longer promises more than it delivers.** It said "Does
   not erase anything" while overwriting the retired slot's certificate; the picker and the
   sink now both skip a slot holding one, and the caption says what the fence covers.
-- **`rsk-tui --selftest` refuses a flag where the PIN should be.** `--selftest --demo` sent
+- **`cfbk-tui --selftest` refuses a flag where the PIN should be.** `--selftest --demo` sent
   the literal string `--demo` to the device as a clientPIN, spending a real retry, and
   `--demo --selftest` silently ignored `--demo` and ran a real seed export. Both are
   refused, and `--help` now shows the `[PIN]` positional the guide already documented.
-- **`rsk audit log` and the offboard receipt render a coalesced run's count.**
+- **`cfbk audit log` and the offboard receipt render a coalesced run's count.**
 
 - **The KV store is fenced off from the USB bootloader.** An attacker with brief physical
   access could `picotool save` the whole flash, guess PINs until the retry counter locked,
   then `picotool load` the snapshot back to reset it — unlimited offline guessing, against
-  every applet's counter at once ([#37](https://github.com/TheMaxMur/RS-Key/issues/37),
+  every applet's counter at once ([#37](https://github.com/cofob/cfb-Key/issues/37),
   reported by Token2). The shipped image now embeds an RP2350 partition table that denies
   the bootloader read *and* write over `__kvmain_start..__kvcnt_end`, so both halves answer
   `permission failure` from the bootrom while the running firmware keeps `secure: rw`.
   `scripts/pt.sh` derives the fence from the ELF's own linker symbols rather than restating
   the layout, so it cannot drift from the store on any `FLASH_SIZE`/`KVMAIN`/`BOARD`, and
   `check.sh` asserts the emitted table back against those symbols. Upstream leaves the
-  bootloader `r` here; RS-Key denies the dump too, because before the OTP burn the at-rest
+  bootloader `r` here; cfb-Key denies the dump too, because before the OTP burn the at-rest
   seal root derives from on-chip state alone.
 - **Read that as "the attack now needs a reflash first", not "rollback fixed".** The
   firmware partition has to stay bootloader-writable or updates could not exist, so on a
@@ -13311,7 +13321,7 @@ several sites of a rule the codebase had already decided once and swept incomple
 
 ### Added
 
-- **`rsk identify` and a TUI "Identify this key" action.** Nothing in the first-party
+- **`cfbk identify` and a TUI "Identify this key" action.** Nothing in the first-party
   tooling could drive the wink that now works, so it was useful only to whoever wrote
   their own script. The CLI is the one command that does *not* refuse to guess between
   attached authenticators — telling them apart is the whole job — so it walks every one
@@ -13346,8 +13356,8 @@ several sites of a rule the codebase had already decided once and swept incomple
   never *changed*, was never seeded at all — 32 zero bytes, which would have become a
   known token the moment anything verified against it.
 
-- **A ccid driver that knows the default identity: `overlays.ccid-rs-key` and
-  `packages.<system>.ccid-rs-key`.** `pcscd` does not drive readers — the **ccid**
+- **A ccid driver that knows the default identity: `overlays.ccid-cfb-key` and
+  `packages.<system>.ccid-cfb-key`.** `pcscd` does not drive readers — the **ccid**
   driver does, and it binds only the USB ids in its own `supported_readers.txt`, so
   on the default identity (`0x1209:0x0001`) the CCID interface was skipped
   *silently*: FIDO kept working while OpenPGP, PIV, OATH and Yubico-OTP looked
@@ -13361,15 +13371,15 @@ several sites of a rule the codebase had already decided once and swept incomple
   the ccid project would bind every unrelated prototype using it; the build fails
   loudly if a future ccid restructures the list out from under the edit. The
   `VIDPID=Yubikey5` build still needs none of this — `0x1050:0x0407` is listed
-  already. Reported in [#67](https://github.com/TheMaxMur/RS-Key/issues/67) and
-  [discussion #58](https://github.com/TheMaxMur/RS-Key/discussions/58);
+  already. Reported in [#67](https://github.com/cofob/cfb-Key/issues/67) and
+  [discussion #58](https://github.com/cofob/cfb-Key/discussions/58);
   [linux.md](docs/linux.md) has the wiring for both routes.
 
 - **The docs name the two third-party host tools, and the quick start shows one.**
   Nothing in the setup path mentioned that a flashed key can be configured from a GUI
   at all: [PicoForge](https://github.com/librekeys/picoforge) appeared only in the
   host-tools section, below the build instructions, where someone who just flashed a
-  board never reaches. It is now in both quick starts and in the `rsk` guide beside
+  board never reaches. It is now in both quick starts and in the `cfbk` guide beside
   the CLI and the TUI, with a screenshot of the Device Overview page. The screenshot
   is deliberately a *freshly flashed default* board — `1209:0001`, no PIN yet, boot
   mode `Development` — so it matches what the reader is looking at rather than a
@@ -13383,21 +13393,21 @@ several sites of a rule the codebase had already decided once and swept incomple
   them tolerate is invisible at that layer — the same shape as the `ykman openpgp
   info` GET DATA `6E` bug, which every protocol test passed.
   [testing.md](docs/testing.md) says as much where it explains the layer.
-- **`rsk status --json` reports the chip serial** (`rsk` 0.3.32), the field
-  `rsk-tui --once` already showed, so a script that tells two attached keys apart
+- **`cfbk status --json` reports the chip serial** (`cfbk` 0.3.32), the field
+  `cfbk-tui --once` already showed, so a script that tells two attached keys apart
   no longer needs the TUI. It comes from the rescue SELECT response, so it is
   `null` wherever the CCID interface is unavailable — on Linux that is the ccid
   reader list above, not a device fault. Thanks to @mannp
-  ([#69](https://github.com/TheMaxMur/RS-Key/pull/69)).
+  ([#69](https://github.com/cofob/cfb-Key/pull/69)).
 
 ### Fixed
 
-- **The packaged `rsk-tui` found no device on Linux.** `nix run .#rsk-tui` built
+- **The packaged `cfbk-tui` found no device on Linux.** `nix run .#cfbk-tui` built
   against `pkgs.systemd`, which no longer carries `libudev.so.1` in `lib/`, so
   hidapi's hidraw backend lost the library at *runtime* — the build succeeded and
   the dashboard then saw nothing plugged in. It links `pkgs.udev`
   (systemd-minimal-libs) instead, where the library actually lives. Thanks to
-  @mannp ([#68](https://github.com/TheMaxMur/RS-Key/pull/68)).
+  @mannp ([#68](https://github.com/cofob/cfb-Key/pull/68)).
 
 - **Three seal recipes produced an image that would not boot on a provisioned board.**
   production.md states the rule — every `picotool seal` carries `--rollback <your floor>`,
@@ -13421,7 +13431,7 @@ several sites of a rule the codebase had already decided once and swept incomple
   (`--major`/`--minor`/`--rollback` do not change a byte), so losing it costs one command and
   it never needs backing up. The `.pem` is the thing to protect.
 - **`production.md` opens with every command it will run, in order.** The CLI groups by fuse
-  family and the page groups by goal, so `rsk otp` appears in stage 1 and again in stage 3 —
+  family and the page groups by goal, so `cfbk otp` appears in stage 1 and again in stage 3 —
   which reads as disorder until someone says the two axes cross. The table names each
   command, its stage, what it writes and whether it can be undone (seven of the eight: never).
 - **`production.md` stage 2b asked you to sign an image you had not built yet.** The build
@@ -13432,14 +13442,14 @@ several sites of a rule the codebase had already decided once and swept incomple
 - **`architecture.md` understated the file budget by 5×** — `MAX_DYNAMIC_FILES` has been
   1280 since the capacity work, not 256, in the section that reasons about how full a key
   can get.
-- **Two documented `rsk secure-boot` commands could not run, and the file they revolve
+- **Two documented `cfbk secure-boot` commands could not run, and the file they revolve
   around was never explained.** `otp.json` is a required positional, so production.md's burn
-  ritual (`rsk secure-boot load-key` with nothing after it) and signing-keys.md's key-loss
+  ritual (`cfbk secure-boot load-key` with nothing after it) and signing-keys.md's key-loss
   row both exited 2 — the latter six lines below the same file spelling the command
   correctly. The file itself was named four times and defined nowhere: it is an **output**
   of `picotool seal`, carrying the SHA-256 fingerprint of your signing key plus the two burn
   flags, not a secret and not something you write by hand. production.md now says that where
-  you first meet it. A new gate test (`tools/rsk/test_docs_commands.py`) parses every `rsk …`
+  you first meet it. A new gate test (`tools/cfbk/test_docs_commands.py`) parses every `cfbk …`
   line inside a docs shell block against the real CLI parser, so a command nobody can run
   cannot ship again; prose mentions stay out of scope, fenced blocks do not.
 - **Linux: the CCID driver's reader list, and why the applets go missing without an error.**
@@ -13447,7 +13457,7 @@ several sites of a rule the codebase had already decided once and swept incomple
   USB ids present in its own list — which the default `0x1209:0x0001` identity is not. FIDO
   keeps working while OpenPGP, PIV, OATH and Yubico-OTP simply look absent, and no udev or
   polkit change touches it, because those govern access to a reader that was skipped
-  ([#67](https://github.com/TheMaxMur/RS-Key/issues/67) — the third report of this same root
+  ([#67](https://github.com/cofob/cfb-Key/issues/67) — the third report of this same root
   cause). [linux.md](docs/linux.md) now says so before the setup steps, gives both workarounds,
   and explains why the fix is not simply upstream: `0x1209:0x0001` is pid.codes' shared
   *prototype* id, so listing it in the ccid driver would bind every unrelated prototype using
@@ -13455,14 +13465,14 @@ several sites of a rule the codebase had already decided once and swept incomple
 - **`versioning.md` advertised the wrong `versions` and a stale `bcdDevice`.** It listed
   getInfo `versions` as only `U2F_V2` + `FIDO_2_0` (missing `FIDO_2_1` and `FIDO_2_3`) and
   pinned a `bcdDevice` literal hundreds of builds old. It also never answered the question
-  people arrive with ([#66](https://github.com/TheMaxMur/RS-Key/issues/66)) — *which build is
+  people arrive with ([#66](https://github.com/cofob/cfb-Key/issues/66)) — *which build is
   on this device* — which `5.7.4` cannot, being a compatibility constant identical across
   every build of every release. The page now names `bcdDevice` as the build identity, shows
   how to read it, and notes that a plain `nix build` image carries no version in the file at
   all.
 - **A `nix build` with `fwVersion` set no longer calls itself `5.7.4`.** The derivation's
   `version` was a literal that ignored the knob, which reads as a version pinned in the flake
-  ([#66](https://github.com/TheMaxMur/RS-Key/issues/66)).
+  ([#66](https://github.com/cofob/cfb-Key/issues/66)).
 - **An over-long `allowList` or `excludeList` is refused, not truncated.** Both
   parsers dropped every credential descriptor past `maxCredentialCountInList` (16)
   and carried on as if the list had ended there, instead of returning
@@ -13538,7 +13548,7 @@ several sites of a rule the codebase had already decided once and swept incomple
   prefix that was spliced onto the next host's message and misparsed — the CTAPHID
   sibling in the same crate has carried exactly this guard since it was written. The
   bad-framing reply also echoes the sequence it is answering instead of `0`.
-- **`rsk secure-boot` treats an unreadable OTP row as fatal**, not as a blank one: with
+- **`cfbk secure-boot` treats an unreadable OTP row as fatal**, not as a blank one: with
   a second RP-series board in BOOTSEL every read failed and a hardened, secure-boot
   *locked* unit printed as virgin, while `load-key` reached its typed confirmation on
   state the tool had never read. It also refuses more than one device, and no longer
@@ -13597,7 +13607,7 @@ several sites of a rule the codebase had already decided once and swept incomple
 - An on-panel factory reset now exits its menu, so nothing re-creates the display
   record after the wipe — `pin_declined` was surviving the reset and the next owner
   was never offered device-PIN onboarding.
-- `rsk-tui` clips device strings by display column rather than character count, so a
+- `cfbk-tui` clips device strings by display column rather than character count, so a
   wide-character value can no longer push its truncation marker off-screen, and the
   restore path wipes the master seed on every error path rather than only on success.
 - Recorded in the threat model: a WebAuthn large-blob key is obtainable with no user
@@ -13718,14 +13728,14 @@ one-line rule for each is below.
   exactly the panel's label width, so the truncation marker could never fire.
 - **`AUT_DISABLE` names the irreversible operation** it asks a touch for, instead
   of prompting "Unlock device?".
-- **Host tooling: `rsk fido set-pin` no longer writes through a third, uncounted
+- **Host tooling: `cfbk fido set-pin` no longer writes through a third, uncounted
   device selector** (and reads its confirmation back from the device it wrote);
-  `rsk offboard` binds exclusively *before* any applet is wiped and at the replug;
-  `rsk led --get` no longer writes; `rsk offboard --verify` treats a deleted
+  `cfbk offboard` binds exclusively *before* any applet is wiped and at the replug;
+  `cfbk led --get` no longer writes; `cfbk offboard --verify` treats a deleted
   `host_observations.steps` as a malformed receipt rather than "no cross-check
   available" — that one `del` laundered a signed receipt of a **failed** reset into
   a clean verdict with no forgery.
-- **`rsk-wipe` requires a board.** The 4 MiB fallback let a build naming neither
+- **`cfbk-wipe` requires a board.** The 4 MiB fallback let a build naming neither
   knob link and produce an under-sized wiper, which erases the code, leaves every
   sealed secret and still blinks green. Its LED pin and colour order come from
   `BOARD` too — GPIO16 is unwired on two boards and the panel backlight on a third,
@@ -13750,7 +13760,7 @@ The following landed in the same wave, before the fixes above:
   core1's entire candidate stream — stayed in the shared static, and `core1` was
   not on `worker::reboot`'s scrub list at all. Zeroizing goes *through* the slot
   now, and each core scrubs its own sieve when its search ends.
-- **`rsk-wipe` builds for the board again.** `BOARD` never reached its build
+- **`cfbk-wipe` builds for the board again.** `BOARD` never reached its build
   script, so the documented 16 MB build produced a 4 MB wiper — and the KV store
   sits at the *top* of flash, so that erased the code and left every sealed secret.
 - **OpenPGP `PUT DATA` refuses the signature counter and unadvertised algorithm
@@ -13760,9 +13770,9 @@ The following landed in the same wave, before the fixes above:
   success over a truncated enumeration.
 - **The trusted display judges only a touch that began on the screen now showing**,
   and passkey/OATH list rows keep their truncation marker and their label.
-- **`rsk offboard` receipts are bound to the run that produced them**, and the
+- **`cfbk offboard` receipts are bound to the run that produced them**, and the
   `exclusive` device-binding sweep covers every irreversible host command.
-- **`rsk fido list-passkeys` sanitizes the credential counts** it prints, and the
+- **`cfbk fido list-passkeys` sanitizes the credential counts** it prints, and the
   `picotool` failure path sanitizes the target's own strings — the last two unswept
   sites of the counterfeit-device terminal-injection class.
 
@@ -13784,7 +13794,7 @@ The following landed in the same wave, before the fixes above:
   dedicated USER button on GPIO23, so presence comes from that button (active
   low) instead of BOOTSEL. Both are smoke-built in CI like the other shipped
   board files. Thanks to @Curious-r
-  ([#64](https://github.com/TheMaxMur/RS-Key/pull/64)).
+  ([#64](https://github.com/cofob/cfb-Key/pull/64)).
 
 ### Changed
 
@@ -13808,7 +13818,7 @@ The following landed in the same wave, before the fixes above:
   `basicConstraints` with CA false; RP libraries such as SimpleWebAuthn and
   webauthn4j reject the registration outright when one is missing, and the
   U2F-era certificate had only a CN and no extensions. The template is now
-  `C=XX, O=RS-Key, OU=Authenticator Attestation, CN=RS-Key FIDO2` with
+  `C=XX, O=cfb-Key, OU=Authenticator Attestation, CN=cfb-Key FIDO2` with
   `basicConstraints` and `id-fido-gen-ce-aaguid` (1.3.6.1.4.1.45724.1.1.4)
   carrying the AAGUID. A device provisioned before this rebuilds `EF_EE_DEV` on
   the next boot; the U2F registration certificate changes with it.
@@ -13820,7 +13830,7 @@ The following landed in the same wave, before the fixes above:
   `verify_strict`, the emitted COSE key matches libfido2's own dump byte for
   byte, and LibreSSL 4.2.0 (the version Win32-OpenSSH 10.0p2 vendors) verifies
   Ed25519 correctly through libfido2's exact call sequence.
-- **The README and the docs landing page say what RS-Key is before they say how
+- **The README and the docs landing page say what cfb-Key is before they say how
   it works.** Both now open with one line ("an open-source hardware passkey"),
   a three-row what-this-is / what-you-need / what-you-get table, and a figure
   ([`docs/images/what-it-is.svg`](docs/images/what-it-is.svg)): board, plus this
@@ -13830,7 +13840,7 @@ The following landed in the same wave, before the fixes above:
   that made it read as a shop moves down to Hardware, and the CI badges move to
   Development setup.
 - **The quick start starts from a released `.uf2`, not from a toolchain.**
-  Downloading `rs-key-<version>-default.uf2` and dropping it on the board is the
+  Downloading `cfb-key-<version>-default.uf2` and dropping it on the board is the
   documented path in both `README.md` and [quickstart.md](docs/quickstart.md);
   building it yourself is the alternative behind a fold. The README gained a
   four-row "which image for my board" table pointing at
@@ -13853,18 +13863,18 @@ The following landed in the same wave, before the fixes above:
   runs from SRAM but the small-prime sieve, which rejects most candidates, runs
   from XIP flash, so the module's flash part lands in the total. Someone on
   another board was being told their key was twice too slow.
-- **`rsk audit enable|disable` and a writing `rsk led` no longer guess which key
-  they configure** (`rsk` 0.3.26). The refuse-to-guess sweep drew its line at
+- **`cfbk audit enable|disable` and a writing `cfbk led` no longer guess which key
+  they configure** (`cfbk` 0.3.26). The refuse-to-guess sweep drew its line at
   *irreversible*, which left these two writes taking the first match: `audit
   disable` is the switch on the tamper-evident log, so landing it on the wrong
-  attached key leaves the operator believing they silenced the other one. `rsk
+  attached key leaves the operator believing they silenced the other one. `cfbk
   audit verify` joins them: it reads, but what it prints is a device-signed
   checkpoint, so answered by the wrong key it is one key's assurance under
-  another's name. `rsk led --get`, `audit log` and the other status readers still
-  take the first match — reading is what `rsk status` and `rsk inventory` are
+  another's name. `cfbk led --get`, `audit log` and the other status readers still
+  take the first match — reading is what `cfbk status` and `cfbk inventory` are
   for, and they are multi-device aware.
-- **`rsk fido attest import` checks the chain against the size the device
-  actually stores** (`rsk` 0.3.26). Its pre-flight bound was a flat 2048; the
+- **`cfbk fido attest import` checks the chain against the size the device
+  actually stores** (`cfbk` 0.3.26). Its pre-flight bound was a flat 2048; the
   device's `ATT_CHAIN_MAX` had since moved to what one flash record holds
   (`MAX_VALUE_BYTES - 1 - 2 * ATT_CHAIN_MAX_CERTS` = 2037), so a chain in the
   11-byte gap passed the host's own check and came back as a bare CTAP error
@@ -13880,14 +13890,14 @@ The following landed in the same wave, before the fixes above:
   the commit, because it cannot decide whether a site is still correct. Written
   after a narrowed `EF_DEV_CONF_MAX` sized two readers as well as the writer it
   was narrowed for.
-- **The gate runs the host test suites.** `tools/rsk`'s pytest suite and
+- **The gate runs the host test suites.** `tools/cfbk`'s pytest suite and
   `tools/tui`'s tests ran in no gate and no CI workflow, so the checks guarding
   the irreversible host commands could be deleted with every test still green.
-  Both now run in `scripts/check.sh`, alongside a 16 MB `rsk-wipe` build.
+  Both now run in `scripts/check.sh`, alongside a 16 MB `cfbk-wipe` build.
 
 - **`getAssertion` no longer serves the `hmac-secret` extension on an `up:false`
   probe.** CTAP 2.1 §12.5 requires `CTAP2_ERR_UNSUPPORTED_OPTION` for that
-  combination; RS-Key computed the extension 59 lines before the presence gate
+  combination; cfb-Key computed the extension 59 lines before the presence gate
   that `up:false` skips, so any local process that could open CTAPHID read the
   credential's PRF output — the key-derivation input behind
   `systemd-cryptenroll --fido2-device`, `age-plugin-fido2-hmac` and the WebAuthn
@@ -13900,11 +13910,11 @@ The following landed in the same wave, before the fixes above:
   sweep discarded `for_each_key`'s completeness flag, and both `factory_wipe`
   callers discarded its `Result` — so an interrupted page erase, which makes the
   enumeration yield zero keys, deleted nothing and still answered
-  `CTAP1_ERR_SUCCESS` while the trusted display painted "RS-Key erased". PIV and
+  `CTAP1_ERR_SUCCESS` while the trusted display painted "cfb-Key erased". PIV and
   OpenPGP already enforced this rule; the FIDO sweep is now the third. The
   display shows a new "Erase failed" notice and does not reboot, and the CCID
   Management reset reboots only on a completed wipe.
-- **`rsk secure-boot lock` derives its `KEY_INVALID` mask from the board's live
+- **`cfbk secure-boot lock` derives its `KEY_INVALID` mask from the board's live
   state.** It burned a hard-coded `0xE`, which is only correct when the live key
   sits in slot 0. On a board that had rotated to slot 1 but not yet revoked
   slot 0, that permanently revoked the key the board was booting on and restored
@@ -13936,7 +13946,7 @@ The following landed in the same wave, before the fixes above:
   `0x6400` forever. The ceiling is now a `Storage::MAX_VALUE` constant enforced
   in `Fs::put`, and both `ATT_CHAIN_MAX` and `maxSerializedLargeBlobArray` derive
   from it.
-- **`rsk otp burn` no longer leaves the MKEK and DEVK on disk.** The two OTP
+- **`cfbk otp burn` no longer leaves the MKEK and DEVK on disk.** The two OTP
   roots and their per-row complements were written to `$TMPDIR` unlinked but
   never overwritten, contradicting the documented "generates, verifies, and
   forgets the keys". They are now created `0600`/`O_EXCL` in a RAM-backed
@@ -13944,8 +13954,8 @@ The following landed in the same wave, before the fixes above:
 - **The irreversible OTP fuse commands refuse to guess which card they burn.**
   `ccid.find_reader` gained an `exclusive` mode — the run-30 hardening had closed
   only the no-match case, so a second attached key or a planted CCID gadget still
-  won the first-match race. `rsk otp lock-page58`, `rsk otp rollback-require`,
-  `rsk openpgp reset` and `rsk offboard` now use it, and the two fuse commands
+  won the first-match race. `cfbk otp lock-page58`, `cfbk otp rollback-require`,
+  `cfbk openpgp reset` and `cfbk offboard` now use it, and the two fuse commands
   confirm against the device's chip serial instead of a static token.
 
 ### Internal
@@ -13962,7 +13972,7 @@ The following landed in the same wave, before the fixes above:
 
 ### Security
 
-Audit run-31 fixes (bcdDevice `0x085F`, `rsk` 0.3.23, `rsk-tui` 0.3.3):
+Audit run-31 fixes (bcdDevice `0x085F`, `cfbk` 0.3.23, `cfbk-tui` 0.3.3):
 
 - **A cancel can no longer end another transport's touch ceremony.**
   `CANCEL_REQUESTED` was one global flag, so an unprivileged process holding only
@@ -14010,7 +14020,7 @@ Audit run-31 fixes (bcdDevice `0x085F`, `rsk` 0.3.23, `rsk-tui` 0.3.3):
   off the pre-OTP key base on the *first PIN verify* — appends, leaving the superseded
   chip-serial-rooted copies readable in a flash dump forever. That contradicted the
   threat model's "a flash dump cannot brute-force the PIN offline": the pre-OTP root
-  derives from the public chip serial. `EF_HARDENED` moves to `rsk-fs` and the
+  derives from the public chip serial. `EF_HARDENED` moves to `cfbk-fs` and the
   migration clears it, so the next boot scrubs.
 - **A host-requested warm reboot no longer advances the Yubico-OTP use counter.**
   `power_up_bump` ran on every `main`, so ~32768 ungated warm reboots saturated the
@@ -14028,20 +14038,20 @@ Audit run-31 fixes (bcdDevice `0x085F`, `rsk` 0.3.23, `rsk-tui` 0.3.3):
   yielding, so the sweep could spin) and discarded the enumeration's completeness
   flag. It now matches the FIDO and PIV sweeps: `force_delete`, a delete budget, and
   `MEMORY_FAILURE` on a truncated walk.
-- **`rsk offboard`, `rsk inventory verify` and `rsk backup restore/finalize` refuse
+- **`cfbk offboard`, `cfbk inventory verify` and `cfbk backup restore/finalize` refuse
   to guess between two attached keys.** The PC/SC half picks its device by reader
   name and the HID half took the first match, so offboard could confirm one device's
   serial and factory-reset another's FIDO identity, and `inventory verify` could bind
   a serial to a different device's attestation key — the enrollment anchor
   `docs/guides/fleet.md` tells operators to record. `ctaphid.find_all` is new;
   `connect_fido(exclusive=True)` gates the destructive callers.
-- **`rsk backup export` no longer prints the PIN beside the mnemonic.** The export is
+- **`cfbk backup export` no longer prints the PIN beside the mnemonic.** The export is
   gated on touch *plus* the PIN; echoing it into the block the user was just told to
   record collapsed both factors into one artifact.
-- **`rsk-tui`: no first-reader fallback, a real reboot status word, and the audit
+- **`cfbk-tui`: no first-reader fallback, a real reboot status word, and the audit
   window cross-check.** With CCID absent the cockpit connected to whatever card was
   in a reader — SELECTing five applets on it every 5 s and rendering its PIN counters
-  as the RS-Key's. `reboot` reported a declined on-screen gate as success. `audit_read`
+  as the cfb-Key's. `reboot` reported a declined on-screen gate as success. `audit_read`
   kept only the modulo check under a comment claiming parity with `audit.py`, so a
   device could present 1 of N events as a complete window. The header also refuses to
   vouch for an identity when more than one FIDO device is attached.
@@ -14061,12 +14071,12 @@ Audit run-31 fixes (bcdDevice `0x085F`, `rsk` 0.3.23, `rsk-tui` 0.3.3):
   GPIO through embassy's bit-7-banked `AnyPin`. Board-file booleans now accept the same
   spellings the env resolvers do (`yes`/`on`) and panic on anything else, rather than
   silently reading as `false`; `presence.source` is matched case-insensitively.
-- **`rsk backup finalize` works on a device with a PIN set** (`rsk` 0.3.22). It
+- **`cfbk backup finalize` works on a device with a PIN set** (`cfbk` 0.3.22). It
   sent the vendor command with no pinUvAuthToken, so `pin_gate` answered
   `CTAP2_ERR_PUAT_REQUIRED` (0x36) and the one-time export window could not be
   sealed once `clientPin` was enabled; it now takes the same `_gated()` path
-  `rsk backup export` already used
-  ([#59](https://github.com/TheMaxMur/RS-Key/issues/59), thanks
+  `cfbk backup export` already used
+  ([#59](https://github.com/cofob/cfb-Key/issues/59), thanks
   [@lockedmutex](https://github.com/lockedmutex)).
 - **A touch-gated challenge no longer looks like a timeout the moment the button
   is pressed.** While a command ran, the keyboard transport picked its status
@@ -14092,9 +14102,9 @@ Audit run-31 fixes (bcdDevice `0x085F`, `rsk` 0.3.23, `rsk-tui` 0.3.3):
   session, lying that the PIN was still long, and 10 → 9 left a one-pixel stub.
   The repaint now clears one strip over the whole entry band (every dot position
   plus the overflow slot to its right) before redrawing. Covered by a host test
-  in `rsk-ui`.
+  in `cfbk-ui`.
 
-Audit run-30 fixes (bcdDevice `0x085D`, `rsk` 0.3.21, `rsk-tui` 0.3.2):
+Audit run-30 fixes (bcdDevice `0x085D`, `cfbk` 0.3.21, `cfbk-tui` 0.3.2):
 
 - **The OTP frame protocol is served on the keyboard interface only again.** It
   had also been answered on the FIDO HID interface to match a YubiKey; on macOS
@@ -14103,34 +14113,34 @@ Audit run-30 fixes (bcdDevice `0x085D`, `rsk` 0.3.21, `rsk-tui` 0.3.2):
   so slot programming and challenge-response became reachable unprompted. The
   keyboard interface is already index 0 (what index-addressing hosts need), so the
   FIDO door gained nothing and is removed.
-- **`rsk openpgp reset` no longer risks destroying an unrelated OpenPGP card.** It
+- **`cfbk openpgp reset` no longer risks destroying an unrelated OpenPGP card.** It
   now checks the SELECT status (refusing a card with no OpenPGP application) and
   takes the typed confirmation the docs already promised, and `find_reader` fails
   with a clear error instead of silently grabbing the first PC/SC reader when no
-  RS-Key is present.
+  cfb-Key is present.
 - **A slot UPDATE no longer resets the Yubico-OTP use counter / OATH-HOTP moving
   factor.** It built a 52-byte record, dropping the 8-byte counter tail, so a
   routine `ykman otp settings` silently rolled the anti-replay counter back. The
   tail is now carried forward; only a full re-CONFIGURE resets it.
-- **A YubiKey config-lock code is no longer stored or disclosed.** RS-Key does not
+- **A YubiKey config-lock code is no longer stored or disclosed.** cfb-Key does not
   implement the lock, but WRITE CONFIG kept the 16-byte code and READ CONFIG
   echoed it in cleartext to any unauthenticated host. The lock tags are now
   stripped on write, and READ CONFIG always reports the lock unset (as hardware
   does).
-- **`rsk offboard` always writes a receipt now.** A missed touch (or a malformed
+- **`cfbk offboard` always writes a receipt now.** A missed touch (or a malformed
   device) on the post-wipe journal read used to abort before the receipt was
   written, leaving an irreversible wipe with no artifact; the failure now degrades
   to a note in a written receipt.
-- **`rsk backup status` sanitizes device output.** The `sealed`/`has_seed` values
+- **`cfbk backup status` sanitizes device output.** The `sealed`/`has_seed` values
   from the device are coerced to booleans, so a hostile device can no longer inject
   terminal escapes during the seed-backup ceremony.
-- **`rsk-tui` no longer prints "identity verified ✓" for an unpinned device.** The
+- **`cfbk-tui` no longer prints "identity verified ✓" for an unpinned device.** The
   verifying key comes from the same response being checked, so a self-signed
   counterfeit passed; the verdict now states only that the signature is
-  self-consistent and points at `rsk inventory verify --expect-key`, matching the
+  self-consistent and points at `cfbk inventory verify --expect-key`, matching the
   CLI.
 - **The host tools bound CTAPHID response reassembly by wall clock.** A device
-  trickling one small continuation frame per timeout could hang `rsk` or freeze
+  trickling one small continuation frame per timeout could hang `cfbk` or freeze
   the TUI for hours; both now enforce the same 120 s deadline the keepalive loop
   uses.
 - **The release workflow refuses a tag that is not an ancestor of `main`** as
@@ -14197,21 +14207,21 @@ Audit run-30 fixes (bcdDevice `0x085D`, `rsk` 0.3.21, `rsk-tui` 0.3.2):
   `tests/*.py` script picked the first FIDO HID device the OS listed, so with a real
   YubiKey attached next to a board built `VIDPID=Yubikey5` (both `1050:0407`), tests
   `10` and `15` ran against the *YubiKey* and reported its aaguid, its `alwaysUv` and
-  its `6700` as RS-Key failures. Selection now lives in one place, `tests/_device.py`:
-  the `RSK` marker breaks a tie, `RSK_TEST_SERIAL` / `RSK_TEST_PATH` name a target
+  its `6700` as cfb-Key failures. Selection now lives in one place, `tests/_device.py`:
+  the `CFBK` marker breaks a tie, `CFBK_TEST_SERIAL` / `CFBK_TEST_PATH` name a target
   explicitly, and an unresolved choice stops the run instead of picking one. The
   seven copied `find()` helpers and `ctaphid.find` route through it, as do the
   python-fido2 suites (`61`, `65`) and `replug.reset_fido2` — that last one sent
   `authenticatorReset` to whatever it found first. Same bug class as the audit run-31
-  fix in `tools/rsk` (`ctaphid.find_all`, `connect_fido(exclusive=True)`).
+  fix in `tools/cfbk` (`ctaphid.find_all`, `connect_fido(exclusive=True)`).
 - **The CCID half of that, over PC/SC.** The reader pick was copy-pasted into 24
-  scripts. Eighteen matched the `RSK` marker in the reader name but fell back to
+  scripts. Eighteen matched the `CFBK` marker in the reader name but fell back to
   `rs[0]`, so a build with `USB_PRODUCT` overridden drove whatever reader the OS listed
   first — next to a real YubiKey, the YubiKey, which enumerates ahead of the board on
   the maintainer's machine. `53` took `rs[0]` with no match at all, `90` took the first
   of the marker-matched, and `80_piv.py` matched `"Yubico"` and `"PIV"` too, aiming a
   suite that blocks both PIN references and factory-RESETs the applet at a real
-  YubiKey's PIV. All 24 now call `_device.find_reader()`, with `RSK_TEST_READER` as the
+  YubiKey's PIV. All 24 now call `_device.find_reader()`, with `CFBK_TEST_READER` as the
   pin. Five pass `require_marker=True`, so an unmarked reader reads as "not attached"
   rather than as the board: the destructive `80` and `90`, and the reboot pollers `14`,
   `51` and `76`, where "is the board back yet?" was answerable by a stranger — `51`
@@ -14265,10 +14275,10 @@ Audit run-30 fixes (bcdDevice `0x085D`, `rsk` 0.3.21, `rsk-tui` 0.3.2):
 - **Challenge-response reaches KeePassXC, `ykchalresp` and `pam_yubico` on Linux
   again.** Those tools share the `ykpers`/`ykcore` libusb backend, which claims USB
   interface 0 and pushes the OTP frame reports at it without reading a descriptor
-  first. RS-Key enumerated the FIDO HID interface there, and that interface serves
+  first. cfb-Key enumerated the FIDO HID interface there, and that interface serves
   no HID feature reports, so every transfer stalled: the host reported a USB "Pipe
   error" and listed no hardware key
-  ([#55](https://github.com/TheMaxMur/RS-Key/issues/55)). The interfaces now
+  ([#55](https://github.com/cofob/cfb-Key/issues/55)). The interfaces now
   enumerate in the stock YubiKey order — keyboard/OTP, FIDO HID, CCID — so the
   reports land on the OTP interface as they do on a real key. Windows and macOS
   were never affected: their `ykcore` backends find the interface through the OS
@@ -14283,7 +14293,7 @@ Audit run-30 fixes (bcdDevice `0x085D`, `rsk` 0.3.21, `rsk-tui` 0.3.2):
   the fix above showed a 5.7.4 YubiKey serving the OTP status frame on its FIDO
   interface too, while keeping the CTAP-exact report descriptor that declares no
   feature report — so a host that pokes interface 0 blind finds OTP whatever the
-  order happens to be. RS-Key stalled there. It now answers on both HID
+  order happens to be. cfb-Key stalled there. It now answers on both HID
   interfaces, marshalling one frame state machine, and the FIDO report descriptor
   is unchanged. Disabling the keyboard interface in the phy record still removes
   the protocol from both, so `ykman config usb --disable OTP` keeps its meaning.
@@ -14291,7 +14301,7 @@ Audit run-30 fixes (bcdDevice `0x085D`, `rsk` 0.3.21, `rsk-tui` 0.3.2):
 - **A touch-gated challenge-response slot no longer wedges the OTP transport.**
   Field report: challenge-response worked without `--touch` and failed with it,
   while a YubiKey was fine. A host that meets a slot waiting for its button press
-  ends that wait one of two ways, and RS-Key honoured neither: it sends the dummy
+  ends that wait one of two ways, and cfb-Key honoured neither: it sends the dummy
   write `0x8f` (ykpers `yk_force_key_update`, also its way of resetting the read
   mode after collecting a response), which the frame decoder dropped as an
   out-of-range sequence; or it simply sends the next command, which a YubiKey lets
@@ -14317,7 +14327,7 @@ Two of these change who may do what, and are called out first:
 - **A key with no PIN can now write the large-blob array.** §6.10.2 gates the write
   on the authenticator being "protected by some form of user verification or the
   alwaysUv option ID is present and true", and its note spells out the converse — an
-  unconfigured key writes without one. RS-Key demanded a `pinUvAuthParam`
+  unconfigured key writes without one. cfb-Key demanded a `pinUvAuthParam`
   unconditionally, so `authenticatorLargeBlobs` was simply unusable before a PIN was
   set. Array entries stay AEAD-sealed under their per-credential `largeBlobKey`, so an
   unverified write can destroy but never read. Set a PIN (or turn on `alwaysUv`) and
@@ -14326,7 +14336,7 @@ Two of these change who may do what, and are called out first:
 - **A `display` build now asks on screen before issuing a `pinUvAuthToken`.** All
   three token subcommands (`getPinToken`, and both `…WithPermissions`) carry the same
   step: "If the authenticator has a display, request user consent for the requested
-  permissions." RS-Key minted the token straight off the PIN check, so malware holding
+  permissions." cfb-Key minted the token straight off the PIN check, so malware holding
   the PIN could take an `acfg` token with nothing shown. The prompt lands *before* the
   PIN is verified, so declining costs no retry. Screenless builds are unaffected —
   they have no display to ask on, and their button is not polled.
@@ -14354,7 +14364,7 @@ The rest are status codes and bounds:
   is a different option.
 - **An rpId-scoped `cm` token may manage its own relying party's credentials.**
   §6.8.5/6.8.6 match the token's permissions RP ID against *the credential's* rp;
-  RS-Key rejected every scoped token outright, so `deleteCredential` and
+  cfb-Key rejected every scoped token outright, so `deleteCredential` and
   `updateUserInformation` were unreachable with one. Another rp's credential — and an
   id that matches nothing — both answer `PIN_AUTH_INVALID`, so the code never reveals
   who owns an id.
@@ -14380,7 +14390,7 @@ The rest are status codes and bounds:
   retrying an interface that was switched off.
 - **…and on a `display` build with a PIN, U2F is no longer switched off at all.**
   The same clause disables CTAP1/U2F "unless the CTAP1/U2F authenticator is protected
-  by a built-in user verification method", which a configured PIN pad is. RS-Key took
+  by a built-in user verification method", which a configured PIN pad is. cfb-Key took
   the blanket branch. Now, on such a build, `U2F_V2` stays in the advertised versions
   and every REGISTER / AUTHENTICATE runs the pad — the PIN authorizes the operation
   instead of a bare touch, so U2F is no longer a presence-only way around alwaysUv.
@@ -14394,7 +14404,7 @@ The earlier pass over §6.1.2 / §6.2.2 / §6.11, from the same reading:
 - **`options: {uv: true}` alongside a `pinUvAuthParam` is no longer rejected.**
   §6.1.2 step 5 (and §6.2.2 step 4) are explicit: "If the pinUvAuthParam is
   present, let the 'uv' option be treated as being present with the value false" —
-  the two are mutually exclusive with the parameter taking precedence. RS-Key
+  the two are mutually exclusive with the parameter taking precedence. cfb-Key
   instead answered `CTAP2_ERR_INVALID_OPTION` (`0x2C`) to the combination, which
   python-fido2 and other platforms do send when user verification is required.
   The option is now normalised away, and it is an error only when the request
@@ -14441,13 +14451,13 @@ The earlier pass over §6.1.2 / §6.2.2 / §6.11, from the same reading:
 ### Added
 
 - **`makeCredUvNotRqd`: a PIN no longer blocks `userVerification: "discouraged"`
-  registrations (issue #51).** With a PIN configured, RS-Key demanded a
+  registrations (issue #51).** With a PIN configured, cfb-Key demanded a
   `pinUvAuthParam` for *every* `authenticatorMakeCredential` and answered
   `CTAP2_ERR_PUAT_REQUIRED` (`0x36`) without one. A relying party that asks for
   `userVerification: "discouraged"` (a plain second-factor key — addy.io, and the
   same shape on WebAuthn.io) never sends that parameter, so Safari looped: prompt
   for the PIN, mint a token, resend without it, get `0x36` again, and the final
-  touch did nothing. RS-Key now advertises the CTAP 2.1 `makeCredUvNotRqd` option
+  touch did nothing. cfb-Key now advertises the CTAP 2.1 `makeCredUvNotRqd` option
   in `authenticatorGetInfo` and creates a **non-discoverable** credential on user
   presence alone, with the `uv` flag clear — the behaviour of a real YubiKey.
   Discoverable credentials (passkeys, `rk: true`) still require a verified
@@ -14513,10 +14523,10 @@ Findings from the 26th internal security audit. bcdDevice → `0x0853`.
   clear the record, so recovery meant a full flash erase, destroying the seed and
   every credential. It also fired from ordinary input: the ykman-compatibility
   suffix (` OTP+FIDO+CCID`, 14 bytes) pushed any 17-byte YubiKey-style name over the
-  edge, well inside the `≤32` that `rsk hw` advertised. Every string is now clamped
+  edge, well inside the `≤32` that `cfbk hw` advertised. Every string is now clamped
   to 30 code units on a char boundary; the suffix is preserved by truncating the
   *name* instead of dropping the token, build-time overrides are checked at compile
-  time, and `rsk hw` rejects what would be truncated. **A device already bricked
+  time, and `cfbk hw` rejects what would be truncated. **A device already bricked
   this way now boots again after a firmware update** — the record is clamped on
   read.
 - **The "permanent" OpenPGP touch policy could be switched off.** UIF value `02`
@@ -14597,7 +14607,7 @@ Findings from the 26th internal security audit. bcdDevice → `0x0853`.
 
 Findings from the 27th internal security audit. Most of the run re-examined the
 run-26 fixes, and three of them turned out to guard one path out of several.
-bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
+bcdDevice → `0x0854`; host tooling → `tools/cfbk` 0.3.20.
 
 - **A PIV factory reset now finishes the job (HIGH).** The sweep ran eight batches
   of 32 — a hard 256-file budget with no completion check — and then reported
@@ -14606,7 +14616,7 @@ bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
   push a provisioned card past that budget: the reset then deleted the PIN files
   and stopped, `scan_files` re-seeded the default PIN `123456`, and the previous
   owner's private keys kept both their sealed scalar and their policy record, so
-  `GENERAL AUTHENTICATE` still signed. `rsk offboard` signed a receipt certifying
+  `GENERAL AUTHENTICATE` still signed. `cfbk offboard` signed a receipt certifying
   the wipe. The sweep now runs to convergence like the FIDO and OpenPGP wipes: it
   budgets *distinct deletes*, not passes, because the log-structured flash yields
   one entry per superseded version and a batch of 32 entries can be three files; it
@@ -14636,7 +14646,7 @@ bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
   settings menu already offered.
 - **`authenticatorReset` now takes a fresh power-up.** CTAP 2.1 §6.6 lets an
   authenticator with no display refuse a reset that does not follow one, and the
-  keys people compare this one against do. RS-Key did not: destroying the seed,
+  keys people compare this one against do. cfb-Key did not: destroying the seed,
   every passkey and the PIN was one ungated CTAP command plus a touch, at any point
   in a session — and on a screenless build the touch prompt says nothing about what
   it approves, so the press could be collected under cover of an ordinary sign-in.
@@ -14648,7 +14658,7 @@ bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
   most need the reset. A warm reset *closes* the window instead of reopening it,
   since a host can request one ungated. Trusted-display builds stay exempt — their
   prompt names the operation. Practical effect: `ykman fido reset` and the browser
-  "reset security key" flows now need the key replugged first, and `rsk offboard`
+  "reset security key" flows now need the key replugged first, and `cfbk offboard`
   detects the refusal and walks the operator through the replug.
 - **A reserved U2F control byte no longer signs.** U2F Raw Message Formats §7.2
   assigns AUTHENTICATE exactly three P1 values — check-only `07`, enforce
@@ -14694,7 +14704,7 @@ bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
   ≤ 127, answering `6700`. A PIN accepted by an older firmware keeps verifying.
 - **The touch indicator's guarantee now holds on every write path.** run-26 clamped
   the awaiting-touch LED, but the clamp sat in the CCID `SET LED` handler only. The
-  FIDO `CONFIG_WRITE` LED target (ungated by default, and what `rsk led --transport
+  FIDO `CONFIG_WRITE` LED target (ungated by default, and what `cfbk led --transport
   fido` uses), the effect/speed setters, the phy boot-brightness default and the
   boot reload all reached the same pixels unclamped — so the commit's own
   documented behaviour was false for its own CLI flag. The floor moved into the
@@ -14707,7 +14717,7 @@ bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
   one unit of brightness or speed is byte-unequal and eye-identical, steady mode
   ignores the effect byte outright, and on a one-LED board every effect renders the
   same solid frame.
-- **The `rsk offboard` receipt can be re-checked offline.** The two checks that
+- **The `cfbk offboard` receipt can be re-checked offline.** The two checks that
   gave the receipt meaning — the signed head folding from the recorded window, and
   that window containing the `RESET` event — ran in memory and against data the
   saved JSON then dropped, so no later reader could redo them. A departing device
@@ -14715,7 +14725,7 @@ bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
   hand-write a receipt for a wipe that never happened. The receipt is now split
   along the trust boundary — `attested` (what the device signed, plus the epoch and
   raw window needed to re-derive it) and `host_observations` (serial, timestamp,
-  per-step results, decoded window, none of it attested) — and `rsk offboard
+  per-step results, decoded window, none of it attested) — and `cfbk offboard
   --verify <receipt.json> [--expect-key …]` redoes the fold, the `RESET` scan and
   the signature with no device present. **Breaking for anything parsing the old
   flat shape**; `--verify` refuses a v1 receipt rather than pretend to check it.
@@ -14742,12 +14752,12 @@ bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
   credential the user id, name, credential id, public key and `largeBlobKey` (which
   then decrypts that credential's large blob through the unauthenticated read). The
   cursor now dies with the token.
-- **`rsk offboard` checks the journal before it wipes, and always writes the
+- **`cfbk offboard` checks the journal before it wipes, and always writes the
   receipt.** Audit journalling is opt-in and off by default, so on a stock device
   the post-wipe window was empty, the `RESET` scan failed, and the tool exited
   before saving anything — every applet destroyed, no record, and re-running could
   not help. It now probes the journal state *before* the confirmation prompt and
-  refuses with a pointer to `rsk audit enable` or the new `--no-receipt` opt-out.
+  refuses with a pointer to `cfbk audit enable` or the new `--no-receipt` opt-out.
   Post-wipe problems are recorded as `notes` entries and the file is written
   unconditionally; the exit code still reports the failure. `--no-receipt` means
   what it says — no preflight, no checkpoint touch, no file — and the re-check hint
@@ -14763,7 +14773,7 @@ bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
   counts the rest in its detail (`repeats(2 LE) ‖ targets(1)`, a `1 << target` mask
   of every record the run touched), so `seq_next` never advances and nothing is
   evicted; a run never folds across a power cycle, which would have swallowed the
-  `BOOT` entry between them. `rsk audit log` prints the entry as `300× write
+  `BOOT` entry between them. `cfbk audit log` prints the entry as `300× write
   (phy+led)` instead of raw hex. One thing for anything re-checking a chain: a
   coalesce moves the head *without* advancing `seq_next`, so the same `seq_next`
   with a different head is now legitimate rather than a tamper signal. Separately,
@@ -14771,7 +14781,7 @@ bcdDevice → `0x0854`; host tooling → `tools/rsk` 0.3.20.
   answered `Ok` with nothing stored — the no-op check could not tell "no record"
   from "a record equal to the defaults" — so a host writing the defaults to repair
   it got silence. It now takes the write.
-- **`rsk audit verify` no longer calls an unpinned run "journal authentic".** The
+- **`cfbk audit verify` no longer calls an unpinned run "journal authentic".** The
   verifying key comes from the same device response being checked, so without
   `--expect-key` the check proves self-consistency and nothing about *which* device
   signed. The verdict now says so, and `--expect-key` accepts the 16-hex fingerprint
@@ -14828,8 +14838,8 @@ strict-config`) remains the complete answer.
   answer-to-reset was the YubiKey 5's ATR on every build; it is now gated on the
   effective USB VID, exactly like the iManufacturer and OpenPGP AID. A Yubico
   identity build (`VIDPID=Yubikey5`, or a PicoForge-repointed VID) keeps the
-  YubiKey ATR for `ykman` / `ykmd` compatibility; the default RS-Key build
-  presents an ATR with the same T=1 card capabilities but a `RS-Key`
+  YubiKey ATR for `ykman` / `ykmd` compatibility; the default cfb-Key build
+  presents an ATR with the same T=1 card capabilities but a `cfb-Key`
   historical-byte label. On Windows a default build is therefore no longer bound
   to Yubico's `ykmd` minidriver by the "YubiKey Smart Card" ATR entry — PIV falls
   to the inbox `msclmd` (which recognises the card by its PIV AID). **bcdDevice →
@@ -14862,11 +14872,11 @@ strict-config`) remains the complete answer.
 - **Smart card: the master-file `SELECT` (`00 A4 00 0C …`) now answers `6D00`, the way
   a YubiKey does.** GnuPG's `scdaemon` probes a card with `SELECT 3F00` and only when
   that fails with a card error does it recognise a YubiKey and read the real serial
-  from the management applet. RS-Key answered `6A88`, so `scdaemon` skipped that step:
+  from the management applet. cfb-Key answered `6A88`, so `scdaemon` skipped that step:
   Kleopatra / `gpg --card-status` showed a raw serial (`0006 47537774`) instead of the
   device serial and did not surface the PIV application alongside OpenPGP. The applet
   dispatcher now returns `6D00` for the master-file `SELECT` (`A4 P1=0x00 P2=0x0C`) —
-  RS-Key is applet-only and has no master file — so the whole YubiKey code path in
+  cfb-Key is applet-only and has no master file — so the whole YubiKey code path in
   `scdaemon` runs. Found via a live differential against a real YubiKey (issue #44).
   **bcdDevice → 0x084E.**
 
@@ -14875,16 +14885,16 @@ strict-config`) remains the complete answer.
   user-presence gesture, so a host holding a candidate credential id could silently
   probe whether it is registered on the inserted key (an rpId-bound existence
   oracle). CTAP 2.1 §6.1.2 requires the presence gesture before disclosing the
-  match; RS-Key already did this on the `getAssertion` no-match path and now does it
+  match; cfb-Key already did this on the `getAssertion` no-match path and now does it
   here too, spending the pinUvAuthToken on that touch. **bcdDevice → 0x084D.**
 
 - **FIDO: a pinUvAuthToken no longer keeps its permissions across a touch.**
   After a user-presence-gated `makeCredential` or `getAssertion`, CTAP 2.1 §6.5.5.7
   requires clearing the token's user-present / user-verified flags and every
-  permission except `largeBlobWrite`. RS-Key only refreshed the token's inactivity
+  permission except `largeBlobWrite`. cfb-Key only refreshed the token's inactivity
   timer, so a token minted with `mc|ga|acfg` could register or authenticate with one
   touch and then run `authenticatorConfig` (`toggleAlwaysUv`,
-  `enableEnterpriseAttestation`) with **no second touch**. RS-Key now runs the full
+  `enableEnterpriseAttestation`) with **no second touch**. cfb-Key now runs the full
   §6.5.5.7 triad at every place a `makeCredential` / `getAssertion` tests presence —
   including the `getAssertion` no-match (`NO_CREDENTIALS`) branch, which takes a real
   anti-oracle touch. (`makeCredential`'s `up` is implicit; `getAssertion` keys on the
@@ -14893,8 +14903,8 @@ strict-config`) remains the complete answer.
   (GHSA-wqjm-653g-hgw3). **bcdDevice → 0x084C.**
 
 - **`ykman otp swap` now works.** The OTP applet's SWAP (slot `0x06`) accepted only
-  an empty body or RS-Key's `[a,b]` 4-slot-offset extension, but ykman/yubikit send
-  the standard swap as a bare 6-byte access code (no offset bytes). RS-Key rejected
+  an empty body or cfb-Key's `[a,b]` 4-slot-offset extension, but ykman/yubikit send
+  the standard swap as a bare 6-byte access code (no offset bytes). cfb-Key rejected
   that frame as `WRONG_LENGTH`, so the host saw `Failed to write` / `No data`; it now
   swaps slots 1↔2 and honours the code. Found by a full OTP-HID differential against
   a real YubiKey — every other OTP-HID command already matched. **bcdDevice → 0x084B.**
@@ -14910,12 +14920,12 @@ strict-config`) remains the complete answer.
 
 ### Security
 
-- **`rsk hw` no longer lets a counterfeit device inject terminal escapes.** The phy
+- **`cfbk hw` no longer lets a counterfeit device inject terminal escapes.** The phy
   dump printed the device-controlled USB manufacturer/product strings raw, so a
   hostile device could embed ANSI/OSC/bidi sequences to forge terminal output (e.g.
   a fake "verified") or write the operator's clipboard. They now pass through the
   same `sanitize()` filter every other device-string printer already uses. Host-only
-  (`tools/rsk` → 0.3.18); no `bcdDevice` change.
+  (`tools/cfbk` → 0.3.18); no `bcdDevice` change.
 - **OpenPGP key import rejects an RSA public exponent other than 65537.** The signer
   and DECIPHER hardcode e = 65537, so importing a key with a different exponent used
   to store a silently-unusable key while the public-key DO advertised the imported e;
@@ -14930,8 +14940,8 @@ strict-config`) remains the complete answer.
 - **The audit journal is now opt-in and OFF by default.** It used to record every
   boot and FIDO/config/backup event to a flash ring unconditionally; that write
   churn is now gated behind a per-device flag that ships **off**, so a default key
-  writes no journal entries. Turn it on/off from the host with `rsk audit enable` /
-  `rsk audit disable` (`rsk audit status` reads the state without a touch), or the
+  writes no journal entries. Turn it on/off from the host with `cfbk audit enable` /
+  `cfbk audit disable` (`cfbk audit status` reads the state without a touch), or the
   new `VENDOR_AUDIT_CONFIG` (0x0E) CTAP vendor subcommand. A change needs a PIN
   (when set) plus a touch — a silent host cannot flip a user's tamper-evident trail
   — and the transition is itself journalled. An existing device upgrades to off; its
@@ -14945,8 +14955,8 @@ strict-config`) remains the complete answer.
   from the runtime flash flag `EF_HARDENED`.
 - **Build-time AAGUID override.** `AAGUID=<uuid-or-32-hex> cargo build` bakes a
   custom FIDO2 AAGUID (the authenticator-model id in getInfo / attestation): the
-  value is validated in `crates/rsk-fido/build.rs` and const-parsed in `consts.rs`
-  (baked as `PK_AAGUID`), defaulting to RS-Key's reproducible UUIDv5. It is meant
+  value is validated in `crates/cfbk-fido/build.rs` and const-parsed in `consts.rs`
+  (baked as `PK_AAGUID`), defaulting to cfb-Key's reproducible UUIDv5. It is meant
   for a fork that ships its own metadata — a non-default AAGUID makes the
   checked-in metadata statement no longer match, and advertising a real vendor's
   AAGUID would be an attestation forgery that fails to chain anyway. The default
@@ -14954,13 +14964,13 @@ strict-config`) remains the complete answer.
   (compile-time const parse, no runtime code) — **no bcdDevice bump.**
 - **The USB manufacturer/product strings are runtime-configurable via the phy
   record, and a Yubico VID now auto-fills the whole identity.** A new phy tag
-  `0x0F` (USB_MANUFACTURER) sets the iManufacturer string; `rsk hw` gains
+  `0x0F` (USB_MANUFACTURER) sets the iManufacturer string; `cfbk hw` gains
   `--manufacturer` / `--product`. Precedence per string: an explicit phy tag wins,
   else the effective VID picks a default (a Yubico VID `0x1050` fills in both
-  `Yubico` and `YubiKey RSK OTP+FIDO+CCID`, so a VID-only repoint via PicoForge /
-  `rsk hw` now "just works" for `ykman` / Yubico Authenticator — previously the
+  `Yubico` and `YubiKey CFBK OTP+FIDO+CCID`, so a VID-only repoint via PicoForge /
+  `cfbk hw` now "just works" for `ykman` / Yubico Authenticator — previously the
   manufacturer followed the VID but the product did not), else the build const.
-  The default build still presents its own RS-Key identity; nothing masquerades
+  The default build still presents its own cfb-Key identity; nothing masquerades
   unless you set it. ⚠️ an explicit manufacturer/product lets any VID carry any
   vendor name — the identity stays cosmetic, never an authenticity signal
   (docs/threat-model.md). Forward-compatible: an old phy record without `0x0F`
@@ -14982,19 +14992,19 @@ strict-config`) remains the complete answer.
   arithmetic for the 512-bit brainpool curve exists yet. The applet keys off the
   `bp256` / `bp384` crates (fiat-crypto backend), checked byte-for-byte against
   OpenSSL test vectors. **bcdDevice → 0x0836.**
-- **`rsk bench` — an on-device crypto-latency harness that survives XIP-cache
+- **`cfbk bench` — an on-device crypto-latency harness that survives XIP-cache
   noise.** Steady-state EC latency on the RP2350 shifts ±~30 ms with code layout
   (the hot working set overflows the 16 KB XIP cache), so a host-timed mean fakes
   regressions. The new `bench` firmware feature (vendor command, never shipped —
   like `keygen-bench`) times a primitive with the device's own timer and returns a
-  robust median / MAD plus a separate cold-cache sample; `rsk bench --compare`
+  robust median / MAD plus a separate cold-cache sample; `cfbk bench --compare`
   gives an A/B verdict between two saved runs. The summary is computed on-device by
-  the new host-tested, Kani-proved `rsk-bench` crate. Feature is off by default, so
+  the new host-tested, Kani-proved `cfbk-bench` crate. Feature is off by default, so
   the shipped image is byte-for-byte unchanged — **no bcdDevice bump.**
 - **Default firmware images for 2 MB and 16 MB boards.** The signed release now
   ships `firmware-2mb` (`FLASH_SIZE=2M KVMAIN=896K`) and `firmware-16mb`
   (`FLASH_SIZE=16M`) alongside the 4 MB default — the flash-geometry siblings of
-  the default image, same feature set and RS-Key identity, for boards whose chip
+  the default image, same feature set and cfb-Key identity, for boards whose chip
   is not the 4 MB default (Seeed XIAO RP2350 / Waveshare RP2350-Zero-CM at 2 MB;
   TenStar RP2350-USB at 16 MB). PR CI smoke-builds both so a 2 MB link/fit
   regression is caught early. Build/release wiring only; the 4 MB default image is
@@ -15007,11 +15017,11 @@ strict-config`) remains the complete answer.
   `d·G` on every signature (never used when only signing) and ran `k·G` through
   the crate's slow generic `mul_by_generator`. Both `k·G` (ECDSA nonce commitment)
   and `d·G` (public-key derivation, used by keygen and GET DATA) now go through the
-  shared fixed-base comb in the new **`rsk-ec`** crate — several× faster on the
+  shared fixed-base comb in the new **`cfbk-ec`** crate — several× faster on the
   in-order Cortex-M33 and **byte-identical** to the crate (KAT-checked). The comb is
   **constant-time** (branch-free window add with a `subtle` table select), so it does
   not leak the nonce/scalar via timing — matching the crate's `mul_by_generator`; this
-  also hardens the comb FIDO already carried, which `rsk-ec` now de-duplicates, so all
+  also hardens the comb FIDO already carried, which `cfbk-ec` now de-duplicates, so all
   three applets share one KAT-verified constant-time implementation. ECDSA over
   P-256/P-384/secp256k1 and the P-521 pubkey are covered; ECDH is variable-base and
   unchanged. On-device (Waveshare Zero):
@@ -15019,10 +15029,10 @@ strict-config`) remains the complete answer.
 - **Faster PIV RSA signing** (~3.1× on RSA-2048, ~2.9× on RSA-4096; on-device
   medians — 0.13 s / 0.86 s — now beat a real YubiKey 5.7's 0.18 s / 1.39 s).
   Slot private-key operations now run the
-  CRT modexp through the vendored UMAAL assembly (`rsk_rsa_asm::sign_crt`) instead
+  CRT modexp through the vendored UMAAL assembly (`cfbk_rsa_asm::sign_crt`) instead
   of the pure-Rust `num-bigint-dig` 4-bit-window path, and the two full-width
   public-exponent modexps around it — the blinding factor `rᵉ` and the fault
-  check `sigᵉ` — now use the asm too (`rsk_rsa_asm::modexp_pub`). The sealed key
+  check `sigᵉ` — now use the asm too (`cfbk_rsa_asm::modexp_pub`). The sealed key
   caches the CRT parameters (`P‖Q‖dP‖dQ‖qInv`) so a signature no longer rebuilds
   `d`/`dP`/`dQ`/`qInv` (two modular inversions) every time. Base blinding and the
   Bellcore fault check (`sigᵉ ≡ c mod n`) are kept — the fault check also means a
@@ -15032,8 +15042,8 @@ strict-config`) remains the complete answer.
   signature until re-provisioned. OpenPGP RSA gets the same treatment — see below.
 - **Faster OpenPGP RSA signing** (PSO:CDS and INTERNAL AUTHENTICATE), the same
   ~3× win the PIV applet already banked. gpg RSA signatures now run the CRT
-  private operation on the vendored UMAAL assembly (`rsk_rsa_asm::sign_crt` /
-  `modexp_pub`, via the shared `rsk_openpgp::rsa_crt` extracted from the PIV
+  private operation on the vendored UMAAL assembly (`cfbk_rsa_asm::sign_crt` /
+  `modexp_pub`, via the shared `cfbk_openpgp::rsa_crt` extracted from the PIV
   path) instead of the pure-Rust `num-bigint-dig` path that rebuilt `dP`/`dQ`/
   `qInv` (two modular inversions) on every signature. The sealed key now caches
   the CRT parameters (`P‖Q‖dP‖dQ‖qInv`). Base blinding and the Bellcore fault
@@ -15064,18 +15074,18 @@ strict-config`) remains the complete answer.
 - **The USB manufacturer string and OpenPGP AID vendor now follow the effective
   (phy-overridden) VID at runtime.** Previously only the *build-time* VID chose them
   (`VIDPID=Yubikey5`), so a runtime Yubico-VID repoint via PicoForge kept the
-  manufacturer `RS-Key` and the OpenPGP AID vendor unmanaged; both now switch with
-  the effective VID for a consistent identity (fixes the "manufacturer stays RS-Key"
+  manufacturer `cfb-Key` and the OpenPGP AID vendor unmanaged; both now switch with
+  the effective VID for a consistent identity (fixes the "manufacturer stays cfb-Key"
   report, picoforge#102). ⚠️ this lets a phy-repointed default key present a full
   Yubico identity at runtime — a deliberate masquerade capability, previously
   build-time-only (see docs/threat-model.md). **bcdDevice → 0x083B.**
 - **A FIDO PHY config-write now warm-reboots the device by default**, so a
-  VID/PID/product/interface change applies without a manual replug (RS-Key#33). The
+  VID/PID/product/interface change applies without a manual replug (cfb-Key#33). The
   phy `DISABLE_POWER_RESET` option bit (clear by default) turns it off; a `CONFIG_READ`
   never reboots.
 - **The `flow` and `sparkle` LED effects honour the configured status colour**
   instead of a fixed yellow→red gradient / random RGB, so a per-status colour set
-  via PicoForge or `rsk led` is actually shown.
+  via PicoForge or `cfbk led` is actually shown.
 - **Faster PIN: the clientPIN key-agreement key is generated at power-up and its
   public key is cached.** The first PIN entry after plugging the key in used to be
   noticeably slower than the rest (a one-time elliptic-curve key generation on the
@@ -15121,7 +15131,7 @@ strict-config`) remains the complete answer.
   host omitted (product name, LED order/count, VID/PID) reverted to the build
   default. Both paths now do a read-modify-write merge (`phy::merge_save`): only the
   TLV tags in the blob are updated, the rest are preserved. Closes the firmware half
-  of picoforge#102 / RS-Key#33. **bcdDevice → 0x083A.**
+  of picoforge#102 / cfb-Key#33. **bcdDevice → 0x083A.**
 - **A YubiKey-masquerade product string can no longer crash Yubico Authenticator on
   Windows.** `ykman` derives a YubiKey PID from the PC/SC reader name; a name with
   `Yubico YubiKey` but no `OTP`/`FIDO`/`CCID` token makes it build the non-existent
@@ -15171,7 +15181,7 @@ strict-config`) remains the complete answer.
   the firmware version. The OpenPGP AID manufacturer id (bytes 8-9) now follows the
   USB identity: `0x0006` (Yubico) on the `VIDPID=Yubikey5` interop build so hosts
   show the same vendor as a real YubiKey, `0xFFFE` (unmanaged range) on the default
-  RS-Key identity, which is not Yubico.
+  cfb-Key identity, which is not Yubico.
 - **The OpenPGP Key Information DO (`0xDE`) is now spec-conformant.** It was emitted
   as a bare child of the application-related-data (`0x6E`) with 0-indexed key
   references (`00/01/02`); the OpenPGP Card 3.4 spec nests it inside the `0x73`
@@ -15225,12 +15235,12 @@ strict-config`) remains the complete answer.
   deletion — but a bounded lifetime closes the gap. Found comparing the FIDO
   clientPIN state machine against the upstream lineage's own token-expiry fix.
   **bcdDevice → 0x082E.**
-- **`rsk lock enable --key-out` no longer leaves the lock key briefly
+- **`cfbk lock enable --key-out` no longer leaves the lock key briefly
   world-readable.** The key file was `chmod 0600`-ed only *after* the write
   finished and the descriptor closed, so the 32-byte host lock key (it wraps the
   FIDO seed) sat at the umask default in between, and the `chmod` followed a
   symlink swapped in during the window. The file is now created `0600` atomically
-  with `O_EXCL`. Host-only (`rsk` → 0.3.13); `--key-out` is a test-only flag and
+  with `O_EXCL`. Host-only (`cfbk` → 0.3.13); `--key-out` is a test-only flag and
   the normal flow only prints the key to stdout, so exposure was minor.
 
 ## [0.3.9] - 2026-07-19
@@ -15245,7 +15255,7 @@ strict-config`) remains the complete answer.
   power loss during a delete could erase the newest copy first and leave an older copy
   live — which the next read then returned (a rollback past the committed value). The
   remove path now computes the newest page the same way the read path does, so the two
-  agree. On RS-Key this was fail-closed (every stored value is AEAD-sealed and read past a
+  agree. On cfb-Key this was fail-closed (every stored value is AEAD-sealed and read past a
   length/tag gate, so a resurfaced stale/short blob is rejected, not used), but it is a
   real durability defect in the store that holds all sealed secrets. Found by the
   `kv_durability` fuzz target; an upstream `sequential-storage` bug (fix confined to the
@@ -15261,14 +15271,14 @@ strict-config`) remains the complete answer.
   a ±1 run like `123456` / `654321` — on both the host `setPIN`/`changePIN` path and the
   trusted-display PIN pad. Off by default; the default build is unchanged. `fips-profile`
   now bundles this same PIN policy. Motivated by the RP2350 BOOTSEL flash snapshot/restore
-  that rolls back the wrong-PIN counter ([#37](https://github.com/TheMaxMur/RS-Key/issues/37)):
+  that rolls back the wrong-PIN counter ([#37](https://github.com/cofob/cfb-Key/issues/37)):
   with the retry ceiling removed, PIN entropy is the practical brute-force bound. See
   [docs/build.md](docs/build.md) and [docs/threat-model.md](docs/threat-model.md).
 - **`LED_POWER_PIN` build knob — support boards whose LED is power-gated.** A new
   compile-time env knob names an optional GPIO the firmware drives **high at boot**
   to power a gated LED rail, then holds for the device's lifetime. This is what the
   **Seeed Studio XIAO RP2350** needs: its onboard WS2812 data is on GP22 but its
-  power sits behind GP23, so the LED stayed dark ([#36](https://github.com/TheMaxMur/RS-Key/issues/36)).
+  power sits behind GP23, so the LED stayed dark ([#36](https://github.com/cofob/cfb-Key/issues/36)).
   Build it `LED_PIN=22 LED_ORDER=grb LED_POWER_PIN=23`. Off by default; the pin
   must differ from `LED_PIN` and a GPIO `PRESENCE_PIN` (rejected at compile time).
   See [docs/hardware.md](docs/hardware.md) and [docs/build.md](docs/build.md).
@@ -15276,7 +15286,7 @@ strict-config`) remains the complete answer.
   compile-time env knob names an optional GPIO wired to an onboard user/status LED
   that comes up lit; the firmware drives it to the LED's **off** level at boot and
   holds it. This is the **Seeed Studio XIAO RP2350**'s active-low USR LED on GP25,
-  which the board's weak pull-down otherwise keeps on ([#36](https://github.com/TheMaxMur/RS-Key/issues/36)).
+  which the board's weak pull-down otherwise keeps on ([#36](https://github.com/cofob/cfb-Key/issues/36)).
   Build it `USR_LED_PIN=25` (add `USR_LED_ACTIVE_HIGH=1` for an active-high LED).
   Off by default and independent of the addressable LED, so it also works on a
   `LED_KIND=none` build; the pin must differ from `LED_PIN`, `LED_POWER_PIN`, a GPIO
@@ -15286,7 +15296,7 @@ strict-config`) remains the complete answer.
   size is now a compile-time knob (default 1408K, the checked-in layout). A **2 MB**
   board (Seeed XIAO RP2350, Waveshare RP2350-Zero-CM) can't fit the ~900K image under
   the default KV store, so shrink it: `FLASH_SIZE=2M KVMAIN=896K` (896K creds + 128K
-  counters + 1024K code) ([#36](https://github.com/TheMaxMur/RS-Key/issues/36)). build.rs
+  counters + 1024K code) ([#36](https://github.com/cofob/cfb-Key/issues/36)). build.rs
   bakes the size into both `memory.x` and `flash_storage.rs` so the two partitions
   never drift, and rejects a split that leaves under 1 MB for code with a fix hint.
   A fully provisioned key needs only a few hundred KB. See [docs/build.md](docs/build.md).
@@ -15324,7 +15334,7 @@ strict-config`) remains the complete answer.
   request's raw `up` option. It now keys on `up` (CTAP 2.1 §6.2.2 step 5), so the probe is
   exempt from the PUAT refusal regardless of `strict-up`. `strict-up` still polls the
   button on the probe (its deliberate two-touch behavior); only the spurious refusal is
-  gone. Reported for v0.3.7 ([#34](https://github.com/TheMaxMur/RS-Key/issues/34)).
+  gone. Reported for v0.3.7 ([#34](https://github.com/cofob/cfb-Key/issues/34)).
 - **`strict-up` no longer weakens `alwaysUv` for the `up:false` pre-flight.** On a
   `strict-up` build with alwaysUv enabled, the silent `up:false` discovery probe was
   returned as a *usable* assertion with the user-presence (UP) flag **set** — because
@@ -15336,7 +15346,7 @@ strict-config`) remains the complete answer.
   inert (UP=0) even while `strict-up` still polls the button, and `ssh-sk` keeps working
   (the platform discards the pre-flight regardless). No shipped flavor enabled this by
   default (`firmware-strict-up` ships with alwaysUv off); found by an internal security
-  review — a follow-up to the [#34](https://github.com/TheMaxMur/RS-Key/issues/34) fix above.
+  review — a follow-up to the [#34](https://github.com/cofob/cfb-Key/issues/34) fix above.
 - **PIV stays detectable by OpenSC after the OpenPGP applet has been used.** The
   PIV `SELECT` application property template placed the NIST RID directly under
   tag `79` instead of the required nested `4F`. OpenSC's `piv_match_card` then
@@ -15353,7 +15363,7 @@ strict-config`) remains the complete answer.
   that wedged the authenticator until replug. `rsa_from_pqe` now rejects a
   degenerate prime as a bad key (`EXEC_ERROR`). Found by the new `openpgp_key_load`
   fuzz target.
-- **The TUI cockpit can no longer be hung by a counterfeit device.** `rsk-tui`'s CCID
+- **The TUI cockpit can no longer be hung by a counterfeit device.** `cfbk-tui`'s CCID
   `get_data_full` chained `61xx` GET RESPONSE with no bound, so a device that answered
   every GET RESPONSE with a bare `61 00` spun the synchronous event loop forever (and a
   data-carrying variant grew memory without limit) — reached unauthenticated on startup
@@ -15364,7 +15374,7 @@ strict-config`) remains the complete answer.
 
 ### Added
 
-- **`rsk-tui` cockpit — richer applet reads, a passkey count, LED preview, and
+- **`cfbk-tui` cockpit — richer applet reads, a passkey count, LED preview, and
   scrollable output (`0.3.0`).** Four host-only additions, no firmware change:
   the FIDO section can **count resident passkeys** over credMgmt
   `getCredsMetadata` (PIN-gated — the count needs the FIDO2 PIN, but not the
@@ -15373,12 +15383,12 @@ strict-config`) remains the complete answer.
   key slots) and PIV reads the PIN GET METADATA (retries + default-PIN flag); the
   LED section paints a live colour swatch per state; and long **message modals**
   (audit journal, verify report) now scroll (arrows / `PgUp` / `PgDn` / `Home` /
-  `End`). The new fields also appear in `rsk-tui --once` / `--json`. See
+  `End`). The new fields also appear in `cfbk-tui --once` / `--json`. See
   [docs/guides/tui.md](docs/guides/tui.md).
-- **Differential interop harness — diff RS-Key against a real YubiKey.** New
+- **Differential interop harness — diff cfb-Key against a real YubiKey.** New
   `tests/interop/{capture,diff,divergences,normalize,parity}.py`: capture a
   read-only snapshot of each key (both can stay plugged; an identity guard keys
-  off the `RSK` marker and the FIDO AAGUID), then classify every field against a
+  off the `CFBK` marker and the FIDO AAGUID), then classify every field against a
   known-divergence allow-list so a fidelity gap stands out from the ~160 fields
   that legitimately differ. Host-testable engine (`python -m pytest
   tests/interop/test_diff.py`). A first macOS run against a YubiKey 5C NFC found
@@ -15396,7 +15406,7 @@ strict-config`) remains the complete answer.
   byte-identical. Shaves the five flash probes off every re-SELECT (`ykman`,
   OpenSC, `age-plugin-yubikey`, PIV sign).
 - **Faster SHA-512 on the Cortex-M33 (the FIDO key-derivation ratchet).** SHA-512
-  and SHA-384 now come from a new `rsk-sha512` crate instead of the `sha2`
+  and SHA-384 now come from a new `cfbk-sha512` crate instead of the `sha2`
   soft backend, leaving every digest **byte-for-byte unchanged** — the compression
   function is the only thing swapped, so `hmac`/`hkdf` compose over it identically
   and no stored credential key changes. On-device profiling had found the FIDO
@@ -15434,8 +15444,8 @@ strict-config`) remains the complete answer.
   `EF_CRED_CTR` seeds its counter from the frozen global value on first use, so the
   reported count never decreases. A pre-existing non-resident credential now reports
   0, which a site that strictly enforced counter monotonicity may treat as reason to
-  re-register. Found by the RS-Key ↔ YubiKey differential harness (finding #4:
-  RS-Key's shared counter at ~105 vs a real YubiKey's per-credential counter).
+  re-register. Found by the cfb-Key ↔ YubiKey differential harness (finding #4:
+  cfb-Key's shared counter at ~105 vs a real YubiKey's per-credential counter).
   `bcdDevice` → `0x081D`.
 
 - **getInfo no longer advertises `U2F_V2` while `alwaysUv` is on.** CTAP 2.1 §7.2.4
@@ -15461,7 +15471,7 @@ strict-config`) remains the complete answer.
   still refused. The real assertion then correctly prompts for the PIN each use
   (`alwaysUv` as designed). `makeCredential` is unchanged: registration can't be
   silent (§6.1.2 has no `up` guard). Reported in
-  [#34](https://github.com/TheMaxMur/RS-Key/issues/34). `bcdDevice` → `0x0823`.
+  [#34](https://github.com/cofob/cfb-Key/issues/34). `bcdDevice` → `0x0823`.
 
 - **`EF_CRED_CTR` per-credential counter now churns the counter partition, not the
   secret one.** The per-credential signature counter file (`0xC001`) is rewritten on
@@ -15474,13 +15484,13 @@ strict-config`) remains the complete answer.
   signCount change), and fixed before the per-credential counter shipped, so no
   provisioned device re-seeds. `bcdDevice` → `0x0821`.
 
-- **`rsk-tui` starts in the Linux dev shell again.** The dev-shell launcher is a
+- **`cfbk-tui` starts in the Linux dev shell again.** The dev-shell launcher is a
   bare `cargo run` of `tools/tui`, whose binary carries no nix RPATH, so its
   `DT_NEEDED` `libudev.so.1` / `libpcsclite.so.1` were only satisfied at build
   time (pkg-config) and missing at run time — `error while loading shared
   libraries: libudev.so.1`. The shell now also exports `systemd` (libudev) and
-  `pcsclite` on `LD_LIBRARY_PATH` on Linux. Host-only; `nix run .#rsk-tui` was
-  unaffected. Reported in [#31](https://github.com/TheMaxMur/RS-Key/issues/31).
+  `pcsclite` on `LD_LIBRARY_PATH` on Linux. Host-only; `nix run .#cfbk-tui` was
+  unaffected. Reported in [#31](https://github.com/cofob/cfb-Key/issues/31).
 
 - **READ CONFIG now clamps `USB_ENABLED` to the supported capabilities.** The
   management DeviceInfo (`0x1D`) echoed a host-written `EF_DEV_CONF` blob verbatim,
@@ -15488,7 +15498,7 @@ strict-config`) remains the complete answer.
   `ykman` that knows capability bits this firmware lacks) was reported as-is —
   `enabled ⊄ supported`, which a real YubiKey never does. `config_tlv` now masks the
   `USB_ENABLED` TLV down to `SUPPORTED_CAPS` on read, healing already-persisted
-  devices without a rewrite. Found by the new RS-Key ↔ YubiKey differential harness
+  devices without a rewrite. Found by the new cfb-Key ↔ YubiKey differential harness
   (`enabled = 0x3A3B` vs `supported = 0x023B` on a live board). `bcdDevice` → `0x081C`.
 
 ## [0.3.6] — 2026-07-16
@@ -15680,7 +15690,7 @@ strict-config`) remains the complete answer.
 
 - **`makeCredential` now ships `fmt:"none"` attestation by default**, fixing
   `ssh-keygen -t ed25519-sk` enrollment on Windows / OpenSSH 10.0p2 (issue #26).
-  RS-Key previously returned packed **self**-attestation, so an Ed25519 credential
+  cfb-Key previously returned packed **self**-attestation, so an Ed25519 credential
   carried an Ed25519 self-attestation signature. libfido2's
   `fido_cred_verify_self` rejected it with `FIDO_ERR_INVALID_SIG` on the reporter's
   Windows box, so the enroll aborted with "Key enrollment failed: invalid format"
@@ -15694,25 +15704,25 @@ strict-config`) remains the complete answer.
 
 ### Fixed
 
-- **A wrong PIN in `rsk fido set-pin` / `list-passkeys` now prints a clean error,
+- **A wrong PIN in `cfbk fido set-pin` / `list-passkeys` now prints a clean error,
   not a Python traceback.** python-fido2 raises `CtapError` when the device
   rejects a clientPIN operation; `change_pin`, `set_pin` and `get_pin_token` left
   it uncaught, so mistyping the current PIN while changing it dumped a stack trace
   instead of "wrong PIN". These now map the CTAP 2.1 §6.5.5 status to an operator
   message — a wrong PIN reports how many attempts remain before it blocks, and the
   blocked / auth-blocked / policy statuses get actionable text — via a shared
-  `common.die_ctap_pin_error`. `rsk` `0.3.10` → `0.3.11`; host-only, no firmware
+  `common.die_ctap_pin_error`. `cfbk` `0.3.10` → `0.3.11`; host-only, no firmware
   change.
-- **`rsk` now finds the FIDO HID on Linux hosts where hidapi doesn't report a
+- **`cfbk` now finds the FIDO HID on Linux hosts where hidapi doesn't report a
   usage page (issue #28).** `ctaphid.find()` matched a device solely by its HID
   `usage_page == 0xF1D0`, but some Linux `hidapi` builds (the libusb backend, and
-  older hidraw) enumerate the device with `usage_page` left `0`, so `rsk status`
+  older hidraw) enumerate the device with `usage_page` left `0`, so `cfbk status`
   (and every command behind it) reported `FIDO HID : not found` even with the key
   plugged in. It now keeps the `usage_page` fast path and, when that field is
   unset, confirms the FIDO usage page straight from each device's report
   descriptor — VID/PID-agnostic, so it works for every build (the default
   `0x1209:0x0001` identity and each `VIDPID` preset), unlike hard-coding a single
-  vendor's VID/PID. `rsk` `0.3.9` → `0.3.10`; host-only, no firmware change.
+  vendor's VID/PID. `cfbk` `0.3.9` → `0.3.10`; host-only, no firmware change.
 - **New passkey registration no longer hangs on the touch after a PIN is set.**
   A zero-length `pinUvAuthParam` is the CTAP 2.1 §6.1.2 / §6.2.2 step-1 selection
   probe: the authenticator takes a device-selection touch and then reports the PIN
@@ -15734,12 +15744,12 @@ strict-config`) remains the complete answer.
   return that field as a text string of ANSI/OSC/bidi escapes instead of an
   integer, and `pin_error_message` embedded it into the `error:` line that `die()`
   prints to the terminal **without** the CLI's `sanitize()` filter — an operator
-  running `rsk fido set-pin`/`list-passkeys` with a wrong PIN against the device
+  running `cfbk fido set-pin`/`list-passkeys` with a wrong PIN against the device
   would get those escapes interpreted (window-title spoof, OSC-52 clipboard write,
   Trojan-Source bidi). The retry count is now embedded only when it is really an
   `int`; anything else falls back to a plain `wrong PIN`. LOW (needs a malicious
   device + a wrong-PIN attempt); same class as the run-11/12 host-tooling escapes.
-  Found by security-audit run-18. `rsk` `0.3.11` → `0.3.12`; host-only, no firmware
+  Found by security-audit run-18. `cfbk` `0.3.11` → `0.3.12`; host-only, no firmware
   change.
 
 ## [0.3.4] — 2026-07-12
@@ -15848,7 +15858,7 @@ strict-config`) remains the complete answer.
   parties a no-PIN device had been used with (the entries are only weakly
   pseudonymous, not anonymous). A physical touch is now required in that case,
   matching the sibling `AUDIT_CHECKPOINT`; a PIN-backed device is unchanged.
-  Privacy hardening — no key material is exposed. The `rsk` CLI (`0.3.9`) and TUI
+  Privacy hardening — no key material is exposed. The `cfbk` CLI (`0.3.9`) and TUI
   (`0.2.9`) clients now prompt for that touch and map its denial. Firmware
   `bcdDevice` → `0x0808`.
 
@@ -15874,16 +15884,16 @@ strict-config`) remains the complete answer.
 
 ### Changed
 
-- **`rsk` CLI and `rsk-tui` harden their handling of device-controlled data.** A
+- **`cfbk` CLI and `cfbk-tui` harden their handling of device-controlled data.** A
   counterfeit or malfunctioning USB device that returned non-string/absent
   getInfo fields (`versions`, `aaguid`, `clientPin`) or a malformed soft-lock
-  state could crash `rsk status` / `rsk inventory list` / `rsk lock` with an
+  state could crash `cfbk status` / `cfbk inventory list` / `cfbk lock` with an
   uncaught `TypeError`, or inject ANSI/OSC/bidi escapes into the operator's
-  terminal via unsanitized `clientPin`/lock-state strings; `rsk-tui --json` left
+  terminal via unsanitized `clientPin`/lock-state strings; `cfbk-tui --json` left
   DEL/C1/bidi bytes unescaped. All device-controlled display values now route
   through the shared sanitizer or a type-guarded join, bool-coerced where
   appropriate, and the TUI `--json` writer escapes every control and non-ASCII
-  char. Host-only (`rsk` `0.3.8`, `rsk-tui` `0.2.8`); no firmware change.
+  char. Host-only (`cfbk` `0.3.8`, `cfbk-tui` `0.2.8`); no firmware change.
 
 ## [0.3.3] — 2026-07-10
 
@@ -15893,7 +15903,7 @@ strict-config`) remains the complete answer.
   signature set alongside ML-DSA-44, negotiable via `pubKeyCredParams` and — like
   -44 — advertised in getInfo only under the `advertise-pqc` build; under
   `PREFER_PQC` it outranks -44. It is backed by a new in-tree, stack-optimized
-  ML-DSA implementation (`crates/rsk-mldsa`, `no_std`/no-alloc, no `unsafe`) that
+  ML-DSA implementation (`crates/cfbk-mldsa`, `no_std`/no-alloc, no `unsafe`) that
   **streams the FIPS 204 matrix A** on the fly instead of materializing it, so
   keygen+signing fit the RP2350's ~222 KiB main stack (~84 KiB host floor) where
   the by-value `fips204` crate's -65 (~192 KiB) overflowed it — the reason -65
@@ -15919,18 +15929,18 @@ strict-config`) remains the complete answer.
   Firmware `bcdDevice` → `0x07FC`.
 
 - **Host tools neutralise terminal escapes from a counterfeit device on every
-  path.** The earlier escape hardening reached only `rsk-tui --once`, and even
-  there stripped only C0/C1 controls. The Python `rsk` CLI had no sanitizer at
+  path.** The earlier escape hardening reached only `cfbk-tui --once`, and even
+  there stripped only C0/C1 controls. The Python `cfbk` CLI had no sanitizer at
   all, so a hostile device's USB product descriptor, getInfo `versions`, or a
   resident credential's rpId / `user.name` could inject ANSI/OSC sequences
   (screen repaint to forge a "genuine device" banner, `OSC 0` window-title,
-  `OSC 52` clipboard write) into the operator's terminal on `rsk inventory` /
-  `rsk status` / `rsk fido list-passkeys`. And the TUI's `char::is_control()`
+  `OSC 52` clipboard write) into the operator's terminal on `cfbk inventory` /
+  `cfbk status` / `cfbk fido list-passkeys`. And the TUI's `char::is_control()`
   filter let Unicode bidi/format overrides (U+202E and the isolates) through,
   leaving a Trojan-Source reordering of the printed identity line. Both tools now
   route every device-controlled string through a shared sanitizer that maps C0/C1
   controls **and** Cf bidi/format characters to U+FFFD. Terminal-display integrity
-  only — no device secret, PIN, or presence is involved. (`tools/rsk` 0.3.7,
+  only — no device secret, PIN, or presence is involved. (`tools/cfbk` 0.3.7,
   `tools/tui` 0.2.7)
 - **Trusted display: the passkey manager keeps the registrable-domain suffix on
   every screen.** The earlier anti-phishing fix reached only the getAssertion/
@@ -15941,17 +15951,17 @@ strict-config`) remains the complete answer.
   the rpId — a look-alike such as `accounts.google.com.attacker.com` can no longer
   read as a legitimate Google passkey. A user-set device-local nickname still keeps
   its head. bcdDevice `0x07F7` → `0x07F8`.
-- **`rsk` / `rsk-tui` can no longer be hung or crashed by a hostile device.** The
+- **`cfbk` / `cfbk-tui` can no longer be hung or crashed by a hostile device.** The
   earlier host-tooling hardening bounded only the withheld-continuation-frame case;
   a malicious device could still (a) stream `CTAPHID_KEEPALIVE` frames forever to
-  hang `rsk` and freeze the synchronous TUI, (b) send short continuation frames that
+  hang `cfbk` and freeze the synchronous TUI, (b) send short continuation frames that
   made no progress, (c) return over-nested or non-UTF-8 CBOR to crash the decoder,
-  (d) answer `rsk hw --transport fido`'s `CONFIG_READ` with a non-byte value to
+  (d) answer `cfbk hw --transport fido`'s `CONFIG_READ` with a non-byte value to
   crash it, and (e) embed terminal escape sequences in getInfo/identity text that
-  `rsk-tui --once` printed raw. The keepalive waits are now deadline-bounded, the
+  `cfbk-tui --once` printed raw. The keepalive waits are now deadline-bounded, the
   CBOR decoder is depth- and UTF-8-hardened, the PHY `CONFIG_READ` path validates
   the value type (matching the LED path), and `--once` strips control bytes from
-  device-controlled strings. (`tools/rsk` 0.3.6, `tools/tui` 0.2.6)
+  device-controlled strings. (`tools/cfbk` 0.3.6, `tools/tui` 0.2.6)
 - **OpenPGP: the resetting code is no longer pre-set to the public default
   `12345678`.** Initialisation seeded the reset code (`EF_RC`) to the well-known
   admin default with an active retry counter, so an unauthenticated host could
@@ -16009,9 +16019,9 @@ strict-config`) remains the complete answer.
   the phy record that collides with a GPIO presence pin is now ignored (the build
   default is used) instead of panicking every boot; a build whose own LED/presence
   pins collide is caught at compile time.
-- **`rsk` no longer hangs against a hostile device** that announces an inflated
+- **`cfbk` no longer hangs against a hostile device** that announces an inflated
   CTAPHID response length and then withholds the continuation frames.
-- **`rsk led --transport fido` no longer crashes** on a device that answers the
+- **`cfbk led --transport fido` no longer crashes** on a device that answers the
   ungated LED `CONFIG_READ` with a non-byte-string CBOR value.
 
 ## [0.3.2] — 2026-07-08
@@ -16019,7 +16029,7 @@ strict-config`) remains the complete answer.
 ### Added
 
 - **Releases now build and publish the trusted-display flavor** as
-  `rs-key-<tag>-display.uf2` — reproducibility-gated, signed and attested like the
+  `cfb-key-<tag>-display.uf2` — reproducibility-gated, signed and attested like the
   other flavors (for the Waveshare RP2350-Touch-LCD-2.8; see
   [docs/guides/display.md](docs/guides/display.md)). CI also packages it as a
   build-smoke `firmware-display.uf2` artifact.
@@ -16071,8 +16081,8 @@ strict-config`) remains the complete answer.
   set, a `pinUvAuthToken` (`acfg` permission) — stronger than the CCID path's
   presence-only, since CTAPHID is reachable by any unprivileged host process.
   `CONFIG_READ (0x0D)` returns the phy / LED record (ungated) so a host can
-  read-modify-write it over FIDO with no PC/SC at all; `rsk hw --transport fido`
-  and `rsk led --transport fido` use this. Wire format in `docs/protocol.md` §9.
+  read-modify-write it over FIDO with no PC/SC at all; `cfbk hw --transport fido`
+  and `cfbk led --transport fido` use this. Wire format in `docs/protocol.md` §9.
 - **Firmware flash-size ratchet in the gate.** `check.sh` fails if the shipping
   image grows past a ceiling that hugs the current size (well under the 2560K
   code region) — a runaway dependency or surprise growth trips it early. Ratchet
@@ -16099,7 +16109,7 @@ strict-config`) remains the complete answer.
 
 ### Added
 
-- **Trusted-display build (experimental, opt-in).** A screen-and-touch RS-Key
+- **Trusted-display build (experimental, opt-in).** A screen-and-touch cfb-Key
   variant for the Waveshare RP2350-Touch-LCD-2.8, behind the `display` cargo
   feature (`firmware-display` nix flavor). The screen turns the key into a
   *trusted display* — the operations that matter happen on the device's own glass,
@@ -16131,10 +16141,10 @@ strict-config`) remains the complete answer.
     BOOTSEL for an over-USB update; and live brightness / display-sleep /
     touch-timeout that persist across reboots.
   - A standard **screenless key compiles none of it** — the whole UI stack
-    (`rsk-ui`, `embedded-graphics`, `u8g2-fonts`) is `dep:`-gated and the build
+    (`cfbk-ui`, `embedded-graphics`, `u8g2-fonts`) is `dep:`-gated and the build
     asserts it absent from the default image, so an ordinary build is
     byte-for-byte unaffected. The UI model, geometry and glyphs live in the
-    host-tested + Kani-proved `rsk-ui` crate. See
+    host-tested + Kani-proved `cfbk-ui` crate. See
     [`docs/guides/display.md`](docs/guides/display.md). Built up across bcdDevice
     `0x0784`–`0x07D5`.
 
@@ -16154,8 +16164,8 @@ strict-config`) remains the complete answer.
 
 - **Configurable multi-LED effects engine.** Boards with a chain of addressable
   WS2812 LEDs light the whole strip with per-status animated effects (`vapor`,
-  `bounce`, `flow`, `sparkle`, `legacy`) via `rsk led --effect/--speed`; the
-  connected count is a runtime phy setting (`rsk hw --led-num`, TLV tag `0x0E`)
+  `bounce`, `flow`, `sparkle`, `legacy`) via `cfbk led --effect/--speed`; the
+  connected count is a runtime phy setting (`cfbk hw --led-num`, TLV tag `0x0E`)
   bounded by the `MAX_LEDS` build ceiling (a value over it saturates, never
   panics). `EF_LED_CONF` grows to 17 bytes; older blocks still load. Thanks to
   @Curious-r. bcdDevice `0x0780` → `0x0783`.
@@ -16165,27 +16175,27 @@ strict-config`) remains the complete answer.
   active-low with a pull-up by default, or `PRESENCE_ACTIVE_HIGH=1` for a touch
   sensor / button-to-VCC); the pin is guarded against colliding with the LED and is
   rejected on a `display` build. One new documented `unsafe`. Thanks to @lpiob
-  ([#17](https://github.com/TheMaxMur/RS-Key/pull/17)). bcdDevice `0x0791` → `0x0793`.
+  ([#17](https://github.com/cofob/cfb-Key/pull/17)). bcdDevice `0x0791` → `0x0793`.
 
-- **`rsk-tui` can export the seed as SLIP-39 shares** (tools/tui 0.2.4). The Backup
+- **`cfbk-tui` can export the seed as SLIP-39 shares** (tools/tui 0.2.4). The Backup
   section gains "Export seed (SLIP-39)" beside the BIP-39 export, revealing the seed
-  as a 2-of-3 Shamir share set (via the in-tree `rsk-slip39` crate) that recombines
-  with `rsk backup restore --scheme slip39`.
+  as a 2-of-3 Shamir share set (via the in-tree `cfbk-slip39` crate) that recombines
+  with `cfbk backup restore --scheme slip39`.
 
 ### Changed
 
 - **Touch timeout is configurable; phy tag `0x08` now follows pico-fido.** Tag
   `0x08` (previously an unused presence-button GPIO) now means `PresenceTimeout` —
   the touch-wait in seconds — matching pico-fido / PicoForge, so a PicoForge config
-  or `rsk hw --touch-timeout <secs>` sets it (absent / `0` keeps the 30 s default).
+  or `cfbk hw --touch-timeout <secs>` sets it (absent / `0` keeps the 30 s default).
   bcdDevice `0x0783` → `0x0784`.
 
-- **`rsk-tui` gets a curated colour theme** (tools/tui 0.2.3). On truecolor / 256-
+- **`cfbk-tui` gets a curated colour theme** (tools/tui 0.2.3). On truecolor / 256-
   colour terminals the cockpit uses a fixed brand palette with rounded borders and
   an explicit selection bar; a 16-colour terminal keeps the adaptive named-ANSI
-  colours. Override with `RSK_TUI_TRUECOLOR=1|0`. No `--once` / `--json` change.
+  colours. Override with `CFBK_TUI_TRUECOLOR=1|0`. No `--once` / `--json` change.
 
-- **`rsk-tui` status labels are single-sourced** (tools/tui 0.2.2). The `--once`
+- **`cfbk-tui` status labels are single-sourced** (tools/tui 0.2.2). The `--once`
   printer and the cockpit now share the model's label mappings, which changes three
   `--once` labels (seed lock "… disabled until unlock", secure boot "ENABLED (not
   locked)", un-probed applets "not probed").
@@ -16237,12 +16247,12 @@ strict-config`) remains the complete answer.
     payload is a source-visible constant, not authentication, so an unauthenticated
     USB host could permanently burn a fuse with no operator consent. Both now
     prompt (`6985` if declined); idempotent no-ops still return `OK` without a
-    prompt. (`crates/rsk-rescue/src/lib.rs`.)
+    prompt. (`crates/cfbk-rescue/src/lib.rs`.)
   - **Management WRITE CONFIG (`INS 0x1C`) now requires user presence.** It was
     entirely unauthenticated and the `CONFIG_LOCK` byte it stores was never
     enforced, so a USB host could persistently spoof the reported DeviceInfo. The
     write now prompts for on-device confirmation (`6985` if declined), matching
-    every sibling applet's write path. (`crates/rsk-mgmt/src/lib.rs`.)
+    every sibling applet's write path. (`crates/cfbk-mgmt/src/lib.rs`.)
 - **PIV and CCID defense-in-depth hardening** (no exploitable vulnerability
   found; three items; bcdDevice `0x07DB` → `0x07DC`):
   - **PIV `GENERAL AUTHENTICATE` challenge is now bound to its issuing
@@ -16349,8 +16359,8 @@ strict-config`) remains the complete answer.
     Added an in-function `retry == 0` check before `pin_data[0] -= 1` (matching
     `verify_pin_at`), so no future caller can underflow the PIN retry budget in a
     release build without overflow-checks.
-- **OpenPGP, OATH and FIDO fixes; `rsk` receipt binding** (bcdDevice `0x07D8`;
-  `rsk` 0.3.1; `rsk-tui` 0.2.1):
+- **OpenPGP, OATH and FIDO fixes; `cfbk` receipt binding** (bcdDevice `0x07D8`;
+  `cfbk` 0.3.1; `cfbk-tui` 0.2.1):
   - **OpenPGP `GET DATA` unclamped length → OOB brick (high, ×2 sites).** Both the
     generic top-level Flash DO (`login`/`url`/private DOs) and the `C1/C2/C3`
     algorithm-attribute path returned the value's full stored length, so an
@@ -16364,15 +16374,15 @@ strict-config`) remains the complete answer.
   - **FIDO `setMinPINLength` truncation (medium).** A `newMinPINLength` above the
     max PIN length is now rejected before the `as u8` store, which otherwise
     truncated (e.g. 256 → 0) and silently defeated the monotonic enterprise floor.
-  - **`rsk offboard` receipt binding (medium).** The signed wipe receipt is now
+  - **`cfbk offboard` receipt binding (medium).** The signed wipe receipt is now
     bound to the journal window it presents (recompute + compare the head, hard-fail
-    a missing RESET), matching `rsk audit`; the verify ceremonies also validate
+    a missing RESET), matching `cfbk audit`; the verify ceremonies also validate
     device-supplied checkpoint fields instead of raising a traceback.
   - **Defense-in-depth (low).** Clamped five remaining `Fs::read` readers
     (`phy`/`largeblobs`/vendor `unlock`/`makeCredential` att-chain/OpenPGP DEK) to
     their buffers; fixed the OpenPGP `GET DATA 0x7A` stale-scratch over-read;
-    rejected the 2-byte TLV tag form in OATH `PUT`; hardened the `rsk-tui` audit
-    view and `rsk led` against malformed device responses.
+    rejected the 2-byte TLV tag form in OATH `PUT`; hardened the `cfbk-tui` audit
+    view and `cfbk led` against malformed device responses.
 
 - **Full-tree audit fixes.** Found and fixed:
   - **PIV management-key authentication bypass (critical).** `GENERAL
@@ -16452,16 +16462,16 @@ strict-config`) remains the complete answer.
     relying-party id.** The makeCredential screen dropped the truncation marker
     for a clamped look-alike id whose prefix fit the box — the phishing vector the
     Approve screen already closed. It now forces the marker like the Approve path.
-  - **`rsk-wipe` rejects a degenerate `FLASH_SIZE`.** `FLASH_SIZE=0` passed the
+  - **`cfbk-wipe` rejects a degenerate `FLASH_SIZE`.** `FLASH_SIZE=0` passed the
     remaining build asserts and made the erase a silent no-op that still signalled
     success; a lower bound now rejects it.
 
-  bcdDevice 0x07D3 → 0x07D4. Host CLI (`tools/rsk`) 0.2.0 → 0.3.0: `rsk hw` and
-  `rsk reboot bootsel` now prompt for the on-device approval the firmware requires
+  bcdDevice 0x07D3 → 0x07D4. Host CLI (`tools/cfbk`) 0.2.0 → 0.3.0: `cfbk hw` and
+  `cfbk reboot bootsel` now prompt for the on-device approval the firmware requires
   and explain a `6985` decline instead of failing cryptically.
 
 - **Carry-over hardening from a pico-keys upstream audit.** A review of the upstream
-  pico-keys C firmware surfaced design flaws; each was re-verified against the RS-Key
+  pico-keys C firmware surfaced design flaws; each was re-verified against the cfb-Key
   Rust source. The overwhelming majority were already handled by the port (OATH gate,
   PIV key sealing + admin-auth gates, parser totality, HMAC-DRBG, constant-time
   compares), and this wave closes the remaining gaps:
@@ -16489,16 +16499,16 @@ strict-config`) remains the complete answer.
     cross-wired DEC↔AUT key can no longer be used under the wrong slot's touch policy.
   - **FIDO credMgmt `updateUserInformation` requires an exact userId match** (CTAP 2.1
     §6.8.3), closing a min-length-prefix compare where a prefix (or empty id) matched.
-  - **`rsk-wipe` erases the whole target flash.** It reads the same `FLASH_SIZE` build
+  - **`cfbk-wipe` erases the whole target flash.** It reads the same `FLASH_SIZE` build
     knob as the firmware instead of assuming 4 MB, so a 16 MiB board is fully wiped.
 
-  bcdDevice 0x07D2 → 0x07D3. (`rsk-wipe` is a separate binary and carries no bcdDevice.)
+  bcdDevice 0x07D2 → 0x07D3. (`cfbk-wipe` is a separate binary and carries no bcdDevice.)
 
 ## [0.2.8] — 2026-06-21
 
 ### Changed
 
-- **A WebAuthn login is a single touch by default.** RS-Key now honors the
+- **A WebAuthn login is a single touch by default.** cfb-Key now honors the
   platform's silent pre-flight probe — a `getAssertion` with the `up` option set
   to `false` — by returning the credential-discovery assertion **without**
   polling the button and with the UP flag clear, as the CTAP2 spec and YubiKey
@@ -16510,7 +16520,7 @@ strict-config`) remains the complete answer.
   default) restores the touch-on-every-assertion behavior for anyone who wants an
   explicit gesture per assertion; `fido-conformance` enables it implicitly so the
   conformance image keeps its validated behavior. See
-  [build.md](https://github.com/TheMaxMur/RS-Key/blob/main/docs/build.md).
+  [build.md](https://github.com/cofob/cfb-Key/blob/main/docs/build.md).
   bcdDevice 0x077F → 0x0780.
 - **Requiring a touch is the unconditional default, not a cargo feature.** The
   `up-button` feature (which was on by default) is gone — the shipped image
@@ -16526,7 +16536,7 @@ strict-config`) remains the complete answer.
 
 - **A pre-OTP seed remnant survived OTP provisioning, readable from a flash
   dump without the fused key — now physically scrubbed at the first OTP boot.**
-  RS-Key seals the FIDO seed under the device root (`kbase`): chip-serial-only
+  cfb-Key seals the FIDO seed under the device root (`kbase`): chip-serial-only
   before OTP provisioning, the fused MKEK after. Burning OTP re-seals the seed
   from the weaker root to the fused one (`migrate_keydev_boot`), but the
   `sequential-storage` flash log is append-only — an overwrite leaves the prior
@@ -16594,7 +16604,7 @@ strict-config`) remains the complete answer.
   is unchanged — only the advertisement was added. ES256K (`-47`) stays
   unadvertised (still negotiable from a request). For the conformance run, the new
   `fido-conformance` build feature suppresses `-8` again and
-  `metadata/rs-key.conformance.metadata.json` is the matching EdDSA-free Metadata
+  `metadata/cfb-key.conformance.metadata.json` is the matching EdDSA-free Metadata
   Statement (verified by `tests/62` to be the shipping statement minus EdDSA).
   `bcdDevice` `0x077C` → `0x077D`.
 
@@ -16628,16 +16638,16 @@ strict-config`) remains the complete answer.
 ### Added
 
 - **Runtime LED hardware config — pin, driver, and wire order are now set at
-  runtime via the `phy` record (`rsk hw` / PicoForge), no reflash.** The
+  runtime via the `phy` record (`cfbk hw` / PicoForge), no reflash.** The
   `LED_KIND` / `LED_PIN` / `LED_ORDER` build knobs (below) become *boot
   defaults*: a non-`none` build now compiles all three backends and, at boot,
   applies the data pin (`led_gpio`), driver (`led_driver` — 1=gpio / 2=pimoroni /
-  3=ws2812, matching pico-fido / PicoForge), and an RS-Key vendor wire-order tag
+  3=ws2812, matching pico-fido / PicoForge), and a cfb-Key vendor wire-order tag
   (`led_order`, `0x0D`) from `EF_PHY` — the same record that already drives the
   USB identity. The pin reaches the PIO state machine through a `match` over GPIO
   `0..=29` (embassy has no `PioPin for AnyPin`, but doesn't need one); the wire
   order is a runtime red/green swap, so one binary serves both RGB- and GRB-wired
-  parts. New **`rsk hw`** command (`--led-pin` / `--led-driver` / `--led-order` /
+  parts. New **`cfbk hw`** command (`--led-pin` / `--led-driver` / `--led-order` /
   `--get`) does a read-modify-write of only the LED fields (any USB identity is
   preserved) and warm-reboots to apply. A `none` build stays headless and ignores
   the phy LED fields. `bcdDevice` `0x077A` → `0x077B`.
@@ -16649,7 +16659,7 @@ strict-config`) remains the complete answer.
   addressable WS2812. The render is now chosen at build time: `ws2812` (default —
   the addressable RGB on `LED_PIN`), `gpio` (a plain on/off LED on `LED_PIN`;
   hue/brightness collapse to lit/unlit, but the blink *pattern* still tells the
-  statuses apart — so RS-Key now runs on boards with a simple LED, e.g. a bare
+  statuses apart — so cfb-Key now runs on boards with a simple LED, e.g. a bare
   RP2350 or Pico 2), `pimoroni` (a 3-pin PWM common-anode RGB, Pimoroni Tiny 2350)
   or `none` (headless). Only the selected driver and its PIO/PWM dependencies are
   compiled. `bcdDevice` `0x0778` → `0x0779`.
@@ -16671,7 +16681,7 @@ strict-config`) remains the complete answer.
   the wrapped seed falls out. The handshake now accepts an optional ML-KEM-768
   (FIPS 203) encapsulation key in subCommandParams key 2; when present the device
   encapsulates to it and derives the channel key as
-  `HKDF-SHA256("RSK-MSE-PQ-v1", z ‖ ss_mlkem, dev_pub ‖ ct)`, returning the
+  `HKDF-SHA256("\x52\x53\x4b-MSE-PQ-v1", z ‖ ss_mlkem, dev_pub ‖ ct)`, returning the
   ciphertext as response key 2. Both shared secrets feed the KDF, so the channel
   stays confidential unless *both* P-256 and ML-KEM-768 are broken (defense in
   depth — never PQC-only). Only the cheap `encapsulate` direction runs on-device;
@@ -16813,9 +16823,9 @@ strict-config`) remains the complete answer.
 
 ### Added
 
-- **The `rsk` CLI can run without Nix.** A `tools/pyproject.toml` packages the
+- **The `cfbk` CLI can run without Nix.** A `tools/pyproject.toml` packages the
   CLI so it installs from any Python ≥ 3.9 toolchain —
-  `uvx --from ./tools rsk …`, `uv tool install ./tools`, `pipx install ./tools`,
+  `uvx --from ./tools cfbk …`, `uv tool install ./tools`, `pipx install ./tools`,
   or plain `pip`. The Nix dev shell stays the primary, pinned path; this mirrors
   its CLI runtime deps (`hidapi`, `cryptography`, `pyscard`, `fido2`,
   `mnemonic`, `shamir-mnemonic`) for hosts without Nix. See
@@ -16830,10 +16840,10 @@ strict-config`) remains the complete answer.
   export`/`restore`, `audit log`/`verify`, `lock enable`/`disable`, `inventory
   verify`, `fido list-passkeys`/`set-pin`/`attestation import`/`clear`) now
   accepts the PIN **either** way — `--pin` flag **or** an interactive prompt —
-  through one chokepoint (`rsk.common.resolve_pin`) that only prompts when the
+  through one chokepoint (`cfbk.common.resolve_pin`) that only prompts when the
   device actually has a PIN, so touch-only devices are never asked. Host-tool
   only; no `bcdDevice` bump.
-- **The `rsk-tui` cockpit now routes PIN entry through one chokepoint too.** Its
+- **The `cfbk-tui` cockpit now routes PIN entry through one chokepoint too.** Its
   four per-action PIN steps collapsed into a single `App::gate_pin` +
   `Step::PinThenRun`, so "prompt for the FIDO2 PIN iff the device has one, else
   run" lives in exactly one place (mirroring the CLI's `resolve_pin`). PIN-vs-
@@ -16844,7 +16854,7 @@ strict-config`) remains the complete answer.
 
 ### Fixed
 
-- **`rsk secure-boot` no longer refuses provisioning on a chip with a benign
+- **`cfbk secure-boot` no longer refuses provisioning on a chip with a benign
   `LOCK_NS`.** `pages_locked()` read the whole OTP lock row, so a pre-set
   non-secure-page lock (`LOCK_NS=1`, `0x040404`) looked like a bootloader lock
   and wrongly blocked `load-key`; it now masks `LOCK_BL` specifically. Host-tool
@@ -16976,7 +16986,7 @@ firmware change along the way).
 - **Own AAGUID + FIDO Metadata Statement.** The authenticator reports its own
   model identity (`2479c7bf-6b30-5683-9ec8-0e8171a918b7`, a reproducible UUIDv5)
   instead of the inherited pico-fido one, and ships a self-published FIDO
-  Metadata Statement (`metadata/rs-key.metadata.json`) with a drift guard.
+  Metadata Statement (`metadata/cfb-key.metadata.json`) with a drift guard.
 - **Supply-chain provenance.** Releases now carry SLSA build provenance
   (slsa-github-generator, keyless) and pass a release-time reproducibility gate
   that rebuilds all eight flavors bit-identical before anything is published.
@@ -17045,14 +17055,14 @@ family that keeps the "enterprise" features in the open tree.
 
 ### Tooling
 
-- The `rsk` CLI and the `rsk-tui` ratatui dashboard; guided primary + backup
+- The `cfbk` CLI and the `cfbk-tui` ratatui dashboard; guided primary + backup
   device pairing; secure-boot key-rotation tooling. Run without the dev shell via
-  `nix run .#rsk`, `.#rsk-tui`, and a one-command flasher `.#flash`.
+  `nix run .#cfbk`, `.#cfbk-tui`, and a one-command flasher `.#flash`.
 
 ### USB identity
 
 - The default build presents this project's **own** pid.codes identity
-  (`0x1209:0x0001`, "RS-Key Security Key") — not a YubiKey masquerade. An opt-in
+  (`0x1209:0x0001`, "cfb-Key Security Key") — not a YubiKey masquerade. An opt-in
   `VIDPID=Yubikey5` flavor borrows the YubiKey identity for `ykman` / Yubico
   Authenticator interop.
 
@@ -17072,29 +17082,29 @@ family that keeps the "enterprise" features in the open tree.
   signature of it, and a CycloneDX SBOM. See
   [docs/releases.md](docs/releases.md) to verify a download.
 
-[Unreleased]: https://github.com/TheMaxMur/RS-Key/compare/v0.5.0...HEAD
-[0.5.0]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.11...v0.5.0
-[0.4.11]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.10...v0.4.11
-[0.4.10]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.9...v0.4.10
-[0.4.9]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.8...v0.4.9
-[0.4.8]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.7...v0.4.8
-[0.4.7]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.6...v0.4.7
-[0.4.6]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.5...v0.4.6
-[0.4.5]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.4...v0.4.5
-[0.4.4]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.3...v0.4.4
-[0.4.3]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.2...v0.4.3
-[0.4.2]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.1...v0.4.2
-[0.4.1]: https://github.com/TheMaxMur/RS-Key/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.10...v0.4.0
-[0.3.10]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.9...v0.3.10
-[0.3.9]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.8...v0.3.9
-[0.3.8]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.7...v0.3.8
-[0.3.7]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.6...v0.3.7
-[0.3.6]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.5...v0.3.6
-[0.3.5]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.4...v0.3.5
-[0.3.4]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.3...v0.3.4
-[0.3.3]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.2...v0.3.3
-[0.3.2]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.1...v0.3.2
-[0.3.1]: https://github.com/TheMaxMur/RS-Key/compare/v0.3.0...v0.3.1
-[0.3.0]: https://github.com/TheMaxMur/RS-Key/compare/v0.2.8...v0.3.0
-[0.1.0]: https://github.com/TheMaxMur/RS-Key/releases/tag/v0.1.0
+[Unreleased]: https://github.com/cofob/cfb-Key/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/cofob/cfb-Key/compare/v0.4.11...v0.5.0
+[0.4.11]: https://github.com/cofob/cfb-Key/compare/v0.4.10...v0.4.11
+[0.4.10]: https://github.com/cofob/cfb-Key/compare/v0.4.9...v0.4.10
+[0.4.9]: https://github.com/cofob/cfb-Key/compare/v0.4.8...v0.4.9
+[0.4.8]: https://github.com/cofob/cfb-Key/compare/v0.4.7...v0.4.8
+[0.4.7]: https://github.com/cofob/cfb-Key/compare/v0.4.6...v0.4.7
+[0.4.6]: https://github.com/cofob/cfb-Key/compare/v0.4.5...v0.4.6
+[0.4.5]: https://github.com/cofob/cfb-Key/compare/v0.4.4...v0.4.5
+[0.4.4]: https://github.com/cofob/cfb-Key/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/cofob/cfb-Key/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/cofob/cfb-Key/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/cofob/cfb-Key/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/cofob/cfb-Key/compare/v0.3.10...v0.4.0
+[0.3.10]: https://github.com/cofob/cfb-Key/compare/v0.3.9...v0.3.10
+[0.3.9]: https://github.com/cofob/cfb-Key/compare/v0.3.8...v0.3.9
+[0.3.8]: https://github.com/cofob/cfb-Key/compare/v0.3.7...v0.3.8
+[0.3.7]: https://github.com/cofob/cfb-Key/compare/v0.3.6...v0.3.7
+[0.3.6]: https://github.com/cofob/cfb-Key/compare/v0.3.5...v0.3.6
+[0.3.5]: https://github.com/cofob/cfb-Key/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/cofob/cfb-Key/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/cofob/cfb-Key/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/cofob/cfb-Key/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/cofob/cfb-Key/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/cofob/cfb-Key/compare/v0.2.8...v0.3.0
+[0.1.0]: https://github.com/cofob/cfb-Key/releases/tag/v0.1.0

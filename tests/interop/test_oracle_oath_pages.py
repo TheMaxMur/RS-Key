@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Independent page buffering detects stale continuations and cross-grant effects."""
 import pytest
@@ -60,7 +60,7 @@ class Peer(CommandPeer):
 def test_page_authorization_retirement_and_exact_reconstruction(tmp_path, defect, needle):
     trace = Trace(tmp_path / "OATH-pages", {})
     peer = Peer(defect)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         allow_effects=("pin_change", "applet_reset", "config_change")))
     oracle.execute(session, ["oath-pages"])
     trace.finish()

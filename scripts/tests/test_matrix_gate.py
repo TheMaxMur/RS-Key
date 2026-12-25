@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `matrix_gate.py` was verified against, kept.
 
 The guard's whole claim is that a property proved on one image cannot silently
@@ -75,7 +75,7 @@ FLAKE = """\
 
 WORKSPACE = """\
 [workspace]
-members = ["firmware", "crates/rsk-core", "crates/rsk-screen"]
+members = ["firmware", "crates/cfbk-core", "crates/cfbk-screen"]
 """
 
 MANIFEST = """\
@@ -83,23 +83,23 @@ MANIFEST = """\
 name = "firmware"
 
 [dependencies]
-rsk-core = { path = "../crates/rsk-core" }
-rsk-screen = { path = "../crates/rsk-screen", optional = true }
+cfbk-core = { path = "../crates/cfbk-core" }
+cfbk-screen = { path = "../crates/cfbk-screen", optional = true }
 
 [features]
 no-touch = []
-screen = ["dep:rsk-screen"]
+screen = ["dep:cfbk-screen"]
 loud = []
 """
 
 CORE = """\
 [package]
-name = "rsk-core"
+name = "cfbk-core"
 """
 
 SCREEN = """\
 [package]
-name = "rsk-screen"
+name = "cfbk-screen"
 """
 
 #: The presence gate `no-touch` throws, so `gate-compiled-out` has a switch to
@@ -133,7 +133,7 @@ fn main() {
 """
 
 #: And the other shape the real tree has, which is what `builds` is about: a knob
-#: read by a DEPENDENCY the row never names — `rsk-fido`'s build script reads
+#: read by a DEPENDENCY the row never names — `cfbk-fido`'s build script reads
 #: `AAGUID` on every `-p firmware` — and read at COMPILE time rather than build
 #: time, which is the `env!` half of `matrix_gate.ENV_READ`. One fixture line
 #: carries both, and dropping either clause turns the green case below red.
@@ -172,9 +172,9 @@ name = "Later"
 
 CHECK_SH = """\
 run "clippy (loud)" cargo clippy -p firmware --features loud -- -D warnings
-run_tests "test (screen)" cargo test -p rsk-screen -p firmware --features screen
-run "kani (screen)" cargo kani -p rsk-screen -p firmware --features screen --harness shown_holds_on_every_build
-run_tests "test (core)" cargo test -p firmware -p rsk-core
+run_tests "test (screen)" cargo test -p cfbk-screen -p firmware --features screen
+run "kani (screen)" cargo kani -p cfbk-screen -p firmware --features screen --harness shown_holds_on_every_build
+run_tests "test (core)" cargo test -p firmware -p cfbk-core
 run "build-configuration matrix" python scripts/checks/matrix_gate.py
 """
 
@@ -213,7 +213,7 @@ properties = ["SEC-B-001"]
 columns = ["firmware", "firmware-no-touch", "firmware-pinned", "firmware-pinned-too", "loud", "board-a"]
 disposition = "out-of-scope"
 basis = "crate-absent"
-why = "rsk-screen is dep-gated behind the screen feature."
+why = "cfbk-screen is dep-gated behind the screen feature."
 
 [[cell]]
 properties = ["SEC-B-001"]
@@ -277,7 +277,7 @@ text = "the board moves the presence pin."
 
 BOARD_A = """\
 [usb]
-vidpid = "RSKey"
+vidpid = "CfbKey"
 
 [presence]
 source = "gpio"
@@ -294,11 +294,11 @@ class Tree:
         self.write("firmware/Cargo.toml", MANIFEST)
         self.write("firmware/src/presence.rs", PRESENCE)
         self.write("firmware/build.rs", BUILD_RS)
-        self.write("crates/rsk-core/Cargo.toml", CORE)
-        self.write("crates/rsk-core/src/lib.rs", CORE_RS)
-        self.write("crates/rsk-screen/Cargo.toml", SCREEN)
-        self.write("crates/rsk-screen/src/lib.rs", CEREMONY)
-        self.write("crates/rsk-screen/src/screen_kani.rs", SCREEN_KANI)
+        self.write("crates/cfbk-core/Cargo.toml", CORE)
+        self.write("crates/cfbk-core/src/lib.rs", CORE_RS)
+        self.write("crates/cfbk-screen/Cargo.toml", SCREEN)
+        self.write("crates/cfbk-screen/src/lib.rs", CEREMONY)
+        self.write("crates/cfbk-screen/src/screen_kani.rs", SCREEN_KANI)
         self.write("nix/firmware.nix", FLAKE)
         self.write("firmware/boards/board-a.toml", BOARD_A)
         self.write(".github/workflows/release-build.yml", RELEASE)
@@ -444,7 +444,7 @@ def test_an_equivalence_the_feature_closure_refutes_is_rejected(tree, capsys):
     tree.edit("assurance/configurations.toml", 'same_as = "firmware"', 'same_as = "firmware-screen"')
     said = red(tree, capsys)
     assert "an equivalence the tree refutes" in said
-    assert "rsk-screen" in said
+    assert "cfbk-screen" in said
 
 
 def test_the_page_derives_what_each_column_compiles_unlike_the_default(tree):
@@ -463,7 +463,7 @@ def test_the_page_derives_what_each_column_compiles_unlike_the_default(tree):
     assert rows["`firmware`"] == "—"
     assert rows["`firmware-pinned`"] == "—", "a knob-only column compiles like the default"
     assert rows["`firmware-no-touch`"] == "`firmware` +`no-touch`"
-    assert rows["`firmware-screen`"] == "`firmware` +`screen`, `rsk-screen` (added)"
+    assert rows["`firmware-screen`"] == "`firmware` +`screen`, `cfbk-screen` (added)"
 
 
 def test_the_page_and_the_refusal_are_the_same_derivation(tree, capsys):
@@ -476,7 +476,7 @@ def test_the_page_and_the_refusal_are_the_same_derivation(tree, capsys):
     cell = next(
         line.split("|")[7] for line in page.splitlines() if "| `firmware-screen` |" in line
     )
-    for crate in ("firmware", "rsk-screen"):
+    for crate in ("firmware", "cfbk-screen"):
         assert f"`{crate}`" in cell and crate in said
 
 
@@ -696,7 +696,7 @@ def test_claiming_an_absent_crate_that_is_compiled_in_is_rejected(tree, capsys):
     )
     said = red(tree, capsys)
     assert "claims SEC-B-001's owners are absent" in said
-    assert "rsk-screen" in said
+    assert "cfbk-screen" in said
 
 
 def test_a_compiled_out_gate_a_column_does_not_enable_is_rejected(tree, capsys):
@@ -728,7 +728,7 @@ def test_a_compiled_out_gate_naming_a_file_that_does_not_gate_on_it_is_rejected(
     tree.edit(
         "assurance/configurations.toml",
         'cfg = ["firmware/src/presence.rs"]',
-        'cfg = ["crates/rsk-core/src/lib.rs"]',
+        'cfg = ["crates/cfbk-core/src/lib.rs"]',
     )
     said = red(tree, capsys)
     assert "does not gate on `no-touch`" in said
@@ -736,20 +736,20 @@ def test_a_compiled_out_gate_naming_a_file_that_does_not_gate_on_it_is_rejected(
 
 
 def test_a_compiled_out_gate_in_a_crate_the_property_is_not_about_is_rejected(tree, capsys):
-    """The direction that matters: `rsk-core` really does gate on the feature and
+    """The direction that matters: `cfbk-core` really does gate on the feature and
     is still not where SEC-A-001 lives, so that switch is another property's."""
     tree.write(
-        "crates/rsk-core/src/lib.rs",
+        "crates/cfbk-core/src/lib.rs",
         '#[cfg(feature = "no-touch")]\npub fn quiet() {}\n'
         "/// Refines `Fixture!Kept` — SEC-A-002.\npub fn kept() {}\n",
     )
     tree.edit(
         "assurance/configurations.toml",
         'cfg = ["firmware/src/presence.rs"]',
-        'cfg = ["crates/rsk-core/src/lib.rs"]',
+        'cfg = ["crates/cfbk-core/src/lib.rs"]',
     )
     said = red(tree, capsys)
-    assert "gates on `no-touch` in `rsk-core`" in said
+    assert "gates on `no-touch` in `cfbk-core`" in said
     assert "another property's gate" in said
 
 
@@ -772,7 +772,7 @@ impl fixture_sdk::UserPresence for Button {
 """
 #: The owner crate of `SEC-A-002`, and whether it names the hook is the whole
 #: separation: the four properties the real `no-touch` cell is about all name
-#: `UserPresence` and `rsk-usb` — which owns the reassembler — does not.
+#: `UserPresence` and `cfbk-usb` — which owns the reassembler — does not.
 GLUE_CORE = """\
 /// Refines `Fixture!Held` — SEC-A-002.
 pub fn held(_p: &dyn UserPresence) {}
@@ -780,9 +780,9 @@ pub fn held(_p: &dyn UserPresence) {}
 
 
 def glue(tree, core=GLUE_CORE, hook='hook = "fixture_sdk::UserPresence"\n'):
-    """Move `SEC-A-002` into `rsk-core` and claim the firmware switch for it."""
+    """Move `SEC-A-002` into `cfbk-core` and claim the firmware switch for it."""
     tree.write("firmware/src/presence.rs", GLUE_PRESENCE)
-    tree.write("crates/rsk-core/src/lib.rs", core)
+    tree.write("crates/cfbk-core/src/lib.rs", core)
     tree.edit(
         "assurance/configurations.toml",
         'properties = ["SEC-A-001"]\ncolumns = ["firmware-no-touch"]',
@@ -815,7 +815,7 @@ def test_a_hook_the_owner_crate_never_names_is_rejected(tree, capsys):
 
 def test_a_hook_the_feature_does_not_gate_inside_is_rejected(tree, capsys):
     """A switch elsewhere in the file is not the hook's switch. This is the arm
-    the owner half cannot raise: `rsk-usb` DOES name `MsgHandler`, and
+    the owner half cannot raise: `cfbk-usb` DOES name `MsgHandler`, and
     `strict-config`'s one site in `worker.rs` sits in an inherent `impl Worker`."""
     glue(tree)
     tree.edit(
@@ -902,7 +902,7 @@ def test_covered_naming_a_row_that_only_compiles_the_image_is_rejected(tree, cap
         'run "clippy (loud)"',
     )
     said = red(tree, capsys)
-    assert "no row named here selects ['rsk-screen']" in said
+    assert "no row named here selects ['cfbk-screen']" in said
     assert "is not evidence about this property" in said
 
 
@@ -1419,30 +1419,30 @@ def test_a_weak_feature_edge_fires_whatever_order_it_is_offered_in(tree, capsys)
     SORTED, so a single-pass answer depended on the alphabet — and it
     under-approximated, which is the direction that makes a false `equivalent`
     pass."""
-    tree.edit("firmware/Cargo.toml", "loud = []", 'loud = ["rsk-screen?/loud"]')
-    tree.write("crates/rsk-screen/Cargo.toml", SCREEN + "\n[features]\nloud = []\n")
+    tree.edit("firmware/Cargo.toml", "loud = []", 'loud = ["cfbk-screen?/loud"]')
+    tree.write("crates/cfbk-screen/Cargo.toml", SCREEN + "\n[features]\nloud = []\n")
     manifests = matrix_gate.workspace(tree.root)
-    both = [matrix_gate.resolve(manifests, order)[1].get("rsk-screen", frozenset())
+    both = [matrix_gate.resolve(manifests, order)[1].get("cfbk-screen", frozenset())
             for order in (["loud", "screen"], ["screen", "loud"])]
     assert both[0] == both[1] == frozenset({"loud"}), both
-    assert matrix_gate.resolve(manifests, ["loud"])[1].get("rsk-screen") is None
+    assert matrix_gate.resolve(manifests, ["loud"])[1].get("cfbk-screen") is None
 
 
 def tz_members(tree):
-    tree.edit("Cargo.toml", '"crates/rsk-screen"]',
-              '"crates/rsk-screen", "crates/rsk-device", "firmware/trustzone/nonsecure"]')
+    tree.edit("Cargo.toml", '"crates/cfbk-screen"]',
+              '"crates/cfbk-screen", "crates/cfbk-device", "firmware/trustzone/nonsecure"]')
     tree.edit("firmware/Cargo.toml", '[dependencies]\n',
-              '[dependencies]\nrsk-device = { path = "../crates/rsk-device" }\n')
+              '[dependencies]\ncfbk-device = { path = "../crates/cfbk-device" }\n')
     tree.edit("firmware/Cargo.toml", 'loud = []',
-              'loud = []\nstrict-config = ["rsk-core/strict-config"]')
-    tree.write("crates/rsk-device/Cargo.toml",
-               '[package]\nname = "rsk-device"\n[features]\ntrustzone = []\n')
-    tree.write("crates/rsk-core/Cargo.toml",
+              'loud = []\nstrict-config = ["cfbk-core/strict-config"]')
+    tree.write("crates/cfbk-device/Cargo.toml",
+               '[package]\nname = "cfbk-device"\n[features]\ntrustzone = []\n')
+    tree.write("crates/cfbk-core/Cargo.toml",
                CORE + '\n[features]\nstrict-config = []\nns-policy = []\n')
     tree.write("firmware/trustzone/nonsecure/Cargo.toml",
                '[package]\nname = "firmware-ns"\n[dependencies]\n'
-               'rsk-core = { path = "../../../crates/rsk-core" }\n'
-               '[features]\nstrict-config = ["rsk-core/strict-config"]\n')
+               'cfbk-core = { path = "../../../crates/cfbk-core" }\n'
+               '[features]\nstrict-config = ["cfbk-core/strict-config"]\n')
 
 
 def test_trustzone_inherits_the_literal_builder_default_with_explicit_legacy_override(tree):
@@ -1456,7 +1456,7 @@ def test_trustzone_inherits_the_literal_builder_default_with_explicit_legacy_ove
     assert cols["firmware-legacy"].default and not cols["firmware-legacy"].trustzone
     assert cols["loud"].trustzone and cols["board-a"].trustzone
     assert matrix_gate.reference_column(list(cols.values())).name == "firmware"
-    assert cols["firmware"].closure["rsk-device"] == frozenset({"trustzone"})
+    assert cols["firmware"].closure["cfbk-device"] == frozenset({"trustzone"})
     assert "firmware-ns" in cols["firmware"].ns_present
     assert "firmware-ns" not in cols["firmware-legacy"].present
     assert "TRUSTZONE" not in matrix_gate.knob_pins(cols["firmware"])
@@ -1504,14 +1504,14 @@ def test_duplicate_package_names_must_agree_on_execution_mode(tree, capsys):
 
 def test_trustzone_requires_its_independently_built_workspace_members(tree, capsys):
     tree.edit("nix/firmware.nix", 'trustzone ? false', 'trustzone ? true')
-    assert "require rsk-device and firmware-ns workspace members" in red(tree, capsys)
+    assert "require cfbk-device and firmware-ns workspace members" in red(tree, capsys)
 
 
 def test_qualified_features_reach_the_named_dependency(tree):
     tz_members(tree)
-    present, closure = matrix_gate.resolve(matrix_gate.workspace(tree.root), ["rsk-device/trustzone"])
-    assert "rsk-device" in present
-    assert closure["rsk-device"] == frozenset({"trustzone"})
+    present, closure = matrix_gate.resolve(matrix_gate.workspace(tree.root), ["cfbk-device/trustzone"])
+    assert "cfbk-device" in present
+    assert closure["cfbk-device"] == frozenset({"trustzone"})
     assert "firmware-ns" not in present
 
 
@@ -1520,16 +1520,16 @@ def test_strict_config_is_resolved_in_both_worlds_without_merging_their_features
     manifests = matrix_gate.workspace(tree.root)
     before = matrix_gate.Column("strict", "package", ["strict-config"],
                                 {"trustzone": "true"}, False, manifests)
-    assert before.closure["rsk-core"] == before.ns_closure["rsk-core"] == frozenset({"strict-config"})
+    assert before.closure["cfbk-core"] == before.ns_closure["cfbk-core"] == frozenset({"strict-config"})
     tree.edit("firmware/trustzone/nonsecure/Cargo.toml",
-              'strict-config = ["rsk-core/strict-config"]',
-              'strict-config = ["rsk-core/strict-config", "rsk-core/ns-policy"]')
+              'strict-config = ["cfbk-core/strict-config"]',
+              'strict-config = ["cfbk-core/strict-config", "cfbk-core/ns-policy"]')
     after = matrix_gate.Column("strict", "package", ["strict-config"],
                                {"trustzone": "true"}, False, matrix_gate.workspace(tree.root))
     delta = matrix_gate.closure_delta(after, before)
-    assert "NS:rsk-core" in delta and "rsk-core" not in delta
-    assert "ns-policy" not in after.closure["rsk-core"]
-    assert "ns-policy" in after.ns_closure["rsk-core"]
+    assert "NS:cfbk-core" in delta and "cfbk-core" not in delta
+    assert "ns-policy" not in after.closure["cfbk-core"]
+    assert "ns-policy" in after.ns_closure["cfbk-core"]
 
 
 def test_current_shipping_trustzone_columns_do_not_claim_historical_coverage():
@@ -1560,10 +1560,10 @@ def test_a_cfg_site_no_buildable_image_compiles_is_not_a_gate(tree, capsys):
     `cfg_sites` refused a `kani`/`tests` NAME, which is what
     `assurance_gate.cfg_excluded` was written to replace; measured on the real
     tree, the two readers differed on 18 files. The sharpest of them is a
-    DIRECTORY: `crates/rsk-fido/src/conformance/` is `#[cfg(test)] mod
+    DIRECTORY: `crates/cfbk-fido/src/conformance/` is `#[cfg(test)] mod
     conformance;` and that function named only its `mod.rs`, so its eighteen
     siblings were still offered as gate sites — an `out-of-scope` cell citing
-    `crates/rsk-fido/src/conformance/getinfo.rs` was EXIT=0, which is exactly
+    `crates/cfbk-fido/src/conformance/getinfo.rs` was EXIT=0, which is exactly
     what `cfg_sites`'s own docstring says it prevents. `ff0b277` moved that
     closure INTO `cfg_excluded`, so the case runs there now and this row pins
     the shape from the matrix end.
@@ -1742,18 +1742,18 @@ def test_a_knob_no_crate_the_row_builds_reads_pins_nothing(tree, capsys):
     """The fifth hole of one family, and the twin of the `-p`/`--features` one.
 
     Measured on the real tree before the rule: `env FLASH_SIZE=16M cargo kani -p
-    rsk-fido --harness reset_keeps_the_pin_gate` carried `SEC-FIDO-006A` ×
+    cfbk-fido --harness reset_keeps_the_pin_gate` carried `SEC-FIDO-006A` ×
     `firmware-16mb` to `covered` at EXIT=0, on a package whose build script reads
     `AAGUID` and nothing else; one such row per column took 37 `covered` cells to
     102 over eight of the ten knob-bearing columns, still at EXIT=0. The row here
-    is the same shape — `rsk-screen` has no build script and no dependency with
+    is the same shape — `cfbk-screen` has no build script and no dependency with
     one, so `BOARD` reaches nothing it compiles.
     """
     a_covered_cell_on(
         tree,
         "board-a",
         ', "board-a"',
-        'run "kani (board-a)" env BOARD=board-a cargo kani -p rsk-screen'
+        'run "kani (board-a)" env BOARD=board-a cargo kani -p cfbk-screen'
         " --harness shown_holds_on_every_build\n",
         "kani (board-a)",
     )
@@ -1765,10 +1765,10 @@ def test_a_knob_no_crate_the_row_builds_reads_pins_nothing(tree, capsys):
 def test_a_knob_a_dependency_reads_at_compile_time_still_pins_it(tree):
     """The green direction, and the two admitting clauses it is the arm for.
 
-    `rsk-core` is a dependency `-p firmware` never names and it reads `BOARD` —
+    `cfbk-core` is a dependency `-p firmware` never names and it reads `BOARD` —
     with `env!` rather than in a build script, so this one case falls if `builds`
     stops walking dependencies OR if `ENV_READ` stops reading the macro. The
-    shape is the real tree's: `rsk-fido`'s build script reads `AAGUID` on every
+    shape is the real tree's: `cfbk-fido`'s build script reads `AAGUID` on every
     `-p firmware`, and a rule that looked only at the named packages would refuse
     an honest row.
     """
@@ -1776,7 +1776,7 @@ def test_a_knob_a_dependency_reads_at_compile_time_still_pins_it(tree):
         tree,
         "board-a",
         ', "board-a"',
-        'run "kani (board-a)" env BOARD=board-a cargo kani -p firmware -p rsk-screen'
+        'run "kani (board-a)" env BOARD=board-a cargo kani -p firmware -p cfbk-screen'
         " --harness shown_holds_on_every_build\n",
         "kani (board-a)",
     )
@@ -1790,7 +1790,7 @@ def test_a_knob_the_named_package_reads_in_its_build_script_pins_it(tree):
         tree,
         "firmware-pinned",
         '"firmware-pinned", ',
-        'run "kani (pinned)" env VIDPID=Pico cargo kani -p firmware -p rsk-screen'
+        'run "kani (pinned)" env VIDPID=Pico cargo kani -p firmware -p cfbk-screen'
         " --harness shown_holds_on_every_build\n",
         "kani (pinned)",
     )
@@ -1808,7 +1808,7 @@ def test_a_manifest_path_row_is_read_as_the_crate_it_names(tree, capsys, flag):
     other is the drift `gate_lines` was written for, and an `=` is how it started.
 
     Driven on the real tree with `-p` the only spelling read: `env
-    FLASH_SIZE=16M cargo kani --manifest-path crates/rsk-fido/Cargo.toml
+    FLASH_SIZE=16M cargo kani --manifest-path crates/cfbk-fido/Cargo.toml
     --harness reset_keeps_the_pin_gate` walked past the knob rule — no `-p`, so
     `builds` took the whole workspace, in which `firmware` reads every knob — and
     the cell was then refused for naming no owner crate, which is a different
@@ -1820,7 +1820,7 @@ def test_a_manifest_path_row_is_read_as_the_crate_it_names(tree, capsys, flag):
         "board-a",
         ', "board-a"',
         'run "kani (board-a)" env BOARD=board-a cargo kani '
-        f"{flag} crates/rsk-screen/Cargo.toml".replace("= ", "=")
+        f"{flag} crates/cfbk-screen/Cargo.toml".replace("= ", "=")
         + " --harness shown_holds_on_every_build\n",
         "kani (board-a)",
     )
@@ -1835,7 +1835,7 @@ def test_a_manifest_path_row_is_read_as_the_crate_it_names(tree, capsys, flag):
 
 def test_a_manifest_path_names_the_owner_crate_too(tree):
     """The green direction of the same widening, and the reason it has to be one
-    answer: this row selects `rsk-screen` by its manifest and `firmware` by name,
+    answer: this row selects `cfbk-screen` by its manifest and `firmware` by name,
     so the knob is read and the property's owner is compiled. Read `-p` alone and
     the cell is refused for selecting no owner — a false alarm on an honest row.
     """
@@ -1844,7 +1844,7 @@ def test_a_manifest_path_names_the_owner_crate_too(tree):
         "firmware-pinned",
         '"firmware-pinned", ',
         'run "kani (pinned)" env VIDPID=Pico cargo kani -p firmware'
-        " --manifest-path crates/rsk-screen/Cargo.toml"
+        " --manifest-path crates/cfbk-screen/Cargo.toml"
         " --harness shown_holds_on_every_build\n",
         "kani (pinned)",
     )
@@ -1861,7 +1861,7 @@ def test_an_exclude_narrows_what_the_row_builds(tree, capsys):
         "board-a",
         ', "board-a"',
         'run "kani (board-a)" env BOARD=board-a cargo kani --workspace'
-        " --exclude firmware --exclude rsk-core"
+        " --exclude firmware --exclude cfbk-core"
         " --harness shown_holds_on_every_build\n",
         "kani (board-a)",
     )
@@ -1872,7 +1872,7 @@ def test_an_exclude_narrows_what_the_row_builds(tree, capsys):
 
 def test_an_exclude_that_keeps_the_reader_still_pins_the_knob(tree):
     """And its green arm, which is what stops the rule above from being a ban on
-    the flag: `rsk-core` reads `BOARD` and this row still compiles it, because
+    the flag: `cfbk-core` reads `BOARD` and this row still compiles it, because
     excluding a crate from `--workspace` does not remove it from the unit graph
     of one that depends on it."""
     a_covered_cell_on(
@@ -1880,7 +1880,7 @@ def test_an_exclude_that_keeps_the_reader_still_pins_the_knob(tree):
         "board-a",
         ', "board-a"',
         'run "kani (board-a)" env BOARD=board-a cargo kani --workspace'
-        " --exclude rsk-core"
+        " --exclude cfbk-core"
         " --harness shown_holds_on_every_build\n",
         "kani (board-a)",
     )
@@ -1958,7 +1958,7 @@ def test_a_knob_read_only_in_a_spelling_this_gate_cannot_lex_still_pins_it(tree)
         tree,
         "firmware-pinned",
         '"firmware-pinned", ',
-        'run "kani (pinned)" env VIDPID=Pico cargo kani -p firmware -p rsk-screen'
+        'run "kani (pinned)" env VIDPID=Pico cargo kani -p firmware -p cfbk-screen'
         " --harness shown_holds_on_every_build\n",
         "kani (pinned)",
     )

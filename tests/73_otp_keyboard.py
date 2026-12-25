@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Emulated-keyboard test — drive the OTP HID frame protocol.
 
@@ -53,7 +53,7 @@ except ImportError:
     )
 
 KEY20 = bytes(range(1, 21))  # 20-byte HMAC-SHA1 key
-CHALLENGE = b"rs-key keyboard challenge"
+CHALLENGE = b"cfb-key keyboard challenge"
 
 
 def find_otp_device():

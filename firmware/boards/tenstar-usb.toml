@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # TenStar RP2350-USB — WS2812B-standard LED (GRB byte order),
 # the BOOT button (BOOTSEL) for presence (issue #125). No display.
 
 [usb]
-vidpid = "RSKey"
+vidpid = "CfbKey"
 
 [led]
 kind = "ws2812"

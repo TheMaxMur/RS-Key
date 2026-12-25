@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
-//! Fuzz the Yubico OTP-slot at-rest seal (`rsk_otp::seal`): the `seal_put` /
+//! Fuzz the Yubico OTP-slot at-rest seal (`cfbk_otp::seal`): the `seal_put` /
 //! `seal_read` round-trip and the boot `migrate_seal`, across the pre-OTP and OTP
 //! device generations. Invariants: no panic on any stored bytes; a freshly sealed
 //! record unseals to its exact plaintext; a slot sealed under the pre-OTP (NO-OTP)
@@ -11,12 +11,12 @@
 //! recovery arm), and never orphaned or double-sealed; the migration is idempotent.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::Device;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_fs::{Fs, KeyFid};
-use rsk_otp::seal::{seal_put, seal_read};
-use rsk_otp::{Rng, SlotRecord};
-use rsk_secret::Secret;
+use cfbk_crypto::Device;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_fs::{Fs, KeyFid};
+use cfbk_otp::seal::{seal_put, seal_read};
+use cfbk_otp::{Rng, SlotRecord};
+use cfbk_secret::Secret;
 
 /// First OTP slot FID (crate-private `EF_OTP_SLOT1`; the four slots are
 /// `0xBB00..=0xBB03`), the one `migrate_seal` scans.
@@ -62,12 +62,12 @@ fuzz_target!(|data: &[u8]| {
             // The OTP arm can't read a pre-OTP-sealed record yet…
             assert!(seal_read(&dev_new, &mut fs, fid, &mut out).is_none());
             // …migrate_seal recovers it under the OTP arm, byte-identical…
-            rsk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
+            cfbk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
             let m =
                 seal_read(&dev_new, &mut fs, fid, &mut out).expect("slot must survive the burn");
             assert_eq!(&out.expose()[..m], data);
             // …and a second pass is a no-op (idempotent).
-            rsk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
+            cfbk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
             let mut out2 = Secret::<[u8; 256]>::zeroed();
             let m2 = seal_read(&dev_new, &mut fs, fid, &mut out2).expect("idempotent");
             assert_eq!(&out.expose()[..m], &out2.expose()[..m2]);
@@ -80,8 +80,8 @@ fuzz_target!(|data: &[u8]| {
         let mut fs = Fs::new(RamStorage::new());
         fs.scan();
         let _ = fs.put(SLOT_FID, data);
-        rsk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
-        rsk_otp::migrate_seal(&dev_old, &mut fs, &mut rng);
+        cfbk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
+        cfbk_otp::migrate_seal(&dev_old, &mut fs, &mut rng);
         let _ = seal_read(&dev_new, &mut fs, fid, &mut out);
     }
 });

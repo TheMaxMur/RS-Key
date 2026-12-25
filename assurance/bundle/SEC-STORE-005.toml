@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # SEC-STORE-005 `CacheHonest` — the flash layer's evidence bundle, written to stage 1A
 # item 3's ten-group contract and held to it by `scripts/checks/bundle_gate.py`.
 #
 # It is one of six that landed together, and the six are one MODEL: every row
-# below is a configuration of `formal/RSKeyStore.tla`, so the build, tool,
+# below is a configuration of `formal/CfbKeyStore.tla`, so the build, tool,
 # assumption and freshness groups are common to all six by construction rather
 # than by copying. What is this property's alone is the invariant, the switches
 # that reach it, the production sites that refine it, and the costs of ITS runs.
@@ -68,21 +68,21 @@
 
 [property]
 id = "SEC-STORE-005"
-invariant = "RSKeyStore!CacheHonest"
+invariant = "CfbKeyStore!CacheHonest"
 statement = "EF_META's presence cache says absent only when no metadata record stands, which is what makes a rebuild-from-empty safe."
-subjects = ["crates/rsk-fs/src/fs.rs::meta_delete — the writer of the bit this invariant is about (crates/rsk-fs/src/fs.rs[fn meta_delete])", "crates/rsk-fs/src/fs.rs::mark_absent — where the confirmed-absent bit is set (crates/rsk-fs/src/fs.rs[fn mark_absent])", "crates/rsk-fs/src/fs.rs::known_absent — where it is trusted (crates/rsk-fs/src/fs.rs[fn known_absent])", "crates/rsk-fs/src/store_meta_kani.rs::a_faulted_meta_read_is_never_cached_as_an_absent_blob — the harness at the same fault site", "formal/RSKeyStore.tla — IndInv, where CacheHonest is the conjunct that made the predicate inductive"]
+subjects = ["crates/cfbk-fs/src/fs.rs::meta_delete — the writer of the bit this invariant is about (crates/cfbk-fs/src/fs.rs[fn meta_delete])", "crates/cfbk-fs/src/fs.rs::mark_absent — where the confirmed-absent bit is set (crates/cfbk-fs/src/fs.rs[fn mark_absent])", "crates/cfbk-fs/src/fs.rs::known_absent — where it is trusted (crates/cfbk-fs/src/fs.rs[fn known_absent])", "crates/cfbk-fs/src/store_meta_kani.rs::a_faulted_meta_read_is_never_cached_as_an_absent_blob — the harness at the same fault site", "formal/CfbKeyStore.tla — IndInv, where CacheHonest is the conjunct that made the predicate inductive"]
 requirement = "docs/threat-model.md TM-HOST-READ-FAULT. This is the premise a rebuild-from-empty rests on: `meta_add` trusts the metaAbsent bit, so the bit saying absent when a record stands is what turns one write into the loss of every record"
 threat_clause = "docs/threat-model.md#TM-HOST-READ-FAULT"
 threat_clause_reading = "assurance/properties.toml sources this row onto audit run-36, formal/README.md's induction probes and TM-HOST-READ-FAULT. The third is the clause; the first two are where the finding came from, and formal/floors.txt records the same thing — `CacheHonest` is named there as the conjunct the induction counterexample found"
-owners_writers = ["crates/rsk-fs/src/fs.rs", "crates/rsk-fs/src/store_meta_kani.rs", "formal/RSKeyStore.tla"]
-owner_of_the_kill = "formal/RSKeyStore.tla's MetaDelete disjunct, shared with SEC-STORE-004 — one switch, two invariants, and the solo configurations are what tell them apart"
+owners_writers = ["crates/cfbk-fs/src/fs.rs", "crates/cfbk-fs/src/store_meta_kani.rs", "formal/CfbKeyStore.tla"]
+owner_of_the_kill = "formal/CfbKeyStore.tla's MetaDelete disjunct, shared with SEC-STORE-004 — one switch, two invariants, and the solo configurations are what tell them apart"
 status_in_the_registry = "MODELLED-ONLY, and the weakest row of the six by the registry's own counts: cfgs=4 against SEC-STORE-003's 15. The reason is structural rather than neglect — only one Bug* switch reaches this invariant, and only one configuration checks it alone"
 
 [build]
 commit = "982fb2f9af4302a931faea8196e0897c0b4442e9"
-tree_state = "clean at capture — `git status --porcelain` in the /Users/maxmur/rs-key-wt-store worktree printed nothing while every run below was taken; the only files this work adds are these bundles and the logs they cite, written afterwards"
+tree_state = "clean at capture — `git status --porcelain` in the /Users/maxmur/cfb-key-wt-store worktree printed nothing while every run below was taken; the only files this work adds are these bundles and the logs they cite, written afterwards"
 matrix_column = "firmware"
-cargo_features = "the default workspace feature set, with no `--features` flag on any row; the proof row is `cargo kani -p rsk-fs` on that same set, under its own `--cfg kani`"
+cargo_features = "the default workspace feature set, with no `--features` flag on any row; the proof row is `cargo kani -p cfbk-fs` on that same set, under its own `--cfg kani`"
 board_knobs = "BOARD unset and LED_KIND unset. Nothing on this property's path reads either — `Fs` is generic over the `Storage` trait and the store model carries no flash geometry at all, which is the same reason assurance/configurations.toml records that a column moving the geometry is one SEC-STORE-* cannot argue closure over"
 host_triple = "aarch64-apple-darwin"
 firmware_triple = "thumbv8m.main-none-eabihf"
@@ -91,7 +91,7 @@ machine = "18 cores, macOS 27.0 aarch64 — the figure TLC's own banner records 
 [[method]]
 obligation = "show that `CacheHonest` holds of every reachable state of the flash layer, over the whole action set and not one path through it"
 method = "model-check"
-artifact = "Store.cfg formal/RSKeyStore.tla"
+artifact = "Store.cfg formal/CfbKeyStore.tla"
 bound_fids = 2
 stops_fids = "any shape that needs a third file — a three-way aliasing of the present map, or a metadata blob holding more records than the pair can put in it. AS-RESET-2 is the row that says why the pair is argued to be enough, and it is argued rather than shown"
 bound_values_per_fid = 3
@@ -131,7 +131,7 @@ features = "none"
 [[method]]
 obligation = "read the production sites the model claims to abstract, and say whether the ordering the invariant rests on is the ordering the code has"
 method = "review"
-artifact = "crates/rsk-fs/src/fs.rs::meta_delete crates/rsk-fs/src/fs.rs::mark_absent crates/rsk-fs/src/fs.rs::known_absent crates/rsk-fs/src/store_meta_kani.rs::a_faulted_meta_read_is_never_cached_as_an_absent_blob"
+artifact = "crates/cfbk-fs/src/fs.rs::meta_delete crates/cfbk-fs/src/fs.rs::mark_absent crates/cfbk-fs/src/fs.rs::known_absent crates/cfbk-fs/src/store_meta_kani.rs::a_faulted_meta_read_is_never_cached_as_an_absent_blob"
 bound_refinement_markers = 1
 stops_refinement_markers = "every site that refines this invariant and says so nowhere. The markers are doc comments, so a site that drifts out of one is invisible to this count"
 bound_fs_removal_sites = 4
@@ -141,7 +141,7 @@ stops_fs_source_lines = "everything read as prose rather than as code. A line co
 bound_reviewers = 1
 stops_reviewers = "independence. One reader wrote this bundle and read these sites, so nothing here is a second opinion and the row says so rather than leaving the count out"
 bound_files_read = 2
-stops_files_read = "the rest of the crate. rsk-fs is fifteen source files and this row opened the ones the subjects name"
+stops_files_read = "the rest of the crate. cfbk-fs is fifteen source files and this row opened the ones the subjects name"
 bound_crate_kani_proofs = 13
 stops_crate_kani_proofs = "whether any of them is about THIS invariant. The count is the crate's; the attribution is the registry's NAME match, and this bundle records where the two disagree"
 shipped_relation = "this is the only row of the four that touches shipped Rust, and it is a READING rather than a proof. TCB-1 is what carries it to the image"
@@ -151,17 +151,17 @@ features = "none"
 [[method]]
 obligation = "carry `CacheHonest` out of the model and onto something the host runs: the two harnesses at the fault site this invariant is the premise of"
 method = "bounded proof"
-artifact = "crates/rsk-fs/src/store_meta_kani.rs::a_faulted_meta_read_is_refused_rather_than_rebuilt_from_empty crates/rsk-fs/src/store_meta_kani.rs::a_faulted_meta_read_is_never_cached_as_an_absent_blob"
+artifact = "crates/cfbk-fs/src/store_meta_kani.rs::a_faulted_meta_read_is_refused_rather_than_rebuilt_from_empty crates/cfbk-fs/src/store_meta_kani.rs::a_faulted_meta_read_is_never_cached_as_an_absent_blob"
 bound_view_fids = 3
 stops_view_fids = "any shape needing a fourth file. `store_assurance::VIEW_FIDS` is a three-element array, so the host sweep's projection is as narrow as the model's pair plus one"
 bound_step_predicates = 3
-stops_step_predicates = "the fourth invariant, which has none. crates/rsk-fs/src/store_assurance.rs says why: NoSilentOrphan forbids an answer rather than a state"
+stops_step_predicates = "the fourth invariant, which has none. crates/cfbk-fs/src/store_assurance.rs says why: NoSilentOrphan forbids an answer rather than a state"
 bound_kani_proofs_in_crate = 13
 stops_kani_proofs_in_crate = "every clause no harness in the crate states. Thirteen proofs is the crate's whole bounded surface, and only five of them ran for this bundle"
 bound_harnesses_run = 5
 stops_harnesses_run = "the eight this bundle did not run — the four in powercut_kani.rs, the one in fs_kani.rs, and three more of the refinement file. Their verdicts are not here"
 bound_symbolic_fids = 24
-stops_symbolic_fids = "the shipped 65536. Under `cfg(kani)` `FID_PRESENT_BYTES` is 3, so the map is 24 bits and EF_META is re-aliased to 0x0017 to sit inside it — a shrink crates/rsk-fs/src/store_meta_kani.rs itself lists three consequences of"
+stops_symbolic_fids = "the shipped 65536. Under `cfg(kani)` `FID_PRESENT_BYTES` is 3, so the map is 24 bits and EF_META is re-aliased to 0x0017 to sit inside it — a shrink crates/cfbk-fs/src/store_meta_kani.rs itself lists three consequences of"
 bound_cover_properties = 2
 stops_cover_properties = "whether the harness reached anything a cover does not name. Two satisfied covers say the assumed domain is non-empty, not that it is the right one"
 shipped_relation = "the projection is verification-only and excluded from production builds, so this row says the shipped primitives satisfy the model's clauses — not that the shipped image was checked"
@@ -186,7 +186,7 @@ environment = "the same shell every TLC row below ran in"
 name = "cargo-kani"
 version = "0.67.0"
 provenance = "the version pinned as KANI_VERSION in .github/workflows/ci.yml and read by scripts/checks/kani_gate.py. cargo-kani is in no nix file, so its pin is a number in a workflow rather than a hash in flake.lock — AS-RESET-7 is the row that carries that gap"
-invocation = "nix develop -c cargo kani -p rsk-fs --harness <name>"
+invocation = "nix develop -c cargo kani -p cfbk-fs --harness <name>"
 environment = "aarch64-apple-darwin, default workspace features, --cfg kani"
 
 [[tool]]
@@ -209,8 +209,8 @@ m_solo_cache_honest = "RED: CacheHonest. StoreSolo_CacheHonest.cfg: 183 states g
 m_induction = "GREEN. StoreInduction.cfg starts from IndInv rather than Init: 12460 states generated, 1000 distinct states found, 0 left on queue, depth 1 — one step out of every admitted state, which is what makes it an inductiveness probe rather than a reachability run"
 m_why_one_mutant = "This bundle carries ONE model mutant and not four. Nine Bug* switches exist and exactly one reaches this invariant; the other eight are evidence about the other five rows, and borrowing one would be a kill this property did not score"
 m_the_mut_half_is_absent = "There is no StoreMut_CacheHonest.cfg. formal/gen-configs.sh emits a Mut_/Solo_ pair per SWITCH, not per invariant, so the Mut_ half of BugMetaDeleteDropsOnFault is the row SEC-STORE-004 cites. Saying so is the point: an absent configuration is a gap and not a silence"
-b_kani_at_the_fault_site = "`a_faulted_meta_read_is_never_cached_as_an_absent_blob` verified with 0 of 269 checks failed, read off assurance/bundle/logs/SEC-STORE-002/kani-rsk-fs-store.log.gz. The registry counts kani=0 here because the harness name carries no `cache_honest`, which is the NAME match scripts/checks/assurance_gate.py does"
-r_production = "`Fs::meta_delete` sets the absent bit only on the arm where the backend said absent, and returns `Err(Error::MemoryFatal)` where it said nothing — crates/rsk-fs/src/fs.rs::meta_delete[META_MAX…None => { self.mark_absent(EF_META);], the same three lines SEC-STORE-004 reads for its own clause"
+b_kani_at_the_fault_site = "`a_faulted_meta_read_is_never_cached_as_an_absent_blob` verified with 0 of 269 checks failed, read off assurance/bundle/logs/SEC-STORE-002/kani-cfbk-fs-store.log.gz. The registry counts kani=0 here because the harness name carries no `cache_honest`, which is the NAME match scripts/checks/assurance_gate.py does"
+r_production = "`Fs::meta_delete` sets the absent bit only on the arm where the backend said absent, and returns `Err(Error::MemoryFatal)` where it said nothing — crates/cfbk-fs/src/fs.rs::meta_delete[META_MAX…None => { self.mark_absent(EF_META);], the same three lines SEC-STORE-004 reads for its own clause"
 r_induction_finding = "formal/floors.txt records that `StoreInv` alone is NOT inductive and that CacheHonest is the conjunct the counterexample named. That is the strongest thing in this bundle and it is a finding about the PREDICATE, not a proof of the property"
 t_tier = "formal/runs.toml records the safety tier at 2026-09-18 on 68eaca6; 22 of its rows are Store*.cfg and this bundle cites 3 of them. All three agree with the record on states, on distinct and on depth: assurance/bundle/logs/SEC-STORE-005/tlc-Store.log searched to depth 7, which is what the record reads for Store.cfg. Over the six SEC-STORE bundles exactly one RED row disagrees with the record, StoreMut_BugDeleteMetaOnlyUnderPresent.cfg in SEC-STORE-001 and on states and distinct — the worker race the header records — and one GREEN row does, Store.cfg and on DEPTH alone, where three of the six copies of that run searched one level shallower than the record. No GREEN state or distinct count disagrees anywhere"
 r_absent = "the most of the six. One switch reaches this invariant, one configuration checks it alone, and there is no Mut_ half, no host test, no board run and no registry attribution for either harness at its fault site. The induction probe is the strongest thing here and what it produced is a finding about `StoreInv`, not a proof of `CacheHonest`"
@@ -279,7 +279,7 @@ registered = "yes — assurance/platform.toml already claims `slice:TCB-1`, whic
 id = "AS-RESET-2"
 statement = "The 2-FID space these configurations check stands for the whole 16-bit FID space: every invariant below is per-FID, or between a subject and ONE bystander, so a third file adds no shape the pair does not already carry"
 kind = "model fidelity"
-discharger = "argued rather than discharged. assurance/abstractions.toml NAR-STORE-FIDS records the same narrowing as `bounded-elsewhere` and cites `scopes:RSKeyStore/Fids`; the proof half widens it for the cache clauses alone, over a symbolic FID pair"
+discharger = "argued rather than discharged. assurance/abstractions.toml NAR-STORE-FIDS records the same narrowing as `bounded-elsewhere` and cites `scopes:CfbKeyStore/Fids`; the proof half widens it for the cache clauses alone, over a symbolic FID pair"
 expressible = "not inside the model — raising `Fids` to three is a different configuration and a different state count, and no run in this bundle is that run"
 registered = "yes — assurance/platform.toml already claims `slice:AS-RESET-2`. The store reading of it is this row's, and the narrowing it names is assurance/abstractions.toml NAR-STORE-FIDS"
 
@@ -377,7 +377,7 @@ measured = "2026-09-18, Europe/Moscow"
 expires_on_prover_bump = "tlaplus 1.7.4 or its jar hash — every model verdict here is TLC's, and PLAT-TOOL-004 is the registry entry that says so"
 expires_on_toolchain_bump = "cargo-kani 0.67.0 wherever a proof row stands, rustc 1.96.0 for the production reading; AS-RESET-7 is what the first of those rests on"
 expires_on_stepping = "nothing here is a hardware result and no row claims one. A stepping change revalidates PLAT-FLASH-001, the entry this property's tear assumption hangs on, and PLAT-FLASH-001 is `pending` on a board test nobody has run"
-expires_on_model_change = "formal/RSKeyStore.tla's Next disjunction, its Fids constant, or a tenth Bug* switch entering formal/gen-configs.sh — each moves the space these states were counted over"
+expires_on_model_change = "formal/CfbKeyStore.tla's Next disjunction, its Fids constant, or a tenth Bug* switch entering formal/gen-configs.sh — each moves the space these states were counted over"
 expires_on_schema_change = "assurance/properties.toml's field set, or the INVARIANTS ordering formal/gen-configs.sh writes, which is what decides WHICH invariant a Mut_ row reports first"
 
 [[cost]]

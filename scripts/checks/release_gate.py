@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The release procedure, as a manifest of exact commands and inputs.
 
 Stage 11A work 5 asks for a release evidence manifest that records the exact
@@ -768,7 +768,7 @@ PUBLISH_VERB = re.compile(r"(?:^|[;&|]\s*|\b(?:then|do|else)\s+)(?:cp|mv|install
 BUNDLE = re.compile(r"--bundle[=\s]+(?P<target>\S+)")
 
 #: A redirect's target. The `>` must open a word: after the tag placeholder is
-#: folded, `dist/rs-key-<tag>.intoto.jsonl` carries the very character this
+#: folded, `dist/cfb-key-<tag>.intoto.jsonl` carries the very character this
 #: pattern looks for, and `2>&1` is not a file.
 REDIRECT = re.compile(r"""(?:^|\s)>>?\s*(?P<target>[\w./${}<>"'-]+)""")
 
@@ -796,7 +796,7 @@ def assets(job: list[dict], labels: list[str]) -> list[str]:
         for command in step["code"]:
             # The tag placeholder carries SPACES (`${{ steps.tag.outputs.tag }}`),
             # so it is folded to one token BEFORE the path is read off. Reading
-            # first stops at the space and yields `rs-key-${{`, which is what the
+            # first stops at the space and yields `cfb-key-${{`, which is what the
             # asset rule reported the first time this ran.
             for name in written(TAGREF.sub("<tag>", command)):
                 if name.startswith("dist/"):
@@ -808,7 +808,7 @@ def assets(job: list[dict], labels: list[str]) -> list[str]:
         out.add("SHA256SUMS")
         for target in desktop.TARGETS.values():
             out.update(desktop.package_names("<version>", target).values())
-            out.add(f"rsk-emu-v<version>-{target}.cdx.json")
+            out.add(f"cfbk-emu-v<version>-{target}.cdx.json")
     for name in found:
         if not name or name == "*":
             continue
@@ -1178,7 +1178,7 @@ def check_label_rule(job, findings: list[str]) -> None:
     """Rule 4e: the asset names on this page are derived, so derive them from the
     workflow rather than beside it.
 
-    Every `rs-key-<tag>-<label>.uf2` the region prints comes out of [`label_of`],
+    Every `cfb-key-<tag>-<label>.uf2` the region prints comes out of [`label_of`],
     which is [`LABEL_SHELL`] rewritten in Python. Nothing held the two together,
     so editing the shell renamed the whole published set at exit 0 — the exact
     rot this file exists to refuse, in the field it calls derived.
@@ -1445,7 +1445,7 @@ def hand_written(root: pathlib.Path, page: pathlib.Path) -> str:
 #: A release-asset name as a page writes it. `<flavor>` is a spelling of its own:
 #: `docs/releases.md` names the whole family in one line rather than a label at a
 #: time, and expanding it here is what lets that page be read by the same rule.
-ASSET = re.compile(r"(?<![\w./-])(?:rs-key-[\w<>-]+|SHA256SUMS)(?:\.\w+)*")
+ASSET = re.compile(r"(?<![\w./-])(?:cfb-key-[\w<>-]+|SHA256SUMS)(?:\.\w+)*")
 
 #: A fenced block. The historical asset name is legal in PROSE — five published
 #: releases carry it and cannot be renamed — and not in a command, which is what
@@ -1642,7 +1642,7 @@ def body(root, job, packages, flavors, built, published) -> list[str]:
         f"- **`{FRONTIER}`** — the emitted machine code does what the source"
         " says. A property of the compiler, established by nothing here."
         f" `{FRONTIER_ROW}` in"
-        " [`assurance/platform.toml`](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/platform.toml)"
+        " [`assurance/platform.toml`](https://github.com/cofob/cfb-Key/blob/main/assurance/platform.toml)"
         f" owns it and is `{FRONTIER_STATUS}`; it writes the same gap"
         " `source-to-binary` in prose.",
         "",
@@ -1709,7 +1709,7 @@ def body(root, job, packages, flavors, built, published) -> list[str]:
     ]
     for name in flavors:
         out.append(
-            f"| `{name}` | `rs-key-<tag>-{label_of(name)}.uf2` |"
+            f"| `{name}` | `cfb-key-<tag>-{label_of(name)}.uf2` |"
             f" {cell(selection(packages.get(name, {})))} |"
         )
     out += [

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # p256 0.14.0, RustCrypto/elliptic-curves 27e62fdf973ef5f1b0a81d4577bec0aa323cde5f.
 # Package SHA256: d2c9239b2dbc807adbbe147e8cf72ea7450c3a0aabe62cb8e75ff4ec22e1f72a.
@@ -11,7 +11,7 @@
 # All nine protected subtraction primitives and the final protected mask remain.
 # crypto-bigint 0.7.6 and ctutils 0.4.5 security fixes remain required by the locks.
 # No change to the masked modulus add-back or the 64-bit field implementation.
-# sub_inner is visible only to its parent for the normal rsk-ec host32 tests,
+# sub_inner is visible only to its parent for the normal cfbk-ec host32 tests,
 # which compile this exact source and compare it with wide arithmetic/field64.
 #
 # The correction is always inlined so modulus operands stay constant and

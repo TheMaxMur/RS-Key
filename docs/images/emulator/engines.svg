@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="852" viewBox="0 0 960 852" role="img" aria-labelledby="title description">
   <title id="title">Which parts of a GetInfo exchange run in each backend?</title>
   <desc id="description">On Native the owner forwards USB transfers to a host process. Picoem accepts the connection in the worker and delivers the transfers through a modeled controller to the firmware. Both run the Rust applets. Native provides board services on the host. Picoem models the peripherals used by the firmware.</desc>

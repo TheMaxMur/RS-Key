@@ -1,8 +1,0 @@
-<!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path fill="#9eaab6" d="M22 2h20v20H22z"/>
-  <path fill="#1e2b38" d="M25 6h5v8h-5zM34 6h5v8h-5zM15 18h34v37l-7 7H22l-7-7z"/>
-  <circle cx="32" cy="36" r="10" stroke="#efbb5b" stroke-width="4" fill="none"/>
-  <circle cx="32" cy="55" r="3" fill="#9eaab6"/>
-</svg>

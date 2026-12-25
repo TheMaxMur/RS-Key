@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """ATT_IMPORT validates DER framing; chain trust and key coherence are separate."""
 import hashlib
@@ -98,9 +98,9 @@ def vectors(valid):
 
 def run(session):
     for version, label, defect in product((1, 2), ("framing", "scalar"), ("valid", "missing-auth", "missing-protocol", "unknown-protocol", "wrong-permission", "bad-MAC")):
-        with session.case(f"rsk.identity-chain.populated.protocol-{version}.{label}.{defect}", ("V01", "V06", "U02", "G01", "G03", "G04", "G05", "G09", "G10", "G11", "G13", "G14"),
+        with session.case(f"cfbk.identity-chain.populated.protocol-{version}.{label}.{defect}", ("V01", "V06", "U02", "G01", "G03", "G04", "G05", "G09", "G10", "G11", "G13", "G14"),
                 effects=("replace_identity", "create_fido_credential"), touch=True):
-            session.require(session.profile == "rsk", "organization chain profile requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "organization chain profile requires cfb-Key", "excluded_by_profile")
             session.require(session.hid is not None and info(session).get(4, {}).get("clientPin") and session.options.pin, "populated chain controls need a known host PIN and selected FIDO HID")
             session.require(not info(session).get(4, {}).get("alwaysUv"), "raw U2F identity witness needs the ordinary UV policy")
             session.require(not session.ctap_value(vendor(session, 11))[1], "existing organization identity cannot be exported for restoration")

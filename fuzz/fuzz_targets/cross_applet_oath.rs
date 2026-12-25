@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! OATH observations after the real CCID dispatcher has answered.
 //!
 //! The access code is a challenge-response gate, so a status word is not the
 //! contract: SET CODE and VALIDATE are checked against an HMAC computed here,
-//! independently of `rsk_crypto` (which the applet itself calls). The applet's
+//! independently of `cfbk_crypto` (which the applet itself calls). The applet's
 //! challenge is read out of the SELECT response, never guessed, so a stale
 //! challenge is a refusal the oracle can predict.
 
@@ -120,7 +120,7 @@ impl OathOracle {
             return;
         }
         let data = if let Some((opener, mut body)) = self.chain.take() {
-            if header != opener || body.len() + p.nc > rsk_sdk::applet::CHAIN_BUF_SIZE {
+            if header != opener || body.len() + p.nc > cfbk_sdk::applet::CHAIN_BUF_SIZE {
                 return;
             }
             body.extend_from_slice(p.data);
@@ -139,8 +139,8 @@ impl OathOracle {
     fn select_response(&mut self, res: &[u8], sw: Sw) {
         assert_eq!(sw, Sw::OK, "OATH SELECT answered {sw:?}");
         let body = &res[..res.len() - 2];
-        let challenge = rsk_sdk::tlv::find_tag(body, u16::from(CHALLENGE));
-        let algo = rsk_sdk::tlv::find_tag(body, u16::from(ALGO));
+        let challenge = cfbk_sdk::tlv::find_tag(body, u16::from(CHALLENGE));
+        let algo = cfbk_sdk::tlv::find_tag(body, u16::from(ALGO));
         if self.code_set {
             let challenge = challenge.expect("SELECT with a code set carried no TAG_CHALLENGE");
             assert_eq!(
@@ -191,7 +191,7 @@ impl OathOracle {
         let mut names = fields(data).filter_map(|(tag, value)| (tag == NAME).then_some(value));
         // DELETE uses the SDK's BER walker, without PUT/RENAME's bare PROPERTY.
         let name = if ins == DELETE {
-            rsk_sdk::tlv::find_tag(data, u16::from(NAME))
+            cfbk_sdk::tlv::find_tag(data, u16::from(NAME))
         } else {
             names.next()
         };
@@ -325,7 +325,7 @@ impl OathOracle {
         let answer = hmac(alg, &secret, host_challenge)
             .expect("the stored access code's algorithm has no HMAC");
         let body = &res[..res.len() - 2];
-        let answered = rsk_sdk::tlv::find_tag(body, u16::from(RESPONSE))
+        let answered = cfbk_sdk::tlv::find_tag(body, u16::from(RESPONSE))
             .expect("a successful VALIDATE carried no TAG_RESPONSE");
         assert_eq!(
             answered,
@@ -362,7 +362,7 @@ fn fields(mut data: &[u8]) -> impl Iterator<Item = (u8, &[u8])> {
 
 /// HMAC under a YKOATH algorithm byte (1 = SHA-1, 2 = SHA-256, 3 = SHA-512),
 /// or `None` for a nibble the applet would have refused. Independent of
-/// `rsk_crypto` on purpose: the point is a second computation.
+/// `cfbk_crypto` on purpose: the point is a second computation.
 pub(super) fn hmac(alg: u8, key: &[u8], msg: &[u8]) -> Option<Vec<u8>> {
     match alg & 0x0F {
         ALG_HMAC_SHA1 => Some(hmac_sha1(key, msg).to_vec()),
@@ -417,7 +417,7 @@ fn sha512(msg: &[u8]) -> [u8; 64] {
     out
 }
 
-/// A local SHA-1 (FIPS 180-4), deliberately not `rsk_crypto::sha1`.
+/// A local SHA-1 (FIPS 180-4), deliberately not `cfbk_crypto::sha1`.
 fn sha1(msg: &[u8]) -> [u8; 20] {
     let mut h: [u32; 5] = [
         0x6745_2301,

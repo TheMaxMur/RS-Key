@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -7,11 +7,11 @@
 //! register/authenticate/version without panicking and stay in bounds.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::Device;
-use rsk_fido::{Ctx, Rng, seed::ensure_seed};
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_sdk::apdu::Apdu;
+use cfbk_crypto::Device;
+use cfbk_fido::{Ctx, Rng, seed::ensure_seed};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_sdk::apdu::Apdu;
 
 struct SeqRng(u64);
 impl Rng for SeqRng {
@@ -37,8 +37,8 @@ fuzz_target!(|data: &[u8]| {
     let mut rng = SeqRng(1);
     let _ = ensure_seed(&dev, &mut fs, &mut rng);
     let mut out = [0u8; 2048];
-    let mut state = rsk_fido::FidoState::new();
-    let mut presence = rsk_fido::AlwaysConfirm;
+    let mut state = cfbk_fido::FidoState::new();
+    let mut presence = cfbk_fido::AlwaysConfirm;
     let mut ctx = Ctx {
         presence: &mut presence,
         dev,
@@ -47,6 +47,6 @@ fuzz_target!(|data: &[u8]| {
         state: &mut state,
         now_ms: 0,
     };
-    let (_sw, n) = rsk_fido::u2f::process_u2f(&mut ctx, &apdu, &mut out);
+    let (_sw, n) = cfbk_fido::u2f::process_u2f(&mut ctx, &apdu, &mut out);
     assert!(n <= out.len());
 });

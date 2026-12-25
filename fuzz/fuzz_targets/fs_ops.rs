@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![cfg_attr(not(test), no_main)]
 
@@ -21,8 +21,8 @@ use std::collections::{BTreeSet, HashMap};
 
 #[cfg(not(test))]
 use libfuzzer_sys as fuzzing;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_fs::{EF_META, Fs};
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_fs::{EF_META, Fs};
 
 const META_MAX: usize = 1024;
 

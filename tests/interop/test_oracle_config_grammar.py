@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """An independent byte walker checks raw CONFIG MACs and directed parser faults."""
 from dataclasses import dataclass
@@ -145,7 +145,7 @@ class Peer(PolicyPeer):
 def test_raw_config_original_bytes_uint_widths_strings_and_grant_controls(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "raw-config", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
         allow_effects=("config_change",)))
     oracle.execute(session, ["config-grammar"])
     trace.finish()

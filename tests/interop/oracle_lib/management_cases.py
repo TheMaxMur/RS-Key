@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Configuration lock enforcement through each explicitly selected writer."""
 from . import codec
@@ -10,14 +10,14 @@ APPLICATIONS = ((1, "otp"), (2, "u2f"), (8, "openpgp"), (16, "piv"), (32, "oath"
 
 
 def require_writer(session, writer):
-    session.require(session.profile in ("rsk", "yubikey"), "management catalog requires a confirmed profile", "unknown")
+    session.require(session.profile in ("cfbk", "yubikey"), "management catalog requires a confirmed profile", "unknown")
     if writer in ("hid", "fido"):
         session.require(session.hid is not None, "no selected HID", "excluded_by_mode")
     elif writer == "otp":
         session.require(session.otp_hid is not None, "no selected OTP HID", "excluded_by_mode")
     else:
         session.require(session.card is not None, "no selected PC/SC reader", "excluded_by_mode")
-    session.require(writer != "fido" or session.profile == "rsk", "0x41 management writer is RS-Key-specific", "excluded_by_profile")
+    session.require(writer != "fido" or session.profile == "cfbk", "0x41 management writer is cfb-Key-specific", "excluded_by_profile")
 
 
 def read(session, writer, required=False):
@@ -73,7 +73,7 @@ def locks(session):
             locked = True
             try:
                 selected = {"card": session.card is not None, "hid": session.hid is not None,
-                            "otp": session.otp_hid is not None, "fido": session.hid is not None and session.profile == "rsk"}
+                            "otp": session.otp_hid is not None, "fido": session.hid is not None and session.profile == "cfbk"}
                 for other in (item for item in WRITERS if selected[item]):
                     session.check(other + " observes shared config lock", read(session, other).get(0x0A), b"\x01")
                     for defect, fields in (("missing", b""), ("wrong", codec.tlv(0x0B, code[:-1] + bytes([code[-1] ^ 1]))),
@@ -127,7 +127,7 @@ def applications(session):
         for subset in range(1 << len(APPLICATIONS)):
             mask = sum(bit for index, (bit, _) in enumerate(APPLICATIONS) if subset & (1 << index))
             with session.case(f"management.enforcement.{writer}.{mask:04x}", ("M03", "M05", "X08", "G14"), effects=("config_change",), touch=True):
-                session.require(session.profile == "rsk", "live enforcement requires the confirmed RS-Key profile", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "live enforcement requires the confirmed cfb-Key profile", "excluded_by_profile")
                 session.require(session.card is not None, "explicit management-card restoration path is required")
                 original = read(session, writer)
                 session.require(original.get(10) == b"\x00", "requires unlocked configuration")
@@ -157,7 +157,7 @@ def applications(session):
 def service(session):
     for ins in (0x1E, 0x1F, 0, 0x7F, 255):
         with session.case(f"management.service-ins.{ins:02x}", ("M07", "G14"), effects=("config_change",)):
-            session.require(session.profile == "rsk", "service INS catalog requires confirmed RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "service INS catalog requires confirmed cfb-Key", "excluded_by_profile")
             original = read(session, "card")
             session.select("management")
             reply = session.apdu(codec.apdu(ins), "management.service")

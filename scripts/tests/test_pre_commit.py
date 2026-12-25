@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run the real hook and CI classifier against a disposable Git index."""
 
@@ -31,7 +31,7 @@ def test_pre_commit_uses_only_staged_paths(tmp_path, monkeypatch):
     (tmp_path / "scripts").mkdir()
     (tmp_path / "scripts/ci").symlink_to(SCRIPTS / "ci")
     (tmp_path / "scripts/build.sh").write_text("echo build\n")
-    monkeypatch.setenv("RSK_TZ_OUT", str(tmp_path))
+    monkeypatch.setenv("CFBK_TZ_OUT", str(tmp_path))
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     for name, body in (("betterleaks", 'echo "$*"; exit "${SCAN_STATUS:-0}"'),
                        ("cargo", 'echo "$1"'), ("python3", "echo impact")):

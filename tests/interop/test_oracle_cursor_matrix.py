@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Owned cursor state has independent channel, kind and clock enforcement."""
 import hmac
@@ -131,7 +131,7 @@ def test_owned_RP_credential_and_assertion_cursors(tmp_path, monkeypatch, defect
     def paired(session):
         session.values["same_instance_confirmed"] = True
     monkeypatch.setattr(binding, "check_pair", paired)
-    session = Session(trace, hid=peer, card=Card(peer), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", timeout=32, allow_effects=("reboot",)))
+    session = Session(trace, hid=peer, card=Card(peer), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", timeout=32, allow_effects=("reboot",)))
     paired(session)
     oracle.execute(session, ["cursor-matrix"])
     trace.finish()

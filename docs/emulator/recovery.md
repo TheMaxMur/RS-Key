@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Recover without losing the original state
 
-Start with `rsk-emu list` in the [same library](library.md#where-the-files-live).
+Start with `cfbk-emu list` in the [same library](library.md#where-the-files-live).
 Match the saved `id` and name before you change anything. If a PIN change,
 registration or reset lost its reply, check what the application and the
 key recorded before sending another request.
@@ -20,7 +20,7 @@ owner calls for three different responses.
 | **In use**, `state: "reserved"` | [Locate the owner](#the-key-is-in-use) |
 | **Unavailable**, live status has `fault: true` | [Read the events before restarting](#the-worker-stopped) |
 | **Interrupted**, no active owner | [Save the current files first](#preserve-an-interrupted-key) |
-| **Stopped** | The saved key has no live endpoint. Use `rsk-emu start alice` when ready |
+| **Stopped** | The saved key has no live endpoint. Use `cfbk-emu start alice` when ready |
 | Missing row or `unavailable: true` on a saved entry | [Check the library and permissions](#when-to-stop) |
 
 ## The window or USB connection disappeared
@@ -29,8 +29,8 @@ Closing the desktop leaves the owner running. For a live `alice`,
 compare `session` with the one your test used.
 
 ```sh
-rsk-emu status alice
-rsk-emu attach alice
+cfbk-emu status alice
+cfbk-emu attach alice
 ```
 
 The same session means you can continue observing. If another client
@@ -42,7 +42,7 @@ store retains the writes. A temporary session has no library row to reopen.
 For a missing USB handle, read `host`, `listening` and `usb` in status.
 
 - **Local key, listening, USB detached.** Close stale handles, run
-  `rsk-emu connect alice` and wait for `ready: true`. Read the new
+  `cfbk-emu connect alice` and wait for `ready: true`. Read the new
   `attachment` and reopen the current HID path or PC/SC reader.
 - **Local key, USB attached.** Check [the expected interface](connections.md#read-the-status-in-order)
   and its permissions before disconnecting anything.
@@ -63,7 +63,7 @@ is healthy. The disabled buttons protect the open store.
 [![Library shows alice In use and waits for its control endpoint. Start and file actions are disabled.](../images/emulator/reserved.png)](../images/emulator/reserved.png)
 
 Refresh the list. If the launcher used a private path, ask it for the
-exact path and run `rsk-emu status --control PATH` with that value.
+exact path and run `cfbk-emu status --control PATH` with that value.
 Compare `device_id` and `session`. Let the owner finish or stop it
 through that same endpoint when the application is idle.
 
@@ -77,8 +77,8 @@ If the owner still responds, get the status and the events separately.
 On a fresh session these commands include the first event.
 
 ```sh
-rsk-emu status alice
-rsk-emu events alice --after 0
+cfbk-emu status alice
+cfbk-emu events alice --after 0
 ```
 
 For a long session, continue from your [last event cursor](reference/events.md#subscribe-before-triggering-the-application).
@@ -106,8 +106,8 @@ commands below. This boots a new worker from the current store.
 It keeps the owner session and discards pending input.
 
 ```sh
-rsk-emu restart alice
-rsk-emu status alice
+cfbk-emu restart alice
+cfbk-emu status alice
 ```
 
 [![Events in one session show listening, backend-failed, power-cycle and listening again. The key is exporting.](../images/emulator/worker-up.png)](../images/emulator/worker-up.png)
@@ -138,8 +138,8 @@ write. Preserve them before starting the original.
 The equivalent terminal sequence leaves the original stopped.
 
 ```sh
-rsk-emu snapshot create alice after-interruption
-rsk-emu snapshot show after-interruption
+cfbk-emu snapshot create alice after-interruption
+cfbk-emu snapshot show after-interruption
 ```
 
 A successful copy preserves the files as found. It cannot tell you
@@ -156,11 +156,11 @@ Once you know which state to keep, start the original. Here
 For local application access, omit it.
 
 ```sh
-rsk-emu start alice --export-only
-rsk-emu status alice
-rsk-emu events alice --after 0
-rsk-emu stop alice
-rsk-emu list
+cfbk-emu start alice --export-only
+cfbk-emu status alice
+cfbk-emu events alice --after 0
+cfbk-emu stop alice
+cfbk-emu list
 ```
 
 The first start reports `interrupted: true` and
@@ -176,18 +176,18 @@ and its matching application data before replacing any saved state.
 ### Rehearse an interruption without a USB driver
 
 Use a [new throwaway library](library.md#where-the-files-live) and the
-same `RSK_EMU_HOME` in both terminals. In the first, run a foreground
+same `CFBK_EMU_HOME` in both terminals. In the first, run a foreground
 owner with no USB consumer.
 
 ```sh
-rsk-emu create alice
-rsk-emu serve --device alice --export-only
+cfbk-emu create alice
+cfbk-emu serve --device alice --export-only
 ```
 
-In the second, wait for `rsk-emu status alice` to report `listening: true`.
+In the second, wait for `cfbk-emu status alice` to report `listening: true`.
 In the OS process manager, verify the command line and force quit only
 the test **serve** process. On Unix, Ctrl+C requests an orderly shutdown
-and normally skips the warning. Run `rsk-emu list` in the second terminal
+and normally skips the warning. Run `cfbk-emu list` in the second terminal
 and follow [the preservation steps](#preserve-an-interrupted-key).
 
 ## When to stop

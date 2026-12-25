@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Escrow is an explicit ADMIN-DATA opt-in, never a stored host key copy."""
 from . import codec
@@ -31,7 +31,7 @@ def run(session):
     for protected in (False, True):
         with session.case(f"piv.escrow.protected-{protected}.ACL-storage-and-rotation", ("P06", "P07", "P13", "P17", "G09", "G10", "G14"),
                 effects=("config_change", "replace_piv_keys", "write_and_restore_piv_objects"), touch=True):
-            session.require(session.profile == "rsk", "factory-certificate and escrow semantics are RS-Key-specific", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "factory-certificate and escrow semantics are cfb-Key-specific", "excluded_by_profile")
             with key_fixture(session) as (sdk, key):
                 original_admin, original_printed = read(session, ADMIN), read(session, PRINTED)
                 session.require(not flags(original_admin) & 2, "escrow fixture requires initially unprotected management key")
@@ -84,7 +84,7 @@ def run(session):
                 continue
             with session.case(f"piv.readonly-object.{object_id:06x}.management-{authorized}", ("P01", "P13", "P14", "G10", "G14"),
                     effects=("replace_piv_keys", "write_and_restore_piv_objects"), touch=True):
-                session.require(session.profile == "rsk", "RS-Key object access checks", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "cfb-Key object access checks", "excluded_by_profile")
                 with key_fixture(session) as (sdk, key):
                     original = read(session, object_id)
                     if not authorized:

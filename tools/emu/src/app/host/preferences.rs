@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Application settings live outside the importable device library.
 use super::*;
@@ -15,11 +15,11 @@ fn home() -> Result<PathBuf> {
 }
 
 fn preference() -> Result<PathBuf> {
-    Ok(home()?.join("Library/Application Support/RS-Key Emulator/macusbip.json"))
+    Ok(home()?.join("Library/Application Support/cfb-Key Emulator/macusbip.json"))
 }
 
 pub(super) fn program() -> Result<PathBuf> {
-    if let Some(path) = std::env::var_os("RSK_EMU_MACUSBIP") {
+    if let Some(path) = std::env::var_os("CFBK_EMU_MACUSBIP") {
         return Ok(path.into());
     }
     let Ok(file) = preference() else {
@@ -40,7 +40,7 @@ pub(super) fn available() -> Result<()> {
 fn check(exe: &Path) -> Result<()> {
     ensure!(
         exe.is_absolute() && exe.is_file(),
-        "Choose USBIP Client.app or set RSK_EMU_MACUSBIP to the absolute USBIPMac executable"
+        "Choose USBIP Client.app or set CFBK_EMU_MACUSBIP to the absolute USBIPMac executable"
     );
     ensure!(
         exe.metadata()?.permissions().mode() & 0o111 != 0,
@@ -75,8 +75,8 @@ fn version(exe: &Path) -> Result<String> {
 
 pub(in crate::app) fn select(app: &Path) -> Result<()> {
     ensure!(
-        std::env::var_os("RSK_EMU_MACUSBIP").is_none(),
-        "RSK_EMU_MACUSBIP overrides the saved location"
+        std::env::var_os("CFBK_EMU_MACUSBIP").is_none(),
+        "CFBK_EMU_MACUSBIP overrides the saved location"
     );
     let path = app.join("Contents/MacOS/USBIPMac");
     version(&path)?;
@@ -94,18 +94,18 @@ pub(super) fn describe(mut row: Value) -> Value {
         .ok()
         .and_then(|path| fs::read(path).ok())
         .and_then(|v| serde_json::from_slice::<PathBuf>(&v).ok());
-    let path = std::env::var_os("RSK_EMU_MACUSBIP")
+    let path = std::env::var_os("CFBK_EMU_MACUSBIP")
         .map(PathBuf::from)
         .or(configured)
         .unwrap_or_else(|| DEFAULT.into());
     row["client_path"] = json!(path);
     row["client_version"] = json!(version(&path).ok());
-    row["client_override"] = json!(std::env::var_os("RSK_EMU_MACUSBIP").is_some());
+    row["client_override"] = json!(std::env::var_os("CFBK_EMU_MACUSBIP").is_some());
     row
 }
 
 pub(in crate::app) fn cli_path() -> Result<PathBuf> {
-    Ok(home()?.join(".local/bin/rsk-emu"))
+    Ok(home()?.join(".local/bin/cfbk-emu"))
 }
 
 pub(in crate::app) fn installed(link: &Path) -> bool {

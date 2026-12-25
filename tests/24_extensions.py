@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: FIDO2 extensions over CTAPHID_CBOR.
 
@@ -83,7 +83,7 @@ def main():
         # 2. reset.
         dev, cid = replug.reset(dev, "step 2's reset")
 
-        cdh = hashlib.sha256(b"rs-key test").digest()
+        cdh = hashlib.sha256(b"cfb-key test").digest()
 
         # 3. makeCredential (resident) with credProtect + credBlob.
         mc = send_cbor(dev, cid, bytes([0x01]) + enc({

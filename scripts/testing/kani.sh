@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # The Kani roster, in tiers, with one owner.
 #
 # The proofs used to run in one place — the daily `deep-checks` row — because one
-# harness in `rsk-phy` costs half an hour or more and nothing that expensive
+# harness in `cfbk-phy` costs half an hour or more and nothing that expensive
 # belongs on a pull request. But that put every proof a day away from the change that broke
 # it, and the split is cheap once the cost is measured rather than assumed: the
 # fast tier discharged in 229 s of solving on 2026-08-26 (assurance/reports/testing-evidence.md carries the
@@ -34,30 +34,30 @@ cd "$(dirname "$0")/../.."
 # FAST: the crates whose harnesses fit the PR tier's five-minute cap.
 # Measured 2026-08-26 on kani 0.67.0, idle 18-core Apple M5 Pro — 63
 # harnesses, 229 s of solving all told, the slowest three being
-# `rsk-usb::no_buffer_overrun_after_any_single_frame` at 39 s,
-# `rsk-piv::set_protected…` at 37 s and `rsk-led::every_block_length…` at 34 s.
-# The `rsk-device` seven (the presence arbitration) cost 2 s together, and the
-# four `rsk-fs::powercut` rules 0.4 s.
+# `cfbk-usb::no_buffer_overrun_after_any_single_frame` at 39 s,
+# `cfbk-piv::set_protected…` at 37 s and `cfbk-led::every_block_length…` at 34 s.
+# The `cfbk-device` seven (the presence arbitration) cost 2 s together, and the
+# four `cfbk-fs::powercut` rules 0.4 s.
 # `--harness-timeout 5m` below is the tripwire on that claim: a harness that
 # grows past it fails the PR row rather than quietly making every pull request
 # wait, and the answer is to move its crate to SLOW, not to raise the cap.
-FAST="rsk-sdk rsk-fs rsk-crypto rsk-openpgp rsk-otp rsk-piv rsk-oath rsk-usb rsk-ui rsk-led rsk-slip39 rsk-bip39 rsk-device"
+FAST="cfbk-sdk cfbk-fs cfbk-crypto cfbk-openpgp cfbk-otp cfbk-piv cfbk-oath cfbk-usb cfbk-ui cfbk-led cfbk-slip39 cfbk-bip39 cfbk-device"
 
-# SLOW: the arithmetic and the state sequences. `rsk-phy` carries
+# SLOW: the arithmetic and the state sequences. `cfbk-phy` carries
 # `serialize_parse_roundtrip` (18m35s measured 2026-08-26; 27m42s in 2026-08-13's
-# reading and ~80 min on a hosted runner once), `rsk-rsa` the functional division
+# reading and ~80 min on a hosted runner once), `cfbk-rsa` the functional division
 # spec and the sieve — and the sieve is the expensive half by an order of
 # magnitude, `sieve_step_keeps_residues` alone at 1058 s against
-# `mod_small_matches_value`'s 87 s — `rsk-mldsa` the rounding round-trips,
-# `rsk-fido` the three sequence proofs (519 s together in the `state` tier, and
+# `mod_small_matches_value`'s 87 s — `cfbk-mldsa` the rounding round-trips,
+# `cfbk-fido` the three sequence proofs (519 s together in the `state` tier, and
 # one of them peaks at 9.3 GiB).
-# The `rsk-phy` figures are no longer inherited: they were first taken while that
-# harness lived in `rsk-rescue` and `189f24c` moved the file byte-identical, but
+# The `cfbk-phy` figures are no longer inherited: they were first taken while that
+# harness lived in `cfbk-rescue` and `189f24c` moved the file byte-identical, but
 # both this one and HEAVY's below are re-measured under the current crate name.
-SLOW="rsk-phy rsk-rsa rsk-mldsa rsk-fido"
+SLOW="cfbk-phy cfbk-rsa cfbk-mldsa cfbk-fido"
 
 # HEAVY: the crates that get a job of their own, because their peak
-# solver memory is near what a hosted runner has left over. `rsk-phy`'s
+# solver memory is near what a hosted runner has left over. `cfbk-phy`'s
 # round-trip peaked at 11.1 GB when this split was drawn and the runner died
 # under it ("received a shutdown signal" at 50-58 min, twice, against a 6 h job
 # cap and with the run's other jobs still going, so neither a timeout nor a
@@ -65,12 +65,12 @@ SLOW="rsk-phy rsk-rsa rsk-mldsa rsk-fido"
 # split was drawn by was low — and not like for like, since 11.1 was the harness
 # and 19.9 GiB is the tier's peak RSS — in the direction that argues for the
 # split.
-# `rsk-fido`'s 9.3 GiB fits, which the `state` row demonstrates on every run. The
+# `cfbk-fido`'s 9.3 GiB fits, which the `state` row demonstrates on every run. The
 # ceiling therefore sits between the two, and the split is drawn by that number
 # rather than by how long a crate takes. The LIGHT shards below are the rest of
 # `all`, so nothing stops being proved — this job can die without taking the other
 # sixteen crates' verdicts with it.
-HEAVY="rsk-phy"
+HEAVY="cfbk-phy"
 
 # `all` less HEAVY, split three ways, one runner each. It used to be a single row
 # whose wall time was the sum of every crate's solving; three make it the slowest
@@ -79,15 +79,15 @@ HEAVY="rsk-phy"
 #
 # Balanced by cost, not by crate count: the expensive crates left after HEAVY go
 # one per shard and the fast ones fill in around them. Two of the three carry
-# their shard — `rsk-fido`'s sequence proofs 469 s of LIGHT1's 528, `rsk-rsa`'s
+# their shard — `cfbk-fido`'s sequence proofs 469 s of LIGHT1's 528, `cfbk-rsa`'s
 # sieve 1058 s of LIGHT2's 1289 — and the third does not: all four of
-# `rsk-mldsa`'s rounding round-trips discharge in 3.7 s, so LIGHT3 is 162 s
+# `cfbk-mldsa`'s rounding round-trips discharge in 3.7 s, so LIGHT3 is 162 s
 # against LIGHT2's 1289 s (measured 2026-08-26). Re-balancing
 # moves harnesses between shards and every FLOOR_light* with them, so it is a
 # deliberate change and not one to make while reading the clock.
-LIGHT1="rsk-fido rsk-ui rsk-piv rsk-oath"
-LIGHT2="rsk-rsa rsk-device rsk-fs rsk-crypto rsk-bip39"
-LIGHT3="rsk-mldsa rsk-led rsk-sdk rsk-openpgp rsk-usb rsk-otp rsk-slip39"
+LIGHT1="cfbk-fido cfbk-ui cfbk-piv cfbk-oath"
+LIGHT2="cfbk-rsa cfbk-device cfbk-fs cfbk-crypto cfbk-bip39"
+LIGHT3="cfbk-mldsa cfbk-led cfbk-sdk cfbk-openpgp cfbk-usb cfbk-otp cfbk-slip39"
 
 # Three hand-written lists can drift the way `without_heavy()`'s one could not: a
 # crate that gains its first harness joins FAST, and `all`, and no shard at all —
@@ -116,10 +116,10 @@ assert_light_partition() {
 
 # STATEFUL: the crates whose proofs are about the security state a reset, a wipe
 # or a torn write can leave behind -- a cross-cut of the two tiers above
-# (rsk-fido is SLOW, rsk-fs is FAST), selected by subject, not by cost. A change
+# (cfbk-fido is SLOW, cfbk-fs is FAST), selected by subject, not by cost. A change
 # that reaches them does not get to wait a day for the SLOW half: ci.yml runs
-# this tier too when the diff touches rsk-fido, rsk-fs, rsk-store or rsk-wipe.
-STATEFUL="rsk-fido rsk-fs"
+# this tier too when the diff touches cfbk-fido, cfbk-fs, cfbk-store or cfbk-wipe.
+STATEFUL="cfbk-fido cfbk-fs"
 
 # Harnesses each tier must prove. A tier that selects nothing is the failure this
 # repo has now shipped three times — `cargo test <filter>` matching no test, the
@@ -291,7 +291,7 @@ export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--cfg sha2_backend=\"soft\" --cfg sha
 # FIDO's real HMAC proofs make CBMC build hundreds of automatic reachability
 # traces on successful runs. Assertions and the required cover witnesses
 # still run with those diagnostics off.
-if [[ " $crates " == *" rsk-fido "* ]]; then
+if [[ " $crates " == *" cfbk-fido "* ]]; then
   set -- --no-assertion-reach-checks "$@"
 fi
 

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # CCID message tokens for the transport targets (ccid, ccid_secure_pin).
-# Values are copies of named constants in crates/rsk-usb/src/ccid.rs.
+# Values are copies of named constants in crates/cfbk-usb/src/ccid.rs.
 #
 # `ccid_frame` frames its input as [len][message…], so each token starts with the
 # length byte. A CCID message is a 10-byte header — bMessageType, dwLength (LE),

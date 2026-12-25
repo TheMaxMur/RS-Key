@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
-//! Fuzz the audit-journal readers (`rsk_fido::journal`) against a HOSTILE
+//! Fuzz the audit-journal readers (`cfbk_fido::journal`) against a HOSTILE
 //! `EF_AUDIT_META` — the record the device only ever writes itself, but that a
 //! flash-snapshot rollback (issue #37) can replace with an arbitrary one. The
 //! fail-closed guard in `load_meta` must reject any persisted live-window span
@@ -12,12 +12,12 @@
 //! `AUDIT_RING_SLOTS`-entry walk. Oracle: window > ring ⇒ genesis (0, 0).
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::Device;
-use rsk_fido::consts::{AUDIT_RING_SLOTS, EF_AUDIT_META, EF_AUDIT_RING};
-use rsk_fido::journal::{ENTRY_LEN, chain_head, for_each_event, vendor_read};
-use rsk_fido::{Ctx, Rng};
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
+use cfbk_crypto::Device;
+use cfbk_fido::consts::{AUDIT_RING_SLOTS, EF_AUDIT_META, EF_AUDIT_RING};
+use cfbk_fido::journal::{ENTRY_LEN, chain_head, for_each_event, vendor_read};
+use cfbk_fido::{Ctx, Rng};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
 
 struct SeqRng(u64);
 impl Rng for SeqRng {
@@ -80,9 +80,9 @@ fuzz_target!(|data: &[u8]| {
     let _ = for_each_event(&dev, &mut fs, |_| true);
 
     // Export: never panics, always writes within the bounded buffer.
-    let mut state = rsk_fido::FidoState::new();
+    let mut state = cfbk_fido::FidoState::new();
     let mut rng = SeqRng(1);
-    let mut presence = rsk_fido::AlwaysConfirm;
+    let mut presence = cfbk_fido::AlwaysConfirm;
     let mut out = [0u8; AUDIT_RING_SLOTS as usize * ENTRY_LEN + 128];
     let mut ctx = Ctx {
         presence: &mut presence,

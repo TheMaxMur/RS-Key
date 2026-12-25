@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # THE DISPOSITION OF EVERY ABSTRACTION NARROWER THAN THE FIRMWARE, and the
 # roster the model page prints. Stage 4's exit asks that each one be closed or
@@ -23,13 +23,13 @@
 id = "NAR-CARDINALITY"
 disposition = "bounded-elsewhere"
 cites = [
-  "scopes:RSKeySecurityState/Channels",
-  "scopes:RSKeySecurityState/RPs",
+  "scopes:CfbKeySecurityState/Channels",
+  "scopes:CfbKeySecurityState/RPs",
 ]
 why = '''
 The cardinality is bounded where it was measured:
-`RSKeySecurityState/Channels` records the two channels
-`BugCmWalkIgnoresChannel` needs, and `RSKeySecurityState/RPs` the single
+`CfbKeySecurityState/Channels` records the two channels
+`BugCmWalkIgnoresChannel` needs, and `CfbKeySecurityState/RPs` the single
 relying party every mutant of this roster fires at, so narrowing either below
 its recorded minimum is a red row rather than a quieter run.
 '''
@@ -152,9 +152,9 @@ row says which of the two kinds of not-closed each one is.
 body = '''
 - **`largeBlobs`, `getNextAssertion`, the MSE seed-backup channel and built-in
   UV are absent.** They carry their own channel-ownership rules
-  (`state.rs[// carried between…u16; MAX_ASSERTION_CREDS]`, `crates/rsk-fido/src/state.rs[// VENDOR_MSE…mse: Option<MseChannel>,]`) that this model does not check — the most
+  (`state.rs[// carried between…u16; MAX_ASSERTION_CREDS]`, `crates/cfbk-fido/src/state.rs[// VENDOR_MSE…mse: Option<MseChannel>,]`) that this model does not check — the most
   obvious place to extend it. The trusted-display ceremony is NOT on that list
-  and used to be: `RSKeyTrustedDisplay` models the panel's Approve/Deny with
+  and used to be: `CfbKeyTrustedDisplay` models the panel's Approve/Deny with
   its own configurations in the safety tier. What stays absent is its meeting
   with the rules above — no configuration here runs a panel ceremony and a
   CTAPHID channel together.
@@ -191,7 +191,7 @@ body = '''
   `oathCode` exemption fires exactly when `~oathCodeSet` — the very state the
   removal produces. The repair is therefore a recorder at the STEP, not a change
   to the exemption: `OathRemoveCode` carries the gate
-  (`crates/rsk-oath/src/lib.rs::cmd_set_code[if !self.validated…}]`) as a Guard/Policy pair and
+  (`crates/cfbk-oath/src/lib.rs::cmd_set_code[if !self.validated…}]`) as a Guard/Policy pair and
   `AccessCodeRemovalNeedsTheCode` is its own invariant. Measured exactly as the
   diagnosis predicted: the action adds no new kind of state, while
   `BugRemoveCodeUnvalidated` falls RED in 71 — a violation no state
@@ -246,15 +246,15 @@ body = '''
 [[abstraction]]
 id = "NAR-STORE-FIDS"
 disposition = "bounded-elsewhere"
-cites = ["scopes:RSKeyStore/Fids"]
+cites = ["scopes:CfbKeyStore/Fids"]
 why = '''
-RSKeyStore/Fids is where the flash layer's two records are recorded, and the
+CfbKeyStore/Fids is where the flash layer's two records are recorded, and the
 minimum is the one BugMetaAddDropsOnFault needs: one fid to write, one whose
 record must survive the write.
 '''
 body = '''
 - **The flash layer holds two records** (`Fids`), and stands for `Fs` over a
-  `Storage` backend with none of the applets, the seal, `rsk-store`'s
+  `Storage` backend with none of the applets, the seal, `cfbk-store`'s
   two-partition ring, wear or reclaim in it — and no value bytes beyond "which
   of two distinct values". A defect needing a third record, a second partition
   or a particular byte pattern is out of reach.
@@ -263,9 +263,9 @@ body = '''
 [[abstraction]]
 id = "NAR-TRANSPORT-CHANNELS"
 disposition = "bounded-elsewhere"
-cites = ["scopes:RSKeyTransport/Channels"]
+cites = ["scopes:CfbKeyTransport/Channels"]
 why = '''
-RSKeyTransport/Channels records the two the reassembler needs — one to own the
+CfbKeyTransport/Channels records the two the reassembler needs — one to own the
 transaction and one to splice into it — which is the minimum
 BugContIgnoresChannel falls at.
 '''
@@ -279,9 +279,9 @@ body = '''
 [[abstraction]]
 id = "NAR-TRANSPORT-CHUNKS"
 disposition = "bounded-elsewhere"
-cites = ["scopes:RSKeyTransport/Cap"]
+cites = ["scopes:CfbKeyTransport/Cap"]
 why = '''
-RSKeyTransport/Cap is the buffer's whole capacity here, and the module's own
+CfbKeyTransport/Cap is the buffer's whole capacity here, and the module's own
 precondition is two; a frame carries a chunk rather than payload bytes because
 none of the three properties looks at byte contents.
 '''
@@ -298,16 +298,16 @@ body = '''
 id = "NAR-OTP-COUNTER"
 disposition = "bounded-elsewhere"
 cites = [
-  "scopes:RSKeyAppletPolicies/CounterMax",
-  "scopes:RSKeyAppletPolicies/SessionMax",
-  "scopes:RSKeyAppletPolicies/Slots",
+  "scopes:CfbKeyAppletPolicies/CounterMax",
+  "scopes:CfbKeyAppletPolicies/SessionMax",
+  "scopes:CfbKeyAppletPolicies/Slots",
   "test:use_counter_climbs_and_stops_at_the_ceiling",
 ]
 why = '''
 The three scopes are the replay position's own domain, one row each:
-RSKeyAppletPolicies/CounterMax is the persisted half's range,
-RSKeyAppletPolicies/SessionMax is the volatile half's, and
-RSKeyAppletPolicies/Slots is the set a record can be moved between. Every
+CfbKeyAppletPolicies/CounterMax is the persisted half's range,
+CfbKeyAppletPolicies/SessionMax is the volatile half's, and
+CfbKeyAppletPolicies/Slots is the set a record can be moved between. Every
 mutant of the roster fires at the recorded minimum of each, so the arithmetic
 is checked at a domain the firmware's own is far wider than. What no scope of
 this model reaches is bounded at source instead:
@@ -335,9 +335,9 @@ body = '''
 [[abstraction]]
 id = "NAR-RETRY-LATTICE"
 disposition = "bounded-elsewhere"
-cites = ["scopes:RSKeyRetryLattice/Max"]
+cites = ["scopes:CfbKeyRetryLattice/Max"]
 why = '''
-RSKeyRetryLattice/Max is the ceiling every counter and every stored maximum of
+CfbKeyRetryLattice/Max is the ceiling every counter and every stored maximum of
 that module runs under, and the one every mutant of it fires at; the secret is
 abstracted to matched or not-matched, so the model is the arithmetic around a
 comparison's answer.
@@ -358,9 +358,9 @@ body = '''
 [[abstraction]]
 id = "NAR-ADMIN-CAPS"
 disposition = "bounded-elsewhere"
-cites = ["scopes:RSKeyAdminSurface/Caps"]
+cites = ["scopes:CfbKeyAdminSurface/Caps"]
 why = '''
-RSKeyAdminSurface/Caps is one opaque capability, which is what every mutant of
+CfbKeyAdminSurface/Caps is one opaque capability, which is what every mutant of
 the admin surface fires at, and the clamp to the supported set is modelled by
 construction rather than checked.
 '''
@@ -376,9 +376,9 @@ body = '''
 [[abstraction]]
 id = "NAR-BOOT-WEAK"
 disposition = "bounded-elsewhere"
-cites = ["scopes:RSKeyBootHardening/MaxWeak"]
+cites = ["scopes:CfbKeyBootHardening/MaxWeak"]
 why = '''
-RSKeyBootHardening/MaxWeak is one superseded copy, the scope every mutant of
+CfbKeyBootHardening/MaxWeak is one superseded copy, the scope every mutant of
 the boot module fires at, and the count does not name which record each
 shadows.
 '''
@@ -393,9 +393,9 @@ body = '''
 [[abstraction]]
 id = "NAR-RESET-WINDOW"
 disposition = "bounded-elsewhere"
-cites = ["scopes:RSKeySecurityState/ResetWindow"]
+cites = ["scopes:CfbKeySecurityState/ResetWindow"]
 why = '''
-RSKeySecurityState/ResetWindow is recorded at its floor and measured against
+CfbKeySecurityState/ResetWindow is recorded at its floor and measured against
 NoAuthorizationBypass, so the window is modelled at its narrowest rather than
 at the duration the firmware waits.
 '''

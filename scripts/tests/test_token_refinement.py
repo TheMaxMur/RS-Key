@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `token_refinement.sh` was carved out of a roster for lacking.
 
 `test_gate_scripts.UNROSTERED` carved it out as "a `run` row with no mutation

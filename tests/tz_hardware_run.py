@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run the same diagnostic protocol over image TCP reports or a selected USB key."""
 
@@ -117,10 +117,10 @@ class Physical:
     def __init__(self, serial, directory):
         assert serial, 'physical key serial is required'
         self.serial = serial
-        os.environ['RSK_TEST_SERIAL'] = serial
-        with tempfile.TemporaryDirectory(prefix='rskey-scratch-crc-') as folder:
+        os.environ['CFBK_TEST_SERIAL'] = serial
+        with tempfile.TemporaryDirectory(prefix='cfbkey-scratch-crc-') as folder:
             output = Path(folder) / 'scratch.bin'
-            subprocess.run(['arm-none-eabi-objcopy', '-O', 'binary', '--only-section=.rsk_scratch_exec',
+            subprocess.run(['arm-none-eabi-objcopy', '-O', 'binary', '--only-section=.cfbk_scratch_exec',
                             str(directory / 'combined.elf'), str(output)], check=True)
             data = output.read_bytes()
             assert len(data) == hw.SCRATCH_END - hw.SCRATCH_START

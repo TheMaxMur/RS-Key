@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A loopback WebAuthn relying party for the guest's Firefox."""
 
@@ -20,7 +20,7 @@ from .fido import require
 def run(policy="discouraged"):
     with HTTPServer(("127.0.0.1", 0), Handler) as http, tempfile.TemporaryDirectory() as profile:
         url = f"http://localhost:{http.server_port}"
-        rp = PublicKeyCredentialRpEntity(id="localhost", name="RS-Key Lab")
+        rp = PublicKeyCredentialRpEntity(id="localhost", name="cfb-Key Lab")
         http.rp = Fido2Server(rp, verify_origin=lambda origin: origin == url)
         http.policy = policy
         http.step = "start"

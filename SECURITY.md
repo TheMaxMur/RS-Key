@@ -1,11 +1,11 @@
 # Security policy
 
-RS-Key is a hobby project and says so on the tin — but it is still an
+cfb-Key is a hobby project and says so on the tin — but it is still an
 authenticator, and bugs that break its promises are treated accordingly.
 
 ## Reporting a vulnerability
 
-Use GitHub's [private vulnerability reporting](https://github.com/TheMaxMur/RS-Key/security/advisories/new).
+Use GitHub's [private vulnerability reporting](https://github.com/cofob/cfb-Key/security/advisories/new).
 Do not open a public issue for anything exploitable.
 
 Worth reporting privately: PIN or touch-gate bypasses, secret or seed
@@ -20,7 +20,7 @@ itself, malware on the host with an unlocked session). Read
 unsure, report privately anyway; worst case it becomes a public issue with
 your name on the find.
 
-A good report includes the firmware build (`rsk inventory list` prints
+A good report includes the firmware build (`cfbk inventory list` prints
 version and bcdDevice), the board, and steps or a PoC. A suggested fix is
 welcome but absolutely not required.
 

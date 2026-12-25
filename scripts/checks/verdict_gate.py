@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold `formal/floors.txt` — the TLA verdict registry — without running TLC.
 
 The full matrix runs in the weekly `deep-checks.yml` safety tier and nowhere

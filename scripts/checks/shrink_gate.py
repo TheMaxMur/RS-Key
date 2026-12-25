@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold `assurance/reports/testing-evidence.md`'s roster of `cfg(kani)` shrinks to the crates, both ways.
 
 A shrink is production source that means something different under Kani than in
@@ -11,10 +11,10 @@ written, what it stops proving.
 
 That roster was hand-kept and has rotted twice. `ef3a7c6` wrote it as "the tree's
 only `cfg(kani)` change to production source", which was true that week and false
-by the next: `rsk-usb`'s `CTAP_MAX_MESSAGE` was already there, `5b8b563` added
-`rsk-fs`'s `FID_PRESENT_BYTES` and the sentence stayed green, and `f0778de` then
+by the next: `cfbk-usb`'s `CTAP_MAX_MESSAGE` was already there, `5b8b563` added
+`cfbk-fs`'s `FID_PRESENT_BYTES` and the sentence stayed green, and `f0778de` then
 retyped it by hand to name four. Four was wrong the day it was written —
-`rsk-sdk` shrinks **two** constants, not one — which is the argument for deriving
+`cfbk-sdk` shrinks **two** constants, not one — which is the argument for deriving
 the set rather than remembering to retype it.
 
 ## What counts as a shrink
@@ -80,7 +80,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 #: decidable on its own: two files can shrink the same name, and one file can
 #: hold two anonymous assertions, so neither the name nor the file is a key.
 ROSTER_PAGE = pathlib.Path("assurance/reports/testing-evidence.md")
-ROW = re.compile(r"^\|\s*`(rsk-[a-z0-9-]+)`\s*\|\s*`([^`|]+)`\s*\|\s*`([^`|]+)`\s*\|\s*$", re.M)
+ROW = re.compile(r"^\|\s*`(cfbk-[a-z0-9-]+)`\s*\|\s*`([^`|]+)`\s*\|\s*`([^`|]+)`\s*\|\s*$", re.M)
 
 #: Where the crates are, and the file each crate's walk starts from.
 CRATES = "crates"
@@ -430,7 +430,7 @@ def arms_of(root, rel, problems):
 def rationale(root, arms):
     """arm -> the comment block above it, following a run of same-cfg arms up.
 
-    `rsk-sdk` writes one paragraph over `#[cfg(kani)] const CHAIN_BUF_SIZE` and
+    `cfbk-sdk` writes one paragraph over `#[cfg(kani)] const CHAIN_BUF_SIZE` and
     `#[cfg(kani)] const RESP_CHAIN_CAP` and says it covers both; the second has no
     block of its own and inherits the first's.
     """

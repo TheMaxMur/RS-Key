@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use rsk_fs::KeyFid;
-use rsk_otp::SlotRecord;
-use rsk_otp::seal::{seal_put, seal_read};
-use rsk_secret::Secret;
+use cfbk_fs::KeyFid;
+use cfbk_otp::SlotRecord;
+use cfbk_otp::seal::{seal_put, seal_read};
+use cfbk_secret::Secret;
 
 use super::*;
 
-/// First OTP slot FID (`rsk_otp`'s crate-private `EF_OTP_SLOT1`; the four slots
+/// First OTP slot FID (`cfbk_otp`'s crate-private `EF_OTP_SLOT1`; the four slots
 /// are 0xBB00..=0xBB03) and the slot record's shape: a 52-byte config
 /// (`CONFIG_SIZE`) whose 8-byte tail opens with the 16-bit big-endian use
 /// counter. Named here as `fuzz/fuzz_targets/otp_ticket.rs` names them, for the
@@ -22,7 +22,7 @@ const SLOT1_FID: u16 = 0xBB00;
 const SLOT_RECORD: usize = 60;
 const USE_COUNTER: usize = 52;
 
-/// The vendor applet's AID and its warm-reboot command (`rsk_vendor`'s
+/// The vendor applet's AID and its warm-reboot command (`cfbk_vendor`'s
 /// crate-private `INS_REBOOT`, P1 = 0 for "come back up, do not drop to
 /// BOOTSEL"), as `tests/51_secure_reboot.py` sends them.
 const VENDOR_AID: [u8; 5] = [0xF0, 0x00, 0x00, 0x00, 0x01];
@@ -30,9 +30,9 @@ const INS_REBOOT: u8 = 0x1F;
 const SW_OK: [u8; 2] = [0x90, 0x00];
 /// What the vendor applet answers a U2F INS it does not know — the byte pair
 /// `tests/15_u2f_vendor_msg_isolation.py` names as the hijack's symptom.
-const SW_INS_NOT_SUPPORTED: [u8; 2] = rsk_sdk::Sw::INS_NOT_SUPPORTED.to_bytes();
+const SW_INS_NOT_SUPPORTED: [u8; 2] = cfbk_sdk::Sw::INS_NOT_SUPPORTED.to_bytes();
 
-const SERIAL: [u8; 8] = *b"RSKEMUT1";
+const SERIAL: [u8; 8] = *b"\x52\x53\x4bEMUT1";
 
 /// The two CTAPHID channels the cancel tests speak on: the one that owns the
 /// ceremony, and a second process's.
@@ -42,7 +42,7 @@ const OTHER_CID: u32 = 0x0A0B_0C0D;
 /// The sealing identity `serve` builds: the chip serial and its hash, no fused
 /// key — an emulator has no OTP block.
 fn sealed_as() -> ([u8; 8], [u8; 32]) {
-    (SERIAL, rsk_crypto::sha256(&SERIAL))
+    (SERIAL, cfbk_crypto::sha256(&SERIAL))
 }
 
 fn mount(path: &Path) -> Fs<crate::store::EmuStore> {
@@ -76,7 +76,7 @@ fn bench(name: &str) -> (PathBuf, Jobs, Arc<Signals>, JoinHandle<()>) {
 /// …and the same bench with a presence backend that really waits, which is what a
 /// cancel needs something to cancel.
 fn bench_with(name: &str, presence: PresenceMode) -> (PathBuf, Jobs, Arc<Signals>, JoinHandle<()>) {
-    let path = std::env::temp_dir().join(format!("rsk-emu-{name}-{}.img", std::process::id()));
+    let path = std::env::temp_dir().join(format!("cfbk-emu-{name}-{}.img", std::process::id()));
     let _ = std::fs::remove_file(&path);
 
     let (serial_id, serial_hash) = sealed_as();
@@ -181,7 +181,7 @@ fn every_boot_runs_the_boot_block() {
     use crate::pin_client::{
         CTAP2_OK, Platform, get_key_agreement_req, parse_key_agreement, set_pin_req,
     };
-    use rsk_fido::consts::EF_PAUTHTOKEN;
+    use cfbk_fido::consts::EF_PAUTHTOKEN;
 
     let reboot = |jobs: &Jobs, warm: bool| {
         if !warm {
@@ -252,7 +252,7 @@ fn make_resident(user: u8) -> Vec<u8> {
     let mut options = vec![0xA1];
     options.extend(tstr("rk"));
     options.push(0xF5);
-    let mut v = vec![rsk_fido::consts::CTAP_MAKE_CREDENTIAL];
+    let mut v = vec![cfbk_fido::consts::CTAP_MAKE_CREDENTIAL];
     v.extend(map(&[
         (1, bstr(&RESTART_CDH)),
         (2, rp),
@@ -269,7 +269,7 @@ fn discover() -> Vec<u8> {
     let mut options = vec![0xA1];
     options.extend(tstr("up"));
     options.push(0xF4);
-    let mut v = vec![rsk_fido::consts::CTAP_GET_ASSERTION];
+    let mut v = vec![cfbk_fido::consts::CTAP_GET_ASSERTION];
     v.extend(map(&[
         (1, tstr(RESTART_RP)),
         (2, bstr(&RESTART_CDH)),
@@ -281,7 +281,7 @@ fn discover() -> Vec<u8> {
 /// How many resident credentials the image holds as a fresh mount reads them — a
 /// boot's view of the store, which is what a restarted device has to agree with.
 fn resident_records(path: &Path) -> usize {
-    use rsk_fido::consts::{EF_CRED, MAX_RESIDENT_CREDENTIALS};
+    use cfbk_fido::consts::{EF_CRED, MAX_RESIDENT_CREDENTIALS};
     let mut slots = [false; MAX_RESIDENT_CREDENTIALS as usize];
     mount(path).present_slots(EF_CRED, &mut slots);
     slots.into_iter().filter(|&occupied| occupied).count()
@@ -332,7 +332,7 @@ fn management_1e_and_1f_wipe_nothing() {
         },
     )[0];
     assert_eq!(registered, CTAP2_OK, "a credential a wipe would take");
-    let selected = sw(&ask(&jobs, select(rsk_mgmt::MANAGEMENT_AID)));
+    let selected = sw(&ask(&jobs, select(cfbk_mgmt::MANAGEMENT_AID)));
     assert_eq!(selected, SW_OK, "Management is selected");
     let acknowledged = sw(&ask(&jobs, Job::Apdu(vec![0x00, 0x1E, 0x00, 0x00])));
     let unknown = sw(&ask(&jobs, Job::Apdu(vec![0x00, 0x1F, 0x00, 0x00])));
@@ -436,7 +436,7 @@ fn sw(response: &[u8]) -> [u8; 2] {
 }
 
 /// Every [`Job`] variant, and whether a queued one is a request the parked worker
-/// is owed the executor for (`rsk_display::Hooks::host_request_pending`). The
+/// is owed the executor for (`cfbk_display::Hooks::host_request_pending`). The
 /// membership is the `REQ` set of `firmware/src/worker.rs` — get it wrong in
 /// either direction and the emulator's panel yields where a board would not, or
 /// starves where a board would not.
@@ -619,7 +619,7 @@ fn cancel_bound() -> Duration {
 }
 
 /// The Management applet's READ CONFIG over the FIDO transport
-/// (`rsk_device::ccid`'s crate-private `CTAP_READ_CONFIG`), named here as the
+/// (`cfbk_device::ccid`'s crate-private `CTAP_READ_CONFIG`), named here as the
 /// other applet-private constants above are.
 const CTAP_READ_CONFIG: u8 = 0x42;
 /// …and its WRITE CONFIG (`CTAP_WRITE_CONFIG` there).
@@ -630,8 +630,8 @@ const CTAP_WRITE_CONFIG: u8 = 0x43;
 /// is a touch and then some work, so the wait is what the cancel below meets.
 fn u2f_register() -> Vec<u8> {
     let mut apdu = vec![0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x40];
-    apdu.extend_from_slice(&rsk_crypto::sha256(b"rs-key u2f challenge"));
-    apdu.extend_from_slice(&rsk_crypto::sha256(b"https://example.com"));
+    apdu.extend_from_slice(&cfbk_crypto::sha256(b"cfb-key u2f challenge"));
+    apdu.extend_from_slice(&cfbk_crypto::sha256(b"https://example.com"));
     apdu.extend_from_slice(&[0x00, 0x00]);
     apdu
 }
@@ -639,7 +639,7 @@ fn u2f_register() -> Vec<u8> {
 /// U2F's only "interact and try again" status, which `u2f_interaction` answers
 /// for a declined, timed-out or cancelled touch alike. Off the same typed table
 /// `firmware/src/worker.rs` writes it from, not the two bytes again.
-const SW_CONDITIONS_NOT_SATISFIED: [u8; 2] = rsk_sdk::Sw::CONDITIONS_NOT_SATISFIED.to_bytes();
+const SW_CONDITIONS_NOT_SATISFIED: [u8; 2] = cfbk_sdk::Sw::CONDITIONS_NOT_SATISFIED.to_bytes();
 
 /// Queue `job` on its own channel and hand back the receiver, without waiting.
 fn queue(jobs: &Jobs, job: Job) -> mpsc::Receiver<Option<Vec<u8>>> {
@@ -668,7 +668,7 @@ fn wait_for_touch(signals: &Signals) -> bool {
 /// dropped and a cancelled U2F REGISTER ran the full presence timeout and then
 /// **minted the credential anyway**. On a board U2F runs under `SCOPE_FIDO`
 /// (`firmware/src/worker.rs`) and `Arbiter::request_cancel` ends it, with
-/// `rsk_usb::ctaphid::run_with_keepalive` watching the reader for the frame.
+/// `cfbk_usb::ctaphid::run_with_keepalive` watching the reader for the frame.
 #[test]
 fn a_cancel_ends_a_u2f_touch_wait_on_its_own_channel() {
     let (path, jobs, signals, device) =
@@ -921,7 +921,7 @@ fn the_panel_piv_signal_reaches_the_worker_once_and_preserves_the_fido_signal() 
         local_pin: links.local_pin,
         local_piv: links.local_piv,
     };
-    rsk_display::Hooks::note_local_piv_changed(&mut panel);
+    cfbk_display::Hooks::note_local_piv_changed(&mut panel);
     assert!(worker.local_piv_changed());
     assert!(!worker.local_piv_changed());
     assert!(worker.local_pin_changed());

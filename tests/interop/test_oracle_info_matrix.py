@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Discovery consistency and connection lifetimes use independently held EC state."""
 import pytest
@@ -53,13 +53,13 @@ class Card:
         return Reply(b"synthetic ATR")
 
 
-@pytest.mark.parametrize("defect,needle", [(None, None), ("invented-version", "RS-Key version strings"),
+@pytest.mark.parametrize("defect,needle", [(None, None), ("invented-version", "cfb-Key version strings"),
     ("INIT-rotates-agreement", "agreement lifetime follows power"), ("power-retains-agreement", "agreement lifetime follows power")])
 def test_discovery_consistency_and_key_agreement_connection_state(tmp_path, monkeypatch, defect, needle):
     monkeypatch.setattr(binding, "check_pair", lambda session: None)
     peer = Peer(defect)
     trace = Trace(tmp_path / "info", {})
-    session = Session(trace, hid=peer, card=Card(peer), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("reboot",)))
+    session = Session(trace, hid=peer, card=Card(peer), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("reboot",)))
     oracle.execute(session, ["info-matrix"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

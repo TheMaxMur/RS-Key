@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reduce semantic recipes through fresh offline sessions, never replay raw writes."""
 import copy
@@ -33,8 +33,8 @@ def fingerprint(capture, scenario, sample=None):
 
 def minimize(source, scenario, factory_path, destination, max_trials=128, sample=None):
     original = recover(source)
-    if original["execution_outcome"] != "completed" or original["unfinished_exchanges"] or original["manifest"].get("profile") != "rsk":
-        raise ValueError("minimization requires a complete RS-Key recipe capture; wallet/unknown profiles are excluded")
+    if original["execution_outcome"] != "completed" or original["unfinished_exchanges"] or original["manifest"].get("profile") != "cfbk":
+        raise ValueError("minimization requires a complete cfb-Key recipe capture; wallet/unknown profiles are excluded")
     case, target = fingerprint(original, scenario, sample)
     recipe = copy.deepcopy(case["parameters"].get("sequence_recipe"))
     oath_sequences.steps(recipe)
@@ -55,7 +55,7 @@ def minimize(source, scenario, factory_path, destination, max_trials=128, sample
         except (ValueError, TypeError):
             return False
         path = destination / f"trial-{len(attempts):04d}"
-        trace = Trace(path, {"profile": "rsk", "backend": "offline_reproducer", "seed": candidate["seed"],
+        trace = Trace(path, {"profile": "cfbk", "backend": "offline_reproducer", "seed": candidate["seed"],
             "recipe": candidate, "factory_sha256": factory_digest, "source_run_id": original["run_id"]})
         session = None
         try:
@@ -63,8 +63,8 @@ def minimize(source, scenario, factory_path, destination, max_trials=128, sample
             if not isinstance(session, Session) or session.trace is not trace or any(session is item for item in session_objects):
                 raise ValueError("each trial requires a newly constructed Session bound to its new trace")
             session_objects.append(session)
-            if session.profile != "rsk" or session.hid or session.otp_hid or session.keyboard or session.card is None:
-                raise ValueError("offline OATH reproducer requires only an RS-Key card session")
+            if session.profile != "cfbk" or session.hid or session.otp_hid or session.keyboard or session.card is None:
+                raise ValueError("offline OATH reproducer requires only a cfb-Key card session")
             if not (getattr(session.card, "offline", False) or getattr(session.card, "emulated", False)):
                 raise ValueError("factory backend must explicitly declare offline or emulated operation")
             oath_sequences.replay(session, candidate, scenario)

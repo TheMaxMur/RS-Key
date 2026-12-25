@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use std::time::Duration;
@@ -7,7 +7,7 @@ use std::time::Duration;
 #[test]
 fn holds_follow_image_time_and_retain_a_release_between_contacts() {
     let tap = Tap {
-        at: rsk_ui::Point::new(170, 272),
+        at: cfbk_ui::Point::new(170, 272),
         hold: Duration::from_millis(800),
         gap: Duration::from_millis(80),
     };

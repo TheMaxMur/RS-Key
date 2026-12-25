@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![deny(
     clippy::indexing_slicing,
@@ -22,8 +22,8 @@ use embassy_rp::{
 };
 use embassy_sync::blocking_mutex::{Mutex, raw::CriticalSectionRawMutex};
 use embassy_usb::driver::{Bus as _, Driver as _, Endpoint as _, EndpointError, Event};
-use rsk_device::usb_epoch::{BusEpoch, BusEvents, Revocation};
-use rsk_usb::{
+use cfbk_device::usb_epoch::{BusEpoch, BusEvents, Revocation};
+use cfbk_usb::{
     usb_abi as abi,
     worker_abi::{INVALID, PENDING},
 };
@@ -55,7 +55,7 @@ struct Controller {
     input: [Option<EndpointIn>; ENDPOINTS],
     output: [Option<EndpointOut>; ENDPOINTS],
     bus_epoch: BusEpoch,
-    configuration: rsk_device::usb_configuration::Configuration,
+    configuration: cfbk_device::usb_configuration::Configuration,
     bulk_zlp: u16,
     bulk_retiring: u16,
     events: u8,
@@ -71,7 +71,7 @@ static CONTROLLER: Mutex<CriticalSectionRawMutex, RefCell<Controller>> =
         input: [const { None }; ENDPOINTS],
         output: [const { None }; ENDPOINTS],
         bus_epoch: BusEpoch::new(),
-        configuration: rsk_device::usb_configuration::Configuration::new(),
+        configuration: cfbk_device::usb_configuration::Configuration::new(),
         bulk_zlp: 0,
         bulk_retiring: 0,
         events: 0,
@@ -80,10 +80,10 @@ static CONTROLLER: Mutex<CriticalSectionRawMutex, RefCell<Controller>> =
         setup: [0; 8],
     }));
 
-static IDENTITY: Mutex<CriticalSectionRawMutex, RefCell<Option<rsk_usb::identity::Identity>>> =
+static IDENTITY: Mutex<CriticalSectionRawMutex, RefCell<Option<cfbk_usb::identity::Identity>>> =
     Mutex::new(RefCell::new(None));
 
-pub fn set_identity(identity: rsk_usb::identity::Identity) {
+pub fn set_identity(identity: cfbk_usb::identity::Identity) {
     IDENTITY.lock(|cell| *cell.borrow_mut() = Some(identity));
 }
 
@@ -347,7 +347,7 @@ pub fn operate(operation: u32, argument: u32, data: &mut [u8], progress: &mut bo
             return INVALID;
         }
         let mut retry = endpoints::retry_eligible(state, operation, data)
-            .then(|| rsk_usb::bulk_retry::Retry::new(rp_pac::TIMER0.timerawl().read()));
+            .then(|| cfbk_usb::bulk_retry::Retry::new(rp_pac::TIMER0.timerawl().read()));
         loop {
             let value = endpoints::operate(state, operation, data);
             *progress |= observe_locked(state);
@@ -377,7 +377,7 @@ pub fn operate(operation: u32, argument: u32, data: &mut [u8], progress: &mut bo
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rsk_tz_usb_impl(
+pub unsafe extern "C" fn cfbk_tz_usb_impl(
     operation: u32,
     argument: u32,
     buffer: *mut u8,
@@ -404,9 +404,9 @@ pub unsafe extern "C" fn rsk_tz_usb_impl(
     }
     if length != 0 {
         let valid = if output {
-            super::rsk_tz_writable_impl(buffer, supplied_length)
+            super::cfbk_tz_writable_impl(buffer, supplied_length)
         } else {
-            super::rsk_tz_readable_impl(buffer.cast_const(), supplied_length)
+            super::cfbk_tz_readable_impl(buffer.cast_const(), supplied_length)
         };
         if valid == 0 {
             return INVALID;
@@ -414,7 +414,7 @@ pub unsafe extern "C" fn rsk_tz_usb_impl(
     }
     let mut progress = false;
     let result = serialized(|| {
-        let mut packet = rsk_secret::Secret::new(Packet64([0; abi::PACKET_SIZE]));
+        let mut packet = cfbk_secret::Secret::new(Packet64([0; abi::PACKET_SIZE]));
         let Some(data) = packet.expose_mut().0.get_mut(..length) else {
             return INVALID;
         };

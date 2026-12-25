@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -95,7 +95,7 @@ fn select(aid: &[u8]) -> Vec<u8> {
 #[test]
 fn same_ins_depends_on_applet_and_select_parameters() {
     let mut requests = Requests::default();
-    requests.packet(&select(rsk_oath::OATH_AID)).unwrap();
+    requests.packet(&select(cfbk_oath::OATH_AID)).unwrap();
     let calc = ccid(&[0, 0xa4, 0, 1, 4, 0xde, 0xad, 0xbe, 0xef]);
     let row = requests.packet(&calc).unwrap();
     assert_eq!(row["operation"], "CALCULATE ALL");
@@ -103,7 +103,7 @@ fn same_ins_depends_on_applet_and_select_parameters() {
     assert!(!row.to_string().contains("DE AD BE EF"));
     let cmd = ccid(&[0, 1, 1, 0]);
     assert_eq!(requests.packet(&cmd).unwrap()["operation"], "PUT");
-    requests.packet(&select(rsk_otp::OTP_AID)).unwrap();
+    requests.packet(&select(cfbk_otp::OTP_AID)).unwrap();
     assert_eq!(
         requests.packet(&cmd).unwrap()["operation"],
         "Configure slot 1"
@@ -115,7 +115,7 @@ fn card_routes_share_headers_but_not_meanings_or_bodies() {
     let mut requests = Requests::default();
     for (aid, name, ins, p1, p2, operation) in [
         (
-            &rsk_piv::PIV_AID[..9],
+            &cfbk_piv::PIV_AID[..9],
             "PIV",
             0x87,
             0x11,
@@ -123,7 +123,7 @@ fn card_routes_share_headers_but_not_meanings_or_bodies() {
             "GENERAL AUTHENTICATE",
         ),
         (
-            rsk_openpgp::consts::OPENPGP_AID,
+            cfbk_openpgp::consts::OPENPGP_AID,
             "OpenPGP",
             0x2a,
             0x9e,
@@ -131,7 +131,7 @@ fn card_routes_share_headers_but_not_meanings_or_bodies() {
             "Compute digital signature",
         ),
         (
-            rsk_mgmt::MANAGEMENT_AID,
+            cfbk_mgmt::MANAGEMENT_AID,
             "Management",
             0x1c,
             0,
@@ -139,7 +139,7 @@ fn card_routes_share_headers_but_not_meanings_or_bodies() {
             "Write configuration",
         ),
         (
-            rsk_rescue::RESCUE_AID,
+            cfbk_rescue::RESCUE_AID,
             "Rescue",
             0x1c,
             1,
@@ -147,23 +147,23 @@ fn card_routes_share_headers_but_not_meanings_or_bodies() {
             "Write device configuration",
         ),
         (
-            rsk_vendor::VENDOR_AID,
+            cfbk_vendor::VENDOR_AID,
             "Vendor",
             0x10,
             0,
             0,
             "Write LED settings",
         ),
-        (rsk_oath::OATH_AID, "OATH", 0x01, 0, 0, "PUT"),
+        (cfbk_oath::OATH_AID, "OATH", 0x01, 0, 0, "PUT"),
         (
-            rsk_otp::OTP_AID,
+            cfbk_otp::OTP_AID,
             "OTP",
             0x01,
             0x38,
             0,
             "HMAC challenge · slot 2",
         ),
-        (rsk_fido::consts::FIDO_AID, "FIDO", 0x10, 0, 0, "ClientPIN"),
+        (cfbk_fido::consts::FIDO_AID, "FIDO", 0x10, 0, 0, "ClientPIN"),
     ] {
         let selection = select(aid);
         assert!(requests.packet(&selection[..13]).is_none());
@@ -191,7 +191,7 @@ fn clears_selection_on_power_or_unknown_aid_and_does_not_guess_ambiguous_prefixe
         select(&[0xba, 0xdc, 0x0d, 0xe0]),
         vec![0x63, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     ] {
-        requests.packet(&select(rsk_piv::PIV_AID)).unwrap();
+        requests.packet(&select(cfbk_piv::PIV_AID)).unwrap();
         let data = requests
             .packet(&ccid(&[0, 0xcb, 0x3f, 0xff, 5, 0x5c, 3, 0x5f, 0xc1, 5]))
             .unwrap();
@@ -218,9 +218,9 @@ fn msg_and_ccid_keep_distinct_selections_and_init_clears_the_vendor_route() {
         frame.extend_from_slice(data);
         frame
     };
-    requests.packet(&select(rsk_oath::OATH_AID)).unwrap();
+    requests.packet(&select(cfbk_oath::OATH_AID)).unwrap();
     requests
-        .packet(&hid(0x83, &select(rsk_vendor::VENDOR_AID)[10..]))
+        .packet(&hid(0x83, &select(cfbk_vendor::VENDOR_AID)[10..]))
         .unwrap();
     assert_eq!(
         requests.packet(&hid(0x83, &[0, 2, 0, 0])).unwrap()["operation"],
@@ -254,7 +254,7 @@ fn otp_feature_reports_emit_only_the_verified_command_byte() {
         out: vec![],
         want: 8,
     };
-    let reports = rsk_otp::hid::split_frame(&[0xab; 64], 0x30);
+    let reports = cfbk_otp::hid::split_frame(&[0xab; 64], 0x30);
     for report in &reports[..9] {
         urb.out = report.to_vec();
         assert!(inspection.observe(&urb).is_none());

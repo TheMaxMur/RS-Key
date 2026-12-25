@@ -1,13 +1,13 @@
 ---------------------------- MODULE TraceSecurity ----------------------------
 (***************************************************************************)
 (* SPDX-License-Identifier: AGPL-3.0-only                                  *)
-(* Copyright (C) 2026 RS-Key contributors                                  *)
+(* Copyright (C) 2026 cfb-Key contributors                                  *)
 (*                                                                         *)
-(* Replay of emulator raw security snapshots against RSKeySecurityState.   *)
+(* Replay of emulator raw security snapshots against CfbKeySecurityState.   *)
 (* TraceSecurityData is generated independently by scripts/formal/security_trace.py*)
 (* from JSONL. `action_hint` is never used to choose a model transition.    *)
 (***************************************************************************)
-EXTENDS TraceSecurityData, RSKeyTokenView
+EXTENDS TraceSecurityData, CfbKeyTokenView
 
 CONSTANTS MutateBeta, MutateAlpha, MutateOutcome, CheckR4b
 CONSTANTS MutateUvNotRqd, MutateResetWindow
@@ -117,7 +117,7 @@ R4bEventConsensus ==
 (*                                                                         *)
 (* The rules stay here after the widening, and they are not redundant with  *)
 (* it. `Next` DOES carry the token-less registration now                    *)
-(* (RSKeySecurityState!RegisterNdStart, and McTokenlessGuard at the         *)
+(* (CfbKeySecurityState!RegisterNdStart, and McTokenlessGuard at the         *)
 (* discoverable arm), so B could take an action at these boundaries instead *)
 (* of stuttering -- but a served non-discoverable create writes nothing, so *)
 (* the recording cannot tell that action from the stutter it also permits.  *)
@@ -128,7 +128,7 @@ R4bEventConsensus ==
 (* BugTokenlessIgnoresAlwaysUv there.                                       *)
 (***************************************************************************)
 
-\* CTAP 2.1 6.1.2, crates/rsk-fido/src/makecredential.rs::enforce_pin[let always_uv…Ok(UvOutcome::NONE)]. Two arms, and
+\* CTAP 2.1 6.1.2, crates/cfbk-fido/src/makecredential.rs::enforce_pin[let always_uv…Ok(UvOutcome::NONE)]. Two arms, and
 \* the recording now carries both:
 \*   step 6.2/6.4 -- alwaysUv with no way to verify refuses whatever `rk` says;
 \*   step 10      -- otherwise a DISCOVERABLE credential still needs a token
@@ -152,7 +152,7 @@ R4bEventConsensus ==
 \* passthrough for it. Stated, like the pad, rather than left to be discovered.
 McTokenlessRefused(rk, alwaysUv, pinSet) == alwaysUv \/ (pinSet /\ rk)
 
-\* CTAP 2.1 6.6, crates/rsk-fido/src/reset.rs::in_reset_window[now_ms] -- the same predicate the
+\* CTAP 2.1 6.6, crates/cfbk-fido/src/reset.rs::in_reset_window[now_ms] -- the same predicate the
 \* model already gates ResetStart on, read for its answer instead of its
 \* enabling. `InResetWindowGuard` is the Guard and not the Policy on purpose:
 \* what is being predicted is what the DEVICE does.

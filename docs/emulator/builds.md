@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Run another device build
 
-Keep the installed `rsk-emu`. Changing a PIN, the LED or the set of
+Keep the installed `cfbk-emu`. Changing a PIN, the LED or the set of
 USB interfaces uses the [profile](profiles.md) at creation. Changing
 a Cargo feature or testing a different revision can require new device
 code. Native runs a host worker. Picoem boots a combined firmware ELF.
@@ -34,7 +34,7 @@ features = ["strict-up"]
 
 ### In the desktop
 
-1. Open **New key → Create profile → Firmware**. Leave **RS-Key revision**
+1. Open **New key → Create profile → Firmware**. Leave **cfb-Key revision**
    empty for the bundled sources. Expand [**Cargo features**](../images/emulator/features.png).
 2. Under **Verification**, select **strict-up**. The **Review** line
    should list `strict-up`. Save the profile as `strict.toml`.
@@ -61,7 +61,7 @@ Start in the directory containing the profile. Use just `native` or
 `picoem` instead of `both` if you only need one.
 
 ```sh
-rsk-emu doctor --build --backend both --profile strict.toml
+cfbk-emu doctor --build --backend both --profile strict.toml
 ```
 
 On a Mac with a fresh cache, the relevant lines read as follows.
@@ -77,8 +77,8 @@ no cached artifact yet. Other causes include a missing USB client.
 Read the issue under each backend.
 
 ```sh
-rsk-emu build --backend both --profile strict.toml
-rsk-emu cache list
+cfbk-emu build --backend both --profile strict.toml
+cfbk-emu cache list
 ```
 
 Only build sources you trust. Cargo build scripts and Native workers
@@ -88,8 +88,8 @@ Cargo can resolve dependencies locally. On a prepared machine these
 commands work without a network connection.
 
 ```sh
-rsk-emu doctor --build --backend both --profile strict.toml --offline
-rsk-emu build --backend both --profile strict.toml --offline
+cfbk-emu doctor --build --backend both --profile strict.toml --offline
+cfbk-emu build --backend both --profile strict.toml --offline
 ```
 
 The two results have different `build_id` values. Check both even if
@@ -102,15 +102,15 @@ Start one key at a time. These commands use an unattached USB export
 so you can inspect the selected build without a host USB driver.
 
 ```sh
-rsk-emu start --name trial --backend native --profile strict.toml --export-only
-rsk-emu status trial
-rsk-emu stop trial
+cfbk-emu start --name trial --backend native --profile strict.toml --export-only
+cfbk-emu status trial
+cfbk-emu stop trial
 ```
 
 ```sh
-rsk-emu start --name trial --backend picoem --profile strict.toml --export-only
-rsk-emu status trial
-rsk-emu stop trial
+cfbk-emu start --name trial --backend picoem --profile strict.toml --export-only
+cfbk-emu status trial
+cfbk-emu stop trial
 ```
 
 Before stopping, open the key in the desktop to see the same metadata.
@@ -124,7 +124,7 @@ For a browser test, omit `--export-only` and [attach locally](connections.md).
 | Active features | `enabled` | Includes dependencies. Here it also reads `["strict-up"]` |
 | Build ID | `build_id` | Matches the cache entry for this backend and target |
 | SHA-256 | `sha256` | Digest of the worker or ELF |
-| RS-Key revision | `revision` | The resolved source revision, which may differ from the requested branch name |
+| cfb-Key revision | `revision` | The resolved source revision, which may differ from the requested branch name |
 
 Click a value to copy its full text. The missing local reader and HID
 paths in this screenshot are expected for an unattached export.
@@ -136,11 +136,11 @@ Choose the input that matches what you want to repeat. Replace
 
 | Input | How to select it | What to keep |
 | --- | --- | --- |
-| Bundled device | `rsk-emu start` or `rsk-emu start --backend picoem` | Package and board |
-| Git tag, branch or commit | `rsk-emu build --revision REF`, then `rsk-emu start --revision REF` | Resolved revision and source hash. Branches can move |
-| Local checkout | `rsk-emu build --source ./RS-Key` | Build ID and source hash, especially when the checkout has local edits |
-| Cached build | `rsk-emu cache info BUILD_ID`, then `rsk-emu start --build-id BUILD_ID` | Matching backend, host target and cache |
-| Supplied ELF | `rsk-emu start --backend picoem --image combined.elf` | Matching board, ROM and image hash. Omit revision, custom USB settings and feature claims |
+| Bundled device | `cfbk-emu start` or `cfbk-emu start --backend picoem` | Package and board |
+| Git tag, branch or commit | `cfbk-emu build --revision REF`, then `cfbk-emu start --revision REF` | Resolved revision and source hash. Branches can move |
+| Local checkout | `cfbk-emu build --source ./cfb-Key` | Build ID and source hash, especially when the checkout has local edits |
+| Cached build | `cfbk-emu cache info BUILD_ID`, then `cfbk-emu start --build-id BUILD_ID` | Matching backend, host target and cache |
+| Supplied ELF | `cfbk-emu start --backend picoem --image combined.elf` | Matching board, ROM and image hash. Omit revision, custom USB settings and feature claims |
 
 The commands use Native by default. For a cached Picoem ID, include
 `--backend picoem`. A build ID selects the device code. To initialize
@@ -163,10 +163,10 @@ The grey tick beside `pqc-attestation` shows the dependency.
 Clear the feature that requires the dependency to remove the grey
 tick. Another example is `fido-conformance`, which also enables
 `strict-up` on the revision tested here. Run
-`rsk-emu doctor --build --json --profile strict.toml` to inspect
+`cfbk-emu doctor --build --json --profile strict.toml` to inspect
 `backends.native.available_features` and the Picoem equivalent.
 
-Changing **RS-Key revision** changes the available choices. Use **Load
+Changing **cfb-Key revision** changes the available choices. Use **Load
 features from cache** in the profile editor for a prepared revision.
 Only an explicit build can fetch a revision. Until the editor has the
 source metadata it cannot check a typed feature name against that tree.
@@ -185,7 +185,7 @@ revision = "v0.5.0"
 ```
 
 ```sh
-rsk-emu build --revision develop --profile old.toml --offline
+cfbk-emu build --revision develop --profile old.toml --offline
 ```
 
 [![The launcher reports conflicting build.revision and --revision before starting a build](../images/emulator/revision-conflict.png)](../images/emulator/revision-conflict.png)
@@ -200,11 +200,11 @@ Point `--source` at a trusted checkout of the exact tag. If you also
 request a revision, it must resolve to that checkout's HEAD.
 
 ```sh
-rsk-emu build --source ../old --profile old.toml --offline
+cfbk-emu build --source ../old --profile old.toml --offline
 ```
 
 The local `v0.5.0` checkout failed at source packaging on both backends.
-The launcher reported `could not package the RS-Key worker and firmware
+The launcher reported `could not package the cfb-Key worker and firmware
 sources in the local cache`. That tree predates the current worker
 layout. No compiler ran. For Picoem, an existing compatible combined
 ELF can still be useful. Native requires the worker sources and the
@@ -222,7 +222,7 @@ protocol expected by the launcher.
 | A copied or damaged entry fails validation | Check the ID and artifact digest. Rebuild from the recorded sources in a fresh cache before replacing anything |
 
 Use the same `--cache PATH` on build, inspection and startup if you
-override the cache location. Run `rsk-emu cache clean BUILD_ID` to
+override the cache location. Run `cfbk-emu cache clean BUILD_ID` to
 preview removal. An unused build shows `would-remove`. A running
 worker, a saved device or a named snapshot can keep it `in-use`.
 Even a stopped saved key held its build in our test. Add `--apply`

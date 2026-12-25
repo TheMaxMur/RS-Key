@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Stateful v2 lifecycle and fault histories for `authenticated_store`.
 //!
@@ -15,12 +15,12 @@ use std::rc::Rc;
 
 use embassy_futures::block_on;
 use embedded_storage_async::nor_flash::{ErrorType, MultiwriteNorFlash, NorFlash, ReadNorFlash};
-use rsk_fs::Storage;
-use rsk_fs::storage::{StorageAction, StorageState};
-use rsk_rescue::{Platform, RescueApplet, Rng, SecureBootStatus};
-use rsk_sdk::error::{Error, Result};
-use rsk_sdk::{Apdu, Applet, Confirm, Presence, ResBuf, Sw, UserPresence};
-use rsk_store::authenticated::{FORMAT, KeySource, Managed, RootRead};
+use cfbk_fs::Storage;
+use cfbk_fs::storage::{StorageAction, StorageState};
+use cfbk_rescue::{Platform, RescueApplet, Rng, SecureBootStatus};
+use cfbk_sdk::error::{Error, Result};
+use cfbk_sdk::{Apdu, Applet, Confirm, Presence, ResBuf, Sw, UserPresence};
+use cfbk_store::authenticated::{FORMAT, KeySource, Managed, RootRead};
 use sequential_storage::cache::{Cache, Uncached};
 use sequential_storage::map::{MapConfig, MapStorage};
 use sequential_storage::mock_flash::{MockFlashBase, MockFlashError, Operation, WriteCountCheck};
@@ -30,9 +30,9 @@ use super::{COUNTER, MAIN, NEIGHBOR, OWNER};
 pub const MAGIC: &[u8; 4] = b"V2H1";
 const MANIFEST_FID: u16 = 0xCEF8;
 const ACTIVATION_FID: u16 = 0xCEFD;
-const IMPORT_MAGIC: &[u8; 8] = b"RSKIMP02";
-const ACTIVATION_MAGIC: &[u8; 8] = b"RSKACT02";
-const CHECKPOINT_MAGIC: &[u8; 8] = b"RSKCAT02";
+const IMPORT_MAGIC: &[u8; 8] = b"\x52\x53\x4bIMP02";
+const ACTIVATION_MAGIC: &[u8; 8] = b"\x52\x53\x4bACT02";
+const CHECKPOINT_MAGIC: &[u8; 8] = b"\x52\x53\x4bCAT02";
 const KV_BUF: usize = 4080;
 
 type Flash = MockFlashBase<40, 4, 1024>;
@@ -362,7 +362,7 @@ fn initialized(medium: &Medium, epoch: [u8; 16]) -> ManagedStore {
 }
 
 fn read_value(store: &mut ManagedStore, fid: u16) -> Result<Option<Vec<u8>>> {
-    let mut out = [0u8; rsk_fs::MAX_VALUE_BYTES];
+    let mut out = [0u8; cfbk_fs::MAX_VALUE_BYTES];
     let length = store.read(fid, &mut out);
     if store.last_error() {
         return Err(Error::MemoryFatal);
@@ -437,7 +437,7 @@ fn write_legacy(medium: &Medium, owner: &[u8]) {
     ))
     .unwrap();
     let mut counters = raw_map(medium, COUNTER);
-    for (fid, value) in rsk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
+    for (fid, value) in cfbk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
         block_on(counters.store_item::<&[u8]>(&mut buffer, &fid.get(), &value.as_slice())).unwrap();
     }
 }
@@ -445,7 +445,7 @@ fn write_legacy(medium: &Medium, owner: &[u8]) {
 fn assert_legacy(store: &mut ManagedStore, owner: &[u8]) {
     expect(store, OWNER, owner);
     expect(store, NEIGHBOR, b"acknowledged neighbor");
-    for (fid, value) in rsk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
+    for (fid, value) in cfbk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
         expect(store, fid.get(), &value);
     }
 }
@@ -540,7 +540,7 @@ impl Platform for TestPlatform {
     fn lock_page58(&mut self) -> bool {
         false
     }
-    fn read_rollback_raw(&self) -> Option<rsk_rescue::rollback::RollbackRaw> {
+    fn read_rollback_raw(&self) -> Option<cfbk_rescue::rollback::RollbackRaw> {
         None
     }
     fn set_rollback_required(&mut self) -> bool {
@@ -567,12 +567,12 @@ fn storage_apdu(p1: u8, p2: u8, payload: &[u8]) -> Vec<u8> {
 }
 
 fn rescue_call(
-    fs: &mut rsk_fs::Fs<ManagedStore>,
+    fs: &mut cfbk_fs::Fs<ManagedStore>,
     app: &mut RescueApplet<'_>,
     p1: u8,
     p2: u8,
     payload: &[u8],
-) -> rsk_sdk::Sw {
+) -> cfbk_sdk::Sw {
     let bytes = storage_apdu(p1, p2, payload);
     let apdu = Apdu::parse(&bytes).unwrap();
     let mut buffer = [0u8; 512];
@@ -618,7 +618,7 @@ fn tracked_store(medium: &Medium, epoch: [u8; 16], owner: &[u8]) -> ManagedStore
     let mut store = initialized(medium, epoch);
     store.write(OWNER, owner).unwrap();
     store.write(NEIGHBOR, b"acknowledged neighbor").unwrap();
-    for (fid, value) in rsk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
+    for (fid, value) in cfbk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
         store.write(fid.get(), &value).unwrap();
     }
     store
@@ -627,7 +627,7 @@ fn tracked_store(medium: &Medium, epoch: [u8; 16], owner: &[u8]) -> ManagedStore
 fn assert_tracked(store: &mut ManagedStore, owner: &[u8]) {
     expect(store, OWNER, owner);
     expect(store, NEIGHBOR, b"acknowledged neighbor");
-    for (fid, value) in rsk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
+    for (fid, value) in cfbk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
         expect(store, fid.get(), &value);
     }
 }
@@ -656,7 +656,7 @@ fn legacy_boot(medium: &Medium) {
     // counter partition is the only authority for a counter FID.
     let routed = Medium::new();
     write_legacy(&routed, b"routed owner");
-    let wrong = rsk_fs::counter::EF_SIG_COUNT.get();
+    let wrong = cfbk_fs::counter::EF_SIG_COUNT.get();
     raw_remove_in(&routed, COUNTER, wrong);
     raw_store(&routed, wrong, b"main-only counter");
     let mut routed_store = managed(&routed);
@@ -673,7 +673,7 @@ fn legacy_administer(medium: &Medium) {
     set_root(RootMode::Blank);
     write_legacy(medium, b"fs legacy");
     let epoch = [0x42; 16];
-    let mut fs = rsk_fs::Fs::new(managed(medium));
+    let mut fs = cfbk_fs::Fs::new(managed(medium));
     assert_eq!(fs.storage_state(), StorageState::Recovery);
     fs.administer_storage(StorageAction::ImportLegacy, epoch)
         .unwrap();
@@ -689,7 +689,7 @@ fn legacy_rescue(medium: &Medium) {
     write_legacy(medium, b"rescue legacy");
     let rig = RescueRig::new(true);
     let mut app = rig.applet();
-    let mut fs = rsk_fs::Fs::new(managed(medium));
+    let mut fs = cfbk_fs::Fs::new(managed(medium));
     let before = medium.programs();
 
     assert_eq!(
@@ -739,7 +739,7 @@ fn legacy_rescue_initialize() {
     set_root(RootMode::Blank);
     let rig = RescueRig::new(true);
     let mut app = rig.applet();
-    let mut fs = rsk_fs::Fs::new(managed(&medium));
+    let mut fs = cfbk_fs::Fs::new(managed(&medium));
     assert_eq!(
         rescue_call(&mut fs, &mut app, 2, 0, b"INITV2"),
         Sw::INCORRECT_P1P2
@@ -767,7 +767,7 @@ fn legacy_rescue_initialize() {
     // A non-blank store refuses INITV2 instead of becoming empty.
     let nonblank = RescueRig::new(true);
     let mut nonblank_app = nonblank.applet();
-    let mut nonblank_fs = rsk_fs::Fs::new(managed(&medium));
+    let mut nonblank_fs = cfbk_fs::Fs::new(managed(&medium));
     assert_eq!(
         rescue_call(&mut nonblank_fs, &mut nonblank_app, 0, 0, b"INITV2"),
         Sw::CONDITIONS_NOT_SATISFIED
@@ -978,14 +978,14 @@ fn capacity(medium: &Medium) {
     set_root(RootMode::Blank);
     let epoch = [0x4B; 16];
     let mut store = initialized(medium, epoch);
-    for (fid, value) in rsk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
+    for (fid, value) in cfbk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
         store.write(fid.get(), &value).unwrap();
     }
     let mut acked = Vec::new();
     let mut exhausted = false;
     for index in 0..16u8 {
         let fid = OWNER + 0x100 + u16::from(index);
-        let value = vec![index; rsk_fs::MAX_VALUE_BYTES];
+        let value = vec![index; cfbk_fs::MAX_VALUE_BYTES];
         match store.write(fid, &value) {
             Ok(()) => acked.push((fid, value)),
             Err(_) => {
@@ -1002,7 +1002,7 @@ fn capacity(medium: &Medium) {
     for (fid, value) in &acked {
         expect(&mut recovered, *fid, value);
     }
-    for (fid, value) in rsk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
+    for (fid, value) in cfbk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
         expect(&mut recovered, fid.get(), &value);
     }
     let (last_fid, _) = *acked.last().unwrap();
@@ -1014,7 +1014,7 @@ fn capacity(medium: &Medium) {
     for (fid, value) in acked.iter().take(acked.len() - 1) {
         expect(&mut recovered, *fid, value);
     }
-    for (fid, value) in rsk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
+    for (fid, value) in cfbk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
         expect(&mut recovered, fid.get(), &value);
     }
     assert_activation(medium, epoch);
@@ -1061,7 +1061,7 @@ fn fault_silent_read(medium: &Medium) {
         assert!(new, "an acknowledged silent write was not the new value");
     }
     expect(&mut recovered, NEIGHBOR, b"acknowledged neighbor");
-    for (fid, value) in rsk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
+    for (fid, value) in cfbk_fs::counter::COUNTER_FIDS.iter().zip(LEGACY_COUNTERS) {
         expect(&mut recovered, fid.get(), &value);
     }
     // Removable fault: the next two mounts agree.

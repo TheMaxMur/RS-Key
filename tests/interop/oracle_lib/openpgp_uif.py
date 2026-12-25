@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Touch refusal and attestation validation have different one-shot boundaries."""
 from contextlib import contextmanager
@@ -26,7 +26,7 @@ def grammar(session):
     for tag, granted in product(range(0xd6, 0xda), (False, True)):
         for label, value, status in uif_values():
             with session.case(f"openpgp.UIF.DO-{tag:02x}.PW3-{granted}.{label}", ("O07", "O19", "O22", "G01", "G03", "G04", "G10", "G13", "G14"), effects=("config_change",)):
-                session.require(session.profile == "rsk", "UIF data-object validation requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "UIF data-object validation requires cfb-Key", "excluded_by_profile")
                 sdk = fixture_session(session)
                 old = sdk.get_data(tag)
                 session.require(old[:1] != b"\x02", "permanent UIF needs the separately gated reset fixture")
@@ -91,7 +91,7 @@ def policies(session):
     from yubikit.openpgp import KEY_REF
     for operation, mode, policy, outcome, reference in product(("SIG", "AUT", "DEC", "ATTEST"), (0, 1), (0, 1), ("accept", "decline", "timeout"), (None, 0x81, 0x82, 0x83)):
         with session.case(f"openpgp.UIF.operation-{operation}.mode-{mode}.UIF-{policy}.{outcome}.grant-{reference}", ("O02", "O11", "O12", "O13", "O19", "O20", "O22", "G10", "G13", "G14"), effects=("replace_openpgp_keys", "config_change", "write_openpgp_certificates"), touch=True):
-            session.require(session.profile == "rsk", "one-shot UIF and attestation ordering require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "one-shot UIF and attestation ordering require cfb-Key", "excluded_by_profile")
             session.require(session.options.operator, "UIF outcomes require controlled operator action")
             session.require(outcome != "decline" or "display" in session.options.features, "explicit UIF decline requires a declared display")
             session.require(outcome != "timeout" or session.options.timeout > 130, "UIF timeout must cover the complete device window")
@@ -139,7 +139,7 @@ def permanent(session):
     from .openpgp_reset_profile import activate
     for operation in ("SIG", "AUT", "DEC", "ATTEST"):
         with session.case("openpgp.UIF.permanent.operation-" + operation, ("O02", "O11", "O12", "O13", "O19", "O20", "O21", "O22", "G10", "G14"), effects=("replace_openpgp_keys", "config_change", "write_openpgp_certificates", "applet_reset"), touch=True):
-            session.require(session.profile == "rsk", "permanent UIF profile requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "permanent UIF profile requires cfb-Key", "excluded_by_profile")
             session.require(session.options.operator and "display" in session.options.features and session.options.timeout > 130, "fixed UIF refusal/timeout needs a controlled display and full timeout")
             slot = KEY_REF.SIG if operation in ("SIG", "ATTEST") else KEY_REF.AUT if operation == "AUT" else KEY_REF.DEC
             context = generated(session, slot, 0) if operation == "ATTEST" else operation_key(session, slot, "SECP256R1", 0)

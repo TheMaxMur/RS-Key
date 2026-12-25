@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 {
-  description = "RS-Key (RSK) — an open security-key firmware for the RP2350: FIDO2, OpenPGP, PIV, OATH, OTP";
+  description = "cfb-Key (CFBK) — an open security-key firmware for the RP2350: FIDO2, OpenPGP, PIV, OATH, OTP";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -21,7 +21,7 @@
   };
 
   # The per-system pieces live in nix/: firmware.nix (the `nix build` packages +
-  # the mkFirmware builder), host-tools.nix (the Python + rsk/rsk-tui commands),
+  # the mkFirmware builder), host-tools.nix (the Python + cfbk/cfbk-tui commands),
   # devshells.nix (the dev + fuzz shells), checks.nix (`nix flake check`), and
   # ccid.nix (the host-side CCID driver package + overlay). This file just wires
   # the shared context (pkgs, the cross target, the toolchains) into them.
@@ -67,11 +67,11 @@
             firmware
             ;
           revision = self.rev or null;
-          ccidOverlay = self.overlays.ccid-rs-key;
+          ccidOverlay = self.overlays.ccid-cfb-key;
         };
         apps' = import ./nix/apps.nix {
           inherit pkgs self toolchain;
-          inherit (hostTools) rskPython;
+          inherit (hostTools) cfbkPython;
           firmwarePackage = firmware.packages.firmware;
         };
       in
@@ -80,27 +80,27 @@
           firmware.packages
           // apps'.packages
           // {
-            rsk-emu = emulatorTools.emulator;
-            rs-key-sdk = import ./nix/rs-key-sdk.nix { inherit pkgs; };
-            ccid-rs-key = import ./nix/ccid.nix { inherit pkgs; };
+            cfbk-emu = emulatorTools.emulator;
+            cfb-key-sdk = import ./nix/cfb-key-sdk.nix { inherit pkgs; };
+            ccid-cfb-key = import ./nix/ccid.nix { inherit pkgs; };
           }
           # The guest for the USB-stack suites. Linux only — it exists to own a
           # `vhci_hcd`, and there is no such thing to own elsewhere.
           // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {
-            rs-key-tests = import ./nix/compat.nix {
+            cfb-key-tests = import ./nix/compat.nix {
               inherit pkgs;
-              inherit (hostTools) rskPython;
+              inherit (hostTools) cfbkPython;
             };
-            rs-key-tests-smoke = import ./nix/compat.nix {
+            cfb-key-tests-smoke = import ./nix/compat.nix {
               inherit pkgs;
-              inherit (hostTools) rskPython;
+              inherit (hostTools) cfbkPython;
               smoke = true;
             };
-            rs-key-tests-vm = emulatorTools.resources;
+            cfb-key-tests-vm = emulatorTools.resources;
             usbip-vm = import ./nix/usbip-vm.nix {
               inherit nixpkgs system sdl2;
-              inherit (hostTools) rskPython;
-              ccidOverlay = self.overlays.ccid-rs-key;
+              inherit (hostTools) cfbkPython;
+              ccidOverlay = self.overlays.ccid-cfb-key;
             };
           };
         lib = firmware.lib // {
@@ -144,14 +144,14 @@
     )
     // {
       # System-independent, so it sits outside eachDefaultSystem. Applying it
-      # (`nixpkgs.overlays = [ rs-key.overlays.ccid-rs-key ]`) is the whole fix on
+      # (`nixpkgs.overlays = [ cfb-key.overlays.ccid-cfb-key ]`) is the whole fix on
       # NixOS: the pcscd module's plugin list is `[ pkgs.ccid ]`, so replacing that
       # attribute is enough. Overriding `prev.ccid`, not `final.ccid` — the latter
       # is the attribute being defined here. Without the overlay, point
-      # services.pcscd.plugins at packages.<system>.ccid-rs-key with lib.mkForce:
+      # services.pcscd.plugins at packages.<system>.ccid-cfb-key with lib.mkForce:
       # the module assigns its own `[ pkgs.ccid ]`, and two ccid bundles collide in
       # the plugin buildEnv it maps them through (docs/linux.md).
-      overlays.ccid-rs-key = _final: prev: {
+      overlays.ccid-cfb-key = _final: prev: {
         ccid = import ./nix/ccid.nix { pkgs = prev; };
       };
     };

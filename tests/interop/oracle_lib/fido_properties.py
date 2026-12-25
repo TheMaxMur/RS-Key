@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Extension absence, credential isolation and counters with owned fixtures."""
 from contextlib import ExitStack
@@ -32,7 +32,7 @@ def extension_types(session):
                             authorize(session, request, 1, fixture.rp, fixture.challenge, 8, 9)
                         result = session.ctap(operation, request)
                         session.check("known extension wrong type refused", result.protocol, "applet_error")
-                        if session.profile == "rsk":
+                        if session.profile == "cfbk":
                             session.check("extension refusal is a type error", result.status, 0x11)
                         fixture.assertion(session)
     for label, value in (("null", None), ("int", 1), ("bool", True), ("text", "x"), ("bytes", b"x"), ("array", []), ("map", {})):
@@ -154,7 +154,7 @@ def blob_key(session, action=None):
                 value, _ = fixture.assertion(session, extensions={"largeBlobKey": True})
                 session.check("largeBlobKey initial binding", value.get(7), key)
                 if action:
-                    session.require(session.profile == "rsk", "explicit paired reconnect requires RS-Key binding", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "explicit paired reconnect requires cfb-Key binding", "excluded_by_profile")
                     change(session, action)
                 else:
                     version, token = pin_token(session, 4)
@@ -180,13 +180,13 @@ def counters(session, action=None):
                 session.check("counter control rejection", session.ctap(2, invalid).protocol, "applet_error")
                 after = fixtures[0].assertion(session)[1]["counter"]
                 session.observe("counter_sequence", [*counts, after])
-                if session.profile == "rsk":
+                if session.profile == "cfbk":
                     if resident:
                         session.check("per-credential counter advances once per successful assertion", [counts[1] - counts[0], counts[3] - counts[1], after - counts[3]], [1, 1, 1])
                     else:
                         session.check("stateless credential reports zero counter", [*counts, after], [0] * 5)
                 if action:
-                    session.require(session.profile == "rsk", "explicit paired reconnect requires RS-Key binding", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "explicit paired reconnect requires cfb-Key binding", "excluded_by_profile")
                     change(session, action)
                     got = fixtures[0].assertion(session)[1]["counter"]
                     session.check("counter retained across " + action.value, got, after + 1 if resident else 0)

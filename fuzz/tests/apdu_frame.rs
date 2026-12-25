@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The applet replay targets' framing, proved.
 //!
@@ -26,13 +26,13 @@ mod apdu_frame;
 use core::cell::RefCell;
 
 use apdu_frame::{Frame, next_frame};
-use rsk_crypto::Device;
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_openpgp::consts::{INS_VERIFY, PW3_DEFAULT, PW3_MODE83};
-use rsk_openpgp::files::MAX_DO_BYTES;
-use rsk_openpgp::{AlwaysConfirm, OpenpgpApplet, Rng, scan_files};
-use rsk_sdk::{Apdu, Applet, ResBuf, Sw};
+use cfbk_crypto::Device;
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_openpgp::consts::{INS_VERIFY, PW3_DEFAULT, PW3_MODE83};
+use cfbk_openpgp::files::MAX_DO_BYTES;
+use cfbk_openpgp::{AlwaysConfirm, OpenpgpApplet, Rng, scan_files};
+use cfbk_sdk::{Apdu, Applet, ResBuf, Sw};
 
 /// The splitter as every target wrote it before the escape.
 fn legacy_split(data: &[u8]) -> Vec<Vec<u8>> {

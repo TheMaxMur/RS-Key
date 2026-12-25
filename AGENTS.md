@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # AGENTS.md
 
@@ -12,7 +12,7 @@ file too.
 
 ## What this is
 
-RS-Key is open-source security-key firmware for the Raspberry Pi **RP2350**,
+cfb-Key is open-source security-key firmware for the Raspberry Pi **RP2350**,
 written in Rust (`no_std`, [embassy](https://embassy.dev)), plus the host tooling
 that drives it. An RP2350 board is made to behave like a USB authenticator
 (FIDO2/CTAP, PIV, OpenPGP, OATH). It is an experimental, single-maintainer
@@ -42,12 +42,12 @@ project — see [README.md](README.md) and
   smallest scope. The lint policy is `[workspace.lints]` in the root
   `Cargo.toml`; a new crate opts in with `[lints] workspace = true`.
 - **`unsafe` and new dependencies are not free.** `unsafe` compiles only in
-  `firmware`, `firmware-ns`, `rsk-wipe` and — on the device target — `rsk-rsa`; a new site
+  `firmware`, `firmware-ns`, `cfbk-wipe` and — on the device target — `cfbk-rsa`; a new site
   there needs an entry in [docs/unsafe.md](docs/unsafe.md) (held by
   `check-assurance.sh`), and a new `unsafe` block or `unsafe impl` a
   `// SAFETY:` comment (clippy refuses it otherwise). A new dependency needs a
   stated reason — it's joining an authenticator's trust base.
-- **Secrets live in `rsk_secret::Secret`.** Key-grade bytes go in a `Secret`,
+- **Secrets live in `cfbk_secret::Secret`.** Key-grade bytes go in a `Secret`,
   or under a `WipeGuard` when the buffer outlives the scope: both wipe on every
   exit, a `?` included. The root `clippy.toml` refuses a bare
   `Zeroize::zeroize` or a `Zeroizing` in every crate; a wipe no `Secret` can
@@ -60,7 +60,7 @@ project — see [README.md](README.md) and
 - **A reset goes through `Worker::reboot`**, which scrubs the RAM secrets
   first. Clippy refuses a direct `SCB::sys_reset`,
   `rom_data::reset_to_usb_boot` / `reboot` / `reboot_ns` or
-  `Watchdog::trigger_reset`; the secure reboot and `rsk-wipe` keep theirs under
+  `Watchdog::trigger_reset`; the secure reboot and `cfbk-wipe` keep theirs under
   an `#[expect]`.
 - **Host bytes cannot panic a parser.** A module that reads what a host sent —
   a transport, an APDU / TLV / CBOR parser, a record codec, an applet crate, a
@@ -141,7 +141,7 @@ not stamped with a different house style. Then:
 - **No magic values; define once, reuse (DRY).** Anything protocol- or
   policy-shaped — an INS or tag, a FID, a timeout, a retry budget, a buffer
   size — is defined once under a domain name and reused (pattern:
-  `crates/rsk-fido/src/consts.rs`); the same goes for duplicated status/label
+  `crates/cfbk-fido/src/consts.rs`); the same goes for duplicated status/label
   mappings. Self-evident literals in place (`0`, `1`, an obvious length) are fine.
 - **Typed state, not string matching.** Control flow follows enums and typed
   states, never display text or ad-hoc literal comparison. A flow with more than
@@ -154,16 +154,16 @@ not stamped with a different house style. Then:
   to the status word or error variant that preserves the cause. An intentional
   fallback is named, scoped, and tested.
 - **Don't grow oversized files.** A sizeable new unit (a command handler, a
-  screen, a codec) goes in its own module — or a `crates/rsk-*` crate if it's
+  screen, a codec) goes in its own module — or a `crates/cfbk-*` crate if it's
   host-testable — not appended to an already-long file. Split an oversized file
   along existing applet/command/screen boundaries only when a task touches it,
   as its own refactor commit; never split just to hit a line count.
-- **UI text is presentation only** (`rsk-ui`, `tools/tui`, `tools/rsk`): map
+- **UI text is presentation only** (`cfbk-ui`, `tools/tui`, `tools/cfbk`): map
   typed state to text at the edge, never branch on a display string, and keep
   each domain's status→label/colour mapping in one place.
 
 The rest — `no_std`/no-alloc, `-D warnings`, `unsafe`, new dependencies, the
-Python conventions for `tools/rsk` — is in the Golden rules above and
+Python conventions for `tools/cfbk` — is in the Golden rules above and
 CONTRIBUTING.md → "Code".
 
 ## Build & test
@@ -178,10 +178,10 @@ CONTRIBUTING.md → "Code".
 - **`firmware/` is a `no_std` binary with embassy-rp (RP2350) deps — it does NOT
   build or test on the host.** So host-testable logic belongs in a `crates/`
   lib, not in `firmware/`. When you add logic worth unit-testing (a parser, a
-  codec, a state machine), put it in a `crates/rsk-*` crate with `#[cfg(test)]`
+  codec, a state machine), put it in a `crates/cfbk-*` crate with `#[cfg(test)]`
   tests — and a `#[cfg(kani)]` proof where a round-trip or invariant warrants
   one — and keep `firmware/` as the thin glue that calls it. Worked example: the
-  `EF_LED_CONF` codec lives in `crates/rsk-led` (host-tested + Kani); `led.rs`
+  `EF_LED_CONF` codec lives in `crates/cfbk-led` (host-tested + Kani); `led.rs`
   only marshals its atomics through it.
 - **Tests and Kani proofs live in sibling files, not inline.** Don't grow
   `#[cfg(test)] mod tests { … }` / `#[cfg(kani)] mod proofs { … }` blocks at the
@@ -199,7 +199,7 @@ CONTRIBUTING.md → "Code".
   ```
 
   `foo_tests.rs` / `foo_kani.rs` sit next to `foo.rs`; a crate root (`lib.rs`)
-  uses `tests.rs` / `kani.rs` (worked example: `crates/rsk-slip39/src/tests.rs`).
+  uses `tests.rs` / `kani.rs` (worked example: `crates/cfbk-slip39/src/tests.rs`).
   Each starts with the SPDX header and `use super::*;`. The `#[path]`
   child-module form is deliberate: it keeps the tests' access to the parent's
   private items, which a plain sibling `mod` would lose. cfg-gated code never
@@ -218,14 +218,14 @@ CONTRIBUTING.md → "Code".
 
 | Path | What |
 |---|---|
-| `firmware/` | The binary: boot, USB, the worker's sequencing, LED, presence, and the board halves of `rsk-device`'s `Hooks` / `rsk-vendor`'s `Platform`. `no_std`, embedded-only. |
+| `firmware/` | The binary: boot, USB, the worker's sequencing, LED, presence, and the board halves of `cfbk-device`'s `Hooks` / `cfbk-vendor`'s `Platform`. `no_std`, embedded-only. |
 | `firmware/trustzone/nonsecure/` | `firmware-ns`, the TrustZone USB classes/framing and TIMER1 binary; it shares the root workspace and is built with the Secure half by `scripts/build.sh`. |
-| `crates/rsk-*` | The libraries, and the one thing that separates them from `firmware/`: they are **host-tested**, so host-testable logic belongs here. Which crates exist is [`docs/architecture.md`](docs/architecture.md#crates) — `scripts/checks/crate_graph.py` holds that table to the workspace members, so it is the list that cannot go stale. Naming them here instead is what drifted across four refactors. |
-| `tools/rsk/` | The Python host CLI (`rsk …`). Match the neighbouring modules: `register(sub)`, `die()`, flake-provided deps (no pip). |
+| `crates/cfbk-*` | The libraries, and the one thing that separates them from `firmware/`: they are **host-tested**, so host-testable logic belongs here. Which crates exist is [`docs/architecture.md`](docs/architecture.md#crates) — `scripts/checks/crate_graph.py` holds that table to the workspace members, so it is the list that cannot go stale. Naming them here instead is what drifted across four refactors. |
+| `tools/cfbk/` | The Python host CLI (`cfbk …`). Match the neighbouring modules: `register(sub)`, `die()`, flake-provided deps (no pip). |
 | `tools/tui/` | The Rust TUI cockpit — **its own workspace** (build/clippy/test via its own manifest). |
 | `tools/emu/` | The software emulator — **its own workspace**. Runs the applet crates on the host over TCP, so `tests/*.py` need no board; `--image` serves the firmware ELF itself on an emulated RP2350 (picoem) behind the same ports. |
-| `tools/rs-key-sdk/` | One SDK per language in `python/` and `node/`, with shared fixtures in `contracts/`. |
-| `tests/compat/` | RS-Key compatibility suites using the public Lab interface. |
+| `tools/cfb-key-sdk/` | One SDK per language in `python/` and `node/`, with shared fixtures in `contracts/`. |
+| `tests/compat/` | cfb-Key compatibility suites using the public Lab interface. |
 | `scripts/` | [Commands and directory map](scripts/README.md). The Python guards and their tests live in `checks/` and `tests/`. |
 | `docs/` | mdBook (`SUMMARY.md` = nav). [`docs/protocol.md`](docs/protocol.md) is the **third-party / PicoForge wire spec** — keep it in sync when a wire format changes. |
 | `fuzz/` | Fuzz targets (nightly, own workspace): `nix develop .#fuzz -c cargo fuzz run <target>`. |
@@ -239,18 +239,18 @@ flash layout, and device identity.
 - **A wire format / the protocol surface** (`EF_LED_CONF`, the phy record
   `EF_PHY`, an applet APDU, a CTAP map) → update
   [docs/protocol.md](docs/protocol.md), the host tool that speaks it
-  (`tools/rsk/…`), and add a `CHANGELOG.md` `[Unreleased]` entry. A
+  (`tools/cfbk/…`), and add a `CHANGELOG.md` `[Unreleased]` entry. A
   persistent-flash change must keep an already-provisioned device working across
   the upgrade — say how, and load older record layouts forward-compatibly.
 - **User-visible behaviour** → the matching `docs/guides/*.md` and a CHANGELOG
   `[Unreleased]` entry.
-- **A `tools/rsk` (Python CLI) or `tools/tui` (Rust TUI) change** → bump that
-  package's version (`tools/rsk/__init__.py` `__version__` /
+- **A `tools/cfbk` (Python CLI) or `tools/tui` (Rust TUI) change** → bump that
+  package's version (`tools/cfbk/__init__.py` `__version__` /
   `tools/tui/Cargo.toml` `version`). It's the host-tool analog of the bcdDevice
   bump: `pipx` / `pip` / a published `uvx` install key off the version, so an
-  unbumped change leaves those users on a **stale build** (e.g. an old `rsk led`
+  unbumped change leaves those users on a **stale build** (e.g. an old `cfbk led`
   silently mis-parsing a new device's config). For local dev, run current source
-  with `uv run --project tools rsk …` (or `nix develop` → `rsk`) — NOT
+  with `uv run --project tools cfbk …` (or `nix develop` → `cfbk`) — NOT
   `uvx --from tools/`, which caches the built env regardless of the version
   (`uv cache clean` busts it if you must).
 - **A new `unsafe` site** → [docs/unsafe.md](docs/unsafe.md).

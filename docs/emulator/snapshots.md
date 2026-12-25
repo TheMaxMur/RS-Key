@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Repeat from a saved registration
 
@@ -23,9 +23,9 @@ using only the emulator and Python.
    `python site.py`. Open [localhost:8765](http://localhost:8765).
    Check for **Alice · no key · signed out**.
 2. Use the stopped `alice` from [Key library](library.md) or create one
-   with `rsk-emu create alice`. To use Picoem in a fresh library, run
-   `rsk-emu create alice --backend picoem` instead.
-3. Run `rsk-emu start alice`, then `rsk-emu attach alice` to see the
+   with `cfbk-emu create alice`. To use Picoem in a fresh library, run
+   `cfbk-emu create alice --backend picoem` instead.
+3. Run `cfbk-emu start alice`, then `cfbk-emu attach alice` to see the
    prompts. On Linux, add [`--sudo-usbip`](install/linux.md#set-up-usbip)
    to local starts if needed.
 4. Choose **Register** on the site, select the USB security key and
@@ -69,13 +69,13 @@ These commands start just after registration. Skip creation if you already
 saved `enrolled` in the desktop. Use the same library in each terminal.
 
 ```sh
-rsk-emu stop alice
-rsk-emu snapshot create alice enrolled
-rsk-emu snapshot describe enrolled "Alice registered on localhost"
-rsk-emu snapshot show enrolled
+cfbk-emu stop alice
+cfbk-emu snapshot create alice enrolled
+cfbk-emu snapshot describe enrolled "Alice registered on localhost"
+cfbk-emu snapshot show enrolled
 ```
 
-Check `source_id` against the `id` of `alice` in `rsk-emu list`.
+Check `source_id` against the `id` of `alice` in `cfbk-emu list`.
 The snapshot has its own ID and a `hashes` map for its files.
 The backend and board follow the snapshot. A different profile or
 build requires a new key.
@@ -83,17 +83,17 @@ build requires a new key.
 ### Discard the first sign-in
 
 ```sh
-rsk-emu start --snapshot enrolled --name trial
-rsk-emu status trial
+cfbk-emu start --snapshot enrolled --name trial
+cfbk-emu status trial
 ```
 
 Wait for `ready`. On the site choose **Sign in**. Approve on `trial`
-in the desktop, or run `rsk-emu touch trial` when prompted. Check
+in the desktop, or run `cfbk-emu touch trial` when prompted. Check
 **Signature verified** on the site, then choose **Sign out**.
 
 ```sh
-rsk-emu stop trial
-rsk-emu snapshot show enrolled
+cfbk-emu stop trial
+cfbk-emu snapshot show enrolled
 ```
 
 The copy is gone. The snapshot's hashes are unchanged. Repeat the same
@@ -102,12 +102,12 @@ start command for a fresh attempt, even if a test changed the copy's PIN.
 ### Keep the second copy
 
 ```sh
-rsk-emu create spare --snapshot enrolled
-rsk-emu start spare
+cfbk-emu create spare --snapshot enrolled
+cfbk-emu start spare
 ```
 
 Sign in again, approve on `spare` and check the signature. Sign out and
-run `rsk-emu stop spare`. Next time, `rsk-emu start spare` picks up
+run `cfbk-emu stop spare`. Next time, `cfbk-emu start spare` picks up
 the changes made on that copy.
 
 On a test server that checks signature counters, returning to an older
@@ -119,13 +119,13 @@ site verifies the signature and keeps no counter history.
 
 **Related snapshots** filters by the source ID. If you rename `alice`,
 the relationship follows its ID. If you delete it, choose **Show all**
-in **Snapshots** or run `rsk-emu snapshot list`. Reusing the name
+in **Snapshots** or run `cfbk-emu snapshot list`. Reusing the name
 `alice` creates a different ID.
 
-To rename the snapshot use `rsk-emu snapshot rename enrolled baseline`.
+To rename the snapshot use `cfbk-emu snapshot rename enrolled baseline`.
 The copies already created keep working. Use the new snapshot name
 in subsequent commands. Delete only the snapshot you intend to remove
-with `rsk-emu snapshot delete baseline --yes`.
+with `cfbk-emu snapshot delete baseline --yes`.
 
 ## Restore deliberately
 
@@ -141,8 +141,8 @@ The equivalent terminal command returns `device`, `backup` and
 `cleanup_pending`.
 
 ```sh
-rsk-emu restore spare --snapshot enrolled --yes
-rsk-emu snapshot list
+cfbk-emu restore spare --snapshot enrolled --yes
+cfbk-emu snapshot list
 ```
 
 The emulator checks the backend, board, features, artifact and build ID.
@@ -163,7 +163,7 @@ Undo also makes a backup. Verify a fresh sign-in before deleting either.
 ### Check restore without USB
 
 Save `check_restore.py` below and
-[pin.toml](profiles.md#give-alice-a-test-pin) together. With Python 3 and `rsk-emu` on
+[pin.toml](profiles.md#give-alice-a-test-pin) together. With Python 3 and `cfbk-emu` on
 your path, run either command.
 
 <details id="check-restore-py">
@@ -181,10 +181,10 @@ import tempfile
 
 
 def check(home, backend):
-    env = dict(os.environ, RSK_EMU_HOME=str(Path(home) / "library"))
+    env = dict(os.environ, CFBK_EMU_HOME=str(Path(home) / "library"))
 
     def run(*args):
-        return json.loads(subprocess.check_output(["rsk-emu", *args], env=env))
+        return json.loads(subprocess.check_output(["cfbk-emu", *args], env=env))
 
     def snapshot(key, name):
         return run("snapshot", "create", key, name)["hashes"]
@@ -259,16 +259,16 @@ captures the stopped [directory store](library.md#when-your-test-already-manages
 named `work`. Neither creates a named entry under **Snapshots**.
 
 ```sh
-rsk-emu prepare seed --profile pin.toml
-rsk-emu start --restore seed --name trial --export-only
-rsk-emu restore trial
-rsk-emu stop trial
+cfbk-emu prepare seed --profile pin.toml
+cfbk-emu start --restore seed --name trial --export-only
+cfbk-emu restore trial
+cfbk-emu stop trial
 ```
 
 ```sh
-rsk-emu snapshot copy --store work
-rsk-emu start --restore copy --name trial --export-only
-rsk-emu stop trial
+cfbk-emu snapshot copy --store work
+cfbk-emu start --restore copy --name trial --export-only
+cfbk-emu stop trial
 ```
 
 Here `--restore` reads a directory at startup. During the session,

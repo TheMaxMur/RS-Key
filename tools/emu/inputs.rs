@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Shared by application packaging and explicit builds of local checkouts.
 use std::{fs, io, path::Path};
@@ -10,7 +10,7 @@ pub const ROOTS: &[&str] = &[
     ".cargo/config.toml",
     "LICENSE",
     "firmware",
-    "rsk-wipe",
+    "cfbk-wipe",
     "crates",
     "tools/emu/Cargo.toml",
     "tools/emu/Cargo.lock",

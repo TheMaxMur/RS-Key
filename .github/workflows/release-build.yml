@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Reusable release builder — the SLSA Build L3 boundary.
 #
@@ -19,7 +19,7 @@
 
 # Because cosign + attest run inside THIS workflow, the Sigstore certificate's
 # identity (SAN) is this file's ref, e.g.
-#   https://github.com/TheMaxMur/RS-Key/.github/workflows/release-build.yml@refs/tags/vX
+#   https://github.com/cofob/cfb-Key/.github/workflows/release-build.yml@refs/tags/vX
 # — that is the identity to verify against, not release.yml's.
 #
 # The .uf2 images are UNSIGNED for secure boot — cosign + the SLSA provenance
@@ -131,7 +131,7 @@ jobs:
             out="$(nix build ".#$pkg" --no-link --print-out-paths)"
             label="${pkg#firmware}"; label="${label#-}"
             [ -z "$label" ] && label="default"
-            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"
+            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"
             echo "::endgroup::"
           done
           ls -l dist
@@ -169,13 +169,13 @@ jobs:
             done
           fi
           if [ ! -f "$sbom" ]; then echo "no SBOM produced" >&2; exit 1; fi
-          cp "$sbom" "dist/rs-key-${tag}-sbom.cdx.json"
+          cp "$sbom" "dist/cfb-key-${tag}-sbom.cdx.json"
           # The combined image also executes the independently linked NS graph.
           nix develop -c cargo cyclonedx \
             --manifest-path firmware/trustzone/nonsecure/Cargo.toml \
             --target thumbv8m.main-none-eabihf --format json
           cp firmware/trustzone/nonsecure/firmware-ns.cdx.json \
-            "dist/rs-key-${tag}-sbom-nonsecure.cdx.json"
+            "dist/cfb-key-${tag}-sbom-nonsecure.cdx.json"
           python3 tools/emu/packaging/release.py --version "${tag#v}" --revision "$GITHUB_SHA" record dist
           echo "digest=$(sha256sum dist/build-record.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
@@ -247,7 +247,7 @@ jobs:
         # that is why the five already out cannot be fixed retroactively.
         # `.intoto.jsonl` is also the only suffix OpenSSF Scorecard's
         # releasesHaveProvenance probe looks for; it matches on the name alone.
-        run: cp "${{ steps.attest.outputs.bundle-path }}" "dist/rs-key-${{ steps.tag.outputs.tag }}.intoto.jsonl"
+        run: cp "${{ steps.attest.outputs.bundle-path }}" "dist/cfb-key-${{ steps.tag.outputs.tag }}.intoto.jsonl"
 
       - name: sign SHA256SUMS (keyless cosign)
         env:
@@ -379,6 +379,6 @@ jobs:
           object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)
           test "$object" = "${{ needs.build.outputs.object }}"
           gh release create "$tag" --verify-tag \
-            --title "RS-Key $tag" \
+            --title "cfb-Key $tag" \
             --notes-file release-notes.md \
             dist/*

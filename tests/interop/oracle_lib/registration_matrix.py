@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Registration dimensions start with valid authentication and a retained key."""
 import hashlib
@@ -57,7 +57,7 @@ def options(session):
                                   effects=("config_change", "create_resident_credentials"), touch=True,
                                   parameters={"alwaysUv": always, "authenticated": auth, "rk": rk[0], "up": up[0], "uv": uv[0]},
                                   method="full product of declared option, authorization and policy levels"):
-                    session.require(session.profile == "rsk", "makeCredential policy outcomes are profiled for RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "makeCredential policy outcomes are profiled for cfb-Key", "excluded_by_profile")
                     original = info(session)
                     session.require(session.options.pin and original.get(4, {}).get("clientPin"), "known PIN required for policy restore and resident cleanup")
                     session.require(not original.get(4, {}).get("uv"), "host-only matrix excludes built-in UV ceremonies; local-UV suite owns them", "excluded_by_profile")
@@ -111,7 +111,7 @@ def fields(session):
     for label, path, value, expected, operation in vectors:
         with session.case("fido.make.fields." + label, ("F11", "F12", "F14", "G01", "G03", "G04", "G08", "G14"),
                           effects=("create_resident_credentials",), touch=True, parameters={"path": list(path), "defect": label}):
-            session.require(session.profile == "rsk", "registration bounds require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "registration bounds require cfb-Key", "excluded_by_profile")
             with owned(session) as store:
                 control = store.create(session.current.name + ".control")
                 request = base(session, session.current.name)
@@ -146,7 +146,7 @@ def fields(session):
 def encoding(session):
     for defect in ("truncated", "trailing", "duplicate-key", "reordered-keys", "indefinite-map", "wide-map-length", "wide-key"):
         with session.case("fido.make.encoding." + defect, ("F11", "G05", "G06", "G14"), effects=("create_resident_credentials",), touch=True):
-            session.require(session.profile == "rsk", "CBOR encoding behavior is profiled for RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "CBOR encoding behavior is profiled for cfb-Key", "excluded_by_profile")
             with owned(session) as store:
                 control = store.create(session.current.name + ".control")
                 request = base(session, session.current.name)

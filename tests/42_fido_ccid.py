@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """CTAP over CCID — the FIDO applet reached as ISO 7816 APDUs over PC/SC.
 
@@ -25,7 +25,7 @@ would also carry two per-boot PIN-mismatch budgets, which is why they do not.
 
 ⚠️ On the default `0x1209:0xF1D2` identity the `ccid` driver does not bind the
 interface at all, so a REAL board must be built `VIDPID=Yubikey5` (or the host
-must carry the `ccid-rs-key` overlay) for this to find a reader.
+must carry the `ccid-cfb-key` overlay) for this to find a reader.
 """
 import os
 import sys

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Real-world interop sweep — drive the tools a user actually runs.
 
@@ -62,7 +62,7 @@ def discover():
         rc, out = run(["fido2-token", "-L"])
         if rc == 0 and out.strip():
             # `<path>: vendor (0xXXXX) product (0xXXXX) ...` — the default build
-            # reports the RS-Key id 0x1209:0xF1D2 (the opt-in Yubico flavor reports
+            # reports the cfb-Key id 0x1209:0xF1D2 (the opt-in Yubico flavor reports
             # 0x1050:0x0407). The path is the first whitespace-free token (macOS
             # `ioreg://…:`, Linux `/dev/hidraw0`); the `: ` separator leaves a
             # trailing colon. ykman discovery below only finds the Yubico flavor.
@@ -152,10 +152,10 @@ def p_ssh_sk(env):
     import os
     import tempfile
 
-    d = tempfile.mkdtemp(prefix="rsk-sk-")
+    d = tempfile.mkdtemp(prefix="cfbk-sk-")
     key = os.path.join(d, "id_ed25519_sk")
     rc, out = run(
-        ["ssh-keygen", "-t", "ed25519-sk", "-f", key, "-N", "", "-C", "rsk-interop"],
+        ["ssh-keygen", "-t", "ed25519-sk", "-f", key, "-N", "", "-C", "cfbk-interop"],
         timeout=40,
     )
     ok = rc == 0 and os.path.exists(key + ".pub")
@@ -183,7 +183,7 @@ def have_transport(env, transport):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="RS-Key real-world interop sweep")
+    ap = argparse.ArgumentParser(description="cfb-Key real-world interop sweep")
     ap.add_argument("--touch", action="store_true", help="also run touch cells (need a button press)")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--destructive", action="store_true", help="allow state-mutating cells (none yet)")
@@ -205,7 +205,7 @@ def main():
     if args.json:
         print(json.dumps({"env": {k: env[k] for k in ("hid", "ccid")}, "results": results}, indent=2))
     else:
-        print("RS-Key interop sweep  (HID=%s  CCID=%s)\n" % (env["hid"], env["ccid"]))
+        print("cfb-Key interop sweep  (HID=%s  CCID=%s)\n" % (env["hid"], env["ccid"]))
         print("  %-20s %-9s %-9s %s" % ("probe", "protocol", "consumer", "result"))
         print("  " + "-" * 74)
         for r in results:

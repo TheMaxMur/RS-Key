@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -8,7 +8,7 @@
 //! seed — the property the keygen / signing-nonce randomness relies on.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::HmacDrbg;
+use cfbk_crypto::HmacDrbg;
 
 fuzz_target!(|data: &[u8]| {
     // First byte picks an output length 0..=255; the rest is the seed.

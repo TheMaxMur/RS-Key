@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Actual HID frames schedule other applets beside real ML-DSA operations."""
 import pytest
@@ -65,7 +65,7 @@ def test_all_PQC_algorithms_overlap_each_other_applet_and_keep_both_results(tmp_
     hid = Hid({}, trace.now, backend)
     hid.cid = b"\x01\x02\x03\x04"
     card = Card(backend, defect)
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True))
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True))
     session.values["same_instance_confirmed"] = True
     oracle.execute(session, ["cross-processing"])
     trace.finish()
@@ -84,7 +84,7 @@ def test_missing_PROCESSING_stage_cannot_be_reported_as_an_overlap(tmp_path):
     hid = Hid({}, trace.now, backend)
     hid.cid = b"\x01\x02\x03\x04"
     card = Card(backend, None)
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True))
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True))
     session.values["same_instance_confirmed"] = True
     oracle.execute(session, ["cross-processing"])
     trace.finish()

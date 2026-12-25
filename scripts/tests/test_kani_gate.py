@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `kani_gate.py` is verified against.
 
 That guard was written after the daily row was found proving 29 of 49 harnesses,
@@ -12,7 +12,7 @@ three strings and started reading a table.
 
 Both directions are asserted. A guard that cannot go green is deleted as fast as
 one that cannot go red, so the cases that must **not** fire are here too: a
-`cargo kani setup` with no roster on it, and the per-crate `cargo kani -p rsk-x`
+`cargo kani setup` with no roster on it, and the per-crate `cargo kani -p cfbk-x`
 hints that live in source doc comments and say nothing about what CI proves.
 """
 
@@ -33,9 +33,9 @@ DEEP_YML = kani_gate.WORKFLOWS / "deep-checks.yml"
 
 RUNNER = """#!/usr/bin/env bash
 set -euo pipefail
-FAST="rsk-a rsk-b"
-SLOW="rsk-c"
-STATEFUL="rsk-a"
+FAST="cfbk-a cfbk-b"
+SLOW="cfbk-c"
+STATEFUL="cfbk-a"
 FLOOR_pr=2
 FLOOR_state=1
 FLOOR_all=3
@@ -106,26 +106,26 @@ run "pytest (gate scripts)" python -m pytest scripts -q
 #: crate → (the file in it that carries a harness, how many `kani::cover!` are in
 #: it). The excluded crate also has a proof so its exclusion is testable.
 PROVEN = {
-    "rsk-a": ("src/lib.rs", 2),
-    "rsk-b": ("src/tlv_kani.rs", 1),
-    "rsk-c": ("src/lib.rs", 1),
-    "rsk-bench": ("src/kani.rs", 0),
+    "cfbk-a": ("src/lib.rs", 2),
+    "cfbk-b": ("src/tlv_kani.rs", 1),
+    "cfbk-c": ("src/lib.rs", 1),
+    "cfbk-bench": ("src/kani.rs", 0),
 }
 
 #: A crate with no Kani in it at all, so the ledger's OTHER spelling of a count
 #: has something true to say. It is on no tier and in no roster, which is what
 #: makes it invisible to every other case here.
-QUIET = "rsk-quiet"
+QUIET = "cfbk-quiet"
 
 #: The crate ledger, and the one thing this guard reads it for: a stated proof
 #: count. Both spellings the tree uses are here — a digit and the word `zero` —
 #: because a digit-only rule reads "zero Kani proofs" as prose and lets it rot.
 LEDGER = """\
-[crate.rsk-a]
+[crate.cfbk-a]
 class = "pure"
 gap = "the codec is a pure function under its own 1 Kani proof and unit tests."
 
-[crate.rsk-quiet]
+[crate.cfbk-quiet]
 class = "pure"
 note = "zero Kani proofs and NOT a gap: differential against the reference."
 """
@@ -206,19 +206,19 @@ def test_this_checkout_is_green():
 
 
 def test_a_broken_partition_names_the_failed_tier_check(tree, monkeypatch, capsys):
-    tree.write(kani_gate.RUNNER, "#!/bin/sh\necho 'LIGHT3 missing rsk-led' >&2\nexit 2\n", executable=True)
+    tree.write(kani_gate.RUNNER, "#!/bin/sh\necho 'LIGHT3 missing cfbk-led' >&2\nexit 2\n", executable=True)
     assert tree.run(monkeypatch) == 1
-    assert "--tiers exited 2: LIGHT3 missing rsk-led" in capsys.readouterr().out
+    assert "--tiers exited 2: LIGHT3 missing cfbk-led" in capsys.readouterr().out
 
 
 def test_a_crate_with_a_proof_on_no_tier(tree):
-    tree.write("crates/rsk-d/src/lib.rs", "#[kani::proof]\nfn p() {}\n")
-    assert only(tree.problems(), "rsk-d has a #[kani::proof] that no CI row runs")
+    tree.write("crates/cfbk-d/src/lib.rs", "#[kani::proof]\nfn p() {}\n")
+    assert only(tree.problems(), "cfbk-d has a #[kani::proof] that no CI row runs")
 
 
 def test_a_tier_crate_whose_proof_went_away(tree):
-    (tree.root / "crates/rsk-c/src/lib.rs").write_text("fn p() {}\n")
-    assert only(tree.problems(), "rsk-c is on the `all` tier but has no")
+    (tree.root / "crates/cfbk-c/src/lib.rs").write_text("fn p() {}\n")
+    assert only(tree.problems(), "cfbk-c is on the `all` tier but has no")
 
 
 def test_a_proof_outside_crates(tree):
@@ -227,25 +227,25 @@ def test_a_proof_outside_crates(tree):
 
 
 def test_a_stale_exclusion(tree):
-    (tree.root / "crates/rsk-bench/src/kani.rs").write_text("fn p() {}\n")
-    assert only(tree.problems(), "rsk-bench is excluded but has no")
+    (tree.root / "crates/cfbk-bench/src/kani.rs").write_text("fn p() {}\n")
+    assert only(tree.problems(), "cfbk-bench is excluded but has no")
 
 
 def test_an_excluded_crate_put_back_on_a_tier(tree):
-    tree.edit(kani_gate.RUNNER, 'SLOW="rsk-c"', 'SLOW="rsk-c rsk-bench"')
-    assert only(tree.problems(), "rsk-bench is both excluded and on the `all` tier")
+    tree.edit(kani_gate.RUNNER, 'SLOW="cfbk-c"', 'SLOW="cfbk-c cfbk-bench"')
+    assert only(tree.problems(), "cfbk-bench is both excluded and on the `all` tier")
 
 
 # --- the tiers against each other --------------------------------------------
 
 
 def test_a_subtier_crate_missing_from_all(tree):
-    tree.edit(kani_gate.RUNNER, 'STATEFUL="rsk-a"', 'STATEFUL="rsk-a rsk-z"')
-    assert only(tree.problems(), "rsk-z is on the `state` tier but not on `all`")
+    tree.edit(kani_gate.RUNNER, 'STATEFUL="cfbk-a"', 'STATEFUL="cfbk-a cfbk-z"')
+    assert only(tree.problems(), "cfbk-z is on the `state` tier but not on `all`")
 
 
 def test_an_empty_tier(tree):
-    tree.edit(kani_gate.RUNNER, 'STATEFUL="rsk-a"', 'STATEFUL=""')
+    tree.edit(kani_gate.RUNNER, 'STATEFUL="cfbk-a"', 'STATEFUL=""')
     assert only(tree.problems(), "the `state` tier is empty")
 
 
@@ -261,7 +261,7 @@ def test_the_full_tier_emptied(tree):
     tree.edit(kani_gate.RUNNER, 'all) echo "$FAST $SLOW"', 'all) echo ""')
     problems = tree.problems()
     assert only(problems, "the `all` tier is empty")
-    assert only(problems, "rsk-a has a #[kani::proof] that no CI row runs")
+    assert only(problems, "cfbk-a has a #[kani::proof] that no CI row runs")
 
 
 # --- the rows that have to run them ------------------------------------------
@@ -383,7 +383,7 @@ def test_a_new_workflow_is_read_too(tree):
     """Every workflow, not a hard-coded pair — a fourth row is where the next one goes."""
     tree.write(
         kani_gate.WORKFLOWS / "nightly.yml",
-        "jobs:\n  k:\n    steps:\n      - run: cargo kani -p rsk-a -p rsk-b\n",
+        "jobs:\n  k:\n    steps:\n      - run: cargo kani -p cfbk-a -p cfbk-b\n",
     )
     assert only(tree.problems(), "writes its own `cargo kani")
 
@@ -468,7 +468,7 @@ def test_a_hand_written_roster_in_the_workflow(tree):
     tree.edit(
         DEEP_YML,
         "run: ./scripts/testing/kani.sh all",
-        "run: cargo kani -p rsk-a -p rsk-b -p rsk-c",
+        "run: cargo kani -p cfbk-a -p cfbk-b -p cfbk-c",
     )
     problems = tree.problems()
     assert only(problems, "writes its own `cargo kani")
@@ -476,7 +476,7 @@ def test_a_hand_written_roster_in_the_workflow(tree):
 
 
 def test_a_hand_written_roster_in_the_docs(tree):
-    tree.edit(kani_gate.DOCS, "./scripts/testing/kani.sh all", "cargo kani --package rsk-a")
+    tree.edit(kani_gate.DOCS, "./scripts/testing/kani.sh all", "cargo kani --package cfbk-a")
     assert only(tree.problems(), "writes its own `cargo kani")
 
 
@@ -487,11 +487,11 @@ def test_cargo_kani_setup_is_not_a_roster(tree):
 
 
 def test_a_per_crate_hint_in_a_source_comment_is_not_a_roster(tree):
-    """`cargo kani -p rsk-a` in a doc comment tells a reader how to run one crate."""
+    """`cargo kani -p cfbk-a` in a doc comment tells a reader how to run one crate."""
     tree.edit(
-        "crates/rsk-a/src/lib.rs",
+        "crates/cfbk-a/src/lib.rs",
         "#[kani::proof]",
-        "/// Kani proof harnesses (`cargo kani -p rsk-a`).\n#[kani::proof]",
+        "/// Kani proof harnesses (`cargo kani -p cfbk-a`).\n#[kani::proof]",
     )
     assert tree.problems() == []
 
@@ -507,7 +507,7 @@ def test_a_hand_written_roster_in_the_gate_script(tree):
     tree.edit(
         kani_gate.CHECK,
         'run "kani roster"           python scripts/checks/kani_gate.py',
-        'run "kani (fast)"           cargo kani -p rsk-a -p rsk-b\n'
+        'run "kani (fast)"           cargo kani -p cfbk-a -p cfbk-b\n'
         'run "kani roster"           python scripts/checks/kani_gate.py',
     )
     assert only(tree.problems(), "scripts/check.sh writes its own `cargo kani")
@@ -518,7 +518,7 @@ def test_a_commented_out_roster_in_the_gate_script_counts_too(tree):
     tree.edit(
         kani_gate.CHECK,
         "set -euo pipefail\n",
-        "set -euo pipefail\n# was: cargo kani -p rsk-a -p rsk-b\n",
+        "set -euo pipefail\n# was: cargo kani -p cfbk-a -p cfbk-b\n",
     )
     assert only(tree.problems(), "scripts/check.sh writes its own `cargo kani")
 
@@ -529,18 +529,18 @@ def test_a_roster_in_the_flake_check(tree):
     `nix/checks.nix` runs `cargo`, `roster_gate.READ` has read it since the day
     that guard was written, and the same `OTHER_GUARDS` line hands `kani` over
     from it. Measured on the shipped tree after `7ab2428`: a live
-    `cargo kani -p rsk-sha512 -p rsk-ec` in its build phase was EXIT 0 under both
+    `cargo kani -p cfbk-sha512 -p cfbk-ec` in its build phase was EXIT 0 under both
     guards. Naming one more file would have been the third instance of the same
     repair; `sources` asks the checkout instead.
     """
-    tree.write(roster_gate.FLAKE, "buildPhase = ''\n  cargo kani -p rsk-a -p rsk-b\n'';\n")
+    tree.write(roster_gate.FLAKE, "buildPhase = ''\n  cargo kani -p cfbk-a -p cfbk-b\n'';\n")
     assert only(tree.problems(), "nix/checks.nix writes its own `cargo kani")
 
 
 def test_a_roster_in_any_other_shell_script(tree):
     """Third of the four: nothing made `scripts/check.sh` the only script that
     can run one, and a `scripts/prove.sh` was as invisible as the flake."""
-    tree.write("scripts/prove.sh", "#!/usr/bin/env bash\ncargo kani -p rsk-a -p rsk-b\n")
+    tree.write("scripts/prove.sh", "#!/usr/bin/env bash\ncargo kani -p cfbk-a -p cfbk-b\n")
     assert only(tree.problems(), "scripts/prove.sh writes its own `cargo kani")
 
 
@@ -548,7 +548,7 @@ def test_a_roster_in_a_yaml_workflow(tree):
     """Fourth: the glob was `*.yml`, and GitHub reads `*.yaml` as a workflow too."""
     tree.write(
         kani_gate.WORKFLOWS / "extra.yaml",
-        "jobs:\n  j:\n    steps:\n      - run: cargo kani -p rsk-a -p rsk-b\n",
+        "jobs:\n  j:\n    steps:\n      - run: cargo kani -p cfbk-a -p cfbk-b\n",
     )
     assert only(tree.problems(), "extra.yaml writes its own `cargo kani")
 
@@ -559,7 +559,7 @@ def test_a_roster_an_expansion_fills_in(tree):
     tree.edit(
         kani_gate.CHECK,
         "set -euo pipefail\n",
-        'set -euo pipefail\nfor c in rsk-a rsk-b; do cargo kani -p "$c"; done\n',
+        'set -euo pipefail\nfor c in cfbk-a cfbk-b; do cargo kani -p "$c"; done\n',
     )
     said = only(tree.problems(), "scripts/check.sh writes its own `cargo kani")
     assert said and '-p "$c"' in said[0]
@@ -571,17 +571,17 @@ def test_a_roster_written_as_a_manifest_path(tree):
     tree.edit(
         kani_gate.CHECK,
         "set -euo pipefail\n",
-        "set -euo pipefail\ncargo kani --manifest-path crates/rsk-a/Cargo.toml\n",
+        "set -euo pipefail\ncargo kani --manifest-path crates/cfbk-a/Cargo.toml\n",
     )
     said = only(tree.problems(), "scripts/check.sh writes its own `cargo kani")
-    assert said and "--manifest-path crates/rsk-a/Cargo.toml" in said[0]
+    assert said and "--manifest-path crates/cfbk-a/Cargo.toml" in said[0]
 
 
 def test_the_tier_runner_may_write_every_roster_it_likes(tree):
     """The one file the rule is not about — it OWNS the lists — and the green
     direction of the walk: everything else under `scripts/` is now read."""
     assert "-p" not in RUNNER
-    tree.edit(kani_gate.RUNNER, "TIERS=", 'CMD="cargo kani -p rsk-a -p rsk-b"\nTIERS=')
+    tree.edit(kani_gate.RUNNER, "TIERS=", 'CMD="cargo kani -p cfbk-a -p cfbk-b"\nTIERS=')
     assert tree.problems() == []
 
 
@@ -667,7 +667,7 @@ def test_a_harness_named_in_prose_is_not_a_harness(tree):
     a run can report, and the tier goes red for a parsing reason.
     """
     tree.edit(
-        "crates/rsk-a/src/lib.rs",
+        "crates/cfbk-a/src/lib.rs",
         "#[kani::proof]",
         "//! An unsatisfiable `kani::cover!` does not fail the harness.\n"
         "/* nor does a #[kani::proof]\n   spelled across a block comment */\n"
@@ -678,7 +678,7 @@ def test_a_harness_named_in_prose_is_not_a_harness(tree):
 
 def test_a_harness_added_without_raising_the_floor(tree):
     """E130 itself: `FLOOR_all` sat at 64 while the tree carried 65."""
-    tree.write("crates/rsk-c/src/more_kani.rs", fixture_harness(0))
+    tree.write("crates/cfbk-c/src/more_kani.rs", fixture_harness(0))
     assert only(tree.problems(), "FLOOR_all=3, and the crates on that tier carry 4")
 
 
@@ -690,7 +690,7 @@ def test_a_floor_raised_past_the_tree(tree):
 
 def test_a_cover_added_without_raising_the_floor(tree):
     """One `kani::cover!` reaches two tiers here, and both floors are checked."""
-    tree.edit("crates/rsk-a/src/lib.rs", "kani::cover!(x == 0);", fixture_harness(3).strip())
+    tree.edit("crates/cfbk-a/src/lib.rs", "kani::cover!(x == 0);", fixture_harness(3).strip())
     problems = tree.problems()
     assert only(problems, "COVERS_pr=3, and the crates on that tier carry 5")
     assert only(problems, "COVERS_state=2, and the crates on that tier carry 4")
@@ -750,14 +750,14 @@ def test_a_stale_floor_blocks_the_report(tree, name, monkeypatch, capsys):
 )
 def test_a_spelling_neither_counter_can_see_is_refused(tree, line):
     """An uncounted harness is a floor set one too low, and it would be silent."""
-    tree.edit("crates/rsk-a/src/lib.rs", "#[kani::proof]", f"{line}\n#[kani::proof]")
+    tree.edit("crates/cfbk-a/src/lib.rs", "#[kani::proof]", f"{line}\n#[kani::proof]")
     assert only(tree.problems(), "neither counter can see that spelling")
 
 
 def test_a_cover_in_a_crate_no_harness_reaches(tree):
     """A `kani::cover!` outside every harness is checked by nothing, quietly."""
-    tree.write("crates/rsk-e/src/lib.rs", "fn f() { kani::cover!(true); }\n")
-    assert only(tree.problems(), "rsk-e has a kani::cover! but no #[kani::proof]")
+    tree.write("crates/cfbk-e/src/lib.rs", "fn f() { kani::cover!(true); }\n")
+    assert only(tree.problems(), "cfbk-e has a kani::cover! but no #[kani::proof]")
 
 
 # --- a proof count stated in the crate ledger ---------------------------------
@@ -765,11 +765,11 @@ def test_a_cover_in_a_crate_no_harness_reaches(tree):
 
 def test_a_ledger_count_under_the_tree(tree):
     """Catch the ledger understating a crate’s harness count."""
-    tree.write("crates/rsk-a/src/more_kani.rs", fixture_harness(0))
+    tree.write("crates/cfbk-a/src/more_kani.rs", fixture_harness(0))
     # The needle names the message, not a fragment three floor rows also print:
     # adding a harness moves every ratchet, and a case that cannot tell them apart
     # is one fixture edit away from passing on somebody else's finding.
-    assert only(tree.problems(), "gap says `1 Kani proof`; crates/rsk-a carries 2")
+    assert only(tree.problems(), "gap says `1 Kani proof`; crates/cfbk-a carries 2")
 
 
 def test_a_ledger_count_over_the_tree(tree, monkeypatch):
@@ -777,23 +777,23 @@ def test_a_ledger_count_over_the_tree(tree, monkeypatch):
     tree claims a proof nobody wrote. Driven through the ROW as well, because a
     finding that never reaches an exit code is one no gate can go red on."""
     tree.edit(kani_gate.LEDGER, "own 1 Kani proof", "own 12 Kani proofs")
-    assert only(tree.problems(), "says `12 Kani proofs`; crates/rsk-a carries 1")
+    assert only(tree.problems(), "says `12 Kani proofs`; crates/cfbk-a carries 1")
     assert tree.run(monkeypatch) == 1
 
 
 def test_the_word_zero_is_a_count_too(tree):
     """The arm a digit-only rule fails: the real ledger states two of its three
-    counts in WORDS — `rsk-ec` and `rsk-sha512` both say `zero Kani proofs` — and
+    counts in WORDS — `cfbk-ec` and `cfbk-sha512` both say `zero Kani proofs` — and
     those are as falsifiable as a digit."""
-    tree.edit(kani_gate.LEDGER, "[crate.rsk-quiet]", "[crate.rsk-b]")
-    assert only(tree.problems(), "says `zero Kani proofs`; crates/rsk-b carries 1")
+    tree.edit(kani_gate.LEDGER, "[crate.cfbk-quiet]", "[crate.cfbk-b]")
+    assert only(tree.problems(), "says `zero Kani proofs`; crates/cfbk-b carries 1")
 
 
 def test_a_ledger_claim_about_a_crate_that_is_not_there(tree):
     """Without this the claim passes vacuously: `Counter[missing]` is 0, so a
     renamed or moved crate turns `zero Kani proofs` into a rule about nothing."""
-    tree.edit(kani_gate.LEDGER, "[crate.rsk-quiet]", "[crate.rsk-gone]")
-    assert only(tree.problems(), "no crates/rsk-gone for this to count in")
+    tree.edit(kani_gate.LEDGER, "[crate.cfbk-quiet]", "[crate.cfbk-gone]")
+    assert only(tree.problems(), "no crates/cfbk-gone for this to count in")
 
 
 def test_the_ledger_going_away_is_a_finding_not_a_traceback(tree):
@@ -808,7 +808,7 @@ def test_deleting_the_ledger_rule_takes_its_findings_with_it(tree, monkeypatch):
     the rule is gone, which is what says it is load-bearing — and what the two
     numbers had instead, for as long as they were two."""
     tree.edit(kani_gate.LEDGER, "own 1 Kani proof", "own 12 Kani proofs")
-    tree.edit(kani_gate.LEDGER, "[crate.rsk-quiet]", "[crate.rsk-gone]")
+    tree.edit(kani_gate.LEDGER, "[crate.cfbk-quiet]", "[crate.cfbk-gone]")
     assert len(tree.problems()) == 2, tree.problems()
     monkeypatch.setattr(kani_gate, "ledger_claims", lambda root, harnesses: [])
     assert tree.problems() == []
@@ -835,12 +835,12 @@ def test_a_spelling_is_refused_even_when_it_is_all_the_file_has(tree):
     so it took the early exit and said nothing — the silent under-count the
     refusal exists to make loud, in the one file where it is the whole story.
     """
-    tree.write("crates/rsk-c/src/gen_kani.rs", "#[cfg_attr(kani, kani::proof)]\nfn q() {}\n")
+    tree.write("crates/cfbk-c/src/gen_kani.rs", "#[cfg_attr(kani, kani::proof)]\nfn q() {}\n")
     assert only(tree.problems(), "neither counter can see that spelling")
 
 
 def test_a_slash_star_inside_a_string_does_not_swallow_the_file(tree):
-    """Finding 3, and the shape is already in this tree (`rsk-wipe/build.rs`).
+    """Finding 3, and the shape is already in this tree (`cfbk-wipe/build.rs`).
 
     Read before strings, a `/*` in a string literal opens a block comment that
     never closes: everything under it leaves both counters *and* the refusal. The
@@ -848,7 +848,7 @@ def test_a_slash_star_inside_a_string_does_not_swallow_the_file(tree):
     over the tree and coaches whoever reads it into lowering the number.
     """
     tree.write(
-        "crates/rsk-c/src/glob_kani.rs",
+        "crates/cfbk-c/src/glob_kani.rs",
         'const HELP: &str = "set BOARD=<boards/*.toml>";\n' + fixture_harness(1),
     )
     problems = tree.problems()
@@ -858,14 +858,14 @@ def test_a_slash_star_inside_a_string_does_not_swallow_the_file(tree):
 
 def test_a_block_comment_left_open_is_refused(tree):
     """The tripwire under the stripper: Rust that compiles never ends inside one."""
-    tree.write("crates/rsk-c/src/open_kani.rs", "/* never closed\n" + fixture_harness(0))
+    tree.write("crates/cfbk-c/src/open_kani.rs", "/* never closed\n" + fixture_harness(0))
     assert only(tree.problems(), "still open at end of file")
 
 
 def test_a_nested_block_comment_closes_once(tree):
     """M3. Rust nests them; a scanner that does not, ends the comment early."""
     tree.edit(
-        "crates/rsk-a/src/lib.rs",
+        "crates/cfbk-a/src/lib.rs",
         "#[kani::proof]",
         "/* outer /* inner */ #[kani::proof] fn ghost() {} */\n#[kani::proof]",
     )
@@ -875,7 +875,7 @@ def test_a_nested_block_comment_closes_once(tree):
 def test_two_harnesses_on_one_line_are_two(tree):
     """M10. `findall`, not `search` — the shape a tidying pass would introduce."""
     tree.edit(
-        "crates/rsk-c/src/lib.rs",
+        "crates/cfbk-c/src/lib.rs",
         "#[kani::proof]\nfn p()",
         "#[kani::proof] fn q() {} #[kani::proof]\nfn p()",
     )

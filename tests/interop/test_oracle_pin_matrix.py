@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PIN boundary checks decrypt host messages and preserve independently signed keys."""
 import hashlib
@@ -146,7 +146,7 @@ def test_pin_matrix_decrypts_semantic_inputs_and_restores_fixture(tmp_path, suit
     peer, card = PinPeer(defect), Identity(17)
     card.emulated = True
     trace = Trace(tmp_path / "pin-matrix", {})
-    session = Session(trace, hid=peer, card=card, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
+    session = Session(trace, hid=peer, card=card, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
         allow_effects=("pin_change", "pin_attempts", "applet_reset", "reboot")))
     oracle.execute(session, [suite])
     trace.finish()

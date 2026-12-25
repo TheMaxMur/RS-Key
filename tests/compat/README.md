@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
-# RS-Key compatibility tests
+# cfb-Key compatibility tests
 
 For a host USB check, `standalone.py` takes a public SDK device and
 uses its exact HID path with python-fido2. The helper verifies the
@@ -14,7 +14,7 @@ It registers a credential, deletes the disposable original and verifies
 a fresh signed assertion on each of two independent copies.
 
 The Python sync, asyncio and Node checks share the variants and expected
-errors in `tools/rs-key-sdk/contracts/library.json`. To test the installed
+errors in `tools/cfb-key-sdk/contracts/library.json`. To test the installed
 packages outside this checkout, copy that file, `library_check.py` and
 `library_check.mjs` to a directory with the npm package installed.
 Run `python -I library_check.py` and `node library_check.mjs` there.
@@ -27,28 +27,28 @@ also cross-checks SDK events against CLI commands and raw Control API replies.
 
 ## Guest USB matrix
 
-The runner uses the installed `rs_key` package and `rsk-emu` on Linux.
+The runner uses the installed `cfb_key` package and `cfbk-emu` on Linux.
 QEMU boots the repository's guest kernel for the target architecture.
 The host needs no USB driver. Run from the root of the checkout.
 
 ```sh
-nix build .#rs-key-tests-vm -o resources.json
-nix build .#rs-key-tests-smoke -o tests.tar
-export RSK_TEST_VM="$PWD/resources.json"
+nix build .#cfb-key-tests-vm -o resources.json
+nix build .#cfb-key-tests-smoke -o tests.tar
+export CFBK_TEST_VM="$PWD/resources.json"
 python tests/compat/check.py smoke --oci tests.tar --out results
 python tests/compat/check.py report --out results
 ```
 
-Add `--transport usbredir` for the second USB path. Build `.#rs-key-tests`
+Add `--transport usbredir` for the second USB path. Build `.#cfb-key-tests`
 for external clients and source builds. For suites that request additional
 algorithms, prepare the matching emulator builds with
-`rsk-emu build --backend both --features advertise-pqc,composite-pqc`.
+`cfbk-emu build --backend both --features advertise-pqc,composite-pqc`.
 For `stack`, pass the matching combined ELF with `--image`. Board
-instrumentation and firmware upgrades use `rsk-emu raw` so they can
+instrumentation and firmware upgrades use `cfbk-emu raw` so they can
 inspect the CPU or reuse the same test flash with two different builds.
 
 The Linux jobs in **Emulator and SDK** run `bash tests/compat/smoke.sh tests.tar`
-on x86-64 and ARM64 with the installed `rsk-emu` executable.
+on x86-64 and ARM64 with the installed `cfbk-emu` executable.
 Each transport must pass registration, assertion verification and PIV
 SELECT on both backends. The jobs run the client PIN matrix separately.
 Docker builds the example applications for the guest. The jobs run
@@ -60,18 +60,18 @@ runner owns parameterization, retries and assertions.
 
 | Earlier scenario | Current entry point | Evidence required |
 |---|---|---|
-| Command examples, invalid flag combinations | `rsk-emu` parser and executable | `app/cli_tests.rs` and `tools/emu/tests/owner.rs` check parsing, help, rejected combinations and startup without a desktop. |
+| Command examples, invalid flag combinations | `cfbk-emu` parser and executable | `app/cli_tests.rs` and `tools/emu/tests/owner.rs` check parsing, help, rejected combinations and startup without a desktop. |
 | Host attachment, button, panel, profiles, provisioning | `start`, `doctor`, `prepare`, `profile`, Control API v1 | Owner tests and installed SDK checks cover locked state, stale requests, input handoff and independent copies. The ELF display test reads the real framebuffer. |
 | Old Python session, asyncio and Node clients | `Library`, `Emulator`, `Device` | Python SDK tests, `node/tests/sdk.mjs` and the shared library checks exercise ownership, bounded waits, failure, cancellation and fresh state per attempt. |
 | Session recording and retry | `--record`, pytest and Playwright fixtures | Rust report tests and SDK tests check filtered events, interrupted recordings, links to attempts and retained failure reports. |
 | USB/IP, usbredir and smart cards | `smoke.sh`, `uv_check.py` | The guest selects the matching HID and reader. Each transport must complete registration, signed login and PIV SELECT. |
 | Reconnect while waiting, cancel, stale input | `guest/examples/sdk` with `usb_check.run` | A replaced request is refused, fresh requests work and cancellation reaps the VM. |
 | Guest result, permissions, hotplug and file boundaries | `guest/tests/test_guest.py` and `test_live_nodes.py` | Reject a lost VM even after exit zero, ambiguous readers, symlink exports and stale device nodes. |
-| Upgrades, stack and panel capture | `check.py` with `rsk-emu raw` | Reopen one test store with two builds, collect watermarks or pixels before shutting down the guest. |
+| Upgrades, stack and panel capture | `check.py` with `cfbk-emu raw` | Reopen one test store with two builds, collect watermarks or pixels before shutting down the guest. |
 
 The old image wrapper, interactive guest shell and project command runner
 have been retired. The guest scripts are private test fixtures. Variables
-under `RSK_TEST_*` belong to this suite. Consumers obtain the selected HID
+under `CFBK_TEST_*` belong to this suite. Consumers obtain the selected HID
 and reader from device status.
 
 The controller saves report.json and junit.xml. The reader also accepts
@@ -79,7 +79,7 @@ Lab 1.x reports.
 
 ```sh
 python tests/compat/check.py upgrade --oci tests.tar --out migration --backend native \
-  --old-build old/bin/rsk-emu --new-build new/bin/rsk-emu
+  --old-build old/bin/cfbk-emu --new-build new/bin/cfbk-emu
 ```
 
 Custom client builds take place inside the image. Provide complete source

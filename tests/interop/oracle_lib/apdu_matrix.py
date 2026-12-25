@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Explicit ISO7816 encodings and pending-response lifetimes on recorded APDUs."""
 from . import codec
@@ -62,7 +62,7 @@ def challenge(session):
             if not extended and length > 256:
                 continue
             with session.case(f"openpgp.GET-CHALLENGE.extended-{extended}.Le-{length}", ("O17", "T11", "G03", "G14")):
-                session.require(session.profile == "rsk", "challenge ceiling requires confirmed RS-Key profile", "unknown")
+                session.require(session.profile == "cfbk", "challenge ceiling requires confirmed cfb-Key profile", "unknown")
                 session.select("openpgp")
                 result = session.apdu(encoded(0x84, le=length, extended=extended), "openpgp.CHALLENGE.encoding")
                 if length <= 3060:

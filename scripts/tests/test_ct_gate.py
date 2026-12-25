@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for `ct_gate.py`.
 
 Two halves, and the split is what they can decide. The cases above the fixtures
@@ -46,13 +46,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 #: The paths are assembled rather than written out: `citation_gate.py` reads
 #: `scripts/**/*.py` for `<file>.rs:<line>` and would resolve a fixture's synthetic
 #: path against the tree, where it is not.
-MAC = "/x/crates/rsk-crypto/src/mac.rs"
-PIN = "/x/crates/rsk-openpgp/src/pin.rs"
-CODE = "/x/crates/rsk-oath/src/code.rs"
+MAC = "/x/crates/cfbk-crypto/src/mac.rs"
+PIN = "/x/crates/cfbk-openpgp/src/pin.rs"
+CODE = "/x/crates/cfbk-oath/src/code.rs"
 
 CHAIN = (
-    f"inlined by {MAC}:60 (_ZN10rsk_crypto3mac5ct_eq17h0000000000000000E)\n"
-    f"inlined by {PIN}:93 (_ZN11rsk_openpgp3pin9check_pin17h0000000000000001E)"
+    f"inlined by {MAC}:60 (_ZN11cfbk_crypto3mac5ct_eq17h0000000000000000E)\n"
+    f"inlined by {PIN}:93 (_ZN12cfbk_openpgp3pin9check_pin17h0000000000000001E)"
 )
 
 #: The shipped loop, verbatim in shape: two byte loads, a flag-setting XOR, the
@@ -149,7 +149,7 @@ LITERAL = f"""{CHAIN}
 #: A second frame under the SAME outermost one, so the block below is next in
 #: address order without being reachable from the comparator's — which is the
 #: whole point: the frame check alone does not separate them.
-OTHER = f"inlined by {PIN}:97 (_ZN11rsk_openpgp3pin9check_pin17h0000000000000001E)"
+OTHER = f"inlined by {PIN}:97 (_ZN12cfbk_openpgp3pin9check_pin17h0000000000000001E)"
 
 #: The comparator's loop, then an unconditional `b`, then a block that branches
 #: on a register the comparator happened to leave in `r4`. Copied in shape from
@@ -301,7 +301,7 @@ GAP = f"""{OTHER}
 #: or on a total. Its excuse covers two of its three loads — two spill/reload
 #: pairs and one genuine buffer read — while `CLEAN`'s covers one of three, so
 #: summed they cancel at 3 against 3 and only the per-site question sees it.
-OATH = f"inlined by {CODE}:41 (_ZN8rsk_oath4code7ct_eq_b17h0000000000000002E)"
+OATH = f"inlined by {CODE}:41 (_ZN9cfbk_oath4code7ct_eq_b17h0000000000000002E)"
 TWO_SITES = f"""{CLEAN}{OATH}
 10001000:\tf88d 0090 \tstrb.w\tr0, [sp, #144]
 {OATH}
@@ -318,7 +318,7 @@ TWO_SITES = f"""{CLEAN}{OATH}
 10001014:\td005      \tbeq.n\t10001020
 """
 
-SITE = {"CT-CMP-001": {"symbol": "rsk_crypto::mac::ct_eq", "class": "comparator"}}
+SITE = {"CT-CMP-001": {"symbol": "cfbk_crypto::mac::ct_eq", "class": "comparator"}}
 NO_FLOORS = {
     "run_floor": 0,
     "branch_floor": 0,
@@ -355,7 +355,7 @@ def test_the_shipped_loop_is_clean():
     violations, runs, branches, callers, reasoned = observed(CLEAN)
     assert (runs, branches, reasoned) == (1, 2, 2), (runs, branches, reasoned)
     assert violations == []
-    assert callers == {"rsk_openpgp::pin::check_pin"}
+    assert callers == {"cfbk_openpgp::pin::check_pin"}
 
 
 def test_a_branch_on_the_loaded_bytes_is_caught():
@@ -493,7 +493,7 @@ def test_the_excuse_ratio_is_asked_per_site_and_not_of_the_total(monkeypatch):
     one, so a second registered site is a thing this file has to survive, and a
     TOTAL is the shape that stops meaning anything the moment there are two.
     Measured on the image: registering
-    `rsk_crypto::mlkem::mlkem768_encapsulate` beside the comparator takes the
+    `cfbk_crypto::mlkem::mlkem768_encapsulate` beside the comparator takes the
     total from 54 exposed to 367, so the comparator's whole exposure could go to
     zero under a literal floor of 43 that never moved.
 
@@ -503,7 +503,7 @@ def test_the_excuse_ratio_is_asked_per_site_and_not_of_the_total(monkeypatch):
     and a rule asked of the totals answers green over a site it has blinded.
     """
     sites = dict(SITE)
-    sites["CT-CMP-002"] = {"symbol": "rsk_oath::code::ct_eq_b", "class": "comparator"}
+    sites["CT-CMP-002"] = {"symbol": "cfbk_oath::code::ct_eq_b", "class": "comparator"}
     _, shipped_callers = ct_gate.registry(ROOT, [])
     monkeypatch.setattr(
         ct_gate, "registry", lambda root, findings, text=None: (sites, shipped_callers)
@@ -741,29 +741,29 @@ def test_the_shipped_floors_are_parameters_and_not_globals():
 
 # These linkage names are from the Rust 1.99.1 release ELF, including a generic
 # caller: v0's type arguments must remain distinct in the surface inventory.
-V0_CT_EQ = "_RNvNtCs10aTsSbtMDO_10rsk_crypto3mac5ct_eq"
+V0_CT_EQ = "_RNvNtCs10aTsSbtMDO_11cfbk_crypto3mac5ct_eq"
 V0_CHECK_PIN = (
-    "_RINvNtCsc2sANF8lsBO_11rsk_openpgp3pin9check_pinINtNtNtCsk5waN0OSTRl_9rsk_st"
+    "_RINvNtCsc2sANF8lsBO_12cfbk_openpgp3pin9check_pinINtNtNtCsk5waN0OSTRl_10cfbk_st"
     "ore13authenticated7managed7ManagedNtNtCs8dDKasuzl7Y_8firmware13flash_storage"
     "11SharedFlashINtNtCs9QvSXyS3s5K_18sequential_storage5cache5CacheINtNtB2F_11p"
     "age_states15ArrayPageStatesKj160_EINtNtB2F_13page_pointers17ArrayPagePointer"
     "sKB45_EINtNtB2F_12key_pointers16ArrayKeyPointerstKj507_EtEEEB1N_"
 )
 V0_PIN_NAME = (
-    "rsk_openpgp::pin::check_pin::<rsk_store::authenticated::managed::Managed<fir"
+    "cfbk_openpgp::pin::check_pin::<cfbk_store::authenticated::managed::Managed<fir"
     "mware::flash_storage::SharedFlash, sequential_storage::cache::Cache<sequenti"
     "al_storage::cache::page_states::ArrayPageStates<352>, "
     "sequential_storage::cache::page_pointers::ArrayPagePointers<352>, "
     "sequential_storage::cache::key_pointers::ArrayKeyPointers<u16, 1287>, u16>>>"
 )
-V0_VERIFY = "_RNvNtCs10aTsSbtMDO_10rsk_crypto8pinproto6verify"
-V0_METHOD = "_RNvMCs7xlDB4uee5x_8rsk_oathNtB2_10OathApplet15otp_pin_matches"
+V0_VERIFY = "_RNvNtCs10aTsSbtMDO_11cfbk_crypto8pinproto6verify"
+V0_METHOD = "_RNvMCs7xlDB4uee5x_9cfbk_oathNtB2_10OathApplet15otp_pin_matches"
 
 
 def v0_chain(text):
     return text.replace(
-        "_ZN10rsk_crypto3mac5ct_eq17h0000000000000000E", V0_CT_EQ
-    ).replace("_ZN11rsk_openpgp3pin9check_pin17h0000000000000001E", V0_CHECK_PIN)
+        "_ZN11cfbk_crypto3mac5ct_eq17h0000000000000000E", V0_CT_EQ
+    ).replace("_ZN12cfbk_openpgp3pin9check_pin17h0000000000000001E", V0_CHECK_PIN)
 
 
 @pytest.mark.parametrize("fixture,leaks", [(CLEAN, False), (LEAKY, True)])
@@ -775,22 +775,22 @@ def test_v0_frames_keep_the_comparator_taint_and_exact_caller(fixture, leaks):
 
 def test_v0_inherent_method_is_a_first_party_frame():
     chain = v0_chain(CLEAN).replace(V0_CHECK_PIN, V0_METHOD)
-    assert observed(chain)[3] == {"<rsk_oath::OathApplet>::otp_pin_matches"}
+    assert observed(chain)[3] == {"<cfbk_oath::OathApplet>::otp_pin_matches"}
     assert not ct_gate.FIRST_PARTY.match(
-        "<core::option::Option<rsk_oath::OathApplet>>::is_some"
+        "<core::option::Option<cfbk_oath::OathApplet>>::is_some"
     )
 
 
 def test_v0_frame_batch_keeps_plain_and_legacy_names():
     lines = [
         f"{V0_CT_EQ}():", f"{V0_VERIFY}():", "Reset():",
-        "_ZN10rsk_crypto3mac5ct_eq17h0000000000000000E():",
+        "_ZN11cfbk_crypto3mac5ct_eq17h0000000000000000E():",
     ]
     names = ct_gate.frame_names(lines)
-    assert names[V0_CT_EQ] == "rsk_crypto::mac::ct_eq"
-    assert names[V0_VERIFY] == "rsk_crypto::pinproto::verify"
+    assert names[V0_CT_EQ] == "cfbk_crypto::mac::ct_eq"
+    assert names[V0_VERIFY] == "cfbk_crypto::pinproto::verify"
     assert names["Reset"] == "Reset"
-    assert names["_ZN10rsk_crypto3mac5ct_eq17h0000000000000000E"] == names[V0_CT_EQ]
+    assert names["_ZN11cfbk_crypto3mac5ct_eq17h0000000000000000E"] == names[V0_CT_EQ]
 
 
 @pytest.mark.parametrize("output", ["", "_Rinvalid\n", "decoded\nextra\n"])
@@ -828,7 +828,7 @@ def test_a_surface_that_stopped_routing_through_it_is_a_finding():
     `cmd_update` and the row stayed green."""
     # This non-generic caller keeps the same identity in both mangling schemes.
     present = CLEAN.replace(
-        "_ZN11rsk_openpgp3pin9check_pin17h0000000000000001E", V0_VERIFY
+        "_ZN12cfbk_openpgp3pin9check_pin17h0000000000000001E", V0_VERIFY
     )
     findings, _ = ct_gate.audit(ROOT, lines=present.splitlines(), **NO_FLOORS)
     stale = [f for f in findings if "inlines no site in the image" in f]
@@ -839,15 +839,15 @@ def test_a_surface_that_stopped_routing_through_it_is_a_finding():
 #: The scope clause as it read before `a4b53c2` refuted it, and the clause that
 #: replaced it. Handed to `audit` as text, never written: the page is tracked,
 #: and an interrupt mid-case would leave it modified.
-REFUTED_SCOPE = "hand-written `rsk-rsa` keygen primitives."
-SHIPPED_SCOPE = "hand-written `rsk-rsa` modexp, sieve and primality primitives"
+REFUTED_SCOPE = "hand-written `cfbk-rsa` keygen primitives."
+SHIPPED_SCOPE = "hand-written `cfbk-rsa` modexp, sieve and primality primitives"
 
 
 def refuted_page(word: str = "keygen") -> str:
     page = (ROOT / ct_gate.PAGE).read_text(encoding="utf-8")
     assert SHIPPED_SCOPE in page, "the scope clause moved; re-read the page"
     return page.replace(
-        SHIPPED_SCOPE, f"hand-written `rsk-rsa` {word} primitives.", 1
+        SHIPPED_SCOPE, f"hand-written `cfbk-rsa` {word} primitives.", 1
     )
 
 
@@ -880,19 +880,19 @@ SCOPE_BYPASSES = {
         " and the `sign_crt` that PIV\nGENERAL AUTHENTICATE and"
         " OpenPGP PSO:CDS / INTERNAL AUTHENTICATE / DECIPHER\nreach over USB"
         " against a long-lived key.",
-        "the primitives listed below.\n\n- the hand-written `rsk-rsa` keygen"
+        "the primitives listed below.\n\n- the hand-written `cfbk-rsa` keygen"
         " primitives.",
         1,
     ),
     "decoy anchor": lambda page: refuted_page().replace(
         "# Constant-time / timing side-channel audit",
-        "<!-- The hand-written `rsk-rsa` modexp and `sign_crt` are"
+        "<!-- The hand-written `cfbk-rsa` modexp and `sign_crt` are"
         " described below. -->\n\n# Constant-time / timing side-channel audit",
         1,
     ),
     "modexp renamed": lambda page: page.replace(
         SHIPPED_SCOPE + " — the modexp on\nboth",
-        "hand-written `rsk-rsa` exponentiation, sieve and primality primitives —"
+        "hand-written `cfbk-rsa` exponentiation, sieve and primality primitives —"
         " the exponentiation on\nboth",
         1,
     ),
@@ -909,7 +909,7 @@ SCOPE_BYPASSES = {
         " and the `sign_crt` that PIV\nGENERAL AUTHENTICATE and"
         " OpenPGP PSO:CDS / INTERNAL AUTHENTICATE / DECIPHER\nreach over USB"
         " against a long-lived key.",
-        "hand-written `rsk-rsa` primitives that run while a key is being made.",
+        "hand-written `cfbk-rsa` primitives that run while a key is being made.",
         1,
     ),
 }
@@ -984,7 +984,7 @@ def test_a_scope_paragraph_that_vanished_is_a_finding():
     string the page can simply drop, it would otherwise be silenced for free."""
     page = (ROOT / ct_gate.PAGE).read_text(encoding="utf-8")
     problem = ct_gate.scope_finding(
-        page.replace(ct_gate.SCOPE_ANCHOR, "hand-rolled `rsk-rsa`", 1)
+        page.replace(ct_gate.SCOPE_ANCHOR, "hand-rolled `cfbk-rsa`", 1)
     )
     assert problem and "no paragraph says" in problem, problem
 
@@ -1078,7 +1078,7 @@ def test_the_image_arms_were_driven_by_hand():
     rather than 3 and 3, so the row keeps the original's counts and its traced
     cell stays blank rather than borrowing a different mutant's number.
 
-    `crates/rsk-crypto/src/mac.rs` and `crates/rsk-otp/src/lib.rs` restored
+    `crates/cfbk-crypto/src/mac.rs` and `crates/cfbk-otp/src/lib.rs` restored
     byte-identical (sha256 compared) and the control re-run green after each
     rebuild.
 

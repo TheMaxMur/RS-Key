@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reported capabilities do not substitute for actual per-applet dispatch checks."""
 import pytest
@@ -63,7 +63,7 @@ class Peer(ManagementPeer):
 def test_all_application_masks_across_selected_writers(tmp_path, defect, expected):
     trace = Trace(tmp_path / "applications", {})
     peer = Peer(defect)
-    session = Session(trace, card=peer, hid=peer, otp_hid=ManagementOtp(peer), profile="rsk",
+    session = Session(trace, card=peer, hid=peer, otp_hid=ManagementOtp(peer), profile="cfbk",
                       options=Options(exercise=True, touch=True, allow_effects=("config_change",)))
     session.values["fido.info"] = {4: {"clientPin": False}}
     oracle.execute(session, ["management-enforcement"])

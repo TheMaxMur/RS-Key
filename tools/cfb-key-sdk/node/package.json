@@ -1,0 +1,17 @@
+{
+  "//": "SPDX-License-Identifier: AGPL-3.0-only | Copyright (C) 2026 cfb-Key contributors",
+  "name": "@cfb-key/sdk",
+  "version": "3.0.0-rc.2",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "files": ["dist/index.*", "dist/emulator.*", "dist/device.*", "dist/integrations"],
+  "engines": { "node": ">=22" },
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./playwright": { "types": "./dist/integrations/playwright.d.ts", "import": "./dist/integrations/playwright.js" }
+  },
+  "scripts": { "build": "tsc", "prepack": "npm run build", "test": "npm run build && node --test tests/*.mjs" },
+  "peerDependencies": { "@playwright/test": ">=1.50" },
+  "peerDependenciesMeta": { "@playwright/test": { "optional": true } },
+  "devDependencies": { "typescript": "^7.1.0", "@types/node": "^24", "@playwright/test": "^1.60" }
+}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! QEMU usb-redir framing and the full-speed packet subset from usbredirproto.h.
 
@@ -48,7 +48,7 @@ fn body(source: &mut impl Read, max: usize) -> io::Result<Vec<u8>> {
 
 pub(super) fn hello(socket: &mut (impl Read + Write)) -> io::Result<()> {
     // The hello itself precedes negotiation and always uses a 32-bit id.
-    let mut payload = b"rsk-emu".to_vec();
+    let mut payload = b"cfbk-emu".to_vec();
     payload.resize(VERSION_LEN, 0);
     payload.extend(CAPS.to_le_bytes());
     socket.write_all(&HELLO.to_le_bytes())?;

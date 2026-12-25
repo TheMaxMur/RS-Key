@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `shrink_gate.py` is verified against.
 
 Same discipline as its siblings: the cases that must NOT fire are here in the
@@ -74,7 +74,7 @@ PAGE = """\
 
 | Crate | Source | Kani-only item |
 |---|---|---|
-| `rsk-x` | `thing.rs` | `BUF` |
+| `cfbk-x` | `thing.rs` | `BUF` |
 """
 
 REASON = "/// Inputs above the probe width remain unproved.\n"
@@ -85,7 +85,7 @@ class Tree:
 
     def __init__(self, root):
         self.root = root
-        self.src = root / "crates/rsk-x/src"
+        self.src = root / "crates/cfbk-x/src"
         self.src.mkdir(parents=True)
         self.write("lib.rs", LIB)
         self.write("thing.rs", THING)
@@ -132,7 +132,7 @@ def test_clean_fixture_is_green(tree):
 
 def test_the_fixture_rosters_exactly_one_item(tree):
     """A guard that derives nothing passes every case below."""
-    assert dict(tree.roster()) == {("rsk-x", "thing.rs", "BUF"): 1}
+    assert dict(tree.roster()) == {("cfbk-x", "thing.rs", "BUF"): 1}
 
 
 def test_this_checkout_is_green():
@@ -168,12 +168,12 @@ def test_check_sh_runs_this_guard():
 
 def test_a_shrink_that_arrives_unrostered(tree):
     tree.append("thing.rs", REASON + "#[cfg(kani)]\nconst SECOND: usize = 4;\n")
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `SECOND`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `SECOND`")
 
 
 def test_a_row_whose_item_has_gone_away(tree):
-    tree.page.write_text(PAGE + "| `rsk-x` | `thing.rs` | `GONE` |\n")
-    assert only(tree.problems(), "rosters `rsk-x` `thing.rs` `GONE`")
+    tree.page.write_text(PAGE + "| `cfbk-x` | `thing.rs` | `GONE` |\n")
+    assert only(tree.problems(), "rosters `cfbk-x` `thing.rs` `GONE`")
 
 
 def test_a_shrink_with_no_reason_above_it(tree):
@@ -194,7 +194,7 @@ def test_a_label_is_not_a_reason(tree, label):
 
 def test_a_short_explanation_identifies_the_limit(tree):
     tree.append("thing.rs", REASON + "#[cfg(kani)]\nconst PAIR: usize = 4;\n")
-    tree.page.write_text(PAGE + "| `rsk-x` | `thing.rs` | `PAIR` |\n")
+    tree.page.write_text(PAGE + "| `cfbk-x` | `thing.rs` | `PAIR` |\n")
     assert tree.problems() == []
 
 
@@ -226,13 +226,13 @@ def test_a_module_declared_over_a_file_that_is_not_there(tree):
 def test_a_literal_include_reaches_the_same_production_source(tree):
     tree.edit("lib.rs", "pub mod thing;", 'include!("thing.rs");')
     assert tree.problems() == []
-    assert dict(tree.roster()) == {("rsk-x", "thing.rs", "BUF"): 1}
+    assert dict(tree.roster()) == {("cfbk-x", "thing.rs", "BUF"): 1}
 
 
 def test_a_literal_include_does_not_hide_an_unrostered_shrink(tree):
     tree.edit("lib.rs", "pub mod thing;", 'include!(\n    "thing.rs"\n);')
     tree.append("thing.rs", REASON + "#[cfg(kani)]\nconst INCLUDED: usize = 4;\n")
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `INCLUDED`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `INCLUDED`")
 
 
 @pytest.mark.parametrize("text", [
@@ -259,32 +259,32 @@ def test_a_literal_include_requires_its_source_to_exist(tree):
 def test_a_nonroot_include_resolves_beside_its_including_file(tree):
     tree.write("shared.rs", REASON + "#[cfg(kani)]\nconst SHARED: usize = 4;\n")
     tree.append("thing.rs", 'include!("shared.rs");\n')
-    assert only(tree.problems(), "has no row for `rsk-x` `shared.rs` `SHARED`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `shared.rs` `SHARED`")
 
 
 def test_a_shared_include_still_counts_when_one_caller_is_verification(tree):
     tree.write("shared.rs", REASON + "#[cfg(kani)]\nconst SHARED: usize = 4;\n")
     for caller in ("thing.rs", "thing_tests.rs"):
         tree.append(caller, 'include!("shared.rs");\n')
-    assert only(tree.problems(), "has no row for `rsk-x` `shared.rs` `SHARED`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `shared.rs` `SHARED`")
 
 
 def test_all_kani_and_a_feature_is_still_a_shrink(tree):
     """`all(kani, …)` is false without kani, so it is a condition of its own —
     the fail-closed direction, since nobody has decided what it should mean."""
     tree.append("thing.rs", REASON + '#[cfg(all(kani, feature = "x"))]\nconst NARROW: usize = 4;\n')
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `NARROW`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `NARROW`")
 
 
 def test_any_kani_without_test_is_still_a_shrink(tree):
     tree.append("thing.rs", REASON + '#[cfg(any(kani, feature = "x"))]\nconst WIDE: usize = 4;\n')
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `WIDE`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `WIDE`")
 
 
 def test_cfg_attr_is_read_through_to_its_predicate(tree):
     """`cfg_attr(kani, …)` changes production source under Kani and nothing else."""
     tree.append("thing.rs", REASON + "#[cfg_attr(kani, repr(C))]\nstruct Narrowed;\n")
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `Narrowed`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `Narrowed`")
 
 
 def test_an_arm_set_spelled_with_test_is_still_a_shrink(tree):
@@ -294,8 +294,8 @@ def test_an_arm_set_spelled_with_test_is_still_a_shrink(tree):
               "#[cfg(not(any(kani, test)))]\nconst BUF: usize = 2048;")
     tree.edit("thing.rs", "#[cfg(kani)]\nconst BUF: usize = 16;",
               "#[cfg(any(kani, test))]\nconst BUF: usize = 16;")
-    tree.page.write_text(PAGE.replace("| `rsk-x` | `thing.rs` | `BUF` |\n", ""))
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `BUF`")
+    tree.page.write_text(PAGE.replace("| `cfbk-x` | `thing.rs` | `BUF` |\n", ""))
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `BUF`")
 
 
 def test_a_cfg_inside_a_macro_body_is_read(tree):
@@ -304,7 +304,7 @@ def test_a_cfg_inside_a_macro_body_is_read(tree):
         "\nmacro_rules! widths {\n    () => {\n" + REASON.replace("///", "        //")
         + "        #[cfg(kani)]\n        const INNER: usize = 2;\n    };\n}\n",
     )
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `INNER`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `INNER`")
 
 
 def test_a_rustfmt_wrapped_attribute_is_read(tree):
@@ -312,7 +312,7 @@ def test_a_rustfmt_wrapped_attribute_is_read(tree):
         "thing.rs",
         REASON + '#[cfg(all(\n    kani,\n    feature = "x"\n))]\nconst WRAPPED: usize = 4;\n',
     )
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `WRAPPED`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `WRAPPED`")
 
 
 def test_a_reason_above_a_wrapped_attribute_is_still_found(tree):
@@ -324,7 +324,7 @@ def test_a_reason_above_a_wrapped_attribute_is_still_found(tree):
         "thing.rs",
         REASON + '#[cfg(all(\n    kani,\n    feature = "x"\n))]\nconst WRAPPED: usize = 4;\n',
     )
-    tree.page.write_text(PAGE + "| `rsk-x` | `thing.rs` | `WRAPPED` |\n")
+    tree.page.write_text(PAGE + "| `cfbk-x` | `thing.rs` | `WRAPPED` |\n")
     assert tree.problems() == []
 
 
@@ -333,7 +333,7 @@ def test_a_feature_gated_module_still_ships(tree):
     a file out of the walk."""
     tree.write("extra.rs", REASON + "#[cfg(kani)]\nconst EXTRA: usize = 1;\n")
     tree.edit("lib.rs", "pub mod thing;", 'pub mod thing;\n#[cfg(feature = "display")]\npub mod extra;')
-    assert only(tree.problems(), "has no row for `rsk-x` `extra.rs` `EXTRA`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `extra.rs` `EXTRA`")
 
 
 def test_a_blank_line_breaks_the_run_and_the_reason_is_owed_again(tree):
@@ -341,7 +341,7 @@ def test_a_blank_line_breaks_the_run_and_the_reason_is_owed_again(tree):
     the paragraph's run does not get to borrow it."""
     tree.edit("thing.rs", "#[cfg(kani)]\nconst BUF: usize = 16;",
               "#[cfg(kani)]\nconst BUF: usize = 16;\n\n#[cfg(kani)]\nconst PAIR: usize = 16;")
-    tree.page.write_text(PAGE + "| `rsk-x` | `thing.rs` | `PAIR` |\n")
+    tree.page.write_text(PAGE + "| `cfbk-x` | `thing.rs` | `PAIR` |\n")
     assert only(tree.problems(), "`PAIR` under kani with no reason")
 
 
@@ -349,10 +349,10 @@ def test_a_name_in_prose_is_not_a_row(tree):
     """The page's own rot, reproduced: the sentence named three shrinks for
     months. A roster read out of prose is a roster that cannot lose an entry."""
     tree.page.write_text(
-        PAGE.replace("| `rsk-x` | `thing.rs` | `BUF` |\n", "")
-        + "\n`rsk-x` shrinks `BUF` under `cfg(kani)`, and that is all of them.\n"
+        PAGE.replace("| `cfbk-x` | `thing.rs` | `BUF` |\n", "")
+        + "\n`cfbk-x` shrinks `BUF` under `cfg(kani)`, and that is all of them.\n"
     )
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `BUF`")
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `BUF`")
 
 
 # --- what must NOT fire ------------------------------------------------------
@@ -372,7 +372,7 @@ def test_verification_scaffolding_is_not_a_shrink(tree):
 
 
 def test_a_shrink_inside_a_verification_file_is_not_production(tree):
-    """`rsk-fs`'s `store_assurance.rs` shrinks a FID limit; the file is reached
+    """`cfbk-fs`'s `store_assurance.rs` shrinks a FID limit; the file is reached
     only through `#[cfg(any(kani, test))] mod`, so it never ships."""
     tree.append("thing_kani.rs", "\n#[cfg(kani)]\nconst FID_LIMIT: usize = 3;\n")
     assert tree.problems() == []
@@ -399,25 +399,25 @@ def test_a_feature_whose_name_contains_the_word_is_not_the_flag(tree):
 
 
 def test_a_quote_inside_a_byte_literal_does_not_blind_the_walk(tree):
-    """`b'"'` in `rsk-usb`'s keyboard map opened a string that ran to the end of
+    """`b'"'` in `cfbk-usb`'s keyboard map opened a string that ran to the end of
     the file, and the walk then read that file as declaring no modules."""
     tree.edit("lib.rs", "pub mod thing;", "pub const QUOTE: u8 = b'\"';\npub mod thing;")
     assert tree.problems() == []
 
 
 def test_a_second_arm_of_a_run_inherits_the_paragraph_above_it(tree):
-    """`rsk-sdk` writes one paragraph over both of its constants and says so."""
+    """`cfbk-sdk` writes one paragraph over both of its constants and says so."""
     tree.edit("thing.rs", "#[cfg(kani)]\nconst BUF: usize = 16;",
               "#[cfg(kani)]\nconst BUF: usize = 16;\n#[cfg(kani)]\nconst PAIR: usize = 16;")
     tree.edit("thing.rs", "#[cfg(not(kani))]\nconst BUF: usize = 2048;",
               "#[cfg(not(kani))]\nconst BUF: usize = 2048;\n#[cfg(not(kani))]\nconst PAIR: usize = 2048;")
-    tree.page.write_text(PAGE + "| `rsk-x` | `thing.rs` | `PAIR` |\n")
+    tree.page.write_text(PAGE + "| `cfbk-x` | `thing.rs` | `PAIR` |\n")
     assert tree.problems() == []
 
 
 def test_a_padded_table_row_is_still_a_row(tree):
-    tree.page.write_text(PAGE.replace("| `rsk-x` | `thing.rs` | `BUF` |",
-                                      "|  `rsk-x`  |  `thing.rs`  |  `BUF`  |"))
+    tree.page.write_text(PAGE.replace("| `cfbk-x` | `thing.rs` | `BUF` |",
+                                      "|  `cfbk-x`  |  `thing.rs`  |  `BUF`  |"))
     assert tree.problems() == []
 
 
@@ -429,5 +429,5 @@ def test_the_anonymous_assertions_are_rostered_one_by_one(tree):
         REASON + "#[cfg(not(kani))]\nconst _: () = assert!(BUF > 0);\n"
         + REASON + "#[cfg(not(kani))]\nconst _: () = assert!(BUF < 4096);\n",
     )
-    tree.page.write_text(PAGE + "| `rsk-x` | `thing.rs` | `const _` |\n")
-    assert only(tree.problems(), "has no row for `rsk-x` `thing.rs` `const _`")
+    tree.page.write_text(PAGE + "| `cfbk-x` | `thing.rs` | `const _` |\n")
+    assert only(tree.problems(), "has no row for `cfbk-x` `thing.rs` `const _`")

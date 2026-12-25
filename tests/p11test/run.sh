@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # OpenSC's own PKCS#11 suite, p11test, against the attached device: the view of
 # PIV and OpenPGP that ssh, a browser and a Linux desktop get through
@@ -24,7 +24,7 @@ out="$1"
 here="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$out"
 # A PC/SC reader name carries the USB serial; the emulator's is fixed.
-reader="${P11TEST_READER:-rs-key-emu}"
+reader="${P11TEST_READER:-cfb-key-emu}"
 module="$(dirname "$(readlink -f "$(command -v p11test)")")/../lib/opensc-pkcs11.so"
 mgm=010203040506070801020304050607080102030405060708
 pin=123456

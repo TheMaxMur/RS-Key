@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """The separate display PIN gates vendor operations even without a clientPIN."""
 from itertools import product
@@ -25,7 +25,7 @@ def cue(session, mode):
 
 
 def ready(session, route):
-    session.require(session.profile == "rsk", "separate device PIN is RS-Key-specific", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "separate device PIN is cfb-Key-specific", "excluded_by_profile")
     session.require(session.options.device_pin_state == "set", "this fixture needs --device-pin-state set; clientPin/uv do not reveal it")
     session.require(session.options.operator, "vendor device-PIN paths need a controlled operator action")
     session.require("display" in session.options.features or "headless" in session.options.features, "declare the build's actual PIN-entry availability")
@@ -42,7 +42,7 @@ def run(session):
     for route, sub, mode in product(CtapRoute, SUBCOMMANDS, ("correct-device-PIN", *FAILURES)):
         if sub == 4 and mode == "correct-device-PIN":
             continue
-        with session.case(f"rsk.vendor.device-PIN.{route.value}.sub-{sub}.{mode}",
+        with session.case(f"cfbk.vendor.device-PIN.{route.value}.sub-{sub}.{mode}",
                 ("V01", "V02", "V03", "V04", "V06", "V07", "V08", "V09", "G10", "G11", "G13", "G14"),
                 effects=("pin_attempts", "seed_change", "replace_identity", "config_change", "create_fido_credential"), touch=True,
                 parameters={"separate_device_PIN": True, "operator_action": mode, "clientPIN_retry_record_is_a_different_reference": True}):

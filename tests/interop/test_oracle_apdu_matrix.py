@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Offline card frames pending responses independently of the scenario helper."""
 import os
@@ -88,7 +88,7 @@ def test_iso_cases_and_response_lifetimes_through_dispatch(tmp_path, monkeypatch
     from yubikit import openpgp
     trace = Trace(tmp_path / "apdu", {})
     card = Card(defect)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, openpgp_pin="user", openpgp_admin="admin"))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, openpgp_pin="user", openpgp_admin="admin"))
     class Sdk:
         def __init__(self, connection):
             session.select("openpgp")

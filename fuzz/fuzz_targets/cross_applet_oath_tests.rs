@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::super::{Board, Finger, RescueBoard, SeqRng, VendorBoard, exercise};
 use super::super::{FLASH_SIZE, KV_TOTAL, OPENPGP_MFR, SERIAL_HASH, SERIAL_ID};
 use super::*;
 use core::cell::RefCell;
-use rsk_device::CcidApplets;
-use rsk_fs::{Fs, storage::ram::RamStorage};
+use cfbk_device::CcidApplets;
+use cfbk_fs::{Fs, storage::ram::RamStorage};
 
 const CODE: [u8; 16] = [0x5A; 16];
 const RAW: u8 = 0x08;
@@ -53,7 +53,7 @@ fn with_card(test: impl FnOnce(&mut dyn FnMut(&[u8]) -> Vec<u8>)) {
     let board = RefCell::new(Board);
     let finger = RefCell::new(Finger);
     let rescue = RefCell::new(RescueBoard::default());
-    let fido = RefCell::new(rsk_fido::FidoState::new());
+    let fido = RefCell::new(cfbk_fido::FidoState::new());
     let mut ccid = CcidApplets::new(
         &fs,
         &rng,
@@ -71,7 +71,7 @@ fn with_card(test: impl FnOnce(&mut dyn FnMut(&[u8]) -> Vec<u8>)) {
         OPENPGP_MFR,
     );
     assert_eq!(
-        status(ccid.handle_apdu(&select(rsk_oath::OATH_AID), 0)),
+        status(ccid.handle_apdu(&select(cfbk_oath::OATH_AID), 0)),
         Sw::OK
     );
     let mut replay = vec![OATH_INDEX as u8];
@@ -88,20 +88,20 @@ fn with_card(test: impl FnOnce(&mut dyn FnMut(&[u8]) -> Vec<u8>)) {
 }
 
 fn install(send: &mut dyn FnMut(&[u8]) -> Vec<u8>) {
-    assert_eq!(status(&send(&select(rsk_oath::OATH_AID))), Sw::OK);
+    assert_eq!(status(&send(&select(cfbk_oath::OATH_AID))), Sw::OK);
     let mut key = vec![1];
     key.extend_from_slice(&CODE);
     let mut data = tlv(KEY, &key);
     data.extend(tlv(0x74, &[1; 8]));
-    data.extend(tlv(0x75, &rsk_crypto::hmac_sha1(&CODE, &[1; 8])));
+    data.extend(tlv(0x75, &cfbk_crypto::hmac_sha1(&CODE, &[1; 8])));
     assert_eq!(status(&send(&apdu(0, SET_CODE, 0, 0, &data))), Sw::OK);
 }
 
 fn validate(send: &mut dyn FnMut(&[u8]) -> Vec<u8>) {
-    let response = send(&select(rsk_oath::OATH_AID));
+    let response = send(&select(cfbk_oath::OATH_AID));
     assert_eq!(status(&response), Sw::OK);
-    let challenge = rsk_sdk::tlv::find_tag(&response[..response.len() - 2], 0x74).unwrap();
-    let mut data = tlv(0x75, &rsk_crypto::hmac_sha1(&CODE, challenge));
+    let challenge = cfbk_sdk::tlv::find_tag(&response[..response.len() - 2], 0x74).unwrap();
+    let mut data = tlv(0x75, &cfbk_crypto::hmac_sha1(&CODE, challenge));
     data.extend(tlv(0x74, &[9; 8]));
     assert_eq!(status(&send(&apdu(0, VALIDATE, 0, 0, &data))), Sw::OK);
 }
@@ -113,7 +113,7 @@ fn remove_code_opens_the_session_and_survives_reselect() {
         validate(send);
         assert_eq!(status(&send(&apdu(0, SET_CODE, 0, 0, &[KEY, 0]))), Sw::OK);
         assert_eq!(status(&send(&apdu(0, PUT, 0, 0, &put(b"removed")))), Sw::OK);
-        assert_eq!(status(&send(&select(rsk_oath::OATH_AID))), Sw::OK);
+        assert_eq!(status(&send(&select(cfbk_oath::OATH_AID))), Sw::OK);
         assert_eq!(status(&send(&calculate(b"removed"))), Sw::OK);
     });
 }
@@ -121,7 +121,7 @@ fn remove_code_opens_the_session_and_survives_reselect() {
 #[test]
 fn rename_moves_the_live_name_and_delete_removes_the_new_name() {
     with_card(|send| {
-        assert_eq!(status(&send(&select(rsk_oath::OATH_AID))), Sw::OK);
+        assert_eq!(status(&send(&select(cfbk_oath::OATH_AID))), Sw::OK);
         assert_eq!(status(&send(&apdu(0, PUT, 0, 0, &put(b"old")))), Sw::OK);
         let mut rename = tlv(NAME, b"old");
         rename.extend([PROPERTY, 0]);
@@ -155,11 +155,11 @@ fn raw_select_prefix_and_failed_select_preserve_the_right_grant() {
     with_card(|send| {
         install(send);
         validate(send);
-        assert_eq!(status(&send(&select(&rsk_oath::OATH_AID[..6]))), Sw::OK);
+        assert_eq!(status(&send(&select(&cfbk_oath::OATH_AID[..6]))), Sw::OK);
         assert_eq!(status(&send(&select(&[0xFF]))), Sw::FILE_NOT_FOUND);
         assert_eq!(status(&send(&apdu(0, PUT, 0, 0, &put(b"kept")))), Sw::OK);
-        assert_eq!(status(&send(&select(rsk_mgmt::MANAGEMENT_AID))), Sw::OK);
-        assert_eq!(status(&send(&select(rsk_oath::OATH_AID))), Sw::OK);
+        assert_eq!(status(&send(&select(cfbk_mgmt::MANAGEMENT_AID))), Sw::OK);
+        assert_eq!(status(&send(&select(cfbk_oath::OATH_AID))), Sw::OK);
         assert_eq!(
             status(&send(&calculate(b"kept"))),
             Sw::SECURITY_STATUS_NOT_SATISFIED
@@ -195,7 +195,7 @@ fn failed_validate_does_not_grant_or_revoke_authorization() {
 #[test]
 fn oath_reset_clears_code_and_records() {
     with_card(|send| {
-        assert_eq!(status(&send(&select(rsk_oath::OATH_AID))), Sw::OK);
+        assert_eq!(status(&send(&select(cfbk_oath::OATH_AID))), Sw::OK);
         assert_eq!(status(&send(&apdu(0, PUT, 0, 0, &put(b"old")))), Sw::OK);
         install(send);
         assert_eq!(status(&send(&apdu(0, RESET, 0xDE, 0xAD, &[]))), Sw::OK);
@@ -207,7 +207,7 @@ fn oath_reset_clears_code_and_records() {
 #[test]
 fn chain_acknowledgement_is_not_a_completed_put() {
     with_card(|send| {
-        assert_eq!(status(&send(&select(rsk_oath::OATH_AID))), Sw::OK);
+        assert_eq!(status(&send(&select(cfbk_oath::OATH_AID))), Sw::OK);
         let data = put(b"split");
         assert_eq!(status(&send(&apdu(0x10, PUT, 0, 0, &data[..3]))), Sw::OK);
         assert_eq!(status(&send(&apdu(0, PUT, 0, 0, &data[3..]))), Sw::OK);
@@ -224,7 +224,7 @@ fn chain_acknowledgement_is_not_a_completed_put() {
 #[test]
 fn unserved_class_does_not_produce_an_oracle_status_word() {
     with_card(|send| {
-        assert_eq!(status(&send(&select(rsk_oath::OATH_AID))), Sw::OK);
+        assert_eq!(status(&send(&select(cfbk_oath::OATH_AID))), Sw::OK);
         assert!(send(&apdu(0x01, PUT, 0, 0, &put(b"silent"))).is_empty());
     });
 }
@@ -286,9 +286,9 @@ fn raw_select_away_and_back_rearms_the_bypass_oracle() {
         validated: true,
         ..OathOracle::default()
     };
-    model.observe(&select(rsk_mgmt::MANAGEMENT_AID), &[0x90, 0], [true; 8]);
+    model.observe(&select(cfbk_mgmt::MANAGEMENT_AID), &[0x90, 0], [true; 8]);
     model.observe(
-        &select(rsk_oath::OATH_AID),
+        &select(cfbk_oath::OATH_AID),
         &select_response(Some(&[0x42; 8])),
         [true; 8],
     );
@@ -571,7 +571,7 @@ fn select_parses_and_replaces_the_challenge() {
     model.selected = Some(OATH_INDEX);
     model.challenge = Some([0; 8]);
     model.observe(
-        &select(rsk_oath::OATH_AID),
+        &select(cfbk_oath::OATH_AID),
         &select_response(Some(&[0x33; 8])),
         [true; 8],
     );
@@ -581,7 +581,7 @@ fn select_parses_and_replaces_the_challenge() {
     model.code_set = false;
     model.code = None;
     model.observe(
-        &select(rsk_oath::OATH_AID),
+        &select(cfbk_oath::OATH_AID),
         &select_response(None),
         [true; 8],
     );
@@ -597,7 +597,7 @@ fn a_code_less_select_must_not_serve_a_challenge() {
         ..OathOracle::default()
     };
     model.observe(
-        &select(rsk_oath::OATH_AID),
+        &select(cfbk_oath::OATH_AID),
         &select_response(Some(&[0x44; 8])),
         [true; 8],
     );

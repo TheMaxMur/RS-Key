@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Discovery declarations and key agreement lifetimes have executable controls."""
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -35,8 +35,8 @@ def shape(session, value):
         session.check("large-blob command reports its store bound", type(value.get(11)) is int and value[11] >= 17)
     if "largeBlob" in value.get(2, []):
         session.check("extension-only blob build omits the command option", "largeBlobs" not in options)
-    if session.profile == "rsk":
-        session.check("RS-Key version strings follow the defined CTAP names", "FIDO_2_3" in value[1] and "FIDO_2_2" not in value[1])
+    if session.profile == "cfbk":
+        session.check("cfb-Key version strings follow the defined CTAP names", "FIDO_2_3" in value[1] and "FIDO_2_2" not in value[1])
         session.check("U2F advertisement follows its active UV gate", "U2F_V2" in value[1], not options.get("alwaysUv") or options.get("uv", False))
         session.check("PIN floor and byte ceiling are coherent", 4 <= value.get(13, 0) <= value.get(29, 0) == 63)
         session.check("read-only encrypted member widths are complete", all(len(value[key]) == 32 for key in (25, 30) if key in value))
@@ -66,7 +66,7 @@ def lifetimes(session):
         label = action.value if isinstance(action, Action) else action
         with session.case("fido.key-agreement.lifetime." + label, ("F03", "F09", "X01", "X11", "G14"),
                 effects=("create_fido_credential", "reboot") if action == Action.POWER_CYCLE else ("create_fido_credential",), touch=True):
-            session.require(session.profile == "rsk", "key agreement connection contract requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "key agreement connection contract requires cfb-Key", "excluded_by_profile")
             session.require({1, 2}.issubset(info(session).get(6, [])), "both PIN protocols needed", "unsupported_confirmed")
             with credential(session, session.current.name) as fixture:
                 first = agreement(session, 1)

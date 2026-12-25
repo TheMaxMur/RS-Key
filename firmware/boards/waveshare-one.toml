@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Waveshare RP2350-One — the default, standard key.
 # WS2812 addressable RGB LED on GPIO16, BOOTSEL button for presence.
 # No display.
 
 [usb]
-vidpid = "RSKey"
+vidpid = "CfbKey"
 # 0x1209:0xF1D2 — this project's own pid.codes identity
 
 [led]

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use core::ops::Range;
 
 use embassy_futures::block_on;
 use embedded_storage_async::nor_flash::ReadNorFlash;
-use rsk_crypto::sha256_blocks::{Sha256Blocks, Sha256Compression};
-use rsk_sdk::error::{Error, Result};
-use rsk_secret::Secret;
-use rsk_store::FlashBuf;
+use cfbk_crypto::sha256_blocks::{Sha256Blocks, Sha256Compression};
+use cfbk_sdk::error::{Error, Result};
+use cfbk_secret::Secret;
+use cfbk_store::FlashBuf;
 
 use super::SharedFlash;
 
@@ -169,7 +169,7 @@ pub(super) fn digest(
             if !hash.update(bytes, &mut *exclusive) {
                 return Err(Error::MemoryFatal);
             }
-        } else if !rsk_store::authenticated::all_erased(bytes) {
+        } else if !cfbk_store::authenticated::all_erased(bytes) {
             return Ok(None);
         }
         at += u32::try_from(count).map_err(|_| Error::MemoryFatal)?;

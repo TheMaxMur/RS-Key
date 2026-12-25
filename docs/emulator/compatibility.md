@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Tested combinations
 
@@ -44,17 +44,17 @@ with `fido2` and `pyscard`. On Windows see [direct HID permissions](install/wind
 Choose a free name on an isolated USB host. Run the blocks one at a time.
 
 ```sh
-rsk-emu start --name alice --backend native --wait-pcsc
+cfbk-emu start --name alice --backend native --wait-pcsc
 python key_status.py alice
 python get_info.py alice
 python select_piv.py alice
 ```
 
-Keep the session ID from `rsk-emu status alice` locally. Now unplug the
+Keep the session ID from `cfbk-emu status alice` locally. Now unplug the
 virtual key. The last two commands below **should fail**.
 
 ```sh
-rsk-emu disconnect alice
+cfbk-emu disconnect alice
 python key_status.py alice
 python get_info.py alice
 python select_piv.py alice
@@ -64,12 +64,12 @@ Expect `usb=no ready=no`. If a client succeeds, check which device it
 opened. Reconnect and verify that both commands work again.
 
 ```sh
-rsk-emu connect alice
-rsk-emu status alice
+cfbk-emu connect alice
+cfbk-emu status alice
 python key_status.py alice
 python get_info.py alice
 python select_piv.py alice
-rsk-emu stop alice
+cfbk-emu stop alice
 ```
 
 Repeat with `--backend picoem`. On Linux include
@@ -80,7 +80,7 @@ if you get stuck.
 
 ## Test environments
 
-These checks used `rsk-emu` version `0.1.0` and Control API v1. We reused
+These checks used `cfbk-emu` version `0.1.0` and Control API v1. We reused
 binaries from several local builds. Two launchers can report the same version
 and contain different images. The SHA-256 prefixes below identify the files
 we tested. To compare runs, record the full hash of your file, `status.build`
@@ -131,7 +131,7 @@ In a separate desktop session without administrator rights we used a
 fresh temporary directory after an access error with the existing one.
 Native timed out at the default 90 seconds and again with 165 seconds.
 With [a 360-second limit](install/windows.md#slow-usb-discovery) the
-CLI started a key in about 189 seconds. We opened it with `rsk-emu attach`
+CLI started a key in about 189 seconds. We opened it with `cfbk-emu attach`
 and saw the connected workspace. The stop command reported `key did not
 stop` after 30 seconds. A later check found no running key, no imported
 port and no matching Plug and Play entries.
@@ -150,10 +150,10 @@ controller was active. The Linux x86-64 archive first failed to load
 in the distribution, then repeated it with `--backend picoem`.
 
 ```sh
-./rsk-emu start --backend native --name trial --export-only
-./rsk-emu status trial
-./rsk-emu step trial
-./rsk-emu stop trial
+./cfbk-emu start --backend native --name trial --export-only
+./cfbk-emu status trial
+./cfbk-emu step trial
+./cfbk-emu stop trial
 ```
 
 Both backends reported `listening=true`, `host=false`, `usb=false` and

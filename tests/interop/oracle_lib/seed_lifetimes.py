@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A seal persists, a RAM unlock does not, and batch identity survives FIDO reset."""
 from itertools import product
@@ -27,7 +27,7 @@ def known_pin(session):
 
 def imported_seed(session):
     for boundary, hybrid in product(Boundary, (False, True)):
-        with session.case(f"rsk.seed.LOAD.persistence.{boundary.value}.hybrid-{hybrid}", ("V01", "V02", "V03", "X02", "X11", "G09", "G14"),
+        with session.case(f"cfbk.seed.LOAD.persistence.{boundary.value}.hybrid-{hybrid}", ("V01", "V02", "V03", "X02", "X11", "G09", "G14"),
                 effects=("seed_change", "read_encrypted_seed", "reboot", "session_recovery", "create_fido_credential"), touch=True):
             exportable(session)
             known_pin(session)
@@ -56,7 +56,7 @@ def imported_seed(session):
 
 def channels(session):
     for boundary, hybrid in product(Boundary, (False, True)):
-        with session.case(f"rsk.MSE.persistence.{boundary.value}.hybrid-{hybrid}", ("V01", "V02", "X02", "X03", "X11", "G10", "G11", "G14"),
+        with session.case(f"cfbk.MSE.persistence.{boundary.value}.hybrid-{hybrid}", ("V01", "V02", "X02", "X03", "X11", "G10", "G11", "G14"),
                 effects=("read_encrypted_seed", "reboot", "session_recovery"), touch=True):
             exportable(session)
             known_pin(session)
@@ -97,7 +97,7 @@ def availability(session, fixture, original, unlocked):
 
 def locks(session):
     for boundary in Boundary:
-        with session.case("rsk.soft-lock.lifetime." + boundary.value, ("V01", "V02", "V03", "V05", "X02", "X03", "X11", "X12", "G09", "G10", "G11", "G14"),
+        with session.case("cfbk.soft-lock.lifetime." + boundary.value, ("V01", "V02", "V03", "V05", "X02", "X03", "X11", "X12", "G09", "G10", "G11", "G14"),
                 effects=("config_change", "read_encrypted_seed", "reboot", "session_recovery", "create_fido_credential"), touch=True):
             exportable(session)
             known_pin(session)
@@ -144,7 +144,7 @@ def lock_gates(session):
     for identifier, defect, version in product((AUT_ENABLE, AUT_DISABLE), AUTH, (1, 2)):
         if defect == "valid":
             continue
-        with session.case(f"rsk.soft-lock.CONFIG.authorization.{identifier:016x}.{defect}.protocol-{version}",
+        with session.case(f"cfbk.soft-lock.CONFIG.authorization.{identifier:016x}.{defect}.protocol-{version}",
                 ("V01", "V05", "F21", "G10", "G11", "G13", "G14"), effects=("config_change", "read_encrypted_seed"), touch=True):
             exportable(session)
             known_pin(session)
@@ -176,7 +176,7 @@ def lock_gates(session):
 
 def lock_consent(session):
     for identifier, mode in product((AUT_ENABLE, AUT_DISABLE), ("decline", "panel-cancel", "timeout")):
-        with session.case(f"rsk.soft-lock.consent.{identifier:016x}.{mode}", ("V01", "V05", "G10", "G11", "G12", "G14"),
+        with session.case(f"cfbk.soft-lock.consent.{identifier:016x}.{mode}", ("V01", "V05", "G10", "G11", "G12", "G14"),
                 effects=("config_change", "read_encrypted_seed", "create_fido_credential"), touch=True):
             exportable(session)
             known_pin(session)
@@ -213,7 +213,7 @@ def lock_consent(session):
 
 def sealed(session):
     for boundary in Boundary:
-        with session.case("rsk.seed.FINALIZE.lifetime." + boundary.value,
+        with session.case("cfbk.seed.FINALIZE.lifetime." + boundary.value,
                 ("V02", "V03", "V04", "V06", "F23", "X02", "X11", "G09", "G10", "G11", "G13", "G14"),
                 effects=("seed_change", "replace_identity", "applet_reset", "pin_change", "reboot", "session_recovery", "read_encrypted_seed", "create_fido_credential"), touch=True):
             exportable(session)
@@ -266,7 +266,7 @@ def sealed(session):
 
 
 def sealed_lock(session):
-    with session.case("rsk.seed.FINALIZE.locked-unlocked-disabled-boot-reset", ("V01", "V02", "V03", "V04", "V05", "X11", "G10", "G11", "G13", "G14"),
+    with session.case("cfbk.seed.FINALIZE.locked-unlocked-disabled-boot-reset", ("V01", "V02", "V03", "V04", "V05", "X11", "G10", "G11", "G13", "G14"),
             effects=("seed_change", "config_change", "read_encrypted_seed", "applet_reset", "pin_change", "reboot", "create_fido_credential"), touch=True):
         exportable(session)
         known_pin(session)

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Keep nonresident credentials across firmware upgrades without resetting a key.
 
 Prepare on the old image, then check the same fixture on each new image. Select
-the board with RSK_TEST_SERIAL. No PIN attempt or applet reset is performed.
+the board with CFBK_TEST_SERIAL. No PIN attempt or applet reset is performed.
 """
 
 import argparse
@@ -86,7 +86,7 @@ def main():
     parser.add_argument("--bcd", type=lambda value: int(value, 0), required=True)
     args = parser.parse_args()
     device = find()
-    assert device is not None, "RS-Key FIDO device missing"
+    assert device is not None, "cfb-Key FIDO device missing"
     assert device["release_number"] == args.bcd, "unexpected firmware build"
     dev = hid.device()
     dev.open_path(device["path"])

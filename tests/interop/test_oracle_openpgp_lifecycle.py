@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OpenPGP lifecycle peer checks raw verifier changes, AES vectors and DO isolation."""
 import pytest

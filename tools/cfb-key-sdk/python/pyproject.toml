@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 cfb-Key contributors
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cfb-key-sdk"
+version = "3.0.0rc2"
+description = "Control a virtual cfb-Key from Python"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+readme = "README.md"
+
+[project.optional-dependencies]
+pytest = ["pytest>=7"]
+
+[project.entry-points.pytest11]
+cfb_key = "cfb_key.integrations.pytest"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cfb_key = ["py.typed"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

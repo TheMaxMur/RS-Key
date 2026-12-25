@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PIV reference grammar and retry changes retain populated private keys."""
 from itertools import product
@@ -19,14 +19,14 @@ def metadata(session):
         if reference in (*VALID_KEYS, 0x80, 0x81, 0x9b, 0xf9):
             continue
         with session.case(f"piv.metadata.unknown-{reference:02x}", ("P02", "P14", "G04", "G09", "G14"), effects=("replace_piv_keys",), touch=True):
-            session.require(session.profile == "rsk", "metadata reference catalog requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "metadata reference catalog requires cfb-Key", "excluded_by_profile")
             with key_fixture(session) as (sdk, key):
                 session.check("unknown metadata reference has a stable refusal", session.apdu(codec.apdu(0xf7, p2=reference)).status, 0x6a88)
                 session.check("unknown attestation reference cannot name a private key", session.apdu(codec.apdu(0xf9, p1=reference)).status, 0x6a88)
                 piv_sign(session, sdk, key)
     for reference, p1 in product((0x80, 0x81, 0x82, 0x9b, 0xf9), (1, 2, 127, 128, 255)):
         with session.case(f"piv.metadata.reference-{reference:02x}.P1-{p1}", ("P02", "G04", "G13", "G14"), effects=("replace_piv_keys",), touch=True):
-            session.require(session.profile == "rsk", "metadata parameter strictness requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "metadata parameter strictness requires cfb-Key", "excluded_by_profile")
             with key_fixture(session) as (sdk, key):
                 session.check("metadata validates P1 before its reference", session.apdu(codec.apdu(0xf7, p1, reference)).status, 0x6a86)
                 piv_sign(session, sdk, key)
@@ -38,7 +38,7 @@ def selections(session):
     candidates += [("unknown", b"\xf0\xff\xff\xff\xff", False), ("suffix", AIDS["piv"] + b"\x00", False), ("empty", b"", False)]
     for label, aid, accepted in candidates:
         with session.case("piv.selection.grants." + label, ("P01", "P03", "P06", "P17", "G09", "G10", "G14"), effects=("replace_piv_keys", "write_piv_fixture_object"), touch=True):
-            session.require(session.profile == "rsk", "selection preservation requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "selection preservation requires cfb-Key", "excluded_by_profile")
             with key_fixture(session, policy=PIN_POLICY.ONCE) as (sdk, key):
                 sdk.verify_pin(session.options.piv_pin)
                 result = session.apdu(codec.apdu(0xa4, 4, data=aid))
@@ -52,7 +52,7 @@ def selections(session):
 def rotation_failures(session):
     for defect in ("missing-auth", "P1", "P2", "algorithm-zero", "algorithm-unknown", "reference", "no-body", "one-byte", "short-header", "short-key", "long-key", "declared-length", "wrong-tag"):
         with session.case("piv.management-key.refusal." + defect, ("P01", "P02", "P06", "P07", "G01", "G03", "G04", "G10", "G13", "G14"), effects=("replace_piv_keys", "config_change"), touch=True):
-            session.require(session.profile == "rsk", "management-key refusal ordering requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "management-key refusal ordering requires cfb-Key", "excluded_by_profile")
             with key_fixture(session) as (sdk, key):
                 before = sdk.get_management_key_metadata()
                 algorithm = int(sdk.management_key_type)
@@ -92,7 +92,7 @@ def management_presence(session):
     from yubikit.piv import MANAGEMENT_KEY_TYPE, TOUCH_POLICY
     for algorithm, mode in product(MANAGEMENT_KEY_TYPE, ("accept", "decline", "timeout")):
         with session.case(f"piv.management-presence.{algorithm.name}.{mode}", ("P06", "P07", "P17", "G10", "G14"), effects=("replace_piv_keys", "config_change"), touch=True):
-            session.require(session.profile == "rsk", "management touch policy requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "management touch policy requires cfb-Key", "excluded_by_profile")
             session.require(session.options.operator, "management presence needs a controlled operator action")
             session.require(mode != "decline" or "display" in session.options.features, "decline requires a declared display")
             session.require(mode != "timeout" or session.options.timeout > 130, "presence timeout requires the full device window")
@@ -135,7 +135,7 @@ def protected_attestation(session):
         if authorized and operation in ("generate", "import"):
             continue
         with session.case(f"piv.attestation.protected-reference.{operation}.management-{authorized}", ("P02", "P09", "P10", "P14", "P15", "G09", "G10", "G13", "G14"), effects=("replace_piv_keys",), touch=True):
-            session.require(session.profile == "rsk", "RS-Key attestation reference checks", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "cfb-Key attestation reference checks", "excluded_by_profile")
             with key_fixture(session) as (sdk, key):
                 original = session.card_value(session.apdu(codec.apdu(0xf7, p2=0xf9)))
                 if not authorized:
@@ -158,7 +158,7 @@ def changes(session):
     candidates = (bytes(8), b"\xff" * 8, b"abcde\xff\xff\xff", b"abcdef\xff\xff", b"abcdefg\xff", b"abcdefgh", b"\xffabcdefg", b"ab\xffcdefg", b"ab\x00cdefg")
     for reference, candidate in product((0x80, 0x81), candidates):
         with session.case(f"piv.reference.binary-{reference:02x}." + candidate.hex(), ("P03", "P04", "P05", "G03", "G04", "G14"), effects=("replace_piv_keys", "pin_change"), touch=True):
-            session.require(session.profile == "rsk", "opaque reference wire format requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "opaque reference wire format requires cfb-Key", "excluded_by_profile")
             session.require(session.options.piv_puk is not None, "known PUK is required for reference restoration")
             with key_fixture(session) as (sdk, key):
                 original = wire_pin(session.options.piv_pin if reference == 0x80 else session.options.piv_puk)
@@ -182,7 +182,7 @@ def changes(session):
     for ins, reference in ((0x24, 0x80), (0x24, 0x81), (0x2c, 0x80)):
         for defect in ("wrong-old-and-bad-new", "short-body", "long-body", "bad-P1", "bad-reference"):
             with session.case(f"piv.reference.order.{ins:02x}.{reference:02x}.{defect}", ("P03", "P04", "P05", "G03", "G04", "G10", "G13", "G14"), effects=("replace_piv_keys", "pin_attempts", "pin_change"), touch=True):
-                session.require(session.profile == "rsk", "reference validation precedence requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "reference validation precedence requires cfb-Key", "excluded_by_profile")
                 session.require(session.options.piv_puk is not None, "known PUK required")
                 with key_fixture(session, policy=PIN_POLICY.ONCE) as (sdk, key):
                     domain = 0x81 if ins == 0x2c else reference
@@ -219,7 +219,7 @@ def retry_policy(session):
     for pin_grant, mgm_grant, totals, body in product((False, True), (False, True), ((0, 0), (0, 3), (3, 0), (1, 2), (255, 255)), (b"", b"x", b"xx")):
         with session.case(f"piv.retry-policy.PIN-{pin_grant}.management-{mgm_grant}.{totals[0]}-{totals[1]}.body-{len(body)}", ("P03", "P04", "P05", "P08", "G03", "G04", "G10", "G13", "G14", "X11"),
                 effects=("replace_piv_keys", "pin_change", "reboot"), touch=True):
-            session.require(session.profile == "rsk", "retry-policy contract requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "retry-policy contract requires cfb-Key", "excluded_by_profile")
             session.require(session.options.piv_puk is not None, "known PUK required for retry-policy restoration")
             with key_fixture(session) as (sdk, key):
                 original = sdk.get_pin_metadata().total_attempts, sdk.get_puk_metadata().total_attempts
@@ -262,7 +262,7 @@ def retry_policy(session):
 
 def blocked_puk(session):
     with session.case("piv.PUK.blocked-correct-secret-cannot-unblock", ("P03", "P04", "P05", "P08", "G10", "G14"), effects=("replace_piv_keys", "pin_change", "pin_attempts"), touch=True):
-        session.require(session.profile == "rsk", "bounded PUK blocking requires RS-Key", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "bounded PUK blocking requires cfb-Key", "excluded_by_profile")
         session.require(session.options.piv_puk is not None, "known PUK required for policy recovery")
         with key_fixture(session) as (sdk, key):
             original = sdk.get_pin_metadata().total_attempts, sdk.get_puk_metadata().total_attempts

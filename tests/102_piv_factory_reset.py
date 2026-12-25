@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Destructive PIV factory RESET stress with public failure diagnostics.
 
-Overwrites PIV keys, PIN and objects. Use a disposable RS-Key no-touch key, or
+Overwrites PIV keys, PIN and objects. Use a disposable cfb-Key no-touch key, or
 run through tests/emu.py. The final reset leaves PIV at its factory defaults.
 """
 
@@ -121,7 +121,7 @@ def main():
     args = parser.parse_args()
     assert 1 <= args.runs <= 1000 and 0 <= args.churn <= 1000
     reader = piv_suite.find_reader(require_marker=True)
-    assert reader is not None, "no selected RS-Key reader"
+    assert reader is not None, "no selected cfb-Key reader"
     connection = reader.createConnection()
     connection.connect()
     try:

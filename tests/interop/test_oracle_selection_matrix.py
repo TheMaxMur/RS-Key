@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Selection outcomes are checked against independent retry, grant and key state."""
 import pytest
@@ -57,7 +57,7 @@ class Peer(TokenPeer):
 def test_selection_presence_and_competing_owner_state(tmp_path, defect, needle):
     trace = Trace(tmp_path / "selection", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True, features=("display",), pin="fixture-PIN", timeout=131))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, features=("display",), pin="fixture-PIN", timeout=131))
     peer.session = session
     oracle.execute(session, ["selection-matrix"])
     trace.finish()

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 name: Virtual USB tests
 on: workflow_dispatch
 permissions:
   contents: read
 
-# The runner has rsk-emu, the Python SDK with pytest, and USB/IP access.
+# The runner has cfbk-emu, the Python SDK with pytest, and USB/IP access.
 jobs:
   usb:
     runs-on: [self-hosted, linux, virtual-usb]
@@ -15,9 +15,9 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          RSK_EMU_HOME=$(mktemp -d)
-          export RSK_EMU_HOME
-          python -m pytest --rskey-backend both --rskey-trace retain-on-failure --rskey-artifacts reports
+          CFBK_EMU_HOME=$(mktemp -d)
+          export CFBK_EMU_HOME
+          python -m pytest --cfbkey-backend both --cfbkey-trace retain-on-failure --cfbkey-artifacts reports
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

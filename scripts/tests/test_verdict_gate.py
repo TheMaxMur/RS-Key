@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `verdict_gate.py` is verified against.
 
 Every case drives the REAL `formal/floors.txt` over the REAL `formal/*.cfg`,

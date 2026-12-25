@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `generate_ui_fonts.py` was verified against, kept.
 
 The row it guards is the one thing standing between the panel's committed coverage
@@ -67,6 +67,7 @@ def tree(tmp_path):
     (tmp_path / "scripts/generators").mkdir(parents=True)
     shutil.copy(SCRIPT, tmp_path / "scripts/generators/generate_ui_fonts.py")
     (tmp_path / "third_party/ibm-plex").mkdir(parents=True)
+    shutil.copytree(ROOT / "third_party/manrope", tmp_path / "third_party/manrope")
     shutil.copy(OUTPUT, tmp_path / "third_party/ibm-plex/font_data.rs")
     return tmp_path
 
@@ -86,7 +87,7 @@ def test_this_checkout_is_green():
     """The row as `check.sh` runs it, against the committed tables."""
     done = check(ROOT)
     assert done.returncode == 0, done.stdout + done.stderr
-    assert "IBM Plex UI font data is current" in done.stdout
+    assert "Manrope and IBM Plex Mono UI font data is current" in done.stdout
 
 
 def test_the_clean_copy_is_green(tree):
@@ -171,15 +172,15 @@ def test_a_changed_charset_is_stale(tree):
 
 def test_an_unset_font_dir_is_refused(tree):
     """Not silently green: the row must say the environment is wrong, and fail."""
-    done = check(tree, drop_env=("IBM_PLEX_SANS_DIR",))
+    done = check(tree, drop_env=("IBM_PLEX_MONO_DIR",))
     assert done.returncode != 0
-    assert "IBM_PLEX_SANS_DIR is not set" in done.stderr
+    assert "IBM_PLEX_MONO_DIR is not set" in done.stderr
 
 
 def test_a_font_dir_without_the_files_is_refused(tree, tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()
-    done = check(tree, IBM_PLEX_SANS_DIR=str(empty), IBM_PLEX_MONO_DIR=str(empty))
+    done = check(tree, IBM_PLEX_MONO_DIR=str(empty))
     assert done.returncode != 0
     assert "font is missing" in done.stderr
 

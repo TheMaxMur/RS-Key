@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Public commands share one executable and a private control socket per key.
 mod bridge;
@@ -29,9 +29,9 @@ use std::time::{Duration, Instant};
 
 #[derive(Parser)]
 #[command(
-    name = "rsk-emu",
-    version = env!("RSK_RELEASE_VERSION"),
-    about = "RS-Key virtual USB authenticator. No arguments opens the desktop.",
+    name = "cfbk-emu",
+    version = env!("CFBK_RELEASE_VERSION"),
+    about = "cfb-Key virtual USB authenticator. No arguments opens the desktop.",
     help_template = "{about}
 
 Usage: {usage}
@@ -54,19 +54,19 @@ Diagnostics
 {options}
 
 First session
-  rsk-emu doctor                   Check local USB support
-  rsk-emu start                    Attach a fresh temporary key
-  rsk-emu touch                    Confirm a pending request
-  rsk-emu stop                     Stop the key
+  cfbk-emu doctor                   Check local USB support
+  cfbk-emu start                    Attach a fresh temporary key
+  cfbk-emu touch                    Confirm a pending request
+  cfbk-emu stop                     Stop the key
 
 Saved devices
-  rsk-emu create personal          Prepare a stopped device
-  rsk-emu start personal           Attach the saved device
-  rsk-emu stop personal            Release its store
-  rsk-emu snapshot create personal baseline
-  rsk-emu start --snapshot baseline --name trial
+  cfbk-emu create personal          Prepare a stopped device
+  cfbk-emu start personal           Attach the saved device
+  cfbk-emu stop personal            Release its store
+  cfbk-emu snapshot create personal baseline
+  cfbk-emu start --snapshot baseline --name trial
 
-Use rsk-emu <command> --help for options or rsk-emu raw --help for protocol testing."
+Use cfbk-emu <command> --help for options or cfbk-emu raw --help for protocol testing."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -82,7 +82,7 @@ enum Cmd {
     Attach(Target),
     /// Connect a background key and print its control address.
     #[command(
-        after_help = "Examples\n  rsk-emu start personal\n  rsk-emu start --snapshot registered --name trial\n  rsk-emu start --name demo --profile key.toml\n  rsk-emu start --backend picoem --export-only\n  rsk-emu start --usbredir key.sock"
+        after_help = "Examples\n  cfbk-emu start personal\n  cfbk-emu start --snapshot registered --name trial\n  cfbk-emu start --name demo --profile key.toml\n  cfbk-emu start --backend picoem --export-only\n  cfbk-emu start --usbredir key.sock"
     )]
     Start(NewKey),
     /// Keep a key in the foreground.
@@ -110,7 +110,7 @@ enum Cmd {
     Cache(CacheArgs),
     /// Build a trusted device variant, or report the stock build.
     #[command(
-        after_help = "Examples\n  rsk-emu build --backend both --features strict-up --offline\n  rsk-emu build --source ./RS-Key --profile key.toml\n  rsk-emu build --revision develop\nCargo may execute build scripts. Only use sources you trust."
+        after_help = "Examples\n  cfbk-emu build --backend both --features strict-up --offline\n  cfbk-emu build --source ./cfb-Key --profile key.toml\n  cfbk-emu build --revision develop\nCargo may execute build scripts. Only use sources you trust."
     )]
     Build {
         /// Copy inputs from this trusted checkout, including local edits.
@@ -401,7 +401,7 @@ fn id() -> Result<String> {
     Ok(format!("{:032x}", u128::from_le_bytes(random)))
 }
 fn directory() -> PathBuf {
-    if let Some(home) = std::env::var_os("RSK_EMU_HOME").filter(|h| !h.is_empty()) {
+    if let Some(home) = std::env::var_os("CFBK_EMU_HOME").filter(|h| !h.is_empty()) {
         use sha2::{Digest, Sha256};
         let path = std::path::absolute(&home).unwrap_or_else(|_| home.into());
         let hash = format!("{:x}", Sha256::digest(path.as_os_str().as_encoded_bytes()));
@@ -413,14 +413,14 @@ fn runtime_directory() -> PathBuf {
     #[cfg(unix)]
     return std::env::var_os("XDG_RUNTIME_DIR")
         .map_or_else(|| PathBuf::from("/tmp"), PathBuf::from)
-        .join(format!("rsk-emu-{}", rustix::process::getuid().as_raw()));
+        .join(format!("cfbk-emu-{}", rustix::process::getuid().as_raw()));
     #[cfg(windows)]
     // An elevated install may have left an administrator-only directory
     // under TEMP. Keep discovery in the user's local application data.
     std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
-        .join("rsk-emu-runtime")
+        .join("cfbk-emu-runtime")
 }
 
 fn endpoints() -> Result<Vec<PathBuf>> {
@@ -503,9 +503,9 @@ fn start(key: &NewKey) -> Result<Value> {
 fn spawn_owner(key: &NewKey, source: Option<&str>) -> Result<Value> {
     let timeout = key.timeout_seconds();
     let mut cmd = Command::new(std::env::current_exe()?);
-    cmd.env_remove("RSK_EMU_SOURCE_SESSION");
+    cmd.env_remove("CFBK_EMU_SOURCE_SESSION");
     if let Some(source) = source {
-        cmd.env("RSK_EMU_SOURCE_SESSION", source);
+        cmd.env("CFBK_EMU_SOURCE_SESSION", source);
     }
     cmd.args([
         "serve",
@@ -711,7 +711,7 @@ pub fn launch() -> Result<()> {
         && flag.starts_with('-')
         && !matches!(flag.as_str(), "-h" | "--help" | "-V" | "--version")
     {
-        bail!("choose a command first. Use rsk-emu start --help or rsk-emu raw --help");
+        bail!("choose a command first. Use cfbk-emu start --help or cfbk-emu raw --help");
     }
     let mut args = std::env::args_os().collect::<Vec<_>>();
     if matches!(

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Admin sequence/ACL and persisted scan maps use independent keyboard output."""
 import pytest
@@ -62,7 +62,7 @@ class Peer(CounterPeer):
 def test_admin_lengths_all_slot_codes_strict_profile_and_map_persistence(tmp_path, monkeypatch, strict, defect, needle):
     peer = Peer(strict, defect)
     trace = Trace(tmp_path / "OTP-admin", {})
-    session = Session(trace, card=peer, otp_hid=Features(peer), profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=peer, otp_hid=Features(peer), profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         features=("strict-config",) if strict else (), allow_effects=("config_change", "otp_both_slots", "otp_extra_slots", "reboot")))
     session.keyboard = Keyboard(peer, trace)
     monkeypatch.setattr(keyboard, "gesture", lambda session, slot: setattr(peer, "selected_slot", slot) or f"offline slot {slot}")

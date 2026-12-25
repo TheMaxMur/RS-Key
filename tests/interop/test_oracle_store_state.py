@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Encrypted discovery members are independently keyed over identity and storage state."""
 import hashlib
@@ -98,7 +98,7 @@ def test_encrypted_store_state_create_update_delete_and_reset(tmp_path, monkeypa
     monkeypatch.setattr(store_state, "snapshot", lambda *args: None)
     trace = Trace(tmp_path / "encrypted-store", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, card=Card(), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("applet_reset", "pin_change", "reboot")))
+    session = Session(trace, hid=peer, card=Card(), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("applet_reset", "pin_change", "reboot")))
     oracle.execute(session, ["store-state"])
     trace.finish()
     failures = [row["reason"] for row in trace.cases if row["verdict"] == "fail"]

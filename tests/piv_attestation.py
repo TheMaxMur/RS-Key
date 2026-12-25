@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run ykman provisioning against a disposable store. No PC/SC or HID devices.
 
-nix develop -c python tests/piv_attestation.py tools/emu/target/<host>/release/rsk-emu
+nix develop -c python tests/piv_attestation.py tools/emu/target/<host>/release/cfbk-emu
 """
 from contextlib import contextmanager
 from datetime import datetime, timezone

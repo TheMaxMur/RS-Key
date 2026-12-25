@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Generate, replay and reduce PIV histories on a private emulator process."""
 
@@ -84,7 +84,7 @@ class Backend:
             time.sleep(0.05)
         else:
             raise TimeoutError(f"emulator readiness: {log_path}")
-        os.environ["RSK_EMU_CCID"] = f"127.0.0.1:{self.port + 1}"
+        os.environ["CFBK_EMU_CCID"] = f"127.0.0.1:{self.port + 1}"
         connection = emu.EmuCard()
         connection.connect()
         return connection
@@ -150,7 +150,7 @@ def main():
     parser.add_argument("--replay", type=Path)
     parser.add_argument("--reduce", action="store_true", help="reduce a --replay RESET refusal")
     parser.add_argument("--emulator", type=Path,
-                        default=ROOT / "tools/emu/target/aarch64-apple-darwin/release/rsk-emu")
+                        default=ROOT / "tools/emu/target/aarch64-apple-darwin/release/cfbk-emu")
     parser.add_argument("--image", type=Path)
     parser.add_argument("--port", type=int, default=20029)
     args = parser.parse_args()

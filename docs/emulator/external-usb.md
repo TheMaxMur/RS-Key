@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Give USB to another host or VM
 
@@ -11,7 +11,7 @@ in its own checkout.
 
 | Where the application runs | How it gets USB | Who disconnects it |
 | --- | --- | --- |
-| On the emulator host | `rsk-emu start` manages a local USB/IP client. | `rsk-emu disconnect` |
+| On the emulator host | `cfbk-emu start` manages a local USB/IP client. | `cfbk-emu disconnect` |
 | In an OS with a USB/IP client you manage | `--export-only` leaves the loopback export available to your importer. | The importing OS |
 | In an existing QEMU VM on a Unix host | `--usbredir` gives QEMU a Unix socket. The guest sees a USB controller. | QEMU or the VM manager |
 
@@ -26,12 +26,12 @@ for a VM. The guest needs its own HID or smart card drivers in either case.
 until the consumer releases the device.
 
 ```sh
-rsk-emu start --name trial --export-only
-rsk-emu status trial
+cfbk-emu start --name trial --export-only
+cfbk-emu status trial
 ```
 
 Find `export_port`. The listener is on `127.0.0.1` and the USB/IP
-bus ID is `rsk-emu`. Before import expect `listening` true and `usb`
+bus ID is `cfbk-emu`. Before import expect `listening` true and `usb`
 false. The control socket or pipe belongs to the owner. Never pass it
 to a USB/IP client.
 
@@ -46,7 +46,7 @@ network namespace. Follow [USB/IP setup](install/linux.md#set-up-usbip)
 on the importer. Replace `39933` with the current `export_port`.
 
 ```sh
-sudo usbip --tcp-port=39933 attach -r 127.0.0.1 -b rsk-emu
+sudo usbip --tcp-port=39933 attach -r 127.0.0.1 -b cfbk-emu
 sudo usbip port
 ```
 
@@ -57,7 +57,7 @@ the output from a Linux ARM64 test.
 ```text
 Port 00: <Port in Use> at Full Speed(12Mbps)
        Generic : unknown product (1209:f1d2)
-       1-1 -> usbip://127.0.0.1:39933/rsk-emu
+       1-1 -> usbip://127.0.0.1:39933/cfbk-emu
 ```
 
 Keep the two numbers separate. **39933** is the TCP port used to
@@ -104,13 +104,13 @@ these two arguments. This example restricts the guest's network access.
 `10.0.2.100` is the destination QEMU forwards.
 
 ```sh
-sudo usbip --tcp-port=3240 attach -r 10.0.2.100 -b rsk-emu
+sudo usbip --tcp-port=3240 attach -r 10.0.2.100 -b cfbk-emu
 sudo usbip port
 ```
 
 ### Check and release the import
 
-On the emulator host, run `rsk-emu status trial` again. These fields
+On the emulator host, run `cfbk-emu status trial` again. These fields
 came from a macOS host after the first successful Linux guest import.
 
 ```json
@@ -129,8 +129,8 @@ came from a macOS host after the first successful Linux guest import.
 This is a working connection. The [local example scripts](integrations.md)
 look up handles using the owner, so they cannot select a guest handle.
 Run your application inside the guest. On the host use
-`rsk-emu prompt trial` to inspect a pending button request and
-`rsk-emu touch trial` to confirm it.
+`cfbk-emu prompt trial` to inspect a pending button request and
+`cfbk-emu touch trial` to confirm it.
 
 For a quick check, use a Linux guest with Python and `fido2` 2.x already
 installed. Wait for enumeration and make sure the virtual key is the
@@ -166,7 +166,7 @@ Expect `usb` to return to false on the host. To reconnect, repeat the
 attach command and rediscover the device on the importer. In the
 Linux ARM64 guest both Native and Picoem answered `GetInfo` on
 attachments 1 and 2. When finished, detach the last import, close
-any forward and run `rsk-emu stop trial` on the emulator host.
+any forward and run `cfbk-emu stop trial` on the emulator host.
 
 ## QEMU and usbredir
 
@@ -189,8 +189,8 @@ short, unused path. Start the key before QEMU.
 
 ```sh
 mkdir -m 700 sockets
-rsk-emu start --name trial --usbredir "$PWD/sockets/key"
-rsk-emu status trial
+cfbk-emu start --name trial --usbredir "$PWD/sockets/key"
+cfbk-emu status trial
 ```
 
 Look for `transport` set to `usbredir` and `listening` true.
@@ -204,9 +204,9 @@ extra controller. The complete example below boots a disposable
 ```sh
 qemu-system-x86_64 -m 2048 -snapshot -nic none \
   -drive file=guest.qcow2,format=qcow2,if=virtio \
-  -device qemu-xhci,id=rskusb \
+  -device qemu-xhci,id=cfbkusb \
   -chardev "socket,id=key,path=$PWD/sockets/key" \
-  -device usb-redir,bus=rskusb.0,chardev=key,id=rskkey
+  -device usb-redir,bus=cfbkusb.0,chardev=key,id=cfbkkey
 ```
 
 Check the guest's USB device list and open the expected interface
@@ -217,7 +217,7 @@ through usbredir.
 To unplug, release the redirected device and its socket in your VM
 manager or shut down the guest. Check that the host reports `usb`
 false before reconnecting QEMU to the same socket. Stop the key with
-`rsk-emu stop trial` when done.
+`cfbk-emu stop trial` when done.
 
 Linux QEMU with a Linux ARM64 guest passed HID and PC/SC checks on
 both engines. The local macOS QEMU build lacked `usb-redir`, so the

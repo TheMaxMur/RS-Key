@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """CM state and authorization defects are tested through the suite dispatcher."""
 import hashlib
@@ -99,7 +99,7 @@ class StorePeer(PropertyPeer):
 def test_owned_cm_matrix_checks_full_store_and_invalid_mutations(tmp_path, defect, expected):
     peer = StorePeer(defect)
     trace = Trace(tmp_path / "credential-matrix", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("capacity",)))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("capacity",)))
     oracle.execute(session, ["credential-matrix"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]

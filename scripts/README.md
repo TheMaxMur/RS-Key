@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Repository scripts
 
@@ -38,4 +38,4 @@ python -m pytest scripts/tests/test_roster_gate.py
 
 Emulator utilities live in [tools/emu/scripts](../tools/emu/scripts/) alongside
 [their tests](../tools/emu/tests/). The [compatibility suite](../tests/compat/)
-exercises RS-Key through the public Lab interface.
+exercises cfb-Key through the public Lab interface.

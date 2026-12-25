@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """UV issuance uses real ECDH and checks internal versus external grant provenance."""
 import hashlib
@@ -80,7 +80,7 @@ def test_local_UV_permissions_refusal_budget_and_signed_provenance(tmp_path, mon
     monkeypatch.setattr(uv_matrix, "local_change", lambda session: None)
     trace = Trace(tmp_path / "UV", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN", timeout=131, allow_effects=("pin_attempts",)))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN", timeout=131, allow_effects=("pin_attempts",)))
     peer.session = session
     oracle.execute(session, ["uv-matrix"])
     trace.finish()

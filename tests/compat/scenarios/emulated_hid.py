@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""Test-only USB/IP host for one locally exported RS-Key, with strict CTAPHID framing."""
+"""Test-only USB/IP host for one locally exported cfb-Key, with strict CTAPHID framing."""
 
 import os
 import socket
@@ -70,7 +70,7 @@ class Key:
         raise ValueError("missing FIDO interface")
 
     def _enumerate(self):
-        self.socket.sendall(struct.pack(">HHI32s", 0x111, 0x8003, 0, b"rsk-emu"))
+        self.socket.sendall(struct.pack(">HHI32s", 0x111, 0x8003, 0, b"cfbk-emu"))
         check(self._read(8) == struct.pack(">HHI", 0x111, 3, 0), "import refused")
         self._read(312)
         config = self.transfer(0, length=512, setup=struct.pack("<BBHHH", 128, 6, 512, 0, 512))

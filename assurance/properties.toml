@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # The security-property registry. HAND-WRITTEN FIELDS ONLY: id, name, status,
 # statement, source (+ ruling for accepted risks, clause_of for clauses).
@@ -46,7 +46,7 @@
 # A P0-family row with no clause is a finding recorded in that file's
 # `[[untraced]]`, not a silence here (`scripts/checks/threat_gate.py`).
 
-# ---- RSKeySecurityState — the FIDO security state ---------------------------
+# ---- CfbKeySecurityState — the FIDO security state ---------------------------
 
 [[property]]
 id = "SEC-REF-001"
@@ -207,14 +207,14 @@ source = ["CTAP 2.3 §6.8"]
 id = "SEC-TRACE-001"
 name = "R4aRawRefinesB"
 status = "MODELLED-ONLY"
-statement = "At every recorded emulator boundary, independently computed beta over raw non-secret C-state fields equals the RSKeySecurityState projection."
+statement = "At every recorded emulator boundary, independently computed beta over raw non-secret C-state fields equals the CfbKeySecurityState projection."
 source = ["formal/README.md — phase 4 trace validation"]
 
 [[property]]
 id = "SEC-TRACE-002"
 name = "R4bAlphaMatchesGamma"
 status = "MODELLED-ONLY"
-statement = "At every recorded emulator boundary, the implementation's untrusted abstract token hint equals the canonical gamma projection of RSKeySecurityState."
+statement = "At every recorded emulator boundary, the implementation's untrusted abstract token hint equals the canonical gamma projection of CfbKeySecurityState."
 source = ["formal/README.md — phase 4 trace validation"]
 
 [[property]]
@@ -224,7 +224,7 @@ status = "MODELLED-ONLY"
 statement = "At every recorded boundary whose command was decided by a gate rather than by a state change, B's own answer to that gate equals the answer the device gave."
 source = ["CTAP 2.1 §6.1.2 steps 6-10", "CTAP 2.1 §6.6", "formal/README.md — phase 4 trace validation"]
 
-# ---- RSKeyAppletSeams — the applets' access statuses ------------------------
+# ---- CfbKeyAppletSeams — the applets' access statuses ------------------------
 
 [[property]]
 id = "SEC-SEAM-001"
@@ -268,7 +268,7 @@ status = "MODELLED-ONLY"
 statement = "Removing the OATH access code (SET CODE `73 00`) requires the validated status the code bought. A violation is definitionally invisible to any state predicate — the removal itself produces the exempt code-less state — so the rule is recorded at the step."
 source = ["YKOATH protocol", "docs/threat-model.md#TM-HOST-GATES"]
 
-# ---- RSKeyStore — the flash layer (rsk-fs's Fs over Storage) ----------------
+# ---- CfbKeyStore — the flash layer (cfbk-fs's Fs over Storage) ----------------
 
 [[property]]
 id = "SEC-STORE-001"
@@ -291,7 +291,7 @@ status = "MODELLED-ONLY"
 statement = "A meta_add of one FID never drops another FID's committed metadata record — the 'torn meta_add wiped every existing record' crash, where a faulted EF_META read was rebuilt from empty."
 source = ["docs/store-refinement.md", "docs/threat-model.md#TM-HOST-READ-FAULT"]
 
-# ---- RSKeyRetryLattice — the PIV/OpenPGP retry & recovery budget lattice -----
+# ---- CfbKeyRetryLattice — the PIV/OpenPGP retry & recovery budget lattice -----
 
 [[property]]
 id = "SEC-STORE-004"
@@ -342,7 +342,7 @@ status = "MODELLED-ONLY"
 statement = "In fault-free command histories starting from the model's initial state, each PIV/OpenPGP retry count is at most its stored maximum. This is not a crash invariant: a torn OpenPGP SET PIN RETRIES increase can persist a new count before its new maximum."
 source = ["Yubico SET PIN RETRIES (OpenPGP INS F2)", "formal/README.md — the fourth module", "docs/threat-model.md#TM-HOST-GATES"]
 
-# ---- RSKeyAppletPolicies — four applets' stateful operation doors -----------
+# ---- CfbKeyAppletPolicies — four applets' stateful operation doors -----------
 
 [[property]]
 id = "SEC-POL-001"
@@ -386,7 +386,7 @@ status = "MODELLED-ONLY"
 statement = "Below the use-counter ceiling, every emitted counter-based Yubico OTP advances the combined persisted-use and RAM-session replay position before the next output can reuse it — across a press, a boot, warm or cold, and a slot swap alike. The qualifier is not hedging: at the ceiling neither the wrapping press nor a boot's first press advances anything and the key goes on typing, so the pair repeats once the session rolls. That is a residual the source page states, and the model bounds itself to the same side of the ceiling rather than proving a claim the device does not make."
 source = ["Yubico OTP USB protocol", "docs/threat-model.md#TM-HOST-OTP-REPLAY"]
 
-# ---- RSKeyAdminSurface — the mask, its carve-out, the rescue gate -----------
+# ---- CfbKeyAdminSurface — the mask, its carve-out, the rescue gate -----------
 
 [[property]]
 id = "SEC-ADM-001"
@@ -416,7 +416,7 @@ status = "MODELLED-ONLY"
 statement = "An application disabled in the persisted USB_ENABLED mask never serves a command: the mask is enforcement, not a DeviceInfo report (the pre-0x084A tree shipped it cosmetic)."
 source = ["docs/threat-model.md#TM-HOST-CONFIG-UNGATED"]
 
-# ---- RSKeyTrustedDisplay — the confirm ceremony ------------------------------
+# ---- CfbKeyTrustedDisplay — the confirm ceremony ------------------------------
 # WhatIsConfirmedIsWhatIsShown, the display build's anti-phishing promise,
 # decomposed into the three rules a model checker can hold. The umbrella name is
 # not registered on its own: nothing checks a conjunction the modules spell out
@@ -444,7 +444,7 @@ status = "MODELLED-ONLY"
 statement = "No ceremony exit but a deliberate Allow reads as Confirmed: Deny, the power button, timeout and CTAPHID cancel all end as Cancelled — no signature is ever produced without the on-screen approval."
 source = ["docs/threat-model.md#TM-HOST-INTENT"]
 
-# ---- RSKeyBootHardening — the cross-boot at-rest lap and the lock carry -----
+# ---- CfbKeyBootHardening — the cross-boot at-rest lap and the lock carry -----
 
 [[property]]
 id = "SEC-BOOT-001"
@@ -460,7 +460,7 @@ status = "MODELLED-ONLY"
 statement = "A warm reset carries the clientPIN soft lock atomically — the engaged flag AND the mismatch batch. Carrying half lets a host stop one short of the limit and reboot, laundering the budget two attempts at a time."
 source = ["CTAP 2.3 §6.5.5.6", "docs/threat-model.md#TM-HOST-TWO-TRANSPORTS"]
 
-# ---- RSKeyTransport — the CTAPHID frame reassembler --------------------------
+# ---- CfbKeyTransport — the CTAPHID frame reassembler --------------------------
 
 [[property]]
 id = "SEC-TRANS-001"

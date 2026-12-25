@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Supply chain
 
-How a downloaded RS-Key release proves it came from this source tree, was built
+How a downloaded cfb-Key release proves it came from this source tree, was built
 by this project's CI, and pulls in only reviewed dependencies. And how you
 verify each claim yourself.
 
@@ -21,8 +21,8 @@ See [production.md](production.md) for that.
 | Reproducible build | the 16 `.uf2` flavors | the binary is a pure function of the source at the tag. Anyone can rebuild it — which says the BUILD is deterministic, not that the machine code preserves what the source proves |
 | Repro **gate** | (CI, blocking) | the release job *fails* if any flavor doesn't rebuild bit-identical, so a non-reproducible image is never published |
 | Checksums + signature | `SHA256SUMS` + `SHA256SUMS.sigstore.json` | the hashes were signed by this repo's release workflow (keyless cosign). Up to v0.4.10 the same file is named `SHA256SUMS.cosign.bundle` |
-| Build provenance | a GitHub **attestation**, plus `rs-key-<tag>.intoto.jsonl` on the release | which reusable workflow attested the firmware, packages, SBOMs and checksum manifest at the tagged commit. The runner in this attestation is the signing runner |
-| SBOM | `rs-key-<tag>-sbom.cdx.json` | the Secure firmware dependency tree, alongside separate Non-secure and platform inventories |
+| Build provenance | a GitHub **attestation**, plus `cfb-key-<tag>.intoto.jsonl` on the release | which reusable workflow attested the firmware, packages, SBOMs and checksum manifest at the tagged commit. The runner in this attestation is the signing runner |
+| SBOM | `cfb-key-<tag>-sbom.cdx.json` | the Secure firmware dependency tree, alongside separate Non-secure and platform inventories |
 | Dependency audit | `supply-chain/` (in-repo) | every dependency is covered by an imported audit or a recorded exemption (cargo-vet) |
 
 ## The toolchain that builds it
@@ -31,7 +31,7 @@ A reproducible build says the binary is a pure function of the source *and the
 toolchain*. This is the toolchain half: every tool a shipped byte passes through,
 and every tool whose word a published verification result rests on, with the file
 that pins each one. The table is generated from
-[`assurance/toolchain.toml`](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/toolchain.toml)
+[`assurance/toolchain.toml`](https://github.com/cofob/cfb-Key/blob/main/assurance/toolchain.toml)
 and re-read out of `flake.lock`, `Cargo.lock`, `.github/workflows/` and
 `assurance/platform.toml` on every `check-assurance.sh` run.
 
@@ -65,38 +65,38 @@ Root inputs of `flake.lock` deliberately outside this TCB:
 
 | Boundary | Kind | Derived from | Foreign side produced by |
 |---|---|---|---|
-| `rsk_tz_fault_stop` | export | `firmware/src/trustzone/fault.rs, #[unsafe(no_mangle symbol, unconditional` | `rustc` |
-| `rsk_tz_readable_impl` | export | `firmware/src/trustzone/mod.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
-| `rsk_tz_writable_impl` | export | `firmware/src/trustzone/mod.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
-| `rsk_tz_usb_impl` | export | `firmware/src/trustzone/usb.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
-| `rsk_tz_control_impl` | export | `firmware/src/worker.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
-| `rsk_tz_poll_impl` | export | `firmware/src/worker.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
-| `rsk_tz_submit_impl` | export | `firmware/src/worker.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
+| `cfbk_tz_fault_stop` | export | `firmware/src/trustzone/fault.rs, #[unsafe(no_mangle symbol, unconditional` | `rustc` |
+| `cfbk_tz_readable_impl` | export | `firmware/src/trustzone/mod.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
+| `cfbk_tz_writable_impl` | export | `firmware/src/trustzone/mod.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
+| `cfbk_tz_usb_impl` | export | `firmware/src/trustzone/usb.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
+| `cfbk_tz_control_impl` | export | `firmware/src/worker.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
+| `cfbk_tz_poll_impl` | export | `firmware/src/worker.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
+| `cfbk_tz_submit_impl` | export | `firmware/src/worker.rs, #[unsafe(no_mangle symbol, unconditional` | `arm-none-eabi-gcc` |
 | `SWI_IRQ_1` | export | `firmware/trustzone/nonsecure/src/main.rs, #[unsafe(no_mangle symbol, unconditional` | `rustc` |
 | `SWI_IRQ_4` | export | `firmware/trustzone/nonsecure/src/notify.rs, #[unsafe(no_mangle symbol, unconditional` | `rustc` |
-| `RSK_NS_PROBE_PROGRESS` | export | `firmware/trustzone/nonsecure/src/probe.rs, #[unsafe(no_mangle symbol, unconditional` | `rustc` |
-| `RSK_NS_PROBE_TARGET` | export | `firmware/trustzone/nonsecure/src/probe.rs, #[unsafe(no_mangle symbol, unconditional` | `rustc` |
+| `CFBK_NS_PROBE_PROGRESS` | export | `firmware/trustzone/nonsecure/src/probe.rs, #[unsafe(no_mangle symbol, unconditional` | `rustc` |
+| `CFBK_NS_PROBE_TARGET` | export | `firmware/trustzone/nonsecure/src/probe.rs, #[unsafe(no_mangle symbol, unconditional` | `rustc` |
 | `TIMER1_IRQ_0` | export | `firmware/trustzone/nonsecure/src/time.rs, #[unsafe(no_mangle symbol, unconditional` | `rustc` |
 | `__kvcnt_end` | import | `firmware/src/main.rs, extern "C", unconditional` | `rust-lld` |
 | `__kvcnt_start` | import | `firmware/src/main.rs, extern "C", unconditional` | `rust-lld` |
 | `__kvmain_end` | import | `firmware/src/main.rs, extern "C", unconditional` | `rust-lld` |
 | `__kvmain_start` | import | `firmware/src/main.rs, extern "C", unconditional` | `rust-lld` |
 | `_stack_end` | import | `firmware/src/main.rs, extern "C", unconditional` | `flip-link` |
-| `__rsk_ns_image_len` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `rust-lld` |
-| `__rsk_scratch_exec_end` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `rust-lld` |
-| `__rsk_scratch_exec_load` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `rust-lld` |
-| `__rsk_scratch_exec_start` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `rust-lld` |
-| `rsk_tz_enter_ns` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
-| `__rsk_exec_end` | import | `firmware/src/trustzone/mpu.rs, extern "C", unconditional` | `rust-lld` |
-| `__rsk_exec_start` | import | `firmware/src/trustzone/mpu.rs, extern "C", unconditional` | `rust-lld` |
-| `__rsk_scratch_exec_start` | import | `firmware/src/trustzone/mpu.rs, extern "C", unconditional` | `rust-lld` |
-| `rsk_tz_control` | import | `firmware/trustzone/nonsecure/src/main.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
-| `rsk_tz_poll` | import | `firmware/trustzone/nonsecure/src/main.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
-| `rsk_tz_submit` | import | `firmware/trustzone/nonsecure/src/main.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
-| `rsk_tz_usb` | import | `firmware/trustzone/nonsecure/src/usb.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
-| `__rsk_scratch_exec_end` | import | `tests/tz_hardware/secure.rs, extern "C", unconditional` | `rust-lld` |
-| `__rsk_scratch_exec_load` | import | `tests/tz_hardware/secure.rs, extern "C", unconditional` | `rust-lld` |
-| `__rsk_scratch_exec_start` | import | `tests/tz_hardware/secure.rs, extern "C", unconditional` | `rust-lld` |
+| `__cfbk_ns_image_len` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `rust-lld` |
+| `__cfbk_scratch_exec_end` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `rust-lld` |
+| `__cfbk_scratch_exec_load` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `rust-lld` |
+| `__cfbk_scratch_exec_start` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `rust-lld` |
+| `cfbk_tz_enter_ns` | import | `firmware/src/trustzone/mod.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
+| `__cfbk_exec_end` | import | `firmware/src/trustzone/mpu.rs, extern "C", unconditional` | `rust-lld` |
+| `__cfbk_exec_start` | import | `firmware/src/trustzone/mpu.rs, extern "C", unconditional` | `rust-lld` |
+| `__cfbk_scratch_exec_start` | import | `firmware/src/trustzone/mpu.rs, extern "C", unconditional` | `rust-lld` |
+| `cfbk_tz_control` | import | `firmware/trustzone/nonsecure/src/main.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
+| `cfbk_tz_poll` | import | `firmware/trustzone/nonsecure/src/main.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
+| `cfbk_tz_submit` | import | `firmware/trustzone/nonsecure/src/main.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
+| `cfbk_tz_usb` | import | `firmware/trustzone/nonsecure/src/usb.rs, extern "C", unconditional` | `arm-none-eabi-gcc` |
+| `__cfbk_scratch_exec_end` | import | `tests/tz_hardware/secure.rs, extern "C", unconditional` | `rust-lld` |
+| `__cfbk_scratch_exec_load` | import | `tests/tz_hardware/secure.rs, extern "C", unconditional` | `rust-lld` |
+| `__cfbk_scratch_exec_start` | import | `tests/tz_hardware/secure.rs, extern "C", unconditional` | `rust-lld` |
 
 **Coverage against the six TCB categories.** Enumerated here, each with a pin held against its source file:
 
@@ -119,9 +119,9 @@ And the boundaries are the boundaries **of this tree**. A dependency declares it
 ## The release procedure, command by command
 
 The table covers the commands in
-[release-build.yml](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/release-build.yml)
+[release-build.yml](https://github.com/cofob/cfb-Key/blob/main/.github/workflows/release-build.yml)
 and the firmware build. The separate read-only
-[package workflow](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/release-packages.yml)
+[package workflow](https://github.com/cofob/cfb-Key/blob/main/.github/workflows/release-packages.yml)
 builds Linux, macOS and Windows downloads. The inputs table pins that workflow
 and its packaging tools by digest. Its individual commands and action pins
 are outside the firmware command table.
@@ -147,7 +147,7 @@ Generated by `scripts/checks/release_gate.py` from `.github/workflows/release.ym
 **Two words that are not each other.**
 
 - **`bit-for-bit`** — the same inputs produce the same output bytes. A property of the build, established below.
-- **`source->binary`** — the emitted machine code does what the source says. A property of the compiler, established by nothing here. `PLAT-TOOLCHAIN-001` in [`assurance/platform.toml`](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/platform.toml) owns it and is `pending`; it writes the same gap `source-to-binary` in prose.
+- **`source->binary`** — the emitted machine code does what the source says. A property of the compiler, established by nothing here. `PLAT-TOOLCHAIN-001` in [`assurance/platform.toml`](https://github.com/cofob/cfb-Key/blob/main/assurance/platform.toml) owns it and is `pending`; it writes the same gap `source-to-binary` in prose.
 
 A miscompilation reproduces exactly as well as a correct compilation does, so no rebuild can settle the second word. The `subject` column is held against the shape of each step's own command, and the second word is not a value that column can take.
 
@@ -232,7 +232,7 @@ echo "::group::nix build .#$pkg"
 out="$(nix build ".#$pkg" --no-link --print-out-paths)"
 label="${pkg#firmware}"; label="${label#-}"
 [ -z "$label" ] && label="default"
-cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"
+cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"
 echo "::endgroup::"
 done
 ls -l dist
@@ -255,9 +255,9 @@ break
 done
 fi
 if [ ! -f "$sbom" ]; then echo "no SBOM produced" >&2; exit 1; fi
-cp "$sbom" "dist/rs-key-${tag}-sbom.cdx.json"
+cp "$sbom" "dist/cfb-key-${tag}-sbom.cdx.json"
 nix develop -c cargo cyclonedx --manifest-path firmware/trustzone/nonsecure/Cargo.toml --target thumbv8m.main-none-eabihf --format json
-cp firmware/trustzone/nonsecure/firmware-ns.cdx.json "dist/rs-key-${tag}-sbom-nonsecure.cdx.json"
+cp firmware/trustzone/nonsecure/firmware-ns.cdx.json "dist/cfb-key-${tag}-sbom-nonsecure.cdx.json"
 python3 tools/emu/packaging/release.py --version "${tag#v}" --revision "$GITHUB_SHA" record dist
 echo "digest=$(sha256sum dist/build-record.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 # 8. uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -271,7 +271,7 @@ echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 (cd dist && sha256sum --check SHA256SUMS)
 # 12. uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
 # 13. attach the provenance bundle as a release asset
-cp "${{ steps.attest.outputs.bundle-path }}" "dist/rs-key-${{ steps.tag.outputs.tag }}.intoto.jsonl"
+cp "${{ steps.attest.outputs.bundle-path }}" "dist/cfb-key-${{ steps.tag.outputs.tag }}.intoto.jsonl"
 # 14. sign SHA256SUMS (keyless cosign)
 cosign sign-blob --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
 # 15. uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -340,7 +340,7 @@ exit 1
 fi
 object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)
 test "$object" = "${{ needs.build.outputs.object }}"
-gh release create "$tag" --verify-tag --title "RS-Key $tag" --notes-file release-notes.md dist/*
+gh release create "$tag" --verify-tag --title "cfb-Key $tag" --notes-file release-notes.md dist/*
 ```
 
 ### The image each flavor is
@@ -349,22 +349,22 @@ The build step and the reproducibility gate iterate the same list, and a differe
 
 | Flavor | Published as | Build selection |
 |---|---|---|
-| `firmware` | `rs-key-<tag>-default.uf2` | no flags, no knobs |
-| `firmware-pqc` | `rs-key-<tag>-pqc.uf2` | `--features advertise-pqc` |
-| `firmware-fips` | `rs-key-<tag>-fips.uf2` | `--features fips-profile` |
-| `firmware-fips-pqc` | `rs-key-<tag>-fips-pqc.uf2` | `--features fips-profile,advertise-pqc` |
-| `firmware-strong-pin` | `rs-key-<tag>-strong-pin.uf2` | `--features strong-pin` |
-| `firmware-strong-pin-pqc` | `rs-key-<tag>-strong-pin-pqc.uf2` | `--features strong-pin,advertise-pqc` |
-| `firmware-always-uv` | `rs-key-<tag>-always-uv.uf2` | `--features always-uv` |
-| `firmware-always-uv-pqc` | `rs-key-<tag>-always-uv-pqc.uf2` | `--features always-uv,advertise-pqc` |
-| `firmware-strict-up` | `rs-key-<tag>-strict-up.uf2` | `--features strict-up` |
-| `firmware-strict-up-pqc` | `rs-key-<tag>-strict-up-pqc.uf2` | `--features strict-up,advertise-pqc` |
-| `firmware-display` | `rs-key-<tag>-display.uf2` | `--features display`, `flashSize = "16M"`, `ledKind = "none"` |
-| `firmware-2mb` | `rs-key-<tag>-2mb.uf2` | `flashSize = "2M"`, `kvmain = "896K"` |
-| `firmware-16mb` | `rs-key-<tag>-16mb.uf2` | `flashSize = "16M"` |
-| `firmware-strict-config` | `rs-key-<tag>-strict-config.uf2` | `--features strict-config` |
-| `firmware-romu` | `rs-key-<tag>-romu.uf2` | `board = "romu"` |
-| `firmware-token2-pico` | `rs-key-<tag>-token2-pico.uf2` | `--features pinplus`, `board = "token2-pico"` |
+| `firmware` | `cfb-key-<tag>-default.uf2` | no flags, no knobs |
+| `firmware-pqc` | `cfb-key-<tag>-pqc.uf2` | `--features advertise-pqc` |
+| `firmware-fips` | `cfb-key-<tag>-fips.uf2` | `--features fips-profile` |
+| `firmware-fips-pqc` | `cfb-key-<tag>-fips-pqc.uf2` | `--features fips-profile,advertise-pqc` |
+| `firmware-strong-pin` | `cfb-key-<tag>-strong-pin.uf2` | `--features strong-pin` |
+| `firmware-strong-pin-pqc` | `cfb-key-<tag>-strong-pin-pqc.uf2` | `--features strong-pin,advertise-pqc` |
+| `firmware-always-uv` | `cfb-key-<tag>-always-uv.uf2` | `--features always-uv` |
+| `firmware-always-uv-pqc` | `cfb-key-<tag>-always-uv-pqc.uf2` | `--features always-uv,advertise-pqc` |
+| `firmware-strict-up` | `cfb-key-<tag>-strict-up.uf2` | `--features strict-up` |
+| `firmware-strict-up-pqc` | `cfb-key-<tag>-strict-up-pqc.uf2` | `--features strict-up,advertise-pqc` |
+| `firmware-display` | `cfb-key-<tag>-display.uf2` | `--features display`, `flashSize = "16M"`, `ledKind = "none"` |
+| `firmware-2mb` | `cfb-key-<tag>-2mb.uf2` | `flashSize = "2M"`, `kvmain = "896K"` |
+| `firmware-16mb` | `cfb-key-<tag>-16mb.uf2` | `flashSize = "16M"` |
+| `firmware-strict-config` | `cfb-key-<tag>-strict-config.uf2` | `--features strict-config` |
+| `firmware-romu` | `cfb-key-<tag>-romu.uf2` | `board = "romu"` |
+| `firmware-token2-pico` | `cfb-key-<tag>-token2-pico.uf2` | `--features pinplus`, `board = "token2-pico"` |
 
 ### Inside the sandbox
 
@@ -374,7 +374,7 @@ What `nix build .#<flavor>` runs, out of `nix/firmware.nix`:
 # buildPhase
 export PATH="${toolchain}/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin:$PATH"
 export CARGO_NET_OFFLINE=true
-export RSK_TZ_OUT="$PWD/target/trustzone"
+export CFBK_TZ_OUT="$PWD/target/trustzone"
 remap_config="target.${target}.rustflags=[\"--remap-path-prefix=$NIX_BUILD_TOP=/build\",\"--remap-path-prefix=${toolchain}=/toolchain\"]"
 bash scripts/build.sh --config "$remap_config" ${lib.escapeShellArgs buildFlags}
 # installPhase
@@ -418,7 +418,7 @@ The CI code that runs them, pinned by commit:
 
 The toolchain closure — `flake.lock`, `Cargo.lock` and the tools they pin — is the table above this section, and is deliberately not restated here: one copy, one place it can rot.
 
-Published assets: `SHA256SUMS`, `SHA256SUMS.sigstore.json`, `rs-key-<tag>-16mb.uf2`, `rs-key-<tag>-2mb.uf2`, `rs-key-<tag>-always-uv-pqc.uf2`, `rs-key-<tag>-always-uv.uf2`, `rs-key-<tag>-default.uf2`, `rs-key-<tag>-display.uf2`, `rs-key-<tag>-fips-pqc.uf2`, `rs-key-<tag>-fips.uf2`, `rs-key-<tag>-pqc.uf2`, `rs-key-<tag>-romu.uf2`, `rs-key-<tag>-sbom-nonsecure.cdx.json`, `rs-key-<tag>-sbom.cdx.json`, `rs-key-<tag>-strict-config.uf2`, `rs-key-<tag>-strict-up-pqc.uf2`, `rs-key-<tag>-strict-up.uf2`, `rs-key-<tag>-strong-pin-pqc.uf2`, `rs-key-<tag>-strong-pin.uf2`, `rs-key-<tag>-token2-pico.uf2`, `rs-key-<tag>.intoto.jsonl`, `rsk-emu-<version>-1-x86_64.pkg.tar.zst`, `rsk-emu-<version>-1.aarch64.rpm`, `rsk-emu-<version>-1.x86_64.rpm`, `rsk-emu-v<version>-linux-aarch64.cdx.json`, `rsk-emu-v<version>-linux-aarch64.tar.gz`, `rsk-emu-v<version>-linux-x86_64.cdx.json`, `rsk-emu-v<version>-linux-x86_64.tar.gz`, `rsk-emu-v<version>-macos-arm64.cdx.json`, `rsk-emu-v<version>-macos-arm64.dmg`, `rsk-emu-v<version>-windows-x64.cdx.json`, `rsk-emu-v<version>-windows-x64.msi`, `rsk-emu-v<version>-windows-x64.zip`, `rsk-emu_<version>-1_amd64.deb`, `rsk-emu_<version>-1_arm64.deb`.
+Published assets: `SHA256SUMS`, `SHA256SUMS.sigstore.json`, `cfb-key-<tag>-16mb.uf2`, `cfb-key-<tag>-2mb.uf2`, `cfb-key-<tag>-always-uv-pqc.uf2`, `cfb-key-<tag>-always-uv.uf2`, `cfb-key-<tag>-default.uf2`, `cfb-key-<tag>-display.uf2`, `cfb-key-<tag>-fips-pqc.uf2`, `cfb-key-<tag>-fips.uf2`, `cfb-key-<tag>-pqc.uf2`, `cfb-key-<tag>-romu.uf2`, `cfb-key-<tag>-sbom-nonsecure.cdx.json`, `cfb-key-<tag>-sbom.cdx.json`, `cfb-key-<tag>-strict-config.uf2`, `cfb-key-<tag>-strict-up-pqc.uf2`, `cfb-key-<tag>-strict-up.uf2`, `cfb-key-<tag>-strong-pin-pqc.uf2`, `cfb-key-<tag>-strong-pin.uf2`, `cfb-key-<tag>-token2-pico.uf2`, `cfb-key-<tag>.intoto.jsonl`, `cfbk-emu-<version>-1-x86_64.pkg.tar.zst`, `cfbk-emu-<version>-1.aarch64.rpm`, `cfbk-emu-<version>-1.x86_64.rpm`, `cfbk-emu-v<version>-linux-aarch64.cdx.json`, `cfbk-emu-v<version>-linux-aarch64.tar.gz`, `cfbk-emu-v<version>-linux-x86_64.cdx.json`, `cfbk-emu-v<version>-linux-x86_64.tar.gz`, `cfbk-emu-v<version>-macos-arm64.cdx.json`, `cfbk-emu-v<version>-macos-arm64.dmg`, `cfbk-emu-v<version>-windows-x64.cdx.json`, `cfbk-emu-v<version>-windows-x64.msi`, `cfbk-emu-v<version>-windows-x64.zip`, `cfbk-emu_<version>-1_amd64.deb`, `cfbk-emu_<version>-1_arm64.deb`.
 
 ### What this table does not read
 
@@ -455,10 +455,10 @@ The release job rebuilds all sixteen flavors with
 ```sh
 cosign verify-blob \
   --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity-regexp '^https://github\.com/TheMaxMur/RS-Key/\.github/workflows/release-build\.yml@refs/tags/v.*$' \
+  --certificate-identity-regexp '^https://github\.com/cofob/cfb-Key/\.github/workflows/release-build\.yml@refs/tags/v.*$' \
   --certificate-github-workflow-ref refs/tags/<tag> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-github-workflow-repository TheMaxMur/RS-Key \
+  --certificate-github-workflow-repository cofob/cfb-Key \
   SHA256SUMS
 sha256sum -c SHA256SUMS          # then check the artifacts against it
 ```
@@ -482,9 +482,9 @@ file names, refuses it, and so does step 3's `--source-ref`.
 ### 3. Build provenance (GitHub attestation)
 
 ```sh
-gh attestation verify rs-key-<tag>-default.uf2 \
-  --repo TheMaxMur/RS-Key \
-  --signer-workflow TheMaxMur/RS-Key/.github/workflows/release-build.yml \
+gh attestation verify cfb-key-<tag>-default.uf2 \
+  --repo cofob/cfb-Key \
+  --signer-workflow cofob/cfb-Key/.github/workflows/release-build.yml \
   --source-ref refs/tags/<tag>
 ```
 
@@ -502,15 +502,15 @@ workflow. It does not independently establish SLSA Build L3 for each
 platform’s compiler and packaging steps. See [download verification](releases.md#verify-a-download)
 for checking one file against an expected commit.
 
-### Steps 2 and 3 before flashing: `rsk flash`
+### Steps 2 and 3 before flashing: `cfbk flash`
 
 ```sh
-rsk flash rs-key-<tag>-default.uf2    # the board in BOOTSEL
+cfbk flash cfb-key-<tag>-default.uf2    # the board in BOOTSEL
 ```
 
-`rsk flash` takes a release image with `SHA256SUMS` and
+`cfbk flash` takes a release image with `SHA256SUMS` and
 `SHA256SUMS.sigstore.json` beside it. It reads the release's tag from the SBOM's
-name in `SHA256SUMS`, `rs-key-<tag>-sbom.cdx.json`: the signature covers that
+name in `SHA256SUMS`, `cfb-key-<tag>-sbom.cdx.json`: the signature covers that
 file, so a changed name fails step 2. It runs step 2's `cosign verify-blob` with
 the identity, tag, issuer and repository above, character for character, so the
 certificate and the bundle's Rekor entry are checked as they are there. It then
@@ -535,7 +535,7 @@ An image you built yourself has no release signature, so it flashes only with
 answers a different question (*has anyone actually reviewed this crate's code?*)
 by requiring every dependency to be covered by a recorded audit.
 
-The audit set lives in [`supply-chain/`](https://github.com/TheMaxMur/RS-Key/tree/main/supply-chain):
+The audit set lives in [`supply-chain/`](https://github.com/cofob/cfb-Key/tree/main/supply-chain):
 imported audits from Mozilla, Google, ISRG and Zcash, plus our own
 `exemptions` for everything they don't cover. The gate runs in `check.sh`:
 
@@ -543,7 +543,7 @@ imported audits from Mozilla, Google, ISRG and Zcash, plus our own
 nix develop -c cargo vet --locked
 ```
 
-**Honest scope.** RS-Key is an embedded tree: embassy, the RP2350 HAL, `defmt`
+**Honest scope.** cfb-Key is an embedded tree: embassy, the RP2350 HAL, `defmt`
 and many RustCrypto crates are not in the big organizations' audit sets, so they
 are recorded as **exemptions** (grandfathered in, not yet line-reviewed). The
 point isn't that every line is audited. It's that a **new, unreviewed crate
@@ -564,11 +564,11 @@ covered by Dependabot and `cargo-deny`.
 The Rekor log that backs every signature above is tamper-*evident*, not
 tamper-*proof*: it records misuse, but only if someone looks. A scheduled
 workflow,
-[`rekor-monitor.yml`](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/rekor-monitor.yml),
+[`rekor-monitor.yml`](https://github.com/cofob/cfb-Key/blob/main/.github/workflows/rekor-monitor.yml),
 does the looking. Every hour it runs
 [`sigstore/rekor-monitor`](https://github.com/sigstore/rekor-monitor) and files
-a GitHub issue listing any Rekor entry signed as an RS-Key GitHub-Actions
-identity (any `…/RS-Key/.github/workflows/*` subject under the GitHub OIDC
+a GitHub issue listing any Rekor entry signed as a cfb-Key GitHub-Actions
+identity (any `…/cfb-Key/.github/workflows/*` subject under the GitHub OIDC
 issuer).
 
 This is the **detection** half that complements the **verification** above.
@@ -583,8 +583,8 @@ the two values the verify commands above pin. `openssl x509 -noout -text` on the
 entry's certificate prints them: the repository under 1.3.6.1.4.1.57264.1.5 (and
 as a URL under .1.12), the ref under .1.6.
 
-- `TheMaxMur/RS-Key` at a release tag that was pushed: a release, expected.
-- `TheMaxMur/RS-Key` at any other ref: the alarm. A run of ours signed that
+- `cofob/cfb-Key` at a release tag that was pushed: a release, expected.
+- `cofob/cfb-Key` at any other ref: the alarm. A run of ours signed that
   nobody meant to, or an OIDC token, repository access or runner leaked.
 - Any other repository: someone else called the builder. The pins keep it from
   verifying as any of our releases, so there is nothing to rotate.
@@ -598,5 +598,5 @@ as a URL under .1.12), the ref under .1.6.
   build, not the boot.
 
 See also: [releases.md](releases.md) for the release index, and
-[COMPLIANCE.md](https://github.com/TheMaxMur/RS-Key/blob/main/COMPLIANCE.md) for
+[COMPLIANCE.md](https://github.com/cofob/cfb-Key/blob/main/COMPLIANCE.md) for
 the licensing posture.

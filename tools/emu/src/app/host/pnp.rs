@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! One parent/child snapshot per check. Querying WMI once per HID on the
 //! machine can outlive both the startup deadline and the owner.

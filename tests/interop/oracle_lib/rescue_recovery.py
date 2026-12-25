@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Prepared recovery media expose only the defined rescue command whitelist."""
 from itertools import product
@@ -13,7 +13,7 @@ LAYOUTS = ("empty", "legacy", "occupied", "incompatible")
 
 
 def ready(session, layout):
-    session.require(session.profile == "rsk", "storage recovery command policy requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "storage recovery command policy requires cfb-Key", "excluded_by_profile")
     session.require(session.options.recovery_layout == layout, "an independently prepared matching recovery fixture must be explicitly declared")
     session.select("rescue", required=True)
     session.require(request(session, 0x1e, 8) == b"\x02\x00", "prepared storage fixture is not in recovery mode")

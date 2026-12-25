@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Refused OATH presence cannot compute, change a moving factor or install a PIN."""
 import pytest
@@ -46,7 +46,7 @@ def test_OATH_touch_outcomes_preserve_counter_mark_and_PIN_install_state(tmp_pat
         original_cue(session, mode)
     monkeypatch.setattr(oath_presence, "cue", operator)
     trace = Trace(tmp_path / "OATH-presence", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True, features=("display",), timeout=131,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, features=("display",), timeout=131,
         allow_effects=("applet_reset", "pin_change")))
     oracle.execute(session, ["oath-presence"])
     trace.finish()

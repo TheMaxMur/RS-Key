@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Audit peers independently authenticate, journal and sign each checkpoint."""
 import hashlib
@@ -68,7 +68,7 @@ class Peer(PinPeer):
                     for entry in self.entries:
                         head = hashlib.sha256(head + entry).digest()
                     seq = len(self.entries)
-                    message = b"RSK-AUDIT-CKPT-v1" + head + seq.to_bytes(4, "little") + (b"" if self.fault == "nonce-not-bound" else nonce)
+                    message = b"\x52\x53\x4b-AUDIT-CKPT-v1" + head + seq.to_bytes(4, "little") + (b"" if self.fault == "nonce-not-bound" else nonce)
                     result = {1: head, 2: seq, 3: self.key.sign(message, ec.ECDSA(hashes.SHA256())),
                         4: self.key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)}
                     self.append(0x11)
@@ -98,7 +98,7 @@ class Peer(PinPeer):
 def test_audit_ACL_consent_nonce_binding_refusal_and_persistent_history(tmp_path, monkeypatch, configured, defect, needle):
     peer = Peer(configured, defect)
     trace = Trace(tmp_path / "audit-access", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk", options=Options(exercise=True, touch=True, timeout=131,
+    session = Session(trace, hid=peer, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, timeout=131,
         pin="fixture-PIN" if configured else None, device_pin_state="unset", operator=True, features=("display",), allow_effects=("config_change", "reboot")))
     monkeypatch.setattr(binding, "check_pair", lambda session: session.values.update(same_instance_confirmed=True))
     original = audit_access.cue

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold the security-property registry against the tree, both ways.
 
 `assurance/properties.toml` names the security properties; `assurance/crates.toml`
@@ -241,11 +241,11 @@ CHAR_LIT = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]{1,6}\}|.)|[^\\'
 #: children of `foo.rs` live in `foo/`, and a resolver that forgets it looks for
 #: `render/applets.rs` at `src/applets.rs`, finds nothing, and drops the whole
 #: declaration unrecorded. Measured: eleven files under
-#: `crates/rsk-ui/src/render/` had no declarer at all, so a `#[cfg(test)] mod
+#: `crates/cfbk-ui/src/render/` had no declarer at all, so a `#[cfg(test)] mod
 #: helper;` written in `render.rs` withheld nothing and its leaf was production.
 #: A `#[path]` is deliberately NOT this rule — the reference makes it relative to
 #: the declaring file's own directory in both shapes, which is what
-#: `crates/rsk-oath/src/tests.rs` naming `code_tests.rs` BESIDE it rests on.
+#: `crates/cfbk-oath/src/tests.rs` naming `code_tests.rs` BESIDE it rests on.
 #: Two rules because Rust has two, and it is the one clause here whose loss the
 #: SHIPPED tree notices: resolving `#[path]` under the child home as well takes
 #: `production_rust` from 182 to 327 and reddens the row. 138 of those 145 are
@@ -436,7 +436,7 @@ def _scan(text: str) -> tuple[tuple[str, ...], tuple[dict, ...]]:
       opposite ones and either pair alone leaves half the AND unfalsified.
 
     Eleven of the fourteen survive `cargo fmt --all --check` unchanged, measured
-    by writing each into `crates/rsk-device/` and running the row: the same-line
+    by writing each into `crates/cfbk-device/` and running the row: the same-line
     attribute, the three-line one and the `/* */` prologue are the three a
     formatter would have caught, and no other row in the gate reads any of them.
 
@@ -536,7 +536,7 @@ def shippable_features(root: pathlib.Path) -> frozenset[str]:
     at "every `[features]` key in the workspace" — the difference is the whole
     yield. A rule reading keys calls `test-util` shippable because three crates
     declare it; a rule reading every `[features]` VALUE calls `assurance-trace`
-    shippable because `rsk-device`'s `security-trace` enables it. Neither is
+    shippable because `cfbk-device`'s `security-trace` enables it. Neither is
     reachable from an image: `test-util` is asked for thirteen times and every
     one is a `[dev-dependencies]` edge, and `security-trace` is asked for once,
     by `tools/emu`, which is not a firmware.
@@ -606,7 +606,7 @@ def declared_targets(root: pathlib.Path):
             name, dirs = record["name"], record["dirs"]
             # A `#[path]` is relative to the declaring FILE's directory; a plain
             # `mod` resolves under [`_child_home`]. Two rules and not one,
-            # because Rust has two — `crates/rsk-ui/src/render.rs` names both
+            # because Rust has two — `crates/cfbk-ui/src/render.rs` names both
             # shapes and the single-rule version resolved neither `render/`.
             # An enclosing `mod inner { … }` adds a directory to BOTH.
             home = _child_home(parent).joinpath(*dirs)
@@ -637,11 +637,11 @@ def cfg_excluded(root: pathlib.Path) -> dict[pathlib.Path, str]:
     A file is reached through a declaration, through the directory a declaration
     shuts, or through a chain of both, so the closure is a fixed point over all
     three. The DIRECTORY under a withheld declaration is shut —
-    `crates/rsk-fido/src/lib.rs` says `#[cfg(test)] mod conformance;` and
+    `crates/cfbk-fido/src/lib.rs` says `#[cfg(test)] mod conformance;` and
     `conformance/mod.rs` then declares its eighteen siblings plainly, every one a
     production owner-in-waiting. And a file whose `mod` declarations ALL sit in
     withheld files is shut with them, because a `#[path]` leaf need not live
-    under the directory that named it: `crates/rsk-oath/src/tests.rs` is withheld
+    under the directory that named it: `crates/cfbk-oath/src/tests.rs` is withheld
     and names `code_tests.rs`, which sits BESIDE it and not under the `tests/`
     that shuts. Measured, eleven such files — and the sentence that stood here
     said they were "held out today only by the legacy name filter", which the
@@ -735,7 +735,7 @@ def production_rust(root: pathlib.Path) -> list[pathlib.Path]:
     list for ONE feature combination, so a single unit under-counts production
     for everything behind a feature that build did not set: measured against the
     `firmware.d` `check.sh` leaves in `target/`, 38 of these 182 are absent —
-    every `rsk-ui` render screen, `rsk-display` and `rsk-slip39` among them, and
+    every `cfbk-ui` render screen, `cfbk-display` and `cfbk-slip39` among them, and
     each one is code some image ships. Unioning the combinations means building
     them all, inside a registry gate whose own docstring says it is deliberately
     syntactic, and the verdict would then depend on a toolchain and a build
@@ -775,7 +775,7 @@ def production_rust(root: pathlib.Path) -> list[pathlib.Path]:
       message is the tell: it is the finding for a MISSING owner, printed over a
       file every image compiles. CORRECTION, and it belongs at the clause
       because a commit message cannot be rewritten: `bb324bf` reported this as
-      an observation about `crates/rsk-device/src/attests.rs`. That file does
+      an observation about `crates/cfbk-device/src/attests.rs`. That file does
       not exist and `git log --all` over it is empty; `SEC-ADM-001`'s only tag
       is in `ccid.rs`. The arm is real — it was built by MOVING that tag onto a
       new `attests.rs` — but it is a construction, and on the shipped tree ZERO
@@ -1128,7 +1128,7 @@ def check_tiers(root: pathlib.Path, findings: list[str]) -> int:
 
 
 # A pure crate cites Rust evidence under its own src/ or in a fuzz target.
-# Fuzz targets can use the crate through a re-export such as rsk_crypto.
+# Fuzz targets can use the crate through a re-export such as cfbk_crypto.
 # The path check does not establish module reachability.
 EVIDENCE_SUFFIX = ".rs"
 

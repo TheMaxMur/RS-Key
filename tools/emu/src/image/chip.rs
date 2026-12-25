@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! One power-up of the emulated RP2350: picoem's cores and bus, the chip models
 //! mounted over its stubs, the real bootrom and the flash. A power cycle or a
@@ -170,7 +170,7 @@ impl Chip {
             hardfault: elf.symbol(&["HardFault_"]).map(|s| s.value & !1),
             fault_wait: elf.symbol(&["__wfi"]).map(|s| (s.value & !1, s.size)),
             fault_stop: elf
-                .symbol(&["rsk_tz_fault_stop"])
+                .symbol(&["cfbk_tz_fault_stop"])
                 .map(|s| (s.value & !1, s.size)),
             panic_fn: elf
                 .symbol(&["rust_begin_unwind"])

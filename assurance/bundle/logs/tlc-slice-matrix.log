@@ -1,5 +1,5 @@
-warning: Git tree '/Users/maxmur/Code/RS-Key' has uncommitted changes
-rs-key devshell
+warning: Git tree '/Users/maxmur/Code/cfb-Key' has uncommitted changes
+cfb-key devshell
   rustc:    rustc 1.96.0 (ac68faa20 2026-05-25)
   target:   thumbv8m.main-none-eabihf
   picotool: picotool v2.2.0-a4 (Darwin, Clang-21.1.8, Release)
@@ -11,8 +11,8 @@ UF2:    picotool uf2 convert fw-pt.elf -t elf firmware.uf2
 Flash:  hold BOOTSEL, plug in the RP2350, drag firmware.uf2 to the RP2350 drive
 Check:  ./scripts/check.sh        # fmt + clippy + test + audit + deny + gitleaks
 Fuzz:   nix develop .#fuzz -c cargo fuzz run <target>
-CLI:    rsk status | rsk backup … | rsk secure-boot … | rsk otp … (rsk --help)
-TUI:    rsk-tui                    # live device dashboard
+CLI:    cfbk status | cfbk backup … | cfbk secure-boot … | cfbk otp … (cfbk --help)
+TUI:    cfbk-tui                    # live device dashboard
 Docs:   ./scripts/docs.sh serve    # preview the docs site (build|check)
 tla-lint: ok -- 411 definitions across 20 modules
 Shipped.cfg                                GREEN                                  states=986836197 distinct=77563872 depth=58  1915s
@@ -71,7 +71,7 @@ TokenGateMut_BugUnauthorizedEdge.cfg       RED: NoAuthorizationBypassA          
 tla-lint: ok -- 411 definitions across 20 modules
 TokenRefinement.cfg                        GREEN                                  states=34038747  distinct=3472034  depth=44  190s
 tla-lint: ok -- 411 definitions across 20 modules
-TokenRefinementBadMap.cfg                  RED: Error: Action property line 130, col 17 to line 130, col 30 of module RSKeyTokenAbstract is violated. states=1483      distinct=497      depth=6   1s
+TokenRefinementBadMap.cfg                  RED: Error: Action property line 130, col 17 to line 130, col 30 of module CfbKeyTokenAbstract is violated. states=1483      distinct=497      depth=6   1s
 tla-lint: ok -- 411 definitions across 20 modules
 TokenRefinementOutcome.cfg                 GREEN                                  states=34038747  distinct=3472034  depth=44  212s
 tla-lint: ok -- 411 definitions across 20 modules

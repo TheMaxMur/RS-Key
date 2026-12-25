@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Audit authorization, freshness and persistence have independent journal witnesses."""
 import hashlib
@@ -69,8 +69,8 @@ def verify_checkpoint(session, value, nonce, before):
 def acl(session):
     defects = ("missing-auth", "missing-protocol", "empty-auth", "short-auth", "long-auth", "wrong-MAC", "wrong-permission", "readonly", "protocol-zero", "protocol-unknown")
     for version, sub, defect in product((1, 2), (7, 8, 14), defects):
-        with session.case(f"rsk.audit.ACL.protocol-{version}.sub-{sub}.{defect}", ("V07", "V08", "G01", "G03", "G04", "G10", "G13", "G14"), effects=("config_change",), touch=True):
-            session.require(session.profile == "rsk", "audit ACL requires RS-Key", "excluded_by_profile")
+        with session.case(f"cfbk.audit.ACL.protocol-{version}.sub-{sub}.{defect}", ("V07", "V08", "G01", "G03", "G04", "G10", "G13", "G14"), effects=("config_change",), touch=True):
+            session.require(session.profile == "cfbk", "audit ACL requires cfb-Key", "excluded_by_profile")
             session.require(info(session).get(4, {}).get("clientPin"), "host-PIN authorization failure needs a known configured PIN")
             before = window(session, grant(session, version))
             permission = 2 if defect == "wrong-permission" else 64 if defect == "readonly" else 32
@@ -99,8 +99,8 @@ def acl(session):
 
 def consent(session):
     for sub, mode in product((7, 8, 14), ("accept", "decline", "panel-cancel", "timeout")):
-        with session.case(f"rsk.audit.consent.sub-{sub}.{mode}", ("V07", "V08", "G10", "G11", "G12", "G14"), effects=("config_change",), touch=True):
-            session.require(session.profile == "rsk", "audit consent requires RS-Key", "excluded_by_profile")
+        with session.case(f"cfbk.audit.consent.sub-{sub}.{mode}", ("V07", "V08", "G10", "G11", "G12", "G14"), effects=("config_change",), touch=True):
+            session.require(session.profile == "cfbk", "audit consent requires cfb-Key", "excluded_by_profile")
             session.require(session.options.operator, "audit refusal needs a controlled operator action")
             session.require(mode not in ("decline", "panel-cancel") or "display" in session.options.features, "explicit audit decline needs the display profile", "excluded_by_profile")
             session.require(mode != "timeout" or session.options.timeout > 130, "audit timeout requires the full presence window")
@@ -134,8 +134,8 @@ def consent(session):
 
 def persistence(session):
     for enabled, action in product((False, True), Action):
-        with session.case(f"rsk.audit.persistence.enabled-{enabled}.{action.value}", ("V07", "V08", "X11", "G11", "G14"), effects=("config_change", "reboot"), touch=True):
-            session.require(session.profile == "rsk", "audit persistence requires RS-Key", "excluded_by_profile")
+        with session.case(f"cfbk.audit.persistence.enabled-{enabled}.{action.value}", ("V07", "V08", "X11", "G11", "G14"), effects=("config_change", "reboot"), touch=True):
+            session.require(session.profile == "cfbk", "audit persistence requires cfb-Key", "excluded_by_profile")
             session.require(session.card is not None and hasattr(session.card, "control"), "audit persistence needs a defined connection backend", "excluded_by_mode")
             require_action(session, action)
             original = session.ctap_value(vendor(session, 14, {1: 2}))[1]
@@ -161,8 +161,8 @@ def persistence(session):
 
 def freshness(session):
     for length in (0, 1, 31, 32, 33):
-        with session.case(f"rsk.audit.checkpoint.exact-nonce-and-replay.length-{length}", ("V07", "V08", "G01", "G03", "G09", "G11", "G14"), touch=True):
-            session.require(session.profile == "rsk", "audit freshness requires RS-Key", "excluded_by_profile")
+        with session.case(f"cfbk.audit.checkpoint.exact-nonce-and-replay.length-{length}", ("V07", "V08", "G01", "G03", "G09", "G11", "G14"), touch=True):
+            session.require(session.profile == "cfbk", "audit freshness requires cfb-Key", "excluded_by_profile")
             owner = grant(session)
             nonce = session.fixture("audit.freshness", length)
             public = None

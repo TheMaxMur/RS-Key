@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Build script: generates `memory.x` from the flash size, resolves the
 //! compile-time USB identity (see [`resolve_identity`]), the XOSC startup-delay
@@ -17,7 +17,7 @@ use std::path::PathBuf;
 const DEFAULT_FLASH_SIZE: u32 = 4 * 1024 * 1024;
 const SMALL_FLASH_SIZE: u32 = 2 * 1024 * 1024;
 
-/// Default KVMAIN — the rsk-fs main partition (creds/keys/DOs) the checked-in
+/// Default KVMAIN — the cfbk-fs main partition (creds/keys/DOs) the checked-in
 /// `memory.x` encodes. `KVMAIN` overrides it (shrink it to free code space on a
 /// small flash). Must match `flash_storage.rs` `MAIN_LEN`, which reads back the
 /// same baked `PK_KVMAIN_LEN`.
@@ -335,9 +335,9 @@ fn main() {
     // for any other FLASH_SIZE or KVMAIN we splice a recomputed MEMORY block
     // (code = usable_flash − KVMAIN − KVCNT) into it and keep the rest verbatim.
     let flash_size = resolve_flash_size();
-    println!("cargo:rustc-check-cfg=cfg(rsk_small_flash)");
+    println!("cargo:rustc-check-cfg=cfg(cfbk_small_flash)");
     if flash_size <= SMALL_FLASH_SIZE {
-        println!("cargo:rustc-cfg=rsk_small_flash");
+        println!("cargo:rustc-cfg=cfbk_small_flash");
     }
     let kvmain_len = resolve_kvmain_len();
     assert_layout_fits(flash_size, kvmain_len);
@@ -347,10 +347,10 @@ fn main() {
     } else {
         splice_memory_block(&template, flash_size, kvmain_len)
     };
-    println!("cargo:rustc-check-cfg=cfg(rsk_tz_test_delay)");
-    println!("cargo:rerun-if-env-changed=RSK_TZ_TEST_DELAY");
-    if env::var("RSK_TZ_TEST_DELAY").as_deref() == Ok("1") {
-        println!("cargo:rustc-cfg=rsk_tz_test_delay");
+    println!("cargo:rustc-check-cfg=cfg(cfbk_tz_test_delay)");
+    println!("cargo:rerun-if-env-changed=CFBK_TZ_TEST_DELAY");
+    if env::var("CFBK_TZ_TEST_DELAY").as_deref() == Ok("1") {
+        println!("cargo:rustc-cfg=cfbk_tz_test_delay");
     }
     let main_start = usable_flash(flash_size) - kvmain_len - KVCNT_LEN;
     trustzone_build::configure(&out, &mut memory_x, main_start, flash_size);
@@ -495,7 +495,7 @@ fn main() {
 
     // Maximum number of addressable LEDs the binary can drive. The PIO state
     // machine and frame buffers are sized to this ceiling; the actual number
-    // of connected LEDs is set at **runtime** via the phy record (`rsk hw
+    // of connected LEDs is set at **runtime** via the phy record (`cfbk hw
     // --led-num`), which must be ≤ MAX_LEDS. Default 1 (a single onboard
     // LED); a board with a chain of N addressable LEDs builds `MAX_LEDS=N` (≤64).
     let max_leds = resolve_max_leds();
@@ -939,7 +939,7 @@ fn resolve_led_kind() -> String {
 
 /// Resolve `MAX_LEDS` (the PIO/array ceiling for addressable LEDs) to a
 /// positive integer; defaults to 1 (a single onboard LED). The runtime count
-/// (`rsk hw --led-num`) must be ≤ this value.
+/// (`cfbk hw --led-num`) must be ≤ this value.
 fn resolve_max_leds() -> u32 {
     let raw = env::var("MAX_LEDS").unwrap_or_else(|_| "1".into());
     let v = raw
@@ -996,13 +996,13 @@ fn resolve_xosc_delay_mult() -> u32 {
 
 /// Resolve the full USB identity `(VID, PID, manufacturer, product)`.
 ///
-/// `VIDPID=<preset>` picks a named VID/PID pair; the default `RSKey` is this
+/// `VIDPID=<preset>` picks a named VID/PID pair; the default `CfbKey` is this
 /// project's own pid.codes identity (`0x1209:0xF1D2`). `USB_VID` / `USB_PID`
 /// (`0xHHHH` or decimal) override either half, and `USB_MANUFACTURER` /
 /// `USB_PRODUCT` override the descriptor strings.
 ///
 /// The descriptor strings follow the resolved VID: the default build presents
-/// this project's own identity (manufacturer `RS-Key`, product `RS-Key Security
+/// this project's own identity (manufacturer `cfb-Key`, product `cfb-Key Security
 /// Key`) and is NOT a masquerade. The Yubico VID (`0x1050`) instead swaps in the
 /// `Yubico` / `YubiKey …` strings, because `ykman` / Yubico Authenticator derive
 /// the device's PID *purely from the PC/SC reader name* (it must contain "Yubico
@@ -1014,10 +1014,10 @@ fn resolve_xosc_delay_mult() -> u32 {
 /// so a phy write that sets the Yubico VID presents the Yubico identity even on a
 /// default build. The USB/smartcard identity is cosmetic, never a security control.
 fn resolve_identity() -> (u16, u16, String, String) {
-    let preset = env::var("VIDPID").unwrap_or_else(|_| "RSKey".into());
+    let preset = env::var("VIDPID").unwrap_or_else(|_| "CfbKey".into());
     let (mut vid, mut pid) = match preset.as_str() {
         // This project's own pid.codes identity — the default.
-        "RSKey" => (0x1209, 0xF1D2),
+        "CfbKey" => (0x1209, 0xF1D2),
         // Vendor-mimicking interop presets (opt-in; local interop only, never
         // distributed). Only the Yubico VID also swaps the descriptor strings.
         "NitroHSM" => (0x20A0, 0x4230),
@@ -1034,7 +1034,7 @@ fn resolve_identity() -> (u16, u16, String, String) {
         "Pico" => (0x2E8A, 0x10FD),
         "Dev" => (0xFEFF, 0xFCFD),
         other => panic!(
-            "unknown VIDPID preset {other:?}; known: RSKey, NitroHSM, NitroFIDO2, \
+            "unknown VIDPID preset {other:?}; known: CfbKey, NitroHSM, NitroFIDO2, \
              NitroStart, NitroPro, Nitro3, Yubikey5, YubikeyNeo, YubiHSM, Gnuk, GnuPG, \
              Pico, Dev (or set USB_VID / USB_PID directly)"
         ),
@@ -1052,10 +1052,10 @@ fn resolve_identity() -> (u16, u16, String, String) {
     let (mut manufacturer, mut product) = if vid == 0x1050 {
         (
             "Yubico".to_string(),
-            "YubiKey RSK OTP+FIDO+CCID".to_string(),
+            "YubiKey CFBK OTP+FIDO+CCID".to_string(),
         )
     } else {
-        ("RS-Key".to_string(), "RS-Key Security Key".to_string())
+        ("cfb-Key".to_string(), "cfb-Key Security Key".to_string())
     };
     if let Ok(m) = env::var("USB_MANUFACTURER") {
         manufacturer = m;

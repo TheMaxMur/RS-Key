@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Present captured panel pixels and drive the board's physical inputs.
 
@@ -28,7 +28,7 @@ impl View {
     pub fn new() -> Self {
         let settings = OutputSettingsBuilder::new().scale(2).build();
         Self {
-            window: Window::new("RS-Key", &settings),
+            window: Window::new("cfb-Key", &settings),
             pixels: SimulatorDisplay::new(Size::new(WIDTH as u32, HEIGHT as u32)),
             refreshed: Instant::now() - Duration::from_secs(1),
             held: false,

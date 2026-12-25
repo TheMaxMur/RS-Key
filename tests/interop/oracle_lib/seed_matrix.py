@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Seed gates distinguish refused mutations, sealed export and RAM-only unlocks."""
 from itertools import product
@@ -35,7 +35,7 @@ def gates(session):
         # FINALIZE's successful irreversible path belongs to sealed(), after these controls.
         if sub == 4 and defect == "valid":
             continue
-        with session.case(f"rsk.seed.gate.sub-{sub}.protocol-{version}.{defect}",
+        with session.case(f"cfbk.seed.gate.sub-{sub}.protocol-{version}.{defect}",
                 ("V01", "V02", "V03", "V04", "G10", "G11", "G13", "G14"),
                 effects=("read_encrypted_seed", "seed_change", "create_fido_credential"), touch=True):
             exportable(session)
@@ -71,7 +71,7 @@ def gates(session):
 def loads(session):
     for mode in ("short-blob", "long-blob", "bad-tag", "zero-scalar", "curve-order", "valid-scalar"):
         for hybrid in (False, True):
-            with session.case(f"rsk.seed.LOAD.{mode}.hybrid-{hybrid}", ("V01", "V02", "V03", "G03", "G04", "G09", "G13", "G14"),
+            with session.case(f"cfbk.seed.LOAD.{mode}.hybrid-{hybrid}", ("V01", "V02", "V03", "G03", "G04", "G09", "G13", "G14"),
                     effects=("read_encrypted_seed", "seed_change", "create_fido_credential"), touch=True):
                 exportable(session)
                 original = export_seed(session)
@@ -113,7 +113,7 @@ def loads(session):
 
 def consent(session):
     for sub, mode in product((2, 3, 4), ("decline", "panel-cancel", "timeout")):
-        with session.case(f"rsk.seed.consent.sub-{sub}.{mode}", ("V02", "V03", "V04", "G10", "G11", "G12", "G14"),
+        with session.case(f"cfbk.seed.consent.sub-{sub}.{mode}", ("V02", "V03", "V04", "G10", "G11", "G12", "G14"),
                 effects=("read_encrypted_seed", "seed_change", "create_fido_credential"), touch=True):
             exportable(session)
             require_consent(session, mode)
@@ -139,7 +139,7 @@ def consent(session):
 
 def no_pin(session):
     for sub in (2, 3):
-        with session.case(f"rsk.seed.no-host-or-device-PIN.sub-{sub}", ("V02", "V03", "G10", "G13", "G14"),
+        with session.case(f"cfbk.seed.no-host-or-device-PIN.sub-{sub}", ("V02", "V03", "G10", "G13", "G14"),
                 effects=("read_encrypted_seed", "seed_change"), touch=True):
             exportable(session)
             session.require(not info(session).get(4, {}).get("clientPin") and session.options.device_pin_state == "unset",
@@ -154,7 +154,7 @@ def no_pin(session):
                 session.check("PIN-less two-confirmation LOAD preserves the chosen seed", export_seed(session), original)
 
     for prompt, mode in product(("replace", "load"), ("decline", "panel-cancel", "timeout")):
-        with session.case(f"rsk.seed.no-PIN.LOAD.{prompt}.{mode}", ("V03", "G10", "G12", "G13", "G14"),
+        with session.case(f"cfbk.seed.no-PIN.LOAD.{prompt}.{mode}", ("V03", "G10", "G12", "G13", "G14"),
                 effects=("read_encrypted_seed", "seed_change", "create_fido_credential"), touch=True):
             exportable(session)
             session.require(not info(session).get(4, {}).get("clientPin") and session.options.device_pin_state == "unset",
@@ -172,9 +172,9 @@ def no_pin(session):
 
 
 def fips(session):
-    with session.case("rsk.seed.FIPS.import-only-policy", ("V01", "V02", "V03", "V04", "U02", "G10", "G13", "G14"),
+    with session.case("cfbk.seed.FIPS.import-only-policy", ("V01", "V02", "V03", "V04", "U02", "G10", "G13", "G14"),
             effects=("seed_change", "create_fido_credential"), touch=True):
-        session.require(session.profile == "rsk" and "fips-profile" in session.options.features,
+        session.require(session.profile == "cfbk" and "fips-profile" in session.options.features,
             "import-only control requires the positively declared FIPS build", "excluded_by_profile")
         session.require(session.hid is not None and not info(session).get(4, {}).get("alwaysUv"), "seed binding uses U2F's default attestation key")
         session.require(info(session).get(4, {}).get("clientPin") and session.options.pin, "FIPS authorization products require a configured known host PIN")

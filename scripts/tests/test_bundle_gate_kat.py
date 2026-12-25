@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The `.py` half of `KAT/differential`, held to the `.rs` half's shape.
 
 The two arms were not one rule. `.rs` demands the `#[test]` ATTRIBUTE; `.py`
@@ -32,7 +32,7 @@ pytestmark = pytest.mark.assurance
 NOT_A_CASE = (
     ("scripts/checks/bundle_gate.py::method_references", "the gate function that was the hole"),
     ("scripts/generators/rsa_vectors.py::main", "the vector GENERATOR, not the check"),
-    ("crates/rsk-mldsa/src/testvectors.rs::KeyGenKat", "the `.rs` twin of the same shape"),
+    ("crates/cfbk-mldsa/src/testvectors.rs::KeyGenKat", "the `.rs` twin of the same shape"),
 )
 
 #: Accepted, and each for a reason the rule has to keep. The last two are what
@@ -42,7 +42,7 @@ NOT_A_CASE = (
 #: tree is under a pytest root `check.sh` names — `tests/third_party.py` calls
 #: `pytest.main` on them instead.
 A_CASE = (
-    "tools/rsk/test_audit.py::test_detail_of_a_single_config_write",
+    "tools/cfbk/test_audit.py::test_detail_of_a_single_config_write",
     "third_party/pico-fido-tests/pico-fido/test_010_pin.py::test_set_pin",
     "third_party/openpgp-card-tests/card_test_reset_pw3.py::test_verify_pw3",
 )

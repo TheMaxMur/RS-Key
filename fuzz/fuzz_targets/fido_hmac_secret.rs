@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -9,8 +9,8 @@
 //! (most inputs fail the ECDH, MAC or salt-length checks and return an error).
 
 use libfuzzer_sys::fuzz_target;
-use rsk_fido::Rng;
-use rsk_fido::hmacsecret;
+use cfbk_fido::Rng;
+use cfbk_fido::hmacsecret;
 
 struct SeqRng(u64);
 impl Rng for SeqRng {

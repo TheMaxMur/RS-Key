@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -61,17 +61,17 @@ test("a fork pull request is resolved from the run head commit", async () => {
     return Response.json([{
       number: 94,
       title: "Fork firmware change",
-      html_url: "https://github.com/TheMaxMur/RS-Key/pull/94",
+      html_url: "https://github.com/cofob/cfb-Key/pull/94",
       head: { sha },
       base: { ref: "main" },
     }]);
   };
 
-  const pullRequests = await relatedPullRequests("TheMaxMur/RS-Key", { head_sha: sha, pull_requests: [] });
+  const pullRequests = await relatedPullRequests("cofob/cfb-Key", { head_sha: sha, pull_requests: [] });
   assert.deepEqual(pullRequests, [{
     number: 94,
     title: "Fork firmware change",
-    url: "https://github.com/TheMaxMur/RS-Key/pull/94",
+    url: "https://github.com/cofob/cfb-Key/pull/94",
     baseBranch: "main",
   }]);
 });
@@ -87,22 +87,22 @@ test("a fork pull request is resolved from its head when the commit lookup is em
     return Response.json([{
       number: 99,
       title: "Fork firmware change",
-      html_url: "https://github.com/TheMaxMur/RS-Key/pull/99",
+      html_url: "https://github.com/cofob/cfb-Key/pull/99",
       head: { sha },
       base: { ref: "main" },
     }]);
   };
 
-  const pullRequests = await relatedPullRequests("TheMaxMur/RS-Key", {
+  const pullRequests = await relatedPullRequests("cofob/cfb-Key", {
     head_sha: sha,
     head_branch: "feature/preview",
-    head_repository: { full_name: "contributor/RS-Key" },
+    head_repository: { full_name: "contributor/cfb-Key" },
     pull_requests: [],
   });
   assert.deepEqual(pullRequests, [{
     number: 99,
     title: "Fork firmware change",
-    url: "https://github.com/TheMaxMur/RS-Key/pull/99",
+    url: "https://github.com/cofob/cfb-Key/pull/99",
     baseBranch: "main",
   }]);
   assert.equal(calls.length, 2);
@@ -110,17 +110,17 @@ test("a fork pull request is resolved from its head when the commit lookup is em
 
 test("an existing marker makes the PR comment idempotent", async () => {
   process.env.GITHUB_TOKEN = "test-token";
-  process.env.PREVIEW_PAGE_URL = "https://flash.rskey.dev/preview";
+  process.env.PREVIEW_PAGE_URL = "https://flash.cfbkey.dev/preview";
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), method: init?.method || "GET" });
     return Response.json([{
       user: { login: "github-actions[bot]" },
-      body: "<!-- rs-key-flasher-preview -->\nalready posted",
+      body: "<!-- cfb-key-flasher-preview -->\nalready posted",
     }]);
   };
 
-  await addCommentOnce("TheMaxMur/RS-Key", { number: 16 });
+  await addCommentOnce("cofob/cfb-Key", { number: 16 });
   assert.deepEqual(calls.map((call) => call.method), ["GET"]);
 });
 
@@ -129,15 +129,15 @@ test("metadata contains the GitHub run ID, attempt, and link", () => {
     event: "pull_request",
     id: 7788,
     run_attempt: 3,
-    html_url: "https://github.com/TheMaxMur/RS-Key/actions/runs/7788",
+    html_url: "https://github.com/cofob/cfb-Key/actions/runs/7788",
     head_sha: "c".repeat(40),
     head_branch: "preview-test",
     actor: { login: "contributor" },
-    head_repository: { full_name: "contributor/RS-Key" },
+    head_repository: { full_name: "contributor/cfb-Key" },
     created_at: "2026-08-28T12:00:00Z",
   };
   const metadata = buildMetadata(
-    { repository: { full_name: "TheMaxMur/RS-Key", id: 1266469959 } },
+    { repository: { full_name: "cofob/cfb-Key", id: 1266469959 } },
     workflowRun,
     [],
     [{ variant: "default", filename: "firmware-default.uf2", size: 512, sha256: "d".repeat(64), bytes: new Uint8Array() }],
@@ -145,7 +145,7 @@ test("metadata contains the GitHub run ID, attempt, and link", () => {
   assert.equal(metadata.runId, 7788);
   assert.equal(metadata.runAttempt, 3);
   assert.equal(metadata.runUrl, workflowRun.html_url);
-  assert.equal(metadata.sourceRepository, "contributor/RS-Key");
+  assert.equal(metadata.sourceRepository, "contributor/cfb-Key");
   assert.equal("bytes" in metadata.assets[0], false);
 });
 
@@ -154,7 +154,7 @@ test("the archive is reproducible and contains only the firmware files", () => {
     filename: `firmware-${variant}.uf2`,
     bytes: Buffer.alloc(512, variant),
   }));
-  const directories = [0, 1].map(() => mkdtempSync(join(tmpdir(), "rs-key-archive-test-")));
+  const directories = [0, 1].map(() => mkdtempSync(join(tmpdir(), "cfb-key-archive-test-")));
   try {
     const [first, second] = directories.map((directory) => createArchive(assets, directory, copyFileSync));
     assert.equal(first.sha256, second.sha256);
@@ -208,13 +208,13 @@ test("the publisher requests an audience-scoped GitHub OIDC token", async () => 
   process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = "runner-credential";
   process.env.ACTIONS_ID_TOKEN_REQUEST_URL = "https://token.actions.test/oidc?api-version=2.0";
   globalThis.fetch = async (url, init) => {
-    assert.equal(String(url), "https://token.actions.test/oidc?api-version=2.0&audience=https%3A%2F%2Frskey.fob.wtf%2Fapi%2Fpreviews");
+    assert.equal(String(url), "https://token.actions.test/oidc?api-version=2.0&audience=https%3A%2F%2Fflash.cfbkey.dev%2Fapi%2Fpreviews");
     assert.equal(init.headers.Authorization, "Bearer runner-credential");
     return Response.json({ value: "signed-github-jwt" });
   };
 
   assert.equal(
-    await requestGitHubOidcToken("https://rskey.fob.wtf/api/previews"),
+    await requestGitHubOidcToken("https://flash.cfbkey.dev/api/previews"),
     "signed-github-jwt",
   );
 });
@@ -225,8 +225,8 @@ test("the preview workflow grants OIDC and PR comment access with no upload secr
   assert.match(workflow, /id-token:\s*write/);
   assert.match(workflow, /pull-requests:\s*write/);
   assert.doesNotMatch(workflow, /issues:\s*write/);
-  assert.doesNotMatch(workflow, /RS_KEY_FLASHER_UPLOAD_TOKEN/);
-  assert.doesNotMatch(publisher, /RS_KEY_FLASHER_UPLOAD_TOKEN/);
+  assert.doesNotMatch(workflow, /CFB_KEY_FLASHER_UPLOAD_TOKEN/);
+  assert.doesNotMatch(publisher, /CFB_KEY_FLASHER_UPLOAD_TOKEN/);
 });
 
 test("CI adds the partition table before UF2 conversion", async () => {

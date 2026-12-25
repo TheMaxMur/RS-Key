@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Card ACLs, one-shot grants, object rollback, and populated-key controls."""
 from cryptography.hazmat.primitives import hashes

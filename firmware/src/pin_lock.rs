@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! What a warm reset must not launder: the clientPIN soft lock, and the fact that
 //! the reset happened at all.
@@ -9,7 +9,7 @@
 //! cannot serve itself the reset — it takes a physical replug the user would notice,
 //! so unattended malware cannot burn the whole eight-attempt budget in one go.
 //!
-//! [`rsk_fido::state::PinLock`] lives in RAM and is rebuilt clear on every boot,
+//! [`cfbk_fido::state::PinLock`] lives in RAM and is rebuilt clear on every boot,
 //! and a host CAN request a warm reboot ungated (the vendor applet's `INS_REBOOT`
 //! P1=0, the rescue applet's twin, and the phy config-write auto-reboot) — so it
 //! evaporated exactly when it mattered. A watchdog scratch register survives
@@ -29,10 +29,10 @@
 //! own boot/`reset_to_usb_boot` signalling. The magic value means an
 //! undefined-at-cold-boot register cannot read as "locked" or as "warm".
 
-use rsk_fido::consts::PIN_MISMATCH_LIMIT;
-use rsk_fido::state::PinLock;
+use cfbk_fido::consts::PIN_MISMATCH_LIMIT;
+use cfbk_fido::state::PinLock;
 
-/// "RSK" — a tag an undefined register is overwhelmingly unlikely to hold.
+/// "CFBK" — a tag an undefined register is overwhelmingly unlikely to hold.
 const TAG: u32 = 0x5253_4B00;
 const TAG_MASK: u32 = 0xFFFF_FF00;
 /// Low byte: the soft lock. Bit 7 is the engaged flag, the rest the mismatch batch.
@@ -49,7 +49,7 @@ pub struct Boot {
 }
 
 /// Record the soft lock, so it survives a warm reboot.
-/// Refines `RSKeyBootHardening!TheWholeLockRides` — SEC-BOOT-002.
+/// Refines `CfbKeyBootHardening!TheWholeLockRides` — SEC-BOOT-002.
 pub fn set(lock: PinLock) {
     rp_pac::WATCHDOG.scratch2().write_value(encode(lock));
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
-//! Fuzz the CCID secure-PIN codec (`rsk_usb::secure_pin`): `parse_secure` over a
+//! Fuzz the CCID secure-PIN codec (`cfbk_usb::secure_pin`): `parse_secure` over a
 //! host-controlled `abPINDataStructure`, then `assemble_verify` building the
 //! plaintext VERIFY APDU beside the (trusted, on-pad) PIN. The host bytes are
 //! untrusted, so beyond not-panicking the decoded lengths must stay
@@ -11,7 +11,7 @@
 //! and the assembled length equals its own encoded `Lc` plus the 5-byte header.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_usb::secure_pin::{MAX_PIN, assemble_verify, parse_secure};
+use cfbk_usb::secure_pin::{MAX_PIN, assemble_verify, parse_secure};
 
 fuzz_target!(|data: &[u8]| {
     // First byte = PIN length; the rest is the host `abPINDataStructure`.

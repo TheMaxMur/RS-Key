@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Flash/RAM peers distinguish real reboot from host-interface reconnect."""
 import hashlib
@@ -204,7 +204,7 @@ class Peer(SeedPeer):
 def test_seed_lock_seal_and_identity_lifetime_table(tmp_path, monkeypatch, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "seed-lifetimes", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=peer, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", operator=True, features=("display",), timeout=140,
         allow_effects=("config_change", "seed_change", "replace_identity", "applet_reset", "pin_change", "reboot")))
     original = seed_lifetimes.cue

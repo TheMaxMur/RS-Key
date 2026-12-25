@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for `kani.sh`'s own verdict rows.
 
 `kani.sh` is a gate script that had no table. Its harness floor was added on the
@@ -97,7 +97,7 @@ def green(tier="pr"):
     harnesses = [(f"proofs::h{i}", []) for i in range(f[f"FLOOR_{tier}"])]
     for i in range(f[f"COVERS_{tier}"]):
         harnesses[-1 - (i % len(harnesses))][1].append(
-            (f"crates/rsk-x/src/k.rs:{i + 10}:5", ["SATISFIED"])
+            (f"crates/cfbk-x/src/k.rs:{i + 10}:5", ["SATISFIED"])
         )
     return harnesses
 
@@ -168,7 +168,7 @@ def test_one_dead_copy_of_a_live_cover_is_not_a_failure(run):
 def test_the_same_location_in_two_harnesses_is_two_groups(run):
     """A cover in a shared helper is dead per harness, not tree-wide."""
     harnesses = green()
-    shared = "crates/rsk-x/src/helper.rs:9:5"
+    shared = "crates/cfbk-x/src/helper.rs:9:5"
     harnesses[0][1].append((shared, ["SATISFIED"]))
     harnesses[1][1].append((shared, ["UNSATISFIABLE"]))
     r = run(harnesses)
@@ -211,7 +211,7 @@ def test_a_second_dead_copy_is_over_the_ceiling(run):
     harnesses = green()
     h = first_cover(harnesses)
     harnesses[h][1][0] = (harnesses[h][1][0][0], ["UNSATISFIABLE", "SATISFIED"])
-    harnesses[h][1].append(("crates/rsk-x/src/k.rs:99:5", ["UNSATISFIABLE", "SATISFIED"]))
+    harnesses[h][1].append(("crates/cfbk-x/src/k.rs:99:5", ["UNSATISFIABLE", "SATISFIED"]))
     r = run(harnesses)
     assert r.returncode == 1
     assert "over the" in r.stderr and "ceiling" in r.stderr
@@ -222,13 +222,13 @@ def test_a_second_dead_copy_is_over_the_ceiling(run):
 #: why the parser's per-check status reset would otherwise be a line no case
 #: reaches, and why the direction that matters (a dead cover inheriting the last
 #: SATISFIED) cannot be built out of a faithful fixture.
-MALFORMED_LOCATION = "crates/rsk-x/src/torn.rs:9:5"
+MALFORMED_LOCATION = "crates/cfbk-x/src/torn.rs:9:5"
 MALFORMED = f"""Checking harness proofs::torn...
 
 Check 900: proofs::torn.cover.1
 \t - Status: SATISFIED
 \t - Description: "reached"
-\t - Location: crates/rsk-x/src/torn.rs:8:5 in function proofs::torn
+\t - Location: crates/cfbk-x/src/torn.rs:8:5 in function proofs::torn
 
 Check 901: proofs::torn.cover.2
 \t - Description: "the status line never arrived"

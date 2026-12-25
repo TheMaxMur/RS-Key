@@ -1,0 +1,23 @@
+[package]
+name = "cfbk-fs"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+# ISO-7816 file API over a backend-agnostic FID->bytes Storage.
+# HAL-agnostic: the flash Storage impl lives in `firmware`; tests use a RAM one.
+[lints]
+workspace = true
+
+[dependencies]
+cfbk-sdk = { workspace = true }
+heapless = "0.9"
+
+[features]
+# `scripts/testing/kani.sh` only, and empty here — this crate pulls no hashing
+# backend. It exists because `cargo kani` re-invokes cargo once per selected
+# package, so the feature must name something on every crate a tier selects.
+kani-soft = []
+# Exposes the in-memory `RamStorage` to other crates' tests (needs std).
+test-util = []

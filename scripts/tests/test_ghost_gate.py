@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for `ghost_gate.py`.
 
-Every arm below is a DELETION performed on the real `RSKeySecurityState.tla`,
+Every arm below is a DELETION performed on the real `CfbKeySecurityState.tla`,
 because the thing being falsified is a claim about that module and a synthetic
 fixture would prove it about a different one. The module is written into the
 fixture with its comments already stripped — the gate strips them anyway, and a

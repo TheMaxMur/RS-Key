@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Unknown writes distinguish private slot identities and complete locked configs."""
 import pytest
@@ -55,7 +55,7 @@ class Card:
 def test_unknown_slot_and_configuration_mutations(tmp_path, committed, defect, needle):
     trace = Trace(tmp_path / "unknown-slots", {})
     card = Card(committed, defect)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         allow_effects=("otp_extra_slots", "otp_both_slots", "config_change", "session_recovery")))
     oracle.execute(session, ["unknown-slots"])
     trace.finish()

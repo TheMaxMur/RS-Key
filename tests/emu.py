@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run an on-device test against `tools/emu` instead of a board.
 
@@ -37,8 +37,8 @@ import types
 REPORT_LEN = 64
 DEFAULT_ADDR = "127.0.0.1:7799"
 DEFAULT_CCID_ADDR = "127.0.0.1:7800"
-ENV_ADDR = "RSK_EMU"
-ENV_CCID_ADDR = "RSK_EMU_CCID"
+ENV_ADDR = "CFBK_EMU"
+ENV_CCID_ADDR = "CFBK_EMU_CCID"
 INSPECT_CONNECT_SLICE_S = 1
 
 # The emulator's card-socket opcodes: a whole CCID message, or the power cycle
@@ -76,7 +76,7 @@ EXIT_SKIP = 77
 # the emulator for a reason that is not a defect, so it is refused before it
 # starts. Removing an entry is a claim that the emulator grew the capability.
 UNSUPPORTED = {
-    # The emulator carries the vendor applet (`crates/rsk-vendor`), so its
+    # The emulator carries the vendor applet (`crates/cfbk-vendor`), so its
     # counter, its warm reboot and the U2F/SELECT routing all run — and `--yubico`
     # gives it the Yubico card identity `30` checks. What it has no hardware for is
     # the LED, the second core's counters and the drop to BOOTSEL.
@@ -134,12 +134,12 @@ NEEDS_ARGS = {
     "76_soft_lock": "--pin",
 }
 
-# What the fake enumeration reports. The product string carries an RSK marker so
+# What the fake enumeration reports. The product string carries an CFBK marker so
 # `_device`'s picker accepts it, and says "emulator" so a log never reads as a
 # board that was never plugged in.
-EMU_PATH = b"rsk-emu"
-EMU_PRODUCT = "RS-Key Security Key (emulator)"
-EMU_SERIAL = "rs-key-emu"
+EMU_PATH = b"cfbk-emu"
+EMU_PRODUCT = "cfb-Key Security Key (emulator)"
+EMU_SERIAL = "cfb-key-emu"
 FIDO_USAGE_PAGE = 0xF1D0
 
 
@@ -247,11 +247,11 @@ def _enumerate(vid=0, pid=0):
         {
             "path": EMU_PATH,
             "vendor_id": 0x1209,
-            # Match the firmware's RSKey preset and the native USB/IP backend.
+            # Match the firmware's CfbKey preset and the native USB/IP backend.
             "product_id": 0xF1D2,
             "serial_number": EMU_SERIAL,
             "product_string": EMU_PRODUCT,
-            "manufacturer_string": "RS-Key",
+            "manufacturer_string": "cfb-Key",
             "usage_page": FIDO_USAGE_PAGE,
             "usage": 0x01,
             "interface_number": 0,
@@ -420,7 +420,7 @@ class EmuCard:
 
 
 class EmuReader:
-    """One reader, named so `_device.find_reader` sees the RSK marker it looks
+    """One reader, named so `_device.find_reader` sees the CFBK marker it looks
     for and a log never reads as a board that was never plugged in."""
 
     name = f"{EMU_PRODUCT} 00 00"

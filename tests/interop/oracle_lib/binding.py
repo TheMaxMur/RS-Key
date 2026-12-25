@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Establish cross-interface serial agreement before state-sharing scenarios."""
 import os
@@ -19,7 +19,7 @@ def confirm(session):
 
 def check_pair(session):
     session.values.pop("same_instance_confirmed", None)
-    session.require(session.profile in ("rsk", "yubikey"), "multi-interface binding requires a confirmed identity protocol", "unknown")
+    session.require(session.profile in ("cfbk", "yubikey"), "multi-interface binding requires a confirmed identity protocol", "unknown")
     hid = session.hid_call(0x42, name="binding.HID.DeviceInfo")
     session.check("HID identity request completed", hid.protocol, "success")
     session.select("management")

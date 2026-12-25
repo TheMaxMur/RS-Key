@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Explicit instance selection, raw CTAPHID, and bounded PC/SC calls."""
 import hashlib
@@ -22,8 +22,8 @@ def device_kind(info):
     words = " ".join(str(info.get(k) or "") for k in ("product_string", "manufacturer_string")).lower()
     if "trezor" in words or "satoshilabs" in words or info.get("vendor_id") == 0x534C:
         return "trezor"
-    if "rs-key" in words or " rsk" in words:
-        return "rsk"
+    if "cfb-key" in words or " cfbk" in words:
+        return "cfbk"
     if info.get("vendor_id") == 0x1050:
         return "yubikey"
     return "generic"
@@ -35,7 +35,7 @@ def inventory():
         import hid
         for info in hid.enumerate():
             fido_interface = info.get("usage_page") == FIDO_USAGE_PAGE
-            otp_interface = info.get("usage_page") == 1 and info.get("usage") == 6 and device_kind(info) in ("rsk", "yubikey")
+            otp_interface = info.get("usage_page") == 1 and info.get("usage") == 6 and device_kind(info) in ("cfbk", "yubikey")
             if not (fido_interface or otp_interface):
                 continue
             path = info["path"]

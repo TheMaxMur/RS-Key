@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Interop — does it actually work with the real tools?
 
-RS-Key has three test layers below this one (`tests/`, the vendored
-[`third_party/`](https://github.com/TheMaxMur/RS-Key/tree/main/third_party)
+cfb-Key has three test layers below this one (`tests/`, the vendored
+[`third_party/`](https://github.com/cofob/cfb-Key/tree/main/third_party)
 suites, and the host `cargo test` / fuzz / Kani stack, see
 [testing.md](testing-evidence.md)). All of them drive the device at the **protocol**
 level: APDUs, CBOR, CTAPHID frames. They prove the wire format is correct
@@ -48,8 +48,8 @@ yet still trip a strict third-party parser. (The canonical example is the
 rejected by ykman's stricter `Tlv.unpack(0x6E, …)`.)
 
 > This is experimental firmware with no security audit. Most cells below run on
-> the **default RS-Key build** (USB VID:PID `0x1209:0xF1D2`, reader name
-> "RS-Key"). `gpg`, `ssh`, browsers, OpenSC, and libfido2 bind the ATR / FIDO
+> the **default cfb-Key build** (USB VID:PID `0x1209:0xF1D2`, reader name
+> "cfb-Key"). `gpg`, `ssh`, browsers, OpenSC, and libfido2 bind the ATR / FIDO
 > HID usage page, not the VID/PID, so they don't care about branding. The
 > `ykman` and Yubico Authenticator cells are the exception: they derive the
 > device from the "Yubico YubiKey" reader name, so they need the opt-in
@@ -151,20 +151,20 @@ accordingly:
 
 ## Differential against a real YubiKey
 
-The matrix above proves each RS-Key cell works. This layer asks a sharper
-question: run the same reads against RS-Key **and** a genuine YubiKey with the
+The matrix above proves each cfb-Key cell works. This layer asks a sharper
+question: run the same reads against cfb-Key **and** a genuine YubiKey with the
 same fill, then diff every field. Anything that is not a documented, expected
 divergence is a fidelity gap. The harness lives in
-[`tests/interop/`](https://github.com/TheMaxMur/RS-Key/tree/main/tests/interop)
+[`tests/interop/`](https://github.com/cofob/cfb-Key/tree/main/tests/interop)
 (`capture.py` → snapshot, `diff.py` → classify against the `divergences.py`
 allow-list, `parity.py` → OATH crypto known-answer); see its README to run it.
 
-Both keys stay plugged: the `VIDPID=Yubikey5` build carries an `RSK` marker in
+Both keys stay plugged: the `VIDPID=Yubikey5` build carries an `CFBK` marker in
 its USB product string, FIDO HID descriptor and PC/SC reader name that a real
 key never has, and ykman cells target by `--device <serial>`. An identity guard
 refuses a snapshot whose FIDO AAGUID does not match its `--label`.
 
-**Result, 2026-07-16, macOS 27** — RS-Key `VIDPID=Yubikey5` vs a real **YubiKey
+**Result, 2026-07-16, macOS 27** — cfb-Key `VIDPID=Yubikey5` vs a real **YubiKey
 5C NFC**, both fw `5.7.4`, 162 canonical fields. The first run
 (bcd `0x081b`) surfaced **1 unexpected** field — the `usbEnabled` mask, a real
 fidelity gap
@@ -177,23 +177,23 @@ expected-divergence, 0 rule-violations, 0 unexpected.**
 Every difference either harness tolerates is declared in one of two files, and
 nowhere else:
 
-- [`tests/interop/divergences.py`](https://github.com/TheMaxMur/RS-Key/blob/main/tests/interop/divergences.py)
+- [`tests/interop/divergences.py`](https://github.com/cofob/cfb-Key/blob/main/tests/interop/divergences.py)
   — the field rules for the snapshot diff. `Ignore` (per-device randomness),
   `Tolerance` (a live counter), `ExpectDiff` (both sides pinned to a pattern) and
-  `Superset` (RS-Key may add, never lack), each with the reason it is allowed. A
+  `Superset` (cfb-Key may add, never lack), each with the reason it is allowed. A
   divergence that drifts off its pattern is a `RULE_VIOLATION`, not a pass.
   Every emulator run holds the getInfo, ATR and DeviceInfo rules against a
   YubiKey 5.8.0 frozen in
-  [`tests/interop/baseline/`](https://github.com/TheMaxMur/RS-Key/tree/main/tests/interop/baseline),
+  [`tests/interop/baseline/`](https://github.com/cofob/cfb-Key/tree/main/tests/interop/baseline),
   so one that stops describing the reference fails there, not at the next
   two-key sweep.
-- [`tests/third_party.py`](https://github.com/TheMaxMur/RS-Key/blob/main/tests/third_party.py)
+- [`tests/third_party.py`](https://github.com/cofob/cfb-Key/blob/main/tests/third_party.py)
   — `DIVERGENCES` for the three vendored suites, as strict `xfail`, so one that
-  gets fixed *fails* the run; and `INAPPLICABLE` for what RS-Key does not
+  gets fixed *fails* the run; and `INAPPLICABLE` for what cfb-Key does not
   implement or the socket harness cannot serve.
 
 Each entry states its reason in a line: a spec clause, or the measurement it
-rests on — a YubiKey 5.8.0 reading, a Gnuk expectation, a capacity RS-Key keeps
+rests on — a YubiKey 5.8.0 reading, a Gnuk expectation, a capacity cfb-Key keeps
 larger on purpose (255 OATH accounts against a YubiKey's 64), a YubiKey answer
 a spec-following suite does not expect (a wrong OpenPGP password is `6982` here,
 as on a YubiKey 5.8.0, where OpenPGP 3.4 §7.2.2 says `63Cx`). This page deliberately does not copy them out:
@@ -206,11 +206,11 @@ capability bits, and every unprivileged FIDO option (`rk`, `up`, `clientPin`,
 `credMgmt`, `pinUvAuthToken`, …).
 
 **Crypto parity (OATH)** — `parity.py` provisions the RFC 4226 appendix-D
-known-answer credential and reads it back: RS-Key returns `755224 → 287082 →
+known-answer credential and reads it back: cfb-Key returns `755224 → 287082 →
 359152`, byte-identical to the RFC vector every conforming YubiKey produces, so
 the HMAC-SHA1 + dynamic-truncation engine matches. The same control could not run
 *on* the reference key here because its OATH store was full (64/64, the YubiKey
-5.7 cap) — itself a capacity divergence, RS-Key holds more.
+5.7 cap) — itself a capacity divergence, cfb-Key holds more.
 
 ## Suite triage
 
@@ -247,14 +247,14 @@ the pico-fido copy, see `third_party/README.md`), and one expects upstream's
 ykman/yubikit parse the application-related-data response with
 `ApplicationRelatedData.parse`, which calls
 `Tlv.unpack(0x6E, response)`: it requires the whole GET DATA `6E` reply to be
-a single TLV tagged `6E`. RS-Key stripped the outer `6E 82 LL LL` wrapper for
+a single TLV tagged `6E`. cfb-Key stripped the outer `6E 82 LL LL` wrapper for
 *every* non-flash DO, returning the bare nested `4F …`, so ykman failed with
 `ERROR: Incorrect TLV length` (the `4F` TLV parses but leaves a trailing
 remainder `Tlv.unpack` rejects) while `gpg` (which tolerates either form)
 worked. Fixed by keeping
 the wrapper on **constructed** template DOs (`6E/65/73/7A/FA`, BER constructed
 bit `0x20`) and stripping only **primitive** DOs, which is what real OpenPGP
-cards do. See `crates/rsk-openpgp/src/getdata.rs`. **Verified on hardware
+cards do. See `crates/cfbk-openpgp/src/getdata.rs`. **Verified on hardware
 2026-06-13 (firmware `0x0759`):** `ykman openpgp info` prints the card data
 (`OpenPGP version: 3.4`, app `4.6.0`, PIN counters) instead of `ERROR:
 Incorrect TLV length`.
@@ -279,7 +279,7 @@ UIF-signs with a real touch, both fine, because they use **extended** Le and so
 never overran the buffer (which masked the bug). Likely surfaced by the bug-#1
 fix, which restored the `6E` wrapper and pushed the template past 256 bytes.
 
-**Fix:** the dispatcher (`crates/rsk-sdk/src/applet.rs`) now does ISO 7816-4
+**Fix:** the dispatcher (`crates/cfbk-sdk/src/applet.rs`) now does ISO 7816-4
 outgoing response chaining: when an opted-in applet's body exceeds the command's
 short `Le` it ships the first `Le` bytes with `61xx` and serves the remainder on
 GET RESPONSE (`0xC0`); the held tail is zeroized after delivery. OpenPGP and PIV
@@ -339,11 +339,11 @@ board while `usbSupported = 0x023b` — the enabled mask carries bits (`0x3800`)
 the supported mask does not, so `enabled ⊄ supported`. A real YubiKey guarantees
 `enabled ⊆ supported` (both were `0x033f` on the reference).
 
-Root cause was not the default: `config_tlv` (`crates/rsk-devconf/src/lib.rs`) sets
+Root cause was not the default: `config_tlv` (`crates/cfbk-devconf/src/lib.rs`) sets
 the default `USB_ENABLED` to `SUPPORTED_CAPS` (`0x023b`), which is correct. But
 once a host had written an enabled-applications config, READ CONFIG echoed the
 persisted `EF_DEV_CONF` blob **verbatim** without clamping the mask. A host that
-once wrote a wider mask (a newer `ykman` that knows capability bits RS-Key lacks)
+once wrote a wider mask (a newer `ykman` that knows capability bits cfb-Key lacks)
 left the device advertising enabled apps it does not support.
 
 **Fixed on `0x081C`:** `config_tlv` now masks the `USB_ENABLED` TLV against
@@ -364,6 +364,6 @@ The runner discovers the device via `fido2-token -L` (HID) and `ykman info`
 (CCID), runs each probe, and prints this matrix's automatable rows with live
 results. The `ykman`-based probes only see the device on the opt-in
 `VIDPID=Yubikey5` build (they gate on the "Yubico YubiKey" reader name); on the
-default RS-Key build the HID and `gpg`/PC/SC probes still run. It never mutates
+default cfb-Key build the HID and `gpg`/PC/SC probes still run. It never mutates
 state by default (read-only probes); destructive cells (enrol/keygen) are
 opt-in.

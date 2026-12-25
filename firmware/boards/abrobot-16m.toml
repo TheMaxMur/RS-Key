@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # ABrobot RP2350-16M — a development board featuring 4 WS2812 LEDs,
 # 16MB Flash, and three push-button switches (BOOTSEL, RESET, and USER).
@@ -7,7 +7,7 @@
 # No built-in display.
 
 [usb]
-vidpid = "RSKey"
+vidpid = "CfbKey"
 # 0x1209:0xF1D2 — this project's own pid.codes identity
 
 [led]

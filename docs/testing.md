@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Testing
 
-RS-Key tests command handling in Rust, drives the same protocols through
+cfb-Key tests command handling in Rust, drives the same protocols through
 an emulator and a real USB device, and boots the combined firmware ELF on
 picoem's RP2350 model. A test of one layer can pass while another fails.
 For example, a host test can verify that a USB reset clears a PIN token.
@@ -31,7 +31,7 @@ bounded proofs and emulator jobs from the changed paths. See
 | Cargo tests | Rust crates and test backends on the host | A PIN retry counter changes after a rejected request |
 | Applet emulator | Shared applet and store crates, with host transport and device hooks | A malformed CCID exchange leaves a selected applet in the wrong state |
 | picoem library tests | RP2350 CPU and peripheral models on the host | A write clears a programmed OTP bit in the model |
-| Image emulator | Secure and Non-secure firmware ELF running on picoem through `rsk-emu raw --image` | A reply from an old USB epoch reaches a new session |
+| Image emulator | Secure and Non-secure firmware ELF running on picoem through `cfbk-emu raw --image` | A reply from an old USB epoch reaches a new session |
 | USB/IP or usbredir | An emulator backend and a Linux USB host stack | A client rejects a descriptor or fails to open a HID interface |
 | Board | Firmware on RP2350 silicon, driven over USB or through board inputs | A real reset, panel gesture, OTP access or cache behavior differs from the model |
 | Independent client or oracle | A protocol client, test vector, reference implementation or second device | A signature passes an internal round trip but fails independent verification |
@@ -40,7 +40,7 @@ bounded proofs and emulator jobs from the changed paths. See
 
 The firmware is `no_std`. Parsers, applet state machines, record codecs,
 cryptography and much of the transport and recovery logic live in
-`crates/rsk-*` so Cargo can test them on the host. The host suite exercises
+`crates/cfbk-*` so Cargo can test them on the host. The host suite exercises
 request parsing and response encoding, PIN and token policy, applet
 selection and state changes, flash recovery, and crypto against known
 answers. The firmware supplies the hardware implementations of the traits
@@ -51,7 +51,7 @@ The workspace defaults to the embedded target. Select the host explicitly.
 ```sh
 nix develop
 host_target="$(rustc -vV | sed -n 's/^host: //p')"
-cargo test -p rsk-fido -p rsk-store --target "$host_target"
+cargo test -p cfbk-fido -p cfbk-store --target "$host_target"
 ```
 
 Feature sets change behavior. For example, `always-uv` changes which FIDO
@@ -79,7 +79,7 @@ client path.
 
 ## Without a board — the emulator
 
-The default `rsk-emu` backend runs the real applet and store crates on the
+The default `cfbk-emu` backend runs the real applet and store crates on the
 host. Its NOR model uses the same flash geometry and storage code as the
 device. It has its own worker sequencing and device hooks. CTAPHID and
 CCID travel over sockets. `tests/emu.py` supplies compatible HID and
@@ -94,7 +94,7 @@ nix develop -c ./scripts/testing/emu-suites.sh
 That runner starts clean stores for separate sessions, runs applicable
 numbered suites, runs upstream card tests, and compares selected public
 descriptors and capabilities against the checked-in YubiKey baseline.
-See [RS-Key Emulator](emulator/overview.md) for desktop and OS tests,
+See [cfb-Key Emulator](emulator/overview.md) for desktop and OS tests,
 [protocol tests](emulator/protocol-tests.md) for individual sockets and
 image inspection, [USB export](emulator/external-usb.md) for external
 hosts and [firmware builds](emulator/firmware-tests.md) for attestation.
@@ -131,7 +131,7 @@ and recovery after a Secure or Non-secure fault. The inspection port gives
 selected tests access to modeled SRAM, stack pointers and power cuts.
 
 The image tools in
-[`tools/emu`](https://github.com/TheMaxMur/RS-Key/tree/main/tools/emu)
+[`tools/emu`](https://github.com/cofob/cfb-Key/tree/main/tools/emu)
 also drive operation and persistence matrices. They verify signatures,
 inspect per-command stack high-water marks, search for known secret bytes
 after an operation, and cut power with writes in flight. Dedicated runners
@@ -162,7 +162,7 @@ Reports identify the emulator and images by hash.
 
 ### USB/IP
 
-`rsk-emu raw --usbip` exports a USB device to Linux. A guest using `vhci_hcd`
+`cfbk-emu raw --usbip` exports a USB device to Linux. A guest using `vhci_hcd`
 can run libusb, HID and PC/SC clients through the normal OS stack.
 `scripts/testing/usbip-suites.sh` runs the USB-dependent suites in that setup.
 This covers host enumeration and client binding that the socket shim
@@ -185,13 +185,14 @@ returned through the transport.
 | `stale` | A queued touch from an earlier prompt cannot approve a new one. |
 | `tabs` | Visit each tab and the three applet overviews, measure stack use and verify that Home returns pixel for pixel. |
 | `physical` | A slide, lift or cancel from another channel does not authorize the pending request. |
+| `theme` | Select cofob Light on the panel and verify its colours on Home before and after a power cycle. |
 | `timeout` | The image clock expires the prompt and the host receives the terminal response. |
 | `pin` | Device PIN setup, mismatch, cancellation, retries and recovery across reboot follow policy. |
 | `fido-pin` | ClientPIN obtains a token via the display and uses it in an authenticated command. |
 | `ccid-pin` | CCID Secure PIN operations reach the applet with the expected PIN handling. |
 
 Run a single case from the Nix shell with a combined image built for the
-display board and a native `rsk-emu` binary. For example, for a denial:
+display board and a native `cfbk-emu` binary. For example, for a denial:
 
 ```sh
 python tools/emu/scripts/image_display.py --emulator "$emu" --image "$elf" \
@@ -292,8 +293,8 @@ load from page 58 is a separate test from reading OTP in BOOTSEL. Its
 negative result needs a positive control, such as a successful read of
 ordinary NS RAM. Results before and after sealing, and results with
 enforced Secure Boot, describe distinct configurations. The
-[TrustZone verification record](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/trustzone-verification.md)
-and [board evidence](https://github.com/TheMaxMur/RS-Key/tree/main/assurance/board)
+[TrustZone verification record](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/trustzone-verification.md)
+and [board evidence](https://github.com/cofob/cfb-Key/tree/main/assurance/board)
 give the scope of recorded runs.
 
 ## The vendored upstream suites
@@ -318,11 +319,11 @@ same tool, profile, attestation fixture and presence policy. Keep failures
 and pending reasons with the pass count. In particular, optional extension
 advertisement, enterprise credentials and HID behavior affect applicability.
 Recorded runs are in the
-[testing evidence](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/testing-evidence.md#fido-conformance).
+[testing evidence](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/testing-evidence.md#fido-conformance).
 
 ### Real-world interop
 
-The [interop report](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/interop.md)
+The [interop report](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/interop.md)
 records the clients, operations and results on real hosts. The emulator
 sweep checks getInfo, ATR and management DeviceInfo against a frozen
 YubiKey baseline. Two-device differential tests and browser, desktop, or
@@ -389,18 +390,18 @@ denominators separate across runs and instrumentation modes.
 
 | Suite | Metric | Measured | Scope and evidence |
 |---|---|---:|---|
-| Host unit tests | Lines | **42,688 / 43,370 (98.43%)** | Default host profile. [Host-profile audit](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/coverage-current.md) |
-| Host unit tests | Function groups | **3,607 / 3,609 (99.94%)** | Same default profile and run. [Host-profile audit](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/coverage-current.md) |
-| Host unit tests | Branch outcomes | **6,509 / 7,646 (85.13%)** | Default host profile in a separate, earlier LLVM branch run. [Branch measurement](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/testing-evidence.md#host-tests) |
-| Host unit tests | Condition outcomes | **8,207 / 8,723 (94.08%)** | Default host profile with LLVM condition instrumentation. [Host-profile audit](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/coverage-current.md) |
-| Fuzz corpus replay, `default` | Source lines | **23,062 / 36,301 (63.53%)** | Union across 53 targets. Crates alone reached 21,490 / 32,983 (65.15%). [Fuzzing report](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/testing-evidence.md#fuzzing) |
-| Fuzz corpus replay, `flavours` | Source lines | **22,699 / 36,182 (62.74%)** | Separate union across 53 targets. Crates alone reached 21,127 / 32,864 (64.29%). [Fuzzing report](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/testing-evidence.md#fuzzing) |
-| Host MC/DC campaign | Conditions with witness pairs | **4,806 / 5,029 (95.57%)** | Default host profile with the extended Supercov frontend and lab adapters. 223 measured conditions remain unpaired. [Source-decision report](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-source-decisions.md#host-measurement) |
-| MC/DC CI recipe | Conditions with witness pairs | **201 / 371 (54.18%)** | Local run of the CI command. 400 tests and seven instrumented source files, targeting six security decision groups. [Decision selection](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-independence.md#measured-decisions) |
+| Host unit tests | Lines | **42,688 / 43,370 (98.43%)** | Default host profile. [Host-profile audit](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/coverage-current.md) |
+| Host unit tests | Function groups | **3,607 / 3,609 (99.94%)** | Same default profile and run. [Host-profile audit](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/coverage-current.md) |
+| Host unit tests | Branch outcomes | **6,509 / 7,646 (85.13%)** | Default host profile in a separate, earlier LLVM branch run. [Branch measurement](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/testing-evidence.md#host-tests) |
+| Host unit tests | Condition outcomes | **8,207 / 8,723 (94.08%)** | Default host profile with LLVM condition instrumentation. [Host-profile audit](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/coverage-current.md) |
+| Fuzz corpus replay, `default` | Source lines | **23,062 / 36,301 (63.53%)** | Union across 53 targets. Crates alone reached 21,490 / 32,983 (65.15%). [Fuzzing report](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/testing-evidence.md#fuzzing) |
+| Fuzz corpus replay, `flavours` | Source lines | **22,699 / 36,182 (62.74%)** | Separate union across 53 targets. Crates alone reached 21,127 / 32,864 (64.29%). [Fuzzing report](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/testing-evidence.md#fuzzing) |
+| Host MC/DC campaign | Conditions with witness pairs | **4,806 / 5,029 (95.57%)** | Default host profile with the extended Supercov frontend and lab adapters. 223 measured conditions remain unpaired. [Source-decision report](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-source-decisions.md#host-measurement) |
+| MC/DC CI recipe | Conditions with witness pairs | **201 / 371 (54.18%)** | Local run of the CI command. 400 tests and seven instrumented source files, targeting six security decision groups. [Decision selection](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-independence.md#measured-decisions) |
 
 Across the 18 audited host profiles, unit-test coverage ranged from
 98.34–98.43% of lines, 99.86–99.94% of function groups and 93.90–94.09% of
-condition outcomes. The separate [18-profile MC/DC matrix](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-source-decisions.md#fresh-feature-matrix)
+condition outcomes. The separate [18-profile MC/DC matrix](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-source-decisions.md#fresh-feature-matrix)
 recorded 95.31–95.57% of measured conditions with pairs. Both reports retain
 the counts and missing conditions for each profile.
 
@@ -417,30 +418,30 @@ runtime result below comes from its own measured component or image.
 
 | Component | Measured result | Evidence |
 |---|---|---|
-| Secure worker, button and Non-secure ABI image | **29 / 31** compiled conditions with pairs | [ARM worker measurements](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-expansion.md#arm-worker-measurements) |
-| Secure USB and display PIN worker | **62 / 71** Secure USB conditions and **8 / 9** in a separate display worker image | [Secure USB campaign](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-expansion.md#firmware-component-follow-up), [display and bench decisions](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-source-decisions.md#remaining-display-and-bench-decisions) |
-| Display panel and WS2812 driver | **39 / 40** panel conditions and **32 / 44** LED conditions in separate component images | [Firmware component report](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-expansion.md#firmware-component-follow-up) |
-| Runtime PIN codec and diagnostics | **5 / 5** PIN codec conditions, **4 / 4** stack sweep and **3 / 3** vendor benchmark conditions in separate images | [PIN codec](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-source-decisions.md#pin-codec-adapter), [display and bench decisions](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-source-decisions.md#remaining-display-and-bench-decisions) |
-| Native C | **8 / 8** RSA and **4 / 4** gateway compound conditions with pairs. Both outcomes observed for **31 / 31** C predicates in the measured revision, before exponentiation and CRT moved to Rust | [C and assembly correspondence](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-source-decisions.md#owned-c-and-assembly-correspondence) |
-| Native assembly | Both outcomes observed for **19 / 19** compiled predicates | [C and assembly correspondence](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-source-decisions.md#owned-c-and-assembly-correspondence) |
+| Secure worker, button and Non-secure ABI image | **29 / 31** compiled conditions with pairs | [ARM worker measurements](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-expansion.md#arm-worker-measurements) |
+| Secure USB and display PIN worker | **62 / 71** Secure USB conditions and **8 / 9** in a separate display worker image | [Secure USB campaign](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-expansion.md#firmware-component-follow-up), [display and bench decisions](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-source-decisions.md#remaining-display-and-bench-decisions) |
+| Display panel and WS2812 driver | **39 / 40** panel conditions and **32 / 44** LED conditions in separate component images | [Firmware component report](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-expansion.md#firmware-component-follow-up) |
+| Runtime PIN codec and diagnostics | **5 / 5** PIN codec conditions, **4 / 4** stack sweep and **3 / 3** vendor benchmark conditions in separate images | [PIN codec](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-source-decisions.md#pin-codec-adapter), [display and bench decisions](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-source-decisions.md#remaining-display-and-bench-decisions) |
+| Native C | **8 / 8** RSA and **4 / 4** gateway compound conditions with pairs. Both outcomes observed for **31 / 31** C predicates in the measured revision, before exponentiation and CRT moved to Rust | [C and assembly correspondence](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-source-decisions.md#owned-c-and-assembly-correspondence) |
+| Native assembly | Both outcomes observed for **19 / 19** compiled predicates | [C and assembly correspondence](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-source-decisions.md#owned-c-and-assembly-correspondence) |
 
 #### Host tools
 
-The [host-tool campaign](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/testing-campaigns.md)
+The [host-tool campaign](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/testing-campaigns.md)
 measured these separately from the firmware crates.
 
 | Tool | Lines or statements | Decision outcomes |
 |---|---:|---:|
 | Rust TUI | 1,637 / 3,424 lines (47.81%) | 192 / 302 condition outcomes (63.58%) |
 | Rust emulator | 3,882 / 6,878 lines (56.44%) | 690 / 1,216 condition outcomes (56.74%) |
-| Python `rsk` CLI | 3,640 / 4,618 statements (78.82%) | 560 / 1,012 branch outcomes (55.34%) |
+| Python `cfbk` CLI | 3,640 / 4,618 statements (78.82%) | 560 / 1,012 branch outcomes (55.34%) |
 | Python test runners under `scripts/` | 13,007 / 28,171 statements (46.17%) | 2,001 / 6,988 branch outcomes (28.63%) |
 
 ### Coverage in CI
 
 | Measurement | Scope and schedule | What CI enforces | Where to read it |
 |---|---|---|---|
-| Line coverage | Default host workspace in `deep-checks / coverage`, daily and on full runs | At least **80%** aggregate line coverage. `firmware`, `firmware-ns` and `rsk-wipe` are excluded | `cargo llvm-cov` summary in the job log |
+| Line coverage | Default host workspace in `deep-checks / coverage`, daily and on full runs | At least **80%** aggregate line coverage. `firmware`, `firmware-ns` and `cfbk-wipe` are excluded | `cargo llvm-cov` summary in the job log |
 | Condition outcomes | Default host profile daily, every declared host profile on full runs | Tests and coverage export must succeed and produce evidence. No percentage floor | `unit-coverage-*` artifacts with JSON, LCOV and resolved features |
 | MC/DC | Selected security decisions in the default host profile in `deep-checks / mcdc`, on full runs | Tests must pass and the report must contain valid, current witness evidence. No percentage floor | Job summary and `mcdc-*` artifact with the raw evidence and logs |
 | Fuzz corpus coverage | Per-target corpus replay in `deep-checks / fuzz-coverage`, daily, on dispatch and on matching pushes | Advisory measurement | Job summary and per-target coverage artifacts |
@@ -456,7 +457,7 @@ Run the line floor locally from `nix develop`.
 host_target="$(rustc -vV | sed -n 's/^host: //p')"
 cargo llvm-cov --summary-only --fail-under-lines 80 \
   --target "$host_target" --workspace \
-  --exclude firmware --exclude firmware-ns --exclude rsk-wipe
+  --exclude firmware --exclude firmware-ns --exclude cfbk-wipe
 ```
 
 Use the nightly shell for a separate branch report.
@@ -466,13 +467,13 @@ nix develop .#fuzz
 host_target="$(rustc -vV | sed -n 's/^host: //p')"
 CARGO_TARGET_DIR=target/coverage-branch cargo llvm-cov --branch \
   --target "$host_target" --workspace \
-  --exclude firmware --exclude firmware-ns --exclude rsk-wipe
+  --exclude firmware --exclude firmware-ns --exclude cfbk-wipe
 ```
 
 For condition outcomes, run
 `nix develop .#fuzz -c ./scripts/metrics/metrics.sh --coverage`. Set
 `COVERAGE_PROFILE` to a declared feature profile for a separate report.
-The [host-profile audit](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/coverage-current.md)
+The [host-profile audit](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/coverage-current.md)
 records measured counts and accounts for uncovered outcomes, lines and
 functions.
 
@@ -500,8 +501,8 @@ Logs, the JSON summary and raw evidence go under `target/mcdc.*/`.
 The source reviews explain coupled conditions where an invariant constrains
 possible pairs. The wider profile experiments, const and macro adapters,
 worker image measurements, C and assembly have separately recorded scope.
-See the [witness review](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-independence.md)
-and [source-decision report](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-source-decisions.md).
+See the [witness review](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-independence.md)
+and [source-decision report](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-source-decisions.md).
 
 ### Mutation and negative controls
 
@@ -518,9 +519,9 @@ round-robin shards over the same candidate list. The separate workflow lets
 firmware previews publish from a successful `ci` run. Diff results on
 `develop` pushes are advisory. The deep workflow compares the broad run with
 the accepted survivor list.
-For `rsk-fido` the runner tests the default profile, then
+For `cfbk-fido` the runner tests the default profile, then
 `composite-pqc,advertise-pqc,preview-sign`, then the same combination with
-`pqc-self-attestation,pqc-long-attestation`. For `rsk-usb` it also runs
+`pqc-self-attestation,pqc-long-attestation`. For `cfbk-usb` it also runs
 `pqc-long-attestation` to exercise extended replies.
 The IBM Plex tables are compared with fresh generator output by `check.sh`;
 cargo-mutants excludes that generated file.
@@ -530,7 +531,7 @@ Its host builds optimize for speed with debug assertions and overflow checks.
 
 A recorded in-diff mutation run caught **20 / 20** mutants in the storage
 oracle and USB changes. Each verdict applies to that diff's mutation set.
-The [mutation report](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/mcdc-independence.md#verification)
+The [mutation report](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/mcdc-independence.md#verification)
 also records the separate manual fault controls.
 
 Image tests also use deliberate faults, for example an NS attempt to write
@@ -547,7 +548,7 @@ harness fixes the input domain and unwind limits. The proof applies
 within that domain. The tier runner checks the proof roster and tracks
 the checks and covers each tier is expected to execute.
 
-Install the Kani version pinned in [CI](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/ci.yml)
+Install the Kani version pinned in [CI](https://github.com/cofob/cfb-Key/blob/main/.github/workflows/ci.yml)
 with `cargo install --locked kani-verifier --version <pin>`, then run
 `cargo kani setup` outside the Nix shell. Setup fetches the model checker
 bundle. From the repository root, inspect the current harness and cover
@@ -563,7 +564,7 @@ A harness for the APDU dispatcher checks pairs of short APDUs for
 command-chaining isolation. Crypto and record helpers check properties
 such as modular reduction and encoded-length bounds. Some harnesses
 use smaller buffers under `cfg(kani)`. See the
-[proof roster](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/testing-evidence.md#kani-proofs)
+[proof roster](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/testing-evidence.md#kani-proofs)
 for those bounds and the weekly tiers. Cover statements exercise
 required paths so a proof cannot pass simply because its setup excludes
 the interesting inputs.
@@ -591,7 +592,7 @@ The [formal model](formal.md) explains what each model abstracts.
 models take as inputs, including hardware behavior and tool fidelity.
 A Kani proof of a codec and a TLC result about a session apply to their
 specified scopes. Trace and refinement checks connect some of those
-scopes to Rust. RS-Key has no whole-firmware proof.
+scopes to Rust. cfb-Key has no whole-firmware proof.
 
 ## Dynamic analysis and resource limits
 
@@ -618,12 +619,12 @@ checks. The separate Rust `opt-level=0` image campaign checks that selected
 operations also complete and fit when Rust optimization is disabled.
 The campaign uses domain-specific build settings, and C and assembly
 remain separately compiled. The
-[image campaign record](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/testing-campaigns.md)
+[image campaign record](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/testing-campaigns.md)
 lists the exact profiles and observed outcomes.
 
 ## Host tools
 
-The Python `rsk` CLI and Rust TUI have their own tests. They cover command
+The Python `cfbk` CLI and Rust TUI have their own tests. They cover command
 arguments, status parsing and presentation, and transport behavior.
 The TUI is a separate Cargo workspace and has a separate Nix shell. The
 gate runs its format, lint and test rows alongside the firmware and
@@ -631,10 +632,10 @@ emulator checks.
 
 ## Latency harness
 
-`rsk bench` uses a diagnostic firmware feature to time operations with
+`cfbk bench` uses a diagnostic firmware feature to time operations with
 the RP2350 timer, excluding USB round trips. It reports a cold sample,
 warm median and median absolute deviation. Save both runs and use
-`rsk bench --compare` to compare builds in the same setup. A linker layout
+`cfbk bench --compare` to compare builds in the same setup. A linker layout
 change can move hot code relative to the XIP cache. The image backend
 does not model physical cache misses, so suite 105 measures getInfo on
 a board.
@@ -653,9 +654,9 @@ a board.
 Static checks include Clippy, dependency and supply-chain checks, an
 audit of executable sections, image composition and storage boundaries,
 and constant-time and owner-binding checks on the built code. Read
-[`ci.yml`](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/ci.yml),
-[`emulator.yml`](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/emulator.yml)
-and [`deep-checks.yml`](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/deep-checks.yml)
+[`ci.yml`](https://github.com/cofob/cfb-Key/blob/main/.github/workflows/ci.yml),
+[`emulator.yml`](https://github.com/cofob/cfb-Key/blob/main/.github/workflows/emulator.yml)
+and [`deep-checks.yml`](https://github.com/cofob/cfb-Key/blob/main/.github/workflows/deep-checks.yml)
 for the current triggers and profiles.
 
 ## Reproducing a result
@@ -671,4 +672,4 @@ cold power.
 
 Long run logs, coverage catalogues, mutation reviews and hardware scope
 records live under
-[`assurance/reports`](https://github.com/TheMaxMur/RS-Key/tree/main/assurance/reports).
+[`assurance/reports`](https://github.com/cofob/cfb-Key/tree/main/assurance/reports).

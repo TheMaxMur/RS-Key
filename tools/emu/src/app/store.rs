@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use std::fs::{self, File};
@@ -19,7 +19,7 @@ pub(super) fn temporary() -> tempfile::Builder<'static, 'static> {
     }
     builder
 }
-pub(super) const LOCK: &str = ".rs-key-lab";
+pub(super) const LOCK: &str = ".cfb-key-lab";
 
 // The built-in worker shares an executable with the GUI. Repackaging or signing
 // it changes the executable digest even when all device inputs are identical.
@@ -162,7 +162,7 @@ pub fn snapshot(source: &Path, dest: &Path, stopping: &AtomicBool) -> Result<Val
     ensure!(!dest.exists(), "snapshot destination must be new");
     let parent = std::path::absolute(dest)?;
     let tmp = temporary()
-        .prefix(".rsk-snapshot-")
+        .prefix(".cfbk-snapshot-")
         .tempdir_in(parent.parent().context("missing parent")?)?;
     private(tmp.path())?;
     copy_state(source, tmp.path())?;
@@ -183,7 +183,7 @@ pub struct Workspace {
     pub root: PathBuf,
     baseline: Option<TempDir>,
 }
-pub(super) const SESSION: &str = ".rsk-session";
+pub(super) const SESSION: &str = ".cfbk-session";
 
 pub(super) fn marked(root: &Path) -> Result<bool> {
     match fs::symlink_metadata(root.join(SESSION)) {
@@ -212,7 +212,7 @@ impl Workspace {
     }
 
     pub fn open(args: &NewKey, build: &profile::Build) -> Result<Self> {
-        let temp = temporary().prefix("rsk-").tempdir()?;
+        let temp = temporary().prefix("cfbk-").tempdir()?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -247,7 +247,7 @@ impl Workspace {
                 let m = read(&src.join("manifest.json"))?;
                 let recorded = &m["builds"][backend];
                 ensure!(
-                    m["format"] == "rs-key-lab-store-v1"
+                    m["format"] == "cfb-key-lab-store-v1"
                         && m["version"] == 1
                         && m["provisioner"] == 1
                         && m["lab"].is_string()
@@ -312,7 +312,7 @@ impl Workspace {
         Ok(())
     }
     pub fn freeze(&mut self) -> Result<()> {
-        let tmp = temporary().prefix("rsk-base-").tempdir()?;
+        let tmp = temporary().prefix("cfbk-base-").tempdir()?;
         copy_state(&self.root, tmp.path())?;
         self.baseline = Some(tmp);
         Ok(())
@@ -322,7 +322,7 @@ impl Workspace {
             .baseline
             .as_ref()
             .context("only disposable keys can restore")?;
-        let tmp = temporary().prefix("rsk-copy-").tempdir()?;
+        let tmp = temporary().prefix("cfbk-copy-").tempdir()?;
         let guard = lock(tmp.path())?;
         copy_state(initial.path(), tmp.path())?;
         Ok(Restore {

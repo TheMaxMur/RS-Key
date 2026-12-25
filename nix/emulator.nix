@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 {
   pkgs,
@@ -44,9 +44,9 @@ let
   mkDevice =
     features:
     pkgs.stdenv.mkDerivation {
-      pname = "rsk-emu";
+      pname = "cfbk-emu";
       inherit version;
-      RSK_RELEASE_VERSION = version;
+      CFBK_RELEASE_VERSION = version;
       src = lib.fileset.toSource {
         root = ../.;
         fileset = lib.fileset.unions [
@@ -58,7 +58,7 @@ let
           ../firmware
           ../scripts/build
           ../.cargo
-          ../rsk-wipe
+          ../cfbk-wipe
           ../LICENSE
         ];
       };
@@ -71,10 +71,10 @@ let
         pkgs.removeReferencesTo
       ]
       ++ lib.optional (!darwin) pkgs.patchelf;
-      RSK_SOURCE_REVISION = if revision == null then "unknown" else revision;
-      RSK_EMU_ELF = "${elf}/firmware.elf";
-      RSK_EMU_DISPLAY_ELF = "${testFirmware firmware.packages.firmware-display}/firmware-display.elf";
-      RSK_EMU_ROM = "${picoem}/roms/rp2350/bootrom-combined.bin";
+      CFBK_SOURCE_REVISION = if revision == null then "unknown" else revision;
+      CFBK_EMU_ELF = "${elf}/firmware.elf";
+      CFBK_EMU_DISPLAY_ELF = "${testFirmware firmware.packages.firmware-display}/firmware-display.elf";
+      CFBK_EMU_ROM = "${picoem}/roms/rp2350/bootrom-combined.bin";
       buildInputs = lib.optionals (!darwin) [
         pkgs.udev
         pkgs.pcsclite
@@ -94,8 +94,8 @@ let
             pkgs.stdenv.cc.cc.lib
             pkgs.stdenv.cc.libc
           ]
-        }" "$out/bin/rsk-emu"
-        remove-references-to -t ${toolchain} "$out/bin/rsk-emu"
+        }" "$out/bin/cfbk-emu"
+        remove-references-to -t ${toolchain} "$out/bin/cfbk-emu"
       '';
       RUSTFLAGS = lib.optionalString darwin "--remap-path-prefix=${toolchain}=/rust";
       disallowedReferences = [ toolchain ];
@@ -108,7 +108,7 @@ let
           }
       '';
       installPhase = ''
-        install -Dm755 target/${host}/release/rsk-emu $out/bin/rsk-emu
+        install -Dm755 target/${host}/release/cfbk-emu $out/bin/cfbk-emu
         cd ${picoem}/roms/rp2350
         echo "$(cat bootrom-combined.bin.sha256)  bootrom-combined.bin" | sha256sum -c
         install -Dm644 bootrom-combined.bin "$out/share/bootrom.bin"
@@ -137,7 +137,7 @@ let
           ../crates
           ../firmware
           ../scripts/build
-          ../rsk-wipe
+          ../cfbk-wipe
           ../scripts/build.sh
           ../third_party
         ];
@@ -169,7 +169,7 @@ let
   source = builtins.unsafeDiscardStringContext (
     builtins.hashString "sha256" (toString device.drvPath + toString elf.drvPath)
   );
-  resources = pkgs.writeText "rs-key-test-vm.json" (
+  resources = pkgs.writeText "cfb-key-test-vm.json" (
     builtins.toJSON {
       inherit arch guest;
       image = "${elf}/firmware.elf";
@@ -181,25 +181,25 @@ let
   );
   launcher = {
     inherit version;
-    meta.mainProgram = "rsk-emu";
+    meta.mainProgram = "cfbk-emu";
   };
-  emulator = pkgs.runCommand "rsk-emu" launcher (
+  emulator = pkgs.runCommand "cfbk-emu" launcher (
     ''
       mkdir -p "$out/bin"
-      ln -s ${device}/bin/rsk-emu "$out/bin/rsk-emu"
+      ln -s ${device}/bin/cfbk-emu "$out/bin/cfbk-emu"
     ''
     + (
       if darwin then
         ''
-          app="$out/Applications/RS-Key Emulator.app/Contents"
+          app="$out/Applications/cfb-Key Emulator.app/Contents"
           mkdir -p "$app/MacOS"
-          ln -s "${device}/bin/rsk-emu" "$app/MacOS/rsk-emu"
+          ln -s "${device}/bin/cfbk-emu" "$app/MacOS/cfbk-emu"
           cat > "$app/Info.plist" <<'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <plist version="1.0"><dict>
-            <key>CFBundleExecutable</key><string>rsk-emu</string>
-            <key>CFBundleName</key><string>RS-Key Emulator</string>
-            <key>CFBundleIdentifier</key><string>org.rs-key.emulator</string>
+            <key>CFBundleExecutable</key><string>cfbk-emu</string>
+            <key>CFBundleName</key><string>cfb-Key Emulator</string>
+            <key>CFBundleIdentifier</key><string>org.cfb-key.emulator</string>
             <key>CFBundleShortVersionString</key><string>${version}</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>NSHighResolutionCapable</key><true/>
@@ -209,10 +209,10 @@ let
       else
         ''
           mkdir -p "$out/share/applications"
-          install -Dm644 ${../tools/emu/packaging/rsk-emu.svg} "$out/share/icons/hicolor/scalable/apps/rsk-emu.svg"
-          install -Dm644 ${../tools/emu/packaging/rsk-emu.bash} "$out/share/bash-completion/completions/rsk-emu"
-          substitute ${../tools/emu/packaging/rsk-emu.desktop} "$out/share/applications/rsk-emu.desktop" \
-            --replace-fail 'Exec=rsk-emu' 'Exec=${device}/bin/rsk-emu'
+          install -Dm644 ${../tools/emu/packaging/cfbk-emu.svg} "$out/share/icons/hicolor/scalable/apps/cfbk-emu.svg"
+          install -Dm644 ${../tools/emu/packaging/cfbk-emu.bash} "$out/share/bash-completion/completions/cfbk-emu"
+          substitute ${../tools/emu/packaging/cfbk-emu.desktop} "$out/share/applications/cfbk-emu.desktop" \
+            --replace-fail 'Exec=cfbk-emu' 'Exec=${device}/bin/cfbk-emu'
         ''
     )
   );

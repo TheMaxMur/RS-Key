@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """U2F presence refusal runs through raw HID with real attestation and counter witnesses."""
 from collections import deque
@@ -78,7 +78,7 @@ def test_U2F_REGISTER_AUTH_cancellation_and_no_touch_preserve_private_state(tmp_
     backend = Reports(defect)
     hid = Hid({}, trace.now, backend)
     hid.cid = b"\x01\x02\x03\x04"
-    session = Session(trace, hid=hid, profile="rsk", options=Options(exercise=True, touch=True, operator=True, timeout=131))
+    session = Session(trace, hid=hid, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, timeout=131))
     backend.session = session
     u2f_semantics.presence(session)
     trace.finish()

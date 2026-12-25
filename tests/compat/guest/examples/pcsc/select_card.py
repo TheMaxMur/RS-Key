@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 import os
 from smartcard.System import readers
 
-name = os.environ["RSK_TEST_READER"]
+name = os.environ["CFBK_TEST_READER"]
 reader, = [r for r in readers() if str(r) == name]
 connection = reader.createConnection()
 connection.connect()

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Rescue refusal and shared-lock faults are detected by real device-key signatures."""
 import pytest
@@ -61,7 +61,7 @@ def test_rescue_consent_and_validation_order_preserve_the_actual_private_key(tmp
     card = Card(defect)
     original = dict(card.fields)
     trace = Trace(tmp_path / "rescue-presence", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, operator=True, timeout=131,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, timeout=131,
         features=("display",), allow_effects=("config_change", "replace_identity")))
     original_cue = rescue_presence.cue
     def operator(session, mode):

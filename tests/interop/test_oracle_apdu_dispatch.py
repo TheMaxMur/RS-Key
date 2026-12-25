@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A separate dispatcher model exposes empty blocks, malformed cases and ceilings."""
 import pytest
@@ -110,7 +110,7 @@ def test_each_applet_class_and_encoding_and_distinct_chain_object_bounds(tmp_pat
     from yubikit import openpgp
     card = Card(defect)
     trace = Trace(tmp_path / "APDU-dispatch", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, openpgp_admin="12345678", openpgp_pin="123456"))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, openpgp_admin="12345678", openpgp_pin="123456"))
     class Sdk:
         def __init__(self, connection):
             session.select("openpgp")

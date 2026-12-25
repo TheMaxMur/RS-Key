@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The keyboard interface's OTP frame protocol, over USB/IP.
 //!
 //! The 8-byte feature-report transport `ykman otp` speaks, and the reason the
 //! keyboard interface exists at all beyond holding index 0. The protocol's state
-//! machine is [`rsk_otp::hid::OtpHid`] — the device's own — so what is here is the
+//! machine is [`cfbk_otp::hid::OtpHid`] — the device's own — so what is here is the
 //! board's half rewritten for this build: a plain mutex instead of a
 //! critical-section one, and a task that hands each frame to the device thread
 //! instead of a worker awaiting a `Signal`.
@@ -18,7 +18,7 @@ use std::task::{Context, Poll, Waker};
 use embassy_usb::class::hid::{ReportId, RequestHandler};
 use embassy_usb::control::OutResponse;
 
-use rsk_otp::hid::{OtpHid, PAYLOAD_SIZE, REPORT_SIZE, SetOutcome, status_frame};
+use cfbk_otp::hid::{OtpHid, PAYLOAD_SIZE, REPORT_SIZE, SetOutcome, status_frame};
 
 use crate::device::{Job, Jobs};
 use crate::signals::Signals;
@@ -172,10 +172,10 @@ pub async fn run(otp: OtpKbd, jobs: Jobs, signals: Arc<Signals>) {
     }
 }
 
-type Ticket = ([u8; rsk_otp::ticket::MAX_TICKET], usize, bool);
+type Ticket = ([u8; cfbk_otp::ticket::MAX_TICKET], usize, bool);
 
 struct Pending {
-    bytes: rsk_secret::Secret<[u8; rsk_otp::ticket::MAX_TICKET]>,
+    bytes: cfbk_secret::Secret<[u8; cfbk_otp::ticket::MAX_TICKET]>,
     length: usize,
     encode: bool,
     position: usize,
@@ -183,7 +183,7 @@ struct Pending {
 
 static KEYBOARD: Mutex<Option<Pending>> = Mutex::new(None);
 
-pub(super) const KEYBOARD_ENV: &str = "RSK_EMU_KEYBOARD";
+pub(super) const KEYBOARD_ENV: &str = "CFBK_EMU_KEYBOARD";
 
 pub(super) fn requested() -> bool {
     std::env::var(KEYBOARD_ENV).as_deref() == Ok("isolated")
@@ -207,7 +207,7 @@ pub fn gesture(make: impl FnOnce() -> Option<Ticket>) {
         && let Some((bytes, length, encode)) = make()
     {
         *queue = Some(Pending {
-            bytes: rsk_secret::Secret::new(bytes),
+            bytes: cfbk_secret::Secret::new(bytes),
             length,
             encode,
             position: 0,
@@ -215,13 +215,13 @@ pub fn gesture(make: impl FnOnce() -> Option<Ticket>) {
     }
 }
 
-fn next_key(queue: &mut Option<Pending>) -> Option<[u8; rsk_usb::kbd::KEYBOARD_REPORT_SIZE]> {
+fn next_key(queue: &mut Option<Pending>) -> Option<[u8; cfbk_usb::kbd::KEYBOARD_REPORT_SIZE]> {
     let pending = queue.as_mut()?;
     let result = pending
         .bytes
         .expose()
         .get(pending.position)
-        .and_then(|byte| rsk_usb::kbd::keystroke(*byte, pending.encode));
+        .and_then(|byte| cfbk_usb::kbd::keystroke(*byte, pending.encode));
     pending.position += 1;
     if pending.position >= pending.length {
         *queue = None;

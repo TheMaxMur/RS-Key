@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Lock authorization precedes identical writes and every writer's confirmation."""
 from itertools import product
@@ -22,7 +22,7 @@ def locked_writes(session):
     for owner, writer, defect in product(WRITERS, WRITERS, ("missing", "wrong", "empty", "short", "long", "correct")):
         with session.case(f"management.lock.identical.owner-{owner}.writer-{writer}.{defect}",
                 ("M02", "M04", "M05", "G01", "G03", "G10", "G11", "G14"), effects=("config_change",), touch=True):
-            session.require(session.profile == "rsk", "lock/identical write ordering requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "lock/identical write ordering requires cfb-Key", "excluded_by_profile")
             session.require(usable(session, owner), "strict build disables this lock-setting interface", "excluded_by_profile")
             original = read(session, owner)
             read(session, writer)
@@ -65,7 +65,7 @@ def locked_writes(session):
 def confirmations(session):
     for writer, mode in product(WRITERS, ("accept", "decline", "panel-cancel", "timeout")):
         with session.case(f"management.lock.confirmation.{writer}.{mode}", ("M02", "M04", "M05", "G10", "G11", "G12", "G14"), effects=("config_change",), touch=True):
-            session.require(session.profile == "rsk", "writer confirmation profile requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "writer confirmation profile requires cfb-Key", "excluded_by_profile")
             session.require(session.options.operator, "confirmation/refusal needs a controlled operator action")
             session.require(mode not in ("decline", "panel-cancel") or "display" in session.options.features, "explicit decline requires the positively declared display profile", "excluded_by_profile")
             session.require(mode != "timeout" or session.options.timeout > 130, "confirmation timeout needs the complete presence window")

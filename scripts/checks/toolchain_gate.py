@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The build and verification toolchain, enumerated from the files that pin it.
 
 Stage 11A work 1's fourth exit criterion asks that compiler, linker, LLVM passes,

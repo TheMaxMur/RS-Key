@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Unavailable read APIs keep unknown outcomes even when neighbors still work."""
 import pytest
@@ -56,7 +56,7 @@ class Card:
 def test_observable_readbacks_and_explicitly_unknown_opaque_records(tmp_path, monkeypatch, commit, defect, needle):
     card = Card(commit, defect)
     trace = Trace(tmp_path / "unknown-admin", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         allow_effects=("session_recovery", "config_change", "set_rtc", "replace_identity", "otp_both_slots", "otp_extra_slots", "keyboard_output")))
     session.keyboard = Keyboard(card.otp, trace)
     monkeypatch.setattr(keyboard, "gesture", lambda session, slot: setattr(card.otp, "selected_slot", slot) or "offline key press")

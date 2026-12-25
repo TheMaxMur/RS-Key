@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Which device the on-device tests talk to, and what version it should report.
 
     python tests/10_fido_getinfo.py                              # one key attached
-    RSK_TEST_SERIAL=rs-key-0001 python tests/10_fido_getinfo.py  # …one of several
-    RSK_TEST_PATH="$path" python tests/13_u2f.py                 # …by hidapi path
-    RSK_TEST_READER=RSK python tests/31_openpgp_select.py        # …CCID, by reader name
+    CFBK_TEST_SERIAL=cfb-key-0001 python tests/10_fido_getinfo.py  # …one of several
+    CFBK_TEST_PATH="$path" python tests/13_u2f.py                 # …by hidapi path
+    CFBK_TEST_READER=CFBK python tests/31_openpgp_select.py        # …CCID, by reader name
 
 A first match over `hid.enumerate()` takes whatever the OS lists first. Next to a
 real YubiKey, a board built `VIDPID=Yubikey5` answers on the same 1050:0407, and
 on 2026-08-02 tests 10 and 15 ran against the *YubiKey* — reporting its aaguid,
-its `alwaysUv` and its `6700` as RS-Key failures. Audit run-31 fixed the same
-class in the host CLI (`tools/rsk/ctaphid.find_all`, `common.connect_fido`).
+its `alwaysUv` and its `6700` as cfb-Key failures. Audit run-31 fixed the same
+class in the host CLI (`tools/cfbk/ctaphid.find_all`, `common.connect_fido`).
 
 The rule here is that one: a single attached device is the target; with several
-the target is named, or the run stops instead of guessing. `RSK_MARKERS` breaks a
+the target is named, or the run stops instead of guessing. `CFBK_MARKERS` breaks a
 tie — it never picks blindly.
 
 `find_reader` applies it on the PC/SC side, where the same first-match habit was
@@ -26,9 +26,9 @@ blocks both PIN references and factory-RESETs, `tests/90_otp_mkek_migration.py`
 migrates the OTP kbase), and a build whose `USB_PRODUCT` carries no marker left
 them driving whatever reader the OS listed first.
 
-`RSK_TEST_SERIAL` is the portable pin: hidapi and python-fido2 report the same
+`CFBK_TEST_SERIAL` is the portable pin: hidapi and python-fido2 report the same
 device under different path syntax, so a path copied from one will not match the
-other. `RSK_TEST_READER` is a substring of the PC/SC reader name, since that name
+other. `CFBK_TEST_READER` is a substring of the PC/SC reader name, since that name
 is a display string with a host-assigned slot index, not a stable id.
 """
 import os
@@ -49,21 +49,21 @@ except ImportError:  # the HID-only suites run in a venv without pyscard
 # picking a device needs.
 Ident = namedtuple("Ident", "path serial product vid pid")
 
-ENV_SERIAL = "RSK_TEST_SERIAL"
-ENV_PATH = "RSK_TEST_PATH"
-ENV_READER = "RSK_TEST_READER"
+ENV_SERIAL = "CFBK_TEST_SERIAL"
+ENV_PATH = "CFBK_TEST_PATH"
+ENV_READER = "CFBK_TEST_READER"
 
 FIDO_USAGE_PAGE = 0xF1D0
 # The Usage Page (0xF1D0) item as it appears in a HID report descriptor: matches a
 # FIDO device when hidapi leaves `usage_page` unset (some Linux libusb/hidraw builds
-# report 0), so detection stays VID/PID-agnostic (mirrors tools/rsk/ctaphid.py).
+# report 0), so detection stays VID/PID-agnostic (mirrors tools/cfbk/ctaphid.py).
 FIDO_USAGE_PAGE_ITEM = b"\x06\xd0\xf1"
-# The product-string markers both RS-Key identities carry ("RS-Key Security Key",
-# "YubiKey RSK OTP+FIDO+CCID"); a genuine YubiKey carries neither. The PC/SC reader
+# The product-string markers both cfb-Key identities carry ("cfb-Key Security Key",
+# "YubiKey CFBK OTP+FIDO+CCID"); a genuine YubiKey carries neither. The PC/SC reader
 # name is that same product string, so find_reader matches on it too.
-RSK_MARKERS = ("RSK", "RS-Key")
+CFBK_MARKERS = ("CFBK", "cfb-Key")
 # The firmware version every applet reports, and the build var that changes it
-# (crates/rsk-sdk/build.rs, docs/build.md).
+# (crates/cfbk-sdk/build.rs, docs/build.md).
 FW_VERSION_DEFAULT = "5.8.0"
 ENV_FW_VERSION = "FW_VERSION"
 FW_VERSION_HINT = "(an image built FW_VERSION=X.Y.Z needs the same value in the environment)"
@@ -84,7 +84,7 @@ def find_all():
         return found
     # hidapi left usage_page unset (0/None) — read each such device's report
     # descriptor and match the FIDO usage-page item directly, rather than guessing
-    # by VID/PID (RS-Key ships several presets, so no fixed pair to key off).
+    # by VID/PID (cfb-Key ships several presets, so no fixed pair to key off).
     return [d for d in devices if not d.get("usage_page") and _declares_fido(d.get("path"))]
 
 
@@ -135,9 +135,9 @@ def find_reader(require_marker=False):
                   f"PC/SC reader(s) — unplugged, or a typo?")
         cands = pinned
     elif require_marker:
-        cands = [r for r in cands if _is_rsk(str(r))]
+        cands = [r for r in cands if _is_cfbk(str(r))]
     elif len(cands) > 1:
-        cands = [r for r in cands if _is_rsk(str(r))] or cands
+        cands = [r for r in cands if _is_cfbk(str(r))] or cands
     if not cands:
         return None
     if len(cands) > 1:
@@ -151,8 +151,8 @@ def find_reader(require_marker=False):
     if _announced_reader != str(cands[0]):
         _announced_reader = str(cands[0])
         print(f"reader: {cands[0]}")
-        if not _is_rsk(_announced_reader):
-            print(f"   note: no {'/'.join(RSK_MARKERS)} marker in the reader name — is this "
+        if not _is_cfbk(_announced_reader):
+            print(f"   note: no {'/'.join(CFBK_MARKERS)} marker in the reader name — is this "
                   f"the board under test? (name it with {ENV_READER})")
     return cands[0]
 
@@ -160,7 +160,7 @@ def find_reader(require_marker=False):
 def fw_version():
     """The (major, minor, patch) the flashed image reports — FIDO getInfo 0x0E, the
     management applet, OpenPGP INS 0xF1, the OATH/OTP/PIV version fields. It mirrors
-    crates/rsk-sdk/build.rs's default as `FW_VERSION_DEFAULT`; an image built with
+    crates/cfbk-sdk/build.rs's default as `FW_VERSION_DEFAULT`; an image built with
     `FW_VERSION=X.Y.Z` needs the same value in the environment (docs/build.md)."""
     raw = os.environ.get(ENV_FW_VERSION) or FW_VERSION_DEFAULT
     parts = raw.split(".")
@@ -171,7 +171,7 @@ def fw_version():
 
 def _pick(cands, ident):
     """Resolve `cands` to the one device under test: an explicit pin wins, else the
-    RSK marker breaks a tie, else there had better be exactly one."""
+    CFBK marker breaks a tie, else there had better be exactly one."""
     global _warned_pin
     if not cands:
         return None
@@ -190,7 +190,7 @@ def _pick(cands, ident):
                   f"unplugged, or a typo?")
         cands = pinned
     elif len(cands) > 1:
-        cands = [c for c in cands if _is_rsk(ident(c).product)] or cands
+        cands = [c for c in cands if _is_cfbk(ident(c).product)] or cands
     if not cands:
         return None
     if len(cands) > 1:
@@ -212,8 +212,8 @@ def _announce(ident):
         return
     _announced = ident.path
     print(f"device: {_describe(ident)}")
-    if not _is_rsk(ident.product):
-        print(f"   note: no {'/'.join(RSK_MARKERS)} marker in the product string — is this "
+    if not _is_cfbk(ident.product):
+        print(f"   note: no {'/'.join(CFBK_MARKERS)} marker in the product string — is this "
               f"the board under test? (name it with {ENV_SERIAL})")
 
 
@@ -233,8 +233,8 @@ def _fido2_ident(desc):
                  desc.vid, desc.pid)
 
 
-def _is_rsk(product):
-    return any(m in product for m in RSK_MARKERS)
+def _is_cfbk(product):
+    return any(m in product for m in CFBK_MARKERS)
 
 
 def _text(path):

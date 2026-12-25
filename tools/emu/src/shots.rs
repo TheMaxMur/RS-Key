@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! `--screenshots <dir>`: the trusted display's screens, as PNGs, for the docs.
 //!
 //! `docs/guides/display.md` used to carry photographs of a soldered panel — a
 //! camera pointed at a 2.8" screen, with whatever the room's light was doing.
-//! These come from `rsk_ui::render`, the same call the panel makes, into the same
+//! These come from `cfbk_ui::render`, the same call the panel makes, into the same
 //! `SimulatorDisplay` the `--display` window shows: the pixels are the device's,
 //! at the device's 240×320, and they can be regenerated the day a screen changes
 //! instead of requiring a board and a camera.
@@ -25,7 +25,7 @@ use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::prelude::*;
 use embedded_graphics_simulator::{OutputSettingsBuilder, SimulatorDisplay};
 
-use rsk_ui::{
+use cfbk_ui::{
     AccountRow, AppsView, AuditKind, AuditRow, BackupView, ConfirmPrompt, HomeView, Label, OathRow,
     OpenpgpView, PgpSlotRow, PinCaption, PinPad, PivSlotRow, PivView, Screen, SettingsPage,
     SettingsView, StatusKind,
@@ -42,18 +42,29 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     let settings = OutputSettingsBuilder::new().scale(1).build();
     let mut written = Vec::new();
 
-    let mut save = |name: &str, draw: &dyn Fn(&mut SimulatorDisplay<Rgb565>)| {
-        let mut panel = SimulatorDisplay::<Rgb565>::new(PANEL);
-        draw(&mut panel);
-        let path = dir.join(format!("{name}.png"));
-        match panel.to_rgb_output_image(&settings).save_png(&path) {
-            Ok(()) => written.push(path.display().to_string()),
-            Err(e) => eprintln!("emu: cannot write {}: {e}", path.display()),
+    type Target<'a> = cfbk_ui::theme::Direct<'a, SimulatorDisplay<Rgb565>>;
+    let mut failure = None;
+    let mut save = |name: &str, draw: &dyn Fn(&mut Target)| {
+        for (suffix, theme) in [
+            ("", cfbk_ui::ThemeId::CofobDark),
+            ("-light", cfbk_ui::ThemeId::CofobLight),
+        ] {
+            let mut panel = SimulatorDisplay::<Rgb565>::new(PANEL);
+            draw(&mut cfbk_ui::theme::Direct::new(&mut panel, theme.palette()));
+            let path = dir.join(format!("{name}{suffix}.png"));
+            if let Err(error) = panel.to_rgb_output_image(&settings).save_png(&path) {
+                failure = Some(std::io::Error::other(format!(
+                    "{}: {error}",
+                    path.display()
+                )));
+                return;
+            }
+            written.push(path.display().to_string());
         }
     };
 
     save("display-home", &|p| {
-        let _ = rsk_ui::render(
+        let _ = cfbk_ui::render(
             p,
             &Screen::Home(HomeView {
                 status: StatusKind::Idle,
@@ -63,31 +74,45 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
         );
     });
 
+    save("display-splash", &|p| {
+        let _ = cfbk_ui::render(p, &Screen::Splash);
+    });
+    save("display-welcome", &|p| {
+        let _ = cfbk_ui::render(p, &Screen::Onboard);
+    });
     save("display-locked", &|p| {
-        let _ = rsk_ui::render(p, &Screen::Locked);
+        let _ = cfbk_ui::render(p, &Screen::Locked);
     });
 
     // The unlock pad as a reader first meets it: nothing entered yet, and the
     // muted attempt count the design shows up front rather than after a refusal.
     save("display-pin", &|p| {
-        let _ = rsk_ui::render(
+        let _ = cfbk_ui::render(
             p,
             &Screen::Pin(PinPad {
                 entered: 0,
                 title: "Enter PIN",
                 expected: 4,
                 caption: Some(PinCaption::TriesRemaining { left: 8 }),
-                layout: rsk_ui::PinLayout::identity(),
+                layout: cfbk_ui::PinLayout::identity(),
             }),
         );
     });
 
+    // The pixel decoder has a known scrambled layout for its negative controls.
+    save("display-scrambled", &|p| {
+        let mut entropy = [0; cfbk_ui::PIN_SHUFFLE_ENTROPY];
+        entropy[..9].copy_from_slice(&[9, 1, 4, 3, 5, 1, 3, 1, 1]);
+        let pad =
+            PinPad::with_title(0, "Device PIN").laid_out(cfbk_ui::PinLayout::shuffled(&entropy));
+        let _ = cfbk_ui::render(p, &Screen::Pin(pad));
+    });
     save("display-passkeys", &|p| {
-        let _ = rsk_ui::render_passkeys_list(p, &[], 0, 0);
+        let _ = cfbk_ui::render_passkeys_list(p, &[], 0, 0);
     });
 
     save("display-apps", &|p| {
-        let _ = rsk_ui::render_apps(
+        let _ = cfbk_ui::render_apps(
             p,
             &AppsView {
                 openpgp_keys: 0,
@@ -97,30 +122,45 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
         );
     });
 
+    let menu = |page| {
+        Screen::Settings(SettingsView {
+            page,
+            brightness: cfbk_ui::BRIGHTNESS_LEVELS,
+            timeout_secs: 15,
+            sleep_secs: 30,
+            version: crate::bcd::BCD_DEVICE,
+            chipid: 0,
+            device_pin_set: true,
+            fido_pin_set: false,
+            backup_sealed: false,
+            scramble_pin: false,
+        })
+    };
     save("display-settings", &|p| {
-        let _ = rsk_ui::render(
-            p,
-            &Screen::Settings(SettingsView {
-                page: SettingsPage::Root,
-                brightness: rsk_ui::BRIGHTNESS_LEVELS,
-                timeout_secs: 15,
-                sleep_secs: 30,
-                version: crate::bcd::BCD_DEVICE,
-                chipid: 0,
-                device_pin_set: true,
-                fido_pin_set: false,
-                backup_sealed: false,
-                scramble_pin: false,
-            }),
-        );
+        let _ = cfbk_ui::render(p, &menu(SettingsPage::Root));
+    });
+    save("display-security", &|p| {
+        let _ = cfbk_ui::render(p, &menu(SettingsPage::Security));
+    });
+    save("display-theme", &|p| {
+        let _ = cfbk_ui::render(p, &menu(SettingsPage::Theme(0)));
+    });
+    save("display-theme-next", &|p| {
+        let _ = cfbk_ui::render(p, &menu(SettingsPage::Theme(1)));
+    });
+    save("display-theme-last", &|p| {
+        let _ = cfbk_ui::render(p, &menu(SettingsPage::Theme(2)));
+    });
+    save("display-controls", &|p| {
+        let _ = cfbk_ui::render(p, &menu(SettingsPage::Display));
     });
 
     // The ceremony the whole guide is about: a trusted title the device owns, and
     // the relying party verbatim underneath it.
     save("display-approve", &|p| {
-        let _ = rsk_ui::render(
+        let _ = cfbk_ui::render(
             p,
-            &Screen::Confirm(ConfirmPrompt::new("Sign in?", b"github.com", b"maxmur")),
+            &Screen::Confirm(ConfirmPrompt::new("Sign in?", b"github.com", b"cofob")),
         );
     });
 
@@ -128,31 +168,28 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     // the *registrable* suffix rather than the head, so `attacker.example` cannot
     // hide behind the cut — this is that claim, rendered.
     save("display-approve-lookalike", &|p| {
-        let _ = rsk_ui::render(
+        let _ = cfbk_ui::render(
             p,
             &Screen::Confirm(ConfirmPrompt::new(
                 "Sign in?",
                 b"accounts.google.com.attacker.com",
-                b"maxmur",
+                b"cofob",
             )),
         );
     });
 
     save("display-register", &|p| {
-        let _ = rsk_ui::render(
+        let _ = cfbk_ui::render_add_passkey(
             p,
-            &Screen::Confirm(ConfirmPrompt::new(
-                "Save new passkey?",
-                b"github.com",
-                b"maxmur",
-            )),
+            &Label::clamp_domain(b"github.com"),
+            &Label::clamp(b"cofob"),
         );
     });
 
     // Secure boot off, because that is the state a reader has: the screen warns
     // rather than claiming a check it is not doing.
     save("display-firmware", &|p| {
-        let _ = rsk_ui::render_firmware(p, crate::bcd::BCD_DEVICE, 0x0052_534B_454D_5501, false);
+        let _ = cfbk_ui::render_firmware(p, crate::bcd::BCD_DEVICE, 0x0052_534B_454D_5501, false);
     });
 
     save("display-audit", &|p| {
@@ -178,13 +215,13 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
                 secs_ago: Some(86_400),
             },
         ];
-        let _ = rsk_ui::render_audit_log(p, &rows, 0, rows.len() as u16, true);
+        let _ = cfbk_ui::render_audit_log(p, &rows, 0, rows.len() as u16, true);
     });
 
     // A provisioned device whose export window is still open — the state the
     // seed-backup guide sends a reader here to check.
     save("display-backup", &|p| {
-        let _ = rsk_ui::render_backup(
+        let _ = cfbk_ui::render_backup(
             p,
             &BackupView {
                 sealed: false,
@@ -198,15 +235,15 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     save("display-service", &|p| {
         let accounts = [
             AccountRow {
-                name: Label::clamp(b"maxmur"),
+                name: Label::clamp(b"cofob"),
                 protected: false,
             },
             AccountRow {
-                name: Label::clamp(b"maxmur-work"),
+                name: Label::clamp(b"cofob-work"),
                 protected: true,
             },
         ];
-        let _ = rsk_ui::render_service(
+        let _ = cfbk_ui::render_service(
             p,
             &Label::clamp_domain(b"github.com"),
             true,
@@ -217,7 +254,7 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     });
 
     save("display-openpgp", &|p| {
-        let _ = rsk_ui::render_openpgp(
+        let _ = cfbk_ui::render_openpgp(
             p,
             &OpenpgpView {
                 slots: [
@@ -237,7 +274,7 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
                         touch: false,
                     },
                 ],
-                cardholder_name: Label::clamp(b"Maxim Muravev"),
+                cardholder_name: Label::clamp(b"cofob"),
                 sig_count: 7,
                 pw1: 3,
                 pw3: 3,
@@ -252,7 +289,7 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
             cert,
             algo: Label::clamp(algo),
         };
-        let _ = rsk_ui::render_piv(
+        let _ = cfbk_ui::render_piv(
             p,
             &PivView {
                 slots: [
@@ -271,7 +308,7 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
     save("display-oath", &|p| {
         let rows = [
             OathRow {
-                name: Label::clamp(b"GitHub:maxmur"),
+                name: Label::clamp(b"GitHub:cofob"),
                 hotp: false,
                 touch: true,
             },
@@ -286,10 +323,10 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
                 touch: false,
             },
         ];
-        let _ = rsk_ui::render_oath(p, &rows, 0, rows.len() as u16);
+        let _ = cfbk_ui::render_oath(p, &rows, 0, rows.len() as u16);
     });
 
-    Ok(written)
+    failure.map_or(Ok(written), Err)
 }
 
 /// Write the docs' display screenshots into `dir` and report what landed.

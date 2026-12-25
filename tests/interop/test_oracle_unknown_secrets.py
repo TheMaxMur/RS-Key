@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Lost secret changes are recovered by bounded comparisons, never blind retries."""
 import pytest
@@ -56,7 +56,7 @@ def test_secret_readback_and_private_recovery_controls(tmp_path, monkeypatch, co
     from yubikit import openpgp
     trace = Trace(tmp_path / "unknown-secrets", {})
     card = Card(commit, defect)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         piv_pin="123456", piv_puk="12345678", management_key=DEFAULT_KEY, openpgp_pin="123456", openpgp_admin="12345678",
         allow_effects=("session_recovery", "pin_change", "pin_attempts", "applet_reset", "config_change")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))

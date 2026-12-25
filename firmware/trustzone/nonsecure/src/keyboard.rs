@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![deny(
     clippy::indexing_slicing,
@@ -18,9 +18,9 @@ use embassy_usb::{
     class::hid::{HidWriter, ReportId, RequestHandler},
     control::OutResponse,
 };
-use rsk_otp::hid::{OtpHid, REPORT_SIZE};
+use cfbk_otp::hid::{OtpHid, REPORT_SIZE};
 
-use crate::{Drv, abi, exchange, rsk_tz_control};
+use crate::{Drv, abi, exchange, cfbk_tz_control};
 
 static HID: Mutex<CriticalSectionRawMutex, RefCell<OtpHid>> =
     Mutex::new(RefCell::new(OtpHid::new()));
@@ -36,10 +36,10 @@ impl RequestHandler for Handler {
         if result.ends_touch_wait() {
             // SAFETY: Secure owns the scope and only cancels its OTP presence wait.
             unsafe {
-                rsk_tz_control(abi::CANCEL_OTP, 0);
+                cfbk_tz_control(abi::CANCEL_OTP, 0);
             }
         }
-        if result == rsk_otp::hid::SetOutcome::Frame {
+        if result == cfbk_otp::hid::SetOutcome::Frame {
             REQUEST.signal(());
         }
         OutResponse::Accepted
@@ -50,13 +50,13 @@ impl RequestHandler for Handler {
         }
         let out = out.get_mut(..REPORT_SIZE)?;
         // SAFETY: this gateway returns only the pending-touch status bit.
-        let pending = unsafe { rsk_tz_control(abi::OTP_PENDING, 0) != 0 };
+        let pending = unsafe { cfbk_tz_control(abi::OTP_PENDING, 0) != 0 };
         let status = super::session::control(abi::OTP_STATUS, 0);
         if status == abi::INVALID {
             return None;
         }
         let [sequence, slots, pad, idle] = status.to_le_bytes();
-        let (major, minor, patch) = rsk_otp::VERSION;
+        let (major, minor, patch) = cfbk_otp::VERSION;
         let status = [0, major, minor, patch, sequence, slots, pad, idle];
         let mut report = [0u8; REPORT_SIZE];
         HID.lock(|cell| {
@@ -76,12 +76,12 @@ pub async fn commands() {
         let Some((slot, payload)) = HID.lock(|cell| cell.borrow_mut().take_request()) else {
             continue;
         };
-        let mut request = rsk_secret::Secret::<[u8; abi::OTP_REQUEST_LEN]>::zeroed();
+        let mut request = cfbk_secret::Secret::<[u8; abi::OTP_REQUEST_LEN]>::zeroed();
         let [command, data @ ..] = request.expose_mut();
         *command = slot;
         data.copy_from_slice(payload.expose());
         let mut buffer = [0u8; 128];
-        let mut response = rsk_secret::WipeGuard::new(&mut buffer);
+        let mut response = cfbk_secret::WipeGuard::new(&mut buffer);
         let reply =
             exchange::<{ super::FIDO_REPLY_BYTES }>(abi::OTP, 0, request.expose(), &mut response)
                 .await;
@@ -99,12 +99,12 @@ pub async fn run(mut writer: HidWriter<'static, Drv, 8>) {
     loop {
         let epoch = super::session::epoch();
         // SAFETY: Secure returns only an already-authorized character and consumes its queue slot.
-        let character = unsafe { rsk_tz_control(abi::KEYBOARD_CHAR, 0) };
+        let character = unsafe { cfbk_tz_control(abi::KEYBOARD_CHAR, 0) };
         if character & abi::KEY_PRESENT != 0 {
             let Ok(byte) = u8::try_from(character & 0xff) else {
                 continue;
             };
-            if let Some(press) = rsk_usb::kbd::keystroke(byte, character & abi::KEY_ENCODE != 0) {
+            if let Some(press) = cfbk_usb::kbd::keystroke(byte, character & abi::KEY_ENCODE != 0) {
                 super::usb::bind_response_epoch(super::usb::Transport::Keyboard, epoch);
                 let _ = writer.write(&press).await;
                 embassy_time::Timer::after_millis(10).await;

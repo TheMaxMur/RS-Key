@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Python asyncio
 
-Use `rs_key.async_api` when your test already has an event loop or
+Use `cfb_key.async_api` when your test already has an event loop or
 you want to notice a client failure while the key waits for a touch.
 Follow the [Python installation](python.md#install-in-your-project)
 once for both APIs.
@@ -16,7 +16,7 @@ with `await main()` inside your coroutine.
 
 ```python
 import asyncio
-from rs_key.async_api import Emulator
+from cfb_key.async_api import Emulator
 
 
 async def main():
@@ -64,7 +64,7 @@ import asyncio
 from pathlib import Path
 import sys
 
-from rs_key.async_api import Emulator
+from cfb_key.async_api import Emulator
 
 
 async def answer(key):
@@ -144,7 +144,7 @@ cancelled when the first ends.
 
 ```python
 import asyncio
-from rs_key.async_api import Emulator
+from cfb_key.async_api import Emulator
 
 
 async def main():
@@ -185,12 +185,12 @@ observation cannot undo a touch that reached the device. Read
 
 ## Borrow a running key
 
-Start `rsk-emu start --name alice` or keep a manual button key named
+Start `cfbk-emu start --name alice` or keep a manual button key named
 `alice` open in the desktop app. Save as `answer_async.py`.
 
 ```python
 import asyncio
-from rs_key.async_api import Emulator
+from cfb_key.async_api import Emulator
 
 
 async def answer():
@@ -208,6 +208,6 @@ Run `python answer_async.py`, then choose **Register** on the
 **Sign in**. In an existing test, await `answer()` while your client
 is waiting for input. The helper handles one prompt per call.
 
-Check the site result and run `rsk-emu status alice`. The same session
+Check the site result and run `cfbk-emu status alice`. The same session
 should still be there. If you started a temporary key for this example,
-stop it with `rsk-emu stop alice`.
+stop it with `cfbk-emu stop alice`.

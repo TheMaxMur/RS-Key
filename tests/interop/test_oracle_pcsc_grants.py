@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Disposition defects fail on protected operations with independently held keys."""
 import pytest
@@ -60,7 +60,7 @@ def test_every_disposition_and_grant_subset_uses_private_witnesses(tmp_path, mon
     from yubikit import openpgp
     peer = native_peer(base, applet, defect)
     trace = Trace(tmp_path / "pcsc-grants", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         piv_pin="123456", management_key=DEFAULT_KEY, openpgp_pin="123456", openpgp_admin="12345678",
         allow_effects=("config_change", "pin_change", "applet_reset")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
@@ -89,7 +89,7 @@ def test_pcsc_grants_excludes_other_backends_before_fixture_writes(tmp_path):
         def transfer(self, *args):
             pytest.fail("an inapplicable PC/SC grant case must not write its fixture")
     trace = Trace(tmp_path / "no-native-pcsc", {})
-    oracle.execute(Session(trace, card=Card(), profile="rsk", options=Options(exercise=True, touch=True,
+    oracle.execute(Session(trace, card=Card(), profile="cfbk", options=Options(exercise=True, touch=True,
         allow_effects=("config_change", "pin_change", "applet_reset"))), ["pcsc-grants"])
     trace.finish()
     assert trace.cases and all(row["applicability"] == "excluded_by_mode" for row in trace.cases)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 // Encoded independently with python-fido2; local test token 0x99 and CDH 0xCD.
 const REGISTER: &[u8] = &[

@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # metadata — self-published FIDO Metadata Statement
 
-`rs-key.metadata.json` is a [FIDO Metadata Statement v3.1.1](https://fidoalliance.org/specs/mds/fido-metadata-statement-v3.1.1-ps-20260105.html)
-for the RS-Key FIDO2 authenticator, describing the **default build profile**.
+`cfb-key.metadata.json` is a [FIDO Metadata Statement v3.1.1](https://fidoalliance.org/specs/mds/fido-metadata-statement-v3.1.1-ps-20260105.html)
+for the cfb-Key FIDO2 authenticator, describing the **default build profile**.
 
 It is **self-published**, not a FIDO Alliance MDS listing — getting into the MDS
 BLOB requires FIDO2 certification and membership, which is out of scope. A
@@ -18,7 +18,7 @@ certified authenticator or an MDS listing; the publication and attestation
 limits below still apply.
 
 - **AAGUID:** `2479c7bf-6b30-5683-9ec8-0e8171a918b7`
-  (`uuid5(NAMESPACE_URL, "https://github.com/TheMaxMur/RS-Key")`).
+  (`uuid5(NAMESPACE_URL, "https://github.com/cofob/cfb-Key")`).
 - **Attestation** uses `basic_surrogate` for packed self attestation by default.
   Standalone Ed25519, both ML-DSA-87 variants and enterprise requests use
   certificate-based attestation (`basic_full`). The default device leaf is self-signed and

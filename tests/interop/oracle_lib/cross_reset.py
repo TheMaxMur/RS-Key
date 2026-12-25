@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Populate private neighbors before resetting one applet, then prove isolation."""
 import hmac
@@ -29,7 +29,7 @@ class Fixtures:
         from yubikit.piv import PivSession, SLOT, PIN_POLICY
         from yubikit.openpgp import OpenPgpSession, KEY_REF
         s = self.session
-        s.require(s.profile == "rsk", "populated reset isolation is RS-Key-specific", "excluded_by_profile")
+        s.require(s.profile == "cfbk", "populated reset isolation is cfb-Key-specific", "excluded_by_profile")
         s.require(s.hid is not None and s.card is not None, "reset isolation requires both transports of the selected instance")
         s.require(all((s.options.pin, s.options.piv_pin, s.options.piv_puk, s.options.management_key,
                        s.options.openpgp_pin, s.options.openpgp_admin)), "all known reference credentials are required before creating fixtures")

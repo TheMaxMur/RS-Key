@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Register and sign in locally
 
@@ -246,7 +246,7 @@ Choose one method. A browser needs the
 
 ### In the desktop app
 
-1. Open `rsk-emu` and click **Check USB client**.
+1. Open `cfbk-emu` and click **Check USB client**.
 2. Click **New key**. Give the key an unused name such as `alice`.
    Select **Native** and leave **Touchscreen board**, **Keep in library
    after stopping**, **Confirm presence automatically** and **Export only**
@@ -261,18 +261,18 @@ every command below. You can use the desktop throughout.
 
 ### In a second terminal
 
-Run `rsk-emu doctor` and check for `"host":true`. If it is false,
+Run `cfbk-emu doctor` and check for `"host":true`. If it is false,
 read `diagnosis` and finish [USB setup](overview.md#start-here).
 
 ```sh
-rsk-emu start --name alice
-rsk-emu status alice
+cfbk-emu start --name alice
+cfbk-emu status alice
 ```
 
 Look for `"ready":true` and a value for `hid`. If the key is missing,
 [check local attachment](troubleshooting.md). On Linux you may need
 [`--sudo-usbip`](install/linux.md#set-up-usbip) on the start command.
-To follow the same key in the window, run `rsk-emu attach alice` in
+To follow the same key in the window, run `cfbk-emu attach alice` in
 another terminal.
 
 ## Recognize the browser prompt
@@ -304,8 +304,8 @@ Click **Confirm** in the emulator **or** use the following commands
 to inspect and answer the pending prompt from the terminal.
 
 ```sh
-rsk-emu prompt alice
-rsk-emu touch alice
+cfbk-emu prompt alice
+cfbk-emu touch alice
 ```
 
 When the site says **registered · signed out**, the server has stored
@@ -329,8 +329,8 @@ To require a PIN or on-device verification, follow
 ### Refuse a sign-in and retry
 
 1. Choose **Sign out**, then **Sign in**. Wait for a fresh prompt.
-2. Click **Deny** on the Native key or run `rsk-emu deny alice`.
-3. In [Events](desktop/events.md) or `rsk-emu inspect alice`, find the
+2. Click **Deny** on the Native key or run `cfbk-emu deny alice`.
+3. In [Events](desktop/events.md) or `cfbk-emu inspect alice`, find the
    `denied` event and the `GetAssertion` reply with **Operation denied**
    (`0x27`).
 4. If the browser keeps looking for another key, dismiss its chooser
@@ -361,7 +361,7 @@ the server and the key running. To reuse a key after stopping it, choose
 
 To finish, click **Reset** on the site. This forgets the registration
 on the server. Click **Actions → Stop** in the emulator or run
-`rsk-emu stop alice`. Stopping a temporary key discards its credentials.
+`cfbk-emu stop alice`. Stopping a temporary key discards its credentials.
 Closing the window leaves the key running. Press Ctrl+C in the site
 terminal to stop the server and clear its in-memory account.
 
@@ -371,9 +371,9 @@ You can check that the emulator is running before installing the USB
 client. Use a separate temporary key.
 
 ```sh
-rsk-emu start --export-only --name trial
-rsk-emu status trial
-rsk-emu stop trial
+cfbk-emu start --export-only --name trial
+cfbk-emu status trial
+cfbk-emu stop trial
 ```
 
 Before import, `listening` is true and `usb` is false. A local browser

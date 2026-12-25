@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
-use rsk_crypto::PinKdf;
-use rsk_fs::Sealed;
-use rsk_openpgp::consts::*;
-use rsk_openpgp::pin::{Session, change_pin, load_dek, put_reset_code, reset_retry, verify};
-use rsk_sdk::Sw;
-use rsk_secret::Secret;
+use cfbk_crypto::PinKdf;
+use cfbk_fs::Sealed;
+use cfbk_openpgp::consts::*;
+use cfbk_openpgp::pin::{Session, change_pin, load_dek, put_reset_code, reset_retry, verify};
+use cfbk_sdk::Sw;
+use cfbk_secret::Secret;
 
 const NEW_PIN: &[u8] = b"24681357";
 const OLD_CODE: &[u8] = b"resetme0";
@@ -33,8 +33,8 @@ pub struct Outcome {
     pub recovery_stats: sequential_storage::mock_flash::FlashStatsResult,
 }
 
-fn identity() -> rsk_crypto::Device<'static> {
-    rsk_crypto::Device {
+fn identity() -> cfbk_crypto::Device<'static> {
+    cfbk_crypto::Device {
         serial_hash: &[0xA5; 32],
         serial_id: &[1, 2, 3, 4, 5, 6, 7, 8],
         otp_key: None,
@@ -61,7 +61,7 @@ fn initialise(fs: &mut Fs<TortureStorage>, expected: &Secret<[u8; DEK_SIZE]>) {
     }
     // Both copies landed before the first-boot verifier writes; this also avoids
     // generating an unrelated attestation key in every PIN durability input.
-    rsk_openpgp::scan_files(&identity(), fs, &mut ResetRng(1)).unwrap();
+    cfbk_openpgp::scan_files(&identity(), fs, &mut ResetRng(1)).unwrap();
 }
 
 fn admin(fs: &mut Fs<TortureStorage>, sess: &mut Session, rng: &mut ResetRng) -> Sw {
@@ -135,7 +135,7 @@ fn recover(
     cmd: Command,
     out: &mut Secret<[u8; DEK_SIZE]>,
 ) -> Result<(), Sw> {
-    rsk_openpgp::scan_files(&identity(), fs, rng).map_err(|_| Sw::MEMORY_FAILURE)?;
+    cfbk_openpgp::scan_files(&identity(), fs, rng).map_err(|_| Sw::MEMORY_FAILURE)?;
     let mut sess = Session::new();
     if matches!(cmd, Command::RevokeCode) {
         require(admin(fs, &mut sess, rng))?;
@@ -253,7 +253,7 @@ pub fn run(data: &[u8]) -> Outcome {
     fs.scan();
     initialise(&mut fs, &expected);
     fs.put(0xB001, b"unrelated record").unwrap();
-    fs.put_counter(rsk_fido::consts::EF_COUNTER, &73u32.to_le_bytes())
+    fs.put_counter(cfbk_fido::consts::EF_COUNTER, &73u32.to_le_bytes())
         .unwrap();
     let mut rng = ResetRng(7);
     let mut sess = Session::new();
@@ -295,7 +295,7 @@ pub fn run(data: &[u8]) -> Outcome {
     for value in 0..data.get(6).copied().unwrap_or(0) % 32 {
         fs.put(0xB000, &[value; 1024]).unwrap();
     }
-    fs.put(rsk_fs::EF_HARDENED, &[1]).unwrap();
+    fs.put(cfbk_fs::EF_HARDENED, &[1]).unwrap();
     let counter_bytes = flash.borrow().as_bytes()
         [COUNTER_RANGE.start as usize..COUNTER_RANGE.end as usize]
         .to_vec();
@@ -326,7 +326,7 @@ pub fn run(data: &[u8]) -> Outcome {
     assert_eq!(out.expose(), expected.expose());
     fs = revive(&mut dev);
     assert_eq!(record(&mut fs, 0xB001), b"unrelated record");
-    assert_eq!(rsk_fido::seed::global_sign_counter(&mut fs), Ok(73));
+    assert_eq!(cfbk_fido::seed::global_sign_counter(&mut fs), Ok(73));
     assert_eq!(
         flash.borrow().as_bytes()[COUNTER_RANGE.start as usize..COUNTER_RANGE.end as usize],
         counter_bytes

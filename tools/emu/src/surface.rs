@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Single-owner panel endpoint. Only the device thread touches the display.
 
@@ -147,7 +147,7 @@ impl Requests {
 pub struct Remote {
     start: Instant,
     pending: Receiver<(Instant, Command, Reply)>,
-    point: Option<(rsk_ui::Point, Instant)>,
+    point: Option<(cfbk_ui::Point, Instant)>,
     wake: Rc<Cell<bool>>,
     reports: u64,
     frame: u64,
@@ -182,8 +182,8 @@ impl Remote {
             let data = match cmd {
                 Command::Panel => format!(
                     "width={} height={} sleeping={} enabled=true writes={} backlight={duty} touch_reports={} touch_pending={} emulated_ns={}",
-                    rsk_ui::PANEL_W,
-                    rsk_ui::PANEL_H,
+                    cfbk_ui::PANEL_W,
+                    cfbk_ui::PANEL_H,
                     duty == 0,
                     self.frame,
                     self.reports,
@@ -193,7 +193,7 @@ impl Remote {
                 Command::PanelRead => pixels(),
                 Command::PanelTouch { x, y, hold_ms } => {
                     self.point = Some((
-                        rsk_ui::Point { x, y },
+                        cfbk_ui::Point { x, y },
                         Instant::now() + Duration::from_millis(hold_ms),
                     ));
                     "held=touch".into()
@@ -214,7 +214,7 @@ impl Remote {
         }
     }
 
-    pub fn sample(&mut self) -> Option<rsk_ui::Point> {
+    pub fn sample(&mut self) -> Option<cfbk_ui::Point> {
         self.reports += 1;
         // A new screen arms on an empty report, not when the hold timer expires.
         self.point = self.point.filter(|(_, until)| Instant::now() < *until);

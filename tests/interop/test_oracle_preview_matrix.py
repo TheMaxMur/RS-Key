@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """An independent ARKG private derivation signs every valid preview control."""
 import hashlib
@@ -129,7 +129,7 @@ class Peer(StorePeer):
 def test_preview_registration_argument_grammar_policy_and_real_ARKG_signatures(tmp_path, defect):
     trace = Trace(tmp_path / "preview-matrix", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
     oracle.execute(session, ["preview-sign"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

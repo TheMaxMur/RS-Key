@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Known old/new access codes and real HMACs witness every connection lifetime."""
 import pytest
@@ -15,7 +15,7 @@ from test_oracle_otp_commands import Features, Peer
 def test_access_code_lifetimes_slot_references_and_unknown_command_controls(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "OTP-lifetimes", {})
-    session = Session(trace, card=peer, otp_hid=Features(peer), profile="rsk", options=Options(exercise=True,
+    session = Session(trace, card=peer, otp_hid=Features(peer), profile="cfbk", options=Options(exercise=True,
         allow_effects=("otp_extra_slots", "reboot")))
     oracle.execute(session, ["otp-lifetime"])
     trace.finish()

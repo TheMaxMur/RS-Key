@@ -1,0 +1,32 @@
+[package]
+name = "cfbk-oath"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+# YKOATH applet: TOTP/HOTP credential store + calculate over CCID; what Yubico
+# Authenticator's OATH tab and `ykman oath` speak to.
+
+[lints]
+workspace = true
+
+[features]
+# `scripts/testing/kani.sh` only: forwards to the dependency that carries the switch.
+# What it buys, and why the firmware must never turn it on, is in
+# `crates/cfbk-crypto/Cargo.toml`.
+kani-soft = ["cfbk-crypto/kani-soft"]
+
+[dependencies]
+cfbk-sdk = { workspace = true }
+cfbk-fs = { workspace = true }
+cfbk-crypto = { workspace = true }
+cfbk-secret = { workspace = true }
+
+[dev-dependencies]
+# RamStorage for the host tests (the same backend cfbk-fido/cfbk-openpgp use).
+cfbk-fs = { workspace = true, features = ["test-util"] }
+# The CCID frame size, so the response capacity the enumeration tests measure
+# against is the transport's own number rather than a fourth copy of it. Tests
+# only: the applet is transport-agnostic and stays that way.
+cfbk-usb = { workspace = true }

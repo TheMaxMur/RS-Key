@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Mutation tests for the model's source references."""
 
 import pathlib
@@ -11,7 +11,7 @@ import citation_gate as gate
 import gate_lines
 
 pytestmark = pytest.mark.assurance
-SOURCE = "crates/rsk-fido/src/clientpin.rs"
+SOURCE = "crates/cfbk-fido/src/clientpin.rs"
 CODE = """// SPDX-License-Identifier: AGPL-3.0-only
 pub const RETRIES: u8 = 8;
 
@@ -28,11 +28,11 @@ fn peek(byte: u8) -> bool {
 }
 """
 GUARD = "clientpin.rs::spend[if byte < RETRIES…}]"
-PROOF = "crates/rsk-fido/src/probe_kani.rs"
+PROOF = "crates/cfbk-fido/src/probe_kani.rs"
 SCRIPT = "scripts/formal/probe.py"
 BUNDLE = "assurance/bundle/SEC-T-001.toml"
 REGISTRY = "assurance/platform.toml"
-MODEL = "formal/RSKeySecurityState.tla"
+MODEL = "formal/CfbKeySecurityState.tla"
 BOOK = "formal/README.md"
 FLOORS = "formal/floors.txt"
 RUNNER = "scripts/check.sh"
@@ -52,7 +52,7 @@ def tree(tmp_path, monkeypatch):
         (tmp_path / folder).mkdir(parents=True, exist_ok=True)
     write(tmp_path, SOURCE, CODE)
     for page in gate.PAGES:
-        prefix = "crates/rsk-fido/src/" if page.name in gate.PATHS_ONLY else ""
+        prefix = "crates/cfbk-fido/src/" if page.name in gate.PATHS_ONLY else ""
         write(tmp_path, page, f"{prefix}{GUARD}\n{prefix}clientpin.rs[const RETRIES]")
     write(tmp_path, PROOF, f"//! {GUARD}")
     write(tmp_path, SCRIPT, f"# {GUARD}")
@@ -88,7 +88,7 @@ def test_real_model_pages_clear_their_own_floors():
     for page in gate.PAGES:
         text = (gate.ROOT / page).read_text()
         assert len(list(gate.citations(text))) >= gate.floor_for(page)
-    assert gate.floor_for(pathlib.Path("RSKeyStore.tla")) < gate.FLOOR
+    assert gate.floor_for(pathlib.Path("CfbKeyStore.tla")) < gate.FLOOR
     assert gate.floor_for(pathlib.Path(MODEL)) == gate.FLOOR
 
 
@@ -201,7 +201,7 @@ def test_no_numeric_fallback(tree, numeric):
 
 def test_urls_diagnostics_and_prose(tree):
     write(tree, BOOK, f"{GUARD} {GUARD}\nhttps://host/foo/bar.rs:120\n`LED_PERIOD_MS`: 250 ms\n"
-          "panicked at crates/rsk-fido/src/clientpin.rs:259:9:")
+          "panicked at crates/cfbk-fido/src/clientpin.rs:259:9:")
     assert gate.main() == 0
 
 
@@ -228,12 +228,12 @@ def test_paths_only_pages(tree):
 
 
 def test_sibling_and_recorded_disambiguation():
-    paths = {"crates/rsk-fido/src/lib.rs", "crates/rsk-fs/src/lib.rs"}
-    assert gate.resolve("lib.rs", paths, PROOF) == ("crates/rsk-fido/src/lib.rs", None)
+    paths = {"crates/cfbk-fido/src/lib.rs", "crates/cfbk-fs/src/lib.rs"}
+    assert gate.resolve("lib.rs", paths, PROOF) == ("crates/cfbk-fido/src/lib.rs", None)
     assert gate.resolve("lib.rs", paths, MODEL)[1]
-    vendors = {"crates/rsk-fido/src/vendor.rs", "firmware/src/vendor.rs"}
+    vendors = {"crates/cfbk-fido/src/vendor.rs", "firmware/src/vendor.rs"}
     assert gate.resolve("vendor.rs", vendors, "firmware/src/main.rs") == (
-        "crates/rsk-fido/src/vendor.rs", None,
+        "crates/cfbk-fido/src/vendor.rs", None,
     )
 
 
@@ -312,7 +312,7 @@ def test_keys_are_unique_and_the_table_exists_even_without_citations(tree, path)
 
 @pytest.mark.parametrize(("path", "clause"), [
     ("scripts/probe.sh", "emit_config"), ("scripts/probe.py", "def emit_config"),
-    ("formal/probe.txt", "expected"), ("crates/rsk-fido/src/probe.rs", "fn verify"),
+    ("formal/probe.txt", "expected"), ("crates/cfbk-fido/src/probe.rs", "fn verify"),
 ])
 def test_source_extensions(tree, path, clause):
     write(tree, path, clause)

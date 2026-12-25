@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The chip thread: power, emulated time held to the wall clock, and the host
 //! that owns the bus — the socket bridge behind `tests/emu.py`'s ports, or a
@@ -12,8 +12,8 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use rsk_usb::ccid::{CCID_DATA_BLOCK_RET, HEADER, MAX_CCID_MSG, STATUS_TIMEEXT, WTX_INTERVAL_MS};
-use rsk_usb::ctaphid::{CID_BROADCAST, CTAPHID_INIT, CTAPHID_KEEPALIVE, STATUS_UPNEEDED};
+use cfbk_usb::ccid::{CCID_DATA_BLOCK_RET, HEADER, MAX_CCID_MSG, STATUS_TIMEEXT, WTX_INTERVAL_MS};
+use cfbk_usb::ctaphid::{CID_BROADCAST, CTAPHID_INIT, CTAPHID_KEEPALIVE, STATUS_UPNEEDED};
 
 use super::chip::{Chip, RUN_QUANTUM, SCRATCH_REGS, Stop};
 use super::desc::{self, Device};
@@ -325,7 +325,7 @@ impl Board {
             && matches!(opts.usb, Some(crate::UsbExport::Ip(_)))
             && opts.fido_port == 0
             && opts.ccid_port == 0
-            && std::env::var_os("RSK_EMU_LOCAL_DISPLAY").is_some()
+            && std::env::var_os("CFBK_EMU_LOCAL_DISPLAY").is_some()
             && image == crate::app::profile::SCREEN;
         let rom = match &opts.rom {
             Some(p) => read(p)?,
@@ -474,7 +474,7 @@ impl Board {
             ccid_queue: VecDeque::new(),
             ccid: None,
             replugs: Vec::new(),
-            timing: std::env::var_os("RSK_EMU_USB_TIMING").is_some(),
+            timing: std::env::var_os("CFBK_EMU_USB_TIMING").is_some(),
             press_until: None,
             timed_button: false,
             usbip_info: None,
@@ -872,7 +872,7 @@ impl Board {
                     return None;
                 }
                 if !crate::presence::current(&line)
-                    || (std::env::var("RSK_EMU_EVENTS").as_deref() == Ok("2") && !self.touch_asked)
+                    || (std::env::var("CFBK_EMU_EVENTS").as_deref() == Ok("2") && !self.touch_asked)
                 {
                     return None;
                 }
@@ -882,7 +882,7 @@ impl Board {
             Request::UsbipAttach { rets } => {
                 let urbs = HashMap::new();
                 let inspection =
-                    std::env::var_os("RSK_EMU_INSPECT_USB").map(|_| Default::default());
+                    std::env::var_os("CFBK_EMU_INSPECT_USB").map(|_| Default::default());
                 self.owner = Owner::Usbip {
                     rets,
                     urbs,
@@ -1519,7 +1519,7 @@ fn gone(seqnum: u32) -> Ret {
 fn usbip_device(dev: &Device) -> UsbDeviceInfo {
     let [class, subclass, protocol] = dev.class();
     UsbDeviceInfo {
-        path: "/sys/devices/rsk-emu/usb1/1-1",
+        path: "/sys/devices/cfbk-emu/usb1/1-1",
         busid: BUSID,
         busnum: 1,
         devnum: 1,

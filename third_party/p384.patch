@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # p384 0.14.0, RustCrypto/elliptic-curves 24b65d148ceeb20f1412efed9f3588cf02bddc47.
 # Upstream files retain Apache-2.0 OR MIT (field.rs also carries its Fiat notice).
@@ -20,7 +20,7 @@
 # Canonical x,y<p imply the final T<2p, so one masked subtraction gives [0,p).
 # Fixed loop counts, indices and register-only selection preserve constant time.
 #
-# rsk-ec's normal host row includes this exact u32 source, despite host64 using
+# cfbk-ec's normal host row includes this exact u32 source, despite host64 using
 # upstream field arithmetic. Boundary/dense tests compare against that separate
 # word-size implementation; the p+1 intermediate case exercises final reduction
 # without a high carry. Exact ARM image tests independently check OpenSSL points,
@@ -153,7 +153,7 @@
 +++ b/src/arithmetic/montgomery32.rs
 @@ -0,0 +1,185 @@
 +// SPDX-License-Identifier: AGPL-3.0-only
-+// Copyright (C) 2026 RS-Key contributors
++// Copyright (C) 2026 cfb-Key contributors
 +
 +const MODULUS: [u32; 12] = [
 +    0xffff_ffff,

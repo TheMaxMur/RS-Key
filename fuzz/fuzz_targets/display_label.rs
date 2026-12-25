@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Fuzz the trusted-display trust boundary. `Label`
 //! turns attacker-controlled relying-party text (rpId, account name) into the
@@ -19,7 +19,7 @@ use embedded_graphics::{
     pixelcolor::Rgb565,
 };
 use libfuzzer_sys::fuzz_target;
-use rsk_ui::{
+use cfbk_ui::{
     AccountRow, CardholderView, ConfirmPrompt, LABEL_MAX, Label, OathDetailView, OathRow,
     OpenpgpView, PANEL_H, PANEL_W, PK_ROWS_MAX, PgpKeyView, PgpSlotRow, PivSlotView, RpRow, Screen,
 };
@@ -39,6 +39,7 @@ impl OriginDimensions for Sink {
         Size::new(PANEL_W as u32, PANEL_H as u32)
     }
 }
+impl cfbk_ui::theme::Themed for Sink {}
 impl DrawTarget for Sink {
     type Color = Rgb565;
     type Error = usize;
@@ -64,7 +65,7 @@ impl DrawTarget for Sink {
     }
 }
 
-fn render_public_view<D: DrawTarget<Color = Rgb565>>(
+fn render_public_view<D: cfbk_ui::theme::Themed>(
     sink: &mut D,
     data: &[u8],
     name: Label,
@@ -73,7 +74,7 @@ fn render_public_view<D: DrawTarget<Color = Rgb565>>(
     let selector = data.first().copied().unwrap_or(0);
     let flag = selector & 0x80 != 0;
     let total = u16::from(data.get(1).copied().unwrap_or(0));
-    let page = u16::from(data.get(2).copied().unwrap_or(0)) % rsk_ui::page_count(total).max(1);
+    let page = u16::from(data.get(2).copied().unwrap_or(0)) % cfbk_ui::page_count(total).max(1);
     let count = usize::from(total.saturating_sub(page * PK_ROWS_MAX as u16)).min(PK_ROWS_MAX);
     match selector % 32 {
         0 => {
@@ -82,14 +83,14 @@ fn render_public_view<D: DrawTarget<Color = Rgb565>>(
                 nick: if flag { name } else { Label::default() },
                 accounts: selector,
             }; PK_ROWS_MAX];
-            rsk_ui::render_passkeys_list(sink, &rows[..count], page, total)
+            cfbk_ui::render_passkeys_list(sink, &rows[..count], page, total)
         }
         1 => {
             let rows = [AccountRow {
                 name,
                 protected: flag,
             }; PK_ROWS_MAX];
-            rsk_ui::render_service(
+            cfbk_ui::render_service(
                 sink,
                 if flag { &name } else { &domain },
                 !flag,
@@ -98,7 +99,7 @@ fn render_public_view<D: DrawTarget<Color = Rgb565>>(
                 total,
             )
         }
-        2 => rsk_ui::render_openpgp_cardholder(
+        2 => cfbk_ui::render_openpgp_cardholder(
             sink,
             &CardholderView {
                 name,
@@ -113,7 +114,7 @@ fn render_public_view<D: DrawTarget<Color = Rgb565>>(
             for (to, from) in fingerprint.iter_mut().zip(data) {
                 *to = *from;
             }
-            rsk_ui::render_openpgp_key(
+            cfbk_ui::render_openpgp_key(
                 sink,
                 &PgpKeyView {
                     slot: selector % 3,
@@ -126,7 +127,7 @@ fn render_public_view<D: DrawTarget<Color = Rgb565>>(
                 },
             )
         }
-        4 => rsk_ui::render_piv_slot(
+        4 => cfbk_ui::render_piv_slot(
             sink,
             &PivSlotView {
                 slot: selector,
@@ -138,7 +139,7 @@ fn render_public_view<D: DrawTarget<Color = Rgb565>>(
                 origin: name,
             },
         ),
-        5 => rsk_ui::render_oath_cred(
+        5 => cfbk_ui::render_oath_cred(
             sink,
             &OathDetailView {
                 name,
@@ -155,9 +156,9 @@ fn render_public_view<D: DrawTarget<Color = Rgb565>>(
                 hotp: flag,
                 touch: selector & 0x40 != 0,
             }; PK_ROWS_MAX];
-            rsk_ui::render_oath(sink, &rows[..count], page, total)
+            cfbk_ui::render_oath(sink, &rows[..count], page, total)
         }
-        7 => rsk_ui::render_openpgp(
+        7 => cfbk_ui::render_openpgp(
             sink,
             &OpenpgpView {
                 slots: [PgpSlotRow {
@@ -200,7 +201,7 @@ fuzz_target!(|data: &[u8]| {
     assert_sanitized(&prompt.primary);
     assert_sanitized(&prompt.secondary);
     let mut sink = Sink::default();
-    rsk_ui::render::render(&mut sink, &Screen::Confirm(prompt)).unwrap();
+    cfbk_ui::render::render(&mut sink, &Screen::Confirm(prompt)).unwrap();
     let mut sink = Sink {
         fail_at: data
             .get(3)

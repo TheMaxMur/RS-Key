@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::{Controller, ENDPOINTS, abi, bulk, once, outcome};
 use embassy_usb::driver::{
     Bus as _, Direction, Driver as _, Endpoint as _, EndpointAddress, EndpointIn as _,
     EndpointOut as _, EndpointType,
 };
-use rsk_usb::worker_abi::INVALID;
+use cfbk_usb::worker_abi::INVALID;
 
 pub(super) fn allocate(state: &mut Controller, incoming: bool, data: &[u8]) -> u32 {
     let [ty, addr, lo, hi, interval] = data else {
@@ -75,7 +75,7 @@ pub(super) fn retry_eligible(state: &Controller, operation: u32, data: &[u8]) ->
         .get(index)
         .and_then(Option::as_ref)
         .map(|endpoint| endpoint.info().ep_type);
-    rsk_usb::bulk_retry::eligible(
+    cfbk_usb::bulk_retry::eligible(
         operation,
         data.len(),
         endpoint_type,
@@ -139,7 +139,7 @@ pub(super) fn operate(state: &mut Controller, operation: u32, data: &mut [u8]) -
                     abi::EP_READY => 1,
                     abi::EP_WRITE => {
                         if state.bulk_retiring & (1 << index) != 0 {
-                            return rsk_usb::worker_abi::PENDING;
+                            return cfbk_usb::worker_abi::PENDING;
                         }
                         let zlp = data.is_empty() && endpoint.info().ep_type == EndpointType::Bulk;
                         if zlp && request_waiting {

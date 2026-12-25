@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A slot model independently checks every mode/flag route with real crypto."""
 import hmac
@@ -203,7 +203,7 @@ class Features:
 def test_slot_mode_flag_products_are_executed_on_both_routes(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "OTP-commands", {})
-    session = Session(trace, card=peer, otp_hid=Features(peer), profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, otp_hid=Features(peer), profile="cfbk", options=Options(exercise=True, touch=True,
         allow_effects=("otp_extra_slots",)))
     oracle.execute(session, ["otp-commands"])
     trace.finish()

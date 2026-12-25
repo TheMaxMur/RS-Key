@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Raw CCID framing faults retain transport evidence and explicit recovery."""
 from . import codec
@@ -36,7 +36,7 @@ def run(session):
     for label, wire, expected in vectors():
         with session.case("transport.CCID.fault." + label, ("T10", "G03", "G05", "G12", "G14"),
                           effects=("session_recovery", "malformed_known_command"), parameters={"defect": label, "expected_boundary": expected}):
-            session.require(session.profile == "rsk", "raw CCID fault contract requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "raw CCID fault contract requires cfb-Key", "excluded_by_profile")
             session.require(session.card is not None and hasattr(session.card, "raw") and hasattr(session.card, "control"), "raw CCID with bounded reconnect unavailable through PC/SC APDU", "excluded_by_mode")
             session.require(getattr(session.card, "whole_messages", True), "whole-message injection is distinct from native USB packet accumulation", "excluded_by_mode")
             session.select("piv")

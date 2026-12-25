@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PIV object peers distinguish a command buffer, byte quota and record quota."""
 import pytest
@@ -86,7 +86,7 @@ def test_PIV_object_owners_lifetimes_and_independent_quotas(tmp_path, monkeypatc
     monkeypatch.setattr(reset_witness, "snapshot", lambda session, excluded: None)
     peer = Peer(defect)
     trace = Trace(tmp_path / "PIV-objects", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, piv_pin="123456", piv_puk="12345678",
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, piv_pin="123456", piv_puk="12345678",
         management_key=DEFAULT_KEY, allow_effects=("capacity", "applet_reset", "pin_attempts", "pin_change", "reboot")))
     oracle.execute(session, ["piv-objects", "piv-pool-capacity"])
     trace.finish()

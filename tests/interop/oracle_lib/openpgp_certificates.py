@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """SELECT DATA grammar never changes the selected occurrence on refusal."""
 from contextlib import contextmanager
@@ -18,7 +18,7 @@ def select(session, occurrence):
 
 @contextmanager
 def certificates(session):
-    session.require(session.profile == "rsk", "certificate selector/cursor grammar requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "certificate selector/cursor grammar requires cfb-Key", "excluded_by_profile")
     sdk, originals = fixture_session(session), {}
     try:
         for occurrence in range(3):

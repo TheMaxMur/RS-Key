@@ -1,5 +1,5 @@
-warning: Git tree '/Users/maxmur/Code/RS-Key' has uncommitted changes
-rs-key devshell
+warning: Git tree '/Users/maxmur/Code/cfb-Key' has uncommitted changes
+cfb-key devshell
   rustc:    rustc 1.96.0 (ac68faa20 2026-05-25)
   target:   thumbv8m.main-none-eabihf
   picotool: picotool v2.2.0-a4 (Darwin, Clang-21.1.8, Release)
@@ -11,21 +11,21 @@ UF2:    picotool uf2 convert fw-pt.elf -t elf firmware.uf2
 Flash:  hold BOOTSEL, plug in the RP2350, drag firmware.uf2 to the RP2350 drive
 Check:  ./scripts/check.sh        # fmt + clippy + test + audit + deny + gitleaks
 Fuzz:   nix develop .#fuzz -c cargo fuzz run <target>
-CLI:    rsk status | rsk backup … | rsk secure-boot … | rsk otp … (rsk --help)
-TUI:    rsk-tui                    # live device dashboard
+CLI:    cfbk status | cfbk backup … | cfbk secure-boot … | cfbk otp … (cfbk --help)
+TUI:    cfbk-tui                    # live device dashboard
 Docs:   ./scripts/docs.sh serve    # preview the docs site (build|check)
-   Compiling rsk-sdk v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-sdk)
-   Compiling rsk-fido v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-fido)
-   Compiling rsk-led v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-led)
-   Compiling rsk-sha512 v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-sha512)
-   Compiling rsk-mldsa v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-mldsa)
-   Compiling rsk-ec v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-ec)
-   Compiling rsk-crypto v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-crypto)
-   Compiling rsk-fs v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-fs)
-   Compiling rsk-devconf v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-devconf)
-   Compiling rsk-phy v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-RS-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/rsk-phy)
+   Compiling cfbk-sdk v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-sdk)
+   Compiling cfbk-fido v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-fido)
+   Compiling cfbk-led v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-led)
+   Compiling cfbk-sha512 v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-sha512)
+   Compiling cfbk-mldsa v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-mldsa)
+   Compiling cfbk-ec v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-ec)
+   Compiling cfbk-crypto v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-crypto)
+   Compiling cfbk-fs v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-fs)
+   Compiling cfbk-devconf v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-devconf)
+   Compiling cfbk-phy v0.1.0 (/private/tmp/claude-501/-Users-maxmur-Code-cfb-Key/bbd3b806-f073-4a12-b54b-0a4cd11ac45b/scratchpad/wt-f005/crates/cfbk-phy)
     Finished `test` profile [optimized + debuginfo] target(s) in 7.23s
-     Running unittests src/lib.rs (/Users/maxmur/Code/RS-Key/target/aarch64-apple-darwin/debug/deps/rsk_fido-f5d8ff78571a8849)
+     Running unittests src/lib.rs (/Users/maxmur/Code/cfb-Key/target/aarch64-apple-darwin/debug/deps/cfbk_fido-f5d8ff78571a8849)
 
 running 670 tests
 test cbordec::tests::descriptor_needs_both_type_and_id ... ok
@@ -703,13 +703,13 @@ failures:
 
 ---- credential::tests::a_failed_registration_leaves_neither_the_credential_nor_its_rp_entry stdout ----
 
-thread 'credential::tests::a_failed_registration_leaves_neither_the_credential_nor_its_rp_entry' (125767856) panicked at crates/rsk-fido/src/credential_tests.rs:727:9:
+thread 'credential::tests::a_failed_registration_leaves_neither_the_credential_nor_its_rp_entry' (125767856) panicked at crates/cfbk-fido/src/credential_tests.rs:727:9:
 write budget 3 answered an error over a credential that is live
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- credential::tests::a_failed_registration_never_leaves_a_credential_without_its_rp stdout ----
 
-thread 'credential::tests::a_failed_registration_never_leaves_a_credential_without_its_rp' (125767857) panicked at crates/rsk-fido/src/credential_tests.rs:675:13:
+thread 'credential::tests::a_failed_registration_never_leaves_a_credential_without_its_rp' (125767857) panicked at crates/cfbk-fido/src/credential_tests.rs:675:13:
 write budget 3 left a credential with no EF_RP record — invisible to every enumeration and revocation surface
 
 
@@ -719,7 +719,7 @@ failures:
 
 test result: FAILED. 667 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.37s
 
-error: test failed, to rerun pass `-p rsk-fido --lib`
+error: test failed, to rerun pass `-p cfbk-fido --lib`
        11.75 real        34.13 user         5.57 sys
            989593600  maximum resident set size
                    0  average shared memory size

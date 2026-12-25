@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Device observations only. An application owns its assertions and test verdicts.
 use super::*;
@@ -30,7 +30,7 @@ impl Recording {
         let mut data = json!({"version":2,"session":session,"build":build,"transport":transport,
             "backend":build["backend"],"clock":"monotonic-ms","os":std::env::consts::OS,"arch":std::env::consts::ARCH,
             "started":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs()});
-        if let Ok(source) = std::env::var("RSK_EMU_SOURCE_SESSION")
+        if let Ok(source) = std::env::var("CFBK_EMU_SOURCE_SESSION")
             && source.len() == 32
             && source.bytes().all(|c| c.is_ascii_hexdigit())
         {
@@ -76,7 +76,7 @@ impl Recording {
         let html =
             include_str!("report.html").replace("REPORT_JSON", &data.replace('<', "\\u003c"));
         let mut archive = ZipWriter::new(std::io::Cursor::new(Vec::new()));
-        let manifest = serde_json::to_string(&json!({"format":"rsk-emu","version":2,
+        let manifest = serde_json::to_string(&json!({"format":"cfbk-emu","version":2,
             "files":{"report.json":"device configuration, summary and events","index.html":"offline viewer"},
             "origin":self.data["build"]["origin"],"custom_image":self.data["build"]["custom_image"],
             "private_state_included":false}))?;
@@ -388,30 +388,30 @@ pub enum Language {
 
 fn template(event: &str, lang: Language) -> Option<&'static str> {
     let lines = match event {
-        "connected" => ["rsk-emu connect", "key.connect()", "await key.connect()"],
+        "connected" => ["cfbk-emu connect", "key.connect()", "await key.connect()"],
         "disconnected" => [
-            "rsk-emu disconnect",
+            "cfbk-emu disconnect",
             "key.disconnect()",
             "await key.disconnect()",
         ],
         "confirmed" => [
-            "rsk-emu touch",
+            "cfbk-emu touch",
             "key.touch(key.wait_for_touch())",
             "await key.presence().touch()",
         ],
         "denied" => [
-            "rsk-emu deny",
+            "cfbk-emu deny",
             "key.deny(key.wait_for_touch())",
             "await key.presence().deny()",
         ],
-        "restore" => ["rsk-emu restore", "key.restore()", "await key.restore()"],
+        "restore" => ["cfbk-emu restore", "key.restore()", "await key.restore()"],
         "power-cycle" => [
-            "rsk-emu restart",
+            "cfbk-emu restart",
             "key.power_cycle()",
             "await key.powerCycle()",
         ],
         "enter-pin" => [
-            "rsk-emu enter-pin --pin-file <private-file>",
+            "cfbk-emu enter-pin --pin-file <private-file>",
             "key.pin(purpose).enter(test_pin)",
             "await key.pin(purpose).enter(testPin)",
         ],

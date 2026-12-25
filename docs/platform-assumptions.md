@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Platform assumptions
 
-**RS-Key is not formally verified.** See the [limitations](limitations.md) and
+**cfb-Key is not formally verified.** See the [limitations](limitations.md) and
 [threat model](threat-model.md) for the scope of these results.
 
 The firmware and its models depend on properties outside the Rust
@@ -16,7 +16,7 @@ Each assumption has a `PLAT-*` identifier. The register below
 records the expected behavior, what can establish it, and whether there
 is evidence. Read the scope of a passing board result before applying it
 to another stepping, boot policy or build. The
-[board records](https://github.com/TheMaxMur/RS-Key/tree/main/assurance/board)
+[board records](https://github.com/cofob/cfb-Key/tree/main/assurance/board)
 keep the test criteria with the observations.
 
 See [TrustZone](architecture.md#trustzone) for the firmware boundary,

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Where `tests/54_sram_residue.py` writes its dump when the caller does not say.
 
 The default was `sram.bin` — relative — so a run left a 520 KiB image of main

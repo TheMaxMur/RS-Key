@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="528" viewBox="0 0 960 528" role="img" aria-labelledby="title description">
-  <title id="title">Building the RS-Key Emulator executable</title>
-  <desc id="description">Cargo builds the desktop, CLI and Native worker from the RS-Key checkout for your computer. For Picoem, the build script also embeds the RP2350 boot ROM from the pinned Picoem revision and a combined firmware ELF for each selected board. All configurations produce one executable.</desc>
+  <title id="title">Building the cfb-Key Emulator executable</title>
+  <desc id="description">Cargo builds the desktop, CLI and Native worker from the cfb-Key checkout for your computer. For Picoem, the build script also embeds the RP2350 boot ROM from the pinned Picoem revision and a combined firmware ELF for each selected board. All configurations produce one executable.</desc>
   <defs>
     <style>
       :root {
@@ -42,7 +42,7 @@
   <path transform="translate(36 32.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
   <text class="section" x="69" y="50">Every build</text>
   <rect class="node" x="34" y="86" width="190" height="132" rx="8"/>
-  <text x="129" y="126">RS-Key</text>
+  <text x="129" y="126">cfb-Key</text>
   <text class="note" x="129" y="158">tools/emu</text>
   <text class="note" x="129" y="186">+ device sources</text>
 
@@ -61,11 +61,11 @@
   <path class="flow" d="M572 144V183"/>
   <path class="flow" d="M805 144V183"/>
   <rect class="node" x="274" y="185" width="186" height="56" rx="8"/>
-  <text class="var" x="367" y="219">RSK_EMU_ROM</text>
+  <text class="var" x="367" y="219">CFBK_EMU_ROM</text>
   <rect class="node" x="476" y="185" width="192" height="56" rx="8"/>
-  <text class="var" x="572" y="219">RSK_EMU_ELF</text>
+  <text class="var" x="572" y="219">CFBK_EMU_ELF</text>
   <rect class="node" x="684" y="185" width="242" height="56" rx="8"/>
-  <text class="var" x="805" y="219">RSK_EMU_DISPLAY_ELF</text>
+  <text class="var" x="805" y="219">CFBK_EMU_DISPLAY_ELF</text>
 
   <path class="flow" d="M129 220V302"/>
   <path class="flow" d="M367 243V302"/>
@@ -76,6 +76,6 @@
   <text class="note" x="480" y="364">tools/emu/build.rs embeds the sources and selected files</text>
   <path class="flow" d="M480 384V423"/>
   <rect class="node" x="167" y="425" width="626" height="82" rx="8"/>
-  <text x="480" y="458">rsk-emu  /  rsk-emu.exe</text>
+  <text x="480" y="458">cfbk-emu  /  cfbk-emu.exe</text>
   <text class="note" x="480" y="487">Desktop, CLI, Native worker and any bundled Picoem images</text>
 </svg>

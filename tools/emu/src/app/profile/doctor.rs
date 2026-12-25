@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Read-only preflight. Never fetch sources, install targets, import USB or
 //! run a build script just to explain what a profile needs.
@@ -174,7 +174,7 @@ fn inspect(key: &NewKey, local: Option<&Path>, build: bool, host: bool, bootrom:
                     issue(
                         "missing_sources",
                         format!(
-                            "Prepare {rev} with rsk-emu build --revision {rev} before going offline"
+                            "Prepare {rev} with cfbk-emu build --revision {rev} before going offline"
                         ),
                     );
                     "missing"
@@ -288,7 +288,7 @@ fn offline_dependencies(key: &NewKey, local: Option<&Path>, features: &[String])
 }
 pub(in crate::app) fn show(data: &Value) {
     println!(
-        "rsk-emu {} on {} ({})",
+        "cfbk-emu {} on {} ({})",
         data["version"], data["os"], data["arch"]
     );
     if let Some(rows) = data["backends"].as_object() {

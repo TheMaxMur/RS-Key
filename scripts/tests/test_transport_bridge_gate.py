@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `transport_bridge_gate.py` is verified against.
 
 Same discipline as its siblings: for every rule, one mutation that must make the
@@ -51,8 +51,8 @@ INVARIANTS
 
 SCOPES = """\
 \\* the fixture's scope record
-RSKeyTransport         Channels               2   NoCrossChannelSplice
-RSKeyTransport         Cap                    {floor}   NoBufferOverrun
+CfbKeyTransport         Channels               2   NoCrossChannelSplice
+CfbKeyTransport         Cap                    {floor}   NoBufferOverrun
 """
 
 
@@ -177,7 +177,7 @@ def test_the_shipped_arm_is_not_read_off_the_kani_one(tree):
     "rel, old, needle",
     [
         (gate.CONFIG, "    Cap = 3\n", "Cap matched 0 time(s)"),
-        (gate.SCOPES, "RSKeyTransport         Cap                    2   NoBufferOverrun\n",
+        (gate.SCOPES, "CfbKeyTransport         Cap                    2   NoBufferOverrun\n",
          "floor matched 0 time(s)"),
     ],
 )

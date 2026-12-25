@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OpenPGP reset-code test — PUT reset code (0xD3) + RESET RETRY via RC (P1=0)
 + PUT PW status (0xC4).

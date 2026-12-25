@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OpenPGP AES symmetric PSO test (encipher / decipher) over PC/SC.
 
@@ -16,7 +16,7 @@ verified by round-trip. A host-written key is known, so the second half checks t
 cryptogram byte-for-byte against an independent AES-CBC, and then that a DEC
 GENERATE leaves it standing (E98: `D5` is card-level, so no keygen owns it). The
 SIG and AUT slots are not re-generated here — `a_keygen_mints_the_aes_key_only_when
-_d5_is_empty` in `crates/rsk-openpgp/src/tests.rs` covers all three.
+_d5_is_empty` in `crates/cfbk-openpgp/src/tests.rs` covers all three.
 Needs PW2 (the DEC password, default "123456") to use the key and PW3 to write it.
 
 ⚠️ Not idempotent on a board any more, and deliberately so: the host key this

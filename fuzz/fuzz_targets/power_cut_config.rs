@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
-use rsk_devconf::raw::{
+use cfbk_devconf::raw::{
     EF_DEV_CONF, EF_DEV_LOCK, TAG_AUTO_EJECT_TIMEOUT, TAG_CONFIG_LOCK, TAG_CONFIG_UNLOCK,
     TAG_USB_ENABLED,
 };
-use rsk_devconf::{CAP_FIDO2, DevConfError, ensure_unlocked, persist_touched, read_enabled_caps};
+use cfbk_devconf::{CAP_FIDO2, DevConfError, ensure_unlocked, persist_touched, read_enabled_caps};
 
 pub const MODE_PREFIX: u8 = 0xa0;
 pub const CASE_COUNT: u8 = 5;
@@ -67,7 +67,7 @@ fn records(fs: &mut Fs<TortureStorage>) -> [Option<Vec<u8>>; 2] {
 
 fn execute(fs: &mut Fs<TortureStorage>, change: Change, replay: bool) -> Result<(), DevConfError> {
     if matches!(change, Change::Legacy) {
-        return rsk_devconf::scrub_legacy_lock(fs);
+        return cfbk_devconf::scrub_legacy_lock(fs);
     }
     let code = match change {
         Change::Arm => Some(&OLD_CODE),
@@ -138,7 +138,7 @@ fn check(fs: &mut Fs<TortureStorage>, change: Change, after: &[Option<Vec<u8>>; 
         );
     }
     if matches!(change, Change::Legacy) {
-        assert!(!fs.has_data(rsk_fs::EF_HARDENED));
+        assert!(!fs.has_data(cfbk_fs::EF_HARDENED));
     }
 }
 
@@ -147,7 +147,7 @@ fn preserved(fs: &mut Fs<TortureStorage>, flash: &Rc<RefCell<Mock>>, counter: &[
     let mut metadata = [0; 32];
     let n = fs.meta_find(NEIGHBOR, &mut metadata).unwrap();
     assert_eq!(&metadata[..n], b"other metadata");
-    assert_eq!(rsk_fido::seed::global_sign_counter(fs), Ok(73));
+    assert_eq!(cfbk_fido::seed::global_sign_counter(fs), Ok(73));
     assert_eq!(
         &flash.borrow().as_bytes()[COUNTER_RANGE.start as usize..COUNTER_RANGE.end as usize],
         counter
@@ -184,13 +184,13 @@ pub fn run(data: &[u8]) -> Outcome {
     if matches!(change, Change::Legacy) {
         fs.put(EF_DEV_CONF, &blob(None, &INITIAL, Some(&OLD_CODE)))
             .unwrap();
-        fs.put(rsk_fs::EF_HARDENED, &[1]).unwrap();
+        fs.put(cfbk_fs::EF_HARDENED, &[1]).unwrap();
     } else if !matches!(change, Change::Arm) {
         persist_touched(&SERIAL, &mut fs, &blob(None, &[], Some(&OLD_CODE))).unwrap();
     }
     fs.put(NEIGHBOR, b"other applet").unwrap();
     fs.meta_add(NEIGHBOR, b"other metadata").unwrap();
-    fs.put_counter(rsk_fido::consts::EF_COUNTER, &73u32.to_le_bytes())
+    fs.put_counter(cfbk_fido::consts::EF_COUNTER, &73u32.to_le_bytes())
         .unwrap();
     for value in 0..data.get(6).copied().unwrap_or(0) % 32 {
         fs.put(0xb000, &[value; 1024]).unwrap();

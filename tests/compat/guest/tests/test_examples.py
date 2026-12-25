@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Check standalone examples."""
 
@@ -31,7 +31,7 @@ def test_sdk_example_waits_for_a_new_hid_node(tmp_path, monkeypatch):
     replacement = tmp_path / "new"
     replacement.write_text("connected")
     changes = iter((hid.unlink, lambda: replacement.rename(hid)))
-    monkeypatch.setenv("RSK_TEST_LIVE_HID", str(hid))
+    monkeypatch.setenv("CFBK_TEST_LIVE_HID", str(hid))
     monkeypatch.setitem(sys.modules, "fido2.hid", Mock(open_device=Mock(side_effect=OSError)))
     monkeypatch.setitem(sys.modules, "fido2.ctap2", Mock())
     monkeypatch.setattr(time, "sleep", lambda _: next(changes)())
@@ -49,7 +49,7 @@ def test_linux_ci_runs_standalone_examples_with_installed_sdk(tmp_path, failure)
     program = ROOT / "tests/compat/guest-examples.sh"
     assert "runner: [ubuntu-24.04, ubuntu-24.04-arm]" in linux
     launcher = "$RUNNER_TEMP/launcher"
-    assert f'nix build .#rsk-emu -o "{launcher}"' in linux and "rs-key-sdk^dist" in linux
+    assert f'nix build .#cfbk-emu -o "{launcher}"' in linux and "cfb-key-sdk^dist" in linux
     assert f'{launcher}/bin:' in linux.partition('cd "$work"')[2]
     assert "git archive HEAD:tests/compat/guest/examples" in linux
     assert "tests/compat/library_check.py" in linux and "tests/compat/smoke.sh" in linux
@@ -70,7 +70,7 @@ source "$1"
     if failure == "pcsc.tar":
         assert "pytest" not in result.stdout
         return
-    assert "-I -m pytest -v sdk --rskey-backend=both" in result.stdout
+    assert "-I -m pytest -v sdk --cfbkey-backend=both" in result.stdout
     for path in (ROOT / "tests/compat/guest/examples").glob("*/Dockerfile"):
         if path.parent.name != "sdk":
             assert f"--docker-archive {path.parent.name}.tar" in result.stdout
@@ -87,8 +87,8 @@ def test_onboarding_replaced_by_client(monkeypatch, session, attachment, purpose
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    monkeypatch.syspath_prepend(str(ROOT / "tools/rs-key-sdk/python/src"))
-    from rs_key import StaleRequest
+    monkeypatch.syspath_prepend(str(ROOT / "tools/cfb-key-sdk/python/src"))
+    from cfb_key import StaleRequest
 
     example = runpy.run_path(str(ROOT / "tests/compat/guest/examples/python-fido/test_uv.py"))
     key = Mock()

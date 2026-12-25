@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Pixel templates shared with the ELF display acceptance tests."""
 
@@ -8,17 +8,26 @@ import os
 from pathlib import Path
 import re
 
-FONT = Path(os.environ["RSK_TEST_FONT"]) if "RSK_TEST_FONT" in os.environ else (
+FONT = Path(os.environ["CFBK_TEST_FONT"]) if "CFBK_TEST_FONT" in os.environ else (
     Path(__file__).resolve().parents[3] / "third_party/ibm-plex/font_data.rs")
 
 WIDTH, HEIGHT = 240, 320
-BG = 0x0862
-FG = 0xEF9E
-KEY_BG = 0x10C3
 
 
 def rgb565(r, g, b):
     return (r >> 3) << 11 | (g >> 2) << 5 | (b >> 3)
+
+
+BG = rgb565(9, 9, 11)
+FG = rgb565(250, 250, 250)
+KEY_BG = rgb565(39, 39, 42)
+MUTED = rgb565(212, 212, 216)
+DANGER = rgb565(252, 165, 165)
+SURFACE = rgb565(24, 24, 27)
+ACCENT = rgb565(56, 189, 248)
+ON_ACCENT = rgb565(8, 47, 73)
+SUCCESS = rgb565(134, 239, 172)
+SUCCESS_BG = rgb565(5, 46, 22)
 
 
 def blend(fg, bg, alpha):
@@ -51,7 +60,8 @@ class Font:
                     i = y * glyph["width"] + x
                     packed = self.data[glyph["offset"] + i // 2]
                     alpha = (packed >> 4) if i % 2 == 0 else packed & 15
-                    pixels[pen + glyph["left"] + x, glyph["top"] + y] = alpha
+                    point = pen + glyph["left"] + x, glyph["top"] + y
+                    pixels[point] = max(pixels.get(point, 0), alpha)
             right = max(right, pen + glyph["left"] + glyph["width"])
             pen += glyph["advance"]
         return max(pen, right), pixels
@@ -84,10 +94,6 @@ STRONG = Font("STRONG")
 HEADING = Font("HEADING")
 BODY = Font("BODY")
 BODY_STRONG = Font("BODY_STRONG")
-MUTED = rgb565(154, 163, 173)
-DANGER = rgb565(255, 112, 116)
-SURFACE = rgb565(19, 23, 29)
-ACCENT = rgb565(77, 155, 255)
 
 
 def keypad(frame):
@@ -102,5 +108,5 @@ def keypad(frame):
 
 
 def confirm(frame):
-    return (STRONG.find(frame, "Save", (90, 245, 230, 305), bg=rgb565(47, 125, 240))
-            or BODY.find(frame, "Hold to approve", (90, 245, 230, 305), bg=rgb565(47, 125, 240)))
+    return (STRONG.find(frame, "Save", (90, 245, 230, 305), fg=ON_ACCENT, bg=ACCENT)
+            or BODY.find(frame, "Hold to approve", (90, 245, 230, 305), fg=ON_ACCENT, bg=ACCENT))

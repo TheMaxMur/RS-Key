@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Secure-reboot test — the vendor reboot command (`cmd_reboot_bootsel`).
 
@@ -61,7 +61,7 @@ def main():
     bootsel = "--bootsel" in sys.argv
     conn = connect()
     if conn is None:
-        sys.exit("no 'RSK' reader — flash the secure-reboot firmware and replug")
+        sys.exit("no 'CFBK' reader — flash the secure-reboot firmware and replug")
 
     _, sw1, sw2 = select(conn, VENDOR_AID)
     if (sw1, sw2) != (0x90, 0x00):

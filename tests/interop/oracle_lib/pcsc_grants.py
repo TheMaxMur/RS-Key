@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PC/SC dispositions retire volatile grants without replacing private objects."""
 from contextlib import contextmanager
@@ -58,7 +58,7 @@ def piv(session, operation, disposition):
     for pin, management in product((False, True), repeat=2):
         with session.case(f"transport.PCSC.PIV.{operation.value}.{disposition.value}.PIN-{pin}.MGM-{management}",
                 ("T14", "P03", "P06", "P12", "P17", "G10", "G11", "G14", "X11"), effects=("replace_piv_keys",), touch=True):
-            session.require(session.profile == "rsk", "disposition grant expectations require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "disposition grant expectations require cfb-Key", "excluded_by_profile")
             require_backend(session)
             with key_fixture(session, policy=PIN_POLICY.ONCE) as (sdk, key):
                 with transition(session, operation, disposition):

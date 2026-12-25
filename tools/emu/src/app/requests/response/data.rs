@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Expose only the public fields of a recognized read operation. In particular,
 //! never dump generic GET DATA, OTP codes, challenges or private key operations.
@@ -113,7 +113,7 @@ fn oath(ins: u8, p1: u8, mut data: &[u8], out: &mut Reply) -> Option<()> {
 fn rescue(selector: u8, body: &[u8], out: &mut Reply) -> Option<()> {
     match (selector, body) {
         (1, _) => {
-            let phy = rsk_phy::PhyData::parse(body);
+            let phy = cfbk_phy::PhyData::parse(body);
             out.field("Options", format!("0x{:04X}", phy.opts));
             if let Some((vid, pid)) = phy.vid_pid {
                 out.field("USB VID/PID", format!("{vid:04X}:{pid:04X}"));
@@ -193,7 +193,7 @@ fn public(kind: Kind, body: &[u8], out: &mut Reply) -> Option<()> {
         (Hid(CTAPHID_VERSION), [x, y, z, 0])
         | (
             Card(Some(Piv), 0xfd, _, _)
-            | Card(Some(OpenPgp), rsk_openpgp::consts::INS_VERSION, _, _),
+            | Card(Some(OpenPgp), cfbk_openpgp::consts::INS_VERSION, _, _),
             [x, y, z],
         ) => version(out, *x, *y, *z),
         (Card(Some(Fido), 0x03 | 0xa4, _, _), b"U2F_V2") => out.field("Protocol", "U2F_V2"),
@@ -291,7 +291,7 @@ fn public(kind: Kind, body: &[u8], out: &mut Reply) -> Option<()> {
             out.field("Counter", u32::from_be_bytes([*a, *b, *c, *d]))
         }
         (Card(Some(Vendor), 0x11, _, _), [steady, settings @ ..])
-            if body.len() == rsk_led::CONF_LEN =>
+            if body.len() == cfbk_led::CONF_LEN =>
         {
             out.field("Steady", *steady != 0);
             for (label, v) in ["Idle", "Processing", "Touch", "Boot"]

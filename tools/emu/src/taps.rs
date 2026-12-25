@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! A scripted finger for the trusted display's touch pad: a queue of contacts a
-//! script or a test pushes, read back through the same [`rsk_display::TouchPad`]
+//! script or a test pushes, read back through the same [`cfbk_display::TouchPad`]
 //! both touch controllers implement.
 //!
 //! Level, not edges, like the real controller — so a [`Tap`] is a *duration* of
@@ -32,7 +32,7 @@ const LIFT_MS: u64 = 80;
 /// be a different gesture depending on which screen read it.
 #[derive(Clone, Copy)]
 pub struct Tap {
-    pub at: rsk_ui::Point,
+    pub at: cfbk_ui::Point,
     pub hold: Duration,
     pub gap: Duration,
 }
@@ -43,7 +43,7 @@ impl Tap {
     /// `Tap { hold: …, ..Tap::at(x, y) }`.
     pub fn at(x: u16, y: u16) -> Self {
         Self {
-            at: rsk_ui::Point::new(x, y),
+            at: cfbk_ui::Point::new(x, y),
             hold: Duration::ZERO,
             gap: Duration::from_millis(LIFT_MS),
         }
@@ -74,8 +74,8 @@ impl TapPad {
     }
 }
 
-impl rsk_display::TouchPad for TapPad {
-    fn read(&mut self) -> Option<rsk_ui::Point> {
+impl cfbk_display::TouchPad for TapPad {
+    fn read(&mut self) -> Option<cfbk_ui::Point> {
         // A contact that has run its course ends here, so the same poll can open
         // the next tap's lift rather than reporting one stale sample first.
         if let Some((tap, Phase::Hold(since))) = self.current
@@ -104,7 +104,7 @@ impl rsk_display::TouchPad for TapPad {
 
 /// Parse a tap script: one contact per line, `x,y[,hold_ms[,gap_ms]]`, with `#`
 /// comments and blank lines ignored. Coordinates are panel pixels (240×320), the
-/// same space `rsk_ui`'s hit tests take.
+/// same space `cfbk_ui`'s hit tests take.
 pub fn parse_script(text: &str) -> Result<Vec<Tap>, String> {
     let mut out = Vec::new();
     for (n, line) in text.lines().enumerate() {
@@ -139,14 +139,14 @@ pub fn parse_script(text: &str) -> Result<Vec<Tap>, String> {
                 _ => Err(format!(
                     "line {}: {line:?} is off the {}×{} panel",
                     n + 1,
-                    rsk_ui::PANEL_W,
-                    rsk_ui::PANEL_H
+                    cfbk_ui::PANEL_W,
+                    cfbk_ui::PANEL_H
                 )),
             }
         };
         // An absent field keeps the default rather than zeroing it — a two-field
         // line is the common case and must still carry a usable lift.
-        let mut tap = Tap::at(coord(0, rsk_ui::PANEL_W)?, coord(1, rsk_ui::PANEL_H)?);
+        let mut tap = Tap::at(coord(0, cfbk_ui::PANEL_W)?, coord(1, cfbk_ui::PANEL_H)?);
         if fields > 2 {
             tap.hold = Duration::from_millis(at(2)?);
         }
@@ -164,19 +164,19 @@ pub fn parse_script(text: &str) -> Result<Vec<Tap>, String> {
 /// time a control grows. The pad layout it checks is the identity one — with
 /// scrambling on, a scrambled key could sit here, which is why a settle is a
 /// synchronisation device and not a promise that nothing was pressed.
-pub fn nowhere() -> rsk_ui::Point {
+pub fn nowhere() -> cfbk_ui::Point {
     let miss = |p| {
-        rsk_ui::hit_nav(p).is_none()
-            && rsk_ui::hit_pin(p, &rsk_ui::PinLayout::identity()).is_none()
-            && rsk_ui::hit_settings_root(p).is_none()
-            && rsk_ui::hit_security(p).is_none()
-            && rsk_ui::hit_onboard(p).is_none()
-            && !rsk_ui::hit_title_back(p)
-            && !rsk_ui::ALLOW_RECT.contains(p)
-            && !rsk_ui::DENY_RECT.contains(p)
+        cfbk_ui::hit_nav(p).is_none()
+            && cfbk_ui::hit_pin(p, &cfbk_ui::PinLayout::identity()).is_none()
+            && cfbk_ui::hit_settings_root(p).is_none()
+            && cfbk_ui::hit_security(p).is_none()
+            && cfbk_ui::hit_onboard(p).is_none()
+            && !cfbk_ui::hit_title_back(p)
+            && !cfbk_ui::ALLOW_RECT.contains(p)
+            && !cfbk_ui::DENY_RECT.contains(p)
     };
-    (0..rsk_ui::PANEL_H)
-        .flat_map(|y| (0..rsk_ui::PANEL_W).map(move |x| rsk_ui::Point::new(x, y)))
+    (0..cfbk_ui::PANEL_H)
+        .flat_map(|y| (0..cfbk_ui::PANEL_W).map(move |x| cfbk_ui::Point::new(x, y)))
         .find(|&p| miss(p))
         .expect("every pixel of the panel is a control")
 }
@@ -191,26 +191,26 @@ pub fn nowhere() -> rsk_ui::Point {
 /// entry and nothing outside the panel can know where they went — that is the
 /// setting doing its job, not a gap here, and a suite that turns it on must drive
 /// the pad by coordinate or not at all.
-pub fn resolve(name: &str) -> Option<rsk_ui::Point> {
-    let find = |hit: &dyn Fn(rsk_ui::Point) -> bool| {
-        (0..rsk_ui::PANEL_H)
-            .flat_map(|y| (0..rsk_ui::PANEL_W).map(move |x| rsk_ui::Point::new(x, y)))
+pub fn resolve(name: &str) -> Option<cfbk_ui::Point> {
+    let find = |hit: &dyn Fn(cfbk_ui::Point) -> bool| {
+        (0..cfbk_ui::PANEL_H)
+            .flat_map(|y| (0..cfbk_ui::PANEL_W).map(move |x| cfbk_ui::Point::new(x, y)))
             .find(|&p| hit(p))
     };
-    let key = |want: rsk_ui::PinKey| {
-        find(&move |p| rsk_ui::hit_pin(p, &rsk_ui::PinLayout::identity()) == Some(want))
+    let key = |want: cfbk_ui::PinKey| {
+        find(&move |p| cfbk_ui::hit_pin(p, &cfbk_ui::PinLayout::identity()) == Some(want))
     };
     match name {
-        "onboard skip" => find(&|p| rsk_ui::hit_onboard(p) == Some(rsk_ui::OnboardChoice::Skip)),
-        "allow" => find(&|p| rsk_ui::ALLOW_RECT.contains(p)),
-        "deny" => find(&|p| rsk_ui::DENY_RECT.contains(p)),
-        "back" => find(&|p| rsk_ui::hit_title_back(p)),
-        "nav home" => find(&|p| rsk_ui::hit_nav(p) == Some(rsk_ui::NavTab::Home)),
-        "key ok" => key(rsk_ui::PinKey::Ok),
-        "key cancel" => key(rsk_ui::PinKey::Cancel),
+        "onboard skip" => find(&|p| cfbk_ui::hit_onboard(p) == Some(cfbk_ui::OnboardChoice::Skip)),
+        "allow" => find(&|p| cfbk_ui::ALLOW_RECT.contains(p)),
+        "deny" => find(&|p| cfbk_ui::DENY_RECT.contains(p)),
+        "back" => find(&|p| cfbk_ui::hit_title_back(p)),
+        "nav home" => find(&|p| cfbk_ui::hit_nav(p) == Some(cfbk_ui::NavTab::Home)),
+        "key ok" => key(cfbk_ui::PinKey::Ok),
+        "key cancel" => key(cfbk_ui::PinKey::Cancel),
         "nowhere" => Some(nowhere()),
         _ => match name.strip_prefix("key ")?.parse::<u8>() {
-            Ok(d) if d < 10 => key(rsk_ui::PinKey::Digit(d)),
+            Ok(d) if d < 10 => key(cfbk_ui::PinKey::Digit(d)),
             _ => None,
         },
     }

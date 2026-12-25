@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Blob retirement faults are checked through authenticated fragment exchanges."""
 import hashlib
@@ -86,7 +86,7 @@ def test_blob_matrix_preserves_committed_array_and_retires_sequences(tmp_path, m
         session.trace.emit("interaction", action="synthetic_wait", requested_seconds=seconds)
     monkeypatch.setattr(blob_matrix, "wait", advance)
     trace = Trace(tmp_path / "blob-matrix", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, pin="fixture-PIN", timeout=40))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, pin="fixture-PIN", timeout=40))
     oracle.execute(session, ["blob-matrix"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]

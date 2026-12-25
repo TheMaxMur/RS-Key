@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 diff --git a/crates/supercov-engine/src/rust_instrumenter.rs b/crates/supercov-engine/src/rust_instrumenter.rs
 index f1c6d2d..6c83fdc 100644

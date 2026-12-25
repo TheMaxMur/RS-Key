@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Native and Picoem
 
@@ -23,7 +23,7 @@ Use a [Python environment](integrations.md#prepare-python) with `fido2`
 2.x. Disconnect other authenticators and use a free name for `trial`.
 
 ```sh
-rsk-emu doctor
+cfbk-emu doctor
 ```
 
 Check `host` for local USB support. Picoem also needs `bootrom` and
@@ -38,19 +38,19 @@ to each start command if your host uses it for local import.
 **First run, Native**
 
 ```sh
-rsk-emu start --name trial --backend native
-rsk-emu status trial
+cfbk-emu start --name trial --backend native
+cfbk-emu status trial
 python get_info.py trial
-rsk-emu stop trial
+cfbk-emu stop trial
 ```
 
 **Second run, Picoem**
 
 ```sh
-rsk-emu start --name trial --backend picoem
-rsk-emu status trial
+cfbk-emu start --name trial --backend picoem
+cfbk-emu status trial
 python get_info.py trial
-rsk-emu stop trial
+cfbk-emu stop trial
 ```
 
 Each `start --name` here creates a separate temporary key. Both trials
@@ -93,7 +93,7 @@ from ROM and runs the Secure and Non-secure halves of the firmware.
 
 For a touchscreen test, add `--board display` to a fresh launch. With
 Picoem, check `display_image` in `doctor` or provide matching display
-firmware. Use `rsk-emu attach trial` to open the running key in the
+firmware. Use `cfbk-emu attach trial` to open the running key in the
 desktop. Complete [onboarding or unlock](desktop/input.md#touchscreen)
 before waiting for the application to find USB.
 
@@ -126,11 +126,11 @@ If registration succeeds while your test is still waiting for the
 first prompt, check whether the key ever waited for input.
 
 1. Start a fresh button key without `--auto`. Check `build.presence`
-   and `build.sha256`. Run `rsk-emu capabilities trial` to see which
+   and `build.sha256`. Run `cfbk-emu capabilities trial` to see which
    actions the key supports.
 2. On the [local site](first-key.md) choose **Reset**, then **Register**.
    Leave the button alone. While the browser waits, run
-   `rsk-emu prompt trial` and find the pending `MakeCredential` in
+   `cfbk-emu prompt trial` and find the pending `MakeCredential` in
    [Events](desktop/events.md).
 3. If the site completes registration on its own, check the selected
    image and whether the browser used another authenticator. Reset the

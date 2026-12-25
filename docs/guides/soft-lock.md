@@ -13,9 +13,9 @@ stop flash-dump and foreign-firmware attacks. The soft-lock additionally
 stops *your own device in the wrong hands*.
 
 Needs firmware with soft-lock support (`bcdDevice >= 0x0742`). Older builds
-answer `rsk lock status` with "firmware too old". Check with `rsk status`.
+answer `cfbk lock status` with "firmware too old". Check with `cfbk status`.
 
-![Soft-lock state machine: from power-on the device is Sealed (device-root-sealed seed); rsk lock enable (PIN + touch) moves it to Locked, where FIDO operations are refused and the seed carries an extra ChaCha20-Poly1305 wrap; rsk lock unlock with the 256-bit key moves it to Unlocked with the key held in RAM; a power cycle returns it to Locked and zeroizes the RAM key, and rsk lock disable (PIN + touch) returns it to Sealed](../images/soft-lock-states.svg)
+![Soft-lock state machine: from power-on the device is Sealed (device-root-sealed seed); cfbk lock enable (PIN + touch) moves it to Locked, where FIDO operations are refused and the seed carries an extra ChaCha20-Poly1305 wrap; cfbk lock unlock with the 256-bit key moves it to Unlocked with the key held in RAM; a power cycle returns it to Locked and zeroizes the RAM key, and cfbk lock disable (PIN + touch) returns it to Sealed](../images/soft-lock-states.svg)
 
 ## Prerequisite: a FIDO2 PIN
 
@@ -26,7 +26,7 @@ command stops with "authenticatorConfig needs the acfg pinUvAuthToken". Set
 one first:
 
 ```sh
-rsk fido set-pin           # see fido2.md
+cfbk fido set-pin           # see fido2.md
 ```
 
 `unlock` is the exception: it needs neither PIN nor touch (below).
@@ -34,7 +34,7 @@ rsk fido set-pin           # see fido2.md
 ## Enable
 
 ```sh
-rsk lock enable --pin 1234             # PIN + touch gated; typed confirmation
+cfbk lock enable --pin 1234             # PIN + touch gated; typed confirmation
 ```
 
 Generates a random 32-byte lock key, prints it **once** (default 24-word
@@ -51,7 +51,7 @@ Choose how the key is rendered:
 | `hex` | 64 hex characters | the same hex |
 
 ```sh
-rsk lock enable --pin 1234 --scheme slip39 --threshold 2 --shares 3
+cfbk lock enable --pin 1234 --scheme slip39 --threshold 2 --shares 3
 ```
 
 `--key-out FILE` also writes the raw key hex to a `0600` file. A test/CI
@@ -65,8 +65,8 @@ re-sealing ([otp-fuses.md](../otp-fuses.md)) stay orthogonal.
 ## Daily use — unlock at power-up
 
 ```sh
-rsk lock status            # locked? unlocked this session?
-rsk lock unlock            # prompts for the 24 words; seed goes to RAM only
+cfbk lock status            # locked? unlocked this session?
+cfbk lock unlock            # prompts for the 24 words; seed goes to RAM only
 ```
 
 `status` prints four flags read straight from the device:
@@ -88,9 +88,9 @@ unlock.
 Unlock takes the key the same three ways and can run headless in a script:
 
 ```sh
-rsk lock unlock --scheme bip39 --mnemonic "word1 word2 … word24"
-rsk lock unlock --key-hex 0011…  # 64 hex chars
-rsk lock unlock --scheme slip39  # prompts for shares, one per line, blank to finish
+cfbk lock unlock --scheme bip39 --mnemonic "word1 word2 … word24"
+cfbk lock unlock --key-hex 0011…  # 64 hex chars
+cfbk lock unlock --scheme slip39  # prompts for shares, one per line, blank to finish
 ```
 
 Unlock needs **no PIN and no touch**. Knowledge of the 256-bit key *is* the
@@ -101,7 +101,7 @@ locked. Unlocking a device that isn't locked reports `device is not locked`.
 ## Disable
 
 ```sh
-rsk lock disable --pin 1234            # needs an unlocked session + PIN + touch
+cfbk lock disable --pin 1234            # needs an unlocked session + PIN + touch
 ```
 
 Disable proves you hold the key by requiring the seed already unlocked this
@@ -110,8 +110,8 @@ deletes the wrapped blob. If you haven't unlocked yet, pass the key and
 `disable` unlocks first:
 
 ```sh
-rsk lock disable --pin 1234 --mnemonic "word1 … word24"
-rsk lock disable --pin 1234 --key-hex 0011…
+cfbk lock disable --pin 1234 --mnemonic "word1 … word24"
+cfbk lock disable --pin 1234 --key-hex 0011…
 ```
 
 Calling `disable` without an unlock prompts for the lock key (or pass
@@ -126,12 +126,12 @@ ordering matters:
 
 - **Back up *before* you lock.** A mnemonic taken before ENABLE still restores
   the original identity onto a fresh board later.
-- **Restore is refused while locked.** `rsk backup restore` (firmware
+- **Restore is refused while locked.** `cfbk backup restore` (firmware
   `BACKUP_LOAD`) returns "not allowed" on a locked device. A restore next to
   a live wrapped blob would leave two competing seeds. `disable` (or a reset)
   first.
 - **Export works once unlocked.** With the seed unlocked this session,
-  `rsk backup export` serves the in-RAM copy normally (subject to the
+  `cfbk backup export` serves the in-RAM copy normally (subject to the
   one-time export window).
 
 ## Lost the lock key?

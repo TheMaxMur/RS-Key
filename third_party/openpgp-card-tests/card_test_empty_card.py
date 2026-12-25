@@ -207,7 +207,7 @@ def test_key_attributes_1(card):
     if card.is_yubikey:
         a = None
     else:
-        # RS-Key: saved before the read and again before the assertion, so
+        # cfb-Key: saved before the read and again before the assertion, so
         # test_091_reset_attr restores it either way — a 6B00 here raises in between
         card.save_algo_attribute(1, KEY_ATTRIBUTES_RSA2K)
         a = get_data_object(card, 0xc1)
@@ -223,7 +223,7 @@ def test_key_attributes_2(card):
     if card.is_yubikey:
         a = None
     else:
-        # RS-Key: saved before the read and again before the assertion, so
+        # cfb-Key: saved before the read and again before the assertion, so
         # test_091_reset_attr restores it either way — a 6B00 here raises in between
         card.save_algo_attribute(2, KEY_ATTRIBUTES_RSA2K)
         a = get_data_object(card, 0xc2)
@@ -239,7 +239,7 @@ def test_key_attributes_3(card):
     if card.is_yubikey:
         a = None
     else:
-        # RS-Key: saved before the read and again before the assertion, so
+        # cfb-Key: saved before the read and again before the assertion, so
         # test_091_reset_attr restores it either way — a 6B00 here raises in between
         card.save_algo_attribute(3, KEY_ATTRIBUTES_RSA2K)
         a = get_data_object(card, 0xc3)

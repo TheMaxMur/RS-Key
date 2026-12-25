@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -44,10 +44,10 @@ fn at_selftest(a: &[String]) -> Result<Option<&str>, &'static str> {
 #[test]
 fn selftest_reads_the_pin_positional_and_tolerates_its_absence() {
     assert_eq!(
-        at_selftest(&argv(&["rsk-tui", "--selftest", "1234"])),
+        at_selftest(&argv(&["cfbk-tui", "--selftest", "1234"])),
         Ok(Some("1234"))
     );
-    assert_eq!(at_selftest(&argv(&["rsk-tui", "--selftest"])), Ok(None));
+    assert_eq!(at_selftest(&argv(&["cfbk-tui", "--selftest"])), Ok(None));
 }
 
 #[test]
@@ -56,7 +56,7 @@ fn selftest_refuses_to_send_a_flag_as_a_pin() {
     // cost a real attempt; three consecutive reach PIN_AUTH_BLOCKED, which only a
     // physical power cycle clears (audit run-37).
     for tail in ["--json", "--once", "-h"] {
-        let a = argv(&["rsk-tui", "--selftest", tail]);
+        let a = argv(&["cfbk-tui", "--selftest", tail]);
         assert!(at_selftest(&a).is_err(), "{tail} would be sent as a PIN");
     }
 }
@@ -66,9 +66,9 @@ fn selftest_refuses_the_demo_combination_in_either_order() {
     // `--demo --selftest` used to return before `demo` was read at all, so no
     // MockProvider was built and a real master-seed export/restore ran.
     for a in [
-        argv(&["rsk-tui", "--demo", "--selftest"]),
-        argv(&["rsk-tui", "--selftest", "--demo"]),
-        argv(&["rsk-tui", "--mock", "--selftest", "1234"]),
+        argv(&["cfbk-tui", "--demo", "--selftest"]),
+        argv(&["cfbk-tui", "--selftest", "--demo"]),
+        argv(&["cfbk-tui", "--mock", "--selftest", "1234"]),
     ] {
         assert!(at_selftest(&a).is_err(), "{a:?} reached hardware");
     }

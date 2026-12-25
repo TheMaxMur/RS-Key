@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Enterprise attestation checks both RP eligibility and the actual signing key."""
 from cryptography import x509
@@ -10,7 +10,7 @@ from .fido_fixtures import credential, provision_after_reset
 from .lifecycle import Action, change
 from .config_matrix import request as config_request
 from .config_grammar import RAW_LIMIT
-from .vendor_cases import rsk, vendor, handshake
+from .vendor_cases import cfbk, vendor, handshake
 from .vendor_lifecycle import config, identity_fixture, wrap
 
 EA_RPIDS = 0x0E6841934E719BE7
@@ -73,7 +73,7 @@ def rp_matrix(session, chain, eligible, unrelated):
 def run(session):
     with session.case("fido.enterprise-attestation.enable-RPs-formats-and-identity", ("F21", "FE12", "V06", "G03", "G04", "G08", "G10", "G11", "G14"),
                       effects=("replace_identity", "config_change", "applet_reset", "pin_change", "reboot", "create_fido_credential"), touch=True):
-        rsk(session)
+        cfbk(session)
         current = info(session)
         session.require("ep" in current.get(4, {}) and current.get(4, {}).get("authnrCfg"), "enterprise attestation configuration not advertised", "unknown")
         session.require(current.get(4, {}).get("clientPin") and session.options.pin, "enterprise CONFIG fixtures require a known configured host PIN")

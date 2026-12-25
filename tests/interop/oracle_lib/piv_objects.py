@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PIV object ACLs, pool quotas and chaining have separate populated controls."""
 from . import codec
@@ -45,7 +45,7 @@ def owners(session):
         for grants in ("none", "PIN", "management", "both"):
             with session.case(f"piv.object.owner.{identifier:06x}.{grants}", ("P13", "P03", "P06", "G09", "G10", "G14"),
                               effects=("write_and_restore_piv_object", "replace_piv_slot_82"), touch=True):
-                session.require(session.profile == "rsk", "complete fixed/pool object map requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "complete fixed/pool object map requires cfb-Key", "excluded_by_profile")
                 with key_fixture(session) as (sdk, key):
                     sdk.verify_pin(session.options.piv_pin)
                     original = read(session, identifier)
@@ -97,7 +97,7 @@ def persistence(session):
         for action in Action:
             with session.case(f"piv.object.lifetime.{identifier:06x}.{action.value}", ("P13", "X11", "G14"),
                               effects=("write_and_restore_piv_object", "reboot") if action == Action.POWER_CYCLE else ("write_and_restore_piv_object",)):
-                session.require(session.profile == "rsk", "PIV object lifetime map requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "PIV object lifetime map requires cfb-Key", "excluded_by_profile")
                 session.require(session.card is not None and hasattr(session.card, "control"), "PIV lifetime requires a defined connection backend", "excluded_by_mode")
                 sdk = fixture_session(session)
                 original = read(session, identifier)
@@ -123,7 +123,7 @@ def boundaries(session):
     for size in (0, 1, MAX_OBJECT - 1, MAX_OBJECT, MAX_OBJECT + 1, CHAIN_LIMIT, CHAIN_LIMIT + 1):
         for chunk in (127, 255):
             with session.case(f"piv.object.chained-boundary.size-{size}.chunk-{chunk}", ("P13", "T11", "T12", "G03", "G12", "G14"), effects=("write_and_restore_piv_object",)):
-                session.require(session.profile == "rsk", "PIV chain/object ceilings require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "PIV chain/object ceilings require cfb-Key", "excluded_by_profile")
                 sdk = fixture_session(session)
                 identifier = 0x5F0077
                 original = read(session, identifier)
@@ -155,7 +155,7 @@ def capacity(session):
         empty, prepared = False, False
         with session.namespace("piv.pool." + kind + "."):
             with session.case("prepare-reset", ("P13", "P16", "X07"), effects=("capacity", "applet_reset")):
-                session.require(session.profile == "rsk", "independent pool quota measurements require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "independent pool quota measurements require cfb-Key", "excluded_by_profile")
                 prepared = True
                 session.observe("quota_setup", "PIV reset establishes an empty fixed/pool store before either independent limit")
             if prepared or session.planning:

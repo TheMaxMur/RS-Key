@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use core::convert::Infallible;
 use embedded_graphics::{
@@ -8,9 +8,9 @@ use embedded_graphics::{
     geometry::{OriginDimensions, Size},
     pixelcolor::{IntoStorage, Rgb565, RgbColor},
 };
-use rsk_ui::*;
+use cfbk_ui::*;
 
-pub(super) fn render<D: DrawTarget<Color = Rgb565>>(
+pub(super) fn render<D: cfbk_ui::theme::Themed>(
     sink: &mut D,
     route: u8,
     data: &[u8],
@@ -56,11 +56,13 @@ pub(super) fn render<D: DrawTarget<Color = Rgb565>>(
                 page: [
                     SettingsPage::Root,
                     SettingsPage::Display,
+                    SettingsPage::Theme(0),
+                    SettingsPage::Theme(1),
                     SettingsPage::Security,
                     SettingsPage::Brightness,
                     SettingsPage::Timeout,
                     SettingsPage::Sleep,
-                ][usize::from(flags % 6)],
+                ][usize::from(flags % 8)],
                 brightness: byte(2) % BRIGHTNESS_LEVELS + 1,
                 timeout_secs: TIMEOUT_CHOICES[usize::from(byte(4)) % TIMEOUT_CHOICES.len()],
                 sleep_secs: SLEEP_CHOICES[usize::from(byte(5)) % SLEEP_CHOICES.len()],
@@ -162,6 +164,7 @@ impl OriginDimensions for Canvas {
     }
 }
 
+impl cfbk_ui::theme::Themed for Canvas {}
 impl DrawTarget for Canvas {
     type Color = Rgb565;
     type Error = Infallible;

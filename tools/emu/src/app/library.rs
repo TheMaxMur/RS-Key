@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use std::fs::{self, File};
@@ -26,8 +26,8 @@ impl Kind {
 }
 
 pub(super) fn root() -> Result<PathBuf> {
-    if let Some(dir) = std::env::var_os("RSK_EMU_HOME") {
-        ensure!(!dir.is_empty(), "empty RSK_EMU_HOME");
+    if let Some(dir) = std::env::var_os("CFBK_EMU_HOME") {
+        ensure!(!dir.is_empty(), "empty CFBK_EMU_HOME");
         return Ok(std::path::absolute(dir)?);
     }
     #[cfg(target_os = "windows")]
@@ -39,7 +39,7 @@ pub(super) fn root() -> Result<PathBuf> {
     let base = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|v| PathBuf::from(v).join(".local/share")));
-    Ok(base.context("set RSK_EMU_HOME")?.join("rsk-emu"))
+    Ok(base.context("set CFBK_EMU_HOME")?.join("cfbk-emu"))
 }
 
 pub(super) fn valid(name: &str) -> bool {

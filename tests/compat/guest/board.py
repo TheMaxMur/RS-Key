@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Raw firmware instrumentation for stack, framebuffer and upgrade tests."""
 
@@ -19,7 +19,7 @@ import time
 @contextmanager
 def storage(path):
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    marker = path / ".rs-key-upgrade"
+    marker = path / ".cfb-key-upgrade"
     if path.is_symlink() or any(item.is_symlink() for item in path.iterdir()):
         raise ValueError("device storage cannot contain links")
     if marker.exists():
@@ -48,8 +48,8 @@ def ports(count):
 
 @contextmanager
 def process(args, log, *, pipe=False):
-    env = dict(os.environ, RSK_EMU_EVENTS="2", RSK_EMU_BUTTON="0",
-               RSK_EMU_KEYBOARD="off") if pipe else None
+    env = dict(os.environ, CFBK_EMU_EVENTS="2", CFBK_EMU_BUTTON="0",
+               CFBK_EMU_KEYBOARD="off") if pipe else None
     with log.open("wb") as stream:
         child = subprocess.Popen(
             args, stdin=subprocess.PIPE if pipe else subprocess.DEVNULL,
@@ -91,7 +91,7 @@ def wait_for_export(child, port, log, timeout):
                 with sock.makefile("rb") as stream:
                     reply = stream.read(12 + 312)
                     if (reply[:12] == struct.pack("!HHII", 0x111, 5, 0, 1)
-                            and reply[268:276] == b"rsk-emu\0"):
+                            and reply[268:277] == b"cfbk-emu\0"):
                         stream.read(4 * reply[-1])
                         return
                     raise RuntimeError("unexpected USB/IP export")
@@ -159,7 +159,7 @@ def native_binary(path):
     caps = json.loads(subprocess.check_output([path, "raw", "--capabilities"], timeout=10))
     if (not isinstance(caps, dict) or caps.get("api") != 1 or caps.get("events") != 2 or
             caps.get("os") != ("macos" if darwin else "windows" if os.name == "nt" else "linux") or caps.get("arch") != arch):
-        raise ValueError("incompatible rsk-emu capabilities")
+        raise ValueError("incompatible cfbk-emu capabilities")
     return path
 
 

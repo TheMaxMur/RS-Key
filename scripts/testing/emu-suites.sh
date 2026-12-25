@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Every suite that needs no board, in one command — the on-device `tests/*.py`,
 # the vendored OpenPGP conformance suite, ykman's device tests and the diff against
@@ -14,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 HOST="${HOST_TARGET:-aarch64-apple-darwin}"
-EMU="tools/emu/target/$HOST/release/rsk-emu"
+EMU="tools/emu/target/$HOST/release/cfbk-emu"
 WORK="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$WORK"' EXIT
 
@@ -87,7 +87,7 @@ done
 stop_emu
 
 # A bounded, security-dense slice of the real suite is replayed against the full
-# RSKeySecurityState model. Other sessions are traced too, but this one owns the
+# CfbKeySecurityState model. Other sessions are traced too, but this one owns the
 # five coverage ratchets in formal/floors.txt.
 #
 # These suites in ONE emulator lifetime are what those ratchets were
@@ -149,7 +149,7 @@ tp=0
 if [ "$(uname)" = "Darwin" ]; then
   # The Gnuk-derived suite reaches libgcrypt through cffi, and nix Python's
   # libffi aborts building a closure on macOS 26+ (`closures.c:258`) — the same
-  # defect that breaks the `rsk` CLI there. Refused by name rather than run into
+  # defect that breaks the `cfbk` CLI there. Refused by name rather than run into
   # a SIGABRT that would read as a test result.
   tp_note="not run here — nix Python cffi aborts on macOS (libffi closures.c:258)"
 else
@@ -177,7 +177,7 @@ echo "== interop: the emulator against the frozen YubiKey 5.8.0 (tests/interop/b
 # socket transport has no USB stack for it to read.
 bl=0
 start_emu baseline --yubico
-python tests/emu.py tests/interop/capture.py --label rsk --baseline \
+python tests/emu.py tests/interop/capture.py --label cfbk --baseline \
   --out "$WORK/emu-baseline.json" >"$WORK/baseline.out" 2>&1 || bl=$?
 stop_emu
 if [ "$bl" -eq 0 ]; then

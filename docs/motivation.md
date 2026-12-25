@@ -4,7 +4,7 @@
 
 Commercial security keys are excellent, and closed. The firmware is a black
 box. The capacity limits are product-segmentation choices. When a key dies or a
-vendor discontinues a line, your enrolled identity dies with it. RS-Key exists
+vendor discontinues a line, your enrolled identity dies with it. cfb-Key exists
 to see how far an open, auditable, memory-safe implementation can get on a $5
 board.
 
@@ -74,13 +74,13 @@ attacks that succeeded, and a
 [second round](https://www.raspberrypi.com/news/rp2350-a4-rp2354-and-a-new-hacking-challenge/)
 on fixed silicon. [TROPIC01](https://tropicsquare.com/tropic01) does the same
 at the secure-element level: an open, auditable architecture instead of an
-NDA. That is the right side of this story, and RS-Key intends to stay on it.
+NDA. That is the right side of this story, and cfb-Key intends to stay on it.
 
-## What RS-Key does differently
+## What cfb-Key does differently
 
-- **AGPL-3.0-only, irreversibly.** RS-Key is a derivative work of the
+- **AGPL-3.0-only, irreversibly.** cfb-Key is a derivative work of the
   AGPL-licensed pico-keys (see
-  [NOTICE](https://github.com/TheMaxMur/RS-Key/blob/main/NOTICE)), so the
+  [NOTICE](https://github.com/cofob/cfb-Key/blob/main/NOTICE)), so the
   "relicense it proprietary" trick is legally impossible here, for anyone, me
   included.
   There is no CLA; contributors keep their copyright. This is not a promise of
@@ -100,5 +100,5 @@ NDA. That is the right side of this story, and RS-Key intends to stay on it.
 And yes, this is still a love letter to writing real systems software in
 Rust on a ten-dollar board. Only now it comes with a moral: the openness of a
 security project is tested not by years of honest work, but by a single
-commit. RS-Key is built so that the relicensing in that commit cannot happen
+commit. cfb-Key is built so that the relicensing in that commit cannot happen
 here.

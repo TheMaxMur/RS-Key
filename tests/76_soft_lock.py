@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Device test: soft-lock (AUT_ENABLE / vendor UNLOCK / AUT_DISABLE).
 
@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 from _device import find_reader  # noqa: E402
 from ctaphid import Protocol2, client_pin, ctaphid_init, decode, enc, find, send_cbor  # noqa: E402
-from rsk import lock as lk  # noqa: E402
+from cfbk import lock as lk  # noqa: E402
 
 import hid  # noqa: E402
 
@@ -62,7 +62,7 @@ def open_fido(timeout=25.0):
 def warm_reboot():
     target = find_reader(require_marker=True)
     if target is None:
-        sys.exit("FAIL: no RSK CCID reader for the reboot step")
+        sys.exit("FAIL: no CFBK CCID reader for the reboot step")
     conn = target.createConnection()
     conn.connect()
     _, sw1, sw2 = conn.transmit([0x00, 0xA4, 0x04, 0x00, 0x05, 0xF0, 0, 0, 0, 1])
@@ -143,7 +143,7 @@ def main():
         print("    recovering from a previous run: unlock + disable with the saved key…")
         if not os.path.exists(args.key_file):
             sys.exit(f"FAIL: device locked and {args.key_file} is gone — "
-                     f"recover manually: rsk lock unlock/disable (worst case: FIDO reset)")
+                     f"recover manually: cfbk lock unlock/disable (worst case: FIDO reset)")
         key = bytes.fromhex(open(args.key_file).read().strip())
         lk._unlock(dev, cid, key)
         st = lk._config_vendor(dev, cid, args.pin, lk.AUT_DISABLE)

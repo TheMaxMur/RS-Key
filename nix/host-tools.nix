@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
-# Host-side tooling for the dev shell: the Python interpreter behind the `rsk`
-# CLI + the device tests, and the `rsk` / `rsk-tui` launchers. Returns the three
+# Host-side tooling for the dev shell: the Python interpreter behind the `cfbk`
+# CLI + the device tests, and the `cfbk` / `cfbk-tui` launchers. Returns the three
 # things the dev shell drops on PATH; the two PyPI shims are internal.
 { pkgs }:
 let
@@ -37,15 +37,16 @@ let
     doCheck = false;
   };
 
-  # The host-side Python for the `rsk` CLI (tools/rsk) + the device tests.
-  rskPython = pkgs.python3.withPackages (ps: [
+  # The host-side Python for the `cfbk` CLI (tools/cfbk) + the device tests.
+  cfbkPython = pkgs.python3.withPackages (ps: [
     ps.hidapi # FIDO CTAPHID transport
     ps.pyusb # raw USB: the descriptor/interface-order suites (02, 77)
     ps.cryptography # P-256 ECDH / AES-CBC / HMAC (clientPIN + MSE backup)
     ps.pyscard # PC/SC for the CCID applets
     ps.mnemonic # BIP-39 seed rendering
     ps.shamir-mnemonic # SLIP-39 Shamir shares
-    ps.fido2 # `rsk fido` set-pin / list-passkeys
+    ps.fido2 # `cfbk fido` set-pin / list-passkeys
+    ps.pyyaml # Offline Base16 palette generator
     ps.pytest # third_party/ conformance suites
     ps.coverage # separate CLI and test-runner branch measurements; no firmware input
     ps.makefun # ykman's tests/device (condition.py)
@@ -56,19 +57,19 @@ let
     (ps.toPythonModule pkgs.yubikey-manager)
   ]);
 
-  # `rsk` as a first-class dev-shell command: finds the repo root, puts tools/
+  # `cfbk` as a first-class dev-shell command: finds the repo root, puts tools/
   # on PYTHONPATH, and runs the package. Works from any subdir and under
-  # `nix develop -c rsk ...`.
-  rskBin = pkgs.writeShellScriptBin "rsk" ''
+  # `nix develop -c cfbk ...`.
+  cfbkBin = pkgs.writeShellScriptBin "cfbk" ''
     root="$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")"
     export PYTHONPATH="$root/tools''${PYTHONPATH:+:$PYTHONPATH}"
-    exec ${rskPython}/bin/python -m rsk "$@"
+    exec ${cfbkPython}/bin/python -m cfbk "$@"
   '';
 
-  # `rsk-tui` — the Rust ratatui dashboard (tools/tui, its own workspace).
+  # `cfbk-tui` — the Rust ratatui dashboard (tools/tui, its own workspace).
   # cargo-runs it for the host target (overriding the repo's thumbv8m default);
   # first run compiles, then it is instant. Reads device state natively.
-  rskTui = pkgs.writeShellScriptBin "rsk-tui" ''
+  cfbkTui = pkgs.writeShellScriptBin "cfbk-tui" ''
     root="$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")"
     host="$(rustc -vV | sed -n 's/host: //p')"
     exec cargo run --release --quiet --target "$host" \
@@ -76,5 +77,5 @@ let
   '';
 in
 {
-  inherit rskPython rskBin rskTui;
+  inherit cfbkPython cfbkBin cfbkTui;
 }

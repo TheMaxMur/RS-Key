@@ -1,10 +1,14 @@
-RS-Key (RSK) — an open security-key firmware for the RP2350
-Copyright (C) 2026 RS-Key contributors
+cfb-Key (CFBK) — an open security-key firmware for the RP2350
+Copyright (C) 2026 cfb-Key contributors
+
+This fork includes the original RP2350 firmware and tools by TheMaxMur
+and the contributors recorded in the Git history through 2d0f490f.
+The project rename preserves the original contributors' copyright.
 
 Licensed under the GNU Affero General Public License, version 3 only
 (AGPL-3.0-only). See the LICENSE file.
 
-crates/rsk-rsa/src/lucas.rs adapts num-bigint-dig 0.8.6's extra-strong
+crates/cfbk-rsa/src/lucas.rs adapts num-bigint-dig 0.8.6's extra-strong
 Lucas test (src/prime.rs), adding cooperative cancellation and secret owners.
 The original code is used under its MIT license:
 
@@ -28,18 +32,18 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-RS-Key is a from-scratch Rust reimplementation of the pico-keys firmware
+cfb-Key is a from-scratch Rust reimplementation of the pico-keys firmware
 family by Pol Henarejos — pico-fido, pico-openpgp and pico-keys-sdk
 (https://github.com/polhenarejos) — which is licensed under the GNU
 Affero General Public License, version 3 ONLY (AGPL-3.0-only; verified
 from the upstream source headers, which read "version 3" with no "or any
-later version"). RS-Key inherits and preserves that exact version: it
+later version"). cfb-Key inherits and preserves that exact version: it
 cannot be relicensed to a later AGPL version or to a permissive license.
 The protocol behaviour, file layouts and applet semantics follow that
 work; the Rust implementation, the embassy-based runtime and the host
 tooling are original to this project.
 
-rsk-wipe is a Rust port of polhenarejos/pico-nuke (GPL-3.0), itself
+cfbk-wipe is a Rust port of polhenarejos/pico-nuke (GPL-3.0), itself
 derived from the Raspberry Pi pico-examples flash_nuke utility
 (BSD-3-Clause).
 

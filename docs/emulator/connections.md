@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Can my application open the key?
 
-<a id="read-the-connection-state"></a>Run `rsk-emu status alice` with the name of your running key. Look at
+<a id="read-the-connection-state"></a>Run `cfbk-emu status alice` with the name of your running key. Look at
 **host** first. It tells you where to check for a device.
 
 - **`host: true`** means the owner manages the local USB/IP connection.
@@ -17,7 +17,7 @@
 The connection can outlast a change in `state`. For example, the
 label changes from `connected` to `waiting` while
 the button prompt is open. The key is still attached. Read `usb` to
-check the link and [`rsk-emu prompt alice`](desktop/input.md) to see
+check the link and [`cfbk-emu prompt alice`](desktop/input.md) to see
 what you can do. Older builds can omit the `state` label. The flags
 in the diagram work without it.
 
@@ -25,13 +25,13 @@ in the diagram work without it.
 
 | Check | What it tells you | If the check fails |
 | --- | --- | --- |
-| `process` is true and `fault` is false | The session is running with no reported backend failure. | Run `rsk-emu list`. If the owner disappeared, [inspect the interrupted session](recovery.md). |
+| `process` is true and `fault` is false | The session is running with no reported backend failure. | Run `cfbk-emu list`. If the owner disappeared, [inspect the interrupted session](recovery.md). |
 | `listening` is true | The USB endpoint has opened. It can stay open across detachments. | Check startup, the selected [image](backends.md) and any [screen prompt](desktop/input.md#touchscreen). |
 | `usb` is true | A consumer has attached. | For a managed key check the local USB/IP client. For an export check the external importer. |
 | `ready` is true on a managed key | The owner has discovered the local interfaces it was asked to watch. | Check `interfaces` and the corresponding OS drivers. |
 | The application can open the interface | Your process can use the current OS handle or reader name. | Reopen the current path, check permissions and close clients that still hold the device. |
 
-In `rsk-emu doctor`, `host` answers a different question. It checks
+In `cfbk-emu doctor`, `host` answers a different question. It checks
 whether the local USB/IP tools are available. An application can
 still lack permission to open HID. Check the setup for [Linux](install/linux.md),
 [macOS](install/macos.md) or [Windows](install/windows.md).
@@ -77,23 +77,23 @@ exercise omit `--wait-pcsc` and skip the reader check. On Linux, keep
 command if your setup requires it.
 
 ```sh
-rsk-emu start --name trial --wait-pcsc
-rsk-emu status trial
+cfbk-emu start --name trial --wait-pcsc
+cfbk-emu status trial
 ```
 
 Save `session`, `attachment` and `seq`. Close any application handles,
 then unplug the virtual device. The owner should still answer.
 
 ```sh
-rsk-emu disconnect trial
-rsk-emu status trial
+cfbk-emu disconnect trial
+cfbk-emu status trial
 ```
 
 Plug it back in, then read the new paths before reopening them.
 
 ```sh
-rsk-emu connect trial
-rsk-emu status trial
+cfbk-emu connect trial
+cfbk-emu status trial
 ```
 
 These are three samples from one macOS session. The PC/SC reader
@@ -128,9 +128,9 @@ Try the last two operations with the same key. On macOS, both
 restart. [GetInfo and PIV SELECT](integrations.md) worked again.
 
 ```sh
-rsk-emu restart trial
-rsk-emu status trial
-rsk-emu stop trial
+cfbk-emu restart trial
+cfbk-emu status trial
+cfbk-emu stop trial
 ```
 
 An unexpected `usb-lost` means the owner detected a problem with the

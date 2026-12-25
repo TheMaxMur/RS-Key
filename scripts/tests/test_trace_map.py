@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `trace_map.py` is verified against.
 
 The mapper's whole value is strictness — an event it cannot map is a hard

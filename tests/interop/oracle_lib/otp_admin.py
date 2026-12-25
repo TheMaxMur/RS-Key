@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Profiled OTP admin commands distinguish acknowledgments from witnessed effects."""
 import hmac
@@ -17,7 +17,7 @@ def run(session):
         for length in sorted({0, 1, minimum - 1, minimum, minimum + 1, maximum - 1, maximum, maximum + 1}):
             with session.case(f"otp.admin.command-{command:02x}.length-{length}", ("Y13", "Y01", "G03", "G14"),
                               effects=("config_change", f"replace_otp_slot_{slot}")):
-                session.require(session.profile in ("rsk", "yubikey"), "admin slots need a confirmed command catalog", "unknown")
+                session.require(session.profile in ("cfbk", "yubikey"), "admin slots need a confirmed command catalog", "unknown")
                 slot_select(session)
                 key = session.fixture("otp.admin.control", 20)
                 write, calculate = (1, 0x30) if slot == 1 else (3, 0x38)
@@ -41,7 +41,7 @@ def run(session):
                             slot_request(session, 0x12, defaults + bytes(6))
                             session.observe("cleanup_limit", "default US map installed; previous write-only map cannot be restored")
     with session.case("otp.admin.scan-map.actual-keyboard-effect", ("Y13", "Y11", "Y12"), effects=("config_change", "keyboard_output", f"replace_otp_slot_{slot}")):
-        session.require(session.profile == "rsk", "scan-map behavior is profiled for RS-Key", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "scan-map behavior is profiled for cfb-Key", "excluded_by_profile")
         session.require(session.keyboard is not None and session.options.operator, "scan-map effect requires explicit keyboard receiver and operator")
         from yubikit.yubiotp import HotpSlotConfiguration
         slot_select(session)

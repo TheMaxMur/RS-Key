@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The USB/IP wire protocol — the codec half.
 //!
@@ -83,7 +83,7 @@ impl OpHeader {
 }
 
 /// What the client is told about the device it is importing — `struct
-/// usbip_usb_device`. The descriptor fields are the ones `rsk-usb` already
+/// usbip_usb_device`. The descriptor fields are the ones `cfbk-usb` already
 /// declares; they are repeated here because the kernel reads them *before* it
 /// ever issues a GET_DESCRIPTOR, to size its own device model.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -265,10 +265,10 @@ pub struct OpReply {
 }
 
 /// The busid this emulator answers to. One device, one bus, so it is fixed —
-/// `usbip attach -r <host> -b rsk-emu`.
-pub const BUSID: &str = "rsk-emu";
+/// `usbip attach -r <host> -b cfbk-emu`.
+pub const BUSID: &str = "cfbk-emu";
 pub fn device_path() -> &'static str {
-    "/sys/devices/rsk-emu/usb1/1-1"
+    "/sys/devices/cfbk-emu/usb1/1-1"
 }
 fn device_bus() -> &'static str {
     BUSID

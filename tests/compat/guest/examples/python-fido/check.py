@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Create a disposable registration or verify an assertion from a previous run."""
 
@@ -18,7 +18,7 @@ mode = sys.argv[1] if len(sys.argv) > 1 else "roundtrip"
 
 
 def open_key():
-    path = os.environ.get("RSK_TEST_LIVE_HID") or os.environ.get("RSK_TEST_HID")
+    path = os.environ.get("CFBK_TEST_LIVE_HID") or os.environ.get("CFBK_TEST_HID")
     if not path or (sys.platform.startswith("linux") and not Path(path).exists()):
         sys.exit("No virtual HID")
     return open_device(path.encode() if os.name == "nt" else path)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Provision batch identity around real applet resets, then prove its private key."""
 from . import fido_lifecycle, oath_states, openpgp_lifecycle, piv_lifecycle
@@ -26,8 +26,8 @@ def run(session):
     for target, reset in (("piv", piv_lifecycle.reset), ("openpgp", openpgp_lifecycle.lifecycle),
                           ("oath", oath_states.reset), ("fido", fido_lifecycle.reset)):
         installed = False
-        with session.case("rsk.identity.reset." + target + ".prepare", ("V06", "X06", "X11"), effects=("replace_identity",), touch=True):
-            session.require(session.profile == "rsk", "organization reset persistence requires RS-Key", "excluded_by_profile")
+        with session.case("cfbk.identity.reset." + target + ".prepare", ("V06", "X06", "X11"), effects=("replace_identity",), touch=True):
+            session.require(session.profile == "cfbk", "organization reset persistence requires cfb-Key", "excluded_by_profile")
             session.require(session.hid is not None and session.card is not None and session.options.pin,
                 "reset witness requires paired interfaces and the known host PIN")
             require_pair(session)
@@ -41,11 +41,11 @@ def run(session):
             continue
         start = len(session.trace.exchanges)
         try:
-            with session.namespace("rsk.identity.reset." + target + "."):
+            with session.namespace("cfbk.identity.reset." + target + "."):
                 reset(session)
         finally:
             evidence = reset_evidence(session.trace.exchanges[start:], target)
-            with session.case("rsk.identity.reset." + target + ".private-witness", ("V06", "X06", "X11", "G14"), effects=("replace_identity",), touch=True):
+            with session.case("cfbk.identity.reset." + target + ".private-witness", ("V06", "X06", "X11", "G14"), effects=("replace_identity",), touch=True):
                 try:
                     session.require(evidence is not None, "no completed target reset was observed; persistence cannot be claimed")
                     session.observe("actual_reset_exchange", evidence)

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="504" viewBox="0 0 960 504" role="img" aria-labelledby="title description">
   <title id="title">Two builds, three checks per backend</title>
   <desc id="description">The same button profile produces a Native worker and a Picoem ELF. For each build the client reads GetInfo, then uses a new disposable key to check registration and login. An Ed25519 credential has a different signer for the registration statement.</desc>

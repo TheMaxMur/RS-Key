@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """DO byte bounds, opaque text and the complete sex enum use private witnesses."""
 import pytest
@@ -47,7 +47,7 @@ def test_actual_DO_bounds_binary_text_and_reserved_values(tmp_path, monkeypatch,
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-objects", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         openpgp_pin="123456", openpgp_admin="12345678"))
     original = dict(peer.data)
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))

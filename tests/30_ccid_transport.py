@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """CCID transport test — drive the device over PC/SC (pyscard).
 
@@ -9,7 +9,7 @@
     nix develop -c python tests/30_ccid_transport.py
 
 Exercises the CCID slice end to end, HID-free: PC/SC -> OS CCID driver -> USB
-bulk -> rsk_usb::ccid -> APDU dispatch -> vendor applet. Powers the card on
+bulk -> cfbk_usb::ccid -> APDU dispatch -> vendor applet. Powers the card on
 (the ATR its USB identity calls for), SELECTs the vendor applet by AID, and
 increments/reads the persisted counter — the same applet tests/01 drives over CTAPHID_MSG.
 
@@ -31,15 +31,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _device import find_reader  # noqa: E402
 
 # The two ATRs the firmware answers with (without the leading length byte): a
-# YubiKey's under the Yubico USB identity, RS-Key's own label under any other VID
-# (`firmware/src/main.rs`, `rsk_usb::ccid::ATR_YUBIKEY` / `ATR_RSKEY`).
+# YubiKey's under the Yubico USB identity, cfb-Key's own label under any other VID
+# (`firmware/src/main.rs`, `cfbk_usb::ccid::ATR_YUBIKEY` / `ATR_CFBKEY`).
 ATR_YUBIKEY = [
     0x3B, 0xFD, 0x13, 0x00, 0x00, 0x81, 0x31, 0xFE, 0x15, 0x80, 0x73, 0xC0,
     0x21, 0xC0, 0x57, 0x59, 0x75, 0x62, 0x69, 0x4B, 0x65, 0x79, 0x40,
 ]
-ATR_RSKEY = [
-    0x3B, 0xFC, 0x13, 0x00, 0x00, 0x81, 0x31, 0xFE, 0x15, 0x80, 0x73, 0xC0,
-    0x21, 0xC0, 0x56, 0x52, 0x53, 0x2D, 0x4B, 0x65, 0x79, 0x4B,
+ATR_CFBKEY = [
+    0x3b, 0xfd, 0x13, 0x00, 0x00, 0x81, 0x31, 0xfe, 0x15, 0x80, 0x73, 0xc0, 0x21, 0xc0, 0x57, 0x63,
+    0x66, 0x62, 0x2d, 0x4b, 0x65, 0x79, 0x2d,
 ]
 # The OpenPGP AID's manufacturer bytes follow the same VID gate as the ATR, so they
 # name the ATR to expect without trusting the one under test.
@@ -68,7 +68,7 @@ def expected_atr(conn):
     aid, s1, s2 = conn.transmit([0x00, 0xCA, 0x00, 0x4F, 0x00])
     if (sw1, sw2, s1, s2) != (0x90, 0x00, 0x90, 0x00) or len(aid) < 10:
         fail("cannot read the OpenPGP AID that names the card's identity")
-    return ATR_YUBIKEY if aid[8:10] == YUBICO_MANUFACTURER else ATR_RSKEY
+    return ATR_YUBIKEY if aid[8:10] == YUBICO_MANUFACTURER else ATR_CFBKEY
 
 
 def main():

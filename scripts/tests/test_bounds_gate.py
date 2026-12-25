@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Test method coverage and rendering on copies of the real evidence bundles."""
 
 import pathlib
@@ -291,9 +291,9 @@ def test_a_missing_page_is_refused(tree):
 def test_the_page_and_standalone_report_carry_the_disclaimer(tree, capsys):
     source = (tree.root / bounds_gate.ARTIFACT).read_text()
     page = source.replace(bounds_gate.MARKER, tree.page())
-    assert page.count("RS-Key is not formally verified") == 1
+    assert page.count("cfb-Key is not formally verified") == 1
     assert bounds_gate.run(tree.root, publish=True) == 0
-    assert "RS-Key is not formally verified" in capsys.readouterr().out
+    assert "cfb-Key is not formally verified" in capsys.readouterr().out
 
 
 def test_the_page_says_which_properties_it_renders_and_why(tree):

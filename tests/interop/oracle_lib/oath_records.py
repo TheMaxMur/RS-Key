@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Profiled password-safe records, OTP verification and bounded PIN lifecycle."""
 from . import codec
@@ -28,7 +28,7 @@ def establish_record_access(session, missing_name):
 def records(session):
     for size in (0, 1, 127, 128, 254, 255):
         with session.case(f"oath.password-record.{size}", ("A15", "G03", "G09", "G14"), effects=("create_oath_record",)):
-            session.require(session.profile == "rsk", "password-safe protocol needs a confirmed profile", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "password-safe protocol needs a confirmed profile", "excluded_by_profile")
             oath_open(session)
             name = b"oracle-password-" + session.fixture("password.name", 5).hex().encode()
             session.require(name not in oath_names(session), "fixture name already exists")
@@ -56,7 +56,7 @@ def records(session):
 
 def verify_code(session):
     with session.case("oath.verify-code.primary-hotp", ("A13", "A05", "G13", "G14"), effects=("create_oath_record",)):
-        session.require(session.profile == "rsk", "VERIFY CODE semantics require the RS-Key profile", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "VERIFY CODE semantics require the cfb-Key profile", "excluded_by_profile")
         oath_open(session)
         session.require(not oath_names(session), "VERIFY CODE addresses primary slot; requires empty OATH storage")
         name, secret = b"oracle-primary", OATH_HASHES[0][2]
@@ -71,7 +71,7 @@ def verify_code(session):
                 refused(session, 0xB1, codec.tlv(0x71, name) + codec.tlv(0x75, bad.to_bytes(4, "big")), 0x6A80)
                 oath_request(session, 0xB1, good)
             oath_request(session, 0xB1, good)
-            session.observe("replay_policy", "RS-Key VERIFY CODE compares without advancing HOTP")
+            session.observe("replay_policy", "cfb-Key VERIFY CODE compares without advancing HOTP")
             response = dict(codec.parse_tlv(oath_request(session, 0xA2, codec.tlv(0x71, name) + codec.tlv(0x74, bytes(8)), p2=1)))[0x76]
             session.check("VERIFY CODE never advances moving factor", int.from_bytes(response[1:], "big"), code)
             refused(session, 0xB1, good, 0x6A80)
@@ -86,7 +86,7 @@ def verify_code(session):
 def pin_lifecycle(session):
     with session.case("oath.otp-pin.lifecycle-block-reset", ("A14", "A12", "A15", "G10", "G14"),
                       effects=("pin_change", "pin_attempts", "applet_reset", "create_oath_record"), touch=True):
-        session.require(session.profile == "rsk", "OTP-PIN protocol needs confirmed RS-Key profile", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "OTP-PIN protocol needs confirmed cfb-Key profile", "excluded_by_profile")
         oath_open(session)
         session.require(not oath_names(session), "OTP-PIN lifecycle requires empty test applet")
         session.require(session.options.oath_pin is not None, "supply --oath-pin-env for the known fixture PIN")

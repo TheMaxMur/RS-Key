@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Command framing shared by the applet replay targets (`openpgp_apdu`,
 //! `piv_apdu`, `mgmt_apdu`, `oath_apdu`, `otp_apdu`, `rescue_apdu`,

@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 #![allow(
     dead_code,
     reason = "the included production APIs retain unused items in this focused fixture"
 )]
 extern crate self as embassy_usb;
-extern crate self as rsk_usb;
+extern crate self as cfbk_usb;
 use driver::{EndpointAddress, EndpointType};
 pub use embassy_usb_driver as driver;
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
 };
-#[path = "../../crates/rsk-usb/src/bulk_retry.rs"]
+#[path = "../../crates/cfbk-usb/src/bulk_retry.rs"]
 mod bulk_retry;
-#[path = "../../crates/rsk-usb/src/usb_abi.rs"]
+#[path = "../../crates/cfbk-usb/src/usb_abi.rs"]
 mod usb_abi;
-#[path = "../../crates/rsk-usb/src/worker_abi.rs"]
+#[path = "../../crates/cfbk-usb/src/worker_abi.rs"]
 mod worker_abi;
 use usb_abi as abi;
 use worker_abi::{INVALID, PENDING};
 #[path = "../src/sweep/buffer.rs"]
 mod sweep;
-#[path = "../../crates/rsk-device/src/usb_epoch.rs"]
+#[path = "../../crates/cfbk-device/src/usb_epoch.rs"]
 mod usb_epoch;
 use usb_epoch::{BusEpoch, Revocation};
 
@@ -115,10 +115,10 @@ fn notify_nonsecure() {
         wiped,
     });
 }
-fn rsk_tz_writable_impl(bytes: &mut [u8], len: u32) -> u32 {
+fn cfbk_tz_writable_impl(bytes: &mut [u8], len: u32) -> u32 {
     u32::from(usize::try_from(len).is_ok_and(|len| len <= bytes.len()))
 }
-fn rsk_tz_readable_impl(bytes: &[u8], len: u32) -> u32 {
+fn cfbk_tz_readable_impl(bytes: &[u8], len: u32) -> u32 {
     u32::from(usize::try_from(len).is_ok_and(|len| len <= bytes.len()))
 }
 mod fault {
@@ -161,7 +161,7 @@ fn observe_locked(state: &mut Controller) -> bool {
 }
 mod endpoints {
     use super::*;
-    include!(env!("RSK_BULK_RETRY_ENDPOINT_SOURCE"));
+    include!(env!("CFBK_BULK_RETRY_ENDPOINT_SOURCE"));
     pub fn operate(state: &mut Controller, _: u32, data: &mut [u8]) -> u32 {
         record(Event::Endpoint);
         if !state.bus_epoch.accepts(state.bus_epoch.current()) {
@@ -179,7 +179,7 @@ mod endpoints {
 }
 
 mod secure {
-    include!(env!("RSK_BULK_RETRY_SOURCE"));
+    include!(env!("CFBK_BULK_RETRY_SOURCE"));
 }
 #[cfg(test)]
 #[path = "bulk_retry_tests.rs"]

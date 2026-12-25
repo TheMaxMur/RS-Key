@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Attestation origin and validation order retain certificates, counters and keys."""
 from itertools import product
@@ -29,7 +29,7 @@ def run(session):
         for label, cla, p1, p2, body, invalid in inputs(slot):
             with session.case(f"openpgp.ATTEST.{slot.name}.{origin}.mode-{mode}.PW81-{authorized}.{label}", ("O02", "O09", "O10", "O19", "O20", "O22", "G01", "G03", "G04", "G09", "G10", "G13", "G14"),
                     effects=("replace_openpgp_keys", "config_change", "write_openpgp_certificates"), touch=True):
-                session.require(session.profile == "rsk", "attestation input/origin precedence requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "attestation input/origin precedence requires cfb-Key", "excluded_by_profile")
                 with generated(session, slot, mode) as (sdk, public, occurrence):
                     if origin == "imported":
                         key = fixture_key(session, "SECP256R1")

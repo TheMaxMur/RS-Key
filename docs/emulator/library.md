@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Manage saved keys
 
@@ -8,8 +8,8 @@ If you want to register a passkey today and sign in tomorrow, create a
 **Keep in library after stopping** and choose **Create and start**.
 Choose **Create** to leave the key stopped until you need it.
 
-In a terminal, `rsk-emu create alice` saves the key and `rsk-emu start alice`
-opens it. The similar-looking `rsk-emu start --name alice` gives a new
+In a terminal, `cfbk-emu create alice` saves the key and `cfbk-emu start alice`
+opens it. The similar-looking `cfbk-emu start --name alice` gives a new
 session a name. With no store, its credentials disappear at stop.
 
 [![Temporary keys lose changes at stop. Saved keys reopen by name or ID. Directory stores reopen by path.](../images/emulator/library.svg)](../images/emulator/library.svg)
@@ -20,23 +20,23 @@ Try this in a [fresh library](#where-the-files-live). It works without
 a USB driver. The two exports stay on loopback with no consumer attached.
 
 ```sh
-rsk-emu create alice
-rsk-emu start alice --export-only
-rsk-emu status alice
-rsk-emu start --name trial --export-only
-rsk-emu stop alice
-rsk-emu list
+cfbk-emu create alice
+cfbk-emu start alice --export-only
+cfbk-emu status alice
+cfbk-emu start --name trial --export-only
+cfbk-emu stop alice
+cfbk-emu list
 ```
 
-Open `rsk-emu` from the same shell and choose **Library → Devices**.
+Open `cfbk-emu` from the same shell and choose **Library → Devices**.
 Click `alice` to see its ID. The sidebar counts one saved key and one
 temporary key. Closing the window leaves `trial` running.
 
 [![Library shows alice stopped and trial exporting. Selecting alice reveals its ID and Start button.](../images/emulator/library.png)](../images/emulator/library.png)
 
 ```sh
-rsk-emu stop trial
-rsk-emu list
+cfbk-emu stop trial
+cfbk-emu list
 ```
 
 Only `alice` remains, with `state` set to `stopped`. You can now
@@ -67,9 +67,9 @@ A temporary session cannot take a saved device's name.
 
 | Host | Default library |
 | --- | --- |
-| Linux | `$XDG_DATA_HOME/rsk-emu` or `~/.local/share/rsk-emu` |
-| macOS | `~/Library/Application Support/rsk-emu` |
-| Windows | `%LOCALAPPDATA%\rsk-emu` |
+| Linux | `$XDG_DATA_HOME/cfbk-emu` or `~/.local/share/cfbk-emu` |
+| macOS | `~/Library/Application Support/cfbk-emu` |
+| Windows | `%LOCALAPPDATA%\cfbk-emu` |
 
 To isolate the examples, open a fresh terminal. Pick one of the
 following commands and keep that terminal open. To use the desktop,
@@ -78,19 +78,19 @@ launch it from this terminal so it inherits the same setting.
 **Linux and macOS**
 
 ```sh
-export RSK_EMU_HOME="$(mktemp -d)"
-echo "$RSK_EMU_HOME"
+export CFBK_EMU_HOME="$(mktemp -d)"
+echo "$CFBK_EMU_HOME"
 ```
 
 **Windows PowerShell**
 
 ```powershell
-$env:RSK_EMU_HOME = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
-$env:RSK_EMU_HOME
+$env:CFBK_EMU_HOME = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+$env:CFBK_EMU_HOME
 ```
 
 Copy the printed absolute path to any other test terminals. Running the
-setup twice creates two different libraries. `RSK_EMU_HOME` also scopes
+setup twice creates two different libraries. `CFBK_EMU_HOME` also scopes
 discovery of running keys. A separate `--control` path requires
 [the original endpoint](recovery.md#the-key-is-in-use).
 
@@ -106,10 +106,10 @@ Use `--store` if the project owns the working directory. Give it a new
 path in a private location. Repeat the path on every start.
 
 ```sh
-rsk-emu start --name desk --store work --export-only
-rsk-emu stop desk
-rsk-emu start --name desk --store work --export-only
-rsk-emu stop desk
+cfbk-emu start --name desk --store work --export-only
+cfbk-emu stop desk
+cfbk-emu start --name desk --store work --export-only
+cfbk-emu stop desk
 ```
 
 The path `work` holds the changes. The name `desk` only locates the
@@ -130,9 +130,9 @@ With `alice` stopped, select it under **Devices**, type `spare` in
 below, including a rename of the new key.
 
 ```sh
-rsk-emu clone alice spare
-rsk-emu rename spare backup
-rsk-emu list
+cfbk-emu clone alice spare
+cfbk-emu rename spare backup
+cfbk-emu list
 ```
 
 In the row for `backup`, compare `source_id` with the ID of `alice`.
@@ -142,30 +142,30 @@ Connect only one copy to a host at a time.
 
 To remove the copy, select `backup`, verify the ID, tick the confirmation
 box and choose **Delete selected**. The terminal equivalent is
-`rsk-emu delete backup --yes`. Existing snapshots remain available.
+`cfbk-emu delete backup --yes`. Existing snapshots remain available.
 A busy key must [release its lock](recovery.md#the-key-is-in-use) first.
 
 ## Move state privately
 
-**A .rsk archive contains unencrypted credentials.** Use a private
+**A .cfbk archive contains unencrypted credentials.** Use a private
 directory outside your checkout and test reports. Verify the sender
 separately. File hashes detect damage but cannot identify who made a copy.
 
 1. Select the stopped `alice` in **Devices**. Enter an unused path
-   such as `alice.rsk` in **File**. Tick the confirmation box and
+   such as `alice.cfbk` in **File**. Tick the confirmation box and
    choose **Export private copy**.
-2. On the receiving installation, enter `alice.rsk` in **File** and an
+2. On the receiving installation, enter `alice.cfbk` in **File** and an
    unused name such as `imported` in **Name**. Choose **Import** and
    check the new entry before retiring the original.
 
-[![The export warning and confirmation for alice.rsk on a stopped key](../images/emulator/export-key.png)](../images/emulator/export-key.png)
+[![The export warning and confirmation for alice.cfbk on a stopped key](../images/emulator/export-key.png)](../images/emulator/export-key.png)
 
 [![The same file with imported as the new name and Import enabled](../images/emulator/import-key.png)](../images/emulator/import-key.png)
 
 ```sh
-rsk-emu export alice --output alice.rsk
-rsk-emu import alice.rsk imported
-rsk-emu list
+cfbk-emu export alice --output alice.cfbk
+cfbk-emu import alice.cfbk imported
+cfbk-emu list
 ```
 
 For a snapshot named `enrolled`, use `--snapshot` on export. Import
@@ -173,9 +173,9 @@ reads the object type from the archive. Look under **Snapshots** for
 the resulting entry.
 
 ```sh
-rsk-emu export enrolled --snapshot --output enrolled.rsk
-rsk-emu import enrolled.rsk baseline
-rsk-emu snapshot show baseline
+cfbk-emu export enrolled --snapshot --output enrolled.cfbk
+cfbk-emu import enrolled.cfbk baseline
+cfbk-emu snapshot show baseline
 ```
 
 The archive carries device files and build metadata. Bring the

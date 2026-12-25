@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Native USB reset and CPU warm boot have different global and applet lifetimes."""
 import hmac
@@ -29,7 +29,7 @@ def eligible(session, boundary):
         preflight(session, boundary)
     else:
         from .binding import require_pair
-        session.require(session.profile == "rsk", "selection grant contracts require RS-Key", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "selection grant contracts require cfb-Key", "excluded_by_profile")
         require_pair(session)
     current = info(session)
     session.require(current.get(4, {}).get("clientPin") and session.options.pin and not current.get(12, False),

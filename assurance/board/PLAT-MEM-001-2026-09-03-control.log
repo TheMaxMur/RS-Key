@@ -1,4 +1,4 @@
-rs-key devshell
+cfb-key devshell
   rustc:    rustc 1.96.0 (ac68faa20 2026-05-25)
   target:   thumbv8m.main-none-eabihf
   picotool: picotool v2.2.0-a4 (Darwin, Clang-21.1.8, Release)
@@ -10,10 +10,10 @@ UF2:    picotool uf2 convert fw-pt.elf -t elf firmware.uf2
 Flash:  hold BOOTSEL, plug in the RP2350, drag firmware.uf2 to the RP2350 drive
 Check:  ./scripts/check.sh        # fmt + clippy + test + audit + deny + gitleaks
 Fuzz:   nix develop .#fuzz -c cargo fuzz run <target>
-CLI:    rsk status | rsk backup … | rsk secure-boot … | rsk otp … (rsk --help)
-TUI:    rsk-tui                    # live device dashboard
+CLI:    cfbk status | cfbk backup … | cfbk secure-boot … | cfbk otp … (cfbk --help)
+TUI:    cfbk-tui                    # live device dashboard
 Docs:   ./scripts/docs.sh serve    # preview the docs site (build|check)
-reader: RS-Key RS-Key Security Key
+reader: cfb-Key cfb-Key Security Key
 
 Requesting the presence-gated reboot to BOOTSEL — touch the device…
   SELECT vendor: 9000

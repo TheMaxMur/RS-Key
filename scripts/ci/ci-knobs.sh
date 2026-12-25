@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Build smokes for the compile-time env knobs (docs/build.md).
 #
@@ -47,9 +47,9 @@ identity() {
   # shellcheck disable=SC2086
   grep -qx "cargo:rustc-env=PK_USB_PID=61906" $o
   # shellcheck disable=SC2086
-  grep -qx "cargo:rustc-env=PK_USB_MANUFACTURER=RS-Key" $o
+  grep -qx "cargo:rustc-env=PK_USB_MANUFACTURER=cfb-Key" $o
   # shellcheck disable=SC2086
-  grep -qx "cargo:rustc-env=PK_USB_PRODUCT=RS-Key Security Key" $o
+  grep -qx "cargo:rustc-env=PK_USB_PRODUCT=cfb-Key Security Key" $o
   env VIDPID=Yubikey5 bash scripts/build.sh >/dev/null
   # shellcheck disable=SC2086
   grep -qx "cargo:rustc-env=PK_USB_VID=4176" $o
@@ -57,7 +57,7 @@ identity() {
   grep -qx "cargo:rustc-env=PK_USB_PID=1031" $o
   # shellcheck disable=SC2086
   grep -qx "cargo:rustc-env=PK_USB_MANUFACTURER=Yubico" $o
-  echo "default = RS-Key identity, Yubikey5 = Yubico identity: OK"
+  echo "default = cfb-Key identity, Yubikey5 = Yubico identity: OK"
 
   build "raw USB_VID/USB_PID override" VIDPID=Dev USB_VID=0xFEFF USB_PID=0x0001
 }
@@ -74,7 +74,7 @@ misc() {
 case "${1:-}" in
   # The presets docs/build.md lists, split three ways. Keep every preset in
   # exactly one group — a dropped one is a smoke nobody runs.
-  vidpid-1) vidpid RSKey Yubikey5 YubikeyNeo YubiHSM NitroHSM ;;
+  vidpid-1) vidpid CfbKey Yubikey5 YubikeyNeo YubiHSM NitroHSM ;;
   vidpid-2) vidpid NitroFIDO2 NitroStart NitroPro Nitro3 Gnuk ;;
   vidpid-3) vidpid GnuPG Pico Dev ;;
   identity) identity ;;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 pub const ARM_GCC: &str = "arm-none-eabi-gcc";
 
@@ -32,7 +32,7 @@ pub fn check_gateway(compiler: &std::path::Path) -> anyhow::Result<()> {
 pub fn reset(cmd: &mut std::process::Command) {
     for (name, _) in std::env::vars_os() {
         let key = name.to_string_lossy();
-        if key.starts_with("RSK_TZ_")
+        if key.starts_with("CFBK_TZ_")
             || key.starts_with("PK_DISPLAY_")
             || key.starts_with("CARGO_PROFILE_")
             || key.starts_with("CARGO_TARGET_")

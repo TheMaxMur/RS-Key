@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -10,7 +10,7 @@
 //! parsed value).
 
 use libfuzzer_sys::fuzz_target;
-use rsk_phy::{PHY_MAX_SIZE, PhyData};
+use cfbk_phy::{PHY_MAX_SIZE, PhyData};
 
 fuzz_target!(|data: &[u8]| {
     let phy = PhyData::parse(data);

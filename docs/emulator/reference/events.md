@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Status, events and failures
 
-Run `rsk-emu status alice` to see what the key is doing now. To
+Run `cfbk-emu status alice` to see what the key is doing now. To
 explain how it got there, follow one `session` through the event log.
 For example, a `confirmed` event tells you the user answered. The
 corresponding `usb-response` tells you how the key answered the host.
@@ -50,7 +50,7 @@ node watch.mjs alice
 ```
 
 Wait for `Watching alice after …`. In another terminal, run
-`rsk-emu step alice` and trigger a login. Leave the watcher running
+`cfbk-emu step alice` and trigger a login. Leave the watcher running
 while you answer. Press **Ctrl+C** to close the observer. The owner
 and the application keep running.
 
@@ -94,19 +94,19 @@ operation. This example writes a marker so you can see the first page
 even without an application.
 
 ```sh
-before=$(rsk-emu status alice)
+before=$(cfbk-emu status alice)
 session=$(printf '%s' "$before" | python3 -c 'import json,sys; print(json.load(sys.stdin)["session"])')
 after=$(printf '%s' "$before" | python3 -c 'import json,sys; print(json.load(sys.stdin)["seq"])')
-rsk-emu step alice --session "$session"
-rsk-emu events alice --session "$session" --after "$after" --timeout 3
+cfbk-emu step alice --session "$session"
+cfbk-emu events alice --session "$session" --after "$after" --timeout 3
 ```
 
 In PowerShell, keep the parsed object.
 
 ```powershell
-$before = rsk-emu status alice | ConvertFrom-Json
-rsk-emu step alice --session $before.session
-rsk-emu events alice --session $before.session --after $before.seq --timeout 3
+$before = cfbk-emu status alice | ConvertFrom-Json
+cfbk-emu step alice --session $before.session
+cfbk-emu events alice --session $before.session --after $before.seq --timeout 3
 ```
 
 For the same poll on the wire, replace `S` with the session and `52`

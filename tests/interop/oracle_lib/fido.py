@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Raw CTAP fixtures with independent signature and PIN protocol checks."""
 import hashlib
@@ -21,7 +21,7 @@ HASH_ALGORITHMS = {-7: hashes.SHA256, -35: hashes.SHA384, -36: hashes.SHA512,
                    -257: hashes.SHA256, -258: hashes.SHA384, -259: hashes.SHA512,
                    -37: hashes.SHA256, -38: hashes.SHA384, -39: hashes.SHA512}
 SUPPORTED_ALGORITHMS = (*HASH_ALGORITHMS, -8, -19, -48, -49, -50)
-RSK_ALGORITHMS = (-7, -35, -36, -47, -8, -9, -19, -51, -52, -48, -49, -50)
+CFBK_ALGORITHMS = (-7, -35, -36, -47, -8, -9, -19, -51, -52, -48, -49, -50)
 
 
 def public_key(cose):
@@ -190,7 +190,7 @@ def credential(session, algorithm, resident):
     with session.case(label, ("F11", "F12", "F13", "F17", "FE01", "FE02", "FE03", "FE05", "FE11", "FE12", "FE13"), effects=("create_fido_credential",), touch=True):
         capabilities = info(session)
         advertised = [item["alg"] for item in capabilities.get(10, [{"alg": -7}])]
-        session.require(algorithm in advertised or session.profile == "rsk" and algorithm in RSK_ALGORITHMS,
+        session.require(algorithm in advertised or session.profile == "cfbk" and algorithm in CFBK_ALGORITHMS,
                         "algorithm is not in the advertised or confirmed profile catalog", "unknown")
         session.observe("advertised_algorithm", algorithm in advertised)
         session.require(algorithm in SUPPORTED_ALGORITHMS, "no independent verifier for this algorithm")
@@ -306,8 +306,8 @@ def credential(session, algorithm, resident):
 def fido(session):
     pin_setup(session)
     algorithms = [entry["alg"] for entry in session.values.get("fido.info", {}).get(10, [{"alg": -7}])]
-    if session.profile == "rsk":
-        algorithms += list(RSK_ALGORITHMS)
+    if session.profile == "cfbk":
+        algorithms += list(CFBK_ALGORITHMS)
     for algorithm in dict.fromkeys(algorithms):
         for resident in (False, True):
             credential(session, algorithm, resident)

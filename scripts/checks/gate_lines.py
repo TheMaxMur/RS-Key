@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """How the roster guards read a command out of a file they do not run.
 
 `kani_gate.py` and `roster_gate.py` both ask whether a hand-written `-p` list is
@@ -231,7 +231,7 @@ def rust_code(text):
     backslash escapes, `r#"…"#` and the `b` prefixes of both.
 
     Char and byte literals are here because leaving them out is not a smaller
-    lexer, it is a wrong one: `b'"'` in `rsk-usb`'s keyboard map opened a string
+    lexer, it is a wrong one: `b'"'` in `cfbk-usb`'s keyboard map opened a string
     that ran to the end of the file, and the module walk below then read that
     file as declaring no modules at all. Measured over the checkout: 154 `.rs`
     files lex differently with them handled, and `platform_gate.py`'s unsafe

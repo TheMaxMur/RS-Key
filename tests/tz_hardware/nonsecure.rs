@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![deny(
     clippy::indexing_slicing,
@@ -65,7 +65,7 @@ fn load(address: u32) -> u32 {
     let value;
     // SAFETY: the disposable NS fixture deliberately tests one selected access with its MPU off.
     unsafe {
-        core::arch::asm!(".global RSK_HW_NS_READ", ".set RSK_HW_NS_READ, .", "ldr {value}, [{address}]", value=out(reg) value, address=in(reg) address, options(nostack));
+        core::arch::asm!(".global CFBK_HW_NS_READ", ".set CFBK_HW_NS_READ, .", "ldr {value}, [{address}]", value=out(reg) value, address=in(reg) address, options(nostack));
     }
     cortex_m::asm::dsb();
     value
@@ -75,7 +75,7 @@ fn load(address: u32) -> u32 {
 fn store(address: u32) -> u32 {
     // SAFETY: the disposable NS fixture deliberately tests one selected access with its MPU off.
     unsafe {
-        core::arch::asm!(".global RSK_HW_NS_WRITE", ".set RSK_HW_NS_WRITE, .", "str {value}, [{address}]", value=in(reg) WRITE_VALUE, address=in(reg) address, options(nostack));
+        core::arch::asm!(".global CFBK_HW_NS_WRITE", ".set CFBK_HW_NS_WRITE, .", "str {value}, [{address}]", value=in(reg) WRITE_VALUE, address=in(reg) address, options(nostack));
     }
     cortex_m::asm::dsb();
     WRITE_VALUE
@@ -83,7 +83,7 @@ fn store(address: u32) -> u32 {
 
 #[embassy_executor::task]
 pub async fn after_usb() {
-    use rsk_usb::usb_abi;
+    use cfbk_usb::usb_abi;
     while ARMED.load(Ordering::Acquire) == 0 {
         embassy_time::Timer::after_millis(1).await;
     }

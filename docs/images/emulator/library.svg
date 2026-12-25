@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="513" viewBox="0 0 960 513" role="img" aria-labelledby="title description">
   <title id="title">Where a key goes after stop</title>
   <desc id="description">A temporary key loses its changes. Start a saved device by name or reopen an explicit store by directory. A session name alone does not save state.</desc>

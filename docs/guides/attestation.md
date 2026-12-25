@@ -30,7 +30,7 @@ before storage. Standalone Ed25519 still uses the device certificate.
 In **basic attestation**
 the device key signs the same data with ES256 (`alg: -7`). Its `x5c` leaf is a
 per-device P-256 certificate derived from the seed at first boot (subject
-`C=XX, O=RS-Key, OU=Authenticator Attestation, CN=RS-Key FIDO2`). U2F
+`C=XX, O=cfb-Key, OU=Authenticator Attestation, CN=cfb-Key FIDO2`). U2F
 registration uses the same certificate by default. A valid request carrying
 `enterpriseAttestation` follows the enterprise rules below.
 
@@ -39,7 +39,7 @@ device does not perform enterprise attestation, the response has `fmt: "none"`
 and an empty statement. OpenSSH before 10.0 tries to verify a certificate-free
 statement with `fido_cred_verify_self()`, which fails for an empty statement.
 Ed25519 self attestation also broke `ed25519-sk` enrollment through Windows
-Hello ([issue #26](https://github.com/TheMaxMur/RS-Key/issues/26)).
+Hello ([issue #26](https://github.com/cofob/cfb-Key/issues/26)).
 
 The per-device certificate is a stable identifier. Two relying parties
 that receive the same leaf can link registrations. The self-signed leaf
@@ -59,8 +59,8 @@ explicitly asks for it.
 For the experimental [ML-DSA-44 enrollment flow](#enroll-a-post-quantum-enterprise-key),
 the device generates the key. Use the `pq` subcommands for that flow.
 The P-256 import and U2F instructions below apply to the conventional signer.
-`rsk fido attestation status` and `clear` cover only the P-256 identity.
-Use `rsk fido attestation pq status` to check for a PQ leaf. When both
+`cfbk fido attestation status` and `clear` cover only the P-256 identity.
+Use `cfbk fido attestation pq status` to check for a PQ leaf. When both
 identities are present, authorized FIDO2 EA uses the PQ leaf. U2F still
 uses the P-256 configuration.
 
@@ -82,15 +82,15 @@ relying party's first signature-verification failure, not an import error.
 
 Generate an attestation CA and a leaf however your PKI does it. The leaf's
 subject public key must be the P-256 point of the private key you import; only
-**P-256 (secp256r1)** keys are accepted. `rsk` rejects any other curve before
+**P-256 (secp256r1)** keys are accepted. `cfbk` rejects any other curve before
 it touches the device.
 
 ```sh
 # host-side, with your PKI:
 #   org-att.pem    P-256 private key (PEM)
 #   org-chain.pem  leaf cert first, then intermediates, then (optionally) the CA
-rsk fido attestation import --key org-att.pem --chain org-chain.pem [--pin …]
-rsk fido attestation status
+cfbk fido attestation import --key org-att.pem --chain org-chain.pem [--pin …]
+cfbk fido attestation status
 ```
 
 `--chain` takes a PEM bundle (concatenated `-----BEGIN CERTIFICATE-----`
@@ -113,7 +113,7 @@ SHA-256 of the packed chain (so you can confirm a device carries the chain you
 issued it, without moving any secret):
 
 ```sh
-$ rsk fido attestation status
+$ cfbk fido attestation status
 org attestation : installed
 chain hash      : 9f2c…
 ```
@@ -127,7 +127,7 @@ cannot be read. Re-import the key and chain, or clear the key, to repair it.
 To roll back to the factory self-signed cert:
 
 ```sh
-rsk fido attestation clear [--pin …]
+cfbk fido attestation clear [--pin …]
 ```
 
 ## What changes once a chain is installed
@@ -186,14 +186,14 @@ uses.
 
 Importing the key is **not** enough. A `makeCredential` with the EA field is
 honored only after `enableEnterpriseAttestation` (CTAP 2.1
-`authenticatorConfig`, subcommand `0x01`) has been issued. RS-Key has no `rsk`
+`authenticatorConfig`, subcommand `0x01`) has been issued. cfb-Key has no `cfbk`
 command for this. It is the **managed platform's** job (the OS/MDM/browser
 stack that drives EA), and it requires an `acfg` pinUvAuthToken, i.e. a FIDO PIN
 must be set. `getInfo` reports the current state in the `ep` option, which the
 firmware mirrors straight from `EF_EA_ENABLED`:
 
 ```sh
-# python-fido2, the same library `rsk` uses:
+# python-fido2, the same library `cfbk` uses:
 python3 - <<'PY'
 from fido2.hid import CtapHidDevice
 from fido2.ctap2 import Ctap2
@@ -210,16 +210,16 @@ written to flash (`EF_EA_ENABLED`), as CTAP 2.1 specifies. It is cleared only by
 
 Level 2 applies to **every** relying party the moment EA is enabled. Level 1 is
 narrower by design: the spec leaves it to the vendor to say which RPs qualify, so
-RS-Key keeps a **list of relying parties on the device** and honors a level-1
+cfb-Key keeps a **list of relying parties on the device** and honors a level-1
 request only for one of them. The list holds up to **8** entries, is stored as
 `sha256(rpId)` (`EF_EA_RPIDS`), and is **empty on a device that has never been
 told otherwise** — including one upgraded from an older firmware. Until you write
-it, level 1 qualifies nobody, which is exactly how RS-Key behaved before the list
+it, level 1 qualifies nobody, which is exactly how cfb-Key behaved before the list
 existed.
 
 ```sh
-rsk fido attestation set-rpids sso.corp.example vpn.corp.example
-rsk fido attestation set-rpids --clear
+cfbk fido attestation set-rpids sso.corp.example vpn.corp.example
+cfbk fido attestation set-rpids --clear
 ```
 
 Each write **replaces** the whole list — there is no add or remove, and no read
@@ -259,8 +259,8 @@ the chain it returns is public. Both mutations land in the
 `enableEnterpriseAttestation` (`CFG_EA`).
 
 ```sh
-rsk fido attestation import …    # → "touch the device (BOOTSEL) to authorise…"
-rsk fido attestation clear …     # → "touch the device (BOOTSEL) to remove…"
+cfbk fido attestation import …    # → "touch the device (BOOTSEL) to authorise…"
+cfbk fido attestation clear …     # → "touch the device (BOOTSEL) to remove…"
 ```
 
 On the device the key is sealed under the same kbase arms as the master seed.
@@ -311,7 +311,7 @@ An unlisted RP asking for level 1 never receives either organization's leaf.
    confirm generation on the key.
 
    ```sh
-   rsk fido attestation pq request --challenge challenge.bin --out request.cbor
+   cfbk fido attestation pq request --challenge challenge.bin --out request.cbor
    ```
 
 2. Give the public CBOR file to the issuer. Check the [proof format](../protocol.md#ml-dsa-enterprise-enrollment)
@@ -321,16 +321,16 @@ An unlisted RP asking for level 1 never receives either organization's leaf.
    the trusted CA. Use the packed subject profile, CA=false, an ML-DSA-44
    subject key and ML-DSA-44 signature. Keep the DER at most 4,044 bytes.
    Inspect the issued certificate before proceeding.
-3. Install the leaf. Before opening the device, `rsk` checks the validity
+3. Install the leaf. Before opening the device, `cfbk` checks the validity
    period against the host clock and requires one nonempty C, O, CN and OU.
    The OU must be `Authenticator Attestation`. Verify the issuer separately.
    Expect two separate confirmations for staging and
    activation within two minutes. Configure type 1 only for named RPs.
 
    ```sh
-   rsk fido attestation pq install --cert leaf.der
-   rsk fido attestation pq status
-   rsk fido attestation set-rpids login.example
+   cfbk fido attestation pq install --cert leaf.der
+   cfbk fido attestation pq status
+   cfbk fido attestation set-rpids login.example
    ```
 
 4. Enable enterprise attestation through the managed platform as described
@@ -354,10 +354,10 @@ during cleanup can occur after activation.
 
 `authenticatorReset` keeps the organization identity, disables EA and
 clears the RP list. Remove the PQ identity explicitly with
-`rsk fido attestation pq clear`. This also removes pending key material.
+`cfbk fido attestation pq clear`. This also removes pending key material.
 Before [offboarding](fleet.md), clear these records while the Client PIN
 is still available. A pending key alone blocks offboarding even when
-`pq status` reports no active certificate. Check `rsk fido attestation status`
+`pq status` reports no active certificate. Check `cfbk fido attestation status`
 for the separate PQ records indicator on firmware `0x0C06` and later.
 The separate P-256 configuration and EA enablement are unchanged. Where
 EA is still allowed the conventional signer can be selected again. An RP
@@ -382,7 +382,7 @@ private experiment off deployed keys.
   CA in `x5c`; leaf + one intermediate is usually enough, and the leaf alone is
   all U2F can carry.
 - `device requires a PIN — pass --pin` (status `0x36`): import/clear are gated;
-  set a FIDO PIN first (`rsk fido set-pin`) and pass it.
+  set a FIDO PIN first (`cfbk fido set-pin`) and pass it.
 - A registration unexpectedly self-attests. Check whether the
   platform sent `enterpriseAttestation`. If EA is disabled, a request with
   that field fails. Check `options.ep` and have the managed platform

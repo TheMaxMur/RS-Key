@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Drive the installed-emulator harness at the guest process boundary."""
 
@@ -14,7 +14,7 @@ from unittest.mock import Mock
 import pytest
 
 HERE = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[2] / "tools/rs-key-sdk/python/src")]
+sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[2] / "tools/cfb-key-sdk/python/src")]
 import board
 import oci
 import usb_check
@@ -25,7 +25,7 @@ import vm
 def guest_vm(tmp_path, monkeypatch):
     manifest = tmp_path / "resources"
     manifest.write_text(json.dumps(dict(arch="aarch64")))
-    monkeypatch.setenv("RSK_TEST_VM", str(manifest))
+    monkeypatch.setenv("CFBK_TEST_VM", str(manifest))
     image = tmp_path / "client.tar"
     image.touch()
     key = Mock(stack=True)
@@ -210,11 +210,11 @@ def test_input_copy_skips_git_and_links(tmp_path):
 
 def test_only_selected_files_and_hid_are_bound():
     config = {"root": {}, "mounts": [], "process": {
-        "user": {"uid": 1000, "gid": 1000}, "args": ["old"], "env": ["A=B", "RSK_TEST_HID=no"]}}
+        "user": {"uid": 1000, "gid": 1000}, "args": ["old"], "env": ["A=B", "CFBK_TEST_HID=no"]}}
     user = oci.configure(config, "/dev/hidraw7", ["entry"], ["--", "two words"], None, True)
     assert user["uid"] == 1000
     assert config["process"]["args"] == ["entry", "--", "two words"]
-    assert config["process"]["env"] == ["A=B", "RSK_TEST_HID=/dev/hidraw7"]
+    assert config["process"]["env"] == ["A=B", "CFBK_TEST_HID=/dev/hidraw7"]
     assert "capabilities" not in config["process"]
     mounts = {m["destination"]: m for m in config["mounts"]}
     assert set(mounts) == {"/dev/hidraw7", "/run/udev/data", "/run/pcscd", "/input"}
@@ -239,11 +239,11 @@ def test_socket_cleanup_preserves_foreign_files(tmp_path):
 
 def test_client_waits_for_pcsc_and_rejects_ambiguous_readers(monkeypatch):
     import reader
-    replies = iter([set(), {b"RS-Key"}, {b"RS-Key (A)", b"RS-Key (B)"}])
+    replies = iter([set(), {b"cfb-Key"}, {b"cfb-Key (A)", b"cfb-Key (B)"}])
     monkeypatch.setattr(reader, "CDLL", lambda _: None)
     monkeypatch.setattr(reader, "readers", lambda _: next(replies))
     monkeypatch.setattr(reader, "card_status", lambda *_: (True, "ready"))
-    assert reader.wait_for_reader("unused") == "RS-Key"
+    assert reader.wait_for_reader("unused") == "cfb-Key"
     with pytest.raises(RuntimeError, match="multiple"):
         reader.wait_for_reader("unused")
 
@@ -266,24 +266,24 @@ def test_guest_waits_for_each_reader_and_passes_the_current_name(monkeypatch):
     import guest
     names = iter(["first", "second"])
     monkeypatch.setattr(guest, "wait_for_reader", lambda path: next(names))
-    monkeypatch.setenv("RSK_TEST_PCSCLITE", "libpcsclite.so")
-    monkeypatch.delenv("RSK_TEST_READER", raising=False)
+    monkeypatch.setenv("CFBK_TEST_PCSCLITE", "libpcsclite.so")
+    monkeypatch.delenv("CFBK_TEST_READER", raising=False)
     for expected in ("first", "second"):
         guest.prepare_reader(True)
         config = {"root": {}, "mounts": [], "process": {
-            "user": {"uid": 1000}, "args": ["entry"], "env": ["RSK_TEST_READER=stale"]}}
+            "user": {"uid": 1000}, "args": ["entry"], "env": ["CFBK_TEST_READER=stale"]}}
         oci.configure(config, "/dev/hidraw7", [], [], None, False)
-        assert config["process"]["env"] == ["RSK_TEST_HID=/dev/hidraw7", "RSK_TEST_READER=" + expected]
+        assert config["process"]["env"] == ["CFBK_TEST_HID=/dev/hidraw7", "CFBK_TEST_READER=" + expected]
 
 
 def test_reader_must_disappear_even_if_its_name_will_be_reused(monkeypatch):
     import reader
-    replies = iter([{b"RS-Key (old)"}, set(), {b"RS-Key (old)"}])
+    replies = iter([{b"cfb-Key (old)"}, set(), {b"cfb-Key (old)"}])
     monkeypatch.setattr(reader, "CDLL", lambda _: None)
     monkeypatch.setattr(reader, "readers", lambda _: next(replies))
     monkeypatch.setattr(reader, "card_status", lambda *_: (True, "ready"))
-    reader.wait_removed("unused", "RS-Key (old)")
-    assert reader.wait_for_reader("unused") == "RS-Key (old)"
+    reader.wait_removed("unused", "cfb-Key (old)")
+    assert reader.wait_for_reader("unused") == "cfb-Key (old)"
 
 
 def test_reader_matches_the_exact_serial_and_bus(tmp_path, monkeypatch):
@@ -292,17 +292,17 @@ def test_reader_matches_the_exact_serial_and_bus(tmp_path, monkeypatch):
     node = bus / "1-1"
     node.mkdir(parents=True)
     serial = node / "serial"
-    serial.write_text("rs-key-0001")
+    serial.write_text("cfb-key-0001")
     assert not reader.matches_bus(node, "xhci_hcd")
     (bus / "driver").symlink_to(tmp_path / "xhci_hcd")
     assert reader.matches_bus(node, "xhci_hcd")
     with pytest.raises(RuntimeError, match="serial"):
-        reader.reader_owned(node, "RS-Key (rs-key-emu)")
+        reader.reader_owned(node, "cfb-Key (cfb-key-emu)")
     monkeypatch.setattr(reader.Path, "glob", lambda *_: [serial])
-    reader.reader_owned(node, "RS-Key (rs-key-0001)")
+    reader.reader_owned(node, "cfb-Key (cfb-key-0001)")
     monkeypatch.setattr(reader.Path, "glob", lambda *_: [serial, serial])
     with pytest.raises(RuntimeError, match="duplicate"):
-        reader.reader_owned(node, "RS-Key (rs-key-0001)")
+        reader.reader_owned(node, "cfb-Key (cfb-key-0001)")
 
 
 def test_native_binary_rejects_wrong_arch_before_launch(tmp_path):
@@ -322,7 +322,7 @@ def test_wait_pcsc_checks_card_status_after_identification(monkeypatch):
             return 0
 
         def SCardGetStatusChange(self, context, timeout, state, count):
-            assert state._obj.reader == b"RS-Key (abc)" and timeout == 0 and count == 1
+            assert state._obj.reader == b"cfb-Key (abc)" and timeout == 0 and count == 1
             events.append("status")
             event = next(states)
             if event is None:
@@ -334,10 +334,10 @@ def test_wait_pcsc_checks_card_status_after_identification(monkeypatch):
             events.append("release")
 
     monkeypatch.setattr(reader, "CDLL", lambda _: PCSC())
-    monkeypatch.setattr(reader, "readers", lambda _: {b"RS-Key (abc)"})
+    monkeypatch.setattr(reader, "readers", lambda _: {b"cfb-Key (abc)"})
     monkeypatch.setattr(reader, "reader_owned", lambda *a: events.append("owner"))
     monkeypatch.setattr(reader.time, "sleep", lambda _: None)
-    assert reader.wait_for_reader("unused", node="usb") == "RS-Key (abc)"
+    assert reader.wait_for_reader("unused", node="usb") == "cfb-Key (abc)"
     assert events == ["owner", "status", "release"] * 5
 
 

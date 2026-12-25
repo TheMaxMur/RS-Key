@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OpenPGP RSA test — IMPORT + PSO + INTERNAL AUTHENTICATE over PC/SC.
 
@@ -22,7 +22,7 @@ extended-length-capable card (command chaining is the host-tested fallback).
 Re-runnable: it sets the slot algorithm attributes to RSA-2048 (overriding any EC
 attributes left by tests/33_openpgp_ec_crypto.py) and IMPORT overwrites the keys. Uses PW3
 (admin, default "12345678"), which authorises IMPORT and all three crypto ops; if
-a prior session changed the PINs, rsk-wipe for a clean slate first.
+a prior session changed the PINs, cfbk-wipe for a clean slate first.
 """
 import hashlib
 import os

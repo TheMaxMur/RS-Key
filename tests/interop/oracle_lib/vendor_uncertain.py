@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Recover unknown vendor mutations from seed, lock, identity and config readback."""
 from cryptography.hazmat.primitives.asymmetric import ec

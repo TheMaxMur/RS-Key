@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! [`Platform`] for the emulator: a session RTC, and honest "no" answers about
 //! everything the RP2350 fuses back.
@@ -11,7 +11,7 @@
 
 use std::time::Instant;
 
-use rsk_rescue::{Platform, SecureBootStatus, rollback::RollbackRaw};
+use cfbk_rescue::{Platform, SecureBootStatus, rollback::RollbackRaw};
 
 pub struct EmuPlatform {
     boot: Instant,
@@ -38,7 +38,7 @@ impl EmuPlatform {
 
 impl Platform for EmuPlatform {
     fn secure_boot_status(&self) -> SecureBootStatus {
-        rsk_rescue::boot_status::read_status(|_| Some(0))
+        cfbk_rescue::boot_status::read_status(|_| Some(0))
     }
 
     fn now(&self) -> Option<u32> {

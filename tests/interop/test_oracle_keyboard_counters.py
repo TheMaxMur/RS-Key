@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Actual encrypted tickets and HOTPs witness persistent and RAM counter halves."""
 from dataclasses import dataclass
@@ -108,7 +108,7 @@ class Keyboard:
 def test_typed_counters_update_swap_power_cycle_and_partial_observation(tmp_path, monkeypatch, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "OTP-typed-counters", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, operator=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, operator=True,
         allow_effects=("otp_both_slots", "otp_extra_slots", "reboot")))
     session.keyboard = Keyboard(peer, trace)
     original = keyboard.gesture

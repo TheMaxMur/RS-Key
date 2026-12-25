@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -39,7 +39,7 @@ fn empty_and_truncated_history_records_still_exercise_tx() {
 #[test]
 fn completed_and_corrupt_rx_frames_reach_the_same_tx_oracle() {
     let payload = [0x39; PAYLOAD_SIZE];
-    let reports = rsk_otp::hid::split_frame(&payload, 0x30);
+    let reports = cfbk_otp::hid::split_frame(&payload, 0x30);
     let mut input: Vec<u8> = reports.iter().flatten().copied().collect();
     replay(&input);
     input[REPORT_SIZE - 2] ^= 1;

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OTP state cases verify secrets after updates, swaps, and refused writes."""
 import hmac
@@ -85,7 +85,7 @@ class SlotPeer:
 def test_OTP_state_checks_run_through_dispatch_and_notice_the_defect(tmp_path, defect, assertion):
     trace = Trace(tmp_path / "slots", {})
     peer = SlotPeer(defect)
-    session = Session(trace, card=peer, profile="rsk",
+    session = Session(trace, card=peer, profile="cfbk",
                       options=Options(exercise=True, allow_effects=("otp_both_slots", "otp_extra_slots")))
     oracle.execute(session, ["otp-states"])
     trace.finish()

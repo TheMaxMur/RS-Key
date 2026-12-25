@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Device test: wallet-style seed backup over the vendor (0x41) MSE channel.
 
@@ -18,10 +18,10 @@ import hashlib
 import os
 import sys
 
-# Exercises the `rsk backup` implementation directly (tests -> tools is fine).
+# Exercises the `cfbk backup` implementation directly (tests -> tools is fine).
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
-from rsk import backup as b  # noqa: E402
-from rsk.common import connect_fido  # noqa: E402
+from cfbk import backup as b  # noqa: E402
+from cfbk.common import connect_fido  # noqa: E402
 
 
 def main():

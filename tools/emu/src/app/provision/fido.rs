@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! A CTAP client restricted to initial configuration of this child process.
 use super::*;
 use minicbor::{Decoder, Encoder};
-use rsk_crypto::{
+use cfbk_crypto::{
     hash::sha256,
     pinproto::{self, PinProto},
 };
-use rsk_fido::consts::{
+use cfbk_fido::consts::{
     CONFIG_SET_MIN_PIN, CONFIG_TOGGLE_ALWAYS_UV, CP_GET_PIN_UV_TOKEN_USING_PIN, CTAP_CLIENT_PIN,
     CTAP_CONFIG, CTAP_GET_INFO,
 };
-use rsk_usb::ctaphid::{
+use cfbk_usb::ctaphid::{
     CID_BROADCAST, CTAPHID_CBOR, CTAPHID_INIT, CTAPHID_KEEPALIVE, HID_RPT_SIZE, Outcome,
     Reassembler, TxFrames,
 };
@@ -116,7 +116,7 @@ impl Client {
             e.u8(6)?
                 .bytes(blob)?
                 .u8(9)?
-                .u8(rsk_fido::state::PERM_ACFG)?;
+                .u8(cfbk_fido::state::PERM_ACFG)?;
         }
         let reply = self.ctap(&e.into_writer())?;
         let mut token = Secret::<[u8; 32]>::zeroed();

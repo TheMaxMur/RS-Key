@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A reboot acknowledgment precedes an independently observed USB disconnect."""
 from . import codec
@@ -14,7 +14,7 @@ def run(session):
         for bootsel in (False, True):
             with session.case(f"rescue.reboot.observed-response-before-disconnect.{applet}.BOOTSEL-{bootsel}",
                     ("R05", "X11", "T01", "G12", "G14"), effects=("reboot", "session_recovery"), touch=True):
-                session.require(session.profile == "rsk", "reboot availability/profile requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "reboot availability/profile requires cfb-Key", "excluded_by_profile")
                 session.require(session.card is not None and hasattr(session.card, "wait_disconnect"),
                     "reboot ordering requires a native USB disconnect observation, not a PC/SC APDU or operator report", "excluded_by_mode")
                 session.require(session.options.operator, "BOOTSEL exit and exact normal-mode rebinding require an operator")

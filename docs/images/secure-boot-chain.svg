@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1118" role="img" aria-labelledby="title desc">
-  <title id="title">RS-Key production provisioning</title>
+  <title id="title">cfb-Key production provisioning</title>
   <desc id="desc">Sign the TrustZone ELF and prepare a signed wipe image.
     Load and test the signed firmware, then provision the boot-key fingerprint
     with load-key. Harden debug and check a cold boot. Enable Secure Boot and
@@ -53,11 +53,11 @@
   <rect x="1" y="1" width="798" height="1116" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
   <rect x="1" y="1" width="798" height="1116" rx="12" fill="url(#grid)"/>
   <path transform="translate(29 26.16) scale(0.82)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
-  <text class="title" x="61" y="44">RS-Key production provisioning</text>
+  <text class="title" x="61" y="44">cfb-Key production provisioning</text>
   <path class="rule" d="M30 66H770"/>
   <path class="icon" transform="translate(30 84)" d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM12 18v3m-5 0h10M7 9l2 2-2 2m5 0h4"/>
   <text class="cap" x="66" y="103">HOST</text>
-  <text class="sub" x="172" y="103">Prepare signed firmware and rsk-wipe</text>
+  <text class="sub" x="172" y="103">Prepare signed firmware and cfbk-wipe</text>
   <path class="flow" d="M194 192V210H336V224"/>
   <path class="flow" d="M606 192V210H464V224"/>
   <path class="flow" d="M400 268V286H194V302"/>
@@ -78,7 +78,7 @@
   <text class="code" x="606" y="352" text-anchor="middle">otp_secureboot.json</text>
   <text class="cap" x="66" y="419">RP2350</text>
   <path class="icon" transform="translate(30 401)" d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>
-  <text class="code" x="400" y="419" text-anchor="middle">rsk secure-boot · BOOTSEL</text>
+  <text class="code" x="400" y="419" text-anchor="middle">cfbk secure-boot · BOOTSEL</text>
   <path class="rule" d="M226 413h45M529 413h45"/>
   <path class="flow" d="M194 369V456"/>
   <path class="flow" d="M606 369V456"/>
@@ -120,7 +120,7 @@
   <path class="flow" d="M48 933V984"/>
   <circle class="pin" cx="48" cy="994" r="5"/>
   <text class="section" x="70" y="999">Provision page 58</text>
-  <text class="code" x="282" y="999">rsk otp burn</text>
+  <text class="code" x="282" y="999">cfbk otp burn</text>
   <text class="cap" x="766" y="999" text-anchor="end">BOOTSEL</text>
   <text class="sub" x="282" y="1021">Secure startup migrates storage, scrubs flash and seals the page</text>
   <path class="rule" d="M30 1053H770"/>

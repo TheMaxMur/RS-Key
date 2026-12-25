@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! OTP to the depth the bootrom and the image use it: 4096 rows of 24 bits that
 //! only burn 0 -> 1, the ECC and raw apertures, page locks from PAGEn_LOCK1,

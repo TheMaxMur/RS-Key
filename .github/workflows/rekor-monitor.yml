@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Rekor transparency-log identity monitor — a supply-chain tripwire.
 #
@@ -8,7 +8,7 @@
 # transparency log (docs/supply-chain.md). That log is tamper-EVIDENT, not
 # tamper-proof — it only helps if someone actually watches it.
 #
-# Every hour this asks sigstore/rekor-monitor "did anything sign as an RS-Key
+# Every hour this asks sigstore/rekor-monitor "did anything sign as a cfb-Key
 # GitHub-Actions identity?" and files a GitHub issue with whatever it finds.
 # Every legitimate release adds entries from release-build.yml, so a couple of
 # EXPECTED issues per release are normal — confirm and close them.
@@ -19,14 +19,14 @@
 # repository that calls it signs with exactly our SAN. Read the entry's
 # certificate (`openssl x509 -noout -text` prints the extensions by OID):
 #   - repository 1.3.6.1.4.1.57264.1.5 (also .1.12, as a URL) and ref .1.6:
-#     TheMaxMur/RS-Key at a release tag you pushed is a release, expected;
-#   - TheMaxMur/RS-Key at any other ref is the alarm: a run of ours nobody
+#     cofob/cfb-Key at a release tag you pushed is a release, expected;
+#   - cofob/cfb-Key at any other ref is the alarm: a run of ours nobody
 #     meant to sign, or a leaked GitHub-OIDC token, repo access or runner;
 #   - any other repository is someone else calling the builder. It verifies as
-#     none of our releases, because rsk flash and the published verify commands
+#     none of our releases, because cfbk flash and the published verify commands
 #     pin the repository and the tag, so there is nothing to rotate.
 #
-# We watch the WHOLE …/RS-Key/.github/workflows/ namespace, not just
+# We watch the WHOLE …/cfb-Key/.github/workflows/ namespace, not just
 # release-build.yml: only release-build.yml ever signs legitimately, and it is
 # the only workflow here another repository can call, so a signature from any
 # other workflow path in this repo is itself the alarm.
@@ -101,6 +101,6 @@ jobs:
       config: |
         monitoredValues:
           certIdentities:
-            - certSubject: '^https://github\.com/TheMaxMur/RS-Key/\.github/workflows/.*$'
+            - certSubject: '^https://github\.com/cofob/cfb-Key/\.github/workflows/.*$'
               issuers:
                 - '^https://token\.actions\.githubusercontent\.com$'

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Does SRAM survive the presence-gated BOOTSEL drop, and does it hold secrets?
 
@@ -225,7 +225,7 @@ def parse_modulus(do):
 def connect():
     r = find_reader(require_marker=True)
     if r is None:
-        fail("no RS-Key PC/SC reader")
+        fail("no cfb-Key PC/SC reader")
     conn = r.createConnection()
     try:
         conn.connect(CardConnection.T1_protocol)
@@ -507,7 +507,7 @@ def make_dump_path(given):
     repository root, one `git add -A` from a public push. Left behind on purpose:
     the dump is the run's evidence, and the path is printed for the transcript.
     """
-    return given or os.path.join(tempfile.mkdtemp(prefix="rs-key-sram-"), "sram.bin")
+    return given or os.path.join(tempfile.mkdtemp(prefix="cfb-key-sram-"), "sram.bin")
 
 
 def parse_args(argv):

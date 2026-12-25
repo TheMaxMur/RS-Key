@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The installed user interface as seen by an application with no desktop,
 //! drivers, Python installation or physical key.
@@ -15,12 +15,12 @@ impl Labless {
         Self(tempfile::tempdir().unwrap())
     }
     fn command(&self) -> Command {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_rsk-emu"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_cfbk-emu"));
         cmd.current_dir(self.0.path())
             .env_remove("DISPLAY")
             .env_remove("WAYLAND_DISPLAY")
             .env("XDG_RUNTIME_DIR", self.0.path())
-            .env("RSK_EMU_HOME", self.0.path().join("lib"));
+            .env("CFBK_EMU_HOME", self.0.path().join("lib"));
         cmd
     }
     fn run(&self, args: &[&str]) -> Output {
@@ -86,7 +86,7 @@ fn owner_delivers_stop_to_a_slow_pipe_reader() {
 
     let app = Labless::new();
     let control = app.0.path().join("key.sock");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cfbk-emu"))
         .args(["serve", "--export-only", "--offline", "--control"])
         .arg(&control)
         .stdout(Stdio::piped())
@@ -317,7 +317,7 @@ fn legacy_prepared_state_requires_the_recorded_board_features_and_flash() {
     let build = &row["build"];
     let bytes = fs::read(directory.join("native.store")).unwrap();
     let hash = format!("{:x}", Sha256::digest(&bytes));
-    let mut manifest = serde_json::json!({"format":"rs-key-lab-store-v1", "lab":"2.2.0",
+    let mut manifest = serde_json::json!({"format":"cfb-key-lab-store-v1", "lab":"2.2.0",
         "version":1,"provisioner":1,"features":build["features"],"board":build["board"],
         "state":{"native":{"native.store":hash}},"builds":{"native":build}});
     fs::remove_file(directory.join(".build.json")).unwrap();
@@ -388,7 +388,7 @@ fn interrupting_build_discards_sources_and_skips_the_next_backend() {
     )
     .unwrap();
     fs::set_permissions(probe, fs::Permissions::from_mode(0o700)).unwrap();
-    let result = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+    let result = Command::new(env!("CARGO_BIN_EXE_cfbk-emu"))
         .current_dir(root)
         .env("TMPDIR", &scratch)
         .env("PATH", root)
@@ -426,7 +426,7 @@ fn interrupting_preparation_discards_the_working_copy() {
     let scratch = root.join("scratch");
     fs::create_dir(&scratch).unwrap();
     fs::write(root.join("key.toml"), "version=1\n[presence]\ntimeout=10").unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cfbk-emu"))
         .current_dir(root)
         .env("TMPDIR", &scratch)
         .args(["prepare", "snapshot", "--profile", "key.toml"])
@@ -437,7 +437,7 @@ fn interrupting_preparation_discards_the_working_copy() {
     // Interrupt after temporary state exists, not while the process is still starting.
     while !fs::read_dir(&scratch)
         .unwrap()
-        .any(|entry| entry.unwrap().path().join("store/.rs-key-lab").is_file())
+        .any(|entry| entry.unwrap().path().join("store/.cfb-key-lab").is_file())
     {
         assert!(child.try_wait().unwrap().is_none() && Instant::now() < until);
         std::thread::sleep(Duration::from_millis(1));
@@ -457,10 +457,10 @@ fn a_named_owner_can_restart_after_a_crash_without_stealing_a_live_name() {
     use std::process::Stdio;
 
     let app = Labless::new();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cfbk-emu"))
         .current_dir(app.0.path())
         .env("XDG_RUNTIME_DIR", app.0.path())
-        .env("RSK_EMU_HOME", app.0.path().join("lib"))
+        .env("CFBK_EMU_HOME", app.0.path().join("lib"))
         .args(["serve", "--name", "one", "--export-only"])
         .stdout(Stdio::piped())
         .spawn()
@@ -503,7 +503,7 @@ for i in 1 2 3 4 5 6 7 8; do sleep 1; done
     fs::set_permissions(&helper, fs::Permissions::from_mode(0o700)).unwrap();
     let mut child = app
         .command()
-        .env("RSK_EMU_MACUSBIP", helper)
+        .env("CFBK_EMU_MACUSBIP", helper)
         .args(["serve", "--name", "one"])
         .spawn()
         .unwrap();
@@ -533,10 +533,10 @@ fn interrupted_saved_owner_is_visible_until_a_clean_shutdown() {
 
     let app = Labless::new();
     let saved = app.ok(&["create", "one"]);
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cfbk-emu"))
         .current_dir(app.0.path())
         .env("XDG_RUNTIME_DIR", app.0.path())
-        .env("RSK_EMU_HOME", app.0.path().join("lib"))
+        .env("CFBK_EMU_HOME", app.0.path().join("lib"))
         .args([
             "serve",
             "--device",
@@ -656,8 +656,8 @@ fn command_help_and_validation_are_headless() {
     let help = String::from_utf8(out.stdout).unwrap();
     for group in [
         "Device management",
-        "rsk-emu snapshot create personal baseline",
-        "rsk-emu start --snapshot baseline --name trial",
+        "cfbk-emu snapshot create personal baseline",
+        "cfbk-emu start --snapshot baseline --name trial",
         "Input",
         "Configuration",
         "Diagnostics",
@@ -665,7 +665,7 @@ fn command_help_and_validation_are_headless() {
     ] {
         assert!(help.contains(group), "{help}");
     }
-    app.fails(&["--yubico"], "rsk-emu raw");
+    app.fails(&["--yubico"], "cfbk-emu raw");
     app.fails(
         &[
             "start",
@@ -704,7 +704,7 @@ fn native_worker_serves_real_usb_descriptors_across_attachments() {
         sock.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         let mut import = [0u8; 40];
         import[..4].copy_from_slice(&[1, 17, 128, 3]);
-        import[8..15].copy_from_slice(b"rsk-emu");
+        import[8..16].copy_from_slice(b"cfbk-emu");
         sock.write_all(&import).unwrap();
         let mut device = [0; 320];
         sock.read_exact(&mut device).unwrap();
@@ -728,7 +728,7 @@ fn native_worker_serves_real_usb_descriptors_across_attachments() {
 fn doctor_distinguishes_running_and_building_without_tools() {
     let app = Labless::new();
     let run = |extra: &[&str]| {
-        let out = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+        let out = Command::new(env!("CARGO_BIN_EXE_cfbk-emu"))
             .current_dir(app.0.path())
             .env("PATH", app.0.path())
             .args([
@@ -879,7 +879,7 @@ fn a_guided_repeat_checks_prerequisites_and_observes_without_sending_input() {
 #[cfg(unix)]
 fn offline_doctor_detects_an_empty_cargo_home_without_building_a_key() {
     let app = Labless::new();
-    let out = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+    let out = Command::new(env!("CARGO_BIN_EXE_cfbk-emu"))
         .current_dir(app.0.path())
         .env("CARGO_HOME", app.0.path().join("cargo"))
         .args([
@@ -912,10 +912,10 @@ fn failed_snapshot_copy_keeps_the_current_key_available() {
     let app = Labless::new();
     let scratch = app.0.path().join("scratch");
     fs::create_dir(&scratch).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_rsk-emu"))
+    let out = Command::new(env!("CARGO_BIN_EXE_cfbk-emu"))
         .current_dir(app.0.path())
         .env("XDG_RUNTIME_DIR", app.0.path())
-        .env("RSK_EMU_HOME", app.0.path().join("lib"))
+        .env("CFBK_EMU_HOME", app.0.path().join("lib"))
         .env("TMPDIR", &scratch)
         .args(["start", "--name", "one", "--export-only", "--offline"])
         .output()
@@ -933,7 +933,7 @@ fn failed_snapshot_copy_keeps_the_current_key_available() {
             p.file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("rsk-base-")
+                .starts_with("cfbk-base-")
         })
         .unwrap();
     let invalid = base.join("picoem.store");
@@ -1055,9 +1055,9 @@ fn named_snapshot_outlives_the_device_and_clones_keep_independent_state() {
     app.fails(&["restore", "trial", "--snapshot", "ready"], "confirm");
     let restored = app.ok(&["restore", "trial", "--snapshot", "ready", "--yes"]);
     assert!(restored["backup"]["name"].is_string());
-    app.ok(&["export", "ready", "--snapshot", "--output", "state.rsk"]);
+    app.ok(&["export", "ready", "--snapshot", "--output", "state.cfbk"]);
     app.ok(&["snapshot", "delete", "ready", "--yes"]);
-    app.ok(&["import", "state.rsk", "copy"]);
+    app.ok(&["import", "state.cfbk", "copy"]);
     let state = app.ok(&["snapshot", "show", "copy"]);
     let dir = app
         .0
@@ -1092,7 +1092,7 @@ enabled = ["fido","otp","piv"]
     fs::remove_file(app.0.path().join("setup.toml")).unwrap();
     for (mode, enabled) in [("isolated", true), ("", false)] {
         let mut cmd = app.command();
-        cmd.env("RSK_EMU_KEYBOARD", mode);
+        cmd.env("CFBK_EMU_KEYBOARD", mode);
         let out = app.capture(cmd, &["start", "one", "--free-button", "--export-only"]);
         assert!(
             out.status.success(),
@@ -1279,7 +1279,7 @@ fn portable_live_snapshot_excludes_owner_state_and_reopens_a_clean_copy() {
     );
     let snap: Value = serde_json::from_slice(&copied.stdout).unwrap();
     assert_eq!(snap["source_id"], item["id"]);
-    assert!(snap["hashes"].get(".rsk-session").is_none());
+    assert!(snap["hashes"].get(".cfbk-session").is_none());
     assert_eq!(before["session"], after["session"]);
     assert_eq!(after["listening"], true);
     assert_eq!(after["usb"], false);
@@ -1335,13 +1335,13 @@ fn portable_library_checks_manifest_and_flash_before_copying() {
 fn a_saved_snapshot_survives_failure_to_restart_the_worker() {
     let app = Labless::new();
     let exe = app.0.path().join("owner");
-    fs::copy(env!("CARGO_BIN_EXE_rsk-emu"), &exe).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_cfbk-emu"), &exe).unwrap();
     app.ok(&["create", "one"]);
     let mut launch = Command::new(&exe);
     launch
         .current_dir(app.0.path())
         .env("XDG_RUNTIME_DIR", app.0.path())
-        .env("RSK_EMU_HOME", app.0.path().join("lib"));
+        .env("CFBK_EMU_HOME", app.0.path().join("lib"));
     let start = app.capture(launch, &["start", "one", "--export-only"]);
     assert!(
         start.status.success(),
@@ -1383,7 +1383,7 @@ fn active_doctor_rejects_personal_state_and_external_exports() {
 fn missing_mac_client_distinguishes_preflight_from_import() {
     let app = Labless::new();
     let mut cmd = app.command();
-    cmd.env("RSK_EMU_MACUSBIP", app.0.path().join("missing/USBIPMac"));
+    cmd.env("CFBK_EMU_MACUSBIP", app.0.path().join("missing/USBIPMac"));
     let out = app.capture(cmd, &["doctor", "--usb", "--json"]);
     assert!(!out.status.success());
     let report: Value = serde_json::from_slice(&out.stdout).unwrap();

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Capture a structured snapshot of ONE security key for the differential.
 
@@ -8,17 +8,17 @@ The other half of the differential (`diff.py` compares two of these). Read-only
 by design: every cell only *reads* device state — nothing here mutates keys (the
 mutating crypto-parity controls live in `parity.py`).
 
-Both keys can stay plugged: a genuine YubiKey and the RS-Key `VIDPID=Yubikey5`
-build are told apart by the **`RSK` marker** the RS-Key build carries in its USB
+Both keys can stay plugged: a genuine YubiKey and the cfb-Key `VIDPID=Yubikey5`
+build are told apart by the **`CFBK` marker** the cfb-Key build carries in its USB
 product string, its FIDO HID descriptor, and its PC/SC reader name (a real key
-never has it — nor `RS-Key`, which the default identity and the emulator carry
+never has it — nor `cfb-Key`, which the default identity and the emulator carry
 instead), while ykman cells target by `--device <serial>`. Capture each:
 
     python tests/interop/capture.py --label real --serial <yk-serial>  --out real.json
-    python tests/interop/capture.py --label rsk  --serial <rsk-serial> --out rsk.json
+    python tests/interop/capture.py --label cfbk  --serial <cfbk-serial> --out cfbk.json
 
 An **identity guard** refuses to write a snapshot whose device doesn't match the
-`--label`: the FIDO AAGUID must be RS-Key's own iff `--label rsk`. It vouches for
+`--label`: the FIDO AAGUID must be cfb-Key's own iff `--label cfbk`. It vouches for
 the *device*, not for each cell: a cell whose tool takes no device selector (`gpg`,
 `pkcs11-tool`) has to pin and then verify its own target, or it quietly records
 whichever card scdaemon and OpenSC happened to pick — the worst failure mode of a
@@ -44,7 +44,7 @@ sys.path.insert(0, os.path.dirname(_HERE))  # tests/  → ctaphid
 import subprocess  # noqa: E402
 
 import normalize as nz  # noqa: E402
-from _device import RSK_MARKERS  # noqa: E402
+from _device import CFBK_MARKERS  # noqa: E402
 
 # Env keys the nix dev-shell exports that would sabotage a Homebrew CLI child:
 # PYTHONPATH points ykman's own python at the nix site-packages (a mismatched,
@@ -67,14 +67,14 @@ def run(cmd, timeout=25, stdin=None):
         return -2, f"timeout after {timeout}s (a touch cell with no press?)"
 
 
-RSK_AAGUID_PREFIX = "2479c7bf"  # RS-Key's self-assigned AAGUID (crates/rsk-fido/src/consts.rs)
+CFBK_AAGUID_PREFIX = "2479c7bf"  # cfb-Key's self-assigned AAGUID (crates/cfbk-fido/src/consts.rs)
 FIDO_USAGE_PAGE = 0xF1D0
 MGMT_AID = [0xA0, 0x00, 0x00, 0x05, 0x27, 0x47, 0x11, 0x17]
 
 
 def _bin(name):
     """Prefer the Homebrew build on macOS — the nix ykman/fido2 abort under the
-    macOS 27 libffi JIT (same trampoline assert that breaks `rsk`)."""
+    macOS 27 libffi JIT (same trampoline assert that breaks `cfbk`)."""
     if platform.system() == "Darwin":
         hb = f"/opt/homebrew/bin/{name}"
         if os.path.exists(hb):
@@ -82,8 +82,8 @@ def _bin(name):
     return shutil.which(name)
 
 
-def _is_rsk(text):
-    return any(m in (text or "") for m in RSK_MARKERS)
+def _is_cfbk(text):
+    return any(m in (text or "") for m in CFBK_MARKERS)
 
 
 def cell(parsed=None, raw="", status="ok", transport="", touch=False, mutating=False, detail=""):
@@ -110,12 +110,12 @@ def resolve_serial(want):
     if len(serials) == 1:
         return serials[0]
     if not serials:
-        sys.exit("no ykman-visible device — flashed + plugged? (RS-Key needs the VIDPID=Yubikey5 build)")
+        sys.exit("no ykman-visible device — flashed + plugged? (cfb-Key needs the VIDPID=Yubikey5 build)")
     sys.exit(f"multiple devices plugged ({serials}); pass --serial to pick one")
 
 
 def fido_dict(label):
-    """The FIDO HID device matching `label` (RS-Key carries the RSK marker in its
+    """The FIDO HID device matching `label` (cfb-Key carries the CFBK marker in its
     product string; a real key does not). Returns the hidapi dict or None."""
     try:
         import hid
@@ -124,7 +124,7 @@ def fido_dict(label):
     fidos = [d for d in hid.enumerate() if d.get("usage_page") == FIDO_USAGE_PAGE]
     for d in fidos:
         tag = (d.get("product_string") or "") + (d.get("serial_number") or "")
-        if _is_rsk(tag) == (label == "rsk"):
+        if _is_cfbk(tag) == (label == "cfbk"):
             return d
     return None
 
@@ -161,9 +161,9 @@ def ccid_reader(label):
         from smartcard.System import readers
     except Exception:
         return None
-    yk = [r for r in readers() if "YubiKey" in str(r) or _is_rsk(str(r))]
+    yk = [r for r in readers() if "YubiKey" in str(r) or _is_cfbk(str(r))]
     for r in yk:
-        if _is_rsk(str(r)) == (label == "rsk"):
+        if _is_cfbk(str(r)) == (label == "cfbk"):
             return r
     return None
 
@@ -197,11 +197,11 @@ def ccid_session(reader, apdus):
 
 def identity_guard(label, serial, aaguid):
     if aaguid:
-        is_rsk = aaguid.lower().startswith(RSK_AAGUID_PREFIX)
-        if label == "rsk" and not is_rsk:
-            sys.exit(f"identity guard: --label rsk but AAGUID {aaguid} is not RS-Key's — wrong device?")
-        if label == "real" and is_rsk:
-            sys.exit(f"identity guard: --label real but AAGUID {aaguid} IS RS-Key's — captured the emulator")
+        is_cfbk = aaguid.lower().startswith(CFBK_AAGUID_PREFIX)
+        if label == "cfbk" and not is_cfbk:
+            sys.exit(f"identity guard: --label cfbk but AAGUID {aaguid} is not cfb-Key's — wrong device?")
+        if label == "real" and is_cfbk:
+            sys.exit(f"identity guard: --label real but AAGUID {aaguid} IS cfb-Key's — captured the emulator")
     print(f"  identity guard ok: label={label} serial={serial} aaguid={aaguid or 'n/a'}")
 
 
@@ -258,8 +258,8 @@ def c_fido_token_info(label):
         return cell(status="error", transport="hid", raw=out[:300])
     # -L lines: `ioreg://<n>: vendor=0x1050, product=0x0407 (<product string>)`.
     # The path itself contains `://`, so split on the `: ` separator, not `:`.
-    want_rsk = label == "rsk"
-    line = next((ln for ln in out.splitlines() if _is_rsk(ln) == want_rsk and "0x1050" in ln), None)
+    want_cfbk = label == "cfbk"
+    line = next((ln for ln in out.splitlines() if _is_cfbk(ln) == want_cfbk and "0x1050" in ln), None)
     if not line:
         return cell(status="skip", transport="hid", detail="no matching fido2-token device line")
     path = line.split(": ", 1)[0].strip()
@@ -515,8 +515,8 @@ def _tool_versions():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Capture one device snapshot for the RS-Key ↔ YubiKey diff")
-    ap.add_argument("--label", required=True, choices=["real", "rsk"])
+    ap = argparse.ArgumentParser(description="Capture one device snapshot for the cfb-Key ↔ YubiKey diff")
+    ap.add_argument("--label", required=True, choices=["real", "cfbk"])
     ap.add_argument("--serial", help="ykman serial to target (auto if a single device is plugged)")
     ap.add_argument("--out", help="write snapshot JSON here (default: stdout)")
     ap.add_argument("--baseline", action="store_true",

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -78,7 +78,7 @@ fn a_cancel_reaches_only_its_own_command() {
 /// after the reply, so it is raised while an OTP frame waits behind somebody
 /// else's ceremony. Unscoped, a `ykman otp` poll then ends that one — including a
 /// local on-panel PIN entry, which is no host's to cancel.
-/// `rsk_device::presence::Arbiter::cancel_otp_wait` gates the same rule on the
+/// `cfbk_device::presence::Arbiter::cancel_otp_wait` gates the same rule on the
 /// writing side.
 #[test]
 fn an_otp_cancel_does_not_reach_another_transports_ceremony() {

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Verified compilation decision
 
@@ -9,7 +9,7 @@ Keep the RP2350 firmware kernels in Rust. The Stage 11C review found no
 verified compiler path for the Cortex-M33 that would reduce the amount of
 code and tooling we have to trust. No port is planned.
 
-**RS-Key is not formally verified.** Kani checks properties of Rust's
+**cfb-Key is not formally verified.** Kani checks properties of Rust's
 intermediate representation (MIR). A compiler error could still change the
 behaviour of the linked firmware. The assumption `PLAT-TOOLCHAIN-001` in
 `assurance/platform.toml` remains pending.

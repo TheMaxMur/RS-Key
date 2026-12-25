@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Configure a new private workspace, then reopen it to check the settings.
 //! The child picks loopback ports. No host USB enumeration is involved.
 use super::*;
-use rsk_secret::Secret;
+use cfbk_secret::Secret;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
@@ -17,7 +17,7 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
         .iter()
         .any(|k| b.settings.get(*k).is_some());
     let card =
-        card_settings || (b.phy != rsk_phy::PhyData::default() && (!verify || b.usb.has("ccid")));
+        card_settings || (b.phy != cfbk_phy::PhyData::default() && (!verify || b.usb.has("ccid")));
     if verify && !card && !fido && !b.display {
         let mut opts = args.clone();
         opts.usbredir = None;
@@ -38,18 +38,18 @@ fn prepare(args: &NewKey, b: &profile::Build, root: &Path, verify: bool) -> Resu
             "--ccid-port",
             if card { "1" } else { "0" },
         ])
-        .env_remove("RSK_EMU_OWNER_BUS")
-        .env("RSK_EMU_FACTORY", "1")
-        .env("RSK_EMU_OWNED", "1")
-        .env_remove("RSK_EMU_OWNER_EVENTS")
-        .env_remove("RSK_EMU_EVENTS")
-        .env_remove("RSK_EMU_BUTTON")
+        .env_remove("CFBK_EMU_OWNER_BUS")
+        .env("CFBK_EMU_FACTORY", "1")
+        .env("CFBK_EMU_OWNED", "1")
+        .env_remove("CFBK_EMU_OWNER_EVENTS")
+        .env_remove("CFBK_EMU_EVENTS")
+        .env_remove("CFBK_EMU_BUTTON")
         .env_remove(crate::otp_kbd::KEYBOARD_ENV)
-        .env_remove("RSK_EMU_USB_PROFILE");
+        .env_remove("CFBK_EMU_USB_PROFILE");
     let button = !b.display
         && b.image.is_some()
         && !verify
-        && (card_settings || b.phy != rsk_phy::PhyData::default());
+        && (card_settings || b.phy != cfbk_phy::PhyData::default());
     if button {
         command.arg("--touch");
     }
@@ -135,7 +135,7 @@ pub fn apply(args: &NewKey, build: &profile::Build, root: &Path) -> Result<()> {
         .tempdir_in(root)?;
     for verify in [false, true] {
         if build.display
-            && build.phy == rsk_phy::PhyData::default()
+            && build.phy == cfbk_phy::PhyData::default()
             && build
                 .settings
                 .as_object()

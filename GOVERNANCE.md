@@ -1,11 +1,11 @@
 # Governance
 
-Who decides what in RS-Key, and how. [CONTRIBUTING.md](CONTRIBUTING.md) is the
+Who decides what in cfb-Key, and how. [CONTRIBUTING.md](CONTRIBUTING.md) is the
 mechanics of landing a change; this file is who gets to say yes, and on what
 grounds. If the two disagree, CONTRIBUTING.md wins on process and this file wins
 on authority.
 
-RS-Key is a single-maintainer project and this document describes that honestly
+cfb-Key is a single-maintainer project and this document describes that honestly
 rather than pretending to a committee. Nothing here is aspirational: every role
 below is one someone actually performs today.
 

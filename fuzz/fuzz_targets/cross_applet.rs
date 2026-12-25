@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![cfg_attr(not(test), no_main)]
 
 //! Stateful cross-applet fuzzing over the *shipped* wiring. Every other applet
 //! target drives ONE applet from a fresh state; this one builds the real
-//! [`rsk_device::CcidApplets`] — the same eight-applet registration, in the same
+//! [`cfbk_device::CcidApplets`] — the same eight-applet registration, in the same
 //! order, that the firmware and `tools/emu` run — over one shared flash `Fs`, RNG
 //! and presence source, then replays an attacker-chosen sequence of transport
 //! verbs against it. Selection, chaining, each applet's PIN/MSE/auth state, the
 //! cached capability mask and the file system all persist across the sequence.
 //!
 //! It used to hand-roll a five-applet `Dispatcher` of its own, which is precisely
-//! what `crates/rsk-device/Cargo.toml` says that crate exists to prevent: a second
+//! what `crates/cfbk-device/Cargo.toml` says that crate exists to prevent: a second
 //! copy of the routing rules is two chances to answer differently. Worse, the AIDs
 //! are magic values a mutator cannot invent — two independent measurements put the
 //! old target at ZERO applet dispatches over ~10M executions, so its whole premise
@@ -54,12 +54,12 @@ use core::cell::RefCell;
 use libfuzzer_sys as fuzzing;
 // DeviceInfo's `USB_ENABLED` tag — the one writable field that decides which
 // applets exist.
-use rsk_devconf::raw::TAG_USB_ENABLED;
-use rsk_device::{CcidApplets, Hooks};
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_sdk::apdu::INS_GET_RESPONSE;
-use rsk_sdk::{Apdu, Sw};
+use cfbk_devconf::raw::TAG_USB_ENABLED;
+use cfbk_device::{CcidApplets, Hooks};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_sdk::apdu::INS_GET_RESPONSE;
+use cfbk_sdk::{Apdu, Sw};
 
 mod apdu_frame;
 use apdu_frame::next_frame;
@@ -84,10 +84,10 @@ const CTAP_READ_CONFIG: u8 = 0x42;
 const CTAP_WRITE_CONFIG: u8 = 0x43;
 /// The four PIN references the trusted display's pad can be asked to collect.
 const PIN_REFS: [u8; 4] = [
-    rsk_openpgp::consts::PW1_MODE81,
-    rsk_openpgp::consts::PW1_MODE82,
-    rsk_openpgp::consts::PW3_MODE83,
-    rsk_usb::secure_pin::PIV_PIN_P2,
+    cfbk_openpgp::consts::PW1_MODE81,
+    cfbk_openpgp::consts::PW1_MODE82,
+    cfbk_openpgp::consts::PW3_MODE83,
+    cfbk_usb::secure_pin::PIV_PIN_P2,
 ];
 
 /// The eight applets in **registration order** — the order `CcidApplets` builds
@@ -97,16 +97,16 @@ const PIN_REFS: [u8; 4] = [
 /// FIDO's entry carries two bits because one AID serves two applications, and
 /// `cap_enabled` is an ANY test.
 const APPLETS: [(&[u8], u16); 8] = [
-    (rsk_vendor::VENDOR_AID, 0),
-    (rsk_openpgp::consts::OPENPGP_AID, rsk_devconf::CAP_OPENPGP),
-    (rsk_mgmt::MANAGEMENT_AID, 0),
-    (rsk_oath::OATH_AID, rsk_devconf::CAP_OATH),
-    (rsk_otp::OTP_AID, rsk_devconf::CAP_OTP),
-    (rsk_piv::PIV_AID, rsk_devconf::CAP_PIV),
-    (rsk_rescue::RESCUE_AID, 0),
+    (cfbk_vendor::VENDOR_AID, 0),
+    (cfbk_openpgp::consts::OPENPGP_AID, cfbk_devconf::CAP_OPENPGP),
+    (cfbk_mgmt::MANAGEMENT_AID, 0),
+    (cfbk_oath::OATH_AID, cfbk_devconf::CAP_OATH),
+    (cfbk_otp::OTP_AID, cfbk_devconf::CAP_OTP),
+    (cfbk_piv::PIV_AID, cfbk_devconf::CAP_PIV),
+    (cfbk_rescue::RESCUE_AID, 0),
     (
-        rsk_fido::consts::FIDO_AID,
-        rsk_devconf::CAP_FIDO2 | rsk_devconf::CAP_U2F,
+        cfbk_fido::consts::FIDO_AID,
+        cfbk_devconf::CAP_FIDO2 | cfbk_devconf::CAP_U2F,
     ),
 ];
 
@@ -130,9 +130,9 @@ impl Hooks<RamStorage> for Board {}
 /// so the presence-gated commands stay reachable for the fuzzer.
 struct Finger;
 
-impl rsk_sdk::UserPresence for Finger {
-    fn request(&mut self, _confirm: rsk_sdk::Confirm<'_>) -> rsk_sdk::Presence {
-        rsk_sdk::Presence::Confirmed
+impl cfbk_sdk::UserPresence for Finger {
+    fn request(&mut self, _confirm: cfbk_sdk::Confirm<'_>) -> cfbk_sdk::Presence {
+        cfbk_sdk::Presence::Confirmed
     }
 }
 
@@ -149,7 +149,7 @@ impl SeqRng {
     }
 }
 
-impl rsk_sdk::Rng for SeqRng {
+impl cfbk_sdk::Rng for SeqRng {
     fn fill(&mut self, buf: &mut [u8]) {
         self.next(buf)
     }
@@ -163,9 +163,9 @@ struct RescueBoard {
     time: Option<u32>,
 }
 
-impl rsk_rescue::Platform for RescueBoard {
-    fn secure_boot_status(&self) -> rsk_rescue::SecureBootStatus {
-        rsk_rescue::SecureBootStatus {
+impl cfbk_rescue::Platform for RescueBoard {
+    fn secure_boot_status(&self) -> cfbk_rescue::SecureBootStatus {
+        cfbk_rescue::SecureBootStatus {
             enabled: false,
             locked: false,
             bootkey: 0xFF,
@@ -188,8 +188,8 @@ impl rsk_rescue::Platform for RescueBoard {
     fn lock_page58(&mut self) -> bool {
         false
     }
-    fn read_rollback_raw(&self) -> Option<rsk_rescue::rollback::RollbackRaw> {
-        Some(rsk_rescue::rollback::RollbackRaw {
+    fn read_rollback_raw(&self) -> Option<cfbk_rescue::rollback::RollbackRaw> {
+        Some(cfbk_rescue::rollback::RollbackRaw {
             flags0: [0; 3],
             version0: [0; 3],
             version1: [0; 3],
@@ -203,7 +203,7 @@ impl rsk_rescue::Platform for RescueBoard {
 /// The vendor applet's board: every method defaults to "this build has none of
 /// that hardware", which is exactly what a host build is.
 struct VendorBoard;
-impl rsk_vendor::Platform for VendorBoard {}
+impl cfbk_vendor::Platform for VendorBoard {}
 
 /// The status word of a response APDU, checked on the way past. Body + SW has to
 /// fit one CCID `XfrBlock`: sizing that buffer to the whole CCID message once let
@@ -212,7 +212,7 @@ fn status(res: &[u8]) -> Sw {
     let n = res.len();
     assert!(n >= 2, "a response APDU always carries its status word");
     assert!(
-        n + rsk_usb::ccid::HEADER <= rsk_usb::ccid::MAX_CCID_MSG,
+        n + cfbk_usb::ccid::HEADER <= cfbk_usb::ccid::MAX_CCID_MSG,
         "a {n}-byte response does not fit one CCID frame"
     );
     Sw::new(res[n - 2], res[n - 1])
@@ -243,7 +243,7 @@ pub(crate) fn exercise(data: &[u8]) {
     let finger = RefCell::new(Finger);
     let rescue = RefCell::new(RescueBoard::default());
     // The device's one FIDO session state, as the worker holds it.
-    let fido_state = RefCell::new(rsk_fido::FidoState::new());
+    let fido_state = RefCell::new(cfbk_fido::FidoState::new());
 
     let mut ccid = CcidApplets::new(
         &fs,
@@ -322,28 +322,28 @@ pub(crate) fn exercise(data: &[u8]) {
             OP_REFRESH => {
                 let mask = ccid.refresh_enabled();
                 assert_eq!(
-                    mask & !rsk_devconf::SUPPORTED_CAPS,
+                    mask & !cfbk_devconf::SUPPORTED_CAPS,
                     0,
                     "the mask enables a capability this build does not have"
                 );
             }
             OP_FACTORY_WIPE => {
                 // The trusted display's device-wide wipe, with its predicates
-                // (rsk-display's pin.rs), run while the CCID applets stay live.
+                // (cfbk-display's pin.rs), run while the CCID applets stay live.
                 let wiped = fs
                     .borrow_mut()
                     .factory_wipe(
-                        rsk_fido::survives_factory_reset,
-                        rsk_fido::is_fido_seed_fid,
-                        rsk_device::gates_wiped_last,
+                        cfbk_fido::survives_factory_reset,
+                        cfbk_fido::is_fido_seed_fid,
+                        cfbk_device::gates_wiped_last,
                     )
                     .is_ok();
                 if wiped {
                     // The wipe is not allowed to spare `EF_DEV_CONF`, or an owner
                     // who disabled every application has no way back.
                     assert_eq!(
-                        rsk_devconf::read_enabled_caps(&mut fs.borrow_mut()),
-                        rsk_devconf::SUPPORTED_CAPS,
+                        cfbk_devconf::read_enabled_caps(&mut fs.borrow_mut()),
+                        cfbk_devconf::SUPPORTED_CAPS,
                         "a factory wipe left the enabled-applications record behind"
                     );
                     // The OATH access code is a gate, not a credential; the
@@ -357,9 +357,9 @@ pub(crate) fn exercise(data: &[u8]) {
                 let mut payload = [0u8; 64];
                 let n = body.len().min(payload.len());
                 payload[..n].copy_from_slice(&body[..n]);
-                let otp_on = ccid.caps_enabled(rsk_devconf::CAP_OTP);
+                let otp_on = ccid.caps_enabled(cfbk_devconf::CAP_OTP);
                 let (_, len, _) = ccid.handle_otp_hid(slot, &payload);
-                if !otp_on && rsk_otp::is_function_slot(slot) {
+                if !otp_on && cfbk_otp::is_function_slot(slot) {
                     assert_eq!(
                         len, 0,
                         "function slot {slot:#04x} answered while OTP is off"
@@ -379,8 +379,8 @@ pub(crate) fn exercise(data: &[u8]) {
                 // the record goes in through the function it calls. Without this the
                 // mask is stuck on and the SELECT gate above only ever checks one side.
                 #[cfg(feature = "strict-config")]
-                let _ = rsk_devconf::persist_touched(
-                    &rsk_sdk::serial4(SERIAL_ID),
+                let _ = cfbk_devconf::persist_touched(
+                    &cfbk_sdk::serial4(SERIAL_ID),
                     &mut fs.borrow_mut(),
                     &blob[1..],
                 );
@@ -396,7 +396,7 @@ pub(crate) fn exercise(data: &[u8]) {
                 let variants = byte(data, &mut i);
                 // A disabled OATH answers FILE_NOT_FOUND to SELECT, and a code a
                 // previous record installed is a secret this route cannot know.
-                if ccid.caps_enabled(rsk_devconf::CAP_OATH) && !oath.code_set() {
+                if ccid.caps_enabled(cfbk_devconf::CAP_OATH) && !oath.code_set() {
                     oath_script(
                         &mut ccid,
                         &mut oath,

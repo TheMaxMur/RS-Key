@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Discovery cursors are exercised with several owned credentials under one RP."""
 from contextlib import ExitStack
@@ -41,7 +41,7 @@ def run(session):
                     session.ctap_value(session.ctap(4))
                     outcome = session.ctap(8)
                     session.observe("continuation_after_getInfo", (outcome.protocol, outcome.status))
-                    if session.profile == "rsk":
+                    if session.profile == "cfbk":
                         session.check("getInfo retires assertion walk", outcome.status, 0x30)
                     first = session.ctap_value(session.ctap(2, query))
                     seen.clear()

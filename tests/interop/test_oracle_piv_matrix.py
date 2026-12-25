@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PIV failures use actual SDK APDUs and an independent EC private operation."""
 import hashlib
@@ -126,7 +126,7 @@ def test_piv_semantic_rejections_keep_actual_private_key_usable(tmp_path, monkey
     monkeypatch.setattr(piv_matrix, "private_lengths", lambda session: None)
     card = KeyCard(defect)
     trace = Trace(tmp_path / "piv-semantic", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, piv_pin="123456", management_key=DEFAULT_KEY, allow_effects=("config_change",)))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, piv_pin="123456", management_key=DEFAULT_KEY, allow_effects=("config_change",)))
     oracle.execute(session, ["piv-matrix"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]
@@ -143,7 +143,7 @@ def test_each_PIV_slot_algorithm_origin_has_every_PIN_touch_pair():
     from yubikit.piv import PIN_POLICY, TOUCH_POLICY
     from itertools import product
     trace = PlanTrace()
-    session = Session(trace, profile="rsk")
+    session = Session(trace, profile="cfbk")
     session.planning = True
     card_keys.piv(session)
     scopes = {}

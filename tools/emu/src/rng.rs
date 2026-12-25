@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The emulator's randomness: the same [`HmacDrbg`] the firmware runs, seeded
 //! from the host OS or from a fixed `--seed` so
@@ -10,7 +10,7 @@
 
 use std::io;
 
-use rsk_crypto::HmacDrbg;
+use cfbk_crypto::HmacDrbg;
 
 #[cfg(windows)]
 pub fn os_entropy(bytes: &mut [u8]) -> io::Result<()> {
@@ -51,8 +51,8 @@ impl EmuRng {
 }
 
 // One impl for every applet, exactly as `firmware`'s `FidoRng` does — the
-// randomness seam is `rsk-sdk`'s, declared once for the whole applet tier.
-impl rsk_sdk::Rng for EmuRng {
+// randomness seam is `cfbk-sdk`'s, declared once for the whole applet tier.
+impl cfbk_sdk::Rng for EmuRng {
     fn fill(&mut self, buf: &mut [u8]) {
         self.draw(buf);
     }

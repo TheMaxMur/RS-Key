@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Slot grammar and flag outcomes use explicit CCID versus feature-report routes."""
 from contextlib import contextmanager
@@ -48,7 +48,7 @@ def configure(key, mode, access=bytes(ACCESS_SIZE)):
 
 
 def open_route(session, route, slot):
-    session.require(session.profile == "rsk", "exact slot command/flag outcomes require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "exact slot command/flag outcomes require cfb-Key", "excluded_by_profile")
     if route == Route.CARD:
         session.select("otp", required=True)
     else:

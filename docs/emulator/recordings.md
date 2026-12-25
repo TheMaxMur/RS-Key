@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Record and measure a session
 
@@ -21,10 +21,10 @@ Work in a new directory. Launch a temporary key and start recording at
 boot. Leave the loopback export unattached.
 
 ```sh
-rsk-emu start --name demo --export-only --record first
-rsk-emu step demo
-rsk-emu stop demo
-rsk-emu show-report first
+cfbk-emu start --name demo --export-only --record first
+cfbk-emu step demo
+cfbk-emu stop demo
+cfbk-emu show-report first
 ```
 
 `step` inserts a marker you can find later. `stop` finishes the recording
@@ -47,7 +47,7 @@ build, identifiers, timings and event array.
 }
 ```
 
-Run `rsk-emu show-trace first` to see the events in order. You should
+Run `cfbk-emu show-trace first` to see the events in order. You should
 see the marker between `listening` and `stopped`. There was no USB
 client, so there are no connection or presence samples. Keep `first`
 for the [one-marker replay](reproduction.md#repeat-the-marker-without-usb).
@@ -59,20 +59,20 @@ already registered. Leave the site signed out. Start a recording **before**
 you click **Sign in**.
 
 ```sh
-rsk-emu record login --name alice
-rsk-emu step alice
+cfbk-emu record login --name alice
+cfbk-emu step alice
 ```
 
-1. Click **Sign in** and select the USB key. Read `rsk-emu prompt alice`.
-2. On a manual button key, run `rsk-emu touch alice` once for your
+1. Click **Sign in** and select the USB key. Read `cfbk-emu prompt alice`.
+2. On a manual button key, run `cfbk-emu touch alice` once for your
    prompt. On a display key, [answer on the screen](desktop/input.md).
 3. Wait for the site to accept or reject the login. Save that result.
    Finish the recording even if the operation failed.
 
 ```sh
-rsk-emu stop-recording alice
-rsk-emu status alice
-rsk-emu show-trace login
+cfbk-emu stop-recording alice
+cfbk-emu status alice
+cfbk-emu show-trace login
 ```
 
 `stop-recording` prints the directory under `record`. Save that path.
@@ -118,12 +118,12 @@ This separate run records from startup and uses a shorter interval.
 Use a fresh output directory and an unused key name.
 
 ```sh
-rsk-emu start --name trial --record links
-rsk-emu step trial
-rsk-emu cycle trial --count 2 --interval 500 --timeout 120
-rsk-emu stop-recording trial
-rsk-emu stop trial
-rsk-emu show-report links
+cfbk-emu start --name trial --record links
+cfbk-emu step trial
+cfbk-emu cycle trial --count 2 --interval 500 --timeout 120
+cfbk-emu stop-recording trial
+cfbk-emu stop trial
+cfbk-emu show-report links
 ```
 
 The interval starts after a successful reconnect. The timeout covers
@@ -207,33 +207,33 @@ In terminal A start a fresh test. The gap between iterations gives
 you time to cancel.
 
 ```sh
-rsk-emu start --name trial
-rsk-emu record partial --name trial
-rsk-emu cycle trial --count 5 --interval 3000 --timeout 45
+cfbk-emu start --name trial
+cfbk-emu record partial --name trial
+cfbk-emu cycle trial --count 5 --interval 3000 --timeout 45
 ```
 
 In terminal B, wait for `status.series.completed` to reach 1, then
 request cancellation.
 
 ```sh
-rsk-emu status trial
-rsk-emu cancel-cycle trial
+cfbk-emu status trial
+cfbk-emu cancel-cycle trial
 ```
 
 The original `cycle` command exits nonzero. In this run it stopped after
 the first reconnect.
 
 ```text
-rsk-emu: "cancelled": "completed 1 of 5 reconnects"
+cfbk-emu: "cancelled": "completed 1 of 5 reconnects"
 ```
 
 Check the owner, finish the recording and inspect it.
 
 ```sh
-rsk-emu status trial
-rsk-emu stop-recording trial
-rsk-emu stop trial
-rsk-emu show-report partial
+cfbk-emu status trial
+cfbk-emu stop-recording trial
+cfbk-emu stop trial
+cfbk-emu show-report partial
 ```
 
 Look for `cycle-interrupted`. The count depends on when you cancelled.

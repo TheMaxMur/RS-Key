@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use embassy_rp::flash::Error;
-use rsk_store::flash_stream::{self, Stream};
+use cfbk_store::flash_stream::{self, Stream};
 
 const FLASH_BASE: u32 = 0x1000_0000;
 const FLASH_UNCACHED_BASE: u32 = 0x1400_0000;

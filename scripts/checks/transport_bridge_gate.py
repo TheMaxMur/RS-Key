@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Check model and Rust continuation counts for SEC-TRANS-001..003.
 
 Kani poses the recorded mutant-sensitive floor. TLC can explore a wider
@@ -16,8 +16,8 @@ from config_gen_gate import config_dir
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-BRIDGE = pathlib.Path("crates/rsk-usb/src/transport_assurance.rs")
-REASSEMBLER = pathlib.Path("crates/rsk-usb/src/ctaphid.rs")
+BRIDGE = pathlib.Path("crates/cfbk-usb/src/transport_assurance.rs")
+REASSEMBLER = pathlib.Path("crates/cfbk-usb/src/ctaphid.rs")
 CONFIG = pathlib.Path("formal/Transport.cfg")
 SCOPES = pathlib.Path("formal/scopes.txt")
 
@@ -30,7 +30,7 @@ PROBE = re.compile(
 #: `Cap = 3` in the generated configuration.
 CFG_CAP = re.compile(r"^\s*Cap\s*=\s*(\d+)\s*$", re.M)
 #: The floor row: module, constant, value, witness.
-SCOPE_CAP = re.compile(r"^RSKeyTransport\s+Cap\s+(\d+)\s+\S+", re.M)
+SCOPE_CAP = re.compile(r"^CfbKeyTransport\s+Cap\s+(\d+)\s+\S+", re.M)
 #: The shipped multiplier, `INIT_DATA + 128 * CONT_DATA`. Anchored on its `cfg`
 #: for the reason PROBE is: the shrink writes the same line with 2, and an
 #: unanchored pattern matched both and read the kani width as the shipped one.
@@ -70,7 +70,7 @@ def audit(root, *, publish=False):
         )
         return problems, ""
 
-    floor = one(SCOPE_CAP, texts[SCOPES], SCOPES, "the RSKeyTransport Cap floor", problems)
+    floor = one(SCOPE_CAP, texts[SCOPES], SCOPES, "the CfbKeyTransport Cap floor", problems)
     cap = one(CFG_CAP, texts[CONFIG], CONFIG, "Cap", problems)
     shipped = one(SHIPPED, texts[REASSEMBLER], REASSEMBLER, "the shipped multiplier", problems)
     if None in (floor, cap, shipped):
@@ -79,7 +79,7 @@ def audit(root, *, publish=False):
     if arms["kani"] != floor:
         problems.append(
             f"{BRIDGE}: PROBE_CHUNKS is {arms['kani']} under cfg(kani) but"
-            f" {SCOPES} records {floor} as RSKeyTransport's Cap floor — the"
+            f" {SCOPES} records {floor} as CfbKeyTransport's Cap floor — the"
             " harnesses do not pose the bound they say they pose"
         )
     if cap < floor:
@@ -96,7 +96,7 @@ def audit(root, *, publish=False):
         return problems, ""
     if publish:
         return [], (
-            f"`RSKeyTransport` explores up to `Cap = {cap}` continuation frames in"
+            f"`CfbKeyTransport` explores up to `Cap = {cap}` continuation frames in"
             f" `{CONFIG.name}`. The Kani harnesses use the model floor of {floor}"
             f" continuations. The firmware buffer holds an initial frame and {shipped}"
             " continuations. Rust checks both buffer sizes at compile time."

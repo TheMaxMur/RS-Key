@@ -1,17 +1,17 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Protocol and firmware tests
 
 If the question is “did my application see the key?”, start with
 [a managed USB key](overview.md). To send a CTAP command or a smart
-card APDU directly, start a foreground server with `rsk-emu raw`.
+card APDU directly, start a foreground server with `cfbk-emu raw`.
 You can run the same client against Native and a firmware image without
 installing a USB/IP driver.
 
 [![Applications use the OS USB stack. The repository test wrapper speaks CTAPHID or CCID over TCP. Recording commands use a separate control connection.](../images/emulator/raw-routes.svg)](../images/emulator/raw-routes.svg)
 
-The command `rsk-emu step` marks a point in a [managed recording](recordings.md).
+The command `cfbk-emu step` marks a point in a [managed recording](recordings.md).
 The raw server has no managed name. Save the client output and server log
 for a raw run. To [repeat a sign-in](reproduction.md) with `follow`,
 use `start --record` and connect your application to the imported key.
@@ -31,13 +31,13 @@ Open two terminals. In the first, start the installed emulator. Leave it
 running until all three tests finish.
 
 ```sh
-rsk-emu raw
+cfbk-emu raw
 ```
 
 Wait for `device ready`. Check the addresses just above it. The defaults
 are `127.0.0.1:7799` for FIDO and `127.0.0.1:7800` for cards.
 
-In the second terminal, open the RS-Key checkout and enter the development
+In the second terminal, open the cfb-Key checkout and enter the development
 shell for the Python dependencies. **Keep `tests/emu.py` in every command.**
 Running a numbered script directly can select a physical device.
 
@@ -78,14 +78,14 @@ private **directory**. Keep the two formats separate.
 Choose two free loopback ports. Start a new server in the first terminal.
 
 ```sh
-rsk-emu raw --fido-port 17799 --ccid-port 17800
+cfbk-emu raw --fido-port 17799 --ccid-port 17800
 ```
 
 Point the client at the same pair in the second terminal. These assignments
 apply only to this command.
 
 ```sh
-RSK_EMU=127.0.0.1:17799 RSK_EMU_CCID=127.0.0.1:17800 \
+CFBK_EMU=127.0.0.1:17799 CFBK_EMU_CCID=127.0.0.1:17800 \
   python tests/emu.py tests/34_openpgp_rsa.py
 ```
 
@@ -124,7 +124,7 @@ cargo run --locked --manifest-path tools/emu/Cargo.toml --target "$host" \
 The native key sends `UPNEEDED` while it waits. A CTAPHID CANCEL on the
 active channel can end the operation before approval. The automatic
 reset window still applies. Use only one of `--auto-touch-ms`, `--touch`
-and `--display`. Run `rsk-emu raw --help` for the complete option list.
+and `--display`. Run `cfbk-emu raw --help` for the complete option list.
 
 ### Wire formats
 
@@ -133,8 +133,8 @@ zero to disable it. The environment variables configure the test client.
 
 | Interface | Server option | Client variable | Default address |
 | --- | --- | --- | --- |
-| CTAPHID | `--fido-port` | `RSK_EMU` | `127.0.0.1:7799` |
-| CCID | `--ccid-port` | `RSK_EMU_CCID` | `127.0.0.1:7800` |
+| CTAPHID | `--fido-port` | `CFBK_EMU` | `127.0.0.1:7799` |
+| CCID | `--ccid-port` | `CFBK_EMU_CCID` | `127.0.0.1:7800` |
 
 Read and write whole 64-byte CTAPHID reports. A TCP read can return
 part of a report. On the card socket, each frame starts with the
@@ -154,7 +154,7 @@ Yubico OTP slot. A card reset and a warm reboot have different effects.
 
 ## Raw options for a test harness
 
-Run `rsk-emu raw --help` for the installed build. Keep raw traffic,
+Run `cfbk-emu raw --help` for the installed build. Keep raw traffic,
 diagnostics and stores private. Use a disposable device and a free port.
 
 | Option | Effect |
@@ -191,7 +191,7 @@ On a test host where you control the USB/IP ports, start the server.
 to expose only USB.
 
 ```sh
-rsk-emu raw --usbip --fido-port 0 --ccid-port 0
+cfbk-emu raw --usbip --fido-port 0 --ccid-port 0
 ```
 
 In a second terminal, compare the port list before and after the import.
@@ -200,12 +200,12 @@ In a second terminal, compare the port list before and after the import.
 sudo modprobe vhci-hcd
 usbip port
 usbip list -r 127.0.0.1
-sudo usbip attach -r 127.0.0.1 -b rsk-emu
+sudo usbip attach -r 127.0.0.1 -b cfbk-emu
 usbip port
 ```
 
 Run the USB client, then find the new port for `127.0.0.1` and bus ID
-`rsk-emu`. Replace `PORT` in `sudo usbip detach -p PORT` with that
+`cfbk-emu`. Replace `PORT` in `sudo usbip detach -p PORT` with that
 port number. Verify the original list with `usbip port` before stopping
 the server with Ctrl+C.
 
@@ -216,16 +216,16 @@ For a raw test on Unix, run
 
 ```sh
 mkdir -m 700 sockets
-rsk-emu raw --usbredir "$PWD/sockets/key"
+cfbk-emu raw --usbredir "$PWD/sockets/key"
 ```
 
 From the same directory, add these arguments to a QEMU build with
 usbredir support.
 
 ```sh
--device qemu-xhci,id=rskusb \
+-device qemu-xhci,id=cfbkusb \
 -chardev socket,id=key,path="$PWD/sockets/key" \
--device usb-redir,bus=rskusb.0,chardev=key
+-device usb-redir,bus=cfbkusb.0,chardev=key
 ```
 
 One guest owns the connection at a time. Choose either `--usbip` or
@@ -233,10 +233,10 @@ One guest owns the connection at a time. Choose either `--usbip` or
 ports. A bus reset cancels outstanding transfers and revokes transport
 authorization while the device stays powered.
 
-With `--touch`, keep stdin open. `RSK_EMU_EVENTS=1` sends JSON events to
-stdout. Send a newline to approve a pending request. Set `RSK_EMU_EVENTS=2`
+With `--touch`, keep stdin open. `CFBK_EMU_EVENTS=1` sends JSON events to
+stdout. Send a newline to approve a pending request. Set `CFBK_EMU_EVENTS=2`
 for request IDs, then send `touch ID` or, on native, `deny ID`.
-`RSK_EMU_USB_TIMING=1` logs Picoem transfer lengths, endpoint numbers,
+`CFBK_EMU_USB_TIMING=1` logs Picoem transfer lengths, endpoint numbers,
 sequence numbers and both clocks on stderr. It omits USB payloads.
 
 ## Boot a combined ELF
@@ -298,7 +298,7 @@ nix develop
 ./scripts/testing/image-suites.sh target/image-fixture
 host=$(rustc --print host-tuple)
 python tools/emu/scripts/image_assurance.py \
-  --emulator "tools/emu/target/$host/release/rsk-emu" \
+  --emulator "tools/emu/target/$host/release/cfbk-emu" \
   --image target/image-fixture/firmware-pt.elf --only cuts --work target/image-cuts
 ```
 
@@ -364,7 +364,7 @@ host=$(rustc --print host-tuple)
 BOARD=waveshare-touch-lcd LED_KIND=none FLASH_SIZE=16M bash scripts/build.sh --features display
 cargo build --manifest-path tools/emu/Cargo.toml --locked --release --target "$host"
 python tools/emu/scripts/image_display.py \
-  --emulator "tools/emu/target/$host/release/rsk-emu" \
+  --emulator "tools/emu/target/$host/release/cfbk-emu" \
   --image target/trustzone/combined.elf --work target/display-test --only ceremonies
 ```
 
@@ -425,7 +425,7 @@ the guest with the test dependencies available. Start with no imports.
 modprobe vhci-hcd
 usbip port
 python tools/emu/scripts/image_picoboot.py \
-  --emulator tools/emu/target/x86_64-unknown-linux-gnu/release/rsk-emu \
+  --emulator tools/emu/target/x86_64-unknown-linux-gnu/release/cfbk-emu \
   --image target/picoboot-fixture/firmware-pt.elf \
   --work target/picoboot-run
 ```
@@ -437,7 +437,7 @@ its initial state. For MSC use a separate directory.
 modprobe usb-storage
 modprobe sd_mod
 python tools/emu/scripts/image_msc.py \
-  --emulator tools/emu/target/x86_64-unknown-linux-gnu/release/rsk-emu \
+  --emulator tools/emu/target/x86_64-unknown-linux-gnu/release/cfbk-emu \
   --image target/picoboot-fixture/firmware-pt.elf \
   --work target/msc-run
 usbip port
@@ -451,7 +451,7 @@ port on exit.
 
 The owner handles USB import and export. A native child runs the USB
 classes, applets, button and panel. The built-in child uses the installed
-executable. The `rsk-native` Cargo target shares the device sources and
+executable. The `cfbk-native` Cargo target shares the device sources and
 excludes the desktop and RP2350 model.
 
 The worker connection is private to the matching owner. Use the

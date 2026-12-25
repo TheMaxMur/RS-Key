@@ -4,7 +4,7 @@ Encrypt files — and a project's secrets — to a key that only opens with the
 device in your hand. Two layers, and this page is in that order: `age` on its
 own, then [secretspec](https://github.com/cachix/secretspec) on top of it.
 
-RS-Key drives both over **FIDO2, not the smart card**. The plugin asks for the
+cfb-Key drives both over **FIDO2, not the smart card**. The plugin asks for the
 CTAP `hmac-secret` extension over CTAPHID, so nothing here wants PKCS#11,
 OpenSC, or a particular reader name, and the stock build works as shipped.
 [PIV](piv.md) is the other route to `age` and buys something different — the
@@ -92,17 +92,17 @@ symmetric mode. To recover a recipient from an identity later,
 touches it. (`-s`/`--symmetric` is the exception: it re-salts every encryption
 and wants the token both ways.)
 
-### Algorithms RS-Key accepts
+### Algorithms cfb-Key accepts
 
 `-a` picks the credential's signature algorithm. It never signs anything here —
 `hmac-secret` is the whole point — but the device still has to accept it at
 enrollment:
 
-| `-a` | COSE | On RS-Key |
+| `-a` | COSE | On cfb-Key |
 |---|---|---|
 | `es256` | −7 | the default, works |
 | `eddsa` | −8 | works on every shipped build |
-| `rs256` | −257 | **refused.** RS-Key advertises ES256, ES384, ES512 and EdDSA — no RSA |
+| `rs256` | −257 | **refused.** cfb-Key advertises ES256, ES384, ES512 and EdDSA — no RSA |
 
 If you pick `rs256` the enrollment fails with an unsupported-algorithm error
 before anything is written. Nothing is left behind; just rerun with `es256`.
@@ -121,10 +121,10 @@ before anything is written. Nothing is left behind; just rerun with `es256`.
 > off, so the touch-only path above is the default. Build with
 > `--features always-uv` (or flip it with `ykman fido config toggle-always-uv`)
 > and a `makeCredential` carrying no PIN token is refused whatever else it asks
-> for — see [`tests/16_always_uv_gate.py`](https://github.com/TheMaxMur/RS-Key/blob/main/tests/16_always_uv_gate.py).
+> for — see [`tests/16_always_uv_gate.py`](https://github.com/cofob/cfb-Key/blob/main/tests/16_always_uv_gate.py).
 > So set a FIDO PIN first, then answer *yes* to the require-PIN question.
 
-RS-Key packs the whole credential into the credential id, because a
+cfb-Key packs the whole credential into the credential id, because a
 non-discoverable credential has nowhere else to live. That id rides inside the
 identity string, and inside each encrypted file's stanza when you go data-less,
 so both run long. The recipient does not carry it — an ordinary run hands you a
@@ -193,7 +193,7 @@ the property you actually need.
 The CTAP exchange below is the plugin's own, taken from its source at `c490421`
 and replayed call for call.
 
-**On a board.** RS-Key's `getInfo` advertises `hmac-secret` (and
+**On a board.** cfb-Key's `getInfo` advertises `hmac-secret` (and
 `hmac-secret-mc`), so the plugin's device filter accepts it. With `alwaysUv`
 turned on and a PIN set, the plugin's `makeCredential` carrying no PIN token is
 refused `PUAT_REQUIRED` — the warning above, on hardware — while `rs256` is
@@ -208,7 +208,7 @@ UV gate. An `authenticatorReset` brings the shipped image back with `alwaysUv`
   Credential ids came back at 131 and 135 bytes.
 - `getAssertion` returns a 32-byte `hmac-secret` output, identical across calls
   for one salt and different for another — the contract the plugin checks before
-  it will unwrap anything. [`tests/24_extensions.py`](https://github.com/TheMaxMur/RS-Key/blob/main/tests/24_extensions.py)
+  it will unwrap anything. [`tests/24_extensions.py`](https://github.com/cofob/cfb-Key/blob/main/tests/24_extensions.py)
   asserts the same thing as part of the suite.
 - secretspec's `age` provider round-trips `set` / `get` / `run` / `check` with a
   plain identity and the provider declared in `secretspec.toml` as above, and it

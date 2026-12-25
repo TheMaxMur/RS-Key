@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """CONFIG parser controls authenticate the original nested CBOR byte span."""
 from . import codec
@@ -84,7 +84,7 @@ def run(session):
             with session.case(f"fido.CONFIG.raw.protocol-{version}.{label}", ("F21", "G01", "G02", "G03", "G04", "G05", "G06", "G08", "G13", "G14"),
                 effects=("config_change", "create_fido_credential"), touch=True,
                 parameters={"subcommand": sub, "raw_subparameter_length": len(raw) if raw is not None else None, "auth_covers_original_bytes": True}):
-                session.require(session.profile == "rsk", "raw CONFIG grammar requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "raw CONFIG grammar requires cfb-Key", "excluded_by_profile")
                 session.require(info(session).get(4, {}).get("authnrCfg"), "configuration is not advertised", "unknown")
                 session.require(not info(session).get(12), "raw grammar controls require no pending forced PIN change")
                 with credential(session, session.current.name) as retained:

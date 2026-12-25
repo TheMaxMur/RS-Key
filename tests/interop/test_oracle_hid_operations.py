@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Interleaved INIT is consumed explicitly without hiding the owner's result."""
 import pytest
@@ -36,7 +36,7 @@ def test_pending_INIT_reserved_CIDs_and_owner_recovery(tmp_path, defect, needle)
     peer = Peer(defect)
     hid = Hid({}, trace.now, peer)
     hid.cid = bytes.fromhex("01020304")
-    session = Session(trace, hid=hid, profile="rsk")
+    session = Session(trace, hid=hid, profile="cfbk")
     hid_operations.channels(session)
     hid_operations.pending_init(session)
     trace.finish()
@@ -54,7 +54,7 @@ def test_LOCK_broadcast_INIT_foreign_WINK_CANCEL_refresh_and_owner_release(tmp_p
     hid = Hid({}, trace.now, peer)
     hid.cid = b"\x01\x02\x03\x04"
     monkeypatch.setattr(hid_operations, "wait", lambda session, seconds: setattr(peer, "now", peer.now + seconds))
-    session = Session(trace, hid=hid, profile="rsk")
+    session = Session(trace, hid=hid, profile="cfbk")
     hid_operations.lock_interactions(session)
     trace.finish()
     assert trace.cases[0]["verdict"] == "pass", trace.cases

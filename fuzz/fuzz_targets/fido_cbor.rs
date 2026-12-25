@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -9,10 +9,10 @@
 //! paths are reached for inputs that pass validation.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::Device;
-use rsk_fido::{Ctx, Rng, seed::ensure_seed};
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
+use cfbk_crypto::Device;
+use cfbk_fido::{Ctx, Rng, seed::ensure_seed};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
 
 struct SeqRng(u64);
 impl Rng for SeqRng {
@@ -36,8 +36,8 @@ fuzz_target!(|data: &[u8]| {
     let _ = ensure_seed(&dev, &mut fs, &mut rng);
 
     let mut out = [0u8; 2048];
-    let mut state = rsk_fido::FidoState::new();
-    let mut presence = rsk_fido::AlwaysConfirm;
+    let mut state = cfbk_fido::FidoState::new();
+    let mut presence = cfbk_fido::AlwaysConfirm;
     let mut ctx = Ctx {
         presence: &mut presence,
         dev,
@@ -46,9 +46,9 @@ fuzz_target!(|data: &[u8]| {
         state: &mut state,
         now_ms: 0,
     };
-    let n = rsk_fido::process_cbor(&mut ctx, data, &mut out);
+    let n = cfbk_fido::process_cbor(&mut ctx, data, &mut out);
     assert!(n >= 1 && n <= out.len());
-    if data.first() == Some(&rsk_fido::consts::CTAP_GET_INFO) {
-        assert_eq!(out[0], rsk_fido::CTAP2_OK);
+    if data.first() == Some(&cfbk_fido::consts::CTAP_GET_INFO) {
+        assert_eq!(out[0], cfbk_fido::CTAP2_OK);
     }
 });

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Discovery failures survive in captures without touching an actual device."""
 import pytest
@@ -10,7 +10,7 @@ from oracle_lib.trace import recover
 
 @pytest.mark.parametrize("failure", ["inventory", "absent", "ambiguous", "open"])
 def test_capture_records_discovery_and_open_failures_as_timed_host_cases(tmp_path, monkeypatch, failure):
-    descriptor = {"id": "selected", "profile": "rsk", "path_hex": "01", "serial_number": "17"}
+    descriptor = {"id": "selected", "profile": "cfbk", "path_hex": "01", "serial_number": "17"}
     calls = []
     def inventory():
         calls.append("inventory")

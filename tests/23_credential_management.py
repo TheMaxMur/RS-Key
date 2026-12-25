@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: authenticatorCredentialManagement over CTAPHID_CBOR.
 
@@ -120,7 +120,7 @@ def main():
         # 3. Register three resident credentials. makeCredential binds the token to
         # the rpId on first use, so a fresh mc-token is fetched per credential
         # (one token can't span two RPs).
-        cdh = hashlib.sha256(b"rs-key test").digest()
+        cdh = hashlib.sha256(b"cfb-key test").digest()
 
         def make_cred(rp, user, name):
             mc_token = get_token(PERM_MC)

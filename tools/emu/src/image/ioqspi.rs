@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! IO_QSPI as far as the BOOTSEL button: embassy-rp stops driving the flash's CS,
 //! lets the button's 1K pull it, and reads the pad back from QSPI_SS's STATUS.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -9,7 +9,7 @@
 //! (`parse_ehl_head`, then `parse_ehl_body` from the head's end position).
 
 use libfuzzer_sys::fuzz_target;
-use rsk_openpgp::importdata::{parse_ehl_body, parse_ehl_head};
+use cfbk_openpgp::importdata::{parse_ehl_body, parse_ehl_head};
 
 fuzz_target!(|data: &[u8]| {
     if let Ok((_fid, pos)) = parse_ehl_head(data) {

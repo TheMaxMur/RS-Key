@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Which libFuzzer dictionary a target runs with — sourced by scripts/fuzz/fuzz-all.sh
 # (the deep-checks fuzz row) and scripts/check.sh (its `fuzz targets alive` row),

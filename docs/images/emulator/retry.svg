@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="647" viewBox="0 0 960 647" role="img" aria-labelledby="title description">
   <title id="title">Repeat a sign-in from the same enrolled state</title>
   <desc id="description">The test server keeps Alice's registered public key. An enrolled directory snapshot seeds three disposable devices. Follow compares selected events live. Compare checks saved rows, and the server gives the login result.</desc>

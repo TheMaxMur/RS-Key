@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # docs/images
 
@@ -24,42 +24,42 @@ the mdBook site.
 
 | File | What | Source |
 |---|---|---|
-| `rp2350-one.webp` | RP2350-One on the documentation home page | RS-Key landing page |
+| `rp2350-one.webp` | RP2350-One on the documentation home page | cfb-Key landing page |
 | `picoforge-overview.webp` | PicoForge Device Overview in the README and Quick start | [Original screenshot](https://github.com/librekeys/picoforge/blob/9abee1bb10d424712e3ff050ec687259d59ec7f8/data/screenshots/screenshot-1.webp) © 2026 Suyog Tandel and PicoForge contributors, [AGPL-3.0](https://github.com/librekeys/picoforge/blob/9abee1bb10d424712e3ff050ec687259d59ec7f8/LICENSE) |
 | `what-it-is.svg` | Landing figure: board + this firmware = what it then does | original — from `README.md` / `index.md` |
 | `flash-map.svg` | RP2350-One 4 MB flash address map | original — from `firmware/memory.x` / `flash_storage.rs` |
 | `flash-map-sizes.svg` | 4 MB vs 16 MB layout (how `FLASH_SIZE` scales it) | original — from `firmware/build.rs` |
-| `ctaphid-frame.svg` | CTAPHID 64-byte init + continuation frame layout | original — from `protocol.md` §1.2 / `tools/rsk/ctaphid.py` |
-| `apdu-cases.svg` | ISO-7816 short-APDU cases 1–4 (header, Lc, data, Le) | original — from `protocol.md` §1.1 / `tools/rsk/ccid.py` |
-| `phy-record.svg` | EF_PHY TLV record + a worked three-record example | original — from `crates/rsk-phy/src/lib.rs` |
-| `cred-box.svg` | FIDO credential box + 42-byte resident id byte layout | original — from `crates/rsk-fido/src/credential.rs` |
+| `ctaphid-frame.svg` | CTAPHID 64-byte init + continuation frame layout | original — from `protocol.md` §1.2 / `tools/cfbk/ctaphid.py` |
+| `apdu-cases.svg` | ISO-7816 short-APDU cases 1–4 (header, Lc, data, Le) | original — from `protocol.md` §1.1 / `tools/cfbk/ccid.py` |
+| `phy-record.svg` | EF_PHY TLV record + a worked three-record example | original — from `crates/cfbk-phy/src/lib.rs` |
+| `cred-box.svg` | FIDO credential box + 42-byte resident id byte layout | original — from `crates/cfbk-fido/src/credential.rs` |
 | `boot-flow.svg` | Boot sequence: bootrom → provision (pre-attach) → serve | original — from `firmware/src/main.rs` |
 | `crate-graph.svg` | Crate dependency layers | The book generates this diagram from the workspace manifests with `scripts/checks/crate_graph.py`. |
-| `otp-fuse-map.svg` | OTP rows RS-Key provisions, by page + write path | original — from `tools/rsk/otp.py` / `secureboot.py` |
+| `otp-fuse-map.svg` | OTP rows cfb-Key provisions, by page + write path | original — from `tools/cfbk/otp.py` / `secureboot.py` |
 | `secure-boot-chain.svg` | Host sign → BOOTSEL flash → bootrom verify chain | original — from `production.md` / `picotool seal` |
 | `rollback-timeline.svg` | 48-bit rollback thermometer + boot decision | original — from `anti-rollback.md` |
 | `led-status.svg` | Status-LED cheat sheet (state → colour/effect), SMIL-animated | original — from `guides/led.md` |
-| `tui-cockpit.svg` | rsk-tui cockpit terminal mockup (Overview section) | original — modeled on the running cockpit (`tools/tui`), serial redacted |
-| `threat-tiers.svg` | Defense tiers vs out-of-scope (what RS-Key defends) | original — from `threat-model.md` |
+| `tui-cockpit.svg` | cfbk-tui cockpit terminal mockup (Overview section) | original — modeled on the running cockpit (`tools/tui`), serial redacted |
+| `threat-tiers.svg` | Defense tiers vs out-of-scope (what cfb-Key defends) | original — from `threat-model.md` |
 | `soft-lock-states.svg` | Soft-lock state machine (Sealed / Locked / Unlocked) | original — from `guides/soft-lock.md` |
 | `seed-backup-window.svg` | Seed-export one-time window (No seed / Open / Finalized) | original — from `guides/seed-backup.md` |
 | `backup-key-redundancy.svg` | Primary + backup key enrolled at each account | original — from `guides/backup-key.md` |
-| `display-home.png` | Trusted display — Home / "Ready" screen | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-pin.png` | Trusted display — Device PIN pad | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-passkeys.png` | Trusted display — Passkeys (empty) | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-apps.png` | Trusted display — Apps browser | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-settings.png` | Trusted display — Settings menu | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-locked.png` | Trusted display — Locked screen | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-approve.png` | Trusted display — Sign-in Approve / Deny prompt | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-approve-lookalike.png` | Trusted display — Approve prompt, padded look-alike rpId clipped to its registrable domain | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-register.png` | Trusted display — "Save new passkey?" enrollment prompt | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-service.png` | Trusted display — Passkeys — per-service detail (accounts, rename) | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-openpgp.png` | Trusted display — Apps — OpenPGP overview | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-piv.png` | Trusted display — Apps — PIV overview | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-oath.png` | Trusted display — Apps — OATH credential list | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-firmware.png` | Trusted display — Settings — Firmware (build, serial, secure-boot state) | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-audit.png` | Trusted display — Settings — Audit log | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
-| `display-backup.png` | Trusted display — Settings — Backup / seed-export window | original — rendered by `rsk_ui::render` at the panel's 240×320 (`rsk-emu raw --screenshots`) |
+| `display-home.png` | Trusted display — Home / "Ready" screen | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-pin.png` | Trusted display — Device PIN pad | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-passkeys.png` | Trusted display — Passkeys (empty) | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-apps.png` | Trusted display — Apps browser | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-settings.png` | Trusted display — Settings menu | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-locked.png` | Trusted display — Locked screen | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-approve.png` | Trusted display — Sign-in Approve / Deny prompt | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-approve-lookalike.png` | Trusted display — Approve prompt, padded look-alike rpId clipped to its registrable domain | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-register.png` | Trusted display — "Save new passkey?" enrollment prompt | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-service.png` | Trusted display — Passkeys — per-service detail (accounts, rename) | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-openpgp.png` | Trusted display — Apps — OpenPGP overview | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-piv.png` | Trusted display — Apps — PIV overview | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-oath.png` | Trusted display — Apps — OATH credential list | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-firmware.png` | Trusted display — Settings — Firmware (build, serial, secure-boot state) | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-audit.png` | Trusted display — Settings — Audit log | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
+| `display-backup.png` | Trusted display — Settings — Backup / seed-export window | original — rendered by `cfbk_ui::render` at the panel's 240×320 (`cfbk-emu raw --screenshots`) |
 | `board-one.jpg` | Photo — Waveshare RP2350-One (reference board) | **Waveshare product photo**, used with attribution (hardware.md) |
 | `board-zero.jpg` | Photo — Waveshare RP2350-Zero (mini USB-C stick) | **Waveshare product photo**, used with attribution |
 | `board-display.jpg` | Photo — Waveshare RP2350-Touch-LCD-2.8 (display board) | **Waveshare product photo**, used with attribution |
@@ -118,7 +118,7 @@ choice in [handoff.ts](../emulator/sdk/input.md#handoff-ts). Check the
 the signed replies in `fork-counters.png`.
 Edit the labels and paths in the SVGs. Check both book themes at narrow width.
 
-Use a clean `RSK_EMU_HOME`, an isolated USB host and disposable credentials.
+Use a clean `CFBK_EMU_HOME`, an isolated USB host and disposable credentials.
 Capture the running app on the indicated OS at 1440 × 900 logical pixels, or
 1024 × 768 for `narrow`. Export the framebuffer at 1×. Check every
 screenshot for personal paths, physical keys, PINs and account details
@@ -147,7 +147,7 @@ before adding it. Keep the text instructions usable without the images.
 | uv-accepted | Run the local relying party with UV required and pin.toml on a Native button key. After a denial, filter by the successful assertion and show both flags |
 | unlock-display, uv-access, uv-keypad, uv-register, uv-sign-in | On Native with screen.toml, capture the locked screen, first host approval, empty FIDO keypad and save prompt. Deny a sign-in at the keypad, then capture the final hold on retry |
 | library | Stop the saved key and keep a separate export alive |
-| export-key, import-key | In a private directory, select the stopped alice key. Enter alice.rsk and confirm the private export. After exporting, enter imported and the same path for Import |
+| export-key, import-key | In a private directory, select the stopped alice key. Enter alice.cfbk and confirm the private export. After exporting, enter imported and the same path for Import |
 | save-snapshot, related | Register alice on the sample site and stop it. Enter enrolled and save the snapshot. Open Related snapshots, select enrolled, add a note and type spare as the copy name |
 | restore-target, restore-backup | Create the saved spare copy, use it for a sign-in and stop it. With the related filter still on alice, target spare, confirm and capture the screen before and after the restore |
 | reserved | Open the device list while alice is running on a private control path outside normal discovery |

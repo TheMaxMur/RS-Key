@@ -6,7 +6,7 @@ button press or read over USB. Program slots 1–2 with stock `ykman otp`. Slots
 
 > **`ykman otp` needs the opt-in Yubico flavor.** `ykman` gates on the "Yubico
 > YubiKey" reader name. Only the opt-in `VIDPID=Yubikey5` build presents it. The
-> default `RSKey` build (VID:PID `0x1209:0xF1D2`, reader "RS-Key") is invisible
+> default `CfbKey` build (VID:PID `0x1209:0xF1D2`, reader "cfb-Key") is invisible
 > to it. The HID-keyboard *typing* of a slot's output is identity-independent and
 > works on either build. Only programming and reading slots over `ykman` needs
 > the Yubico flavor.
@@ -105,7 +105,7 @@ Notes on the options:
   unless the code is presented (`ykman otp --access-code <hex> …`, given *before*
   the sub-command). Lose the code and no command clears the slot, as on a
   YubiKey: only a whole-device wipe does — the trusted display's factory reset,
-  or `rsk-wipe` flashed over BOOTSEL.
+  or `cfbk-wipe` flashed over BOOTSEL.
 
 `ykman otp` reaches the device over the HID frame protocol on the keyboard
 interface (and over CCID). Both work without any PIN. OTP slots are not
@@ -237,7 +237,7 @@ stops the presses.
   re-plug to clear it** — that starts a new power cycle, and if the store is
   refusing writes the key cannot advance its counter across one either, so what
   comes back is the previous cycle's codes. Free space first
-  (`rsk status` shows it); a key whose store is genuinely failing needs
+  (`cfbk status` shows it); a key whose store is genuinely failing needs
   re-provisioning.
 - **`ykman otp calculate` returns `CONDITIONS_NOT_SATISFIED` / waits forever** →
   the slot is `--touch`. Press the button.

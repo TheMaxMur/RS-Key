@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 607" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
-  <title id="ttl">RS-Key boot sequence</title>
+  <title id="ttl">cfb-Key boot sequence</title>
   <desc id="dsc">Boot flows top to bottom in three phases. With Secure Boot enforced, bootrom verifies the signed image. Then the firmware provisions and recovers all persistent state — read the MKEK for the seal migrations, mount the KV store, load the phy record, seed the TRNG, run the seal migrations and at-rest scrub — all before the USB pull-up. Only then does build() attach the bus, spawn the transport tasks, and let the worker dispatch applets.</desc>
   <defs>
     <style>

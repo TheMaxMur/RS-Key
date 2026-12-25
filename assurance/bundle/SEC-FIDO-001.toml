@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # THE FIRST CLOSED P0-LAUNCH SLICE, as raw evidence.
 #
@@ -44,19 +44,19 @@ clause_reset_window = "assurance/token_refinement.toml reset_window_owner — 2 
 clause_ghost = "assurance/ghost_actions.toml — 21 model actions over 24 routes"
 # The files carrying the `Refines … — SEC-FIDO-001` tag the registry greps for.
 owners_tagged = [
-  "crates/rsk-fido/src/state.rs::may_walk_rps[// SEC-FIDO-001] CredMgmtState::may_walk_rps",
-  "crates/rsk-fido/src/state.rs[struct PinLock] PinLock",
-  "crates/rsk-fido/src/clientpin.rs::spend_and_verify_pin_hash[// SEC-FIDO-001] spend_and_verify_pin_hash",
+  "crates/cfbk-fido/src/state.rs::may_walk_rps[// SEC-FIDO-001] CredMgmtState::may_walk_rps",
+  "crates/cfbk-fido/src/state.rs[struct PinLock] PinLock",
+  "crates/cfbk-fido/src/clientpin.rs::spend_and_verify_pin_hash[// SEC-FIDO-001] spend_and_verify_pin_hash",
 ]
 # And the files co-refutation patches, which the derived column cannot see.
 owners_co_refuted = [
-  "crates/rsk-fido/src/state.rs",
-  "crates/rsk-fido/src/clientpin.rs",
-  "crates/rsk-fido/src/makecredential.rs",
-  "crates/rsk-fido/src/reset.rs",
-  "crates/rsk-device/src/presence.rs",
-  "crates/rsk-device/src/ctap.rs",
-  "crates/rsk-display/src/gates.rs",
+  "crates/cfbk-fido/src/state.rs",
+  "crates/cfbk-fido/src/clientpin.rs",
+  "crates/cfbk-fido/src/makecredential.rs",
+  "crates/cfbk-fido/src/reset.rs",
+  "crates/cfbk-device/src/presence.rs",
+  "crates/cfbk-device/src/ctap.rs",
+  "crates/cfbk-display/src/gates.rs",
 ]
 
 # ---- 2. Exact commit, build and features -------------------------------------
@@ -79,7 +79,7 @@ equivalent_columns = ["firmware-pico", "waveshare-one"]
 [[method]]
 obligation = "tier A: the requirement gate over the abstract relation"
 method = "model-check"
-artifact = "formal/RSKeyTokenGate.tla + TokenGate.cfg"
+artifact = "formal/CfbKeyTokenGate.tla + TokenGate.cfg"
 bound_states = 44
 stops_states = "nothing by omission: the 44 are the WHOLE A domain and the number is a pin that they are reached, not a shrink of them. What no bound on this row can reach is the level above it — that the shipped machine holds no state this eight-boolean record cannot express"
 bound_ops = 11
@@ -147,7 +147,7 @@ features = "always-uv (modelled as the compiled default, not built)"
 [[method]]
 obligation = "tier C: the walk guard over a symbolic operation sequence"
 method = "bounded proof"
-artifact = "crates/rsk-fido/src/state_kani.rs::no_authorization_bypass_walk_owner"
+artifact = "crates/cfbk-fido/src/state_kani.rs::no_authorization_bypass_walk_owner"
 bound_sequence = 5
 stops_sequence = "any defect needing a sixth dispatch — Begin, Next, unrelated command, Begin, Next, Next is already six"
 bound_channels = 2
@@ -163,7 +163,7 @@ features = "kani-soft"
 [[method]]
 obligation = "tier C: the Begin's own decision, at its call site"
 method = "bounded proof"
-artifact = "crates/rsk-fido/src/credmgmt_kani.rs::no_authorization_bypass_rps_begin_at_call_site + …_creds_begin_at_call_site"
+artifact = "crates/cfbk-fido/src/credmgmt_kani.rs::no_authorization_bypass_rps_begin_at_call_site + …_creds_begin_at_call_site"
 bound_sequence = 1
 stops_sequence = "any defect needing a second dispatch after the Begin; this row proves one Begin out of one starting state and the walk harness (#5) is what covers a sequence"
 bound_channels = 2
@@ -181,21 +181,21 @@ obligation = "the cfg(kani) constant shrinks on this path"
 method = "review"
 artifact = "docs/assurance-bounds.md"
 bound_ctap_max_message = 3
-stops_ctap_max_message = "a pinUvAuthParam arriving across more than two continuation frames. Shipped is one INIT plus 128 continuations; rsk-device's RESP_CAP IS this constant, so every harness in rsk-device — including the seven in presence_kani.rs — proves over a transport two frames wide"
+stops_ctap_max_message = "a pinUvAuthParam arriving across more than two continuation frames. Shipped is one INIT plus 128 continuations; cfbk-device's RESP_CAP IS this constant, so every harness in cfbk-device — including the seven in presence_kani.rs — proves over a transport two frames wide"
 bound_chain_buf_size = 16
-stops_chain_buf_size = "any chained APDU over 16 bytes. Shipped is 3072, and rsk-device's FidoCcidApplet is an rsk_sdk::Applet, so the FIDO applet's CCID chaining is proved at 16"
+stops_chain_buf_size = "any chained APDU over 16 bytes. Shipped is 3072, and cfbk-device's FidoCcidApplet is an cfbk_sdk::Applet, so the FIDO applet's CCID chaining is proved at 16"
 bound_resp_chain_cap = 16
 stops_resp_chain_cap = "any chained response over 16 bytes; shipped is 3072"
 bound_cfg_not_kani_assertions = 2
-stops_cfg_not_kani_assertions = "the equality of the two widths the getInfo response and the transport publish. crates/rsk-device/src/ctap.rs gates MAX_MSG_SIZE == RESP_CAP behind cfg(not(kani)), and rsk-usb does the same for the frame-multiple assertion; neither is a proof obligation and both are about the SHIPPED width, so under Kani the two constants are not held equal to each other"
-shipped_relation = "CTAP_MAX_MESSAGE is 129 frames shipped and 3 under cfg(kani), and rsk-device's RESP_CAP IS that constant, so all seven presence_kani.rs harnesses prove over a two-continuation transport; rsk-sdk's CHAIN_BUF_SIZE/RESP_CHAIN_CAP are 3072/3072 shipped and 16 here. What stops being proved: a pinUvAuthParam arriving across more than two continuation frames, and any chained APDU over 16 bytes"
+stops_cfg_not_kani_assertions = "the equality of the two widths the getInfo response and the transport publish. crates/cfbk-device/src/ctap.rs gates MAX_MSG_SIZE == RESP_CAP behind cfg(not(kani)), and cfbk-usb does the same for the frame-multiple assertion; neither is a proof obligation and both are about the SHIPPED width, so under Kani the two constants are not held equal to each other"
+shipped_relation = "CTAP_MAX_MESSAGE is 129 frames shipped and 3 under cfg(kani), and cfbk-device's RESP_CAP IS that constant, so all seven presence_kani.rs harnesses prove over a two-continuation transport; cfbk-sdk's CHAIN_BUF_SIZE/RESP_CHAIN_CAP are 3072/3072 shipped and 16 here. What stops being proved: a pinUvAuthParam arriving across more than two continuation frames, and any chained APDU over 16 bytes"
 cfg = "kani"
 features = "kani-soft"
 
 [[method]]
 obligation = "the ghost's completeness"
 method = "exhaustive sweep"
-artifact = "scripts/checks/ghost_gate.py over formal/RSKeySecurityState.tla"
+artifact = "scripts/checks/ghost_gate.py over formal/CfbKeySecurityState.tla"
 bound_actions = 21
 stops_actions = "nothing by omission — the 21 are every operator Next reaches, derived on each run rather than listed beside the module. What the equality cannot say is whether an action that records is recording the RIGHT thing; the Solo_ configurations and the code twins are what that is for"
 bound_routes = 24
@@ -212,7 +212,7 @@ features = "none"
 name = "rustc"
 version = "1.96.0 (ac68faa20 2026-05-25)"
 provenance = "flake.lock"
-invocation = "current replay: cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target aarch64-apple-darwin"
+invocation = "current replay: cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target aarch64-apple-darwin"
 environment = "nix develop; the recorded invocation omitted firmware-ns, which was not then a workspace member; the host-library set is unchanged"
 
 [[tool]]
@@ -228,7 +228,7 @@ version = "0.67.0"
 # The one tool on this path the flake does NOT pin. A bundle that records the
 # number without the provenance records a version nothing in the tree holds.
 provenance = "NOT in flake.lock — not packaged in nixpkgs. Installed with `cargo install --locked kani-verifier --version $KANI_VERSION`, and KANI_VERSION is a workflow variable in .github/workflows/ci.yml and deep-checks.yml"
-invocation = "cargo kani -p rsk-fido --features kani-soft --harness <name>"
+invocation = "cargo kani -p cfbk-fido --features kani-soft --harness <name>"
 environment = 'RUSTFLAGS=--cfg sha2_backend="soft" --cfg poly1305_force_soft --cfg sha1_force_soft'
 
 [[tool]]
@@ -289,7 +289,7 @@ b_mutants = "24 rows, 12 Solo_* and 12 Mut_*, every one RED: NoAuthorizationBypa
 # B -> A, the native refinement, and the two negatives that say it can refuse.
 ba_state = "TokenRefinement.cfg GREEN — 34 038 747 states, 3 472 034 distinct, depth 44, 190 s"
 ba_outcome = "TokenRefinementOutcome.cfg GREEN — same space, 212 s, with R1oOutcomeCoverage as an invariant"
-ba_negatives = "TokenRefinementBadMap.cfg RED (the action property in RSKeyTokenAbstract), TokenRefinementDeadToken.cfg RED: R1oTokenOutcomes"
+ba_negatives = "TokenRefinementBadMap.cfg RED (the action property in CfbKeyTokenAbstract), TokenRefinementDeadToken.cfg RED: R1oTokenOutcomes"
 
 # The recorded session, replayed. Seven registered RED and one deliberate GREEN.
 trace = "TraceSecurity.cfg GREEN — 77 states, 75 distinct, depth 75; TraceSecurityBadBeta RED: R4aRawRefinesB; BadAlpha RED: R4bAlphaMatchesGamma; BadAlphaNoR4b GREEN (the control); BadOutcome RED: R4bEventConsensus; BadUvNotRqd / BadResetWindow / BadAlwaysUvArm / BadPinSet all RED: R4cGateAnswers"
@@ -364,7 +364,7 @@ bytes = 657
 sha256 = "273e78eb120732055c64e6cfdfbb36cb8fe0d5d08466af3ce9f9036f1bc464b0"
 
 [[artifact]]
-run = "cargo test -p rsk-fido --features always-uv — the 172 failures that keep the firmware-always-uv matrix cell a gap"
+run = "cargo test -p cfbk-fido --features always-uv — the 172 failures that keep the firmware-always-uv matrix cell a gap"
 path = "assurance/bundle/logs/cargo-test-always-uv.log"
 bytes = 105396
 sha256 = "42c09dd9aa064c189aaeb2e1fbc6e7a13a249c9f972721106948664f0dd963de"
@@ -399,8 +399,8 @@ id = "AS-AUTH-4"
 statement = "PowerOnClearsScratch2 — a real power-on clears the watchdog word the soft lock rides in."
 kind = "platform"
 discharger = "the board measurement assurance/assumptions.toml already describes"
-expressible = "yes, and registered — but in RSKeyBootHardening, and the overlap between the 13 configurations that assign it and those that check NoAuthorizationBypass is ZERO"
-registered = "yes — assurance/platform.toml PLAT-RESET-001, which discharges the constant and is itself pending on a board. The constant lives in RSKeyBootHardening and the overlap between the 13 configurations that assign it and those that check NoAuthorizationBypass is still ZERO"
+expressible = "yes, and registered — but in CfbKeyBootHardening, and the overlap between the 13 configurations that assign it and those that check NoAuthorizationBypass is ZERO"
+registered = "yes — assurance/platform.toml PLAT-RESET-001, which discharges the constant and is itself pending on a board. The constant lives in CfbKeyBootHardening and the overlap between the 13 configurations that assign it and those that check NoAuthorizationBypass is still ZERO"
 
 [[assumption]]
 id = "AS-AUTH-5"
@@ -446,9 +446,9 @@ registered = "yes — assurance/platform.toml PLAT-TOOLCHAIN-001, pending on sta
 id = "TCB-2"
 statement = "The HMAC-SHA-256 under pinproto is correct; the harnesses replay one concrete MAC and say nothing about it as a MAC."
 kind = "crypto primitive"
-discharger = "rsk-crypto's own vectors, and the soft backends the kani rows force"
+discharger = "cfbk-crypto's own vectors, and the soft backends the kani rows force"
 expressible = "no"
-registered = "yes — assurance/platform.toml PLAT-CRYPTO-001, pending on rsk-crypto’s own vectors"
+registered = "yes — assurance/platform.toml PLAT-CRYPTO-001, pending on cfbk-crypto’s own vectors"
 
 # ---- 8. Mutation verdicts ----------------------------------------------------
 
@@ -497,7 +497,7 @@ level = "B->A"
 mutant = "MutateTokenGamma and BugDeadTokenAuthorized"
 invocation = "formal/run-tlc.sh TokenRefinementBadMap.cfg / TokenRefinementDeadToken.cfg"
 expected = "RED on the refinement and on the outcome clause"
-verdict = "RED (the action property in RSKeyTokenAbstract) and RED: R1oTokenOutcomes"
+verdict = "RED (the action property in CfbKeyTokenAbstract) and RED: R1oTokenOutcomes"
 fell = "the B->A step obligation, and the labelled-outcome obligation"
 direction = "modelled"
 reading = "a wrong gamma breaks the STATE refinement and a dead token authorizing breaks the OUTCOME one; the two rows fall on different properties, which is what says they model different defects."
@@ -525,7 +525,7 @@ reading = "the patch drops the channel conjunct out of `may_walk_rps`, so B1's E
 [[mutation]]
 level = "C"
 mutant = "verify_cm_token loses its `state.paut.permissions & PERM_CM == 0` conjunct — the requirement (§6.8) demands the permission and the code no longer does"
-invocation = "cargo kani -p rsk-fido --features kani-soft --harness no_authorization_bypass_rps_begin_at_call_site, over the patched tree"
+invocation = "cargo kani -p cfbk-fido --features kani-soft --harness no_authorization_bypass_rps_begin_at_call_site, over the patched tree"
 expected = "RED on D1, the decision clause, and on nothing else"
 verdict = "VERIFICATION:- FAILED — Complete - 0 successfully verified harnesses, 1 failures, 1 total"
 fell = "NoAuthorizationBypass/D1: the Begin's gate admitted the wrong set of requests"
@@ -537,7 +537,7 @@ level = "gate"
 mutant = "the three guard axes' derivation stopped reading the tree"
 invocation = "python -m pytest scripts/tests/test_token_refinement_gate.py"
 expected = "each axis's floor trips, naming the axis and the count"
-verdict = "green; the walk and window arms derive 0 sites, and the soft-lock arm derives 2 of 12 when the scan is restricted to rsk-fido"
+verdict = "green; the walk and window arms derive 0 sites, and the soft-lock arm derives 2 of 12 when the scan is restricted to cfbk-fido"
 fell = "`walk: 0 site(s) derived, under the floor of 3`, `reset_window: 0 …`, `softlock: 2 site(s) derived, under the floor of 8`"
 direction = "modelled"
 reading = "the soft-lock arm is the one worth reading: restricting UNITS to the applet is exactly the mistake a hand-written scan would make, and it loses the board half rather than everything — a floor and not a zero test is what catches that."

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Non-authenticating observations and parser rejection probes."""
 from . import codec
@@ -136,15 +136,15 @@ def otp(session):
 
 def management(session):
     card_reads(session, "management", [("read-config", codec.apdu(0x1D), ("M01",), True)])
-    if session.profile in ("rsk", "yubikey"):
+    if session.profile in ("cfbk", "yubikey"):
         with session.case("management.hid-read-config", ("M01", "M05")):
             observe_reply(session, session.hid_call(0x42, name="management.read-config"), variable=True)
 
 
-def rsk(session):
-    if session.profile != "rsk":
-        with session.case("rsk.profile", ("V01", "R01")):
-            session.require(False, "RS-Key vendor commands do not apply to this profile", "excluded_by_profile")
+def cfbk(session):
+    if session.profile != "cfbk":
+        with session.case("cfbk.profile", ("V01", "R01")):
+            session.require(False, "cfb-Key vendor commands do not apply to this profile", "excluded_by_profile")
         return
     requests = [(f"status.{p1:02x}.{p2:02x}", codec.apdu(0x1E, p1, p2, cla=0x80), ("R01", "R04"), p1 in (1, 2, 4))
                 for p1, p2 in ((1, 0), (2, 0), (3, 0), (4, 1), (4, 2), (6, 0), (7, 0), (8, 0))]
@@ -153,13 +153,13 @@ def rsk(session):
     card_reads(session, "vendor", [("counter", codec.apdu(2), ("V11",), False),
                                     ("led", codec.apdu(0x11), ("V12",), False)])
     for subcommand, name in ((5, "backup-state"), (11, "attestation-state"), (15, "config-commands")):
-        with session.case(f"rsk.{name}", ("V02", "V06", "V10")):
+        with session.case(f"cfbk.{name}", ("V02", "V06", "V10")):
             reply = session.ctap(0x41, {1: subcommand})
             observe_reply(session, reply)
     for target in (1, 2):
-        with session.case(f"rsk.config-read.{target}", ("V09",)):
+        with session.case(f"cfbk.config-read.{target}", ("V09",)):
             observe_reply(session, session.ctap(0x41, {1: 13, 2: {1: target}}))
 
 
 READ_SUITES = {"fido": fido, "select": select_catalog, "oath": oath, "otp": otp,
-               "piv": piv, "openpgp": openpgp, "management": management, "rsk": rsk}
+               "piv": piv, "openpgp": openpgp, "management": management, "cfbk": cfbk}

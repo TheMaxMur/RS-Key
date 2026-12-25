@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![cfg_attr(not(test), no_main)]
 
-//! Power-cut torture for the rsk-fs flash stack. `fs_ops` proves the `Fs`
+//! Power-cut torture for the cfbk-fs flash stack. `fs_ops` proves the `Fs`
 //! bookkeeping over clean reboots; this target cuts the power *mid-write* and
-//! *mid-erase*. The stack is the device's own — [`rsk_store::SeqStorage`], the
+//! *mid-erase*. The stack is the device's own — [`cfbk_store::SeqStorage`], the
 //! same two `sequential-storage` map partitions with the same FID routing — over
 //! `MockFlashBase` and its byte-granular `bytes_until_shutoff` injector, sized
 //! small (8 + 4 pages) so page migration and reclaim, where a torn write hurts
@@ -20,7 +20,7 @@
 //! What is left here is the *medium*: a mock NOR chip that can lose power inside
 //! a write or an erase, and the decoder that turns fuzzer bytes into operations.
 //! The oracle — the shadow model, the legal post-cut states, the durability
-//! sweep — is [`rsk_fs::powercut`], where a unit test and the emulator can reach
+//! sweep — is [`cfbk_fs::powercut`], where a unit test and the emulator can reach
 //! it too. It lived in this file for as long as it did only because nobody moved
 //! it, and that made every property it asserts reachable by fuzzing and by
 //! nothing else.
@@ -38,9 +38,9 @@ use embassy_futures::block_on;
 use embedded_storage_async::nor_flash::{ErrorType, MultiwriteNorFlash, NorFlash, ReadNorFlash};
 #[cfg(not(test))]
 use libfuzzer_sys::fuzz_target;
-use rsk_fs::Fs;
-use rsk_fs::powercut::{Device, Op, PowerCutModel};
-use rsk_store::SeqStorage;
+use cfbk_fs::Fs;
+use cfbk_fs::powercut::{Device, Op, PowerCutModel};
+use cfbk_store::SeqStorage;
 use sequential_storage::cache::Cache;
 use sequential_storage::cache::key_pointers::ArrayKeyPointers;
 use sequential_storage::cache::page_pointers::ArrayPagePointers;
@@ -66,15 +66,15 @@ type CounterCache = Cache<ArrayPageStates<4>, ArrayPagePointers<4>, ArrayKeyPoin
 const META_MAX: usize = 1024;
 
 /// The FIDs an op picks from: five main-partition ones and every counter-routed
-/// one, from the one list `rsk_store::is_counter_fid` routes by, so both
+/// one, from the one list `cfbk_store::is_counter_fid` routes by, so both
 /// partitions get torn. A hand-written mirror of that list once missed
 /// `EF_CRED_CTR`, rewritten on every getAssertion. The list is private: the one
 /// index into it is `pick`'s, modulo its length. A `& 7` over nine entries once
 /// left the ninth, a counter FID, out of every input's reach while the sweep
 /// asserted it absent.
 mod fids {
-    use rsk_fs::counter::COUNTER_FIDS;
-    use rsk_fs::powercut::PowerCutModel;
+    use cfbk_fs::counter::COUNTER_FIDS;
+    use cfbk_fs::powercut::PowerCutModel;
 
     const MAIN: [u16; 5] = [0xB000, 0xB001, 0xB002, 0xB003, 0xB004];
     const ALL: [u16; MAIN.len() + COUNTER_FIDS.len()] = {
@@ -222,14 +222,14 @@ fn recovery_mount(dev: &mut MockDevice, budget: u32) -> Fs<TortureStorage> {
 
 struct ResetRng(u8);
 
-impl rsk_fido::Rng for ResetRng {
+impl cfbk_fido::Rng for ResetRng {
     fn fill(&mut self, out: &mut [u8]) {
         self.0 = self.0.wrapping_add(1);
         out.fill(self.0);
     }
 }
 
-fn record<S: rsk_fs::Storage>(fs: &mut Fs<S>, fid: u16) -> Vec<u8> {
+fn record<S: cfbk_fs::Storage>(fs: &mut Fs<S>, fid: u16) -> Vec<u8> {
     let mut out = [0u8; 128];
     let Some(n) = fs.read(fid, &mut out) else {
         return Vec::new();
@@ -237,8 +237,8 @@ fn record<S: rsk_fs::Storage>(fs: &mut Fs<S>, fid: u16) -> Vec<u8> {
     out[..n.min(out.len())].to_vec()
 }
 
-fn reset_property_holds<S: rsk_fs::Storage>(fs: &mut Fs<S>, owner_seed: &[u8]) -> bool {
-    use rsk_fido::consts::{
+fn reset_property_holds<S: cfbk_fs::Storage>(fs: &mut Fs<S>, owner_seed: &[u8]) -> bool {
+    use cfbk_fido::consts::{
         EF_ALWAYS_UV, EF_BACKUP_SEALED, EF_CRED, EF_KEY_DEV, EF_KEY_DEV_ENC, EF_PIN,
     };
 
@@ -253,7 +253,7 @@ fn reset_property_holds<S: rsk_fs::Storage>(fs: &mut Fs<S>, owner_seed: &[u8]) -
 /// then mount a fresh `Fs` and run boot-time seed provisioning. A second boot
 /// checks that the verdict is stable across more than the recovery mount.
 fn reset_probe(data: &[u8]) {
-    use rsk_fido::consts::{EF_ALWAYS_UV, EF_BACKUP_SEALED, EF_CRED, EF_KEY_DEV, EF_PIN};
+    use cfbk_fido::consts::{EF_ALWAYS_UV, EF_BACKUP_SEALED, EF_CRED, EF_KEY_DEV, EF_PIN};
 
     let flash = Rc::new(RefCell::new(Mock::new(WriteCountCheck::Twice, None, true)));
     let mut dev = MockDevice {
@@ -266,13 +266,13 @@ fn reset_probe(data: &[u8]) {
     let mut fs = Fs::new(new_storage(dev.shared.clone()));
     fs.scan();
     let mut rng = ResetRng(1);
-    let identity = rsk_crypto::Device {
+    let identity = cfbk_crypto::Device {
         serial_hash: &[0xa5; 32],
         serial_id: &[1, 2, 3, 4, 5, 6, 7, 8],
         otp_key: None,
         latched: false,
     };
-    rsk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
+    cfbk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
     fs.put(EF_CRED, &[0x5a; 96]).unwrap();
     fs.put(EF_PIN, &[8, 4, 1, 0, 0]).unwrap();
     fs.put(EF_ALWAYS_UV, &[1]).unwrap();
@@ -288,12 +288,12 @@ fn reset_probe(data: &[u8]) {
     ]);
     flash.borrow_mut().bytes_until_shutoff = Some(budget);
 
-    let mut state = rsk_fido::FidoState::new();
+    let mut state = cfbk_fido::FidoState::new();
     if data.get(4).is_some_and(|b| b & 1 != 0) {
-        state.keydev_dec = rsk_fido::seed::load_keydev(&identity, &mut fs);
+        state.keydev_dec = cfbk_fido::seed::load_keydev(&identity, &mut fs);
     }
-    let mut presence = rsk_fido::AlwaysConfirm;
-    let mut ctx = rsk_fido::Ctx {
+    let mut presence = cfbk_fido::AlwaysConfirm;
+    let mut ctx = cfbk_fido::Ctx {
         dev: identity,
         fs: &mut fs,
         rng: &mut rng,
@@ -301,7 +301,7 @@ fn reset_probe(data: &[u8]) {
         now_ms: 0,
         presence: &mut presence,
     };
-    let _ = rsk_fido::reset::reset(&mut ctx);
+    let _ = cfbk_fido::reset::reset(&mut ctx);
     assert!(state.keydev_dec.is_none());
     assert!(!state.paut.in_use);
 
@@ -310,8 +310,8 @@ fn reset_probe(data: &[u8]) {
         dev.revive();
         fs = dev.boot();
         fs.scan();
-        rsk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
-        state = rsk_fido::FidoState::new();
+        cfbk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
+        state = cfbk_fido::FidoState::new();
     }
     assert!(reset_property_holds(&mut fs, &owner_seed));
 
@@ -321,7 +321,7 @@ fn reset_probe(data: &[u8]) {
     assert!(state.keydev_dec.is_none());
 }
 
-/// One line per exec on stderr when `RSK_POWER_CUT_STATS` is set, for
+/// One line per exec on stderr when `CFBK_POWER_CUT_STATS` is set, for
 /// `scripts/fuzz/fuzz-dimensions.py` to bucket over a whole corpus.
 ///
 /// A diagnostic, not a check. Nothing in this tree gates on fuzz coverage —
@@ -338,7 +338,7 @@ fn report(
     dev: &MockDevice,
     model: &PowerCutModel,
 ) {
-    if std::env::var_os("RSK_POWER_CUT_STATS").is_none() {
+    if std::env::var_os("CFBK_POWER_CUT_STATS").is_none() {
         return;
     }
     let stats = from.compare_to(dev.shared.flash.borrow().stats_snapshot());

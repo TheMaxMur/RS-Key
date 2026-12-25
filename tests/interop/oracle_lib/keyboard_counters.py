@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Typed HOTP/Yubico positions survive updates, swaps and observed interruptions."""
 from contextlib import ExitStack
@@ -49,7 +49,7 @@ def ticket(session, slot, config, position):
 
 
 def ready(session, mode):
-    session.require(session.profile == "rsk", "typed counter/gesture profiles require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "typed counter/gesture profiles require cfb-Key", "excluded_by_profile")
     session.require(session.keyboard is not None and session.options.operator, "typed counters need the selected keyboard and explicit operator")
     if mode == Mode.YUBICO:
         change(session, Action.POWER_CYCLE)

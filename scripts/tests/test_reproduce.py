@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for `scripts/reproduce.sh --self-test`.
 
 The reproduction runner's whole value is that its phase list cannot silently

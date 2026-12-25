@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -15,8 +15,8 @@
 //! match. Neither path may panic.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_ec::{Curve, PrivKey};
-use rsk_openpgp::keys::curve_from_attr;
+use cfbk_ec::{Curve, PrivKey};
+use cfbk_openpgp::keys::curve_from_attr;
 
 const CURVES: [Curve; 5] = [
     Curve::P256,

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OATH semantic peers keep independent hash, digit and moving-factor state."""
 import hmac
@@ -115,7 +115,7 @@ class Peer:
 def test_oath_semantics_and_uncertain_hotp_response_through_dispatch(tmp_path, defect, expected, committed):
     peer = Peer(defect, committed)
     trace = Trace(tmp_path / "OATH-semantics", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True))
     oracle.execute(session, ["oath-semantics"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Troubleshoot by symptom
 
@@ -24,20 +24,20 @@ Run these commands as the account that opened the key, in the same OS.
 Use the name from `list` in place of `alice` throughout this page.
 
 ```sh
-rsk-emu --version
-rsk-emu doctor
-rsk-emu list
-rsk-emu status alice
+cfbk-emu --version
+cfbk-emu doctor
+cfbk-emu list
+cfbk-emu status alice
 ```
 
-- **Command missing.** On Linux or macOS run `command -v rsk-emu`.
-  On Windows try `Get-Command rsk-emu`, then `.\rsk-emu.exe --version`
+- **Command missing.** On Linux or macOS run `command -v cfbk-emu`.
+  On Windows try `Get-Command cfbk-emu`, then `.\cfbk-emu.exe --version`
   from the extracted folder. If only the full path works, correct
   `PATH` in the shell or service that launches the client.
-- **No matching name.** Check the account and `RSK_EMU_HOME` in both
+- **No matching name.** Check the account and `CFBK_EMU_HOME` in both
   terminals. For a private control path, use the [same endpoint](reference/cli.md#select-the-target)
   as the launcher. `list` can also show saved keys that have stopped.
-- **The window closed.** If `status` still answers, `rsk-emu attach alice`
+- **The window closed.** If `status` still answers, `cfbk-emu attach alice`
   reopens the desktop on that session. A second `start` creates a
   conflict if the name or store is still in use.
 
@@ -85,11 +85,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         data = subprocess.check_output(
-            ["rsk-emu", "status", "--name", args.name], stderr=subprocess.PIPE, timeout=15
+            ["cfbk-emu", "status", "--name", args.name], stderr=subprocess.PIPE, timeout=15
         )
         print(summary(json.loads(data)))
     except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError):
-        parser.exit(1, "Cannot read key status. Check rsk-emu list and status locally.\n")
+        parser.exit(1, "Cannot read key status. Check cfbk-emu list and status locally.\n")
 ```
 
 </details>
@@ -122,11 +122,11 @@ Try this with an unused name and no importer. It works even without a
 local USB driver. The GetInfo command is expected to fail.
 
 ```sh
-rsk-emu start --name demo --export-only
-rsk-emu step demo
+cfbk-emu start --name demo --export-only
+cfbk-emu step demo
 python key_status.py demo
 python get_info.py demo
-rsk-emu stop demo
+cfbk-emu stop demo
 ```
 
 On Linux, macOS and Windows the marker succeeded. The owner reported
@@ -134,9 +134,9 @@ On Linux, macOS and Windows the marker succeeded. The owner reported
 prints `demo has no ready local FIDO interface`. The marker travelled over
 the control connection. No application had attached to USB.
 
-For a local application, start a fresh test with `rsk-emu start --name demo`
+For a local application, start a fresh test with `cfbk-emu start --name demo`
 and run `python get_info.py demo` again. Look for `FIDO_2_1` in the version
-list. Stop the test with `rsk-emu stop demo`. If a VM should own the
+list. Stop the test with `cfbk-emu stop demo`. If a VM should own the
 device, keep the export and [import it there](external-usb.md). Even
 after `usb` turns true, `ready` stays false on the exporter.
 
@@ -146,8 +146,8 @@ For `host=yes listening=yes usb=no` on an intentionally disconnected
 key, close the client's old handles. Run the following in the owner's OS.
 
 ```sh
-rsk-emu connect alice
-rsk-emu status alice
+cfbk-emu connect alice
+cfbk-emu status alice
 python get_info.py alice
 ```
 
@@ -167,15 +167,15 @@ or a [worker fault](recovery.md#the-worker-stopped) first.
 ### The executable fails before doctor runs
 
 In a Linux ARM64 VM we left the PC/SC runtime library out of the
-loader's search path. Even `rsk-emu --version` exited with code 127.
+loader's search path. Even `cfbk-emu --version` exited with code 127.
 
 ```text
-rsk-emu: error while loading shared libraries: libpcsclite.so.1: cannot open shared object file: No such file or directory
+cfbk-emu: error while loading shared libraries: libpcsclite.so.1: cannot open shared object file: No such file or directory
 ```
 
 Install the [runtime library for your distribution](install/linux.md#set-up-usbip).
 For Debian or Ubuntu use `sudo apt install libpcsclite1`. Run
-`rsk-emu --version` again. Restoring the library let our archive start.
+`cfbk-emu --version` again. Restoring the library let our archive start.
 A card application also needs a [PC/SC service and CCID driver](install/linux.md#use-smart-cards).
 
 ### The USB/IP client or controller is missing
@@ -194,7 +194,7 @@ usbip port
 1. If the first two commands fail, [install the matching client](install/linux.md#set-up-usbip)
    or correct the PATH of the process that starts the key.
 2. If the controller is absent, run `sudo modprobe vhci_hcd` on a host
-   you administer. Check for `VHCI present` and rerun `rsk-emu doctor`.
+   you administer. Check for `VHCI present` and rerun `cfbk-emu doctor`.
 3. If attachment fails with a permission error, check the account's
    [USB/IP permissions](install/linux.md#start-a-key-in-a-terminal).
    Use `--sudo-usbip` only where non-interactive sudo is already configured
@@ -216,10 +216,10 @@ check the default interfaces, save [otp_status.py](integrations.md#otp-status-py
 and use a free name on an isolated test host.
 
 ```sh
-rsk-emu start --name trial
+cfbk-emu start --name trial
 python key_status.py trial
 python otp_status.py trial
-rsk-emu stop trial
+cfbk-emu stop trial
 ```
 
 Expect separate `hid` and `otp_hid` paths and a firmware version.
@@ -231,11 +231,11 @@ report works with host keyboard output disabled.
 
 ### USBIP Client.app is installed but doctor says it is missing
 
-We pointed `RSK_EMU_MACUSBIP` at the app directory. `doctor` reported
+We pointed `CFBK_EMU_MACUSBIP` at the app directory. `doctor` reported
 `host: false` and local startup failed with the same diagnostic.
 
 ```text
-install MacUSBIP or set RSK_EMU_MACUSBIP to the absolute USBIPMac executable
+install MacUSBIP or set CFBK_EMU_MACUSBIP to the absolute USBIPMac executable
 ```
 
 An export-only key still accepted a marker. The missing piece was the
@@ -243,18 +243,18 @@ An export-only key still accepted a marker. The missing piece was the
 the override and check the default path.
 
 ```sh
-unset RSK_EMU_MACUSBIP
+unset CFBK_EMU_MACUSBIP
 test -x "/Applications/USBIP Client.app/Contents/MacOS/USBIPMac" && echo "Client found"
-rsk-emu doctor
+cfbk-emu doctor
 ```
 
 For an app in your home folder, set the path in the terminal that will
 start the owner. Adjust the parent folder if yours is elsewhere.
 
 ```sh
-export RSK_EMU_MACUSBIP="$HOME/Applications/USBIP Client.app/Contents/MacOS/USBIPMac"
-test -x "$RSK_EMU_MACUSBIP" && echo "Client found"
-rsk-emu doctor
+export CFBK_EMU_MACUSBIP="$HOME/Applications/USBIP Client.app/Contents/MacOS/USBIPMac"
+test -x "$CFBK_EMU_MACUSBIP" && echo "Client found"
+cfbk-emu doctor
 ```
 
 In our custom installation this changed `host` to true. A fresh local
@@ -327,7 +327,7 @@ in its normal desktop session through Windows WebAuthn.
 ### Windows reports that the device identity is already present
 
 Two differently named keys can have the same VID, PID and USB serial.
-Compare `rsk-emu list` with the [present devices](install/windows.md#find-the-key-in-windows)
+Compare `cfbk-emu list` with the [present devices](install/windows.md#find-the-key-in-windows)
 and the output of `& "$env:ProgramFiles\USBip\usbip.exe" port`. If you
 just stopped a key, wait for its entries to disappear before starting
 the replacement. For two independent Native keys, give each a distinct
@@ -336,19 +336,19 @@ uses the serial from its firmware. Attach conflicting copies one at a time.
 
 ### The launcher times out or the script hangs
 
-Run `rsk-emu list` in a second PowerShell session under the same account.
-If the owner answers `rsk-emu status alice`, inspect that session before
+Run `cfbk-emu list` in a second PowerShell session under the same account.
+If the owner answers `cfbk-emu status alice`, inspect that session before
 trying another launch.
 
 - **Device Manager already shows the key.** Check [the matching Plug and Play entries](install/windows.md#find-the-key-in-windows).
   In one desktop test, discovery took about 189 seconds. After confirming
-  the earlier attempts had exited, we used `rsk-emu start --name alice --timeout 360`.
+  the earlier attempts had exited, we used `cfbk-emu start --name alice --timeout 360`.
   [Check cleanup separately](compatibility.md#windows-11-x64).
 - **Python is still waiting for captured output.** In an SSH run, the
   key answered status while the parent waited for EOF. Sending launch
   output to `subprocess.DEVNULL` and reading `status` separately worked.
   See [the working example](reproduction.md#check-replay-py).
-- **Access is denied even on an export.** Inspect `$env:TEMP\rsk-emu` and
+- **Access is denied even on an export.** Inspect `$env:TEMP\cfbk-emu` and
   the library under the same account as the owner. For a disposable test
   try a fresh child path as described [below](#other-failures).
 
@@ -361,7 +361,7 @@ owner watches only the two HID paths on this configuration.
 
 [![macOS with MacUSBIP. With CCID configured, the first run shows reader=no. A separate launch with --wait-pcsc gets reader=yes and PIV SELECT 9000.](../images/emulator/mac-pcsc-check.png)](../images/emulator/mac-pcsc-check.png)
 
-First read `build.interfaces` in `rsk-emu status alice`. If `ccid` is
+First read `build.interfaces` in `cfbk-emu status alice`. If `ccid` is
 absent, enabling the wait alone fails with `--wait-pcsc needs CCID`.
 We reproduced this with the FIDO-only profile on Linux and macOS.
 
@@ -370,8 +370,8 @@ trial and start another with reader discovery. If you need a saved key's
 existing data, reopen it by [saved name](reference/cli.md#select-the-target).
 
 ```sh
-rsk-emu stop alice
-rsk-emu start --name alice --wait-pcsc
+cfbk-emu stop alice
+cfbk-emu start --name alice --wait-pcsc
 python select_piv.py alice
 ```
 
@@ -398,7 +398,7 @@ selection from application policy.
 | Last thing you saw | What to try and verify |
 | --- | --- |
 | Only platform passkeys | Choose [the external security key](first-key.md#recognize-the-browser-prompt). Check the site's origin, the RP ID and `hid`. Look for a new `GetAssertion` on this key. |
-| Requests arrive but no touch appears | Run `rsk-emu prompt alice`. Check automatic input and [the actual button image](backends.md#check-a-button-build-before-testing-refusal). Some preliminary requests finish without a prompt. |
+| Requests arrive but no touch appears | Run `cfbk-emu prompt alice`. Check automatic input and [the actual button image](backends.md#check-a-button-build-before-testing-refusal). Some preliminary requests finish without a prompt. |
 | A prompt times out | Check `actions`, `controller` and any automatic delay. On a [display](desktop/input.md#touchscreen), wake and unlock it, then hold for the required duration. Start a fresh operation after expiry. |
 | `stale` or `busy` | Discard an expired request. Check the current session, attachment and [input owner](desktop/handoff.md). Answer only the new prompt you inspected. |
 | CTAP returned `00` but the site stayed signed out | Pair the reply with the right request number. Check the challenge, credential public key and [signed UP and UV flags](verification.md) at the server. A restored key needs the [matching server registration](reproduction.md#prepare-a-registered-key). |
@@ -409,10 +409,10 @@ selection from application policy.
 | --- | --- |
 | A saved key is busy or reserved | Find the [existing owner](recovery.md#the-key-is-in-use). Wait for it to release the store. Leave locks intact. |
 | `fault` or `interrupted` | [Preserve the state](recovery.md) before restarting a worker or reopening a saved key. Verify the original ID after recovery. |
-| The library fails its privacy check | Use a fresh, unused child path for `RSK_EMU_HOME` and let the emulator create it. Check ownership and mode `0700` on Unix. On Windows inspect `icacls $env:RSK_EMU_HOME`. Access should be limited to the user, SYSTEM and administrators. Switch back to the original library to find existing keys. |
+| The library fails its privacy check | Use a fresh, unused child path for `CFBK_EMU_HOME` and let the emulator create it. Check ownership and mode `0700` on Unix. On Windows inspect `icacls $env:CFBK_EMU_HOME`. Access should be limited to the user, SYSTEM and administrators. Switch back to the original library to find existing keys. |
 | Native works but the Picoem image is missing | Check `picoem`, `display_image` and `bootrom` in `doctor`. [Check the packaged assets](install/source.md#include-picoem) for the board you selected. |
-| Old source, wrong features or build | Run `rsk-emu doctor --build` with the same backend, profile and source. Compare the [resolved revision and build ID](builds.md#pin-the-result) with the running key. |
-| Cache validation fails or disk is full | Run `rsk-emu cache info BUILD_ID` and check space in both the cache and temporary directory. `rsk-emu cache clean` previews cleanup. Keep saved and active builds, then [rebuild from the same source](builds.md#diagnose-a-failed-build) in a fresh cache. |
+| Old source, wrong features or build | Run `cfbk-emu doctor --build` with the same backend, profile and source. Compare the [resolved revision and build ID](builds.md#pin-the-result) with the running key. |
+| Cache validation fails or disk is full | Run `cfbk-emu cache info BUILD_ID` and check space in both the cache and temporary directory. `cfbk-emu cache clean` previews cleanup. Keep saved and active builds, then [rebuild from the same source](builds.md#diagnose-a-failed-build) in a fresh cache. |
 | A trace is incomplete | Check [`complete`, `truncated` and `omitted`](recordings.md#decide-whether-the-evidence-is-usable). Keep the first attempt and record a new run separately. |
 
 If you need help, keep the exact failing command, its exit code and

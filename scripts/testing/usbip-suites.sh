@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # The other half of `emu-suites.sh`: the suites that need a real USB stack.
 # PICOBOOT and MSC also run the firmware image inside the isolated guest.
@@ -12,7 +12,7 @@
 # the kernel enumerated. So the emulator serves USB/IP here, and a Linux guest
 # with `vhci_hcd` attaches it:
 #
-#   [ this host ]  rsk-emu raw --usbip  <--- TCP 3240 --->  [ VM ]  vhci_hcd -> /dev/hidraw*
+#   [ this host ]  cfbk-emu raw --usbip  <--- TCP 3240 --->  [ VM ]  vhci_hcd -> /dev/hidraw*
 #
 # The emulator stays on THIS side. It is a TCP peer, not a device, so the guest
 # needs nothing but a kernel — which keeps it a fixed appliance and keeps the
@@ -25,7 +25,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 HOST_TARGET="${HOST_TARGET:-x86_64-unknown-linux-gnu}"
-EMU="tools/emu/target/$HOST_TARGET/release/rsk-emu"
+EMU="tools/emu/target/$HOST_TARGET/release/cfbk-emu"
 WORK="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$WORK"' EXIT
 
@@ -46,7 +46,7 @@ CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECK
 
 echo "== building the partitioned no-touch image"
 bash scripts/build.sh --features no-touch
-cp "${RSK_TZ_OUT:-${CARGO_TARGET_DIR:-target}/trustzone}/combined.elf" "$WORK/firmware-pt.elf"
+cp "${CFBK_TZ_OUT:-${CARGO_TARGET_DIR:-target}/trustzone}/combined.elf" "$WORK/firmware-pt.elf"
 
 echo "== building the guest"
 nix build .#usbip-vm --no-link --print-out-paths >"$WORK/vm-path"
@@ -84,7 +84,7 @@ start_emu yubico 7801 7802 3241 --yubico --touch
 
 echo "== booting the guest (no KVM: this is software emulation, give it a minute)"
 mkdir -p "$WORK/out"
-cp "$EMU" "$WORK/out/rsk-emu"
+cp "$EMU" "$WORK/out/cfbk-emu"
 cp "$WORK/firmware-pt.elf" "$WORK/out/firmware-pt.elf"
 # The default ROM path is compiled from Cargo's checkout, absent in the guest.
 cargo metadata --locked --manifest-path tools/emu/Cargo.toml --filter-platform "$HOST_TARGET" --format-version 1 | python -c '
@@ -96,9 +96,9 @@ expected = Path(str(rom) + ".sha256").read_text().strip()
 assert hashlib.sha256(rom.read_bytes()).hexdigest() == expected, "picoem bootrom pin differs"
 shutil.copyfile(rom, sys.argv[1])
 ' "$WORK/out/bootrom.bin"
-# `$RSK_REPO` / `$RSK_OUT` are read by the VM's own run script when it expands the
+# `$CFBK_REPO` / `$CFBK_OUT` are read by the VM's own run script when it expands the
 # 9p shares — that indirection is what lets one built guest serve any checkout.
-RSK_REPO="$PWD" RSK_OUT="$WORK/out" \
+CFBK_REPO="$PWD" CFBK_OUT="$WORK/out" \
   "$VM"/bin/run-*-vm </dev/null 2>&1 | tee "$OUT/guest.log" || true
 
 cp "$WORK/default.log" "$WORK/yubico.log" "$OUT/"

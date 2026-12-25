@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Shared CTAPHID + CTAP2 clientPIN helpers for the device test suite: raw
 CTAPHID transport (INIT / CBOR with fragmentation), a canonical CBOR codec,
@@ -29,9 +29,9 @@ REPORT_LEN = 64
 CTAPHID_INIT = 0x86
 CTAPHID_CBOR = 0x90
 CTAPHID_KEEPALIVE = 0xBB  # device-still-processing status frame
-CTAP_CLIENT_PIN = 0x06  # CTAP2 authenticatorClientPIN (naming mirrors tools/rsk/ctaphid.py)
+CTAP_CLIENT_PIN = 0x06  # CTAP2 authenticatorClientPIN (naming mirrors tools/cfbk/ctaphid.py)
 # Bound the keepalive wait and CBOR recursion so a broken/hostile device cannot hang or
-# crash the test runner (mirrors tools/rsk/ctaphid.py).
+# crash the test runner (mirrors tools/cfbk/ctaphid.py).
 KEEPALIVE_DEADLINE_S = 120
 CBOR_MAX_DEPTH = 32
 
@@ -119,7 +119,7 @@ def write(dev, payload):
 def read(dev):
     # 20s: absorbs flash-GC stalls during long ops (reset / resident
     # makeCredential). The device streams a KEEPALIVE every
-    # `rsk_usb::ctaphid::KEEPALIVE_MS` while the worker runs — hence send_cbor's loop.
+    # `cfbk_usb::ctaphid::KEEPALIVE_MS` while the worker runs — hence send_cbor's loop.
     return bytes(dev.read(REPORT_LEN, 20000))
 
 

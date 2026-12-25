@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """CCID secure PIN entry (pinpad) — the PIN is typed on the device screen.
 
@@ -16,7 +16,7 @@ card's status word — `90 00` for the right PIN, `63 Cx` for a wrong one (x tri
 left), and a CCID cancel/timeout error if you tap Cancel or let it lapse.
 
 The canonical, lowest-prerequisite trigger is GnuPG's internal CCID driver, which
-keys solely off the descriptor's `bPINSupport` and works where the rsk Python CLI
+keys solely off the descriptor's `bPINSupport` and works where the cfbk Python CLI
 is blocked (it is pure C):
 
     gpg-connect-agent "scd checkpin OPENPGP.1" /bye   # OpenPGP PW1, no host config

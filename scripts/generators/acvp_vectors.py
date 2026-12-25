@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Regenerate third_party/acvp/{mldsa,mlkem}-*.txt from NIST's ACVP-Server.
 
-`crates/rsk-mldsa` is checked against NIST's own expected results rather than a
+`crates/cfbk-mldsa` is checked against NIST's own expected results rather than a
 second implementation: key generation, signing and verification, for ML-DSA-44,
 -65 and -87. This fetches the three ML-DSA `internalProjection.json` files at one
 pinned ACVP-Server commit, keeps the cases the crate's API can express — the
@@ -116,7 +116,7 @@ def mlkem():
         name = f"mlkem-{mode.lower()}.txt"
         header = [
             "# SPDX-License-Identifier: AGPL-3.0-only",
-            "# Copyright (C) 2026 RS-Key contributors",
+            "# Copyright (C) 2026 cfb-Key contributors",
             f"# NIST ACVP ML-KEM-768 {mode} (FIPS 203). Written by scripts/generators/acvp_vectors.py.",
             f"# Source: usnistgov/ACVP-Server {TAG} ({COMMIT}),",
             f"#   {path}, sha256 {digest}.",

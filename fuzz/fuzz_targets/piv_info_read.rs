@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
-//! Fuzz the PIV trusted-display readers (`rsk_piv::info`) over a HOSTILE flash:
+//! Fuzz the PIV trusted-display readers (`cfbk_piv::info`) over a HOSTILE flash:
 //! crafted per-slot metadata, certificates and an `EF_RETRIES` blob an attacker
 //! could plant via a flash snapshot. These run PIN-free for the on-device screen,
 //! so they must never panic on arbitrary stored bytes, and the slot count they
 //! report must stay bounded (`populated <= 4`, `read_extra <= MAX_EXTRA_SLOTS`).
 
 use libfuzzer_sys::fuzz_target;
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_piv::files::{EF_RETRIES, cert_fid_for_slot, key_fid};
-use rsk_piv::info::{MAX_EXTRA_SLOTS, PRIMARY_SLOTS, PivSlot, read_extra, read_info, read_slot};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_piv::files::{EF_RETRIES, cert_fid_for_slot, key_fid};
+use cfbk_piv::info::{MAX_EXTRA_SLOTS, PRIMARY_SLOTS, PivSlot, read_extra, read_info, read_slot};
 
 fuzz_target!(|data: &[u8]| {
     let mut fs = Fs::new(RamStorage::new());

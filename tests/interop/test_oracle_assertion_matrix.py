@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Assertion validation precedes independent credential lookup and signature counters."""
 import pytest
@@ -55,7 +55,7 @@ class Peer(StorePeer):
 def test_assertion_presence_lengths_RP_grammar_auth_and_private_counter(tmp_path, defect, needle):
     trace = Trace(tmp_path / "assertion-fields", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
     oracle.execute(session, ["assertion-matrix"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold `NoAuthorizationBypass`'s ghost clause against the actions that populate it.
 
 A `"Name" \\notin viol` clause is only as strong as the completeness of the
 assignments that write the name, and an action that should record and does not
-makes its invariant silently pass. `RSKeySecurityState.tla` knows this — it says
+makes its invariant silently pass. `CfbKeySecurityState.tla` knows this — it says
 so above the three ghosts — and then names the actions in a COMMENT. That comment
 claimed eleven for its whole life. The tree has **twenty-one**, over
 **twenty-four routes**, and nothing compared the sentence to the set.
@@ -56,7 +56,7 @@ import sys
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-MODULE = pathlib.Path("formal/RSKeySecurityState.tla")
+MODULE = pathlib.Path("formal/CfbKeySecurityState.tla")
 LEDGER = pathlib.Path("assurance/ghost_actions.toml")
 
 #: The invariant whose ghost this is. One name, because a second ghost would want

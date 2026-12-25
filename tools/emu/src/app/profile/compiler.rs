@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Build only the selected device. Work in a private copy even for a local fork.
 use super::*;
@@ -10,7 +10,7 @@ mod compose;
 use compose::TARGET as ARM;
 pub fn target(backend: Backend) -> &'static str {
     if backend == Backend::Native {
-        env!("RSK_HOST")
+        env!("CFBK_HOST")
     } else {
         ARM
     }
@@ -116,9 +116,9 @@ fn inspect_version(name: &str, code: Option<i32>, info: &str) -> Result<String> 
     if name == "rustc" {
         ensure!(
             info.lines()
-                .any(|l| l == format!("host: {}", env!("RSK_HOST"))),
+                .any(|l| l == format!("host: {}", env!("CFBK_HOST"))),
             "rustc host must match {}",
-            env!("RSK_HOST")
+            env!("CFBK_HOST")
         );
     }
     Ok(version.to_owned())
@@ -191,17 +191,17 @@ pub fn compile(args: &NewKey, root: &Path, plan: &Value, id: &str) -> Result<Pat
         .arg(&out)
         .arg("--features")
         .arg(features.join(","))
-        .env("RSK_BUILD_ID", id)
-        .env("RSK_DEVICE_BOARD", board)
+        .env("CFBK_BUILD_ID", id)
+        .env("CFBK_DEVICE_BOARD", board)
         .env(
-            "RSK_DEVICE_REVISION",
+            "CFBK_DEVICE_REVISION",
             plan["revision"].as_str().context("missing revision")?,
         );
         run(&mut cmd, "native worker build")?;
         return Ok(out
             .join(target(args.backend))
             .join("release")
-            .join(format!("rsk-native{}", std::env::consts::EXE_SUFFIX)));
+            .join(format!("cfbk-native{}", std::env::consts::EXE_SUFFIX)));
     }
     firmware(args, root, &out, board, features)
 }

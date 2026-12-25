@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Part 10 returns cannot authenticate a protected key by assertion alone."""
 import pytest
@@ -58,7 +58,7 @@ def test_secure_entry_result_is_checked_against_actual_private_access(tmp_path, 
     monkeypatch.setattr(pinpad_matrix, "REFERENCES", (("piv", 0x80),))
     trace = Trace(tmp_path / "pinpad", {})
     peer = Peer(defect)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         piv_pin="123456", management_key=DEFAULT_KEY, features=("display",), timeout=131))
     peer.session = session
     oracle.execute(session, ["pinpad-matrix"])
@@ -103,7 +103,7 @@ class PropertiesPeer(Peer):
 def test_Part10_property_structures_and_idle_abort_keep_the_grant(tmp_path, defect, needle):
     trace = Trace(tmp_path / "pinpad-properties", {})
     peer = PropertiesPeer(defect)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, piv_pin="123456", management_key=DEFAULT_KEY))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, piv_pin="123456", management_key=DEFAULT_KEY))
     oracle.execute(session, ["pinpad-properties"])
     trace.finish()
     failures = [row["reason"] for row in trace.cases if row["verdict"] == "fail"]
@@ -126,7 +126,7 @@ def test_headless_raw_CCID_secure_cannot_grant_PIN_access(tmp_path, defect):
             observe("rx", result)
             return result
     trace = Trace(tmp_path / "headless", {})
-    session = Session(trace, card=Headless(defect), profile="rsk", options=Options(exercise=True, piv_pin="123456", management_key=DEFAULT_KEY, features=("headless",)))
+    session = Session(trace, card=Headless(defect), profile="cfbk", options=Options(exercise=True, piv_pin="123456", management_key=DEFAULT_KEY, features=("headless",)))
     oracle.execute(session, ["pinpad-headless"])
     trace.finish()
     failures = [row["reason"] for row in trace.cases if row["verdict"] == "fail"]

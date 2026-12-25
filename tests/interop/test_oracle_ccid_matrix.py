@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """The real emulator client receives raw CCID faults through an offline socket."""
 import socket
@@ -76,7 +76,7 @@ def test_raw_CCID_faults_run_through_the_actual_socket_client(tmp_path, monkeypa
     monkeypatch.setattr(transport.socket, "create_connection", connect)
     trace = Trace(tmp_path / "CCID-faults", {})
     card = EmuCard("synthetic.invalid:1", trace.now)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True))
     oracle.execute(session, ["ccid-matrix"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

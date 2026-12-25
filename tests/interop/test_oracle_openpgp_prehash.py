@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""Fixed-scalar release rsk-ec signatures are checked by independent OpenSSL math."""
+"""Fixed-scalar release cfbk-ec signatures are checked by independent OpenSSL math."""
 import pytest
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric import ec, utils
@@ -19,12 +19,12 @@ VECTORS = (
 
 
 @pytest.mark.parametrize("curve,size,encoded", VECTORS)
-def test_release_rsk_ec_prehash_vectors_and_profile_distinction(tmp_path, curve, size, encoded):
+def test_release_cfbk_ec_prehash_vectors_and_profile_distinction(tmp_path, curve, size, encoded):
     public = ec.derive_private_key(42, curve()).public_key()
     payload, signature = bytes(range(size)), bytes.fromhex(encoded)
     trace = Trace(tmp_path / "raw-prehash", {})
     session = Session(trace)
-    with session.case("release-rsk-ec-vector"):
+    with session.case("release-cfbk-ec-vector"):
         openpgp_operations.verify_signature(session, public, payload, signature)
     trace.finish()
     assert trace.cases[0]["verdict"] == "pass", trace.cases

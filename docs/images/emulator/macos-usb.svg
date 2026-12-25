@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420" role="img" aria-labelledby="title description">
   <title id="title">Connecting a virtual security key on macOS</title>
-  <desc id="description">RS-Key Emulator serves one key over USB/IP on loopback. MacUSBIP connects it to the macOS USB stack. Applications use FIDO and OTP through IOHID and smart cards through PC/SC.</desc>
+  <desc id="description">cfb-Key Emulator serves one key over USB/IP on loopback. MacUSBIP connects it to the macOS USB stack. Applications use FIDO and OTP through IOHID and smart cards through PC/SC.</desc>
   <defs>
     <style>
       :root {
@@ -40,7 +40,7 @@
   <path class="divider" d="M33 138h854"/>
 
   <rect class="node" x="34" y="20" width="278" height="80" rx="8"/>
-  <text x="173" y="54">RS-Key Emulator</text>
+  <text x="173" y="54">cfb-Key Emulator</text>
   <text x="173" y="81" class="note">Native or Picoem</text>
   <path class="both" d="M314 60H606"/>
   <text x="460" y="46" class="caption">USB/IP</text>

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Just enough ELF32 (little-endian) to place an RP2350 image in flash and name
 //! addresses: PT_LOAD segments by physical (load) address, and the symbol table.

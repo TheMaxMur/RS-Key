@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `crate_graph.py` was verified against, kept.
 
 The drawing this generator replaced was checked by eye, once, and then rotted
@@ -24,24 +24,24 @@ import gate_lines
 
 TIERS = [
     ("BIN", "the binary", "binary", ["firmware"]),
-    ("APPLETS", "one AID each", "applet", ["rsk-a", "rsk-b"]),
-    ("SHARED", "a shared codec", "shared", ["rsk-rec", "rsk-rec2"]),
-    ("ALGO", "a primitive", "algorithm", ["rsk-alg"]),
+    ("APPLETS", "one AID each", "applet", ["cfbk-a", "cfbk-b"]),
+    ("SHARED", "a shared codec", "shared", ["cfbk-rec", "cfbk-rec2"]),
+    ("ALGO", "a primitive", "algorithm", ["cfbk-alg"]),
 ]
 
 MEMBERS = {
-    "firmware": ["rsk-a", "rsk-b"],
-    "crates/rsk-a": ["rsk-rec", "rsk-alg"],
-    "crates/rsk-b": ["rsk-rec", "rsk-rec2"],
-    "crates/rsk-rec": [],
-    "crates/rsk-rec2": [],
-    "crates/rsk-alg": [],
+    "firmware": ["cfbk-a", "cfbk-b"],
+    "crates/cfbk-a": ["cfbk-rec", "cfbk-alg"],
+    "crates/cfbk-b": ["cfbk-rec", "cfbk-rec2"],
+    "crates/cfbk-rec": [],
+    "crates/cfbk-rec2": [],
+    "crates/cfbk-alg": [],
 }
 
 DENY = """[bans]
 deny = [
-    { crate = "rsk-a", wrappers = ["firmware"] },
-    { crate = "rsk-b", wrappers = ["firmware"] },
+    { crate = "cfbk-a", wrappers = ["firmware"] },
+    { crate = "cfbk-b", wrappers = ["firmware"] },
 ]
 """
 
@@ -123,21 +123,21 @@ def test_check_sh_runs_the_row():
 
 
 def test_a_new_member_absent_from_the_tiers_fails(tree):
-    tree.write("crates/rsk-new/Cargo.toml", '[package]\nname = "rsk-new"\n')
-    tree.edit("Cargo.toml", '"crates/rsk-alg"', '"crates/rsk-alg", "crates/rsk-new"')
-    assert "absent from TIERS: rsk-new" in fails(tree)
+    tree.write("crates/cfbk-new/Cargo.toml", '[package]\nname = "cfbk-new"\n')
+    tree.edit("Cargo.toml", '"crates/cfbk-alg"', '"crates/cfbk-alg", "crates/cfbk-new"')
+    assert "absent from TIERS: cfbk-new" in fails(tree)
 
 
 def test_a_tier_name_that_left_the_workspace_fails(tree):
-    tree.edit("Cargo.toml", ', "crates/rsk-rec"', "")
-    assert "not workspace members: rsk-rec" in fails(tree)
+    tree.edit("Cargo.toml", ', "crates/cfbk-rec"', "")
+    assert "not workspace members: cfbk-rec" in fails(tree)
 
 
 def test_a_crate_in_two_tiers_fails(tree, monkeypatch):
     doubled = [(label, sub, style, list(crates)) for label, sub, style, crates in TIERS]
-    doubled[2][3].append("rsk-alg")
+    doubled[2][3].append("cfbk-alg")
     monkeypatch.setattr(crate_graph, "TIERS", doubled)
-    assert "rsk-alg is listed in two tiers" in fails(tree)
+    assert "cfbk-alg is listed in two tiers" in fails(tree)
 
 
 # --- R1 and R2 ----------------------------------------------------------------
@@ -145,53 +145,53 @@ def test_a_crate_in_two_tiers_fails(tree, monkeypatch):
 
 def test_an_applet_to_applet_edge_fails(tree):
     tree.edit(
-        "crates/rsk-a/Cargo.toml",
+        "crates/cfbk-a/Cargo.toml",
         "[dependencies]\n",
-        '[dependencies]\nrsk-b = { path = "../rsk-b" }\n',
+        '[dependencies]\ncfbk-b = { path = "../cfbk-b" }\n',
     )
     problem = fails(tree)
     assert "applet -> applet edges (R2)" in problem
-    assert "rsk-a -> rsk-b" in problem
+    assert "cfbk-a -> cfbk-b" in problem
 
 
 def test_an_upward_edge_fails(tree):
     tree.edit(
-        "crates/rsk-rec/Cargo.toml",
+        "crates/cfbk-rec/Cargo.toml",
         "[dependencies]\n",
-        '[dependencies]\nrsk-a = { path = "../rsk-a" }\n',
+        '[dependencies]\ncfbk-a = { path = "../cfbk-a" }\n',
     )
     problem = fails(tree)
     assert "do not point strictly downward (R1)" in problem
-    assert "rsk-rec -> rsk-a" in problem
+    assert "cfbk-rec -> cfbk-a" in problem
 
 
 def test_a_same_tier_edge_fails(tree):
-    """Band index only — this is why rsk-fs and rsk-sdk are in separate bands."""
+    """Band index only — this is why cfbk-fs and cfbk-sdk are in separate bands."""
     tree.edit(
-        "crates/rsk-rec2/Cargo.toml",
+        "crates/cfbk-rec2/Cargo.toml",
         "[dependencies]\n",
-        '[dependencies]\nrsk-rec = { path = "../rsk-rec" }\n',
+        '[dependencies]\ncfbk-rec = { path = "../cfbk-rec" }\n',
     )
     problem = fails(tree)
     assert "do not point strictly downward (R1)" in problem
-    assert "rsk-rec2 -> rsk-rec" in problem
+    assert "cfbk-rec2 -> cfbk-rec" in problem
 
 
 def test_a_target_gated_edge_is_not_a_hiding_place(tree):
     """A `[target.'cfg(…)'.dependencies]` edge reaches the image like any other."""
     tree.edit(
-        "crates/rsk-rec/Cargo.toml",
+        "crates/cfbk-rec/Cargo.toml",
         "[dependencies]\n",
         '[dependencies]\n\n[target."cfg(target_os = \\"none\\")".dependencies]\n'
-        'rsk-a = { path = "../rsk-a" }\n',
+        'cfbk-a = { path = "../cfbk-a" }\n',
     )
-    assert "rsk-rec -> rsk-a" in fails(tree)
+    assert "cfbk-rec -> cfbk-a" in fails(tree)
 
 
 def test_an_applet_the_ban_list_does_not_hold_fails(tree):
     """The drawing asserting R2 is not the same as cargo-deny enforcing it."""
-    tree.edit("deny.toml", '    { crate = "rsk-b", wrappers = ["firmware"] },\n', "")
-    assert "deny.toml does not ban rsk-b" in fails(tree)
+    tree.edit("deny.toml", '    { crate = "cfbk-b", wrappers = ["firmware"] },\n', "")
+    assert "deny.toml does not ban cfbk-b" in fails(tree)
 
 
 # --- the drift the gate row exists for ----------------------------------------
@@ -216,9 +216,9 @@ def test_the_book_and_standalone_image_have_identical_descriptions(tree, capsys)
 def test_a_new_edge_updates_the_diagram_and_its_description(tree):
     before, alt = crate_graph.diagram()
     tree.edit(
-        "crates/rsk-b/Cargo.toml",
+        "crates/cfbk-b/Cargo.toml",
         "[dependencies]\n",
-        '[dependencies]\nrsk-alg = { path = "../rsk-alg" }\n',
+        '[dependencies]\ncfbk-alg = { path = "../cfbk-alg" }\n',
     )
     after, revised = crate_graph.diagram()
     assert before != after and alt != revised
@@ -233,17 +233,17 @@ def test_the_book_requires_one_diagram_link(tree, links):
 
 
 def test_a_crate_with_no_table_row_fails(tree):
-    tree.edit("docs/architecture.md", "| `rsk-alg` | what it does |\n", "")
-    assert "no row for rsk-alg" in fails(tree, "--check")
+    tree.edit("docs/architecture.md", "| `cfbk-alg` | what it does |\n", "")
+    assert "no row for cfbk-alg" in fails(tree, "--check")
 
 
 def test_a_table_row_for_a_crate_that_left_fails(tree):
     tree.edit(
         "docs/architecture.md",
-        "| `rsk-alg` | what it does |\n",
-        "| `rsk-alg` | what it does |\n| `rsk-gone` | a crate that was deleted |\n",
+        "| `cfbk-alg` | what it does |\n",
+        "| `cfbk-alg` | what it does |\n| `cfbk-gone` | a crate that was deleted |\n",
     )
-    assert "names rsk-gone" in fails(tree, "--check")
+    assert "names cfbk-gone" in fails(tree, "--check")
 
 
 def test_a_broken_page_reports_both_the_link_and_the_missing_row(tree):
@@ -257,21 +257,21 @@ def test_a_broken_page_reports_both_the_link_and_the_missing_row(tree):
 
 
 def test_the_universal_note_names_only_what_every_applet_uses(tree):
-    """rsk-rec is under both applets; rsk-alg and rsk-rec2 under one each."""
+    """cfbk-rec is under both applets; cfbk-alg and cfbk-rec2 under one each."""
     tree.run()
     line = next(ln for ln in tree.svg().splitlines() if "All 2 applets build on" in ln)
-    assert "rsk-rec<" in line and "rsk-alg" not in line and "rsk-rec2" not in line
+    assert "cfbk-rec<" in line and "cfbk-alg" not in line and "cfbk-rec2" not in line
 
 
 def test_an_optional_dependency_is_daggered(tree):
     tree.edit(
-        "crates/rsk-a/Cargo.toml",
-        'rsk-alg = { path = "../rsk-alg" }',
-        'rsk-alg = { path = "../rsk-alg", optional = true }',
+        "crates/cfbk-a/Cargo.toml",
+        'cfbk-alg = { path = "../cfbk-alg" }',
+        'cfbk-alg = { path = "../cfbk-alg", optional = true }',
     )
     tree.run()
-    assert "rsk-alg †" in tree.svg()
-    assert "not linked by the default image: rsk-alg" in tree.svg()
+    assert "cfbk-alg †" in tree.svg()
+    assert "not linked by the default image: cfbk-alg" in tree.svg()
 
 
 def test_a_long_allowlist_breaks_at_its_commas():
@@ -280,12 +280,12 @@ def test_a_long_allowlist_breaks_at_its_commas():
     Past one line it breaks after a comma: every name kept once, none of the
     lines past the card, and the markup's highlighted crate still on the first.
     """
-    names = [f"rsk-crate{i:02}" for i in range(20)]
-    plain = "rsk-secret ← " + ", ".join(names)
-    markup = '<tspan class="notek">rsk-secret</tspan> ← ' + ", ".join(names)
+    names = [f"cfbk-crate{i:02}" for i in range(20)]
+    plain = "cfbk-secret ← " + ", ".join(names)
+    markup = '<tspan class="notek">cfbk-secret</tspan> ← ' + ", ".join(names)
     lines = crate_graph.wrap([(plain, markup)], "   ·   ")
     assert len(lines) > 1
-    assert lines[0].startswith('<tspan class="notek">rsk-secret</tspan> ←')
+    assert lines[0].startswith('<tspan class="notek">cfbk-secret</tspan> ←')
     for line in lines:
         assert len(re.sub(r"<[^>]+>", "", line)) <= crate_graph.NOTE_BUDGET, line
     text = " ".join(re.sub(r"<[^>]+>", "", line) for line in lines)

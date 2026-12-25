@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Yubico-OTP applet test — drive the OTP applet over PC/SC.
 
@@ -148,7 +148,7 @@ def main():
     print("slot 1 programmed: HMAC chalresp,", f"opts={body[4]:#04x}")
 
     # HMAC chalresp against host-side HMAC (KeePassXC-style padding).
-    challenge = b"rs-key chalresp"
+    challenge = b"cfb-key chalresp"
     pad = bytes([0x7F]) * (64 - len(challenge))
     resp, _ = otp.apdu(0x30, 0, challenge + pad)
     want = hmac_mod.new(KEY20, challenge, hashlib.sha1).digest()

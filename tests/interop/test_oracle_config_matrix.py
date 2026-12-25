@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Configuration policy peers enforce MACs, code-point rules and owned RP lists."""
 import hashlib
@@ -136,7 +136,7 @@ def test_configuration_authorization_and_policy_edges(tmp_path, monkeypatch, def
     monkeypatch.setattr(binding, "check_pair", lambda session: None)
     peer = Peer(defect)
     trace = Trace(tmp_path / "CONFIG-matrix", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
+    session = Session(trace, hid=peer, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
         allow_effects=("config_change", "pin_change", "pin_attempts", "applet_reset", "reboot")))
     oracle.execute(session, ["config-matrix"])
     trace.finish()

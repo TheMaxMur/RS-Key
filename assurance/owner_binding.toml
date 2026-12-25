@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # What links a REGISTERED SOURCE OWNER to the combined TrustZone binary, for
 # scripts/checks/owner_binding_gate.py. Stage 11A work 4: a δC/Step owner named in
@@ -31,7 +31,7 @@
 # Said plainly because the omission is a decision and not an oversight: there is
 # no hash field in this file, assurance/image.toml carries no `sha`/`hash`/
 # `digest` either, and the artifact is pinned by PATH alone. This image's own
-# DWARF carries `DW_AT_comp_dir: /Users/maxmur/Code/RS-Key` and dependency paths
+# DWARF carries `DW_AT_comp_dir: /Users/maxmur/Code/cfb-Key` and dependency paths
 # under `/Users/maxmur/.cargo`, so its sha256 is a fact about one machine's
 # checkout: a digest written down here would be unreadable to CI and to a third
 # party, and a rule keyed on it would be red everywhere but on the machine that
@@ -95,7 +95,7 @@ statement = "The published images rebuild bit-identical per platform, per flake.
 # `unlinked-crate` is a fifth because `unreached` was measured to be the wrong
 # WORD for two of these rows: its caller scan was token_refinement_gate's own
 # three directories, 71 files, and both `clientpin.rs` doors are called from
-# crates/rsk-display — a fourth. The scan is 244 files now, and what makes those
+# crates/cfbk-display — a fourth. The scan is 244 files now, and what makes those
 # two absent is not that nobody calls them but that their caller's crate is
 # outside the default image's dependency closure, which the gate walks from
 # firmware/Cargo.toml. An owner called from a LINKED crate can no longer be
@@ -103,7 +103,7 @@ statement = "The published images rebuild bit-identical per platform, per flake.
 #
 # Both rows are absences OF THE DEFAULT IMAGE and say nothing about the display
 # one. Measured against `--features display` (17 symbol / 21 inlined / 6 absent):
-# rsk-display links, both doors bind as `inlined`, and this file's two rows read
+# cfbk-display links, both doors bind as `inlined`, and this file's two rows read
 # as stale exemptions. That build happens BELOW the row in scripts/check.sh, so
 # nothing runs into it — recorded here rather than handled, because a per-profile
 # exemption column would be a second registry keyed on a build flag.
@@ -116,28 +116,28 @@ statement = "The published images rebuild bit-identical per platform, per flake.
 # says so by checking one and only requiring the other to be non-empty.
 
 [[absent]]
-file = "crates/rsk-device/src/ctap.rs"
+file = "crates/cfbk-device/src/ctap.rs"
 function = "security_trace_snapshot"
 basis = "cfg-gated"
-why = "`#[cfg(feature = \"security-trace\")]`, and rsk-device declares no `default` feature list while firmware's dependency on it enables nothing — the emulator's phase-4 recorder is not compiled into a shipped image at all"
+why = "`#[cfg(feature = \"security-trace\")]`, and cfbk-device declares no `default` feature list while firmware's dependency on it enables nothing — the emulator's phase-4 recorder is not compiled into a shipped image at all"
 
 [[absent]]
-file = "crates/rsk-device/src/lib.rs"
+file = "crates/cfbk-device/src/lib.rs"
 function = "store_pin_lock"
 basis = "trait-default-body"
 why = "the `Hooks` provided body, `fn store_pin_lock(&mut self, _lock: PinLock) {}`. firmware::handler::DeviceHooks overrides it, so the default is never monomorphised — and the override IS in the image, as its own registered owner"
 
 [[absent]]
-file = "crates/rsk-fido/src/clientpin.rs"
+file = "crates/cfbk-fido/src/clientpin.rs"
 function = "store_local_pin"
 basis = "unlinked-crate"
-why = "the panel's PIN-change door: its only production caller is crates/rsk-display/src/pin.rs, and `display` is what pulls that crate in. Nothing the default image links calls it, so it is dropped"
+why = "the panel's PIN-change door: its only production caller is crates/cfbk-display/src/pin.rs, and `display` is what pulls that crate in. Nothing the default image links calls it, so it is dropped"
 
 [[absent]]
-file = "crates/rsk-fido/src/clientpin.rs"
+file = "crates/cfbk-fido/src/clientpin.rs"
 function = "spend_and_verify_local_pin"
 basis = "unlinked-crate"
-why = "the same door onto the EF_PIN retry counter, called only from crates/rsk-display/src/gates.rs — absent from this image for the reason its `column = \"firmware-display\"` records"
+why = "the same door onto the EF_PIN retry counter, called only from crates/cfbk-display/src/gates.rs — absent from this image for the reason its `column = \"firmware-display\"` records"
 
 [[absent]]
 file = "firmware/src/pin_lock.rs"

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="482" viewBox="0 0 960 482" role="img" aria-labelledby="title description">
   <title id="title">Who stops the key when the SDK client exits?</title>
   <desc id="description">A new session belongs to the test. An attached session belongs to the process that started it. Both expose a Device through the control endpoint and can change the live key. Closing the SDK context stops only the session it started.</desc>

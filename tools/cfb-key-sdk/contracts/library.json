@@ -1,0 +1,15 @@
+{
+  "$comment": "SPDX-License-Identifier: AGPL-3.0-only | Copyright (C) 2026 cfb-Key contributors",
+  "variants": [
+    {"backend": "native", "board": "default", "panel": false},
+    {"backend": "native", "board": "display", "panel": true},
+    {"backend": "picoem", "board": "default", "panel": false},
+    {"backend": "picoem", "board": "display", "panel": true}
+  ],
+  "owner_closed": ["ended", "lost", "ENOENT", "ECONNREFUSED"],
+  "deadline_ms": 150,
+  "frame_bytes": 153600,
+  "observer_stop_recording": "state",
+  "second_controller": "busy",
+  "revoked_controller": "stale"
+}

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Both route directions need populated continuations and usable original grants."""
 import pytest
@@ -52,7 +52,7 @@ class Peer(CursorPeer):
 def test_bidirectional_token_scope_and_each_populated_walk(tmp_path, defect, needle):
     trace = Trace(tmp_path / "cross-walks", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, card=Card(peer), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
+    session = Session(trace, hid=peer, card=Card(peer), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
     session.values["same_instance_confirmed"] = True
     oracle.execute(session, ["cross-walks"])
     trace.finish()

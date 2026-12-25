@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Enterprise eligibility and signing identity are checked over actual wire maps."""
 from datetime import datetime, timezone
@@ -139,7 +139,7 @@ class Peer(SeedPeer):
 def test_enterprise_attestation_through_normal_dispatch(tmp_path, defect, expected):
     trace = Trace(tmp_path / "enterprise", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, card=Card(), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
+    session = Session(trace, hid=peer, card=Card(), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
                       allow_effects=("replace_identity", "config_change", "applet_reset", "pin_change", "reboot")))
     binding.confirm(session)
     oracle.execute(session, ["enterprise-attestation"])

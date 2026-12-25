@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Reproduce a failed sign-in
 
@@ -23,7 +23,7 @@ in `first`. Work in the same directory. Check the plan before starting
 anything.
 
 ```sh
-rsk-emu reproduce first --export-only --check-only
+cfbk-emu reproduce first --export-only --check-only
 ```
 
 Look for `started:false`, `mode:"configuration"` and a single
@@ -32,11 +32,11 @@ commands. Omitting it requests a local USB connection and fails with
 `different host attachment policy`.
 
 ```sh
-rsk-emu reproduce first --export-only --name copy --record second
-rsk-emu step copy
-rsk-emu follow first --name copy --timeout 5
-rsk-emu stop copy
-rsk-emu compare first second
+cfbk-emu reproduce first --export-only --name copy --record second
+cfbk-emu step copy
+cfbk-emu follow first --name copy --timeout 5
+cfbk-emu stop copy
+cfbk-emu compare first second
 ```
 
 The guide reads from the beginning of the new owner's history. The
@@ -51,7 +51,7 @@ Expect `full_history:true`, no `configuration_changes` and
 ### Run the whole example from Python
 
 Save the following as `check_replay.py` and run it with
-`rsk-emu` on `PATH`. It uses only Python 3 and the CLI. On Windows,
+`cfbk-emu` on `PATH`. It uses only Python 3 and the CLI. On Windows,
 use `python` in place of `python3`. Each command needs a new directory.
 
 <details id="check-replay-py">
@@ -70,16 +70,16 @@ import subprocess
 
 def check(directory, backend):
     directory.mkdir(mode=0o700)
-    env = dict(os.environ, RSK_EMU_HOME=str(directory / "library"))
+    env = dict(os.environ, CFBK_EMU_HOME=str(directory / "library"))
 
     def run(*args):
-        data = subprocess.check_output(["rsk-emu", *args], env=env)
+        data = subprocess.check_output(["cfbk-emu", *args], env=env)
         return json.loads(data)
 
     @contextmanager
     def recording(output, *command):
         # A background owner can inherit a captured pipe on Windows.
-        subprocess.run(["rsk-emu", *command, "--name", "demo", "--export-only",
+        subprocess.run(["cfbk-emu", *command, "--name", "demo", "--export-only",
                         "--record", output], env=env, stdout=subprocess.DEVNULL, check=True)
         try:
             yield
@@ -129,7 +129,7 @@ python3 check_replay.py demo-picoem --backend picoem
 
 The script checks the plan, creates the marker itself, verifies the
 session link and compares the recordings. It stops both keys and keeps
-the files. Try `rsk-emu show-trace demo-native/repeat` to inspect one.
+the files. Try `cfbk-emu show-trace demo-native/repeat` to inspect one.
 The parent `demo-native` contains two runs, so it is ambiguous.
 
 ## Prepare a registered key
@@ -152,17 +152,17 @@ supports both `deny` and `touch`.
 2. In the private directory, start the enrollment key.
 
 ```sh
-rsk-emu start --name alice --store enrolled --profile usb.toml
+cfbk-emu start --name alice --store enrolled --profile usb.toml
 ```
 
 3. Click **Register**. Select the USB security key. When the request
-   arrives, run `rsk-emu touch alice`. Wait for **Registered**. Leave
+   arrives, run `cfbk-emu touch alice`. Wait for **Registered**. Leave
    Alice signed out.
 4. Stop the owner to release the store, then copy its starting state.
 
 ```sh
-rsk-emu stop alice
-rsk-emu snapshot seed --store enrolled
+cfbk-emu stop alice
+cfbk-emu snapshot seed --store enrolled
 ```
 
 `seed` is a private **directory** snapshot. Keep it unchanged.
@@ -177,15 +177,15 @@ Start recording at boot. Mark the application step immediately before
 triggering the login.
 
 ```sh
-rsk-emu start --name trial --restore seed --record original
-rsk-emu step trial
+cfbk-emu start --name trial --restore seed --record original
+cfbk-emu step trial
 ```
 
 Click **Sign in**, choose the USB key and wait for a presence request.
 
 ```sh
-rsk-emu prompt trial
-rsk-emu deny trial
+cfbk-emu prompt trial
+cfbk-emu deny trial
 ```
 
 If the browser offers another key, dismiss the chooser and use **Cancel**
@@ -193,9 +193,9 @@ on the site. Check that Alice remains **registered** and **signed out**.
 Then finish the recording.
 
 ```sh
-rsk-emu stop trial
-rsk-emu show-report original
-rsk-emu show-trace original
+cfbk-emu stop trial
+cfbk-emu show-report original
+cfbk-emu show-trace original
 ```
 
 In the desktop choose **Open recording** and select the run directory,
@@ -224,7 +224,7 @@ Use two terminals in the private directory. In **terminal A**, check
 the plan. It should have `mode:"snapshot"` and `started:false`.
 
 ```sh
-rsk-emu reproduce original --restore seed --check-only
+cfbk-emu reproduce original --restore seed --check-only
 ```
 
 These were the four entries in `steps` for the refusal.
@@ -242,8 +242,8 @@ Still in **A**, start the copy and watch it. Give the guide the original
 recording and the new key's name.
 
 ```sh
-rsk-emu reproduce original --restore seed --name trial --record same
-rsk-emu follow original --name trial
+cfbk-emu reproduce original --restore seed --name trial --record same
+cfbk-emu follow original --name trial
 ```
 
 The launch normally accounts for `connected`. You can leave the
@@ -252,12 +252,12 @@ device connected even if the first hint mentions `connect`. Start
 [128 recent events](reference/events.md#advance-a-cursor-without-skipping-rows).
 The default timeout is 90 seconds **per expected observation**.
 
-In **terminal B**, run `rsk-emu step trial`. Click **Sign in** again.
+In **terminal B**, run `cfbk-emu step trial`. Click **Sign in** again.
 Inspect the prompt and answer this new request.
 
 ```sh
-rsk-emu prompt trial
-rsk-emu deny trial
+cfbk-emu prompt trial
+cfbk-emu deny trial
 ```
 
 Check **signed out** on the site and `matched:4` in **A**. The guide
@@ -265,8 +265,8 @@ has finished. The owner is still running. In **B**, stop it before
 comparing the two complete runs.
 
 ```sh
-rsk-emu stop trial
-rsk-emu compare original same
+cfbk-emu stop trial
+cfbk-emu compare original same
 ```
 
 We also verified the positive path on Picoem. Use `--backend picoem`
@@ -279,23 +279,23 @@ prompt offers `touch` only.
 Change only the last answer. In **A**, start another copy from `seed`.
 
 ```sh
-rsk-emu reproduce original --restore seed --name trial --record changed
-rsk-emu follow original --name trial
+cfbk-emu reproduce original --restore seed --name trial --record changed
+cfbk-emu follow original --name trial
 ```
 
-In **B**, run `rsk-emu step trial`. Click **Sign in**. This time,
-run `rsk-emu touch trial` when the prompt appears. Check for
+In **B**, run `cfbk-emu step trial`. Click **Sign in**. This time,
+run `cfbk-emu touch trial` when the prompt appears. Check for
 **Signature verified**. Our guide exited nonzero with this diagnostic.
 
 ```text
-rsk-emu: step 4: expected {"event":"denied"}, observed {"event":"confirmed"}
+cfbk-emu: step 4: expected {"event":"denied"}, observed {"event":"confirmed"}
 ```
 
 In **B** finish the recording and inspect the comparison.
 
 ```sh
-rsk-emu stop trial
-rsk-emu compare original changed
+cfbk-emu stop trial
+cfbk-emu compare original changed
 ```
 
 [![Searching the approved repeat for confirmed shows the changed decision at event 18.](../images/emulator/difference.png)](../images/emulator/difference.png)
@@ -331,14 +331,14 @@ samples. A partial recording cannot establish that the runs matched.
 ## Generate a starting point for a test
 
 ```sh
-rsk-emu codegen original --language cli
-rsk-emu codegen original --language python
-rsk-emu codegen original --language type-script
+cfbk-emu codegen original --language cli
+cfbk-emu codegen original --language python
+cfbk-emu codegen original --language type-script
 ```
 
 | Target | Suggestion printed for this refusal |
 | --- | --- |
-| CLI | `rsk-emu deny` |
+| CLI | `cfbk-emu deny` |
 | Python | `key.deny(key.wait_for_touch())` |
 | TypeScript | `await key.presence().deny()` |
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # The two `unsafe` sites in firmware/src/core1.rs rest on the PAUSE, and
 # docs/unsafe.md justifies them as Rust invariants — which is a different

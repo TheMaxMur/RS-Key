@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Measurement responses expose independent build/length/timer/control defects."""
 import pytest
@@ -69,7 +69,7 @@ class Card:
 def test_measurement_selectors_shipping_gate_boundaries_and_timer_shapes(tmp_path, enabled, defect, needle):
     trace = Trace(tmp_path / "measurements", {})
     card = Card(enabled, defect)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True,
         features=("bench", "keygen-bench", "core1-stats") if enabled else (), allow_effects=("config_change",)))
     oracle.execute(session, ["vendor-measurements"])
     trace.finish()

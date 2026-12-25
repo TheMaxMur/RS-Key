@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 //
 // Documentation version switcher. scripts/pages/build-site.sh injects a <script>
 // tag pointing here into every page of every published version (so even tags
@@ -12,8 +12,8 @@
   "use strict";
 
   var script =
-    document.currentScript || document.querySelector("script[data-rsk-base]");
-  var base = (script && script.getAttribute("data-rsk-base")) || "/";
+    document.currentScript || document.querySelector("script[data-cfbk-base]");
+  var base = (script && script.getAttribute("data-cfbk-base")) || "/";
 
   function relPath() {
     return location.pathname.indexOf(base) === 0
@@ -57,15 +57,15 @@
   }
 
   function styles() {
-    if (document.getElementById("rsk-version-style")) return;
+    if (document.getElementById("cfbk-version-style")) return;
     var s = document.createElement("style");
-    s.id = "rsk-version-style";
+    s.id = "cfbk-version-style";
     s.textContent =
-      ".rsk-version{display:flex;align-items:center;margin:0 .4rem}" +
-      ".rsk-version select{font:inherit;color:inherit;background:transparent;" +
+      ".cfbk-version{display:flex;align-items:center;margin:0 .4rem}" +
+      ".cfbk-version select{font:inherit;color:inherit;background:transparent;" +
       "border:1px solid currentColor;border-radius:4px;padding:2px 6px;cursor:pointer;opacity:.85}" +
-      ".rsk-version select:hover{opacity:1}" +
-      ".rsk-version-floating{position:fixed;bottom:1rem;left:1rem;z-index:1000;padding:6px 8px;" +
+      ".cfbk-version select:hover{opacity:1}" +
+      ".cfbk-version-floating{position:fixed;bottom:1rem;left:1rem;z-index:1000;padding:6px 8px;" +
       "border-radius:6px;background:var(--bg,#fff);color:var(--fg,#000);box-shadow:0 1px 6px rgba(0,0,0,.35)}";
     document.head.appendChild(s);
   }
@@ -93,7 +93,7 @@
     styles();
     var bar = document.querySelector(".menu-bar .right-buttons");
     var box = document.createElement("div");
-    box.className = bar ? "rsk-version" : "rsk-version rsk-version-floating";
+    box.className = bar ? "cfbk-version" : "cfbk-version cfbk-version-floating";
     box.appendChild(sel);
     if (bar) {
       bar.insertBefore(box, bar.firstChild);

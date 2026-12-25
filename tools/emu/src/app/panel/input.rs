@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use pixels::{Frame, Screen};
@@ -130,5 +130,5 @@ pub fn prepare(engine: &mut Engine, pin: &str, verify: bool) -> Result<()> {
             digits(engine, pin, "device")?;
         }
     }
-    wait(engine, |frame| frame.label("Device PIN set")).context("waiting for home")
+    wait(engine, Frame::home_with_pin).context("waiting for home")
 }

@@ -1,39 +1,39 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Command reference
 
 For a first session, [start a key and answer a request](../control.md).
-Here each table entry follows `rsk-emu`. To check the options your
+Here each table entry follows `cfbk-emu`. To check the options your
 binary accepts, ask for help at the level you plan to use.
 
 ```sh
-rsk-emu --version
-rsk-emu --help
-rsk-emu start --help
-rsk-emu snapshot create --help
+cfbk-emu --version
+cfbk-emu --help
+cfbk-emu start --help
+cfbk-emu snapshot create --help
 ```
 
 ## Select the target
 
 ```sh
-rsk-emu list
-rsk-emu status alice
-rsk-emu status --name alice
+cfbk-emu list
+cfbk-emu status alice
+cfbk-emu status --name alice
 ```
 
 The two status calls select the same running key. Use a library device
 ID if you need to follow a saved key across a rename. Without a selector
 the CLI needs exactly one discoverable owner. Use the same user and
-`RSK_EMU_HOME` in every terminal.
+`CFBK_EMU_HOME` in every terminal.
 
 | You have | Use | Example |
 | --- | --- | --- |
-| A saved key | Pass the device first or use `--device` | `rsk-emu start alice` |
-| A temporary key to create | Give this run a name | `rsk-emu start --name alice` |
-| A snapshot to try | Give the copy a different name | `rsk-emu start --snapshot registered --name trial` |
-| A command with its own positional value | Pass the key with `--name` | `rsk-emu button click --name alice`, `rsk-emu select skip --name screen`, `rsk-emu record reports --name alice` |
-| A private endpoint | Pass the same `--control PATH` used at launch | `rsk-emu status --control PATH` |
+| A saved key | Pass the device first or use `--device` | `cfbk-emu start alice` |
+| A temporary key to create | Give this run a name | `cfbk-emu start --name alice` |
+| A snapshot to try | Give the copy a different name | `cfbk-emu start --snapshot registered --name trial` |
+| A command with its own positional value | Pass the key with `--name` | `cfbk-emu button click --name alice`, `cfbk-emu select skip --name screen`, `cfbk-emu record reports --name alice` |
+| A private endpoint | Pass the same `--control PATH` used at launch | `cfbk-emu status --control PATH` |
 
 Use an unused path inside a private directory for `--control`. On
 Windows pass the [discovery file](../api.md#read-the-current-session-on-windows).
@@ -57,10 +57,10 @@ Keep the path so you can stop that owner.
 
 `start` returns once the background owner has started. `serve` keeps
 the terminal occupied. With a foreground key, issue commands from
-another terminal and finish with `rsk-emu stop demo`.
+another terminal and finish with `cfbk-emu stop demo`.
 
 ```sh
-rsk-emu serve --name demo --export-only
+cfbk-emu serve --name demo --export-only
 ```
 
 `attach` opens the desktop for a running key. To give an existing
@@ -96,10 +96,10 @@ name. To run the same profile on Picoem, stop the first session and
 add `--backend picoem` to `start`.
 
 ```sh
-rsk-emu profile validate screen.toml
-rsk-emu start --profile screen.toml --name panel-test --export-only
-rsk-emu status panel-test
-rsk-emu stop panel-test
+cfbk-emu profile validate screen.toml
+cfbk-emu start --profile screen.toml --name panel-test --export-only
+cfbk-emu status panel-test
+cfbk-emu stop panel-test
 ```
 
 Check `backend`, `build.board` and `build.interfaces`. The top-level
@@ -129,7 +129,7 @@ Cargo features, [prepare the variant](../builds.md) before launching.
 | `build [--source DIR]` | Resolve a trusted checkout, selected revision or bundled sources. `doctor --build` also takes `--source` |
 | `cache list`, `cache info ID`, `cache clean [ID] [--apply]` | Inspect prepared builds. Clean previews by default. All accept `--cache DIR` |
 
-For a running temporary key, `rsk-emu restore trial` discards changes
+For a running temporary key, `cfbk-emu restore trial` discards changes
 since launch. The longer form with `--snapshot` replaces a stopped
 library device. [See the backup and undo procedure](../snapshots.md)
 before using `--yes`.
@@ -167,9 +167,9 @@ Use a fresh display key with no profile to see onboarding. Wait for
 during boot.
 
 ```sh
-rsk-emu start --name screen --board display --export-only
-rsk-emu panel screen
-rsk-emu prompt screen
+cfbk-emu start --name screen --board display --export-only
+cfbk-emu panel screen
+cfbk-emu prompt screen
 ```
 
 When `kind` is `selection`, `purpose` is `onboarding` and `choices`
@@ -177,9 +177,9 @@ contains `skip`, choose it once. `{"delivered":true}` acknowledges
 delivery. Read the next prompt to see where the device went.
 
 ```sh
-rsk-emu select skip --name screen
-rsk-emu prompt screen
-rsk-emu stop screen
+cfbk-emu select skip --name screen
+cfbk-emu prompt screen
+cfbk-emu stop screen
 ```
 
 ### Record two reconnects
@@ -188,15 +188,15 @@ With an idle, locally connected `alice`, close application handles,
 then run the following. `record` creates a subdirectory under `reports`.
 
 ```sh
-rsk-emu record reports --name alice
-rsk-emu step alice
-rsk-emu cycle alice --count 2 --interval 500 --timeout 90
-rsk-emu stop-recording alice
+cfbk-emu record reports --name alice
+cfbk-emu step alice
+cfbk-emu cycle alice --count 2 --interval 500 --timeout 90
+cfbk-emu stop-recording alice
 ```
 
 The interval is in milliseconds. The timeout covers the entire series
-in seconds. During the run, check `rsk-emu status alice` in a second
-terminal or interrupt with `rsk-emu cancel-cycle alice`. Finish the
+in seconds. During the run, check `cfbk-emu status alice` in a second
+terminal or interrupt with `cfbk-emu cancel-cycle alice`. Finish the
 recording even after cancellation. Pass the returned `record` path to
 [`show-report` or `show-trace`](../recordings.md).
 

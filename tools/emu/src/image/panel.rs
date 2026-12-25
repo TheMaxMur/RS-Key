@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! ST7789 GRAM behind the board's PIO serial pins.
 
@@ -141,7 +141,7 @@ impl Panel {
         if (self.previous & RESET == 0 && reset_idle) || (self.previous & CS != 0 && parked) {
             return remaining;
         }
-        // RS-Key selects CS, sets D/C and then pushes the PIO FIFO. Check
+        // cfb-Key selects CS, sets D/C and then pushes the PIO FIFO. Check
         // again before its first rising edge. Sample every selected cycle.
         const SELECT_SETUP: u32 = 4;
         if self.previous & (CS | CLK) == CS {

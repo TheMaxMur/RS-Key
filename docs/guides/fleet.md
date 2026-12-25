@@ -1,13 +1,13 @@
 # Fleet tooling
 
-Inventory, identity verification, and offboarding for a fleet of RS-Keys.
+Inventory, identity verification, and offboarding for a fleet of cfb-Keys.
 Three commands cover the lifecycle:
 
 | Command | Question it answers | Gates |
 |---|---|---|
-| `rsk inventory list` | *what is this key?* | none — touch-free, PIN-free |
-| `rsk inventory verify` | *is this the key we enrolled?* | touch; `--pin` if set |
-| `rsk offboard` | *wipe a returned key, keep proof* | typed confirmation, up to 3 touches |
+| `cfbk inventory list` | *what is this key?* | none — touch-free, PIN-free |
+| `cfbk inventory verify` | *is this the key we enrolled?* | touch; `--pin` if set |
+| `cfbk offboard` | *wipe a returned key, keep proof* | typed confirmation, up to 3 touches |
 
 `list` reads only ungated state, so it is safe against a whole hub of keys.
 `verify` is the enrollment anchor. `offboard` is destructive and is the only
@@ -16,8 +16,8 @@ one of the three that changes the device.
 ## Inventory
 
 ```sh
-rsk inventory list          # human-readable, one block per key
-rsk inventory list --json   # one JSON object per line, for scripting
+cfbk inventory list          # human-readable, one block per key
+cfbk inventory list --json   # one JSON object per line, for scripting
 ```
 
 Walks every connected key over both transports. Prints one record per
@@ -61,7 +61,7 @@ record carries all of them:
 |---|---|
 | `transport` | `ccid`, `hid`, or `ccid+hid` (merged) |
 | `serial` | RP2350 OTP chip id (CCID only) |
-| `sdk` | RS-Key `rsk-sdk` framework version (major.minor) from the rescue SELECT |
+| `sdk` | cfb-Key `cfbk-sdk` framework version (major.minor) from the rescue SELECT |
 | `secure_boot` | `{enabled, locked, bootkey}` |
 | `flash` | `{free, used, kv_total, files, chip}` (bytes) |
 | `fw`, `bcd_device` | firmware version string, build counter (HID) |
@@ -73,19 +73,19 @@ record carries all of them:
 | `error` | populated if an applet threw mid-read |
 
 A foreign PC/SC reader that does not answer the rescue SELECT is skipped, not
-reported. `list` only emits records for things that identify as RS-Keys.
+reported. `list` only emits records for things that identify as cfb-Keys.
 
 Dump a fleet sweep to a ledger keyed by serial:
 
 ```sh
-rsk inventory list --json | jq -s '
+cfbk inventory list --json | jq -s '
   map(select(.serial)) | INDEX(.serial)' > fleet-$(date +%F).json
 ```
 
 Flag any key not on the current firmware (replace with your floor):
 
 ```sh
-rsk inventory list --json \
+cfbk inventory list --json \
   | jq -r 'select(.bcd_device and (.bcd_device < "0x0759"))
            | "\(.serial // .product)\tstale \(.bcd_device)"'
 ```
@@ -93,16 +93,16 @@ rsk inventory list --json \
 ## Identity verification
 
 ```sh
-rsk inventory verify                            # print the fingerprint (touch)
-rsk inventory verify --expect-key 66573f74ca06359a   # pin it (--pin if set)
-rsk inventory verify --expect-key 04ab…   # or the full 65-byte SEC1 pubkey
+cfbk inventory verify                            # print the fingerprint (touch)
+cfbk inventory verify --expect-key 66573f74ca06359a   # pin it (--pin if set)
+cfbk inventory verify --expect-key 04ab…   # or the full 65-byte SEC1 pubkey
 ```
 
 Challenge-response against the device's attestation key: the host sends a
 fresh 16-byte challenge, the device signs it (vendor `AUDIT_CHECKPOINT`) with
 the ECDSA P-256 key derived from its OTP DEVK, and the host verifies the
 signature. The printed fingerprint (SHA-256 of the public key, first 16 hex
-digits) is the same one `rsk audit verify` prints. One identity anchor for
+digits) is the same one `cfbk audit verify` prints. One identity anchor for
 both workflows.
 
 ```mermaid
@@ -131,7 +131,7 @@ The error messages map to the vendor status:
 | `attestation key MISMATCH` | — | not the enrolled device (or a clone without the OTP DEVK) |
 | `SIGNATURE INVALID` | — | the device could not prove identity at all |
 
-**Enrollment:** when you hand a key out, run `rsk inventory verify` once and
+**Enrollment:** when you hand a key out, run `cfbk inventory verify` once and
 record `serial + fingerprint` (or the full `att key`). Any later verify with
 `--expect-key <fingerprint>` (or the full SEC1 public key) proves you are
 talking to that physical chip. A clone without the OTP DEVK cannot answer.
@@ -143,16 +143,16 @@ capture the two lines from its plain output, or just paste them into your
 record by hand:
 
 ```sh
-rsk inventory verify | sed -n 's/^\(serial\|fingerprint\) *: //p'
+cfbk inventory verify | sed -n 's/^\(serial\|fingerprint\) *: //p'
 ```
 
 ## Offboarding
 
 ```sh
-rsk offboard                       # guided, typed confirmation, a replug, ~3 touches
-rsk offboard --report ret-42.json  # choose the receipt path
-rsk offboard --no-receipt          # wipe only — no journal check or receipt
-rsk offboard --verify ret-42.json  # re-check a saved receipt, no device
+cfbk offboard                       # guided, typed confirmation, a replug, ~3 touches
+cfbk offboard --report ret-42.json  # choose the receipt path
+cfbk offboard --no-receipt          # wipe only — no journal check or receipt
+cfbk offboard --verify ret-42.json  # re-check a saved receipt, no device
 ```
 
 Decommissions a returned key: wipes the OTP slots, OATH credentials, PIV
@@ -167,7 +167,7 @@ before touching anything.
 `0x0C06`, even a classic build reports leftover PQ records. An active
 certificate, a pending key or an interrupted installation blocks `offboard`
 before the first wipe, including with `--no-receipt`. Run
-[`rsk fido attestation pq clear`](attestation.md#rotation-and-recovery)
+[`cfbk fido attestation pq clear`](attestation.md#rotation-and-recovery)
 with the Client PIN and a PQ-capable build, then recheck the inventory.
 After a separate FIDO reset, set a new Client PIN before clearing the PQ
 records. A managed issuer must still revoke the previous certificate.
@@ -182,8 +182,8 @@ before reassignment. The receipt gives no evidence of an F9 rotation.
 **The receipt needs the audit journal, which is off by default.** The `RESET`
 event that makes the receipt mean anything is a journal entry, so on a device
 where [journalling](audit.md) was never enabled there is nothing to sign — and
-after the wipe there is no way back. `rsk offboard` therefore probes the journal
-state *before* the confirmation prompt and refuses, pointing at `rsk audit
+after the wipe there is no way back. `cfbk offboard` therefore probes the journal
+state *before* the confirmation prompt and refuses, pointing at `cfbk audit
 enable`. Enable it at provisioning time, or pass `--no-receipt` to wipe with no
 attestation at all — that flag skips the journal check, the checkpoint touch and the
 receipt file, so the run leaves no record of any kind.
@@ -191,7 +191,7 @@ receipt file, so the run leaves no record of any kind.
 **The wipe is interrupted once, on purpose.** The FIDO reset is only accepted
 within ten seconds of a power-up ([fido2.md](fido2.md#factory-reset)), and by the
 time the four CCID applets are wiped the key has been plugged in for far longer. So
-`rsk offboard` sends the reset, and when the device refuses it prints an
+`cfbk offboard` sends the reset, and when the device refuses it prints an
 unplug/replug prompt and retries in the fresh window:
 
 ```text
@@ -201,9 +201,9 @@ FIDO key attached, and the reset lands within 10s of
 power-up. Waiting up to 60s…
 ```
 
-Plug the same key back in and nothing else. `rsk offboard` refuses to start with
+Plug the same key back in and nothing else. `cfbk offboard` refuses to start with
 more than one FIDO device attached, because the USB serial is a constant and it
-cannot tell two RS-Keys apart: the applet wipes go to the card it picked by reader
+cannot tell two cfb-Keys apart: the applet wipes go to the card it picked by reader
 name, and the FIDO reset would go to whichever HID device enumerated first. A
 trusted-display key never sees the replug prompt — it is exempt from the window —
 and neither does firmware older than `0x0854`.
@@ -215,7 +215,7 @@ The order is fixed and each step reports its own result:
 | OTP | writes an all-zero config to slots 1–4 (the protocol's "delete") | `ok` |
 | OATH | sends the OATH RESET command | `ok` |
 | PIV | exhausts PIN + PUK retry counters with two distinct wrong values, then factory RESET | `ok` |
-| OpenPGP | `rsk openpgp reset` (TERMINATE + ACTIVATE) | `ok` |
+| OpenPGP | `cfbk openpgp reset` (TERMINATE + ACTIVATE) | `ok` |
 | FIDO | CTAP `authenticatorReset` — **replug, then touch** | `ok` |
 | org attestation | clears the chain if one was installed — **touch** | `cleared` / `none` |
 | receipt | signs a checkpoint over the post-wipe journal — **touch** | signed |
@@ -264,26 +264,26 @@ The default receipt path is `offboard-<serial>-<YYYYMMDD-HHMMSS>.json` in the
 working directory. `--report` overrides it. The file is always written, even on a
 partial failure or when a post-wipe check fails: a failed step leaves its error
 string in `steps`, a failed check appends a `{"code", "detail"}` entry to `notes`
-and clears `reset_attested`, the report still saves, and `rsk offboard` then exits
+and clears `reset_attested`, the report still saves, and `cfbk offboard` then exits
 non-zero so a script notices.
 
 ### Re-checking a receipt
 
 ```sh
-rsk offboard --verify ret-42.json --expect-key <fingerprint-from-enrollment>
+cfbk offboard --verify ret-42.json --expect-key <fingerprint-from-enrollment>
 ```
 
 Offline, no device: it re-folds `entries` from `epoch`, requires the result to
 equal the signed head, requires that bound window to contain the `RESET` event,
 then checks the ECDSA P-256 signature over
-`"RSK-AUDIT-CKPT-v1" ‖ signed_head ‖ seq (LE32) ‖ challenge`. `--expect-key`
+`"\x52\x53\x4b-AUDIT-CKPT-v1" ‖ signed_head ‖ seq (LE32) ‖ challenge`. `--expect-key`
 takes the 16-hex fingerprint or the full SEC1 point; without it the run still
 verifies the chain and the signature but says so — the key comes from the receipt
 itself, so an unpinned check cannot tell you *which* device signed.
 
 **Pin the fingerprint you recorded at enrollment**, from your inventory record —
 not the one printed in the receipt you are checking. Pinning a receipt's own
-`attested.fingerprint` compares it against itself and proves nothing. `rsk
+`attested.fingerprint` compares it against itself and proves nothing. `cfbk
 offboard` says as much when it prints the re-check line at the end of a wipe.
 
 The `steps` are host observations. The journal has no event type for PIV, OATH,
@@ -306,12 +306,12 @@ device's own OTP DEVK. A wipe tool cannot forge it.
   refuse the PIN-free delete (`SW 6982`), and the receipt's
   `host_observations.steps.otp`
   records exactly which slots stayed (e.g. `slots [2] protected by access
-  codes — NOT wiped`). A follow-up `rsk offboard` after recovering the code,
-  or a full [`rsk-wipe`](https://github.com/TheMaxMur/RS-Key/blob/main/rsk-wipe/README.md)
+  codes — NOT wiped`). A follow-up `cfbk offboard` after recovering the code,
+  or a full [`cfbk-wipe`](https://github.com/cofob/cfb-Key/blob/main/cfbk-wipe/README.md)
   flash nuke, covers that case.
 - **The CCID wipes are idempotent.** A failed FIDO reset is recorded in `steps`
   and the run still writes the receipt for what *was* destroyed, then exits
-  non-zero. Re-run `rsk offboard`; the applet wipes already done are harmless to
+  non-zero. Re-run `cfbk offboard`; the applet wipes already done are harmless to
   repeat.
 - **`no-session` in `notes`** means the key was never replugged (or never came
   back) within the timeout, so there was no FIDO session left to sign with. The
@@ -355,15 +355,15 @@ every later change behind a wipe. Changing a code needs the current one.
 key keeps only a salted hash of the code, and counts no wrong tries, as a
 YubiKey counts none: `--generate` gives a code nobody can guess, and a code a
 person made up can be. A factory reset from the [trusted display](display.md) or an
-[`rsk-wipe`](https://github.com/TheMaxMur/RS-Key/blob/main/rsk-wipe/README.md)
+[`cfbk-wipe`](https://github.com/cofob/cfb-Key/blob/main/cfbk-wipe/README.md)
 erase clears a lost code; a YubiKey has no such way back. The lock also shuts
-RS-Key's own USB identity and LED records, which no code opens: `rsk hw` and
-`rsk led` are refused until it is cleared. The trusted display's own settings stay
+cfb-Key's own USB identity and LED records, which no code opens: `cfbk hw` and
+`cfbk led` are refused until it is cleared. The trusted display's own settings stay
 open ([protocol.md §6.2](../protocol.md#62-configuration-lock)).
 
 ## See also
 
-- [audit.md](audit.md): the journal and `rsk audit verify`; same attestation
+- [audit.md](audit.md): the journal and `cfbk audit verify`; same attestation
   key and fingerprint as `inventory verify`.
 - [attestation.md](attestation.md): the org-attestation chain that `offboard`
   clears and `list` reports.

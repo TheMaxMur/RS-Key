@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `model_exception_gate.py` was verified against, kept.
 
 Six guards this repo shipped before this one had a hole of the same family, so
@@ -9,7 +9,7 @@ proves as little as a green.
 
 Two of the cases are not fixtures. `test_the_criterion_defect_reddens_the_row`
 deletes the recorder's `\\/ (a = Oath …)` from a COPY of this checkout's own
-`RSKeyAppletSeams.tla` — the one of stage 6's two clauses the model still has,
+`CfbKeyAppletSeams.tla` — the one of stage 6's two clauses the model still has,
 whose deletion changed the input of no gate before this row existed — and drives
 the gate as a PROCESS, because `check.sh` reads an exit code and not a list of
 findings. `test_a_switch_past_a_set_literal_reddens_the_row` drives its own copy
@@ -18,7 +18,7 @@ a switch on a continuation line past the literal, exited 0 and counted the row a
 carried. `test_a_narrowing_over_a_state_variable_reddens_the_row` is the hole
 this table found in the guard while it was being written: with the subject rule
 scoped to bound names, a constructed `(sel = Piv \\/ sel = Pgp)` passed at rc 0.
-Closing it turned up two real narrowings in `RSKeyAppletPolicies` that nothing
+Closing it turned up two real narrowings in `CfbKeyAppletPolicies` that nothing
 had a row for.
 
 Both directions, because a guard that cannot go green is deleted as fast as one
@@ -47,7 +47,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 #: literal that omits what its sibling has, and a `CASE` that answers for part of
 #: its domain.
 MODEL = '''\
---------------------------- MODULE RSKeyFixture ---------------------------
+--------------------------- MODULE CfbKeyFixture ---------------------------
 EXTENDS Naturals
 
 CONSTANTS BugFixtureSwitch
@@ -78,7 +78,7 @@ CONSTANTS
 LEDGER = """\
 [[exception]]
 id = "MX-FIX-001"
-module = "RSKeyFixture.tla"
+module = "CfbKeyFixture.tla"
 shape = "clause"
 site = "Narrow"
 clause = "x = Oath"
@@ -89,7 +89,7 @@ mutant = "FixMut_BugFixtureSwitch.cfg"
 
 [[exception]]
 id = "MX-FIX-002"
-module = "RSKeyFixture.tla"
+module = "CfbKeyFixture.tla"
 shape = "set"
 site = "Small"
 clause = "Small"
@@ -103,7 +103,7 @@ owed = "FixSolo_BugThirdRefCounts.cfg"
 
 [[exception]]
 id = "MX-FIX-003"
-module = "RSKeyFixture.tla"
+module = "CfbKeyFixture.tla"
 shape = "case"
 site = "Recover"
 clause = "Recover"
@@ -117,7 +117,7 @@ owed = "FixSolo_BugTerminalRefRecovers.cfg"
 
 [[exception]]
 id = "MX-FIX-005"
-module = "RSKeyFixture.tla"
+module = "CfbKeyFixture.tla"
 shape = "clause"
 site = "Dispatch"
 clause = "x = Piv"
@@ -129,7 +129,7 @@ owed = "FixSolo_BugDispatchSwapsArms.cfg"
 
 [[exception]]
 id = "MX-FIX-004"
-module = "RSKeyFixture.tla"
+module = "CfbKeyFixture.tla"
 shape = "case"
 site = "Recover"
 clause = "Recover"
@@ -155,7 +155,7 @@ def build(tmp_path, model=MODEL, ledger=LEDGER):
     """A checkout with `formal/`, `assurance/` and nothing else the gate reads."""
     (tmp_path / "formal").mkdir(parents=True, exist_ok=True)
     (tmp_path / "assurance").mkdir(parents=True, exist_ok=True)
-    (tmp_path / "formal" / "RSKeyFixture.tla").write_text(model)
+    (tmp_path / "formal" / "CfbKeyFixture.tla").write_text(model)
     (tmp_path / "formal" / "FixMut_BugFixtureSwitch.cfg").write_text(CFG)
     (tmp_path / "assurance" / "model_exceptions.toml").write_text(ledger)
     (tmp_path / "assurance" / "abstractions.toml").write_text(
@@ -182,7 +182,7 @@ def says(found, needle):
 @pytest.fixture
 def scratch_tree(tmp_path, monkeypatch):
     """Use the scratch generator, including any defect planted in it."""
-    monkeypatch.delenv("RSK_TLC_MATRIX", raising=False)
+    monkeypatch.delenv("CFBK_TLC_MATRIX", raising=False)
     scratch = tmp_path / "tree"
     (scratch / "scripts/checks").mkdir(parents=True)
     shutil.copytree(ROOT / "formal", scratch / "formal", ignore=shutil.ignore_patterns("out", "states"))
@@ -238,7 +238,7 @@ def test_the_criterion_defect_reddens_the_row(scratch_tree):
     clean = subprocess.run([sys.executable, str(guard)], capture_output=True, text=True)
     assert clean.returncode == 0, clean.stderr
 
-    seams = scratch / "formal" / "RSKeyAppletSeams.tla"
+    seams = scratch / "formal" / "CfbKeyAppletSeams.tla"
     text = seams.read_text()
     exemption = (
         "\n                  \\/ (a = Oath /\\ ~BugOathReselectUnrecorded"
@@ -250,7 +250,7 @@ def test_the_criterion_defect_reddens_the_row(scratch_tree):
     red = subprocess.run([sys.executable, str(guard)], capture_output=True, text=True)
     assert red.returncode == 1, red.stdout
     assert "MX-SEAM-005" in red.stderr and "MX-SEAM-011" not in red.stderr, red.stderr
-    assert "RSKeyAppletSeams.tla::Reselect `a = Oath`" in red.stderr, red.stderr
+    assert "CfbKeyAppletSeams.tla::Reselect `a = Oath`" in red.stderr, red.stderr
     assert "no longer narrows" in red.stderr
 
 
@@ -283,7 +283,7 @@ def test_an_if_condition_is_a_narrowing_and_its_branch_is_not(tmp_path):
     lines = model.splitlines()
     for site in ("Step", "Chain", "Negated"):
         at = next(n for n, line in enumerate(lines, 1) if line.startswith(f"{site}("))
-        assert says(found, f"RSKeyFixture.tla:{at} narrows `x = Oath` in {site}"), found
+        assert says(found, f"CfbKeyFixture.tla:{at} narrows `x = Oath` in {site}"), found
     assert not says(found, "in Branch"), found
 
 
@@ -322,7 +322,7 @@ def test_line_shifts_preserve_all_three_shapes_and_the_switch_lookup(tmp_path):
     model = MODEL.replace("EXTENDS Naturals", "EXTENDS Naturals\n" + "\n" * 8)
     assert problems(tmp_path, model=model) == []
     found = problems(tmp_path, model=model.replace("IF BugFixtureSwitch", "IF TRUE"))
-    assert says(found, "RSKeyFixture.tla:22: claims FixMut_BugFixtureSwitch.cfg"), found
+    assert says(found, "CfbKeyFixture.tla:22: claims FixMut_BugFixtureSwitch.cfg"), found
     assert says(found, "is not this row's"), found
 
 
@@ -336,7 +336,7 @@ def test_another_action_cannot_inherit_the_same_clause(tmp_path):
 def test_two_occurrences_of_the_same_clause_are_ambiguous(tmp_path):
     model = MODEL.replace("x = Oath THEN", "x = Oath \\/ x = Oath THEN")
     found = problems(tmp_path, model=model)
-    assert says(found, "ambiguous") and says(found, "RSKeyFixture.tla:13"), found
+    assert says(found, "ambiguous") and says(found, "CfbKeyFixture.tla:13"), found
 
 
 def test_an_edited_clause_is_not_an_unrelated_diff(tmp_path):
@@ -415,10 +415,10 @@ def test_a_switch_past_a_set_literal_does_not_carry_its_row(tmp_path):
         "CONSTANTS\n    BugThirdRefCounts = TRUE\n"
     )
     # The premise, both halves: the definition reads the switch, the derivation does not.
-    assert "BugThirdRefCounts" in gate.switches(gate.modules(tmp_path)["RSKeyFixture.tla"], 9)
+    assert "BugThirdRefCounts" in gate.switches(gate.modules(tmp_path)["CfbKeyFixture.tla"], 9)
     assert [s["omits"] for s in gate.exceptions(tmp_path) if s["site"] == "Small"] == [["c"]]
     found = problems(tmp_path, model=model, ledger=ledger)
-    assert says(found, "RSKeyFixture.tla:9: claims FixSolo_BugThirdRefCounts.cfg, and a `set` row"), found
+    assert says(found, "CfbKeyFixture.tla:9: claims FixSolo_BugThirdRefCounts.cfg, and a `set` row"), found
     assert len(found) == 1, found
 
 
@@ -437,11 +437,11 @@ def test_a_switch_in_a_case_arm_does_not_carry_its_row(tmp_path):
         "CONSTANTS\n    BugTerminalRefRecovers = TRUE\n"
     )
     # The premise, both halves: the definition reads the switch, the derivation does not.
-    assert "BugTerminalRefRecovers" in gate.switches(gate.modules(tmp_path)["RSKeyFixture.tla"], 15)
+    assert "BugTerminalRefRecovers" in gate.switches(gate.modules(tmp_path)["CfbKeyFixture.tla"], 15)
     assert sorted((s["against"], s["omits"]) for s in gate.exceptions(tmp_path)
                   if s["site"] == "Recover") == [("Refs", ["b", "c"]), ("Small", ["b"])]
     found = problems(tmp_path, model=model, ledger=ledger)
-    assert says(found, "RSKeyFixture.tla:15: claims FixSolo_BugTerminalRefRecovers.cfg, and a `case` row"), found
+    assert says(found, "CfbKeyFixture.tla:15: claims FixSolo_BugTerminalRefRecovers.cfg, and a `case` row"), found
     assert len(found) == 1, found
 
 
@@ -453,7 +453,7 @@ def test_a_switch_past_a_set_literal_reddens_the_row(scratch_tree):
     clean = subprocess.run([sys.executable, str(guard)], capture_output=True, text=True)
     assert clean.returncode == 0, clean.stderr
 
-    seams = scratch / "formal" / "RSKeyAppletSeams.tla"
+    seams = scratch / "formal" / "CfbKeyAppletSeams.tla"
     text = seams.read_text()
     literal = next(line for line in text.splitlines() if line.startswith("Refs =="))
     at = text.splitlines().index(literal) + 1
@@ -475,7 +475,7 @@ def test_a_switch_past_a_set_literal_reddens_the_row(scratch_tree):
 
     red = subprocess.run([sys.executable, str(guard)], capture_output=True, text=True)
     assert red.returncode == 1, red.stdout
-    claim = f"RSKeyAppletSeams.tla:{at}: claims SeamSolo_BugRecoveryRefHoldsStatus.cfg, and a `set` row"
+    claim = f"CfbKeyAppletSeams.tla:{at}: claims SeamSolo_BugRecoveryRefHoldsStatus.cfg, and a `set` row"
     assert claim in red.stderr, red.stderr
     assert len([line for line in red.stderr.splitlines() if line.startswith("  ")]) == 1, red.stderr
 
@@ -650,7 +650,7 @@ def test_an_empty_derivation_cannot_pass_over_an_empty_roster(tmp_path):
     on this checkout's own count.
     """
     build(tmp_path)
-    (tmp_path / "formal" / "RSKeyFixture.tla").unlink()
+    (tmp_path / "formal" / "CfbKeyFixture.tla").unlink()
     assert says(gate.audit(tmp_path), "under the floor of"), "empty formal/"
     assert len(gate.exceptions(ROOT)) > gate.FLOOR_SITES, "the floor is at the roster"
 
@@ -671,18 +671,18 @@ def test_a_comment_is_not_a_narrowing(tmp_path):
 def test_the_vocabulary_reaches_through_extends(tmp_path):
     """The hole the first version shipped with, kept as a case.
 
-    Scoped to a module's own text the string vocabulary of `RSKeyTokenGate` was
+    Scoped to a module's own text the string vocabulary of `CfbKeyTokenGate` was
     empty, so its only narrowing — of an operation named in the module it extends
     — was derived by nothing.
     """
     build(tmp_path)
-    (tmp_path / "formal" / "RSKeyChild.tla").write_text(
-        "--------------------------- MODULE RSKeyChild ---------------------------\n"
-        "EXTENDS RSKeyFixture\n\n"
+    (tmp_path / "formal" / "CfbKeyChild.tla").write_text(
+        "--------------------------- MODULE CfbKeyChild ---------------------------\n"
+        "EXTENDS CfbKeyFixture\n\n"
         'Reach(z) == IF TRUE \\/ z = "c" THEN 1 ELSE 2\n'
         "=============================================================================\n"
     )
-    found = [s for s in gate.exceptions(tmp_path) if s["module"] == "RSKeyChild.tla"]
+    found = [s for s in gate.exceptions(tmp_path) if s["module"] == "CfbKeyChild.tla"]
     assert [s["clause"] for s in found] == ['z = "c"'], found
 
 

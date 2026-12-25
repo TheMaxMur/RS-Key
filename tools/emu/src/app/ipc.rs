@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 #[cfg(windows)]
@@ -42,7 +42,7 @@ fn pipe_name(path: &Path) -> Result<String> {
     let name = address
         .strip_prefix(r"\\.\pipe\")
         .filter(|s| {
-            s.starts_with("rsk-emu-")
+            s.starts_with("cfbk-emu-")
                 && s.len() == 40
                 && s[8..].bytes().all(|c| c.is_ascii_hexdigit())
         })
@@ -204,7 +204,7 @@ pub fn bind(path: &Path) -> Result<(Endpoint, Listener)> {
         let acl = SecurityDescriptor::deserialize(&widestring::U16CString::from_str(format!(
             "D:P(A;;GA;;;{sid})"
         ))?)?;
-        let name = format!("rsk-emu-{}", id()?);
+        let name = format!("cfbk-emu-{}", id()?);
         let listener = ListenerOptions::new()
             .name(name.as_str().to_ns_name::<GenericNamespaced>()?)
             .security_descriptor(acl)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Build disposable Core1 fault images and verify terminal USB fencing."""
 
@@ -29,7 +29,7 @@ def probe(tree, emulator, base_port, fenced):
     image = tree / "target/trustzone/combined.elf"
     marker = symbol(image, "::core1::CORE1_FAULT_MARKER")
     ns = tree / "target/trustzone/nonsecure/thumbv8m.main-none-eabihf/release/firmware-ns"
-    armed = symbol(ns, " RSK_NS_PROBE_PROGRESS")
+    armed = symbol(ns, " CFBK_NS_PROBE_PROGRESS")
     with tempfile.TemporaryFile(mode="w+") as log, tempfile.TemporaryFile(mode="w+") as client_log:
         proc = subprocess.Popen([str(emulator), "raw", "--image", str(image), "--fido-port", str(base_port),
             "--ccid-port", str(base_port + 1), "--inspect-port", str(base_port + 2)], stdout=log, stderr=subprocess.STDOUT)
@@ -90,7 +90,7 @@ def main():
         with socket.socket() as link:
             link.bind(("127.0.0.1", port))
     root = Path(__file__).resolve().parents[1]
-    with tempfile.TemporaryDirectory(prefix="rskey-core1-fault-") as folder:
+    with tempfile.TemporaryDirectory(prefix="cfbkey-core1-fault-") as folder:
         tree = Path(folder) / "source"
         subprocess.run(["git", "clone", "--local", "--no-hardlinks", str(root), str(tree)], check=True)
         names = subprocess.check_output(["git", "diff", "--name-only", "HEAD", "-z"], cwd=root).decode().split("\0")
@@ -112,8 +112,8 @@ def main():
         ns_probe = tree / "firmware/trustzone/nonsecure/src/probe.rs"
         body = ns_probe.read_text()
         assert body.count("    run();") == 1
-        ns_probe.write_text(body.replace("    run();", "    RSK_NS_PROBE_PROGRESS.store(1, Ordering::Release);"))
-        env = os.environ | {"RSK_TZ_PROBE_ADDRESS": "0x50110000", "RSK_TZ_NO_TOUCH": "1",
+        ns_probe.write_text(body.replace("    run();", "    CFBK_NS_PROBE_PROGRESS.store(1, Ordering::Release);"))
+        env = os.environ | {"CFBK_TZ_PROBE_ADDRESS": "0x50110000", "CFBK_TZ_NO_TOUCH": "1",
             "LED_KIND": "none", "FLASH_SIZE": "4M", "CARGO_BUILD_JOBS": "2"}
         for fenced in [True, False]:
             if not fenced:

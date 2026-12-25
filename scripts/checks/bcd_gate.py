@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Assert the build counter moved with the code that reaches the image.
 
 `bcdDevice` (`config.device_release` in firmware/src/main.rs) is the USB build
@@ -79,14 +79,14 @@ which is the safe direction.
 
 Measured on the same 120 commits: 108 agree, 12 fire without a bump — nine of
 them cfg-wiring the graph now excuses, two are `const _: ()` assertions, and
-`03e98c7e` is a real unbumped change to `rsk-usb`'s CTAPHID timeout. **Zero
+`03e98c7e` is a real unbumped change to `cfbk-usb`'s CTAPHID timeout. **Zero
 commits bumped without this rule firing**, which is the direction that matters:
 the rule does not miss.
 
 ## The paths
 
 `firmware/` and `crates/` — every crate reaches a shipped firmware flavour
-(`rsk-ui`, `rsk-bip39`, `rsk-slip39` and `mipidsi` only the `display` one, which
+(`cfbk-ui`, `cfbk-bip39`, `cfbk-slip39` and `mipidsi` only the `display` one, which
 is shipped too), so there is no host-only crate to carve out. Cargo's own
 non-lib targets (`crates/*/tests|benches|examples/`) are excluded: cargo never
 builds them into a lib. A manifest is compared as parsed TOML over the sections
@@ -96,7 +96,7 @@ Deliberately **not** here, each because its edits mix image-changing and
 host-only concerns and the row would misfire on the second kind: `Cargo.lock`
 (moves for a host-only dev-dependency), `rust-toolchain.toml` and the root
 `Cargo.toml` (`[profile]`/`[patch]` do change the image, but so does adding a
-workspace member; both are maintainer-gated and rare). `rsk-wipe/` is a separate
+workspace member; both are maintainer-gated and rare). `cfbk-wipe/` is a separate
 signed binary with its own identity, not this counter's.
 
 ## No escape hatch, deliberately
@@ -188,7 +188,7 @@ MOD_DECL = re.compile(r"^\s*(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+([A-Za-z_]\w*)\s*;
 #: An OUTER attribute — `#[…]`. `#![…]` applies to the enclosing file, not to the
 #: item below it, and reading one as if it did let `#![cfg_attr(not(test),
 #: no_std)]` at the top of a `lib.rs` gate the first `mod` under it: three
-#: shipping modules (rsk-oath's seal, rsk-rescue's keydev, rsk-ui's aa) were
+#: shipping modules (cfbk-oath's seal, cfbk-rescue's keydev, cfbk-ui's aa) were
 #: outside the counter entirely.
 ATTRIBUTE = re.compile(r"^\s*#\[")
 #: A line that is nothing but attributes. The exemptions below are about lines
@@ -301,7 +301,7 @@ def files(root, base):
     """(paths that differ between `base` and the working tree, the untracked ones).
 
     Untracked files are added by hand and kept apart: `git diff` cannot see them
-    at all, so a brand new `crates/rsk-fido/src/thing.rs` — exactly the change
+    at all, so a brand new `crates/cfbk-fido/src/thing.rs` — exactly the change
     this row is for — would otherwise be a path with an empty diff and no hit.
     """
     tracked = listing(git(root, "diff", "--name-only", "-z", base))
@@ -455,7 +455,7 @@ def changed_lines(root, base, rel, untracked):
     """Added and removed lines for one file, blank-line changes dropped.
 
     Deliberately NOT `-w`: it ignores whitespace inside string literals too, so
-    `"YubiKey RSK OTP+FIDO+CCID"` losing its spaces — a USB descriptor every host
+    `"YubiKey CFBK OTP+FIDO+CCID"` losing its spaces — a USB descriptor every host
     tool reads — produced an empty diff. `cargo fmt --check` is a gate row, so a
     reindent that is not part of a real edit does not happen here anyway.
     """

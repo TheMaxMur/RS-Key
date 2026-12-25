@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 [workspace]
 
 [package]
-name = "rsk-emu-builder"
+name = "cfbk-emu-builder"
 edition = "2024"
 version = "0.1.0"
 license = "AGPL-3.0-only"

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A reset witness must notice deletion of a populated neighboring public record."""
 import pytest
@@ -45,7 +45,7 @@ class Card(OathStateCard):
 def test_reset_scope_is_checked_by_ordinary_dispatch(tmp_path, defect):
     trace = Trace(tmp_path / "scope", {})
     card = Card(defect)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, allow_effects=("config_change", "applet_reset")))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, allow_effects=("config_change", "applet_reset")))
     oracle.execute(session, ["oath-states"])
     trace.finish()
     row = next(row for row in trace.cases if row["scenario_id"] == "oath.transition.reset")

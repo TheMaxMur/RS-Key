@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Exercise the unsigned release gate without network, credentials or hardware."""
 
@@ -24,7 +24,7 @@ VERSION = "0.0.0"
 def info(host):
     return {"version": VERSION, "revision": REVISION, "host": host, "profile": "release",
             "button_features": [], "display_features": ["display"], "rustc": "test",
-            "picoem": "git+test#" + "1" * 40, "crates": [["rsk-fido", "0.1.0"]],
+            "picoem": "git+test#" + "1" * 40, "crates": [["cfbk-fido", "0.1.0"]],
             "sha256": {name: str(i) * 64 for i, name in enumerate(
                 ("button", "display", "bootrom", "binary"))}}
 
@@ -36,21 +36,21 @@ def artifacts(tmp_path):
     for name in release.expected(VERSION):
         (root / name).write_bytes(b"test")
     for suffix, name in (("", "firmware"), ("-nonsecure", "firmware-ns")):
-        (root / f"rs-key-v{VERSION}-sbom{suffix}.cdx.json").write_text(json.dumps({
+        (root / f"cfb-key-v{VERSION}-sbom{suffix}.cdx.json").write_text(json.dumps({
             "bomFormat": "CycloneDX", "metadata": {"component": {"name": name}}}))
     for host, platform in package.TARGETS.items():
         data = info(host)
         exe = tmp_path / "exe"
         exe.write_bytes(host.encode())
         data["sha256"]["binary"] = package.digest(exe)
-        (root / f"rsk-emu-v{VERSION}-{platform}.cdx.json").write_text(json.dumps(package.sbom(data)))
+        (root / f"cfbk-emu-v{VERSION}-{platform}.cdx.json").write_text(json.dumps(package.sbom(data)))
         names = package.package_names(VERSION, platform)
         if "zip" in names:
             with zipfile.ZipFile(root / names["zip"], "w") as archive:
-                archive.write(exe, "rsk-emu.exe")
+                archive.write(exe, "cfbk-emu.exe")
         if "tar" in names:
             with tarfile.open(root / names["tar"], "w:gz") as archive:
-                archive.add(exe, "rsk-emu")
+                archive.add(exe, "cfbk-emu")
     release.record(root, VERSION, REVISION)
     return root
 
@@ -136,7 +136,7 @@ def test_verification_pins_the_tag_repository_and_workflow(artifacts, tmp_path, 
     file = next(folder.glob("*.deb"))
     with pytest.raises(ValueError, match="missing release evidence"):
         release.verify_download(file, VERSION, REVISION)
-    for name in ("SHA256SUMS.sigstore.json", "rs-key-v0.0.0.intoto.jsonl"):
+    for name in ("SHA256SUMS.sigstore.json", "cfb-key-v0.0.0.intoto.jsonl"):
         (folder / name).write_bytes(b"fixture")
     calls = []
 
@@ -147,9 +147,9 @@ def test_verification_pins_the_tag_repository_and_workflow(artifacts, tmp_path, 
     monkeypatch.setattr(subprocess, "run", command)
     release.verify_download(file, VERSION, REVISION)
     cosign, gh = calls
-    assert "https://github.com/TheMaxMur/RS-Key/.github/workflows/release-build.yml@refs/tags/v0.0.0" in cosign
+    assert "https://github.com/cofob/cfb-Key/.github/workflows/release-build.yml@refs/tags/v0.0.0" in cosign
     for args in calls:
-        assert "TheMaxMur/RS-Key" in args and "refs/tags/v0.0.0" in args
+        assert "cofob/cfb-Key" in args and "refs/tags/v0.0.0" in args
     assert gh[gh.index("--source-digest") + 1] == REVISION
     assert gh[gh.index("--signer-workflow") + 1] == release.WORKFLOW
     file.write_bytes(b"changed")
@@ -163,7 +163,7 @@ def test_common_release_requires_provenance_for_firmware_and_packages(artifacts,
     release.assemble([artifacts], folder, VERSION, REVISION)
     with pytest.raises(ValueError, match="incomplete"):
         release.verify_set(folder, VERSION, REVISION)
-    for name in ("SHA256SUMS.sigstore.json", "rs-key-v0.0.0.intoto.jsonl"):
+    for name in ("SHA256SUMS.sigstore.json", "cfb-key-v0.0.0.intoto.jsonl"):
         (folder / name).write_bytes(b"fixture")
     subjects = []
 
@@ -210,7 +210,7 @@ def test_signer_accepts_only_the_checked_job_output(artifacts, tmp_path, change)
 def test_failed_signature_or_provenance_stops_verification(artifacts, tmp_path, monkeypatch, reason):
     folder = tmp_path / "dist"
     release.assemble([artifacts], folder, VERSION, REVISION)
-    for name in ("SHA256SUMS.sigstore.json", "rs-key-v0.0.0.intoto.jsonl"):
+    for name in ("SHA256SUMS.sigstore.json", "cfb-key-v0.0.0.intoto.jsonl"):
         (folder / name).write_bytes(b"fixture")
     flags = {
         "wrong signer": ("cosign", "--certificate-identity"),

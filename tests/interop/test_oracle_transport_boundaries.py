@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """An offline report assembler exposes timeout and foreign-channel defects."""
 from collections import deque
@@ -65,7 +65,7 @@ def test_actual_report_writer_runs_scheduled_and_foreign_cases(tmp_path, monkeyp
     trace = Trace(tmp_path / "boundaries", {}, clock=lambda: peer.now)
     hid = Hid({}, trace.now, peer)
     hid.cid = b"\x01\x02\x03\x04"
-    session = Session(trace, hid=hid, profile="rsk", options=Options(exercise=True))
+    session = Session(trace, hid=hid, profile="cfbk", options=Options(exercise=True))
     oracle.execute(session, ["transport-boundaries"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]

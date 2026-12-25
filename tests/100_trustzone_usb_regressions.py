@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Physical TrustZone USB regressions; requires an explicitly selected no-touch key.
 
@@ -113,7 +113,7 @@ def reset():
         diagnostics.close()
         connection.disconnect()
     key = usb.core.find(idVendor=find()["vendor_id"], idProduct=find()["product_id"])
-    assert usb.util.get_string(key, key.iSerialNumber) == os.environ["RSK_TEST_SERIAL"]
+    assert usb.util.get_string(key, key.iSerialNumber) == os.environ["CFBK_TEST_SERIAL"]
     try:
         key.reset()
     finally:
@@ -188,7 +188,7 @@ def bus_reset():
         piv.apdu(piv_test.INS_PUT_DATA, 0x3F, 0xFF,
                  piv_test.tlv(0x5C, piv_test.OBJ_POOL) + piv_test.tlv(0x53, b""))
         key = usb.core.find(idVendor=find()["vendor_id"], idProduct=find()["product_id"])
-        assert usb.util.get_string(key, key.iSerialNumber) == os.environ["RSK_TEST_SERIAL"]
+        assert usb.util.get_string(key, key.iSerialNumber) == os.environ["CFBK_TEST_SERIAL"]
         try:
             key.reset()
         finally:
@@ -226,8 +226,8 @@ def main():
     parser.add_argument("--runs", type=int, default=1)
     args = parser.parse_args()
     assert 1 <= args.runs <= 100
-    os.environ["RSK_TEST_SERIAL"] = args.serial
-    os.environ["RSK_TEST_READER"] = args.reader
+    os.environ["CFBK_TEST_SERIAL"] = args.serial
+    os.environ["CFBK_TEST_READER"] = args.reader
     device = find()
     assert device and device["serial_number"] == args.serial
     print(json.dumps({"serial": args.serial, "bcdDevice": hex(device["release_number"])}), flush=True)

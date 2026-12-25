@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """U2F malformed references, controls and both ISO7816 encodings."""
 from cryptography.hazmat.primitives.asymmetric import ec

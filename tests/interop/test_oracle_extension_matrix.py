@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Owned blobs, signed payment outputs and certificate selection have separate state."""
 import copy
@@ -113,7 +113,7 @@ def test_extension_output_products_format_lists_blob_bounds_and_lifetimes(tmp_pa
     monkeypatch.setattr(binding, "check_pair", lambda session: None)
     trace = Trace(tmp_path / "extension-matrix", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, card=Card(peer), profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, hid=peer, card=Card(peer), profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         pin="fixture-PIN", allow_effects=("reboot",)))
     oracle.execute(session, ["extension-matrix"])
     trace.finish()

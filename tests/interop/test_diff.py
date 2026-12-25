@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Host tests for the differential engine — no hardware.
 
@@ -36,14 +36,14 @@ def test_tolerance_counter():
 
 
 def test_expectdiff_serial_ok_and_violation():
-    ok = dv.classify("usb.serialNumber", "12345678", "rs-key-0001")
+    ok = dv.classify("usb.serialNumber", "12345678", "cfb-key-0001")
     assert ok["bucket"] == dv.ALLOWED
     bad = dv.classify("usb.serialNumber", "12345678", "not-the-fixed-string")
     assert bad["bucket"] == dv.RULE_VIOLATION
-    assert "rsk=" in bad["detail"]
+    assert "cfbk=" in bad["detail"]
 
 
-def test_expectdiff_aaguid_pins_rsk_side():
+def test_expectdiff_aaguid_pins_cfbk_side():
     ok = dv.classify("fido.getinfo.aaguid", "abc", "2479c7bf-6b30-5683-9ec8-0e8171a918b7")
     assert ok["bucket"] == dv.ALLOWED
     drift = dv.classify("fido.getinfo.aaguid", "abc", "00000000-dead-beef-0000-000000000000")
@@ -59,14 +59,14 @@ def test_versions_superset_allows_u2f_drop_but_flags_real_gap():
     assert allowed["bucket"] == dv.ALLOWED  # U2F_V2 drop is excluded
     gap = dv.classify(
         "fido.getinfo.versions",
-        ["FIDO_2_0", "FIDO_2_1", "FIDO_2_9"],  # real has a version rsk lacks
+        ["FIDO_2_0", "FIDO_2_1", "FIDO_2_9"],  # real has a version cfbk lacks
         ["FIDO_2_0", "FIDO_2_1"],
     )
     assert gap["bucket"] == dv.UNEXPECTED
     assert "FIDO_2_9" in gap["detail"]
 
 
-def test_extensions_superset_ok_when_rsk_richer():
+def test_extensions_superset_ok_when_cfbk_richer():
     r = dv.classify(
         "fido.getinfo.extensions",
         ["credProtect", "hmac-secret"],
@@ -93,16 +93,16 @@ def test_dropping_smart_card_from_the_transports_violates_the_rule():
 
 def test_vendor_prototype_ids_are_allowed_only_as_an_empty_list():
     """Issue #111: a 64-bit id in getInfo fails Yubico's Android SDK outright, so the
-    pin has to refuse the seven ids RS-Key used to list, not just any difference."""
+    pin has to refuse the seven ids cfb-Key used to list, not just any difference."""
     key = "fido.getinfo.vendorPrototypeConfigCommands"
     assert dv.classify(key, None, [])["bucket"] == dv.ALLOWED
     listed = [0x03E43F56B34285E2, 0x1831A40F04A25ED9]
     assert dv.classify(key, None, listed)["bucket"] == dv.RULE_VIOLATION
 
 
-def test_certifications_absent_on_rsk_is_allowed():
-    # A real YubiKey advertises FIDO/FIPS certification levels; RS-Key does not,
-    # so the whole field is missing on the rsk side — an expected divergence.
+def test_certifications_absent_on_cfbk_is_allowed():
+    # A real YubiKey advertises FIDO/FIPS certification levels; cfb-Key does not,
+    # so the whole field is missing on the cfbk side — an expected divergence.
     top = dv.classify("fido.getinfo.certifications", "{...}", dv.MISSING)
     assert top["bucket"] == dv.ALLOWED
 
@@ -117,22 +117,22 @@ TOOL_VERSION_LINES = [("piv", "PIV version: {}"), ("oath", "OATH version: {}"),
 
 @pytest.mark.parametrize("ns, line", TOOL_VERSION_LINES)
 def test_a_firmware_version_skew_on_a_tool_surface_is_allowed(ns, line):
-    """RS-Key reports FW_VERSION there; a reference on other firmware, or a
+    """cfb-Key reports FW_VERSION there; a reference on other firmware, or a
     `FW_VERSION=X.Y.Z` build, differs without being a fidelity gap."""
     [(path, real)] = nz.kv_lines(line.format("5.8.0"), ns).items()
-    [(_, rsk)] = nz.kv_lines(line.format("5.8.1"), ns).items()
-    assert dv.classify(path, real, rsk)["bucket"] == dv.ALLOWED
+    [(_, cfbk)] = nz.kv_lines(line.format("5.8.1"), ns).items()
+    assert dv.classify(path, real, cfbk)["bucket"] == dv.ALLOWED
 
 
-@pytest.mark.parametrize("path, real, rsk", [
+@pytest.mark.parametrize("path, real, cfbk", [
     ("mgmt.version", "5.8.0", "5.8.1"),
     ("fido.getinfo.firmwareVersion", 0x050800, 0x050801),
 ])
-def test_a_firmware_version_skew_on_a_raw_surface_is_allowed(path, real, rsk):
-    assert dv.classify(path, real, rsk)["bucket"] == dv.ALLOWED
+def test_a_firmware_version_skew_on_a_raw_surface_is_allowed(path, real, cfbk):
+    assert dv.classify(path, real, cfbk)["bucket"] == dv.ALLOWED
 
 
-# Every surface RS-Key reports FW_VERSION on, with a well-formed reference value.
+# Every surface cfb-Key reports FW_VERSION on, with a well-formed reference value.
 VERSION_SURFACES = [
     ("fido.getinfo.firmwareVersion", 0x050800),
     ("mgmt.version", "5.8.0"),
@@ -153,7 +153,7 @@ def test_a_firmware_version_missing_on_one_side_violates_the_rule(path, real):
 @pytest.mark.parametrize("path, real", VERSION_SURFACES)
 def test_a_value_that_is_not_a_version_violates_the_rule(path, real):
     """The shape is the whole pin, so its anchors matter: pico-openpgp's two-part `4.6`,
-    which the old rule wanted on the RS-Key side, is not a firmware version."""
+    which the old rule wanted on the cfb-Key side, is not a firmware version."""
     assert dv.classify(path, real, "4.6")["bucket"] == dv.RULE_VIOLATION
 
 
@@ -172,14 +172,14 @@ def test_compare_clean_when_only_allowlisted_diffs():
         "oath.count": 64,
         "fido.getinfo.options.clientPin": True,
     })
-    rsk = _snap("rsk", {
-        "usb.serialNumber": "rs-key-0001",
+    cfbk = _snap("cfbk", {
+        "usb.serialNumber": "cfb-key-0001",
         "usb.bcdDevice": "0x081b",
         "fido.getinfo.aaguid": "2479c7bf-6b30-5683-9ec8-0e8171a918b7",
         "oath.count": 64,
         "fido.getinfo.options.clientPin": True,
     })
-    results = diff.compare(real, rsk)
+    results = diff.compare(real, cfbk)
     c = diff.summarize(results)
     assert c[dv.UNEXPECTED] == 0 and c[dv.RULE_VIOLATION] == 0
     assert c[dv.ALLOWED] == 3 and c[dv.MATCH] == 2
@@ -187,8 +187,8 @@ def test_compare_clean_when_only_allowlisted_diffs():
 
 def test_compare_flags_a_real_fidelity_gap():
     real = _snap("real", {"oath.count": 64, "fido.getinfo.options.clientPin": True})
-    rsk = _snap("rsk", {"oath.count": 63, "fido.getinfo.options.clientPin": False})
-    results = diff.compare(real, rsk)
+    cfbk = _snap("cfbk", {"oath.count": 63, "fido.getinfo.options.clientPin": False})
+    results = diff.compare(real, cfbk)
     c = diff.summarize(results)
     assert c[dv.UNEXPECTED] == 2  # count mismatch + clientPin mismatch
     assert diff._gaps(results)
@@ -196,10 +196,10 @@ def test_compare_flags_a_real_fidelity_gap():
 
 def test_missing_field_on_one_side_surfaces():
     real = _snap("real", {"openpgp.someQuirk": "x"})
-    rsk = _snap("rsk", {})
-    results = diff.compare(real, rsk)
+    cfbk = _snap("cfbk", {})
+    results = diff.compare(real, cfbk)
     row = next(r for r in results if r["path"] == "openpgp.someQuirk")
-    assert row["rsk"] == dv.MISSING and row["bucket"] == dv.UNEXPECTED
+    assert row["cfbk"] == dv.MISSING and row["bucket"] == dv.UNEXPECTED
 
 
 # ── normalize precise parsers ────────────────────────────────────────────────
@@ -254,7 +254,7 @@ def test_cells_keeps_only_the_named_cells():
 def test_cells_refuses_a_cell_the_snapshot_did_not_capture():
     # The emulator has no USB stack, so its descriptor cell skips. Named anyway,
     # the comparison would run over whatever the other side happened to hold.
-    s = _labelled("rsk", usb_descriptors={"status": "skip", "parsed": {}})
+    s = _labelled("cfbk", usb_descriptors={"status": "skip", "parsed": {}})
     with pytest.raises(SystemExit):
         diff.restrict(s, ["usb_descriptors"])
     with pytest.raises(SystemExit):
@@ -273,7 +273,7 @@ def test_the_58_references_new_members_have_rules_of_their_own():
     assert dv.classify("fido.getinfo.key_0x1f", ["2", "3"], ["3"])["bucket"] == dv.RULE_VIOLATION
 
 
-def test_previewsign_is_the_one_extension_rsk_may_lack():
+def test_previewsign_is_the_one_extension_cfbk_may_lack():
     real = ["credProtect", "hmac-secret", "previewSign"]
     assert dv.classify("fido.getinfo.extensions", real,
                        ["credProtect", "hmac-secret"])["bucket"] == dv.ALLOWED
@@ -288,8 +288,8 @@ def test_cells_refuses_an_empty_list():
 
 
 def test_a_member_both_keys_carry_is_compared_not_excused():
-    # RS-Key's extras are allowed while the reference lacks them. When it carries
-    # one too (5.8.0 has 0x18-0x1F), a difference is RS-Key's gap, reported as
+    # cfb-Key's extras are allowed while the reference lacks them. When it carries
+    # one too (5.8.0 has 0x18-0x1F), a difference is cfb-Key's gap, reported as
     # such, instead of a violation that blames the reference for having it.
     assert dv.classify("fido.getinfo.key_0x2a", dv.MISSING, 7)["bucket"] == dv.ALLOWED
     r = dv.classify("fido.getinfo.key_0x1d", 63, 64)

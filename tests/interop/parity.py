@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""Crypto-parity control — prove RS-Key's OATH engine matches a real YubiKey's.
+"""Crypto-parity control — prove cfb-Key's OATH engine matches a real YubiKey's.
 
 The `diff.py` snapshot compare is *structural*: it checks that the two keys agree
 on counts, options and metadata. It deliberately never diffs OATH codes or
@@ -15,7 +15,7 @@ counter-0 HOTP over the ASCII secret `12345678901234567890` must produce
 **755224** on *any* correct implementation. Run it against both keys — both
 printing 755224 proves the HMAC-SHA1 + dynamic-truncation engine is byte-identical.
 
-Additive and restorable: it adds one credential (`RSKPARITY`), reads three codes,
+Additive and restorable: it adds one credential (`CFBKPARITY`), reads three codes,
 and deletes it, leaving the existing OATH fill untouched.
 """
 import argparse
@@ -28,8 +28,8 @@ from capture import _bin, resolve_serial, run  # reuse the scrubbed-env runner
 # uses); base32 it here rather than hardcode the encoded form, which reads as a
 # high-entropy token. App-D gives the HOTP sequence below.
 SECRET_B32 = base64.b32encode(b"12345678901234567890").decode()
-NAME = "RSKPARITY"
-URI = (f"otpauth://hotp/{NAME}:known-answer@rs-key"
+NAME = "CFBKPARITY"
+URI = (f"otpauth://hotp/{NAME}:known-answer@cfb-key"
        f"?secret={SECRET_B32}&issuer={NAME}&algorithm=SHA1&digits=6&counter=0")
 EXPECT = ["755224", "287082", "359152"]  # RFC 4226 appendix D, counters 0/1/2
 

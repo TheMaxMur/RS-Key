@@ -6,9 +6,9 @@ body:
     attributes:
       value: |
         Worth a quick look first:
-        [docs/limitations.md](https://github.com/TheMaxMur/RS-Key/blob/main/docs/limitations.md)
+        [docs/limitations.md](https://github.com/cofob/cfb-Key/blob/main/docs/limitations.md)
         lists things that are out of scope on purpose, and the
-        [threat model](https://github.com/TheMaxMur/RS-Key/blob/main/docs/threat-model.md)
+        [threat model](https://github.com/cofob/cfb-Key/blob/main/docs/threat-model.md)
         explains why some ideas don't fit the hardware.
 
   - type: dropdown
@@ -20,7 +20,7 @@ body:
         - OpenPGP
         - PIV
         - OATH / OTP
-        - rsk CLI / host tools
+        - cfbk CLI / host tools
         - Backup / lock / audit / attestation
         - Build / provisioning
         - Other

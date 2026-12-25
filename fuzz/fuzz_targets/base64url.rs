@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -7,7 +7,7 @@
 //! must survive an encode → decode round-trip unchanged.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::base64url;
+use cfbk_crypto::base64url;
 
 fuzz_target!(|data: &[u8]| {
     // Decode arbitrary (attacker-controlled) input — must not panic.

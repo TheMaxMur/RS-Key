@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Token and cursor idle windows use separate setup and explicit host waits."""
 from .fido import cm, info, pin_token
@@ -16,7 +16,7 @@ def run(session):
             for elapsed in (1, IDLE_WINDOW_SECONDS + BOUNDARY_MARGIN_SECONDS):
                 with session.case(f"fido.token.idle.protocol-{version}.readonly-{persistent}.seconds-{elapsed}", ("F09", "F10", "F14", "G10", "G14"),
                                   parameters={"protocol": version, "readonly": persistent, "wait_seconds": elapsed}):
-                    session.require(session.profile == "rsk", "timer assertion requires the RS-Key protocol profile", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "timer assertion requires the cfb-Key protocol profile", "excluded_by_profile")
                     options = info(session).get(4, {})
                     session.require(options.get("perCredMgmtRO") if persistent else options.get("credMgmt"), "required management permission not advertised", "unknown")
                     session.require(session.options.timeout > elapsed + 0.25, "increase --timeout for the declared idle window")
@@ -52,7 +52,7 @@ def run(session):
             session.check("fresh walk works after cursor expiry", session.ctap_value(cm(session, protocol, token, 2))[4], first[4])
     with session.case("fido.token.absolute-lifetime-with-periodic-use", ("F09", "G10", "G14"),
                       parameters={"lifetime_seconds": ABSOLUTE_LIFETIME_SECONDS, "use_interval_seconds": 20}):
-        session.require(session.profile == "rsk", "absolute token lifetime requires the RS-Key profile", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "absolute token lifetime requires the cfb-Key profile", "excluded_by_profile")
         session.require(session.options.timeout > ABSOLUTE_LIFETIME_SECONDS + 1, "increase --timeout above the 600-second absolute-lifetime scenario")
         session.require(info(session).get(4, {}).get("credMgmt"), "credential management not advertised", "unknown")
         version, token = pin_token(session, 4)

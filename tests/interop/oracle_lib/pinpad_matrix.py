@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Part 10 driver results and selected-applet grants are separate witnesses."""
 import sys
@@ -186,7 +186,7 @@ def run(session):
                         parameters={"standing_grant": standing, "entry_action": mode, "structure": body}):
                     session.require(session.profile != "trezor", "wallet profile excludes pinpad", "excluded_by_profile")
                     session.require(session.options.operator, "pinpad requires an operator to enter or decline the declared input")
-                    session.require(session.profile != "rsk" or "display" in session.options.features, "selected RS-Key build needs a display for secure PIN entry")
+                    session.require(session.profile != "cfbk" or "display" in session.options.features, "selected cfb-Key build needs a display for secure PIN entry")
                     session.require(mode != "timeout" or session.options.timeout > 130, "timeout witness needs --timeout above the largest panel presence window")
                     secret = session.options.piv_pin if applet == "piv" else session.options.openpgp_admin if reference == 0x83 else session.options.openpgp_pin
                     session.require(secret is not None and secret.isascii() and secret.isdigit(), "panel input needs the known numeric fixture PIN")
@@ -291,8 +291,8 @@ def headless(session):
     from .ccid_cases import ccid
     for standing in (False, True):
         with session.case(f"transport.pinpad.unavailable-display.grant-{standing}", ("T16", "P03", "G14"), effects=("replace_piv_keys",)):
-            session.require(session.profile == "rsk" and "headless" in session.options.features,
-                            "unavailable-display witness needs a positively declared headless RS-Key build", "excluded_by_profile")
+            session.require(session.profile == "cfbk" and "headless" in session.options.features,
+                            "unavailable-display witness needs a positively declared headless cfb-Key build", "excluded_by_profile")
             session.require(session.card is not None and hasattr(session.card, "raw"), "raw Secure CCID unavailable through PC/SC", "excluded_by_mode")
             grant = Grant(session, "piv", 0x80)
             try:

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Management-applet test — drive the Yubico management applet over PC/SC.
 
 SELECTs the management AID (A0 00 00 05 27 47 11 17) and reads its config, the
 same path `ykman` / Yubico Authenticator / `nitropy` use to identify the key and
 show its firmware version. Read-only and idempotent (no WRITE CONFIG — that's
-covered by the rsk-mgmt and rsk-devconf host tests). Run from the venv that has pyscard:
+covered by the cfbk-mgmt and cfbk-devconf host tests). Run from the venv that has pyscard:
 
     nix develop -c python tests/70_management.py
 """

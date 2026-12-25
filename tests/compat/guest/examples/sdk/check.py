@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 import os
 import runpy
@@ -8,7 +8,7 @@ import time
 from fido2.ctap2 import Ctap2
 from fido2.hid import open_device
 
-path = Path(os.environ["RSK_TEST_LIVE_HID"])
+path = Path(os.environ["CFBK_TEST_LIVE_HID"])
 previous = path.stat()
 try:
     with open_device(str(path)) as old:

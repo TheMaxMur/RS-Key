@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! The `rsk-emu` argument contract, observed at the process boundary.
+//! The `cfbk-emu` argument contract, observed at the process boundary.
 //!
 //! Phase 6 asks a host tool's invalid arguments and transport failures to be
 //! measured where an operator meets them: a non-zero exit and a named error on
@@ -13,7 +13,7 @@
 use std::net::TcpListener;
 use std::process::Command;
 
-const EMU: &str = env!("CARGO_BIN_EXE_rsk-emu");
+const EMU: &str = env!("CARGO_BIN_EXE_cfbk-emu");
 
 /// Run the emulator with `args`; the process must finish on its own.
 fn run(args: &[&str]) -> (i32, String, String) {
@@ -21,19 +21,19 @@ fn run(args: &[&str]) -> (i32, String, String) {
         .arg("raw")
         .args(args)
         .output()
-        .expect("spawn rsk-emu");
+        .expect("spawn cfbk-emu");
     (
-        out.status.code().expect("rsk-emu exited normally"),
+        out.status.code().expect("cfbk-emu exited normally"),
         String::from_utf8_lossy(&out.stdout).into_owned(),
         String::from_utf8_lossy(&out.stderr).into_owned(),
     )
 }
 
-/// A refusal: exit 2, a `rsk-emu:` line naming the problem, no panic.
+/// A refusal: exit 2, a `cfbk-emu:` line naming the problem, no panic.
 fn refuses(args: &[&str], needle: &str) {
     let (code, _, err) = run(args);
     assert_eq!(code, 2, "args {args:?} exit {code}; stderr: {err}");
-    assert!(err.starts_with("rsk-emu: "), "args {args:?} stderr: {err}");
+    assert!(err.starts_with("cfbk-emu: "), "args {args:?} stderr: {err}");
     assert!(err.contains(needle), "args {args:?} stderr: {err}");
     assert!(!err.contains("panicked"), "args {args:?} stderr: {err}");
 }
@@ -73,7 +73,7 @@ fn help_exits_zero_with_the_usage_on_stdout() {
         let (code, out, err) = run(&[flag]);
         assert_eq!(code, 0, "{flag}: stderr {err}");
         assert!(
-            out.contains("usage: rsk-emu raw [options]"),
+            out.contains("usage: cfbk-emu raw [options]"),
             "{flag}: {out}"
         );
     }
@@ -84,7 +84,7 @@ fn an_unknown_argument_is_refused_with_the_usage() {
     let (code, _, err) = run(&["--frobnicate"]);
     assert_eq!(code, 2);
     assert!(err.contains("unknown argument \"--frobnicate\""), "{err}");
-    assert!(err.contains("usage: rsk-emu raw [options]"), "{err}");
+    assert!(err.contains("usage: cfbk-emu raw [options]"), "{err}");
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn the_pad_flags_need_the_display() {
 #[test]
 fn an_unreadable_tap_script_is_refused() {
     refuses(
-        &["--taps", "/nonexistent/rsk-emu-taps.txt"],
+        &["--taps", "/nonexistent/cfbk-emu-taps.txt"],
         "cannot read the tap script",
     );
 }

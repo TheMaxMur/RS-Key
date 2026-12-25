@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Processing/UP/final-response cancellation runs through the real HID assembler."""
 from collections import deque
@@ -76,7 +76,7 @@ def test_processing_cancel_and_completion_races_keep_a_usable_private_key(tmp_pa
     trace = Trace(tmp_path / "processing", {})
     hid = Hid({}, trace.now, Reports(defect))
     hid.cid = b"\x01\x02\x03\x04"
-    session = Session(trace, hid=hid, profile="rsk", options=Options(exercise=True, touch=True))
+    session = Session(trace, hid=hid, profile="cfbk", options=Options(exercise=True, touch=True))
     hid_operations.processing(session)
     trace.finish()
     failures = [row["reason"] for row in trace.cases if row["verdict"] == "fail"]
@@ -114,7 +114,7 @@ def test_unadvertised_profiled_PQC_processing_races_verify_real_MLDSA(tmp_path, 
     backend.peer = QuantumPeer()
     hid = Hid({}, trace.now, backend)
     hid.cid = b"\x01\x02\x03\x04"
-    session = Session(trace, hid=hid, profile="rsk", options=Options(exercise=True, touch=True))
+    session = Session(trace, hid=hid, profile="cfbk", options=Options(exercise=True, touch=True))
     hid_operations.processing(session)
     trace.finish()
     assert len(trace.cases) == 9 and all(row["verdict"] == "pass" for row in trace.cases), [(row["scenario_id"], row["reason"]) for row in trace.cases]

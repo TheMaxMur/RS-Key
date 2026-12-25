@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Options and records
 
@@ -21,7 +21,7 @@ close it, then check that the owner still responds. The session and
 port change on each run.
 
 ```python
-from rs_key import Emulator
+from cfb_key import Emulator
 
 owner = Emulator(export_only=True, timeout=60)
 with owner as key:
@@ -40,7 +40,7 @@ with owner as key:
 
 ```ts
 import assert from "node:assert/strict"
-import { Emulator, deadline } from "@rs-key/sdk"
+import { Emulator, deadline } from "@cfb-key/sdk"
 
 const owner = await Emulator.start({exportOnly: true, timeoutSeconds: 60})
 try {
@@ -92,8 +92,8 @@ pass an [EmulatorOptions](typescript-api.md#emulatoroptions) object to
 
 | Python example | TypeScript example | When to set it |
 | --- | --- | --- |
-| `launcher="/opt/bin/rsk-emu"` | `launcher: "/opt/bin/rsk-emu"` | Default `rsk-emu` on PATH. Select an executable, without flags or shell quoting |
-| `home=tmp` | `home: tmp` | Override `RSK_EMU_HOME` for this client. Use the same library for lookup and attach by name |
+| `launcher="/opt/bin/cfbk-emu"` | `launcher: "/opt/bin/cfbk-emu"` | Default `cfbk-emu` on PATH. Select an executable, without flags or shell quoting |
+| `home=tmp` | `home: tmp` | Override `CFBK_EMU_HOME` for this client. Use the same library for lookup and attach by name |
 | `control=path` | Owner chooses its path | Python only. Omit for a supervised temporary endpoint. Use `Emulator.attach(path)` to join an owner |
 | `device="alice"` | `device: "alice"` | Persist changes in a stopped library entry. A running entry has a writer already |
 | `snapshot="clean"` | `snapshot: "clean"` | Discard changes on close. Choose one of device and snapshot |
@@ -179,7 +179,7 @@ This example keeps the managed store and its baseline under a temporary director
 ```python
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from rs_key import DeviceError, Emulator
+from cfb_key import DeviceError, Emulator
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -202,9 +202,9 @@ import assert from "node:assert/strict"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
-const root = await mkdtemp(join(tmpdir(), "rsk-example-"))
+const root = await mkdtemp(join(tmpdir(), "cfbk-example-"))
 try {
   const seed = join(root, "seed")
   const profile = join(root, "profile.toml")
@@ -241,7 +241,7 @@ library unchanged. Remove the export-only option to require the
 local import path.
 
 ```python
-from rs_key import Emulator
+from cfb_key import Emulator
 
 report = Emulator("both", export_only=True).doctor()
 for name in ("native", "picoem"):
@@ -255,7 +255,7 @@ if not report["ok"]:
 
 ```ts
 import assert from "node:assert/strict"
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const report = await Emulator.doctor({ backend: "both", exportOnly: true })
 for (const name of ["native", "picoem"]) {

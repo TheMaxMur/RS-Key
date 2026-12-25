@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -10,13 +10,13 @@
 use core::cell::RefCell;
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::FusedKey;
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_rescue::otp_lock::PAGE58_LATCH_VALUE;
-use rsk_rescue::rollback::{ROLLBACK_REQUIRED_BIT, RollbackRaw};
-use rsk_rescue::{Platform, RescueApplet, Rng, SecureBootStatus};
-use rsk_sdk::{Apdu, Applet, Confirm, Presence, ResBuf, Sw, UserPresence};
+use cfbk_crypto::FusedKey;
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_rescue::otp_lock::PAGE58_LATCH_VALUE;
+use cfbk_rescue::rollback::{ROLLBACK_REQUIRED_BIT, RollbackRaw};
+use cfbk_rescue::{Platform, RescueApplet, Rng, SecureBootStatus};
+use cfbk_sdk::{Apdu, Applet, Confirm, Presence, ResBuf, Sw, UserPresence};
 
 mod apdu_frame;
 use apdu_frame::next_frame;
@@ -228,7 +228,7 @@ fn replay(data: &[u8], mode: u8) {
                             "LOCK58 reported success without the complete latch"
                         ),
                         P1_REQUIRE_ROLLBACK => assert!(
-                            rsk_rescue::rollback::required(rsk_rescue::rollback::majority(
+                            cfbk_rescue::rollback::required(cfbk_rescue::rollback::majority(
                                 after.flags0
                             )),
                             "ROLLBK reported success without the majority fuse"

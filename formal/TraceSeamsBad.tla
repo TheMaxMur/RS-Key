@@ -1,7 +1,7 @@
 ---------------------------- MODULE TraceSeamsBad ----------------------------
 (*****************************************************************************)
 (* SPDX-License-Identifier: AGPL-3.0-only                                    *)
-(* Copyright (C) 2026 RS-Key contributors                                    *)
+(* Copyright (C) 2026 cfb-Key contributors                                    *)
 (*                                                                           *)
 (* The falsifiability half of TraceSeams.tla: the same replay harness over a *)
 (* trace the model must REFUSE (TraceSeamsBadData -- a key operation with no *)
@@ -10,7 +10,7 @@
 (* The harness is duplicated from TraceSeams.tla because EXTENDS cannot be   *)
 (* parameterized by a configuration; keep the two in lockstep.               *)
 (*****************************************************************************)
-EXTENDS RSKeyAppletSeams, Sequences, TraceSeamsBadData
+EXTENDS CfbKeyAppletSeams, Sequences, TraceSeamsBadData
 
 VARIABLE idx
 tvars == << sel, held, fresh, pfresh, oneShotSig, psig, oathCodeSet,

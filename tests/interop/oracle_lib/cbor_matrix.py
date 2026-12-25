@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Encoding gates are isolated from semantic refusals on every parsed schema."""
 from . import codec
@@ -81,7 +81,7 @@ def run(session):
             with session.case("CBOR." + label + "." + defect, ("G05", "G06", "G14", family),
                               effects=("malformed_known_command", "create_fido_credential"), touch=True,
                               parameters={"command": command, "defect": defect}, method="per-schema-encoding-gate"):
-                session.require(session.profile == "rsk", "encoding contracts require the confirmed RS-Key parser profile", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "encoding contracts require the confirmed cfb-Key parser profile", "excluded_by_profile")
                 session.require(info(session).get(4, {}).get("clientPin") and session.options.pin,
                     "generic semantic controls require a known host PIN so FINALIZE and other consumers cannot execute on an unset-PIN device")
                 session.require(all(info(session).get(4, {}).get(option) for option in required), "optional command not advertised", "unknown")

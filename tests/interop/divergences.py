@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""The known-divergence allow-list for the RS-Key ↔ YubiKey differential.
+"""The known-divergence allow-list for the cfb-Key ↔ YubiKey differential.
 
 `diff.py` compares two device snapshots field by field. Most fields must match;
-the ones that legitimately differ between RS-Key and a genuine YubiKey are
+the ones that legitimately differ between cfb-Key and a genuine YubiKey are
 declared here as *rules*, so a real fidelity gap (an unexplained diff) stands out
 from an expected one. Each rule is a spec, not a blindfold: it says *how* the two
 sides are allowed to differ, and flags a `RULE_VIOLATION` if the divergence
@@ -16,7 +16,7 @@ Rule kinds, first match wins (list order = most specific first):
 - `Tolerance`   — a live/capacity counter; any value is fine (retries, occupancy).
 - `ExpectDiff`  — assert each side matches its own pattern; the diff is expected
                   but pinned, so a drift on either side is a RULE_VIOLATION.
-- `Superset`    — a set field; RS-Key may add elements, but must not *lack* one the
+- `Superset`    — a set field; cfb-Key may add elements, but must not *lack* one the
                   real key has (except an explicit `exclude` set, e.g. U2F_V2).
 - (no rule)     — differ ⇒ `UNEXPECTED` (a fidelity gap); equal ⇒ `MATCH`.
 """
@@ -47,7 +47,7 @@ class Rule:
     def __init__(self, reason):
         self.reason = reason
 
-    def classify(self, real, rsk):
+    def classify(self, real, cfbk):
         """Return (bucket, detail). Overridden per kind."""
         raise NotImplementedError
 
@@ -55,48 +55,48 @@ class Rule:
 class Ignore(Rule):
     kind = "IGNORE"
 
-    def classify(self, real, rsk):
+    def classify(self, real, cfbk):
         return ALLOWED, "ignored"
 
 
 class Tolerance(Rule):
     kind = "TOLERANCE"
 
-    def classify(self, real, rsk):
-        return (MATCH if real == rsk else ALLOWED), None
+    def classify(self, real, cfbk):
+        return (MATCH if real == cfbk else ALLOWED), None
 
 
 class ExpectDiff(Rule):
     kind = "EXPECT_DIFF"
 
-    def __init__(self, real, rsk, reason):
+    def __init__(self, real, cfbk, reason):
         super().__init__(reason)
         self._real = re.compile(real) if real else None
-        self._rsk = re.compile(rsk) if rsk else None
+        self._cfbk = re.compile(cfbk) if cfbk else None
 
-    def classify(self, real, rsk):
-        if real == rsk:
+    def classify(self, real, cfbk):
+        if real == cfbk:
             return MATCH, None  # no divergence to explain — the pins are moot
         ok_real = self._real is None or bool(self._real.search(_scalar(real)))
-        ok_rsk = self._rsk is None or bool(self._rsk.search(_scalar(rsk)))
-        if ok_real and ok_rsk:
+        ok_cfbk = self._cfbk is None or bool(self._cfbk.search(_scalar(cfbk)))
+        if ok_real and ok_cfbk:
             return ALLOWED, None
         bad = []
         if not ok_real:
             bad.append(f"real={real!r} !~ /{self._real.pattern}/")
-        if not ok_rsk:
-            bad.append(f"rsk={rsk!r} !~ /{self._rsk.pattern}/")
+        if not ok_cfbk:
+            bad.append(f"cfbk={cfbk!r} !~ /{self._cfbk.pattern}/")
         return RULE_VIOLATION, "; ".join(bad)
 
 
-class RsKeyExtra(Rule):
-    """A member RS-Key advertises that the reference may lack: allowed while the
+class CfbKeyExtra(Rule):
+    """A member cfb-Key advertises that the reference may lack: allowed while the
     reference lacks it. Once the reference carries it too, a difference is a gap
-    in RS-Key — not a stale pin blaming the reference, which ExpectDiff would say."""
-    kind = "RSK_EXTRA"
+    in cfb-Key — not a stale pin blaming the reference, which ExpectDiff would say."""
+    kind = "CFBK_EXTRA"
 
-    def classify(self, real, rsk):
-        if real == rsk:
+    def classify(self, real, cfbk):
+        if real == cfbk:
             return MATCH, None
         if real == MISSING:
             return ALLOWED, None
@@ -118,11 +118,11 @@ class Superset(Rule):
             return set(v)
         return {v}
 
-    def classify(self, real, rsk):
-        missing = (self._as_set(real) - self._as_set(rsk)) - self.exclude
+    def classify(self, real, cfbk):
+        missing = (self._as_set(real) - self._as_set(cfbk)) - self.exclude
         if not missing:
             return ALLOWED, None
-        return UNEXPECTED, f"RS-Key lacks {sorted(missing)}"
+        return UNEXPECTED, f"cfb-Key lacks {sorted(missing)}"
 
 
 # A dotted firmware version, as ykman prints one and `normalize.mgmt_deviceinfo` joins it.
@@ -147,7 +147,7 @@ RULES = [
         ExpectDiff(
             None,
             r"f000f100f200f50110",
-            "RS-Key serves a synthesized CCC; the reference card may serve none or empty",
+            "cfb-Key serves a synthesized CCC; the reference card may serve none or empty",
         ),
     ),
     ("oath.deviceId", Ignore("random OATH device id / SELECT salt")),
@@ -158,10 +158,10 @@ RULES = [
     ("*Retries", Tolerance("live PIN/PUK/PW retry counter — never diff, never wrong-PIN")),
     ("fido.getinfo.remainingDiscoverableCredentials", Tolerance("capacity + live occupancy")),
     ("fido.credmgmt.maxPossibleRemainingResidentCredentialsCount",
-     Tolerance("RS-Key store capacity differs from YubiKey's 25")),
+     Tolerance("cfb-Key store capacity differs from YubiKey's 25")),
     ("*.remaining*", Tolerance("live remaining-capacity counter")),
 
-    # ── version fields — RS-Key reports FW_VERSION (default 5.8.0, as the reference) ──
+    # ── version fields — cfb-Key reports FW_VERSION (default 5.8.0, as the reference) ──
     # A skew (another reference key, a `FW_VERSION=X.Y.Z` build) is free and the shape is
     # pinned, as a vanished version is a regression; each surface equalling FW_VERSION is
     # tests/*.py's check. The card-spec `openpgp.openpgp_version` (3.4 on both) has no rule.
@@ -177,46 +177,46 @@ RULES = [
 
     # ── identity — expected to differ, each side pinned ────────────────────
     ("usb.serialNumber",
-     ExpectDiff(None, r"rs-key-0001",
-                "RS-Key ships a fixed USB serial string; a real YubiKey exposes none (serial is via the mgmt applet)")),
+     ExpectDiff(None, r"cfb-key-0001",
+                "cfb-Key ships a fixed USB serial string; a real YubiKey exposes none (serial is via the mgmt applet)")),
     ("usb.bcdDevice",
      # Four hex digits, not a prefix: pinning `0x08` dated the assertion to one
      # release series and it expired the day the counter reached `0x09`.
      ExpectDiff(None, r"(?i)0x[0-9a-f]{4}",
-                "RS-Key bcdDevice is an internal build counter, not a firmware version")),
-    ("usb.product", ExpectDiff(None, r"(?i)yubikey", "product strings differ; RS-Key carries 'RSK'")),
+                "cfb-Key bcdDevice is an internal build counter, not a firmware version")),
+    ("usb.product", ExpectDiff(None, r"(?i)yubikey", "product strings differ; cfb-Key carries 'CFBK'")),
     ("usb.manufacturer", ExpectDiff(None, None, "manufacturer string may differ")),
-    # rsk-usb's ATR_YUBIKEY (a YubiKey's, byte for byte) or ATR_RSKEY (relabelled).
+    # cfbk-usb's ATR_YUBIKEY (a YubiKey's, byte for byte) or ATR_CFBKEY (relabelled).
     ("ccid.atr", ExpectDiff(None, r"^(3bfd1300008131fe158073c021c057597562694b657940"
-                                  r"|3bfc1300008131fe158073c021c05652532d4b65794b)$",
+                                  r"|3bfd1300008131fe158073c021c0576366622d4b65792d)$",
                             "ATR historical bytes differ (real spells 'YubiKey')")),
     ("ccid.reader", ExpectDiff(None, None, "PC/SC reader name differs")),
     ("mgmt.serial", ExpectDiff(r"\d+", None, "serial is chip-id-derived and differs")),
     ("mgmt.formFactor",
-     ExpectDiff(None, r"^1$", "RS-Key hardcodes USB-A keychain (0x01) vs the real 5C's USB-C")),
-    ("mgmt.nfcSupported", ExpectDiff(None, r"(?i)(<missing>|^0$|none)", "RS-Key has no NFC")),
-    ("mgmt.nfcEnabled", ExpectDiff(None, r"(?i)(<missing>|^0$|none)", "RS-Key has no NFC")),
+     ExpectDiff(None, r"^1$", "cfb-Key hardcodes USB-A keychain (0x01) vs the real 5C's USB-C")),
+    ("mgmt.nfcSupported", ExpectDiff(None, r"(?i)(<missing>|^0$|none)", "cfb-Key has no NFC")),
+    ("mgmt.nfcEnabled", ExpectDiff(None, r"(?i)(<missing>|^0$|none)", "cfb-Key has no NFC")),
     ("fido.getinfo.aaguid",
-     ExpectDiff(None, r"(?i)2479c7bf", "RS-Key self-assigns AAGUID 2479c7bf-… (not Yubico's)")),
+     ExpectDiff(None, r"(?i)2479c7bf", "cfb-Key self-assigns AAGUID 2479c7bf-… (not Yubico's)")),
     ("openpgp.aid", ExpectDiff(None, None, "OpenPGP AID manufacturer + serial bytes differ")),
 
-    # ── capacity constants — RS-Key is larger, expected to differ ──────────
-    ("fido.getinfo.maxMsgSize", ExpectDiff(None, r"^7609$", "RS-Key maxMsgSize 7609 vs real ~1200")),
+    # ── capacity constants — cfb-Key is larger, expected to differ ──────────
+    ("fido.getinfo.maxMsgSize", ExpectDiff(None, r"^7609$", "cfb-Key maxMsgSize 7609 vs real ~1200")),
     ("fido.getinfo.maxCredentialCountInList",
-     ExpectDiff(None, r"^16$", "RS-Key allows 16 vs real 8")),
+     ExpectDiff(None, r"^16$", "cfb-Key allows 16 vs real 8")),
     ("fido.getinfo.maxCredentialIdLength",
      ExpectDiff(None, r"^\d+$", "credential-id box length differs; a vanished field does not")),
     ("fido.getinfo.maxSerializedLargeBlobArray",
      ExpectDiff(None, r"^4078$",
-                "RS-Key advertises its store's true per-value ceiling, rsk_fs::MAX_VALUE_BYTES")),
-    ("fido.getinfo.maxCredBlobLength", ExpectDiff(None, r"^128$", "RS-Key 128 vs real 32")),
-    # A YubiKey publishes neither 0x15 nor the 0xFF entry in 0x1F; RS-Key implements
+                "cfb-Key advertises its store's true per-value ceiling, cfbk_fs::MAX_VALUE_BYTES")),
+    ("fido.getinfo.maxCredBlobLength", ExpectDiff(None, r"^128$", "cfb-Key 128 vs real 32")),
+    # A YubiKey publishes neither 0x15 nor the 0xFF entry in 0x1F; cfb-Key implements
     # the arm, and §6.11.3 ties the two. Pinned EMPTY: the ids are 64-bit, and
     # Yubico's Android SDK fails the whole getInfo on one (issue #111).
     ("fido.getinfo.vendorPrototypeConfigCommands",
      ExpectDiff(None, r"^$",
-                "RS-Key implements vendorPrototype, so §6.11.3 needs 0x15 present; §6.4 lets it be empty")),
-    ("fido.getinfo.maxRPIDsForSetMinPINLength", ExpectDiff(None, r"^8$", "RS-Key 8 vs real 1")),
+                "cfb-Key implements vendorPrototype, so §6.11.3 needs 0x15 present; §6.4 lets it be empty")),
+    ("fido.getinfo.maxRPIDsForSetMinPINLength", ExpectDiff(None, r"^8$", "cfb-Key 8 vs real 1")),
 
     # ── FIDO getInfo option skew (build-config), each side pinned ──────────
     # alwaysUv is a runtime toggle on BOTH keys (`ykman fido config
@@ -229,31 +229,31 @@ RULES = [
      ExpectDiff(None, None, "mirrors alwaysUv, which is runtime-toggleable on both keys")),
     ("fido.getinfo.minPINLength",
      ExpectDiff(None, r"^[46]$",
-                "RS-Key's PIN floor is a build knob (strong-pin / fips-profile raise CTAP's 4 to 6)")),
-    ("fido.getinfo.options.bioEnroll", ExpectDiff(None, r"(?i)<missing>", "no bio on either 5-series / RS-Key")),
-    ("fido.getinfo.options.uvBioEnroll", ExpectDiff(None, r"(?i)<missing>", "no bio on RS-Key")),
+                "cfb-Key's PIN floor is a build knob (strong-pin / fips-profile raise CTAP's 4 to 6)")),
+    ("fido.getinfo.options.bioEnroll", ExpectDiff(None, r"(?i)<missing>", "no bio on either 5-series / cfb-Key")),
+    ("fido.getinfo.options.uvBioEnroll", ExpectDiff(None, r"(?i)<missing>", "no bio on cfb-Key")),
     ("fido.getinfo.options.credentialMgmtPreview",
      ExpectDiff(None, None, "legacy preview option — presence differs by firmware era")),
     ("fido.getinfo.options.perCredMgmtRO",
      ExpectDiff(None, r"^True$",
-                "CTAP 2.2 pcmr: RS-Key hands out a persistent read-only credential-management "
+                "CTAP 2.2 pcmr: cfb-Key hands out a persistent read-only credential-management "
                 "token; whether a 5-series firmware does depends on its era")),
 
     # ── set-valued fields ─────────────────────────────────────────────────
     ("fido.getinfo.versions",
-     Superset("RS-Key drops U2F_V2 under alwaysUv (CTAP 2.1 §7.2.4) and the legacy FIDO_2_1_PRE, "
+     Superset("cfb-Key drops U2F_V2 under alwaysUv (CTAP 2.1 §7.2.4) and the legacy FIDO_2_1_PRE, "
               "and adds FIDO_2_3 (never FIDO_2_2 — CTAP 2.3 §6.4 forbids that string)",
               exclude={"U2F_V2", "FIDO_2_1_PRE"})),
     ("fido.getinfo.extensions",
-     Superset("RS-Key extension set is a superset, less previewSign: YubiKey 5.8's "
-              "signing extension, a WebAuthn draft RS-Key does not implement",
+     Superset("cfb-Key extension set is a superset, less previewSign: YubiKey 5.8's "
+              "signing extension, a WebAuthn draft cfb-Key does not implement",
               exclude={"previewSign"})),
-    ("fido.getinfo.algorithms", Superset("RS-Key advertises a superset (ES384/512/256K, +ML-DSA)")),
+    ("fido.getinfo.algorithms", Superset("cfb-Key advertises a superset (ES384/512/256K, +ML-DSA)")),
     ("fido.getinfo.attestationFormats", Superset("attestation-format set; order-insensitive")),
     # Both keys route the FIDO AID onto CCID, so both list `smart-card`; the radio is
     # the only difference left. `_scalar` sorts, hence `smart-card,usb`.
     ("fido.getinfo.transports",
-     ExpectDiff(r"nfc", r"^smart-card,usb$", "RS-Key has no radio; a real key also lists nfc")),
+     ExpectDiff(r"nfc", r"^smart-card,usb$", "cfb-Key has no radio; a real key also lists nfc")),
     # 0x1A transportsForReset and 0x1F authenticatorConfigCommands, which 5.8.0
     # advertises too: ahead of the `key_0x*` catch-all, whose real side must be absent.
     ("fido.getinfo.key_0x1a",
@@ -261,19 +261,19 @@ RULES = [
                 "transportsForReset: the same radio difference; a pre-5.8 reference lacks it")),
     ("fido.getinfo.key_0x1f",
      ExpectDiff(r"^(2,3|<missing>)$", r"^1,2,255,3$",
-                "authenticatorConfigCommands: RS-Key also serves enableEnterpriseAttestation "
+                "authenticatorConfigCommands: cfb-Key also serves enableEnterpriseAttestation "
                 "(1) and vendorPrototype (0xFF)")),
     ("fido.getinfo.certifications",
-     ExpectDiff(None, r"(?i)<missing>", "RS-Key advertises no FIDO/FIPS certification levels")),
+     ExpectDiff(None, r"(?i)<missing>", "cfb-Key advertises no FIDO/FIPS certification levels")),
 
     # ── OpenPGP structural divergences ────────────────────────────────────
     ("openpgp.secureMessaging",
-     ExpectDiff(None, r"(?i)(<missing>|^0$|off|false)", "RS-Key does not implement OpenPGP secure messaging")),
-    ("openpgp.algoInfo", Superset("set differences: RS-Key adds RSA-1024 and offers no brainpoolP512r1")),
+     ExpectDiff(None, r"(?i)(<missing>|^0$|off|false)", "cfb-Key does not implement OpenPGP secure messaging")),
+    ("openpgp.algoInfo", Superset("set differences: cfb-Key adds RSA-1024 and offers no brainpoolP512r1")),
 
     # ── PIV structural ────────────────────────────────────────────────────
     ("piv.attestation.rootSelfSigned",
-     ExpectDiff(None, r"(?i)(true|1|yes)", "RS-Key F9 attestation CA is self-signed, not the Yubico PKI")),
+     ExpectDiff(None, r"(?i)(true|1|yes)", "cfb-Key F9 attestation CA is self-signed, not the Yubico PKI")),
     ("piv.not_before", Ignore("attestation/CHUID certificate validity date")),
     ("piv.not_after", Ignore("attestation/CHUID certificate validity date")),
     ("piv.serial", Ignore("attestation certificate serial — random per device")),
@@ -285,26 +285,26 @@ RULES = [
     ("piv.public_key_type", Ignore("provisioned slot contents, not a firmware property")),
     ("openpgp.touch_policy", Ignore("per-key UIF, rendered only for a slot that holds a key")),
 
-    # ── extra getInfo fields RS-Key advertises that the reference lacks ────
-    ("fido.getinfo.key_0x*", RsKeyExtra("RS-Key advertises a getInfo member the reference lacks")),
+    # ── extra getInfo fields cfb-Key advertises that the reference lacks ────
+    ("fido.getinfo.key_0x*", CfbKeyExtra("cfb-Key advertises a getInfo member the reference lacks")),
     ("fido.getinfo.options.ep",
-     ExpectDiff(r"<missing>", None, "RS-Key advertises the enterprise-attestation (ep) option")),
+     ExpectDiff(r"<missing>", None, "cfb-Key advertises the enterprise-attestation (ep) option")),
     ("fido.getinfo.options.plat",
-     ExpectDiff(None, r"<missing>", "reference advertises plat=false; RS-Key omits the default")),
+     ExpectDiff(None, r"<missing>", "reference advertises plat=false; cfb-Key omits the default")),
 
     # ── management DeviceInfo TLV ──────────────────────────────────────────
     # Both the supported and the enabled masks: the real 5C carries YubiHSM Auth
-    # (+extras) RS-Key does not implement. (RS-Key's own enabled ⊆ supported is a
-    # within-device invariant, checked by rsk-mgmt's read_config_clamps test, not
+    # (+extras) cfb-Key does not implement. (cfb-Key's own enabled ⊆ supported is a
+    # within-device invariant, checked by cfbk-mgmt's read_config_clamps test, not
     # here — a cross-device diff can only compare the two keys.)
     ("mgmt.usb*",
-     ExpectDiff(None, None, "real 5C also supports/enables YubiHSM Auth (+extras) RS-Key lacks")),
-    ("mgmt.chalRespTimeout", Ignore("challenge-response typing timeout — cosmetic; RS-Key leaves 0")),
+     ExpectDiff(None, None, "real 5C also supports/enables YubiHSM Auth (+extras) cfb-Key lacks")),
+    ("mgmt.chalRespTimeout", Ignore("challenge-response typing timeout — cosmetic; cfb-Key leaves 0")),
     ("mgmt.autoEjectTimeout", Ignore("auto-eject timeout — cosmetic")),
     ("mgmt.deviceFlags", ExpectDiff(None, r"(?i)<missing>",
                                     "a host-written config is echoed without the device-flags tag; "
                                     "unconfigured, both report 00")),
-    ("mgmt.configLock", ExpectDiff(None, r"(?i)<missing>", "RS-Key's DeviceInfo omits the config-lock tag")),
+    ("mgmt.configLock", ExpectDiff(None, r"(?i)<missing>", "cfb-Key's DeviceInfo omits the config-lock tag")),
     ("mgmt.tag_0x*", Ignore("DeviceInfo tags differ between models; 0x10 is yubikit's "
                             "MORE_DATA paging flag, and only page 0 is read")),
 
@@ -327,7 +327,7 @@ RULES = [
 
     # ── ykman-rendered mirrors (the precise raw cells are authoritative) ───
     ("ykman.info.device_type",
-     ExpectDiff(None, None, "RS-Key reports model 'YubiKey 5A'; the reference is a '5C NFC'")),
+     ExpectDiff(None, None, "cfb-Key reports model 'YubiKey 5A'; the reference is a '5C NFC'")),
     ("ykman.info.*", Ignore("ykman-rendered mirror of the precise mgmt DeviceInfo TLV")),
     ("fido.token.*", Ignore("fido2-token prose mirrors the authoritative raw getInfo cell (kept as raw evidence)")),
 ]
@@ -341,13 +341,13 @@ def rule_for(path):
     return None
 
 
-def classify(path, real, rsk):
+def classify(path, real, cfbk):
     """Bucket one canonical field. Returns a dict the report renders directly."""
     rule = rule_for(path)
     if rule is None:
-        bucket = MATCH if real == rsk else UNEXPECTED
-        return {"path": path, "real": real, "rsk": rsk, "bucket": bucket,
+        bucket = MATCH if real == cfbk else UNEXPECTED
+        return {"path": path, "real": real, "cfbk": cfbk, "bucket": bucket,
                 "rule": None, "reason": None, "detail": None}
-    bucket, detail = rule.classify(real, rsk)
-    return {"path": path, "real": real, "rsk": rsk, "bucket": bucket,
+    bucket, detail = rule.classify(real, cfbk)
+    return {"path": path, "real": real, "cfbk": cfbk, "bucket": bucket,
             "rule": rule.kind, "reason": rule.reason, "detail": detail}

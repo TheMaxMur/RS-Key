@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run against the installed package and binary, without importing host USB."""
 
@@ -17,7 +17,7 @@ import threading
 import time
 from pathlib import Path
 
-from rs_key import DeviceError, Emulator, Library, async_api
+from cfb_key import DeviceError, Emulator, Library, async_api
 
 
 @contextmanager
@@ -35,7 +35,7 @@ def wire(path, action, **fields):
     message = json.dumps(dict(v=1, id=1, action=action, **fields)).encode() + b"\n"
     if os.name == "nt":
         name = path.read_text().strip()
-        assert re.fullmatch(r"\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}", name)
+        assert re.fullmatch(r"\\\\\.\\pipe\\cfbk-emu-[a-f0-9]{32}", name)
         with open(name, "r+b", buffering=0) as pipe:
             pipe.write(message)
             reply = json.loads(pipe.readline(65536))
@@ -52,7 +52,7 @@ def wire(path, action, **fields):
 
 def cli(key, action, *options):
     return json.loads(subprocess.check_output(
-        ["rsk-emu", action, "--control", str(key.socket), *options], timeout=30))
+        ["cfbk-emu", action, "--control", str(key.socket), *options], timeout=30))
 
 
 def controls(key, observer, deadline):
@@ -167,7 +167,7 @@ def check(contract, backend, board, panel):
             lib.create("wrong", snapshot="registered", features=["strict-up"])
         assert saved.restore("registered", confirm=True)["backup"]["name"]
         with tempfile.TemporaryDirectory() as output:
-            file = Path(output) / "key.rsk"
+            file = Path(output) / "key.cfbk"
             snap.export(file)
             lib.import_state(file, "copy")
             snap.delete(confirm=True)
@@ -226,7 +226,7 @@ async def check_async(contract, backend, board, panel):
         with rejected(DeviceError):
             await lib.create("wrong", snapshot="registered", features=["strict-up"])
         assert (await saved.restore("registered", confirm=True))["backup"]["name"]
-        file = lib.home / "key.rsk"
+        file = lib.home / "key.cfbk"
         await snap.export(file)
         await lib.import_state(file, "copy")
         await snap.delete(confirm=True)
@@ -238,7 +238,7 @@ async def check_async(contract, backend, board, panel):
 if __name__ == "__main__":
     path = Path(__file__).with_name("library.json")
     if not path.exists():
-        path = path.resolve().parents[2] / "tools/rs-key-sdk/contracts/library.json"
+        path = path.resolve().parents[2] / "tools/cfb-key-sdk/contracts/library.json"
     contract = json.loads(path.read_text())
     variants = [v for v in contract["variants"] if not sys.argv[1:] or v["backend"] in sys.argv[1:]]
     assert variants

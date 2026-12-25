@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Compare device observations from a new owner. Never execute recorded commands.
 use super::*;
@@ -32,10 +32,10 @@ fn hint(step: &Value, next: Option<&Value>) -> &'static str {
     match step["event"].as_str() {
         Some("prompt") => "Repeat the operation in your application or navigate to the prompt.",
         Some("input" | "button") => "Use the device window or another terminal for input.",
-        Some("step") => "Repeat the application step and mark it with rsk-emu step.",
-        Some("disconnected") if next.is_some_and(|e| e["event"] == "restore") => "rsk-emu restore",
+        Some("step") => "Repeat the application step and mark it with cfbk-emu step.",
+        Some("disconnected") if next.is_some_and(|e| e["event"] == "restore") => "cfbk-emu restore",
         Some("disconnected") if next.is_some_and(|e| e["event"] == "power-cycle") => {
-            "rsk-emu restart"
+            "cfbk-emu restart"
         }
         Some(event) => template(event, Language::Cli).unwrap_or("Wait for the device event."),
         None => "Wait for the device event.",

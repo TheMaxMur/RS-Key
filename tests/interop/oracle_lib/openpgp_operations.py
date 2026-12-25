@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Raw private-operation widths are verified without imposing an SDK digest size."""
 from contextlib import contextmanager
@@ -67,7 +67,7 @@ def sign(session, slot, public, payload, expected=0x9000):
 
 @contextmanager
 def operation_key(session, slot, algorithm, mode=1):
-    session.require(session.profile == "rsk", "raw private-operation profiles require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "raw private-operation profiles require cfb-Key", "excluded_by_profile")
     session.select("piv")
     sdk = fixture_session(session)
     private = fixture_key(session, algorithm)

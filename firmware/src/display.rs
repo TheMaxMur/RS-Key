@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! This board's trusted display: the Waveshare RP2350-Touch-LCD-2.8 (ST7789 over
 //! PIO serial output, CST328 touch over I2C1), plus the board verbs the flow asks for.
 //!
 //! The flow itself — which screen is shown when, the PIN pad, the Approve/Deny
-//! wait — is [`rsk_display`], where a host can run it against a window. What is
+//! wait — is [`cfbk_display`], where a host can run it against a window. What is
 //! here is the part that is genuinely this board's: bringing the panel and the
-//! touch controller up, and the [`rsk_display::Hooks`] impl wiring the backlight
+//! touch controller up, and the [`cfbk_display::Hooks`] impl wiring the backlight
 //! PWM, the wake button and the firmware's own globals back in.
 
 use core::cell::RefCell;
@@ -22,8 +22,8 @@ use embassy_time::{Duration, Instant, block_for};
 extern crate alloc;
 use alloc::boxed::Box;
 
-use rsk_display::{BL_TOP, TouchPad};
-use rsk_rsa::RsaKey;
+use cfbk_display::{BL_TOP, TouchPad};
+use cfbk_rsa::RsaKey;
 
 use crate::flash_storage::FlashStorage;
 use crate::handler::FidoRng;
@@ -33,7 +33,7 @@ mod display_panel;
 use display_panel::Panel;
 pub(crate) use display_panel::PioDisplayTx;
 
-pub use rsk_display::{DeviceInfo, DeviceKeys, UI_YIELD_FLOOR_MS, piv_ref_title};
+pub use cfbk_display::{DeviceInfo, DeviceKeys, UI_YIELD_FLOOR_MS, piv_ref_title};
 
 /// CST328 7-bit I2C address — the touch controller on the V1 revision of the
 /// Waveshare board.
@@ -53,11 +53,11 @@ const CST3530_DATA_REG: u32 = 0xD007_0000;
 const CST3530_END_READ_REG: u32 = 0xD000_02AB;
 
 /// This board's instance of the flow.
-pub type Ui = rsk_display::Ui<'static, Panel, Touch, DisplayHooks>;
+pub type Ui = cfbk_display::Ui<'static, Panel, Touch, DisplayHooks>;
 /// The on-screen presence backend over this board's panel.
-pub type TouchPresence = rsk_display::TouchPresence<'static, Panel, Touch, DisplayHooks>;
+pub type TouchPresence = cfbk_display::TouchPresence<'static, Panel, Touch, DisplayHooks>;
 /// The cells this board's own screens borrow, handed to `build` and `status_task` only.
-pub type Parked = rsk_display::Parked<'static, FlashStorage, FidoRng>;
+pub type Parked = cfbk_display::Parked<'static, FlashStorage, FidoRng>;
 
 /// The panel's SPI bus + control pins, bundled so `main` stays
 /// within embassy's argument cap when it hands the peripherals over.
@@ -107,13 +107,13 @@ impl Touch {
 
     /// CST328 read: 7-byte report at register `0xD000`, cleared by writing `0xD005`.
     #[cfg(not(display_tp = "cst3530"))]
-    fn read_report(&mut self) -> Option<rsk_ui::Point> {
+    fn read_report(&mut self) -> Option<cfbk_ui::Point> {
         let mut buf = [0u8; 7];
         let pt = match self
             .i2c
             .blocking_write_read(CST328_ADDR, &[0xD0, 0x00], &mut buf)
         {
-            Ok(()) => rsk_ui::touch::parse_cst328(&buf),
+            Ok(()) => cfbk_ui::touch::parse_cst328(&buf),
             Err(_) => None,
         };
         // Clear register 0xD005 (write address + a 0 byte) to ack the report.
@@ -125,14 +125,14 @@ impl Touch {
     /// `0xD00002AB` address. Any I2C error still acks, so a half-read frame can not
     /// wedge the controller's next report.
     #[cfg(display_tp = "cst3530")]
-    fn read_report(&mut self) -> Option<rsk_ui::Point> {
+    fn read_report(&mut self) -> Option<cfbk_ui::Point> {
         let mut buf = [0u8; 9];
         let pt = match self.i2c.blocking_write_read(
             CST3530_ADDR,
             &CST3530_DATA_REG.to_be_bytes(),
             &mut buf,
         ) {
-            Ok(()) => rsk_ui::touch::parse_cst3530(&buf),
+            Ok(()) => cfbk_ui::touch::parse_cst3530(&buf),
             Err(_) => None,
         };
         let _ = self
@@ -149,7 +149,7 @@ impl TouchPad for Touch {
     /// panel's own axes; the CST3530 path needs no swap either, confirmed against
     /// Waveshare's V2 BSP, which only remaps for non-zero rotations and the panel
     /// here is rotation 0).
-    fn read(&mut self) -> Option<rsk_ui::Point> {
+    fn read(&mut self) -> Option<cfbk_ui::Point> {
         self.read_report()
     }
 }
@@ -169,7 +169,7 @@ pub struct DisplayHooks {
     wake_btn: Option<(Input<'static>, bool)>,
 }
 
-impl rsk_display::Hooks for DisplayHooks {
+impl cfbk_display::Hooks for DisplayHooks {
     fn set_backlight(&mut self, duty: u16) {
         self.bl.set_config(&backlight_cfg(duty));
     }
@@ -236,7 +236,7 @@ impl rsk_display::Hooks for DisplayHooks {
     }
 
     fn secure_boot_enabled(&self) -> bool {
-        use rsk_rescue::Platform as _;
+        use cfbk_rescue::Platform as _;
         // A pure OTP read (no flash / no shared borrow) — true only on a fused,
         // secure-boot device, where the boot ROM actually verifies the image
         // signature on next boot.
@@ -268,7 +268,7 @@ impl rsk_display::Hooks for DisplayHooks {
     fn rsa_search_progress(
         &mut self,
         nbits: usize,
-        rng: &mut dyn rsk_sdk::Rng,
+        rng: &mut dyn cfbk_sdk::Rng,
         on_tick: &mut dyn FnMut(),
     ) -> Option<Box<RsaKey>> {
         crate::core1::run_rsa_search_progress(nbits, rng, on_tick)
@@ -310,7 +310,7 @@ pub fn build(
         _ => ColorOrder::Rgb,
     };
     let mut damage_key_bytes = [0u8; 16];
-    rsk_sdk::Rng::fill(&mut *rng.borrow_mut(), &mut damage_key_bytes);
+    cfbk_sdk::Rng::fill(&mut *rng.borrow_mut(), &mut damage_key_bytes);
     let damage_key = [
         u64::from_le_bytes(damage_key_bytes[..8].try_into().unwrap()),
         u64::from_le_bytes(damage_key_bytes[8..].try_into().unwrap()),
@@ -344,8 +344,8 @@ pub fn build(
 
 /// The ambient status screen. `#[embassy_executor::task]` cannot be generic, so
 /// this monomorphic wrapper is what the spawner takes; the loop itself is
-/// [`rsk_display::status_loop`].
+/// [`cfbk_display::status_loop`].
 #[embassy_executor::task]
 pub async fn status_task(ui: &'static RefCell<Ui>, cells: Parked) {
-    rsk_display::status_loop(ui, cells).await;
+    cfbk_display::status_loop(ui, cells).await;
 }

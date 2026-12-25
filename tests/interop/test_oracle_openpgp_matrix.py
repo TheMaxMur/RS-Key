@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Key-import and KDF defects are detected using independently retained EC keys."""
 import pytest
@@ -160,7 +160,7 @@ def test_OpenPGP_malformed_import_attribute_and_KDF_matrix(tmp_path, monkeypatch
     monkeypatch.setattr(openpgp_matrix, "PGP_ALGORITHMS", ("SECP256R1",))
     card = Peer(defect)
     trace = Trace(tmp_path / "PGP-matrix", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678",
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678",
         allow_effects=("pin_change", "reboot", "applet_reset", "config_change")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_type(session))
     oracle.execute(session, ["openpgp-matrix", "openpgp-terminated"])
