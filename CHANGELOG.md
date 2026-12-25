@@ -56,6 +56,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - Record each USB SETUP before the controller driver consumes it. A late
   `SET_CONFIGURATION` could otherwise leave a configured key silent on
   the first HID INIT. **bcdDevice → 0x0C07**
+- Trusted display: the passkey count on Home updates as soon as a host adds or
+  deletes a passkey. It used to keep the old number until a tab was opened and
+  closed or the panel woke. **bcdDevice → 0x0C08**
 - The emulator inspector pairs extended enterprise MakeCredential replies
   with their requests, including replies above 7,609 bytes.
 - `rsk` 0.3.62 checks the packed certificate subject and validity period

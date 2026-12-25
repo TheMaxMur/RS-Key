@@ -148,7 +148,7 @@ A bottom **navigation bar** carries four peer tabs, each captioned:
 
 | Tab | What it shows |
 |---|---|
-| **Home** | A calm "Ready" and a status card: USB, whether a device PIN is set, and the resident-passkey count (cached, refreshed only at modal boundaries). |
+| **Home** | A calm "Ready" and a status card: USB, whether a device PIN is set, and the resident-passkey count (cached, re-read after a command writes to the store). |
 | **Passkeys** | The resident credentials, one row per relying party. |
 | **Apps** | A read-only browser for the OpenPGP / PIV / OATH applets. |
 | **Settings** | Display, Security, Firmware, Audit log, Backup, Factory reset. |

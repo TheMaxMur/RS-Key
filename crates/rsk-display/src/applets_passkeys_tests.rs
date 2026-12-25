@@ -81,7 +81,7 @@ fn row(i: u16) -> rsk_ui::Point {
     center(rsk_ui::row_rect(rsk_ui::PK_LIST_TOP, i))
 }
 
-fn seed_accounts(env: &Env, rps: usize, accounts: usize) {
+pub(crate) fn seed_accounts(env: &Env, rps: usize, accounts: usize) {
     let mut fs = env.fs.borrow_mut();
     rsk_fido::seed::encrypt_keydev_f1(&dev(), &mut fs, &SEED).unwrap();
     let mut rng = env.rng.borrow_mut();

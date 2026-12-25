@@ -152,7 +152,8 @@ where
     /// What the panel stands on when nothing else is happening: the Locked screen
     /// while the on-device UI is locked, the onboarding offer on a fresh PIN-less
     /// device, Home otherwise. `refresh` re-reads the Home card's facts, for the
-    /// callers that just left a flow which could have changed them.
+    /// callers that just left a flow which could have changed them; a store write
+    /// since the last read does so for every caller.
     ///
     /// `locked` implies a PIN and `onboarding` implies none, so the two can never
     /// both hold — which is why the post-unlock caller can share this even though
@@ -163,7 +164,7 @@ where
         } else if self.onboarding {
             Screen::Onboard
         } else {
-            if refresh {
+            if refresh || self.home_stats_stale() {
                 self.refresh_home_stats();
             }
             self.home_screen()
