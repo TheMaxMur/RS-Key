@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Real signatures and issued certificates expose UIF and one-shot ordering defects."""
 from datetime import datetime, timedelta, timezone
@@ -117,7 +117,7 @@ def test_UIF_grammar_authorization_refusal_and_distinct_one_shot_boundaries(tmp_
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-UIF", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         timeout=131, features=("display",), openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
     def operator(session, mode):
@@ -138,7 +138,7 @@ def test_permanent_UIF_operations_refuse_decline_and_timeout_until_reset(tmp_pat
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-UIF-fixed", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         timeout=131, features=("display",), openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change", "applet_reset")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
     monkeypatch.setattr(openpgp_uif, "cue", lambda session, mode: setattr(peer, "presence", mode == "accept"))

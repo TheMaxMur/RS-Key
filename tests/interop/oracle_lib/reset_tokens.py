@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reset revocation is isolated from token replacement and the preceding reboot."""
 from .fido import cm, info
@@ -14,7 +14,7 @@ def run(session):
         for legacy in (False, True):
             with session.case(f"fido.RESET.live-grants.protocol-{version}.legacy-{legacy}", ("F06", "F09", "F10", "F23", "X06", "G10", "G14"),
                               effects=("applet_reset", "pin_change", "reboot", "create_fido_credential"), touch=True):
-                session.require(session.profile == "rsk", "live-grant reset contract requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "live-grant reset contract requires cfb-Key", "excluded_by_profile")
                 session.require(session.options.pin is not None, "reset grant fixture requires the configured PIN")
                 session.require(session.card is not None and hasattr(session.card, "control") and (session.options.operator or getattr(session.card, "emulated", False)), "reset grants require an explicit power-cycle backend")
                 session.require(version in info(session).get(6, []), "selected PIN protocol not advertised", "unknown")

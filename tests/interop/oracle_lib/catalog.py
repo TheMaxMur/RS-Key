@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Expand ordinary suite entry points without opening a transport or writing a trace."""
 from .coverage import coverage
@@ -24,7 +24,7 @@ class PlanTrace:
         pass
 
 
-def catalog(profile, suites, execute, seed="rs-key-oracle-v1", *, foreign_references=()):
+def catalog(profile, suites, execute, seed="cfb-key-oracle-v1", *, foreign_references=()):
     trace = PlanTrace()
     session = Session(trace, profile=profile, options=Options(seed=seed, foreign_references=foreign_references))
     session.planning = True

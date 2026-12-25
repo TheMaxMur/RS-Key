@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PW3 and resetting-code recovery maintain independent counters and retained keys."""
 import pytest
@@ -102,7 +102,7 @@ def test_OpenPGP_recovery_grammar_policy_persistence_and_blocking(tmp_path, monk
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-recovery", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", openpgp_reset_code="",
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", openpgp_reset_code="",
         allow_effects=("config_change", "pin_attempts", "pin_change", "reboot")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
     oracle.execute(session, ["openpgp-recovery"])

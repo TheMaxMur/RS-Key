@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""Entry point for the RS-Key compatibility image."""
+"""Entry point for the cfb-Key compatibility image."""
 
 import json
 import os
@@ -19,7 +19,7 @@ def run_suite(path, request, report):
     all_suites = [*fido.SUITES, "webauthn", "libfido2", "openssh", *cards.SUITES, "browser"]
     wanted = request["suite"]
     rows = report["tests"] = {}
-    report["versions"] = json.loads(Path("/etc/rs-key-tests/versions.json").read_text())
+    report["versions"] = json.loads(Path("/etc/cfb-key-tests/versions.json").read_text())
     selected = {"all": all_suites, "cards": cards.SUITES, "vectors": list(fido.SUITES)}.get(wanted, [wanted])
     for name in selected:
         print("Testing", name, flush=True)
@@ -27,7 +27,7 @@ def run_suite(path, request, report):
             if name == "smoke":
                 rows[name] = fido.run(path, "fido2")
                 reader = cards.wait_reader()
-                fido.require(str(reader) == os.environ["RSK_TEST_READER"], "unexpected PC/SC reader")
+                fido.require(str(reader) == os.environ["CFBK_TEST_READER"], "unexpected PC/SC reader")
                 cards.select(reader, cards.PIV_AID)
                 rows[name]["piv_selected"] = True
             elif name in fido.SUITES:
@@ -102,8 +102,8 @@ def main():
     if projects:
         build.build(projects)
     request["projects"] = projects
-    result = {"backend": os.environ["RSK_TEST_BACKEND"]}
-    result["ok"] = run_suite(os.environ["RSK_TEST_HID"], request, result)
+    result = {"backend": os.environ["CFBK_TEST_BACKEND"]}
+    result["ok"] = run_suite(os.environ["CFBK_TEST_HID"], request, result)
     out = Path("/artifacts")
     if out.is_dir():
         if "handoff" in result:

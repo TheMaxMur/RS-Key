@@ -1,12 +1,12 @@
-# Limitations — what RS-Key does not do, and why
+# Limitations — what cfb-Key does not do, and why
 
-RS-Key is experimental firmware. Its security review is project-led.
+cfb-Key is experimental firmware. Its security review is project-led.
 The [threat model](threat-model.md) describes the security boundary, and
 [Testing](testing.md) describes the checks and their scope.
 
 ## Cryptography
 
-- **RSA side-channel coverage has limits.** `rsk-rsa` uses base blinding
+- **RSA side-channel coverage has limits.** `cfbk-rsa` uses base blinding
   and checks CRT results before returning them. In the optimized CRT
   path, the private exponent still selects a table address during
   modular exponentiation. A host observing whole-operation timing and
@@ -95,7 +95,7 @@ The [FIPS-style profile guide](guides/fips.md) covers its validation status.
   Latency varies with board, build and the number of candidates rejected.
   The firmware sends keepalives while supported transports wait. See
   [RSA on core1](architecture.md#rsa-on-core1).
-- **ML-DSA needs client support.** RS-Key supports ML-DSA-44, -65 and -87
+- **ML-DSA needs client support.** cfb-Key supports ML-DSA-44, -65 and -87
   for FIDO2. `advertise-pqc` enables their advertisement in getInfo. A
   client can request the algorithms with that flag off. Unknown-algorithm
   parsing and ML-DSA credential creation are separate compatibility issues.
@@ -114,7 +114,7 @@ advisories after reviewing the affected APIs against
 the root, emulator and fuzz workspaces, including the display build.
 These are applicability exceptions, not backported fixes.
 
-The direct users in `rsk-fs` and `rsk-store` use `Vec<u16, _>` and
+The direct users in `cfbk-fs` and `cfbk-store` use `Vec<u16, _>` and
 `Vec<Entry, _>`; `Entry` is `Copy`. Transitive consumers are the pinned
 Embassy USB, synchronization and timer queues, and the vendored
 `sequential-storage` codecs. They use vectors, strings,
@@ -159,7 +159,7 @@ can resolve to fixed releases.
   general-purpose RP2350 family. A4 addresses the original A2 boot ROM
   and OTP power-glitch findings. Direct antifuse imaging remains a
   concern, and a separate lab attack recovered a challenge secret after
-  restoring Secure debug on a decapped A4. RS-Key uses chaff for the
+  restoring Secure debug on a decapped A4. cfb-Key uses chaff for the
   demonstrated paired-row readout. It still relies on Secure reads of
   page 58. The application of the debug attack to those rows is an
   inference from their access policy. See the [threat model](threat-model.md#platform-silicon-the-rp2350-security-challenges)
@@ -183,7 +183,7 @@ can resolve to fixed releases.
   The combined firmware and its working memory exceed the available
   SRAM. RP2354 puts flash inside the package, which removes the exposed
   external flash chip from that attack path. The FIDO2 demonstration on
-  Romu used Bitmerse's RS-Key port. See [Hardware](hardware.md) and the
+  Romu used Bitmerse's cfb-Key port. See [Hardware](hardware.md) and the
   [RP2350 datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf).
 - **TrustZone separates USB framing from Secure services.** Secure owns
   the USB controller and lifecycle, applets, storage and OTP. Non-secure
@@ -196,7 +196,7 @@ can resolve to fixed releases.
   `ROLLBACK_REQUIRED` requires a rollback version on signed images.
   See [Anti-rollback](anti-rollback.md).
 - **Firmware images are signed for production and execute from flash.**
-  RS-Key uses signed XIP images. The RP2350's encrypted-boot mechanism
+  cfb-Key uses signed XIP images. The RP2350's encrypted-boot mechanism
   loads a payload into SRAM. See the
   [RP2350 datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf).
 - **The display build runs beyond the nominal clock ratings.** It sets
@@ -210,7 +210,7 @@ can resolve to fixed releases.
 ## Protocol / compatibility
 
 - **USB identity affects discovery.** The default identity is
-  `0x1209:0xF1D2` with the RS-Key reader name. `ykman` and Yubico
+  `0x1209:0xF1D2` with the cfb-Key reader name. `ykman` and Yubico
   Authenticator look for the Yubico reader name and use the opt-in
   `VIDPID=Yubikey5` build for interop. Linux device permissions and CCID
   driver recognition are separate from application discovery. See
@@ -235,7 +235,7 @@ can resolve to fixed releases.
 - **PIV retry budgets must be nonzero.** With PIN and management
   authentication in place, `SET RETRIES` returns `6A80` for a zero
   PIN or PUK budget and leaves the counters intact.
-- **SELECT by AID accepts `P2 = 04`.** RS-Key accepts it alongside
+- **SELECT by AID accepts `P2 = 04`.** cfb-Key accepts it alongside
   `P2 = 00` for clients such as PicoForge.
 - **OpenPGP secure messaging is unavailable.** OpenPGP commands use
   ordinary APDUs. Access still depends on the command's PIN and presence

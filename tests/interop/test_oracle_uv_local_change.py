@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Operator reports need new-PIN confirmation without replacing the token under test."""
 import hashlib
@@ -27,7 +27,7 @@ def test_local_PIN_change_revocation_with_independent_new_PIN_confirmation(tmp_p
         return ""
     monkeypatch.setattr("builtins.input", change_on_panel)
     trace = Trace(tmp_path / "local-PIN-change", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN", allow_effects=("pin_change",)))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN", allow_effects=("pin_change",)))
     peer.session = session
     uv_matrix.local_change(session)
     trace.finish()

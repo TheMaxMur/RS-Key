@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
-use rsk_crypto::{aes256gcm_decrypt, hkdf_sha256};
-use rsk_ec::{Curve, PrivKey};
-use rsk_piv::files::{
+use cfbk_crypto::{aes256gcm_decrypt, hkdf_sha256};
+use cfbk_ec::{Curve, PrivKey};
+use cfbk_piv::files::{
     EF_ATTESTATION_CERT, EF_PIN, EF_PUK, EF_RETRIES, SLOT_ATTESTATION, SLOT_CARDMGM, key_fid,
     pubkey_fid,
 };
-use rsk_piv::{AlwaysConfirm, PivApplet};
-use rsk_sdk::tlv::{Tlv, find_tag};
-use rsk_sdk::{Applet, ResBuf, Sw};
-use rsk_secret::Secret;
+use cfbk_piv::{AlwaysConfirm, PivApplet};
+use cfbk_sdk::tlv::{Tlv, find_tag};
+use cfbk_sdk::{Applet, ResBuf, Sw};
+use cfbk_secret::Secret;
 
 const NONCE_LEN: usize = 12;
 const TAG_LEN: usize = 16;
@@ -38,8 +38,8 @@ pub struct Outcome {
     pub recovery_stats: sequential_storage::mock_flash::FlashStatsResult,
 }
 
-fn identity() -> rsk_crypto::Device<'static> {
-    rsk_crypto::Device {
+fn identity() -> cfbk_crypto::Device<'static> {
+    cfbk_crypto::Device {
         serial_hash: &HASH,
         serial_id: &SERIAL,
         otp_key: None,
@@ -121,7 +121,7 @@ fn check(fs: &mut Fs<TortureStorage>, rng: &RefCell<ResetRng>, complete: bool) {
         let mut response = ResBuf::new(&mut out);
         assert_eq!(
             app.process(
-                &rsk_sdk::apdu::Apdu::parse(&[0, INS_GET_METADATA, 0, SLOT_ATTESTATION]).unwrap(),
+                &cfbk_sdk::apdu::Apdu::parse(&[0, INS_GET_METADATA, 0, SLOT_ATTESTATION]).unwrap(),
                 fs,
                 &mut response,
             ),
@@ -167,7 +167,7 @@ fn check_preserved(
             "F9 recovery changed gate {fid:04x}"
         );
     }
-    assert_eq!(rsk_fido::seed::global_sign_counter(fs), Ok(73));
+    assert_eq!(cfbk_fido::seed::global_sign_counter(fs), Ok(73));
     assert_eq!(
         &flash.borrow().as_bytes()[COUNTER_RANGE.start as usize..COUNTER_RANGE.end as usize],
         counter
@@ -218,7 +218,7 @@ pub fn run(data: &[u8]) -> Outcome {
     fs.meta_add(NEIGHBOR, b"unrelated metadata").unwrap();
     let gates = [EF_PIN, EF_PUK, EF_RETRIES, key_fid(SLOT_CARDMGM).get()]
         .map(|fid| (fid, record(&mut fs, fid)));
-    fs.put_counter(rsk_fido::consts::EF_COUNTER, &73u32.to_le_bytes())
+    fs.put_counter(cfbk_fido::consts::EF_COUNTER, &73u32.to_le_bytes())
         .unwrap();
     for value in 0..data.get(6).copied().unwrap_or(0) % 32 {
         fs.put(0xb000, &[value; 1024]).unwrap();

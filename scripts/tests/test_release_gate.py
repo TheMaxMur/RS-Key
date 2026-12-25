@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `release_gate.py` is verified against.
 
 Every clause is broken once on a fixture, the MESSAGE is asserted rather than a
@@ -103,7 +103,7 @@ jobs:
             out="$(nix build ".#$pkg" --no-link --print-out-paths)"
             label="${pkg#firmware}"; label="${label#-}"
             [ -z "$label" ] && label="default"
-            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"
+            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"
           done
       - name: reproducibility gate — rebuild all 3, require bit-identical
         run: |
@@ -114,7 +114,7 @@ jobs:
       - name: generate the CycloneDX SBOM
         run: |
           nix develop -c cargo cyclonedx --manifest-path firmware/Cargo.toml --format json
-          cp "$sbom" "dist/rs-key-${tag}-sbom.cdx.json"
+          cp "$sbom" "dist/cfb-key-${tag}-sbom.cdx.json"
       - name: transfer firmware
         uses: actions/upload-artifact@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
   packages:
@@ -145,7 +145,7 @@ jobs:
         with:
           subject-path: dist/*
       - name: attach the provenance bundle as a release asset
-        run: cp "${{ steps.attest.outputs.bundle-path }}" "dist/rs-key-${{ steps.tag.outputs.tag }}.intoto.jsonl"
+        run: cp "${{ steps.attest.outputs.bundle-path }}" "dist/cfb-key-${{ steps.tag.outputs.tag }}.intoto.jsonl"
       - name: sign SHA256SUMS (keyless cosign)
         run: |
           cosign sign-blob --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
@@ -250,7 +250,7 @@ SUPPLY_CHAIN = """\
 
 A release carries `SHA256SUMS`, `SHA256SUMS.sigstore.json` (up to v0.4.10 the
 same bytes under the older name `SHA256SUMS.cosign.bundle`),
-`rs-key-<tag>-sbom.cdx.json` and `rs-key-<tag>.intoto.jsonl`.
+`cfb-key-<tag>-sbom.cdx.json` and `cfb-key-<tag>.intoto.jsonl`.
 
 ## The release procedure
 
@@ -260,15 +260,15 @@ same bytes under the older name `SHA256SUMS.cosign.bundle`),
 ## Verifying a download
 
 ```sh
-gh attestation verify rs-key-<tag>-default.uf2 --repo TheMaxMur/RS-Key
+gh attestation verify cfb-key-<tag>-default.uf2 --repo cofob/cfb-Key
 ```
 """
 
 RELEASES = """\
 # Releases
 
-Three firmware images: `rs-key-<tag>-<flavor>.uf2`, plus `SHA256SUMS` and
-`rs-key-<tag>-sbom.cdx.json`.
+Three firmware images: `cfb-key-<tag>-<flavor>.uf2`, plus `SHA256SUMS` and
+`cfb-key-<tag>-sbom.cdx.json`.
 
 ```sh
 cosign verify-blob --bundle SHA256SUMS.sigstore.json SHA256SUMS
@@ -1010,7 +1010,7 @@ def test_the_historical_name_in_a_command_is_refused(tree):
     """The carve-out is for PROSE about five immutable releases. Inside a fenced
     block it is a command a reader copies, and pointing the page's own
     `cosign verify-blob` at the dead file was exit 0 before this half."""
-    tree.edit(PAGE, "gh attestation verify rs-key-<tag>-default.uf2 --repo TheMaxMur/RS-Key",
+    tree.edit(PAGE, "gh attestation verify cfb-key-<tag>-default.uf2 --repo cofob/cfb-Key",
               "cosign verify-blob --bundle SHA256SUMS.cosign.bundle SHA256SUMS")
     tree.regenerate()
     assert only(tree.problems(), "inside a fenced block")
@@ -1040,8 +1040,8 @@ def test_a_bare_dist_target_is_refused(tree):
     """Rule 8d: `cp "$out/$pkg.elf" dist/` keeps the source's basename, so the
     file is published, covered by no digest and named on no page — measured at
     exit 0 before this clause, with the summary still saying the same count."""
-    tree.edit(WORKFLOW, '            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"',
-              '            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"\n'
+    tree.edit(WORKFLOW, '            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"',
+              '            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"\n'
               '            cp "$out/$pkg.elf" dist/')
     tree.regenerate()
     assert only(tree.problems(), "keeps the source's basename")
@@ -1052,9 +1052,9 @@ def test_a_write_into_a_variable_directory_is_refused(tree):
     `cp "$out/$pkg.elf" "$d/"` adds fourteen unsigned ELFs to the release, and a
     rule comparing the target to the literal `dist` was exit 0 on it.
     """
-    tree.edit(WORKFLOW, '            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"',
+    tree.edit(WORKFLOW, '            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"',
               '            d=dist\n'
-              '            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"\n'
+              '            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"\n'
               '            cp "$out/$pkg.elf" "$d/"')
     tree.regenerate()
     assert only(tree.problems(), "keeps the source's basename")
@@ -1075,8 +1075,8 @@ def test_a_removal_is_not_a_publication(tree):
 
 def test_without_rule_8d_the_bare_target_is_not_found(tree, monkeypatch):
     gone(monkeypatch, "check_named_writes")
-    tree.edit(WORKFLOW, '            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"',
-              '            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"\n'
+    tree.edit(WORKFLOW, '            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"',
+              '            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"\n'
               '            cp "$out/$pkg.elf" dist/')
     tree.regenerate()
     assert tree.problems() == []
@@ -1233,7 +1233,7 @@ def test_a_fourth_flavor_added_everywhere_stays_green_and_moves_the_region(tree)
     tree.regenerate()
     assert tree.problems() == []
     assert tree.region() != before
-    assert "`rs-key-<tag>-display.uf2`" in tree.region()
+    assert "`cfb-key-<tag>-display.uf2`" in tree.region()
 
 
 def test_a_moved_action_pin_stays_green_and_moves_the_region(tree):
@@ -1759,9 +1759,9 @@ def test_without_the_widened_hexrun_the_six_character_revision_stands(tree, monk
 
 def test_without_the_shape_test_the_variable_directory_stands(tree, monkeypatch):
     monkeypatch.setattr(release_gate, "UNNAMEABLE", NARROW_UNNAMEABLE)
-    tree.edit(WORKFLOW, '            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"',
+    tree.edit(WORKFLOW, '            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"',
               '            d=dist\n'
-              '            cp "$out/$pkg.uf2" "dist/rs-key-${tag}-${label}.uf2"\n'
+              '            cp "$out/$pkg.uf2" "dist/cfb-key-${tag}-${label}.uf2"\n'
               '            cp "$out/$pkg.elf" "$d/"')
     tree.regenerate()
     assert tree.problems() == []

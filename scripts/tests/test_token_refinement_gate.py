@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Mutation table for the phase-5 concrete-event completeness gate."""
 
@@ -19,40 +19,40 @@ TOKEN|OP|UseMc
 """
 
 MANIFEST = """[[volatile_writer]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "issue"
 op = "IssueToken"
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "persist"
 op = "SetPin"
 
 [[outcome_producer]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "authorize"
 op = "UseMc"
 
 [[walk_owner]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "may_walk_rps"
 disposition = "out-of-scope"
 why = "fixture: a guard maps to no A operation"
 
 [[softlock_owner]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "pin_lock"
 disposition = "out-of-scope"
 why = "fixture: a guard maps to no A operation"
 
 [[softlock_owner]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "restore_pin_lock"
 disposition = "out-of-scope"
 why = "fixture: a guard maps to no A operation"
 
 [[reset_window_owner]]
-file = "crates/rsk-fido/src/reset.rs"
+file = "crates/cfbk-fido/src/reset.rs"
 function = "in_reset_window"
 disposition = "out-of-scope"
 why = "fixture: a guard maps to no A operation"
@@ -187,13 +187,13 @@ class Tree:
         self.root = root
         self.write("formal/generated/token_relation.txt", EXPORT)
         self.write("assurance/token_refinement.toml", MANIFEST)
-        self.write("crates/rsk-fido/src/lib.rs", LIB)
-        self.write("crates/rsk-fido/src/state.rs", STATE)
-        self.write("crates/rsk-fido/src/reset.rs", RESET)
-        self.write("crates/rsk-fido/src/consts.rs", CONSTS)
-        self.write("crates/rsk-fido/src/state_assurance.rs", PROJECTION)
-        self.write("crates/rsk-fido/src/harness.rs", "")
-        self.write("crates/rsk-fs/src/fs.rs", STORE)
+        self.write("crates/cfbk-fido/src/lib.rs", LIB)
+        self.write("crates/cfbk-fido/src/state.rs", STATE)
+        self.write("crates/cfbk-fido/src/reset.rs", RESET)
+        self.write("crates/cfbk-fido/src/consts.rs", CONSTS)
+        self.write("crates/cfbk-fido/src/state_assurance.rs", PROJECTION)
+        self.write("crates/cfbk-fido/src/harness.rs", "")
+        self.write("crates/cfbk-fs/src/fs.rs", STORE)
         self.write("Cargo.toml", '[workspace]\nmembers = ["firmware"]\n')
         self.write("firmware/Cargo.toml", '[package]\nname = "firmware"\n[features]\nlargeblob-ext = []\n')
         self.write(".github/workflows/release-build.yml", "")
@@ -221,7 +221,7 @@ class Tree:
     def own(self, category: str, function: str, extra: str = "", file: str = None) -> None:
         self.append(
             "assurance/token_refinement.toml",
-            f'\n[[{category}]]\nfile = "{file or "crates/rsk-fido/src/state.rs"}"\n'
+            f'\n[[{category}]]\nfile = "{file or "crates/cfbk-fido/src/state.rs"}"\n'
             f'function = "{function}"\n{extra}',
         )
 
@@ -276,7 +276,7 @@ def test_an_owner_cannot_name_an_operation_outside_tla(tree: Tree):
 
 
 def test_the_persistent_domain_is_derived_from_the_projection(tree: Tree):
-    tree.replace("crates/rsk-fido/src/state_assurance.rs", "EF_PAUTHTOKEN", "EF_ALWAYS_UV")
+    tree.replace("crates/cfbk-fido/src/state_assurance.rs", "EF_PAUTHTOKEN", "EF_ALWAYS_UV")
     assert contains(tree.findings(), "TokenPersistentView key derivation yielded")
 
 
@@ -354,7 +354,7 @@ def test_the_persistent_domain_is_derived_from_the_projection(tree: Tree):
             "outcome: unowned",
         ),
         # The whole token replaced under a name that is not `self`, which is what
-        # `crates/rsk-device/src/ctap.rs::new[*st = rsk_fido::FidoState::new();]` does at every power-up.
+        # `crates/cfbk-device/src/ctap.rs::new[*st = cfbk_fido::FidoState::new();]` does at every power-up.
         (
             "fn stray(c: &C) { let mut st = c.state.borrow_mut(); *st = FidoState::new(); }\n",
             "volatile: unowned",
@@ -394,7 +394,7 @@ def test_the_persistent_domain_is_derived_from_the_projection(tree: Tree):
     ],
 )
 def test_an_unowned_concrete_site_fails(tree: Tree, body: str, finding: str):
-    tree.append("crates/rsk-fido/src/state.rs", body)
+    tree.append("crates/cfbk-fido/src/state.rs", body)
     assert only(tree.findings(), finding)
 
 
@@ -449,7 +449,7 @@ def test_a_control_mutant_leaves_the_row_green(tree: Tree, body: str):
     """Each of these is one token away from a case above that goes red. Without
     them the table measures spelling: every arm would still pass if the new
     clauses owned any local handed to any writer, or any masked parameter."""
-    tree.append("crates/rsk-fido/src/state.rs", body)
+    tree.append("crates/cfbk-fido/src/state.rs", body)
     assert tree.findings() == []
 
 
@@ -458,13 +458,13 @@ def test_a_helper_masking_a_parameter_and_its_caller_are_both_sites(tree: Tree):
     owns both halves of its fid hand-off: the helper performs the comparison and
     the caller chooses that it is the LIVE token being compared."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn gate(permissions: u8) -> bool { permissions & PERM_MC != 0 }\n\n"
         "fn stray(s: &S) -> bool { gate(s.paut.permissions) }\n",
     )
     findings = tree.findings()
-    assert contains(findings, "outcome: unowned concrete site crates/rsk-fido/src/state.rs::gate")
-    assert contains(findings, "outcome: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    assert contains(findings, "outcome: unowned concrete site crates/cfbk-fido/src/state.rs::gate")
+    assert contains(findings, "outcome: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 def test_a_mac_over_a_token_record_is_an_outcome(tree: Tree):
@@ -473,13 +473,13 @@ def test_a_mac_over_a_token_record_is_an_outcome(tree: Tree):
     hand-named `(file, function, callee)` triple until the primitive `verify_token`
     calls was derived and the question became what the MAC is taken OVER."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn load_grant(fs: &mut F) -> Option<[u8; 32]> { get_sealed32(fs, EF_PAUTHTOKEN) }\n\n"
         "fn stray(fs: &mut F, d: &[u8], p: &[u8]) -> bool {\n"
         "    let tok = load_grant(fs)?;\n    pinproto::verify(proto, &tok, d, p)\n}\n",
     )
     assert contains(
-        tree.findings(), "outcome: unowned concrete site crates/rsk-fido/src/state.rs::stray"
+        tree.findings(), "outcome: unowned concrete site crates/cfbk-fido/src/state.rs::stray"
     )
 
 
@@ -487,11 +487,11 @@ def test_the_mac_method_name_is_derived_and_not_spelled(tree: Tree):
     """Renaming the anchor method renames what the axis looks for, with no edit
     to the gate: `verify_token` was a hand-written name in it until the anchor
     moved to the `paut` field the MAC is taken over."""
-    tree.replace("crates/rsk-fido/src/state.rs", "pub fn verify_token", "pub fn check_param")
+    tree.replace("crates/cfbk-fido/src/state.rs", "pub fn verify_token", "pub fn check_param")
     tree.append(
-        "crates/rsk-fido/src/state.rs", "fn stray() { if !state.check_param(p, d, m) { f(); } }\n"
+        "crates/cfbk-fido/src/state.rs", "fn stray() { if !state.check_param(p, d, m) { f(); } }\n"
     )
-    assert only(tree.findings(), "outcome: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    assert only(tree.findings(), "outcome: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 @pytest.mark.parametrize(
@@ -506,21 +506,21 @@ def test_a_derived_anchor_moving_is_a_finding_not_a_traceback(tree: Tree, old, n
     reason of their own: an empty type name turns the whole-token clause into
     `\\*\\s*[\\w.]*\\w\\s*=`, which owns every dereferencing assignment in three
     crates, so a reader that stopped reading would report the tree as unowned."""
-    tree.replace("crates/rsk-fido/src/state.rs", old, new)
+    tree.replace("crates/cfbk-fido/src/state.rs", old, new)
     assert contains(tree.findings(), text), tree.findings()
 
 
 def test_the_whole_token_write_is_found_outside_the_crate_that_declares_it(tree: Tree):
-    """The measured hole: `crates/rsk-device/src/ctap.rs::new` replaces the whole
+    """The measured hole: `crates/cfbk-device/src/ctap.rs::new` replaces the whole
     session token at every power-up and was owned by nobody, invisible two
     independent ways — the clause knew only the spelling `*self`, and the writer
     axes could not see the crate at all."""
     tree.write(
-        "crates/rsk-device/src/lib.rs",
+        "crates/cfbk-device/src/lib.rs",
         "pub mod ctap;\n\nfn stray(c: &C) { let mut st = c.borrow_mut(); "
-        "*st = rsk_fido::FidoState::new(); }\n",
+        "*st = cfbk_fido::FidoState::new(); }\n",
     )
-    assert only(tree.findings(), "volatile: unowned concrete site crates/rsk-device/src/lib.rs::stray")
+    assert only(tree.findings(), "volatile: unowned concrete site crates/cfbk-device/src/lib.rs::stray")
 
 
 def test_an_array_literal_in_a_call_does_not_hide_the_hand_off(tree: Tree):
@@ -529,20 +529,20 @@ def test_an_array_literal_in_a_call_does_not_hide_the_hand_off(tree: Tree):
     halves. `bindings()` was fixed for this exact shape and the two `calls`
     regexes were left behind — the same bug, one register over."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn helper(fid: u16, d: &[u8]) { let _ = fs.put(fid, d); }\n\n"
         "fn stray() { helper(EF_PIN, &[0u8; 4]); }\n",
     )
     findings = tree.findings()
-    assert contains(findings, "persistent: unowned concrete site crates/rsk-fido/src/state.rs::stray")
-    assert contains(findings, "persistent: unowned concrete site crates/rsk-fido/src/state.rs::helper")
+    assert contains(findings, "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
+    assert contains(findings, "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::helper")
 
 
 def test_an_array_literal_does_not_invent_a_hand_off_either(tree: Tree):
     """CONTROL for the case above: the same array literal, a fid this projection
     does not own. Crossing the `;` must find the hand-off, not manufacture one."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn helper(fid: u16, d: &[u8]) { let _ = fs.put(fid, d); }\n\n"
         "fn stray() { helper(EF_ALWAYS_UV, &[0u8; 4]); }\n",
     )
@@ -555,23 +555,23 @@ def test_an_array_literal_does_not_hide_the_permission_hand_off_either(tree: Tre
     this stays half-repaired. Measured — reverting the outcome half alone left
     every arm in this file green."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn gate(permissions: u8, salt: &[u8]) -> bool { permissions & PERM_MC != 0 }\n\n"
         "fn stray(s: &S) -> bool { gate(s.paut.permissions, &[0u8; 4]) }\n",
     )
     findings = tree.findings()
-    assert contains(findings, "outcome: unowned concrete site crates/rsk-fido/src/state.rs::gate")
-    assert contains(findings, "outcome: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    assert contains(findings, "outcome: unowned concrete site crates/cfbk-fido/src/state.rs::gate")
+    assert contains(findings, "outcome: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 def test_the_emulator_is_inside_the_import_scoped_sweep(tree: Tree):
     """`tools/` is walked on purpose. `tools/emu` holds a live `FidoState` and IS
     the phase-4 recording apparatus, so a token write there is the one nobody
     would ever see — and leaving a directory out in silence is exactly what let
-    `crates/rsk-device` hide for as long as it did."""
+    `crates/cfbk-device` hide for as long as it did."""
     tree.write(
         "tools/emu/src/device.rs",
-        "use rsk_fido::consts::EF_PIN;\n\nfn stray() { let _ = fs.delete(EF_PIN); }\n",
+        "use cfbk_fido::consts::EF_PIN;\n\nfn stray() { let _ = fs.delete(EF_PIN); }\n",
     )
     assert only(
         tree.findings(), "foreign: unowned concrete site tools/emu/src/device.rs::stray"
@@ -594,20 +594,20 @@ def test_the_volatile_floor_this_file_ships_is_above_nothing_at_all(tree: Tree):
 
 def test_a_permission_mask_in_a_scanned_unit_outside_the_applet_is_a_site(tree: Tree):
     """The other half of the same reach: the outcome axis could not see
-    `rsk-device` either, and the crate holds the CTAP dispatcher."""
+    `cfbk-device` either, and the crate holds the CTAP dispatcher."""
     tree.write(
-        "crates/rsk-device/src/lib.rs",
+        "crates/cfbk-device/src/lib.rs",
         "pub mod ctap;\n\nfn stray(s: &S) -> bool { s.paut.permissions & PERM_MC != 0 }\n",
     )
-    assert only(tree.findings(), "outcome: unowned concrete site crates/rsk-device/src/lib.rs::stray")
+    assert only(tree.findings(), "outcome: unowned concrete site crates/cfbk-device/src/lib.rs::stray")
 
 
 def test_a_const_fn_body_is_not_charged_to_the_function_above_it(tree: Tree):
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "const fn stray() { state.paut.in_use = false; }\n",
     )
-    assert only(tree.findings(), "volatile: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    assert only(tree.findings(), "volatile: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 @pytest.mark.parametrize(
@@ -625,18 +625,18 @@ def test_a_const_fn_body_is_not_charged_to_the_function_above_it(tree: Tree):
     ],
 )
 def test_a_fid_named_only_in_a_comment_is_not_a_writer(tree: Tree, body: str):
-    tree.append("crates/rsk-fido/src/state.rs", body)
+    tree.append("crates/cfbk-fido/src/state.rs", body)
     assert tree.findings() == []
 
 
 def test_a_caller_that_hands_a_token_fid_to_a_generic_writer_is_a_site(tree: Tree):
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn helper(fid: u16) { fs.put(fid, &[]); }\n\nfn stray() { helper(EF_PIN); }\n",
     )
     findings = tree.findings()
-    assert contains(findings, "persistent: unowned concrete site crates/rsk-fido/src/state.rs::stray")
-    assert contains(findings, "persistent: unowned concrete site crates/rsk-fido/src/state.rs::helper")
+    assert contains(findings, "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
+    assert contains(findings, "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::helper")
 
 
 @pytest.mark.parametrize("visibility", ["", "pub(crate) "])
@@ -647,21 +647,21 @@ def test_a_fid_handed_through_a_free_function_reaches_every_hop(tree: Tree, visi
     `migrate_slot` → `put_sealed32` → `fs.put_key` was a production write the
     roster refused nothing for."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         visibility + "fn sealer(fid: u16) { fs.put(fid, &[]); }\n\n"
         "fn relay(fid: u16) { sealer(fid); }\n\n"
         "fn stray() { relay(EF_PIN); }\n",
     )
     findings = tree.findings()
-    assert contains(findings, "persistent: unowned concrete site crates/rsk-fido/src/state.rs::relay")
-    assert contains(findings, "persistent: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    assert contains(findings, "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::relay")
+    assert contains(findings, "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 def test_the_hand_off_is_followed_through_more_than_one_relay(tree: Tree):
     """A chain, not a hop: the rule is transitive or it is a special case for the
     one depth the tree happens to have today."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn sealer(fid: u16) { fs.put(fid, &[]); }\n\n"
         "fn inner(fid: u16) { sealer(fid); }\n\n"
         "fn outer(fid: u16) { inner(fid); }\n\n"
@@ -671,7 +671,7 @@ def test_the_hand_off_is_followed_through_more_than_one_relay(tree: Tree):
     # `sealer` is the SECOND hop down: assert it, or a closure that walks one link
     # and stops reads exactly like the transitive one.
     for site in ("sealer", "inner", "outer", "stray"):
-        assert contains(findings, f"persistent: unowned concrete site crates/rsk-fido/src/state.rs::{site}")
+        assert contains(findings, f"persistent: unowned concrete site crates/cfbk-fido/src/state.rs::{site}")
 
 
 def test_the_chain_is_found_with_the_caller_written_first(tree: Tree):
@@ -679,7 +679,7 @@ def test_the_chain_is_found_with_the_caller_written_first(tree: Tree):
     a single pass finds it only when each callee is already known — which is what
     the fixpoint is for, and what appending callee-first would never show."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn outer(fid: u16) { inner(fid); }\n\n"
         "fn inner(fid: u16) { sealer(fid); }\n\n"
         "fn sealer(fid: u16) { fs.put(fid, &[]); }\n\n"
@@ -687,7 +687,7 @@ def test_the_chain_is_found_with_the_caller_written_first(tree: Tree):
     )
     findings = tree.findings()
     for site in ("sealer", "inner", "outer", "stray"):
-        assert contains(findings, f"persistent: unowned concrete site crates/rsk-fido/src/state.rs::{site}")
+        assert contains(findings, f"persistent: unowned concrete site crates/cfbk-fido/src/state.rs::{site}")
 
 
 def test_a_relay_that_hands_a_fid_of_its_own_but_not_a_token_one_is_no_writer(tree: Tree):
@@ -695,7 +695,7 @@ def test_a_relay_that_hands_a_fid_of_its_own_but_not_a_token_one_is_no_writer(tr
     relay has a fid parameter of its own and hands the helper a different record, so
     the token fid its own caller names reaches nothing this projection owns."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn sealer(fid: u16) { fs.put(fid, &[]); }\n\n"
         "fn relay(slot: u16) { sealer(EF_ALWAYS_UV); let _ = slot; }\n\n"
         "fn stray() { relay(EF_PIN); }\n",
@@ -707,14 +707,14 @@ def test_a_nested_call_before_the_fid_does_not_break_the_chain(tree: Tree):
     """An argument list with a call in it. Stopping at the first `)` hides every
     argument after it — the fid among them — and the chain goes quiet."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn sealer(dev: &D, fid: u16) { fs.put(fid, &[]); }\n\n"
         "fn relay(fid: u16) { sealer(pick(0), fid); }\n\n"
         "fn stray() { relay(EF_PIN); }\n",
     )
     findings = tree.findings()
     for site in ("relay", "stray"):
-        assert contains(findings, f"persistent: unowned concrete site crates/rsk-fido/src/state.rs::{site}")
+        assert contains(findings, f"persistent: unowned concrete site crates/cfbk-fido/src/state.rs::{site}")
 
 
 def test_handing_something_that_is_not_a_fid_makes_no_writer(tree: Tree):
@@ -724,7 +724,7 @@ def test_handing_something_that_is_not_a_fid_makes_no_writer(tree: Tree):
     that hands `relay` bytes which merely MENTION a token fid. Read `own` as
     "any parameter of mine" instead of "a fid one" and both become writers."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn sealer(fid: u16, data: &[u8]) { fs.put(fid, data); }\n\n"
         "fn relay(data: &[u8]) { sealer(EF_ALWAYS_UV, data); }\n\n"
         "fn stray() { relay(&[EF_PIN as u8]); }\n",
@@ -734,14 +734,14 @@ def test_handing_something_that_is_not_a_fid_makes_no_writer(tree: Tree):
 
 def test_a_predicate_that_names_a_token_fid_reaches_the_sweep_it_selects(tree: Tree):
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn wipe(pred: fn(u16) -> bool) { fs.delete(fid); }\n\n"
         "fn owns(fid: u16) -> bool { fid == EF_PIN }\n\n"
         "fn stray() { wipe(owns); }\n",
     )
     findings = tree.findings()
-    assert contains(findings, "persistent: unowned concrete site crates/rsk-fido/src/state.rs::wipe")
-    assert contains(findings, "persistent: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    assert contains(findings, "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::wipe")
+    assert contains(findings, "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 @pytest.mark.parametrize(
@@ -764,7 +764,7 @@ def test_a_generic_flag_does_not_excuse_a_stale_owner(tree: Tree):
 
 def _own_the_helper_pair(tree: Tree, on_caller: str, on_helper: str) -> None:
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn helper(fid: u16) { fs.put(fid, &[]); }\n\nfn stray() { helper(EF_PIN); }\n",
     )
     tree.own("persistent_writer", "stray", f'op = "SetPin"\n{on_caller}')
@@ -782,13 +782,13 @@ def test_a_caller_that_only_names_the_fid_may_not_claim_to_be_generic(tree: Tree
 
 
 def test_a_writer_the_abstraction_cannot_see_may_not_be_a_step(tree: Tree):
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray() { state.paut.last_used_ms = t; }\n")
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray() { state.paut.last_used_ms = t; }\n")
     tree.own("volatile_writer", "stray", 'op = "IssueToken"\n')
     assert only(tree.findings(), "is a step over state the abstraction cannot see")
 
 
 def test_a_writer_the_abstraction_does_see_may_not_be_a_stutter(tree: Tree):
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray() { state.paut.in_use = false; }\n")
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray() { state.paut.in_use = false; }\n")
     tree.own("volatile_writer", "stray", 'disposition = "stutter"\nwhy = "no"\n')
     assert only(tree.findings(), "writes abstract state and is not a step")
 
@@ -803,14 +803,14 @@ def test_a_writer_the_abstraction_does_see_may_not_be_a_stutter(tree: Tree):
     ],
 )
 def test_a_disposition_must_be_answerable(tree: Tree, extra: str, finding: str):
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray() { state.paut.last_used_ms = t; }\n")
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray() { state.paut.last_used_ms = t; }\n")
     tree.own("volatile_writer", "stray", extra)
     assert contains(tree.findings(), finding)
 
 
 def test_a_cfg_test_module_must_declare_itself(tree: Tree):
-    tree.write("crates/rsk-fido/src/harness.rs", "fn stray() { state.paut.in_use = true; }\n")
-    tree.own("volatile_writer", "stray", 'op = "IssueToken"\n', file="crates/rsk-fido/src/harness.rs")
+    tree.write("crates/cfbk-fido/src/harness.rs", "fn stray() { state.paut.in_use = true; }\n")
+    tree.own("volatile_writer", "stray", 'op = "IssueToken"\n', file="crates/cfbk-fido/src/harness.rs")
     assert only(tree.findings(), "harness.rs::stray is compiled only under cfg(test)")
 
 
@@ -821,9 +821,9 @@ def test_a_production_module_may_not_claim_to_be_test_only(tree: Tree):
 
 def test_the_module_graph_and_not_the_file_name_decides(tree: Tree):
     """Unhooking `mod harness;` makes the same file production again."""
-    tree.write("crates/rsk-fido/src/harness.rs", "fn stray() { state.paut.in_use = true; }\n")
-    tree.own("volatile_writer", "stray", 'op = "IssueToken"\n', file="crates/rsk-fido/src/harness.rs")
-    tree.replace("crates/rsk-fido/src/lib.rs", "#[cfg(test)]\nmod harness;", "mod harness;")
+    tree.write("crates/cfbk-fido/src/harness.rs", "fn stray() { state.paut.in_use = true; }\n")
+    tree.own("volatile_writer", "stray", 'op = "IssueToken"\n', file="crates/cfbk-fido/src/harness.rs")
+    tree.replace("crates/cfbk-fido/src/lib.rs", "#[cfg(test)]\nmod harness;", "mod harness;")
     assert tree.findings() == []
 
 
@@ -840,36 +840,36 @@ def test_a_column_comes_from_the_matrix(tree: Tree, extra: str, finding: str):
 
 
 def test_a_token_record_written_outside_the_scanned_units_fails(tree: Tree):
-    """`rsk-display` is not one of `UNITS`, so the import-scoped sweep is all
-    that reaches it. `rsk-device` used to be tested here and no longer can be —
+    """`cfbk-display` is not one of `UNITS`, so the import-scoped sweep is all
+    that reaches it. `cfbk-device` used to be tested here and no longer can be —
     it is on the persistent axis proper now, one case down."""
     tree.write(
-        "crates/rsk-display/src/applets.rs",
-        "use rsk_fido::consts::{EF_PAUTHTOKEN, EF_PIN};\n\nfn stray() { fs.delete(EF_PIN); }\n",
+        "crates/cfbk-display/src/applets.rs",
+        "use cfbk_fido::consts::{EF_PAUTHTOKEN, EF_PIN};\n\nfn stray() { fs.delete(EF_PIN); }\n",
     )
     assert only(
-        tree.findings(), "foreign: unowned concrete site crates/rsk-display/src/applets.rs::stray"
+        tree.findings(), "foreign: unowned concrete site crates/cfbk-display/src/applets.rs::stray"
     )
 
 
 def test_a_scanned_unit_is_reported_once_and_on_the_axis_itself(tree: Tree):
-    """`rsk-device` is scanned directly now, so the import-scoped sweep must not
+    """`cfbk-device` is scanned directly now, so the import-scoped sweep must not
     ALSO claim it: a write named by both rules reads as two writes, and a roster
     that counts spellings is the failure this file exists to stop."""
-    tree.write("crates/rsk-device/src/lib.rs", "pub mod ctap;\n")
+    tree.write("crates/cfbk-device/src/lib.rs", "pub mod ctap;\n")
     tree.write(
-        "crates/rsk-device/src/ctap.rs",
-        "use rsk_fido::consts::{EF_PAUTHTOKEN, EF_PIN};\n\nfn stray() { fs.delete(EF_PIN); }\n",
+        "crates/cfbk-device/src/ctap.rs",
+        "use cfbk_fido::consts::{EF_PAUTHTOKEN, EF_PIN};\n\nfn stray() { fs.delete(EF_PIN); }\n",
     )
     assert only(
-        tree.findings(), "persistent: unowned concrete site crates/rsk-device/src/ctap.rs::stray"
+        tree.findings(), "persistent: unowned concrete site crates/cfbk-device/src/ctap.rs::stray"
     )
 
 
 def test_another_applets_like_named_record_is_not_this_one(tree: Tree):
-    """`rsk-piv` defines its own `EF_PIN` (0xD180), and writes it constantly."""
+    """`cfbk-piv` defines its own `EF_PIN` (0xD180), and writes it constantly."""
     tree.write(
-        "crates/rsk-piv/src/files.rs",
+        "crates/cfbk-piv/src/files.rs",
         "pub const EF_PIN: u16 = 0xD180;\n\nfn stray() { fs.put(EF_PIN, &[]); }\n",
     )
     assert tree.findings() == []
@@ -878,19 +878,19 @@ def test_another_applets_like_named_record_is_not_this_one(tree: Tree):
 def test_the_store_write_api_is_read_out_of_the_store(tree: Tree):
     """A new `Fs` mutator is a new way to write a token record, with no edit here."""
     tree.append(
-        "crates/rsk-fs/src/fs.rs",
+        "crates/cfbk-fs/src/fs.rs",
         "\nimpl<S: Storage> Fs<S> {\n    pub fn scribble(&mut self, fid: u16) -> Result<()> {\n"
         "        self.storage.write(fid, &[])\n    }\n}\n",
     )
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray() { fs.scribble(EF_PIN); }\n")
-    assert only(tree.findings(), "persistent: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray() { fs.scribble(EF_PIN); }\n")
+    assert only(tree.findings(), "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 def test_test_kani_and_generated_files_are_not_production_axes(tree: Tree):
     body = "fn ignored() { state.paut.in_use = true; fs.delete(EF_PIN); }\n"
-    tree.write("crates/rsk-fido/src/state_tests.rs", body)
-    tree.write("crates/rsk-fido/src/state_kani.rs", body)
-    tree.write("crates/rsk-fido/src/generated_token_edges.rs", body)
+    tree.write("crates/cfbk-fido/src/state_tests.rs", body)
+    tree.write("crates/cfbk-fido/src/state_kani.rs", body)
+    tree.write("crates/cfbk-fido/src/generated_token_edges.rs", body)
     assert tree.findings() == []
 
 
@@ -901,7 +901,7 @@ def test_main_prints_a_nonempty_success_summary(tree: Tree, monkeypatch, capsys)
 
 
 def test_main_reports_every_finding_and_exits_nonzero(tree: Tree, monkeypatch, capsys):
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray() { state.paut.in_use = true; }\n")
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray() { state.paut.in_use = true; }\n")
     monkeypatch.setattr(token_refinement_gate, "ROOT", tree.root)
     assert token_refinement_gate.main(SCALED) == 1
     assert "unowned concrete site" in capsys.readouterr().err
@@ -909,8 +909,8 @@ def test_main_reports_every_finding_and_exits_nonzero(tree: Tree, monkeypatch, c
 
 def test_replacing_the_whole_state_is_a_token_write(tree: Tree):
     """`FidoState::reset` is `*self = Self::new()` — every abstract bit at once."""
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray(&mut self) { *self = Self::new(); }\n")
-    assert only(tree.findings(), "volatile: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray(&mut self) { *self = Self::new(); }\n")
+    assert only(tree.findings(), "volatile: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 def test_self_means_the_token_owner_in_any_file_that_impls_it(tree: Tree):
@@ -919,25 +919,25 @@ def test_self_means_the_token_owner_in_any_file_that_impls_it(tree: Tree):
     `state.rs` — which is what the clause was, and what a new module would have
     walked straight past."""
     tree.write(
-        "crates/rsk-fido/src/warm.rs",
+        "crates/cfbk-fido/src/warm.rs",
         "impl FidoState {\n    fn stray(&mut self) { *self = Self::new(); }\n}\n",
     )
-    assert only(tree.findings(), "volatile: unowned concrete site crates/rsk-fido/src/warm.rs::stray")
+    assert only(tree.findings(), "volatile: unowned concrete site crates/cfbk-fido/src/warm.rs::stray")
 
 
 def test_self_in_an_impl_of_something_else_is_not_the_token(tree: Tree):
     """CONTROL for the case above, and the reason the impl is required at all:
     `*self = Self::new()` is an ordinary reset of whatever type owns it, and
-    `rsk-fido` is full of small states that have one."""
+    `cfbk-fido` is full of small states that have one."""
     tree.write(
-        "crates/rsk-fido/src/warm.rs",
+        "crates/cfbk-fido/src/warm.rs",
         "impl LargeBlobState {\n    fn stray(&mut self) { *self = Self::new(); }\n}\n",
     )
     assert tree.findings() == []
 
 
 def test_replacing_the_whole_state_cannot_be_a_stutter(tree: Tree):
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray(&mut self) { *self = Self::new(); }\n")
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray(&mut self) { *self = Self::new(); }\n")
     tree.own("volatile_writer", "stray", 'disposition = "stutter"\nwhy = "no"\n')
     assert only(tree.findings(), "writes abstract state and is not a step")
 
@@ -953,14 +953,14 @@ def test_replacing_the_whole_state_cannot_be_a_stutter(tree: Tree):
 def test_a_brace_inside_a_literal_does_not_swallow_the_next_writer(tree: Tree, desync: str):
     """One char literal desynchronises the depth counter, and every writer after
     it in the file joins the previous function's body — silently."""
-    tree.append("crates/rsk-fido/src/state.rs", desync)
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray() { state.paut.in_use = true; }\n")
-    assert only(tree.findings(), "volatile: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    tree.append("crates/cfbk-fido/src/state.rs", desync)
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray() { state.paut.in_use = true; }\n")
+    assert only(tree.findings(), "volatile: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 def test_a_writer_written_inside_a_string_is_not_a_writer(tree: Tree):
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         'fn stray() { log("fs.put(EF_PIN, &[]) and paut.in_use = true"); }\n',
     )
     assert tree.findings() == []
@@ -970,10 +970,10 @@ def test_a_nested_fn_belongs_to_the_function_that_contains_it(tree: Tree):
     """Bodies close on brace depth, so `inner` is part of `outer` — the run-to-the-
     next-`fn` form reports `inner` instead, and this is what tells them apart."""
     tree.append(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "fn outer() {\n    fn inner() { state.paut.in_use = true; }\n}\n",
     )
-    assert only(tree.findings(), "volatile: unowned concrete site crates/rsk-fido/src/state.rs::outer")
+    assert only(tree.findings(), "volatile: unowned concrete site crates/cfbk-fido/src/state.rs::outer")
 
 
 @pytest.mark.parametrize("spelling", ["pub fn", "pub(crate) fn", "pub async fn"])
@@ -981,38 +981,38 @@ def test_every_public_spelling_of_a_store_mutator_counts(tree: Tree, spelling: s
     """`pub(crate) fn` appears 149 times in this tree; a second, narrower `pub fn`
     pattern here would drop such a method out of the derived write API in silence."""
     tree.append(
-        "crates/rsk-fs/src/fs.rs",
+        "crates/cfbk-fs/src/fs.rs",
         f"\nimpl<S: Storage> Fs<S> {{\n    {spelling} scribble(&mut self, fid: u16) -> Result<()> {{\n"
         "        self.storage.write(fid, &[])\n    }\n}\n",
     )
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray() { fs.scribble(EF_PIN); }\n")
-    assert only(tree.findings(), "persistent: unowned concrete site crates/rsk-fido/src/state.rs::stray")
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray() { fs.scribble(EF_PIN); }\n")
+    assert only(tree.findings(), "persistent: unowned concrete site crates/cfbk-fido/src/state.rs::stray")
 
 
 def test_a_private_store_helper_is_not_part_of_the_write_api(tree: Tree):
     tree.append(
-        "crates/rsk-fs/src/fs.rs",
+        "crates/cfbk-fs/src/fs.rs",
         "\nimpl<S: Storage> Fs<S> {\n    fn scribble(&mut self, fid: u16) -> Result<()> {\n"
         "        self.storage.write(fid, &[])\n    }\n}\n",
     )
-    tree.append("crates/rsk-fido/src/state.rs", "fn stray() { fs.scribble(EF_PIN); }\n")
+    tree.append("crates/cfbk-fido/src/state.rs", "fn stray() { fs.scribble(EF_PIN); }\n")
     assert tree.findings() == []
 
 
 def test_the_module_import_and_not_the_two_names_scopes_the_foreign_sweep(tree: Tree):
     tree.write(
-        "crates/rsk-display/src/applets.rs",
-        "use rsk_fido::consts;\n\nfn stray() { fs.delete(consts::EF_PIN); }\n",
+        "crates/cfbk-display/src/applets.rs",
+        "use cfbk_fido::consts;\n\nfn stray() { fs.delete(consts::EF_PIN); }\n",
     )
     assert only(
-        tree.findings(), "foreign: unowned concrete site crates/rsk-display/src/applets.rs::stray"
+        tree.findings(), "foreign: unowned concrete site crates/cfbk-display/src/applets.rs::stray"
     )
 
 
 def test_a_file_reached_both_gated_and_plain_is_production(tree: Tree):
-    tree.write("crates/rsk-fido/src/harness.rs", "fn stray() { state.paut.in_use = true; }\n")
-    tree.replace("crates/rsk-fido/src/lib.rs", "pub mod state;", "pub mod state;\npub mod harness;")
-    tree.own("volatile_writer", "stray", 'op = "IssueToken"\n', file="crates/rsk-fido/src/harness.rs")
+    tree.write("crates/cfbk-fido/src/harness.rs", "fn stray() { state.paut.in_use = true; }\n")
+    tree.replace("crates/cfbk-fido/src/lib.rs", "pub mod state;", "pub mod state;\npub mod harness;")
+    tree.own("volatile_writer", "stray", 'op = "IssueToken"\n', file="crates/cfbk-fido/src/harness.rs")
     assert tree.findings() == []
 
 
@@ -1022,8 +1022,8 @@ def test_a_file_reached_both_gated_and_plain_is_production(tree: Tree):
 @pytest.mark.parametrize(
     "axis,removal",
     [
-        ("walk", ("crates/rsk-fido/src/state.rs", "self.channel == channel", "true")),
-        ("reset_window", ("crates/rsk-fido/src/reset.rs", "RESET_WINDOW_MS", "0")),
+        ("walk", ("crates/cfbk-fido/src/state.rs", "self.channel == channel", "true")),
+        ("reset_window", ("crates/cfbk-fido/src/reset.rs", "RESET_WINDOW_MS", "0")),
     ],
 )
 def test_a_derivation_that_finds_nothing_trips_its_own_floor(tree: Tree, axis, removal):
@@ -1039,9 +1039,9 @@ def test_a_derivation_that_finds_nothing_trips_its_own_floor(tree: Tree, axis, r
 @pytest.mark.parametrize(
     "axis,file,function",
     [
-        ("walk", "crates/rsk-fido/src/state.rs", "may_walk_rps"),
-        ("softlock", "crates/rsk-fido/src/state.rs", "pin_lock"),
-        ("reset_window", "crates/rsk-fido/src/reset.rs", "in_reset_window"),
+        ("walk", "crates/cfbk-fido/src/state.rs", "may_walk_rps"),
+        ("softlock", "crates/cfbk-fido/src/state.rs", "pin_lock"),
+        ("reset_window", "crates/cfbk-fido/src/reset.rs", "in_reset_window"),
     ],
 )
 def test_an_unowned_guard_site_fails(tree: Tree, axis, file, function):
@@ -1057,12 +1057,12 @@ def test_a_caller_of_a_guard_is_a_site_of_its_family(tree: Tree):
     """The derivation is guards AND callers: `may_walk_rps` has one production
     caller and it is one frame out, in `credmgmt.rs`."""
     tree.write(
-        "crates/rsk-fido/src/credmgmt.rs",
+        "crates/cfbk-fido/src/credmgmt.rs",
         "fn enumerate_rps() {\n    if !state.cm.may_walk_rps(state.channel) { return; }\n}\n",
     )
     assert only(
         tree.findings(),
-        "walk: unowned concrete site crates/rsk-fido/src/credmgmt.rs::enumerate_rps",
+        "walk: unowned concrete site crates/cfbk-fido/src/credmgmt.rs::enumerate_rps",
     ), tree.findings()
 
 
@@ -1071,12 +1071,12 @@ def test_a_board_half_that_only_names_the_wire_type_is_a_site(tree: Tree):
     Measured: `pin_lock` and `restore_pin_lock` have zero callers inside the
     applet, so a family derived from calls alone loses the whole board half."""
     tree.write(
-        "crates/rsk-device/src/lib.rs",
+        "crates/cfbk-device/src/lib.rs",
         "pub mod ctap;\nfn store_pin_lock(&mut self, _lock: PinLock) {}\n",
     )
     assert only(
         tree.findings(),
-        "softlock: unowned concrete site crates/rsk-device/src/lib.rs::store_pin_lock",
+        "softlock: unowned concrete site crates/cfbk-device/src/lib.rs::store_pin_lock",
     ), tree.findings()
 
 
@@ -1084,7 +1084,7 @@ def test_the_soft_locks_fields_are_read_out_of_its_accessor(tree: Tree):
     """The two `FidoState` fields are named once in the tree, in `pin_lock`, and
     naming them here would be twice."""
     tree.replace(
-        "crates/rsk-fido/src/state.rs",
+        "crates/cfbk-fido/src/state.rs",
         "engaged: self.needs_power_cycle",
         "engaged: self.other",
     )
@@ -1105,7 +1105,7 @@ def test_a_guard_may_not_claim_an_operation(tree: Tree):
 def test_the_soft_lock_family_scanned_over_the_applet_alone_trips_its_floor(monkeypatch):
     """The measured reason the guard axes scan three units and not one: on the
     real tree `pin_lock` and `restore_pin_lock` have ZERO callers inside
-    `rsk-fido`, so the applet-only scan derives 2 sites of 12 and loses the whole
+    `cfbk-fido`, so the applet-only scan derives 2 sites of 12 and loses the whole
     board half — the marshalling across the warm reset that the clause is about.
     A floor is what turns that into a red row rather than a shorter roster."""
     monkeypatch.setattr(
@@ -1126,7 +1126,7 @@ def test_the_soft_locks_anchor_moving_is_a_finding_not_a_traceback(tree: Tree, o
     """Both ways `lock_vocabulary`'s anchor can move used to raise, and a
     traceback here aborts all six axes before any of them is compared — so the
     other five would report nothing about a tree nobody had checked."""
-    tree.replace("crates/rsk-fido/src/state.rs", old, new)
+    tree.replace("crates/cfbk-fido/src/state.rs", old, new)
     assert contains(tree.findings(), text), tree.findings()
 
 
@@ -1135,7 +1135,7 @@ def test_a_floor_reports_beside_the_comparison_and_not_instead_of_it(tree: Tree)
     renaming the guard reported "the derivation stopped reading the tree" and
     SUPPRESSED the accurate `stale owner` line. A row that says the reader broke
     when a security guard was deleted is red for the wrong reason."""
-    tree.replace("crates/rsk-fido/src/reset.rs", "RESET_WINDOW_MS", "0")
+    tree.replace("crates/cfbk-fido/src/reset.rs", "RESET_WINDOW_MS", "0")
     findings = token_refinement_gate.audit(tree.root)[0]
     assert contains(findings, "reset_window: 0 site(s) derived, under the floor of"), findings
     assert contains(findings, "reset_window: stale owner"), findings
@@ -1150,7 +1150,7 @@ def test_a_field_nobody_reads_is_refused(tree):
     here was read by nothing and printed by nothing."""
     tree.append(
         "assurance/token_refinement.toml",
-        '\n[[walk_owner]]\nfile = "crates/rsk-fido/src/state.rs"\n'
+        '\n[[walk_owner]]\nfile = "crates/cfbk-fido/src/state.rs"\n'
         'function = "may_walk_rps"\nwhy = "x"\ndisposition = "owned"\n'
         'nonsense_field_nobody_holds = "x"\n',
     )

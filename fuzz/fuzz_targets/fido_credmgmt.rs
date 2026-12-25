@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -9,14 +9,14 @@
 //! always stay within the output buffer.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::{Device, sha256};
-use rsk_fido::credential::{CredExt, CredInput, credential_create, credential_store};
-use rsk_fido::credmgmt::cred_mgmt;
-use rsk_fido::seed::{ensure_seed, load_keydev};
-use rsk_fido::state::PERM_CM;
-use rsk_fido::{Ctx, FidoState, Rng};
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
+use cfbk_crypto::{Device, sha256};
+use cfbk_fido::credential::{CredExt, CredInput, credential_create, credential_store};
+use cfbk_fido::credmgmt::cred_mgmt;
+use cfbk_fido::seed::{ensure_seed, load_keydev};
+use cfbk_fido::state::PERM_CM;
+use cfbk_fido::{Ctx, FidoState, Rng};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
 
 struct SeqRng(u64);
 impl Rng for SeqRng {
@@ -91,7 +91,7 @@ fuzz_target!(|data: &[u8]| {
     state.begin_using_token(false, 0);
 
     let mut out = [0u8; 2048];
-    let mut presence = rsk_fido::AlwaysConfirm;
+    let mut presence = cfbk_fido::AlwaysConfirm;
     let mut ctx = Ctx {
         presence: &mut presence,
         dev,

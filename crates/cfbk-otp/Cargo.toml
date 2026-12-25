@@ -1,0 +1,45 @@
+[package]
+name = "cfbk-otp"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+# Yubico OTP applet: the CCID side (slot configure/update/swap/delete, status,
+# HMAC-SHA1 / Yubico-mode challenge-response) plus the keyboard HID interface —
+# the `hid` frame codec and the `ticket` typed-OTP generator (modhex / HOTP /
+# static password).
+[features]
+# `scripts/testing/kani.sh` only: forwards to the dependency that carries the switch.
+# What it buys, and why the firmware must never turn it on, is in
+# `crates/cfbk-crypto/Cargo.toml`.
+kani-soft = ["cfbk-crypto/kani-soft"]
+# See firmware's `strict-config`. OFF by default: the default build serves the
+# OTP-HID admin writes (SET_DEVICE_INFO/DEVICE_CONFIG/SCAN_MAP/NDEF) as a real
+# YubiKey does; `--features strict-config` restores today's silent-OK no-op.
+strict-config = []
+# `SlotRecord::from_bytes`, for the fuzz targets and the emulator's tests, which
+# seed a slot as it was stored. Never in the firmware: it is the one way to pick a
+# record's tail.
+test-util = []
+
+[dependencies]
+cfbk-sdk = { workspace = true }
+cfbk-secret = { workspace = true }
+cfbk-fs = { workspace = true }
+cfbk-crypto = { workspace = true }
+cfbk-devconf = { workspace = true }
+
+[dev-dependencies]
+# Inspect the shared configuration record written by the OTP transport.
+cfbk-devconf = { workspace = true, features = ["test-util"] }
+# RamStorage for the host tests (the same backend the other applets use).
+cfbk-fs = { workspace = true, features = ["test-util"] }
+# An independent AES-128 for the typed Yubico-OTP round-trip test (decrypt the
+# emitted modhex token and check its embedded fields).
+aes = { workspace = true }
+# hid_tests.rs asserts the request copy is ZeroizeOnDrop.
+zeroize = { workspace = true }

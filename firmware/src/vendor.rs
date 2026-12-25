@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The firmware half of the vendor applet: the pending-reboot slot, and the
-//! [`rsk_vendor::Platform`] that gives the applet its hardware — the LED atomics,
+//! [`cfbk_vendor::Platform`] that gives the applet its hardware — the LED atomics,
 //! the reset, and (measurement builds only) the second core's counters and the
 //! timing benches.
 //!
 //! The applet itself (its AID, the counter, the APDU dispatch and the
-//! reboot-to-BOOTSEL gate) lives in `crates/rsk-vendor`, where it is host-tested
+//! reboot-to-BOOTSEL gate) lives in `crates/cfbk-vendor`, where it is host-tested
 //! and where `tools/emu` can reach it.
 
-use rsk_device::reboot::RebootSlot;
-use rsk_fs::{Fs, Storage};
+use cfbk_device::reboot::RebootSlot;
+use cfbk_fs::{Fs, Storage};
 // Only the measurement builds answer a bench APDU, so only they name a status
 // word here; the shipped image has no use for either import.
 #[cfg(any(feature = "keygen-bench", feature = "bench"))]
-use rsk_sdk::{ResBuf, Sw};
+use cfbk_sdk::{ResBuf, Sw};
 
 #[cfg(feature = "keygen-bench")]
 const BENCH_ITERS: u32 = 400;
 #[cfg(feature = "bench")]
 const BENCH_SAMPLES: usize = 32;
 /// Bench selector for the OTP key-page read. The crypto primitives are 0..=2 and
-/// live in `rsk_fido::bench`; this one is served here because OTP is board
+/// live in `cfbk_fido::bench`; this one is served here because OTP is board
 /// hardware that host-testable crate cannot reach.
 #[cfg(feature = "bench")]
 const SEL_OTP_READ: u8 = 3;
@@ -86,8 +86,8 @@ pub fn reboot_pending() -> bool {
 /// copy without sharing anything.
 pub struct VendorPlatform;
 
-impl rsk_vendor::Platform for VendorPlatform {
-    fn led_block(&self) -> Option<[u8; rsk_led::CONF_LEN]> {
+impl cfbk_vendor::Platform for VendorPlatform {
+    fn led_block(&self) -> Option<[u8; cfbk_led::CONF_LEN]> {
         Some(crate::led::config_block())
     }
 
@@ -99,7 +99,7 @@ impl rsk_vendor::Platform for VendorPlatform {
         steady: bool,
         effect: Option<u8>,
         speed: Option<u8>,
-    ) -> Option<[u8; rsk_led::CONF_LEN]> {
+    ) -> Option<[u8; cfbk_led::CONF_LEN]> {
         crate::led::set_status_config(status, color, brightness);
         crate::led::set_steady(steady);
         if let Some(effect) = effect {
@@ -141,12 +141,12 @@ impl rsk_vendor::Platform for VendorPlatform {
         match p1 {
             0 => {
                 for _ in 0..BENCH_ITERS {
-                    black_box(rsk_rsa::passes_strong_mr_base2(black_box(data)));
+                    black_box(cfbk_rsa::passes_strong_mr_base2(black_box(data)));
                 }
             }
             1 => {
                 for _ in 0..BENCH_ITERS {
-                    black_box(rsk_rsa::has_small_factor(black_box(data)));
+                    black_box(cfbk_rsa::has_small_factor(black_box(data)));
                 }
             }
             _ => return Sw::INCORRECT_P1P2,
@@ -160,7 +160,7 @@ impl rsk_vendor::Platform for VendorPlatform {
     /// HKDF-SHA512 ratchet; 3 = an OTP key-page read, batched `OTP_READ_REPS` per
     /// sample), P2 = warmup samples dropped from the warm stats.
     /// Computes a robust median/MAD + a cold sample on-device (via the Kani-proved
-    /// `rsk-bench`) and returns the 20-byte Summary. Behind `bench` so it never
+    /// `cfbk-bench`) and returns the 20-byte Summary. Behind `bench` so it never
     /// ships — a timing oracle, like keygen-bench. The sample count is kept modest
     /// so the slowest path (ECDH, ~106 ms) finishes one blocking CCID APDU well
     /// inside PC/SC timeouts.
@@ -182,13 +182,13 @@ impl rsk_vendor::Platform for VendorPlatform {
                     }
                 }
                 sel => {
-                    core::hint::black_box(rsk_fido::bench::run(sel));
+                    core::hint::black_box(cfbk_fido::bench::run(sel));
                 }
             }
             // Ops are 60–500 ms → microseconds fit u32 with room to spare.
             *slot = t0.elapsed().as_micros() as u32;
         }
-        let summary = rsk_bench::summarize(&mut samples, warmup);
+        let summary = cfbk_bench::summarize(&mut samples, warmup);
         res.extend(&summary.to_le_bytes());
         // A batched selector declares its own divisor, so the host keeps no copy
         // of `OTP_READ_REPS` to drift against this one.
@@ -227,11 +227,11 @@ impl rsk_vendor::Platform for VendorPlatform {
 /// `load_block` tolerates a legacy 2/3-byte record from an older firmware.
 ///
 /// The arms — apply, seed the live block on a first boot, refuse a probe the flash
-/// could not answer — are [`rsk_vendor::load_or_seed_led_config`], host-tested
+/// could not answer — are [`cfbk_vendor::load_or_seed_led_config`], host-tested
 /// there; this is the marshalling the atomics need.
 pub fn load_led_config<S: Storage>(fs: &mut Fs<S>) {
     let mut buf = [0u8; crate::led::CONF_LEN];
-    if let Ok(n) = rsk_vendor::load_or_seed_led_config(fs, &crate::led::config_block(), &mut buf) {
+    if let Ok(n) = cfbk_vendor::load_or_seed_led_config(fs, &crate::led::config_block(), &mut buf) {
         crate::led::load_block(&buf[..n]);
     }
 }

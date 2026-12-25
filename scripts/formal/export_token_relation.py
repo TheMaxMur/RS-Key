@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Capture the token relation serialized by TLA+ without restating its domain."""
 
@@ -27,11 +27,11 @@ def export() -> list[str]:
     java = os.environ.get("JAVA") or shutil.which("java")
     if not jar or not java:
         die("TLA2TOOLS_JAR/java unavailable; run inside `nix develop`")
-    with tempfile.TemporaryDirectory(prefix="rsk-token-export-") as raw_tmp:
+    with tempfile.TemporaryDirectory(prefix="cfbk-token-export-") as raw_tmp:
         work = Path(raw_tmp)
         for name in [
-            "RSKeyTokenAbstract.tla",
-            "RSKeyTokenExport.tla",
+            "CfbKeyTokenAbstract.tla",
+            "CfbKeyTokenExport.tla",
             "TokenExport.cfg",
         ]:
             shutil.copy2(FORMAL / name, work / name)
@@ -52,7 +52,7 @@ def export() -> list[str]:
                 "2",
                 "-config",
                 "TokenExport.cfg",
-                "RSKeyTokenExport",
+                "CfbKeyTokenExport",
             ],
             cwd=work,
             check=False,

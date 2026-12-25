@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
-use rsk_fido::consts::{
+use cfbk_fido::consts::{
     EF_BACKUP_SEALED, EF_COUNTER, EF_CRED_STATE, EF_EE_DEV, EF_LARGEBLOB, LARGEBLOB_INITIAL,
     VENDOR_BACKUP_LOAD,
 };
-use rsk_fido::ec::P256Key;
-use rsk_sdk::tlv::Tlv;
-use rsk_secret::Secret;
+use cfbk_fido::ec::P256Key;
+use cfbk_sdk::tlv::Tlv;
+use cfbk_secret::Secret;
 
 const OLD_SEED: [u8; 32] = [0x5A; 32];
 const MSE_KEY: [u8; 32] = [0x42; 32];
@@ -31,19 +31,19 @@ fn budget(data: &[u8], offset: usize) -> u32 {
     .into()
 }
 
-fn check(fs: &mut Fs<TortureStorage>, identity: &rsk_crypto::Device, new: &[u8; 32]) -> bool {
-    let seed = rsk_fido::seed::load_keydev(identity, fs).expect("a cut lost the device seed");
+fn check(fs: &mut Fs<TortureStorage>, identity: &cfbk_crypto::Device, new: &[u8; 32]) -> bool {
+    let seed = cfbk_fido::seed::load_keydev(identity, fs).expect("a cut lost the device seed");
     assert!(
         seed.expose() == &OLD_SEED || seed.expose() == new,
         "torn seed"
     );
     let replaced = seed.expose() == new;
     if replaced {
-        let mut tag = [0; rsk_fido::consts::CRED_STATE_LEN];
+        let mut tag = [0; cfbk_fido::consts::CRED_STATE_LEN];
         assert_eq!(fs.read(EF_CRED_STATE, &mut tag), Some(tag.len()));
         assert_ne!(
             tag,
-            [0x21; rsk_fido::consts::CRED_STATE_LEN],
+            [0x21; cfbk_fido::consts::CRED_STATE_LEN],
             "stale store tag"
         );
     }
@@ -64,8 +64,8 @@ fn check(fs: &mut Fs<TortureStorage>, identity: &rsk_crypto::Device, new: &[u8; 
             "a cut retained the superseded certificate"
         );
     }
-    assert!(rsk_fido::vendor::backup_sealed(fs), "a cut reopened backup");
-    assert_eq!(rsk_fido::seed::global_sign_counter(fs), Ok(SIGN_COUNTER));
+    assert!(cfbk_fido::vendor::backup_sealed(fs), "a cut reopened backup");
+    assert_eq!(cfbk_fido::seed::global_sign_counter(fs), Ok(SIGN_COUNTER));
     let mut blob = [0; 32];
     assert_eq!(
         fs.read(EF_LARGEBLOB, &mut blob),
@@ -85,7 +85,7 @@ pub fn run(data: &[u8]) -> Outcome {
         },
         boots: 0,
     };
-    let identity = rsk_crypto::Device {
+    let identity = cfbk_crypto::Device {
         serial_hash: &[0xA5; 32],
         serial_id: &[1, 2, 3, 4, 5, 6, 7, 8],
         otp_key: None,
@@ -94,9 +94,9 @@ pub fn run(data: &[u8]) -> Outcome {
     let mut fs = dev.boot();
     fs.scan();
     let mut rng = ResetRng(1);
-    rsk_fido::seed::encrypt_keydev_f1(&identity, &mut fs, &OLD_SEED).unwrap();
-    rsk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
-    fs.put(EF_CRED_STATE, &[0x21; rsk_fido::consts::CRED_STATE_LEN])
+    cfbk_fido::seed::encrypt_keydev_f1(&identity, &mut fs, &OLD_SEED).unwrap();
+    cfbk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
+    fs.put(EF_CRED_STATE, &[0x21; cfbk_fido::consts::CRED_STATE_LEN])
         .unwrap();
     fs.put(EF_BACKUP_SEALED, &[1]).unwrap();
     fs.put_counter(EF_COUNTER, &SIGN_COUNTER.to_le_bytes())
@@ -110,7 +110,7 @@ pub fn run(data: &[u8]) -> Outcome {
     let nonce = [0x24; 12];
     let mut wrapped = Secret::new(new);
     let tag =
-        rsk_crypto::chacha20poly1305_encrypt(&MSE_KEY, &nonce, &MSE_AAD, wrapped.expose_mut());
+        cfbk_crypto::chacha20poly1305_encrypt(&MSE_KEY, &nonce, &MSE_AAD, wrapped.expose_mut());
     let mut blob = [0; 60];
     blob[..12].copy_from_slice(&nonce);
     blob[12..44].copy_from_slice(wrapped.expose());
@@ -133,18 +133,18 @@ pub fn run(data: &[u8]) -> Outcome {
         .bytes(&blob)
         .unwrap();
     let n = e.writer().position();
-    let mut state = rsk_fido::FidoState::new();
+    let mut state = cfbk_fido::FidoState::new();
     state.establish_mse_for_test(MSE_KEY, MSE_AAD);
     let before = flash.borrow().stats_snapshot();
     flash.borrow_mut().bytes_until_shutoff = Some(budget(data, 2));
-    let result = rsk_fido::vendor::vendor(
-        &mut rsk_fido::Ctx {
+    let result = cfbk_fido::vendor::vendor(
+        &mut cfbk_fido::Ctx {
             dev: identity,
             fs: &mut fs,
             rng: &mut rng,
             state: &mut state,
             now_ms: 0,
-            presence: &mut rsk_fido::AlwaysConfirm,
+            presence: &mut cfbk_fido::AlwaysConfirm,
         },
         &request[..n],
         &mut [0; 16],
@@ -152,7 +152,7 @@ pub fn run(data: &[u8]) -> Outcome {
     let load_stats = before.compare_to(flash.borrow().stats_snapshot());
     assert!(state.take_mse().is_none(), "LOAD kept its spent channel");
     assert!(
-        matches!(result, Ok(0) | Err(rsk_fido::CtapError::Other)),
+        matches!(result, Ok(0) | Err(cfbk_fido::CtapError::Other)),
         "{result:?}"
     );
     let interrupted = dev.dead();
@@ -167,7 +167,7 @@ pub fn run(data: &[u8]) -> Outcome {
     }
 
     fs = recovery_mount(&mut dev, budget(data, 4));
-    let _ = rsk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng);
+    let _ = cfbk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng);
     let recovery_interrupted = dev.dead();
     flash.borrow_mut().bytes_until_shutoff = None;
     dev.revive();
@@ -178,11 +178,11 @@ pub fn run(data: &[u8]) -> Outcome {
         replaced,
         "recovery rekeyed the device"
     );
-    rsk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
+    cfbk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
     assert_eq!(check(&mut fs, &identity, &new), replaced);
     assert!(fs.has_data(EF_EE_DEV));
     let generation = fs.write_gen();
-    rsk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
+    cfbk_fido::seed::ensure_seed(&identity, &mut fs, &mut rng).unwrap();
     assert_eq!(fs.write_gen(), generation, "settled recovery wrote again");
     Outcome {
         interrupted,

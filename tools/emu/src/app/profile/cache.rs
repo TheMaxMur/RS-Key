@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Content-addressed device artifacts. Starts never execute a compiler.
 use super::*;
@@ -14,7 +14,7 @@ pub(in crate::app) fn bundled() -> Result<&'static Features> {
         available(
             &toml::from_str(include_str!("../../../native/Cargo.toml"))?,
             &toml::from_str(include_str!("../../../../../firmware/Cargo.toml"))?,
-            &toml::from_str(include_str!("../../../../../crates/rsk-fido/Cargo.toml"))?,
+            &toml::from_str(include_str!("../../../../../crates/cfbk-fido/Cargo.toml"))?,
         )
     });
     FEATURES.as_ref().map_err(|e| anyhow::anyhow!("{e}"))
@@ -25,7 +25,7 @@ pub(super) fn checkout(root: &Path, backend: Backend) -> Result<Features> {
         Ok(toml::from_str(&fs::read_to_string(root.join(name))?)?)
     };
     let firmware = read("firmware/Cargo.toml").context("missing firmware manifest")?;
-    let fido = read("crates/rsk-fido/Cargo.toml").context("missing FIDO manifest")?;
+    let fido = read("crates/cfbk-fido/Cargo.toml").context("missing FIDO manifest")?;
     let worker = "tools/emu/native/Cargo.toml";
     if root.join(worker).try_exists()? {
         return available(&read(worker)?, &firmware, &fido);
@@ -131,7 +131,7 @@ fn default_dir() -> Result<PathBuf> {
         .or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from))
         .or_else(|| std::env::var_os("HOME").map(|v| PathBuf::from(v).join(".cache")))
         .context("provide a private --cache directory")?;
-    Ok(home.join("rsk-emu"))
+    Ok(home.join("cfbk-emu"))
 }
 
 fn hash(v: &Value) -> String {
@@ -193,7 +193,7 @@ pub(super) fn by_id(args: &NewKey, id: &str) -> Result<Artifact> {
     }
     ensure!(
         path.exists(),
-        "missing exact build {id}, prepare it with rsk-emu build"
+        "missing exact build {id}, prepare it with cfbk-emu build"
     );
     checked(&path)
 }
@@ -252,7 +252,7 @@ pub fn source_reference(args: &NewKey, rev: &str) -> Result<Value> {
     };
     let rev = canonical.as_str();
     let info = store::read(&reference(&cache_dir(args)?, rev))
-        .context("revision missing offline, run rsk-emu build --revision first")?;
+        .context("revision missing offline, run cfbk-emu build --revision first")?;
     ensure!(
         info["requested"] == rev && (!commit_id(rev) || info["revision"] == rev),
         "invalid source reference"
@@ -291,12 +291,12 @@ pub(super) fn find(
     }
     ensure!(
         !found.is_empty(),
-        "offline build not found, use rsk-emu build --backend {} with the same profile or --build-id",
+        "offline build not found, use cfbk-emu build --backend {} with the same profile or --build-id",
         args.backend.name()
     );
     ensure!(
         found.len() == 1,
-        "multiple builds, use rsk-emu cache list and select --build-id"
+        "multiple builds, use cfbk-emu cache list and select --build-id"
     );
     checked(&found.remove(0))
 }
@@ -330,7 +330,7 @@ pub(super) fn compile(
     guard.lock()?;
     if dest.exists() {
         return checked(&dest).with_context(|| {
-            format!("inspect this entry with rsk-emu cache clean {id} before retrying")
+            format!("inspect this entry with cfbk-emu cache clean {id} before retrying")
         });
     }
     eprintln!(

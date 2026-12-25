@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """U2F references, counters, cancellation and transport lifetimes use owned handles."""
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -71,7 +71,7 @@ def lifetime(session):
         with session.case("u2f.lifetime." + label, ("U02", "U03", "U04", "U05", "U06", "FE13", "X02", "X03", "X11", "G14"),
                           effects=("create_u2f_credential", "create_fido_credential", "reboot") if action == Action.POWER_CYCLE else ("create_u2f_credential", "create_fido_credential"), touch=True):
             if isinstance(action, Action):
-                session.require(session.profile == "rsk" and session.card is not None and hasattr(session.card, "control"), "explicit paired RS-Key reconnect backend required", "excluded_by_mode")
+                session.require(session.profile == "cfbk" and session.card is not None and hasattr(session.card, "control"), "explicit paired cfb-Key reconnect backend required", "excluded_by_mode")
             elif action in ("vendor-SELECT", "card-transport"):
                 session.require(session.card is not None, "selected smartcard transport required", "excluded_by_mode")
             available(session)
@@ -83,7 +83,7 @@ def lifetime(session):
                 with credential(session, session.current.name) as fido:
                     fido.assertion(session)
             elif action == "vendor-SELECT":
-                session.select("vendor" if session.profile == "rsk" else "management")
+                session.select("vendor" if session.profile == "cfbk" else "management")
             elif isinstance(action, Action):
                 change(session, action)
             current = assertion(session, first, route="card" if action == "card-transport" else "hid")

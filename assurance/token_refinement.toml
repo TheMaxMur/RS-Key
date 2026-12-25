@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Human-reviewed δC/Step ownership. scripts/checks/token_refinement_gate.py derives
 # domains, flash keys, the Fs write API, the permission set and the module graph,
@@ -19,37 +19,37 @@
 # the function writes a fid it was handed.
 
 [[volatile_writer]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "reset_pin_uv_auth_token"
 op = "RevokeToken"
 
 [[volatile_writer]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "begin_using_token"
 op = "IssueToken"
 
 [[volatile_writer]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "consume_after_user_presence"
 op = "UseMc"
 
 [[volatile_writer]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "stop_using_token"
 op = "RevokeToken"
 
 [[volatile_writer]]
-file = "crates/rsk-fido/src/clientpin.rs"
+file = "crates/cfbk-fido/src/clientpin.rs"
 function = "issue_token"
 op = "IssueToken"
 
 [[volatile_writer]]
-file = "crates/rsk-fido/src/makecredential.rs"
+file = "crates/cfbk-fido/src/makecredential.rs"
 function = "enforce_pin"
 op = "UseMc"
 
 [[volatile_writer]]
-file = "crates/rsk-fido/src/getassertion.rs"
+file = "crates/cfbk-fido/src/getassertion.rs"
 function = "enforce_pin"
 op = "UseGa"
 
@@ -57,19 +57,19 @@ op = "UseGa"
 # abstract bit at once and not one `.paut.` in sight. Found by an adversarial
 # review of the rescan that missed it: the query was written for field writes.
 [[volatile_writer]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "reset"
 op = "RevokeToken"
 
 # The board's power-up wipe: building the CTAP handler IS the power cycle, so it
-# replaces the borrowed session state wholesale (`crates/rsk-device/src/ctap.rs::new[*st = rsk_fido::FidoState::new();]`).
+# replaces the borrowed session state wholesale (`crates/cfbk-device/src/ctap.rs::new[*st = cfbk_fido::FidoState::new();]`).
 # The same write as `state.rs::reset` one crate out, and unowned since the day
 # the axis was written — invisible in two independent ways, both closed
 # 2026-08-31: the whole-token clause only knew the spelling `*self` in the file
-# that declares the type, and the writer axes could not see `rsk-device` at all
+# that declares the type, and the writer axes could not see `cfbk-device` at all
 # while the guard axes had scanned it from the start.
 [[volatile_writer]]
-file = "crates/rsk-device/src/ctap.rs"
+file = "crates/cfbk-device/src/ctap.rs"
 function = "new"
 op = "RevokeToken"
 
@@ -78,30 +78,30 @@ op = "RevokeToken"
 # is security-visible and it is not an abstract step — α reads `in_use`,
 # `permissions` and `has_rp_id`, and `last_used_ms` is none of them.
 [[volatile_writer]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "mark_token_used"
 disposition = "stutter"
 why = "defers the §6.5.5.7 inactivity deadline; writes no field alpha observes"
 
 [[volatile_writer]]
-file = "crates/rsk-fido/src/conformance/mod.rs"
+file = "crates/cfbk-fido/src/conformance/mod.rs"
 function = "arm_token"
 op = "IssueToken"
 test_only = true
 
 [[volatile_writer]]
-file = "crates/rsk-fido/src/tests.rs"
+file = "crates/cfbk-fido/src/tests.rs"
 function = "dispatch_without_response_space_has_no_effect"
 op = "IssueToken"
 test_only = true
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/clientpin.rs"
+file = "crates/cfbk-fido/src/clientpin.rs"
 function = "spend_and_verify_pin_hash"
 op = "SetPin"
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/clientpin.rs"
+file = "crates/cfbk-fido/src/clientpin.rs"
 function = "write_pin_verifier"
 op = "SetPin"
 generic = true
@@ -111,26 +111,26 @@ generic = true
 # the wire path and the panel path are the SAME write, and only one of them is
 # reachable in any given column.
 [[persistent_writer]]
-file = "crates/rsk-fido/src/clientpin.rs"
+file = "crates/cfbk-fido/src/clientpin.rs"
 function = "store_new_pin"
 op = "SetPin"
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/clientpin.rs"
+file = "crates/cfbk-fido/src/clientpin.rs"
 function = "store_local_pin"
 op = "SetPin"
 column = "firmware-display"
-why = "only crates/rsk-display calls it, and `display` is what pulls that crate in"
+why = "only crates/cfbk-display calls it, and `display` is what pulls that crate in"
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/clientpin.rs"
+file = "crates/cfbk-fido/src/clientpin.rs"
 function = "spend_and_verify_local_pin"
 op = "Noop"
 column = "firmware-display"
-why = "the panel's door onto the EF_PIN retry counter; RSKeySecurityState models it as LocalPinGuard"
+why = "the panel's door onto the EF_PIN retry counter; CfbKeySecurityState models it as LocalPinGuard"
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/clientpin.rs"
+file = "crates/cfbk-fido/src/clientpin.rs"
 function = "spend_and_verify_pin_at"
 op = "Noop"
 generic = true
@@ -139,12 +139,12 @@ generic = true
 # no PIN door at a boot, a finished reset and a vendor BACKUP_LOAD: tier A's
 # `ProvisionGrant`, which no row here owns because the function is not the writer.
 [[persistent_writer]]
-file = "crates/rsk-fido/src/seed.rs"
+file = "crates/cfbk-fido/src/seed.rs"
 function = "ensure_ppuat"
 op = "MintGrant"
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/seed.rs"
+file = "crates/cfbk-fido/src/seed.rs"
 function = "clear_ppuat"
 op = "RevokeGrant"
 
@@ -152,7 +152,7 @@ op = "RevokeGrant"
 # and EF_PAUTHTOKEN is the only token record that reaches it — from `ensure_ppuat`'s
 # mint, which this row is for, and from the boot re-seal below, which mints nothing.
 [[persistent_writer]]
-file = "crates/rsk-fido/src/seed.rs"
+file = "crates/cfbk-fido/src/seed.rs"
 function = "put_sealed32"
 op = "MintGrant"
 generic = true
@@ -161,30 +161,30 @@ generic = true
 # the fid to. `Noop`, not `MintGrant`: the record stands before and after and the
 # token value is unchanged, so nothing tier A reads moves.
 [[persistent_writer]]
-file = "crates/rsk-fido/src/seed.rs"
+file = "crates/cfbk-fido/src/seed.rs"
 function = "migrate_slot"
 op = "Noop"
 generic = true
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/seed.rs"
+file = "crates/cfbk-fido/src/seed.rs"
 function = "migrate_keydev_boot"
 op = "Noop"
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/conformance/mod.rs"
+file = "crates/cfbk-fido/src/conformance/mod.rs"
 function = "set_pin_file"
 op = "SetPin"
 test_only = true
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/conformance/getinfo.rs"
+file = "crates/cfbk-fido/src/conformance/getinfo.rs"
 function = "getinfo_keeps_an_empty_owner_pin_record_configured"
 op = "SetPin"
 test_only = true
 
 [[persistent_writer]]
-file = "crates/rsk-fido/src/reset.rs"
+file = "crates/cfbk-fido/src/reset.rs"
 function = "sweep"
 op = "ClearPin"
 generic = true
@@ -193,37 +193,37 @@ generic = true
 # by. The roster owned the helper and not its chooser for as long as it existed;
 # the chooser was `reset` until `f06de17` extracted `wipe` out from under it.
 [[persistent_writer]]
-file = "crates/rsk-fido/src/reset.rs"
+file = "crates/cfbk-fido/src/reset.rs"
 function = "wipe"
 op = "ClearPin"
 
 [[outcome_producer]]
-file = "crates/rsk-fido/src/makecredential.rs"
+file = "crates/cfbk-fido/src/makecredential.rs"
 function = "enforce_pin"
 op = "UseMc"
 
 [[outcome_producer]]
-file = "crates/rsk-fido/src/getassertion.rs"
+file = "crates/cfbk-fido/src/getassertion.rs"
 function = "enforce_pin"
 op = "UseGa"
 
 [[outcome_producer]]
-file = "crates/rsk-fido/src/credmgmt.rs"
+file = "crates/cfbk-fido/src/credmgmt.rs"
 function = "verify_cm_token"
 op = "UseCm"
 
 [[outcome_producer]]
-file = "crates/rsk-fido/src/credmgmt.rs"
+file = "crates/cfbk-fido/src/credmgmt.rs"
 function = "authorized_by_ppuat"
 op = "UseCm"
 
 [[outcome_producer]]
-file = "crates/rsk-fido/src/config.rs"
+file = "crates/cfbk-fido/src/config.rs"
 function = "authenticator_config"
 op = "UseAcfg"
 
 [[outcome_producer]]
-file = "crates/rsk-fido/src/vendor.rs"
+file = "crates/cfbk-fido/src/vendor.rs"
 function = "pin_gate"
 op = "UseAcfg"
 
@@ -232,7 +232,7 @@ op = "UseAcfg"
 # cm/acfg and the generated Ops domain has no UseLbw. Named here so the axis is
 # complete and the omission is a decision rather than a spelling.
 [[outcome_producer]]
-file = "crates/rsk-fido/src/largeblobs.rs"
+file = "crates/cfbk-fido/src/largeblobs.rs"
 function = "write_fragment"
 disposition = "out-of-scope"
 column = "largeblob-ext"
@@ -253,73 +253,73 @@ why = "gates on PERM_LBW, outside alpha's permission set; and CTAP 2.3 §12.4 ma
 # complementary source obligation the A map names, and B states each of them.
 #
 # The sites are DERIVED, and over three units rather than one: `pin_lock` and
-# `restore_pin_lock` have ZERO callers inside `rsk-fido` — the board marshals the
+# `restore_pin_lock` have ZERO callers inside `cfbk-fido` — the board marshals the
 # lock — so a family scanned over the applet alone derives an empty roster and
 # passes over it.
 
 [[walk_owner]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "may_walk_rps"
 disposition = "out-of-scope"
 why = "the channel test IS the authorization a getNextRP carries — §6.8 exempts a Next from a pinUvAuthParam of its own — and tier A has no channel and no walk, so the obligation is B's CmNextPolicy and no A step"
 
 [[walk_owner]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "may_walk_creds"
 disposition = "out-of-scope"
 why = "the same guard one walk over; same reason it maps to no A operation"
 
 [[walk_owner]]
-file = "crates/rsk-fido/src/credmgmt.rs"
+file = "crates/cfbk-fido/src/credmgmt.rs"
 function = "enumerate_rps"
 disposition = "out-of-scope"
 why = "the guard's only production caller: the getNextRP arm. The Begin one frame out is authorize_cm's, and that decision is proved at its call site by no_authorization_bypass_cm_begin_at_call_site"
 
 [[walk_owner]]
-file = "crates/rsk-fido/src/credmgmt.rs"
+file = "crates/cfbk-fido/src/credmgmt.rs"
 function = "enumerate_creds"
 disposition = "out-of-scope"
 why = "the same arm for the credential walk, and the one that also writes cm.rp_id_hash — the cursor field the demux reads back to serve a Next"
 
 
 [[softlock_owner]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "pin_lock"
 disposition = "out-of-scope"
 why = "reads the two RAM fields the §6.5.5.6 soft lock is made of into the wire form the board carries; A has no retry counter and no lock"
 
 [[softlock_owner]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "restore_pin_lock"
 disposition = "out-of-scope"
 why = "writes them back after a warm reset, whole — the engaged flag without its mismatch batch let a host stop at two and reboot"
 
 [[softlock_owner]]
-file = "crates/rsk-device/src/ctap.rs"
+file = "crates/cfbk-device/src/ctap.rs"
 function = "new"
 disposition = "out-of-scope"
 why = "restores the lock from the board's boot state on every power-up; B's clause is (lock.policyMism >= MismatchLimit) => lock.soft and A has no image of it"
 
 [[softlock_owner]]
-file = "crates/rsk-device/src/lib.rs"
+file = "crates/cfbk-device/src/lib.rs"
 function = "persist_pin_lock"
 disposition = "out-of-scope"
 why = "stores the lock through Hooks after every dispatch on both transports — AppletHandler::handle_cbor and CcidApplets::handle_apdu call it — which is what makes it survive an ungated SCB::sys_reset"
 
 [[softlock_owner]]
-file = "crates/rsk-device/src/ctap.rs"
+file = "crates/cfbk-device/src/ctap.rs"
 function = "security_trace_snapshot"
 disposition = "out-of-scope"
 why = "reads the lock for the phase-4 recorder only; it decides nothing and writes nothing"
 
 [[softlock_owner]]
-file = "crates/rsk-device/src/lib.rs"
+file = "crates/cfbk-device/src/lib.rs"
 function = "store_pin_lock"
 disposition = "out-of-scope"
 why = "the Hooks default: a board with no persistent store keeps no lock across a reboot, which is the pre-0x0857 behaviour this seam replaced"
 
 [[softlock_owner]]
-file = "crates/rsk-device/src/tests.rs"
+file = "crates/cfbk-device/src/tests.rs"
 function = "store_pin_lock"
 disposition = "out-of-scope"
 test_only = true
@@ -335,7 +335,7 @@ why = "the board half: hands the lock to the watchdog scratch word"
 file = "firmware/src/pin_lock.rs"
 function = "set"
 disposition = "out-of-scope"
-why = "writes the encoded lock into WATCHDOG.scratch2, the register a sys_reset survives and a power-on clears — AS-AUTH-4, and registered against RSKeyBootHardening rather than here"
+why = "writes the encoded lock into WATCHDOG.scratch2, the register a sys_reset survives and a power-on clears — AS-AUTH-4, and registered against CfbKeyBootHardening rather than here"
 
 [[softlock_owner]]
 file = "firmware/src/pin_lock.rs"
@@ -357,26 +357,26 @@ why = "a const fn reached only by compile-time assertions over the codec above"
 
 
 [[reset_window_owner]]
-file = "crates/rsk-fido/src/reset.rs"
+file = "crates/cfbk-fido/src/reset.rs"
 function = "in_reset_window"
 disposition = "out-of-scope"
 why = "§6.6's 10 s window, read off the boot's own origin and the uptime; tier A has no time, so RESET_WINDOW_MS is outside it by construction"
 
 [[reset_window_owner]]
-file = "crates/rsk-fido/src/reset.rs"
+file = "crates/cfbk-fido/src/reset.rs"
 function = "reset"
 disposition = "out-of-scope"
 why = "the window's only production caller, and it consults it only where the presence backend shows no prompt"
 
 [[softlock_owner]]
-file = "crates/rsk-device/src/tests.rs"
+file = "crates/cfbk-device/src/tests.rs"
 function = "absent_board_capabilities_preserve_a_cold_unlocked_boot"
 disposition = "out-of-scope"
 test_only = true
 why = "checks the default Hooks implementation's cold boot after a lock write; compiled only under cfg(test), with no production token event"
 
 [[softlock_owner]]
-file = "crates/rsk-device/src/ctap.rs"
+file = "crates/cfbk-device/src/ctap.rs"
 function = "reset_transport_session"
 disposition = "out-of-scope"
 why = "USB transport reset preserves the current per-boot mismatch batch and soft lock across volatile authorization scrubbing; the abstract token relation has no retry-budget state"

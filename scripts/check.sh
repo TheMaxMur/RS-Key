@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Full quality + security suite: formatting, lint, tests, no_std build, SCA, secrets.
 # Run locally or in CI. Host target defaults to macOS arm64 (override with HOST_TARGET).
@@ -9,8 +9,8 @@ cd "$(dirname "$0")/.."
 
 HOST="${HOST_TARGET:-aarch64-apple-darwin}"
 # Every binary reader below names this output; do not audit a stale default path.
-export RSK_TZ_OUT="$PWD/target/trustzone"
-unset FEATURES RSK_TZ_NO_TOUCH RSK_TZ_DISPLAY RSK_TZ_GATEWAY_PROBES RSK_TZ_PROBE_ADDRESS RSK_TZ_PROBE_ACCESS RSK_TZ_TEST_DELAY RSK_TZ_NS_IMAGE
+export CFBK_TZ_OUT="$PWD/target/trustzone"
+unset FEATURES CFBK_TZ_NO_TOUCH CFBK_TZ_DISPLAY CFBK_TZ_GATEWAY_PROBES CFBK_TZ_PROBE_ADDRESS CFBK_TZ_PROBE_ACCESS CFBK_TZ_TEST_DELAY CFBK_TZ_NS_IMAGE
 
 # Five rows below allocate a temp, and this was the one script in scripts/ with
 # no cleanup: ~10 GB of build trees per run, until a full volume took the machine
@@ -44,7 +44,7 @@ trap gate_cleanup EXIT
 # `cargo test` calls a selection of nothing a pass: a name filter that matches
 # no test prints "0 passed; …; N filtered out" and exits 0. Five rows below take
 # such a filter, so renaming a test turned one of them into a no-op while the
-# gate stayed green — measured, `cargo test -p rsk-fido zzz_no_such_test` → 527
+# gate stayed green — measured, `cargo test -p cfbk-fido zzz_no_such_test` → 527
 # filtered out, rc 0. Every `cargo test` row goes through this instead, filtered
 # or not, and has to show a test that actually passed. The unit is the row: a
 # crate with no tests of its own is not what this catches, a row that ran none is.
@@ -176,27 +176,27 @@ assurance_trace_is_image_neutral() {
   rsync -a --exclude .git --exclude /secrets/ --exclude target --exclude result --exclude formal/out \
     --exclude formal/states ./ "$src/"
 
-  if cargo tree -p firmware -e features | grep -q 'rsk-fido feature "assurance-trace"'; then
-    echo "FAIL: firmware enables rsk-fido/assurance-trace." >&2
+  if cargo tree -p firmware -e features | grep -q 'cfbk-fido feature "assurance-trace"'; then
+    echo "FAIL: firmware enables cfbk-fido/assurance-trace." >&2
     exit 1
   fi
 
-  RSK_TZ_OUT="$dir/target-before" bash "$src/scripts/build.sh"
+  CFBK_TZ_OUT="$dir/target-before" bash "$src/scripts/build.sh"
   elf_before="$dir/target-before/combined.elf"
   arm-none-eabi-objcopy -O binary "$elf_before" "$dir/before.bin"
 
   for f in generated_token_edges.rs state_assurance.rs state_refinement_kani.rs \
       reset_assurance.rs reset_refinement_kani.rs; do
     printf '\ncompile_error!("assurance source reached production");\n' \
-      >> "$src/crates/rsk-fido/src/$f"
+      >> "$src/crates/cfbk-fido/src/$f"
   done
-  RSK_TZ_OUT="$dir/target-poison" bash "$src/scripts/build.sh"
+  CFBK_TZ_OUT="$dir/target-poison" bash "$src/scripts/build.sh"
   elf_poison="$dir/target-poison/combined.elf"
   arm-none-eabi-objcopy -O binary "$elf_poison" "$dir/poison.bin"
 
   control="$dir/feature-control.log"
   if CARGO_TARGET_DIR="$dir/target-control" cargo check --manifest-path "$src/Cargo.toml" \
-      -p rsk-fido --features assurance-trace > "$control" 2>&1; then
+      -p cfbk-fido --features assurance-trace > "$control" 2>&1; then
     echo "FAIL: the assurance poison did not reach an assurance-trace build." >&2
     exit 1
   fi
@@ -393,22 +393,22 @@ fuzz_targets_are_alive() {
 run "workflow lint"            actionlint -no-color -oneline
 run "Base16 theme data"        python scripts/generators/generate_ui_themes.py --check
 run "fmt"                      cargo fmt --all --check
-# `BOARD` because `rsk-wipe`'s build script refuses to guess a flash size (see
-# the rsk-wipe steps below); `waveshare-one` is the reference board, whose
+# `BOARD` because `cfbk-wipe`'s build script refuses to guess a flash size (see
+# the cfbk-wipe steps below); `waveshare-one` is the reference board, whose
 # values are the same defaults every other knob falls back to.
 run "TrustZone image" bash scripts/build.sh
-export RSK_TZ_IMPLIB="$PWD/target/trustzone/ns-import.a"
-export RSK_TZ_NS_MEMORY="$PWD/target/trustzone/nonsecure-memory.x"
-export RSK_TZ_SECURE_MEMORY="$PWD/target/trustzone/secure-memory.x"
-export RSK_TZ_STAGE=import
+export CFBK_TZ_IMPLIB="$PWD/target/trustzone/ns-import.a"
+export CFBK_TZ_NS_MEMORY="$PWD/target/trustzone/nonsecure-memory.x"
+export CFBK_TZ_SECURE_MEMORY="$PWD/target/trustzone/secure-memory.x"
+export CFBK_TZ_STAGE=import
 
-run "clippy (embedded)"        cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe -- -D warnings
-run "clippy (S/wipe)"          env BOARD=waveshare-one cargo clippy -p firmware -p rsk-wipe -- -D warnings # roster: scoped
+run "clippy (embedded)"        cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe -- -D warnings
+run "clippy (S/wipe)"          env BOARD=waveshare-one cargo clippy -p firmware -p cfbk-wipe -- -D warnings # roster: scoped
 run "clippy (NS)"              cargo clippy -p firmware-ns -- -D warnings # roster: scoped
 # Every host row below selects the same way: the whole workspace less the three
-# device binaries outside `crates/`. `firmware`, `firmware-ns` and `rsk-wipe` are
+# device binaries outside `crates/`. `firmware`, `firmware-ns` and `cfbk-wipe` are
 # thumbv8m-only, so a host target cannot build them; nothing else is excluded.
-run "clippy (host tests)"      cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST" --all-targets -- -D warnings
+run "clippy (host tests)"      cargo clippy --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST" --all-targets -- -D warnings
 # tools/tui is its own workspace (host-only), so the --all/--workspace runs
 # above never see it — gate it explicitly. Its lockfile was scanned by nobody
 # until Dependabot flagged a transitive advisory from the GitHub side.
@@ -420,7 +420,7 @@ run "clippy (tui)"             nix develop .#tui -c cargo clippy --manifest-path
 # binding, the "revoking would leave no valid key" brick guard — were asserted at
 # their helpers and at no caller, so all three stayed deletable with every test
 # green (audit run-34 #9 proved it by mutation). They are asserted at the callers
-# now: `rsk/test_refuse_to_guess.py`, `rsk/test_secureboot.py`'s stage commands,
+# now: `cfbk/test_refuse_to_guess.py`, `cfbk/test_secureboot.py`'s stage commands,
 # and `device_tests.rs`'s `every_hid_open_site_is_classified`.
 run_tests "test (tui)"               nix develop .#tui -c cargo test --manifest-path tools/tui/Cargo.toml --target "$HOST"
 # tools/emu is the third host-only workspace (the software emulator) — same
@@ -474,22 +474,22 @@ run "fuzz targets alive"       fuzz_targets_are_alive
 #
 # Two permutations per unit, because a doc link crosses a cfg boundary in both
 # directions and neither run sees the other's half: the default build cannot see
-# a link written INSIDE feature-gated code (rsk-fido's `bench` module hid three),
+# a link written INSIDE feature-gated code (cfbk-fido's `bench` module hid three),
 # and an all-features build cannot see a link TO an item a feature removes
 # (`--features display` drops `Blinker`/`ButtonPresence`, which the default
 # firmware docs link to). `tools/tui` declares no features and `tools/emu`'s two
-# only forward to rsk-fido, which `--no-deps` excludes, so for those a second
+# only forward to cfbk-fido, which `--no-deps` excludes, so for those a second
 # permutation would re-document the same source.
 #
 # What these rows still do NOT check, so nobody reads them as more than they are:
 # `missing_docs` is off (an undocumented item is nobody's failure here); a plain
 # `//` comment is not parsed for links, so a dead name in one rots unseen.
-run "rustdoc (host)"           env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --no-deps --target "$HOST"
-run "rustdoc (host all-feat)"  env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --no-deps --all-features --target "$HOST"
+run "rustdoc (host)"           env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --no-deps --target "$HOST"
+run "rustdoc (host all-feat)"  env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --no-deps --all-features --target "$HOST"
 # A third permutation, because the two above document only public items and so
 # resolve only the links a public item carries: 28 more were broken at the commit
 # that fixed the first 75, in eight crates, two of them on that commit's clean
-# list. One row is enough for the whole class — firmware, rsk-wipe, tui, emu and
+# list. One row is enough for the whole class — firmware, cfbk-wipe, tui, emu and
 # fuzz are bin-only, and rustdoc documents a binary's private items by default, so
 # the flag is a no-op over all five (each of their rows goes red on a broken link
 # in a private `fn main` already); its `--all-features` half found the identical
@@ -498,13 +498,13 @@ run "rustdoc (host all-feat)"  env RUSTDOCFLAGS="-D warnings" cargo doc --worksp
 # invalidates the other's fingerprint. Deliberately no seconds: the pair timed
 # 8.5 s -> 15.6 s when this line was written and 21 s -> 43 s when re-timed later
 # in the same tree, so a figure here is a claim that does not survive re-reading.
-run "rustdoc (host private)"   env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --no-deps --document-private-items --target "$HOST"
-# `firmware` and `rsk-wipe` are documented for the device target here, so
+run "rustdoc (host private)"   env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --no-deps --document-private-items --target "$HOST"
+# `firmware` and `cfbk-wipe` are documented for the device target here, so
 # these two rows take the default target instead of $HOST. `BOARD` because
-# rsk-wipe refuses to guess a flash size, `LED_KIND=none` because `--all-features`
-# turns on `display`, whose compile_error guard demands it. rsk-wipe declares no
+# cfbk-wipe refuses to guess a flash size, `LED_KIND=none` because `--all-features`
+# turns on `display`, whose compile_error guard demands it. cfbk-wipe declares no
 # features, so only the firmware needs the second permutation.
-run "rustdoc (embedded)"       env BOARD=waveshare-one RUSTDOCFLAGS="-D warnings" cargo doc -p firmware -p rsk-wipe --no-deps
+run "rustdoc (embedded)"       env BOARD=waveshare-one RUSTDOCFLAGS="-D warnings" cargo doc -p firmware -p cfbk-wipe --no-deps
 run "rustdoc (firmware all-feat)" env BOARD=waveshare-one LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --all-features
 run "rustdoc (tui)"            nix develop .#tui -c env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/tui/Cargo.toml --no-deps --target "$HOST"
 run "rustdoc (emu)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/emu/Cargo.toml --no-deps --target "$HOST"
@@ -513,73 +513,73 @@ run "rustdoc (emu)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manife
 # exits 0 in 0.1 s — a green row over an empty set, the defect this block exists
 # to prevent. The flag overrides `doc = false`; `--all-targets` is not a `doc` flag.
 run "rustdoc (fuzz)"           env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path fuzz/Cargo.toml --bins --no-deps --target "$HOST"
-run_tests "test (host)"              cargo test --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe --target "$HOST"
+run_tests "test (host)"              cargo test --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --target "$HOST"
 # Standalone advertisement and draft composite support are independent.
-run_tests "test (advertise-pqc)"     cargo test -p rsk-fido --features advertise-pqc --target "$HOST" getinfo
-run_tests "test (composite-pqc)"     cargo test -p rsk-fido --features composite-pqc --target "$HOST"
-run_tests "test (PQ attestation)" cargo test -p rsk-fido --features pqc-attestation,pqc-self-attestation --target "$HOST"
-run_tests "test (long PQ attestation)" cargo test -p rsk-fido --features pqc-long-attestation,pqc-self-attestation,composite-pqc,preview-sign --target "$HOST"
-run_tests "test (extended HID replies)" cargo test -p rsk-usb --features pqc-long-attestation --target "$HOST" extended_replies
-run_tests "test (both PQC features)" cargo test -p rsk-fido --features advertise-pqc,composite-pqc --target "$HOST" getinfo
-run_tests "test (composite and previewSign)" cargo test -p rsk-fido --features preview-sign,composite-pqc --target "$HOST" previewsign
+run_tests "test (advertise-pqc)"     cargo test -p cfbk-fido --features advertise-pqc --target "$HOST" getinfo
+run_tests "test (composite-pqc)"     cargo test -p cfbk-fido --features composite-pqc --target "$HOST"
+run_tests "test (PQ attestation)" cargo test -p cfbk-fido --features pqc-attestation,pqc-self-attestation --target "$HOST"
+run_tests "test (long PQ attestation)" cargo test -p cfbk-fido --features pqc-long-attestation,pqc-self-attestation,composite-pqc,preview-sign --target "$HOST"
+run_tests "test (extended HID replies)" cargo test -p cfbk-usb --features pqc-long-attestation --target "$HOST" extended_replies
+run_tests "test (both PQC features)" cargo test -p cfbk-fido --features advertise-pqc,composite-pqc --target "$HOST" getinfo
+run_tests "test (composite and previewSign)" cargo test -p cfbk-fido --features preview-sign,composite-pqc --target "$HOST" previewsign
 # fido-conformance suppresses the default EdDSA (-8) advertisement (the
 # shipping/default build advertises -8; this drops it for the tool) and implies
 # `strict-up`, which drops the U2F don't-enforce control byte. Run the WHOLE suite,
 # not a name filter: the build for this permutation happens either way, so the extra
 # cost is seconds, and a `getinfo`-only filter left a stale U2F expectation failing
 # here unnoticed. This is also the only gate coverage `strict-up` gets.
-run_tests "test (fido-conformance)"  cargo test -p rsk-fido --features fido-conformance --target "$HOST"
+run_tests "test (fido-conformance)"  cargo test -p cfbk-fido --features fido-conformance --target "$HOST"
 # The FIPS-style profile changes algorithm menus / PIN floor / export policy;
 # run its tests and type-check the locked firmware image. The WHOLE suite, as for
 # fido-conformance above: the name filter these rows used to carry hid 63 failing
-# rsk-fido cases and 6 rsk-piv ones for as long as the feature existed — the
+# cfbk-fido cases and 6 cfbk-piv ones for as long as the feature existed — the
 # fixtures typed a PIN and provisioned a key size the profile refuses, so the
 # shipped image's only coverage was the handful of cases named after it.
-run_tests "test (fips: rsk-fido)"    cargo test -p rsk-fido --features fips-profile --target "$HOST"
-run_tests "test (fips: rsk-piv)"     cargo test -p rsk-piv --features fips-profile --target "$HOST"
+run_tests "test (fips: cfbk-fido)"    cargo test -p cfbk-fido --features fips-profile --target "$HOST"
+run_tests "test (fips: cfbk-piv)"     cargo test -p cfbk-piv --features fips-profile --target "$HOST"
 run "clippy (fips firmware)"   cargo clippy -p firmware --features fips-profile -- -D warnings
 # `strong-pin` raises the same 6-code-point floor and adds a trivial-PIN block —
 # same reasoning as fips above, and its own filter hid 61 failing cases.
-run_tests "test (strong-pin)"        cargo test -p rsk-fido --features strong-pin --target "$HOST"
+run_tests "test (strong-pin)"        cargo test -p cfbk-fido --features strong-pin --target "$HOST"
 run "clippy (strong-pin fw)"   cargo clippy -p firmware --features strong-pin -- -D warnings
 # `pinplus` swaps the strong-pin shape rule for Token2's PIN+ rule over the same floor;
 # the whole suite, for the same reason as the two rows above.
-run_tests "test (pinplus)"           cargo test -p rsk-fido --features pinplus --target "$HOST"
+run_tests "test (pinplus)"           cargo test -p cfbk-fido --features pinplus --target "$HOST"
 run "clippy (pinplus fw)"      cargo clippy -p firmware --features pinplus -- -D warnings
 # `always-uv` makes alwaysUv the compiled default: U2F off, UV on every registration
 # and assertion. The WHOLE suite: a test of the default build states the alwaysUv it
 # assumes (`tests::uv_optional`), and the flavour's own default is asserted apart.
-run_tests "test (always-uv)"         cargo test -p rsk-fido --features always-uv --target "$HOST"
+run_tests "test (always-uv)"         cargo test -p cfbk-fido --features always-uv --target "$HOST"
 # `strict-config` restores today's strict admin-write authorization (the DEFAULT
 # build is the permissive full-YubiKey-compat surface). The default path is what
 # every run above lints/tests; gate the strict path explicitly or it rots.
 run "clippy (strict-config fw)"  cargo clippy -p firmware --features strict-config -- -D warnings
-run "clippy (strict-config host)" cargo clippy -p rsk-mgmt -p rsk-otp -p rsk-fido -p rsk-vendor -p rsk-device --features strict-config --target "$HOST" --all-targets -- -D warnings
-run_tests "test (strict-config)"       cargo test -p rsk-mgmt -p rsk-otp -p rsk-fido -p rsk-vendor -p rsk-device --features strict-config --target "$HOST"
+run "clippy (strict-config host)" cargo clippy -p cfbk-mgmt -p cfbk-otp -p cfbk-fido -p cfbk-vendor -p cfbk-device --features strict-config --target "$HOST" --all-targets -- -D warnings
+run_tests "test (strict-config)"       cargo test -p cfbk-mgmt -p cfbk-otp -p cfbk-fido -p cfbk-vendor -p cfbk-device --features strict-config --target "$HOST"
 # `largeblob-ext` swaps the CTAP 2.1 large-blob design for the CTAP 2.3 extension
 # (§12.4 forbids serving both). Unlike the profiles above this one runs the WHOLE
 # suite: the tests that describe the withdrawn design are cfg'd out, everything
 # else — canonical getInfo included — must hold in either build, and a bare
 # name-filter would have hidden exactly the fallout this swap can cause.
 run "clippy (largeblob-ext fw)"   cargo clippy -p firmware --features largeblob-ext -- -D warnings
-run "clippy (largeblob-ext host)" cargo clippy -p rsk-fido --features largeblob-ext --target "$HOST" --all-targets -- -D warnings
-run_tests "test (largeblob-ext)"        cargo test -p rsk-fido --features largeblob-ext --target "$HOST"
+run "clippy (largeblob-ext host)" cargo clippy -p cfbk-fido --features largeblob-ext --target "$HOST" --all-targets -- -D warnings
+run_tests "test (largeblob-ext)"        cargo test -p cfbk-fido --features largeblob-ext --target "$HOST"
 run "clippy (emu largeblob-ext)"  cargo clippy --manifest-path tools/emu/Cargo.toml --target "$HOST" --all-targets --features largeblob-ext -- -D warnings
 # `preview-sign` compiles Yubico's draft previewSign extension, off by default: a
 # feature no default row builds is code nothing reads, so it gets its own rows.
 run "clippy (preview-sign fw)"    cargo clippy -p firmware --features preview-sign -- -D warnings
-run "clippy (preview-sign host)"  cargo clippy -p rsk-fido --features preview-sign --target "$HOST" --all-targets -- -D warnings
-run_tests "test (preview-sign)"         cargo test -p rsk-fido --features preview-sign --target "$HOST"
+run "clippy (preview-sign host)"  cargo clippy -p cfbk-fido --features preview-sign --target "$HOST" --all-targets -- -D warnings
+run_tests "test (preview-sign)"         cargo test -p cfbk-fido --features preview-sign --target "$HOST"
 # largeBlob (CTAP 2.3 §12.4) and the previewSign draft share makeCredential's unsigned
 # outputs; the test of that sharing needs both features, which no row above sets.
-run_tests "test (preview-sign+largeblob-ext)" cargo test -p rsk-fido --features preview-sign,largeblob-ext --target "$HOST"
+run_tests "test (preview-sign+largeblob-ext)" cargo test -p cfbk-fido --features preview-sign,largeblob-ext --target "$HOST"
 # The `bench` latency-harness vendor command (never shipped) is only compiled with
 # its feature on, so gate that build here — otherwise a signature change to the EC /
 # KDF hot paths it times would rot the bench module unseen (keep it compiling). The
 # host test proves each selector still drives the REAL primitive, not an error path.
 run "clippy (bench fw)"        cargo clippy -p firmware --features bench -- -D warnings
-run "clippy (bench host)"      cargo clippy -p rsk-fido --features bench --target "$HOST" --all-targets -- -D warnings
-run_tests "test (bench)"             cargo test -p rsk-fido --features bench --target "$HOST" bench
+run "clippy (bench host)"      cargo clippy -p cfbk-fido --features bench --target "$HOST" --all-targets -- -D warnings
+run_tests "test (bench)"             cargo test -p cfbk-fido --features bench --target "$HOST" bench
 # Same reason for core1's counter read (INS 0x12): gated out of every build above,
 # so nothing would notice `core1::stats` rotting against the atomics it packs.
 run "clippy (core1-stats fw)"  cargo clippy -p firmware --features core1-stats -- -D warnings
@@ -595,8 +595,8 @@ run "clippy (display pinplus)" env LED_KIND=none cargo clippy -p firmware --feat
 # compiled by any run above, and the gate is the one that decides whether the
 # trusted display is painted for a credential the host has not addressed — it had
 # no gate at all until audit run-36, so it does not go back to having no test.
-run_tests "test (display wiring)"    cargo test -p rsk-device --features display --target "$HOST"
-run "clippy (display wiring)"  cargo clippy -p rsk-device --features display --target "$HOST" --all-targets -- -D warnings
+run_tests "test (display wiring)"    cargo test -p cfbk-device --features display --target "$HOST"
+run "clippy (display wiring)"  cargo clippy -p cfbk-device --features display --target "$HOST" --all-targets -- -D warnings
 # Read the shipping combined TrustZone ELF; NS has its own ELF/DWARF audit.
 run "build firmware (release)" bash scripts/build.sh
 run "assurance-trace image identity" assurance_trace_is_image_neutral
@@ -622,7 +622,7 @@ run "image segments and allocator" python scripts/checks/elf_gate.py
 # default image (08dad541…) unchanged, so the earlier claim here that "both
 # answers are profile-specific" was false in the direction it was written for.
 # The display build at line ~600 is what moves them — 17 symbol / 21 inlined /
-# 6 absent — and there this row FALSE-ALARMS: rsk-display links, its two
+# 6 absent — and there this row FALSE-ALARMS: cfbk-display links, its two
 # clientpin.rs doors bind, and their `unlinked-crate` rows read as stale
 # exemptions. Recorded rather than handled: the row's window is above that build,
 # and those two absences are absences OF THE DEFAULT IMAGE.
@@ -659,28 +659,28 @@ run "firmware stack floor (display)" display_stack_floor
 # a standard key can not pull any of the screen code in.
 run "display code absent from default image" sh -c '
   if ! out=$(cargo tree -p firmware -e normal 2>&1); then echo "$out"; exit 1; fi
-  if printf "%s\n" "$out" | grep -qE "rsk-ui|rsk-bip39|rsk-slip39|mipidsi"; then
-    echo "FAIL: display code (rsk-ui/rsk-bip39/rsk-slip39/mipidsi) leaked into the default (no-display) firmware image"; exit 1
+  if printf "%s\n" "$out" | grep -qE "cfbk-ui|cfbk-bip39|cfbk-slip39|mipidsi"; then
+    echo "FAIL: display code (cfbk-ui/cfbk-bip39/cfbk-slip39/mipidsi) leaked into the default (no-display) firmware image"; exit 1
   fi'
 # The test build: no BOOTSEL presence, so the automated suites don't hang on a touch.
 run "build firmware (test, --features no-touch)" bash scripts/build.sh --features no-touch
-# rsk-wipe bakes its erase length AND its LED wiring in at build time, and it is
+# cfbk-wipe bakes its erase length AND its LED wiring in at build time, and it is
 # the signed recovery hatch: build it for every board, so a change that stops
 # `BOARD` reaching it (which once left a 16 MB board's whole KV store intact behind
 # a "successful" wipe) fails here rather than in the field.
 for board in firmware/boards/*.toml; do
   b=$(basename "$board" .toml)
-  run "build rsk-wipe ($b)" env BOARD="$b" cargo build --release -p rsk-wipe
+  run "build cfbk-wipe ($b)" env BOARD="$b" cargo build --release -p cfbk-wipe
 done
 # …and the step above only means something because a build that names NO board
 # refuses to link. It used to fall back to 4 MB and exit 0, so the gate passed
 # whether or not `BOARD` was reaching the wiper at all (audit run-34 #30/#31).
-run "rsk-wipe refuses an unknown flash size" sh -c '
-  if out=$(env -u BOARD -u FLASH_SIZE cargo build --release -p rsk-wipe 2>&1); then
-    echo "FAIL: rsk-wipe linked without BOARD or FLASH_SIZE — it guessed its erase length"; exit 1
+run "cfbk-wipe refuses an unknown flash size" sh -c '
+  if out=$(env -u BOARD -u FLASH_SIZE cargo build --release -p cfbk-wipe 2>&1); then
+    echo "FAIL: cfbk-wipe linked without BOARD or FLASH_SIZE — it guessed its erase length"; exit 1
   fi
   printf "%s\n" "$out" | grep -q "needs the target flash size" || {
-    echo "FAIL: rsk-wipe failed for the wrong reason:"; printf "%s\n" "$out" | tail -5; exit 1
+    echo "FAIL: cfbk-wipe failed for the wrong reason:"; printf "%s\n" "$out" | tail -5; exit 1
   }'
 run "flake.lock in sync"       lock_in_sync
 run "one embassy for all"      embassy_revs_match
@@ -768,14 +768,14 @@ run "delete-caller dispositions" python scripts/checks/deleter_gate.py
 run "pytest (gate scripts)"    python -m pytest scripts -q -m "not assurance" tools/emu/tests -o gate_suite=true \
   --basetemp="$GATE_PYTEST_TMP/gate" "${GATE_PYTEST_KEEP[@]}"
 run "docs constants match code" python scripts/checks/docs_constants.py
-run "pytest (tools/rsk)"       python -m pytest tools/rsk -q \
-  --basetemp="$GATE_PYTEST_TMP/rsk" "${GATE_PYTEST_KEEP[@]}"
-# The interop allow-list is the only thing that tells an expected RS-Key/YubiKey
+run "pytest (tools/cfbk)"       python -m pytest tools/cfbk -q \
+  --basetemp="$GATE_PYTEST_TMP/cfbk" "${GATE_PYTEST_KEEP[@]}"
+# The interop allow-list is the only thing that tells an expected cfb-Key/YubiKey
 # divergence from a fidelity gap, and it goes stale silently — a firmware change
 # moved maxSerializedLargeBlobArray and nobody noticed until the next two-key run.
 run "pytest (tests/interop)"   python -m pytest tests/interop -q \
   --basetemp="$GATE_PYTEST_TMP/interop" "${GATE_PYTEST_KEEP[@]}"
-run "pytest (tests/compat/guest)"       python -m pytest tests/compat/guest/tests tests/compat/tests tools/rs-key-sdk/python/tests -q \
+run "pytest (tests/compat/guest)"       python -m pytest tests/compat/guest/tests tests/compat/tests tools/cfb-key-sdk/python/tests -q \
   --basetemp="$GATE_PYTEST_TMP/compat" "${GATE_PYTEST_KEEP[@]}"
 run "betterleaks (history)"    betterleaks git --config .betterleaks.toml --redact --no-banner
 

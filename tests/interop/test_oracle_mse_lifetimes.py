@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """MSE peers share cryptographic state while keeping explicit route/CID ownership."""
 import hmac
@@ -123,7 +123,7 @@ class Peer(PinPeer):
 def test_every_MSE_consumer_route_CID_and_parser_boundary_uses_the_original_crypto_channel(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "MSE-lifetimes", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
+    session = Session(trace, hid=peer, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
         allow_effects=("seed_change", "replace_identity", "config_change")))
     session.values["same_instance_confirmed"] = True
     oracle.execute(session, ["mse-lifetimes"])
@@ -149,7 +149,7 @@ def test_export_binding_rejects_reference_and_MAC_replays(tmp_path, has_pin, def
     if not has_pin:
         peer.pin_value = None
     trace = Trace(tmp_path / "export-binding", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN" if has_pin else None, device_pin_state="unset"))
     export_binding(session)
     trace.finish()

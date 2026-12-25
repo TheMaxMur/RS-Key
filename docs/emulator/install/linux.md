@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Install on Linux
 
-<a id="linux"></a>Install `rsk-emu` on the machine that runs your browser or tests. If the
+<a id="linux"></a>Install `cfbk-emu` on the machine that runs your browser or tests. If the
 application runs in a Linux VM, follow these instructions inside that VM.
 For an emulator running elsewhere, see [external USB](../external-usb.md).
 
@@ -14,15 +14,15 @@ For an emulator running elsewhere, see [external USB](../external-usb.md).
 
 [![The virtual key connects over USB/IP to the Linux vhci_hcd controller. Applications access FIDO and OTP through hidraw and smart cards through PC/SC.](../../images/emulator/linux-usb.svg)](../../images/emulator/linux-usb.svg)
 
-When you start a key, `rsk-emu` runs `usbip attach` for you. The virtual
+When you start a key, `cfbk-emu` runs `usbip attach` for you. The virtual
 host controller (`vhci_hcd`) presents the key to Linux. A browser uses
 FIDO HID, while a smart card application uses PC/SC.
 
 ## Install a Linux archive
 
-Open [GitHub Releases](https://github.com/TheMaxMur/RS-Key/releases) and look
-for `rsk-emu` under **Assets**. If the release only offers firmware and
-source code, as in [v0.5.0](https://github.com/TheMaxMur/RS-Key/releases/tag/v0.5.0),
+Open [GitHub Releases](https://github.com/cofob/cfb-Key/releases) and look
+for `cfbk-emu` under **Assets**. If the release only offers firmware and
+source code, as in [v0.5.0](https://github.com/cofob/cfb-Key/releases/tag/v0.5.0),
 [build from a matching checkout](#build-from-source). The `.uf2` files
 are for physical boards.
 
@@ -30,13 +30,13 @@ Run `uname -m` and choose the matching archive for a glibc system.
 
 | Output | Archive |
 | --- | --- |
-| `x86_64` | `rsk-emu-x86_64-unknown-linux-gnu.tar.gz` |
-| `aarch64` | `rsk-emu-aarch64-unknown-linux-gnu.tar.gz` |
+| `x86_64` | `cfbk-emu-x86_64-unknown-linux-gnu.tar.gz` |
+| `aarch64` | `cfbk-emu-aarch64-unknown-linux-gnu.tar.gz` |
 
 In a clean directory containing the archive, calculate its checksum.
 
 ```sh
-archive="rsk-emu-$(uname -m)-unknown-linux-gnu.tar.gz"
+archive="cfbk-emu-$(uname -m)-unknown-linux-gnu.tar.gz"
 sha256sum "$archive"
 ```
 
@@ -44,8 +44,8 @@ Compare it with the SHA-256 from the release or the person who built the
 archive. If it matches, install the executable for your user.
 
 ```sh
-tar -xzf "$archive" rsk-emu
-install -Dm755 rsk-emu "$HOME/.local/bin/rsk-emu"
+tar -xzf "$archive" cfbk-emu
+install -Dm755 cfbk-emu "$HOME/.local/bin/cfbk-emu"
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -69,8 +69,8 @@ If you already have the source, start in the repository root.
 Otherwise clone the project.
 
 ```sh
-git clone https://github.com/TheMaxMur/RS-Key.git
-cd RS-Key
+git clone https://github.com/cofob/cfb-Key.git
+cd cfb-Key
 ```
 
 Check out the revision that contains this guide. If `tools/emu/src/app`
@@ -83,18 +83,18 @@ Select the host explicitly. The default target is the microcontroller.
 ```sh
 host=$(rustc --print host-tuple)
 cargo build --release --locked --manifest-path tools/emu/Cargo.toml --target "$host"
-install -Dm755 "tools/emu/target/$host/release/rsk-emu" "$HOME/.local/bin/rsk-emu"
+install -Dm755 "tools/emu/target/$host/release/cfbk-emu" "$HOME/.local/bin/cfbk-emu"
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-If you set `CARGO_TARGET_DIR`, look for `$host/release/rsk-emu` under
+If you set `CARGO_TARGET_DIR`, look for `$host/release/cfbk-emu` under
 that directory. Continue to [USB/IP setup](#set-up-usbip).
 
 ## Use Nix
 
-With flakes enabled, run `nix shell .#rsk-emu` in the checkout for a
+With flakes enabled, run `nix shell .#cfbk-emu` in the checkout for a
 temporary shell. For a persistent installation, use
-`nix profile install .#rsk-emu` instead. The flake includes both backends
+`nix profile install .#cfbk-emu` instead. The flake includes both backends
 and the button and touchscreen firmware. On NixOS use the flake and
 [configure the host](#nixos) in your system configuration.
 
@@ -154,16 +154,16 @@ client in sync with the running kernel after a reboot.
 
 On systems that do not load the module at boot, run `sudo modprobe vhci_hcd`.
 To load it on subsequent boots with systemd, put `vhci_hcd` on a line
-in `/etc/modules-load.d/rsk-emu.conf`.
+in `/etc/modules-load.d/cfbk-emu.conf`.
 
 Run the remaining commands as your regular user.
 
 ```sh
-command -v rsk-emu
-rsk-emu --version
+command -v cfbk-emu
+cfbk-emu --version
 usbip version
 usbip port
-rsk-emu doctor
+cfbk-emu doctor
 ```
 
 Keep the port list for comparison. An empty list is fine.
@@ -181,7 +181,7 @@ open its window.
 
 ### Start a key in the desktop app
 
-1. Run `rsk-emu` and click **Check USB client** at the bottom left.
+1. Run `cfbk-emu` and click **Check USB client** at the bottom left.
    **Available** means the emulator found the USB/IP client and controller.
 2. Click **New key**. Keep the name `default` and select **Native**.
    Leave the checkboxes clear for a temporary button key with manual
@@ -207,12 +207,12 @@ the window leaves the key running.
 ### Start a key in a terminal
 
 If your account can import USB devices directly, run
-`rsk-emu start --name alice`. If your administrator has enabled
+`cfbk-emu start --name alice`. If your administrator has enabled
 non-interactive sudo for the USB/IP client, use
-`rsk-emu start --name alice --sudo-usbip` instead.
+`cfbk-emu start --name alice --sudo-usbip` instead.
 
 `--sudo-usbip` runs `sudo -n usbip` for port lookup, attach and detach.
-It cannot prompt for a password. Run `rsk-emu attach alice` to open
+It cannot prompt for a password. Run `cfbk-emu attach alice` to open
 the same key in the desktop. If you have no import permission,
 you can [export the key to another consumer](../external-usb.md#usbip).
 
@@ -222,20 +222,20 @@ If you started the key in the desktop, replace `alice` with the name
 in the sidebar (`default` in the screenshots).
 
 ```sh
-rsk-emu status alice
+cfbk-emu status alice
 usbip port
 ```
 
 Look for `"ready":true`, a FIDO path in `hid` and a new USB/IP port.
 The default key also reports `otp_hid`. The importing account can see
-the export URL ending in `/rsk-emu`. Other accounts may see only the port.
+the export URL ending in `/cfbk-emu`. Other accounts may see only the port.
 
 [Try a browser sign-in](../first-key.md#start-the-sample-site) with the
 key already running, or [read its FIDO capabilities](../integrations.md#read-fido-capabilities).
 When done, stop the key and compare the list with the one you saved.
 
 ```sh
-rsk-emu stop alice
+cfbk-emu stop alice
 usbip port
 ```
 
@@ -255,7 +255,7 @@ while starting the key to see the node numbers. Check each node with
 HID access.
 
 For an active local desktop session with systemd-logind, put this rule in
-`/etc/udev/rules.d/70-rsk-emu.rules` before the seat ACL rules. It matches
+`/etc/udev/rules.d/70-cfbk-emu.rules` before the seat ACL rules. It matches
 the default USB IDs on the virtual controller, leaving physical USB ports
 alone.
 
@@ -288,33 +288,33 @@ On systemd, check `systemctl status pcscd.socket`. With the previous key
 stopped, add `--wait-pcsc` to your start command.
 
 ```sh
-rsk-emu start --name alice --wait-pcsc
-rsk-emu status alice
+cfbk-emu start --name alice --wait-pcsc
+cfbk-emu status alice
 ```
 
 Look for `reader`, then [select the PIV applet](../integrations.md#select-piv-with-pcsc).
-Stop the key with `rsk-emu stop alice` when finished.
+Stop the key with `cfbk-emu stop alice` when finished.
 
 ## If something fails
 
 | Symptom | Next check |
 | --- | --- |
-| The executable will not start | Run `ldd "$(command -v rsk-emu)"` on your trusted binary. Install missing libraries. For a newer glibc requirement, build from source on this host. |
+| The executable will not start | Run `ldd "$(command -v cfbk-emu)"` on your trusted binary. Install missing libraries. For a newer glibc requirement, build from source on this host. |
 | `doctor` reports `"host":false` | Read `diagnosis`. Check `usbip version` and `/sys/devices/platform/vhci_hcd.0` in the OS running the application. |
 | Import fails with a permission error | Check [USB/IP privileges](#connect-to-local-applications) for the account starting the key. |
 | The browser never offers the key | Check [HID access](#fix-hid-access), then try [GetInfo](../integrations.md#read-fido-capabilities) under the browser's account. |
 | Native works but Picoem is unavailable | Check `picoem`, `display_image` and `bootrom` in `doctor`. [Include the missing inputs](source.md#include-picoem) when rebuilding. |
 
-To test the executable alone, run `rsk-emu start --name trial --export-only`
-and `rsk-emu status trial`. Expect `"listening":true` and `"ready":false`.
-Stop it with `rsk-emu stop trial`. See [USB diagnostics](../troubleshooting.md)
+To test the executable alone, run `cfbk-emu start --name trial --export-only`
+and `cfbk-emu status trial`. Expect `"listening":true` and `"ready":false`.
+Stop it with `cfbk-emu stop trial`. See [USB diagnostics](../troubleshooting.md)
 for connection failures.
 
 ## Update or uninstall
 
 Stop your running keys and close the window. For an archive or Cargo
 installation, repeat the install step with the new executable, or
-remove `~/.local/bin/rsk-emu` to uninstall. For a Nix profile, use
+remove `~/.local/bin/cfbk-emu` to uninstall. For a Nix profile, use
 `nix profile list` to identify the entry to upgrade or remove.
 
 Your [saved keys and snapshots](../library.md#where-the-files-live) stay

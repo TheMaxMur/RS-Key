@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """USB layout test — the interface order and the OTP frame protocol's reach.
 
@@ -12,7 +12,7 @@ host test can see (they live in the USB descriptors and on the control pipe):
     0 and puts the OTP frame reports there without reading a descriptor first,
     so whichever interface sits at index 0 decides whether those tools work;
   * the OTP frame protocol answers a HID feature GET_REPORT on the keyboard
-    interface, and *only* there. A 5.7.4 YubiKey answers it on both, and RS-Key
+    interface, and *only* there. A 5.7.4 YubiKey answers it on both, and cfb-Key
     did too until audit run-30: serving it on the FIDO interface gains no host
     that needs it, and on macOS it drags the whole FIDO interface behind the
     Input Monitoring prompt. So the FIDO interface must refuse it — that is the
@@ -25,7 +25,7 @@ host test can see (they live in the USB descriptors and on the control pipe):
 holds it) or Windows. Run it on a Linux host with the Yubico udev rules
 installed — the same environment the tools under test need.
 
-The device is picked by its product string ("RS-Key" / "RSK"); pass --index to
+The device is picked by its product string ("cfb-Key" / "CFBK"); pass --index to
 choose among several, which is also how to point it at a real YubiKey as a
 reference. A key with the OTP interface disabled
 (`ykman config usb --disable OTP`) will fail here by design: the frame protocol
@@ -41,7 +41,7 @@ try:
 except ImportError:
     sys.exit("missing dependency: pip install pyusb")
 
-RSKEY_VIDS = (0x1050, 0x1209)  # Yubico-interop build, then the RS-Key default
+CFBKEY_VIDS = (0x1050, 0x1209)  # Yubico-interop build, then the cfb-Key default
 HID_CLASS, CCID_CLASS = 0x03, 0x0B
 HID_GET_REPORT, FEATURE_REPORT = 0x01, 0x03 << 8
 REPORT_DESC_TYPE = 0x22
@@ -53,7 +53,7 @@ STATUS_FRAME_LEN = 8
 
 def candidates():
     found = []
-    for vid in RSKEY_VIDS:
+    for vid in CFBKEY_VIDS:
         found += list(usb.core.find(find_all=True, idVendor=vid))
     return found
 
@@ -61,7 +61,7 @@ def candidates():
 def pick(index):
     devs = candidates()
     if not devs:
-        sys.exit("no RS-Key found (VID 0x1050 / 0x1209)")
+        sys.exit("no cfb-Key found (VID 0x1050 / 0x1209)")
     if index is not None:
         return devs[index]
     ours = [d for d in devs if "RS" in (usb.util.get_string(d, d.iProduct) or "").upper()]

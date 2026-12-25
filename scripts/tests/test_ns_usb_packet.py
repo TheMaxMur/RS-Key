@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Exercise the actual NS USB packet futures in the existing host gate."""
 
 import os
@@ -55,7 +55,7 @@ def test_ns_usb_packet_callers_clear_every_exit(tmp_path):
     compiled = subprocess.run(
         ["rustc", "--edition=2024", "--test", "--target", host,
          str(NS / "usb-packet-tests.rs"), "-o", str(binary)],
-        env={**os.environ, "RSK_NS_USB_SOURCE": str(usb), "RSK_NS_REPLY_SOURCE": str(guard)},
+        env={**os.environ, "CFBK_NS_USB_SOURCE": str(usb), "CFBK_NS_REPLY_SOURCE": str(guard)},
         capture_output=True, text=True, timeout=120,
     )
     assert compiled.returncode == 0, compiled.stdout + compiled.stderr

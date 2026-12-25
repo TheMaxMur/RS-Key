@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="494" viewBox="0 0 1120 494" role="img" aria-labelledby="title description">
   <title id="title">One virtual key on your computer</title>
   <desc id="description">The application uses FIDO HID, PC/SC or OTP HID through its operating system. The USB/IP client connects over loopback. The desktop, CLI and SDKs send input and read events over a separate local connection. Both paths lead to one virtual key.</desc>
@@ -70,7 +70,7 @@
 
   <!-- One key accepts both USB traffic and user input -->
   <path transform="translate(453 312.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
-  <text class="section" x="486" y="330">RS-Key Emulator</text>
+  <text class="section" x="486" y="330">cfb-Key Emulator</text>
   <path d="M258 268V327" class="both"/>
   <path d="M803 268V327" class="both"/>
   <rect class="node" x="135" y="328" width="246" height="50" rx="8"/>

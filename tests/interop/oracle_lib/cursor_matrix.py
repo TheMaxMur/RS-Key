@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """All three FIDO walks start from owned RPs and credentials before interruption."""
 import hashlib
@@ -19,7 +19,7 @@ def run(session):
         for action in ("complete", "idle", "new-begin", "getInfo", "refused-command", "metadata", "update", "delete", "replace", "create", "foreign-CID", "wrong-walk", "card-command", "card-continuation", *(item.value for item in Action)):
             with session.case(f"fido.owned-cursor.{kind}.{action}", ("F13", "F15", "F16", "F18", "T08", "G10", "G11", "G12", "G14"),
                     effects=("create_fido_credential", "reboot") if action == Action.POWER_CYCLE.value else ("create_fido_credential",), touch=True, parameters={"walk": kind, "interruption": action}):
-                session.require(session.profile == "rsk", "cursor retirement and foreign-channel contract requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "cursor retirement and foreign-channel contract requires cfb-Key", "excluded_by_profile")
                 session.require(action != "idle" or session.options.timeout > 31, "cursor idle expiry requires a 30-second observation interval")
                 if action == "foreign-CID":
                     session.require(session.hid is not None and hasattr(session.hid, "cid"), "foreign HID channel unavailable", "excluded_by_mode")

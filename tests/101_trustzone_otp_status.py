@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Compare Secure CCID / NS OTP status and exercise YubiKit on a selected test key.
 
@@ -84,8 +84,8 @@ def main():
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
     assert 1 <= args.runs <= 20
-    os.environ["RSK_TEST_SERIAL"] = args.serial
-    os.environ["RSK_TEST_READER"] = args.reader
+    os.environ["CFBK_TEST_SERIAL"] = args.serial
+    os.environ["CFBK_TEST_READER"] = args.reader
     identity = find()
     assert identity and identity["serial_number"] == args.serial
     card = find_reader(require_marker=True).createConnection()
@@ -98,7 +98,7 @@ def main():
                 if session.get_config_state().is_configured(SLOT.TWO):
                     session.delete_slot(SLOT.TWO)
                 key = bytes(range(1, 21))
-                message = b"RS-Key TrustZone OTP status" + bytes([run])
+                message = b"cfb-Key TrustZone OTP status" + bytes([run])
                 try:
                     session.put_configuration(SLOT.TWO, HmacSha1SlotConfiguration(key))
                     assert session.get_config_state().is_configured(SLOT.TWO)

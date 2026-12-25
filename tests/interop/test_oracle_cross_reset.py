@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reset isolation is falsified by deleting a neighboring private key or lock."""
 import hmac
@@ -114,7 +114,7 @@ def test_populated_applet_reset_isolation(tmp_path, monkeypatch, defect):
     hid = Hid(defect)
     card = Card(hid, defect)
     trace = Trace(tmp_path / "cross-reset", {})
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", piv_pin="123456", piv_puk="12345678", management_key=DEFAULT_KEY,
         openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change", "applet_reset", "pin_change", "pin_attempts", "reboot")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_type(session))

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reference syntax and PIN changes are witnessed with a populated signing key."""
 from contextlib import contextmanager
@@ -30,7 +30,7 @@ def piv_verify(session):
         for value in values:
             with session.case(f"piv.VERIFY.{kind}-{value}.grant-preservation", ("P01", "P03", "P17", "G03", "G04", "G10", "G14"),
                               effects=("replace_piv_keys",), touch=True):
-                session.require(session.profile == "rsk", "VERIFY validation ordering requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "VERIFY validation ordering requires cfb-Key", "excluded_by_profile")
                 with key_fixture(session, policy=PIN_POLICY.ONCE) as (sdk, key):
                     sdk.verify_pin(session.options.piv_pin)
                     piv_sign(session, sdk, key)
@@ -76,7 +76,7 @@ def piv_changes(session):
                                  ("unicode-six-bytes", "ééé"), ("non-digits", "Or4!ab")):
             with session.case(f"piv.CHANGE.ref-{reference:02x}.{label}", ("P04", "P05", "P17", "G03", "G08", "G14"),
                               effects=("replace_piv_keys", "pin_change"), touch=True):
-                session.require(session.profile == "rsk", "reference boundary catalog requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "reference boundary catalog requires cfb-Key", "excluded_by_profile")
                 session.require(session.options.piv_puk is not None, "known PUK required for PUK boundary restore")
                 with key_fixture(session) as (sdk, key):
                     original = session.options.piv_pin if reference == 0x80 else session.options.piv_puk
@@ -135,7 +135,7 @@ def pgp_changes(session):
                                  ("unicode-minimum-bytes", "é" * (minimum // 2))):
             with session.case(f"openpgp.CHANGE.ref-{reference:02x}.{label}", ("O02", "O03", "O11", "O22", "G03", "G08", "G14"),
                               effects=("replace_openpgp_sig_key", "pin_change"), touch=True):
-                session.require(session.profile == "rsk", "OpenPGP reference lengths require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "OpenPGP reference lengths require cfb-Key", "excluded_by_profile")
                 with pgp_key(session) as (sdk, key):
                     original = session.options.openpgp_pin if reference == 0x81 else session.options.openpgp_admin
                     changed = False
@@ -171,7 +171,7 @@ def pgp_binary(session):
         for candidate in candidates:
             with session.case(f"openpgp.CHANGE.binary-{reference:02x}." + candidate.hex(), ("O02", "O03", "O11", "G03", "G08", "G14"),
                               effects=("replace_openpgp_sig_key", "pin_change"), touch=True):
-                session.require(session.profile == "rsk", "opaque reference byte semantics require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "opaque reference byte semantics require cfb-Key", "excluded_by_profile")
                 with pgp_key(session) as (sdk, key):
                     original = (session.options.openpgp_pin if reference == 0x81 else session.options.openpgp_admin).encode()
                     changed = False
@@ -204,7 +204,7 @@ def connection_grants(session):
         name = action.value if isinstance(action, Action) else action
         with session.case("piv.PIN-grant.connection." + name, ("P01", "P03", "P17", "T14", "X11", "G10", "G14"),
                           effects=("replace_piv_keys", "reboot") if action == Action.POWER_CYCLE else ("replace_piv_keys",), touch=True):
-            session.require(session.profile == "rsk", "PIV grant lifetime is profiled for RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "PIV grant lifetime is profiled for cfb-Key", "excluded_by_profile")
             with key_fixture(session, policy=PIN_POLICY.ONCE) as (sdk, key):
                 sdk.verify_pin(session.options.piv_pin)
                 piv_sign(session, sdk, key)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The QMI's direct mode in front of a bit-level 25-series SPI NOR (W25Q-JV
 //! command set). The array is the bus's XIP backing, so what the ROM's
@@ -61,7 +61,7 @@ const MEMORY_TYPE: u8 = 0x40;
 #[cfg(test)]
 use super::flash::FLASH_SIZE as FLASH_BYTES;
 /// The factory unique ID `4Bh` returns; obviously an emulator's.
-const UNIQUE_ID: [u8; 8] = *b"RSKEMUF1";
+const UNIQUE_ID: [u8; 8] = *b"\x52\x53\x4bEMUF1";
 
 /// Typical W25Q32JV timings, ns (datasheet AC characteristics).
 const T_PAGE_PROGRAM_NS: u64 = 400_000;

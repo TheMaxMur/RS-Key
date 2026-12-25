@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: the alwaysUv arm of §6.1.2's token-less makeCredential gate.
 
@@ -8,7 +8,7 @@
 
 With `alwaysUv` on and no built-in UV pad, a makeCredential carrying no
 pinUvAuthParam is refused PUAT_REQUIRED **whatever `rk` says** (§6.1.2 steps
-6.2/6.4, `crates/rsk-fido/src/makecredential.rs:618-620`). That is the half of the
+6.2/6.4, `crates/cfbk-fido/src/makecredential.rs:618-620`). That is the half of the
 gate `makeCredUvNotRqd` does not reach: step 10 turns on `rk`, step 6 does not.
 
 `28_ctap_spec_alignment.py` asserts the `rk` = false case at the protocol level

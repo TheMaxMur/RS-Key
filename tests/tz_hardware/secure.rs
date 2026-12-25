@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![deny(
     clippy::indexing_slicing,
@@ -32,9 +32,9 @@ static PERSISTED: AtomicU32 = AtomicU32::new(0);
 static FLASH_WINDOW: AtomicBool = AtomicBool::new(false);
 
 unsafe extern "C" {
-    static __rsk_scratch_exec_start: u8;
-    static __rsk_scratch_exec_end: u8;
-    static __rsk_scratch_exec_load: u8;
+    static __cfbk_scratch_exec_start: u8;
+    static __cfbk_scratch_exec_end: u8;
+    static __cfbk_scratch_exec_load: u8;
 }
 
 fn read(address: u32) -> u32 {
@@ -43,13 +43,13 @@ fn read(address: u32) -> u32 {
 }
 
 fn scratch() -> (&'static [u8], &'static [u8]) {
-    let start = core::ptr::addr_of!(__rsk_scratch_exec_start);
-    let length = core::ptr::addr_of!(__rsk_scratch_exec_end) as usize - start as usize;
+    let start = core::ptr::addr_of!(__cfbk_scratch_exec_start);
+    let length = core::ptr::addr_of!(__cfbk_scratch_exec_end) as usize - start as usize;
     // SAFETY: the fixture reads the disjoint immutable intervals the combined linker bounds.
     unsafe {
         (
             core::slice::from_raw_parts(start, length),
-            core::slice::from_raw_parts(core::ptr::addr_of!(__rsk_scratch_exec_load), length),
+            core::slice::from_raw_parts(core::ptr::addr_of!(__cfbk_scratch_exec_load), length),
         )
     }
 }
@@ -71,7 +71,7 @@ pub fn boot() {
 }
 
 pub fn initialized() {
-    COPY.store(rsk_crypto::crc::crc32(scratch().0), Ordering::Relaxed);
+    COPY.store(cfbk_crypto::crc::crc32(scratch().0), Ordering::Relaxed);
 }
 
 pub fn init(peripheral: Peri<'static, WATCHDOG>) {
@@ -138,10 +138,10 @@ pub fn control(action: u32, argument: u32) -> u32 {
                 .map_or(u32::MAX, |slot| slot.load(Ordering::Relaxed)),
             4 => COPY.load(Ordering::Relaxed),
             5 => LAUNCH.load(Ordering::Relaxed),
-            6 => rsk_crypto::crc::crc32(scratch().1),
+            6 => cfbk_crypto::crc::crc32(scratch().1),
             7 => NS_ENTRY.load(Ordering::Relaxed),
             8 => BUILD_ID,
-            9 => crate::trustzone::fault::rsk_tz_fault_stop as *const () as u32,
+            9 => crate::trustzone::fault::cfbk_tz_fault_stop as *const () as u32,
             10 => TARGET.load(Ordering::Relaxed),
             11 => BOOT_AUTH.load(Ordering::Acquire),
             12 => CURRENT_AUTH.load(Ordering::Acquire),
@@ -318,7 +318,7 @@ fn load(address: u32) -> u32 {
     let value;
     // SAFETY: a disposable test deliberately executes one selected load, including denied controls.
     unsafe {
-        core::arch::asm!(".global RSK_HW_S_READ", ".set RSK_HW_S_READ, .", "ldr {value}, [{address}]", value = out(reg) value, address = in(reg) address, options(nostack));
+        core::arch::asm!(".global CFBK_HW_S_READ", ".set CFBK_HW_S_READ, .", "ldr {value}, [{address}]", value = out(reg) value, address = in(reg) address, options(nostack));
     }
     cortex_m::asm::dsb();
     value
@@ -328,13 +328,13 @@ fn load(address: u32) -> u32 {
 fn store(address: u32) -> u32 {
     // SAFETY: a disposable test deliberately executes one selected store, including denied controls.
     unsafe {
-        core::arch::asm!(".global RSK_HW_S_WRITE", ".set RSK_HW_S_WRITE, .", "str {value}, [{address}]", value = in(reg) WRITE_VALUE, address = in(reg) address, options(nostack));
+        core::arch::asm!(".global CFBK_HW_S_WRITE", ".set CFBK_HW_S_WRITE, .", "str {value}, [{address}]", value = in(reg) WRITE_VALUE, address = in(reg) address, options(nostack));
     }
     cortex_m::asm::dsb();
     WRITE_VALUE
 }
 
-#[unsafe(link_section = ".rsk_hw_scratch")]
+#[unsafe(link_section = ".cfbk_hw_scratch")]
 #[inline(never)]
 fn execute_scratch() -> u32 {
     core::hint::black_box(EXECUTED)
@@ -439,8 +439,8 @@ pub fn fenced() {
         return;
     };
     let mut flags = (RECORD[0].load(Ordering::Acquire) & PACKET) | flags(mode);
-    if crate::worker::rsk_tz_control_impl(rsk_usb::worker_abi::CAN_WINK, 0)
-        == rsk_usb::worker_abi::INVALID
+    if crate::worker::cfbk_tz_control_impl(cfbk_usb::worker_abi::CAN_WINK, 0)
+        == cfbk_usb::worker_abi::INVALID
     {
         flags |= GATES;
     }

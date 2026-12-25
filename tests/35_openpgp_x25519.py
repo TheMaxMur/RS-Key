@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OpenPGP Cv25519 (X25519) ECDH test over PC/SC.
 
@@ -18,7 +18,7 @@ the bare 32-byte little-endian u-coordinate — a YubiKey refuses the 0x40-prefi
 native form, and so does the card; the card returns the 32-byte little-endian
 shared secret. All values are < 255 bytes, so plain short APDUs.
 
-PW3 (admin, default "12345678"); re-runnable. rsk-wipe first if PINs were changed.
+PW3 (admin, default "12345678"); re-runnable. cfbk-wipe first if PINs were changed.
 """
 import os
 import sys

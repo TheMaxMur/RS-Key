@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability (private)
-    url: https://github.com/TheMaxMur/RS-Key/security/advisories/new
+    url: https://github.com/cofob/cfb-Key/security/advisories/new
     about: >-
       PIN/touch bypasses, secret extraction, attestation forgery, secure-boot
       escapes — report privately. See SECURITY.md for what to include.

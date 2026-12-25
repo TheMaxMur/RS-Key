@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 603" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">ISO-7816 short-APDU cases</title>
-  <desc id="dsc">The four ISO-7816 short-APDU command structures RS-Key's CCID applets use. Every command starts with the four-byte header CLA INS P1 P2. Case 1 is header only; Case 2 adds a one-byte Le (expected response length); Case 3 adds Lc plus Lc bytes of command data; Case 4 adds Lc, data, and Le. Header and the Lc/Le length bytes are shown in blue, the command data payload in teal.</desc>
+  <desc id="dsc">The four ISO-7816 short-APDU command structures cfb-Key's CCID applets use. Every command starts with the four-byte header CLA INS P1 P2. Case 1 is header only; Case 2 adds a one-byte Le (expected response length); Case 3 adds Lc plus Lc bytes of command data; Case 4 adds Lc, data, and Le. Header and the Lc/Le length bytes are shown in blue, the command data payload in teal.</desc>
   <defs>
     <style>
       :root {
@@ -131,5 +131,5 @@
   </g>
 
   <path d="M32 556H748" stroke="var(--line)"/>
-  <text class="foot" x="34" y="577">Reference transport: tools/rsk/ccid.py · selected applet then receives CLA INS P1 P2 [Lc data] [Le]</text>
+  <text class="foot" x="34" y="577">Reference transport: tools/cfbk/ccid.py · selected applet then receives CLA INS P1 P2 [Lc data] [Le]</text>
 </svg>

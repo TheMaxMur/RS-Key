@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 mod catalog;
 mod connection;
@@ -33,7 +33,7 @@ pub fn open(key: Option<NewKey>, path: Option<PathBuf>) -> Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "RS-Key Emulator",
+        "cfb-Key Emulator",
         options,
         Box::new(move |cc| {
             configure(&cc.egui_ctx);
@@ -48,7 +48,7 @@ pub fn open(key: Option<NewKey>, path: Option<PathBuf>) -> Result<()> {
     .map_err(|e| anyhow::anyhow!("{e}"))
 }
 pub(super) fn defaults() -> NewKey {
-    match Cli::parse_from(["rsk-emu", "start"]).cmd {
+    match Cli::parse_from(["cfbk-emu", "start"]).cmd {
         Some(Cmd::Start(k)) => k,
         _ => unreachable!(),
     }
@@ -363,7 +363,7 @@ impl Desktop {
             bar,
             concat!(
                 "Closing the window leaves keys running    |    v",
-                env!("RSK_RELEASE_VERSION")
+                env!("CFBK_RELEASE_VERSION")
             ),
             SUB,
         );
@@ -375,7 +375,7 @@ impl eframe::App for Desktop {
         if let Some(id) = self.selected_id()
             && let Err(e) = library::root().and_then(|root| sidebar::remember(&root, id))
         {
-            eprintln!("rsk-emu: could not remember selected device: {e}");
+            eprintln!("cfbk-emu: could not remember selected device: {e}");
         }
     }
 

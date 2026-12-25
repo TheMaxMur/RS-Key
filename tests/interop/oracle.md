@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Stateful USB oracle recorder
 
@@ -13,7 +13,7 @@ completion of every variation in that family.
 
 ```sh
 nix develop -c python tests/interop/oracle.py plan \
-  --profile rsk --out /tmp/oracle-catalog.json
+  --profile cfbk --out /tmp/oracle-catalog.json
 ```
 
 `plan` expands the normal suite dispatcher in memory. It does not enumerate,
@@ -77,7 +77,7 @@ these permissions. The flags and declared case effects are retained in the
 manifest and journal. The OATH reset case erases **all OATH state**; it does
 not restore preexisting records, access codes, or OTP-PIN state.
 OTP swap cases additionally require `--allow-effect otp_both_slots` and replace
-then clear slots 1 and 2. RS-Key slots 3 and 4 require
+then clear slots 1 and 2. cfb-Key slots 3 and 4 require
 `--allow-effect otp_extra_slots` and the explicitly selected card path. Their
 previous secrets cannot be restored. Selecting an OTP feature interface never
 silently falls back to the card path for these extra-slot cases.
@@ -129,7 +129,7 @@ cross-reset fixtures also replace PIV/OpenPGP/OTP keys and arm a known config
 lock, prove private operations on each neighbor, then clear owned fixtures.
 An existing unknown config lock blocks that fixture before replacement.
 
-OpenPGP key fixtures read DO FA and use its actual attributes on RS-Key. The
+OpenPGP key fixtures read DO FA and use its actual attributes on cfb-Key. The
 raw APDU path includes advertised RSA-1024 even though yubikit's RSA enum omits
 it, and preserves the advertised exponent width. A host SDK gate is never
 recorded as an on-card rejection. Early inventory/selector/open failures have
@@ -195,7 +195,7 @@ These fixture effects are intentional:
   the key on profiles supporting DELETE KEY. On older profiles it records that
   the last fixture remains. Existing certificates are not restored or rewritten.
 - OpenPGP: **replaces SIG, DEC and AUT keys**, checks their operations, then
-  deletes the fixture keys. RS-Key's recorded attribute transitions restore RSA2048;
+  deletes the fixture keys. cfb-Key's recorded attribute transitions restore RSA2048;
   it does not restore previous keys or attributes.
 - `large-blobs`: replaces the shared serialized array, checks fragmented writes
   and rejection of a bad digest, then restores and verifies the original bytes.
@@ -236,21 +236,21 @@ command-routing guard, not a sandbox for arbitrary Python extensions.
 | `credential-management` | Three resident fixtures over two RPs; metadata deltas, RP/credential walks and past-end refusals, update user, discoverable assertions/getNextAssertion, deletion and restored count |
 | `large-blobs` | Read, multi-fragment write/readback, invalid digest, preservation after refusal, original array restoration |
 | `u2f` | VERSION, REGISTER with attestation verification, check-only, enforced and non-enforced presence authentication with verified signatures |
-| `select` | Known shared, RS-Key and additional device AIDs, retaining refusal statuses |
+| `select` | Known shared, cfb-Key and additional device AIDs, retaining refusal statuses |
 | `oath` | LIST and refusal probes; SHA1/SHA256/SHA512 TOTP with 6/8 digits, repeated/boundary challenges, full HMAC, CALCULATE ALL and continuation, RENAME/DELETE, sequential HOTP |
 | `otp` | Status, serial/config reads; explicit card or OTP HID feature path, raw feature-report polling and CRC checks; HMAC-SHA1 variable/fixed-length challenges, access-code refusal followed by a valid control, AES challenge-response and deletion |
-| `otp-states` | Bad config CRC with key-preservation witness, UPDATE with/without allow-update, original-key preservation and access-code change/removal, separately permitted empty/empty, empty/full and full/full swaps, RS-Key slots 3/4 and legacy-slot isolation |
+| `otp-states` | Bad config CRC with key-preservation witness, UPDATE with/without allow-update, original-key preservation and access-code change/removal, separately permitted empty/empty, empty/full and full/full swaps, cfb-Key slots 3/4 and legacy-slot isolation |
 | `piv` | Metadata, objects and parser refusals; import/generate P256, P384, RSA2048, Ed25519 and X25519 fixtures, signatures, RSA decryption, ECDH/X25519 and deletion where supported |
 | `openpgp` | DO catalog, PIN-status queries and challenge lengths; P256 import/generate/read for SIG/DEC/AUT, independently checked signature/ECDH, signature-counter scope and fixture deletion |
 | `management` | Shared config reads over CCID and profiled CTAPHID vendor command |
-| `rsk` | Profile-restricted vendor/rescue identity, status, config, counter, LED, backup and attestation-state reads |
+| `cfbk` | Profile-restricted vendor/rescue identity, status, config, counter, LED, backup and attestation-state reads |
 | `negative` | Required fields, wrong scalar/container types, clientDataHash lengths, malformed CBOR/APDU, invalid subcommands and options, selected combined defects; explicit valid control after each refusal |
 | `oath-states` | Record preservation after refused PUT/RENAME/DELETE; binary/UTF-8/name boundaries, duplicate/reordered/unknown TLVs; increasing challenges; access-code set/change/restore, locked LIST, wrong proof and replay; separately permitted OATH reset |
 | `fido-states` | PIN protocols 1/2 token MAC and permission controls, RP-walk restart/interruption/exhaustion, fragmented-blob offset/authentication faults with original-array restoration, separately permitted PIN change with existing-key signature and old-token invalidation |
 | `card-states` | Same/different/invalid/prefix/suffix selection, cross-applet recovery, populated PIV key PIN policies and one-shot grant consumption, object length/chaining/rollback, OpenPGP PW1.81/PW1.82 isolation and counter scope, DO ACL and restoration, separately permitted PIN change/restore |
 | `transport` | Invalid INIT lengths, malformed/absent/duplicate/reordered continuations, excessive declared length, exact HID errors, valid PING after each error, INIT resynchronization; raw faults excluded on Trezor |
 | `management-states` | Invalid/read-only tags; set/change/clear config lock through each selected writer, then missing/wrong/short unlock through every selected writer; shared lock readback and unchanged configuration |
-| `vendor` | RS-Key classical/hybrid MSE, decrypted export bound to the original handshake, refused rekeys preserving that handshake, consumed-channel refusals, malformed MSE points/KEM, config identity rewrite/rejection/readback, audit window/chain and nonce-bound signature checks |
+| `vendor` | cfb-Key classical/hybrid MSE, decrypted export bound to the original handshake, refused rekeys preserving that handshake, consumed-channel refusals, malformed MSE points/KEM, config identity rewrite/rejection/readback, audit window/chain and nonce-bound signature checks |
 | `fido-extensions`, `fido-lists` | credProtect levels and UV visibility; credBlob lengths/update preservation; hmac-secret-mc protocols/salts/invalid inputs; separate largeBlob extension; payment/uvm; algorithm preference and alternative identifiers; allow/exclude list size and matching-position boundaries; foreign ID lengths and options |
 | `fido-sequences`, `fido-lifetimes` | Three independently signed resident assertions under one RP; complete/restarted/interrupted/expired cursors; token idle expiry, persistent read-only lifetime and replacement; 600-second absolute cap under periodic use |
 | `fido-lifecycle`, `fido-reset-bio` | Persistent read-only mutation refusals, encrypted identifier/store-state decryption and changes; built-in UV and profiled preview commands; separately gated biometric enrollment/rename/removal and FIDO reset with old-credential invalidation |
@@ -264,7 +264,7 @@ command-routing guard, not a sandbox for arbitrary Python extensions.
 | `management-enforcement`, `cross` | Application bit combinations with actual dispatch and reachable restoration; service commands and lock persistence; populated cross-applet authorization, HID/card token/cursor/retry scope, lost-response readback, capacity neighbor and concurrent RSA/HID operation |
 | `vendor-lifecycle`, `vendor-properties`, `rescue`, `u2f-matrix` | Seed LOAD/restore with old-key witnesses, finalize, soft lock and organization U2F identity; audit/config/counter/LED pairwise boundaries and measurement builds; device signatures, PHY/RTC, setup/refusal, reboot and safe fuse-selector refusals; U2F encodings and invalid-handle/parameter controls |
 | `field-matrix` | Per-field and nested-field type defects for the profiled CTAP parsers, exact type errors, unchanged PIN retries and public state; stop on an unexpected result or state change; explicit CBOR null differs from an absent body |
-| `transport-boundaries` | Scheduled continuation before/at/after the RS-Key assembly deadline, actual host write intervals, foreign-CID continuation isolation, post-completion unsolicited reports and valid recovery controls |
+| `transport-boundaries` | Scheduled continuation before/at/after the cfb-Key assembly deadline, actual host write intervals, foreign-CID continuation isolation, post-completion unsolicited reports and valid recovery controls |
 | `apdu-matrix` | Explicit short/extended APDU cases 1-4, Lc/Le and OpenPGP challenge bounds; complete, exhausted and interrupted GET RESPONSE chains with exact object preservation |
 | `apdu-dispatch`, `pcsc-grants` | Every applet's full CLA byte range, raw empty CCID blocks, malformed Lc, unsupported INS and distinct chain/object ceilings; every protected PIV/OpenPGP/OATH grant subset across PC/SC transaction/reconnect dispositions |
 | `fido-properties`, `fido-property-reconnect` | Unknown versus wrongly typed known extensions, absent/non-UV credBlob, independent per-credential HMAC secrets and malformed HMAC fields, largeBlobKey opt-in/update/reconnect stability and unsolicited-output refusal, resident/stateless counter semantics |
@@ -289,7 +289,7 @@ command-routing guard, not a sandbox for arbitrary Python extensions.
 | `oath-challenges`, `oath-pages` | Individual versus bulk challenge TLV grammars and byte bounds under both grants; exact page reconstruction, dispatch/refusal/mutation/SELECT retirement and HOTP/private-field preservation |
 | `otp-commands`, `otp-swap` | Explicit CCID/feature routes; mode/flag products, exact status and HMAC/AES controls; CONFIGURE/UPDATE/DELETE lengths, CRC/RFU/access-code precedence and UPDATE masks; all offset swap pairs/layouts/code states with both identities checked |
 | `otp-challenges`, `otp-lifetime`, `otp-waits` | Fixed versus variable padded challenge bounds, consent/refusal/timeout/panel cancel; binary access-code set/replacement/removal and connection persistence; raw UP-needed, owner abort, incomplete/bad-CRC incoming frames and complete command supersession |
-| `keyboard-matrix` | Every RS-Key slot's raw static material, modifiers, shifted punctuation, TAB/CR, length/fixed-size/flag products, empty output and release reports; exact key presses and observed report intervals, without inferred physical gesture timestamps |
+| `keyboard-matrix` | Every cfb-Key slot's raw static material, modifiers, shifted punctuation, TAB/CR, length/fixed-size/flag products, empty output and release reports; exact key presses and observed report intervals, without inferred physical gesture timestamps |
 | `keyboard-counters` | HOTP initial/moving-factor boundaries, Yubico private block/CRC/use/session positions, connection persistence, successful/refused UPDATE/CONFIGURE/DELETE, swaps with unequal histories, partial observation followed by connection action and every position through the 8-bit Yubico session wrap |
 | `otp-disabled`, `otp-admin-matrix` | Immediate disabled dispatch, live identify/re-enable routes, cached feature status, silent gestures with unchanged HOTP counters; global admin-code/length/strict-build behavior and scan-map output/persistence in each slot |
 | `management-state` | Identical locked writes and real mutation controls under every owner/writer/code combination; confirmation/refusal, strict-build disabled writers and witnessed cleanup |
@@ -298,7 +298,7 @@ command-routing guard, not a sandbox for arbitrary Python extensions.
 | `phy-persistence`, `rescue-presence`, `rescue-recovery`, `rescue-reboot` | Persisted PHY and device-key controls; shared-lock and consent/grammar refusal; prepared recovery whitelist and distinct administration refusals; native ACK-before-disconnect observations with exact rebinding |
 | `vendor-measurements` | Shipping exclusions versus explicit measurement profiles, complete selector/body/warmup/pattern bounds, device-timer layouts and declared divisors; always restart an acknowledged measurement sweep stop |
 
-OTP-HID always supplies a 64-byte command body. The current RS-Key SWAP parser
+OTP-HID always supplies a 64-byte command body. The current cfb-Key SWAP parser
 accepts only 0/2/6/8-byte bodies, so that route is expected to refuse SWAP;
 the CCID layouts are checked separately. A missing OTP slot answers CCID
 `9000` with an empty body, while the feature protocol reports `No data`.
@@ -445,7 +445,7 @@ power cycles and the time of a physical touch are not inferred.
 ## Inspect and compare offline
 
 `usb-identity` is a separate native transition suite. It needs the exact native
-CCID and FIDO HID selectors of one serial-bearing RS-Key, an unlocked shared
+CCID and FIDO HID selectors of one serial-bearing cfb-Key, an unlocked shared
 configuration, an unwrapped seed, FIDO enabled and an ordinary UV policy. Run
 it without OTP/keyboard handles: it owns rebuilding its selected transports
 across all 256 mask bytes and both rescue-staged and FIDO auto-reboot paths.
@@ -467,7 +467,7 @@ the operating system used during discovery.
 ```sh
 nix develop -c python tests/interop/oracle.py inspect /tmp/oracle-reference-001
 nix develop -c python tests/interop/oracle.py compare \
-  /tmp/oracle-reference-001 /tmp/oracle-rsk-001 --out /tmp/oracle-diff.json
+  /tmp/oracle-reference-001 /tmp/oracle-cfbk-001 --out /tmp/oracle-diff.json
 ```
 
 Comparison aligns scenario/sample and exchange order. It checks protocol status,
@@ -547,7 +547,7 @@ hash an RP string that makeCredential separately refuses by length/grammar;
 that acknowledged write is not presented as direct readback of an unreachable
 hash. Positive CONFIG fixtures require a known configured host PIN.
 
-RS-Key's separate display PIN is not the clientPIN/UV reference advertised by
+cfb-Key's separate display PIN is not the clientPIN/UV reference advertised by
 getInfo. `--device-pin-state set|unset` records a known fixture precondition; it
 is not inferred from `clientPin: false` or `uv: false`. An unknown state keeps
 the local-entry attempt guard conservative. `vendor-local-pin` needs the `set`
@@ -704,7 +704,7 @@ Single-defect command matrices remain separate from this bounded generation.
 a saved `oath-v1` recipe without discovering devices or replaying raw requests.
 Use `--sample INDEX` when the selected scenario failed in several invocations.
 The explicitly trusted Python factory exports `make_session(trace, seed)` and
-returns a new RS-Key Session with only a synthetic `offline=True` or emulator
+returns a new cfb-Key Session with only a synthetic `offline=True` or emulator
 card backend for each trial. Factory code executes with ordinary Python
 permissions; its offline declaration is the adapter author's contract, not a
 sandbox. Physical adapters and wallet profiles are excluded before replay;

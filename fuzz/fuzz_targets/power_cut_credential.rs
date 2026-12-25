@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use minicbor::{Encoder, encode::write::Cursor};
-use rsk_fido::consts::{EF_ALWAYS_UV, EF_COUNTER, EF_CRED};
-use rsk_fido::seed::{cred_sign_counter, ensure_seed, report_sign_counter, set_cred_sign_counter};
+use cfbk_fido::consts::{EF_ALWAYS_UV, EF_COUNTER, EF_CRED};
+use cfbk_fido::seed::{cred_sign_counter, ensure_seed, report_sign_counter, set_cred_sign_counter};
 
 pub const MODE_PREFIX: u8 = 0x90;
 pub const CASE_COUNT: u8 = 3;
@@ -17,8 +17,8 @@ pub struct Outcome {
     pub recovery_stats: sequential_storage::mock_flash::FlashStatsResult,
 }
 
-fn identity() -> rsk_crypto::Device<'static> {
-    rsk_crypto::Device {
+fn identity() -> cfbk_crypto::Device<'static> {
+    cfbk_crypto::Device {
         serial_hash: &[0x22; 32],
         serial_id: &[1, 2, 3, 4, 5, 6, 7, 8],
         otp_key: None,
@@ -58,7 +58,7 @@ fn request(rp: &str, user: &[u8], name: &str) -> Vec<u8> {
         .unwrap()
         .str("alg")
         .unwrap()
-        .i64(rsk_fido::consts::ALG_ES256)
+        .i64(cfbk_fido::consts::ALG_ES256)
         .unwrap()
         .str("type")
         .unwrap()
@@ -78,9 +78,9 @@ fn request(rp: &str, user: &[u8], name: &str) -> Vec<u8> {
 
 fn execute(fs: &mut Fs<TortureStorage>, req: &[u8], seed: u8) -> bool {
     let mut rng = ResetRng(seed);
-    let mut state = rsk_fido::FidoState::new();
-    let mut presence = rsk_fido::AlwaysConfirm;
-    let mut ctx = rsk_fido::Ctx {
+    let mut state = cfbk_fido::FidoState::new();
+    let mut presence = cfbk_fido::AlwaysConfirm;
+    let mut ctx = cfbk_fido::Ctx {
         dev: identity(),
         fs,
         rng: &mut rng,
@@ -88,11 +88,11 @@ fn execute(fs: &mut Fs<TortureStorage>, req: &[u8], seed: u8) -> bool {
         presence: &mut presence,
         now_ms: 10,
     };
-    rsk_fido::makecredential::make_credential(&mut ctx, req, &mut [0; 1024]).is_ok()
+    cfbk_fido::makecredential::make_credential(&mut ctx, req, &mut [0; 1024]).is_ok()
 }
 
 fn value(fs: &mut Fs<TortureStorage>, fid: u16) -> Option<Vec<u8>> {
-    let mut out = [0; rsk_fs::MAX_VALUE_BYTES];
+    let mut out = [0; cfbk_fs::MAX_VALUE_BYTES];
     fs.try_read(fid, &mut out)
         .unwrap()
         .map(|n| out[..n].to_vec())
@@ -100,7 +100,7 @@ fn value(fs: &mut Fs<TortureStorage>, fid: u16) -> Option<Vec<u8>> {
 
 fn recover(fs: &mut Fs<TortureStorage>) -> bool {
     ensure_seed(&identity(), fs, &mut ResetRng(91)).is_ok()
-        && rsk_fido::credmgmt::settle_rp_records(fs).is_ok()
+        && cfbk_fido::credmgmt::settle_rp_records(fs).is_ok()
 }
 
 fn check(
@@ -128,7 +128,7 @@ fn check(
     }
     assert_eq!(value(fs, EF_CRED + neighbor), *other);
     assert_eq!(cred_sign_counter(fs, neighbor), Ok(Some(59)));
-    assert_eq!(rsk_fido::seed::global_sign_counter(fs), Ok(73));
+    assert_eq!(cfbk_fido::seed::global_sign_counter(fs), Ok(73));
     assert_eq!(value(fs, NEIGHBOR).as_deref(), Some(&b"other applet"[..]));
     let mut meta = [0; 14];
     assert_eq!(fs.meta_find(NEIGHBOR, &mut meta), Some(14));
@@ -214,14 +214,14 @@ pub fn run(data: &[u8]) -> Outcome {
     fs.scan();
     assert!(recover(&mut fs));
     check(&mut fs, target, neighbor, &before, &after, &other);
-    let target_rp = rsk_crypto::sha256(if replacing {
+    let target_rp = cfbk_crypto::sha256(if replacing {
         b"example.com"
     } else {
         b"created.example"
     });
     let mut counts = [0; 2];
-    let neighbor_rp = rsk_crypto::sha256(b"other.example");
-    rsk_fido::passkeys::for_each_rp(&identity(), &mut fs, |rp| {
+    let neighbor_rp = cfbk_crypto::sha256(b"other.example");
+    cfbk_fido::passkeys::for_each_rp(&identity(), &mut fs, |rp| {
         if rp.rp_id_hash == target_rp {
             counts[0] += usize::from(rp.count);
         } else {

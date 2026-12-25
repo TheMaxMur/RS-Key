@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """What `tests/29_reset_power_cut.py`'s cut instrument decides, driven on a fake board.
 
 That script is board-only and the gate runs none of it, so its own guard — the
@@ -198,9 +198,9 @@ def load(path, record_path):
     which is what lets a mutant loaded from a temp directory find them.
     """
     if record_path is None:
-        os.environ.pop("RSK_POWER_CUT_LOG", None)
+        os.environ.pop("CFBK_POWER_CUT_LOG", None)
     else:
-        os.environ["RSK_POWER_CUT_LOG"] = str(record_path)
+        os.environ["CFBK_POWER_CUT_LOG"] = str(record_path)
     name = "reset_power_cut_" + pathlib.Path(path).stem.lstrip("_")
     sys.modules.pop(name, None)
     spec = importlib.util.spec_from_file_location(name, path)
@@ -308,13 +308,13 @@ def records(path):
 def drive(path, board, log, cmd="true", commanded=None, patch=None, **kw):
     """Load the script fresh, point its record at `log`, and run its `main()`."""
     if commanded is None:
-        os.environ.pop("RSK_POWER_CUT_DELAY_MS", None)
+        os.environ.pop("CFBK_POWER_CUT_DELAY_MS", None)
     else:
-        os.environ["RSK_POWER_CUT_DELAY_MS"] = str(commanded)
+        os.environ["CFBK_POWER_CUT_DELAY_MS"] = str(commanded)
     if cmd is None:
-        os.environ.pop("RSK_POWER_CUT_CMD", None)
+        os.environ.pop("CFBK_POWER_CUT_CMD", None)
     else:
-        os.environ["RSK_POWER_CUT_CMD"] = cmd
+        os.environ["CFBK_POWER_CUT_CMD"] = cmd
     mod = load(path, log)
     stub(mod, board, **kw)
     if patch is not None:
@@ -465,7 +465,7 @@ def scenarios(path, default, tmp):
         # …and one whose status byte IS `STATUS_PROCESSING` at offset 7
         "S16-answered-01": R("S16", board=Board(cut_after_ms=250.0, reset_takes_ms=20.0,
                                                 response=b"\x01"), commanded=200),
-        # RSK_POWER_CUT_LOG points into a directory that does not exist
+        # CFBK_POWER_CUT_LOG points into a directory that does not exist
         "S4-missing-dir": missing_dir,
         # ... and into one that cannot be made at all
         "S4b-unwritable": blocked_dir,
@@ -979,11 +979,11 @@ MUTANTS = [
       "S4: the directory it creates is private"]),
     ("M8  the manual arm's honest null", [
         ("""    commanded = (
-        int(os.environ.get("RSK_POWER_CUT_DELAY_MS", str(DEFAULT_DELAY_MS)))
+        int(os.environ.get("CFBK_POWER_CUT_DELAY_MS", str(DEFAULT_DELAY_MS)))
         if command
         else None
     )""",
-         """    commanded = int(os.environ.get("RSK_POWER_CUT_DELAY_MS", str(DEFAULT_DELAY_MS)))""")],
+         """    commanded = int(os.environ.get("CFBK_POWER_CUT_DELAY_MS", str(DEFAULT_DELAY_MS)))""")],
      ["manual: a hand commands no delay"]),
     ("M9  host_saw_gone taken after the wait", [
         ("        replug.wait_gone()\n        gone = time.perf_counter()\n",
@@ -1089,7 +1089,7 @@ class World:
         self.tmp = tmp
         self.runs = {}
         self.defaults = {}
-        # The pristine load first, so `replug`, `ctaphid` and `rsk.backup` are in
+        # The pristine load first, so `replug`, `ctaphid` and `cfbk.backup` are in
         # `sys.modules` before a mutant is exec'd from a temp directory, where
         # its own `sys.path` edit cannot reach them.
         self.subject = load(SCRIPT, None)
@@ -1156,7 +1156,7 @@ def world(tmp_path_factory):
     room = tmp_path_factory.mktemp("reset-power-cut")
     made = World(room)
     yield made
-    for name in ("RSK_POWER_CUT_LOG", "RSK_POWER_CUT_CMD", "RSK_POWER_CUT_DELAY_MS"):
+    for name in ("CFBK_POWER_CUT_LOG", "CFBK_POWER_CUT_CMD", "CFBK_POWER_CUT_DELAY_MS"):
         os.environ.pop(name, None)
 
 
@@ -1304,7 +1304,7 @@ def test_the_default_record_directory_is_not_shared_between_users(world):
 
 
 def test_an_explicit_record_path_is_honoured_verbatim(world, tmp_path):
-    """`RSK_POWER_CUT_LOG` is the operator aiming it at a file to be committed."""
+    """`CFBK_POWER_CUT_LOG` is the operator aiming it at a file to be committed."""
     aimed = tmp_path / "cuts.jsonl"
     assert load(SCRIPT, aimed).CUT_RECORD == str(aimed)
 

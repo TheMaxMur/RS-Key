@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Stored LED bytes, live normalized values and configuration gates are distinct."""
 from contextlib import contextmanager
@@ -53,7 +53,7 @@ def live(session):
 
 @contextmanager
 def fixture(session):
-    session.require(session.profile == "rsk", "vendor record rules require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "vendor record rules require cfb-Key", "excluded_by_profile")
     original, effective = stored(session), live(session)
     session.require(len(original) == LED_LENGTH and len(effective) == LED_LENGTH, "known stored/current LED block required; an absent record cannot be deleted for restoration")
     session.require(effective == normalize(original), "exact live restoration requires the current values to match the stored block")
@@ -76,7 +76,7 @@ def fixture(session):
 
 def raw_blocks(session):
     for index, value in product(range(LED_LENGTH), (0, 1, 2, 7, 8, 16, 31, 127, 128, 254, 255)):
-        with session.case(f"rsk.LED.raw-normalization.byte-{index}.value-{value}", ("V09", "V12", "G03", "G04", "G11", "G14"), effects=("config_change",), touch=True):
+        with session.case(f"cfbk.LED.raw-normalization.byte-{index}.value-{value}", ("V09", "V12", "G03", "G04", "G11", "G14"), effects=("config_change",), touch=True):
             with fixture(session) as (original, _):
                 raw = bytearray(original)
                 raw[index] = value
@@ -91,7 +91,7 @@ def raw_blocks(session):
 
 def body_lengths(session):
     for size in (0, 1, 2, 3, 7, 12, 13, 16, 17, 18, 32, 255, 256, 1024):
-        with session.case(f"rsk.LED.FIDO-body.length-{size}", ("V09", "V12", "G01", "G03", "G13", "G14"), effects=("config_change",), touch=True):
+        with session.case(f"cfbk.LED.FIDO-body.length-{size}", ("V09", "V12", "G01", "G03", "G13", "G14"), effects=("config_change",), touch=True):
             with fixture(session) as (original, effective):
                 raw = bytes([1]) + b"".join(bytes(value) for value in DEFAULTS)
                 data = (raw + session.fixture("LED.extra-body", max(0, size - LED_LENGTH)))[:size]
@@ -103,7 +103,7 @@ def body_lengths(session):
 
 def card_parameters(session):
     for p2, size in product(range(256), (0, 1, 2, 3)):
-        with session.case(f"rsk.LED.CCID.P2-{p2}.length-{size}", ("V09", "V12", "G01", "G03", "G04", "G14"), effects=("config_change",), touch=True,
+        with session.case(f"cfbk.LED.CCID.P2-{p2}.length-{size}", ("V09", "V12", "G01", "G03", "G04", "G14"), effects=("config_change",), touch=True,
                 parameters={"P2": p2, "brightness": p2, "body_length": size, "ignored_P2_bits": p2 & 0xc0}):
             with fixture(session) as (_, effective):
                 raw = bytearray(effective)
@@ -127,7 +127,7 @@ def card_parameters(session):
 
 def gates(session):
     for target, locked, size, mode in product((1, 2, 3), (False, True), (0, 16, 17), ("accept", "decline", "panel-cancel", "timeout")):
-        with session.case(f"rsk.config.gate.target-{target}.locked-{locked}.length-{size}.{mode}",
+        with session.case(f"cfbk.config.gate.target-{target}.locked-{locked}.length-{size}.{mode}",
                 ("V09", "V12", "M04", "G01", "G03", "G10", "G13", "G14"), effects=("config_change",), touch=True):
             session.require(session.options.operator, "config consent ordering needs a controlled operator action")
             session.require(mode not in ("decline", "panel-cancel") or "display" in session.options.features, "explicit decline requires display profile", "excluded_by_profile")
@@ -159,7 +159,7 @@ def gates(session):
 
 def persistence(session):
     for action in Action:
-        with session.case("rsk.LED.raw-and-live.persistence." + action.value, ("V09", "V12", "X11", "G11", "G14"), effects=("config_change", "reboot"), touch=True):
+        with session.case("cfbk.LED.raw-and-live.persistence." + action.value, ("V09", "V12", "X11", "G11", "G14"), effects=("config_change", "reboot"), touch=True):
             session.require(session.card is not None and hasattr(session.card, "control"), "LED persistence needs an explicit connection backend", "excluded_by_mode")
             require_action(session, action)
             with fixture(session) as (original, _):
@@ -173,9 +173,9 @@ def persistence(session):
 def authorization(session):
     defects = ("missing-auth", "missing-protocol", "empty-auth", "short-auth", "long-auth", "bad-MAC", "wrong-permission", "readonly", "unknown-protocol", "unsupported-protocol")
     for version, target, defect in product((1, 2), (0, 1, 2, 3), defects):
-        with session.case(f"rsk.config.authorization.protocol-{version}.target-{target}.{defect}",
+        with session.case(f"cfbk.config.authorization.protocol-{version}.target-{target}.{defect}",
                 ("V09", "V12", "M05", "G01", "G03", "G04", "G10", "G13", "G14"), effects=("config_change",), touch=True):
-            session.require(session.profile == "rsk", "config build gates require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "config build gates require cfb-Key", "excluded_by_profile")
             session.require(info(session).get(4, {}).get("clientPin"), "host config auth failures need a known configured PIN")
             session.require(defect != "readonly" or info(session).get(4, {}).get("perCredMgmtRO"), "read-only token not advertised", "unknown")
             with fixture(session) as (original, effective):

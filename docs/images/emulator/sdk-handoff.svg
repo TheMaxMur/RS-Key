@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="624" viewBox="0 0 960 624" role="img" aria-labelledby="title description">
   <title id="title">Two clients and one onboarding prompt</title>
   <desc id="description">The first client claims input while the second gets busy. Once the first client releases control, the second skips setup. The original decision to set a PIN is stale, so the first client takes a fresh claim for its next step.</desc>

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Whether the vendor reboot reaches the bootloader at all. It gates
 # PLAT-ROM-001 and is the only row here whose test exists and has no runner:

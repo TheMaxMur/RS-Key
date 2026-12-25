@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `config_gen_gate.py` was verified against, kept.
 
 Every case drives the REAL generator over a copy of this checkout's `formal/`,
@@ -154,7 +154,7 @@ def test_the_report_counts_the_generated_files(tmp_path):
 
 def test_an_unrelated_edit_in_formal_does_not_fire(tree):
     """A `.tla` module, a README, a trace: this row is about `.cfg` files only."""
-    (tree / "formal/RSKeyProbe.tla").write_text("---- MODULE RSKeyProbe ----\n====\n")
+    (tree / "formal/CfbKeyProbe.tla").write_text("---- MODULE CfbKeyProbe ----\n====\n")
     (tree / "formal/README.md").write_text("# notes\n")
     assert problems(tree) == []
 

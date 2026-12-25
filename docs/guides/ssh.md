@@ -3,7 +3,7 @@
 Hardware-backed SSH keys. The private key is generated on the device and never
 leaves it. The file on disk is only a *handle* that points at it. Logging in
 takes one touch (and a PIN, if you ask for one). This is the OpenSSH "security
-key" (`-sk`) feature. The device is a FIDO2 authenticator, and RS-Key supports
+key" (`-sk`) feature. The device is a FIDO2 authenticator, and cfb-Key supports
 both key types it can use:
 
 | Key type | Algorithm | Use it when |
@@ -28,7 +28,7 @@ both key types it can use:
 - **Windows:** OpenSSH for Windows routes `-sk` keys through the Windows WebAuthn
   API (`webauthn.dll`), which only offers algorithms the device *advertises* in
   its FIDO `getInfo`. `ed25519-sk` needs firmware that advertises EdDSA:
-  RS-Key `bcdDevice 0x077D` or newer (see `rsk status`). On older firmware
+  cfb-Key `bcdDevice 0x077D` or newer (see `cfbk status`). On older firmware
   `ed25519-sk` fails at create with a generic error while `ecdsa-sk` still works,
   so either reflash or use `ecdsa-sk`. macOS and Linux talk to `libfido2`
   directly and send the algorithm regardless, so they are unaffected.
@@ -83,7 +83,7 @@ ssh-keygen -t ed25519-sk -O resident -O verify-required \
 
 ## PIN and touch: what to expect
 
-RS-Key follows the standard FIDO2 flow, the same as a YubiKey: the **PIN unlocks
+cfb-Key follows the standard FIDO2 flow, the same as a YubiKey: the **PIN unlocks
 a session token silently (no touch for the PIN itself)**, and then each
 operation requesting presence takes **one touch**. Silent assertions are the
 exception described above.
@@ -116,7 +116,7 @@ onto any machine later instead of carrying the file:
 ssh-keygen -K                      # download handles into the current dir (PIN)
 # → writes id_ed25519_sk_rk[...]  and the matching .pub
 ssh-add -K                         # load resident keys straight into the agent
-rsk fido list-passkeys             # see what's stored on the device
+cfbk fido list-passkeys             # see what's stored on the device
 ```
 
 Resident keys cost one of the device's **256** discoverable-credential slots.
@@ -164,7 +164,7 @@ verify-required sk-ssh-ed25519@openssh.com AAAA... you@laptop
 `sshd` enforces `verify-required` from **OpenSSH 8.4+**; older servers accept the
 key but skip the check. A key enrolled `verify-required` always asks for the PIN
 on the client regardless of the server. (Adding `no-touch-required` here would
-*relax* the touch requirement, but RS-Key touches anyway, as above.)
+*relax* the touch requirement, but cfb-Key touches anyway, as above.)
 
 ## Signing git commits
 
@@ -195,7 +195,7 @@ the client. See [openpgp.md](openpgp.md) (`gpg --export-ssh-key`,
   ([linux.md](../linux.md)), or a browser / `gpg-agent` is holding the device;
   close it and retry.
 - **Asks for a PIN you never set** → some client builds require a PIN to enroll;
-  set one with `rsk fido set-pin` and retry.
+  set one with `cfbk fido set-pin` and retry.
 - **`sign_and_send_pubkey: signing failed`** on login → the wrong device is
   plugged in, or the key is resident on a device you reset. Re-plug the right key,
   or `ssh-add -K` again.

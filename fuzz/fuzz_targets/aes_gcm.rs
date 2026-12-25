@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -8,7 +8,7 @@
 //! panic (and must not authenticate).
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::aes;
+use cfbk_crypto::aes;
 
 fuzz_target!(|data: &[u8]| {
     // Carve a key (32) + nonce (12) out of the front; the rest is plaintext/aad.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Access-code and OTP-PIN grants are independent, including at full capacity."""
 from enum import Enum
@@ -35,7 +35,7 @@ def pin_gates(session):
             for command in (0xB1, 0xB5):
                 with session.case(f"oath.gates.command-{command:02x}.code-{access_code}.{grant.value}", ("A10", "A11", "A12", "A13", "A14", "A15", "G10", "G14"),
                                   effects=("config_change", "pin_change", "applet_reset", "create_oath_record"), touch=True):
-                    session.require(session.profile == "rsk", "OTP-PIN cross-gates require RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "OTP-PIN cross-gates require cfb-Key", "excluded_by_profile")
                     pin, secret, name = b"oracle-OTP-PIN", session.fixture("OATH.gate.code", 20), b"oracle-gated-password"
                     reset(session)
                     try:
@@ -81,7 +81,7 @@ def pin_gates(session):
 def reset_catalog(session):
     with session.case("oath.reset.all-record-types-and-grants", ("A02", "A05", "A06", "A10", "A12", "A13", "A14", "A15", "X06", "G14"),
                       effects=("config_change", "pin_change", "applet_reset", "create_oath_record"), touch=True):
-        session.require(session.profile == "rsk", "additional record reset catalog requires RS-Key", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "additional record reset catalog requires cfb-Key", "excluded_by_profile")
         reset(session)
         pin, code = b"oracle-OTP-PIN", session.fixture("OATH.reset.code", 20)
         names = []
@@ -115,7 +115,7 @@ def reset_catalog(session):
 def full_store(session):
     with session.case("oath.capacity.rename-replace-and-reclaim", ("A02", "A03", "A09", "A12", "X07", "G09", "G11", "G14"),
                       effects=("capacity", "applet_reset", "create_oath_record")):
-        session.require(session.profile == "rsk", "bounded OATH quota requires RS-Key", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "bounded OATH quota requires cfb-Key", "excluded_by_profile")
         reset(session)
         names = {f"oracle-full-{index:03d}".encode() for index in range(MAX_RECORDS)}
         try:

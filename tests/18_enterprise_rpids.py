@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: the vendor-facilitated (type 1) enterprise-attestation RP list.
 
@@ -72,7 +72,7 @@ def set_rpids(dev, cid, token, ids):
 def has_ep(dev, cid, rp_id):
     """makeCredential with enterpriseAttestation 1 — did the device call it one?"""
     req = bytes([0x01]) + enc({
-        1: hashlib.sha256(b"rs-key ea test").digest(),
+        1: hashlib.sha256(b"cfb-key ea test").digest(),
         2: {"id": rp_id},
         3: {"id": b"\x01\x02\x03\x04", "name": "alice"},
         4: [{"alg": -7, "type": "public-key"}],

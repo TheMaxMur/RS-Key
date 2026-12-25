@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Lost CTAP answers need old/new private and persistent-state observations."""
 import hashlib
@@ -109,7 +109,7 @@ def test_FIDO_lost_secret_resident_blob_and_policy_mutations(tmp_path, monkeypat
     trace = Trace(tmp_path / "unknown-FIDO", {})
     peer = Peer(defect)
     card = Card(peer, commit)
-    session = Session(trace, hid=peer, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=peer, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", allow_effects=("session_recovery", "pin_change", "pin_attempts", "config_change")))
     monkeypatch.setattr(binding, "check_pair", lambda session: session.values.update(same_instance_confirmed=True))
     session.values["same_instance_confirmed"] = True

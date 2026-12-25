@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Read nested DOs through their templates and exercise each writable object's ACL."""
 from . import codec
@@ -49,7 +49,7 @@ def run(session):
                     attempted = True
                     reply = session.apdu(codec.apdu(0xDA, tag >> 8, tag & 255, value), "openpgp.DO-catalog.PUT")
                     valid_length = length == maximum if fixed else length <= maximum
-                    if not valid_length and session.profile == "rsk":
+                    if not valid_length and session.profile == "cfbk":
                         session.check("DO length boundary refusal", reply.status, 0x6A80)
                         session.check("refused DO length preserves original", read_do(sdk, tag), original)
                     elif reply.protocol == "success":
@@ -95,7 +95,7 @@ def opaque_text(session):
             with session.case(f"openpgp.DO-opaque-text.{tag:04x}.{label}", ("O07", "O11", "O22", "G03", "G08", "G14"),
                     effects=("write_and_restore_openpgp_DO", "replace_openpgp_sig_key"), touch=True,
                     parameters={"tag": tag, "byte_length": len(value), "text_semantics": "opaque bytes, no UTF-8/NUL normalization"}):
-                session.require(session.profile == "rsk", "opaque DO byte semantics require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "opaque DO byte semantics require cfb-Key", "excluded_by_profile")
                 with pgp_key(session) as (sdk, key):
                     sdk.verify_pin(session.options.openpgp_pin, extended=True)
                     original = read_do(sdk, tag)
@@ -115,7 +115,7 @@ def opaque_text(session):
     for value in range(256):
         with session.case(f"openpgp.DO-sex.byte-{value:02x}", ("O07", "O11", "G04", "G14"),
                 effects=("write_and_restore_openpgp_DO", "replace_openpgp_sig_key"), touch=True):
-            session.require(session.profile == "rsk", "sex DO uses its explicit profile value set", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "sex DO uses its explicit profile value set", "excluded_by_profile")
             with pgp_key(session) as (sdk, key):
                 original = read_do(sdk, 0x5f35)
                 try:

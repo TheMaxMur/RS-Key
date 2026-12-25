@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Foreign cancellation must leave actual private owners pending and usable."""
 import pytest
@@ -118,7 +118,7 @@ def test_all_cross_transport_cancel_pairs_with_populated_owners(tmp_path, monkey
     otp = Features(card.otp, hid)
     hid.card, hid.otp = card, otp
     trace = Trace(tmp_path / "presence-scopes", {})
-    session = Session(trace, hid=hid, card=card, otp_hid=otp, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=hid, card=card, otp_hid=otp, profile="cfbk", options=Options(exercise=True, touch=True,
         operator=True, piv_pin="123456", management_key=DEFAULT_KEY, openpgp_pin="123456", openpgp_admin="12345678",
         allow_effects=("config_change",)))
     hid.session = session

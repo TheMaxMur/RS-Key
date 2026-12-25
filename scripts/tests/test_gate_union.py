@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `gate_union.py` was carved out of a roster for lacking.
 
 The guard exists because `is_oath_lock_fid` was left out of the wipe's phase-2
@@ -27,18 +27,18 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 GUARD = ROOT / "scripts/checks/gate_union.py"
 
 #: Where the union lives, spelled as `gate_union.UNION` derives it from its ROOT.
-UNION = "crates/rsk-device/src/ccid.rs"
+UNION = "crates/cfbk-device/src/ccid.rs"
 
 #: One applet per name in `gate_union.APPLETS_OWING_A_GATE`, at a DIFFERENT
 #: visibility each. Requiring `pub` is what made the guard pass on the very tree
 #: it recites — the missing `is_oath_lock_fid` was a bare `fn` — so the fixture
 #: carries a bare one, and the arm that drops it is what says the fix holds.
 APPLETS = {
-    "rsk-devconf": ("pub ", "is_devconf_gate_fid"),
-    "rsk-fido": ("pub ", "is_fido_gate_fid"),
-    "rsk-oath": ("", "is_oath_lock_fid"),
-    "rsk-openpgp": ("pub(crate) ", "is_pgp_gate_fid"),
-    "rsk-piv": ("pub ", "is_piv_lock_fid"),
+    "cfbk-devconf": ("pub ", "is_devconf_gate_fid"),
+    "cfbk-fido": ("pub ", "is_fido_gate_fid"),
+    "cfbk-oath": ("", "is_oath_lock_fid"),
+    "cfbk-openpgp": ("pub(crate) ", "is_pgp_gate_fid"),
+    "cfbk-piv": ("pub ", "is_piv_lock_fid"),
 }
 
 #: The union, with a nested block before the arms: `union_body` matches braces
@@ -156,7 +156,7 @@ def test_a_predicate_the_union_does_not_name_fails_the_row(tree):
     assert result.returncode == 1
     assert "gates_wiped_last does not name:" in result.stdout
     assert "is_oath_lock_fid" in result.stdout
-    assert "no gate predicate found in: ['rsk-oath']" in result.stdout
+    assert "no gate predicate found in: ['cfbk-oath']" in result.stdout
 
 
 def test_a_bare_fn_is_read_like_a_pub_one(tree):
@@ -164,7 +164,7 @@ def test_a_bare_fn_is_read_like_a_pub_one(tree):
     of it that would otherwise be silent: made `pub`, the same cut reports the
     same name, so the finding is the missing arm and not the visibility."""
     tree.edit(UNION, " || is_oath_lock_fid(fid)", "")
-    tree.edit("crates/rsk-oath/src/lib.rs", "fn is_oath", "pub fn is_oath")
+    tree.edit("crates/cfbk-oath/src/lib.rs", "fn is_oath", "pub fn is_oath")
     result = tree.run()
     assert result.returncode == 1
     assert "is_oath_lock_fid" in result.stdout
@@ -187,11 +187,11 @@ def test_a_predicate_named_only_in_a_comment_does_not_count(tree):
 def test_a_deleted_predicate_is_reported_by_the_roster(tree):
     """Without a roster an absent predicate is nothing at all: no export, no
     missing arm, no finding — an applet that simply has no gate records."""
-    tree.write("crates/rsk-oath/src/lib.rs", "pub fn nothing_to_see(fid: u16) -> bool { false }\n")
+    tree.write("crates/cfbk-oath/src/lib.rs", "pub fn nothing_to_see(fid: u16) -> bool { false }\n")
     tree.edit(UNION, " || is_oath_lock_fid(fid)", "")
     result = tree.run()
     assert result.returncode == 1
-    assert "no gate predicate found in: ['rsk-oath']" in result.stdout
+    assert "no gate predicate found in: ['cfbk-oath']" in result.stdout
     assert "does not name:" not in result.stdout
 
 
@@ -201,7 +201,7 @@ def test_the_union_function_going_missing_fails_the_row(tree):
     tree.edit(UNION, "fn gates_wiped_last", "fn wipe_gates_last")
     result = tree.run()
     assert result.returncode == 1
-    assert "gates_wiped_last not found in crates/rsk-device/src/ccid.rs" in result.stdout
+    assert "gates_wiped_last not found in crates/cfbk-device/src/ccid.rs" in result.stdout
 
 
 def test_a_name_the_union_was_extended_into_still_reads(tree):
@@ -261,7 +261,7 @@ def test_a_predicate_defined_only_in_a_test_file_is_not_owed_an_arm(tree):
     """A fixture's own `is_*_gate_fid` is not a device record, and a guard that
     demanded an arm for one is a guard that gets edited around."""
     tree.write(
-        "crates/rsk-oath/src/lib_tests.rs",
+        "crates/cfbk-oath/src/lib_tests.rs",
         "pub fn is_ghost_gate_fid(fid: u16) -> bool { fid == 0x9999 }\n",
     )
     assert tree.run().returncode == 0
@@ -272,12 +272,12 @@ def test_a_predicate_that_is_not_a_gate_or_lock_is_not_owed_an_arm(tree):
     about the records that gate an applet, not every predicate over a fid. The
     same function under a gate name goes red, so the green is the suffix."""
     tree.edit(
-        "crates/rsk-piv/src/lib.rs",
+        "crates/cfbk-piv/src/lib.rs",
         "pub fn is_piv_lock_fid",
         "pub fn is_piv_cert_fid(fid: u16) -> bool { fid == 0x0500 }\npub fn is_piv_lock_fid",
     )
     assert tree.run().returncode == 0
-    tree.edit("crates/rsk-piv/src/lib.rs", "is_piv_cert_fid", "is_piv_cert_gate_fid")
+    tree.edit("crates/cfbk-piv/src/lib.rs", "is_piv_cert_fid", "is_piv_cert_gate_fid")
     result = tree.run()
     assert result.returncode == 1
     assert "is_piv_cert_gate_fid" in result.stdout
@@ -318,10 +318,10 @@ def test_deleting_the_comment_strip_lets_a_sentence_satisfy_the_union(tree):
 def test_deleting_the_roster_takes_the_absent_predicate_finding_with_it(tree):
     """The half that has no other reader: with the roster empty, a predicate that
     was renamed or deleted reads as an applet that never had one."""
-    tree.write("crates/rsk-oath/src/lib.rs", "pub fn nothing_to_see(fid: u16) -> bool { false }\n")
+    tree.write("crates/cfbk-oath/src/lib.rs", "pub fn nothing_to_see(fid: u16) -> bool { false }\n")
     tree.edit(UNION, " || is_oath_lock_fid(fid)", "")
     assert tree.run().returncode == 1
-    cut = ('APPLETS_OWING_A_GATE = ("rsk-devconf", "rsk-fido", "rsk-oath", "rsk-openpgp", "rsk-piv")',
+    cut = ('APPLETS_OWING_A_GATE = ("cfbk-devconf", "cfbk-fido", "cfbk-oath", "cfbk-openpgp", "cfbk-piv")',
            "APPLETS_OWING_A_GATE = ()")
     assert tree.run(cut).returncode == 0
 
@@ -330,7 +330,7 @@ def test_deleting_the_test_file_skip_makes_a_fixture_owe_an_arm(tree):
     """The clause whose deletion moves the answer the OTHER way: the control two
     cases up goes red, so the skip is load-bearing rather than tidiness."""
     tree.write(
-        "crates/rsk-oath/src/lib_tests.rs",
+        "crates/cfbk-oath/src/lib_tests.rs",
         "pub fn is_ghost_gate_fid(fid: u16) -> bool { fid == 0x9999 }\n",
     )
     assert tree.run().returncode == 0
@@ -355,14 +355,14 @@ def test_requiring_pub_again_takes_the_run_37_finding_with_it(tree):
     partly = tree.run(pub)
     assert partly.returncode == 1
     assert "does not name:" not in partly.stdout
-    assert "no gate predicate found in: ['rsk-oath']" in partly.stdout
-    roster = ('APPLETS_OWING_A_GATE = ("rsk-devconf", "rsk-fido", "rsk-oath", "rsk-openpgp", "rsk-piv")',
+    assert "no gate predicate found in: ['cfbk-oath']" in partly.stdout
+    roster = ('APPLETS_OWING_A_GATE = ("cfbk-devconf", "cfbk-fido", "cfbk-oath", "cfbk-openpgp", "cfbk-piv")',
               "APPLETS_OWING_A_GATE = ()")
     assert tree.run(pub, roster).returncode == 0
 
 
 def test_deleting_the_firmware_from_the_walk_takes_its_predicate_out_of_scope(tree):
-    """The union moved to `crates/rsk-device` and the firmware stayed in the walk
+    """The union moved to `crates/cfbk-device` and the firmware stayed in the walk
     on purpose. Cut, a predicate defined there is nobody's finding."""
     tree.write(
         "firmware/src/board.rs", "pub fn is_board_gate_fid(fid: u16) -> bool { fid == 1 }\n"

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Package an unsigned cargo emu build. No key access or publishing."""
 
@@ -52,17 +52,17 @@ def validate(info, version, revision):
 
 
 def package_names(version, platform):
-    prefix = f"rsk-emu-v{version}-{platform}"
+    prefix = f"cfbk-emu-v{version}-{platform}"
     if platform == "windows-x64":
         return {"zip": prefix + ".zip", "msi": prefix + ".msi"}
     if platform == "macos-arm64":
         return {"dmg": prefix + ".dmg"}
     arch = platform.removeprefix("linux-")
     deb = {"x86_64": "amd64", "aarch64": "arm64"}[arch]
-    names = {"tar": prefix + ".tar.gz", "deb": f"rsk-emu_{version}-1_{deb}.deb",
-             "rpm": f"rsk-emu-{version}-1.{arch}.rpm"}
+    names = {"tar": prefix + ".tar.gz", "deb": f"cfbk-emu_{version}-1_{deb}.deb",
+             "rpm": f"cfbk-emu-{version}-1.{arch}.rpm"}
     if arch == "x86_64":
-        names["archlinux"] = f"rsk-emu-{version}-1-{arch}.pkg.tar.zst"
+        names["archlinux"] = f"cfbk-emu-{version}-1-{arch}.pkg.tar.zst"
     return names
 
 
@@ -76,9 +76,9 @@ def sbom(info):
         version = info["picoem"].split("#")[-1] if part == "bootrom" else info["revision"]
         parts.append({"type": "firmware", "name": part, "version": version, "hashes": hashes(part)})
     return {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
-            "metadata": {"component": {"type": "application", "name": "rsk-emu",
+            "metadata": {"component": {"type": "application", "name": "cfbk-emu",
                                        "version": info["version"], "hashes": hashes("binary"),
-                                       "properties": [{"name": "rs-key:" + k, "value": info[k]}
+                                       "properties": [{"name": "cfb-key:" + k, "value": info[k]}
                                                       for k in ("revision", "host", "picoem", "rustc")]}},
             "components": parts}
 
@@ -101,22 +101,22 @@ def linux(staging, paths, outputs, info, epoch):
                 item.mode = 0o755 if path == binary else 0o644
                 with path.open("rb") as src:
                     tar.addfile(item, src)
-    files = [(binary, "/usr/bin/rsk-emu"),
-             (HERE / "rsk-emu-usb", "/usr/libexec/rsk-emu-usb"),
-             (HERE / "rsk-emu.sudoers", "/usr/share/rsk-emu/rsk-emu.sudoers"),
-             (HERE / "rsk-emu.desktop", "/usr/share/applications/rsk-emu.desktop"),
-             (HERE / "rsk-emu.svg", "/usr/share/icons/hicolor/scalable/apps/rsk-emu.svg"),
-             (HERE / "rsk-emu.bash", "/usr/share/bash-completion/completions/rsk-emu")]
-    files.extend((path, "/usr/share/licenses/rsk-emu/" + path.name) for path in paths[1:])
+    files = [(binary, "/usr/bin/cfbk-emu"),
+             (HERE / "cfbk-emu-usb", "/usr/libexec/cfbk-emu-usb"),
+             (HERE / "cfbk-emu.sudoers", "/usr/share/cfbk-emu/cfbk-emu.sudoers"),
+             (HERE / "cfbk-emu.desktop", "/usr/share/applications/cfbk-emu.desktop"),
+             (HERE / "cfbk-emu.svg", "/usr/share/icons/hicolor/scalable/apps/cfbk-emu.svg"),
+             (HERE / "cfbk-emu.bash", "/usr/share/bash-completion/completions/cfbk-emu")]
+    files.extend((path, "/usr/share/licenses/cfbk-emu/" + path.name) for path in paths[1:])
     arch = info["host"].split("-")[0]
     config = {
-        "name": "rsk-emu", "version": info["version"], "release": "1",
+        "name": "cfbk-emu", "version": info["version"], "release": "1",
         "platform": "linux", "arch": {"x86_64": "amd64", "aarch64": "arm64"}[arch],
-        "maintainer": "RS-Key contributors <noreply@github.com>",
-        "homepage": "https://github.com/TheMaxMur/RS-Key", "license": "AGPL-3.0-only",
-        "description": "RS-Key virtual USB authenticator and desktop debugger",
+        "maintainer": "cfb-Key contributors <noreply@github.com>",
+        "homepage": "https://github.com/cofob/cfb-Key", "license": "AGPL-3.0-only",
+        "description": "cfb-Key virtual USB authenticator and desktop debugger",
         "contents": [{"src": str(path), "dst": dest, "file_info": {
-            "mode": 0o755 if path == binary or path.name == "rsk-emu-usb" else 0o644, "owner": "root", "group": "root",
+            "mode": 0o755 if path == binary or path.name == "cfbk-emu-usb" else 0o644, "owner": "root", "group": "root",
             "mtime": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(epoch))
         }} for path, dest in files],
         "overrides": {
@@ -163,17 +163,17 @@ def mac(staging, paths, outputs, info):
         if not line.strip().startswith(("/System/Library/", "/usr/lib/")):
             raise ValueError("external Mac library dependency: " + line)
     root = staging / "disk"
-    app = root / "RS-Key Emulator.app" / "Contents"
+    app = root / "cfb-Key Emulator.app" / "Contents"
     (app / "MacOS").mkdir(parents=True)
-    shutil.copy2(paths[0], app / "MacOS" / "rsk-emu")
+    shutil.copy2(paths[0], app / "MacOS" / "cfbk-emu")
     shutil.copytree(staging / "licenses", app / "Resources" / "licenses")
     (root / "Applications").symlink_to("/Applications", target_is_directory=True)
-    meta = dict(CFBundleExecutable="rsk-emu", CFBundleIdentifier="org.rs-key.emulator",
-                CFBundleName="RS-Key Emulator", CFBundlePackageType="APPL",
+    meta = dict(CFBundleExecutable="cfbk-emu", CFBundleIdentifier="org.cfb-key.emulator",
+                CFBundleName="cfb-Key Emulator", CFBundlePackageType="APPL",
                 CFBundleShortVersionString=info["version"], CFBundleVersion=info["version"],
                 NSHighResolutionCapable=True)
     (app / "Info.plist").write_bytes(plistlib.dumps(meta))
-    subprocess.run(["hdiutil", "create", "-volname", "RS-Key Emulator", "-fs", "HFS+",
+    subprocess.run(["hdiutil", "create", "-volname", "cfb-Key Emulator", "-fs", "HFS+",
                     "-format", "UDZO", "-srcfolder", root, outputs["dmg"]], check=True)
 
 
@@ -182,10 +182,10 @@ def package(source, dest, version, revision, epoch):
     platform = validate(info, version, revision)
     names = package_names(version, platform)
     dest.mkdir(parents=True, exist_ok=True)
-    prefix = f"rsk-emu-v{version}-{platform}"
+    prefix = f"cfbk-emu-v{version}-{platform}"
     with tempfile.TemporaryDirectory(dir=dest) as work:
         staging = Path(work)
-        executable = "rsk-emu.exe" if platform.startswith("windows") else "rsk-emu"
+        executable = "cfbk-emu.exe" if platform.startswith("windows") else "cfbk-emu"
         paths = [staging / executable] + [staging / "licenses" / file for file in LICENSES]
         (staging / "licenses").mkdir()
         for path in paths:
@@ -217,7 +217,7 @@ def package(source, dest, version, revision, epoch):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=Path("target/rsk-emu"))
+    parser.add_argument("--source", type=Path, default=Path("target/cfbk-emu"))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--revision", required=True)

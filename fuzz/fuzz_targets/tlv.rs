@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -7,7 +7,7 @@
 //! never panic or read out of bounds.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_sdk::tlv::{Tlv, find_tag};
+use cfbk_sdk::tlv::{Tlv, find_tag};
 
 fuzz_target!(|data: &[u8]| {
     for (_tag, _value) in Tlv::new(data) {}

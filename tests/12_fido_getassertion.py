@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: register (makeCredential) then log in (getAssertion) over CTAPHID_CBOR.
 
@@ -138,7 +138,7 @@ def main():
     try:
         write(dev, b"\xff\xff\xff\xff" + bytes([CTAPHID_INIT, 0, 8]) + bytes(range(8)))
         cid = read(dev)[15:19]
-        cdh = hashlib.sha256(b"rs-key test").digest()
+        cdh = hashlib.sha256(b"cfb-key test").digest()
         rp_hash = hashlib.sha256(RP_ID.encode()).digest()
 
         # Register (non-resident).

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The scripted OATH SET CODE / VALIDATE route behind opcode `0xF7`.
 
-use rsk_sdk::Sw;
+use cfbk_sdk::Sw;
 
 use super::cross_applet_oath::hmac;
 use super::{APPLETS, CcidApplets, OathOracle, status};
@@ -51,7 +51,7 @@ fn oath_apdu(ins: u8, p1: u8, p2: u8, data: &[u8]) -> Vec<u8> {
 /// Submit one real APDU through the shipped dispatcher and hand the same
 /// request/response to the oracle, so every scripted transition is judged by
 /// the same rules as one the fuzzer wrote itself.
-fn script_send<S: rsk_fs::Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform>(
+fn script_send<S: cfbk_fs::Storage, R: cfbk_sdk::Rng + 'static, VP: cfbk_vendor::Platform>(
     ccid: &mut CcidApplets<'_, S, R, VP>,
     oath: &mut OathOracle,
     raw: &[u8],
@@ -63,17 +63,17 @@ fn script_send<S: rsk_fs::Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Pl
 }
 
 /// SELECT OATH and return the challenge the response carried, if any.
-fn oath_select<S: rsk_fs::Storage, R: rsk_sdk::Rng + 'static, VP: rsk_vendor::Platform>(
+fn oath_select<S: cfbk_fs::Storage, R: cfbk_sdk::Rng + 'static, VP: cfbk_vendor::Platform>(
     ccid: &mut CcidApplets<'_, S, R, VP>,
     oath: &mut OathOracle,
 ) -> Option<[u8; 8]> {
     let mut raw = vec![0x00, 0xA4, 0x04, 0x00];
-    raw.push(u8::try_from(rsk_oath::OATH_AID.len()).expect("OATH AID fits one byte"));
-    raw.extend_from_slice(rsk_oath::OATH_AID);
+    raw.push(u8::try_from(cfbk_oath::OATH_AID.len()).expect("OATH AID fits one byte"));
+    raw.extend_from_slice(cfbk_oath::OATH_AID);
     let res = script_send(ccid, oath, &raw);
     assert_eq!(status(&res), Sw::OK, "scripted SELECT OATH");
     let body = &res[..res.len() - 2];
-    rsk_sdk::tlv::find_tag(body, u16::from(OATH_TAG_CHALLENGE))
+    cfbk_sdk::tlv::find_tag(body, u16::from(OATH_TAG_CHALLENGE))
         .map(|challenge| challenge.try_into().expect("SELECT challenge is 8 bytes"))
 }
 
@@ -120,9 +120,9 @@ fn oath_expected_code(alg: u8, secret: &[u8], challenge: &[u8], digits: u8) -> u
 /// A successful CALCULATE is not just `9000`: the tag and code must be the
 /// RFC 4226 truncation of `HMAC(secret, challenge)` this route computed itself.
 fn assert_oath_calculate<
-    S: rsk_fs::Storage,
-    R: rsk_sdk::Rng + 'static,
-    VP: rsk_vendor::Platform,
+    S: cfbk_fs::Storage,
+    R: cfbk_sdk::Rng + 'static,
+    VP: cfbk_vendor::Platform,
 >(
     ccid: &mut CcidApplets<'_, S, R, VP>,
     oath: &mut OathOracle,
@@ -134,7 +134,7 @@ fn assert_oath_calculate<
     let res = script_send(ccid, oath, &oath_calculate(name, challenge));
     assert_eq!(status(&res), Sw::OK, "protected CALCULATE");
     let body = &res[..res.len() - 2];
-    let value = rsk_sdk::tlv::find_tag(body, u16::from(OATH_TAG_RESPONSE + 1))
+    let value = cfbk_sdk::tlv::find_tag(body, u16::from(OATH_TAG_RESPONSE + 1))
         .expect("CALCULATE succeeded without a code");
     let (digits, code) = value
         .split_first()
@@ -151,9 +151,9 @@ fn assert_oath_calculate<
 /// here from the SELECT challenge, so the route reaches a successful protected
 /// CALCULATE without a precomputed HMAC.
 pub(super) fn oath_script<
-    S: rsk_fs::Storage,
-    R: rsk_sdk::Rng + 'static,
-    VP: rsk_vendor::Platform,
+    S: cfbk_fs::Storage,
+    R: cfbk_sdk::Rng + 'static,
+    VP: cfbk_vendor::Platform,
 >(
     ccid: &mut CcidApplets<'_, S, R, VP>,
     oath: &mut OathOracle,
@@ -282,7 +282,7 @@ pub(super) fn oath_script<
     let answer = hmac(alg, &secret, &host_challenge).expect("supported algorithm");
     let body = &res[..res.len() - 2];
     assert_eq!(
-        rsk_sdk::tlv::find_tag(body, u16::from(OATH_TAG_RESPONSE)),
+        cfbk_sdk::tlv::find_tag(body, u16::from(OATH_TAG_RESPONSE)),
         Some(answer.as_slice()),
         "VALIDATE answer"
     );
@@ -349,8 +349,8 @@ pub(super) fn oath_script<
     if variants & OATH_RESET != 0 && oath.code_set() {
         // A different applet ends the OATH session just as a power reset does.
         let mut mgmt = vec![0x00, 0xA4, 0x04, 0x00];
-        mgmt.push(u8::try_from(rsk_mgmt::MANAGEMENT_AID.len()).expect("AID fits one byte"));
-        mgmt.extend_from_slice(rsk_mgmt::MANAGEMENT_AID);
+        mgmt.push(u8::try_from(cfbk_mgmt::MANAGEMENT_AID.len()).expect("AID fits one byte"));
+        mgmt.extend_from_slice(cfbk_mgmt::MANAGEMENT_AID);
         let res = script_send(ccid, oath, &mgmt);
         assert_eq!(status(&res), Sw::OK, "scripted SELECT away from OATH");
         let Some(fresh) = oath_select(ccid, oath) else {
@@ -383,8 +383,8 @@ pub(super) fn oath_script<
 
         // A switch to another applet deselects OATH; coming back must lock.
         let mut away = vec![0x00, 0xA4, 0x04, 0x00];
-        away.push(u8::try_from(rsk_mgmt::MANAGEMENT_AID.len()).expect("management AID fits"));
-        away.extend_from_slice(rsk_mgmt::MANAGEMENT_AID);
+        away.push(u8::try_from(cfbk_mgmt::MANAGEMENT_AID.len()).expect("management AID fits"));
+        away.extend_from_slice(cfbk_mgmt::MANAGEMENT_AID);
         assert_eq!(
             status(&script_send(ccid, oath, &away)),
             Sw::OK,

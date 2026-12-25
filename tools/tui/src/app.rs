@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! App state, modes, navigation, and the modal/confirmation flow.
 //!
@@ -149,7 +149,7 @@ impl App {
                 format!("connected: {}", app.snapshot.summary()),
             );
         } else {
-            app.log(LogLevel::Warn, "no device detected — plug in an RS-Key");
+            app.log(LogLevel::Warn, "no device detected — plug in a cfb-Key");
         }
         app
     }
@@ -550,13 +550,13 @@ fn menu_for(section: Section, snap: &DeviceSnapshot) -> Vec<MenuItem> {
                 "Set / change PIN",
                 "CLI",
                 "FIDO PIN",
-                "Auth-changing writes stay in the CLI:\n  rsk fido set-pin   (sets or changes it)",
+                "Auth-changing writes stay in the CLI:\n  cfbk fido set-pin   (sets or changes it)",
             ),
             note(
                 "List resident passkeys",
                 "CLI · PIN",
                 "list passkeys",
-                "Resident-credential enumeration needs the PIN + credMgmt:\n  rsk fido list-passkeys --pin …",
+                "Resident-credential enumeration needs the PIN + credMgmt:\n  cfbk fido list-passkeys --pin …",
             ),
             note(
                 "Factory reset FIDO",
@@ -576,7 +576,7 @@ fn menu_for(section: Section, snap: &DeviceSnapshot) -> Vec<MenuItem> {
                 "Factory reset",
                 "CLI · destructive",
                 "OpenPGP reset",
-                "Destructive — blocks the PINs, then TERMINATE + ACTIVATE:\n  rsk openpgp reset",
+                "Destructive — blocks the PINs, then TERMINATE + ACTIVATE:\n  cfbk openpgp reset",
             ),
         ],
         Section::Piv => vec![
@@ -604,7 +604,7 @@ fn menu_for(section: Section, snap: &DeviceSnapshot) -> Vec<MenuItem> {
                 "Yubico-OTP slots",
                 "CLI · write",
                 "OTP slots",
-                "Slot programming is a write — use ykman (VIDPID=Yubikey5 build):\n  ykman otp …\n(`rsk otp` burns OTP fuses; it never touches the slots.)",
+                "Slot programming is a write — use ykman (VIDPID=Yubikey5 build):\n  ykman otp …\n(`cfbk otp` burns OTP fuses; it never touches the slots.)",
             ),
         ],
         Section::Backup => {
@@ -653,7 +653,7 @@ fn menu_for(section: Section, snap: &DeviceSnapshot) -> Vec<MenuItem> {
                 "SLIP-39 restore (combine shares)",
                 "CLI",
                 "SLIP-39 restore",
-                "Recombining SLIP-39 shares to restore stays in the CLI:\n  rsk backup restore --scheme slip39",
+                "Recombining SLIP-39 shares to restore stays in the CLI:\n  cfbk backup restore --scheme slip39",
             ));
             v
         }
@@ -672,7 +672,7 @@ fn menu_for(section: Section, snap: &DeviceSnapshot) -> Vec<MenuItem> {
                 "Full chain verify",
                 "CLI",
                 "audit verify",
-                "rsk audit verify cross-checks the exported window against the\nsigned head and can pin the key with --expect-key.",
+                "cfbk audit verify cross-checks the exported window against the\nsigned head and can pin the key with --expect-key.",
             ),
         ],
         Section::Reboot => vec![
@@ -686,19 +686,19 @@ fn menu_for(section: Section, snap: &DeviceSnapshot) -> Vec<MenuItem> {
                 "Seed soft-lock",
                 "CLI · PIN · touch",
                 "soft-lock",
-                "Enable / unlock / disable the seed soft-lock:\n  rsk lock enable | unlock | disable",
+                "Enable / unlock / disable the seed soft-lock:\n  cfbk lock enable | unlock | disable",
             ),
             note(
                 "Org attestation",
                 "CLI · PIN · touch",
                 "attestation",
-                "Import / clear an org attestation key + chain:\n  rsk fido attestation import | clear",
+                "Import / clear an org attestation key + chain:\n  cfbk fido attestation import | clear",
             ),
             note(
                 "Secure boot / OTP fuses",
                 "CLI · irreversible",
                 "production fuses",
-                "Irreversible production rituals stay CLI-only:\n  rsk secure-boot …   rsk otp …\nSee docs/production.md before running any of these.",
+                "Irreversible production rituals stay CLI-only:\n  cfbk secure-boot …   cfbk otp …\nSee docs/production.md before running any of these.",
             ),
         ],
         Section::Help => Vec::new(),

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """DeviceInfo grammar and delta semantics are checked through every writer."""
 from . import codec
@@ -28,7 +28,7 @@ def values(session):
             for length in sorted({0, 1, max(0, width - 1), width, width + 1}):
                 with session.case(f"management.field.{writer}.tag-{tag:02x}.length-{length}", ("M01", "M02", "M04", "M05", "G01", "G03", "G14"),
                                   effects=("config_change",), touch=True):
-                    session.require(session.profile == "rsk", "DeviceInfo widths and merge semantics require RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "DeviceInfo widths and merge semantics require cfb-Key", "excluded_by_profile")
                     original = read(session, writer)
                     session.require(original.get(10) == b"\x00", "known unlocked fixture configuration required")
                     # Lock setup and replacement are exercised by the lock lifecycle suite.
@@ -65,7 +65,7 @@ def grammar(session):
                     ("trailing-byte", codec.tlv(8, b"\x00") + b"\xff"), ("request-overflow", bytes(129))]
         for defect, data in vectors:
             with session.case(f"management.grammar.{writer}.{defect}", ("M02", "M05", "G04", "G05", "G07", "G14"), effects=("config_change",), touch=True):
-                session.require(session.profile == "rsk", "DeviceInfo grammar is profile-specific", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "DeviceInfo grammar is profile-specific", "excluded_by_profile")
                 original = read(session, writer)
                 session.require(original.get(10) == b"\x00", "grammar fixture needs unlocked configuration")
                 try:
@@ -79,7 +79,7 @@ def grammar(session):
                 session.check("valid writer control after malformed request", read(session, writer), original)
         for bit in range(16):
             with session.case(f"management.reserved-bit.{writer}.{bit}", ("M02", "M03", "M05", "G04", "G14"), effects=("config_change",), touch=True):
-                session.require(session.profile == "rsk", "reserved capability clamping requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "reserved capability clamping requires cfb-Key", "excluded_by_profile")
                 original = read(session, writer)
                 supported = int.from_bytes(original[1], "big")
                 session.require(not supported & (1 << bit), "bit is supported and covered by the application-mask product", "excluded_by_profile")
@@ -97,7 +97,7 @@ def pages(session):
         for p2 in (0, 1, 255):
             for body in (b"", b"\x00", b"\x01", b"\xff" * 32):
                 with session.case(f"management.READ.page-{p1}.{p2}.body-{body.hex() or 'empty'}", ("M01", "G03", "G04", "G14")):
-                    session.require(session.profile == "rsk", "management READ ignores pages and extra body on RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "management READ ignores pages and extra body on cfb-Key", "excluded_by_profile")
                     original = read(session, "card")
                     reply = session.apdu(codec.apdu(0x1D, p1, p2, body))
                     data = session.card_value(reply)

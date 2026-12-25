@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Create a device profile
 
@@ -80,19 +80,19 @@ If you started `trial` in the desktop, skip the start command. To
 start it from the file instead, run these two commands.
 
 ```sh
-rsk-emu profile validate pin.toml
-rsk-emu start --name trial --profile pin.toml
+cfbk-emu profile validate pin.toml
+cfbk-emu start --name trial --profile pin.toml
 ```
 
 Validation should return `{"valid":true}`. Starting the key also runs
 the selected device code, sets the PIN and checks the configuration.
-Run `rsk-emu status trial`. On this fresh key, `build.configured`
+Run `cfbk-emu status trial`. On this fresh key, `build.configured`
 contains `"fido"`. Check [GetInfo](integrations.md#read-fido-capabilities)
 for the current PIN policy or [sign in with UV](verification.md).
-Stop the temporary key with `rsk-emu stop trial` when you finish.
+Stop the temporary key with `cfbk-emu stop trial` when you finish.
 
 To repeat on Picoem, use the same file with
-`rsk-emu start --name trial --backend picoem --profile pin.toml`.
+`cfbk-emu start --name trial --backend picoem --profile pin.toml`.
 This gives you a new key. Register a passkey on it before signing in.
 
 ## Keep a template in the library
@@ -102,11 +102,11 @@ use two unused names, `login` for the template and `alice` for the
 device. Quote `'@login'` in PowerShell.
 
 ```sh
-rsk-emu profile import pin.toml login
-rsk-emu profile list
-rsk-emu profile show login
-rsk-emu create alice --profile '@login'
-rsk-emu start alice
+cfbk-emu profile import pin.toml login
+cfbk-emu profile list
+cfbk-emu profile show login
+cfbk-emu create alice --profile '@login'
+cfbk-emu start alice
 ```
 
 [![Import a file into the library, create Alice from that copy and reopen the saved key from its own store](../images/emulator/profile-life.svg)](../images/emulator/profile-life.svg)
@@ -121,15 +121,15 @@ To see this separation, stop Alice, remove just the example template,
 then reopen Alice.
 
 ```sh
-rsk-emu stop alice
-rsk-emu profile delete login --yes
-rsk-emu start alice
+cfbk-emu stop alice
+cfbk-emu profile delete login --yes
+cfbk-emu start alice
 ```
 
 After reopening, `build.configured` can be empty because this start
 applied no new settings. On the key above, GetInfo still reported
 `clientPin=true`, `alwaysUv=true` and `minPinLength=6`. Stop Alice
-with `rsk-emu stop alice`. To try an edited profile, create another
+with `cfbk-emu stop alice`. To try an edited profile, create another
 key with a new name.
 
 ## Reuse a profile with different values
@@ -164,9 +164,9 @@ On Linux and macOS, use a regular file owned by your account and run
 Pass both files when creating the key.
 
 ```sh
-rsk-emu profile validate shared.toml
-rsk-emu start --name trial --profile shared.toml --secrets secrets.toml
-rsk-emu stop trial
+cfbk-emu profile validate shared.toml
+cfbk-emu start --name trial --profile shared.toml --secrets secrets.toml
+cfbk-emu stop trial
 ```
 
 Validation checks the reference name. The owner looks up its value

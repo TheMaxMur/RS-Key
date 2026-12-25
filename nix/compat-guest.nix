@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 {
   pkgs,
@@ -83,7 +83,7 @@ let
             services.timesyncd.enable = false;
             environment.systemPackages = clients;
             systemd.services."serial-getty@${tty}".enable = false;
-            systemd.services.rs-key-tests = {
+            systemd.services.cfb-key-tests = {
               wantedBy = [ "multi-user.target" ];
               after = [
                 "network-addresses-eth0.service"
@@ -107,7 +107,7 @@ let
                 mount -t 9p -o trans=virtio,version=9p2000.L,ro input /fixture
                 mount -t 9p -o trans=virtio,version=9p2000.L output /out
                 export HOME=/root PYTHONDONTWRITEBYTECODE=1
-                export RSK_TEST_PCSCLITE=${pkgs.lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1
+                export CFBK_TEST_PCSCLITE=${pkgs.lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1
                 exec ${pkgs.python3}/bin/python -u /fixture/guest.py
               '';
             };
@@ -121,10 +121,10 @@ let
   store = pkgs.callPackage (nixpkgs + "/nixos/lib/make-squashfs.nix") {
     storeContents = [ guest ];
     comp = "zstd -Xcompression-level 3";
-    fileName = "rs-key-tests";
+    fileName = "cfb-key-tests";
   };
 in
-pkgs.runCommand "rs-key-tests-guest"
+pkgs.runCommand "cfb-key-tests-guest"
   {
     # Kernel parameters reference the guest store inside the filesystem image.
     __structuredAttrs = true;

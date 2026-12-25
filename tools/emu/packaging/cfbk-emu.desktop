@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 cfb-Key contributors
+[Desktop Entry]
+Type=Application
+Name=cfb-Key Emulator
+Comment=Manage virtual USB security keys
+Exec=cfbk-emu gui
+Icon=cfbk-emu
+Terminal=false
+Categories=Development;Utility;

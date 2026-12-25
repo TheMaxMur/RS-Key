@@ -1,25 +1,25 @@
 {
   "_license": "SPDX-License-Identifier: AGPL-3.0-only",
-  "_copyright": "Copyright (C) 2026 RS-Key contributors",
+  "_copyright": "Copyright (C) 2026 cfb-Key contributors",
   "date": "2026-11-03",
-  "serial": "rs-key-0001",
+  "serial": "cfb-key-0001",
   "bootrom_serial": "170D3860ECF780FE",
   "preflight": {
     "USB": {
-      "USB Serial Number": "rs-key-0001",
-      "USB Product Name": "RS-Key Security Key",
+      "USB Serial Number": "cfb-key-0001",
+      "USB Product Name": "cfb-Key Security Key",
       "bcdDevice": 3037,
       "idVendor": 4617,
       "idProduct": 61906
     },
-    "reader": "RS-Key RS-Key Security Key",
+    "reader": "cfb-Key cfb-Key Security Key",
     "rescue_identity": "01020806fe80f7ec60380d17",
     "secure_boot": "0000ff",
     "rollback": "000030",
     "seal": "0101ffff",
     "storage": "0201"
   },
-  "picotool_info": "\nPartition 0\n Program Information\n  target chip:            RP2350\n  image type:             ARM Secure\n\n Fixed Pin Information\n  none\n\n Build Information\n  none\n\n Metadata Block 1\n  address:                0x10000114\n  next block address:     0x1027bab0\n  block type:             image def\n  target chip:            RP2350\n  image type:             ARM Secure\n  extra security:         not enabled\n\n Metadata Block 2\n  address:                0x1027bab0\n  next block address:     0x10000114\n  block type:             partition table\n  partition table:        non-singleton\n  un-partitioned space:   S(rw) NSBOOT(rw) NS(-), uf2 { 'absolute' }\n  partition 0 (A):        00000000->00280000 S(rw) NSBOOT(rw) NS(rw),\n                          id=0000000000000000, \"RS-Key Firmware\", uf2 {\n                          'rp2350-arm-s' }, arm_boot 1, riscv_boot 1\n  partition 1 (A ob/ 0):  00280000->00400000 S(rw) NSBOOT(-) NS(-),\n                          id=0000000000000001, \"RS-Key Store\", uf2 { 'data' },\n                          arm_boot 0, riscv_boot 0\n  version:                1.0\n  load map entry 0:       Load 0x10000000->0x10000000\n  hash:                   verified\n  hash value:             E0A206E6B8731F73D126850B3FF81C8C2D7B23DAEA3DAD4F2E2C07A9F62C1E8B\n\nPartition 1\n Program Information\n  none\n\n Fixed Pin Information\n  none\n\n Build Information\n  none\n\nDevice Information\n type:                   RP2350\n revision:               A2\n package:                QFN60\n chipid:                 0x170d3860ecf780fe\n flash devinfo:          0x0c00\n current cpu:            ARM\n available cpus:         ARM, RISC-V\n default cpu:            ARM\n secure boot:            0\n debug enable:           1\n secure debug enable:    1\n boot_random:            4cc8e237:9448aaf8:49e86d0b:558afcde\n boot type:              bootsel\n last booted partition:  slot 0\n diagnostic source:      slot 0\n last boot diagnostics:  0x0001535d\n reboot param 0:         0x00000000\n reboot param 1:         0x00000000\n rom gitrev:             0x312e22fa\n flash size:             4096K\n",
+  "picotool_info": "\nPartition 0\n Program Information\n  target chip:            RP2350\n  image type:             ARM Secure\n\n Fixed Pin Information\n  none\n\n Build Information\n  none\n\n Metadata Block 1\n  address:                0x10000114\n  next block address:     0x1027bab0\n  block type:             image def\n  target chip:            RP2350\n  image type:             ARM Secure\n  extra security:         not enabled\n\n Metadata Block 2\n  address:                0x1027bab0\n  next block address:     0x10000114\n  block type:             partition table\n  partition table:        non-singleton\n  un-partitioned space:   S(rw) NSBOOT(rw) NS(-), uf2 { 'absolute' }\n  partition 0 (A):        00000000->00280000 S(rw) NSBOOT(rw) NS(rw),\n                          id=0000000000000000, \"cfb-Key Firmware\", uf2 {\n                          'rp2350-arm-s' }, arm_boot 1, riscv_boot 1\n  partition 1 (A ob/ 0):  00280000->00400000 S(rw) NSBOOT(-) NS(-),\n                          id=0000000000000001, \"cfb-Key Store\", uf2 { 'data' },\n                          arm_boot 0, riscv_boot 0\n  version:                1.0\n  load map entry 0:       Load 0x10000000->0x10000000\n  hash:                   verified\n  hash value:             E0A206E6B8731F73D126850B3FF81C8C2D7B23DAEA3DAD4F2E2C07A9F62C1E8B\n\nPartition 1\n Program Information\n  none\n\n Fixed Pin Information\n  none\n\n Build Information\n  none\n\nDevice Information\n type:                   RP2350\n revision:               A2\n package:                QFN60\n chipid:                 0x170d3860ecf780fe\n flash devinfo:          0x0c00\n current cpu:            ARM\n available cpus:         ARM, RISC-V\n default cpu:            ARM\n secure boot:            0\n debug enable:           1\n secure debug enable:    1\n boot_random:            4cc8e237:9448aaf8:49e86d0b:558afcde\n boot type:              bootsel\n last booted partition:  slot 0\n diagnostic source:      slot 0\n last boot diagnostics:  0x0001535d\n reboot param 0:         0x00000000\n reboot param 1:         0x00000000\n rom gitrev:             0x312e22fa\n flash size:             4096K\n",
   "images": {
     "entry-registers": {
       "build_id": 3193829892,
@@ -63,7 +63,7 @@
   "baseline": {
     "backend": "physical USB",
     "build_id": 3193829892,
-    "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
+    "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
     "matrix": null,
     "cases": [
       {
@@ -1031,7 +1031,7 @@
   "reads": {
     "backend": "physical USB",
     "build_id": 3193829892,
-    "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
+    "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
     "matrix": "read",
     "cases": [
       {
@@ -9707,7 +9707,7 @@
   "writes": {
     "backend": "physical USB",
     "build_id": 3193829892,
-    "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
+    "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
     "matrix": "write",
     "cases": [
       {
@@ -18327,7 +18327,7 @@
   "model": {
     "backend": "ARM ELF model",
     "build_id": 3193829892,
-    "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
+    "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
     "matrix": null,
     "cases": [
       {
@@ -19275,7 +19275,7 @@
   "no_fence_model": {
     "backend": "ARM ELF model",
     "build_id": 3506108409,
-    "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/physical-no-fence/manifest.json",
+    "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/physical-no-fence/manifest.json",
     "matrix": null,
     "cases": [
       {
@@ -19322,7 +19322,7 @@
   "no_fence_hardware": {
     "backend": "physical USB",
     "build_id": 3506108409,
-    "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/physical-no-fence/manifest.json",
+    "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/physical-no-fence/manifest.json",
     "matrix": null,
     "cases": [
       {
@@ -19398,7 +19398,7 @@
   "after_bootsel": {
     "backend": "physical USB",
     "build_id": 3193829892,
-    "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
+    "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
     "matrix": null,
     "cases": [
       {
@@ -20384,7 +20384,7 @@
     "active_case": "FlashS1Write-scratch-last"
   },
   "ordinary_restored": {
-    "serial": "rs-key-0001",
+    "serial": "cfb-key-0001",
     "bcdDevice": 3038,
     "diagnostics_refused": true,
     "getInfo_passed": true,
@@ -20404,7 +20404,7 @@
     "physical-initial": {
       "backend": "physical USB",
       "build_id": 3694399589,
-      "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/registered/manifest.json",
+      "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/registered/manifest.json",
       "matrix": null,
       "cases": [],
       "status": "failed",
@@ -20413,7 +20413,7 @@
     "physical-entry-registers": {
       "backend": "physical USB",
       "build_id": 3193829892,
-      "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
+      "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
       "matrix": null,
       "cases": [],
       "status": "failed",
@@ -20422,7 +20422,7 @@
     "physical-baseline": {
       "backend": "physical USB",
       "build_id": 3193829892,
-      "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
+      "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
       "matrix": null,
       "cases": [
         {
@@ -20564,7 +20564,7 @@
     "physical-write": {
       "backend": "physical USB",
       "build_id": 3193829892,
-      "manifest": "/Users/maxmur/Code/RS-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
+      "manifest": "/Users/maxmur/Code/cfb-Key/target/tz-hardware-20261103/entry-registers/manifest.json",
       "matrix": "write",
       "cases": [
         {

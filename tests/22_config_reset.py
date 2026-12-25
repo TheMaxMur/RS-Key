@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: authenticatorSelection / authenticatorConfig / authenticatorReset.
 
@@ -130,7 +130,7 @@ def main():
 
         # Both resets cold-boot a PIN-wrapped seed: repeated entropy can mint it again.
         proto = set_pin(dev, cid)
-        cdh = hashlib.sha256(b"rs-key reset credential invalidation").digest()
+        cdh = hashlib.sha256(b"cfb-key reset credential invalidation").digest()
         token = rp_token(dev, cid, proto, PERM_MC)
         mc = send_cbor(dev, cid, b"\x01" + enc({
             1: cdh, 2: {"id": RP_ID}, 3: {"id": b"reset", "name": "reset"},

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `deleter_gate.py` was verified against, kept.
 
 The guard exists because a caller-by-caller audit is worth exactly as much as
@@ -63,10 +63,10 @@ impl<S: Storage> Fs<S> {
 """
 
 LEDGER = """\
-head_minters = ["crates/rsk-piv"]
+head_minters = ["crates/cfbk-piv"]
 
 [[site]]
-file = "crates/rsk-app/src/lib.rs"
+file = "crates/cfbk-app/src/lib.rs"
 method = "wipe"
 call = "fs.force_delete(SEED)?;"
 verb = "force_delete"
@@ -77,7 +77,7 @@ disposition = "must-read"
 why = "the sweep may not report a wipe it could not prove."
 
 [[site]]
-file = "crates/rsk-app/src/lib.rs"
+file = "crates/cfbk-app/src/lib.rs"
 method = "wipe"
 call = "let _ = fs.delete(INDEX);"
 verb = "delete"
@@ -88,7 +88,7 @@ disposition = "best-effort"
 why = "an index the store rebuilds."
 
 [[site]]
-file = "crates/rsk-app/src/lib.rs"
+file = "crates/cfbk-app/src/lib.rs"
 method = "wipe"
 call = "fs.delete_key(KEY).map_err(|_| Sw::MEMORY_FAILURE)?;"
 verb = "delete_key"
@@ -99,7 +99,7 @@ disposition = "must-read"
 why = "a survivor is a live key."
 
 [[fs_removal]]
-file = "crates/rsk-fs/src/fs.rs"
+file = "crates/cfbk-fs/src/fs.rs"
 method = "factory_wipe"
 call = "self.storage.remove(fid)?;"
 rearms = true
@@ -107,7 +107,7 @@ scrub = "re-arms"
 why = "the wipe supersedes a pre-OTP-sealed verifier, so it re-arms the lap first."
 
 [[fs_removal]]
-file = "crates/rsk-fs/src/fs.rs"
+file = "crates/cfbk-fs/src/fs.rs"
 method = "delete"
 call = "self.storage.remove(fid)?;"
 rearms = false
@@ -121,9 +121,9 @@ class Tree:
 
     def __init__(self, root):
         self.root = root
-        self.write("crates/rsk-app/src/lib.rs", CALLER)
-        self.write("crates/rsk-piv/src/keygen.rs", MINTER)
-        self.write("crates/rsk-fs/src/fs.rs", FS)
+        self.write("crates/cfbk-app/src/lib.rs", CALLER)
+        self.write("crates/cfbk-piv/src/keygen.rs", MINTER)
+        self.write("crates/cfbk-fs/src/fs.rs", FS)
         self.write("assurance/deleters.toml", LEDGER)
         # `sources` asks git what the tree is, so the fixture must be a checkout
         # — and one that ignores build output, like the real one.
@@ -187,7 +187,7 @@ def test_check_sh_runs_the_row():
 
 def test_a_new_caller_with_no_disposition_is_rejected(tree, capsys):
     tree.edit(
-        "crates/rsk-app/src/lib.rs",
+        "crates/cfbk-app/src/lib.rs",
         "    Ok(())",
         "    let _ = fs.delete(SURPRISE);\n    Ok(())",
     )
@@ -195,12 +195,12 @@ def test_a_new_caller_with_no_disposition_is_rejected(tree, capsys):
 
 
 def test_a_disposition_for_a_caller_that_is_gone_is_rejected(tree, capsys):
-    tree.edit("crates/rsk-app/src/lib.rs", "    let _ = fs.delete(INDEX);\n", "")
+    tree.edit("crates/cfbk-app/src/lib.rs", "    let _ = fs.delete(INDEX);\n", "")
     assert "which calls nothing" in red(tree, capsys)
 
 
 def test_a_line_shift_keeps_the_disposition_and_updates_diagnostics(tree, capsys):
-    source = "crates/rsk-app/src/lib.rs"
+    source = "crates/cfbk-app/src/lib.rs"
     tree.edit(
         source,
         "fn wipe(fs: &mut Fs) -> Result<()> {",
@@ -213,24 +213,24 @@ def test_a_line_shift_keeps_the_disposition_and_updates_diagnostics(tree, capsys
 
 
 def test_a_changed_error_mapping_on_a_continuation_is_rejected(tree, capsys):
-    tree.edit("crates/rsk-app/src/lib.rs", "Sw::MEMORY_FAILURE", "Sw::OK")
+    tree.edit("crates/cfbk-app/src/lib.rs", "Sw::MEMORY_FAILURE", "Sw::OK")
     assert "Sw::OK" in red(tree, capsys)
 
 
 def test_an_identical_call_in_another_function_cannot_take_over(tree, capsys):
-    tree.edit("crates/rsk-app/src/lib.rs", "fn wipe(", "fn unrelated(")
+    tree.edit("crates/cfbk-app/src/lib.rs", "fn wipe(", "fn unrelated(")
     said = red(tree, capsys)
     assert "unrelated" in said and "wipe" in said
 
 
 def test_a_commented_out_call_cannot_own_a_disposition(tree, capsys):
-    tree.edit("crates/rsk-app/src/lib.rs", "let _ = fs.delete(INDEX);",
+    tree.edit("crates/cfbk-app/src/lib.rs", "let _ = fs.delete(INDEX);",
               "/*\n    let _ = fs.delete(INDEX);\n    */")
     assert "which calls nothing" in red(tree, capsys)
 
 
 def test_identical_calls_need_disjoint_blocks(tree, capsys):
-    source = "crates/rsk-app/src/lib.rs"
+    source = "crates/cfbk-app/src/lib.rs"
     call = "let _ = fs.delete(INDEX);"
     tree.edit(source, call, f"if recovery {{\n        {call}\n    }}\n    {call}")
     said = red(tree, capsys)
@@ -247,7 +247,7 @@ def test_identical_calls_need_disjoint_blocks(tree, capsys):
 
 
 def test_a_second_backend_removal_in_the_same_method_is_ambiguous(tree, capsys):
-    source = "crates/rsk-fs/src/fs.rs"
+    source = "crates/cfbk-fs/src/fs.rs"
     call = "                self.storage.remove(fid)?;"
     tree.edit(source, call, call + "\n" + call)
     said = red(tree, capsys)
@@ -255,26 +255,26 @@ def test_a_second_backend_removal_in_the_same_method_is_ambiguous(tree, capsys):
 
 
 def test_a_comment_between_binding_and_call_cannot_hide_a_discard(tree, capsys):
-    tree.edit("crates/rsk-app/src/lib.rs", "fs.force_delete(SEED)?;",
+    tree.edit("crates/cfbk-app/src/lib.rs", "fs.force_delete(SEED)?;",
               "let _ =\n        // ignore the error\n        fs.force_delete(SEED);")
     tree.edit(tree_ledger(), "fs.force_delete(SEED)?;", "fs.force_delete(SEED);")
     assert "discards the deleter's answer" in red(tree, capsys)
 
 
 def test_discarding_the_success_value_still_propagates_the_error(tree):
-    tree.edit("crates/rsk-app/src/lib.rs", "fs.force_delete(SEED)?;",
+    tree.edit("crates/cfbk-app/src/lib.rs", "fs.force_delete(SEED)?;",
               "let _ =\n        fs.force_delete(SEED)?;")
     assert tree.run() == 0
 
 
 def test_a_trailing_comment_is_not_part_of_the_operation(tree):
-    tree.edit("crates/rsk-app/src/lib.rs", "fs.delete_key(KEY)",
+    tree.edit("crates/cfbk-app/src/lib.rs", "fs.delete_key(KEY)",
               "fs.delete_key(KEY) // remove the key")
     assert tree.run() == 0
 
 
 def test_a_caller_that_became_a_different_call_is_rejected(tree, capsys):
-    source = "crates/rsk-app/src/lib.rs"
+    source = "crates/cfbk-app/src/lib.rs"
     tree.edit(source, "let _ = fs.delete(INDEX);", "let _ = fs.delete(OTHER);")
     said = red(tree, capsys)
     assert "fs.delete(INDEX)" in said and f"{source}:3 `let _ = fs.delete(OTHER);`" in said
@@ -287,7 +287,7 @@ def test_a_read_answer_turned_into_a_discard_is_rejected(tree, capsys):
     """The freshness trigger §5A item 6 asks for: the disposition is a claim about
     what the site does, so quietly making a must-read site discard the answer
     has to be red rather than a label mismatch nobody looks at."""
-    tree.edit("crates/rsk-app/src/lib.rs", "fs.delete_key(KEY)\n        .map_err(|_| Sw::MEMORY_FAILURE)?;",
+    tree.edit("crates/cfbk-app/src/lib.rs", "fs.delete_key(KEY)\n        .map_err(|_| Sw::MEMORY_FAILURE)?;",
               "let _ = fs.delete_key(KEY);")
     tree.edit(tree_ledger(), "fs.delete_key(KEY).map_err(|_| Sw::MEMORY_FAILURE)?;",
               "let _ = fs.delete_key(KEY);")
@@ -299,7 +299,7 @@ def test_a_read_answer_turned_into_a_discard_is_rejected(tree, capsys):
 def test_relabelling_instead_of_deciding_is_rejected(tree, capsys):
     """The other half of the pair: editing the ledger to match the new code
     without changing the disposition must not buy a green either."""
-    tree.edit("crates/rsk-app/src/lib.rs", "fs.delete_key(KEY)\n        .map_err(|_| Sw::MEMORY_FAILURE)?;",
+    tree.edit("crates/cfbk-app/src/lib.rs", "fs.delete_key(KEY)\n        .map_err(|_| Sw::MEMORY_FAILURE)?;",
               "let _ = fs.delete_key(KEY);")
     tree.edit(tree_ledger(), "fs.delete_key(KEY).map_err(|_| Sw::MEMORY_FAILURE)?;",
               "let _ = fs.delete_key(KEY);")
@@ -354,7 +354,7 @@ def test_two_entries_for_one_site_are_rejected(tree, capsys):
         + textwrap.dedent(
             """\
             [[site]]
-            file = "crates/rsk-app/src/lib.rs"
+            file = "crates/cfbk-app/src/lib.rs"
             method = "wipe"
             call = "let _ = fs.delete(INDEX);"
             verb = "delete"
@@ -382,7 +382,7 @@ def test_a_second_head_minter_arriving_is_rejected(tree, capsys):
     """Every `drops-head` disposition rests on one crate writing the heads. A
     second one arriving silently is how that premise stops being true while the
     entries still read as though it holds."""
-    tree.write("crates/rsk-other/src/lib.rs", MINTER)
+    tree.write("crates/cfbk-other/src/lib.rs", MINTER)
     assert "rests on that set" in red(tree, capsys)
 
 
@@ -393,9 +393,9 @@ def test_an_empty_roster_is_rejected(tree, capsys):
     """The failure a verdict column cannot show: a derivation that finds nothing
     satisfies every rule above. Driven by breaking the call matcher, which is
     what an edit to it would do."""
-    tree.edit("crates/rsk-app/src/lib.rs", "fs.force_delete(SEED)?;", "")
-    tree.edit("crates/rsk-app/src/lib.rs", "let _ = fs.delete(INDEX);", "")
-    tree.edit("crates/rsk-app/src/lib.rs", "fs.delete_key(KEY)\n        .map_err(|_| Sw::MEMORY_FAILURE)?;", "")
+    tree.edit("crates/cfbk-app/src/lib.rs", "fs.force_delete(SEED)?;", "")
+    tree.edit("crates/cfbk-app/src/lib.rs", "let _ = fs.delete(INDEX);", "")
+    tree.edit("crates/cfbk-app/src/lib.rs", "fs.delete_key(KEY)\n        .map_err(|_| Sw::MEMORY_FAILURE)?;", "")
     assert "under the floor of" in red(tree, capsys)
 
 
@@ -404,7 +404,7 @@ def test_the_scope_exclusions_are_the_two_the_roadmap_names():
     the row just measures less. `BUILD_DIRS` is separate on purpose — it is
     determinism (a local `cargo build` drops generated `.rs` under the checkout),
     not scope."""
-    assert deleter_gate.SKIP_DIRS == ("crates/rsk-fs", "fuzz")
+    assert deleter_gate.SKIP_DIRS == ("crates/cfbk-fs", "fuzz")
 
 
 def test_a_generated_source_under_a_nested_target_is_not_a_caller(tree):
@@ -419,8 +419,8 @@ def test_a_test_or_proof_sibling_is_not_a_caller(tree):
     """The cfg-gated sources by AGENTS.md's naming rule — which is what puts
     `reset_refinement_kani.rs` out, whose `reset.delete` is the refinement
     model's own verb rather than this file system's."""
-    tree.write("crates/rsk-app/src/lib_tests.rs", "fn t(fs: &mut Fs) { let _ = fs.delete(X); }\n")
-    tree.write("crates/rsk-app/src/reset_refinement_kani.rs", "fn p(r: &mut R) { assert!(r.delete(X)); }\n")
+    tree.write("crates/cfbk-app/src/lib_tests.rs", "fn t(fs: &mut Fs) { let _ = fs.delete(X); }\n")
+    tree.write("crates/cfbk-app/src/reset_refinement_kani.rs", "fn p(r: &mut R) { assert!(r.delete(X)); }\n")
     assert tree.run() == 0
 
 
@@ -465,7 +465,7 @@ def test_every_spelling_of_a_discard_derives_as_one(tree, capsys, spelling):
     property the docstring claims. The `let _ =` spelling has its own case above;
     these are the three that were invisible."""
     tree.edit(
-        "crates/rsk-app/src/lib.rs",
+        "crates/cfbk-app/src/lib.rs",
         "    fs.delete_key(KEY)\n        .map_err(|_| Sw::MEMORY_FAILURE)?;",
         spelling,
     )
@@ -484,7 +484,7 @@ def test_a_ufcs_caller_is_on_the_roster(tree, capsys):
     `Fs::force_delete(fs, x)` or `<Fs<S>>::delete(fs, x)`. Two callers were added
     that way, one of them deleting the FIDO seed, and the count did not move."""
     tree.edit(
-        "crates/rsk-app/src/lib.rs",
+        "crates/cfbk-app/src/lib.rs",
         "    Ok(())",
         "    let _ = Fs::force_delete(fs, SEED);\n"
         "    let _ = <Fs<S>>::delete(fs, INDEX);\n    Ok(())",
@@ -496,7 +496,7 @@ def test_a_ufcs_caller_is_on_the_roster(tree, capsys):
 
 # --- the second roster: what `Fs` removes on its own behalf ---------------------
 # `Fs::factory_wipe` erases the device through `self.storage.remove`, from inside
-# `crates/rsk-fs`. `remove` is not one of `VERBS` and `crates/rsk-fs` is not in
+# `crates/cfbk-fs`. `remove` is not one of `VERBS` and `crates/cfbk-fs` is not in
 # scope, so the roster above cannot see it — twice over, which is what makes the
 # hole invisible to a count. Each case below breaks one clause of the derivation
 # that closed it.
@@ -506,7 +506,7 @@ def test_a_new_backend_removal_in_fs_with_no_disposition_is_rejected(tree, capsy
     """The direction the whole table is for: a new way a record leaves the medium
     arrives, and nothing says whether it owes the at-rest lap a re-arm."""
     tree.edit(
-        "crates/rsk-fs/src/fs.rs",
+        "crates/cfbk-fs/src/fs.rs",
         "        Ok(())\n    }\n}",
         "        Ok(())\n"
         "    }\n"
@@ -524,7 +524,7 @@ def test_a_new_backend_removal_in_fs_with_no_disposition_is_rejected(tree, capsy
 
 def test_a_disposition_for_a_backend_removal_that_is_gone_is_rejected(tree, capsys):
     tree.edit(
-        "crates/rsk-fs/src/fs.rs",
+        "crates/cfbk-fs/src/fs.rs",
         "    pub fn delete(&mut self, fid: u16) -> Result<()> {\n        self.storage.remove(fid)?;",
         "    pub fn delete(&mut self, fid: u16) -> Result<()> {\n        self.forget(fid);",
     )
@@ -537,7 +537,7 @@ def test_deleting_the_re_arm_flips_the_derived_axis(tree, capsys):
     than written down beside the entry. Same line count, so the citation holds and
     the axis is the only thing that moves."""
     tree.edit(
-        "crates/rsk-fs/src/fs.rs",
+        "crates/cfbk-fs/src/fs.rs",
         "        let _ = crate::request_rescrub(self);",
         "        let _ = self.write_gen();",
     )
@@ -561,7 +561,7 @@ def test_an_invented_scrub_vocabulary_is_rejected(tree, capsys):
 def test_a_backend_removal_that_changed_method_is_rejected(tree, capsys):
     """The citation half: a removal that moved into another method is a different
     decision, and the entry must say which method it disposed of."""
-    tree.edit("crates/rsk-fs/src/fs.rs", "pub fn factory_wipe(", "pub fn wipe_everything(")
+    tree.edit("crates/cfbk-fs/src/fs.rs", "pub fn factory_wipe(", "pub fn wipe_everything(")
     said = red(tree, capsys)
     assert "factory_wipe" in said and "inside `wipe_everything`" in said
 
@@ -573,8 +573,8 @@ def test_an_empty_fs_removal_roster_is_rejected(tree, capsys):
     entries go with it, because otherwise the row goes red on THOSE (`which removes
     nothing`) whether the floor is there or not, which is a red for another
     clause's reason wearing this one's name."""
-    tree.edit("crates/rsk-fs/src/fs.rs", "                self.storage.remove(fid)?;", "                self.drop_it(fid);")
-    tree.edit("crates/rsk-fs/src/fs.rs", "        self.storage.remove(fid)?;", "        self.drop_it(fid);")
+    tree.edit("crates/cfbk-fs/src/fs.rs", "                self.storage.remove(fid)?;", "                self.drop_it(fid);")
+    tree.edit("crates/cfbk-fs/src/fs.rs", "        self.storage.remove(fid)?;", "        self.drop_it(fid);")
     path = tree.root / deleter_gate.LEDGER
     path.write_text(path.read_text()[: path.read_text().index("[[fs_removal]]")])
     assert "under the floor of" in red(tree, capsys)
@@ -586,7 +586,7 @@ def test_a_helper_inside_a_method_does_not_steal_its_removal(tree):
     attributed to. Without the indent rule this row goes red saying the wipe is
     `near` and does not re-arm — red, and about a function that removes nothing."""
     tree.edit(
-        "crates/rsk-fs/src/fs.rs",
+        "crates/cfbk-fs/src/fs.rs",
         "        let _ = crate::request_rescrub(self);",
         "        let _ = crate::request_rescrub(self);\n"
         "        fn near(x: u16) -> bool { x == 0 }",
@@ -600,7 +600,7 @@ def test_a_block_helper_that_has_already_closed_does_not_steal_it_either(tree):
     the line. Its indent is SHALLOWER than a removal nested in a loop, so an indent
     test alone hands the wipe to a two-line predicate."""
     tree.edit(
-        "crates/rsk-fs/src/fs.rs",
+        "crates/cfbk-fs/src/fs.rs",
         "        let _ = crate::request_rescrub(self);",
         "        let _ = crate::request_rescrub(self);\n"
         "        fn near(x: u16) -> bool {\n"
@@ -672,7 +672,7 @@ def test_a_second_copy_of_the_tree_is_not_the_tree(tree, capsys):
     what the tree is; a hand-written skip list has to remember each new directory
     and did not remember this one."""
     inner = tree.root / ".claude/worktrees/agent-x"
-    tree.write(".claude/worktrees/agent-x/crates/rsk-app/src/lib.rs", CALLER)
+    tree.write(".claude/worktrees/agent-x/crates/cfbk-app/src/lib.rs", CALLER)
     # A worktree carries its own `.git`, which is exactly why git does not
     # descend into it and a filesystem walk does.
     subprocess.run(["git", "init", "-q"], cwd=inner, check=True)

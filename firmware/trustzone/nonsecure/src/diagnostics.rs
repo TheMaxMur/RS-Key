@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 pub(crate) const COMMAND: u8 = 0x7e;
 const LEGACY_RESET_SESSION: u32 = 7;

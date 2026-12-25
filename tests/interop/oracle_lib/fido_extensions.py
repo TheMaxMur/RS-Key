@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Credential-bound extension variants; unsigned outputs stay separate from authData."""
 import hashlib
@@ -33,7 +33,7 @@ def cred_protect(session):
                         if result.protocol == "success":
                             signed = auth_data(session.ctap_value(result)[2])
                             session.check("credProtect visibility without UV", level == 1 or level == 2 and bool(allow) or bool(signed["flags"] & 4))
-                        if session.profile == "rsk" and not info(session).get(4, {}).get("alwaysUv"):
+                        if session.profile == "cfbk" and not info(session).get(4, {}).get("alwaysUv"):
                             visible = level == 1 or level == 2 and bool(allow)
                             session.check("credProtect profile visibility", result.status, 0 if visible else 0x2E)
                         fixture.assertion(session)
@@ -154,10 +154,10 @@ def algorithm_preferences(session):
     for algorithms in ((-7, -35), (-35, -7), (0x7FFFFFFF, -7), (-19, -8), (-9, -7), (-51, -35), (-52, -36)):
         with session.case("fido.algorithm-preference." + ".".join(map(str, algorithms)), ("F11", "G04"), effects=("create_fido_credential",), touch=True):
             advertised = {row["alg"] for row in info(session).get(10, [])}
-            session.require(session.profile == "rsk" or any(alg in advertised for alg in algorithms), "algorithm list outside confirmed profile", "unknown")
+            session.require(session.profile == "cfbk" or any(alg in advertised for alg in algorithms), "algorithm list outside confirmed profile", "unknown")
             with credential(session, session.current.name, algorithms=list(algorithms)) as fixture:
-                from .fido import RSK_ALGORITHMS
-                supported_algorithms = set(RSK_ALGORITHMS) if session.profile == "rsk" else advertised
+                from .fido import CFBK_ALGORITHMS
+                supported_algorithms = set(CFBK_ALGORITHMS) if session.profile == "cfbk" else advertised
                 expected = next(alg for alg in algorithms if alg in supported_algorithms)
                 session.check("first supported algorithm wins preference order", fixture.algorithm, expected)
                 fixture.assertion(session)

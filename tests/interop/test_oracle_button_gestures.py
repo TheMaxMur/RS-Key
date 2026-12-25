@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A sensor/keyboard rig models input and output independently of scenario labels."""
 import threading
@@ -146,7 +146,7 @@ def test_gesture_boundaries_holds_overflow_repeats_and_consumed_press_recovery(t
     clock, peer = Clock(), Peer()
     driver = Driver(clock, source)
     trace = Trace(tmp_path / "button-gestures", {"execution_environment": "offline_sensor_model"}, clock=clock)
-    session = Session(trace, card=peer, hid=Hid(driver), profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=peer, hid=Hid(driver), profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         timeout=60, allow_effects=("otp_both_slots", "otp_extra_slots")))
     session.keyboard, session.button_stimulus = Keyboard(peer, driver, fault), driver
     oracle.execute(session, ["button-gestures"])
@@ -166,7 +166,7 @@ def test_gesture_boundaries_holds_overflow_repeats_and_consumed_press_recovery(t
 def test_actuator_ACK_cannot_substitute_for_input_sensor_evidence_before_any_slot_write(tmp_path):
     peer = Peer()
     trace = Trace(tmp_path / "no-invented-edges", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, operator=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, operator=True,
         allow_effects=("otp_both_slots", "otp_extra_slots")))
     driver = Driver(Clock(), "actuator_ACK")
     session.keyboard, session.button_stimulus = Keyboard(peer, driver, None), driver

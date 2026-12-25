@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+[package]
+name = "cfbk-slip39"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# `scripts/testing/kani.sh` only: forwards to the dependency that carries the switch.
+# What it buys, and why the firmware must never turn it on, is in
+# `crates/cfbk-crypto/Cargo.toml`.
+kani-soft = ["cfbk-crypto/kani-soft"]
+
+[dependencies]
+# SHA-256 (share digest, wordlist pin) and HMAC-SHA256 (PBKDF2 round function, digest)
+# — reuse the in-tree wrapper rather than add `pbkdf2`/`hmac` crates to the trust base.
+cfbk-crypto = { workspace = true }
+# The seed's working halves, the round outputs and the shares held in a type
+# that wipes itself.
+cfbk-secret = { workspace = true }

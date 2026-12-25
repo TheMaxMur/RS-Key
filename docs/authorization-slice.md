@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # FIDO authorization slice — design
 
@@ -9,7 +9,7 @@ the **design and the measurement plan**, written before any of the proof code it
 describes exists. It closes nothing, moves no property status, and adds no gate
 row.
 
-**RS-Key is not formally verified**, and a design page is the easiest place to
+**cfb-Key is not formally verified**, and a design page is the easiest place to
 forget it: nothing below is evidence, and the closed slice it plans does not make
 the firmware proven either.
 
@@ -35,11 +35,11 @@ the second column.
 
 | Artifact | Discharges | Does **not** |
 |---|---|---|
-| `formal/RSKeyTokenAbstract.tla` | tier A: 44 abstract token states, 11 `Ops`, 3 `Outcomes`, one four-argument `AllowedEventRel`, outcomes as *labels* so an unauthorized success stays distinguishable from a stutter | state `NoAuthorizationBypass` at all — A carries no invariant, and has no presence, channel, retry, soft-lock or reset-window vocabulary |
-| `formal/RSKeyTokenRefinement.tla`, `RSKeyTokenView.tla` | native `INSTANCE` refinement B→A over `TokenGamma`, plus `R1oStep`'s outcome obligation and `R1oOutcomeCoverage`'s equality guard on 23 outcome-producing action names | any coverage guard on the `viol` ghost — the outcome set and the authorization-recording set are different sets |
-| `formal/RSKeyTokenExport.tla`, `scripts/formal/export_token_relation.py`, `scripts/formal/generate_token_edges.py` | the A relation serialized to Rust and checked exhaustively on the host, so A's semantics cannot drift from the generated table | give A an oracle *independent* of A: the export is A, so it can only catch transcription errors |
+| `formal/CfbKeyTokenAbstract.tla` | tier A: 44 abstract token states, 11 `Ops`, 3 `Outcomes`, one four-argument `AllowedEventRel`, outcomes as *labels* so an unauthorized success stays distinguishable from a stutter | state `NoAuthorizationBypass` at all — A carries no invariant, and has no presence, channel, retry, soft-lock or reset-window vocabulary |
+| `formal/CfbKeyTokenRefinement.tla`, `CfbKeyTokenView.tla` | native `INSTANCE` refinement B→A over `TokenGamma`, plus `R1oStep`'s outcome obligation and `R1oOutcomeCoverage`'s equality guard on 23 outcome-producing action names | any coverage guard on the `viol` ghost — the outcome set and the authorization-recording set are different sets |
+| `formal/CfbKeyTokenExport.tla`, `scripts/formal/export_token_relation.py`, `scripts/formal/generate_token_edges.py` | the A relation serialized to Rust and checked exhaustively on the host, so A's semantics cannot drift from the generated table | give A an oracle *independent* of A: the export is A, so it can only catch transcription errors |
 | `assurance/token_refinement.toml` + `scripts/checks/token_refinement_gate.py` | the ownership ledger for the token half: 11 volatile writers, 14 persistent writers, 7 outcome producers, each with a derived-and-checked disposition | own anything outside the token: the retry budget, the soft lock, the reset window and the walk owner have no ledger anywhere |
-| `formal/RSKeySecurityState.tla` | tier B: 53 actions, the named invariants counted from `Shipped.cfg` in the testing evidence report — six of them are the ones `formal/README.md` maps to Rust, and this cell read `six` for the whole set — `Guard`/`Policy` separation so an invariant can be falsified rather than restated | close the ghost's completeness — see the B map below, where the count is off by ten |
+| `formal/CfbKeySecurityState.tla` | tier B: 53 actions, the named invariants counted from `Shipped.cfg` in the testing evidence report — six of them are the ones `formal/README.md` maps to Rust, and this cell read `six` for the whole set — `Guard`/`Policy` separation so an invariant can be falsified rather than restated | close the ghost's completeness — see the B map below, where the count is off by ten |
 | `formal/TraceSecurity*.tla`, `scripts/formal/security_trace.py`, `formal/traces/security-phase4.jsonl` | runtime correspondence: a 40-line recorded emulator session replayed as 74 steps, 41 state boundaries, 15 outcome boundaries, 7 gate boundaries, with `R4c` predicting the gate's answer, and eight `TraceSecurityBad*.cfg` — seven registered RED with the invariant each must break named, one a deliberate GREEN control — proving the replay can refuse | reach the property. The row itself prints `distinct_actions=22` of the model's 53, and only **10 of the 21** actions that record this invariant are among them — the whole `credentialManagement` family is unreached, which is the family the one existing Kani harness is about. Nor does it witness a board: the apparatus is `tools/emu` and its fidelity is an assumption nothing here discharges |
 | `formal/comutants.toml` + `scripts/checks/comutate.py` | 69 patched code twins and 4 recorded-unreachable, floored at 0 pending; 11 of them belong to `NoAuthorizationBypass` and all 11 are `expect = "killed"` | falsify a **proof**. Measured: 0 of the 69 `slice` invocations run `cargo kani` — every one is a `cargo test -p …`. The property's only Kani harness is reddened by no recorded mutant |
 | `assurance/configurations.toml` + `scripts/checks/matrix_gate.py` + [assurance matrix](assurance-matrix.md) | the configuration axis: 40 P0-family properties × 31 build configurations = 1240 cells, of which 37 covered, 139 equivalent, 0 conditional, 106 out-of-scope and 958 gap | decide this row's 24 gaps. `SEC-FIDO-001` is `covered` on `firmware`, `equivalent` on `firmware-pico` and `waveshare-one`, `out-of-scope` on the four `no-touch` images, and `gap` on the other 24 |
@@ -72,7 +72,7 @@ about, and each gets an A/B/C treatment below.
 whose cost cannot be measured:
 
 - `SEC-FIDO-002`'s cross-transport touch obligation is a separate registry row
-  with seven harnesses of its own in `crates/rsk-device/src/presence_kani.rs`,
+  with seven harnesses of its own in `crates/cfbk-device/src/presence_kani.rs`,
   two of them carrying its name. It appears here only where a mutant is shared;
 - `getNextAssertion` ownership. The stateful assertion walk appears in **no**
   `formal/*.tla` module, and the walk-owner harness's own "what this does not
@@ -138,7 +138,7 @@ whole slice and it must not be discovered later:
 
 ## The B map
 
-B is `formal/RSKeySecurityState.tla`. The invariant is three conjuncts:
+B is `formal/CfbKeySecurityState.tla`. The invariant is three conjuncts:
 
 1. the ghost — `"NoAuthorizationBypass" \notin viol`;
 2. the §6.5.5.7 triad, read out of state — `(upSpent /\ tok.live) => tok.perms = {}`;
@@ -195,18 +195,18 @@ difference is the point.
 
 **Level 1 — what the registry derives (`rust = 2`).** `assurance_gate.py` greps
 production Rust for the literal invariant name, so the column is exactly the files
-carrying a `Refines RSKeySecurityState!NoAuthorizationBypass — SEC-FIDO-001` tag:
-`crates/rsk-fido/src/state.rs` (twice: `CredMgmtState::may_walk_rps`, and
-`PinLock`) and `crates/rsk-fido/src/clientpin.rs` (`spend_and_verify_pin_hash`).
+carrying a `Refines CfbKeySecurityState!NoAuthorizationBypass — SEC-FIDO-001` tag:
+`crates/cfbk-fido/src/state.rs` (twice: `CredMgmtState::may_walk_rps`, and
+`PinLock`) and `crates/cfbk-fido/src/clientpin.rs` (`spend_and_verify_pin_hash`).
 
 **Level 2 — what co-refutation already drives.** The 11 killed twins patch **7
-files across 3 crates**: `rsk-fido/src/state.rs` (`BugCmWalkIgnoresChannel`,
-`BugConsumeKeepsMcGa`, `BugNoConsumeAfterUp`), `rsk-fido/src/clientpin.rs`
-(`BugSetPinOverExisting`), `rsk-fido/src/makecredential.rs`
-(`BugUvNotRqdIgnoresRk`, `BugTokenlessIgnoresAlwaysUv`), `rsk-fido/src/reset.rs`
-(`BugWarmResetReopensWindow`), `rsk-device/src/presence.rs`
-(`BugHostPreemptsLocalWait`, `BugNoTouchRequired`), `rsk-device/src/ctap.rs`
-(`BugSoftLockLostOnWarmReset`) and `rsk-display/src/gates.rs`
+files across 3 crates**: `cfbk-fido/src/state.rs` (`BugCmWalkIgnoresChannel`,
+`BugConsumeKeepsMcGa`, `BugNoConsumeAfterUp`), `cfbk-fido/src/clientpin.rs`
+(`BugSetPinOverExisting`), `cfbk-fido/src/makecredential.rs`
+(`BugUvNotRqdIgnoresRk`, `BugTokenlessIgnoresAlwaysUv`), `cfbk-fido/src/reset.rs`
+(`BugWarmResetReopensWindow`), `cfbk-device/src/presence.rs`
+(`BugHostPreemptsLocalWait`, `BugNoTouchRequired`), `cfbk-device/src/ctap.rs`
+(`BugSoftLockLostOnWarmReset`) and `cfbk-display/src/gates.rs`
 (`BugLocalPinIgnoresBudget`). Five of those seven files carry no tag, which is
 why the derived column says 2.
 
@@ -221,20 +221,20 @@ last pilot died, so the callers are written down first and the projection second
 
 | Concrete gate | Production callers | Reached by the harness? |
 |---|---|---|
-| `CredMgmtState::may_walk_rps` | one — `enumerate_rps`, `crates/rsk-fido/src/credmgmt.rs`, the `else if !…` arm | no — reproduced |
+| `CredMgmtState::may_walk_rps` | one — `enumerate_rps`, `crates/cfbk-fido/src/credmgmt.rs`, the `else if !…` arm | no — reproduced |
 | `CredMgmtState::may_walk_creds` | one — `enumerate_creds`, same file, same shape | no — reproduced |
-| `spend_and_verify_pin_hash` | three — changePIN's old-PIN check, the getPinToken door, and the on-pad PIN door, all in `crates/rsk-fido/src/clientpin.rs` | no harness exists |
+| `spend_and_verify_pin_hash` | three — changePIN's old-PIN check, the getPinToken door, and the on-pad PIN door, all in `crates/cfbk-fido/src/clientpin.rs` | no harness exists |
 | — | *counted the way the registry counts: production files only, dropping any filename containing `kani` or `tests`, which is `assurance_gate.py`'s own rule. Stating it is the difference between a table a reader can reproduce and one they must trust* | |
-| `FidoState::pin_lock` / `restore_pin_lock` | `crates/rsk-device/src/ctap.rs` on both sides of a warm reset, with the board half in `firmware/src/pin_lock.rs` | no harness exists |
+| `FidoState::pin_lock` / `restore_pin_lock` | `crates/cfbk-device/src/ctap.rs` on both sides of a warm reset, with the board half in `firmware/src/pin_lock.rs` | no harness exists |
 | `enforce_pin` | **two distinct private functions**, one in `makecredential.rs` and one in `getassertion.rs`, one call site each — not one gate with two callers | no |
 | `verify_cm_token` | three, all in `credmgmt.rs` | no |
 | `authorized_by_ppuat` | one — `authorize_cm`, `credmgmt.rs` | no |
-| `authenticator_config` | one — the CBOR dispatch in `crates/rsk-fido/src/lib.rs` | no |
-| `vendor::pin_gate` | six sites in `crates/rsk-fido/src/vendor.rs` | no |
-| `consume_after_user_presence` | one — `Ctx::user_presence_test` in `crates/rsk-fido/src/up.rs`, which the four makeCredential / getAssertion user-presence tests (two in `makecredential.rs`, two in `getassertion.rs`) go through; the two success paths build their UP bit from the `UpFlag` it returns | no |
+| `authenticator_config` | one — the CBOR dispatch in `crates/cfbk-fido/src/lib.rs` | no |
+| `vendor::pin_gate` | six sites in `crates/cfbk-fido/src/vendor.rs` | no |
+| `consume_after_user_presence` | one — `Ctx::user_presence_test` in `crates/cfbk-fido/src/up.rs`, which the four makeCredential / getAssertion user-presence tests (two in `makecredential.rs`, two in `getassertion.rs`) go through; the two success paths build their UP bit from the `UpFlag` it returns | no |
 
 **What the one existing harness actually proves.**
-`no_authorization_bypass_walk_owner` in `crates/rsk-fido/src/state_kani.rs` runs a
+`no_authorization_bypass_walk_owner` in `crates/cfbk-fido/src/state_kani.rs` runs a
 symbolic five-operation interleaving over an eight-symbol opcode alphabet with two
 channels, and asserts an *equality* — `may_walk_rps(probe) == (rp_owner ==
 Some(probe))` — before and after every operation, on both channels. Its oracle is
@@ -295,7 +295,7 @@ ids from this page.
 | `AS-AUTH-1` | `tools/emu` implements the same authorization gates as the firmware, so a recorded session is evidence about the firmware | tool fidelity | a board recording of the same session, compared boundary by boundary | **no** — not a model constant |
 | `AS-AUTH-2` | The build does not ship `always-uv`, so `gate.alwaysUv` is a free state variable rather than pinned true | build configuration | the [matrix](assurance-matrix.md)'s `firmware-always-uv` column, whose settling question already names `SEC-FIDO-001` | **yes, with work** — its *content* is a boolean over `gate.alwaysUv`, which reachable definitions already read (`UvRequired`, `McTokenlessPolicy`, the `mc`/`ga` guards) and `ConfigOp` already flips. A constant pinning it in `Init` and disabling that flip, generated both ways by `gen-configs.sh`, is the same shape `PowerOnClearsScratch2` needed. The obstacle is work, not the gate |
 | `AS-AUTH-3` | A CTAPHID channel id is a routing label the sender writes, so channel ownership is a scoping rule and never an authentication one | threat model | a clause of the [threat model](threat-model.md); `state.rs` states it in prose today | **no** |
-| `AS-AUTH-4` | `PowerOnClearsScratch2` — a real power-on clears the watchdog word the soft lock rides in | platform | the board measurement `assurance/assumptions.toml` already describes | **registered, but not against this slice.** The constant is declared and read only in `RSKeyBootHardening`, and the overlap between the 13 configurations that assign it and the 46 that check `NoAuthorizationBypass` is **zero** (`comm -12` over the two `grep -lw` lists). The soft lock is this slice's clause 3 and the assumption underneath it is the boot module's; borrowing the row without saying so would be the same slice-boundary error this page is written against |
+| `AS-AUTH-4` | `PowerOnClearsScratch2` — a real power-on clears the watchdog word the soft lock rides in | platform | the board measurement `assurance/assumptions.toml` already describes | **registered, but not against this slice.** The constant is declared and read only in `CfbKeyBootHardening`, and the overlap between the 13 configurations that assign it and the 46 that check `NoAuthorizationBypass` is **zero** (`comm -12` over the two `grep -lw` lists). The soft lock is this slice's clause 3 and the assumption underneath it is the boot module's; borrowing the row without saying so would be the same slice-boundary error this page is written against |
 | `AS-AUTH-5` | `PermSets`, five of the sixteen subsets, is the set a host can actually obtain | model fidelity | reading the two production sites that mint permissions; it is argued in the module, not measured | **no** |
 | `AS-AUTH-6` | One credential per relying party | model abstraction | the store slice; `MAX_RESIDENT_CREDENTIALS` (`256`) is the shipped cardinality | **no** |
 | `AS-AUTH-7` | Kani/CBMC is sound for the harness's arithmetic and the pinned solver is the one that ran | tool TCB | the pinned toolchain and a recorded tool hash | **no** |
@@ -345,7 +345,7 @@ refused".
 | B | the 11 existing switches | 11 `Solo_*.cfg` and the `Mut_*` family — already registered RED in `formal/floors.txt` | the invariant named by each `Solo_*` |
 | B | deleting one action's `viol` write | the new ghost-completeness row | the row names the action whose write is gone |
 | B→A | `MutateTokenGamma`, `BugDeadTokenAuthorized` | `TokenRefinementBadMap.cfg`, `TokenRefinementDeadToken.cfg` — already RED | the refinement or the outcome clause |
-| C | `BugCmWalkIgnoresChannel` re-driven against the **harness** rather than the unit suite | `cargo kani -p rsk-fido --harness no_authorization_bypass_walk_owner` | assertion `NoAuthorizationBypass/B1` or `/B2` |
+| C | `BugCmWalkIgnoresChannel` re-driven against the **harness** rather than the unit suite | `cargo kani -p cfbk-fido --harness no_authorization_bypass_walk_owner` | assertion `NoAuthorizationBypass/B1` or `/B2` |
 | C | a new `authorize_cm`-weakening patch at the call site | the new at-call-site harness | the authorization assertion, not the cursor assertion |
 | trace | `MutateUvNotRqd`, `MutateAlwaysUvArm`, `MutateResetWindow`, `MutatePinSet` | four `TraceSecurityBad*.cfg` — already RED, each with its reason recorded | `R4cGateAnswers`, at one of the 7 gate boundaries |
 
@@ -369,7 +369,7 @@ What survives is below, with the repairs named.
 | E3 | for each of the 21 recording actions, a script deletes **every** route by which that action adds the name and asserts the new completeness row goes red naming it | deleting only one route. `RegisterStart`, `RegisterNdStart` and `AssertStart` each record by **two** independent routes — `viol \cup TokenBypass` *and* a `ButtonFreePolicy` disjunct — so a per-action single deletion leaves the other standing, the row stays green, and E3 reports a pass over a half-deleted guard. Also fails if the completeness set is derived from the same expression it checks |
 | E4a | at tier A: a configuration whose invariant is `RequiredGate(op, s) = GateFromRelation(op, s)` goes **RED**, and its counterexample set is written into the bundle | the two agree everywhere. Note the direction — `NoAuthorizationBypassA` is only about `Authorized` tuples, so a green A tier is compatible with agreement on all of them; the non-degeneracy evidence must therefore be this *separate* red configuration, over all three outcomes, and not the invariant itself |
 | E4b | at tier C: for each new harness, the bundle records the input class on which the **requirement** and the code differ, demonstrated by a patch that makes the harness red — not by a disagreement in the shipped tree | there is no such class, i.e. the oracle was transcribed from the code. A Kani oracle that disagrees with shipped code *is* a failed proof, so at this tier non-degeneracy can only be shown by mutation, never by a divergence count. This is the D5 refutation, restated so it is checkable at the tier it actually applies to |
-| E5 | `cargo kani -p rsk-fido --harness no_authorization_bypass_walk_owner` goes red under the `BugCmWalkIgnoresChannel` patch, and names `NoAuthorizationBypass/B1` or `/B2` | it reddens on a different assertion. The patch rewrites `may_walk_rps`'s body to drop the channel conjunct, so B1's equality must fail on the non-owning probe specifically; a different assertion means a different defect |
+| E5 | `cargo kani -p cfbk-fido --harness no_authorization_bypass_walk_owner` goes red under the `BugCmWalkIgnoresChannel` patch, and names `NoAuthorizationBypass/B1` or `/B2` | it reddens on a different assertion. The patch rewrites `may_walk_rps`'s body to drop the channel conjunct, so B1's equality must fail on the non-owning probe specifically; a different assertion means a different defect |
 | E6 | Check required fields, method evidence, artifact digests and recorded mutation outcomes. | Empty groups or an unresolved reference cannot support a claim. |
 | E7 | after the slice, each matrix cell it closed carries a `[[cell]]` whose `basis` `python3 scripts/checks/matrix_gate.py` re-derives; cells it did not close still read `gap` | using the existing state as the criterion. `matrix_gate.py` exits 0 today and the row already shows 24 `gap`, so "still shows 24 gap" was a no-op — it could only redden if someone edited the matrix, never as a consequence of failing to do the work |
 | E8 | `SEC-FIDO-001`'s `status` is still `BOUNDED` | nothing — and this is **not an exit**, it is a guard-rail, kept in the table under its own name so a reader counting ten rows does not read ten exits. It reddens only if someone moves the scalar `assurance_gate.py` derives from a harness *name* |
@@ -452,7 +452,7 @@ the other end too. The counterpart is the
 weak end: `SEC-FIDO-007` `RamNeverOutlivesFlashSeed` and `SEC-FIDO-008`
 `NoLiveTokenWithoutPinRecord`, each measured at 4 configurations, 1 model mutant,
 0 Kani, 0 fuzz, 0 device tests and 1 production owner
-(`crates/rsk-fido/src/seed.rs` and `crates/rsk-fido/src/clientpin.rs`
+(`crates/cfbk-fido/src/seed.rs` and `crates/cfbk-fido/src/clientpin.rs`
 respectively). The co-refuted column read **0** when this was written and reads
 **1** now, which is the correction below carried out rather than described.
 
@@ -460,7 +460,7 @@ respectively). The co-refuted column read **0** when this was written and reads
 twin": Both rows' solo
 configurations set the *same* switch, `BugStateResetAfterWipe` — and that switch's
 code twin is in `formal/comutants.toml` with `status = "patch"` and
-`expect = "killed"` against `crates/rsk-fido/src/reset.rs`. The `0` is an artifact
+`expect = "killed"` against `crates/cfbk-fido/src/reset.rs`. The `0` is an artifact
 of attribution: `comutate.solo_invariant` resolves a bug to the one configuration
 named `Solo_<bug>.cfg`, which here checks `ResetNeverWeakensSurvivingState`, so the
 kill is credited to `SEC-FIDO-006`. The weak end was weaker in the ledger than it is
@@ -487,8 +487,8 @@ measurement itself.
   assumptions are argued in the module, the mutation verdicts exist, the caller
   set is short. On `SEC-FIDO-007` every one of them has to be produced from
   nothing: the `keydev_dec` RAM copy's reachability argument spans
-  `crates/rsk-fido/src/seed.rs`, the field's home in `state.rs` and the load
-  preference in `crates/rsk-fido/src/lib.rs`, so the caller audit is a
+  `crates/cfbk-fido/src/seed.rs`, the field's home in `state.rs` and the load
+  preference in `crates/cfbk-fido/src/lib.rs`, so the caller audit is a
   three-file argument rather than one function with one call site;
 - and one field **could not be filled at all** without a decision outside the
   slice: a co-refutation verdict attributable to `SEC-FIDO-007` needed either a
@@ -508,5 +508,5 @@ one; the whole point of the exercise is that only the measurement replaces it.
 
 The [token refinement](token-refinement.md) page describes the implemented
 relation, its Rust checks and its scope. The
-[implementation record](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/authorization-slice-results.md)
+[implementation record](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/authorization-slice-results.md)
 contains the measurements and follow-up from the design exercise.

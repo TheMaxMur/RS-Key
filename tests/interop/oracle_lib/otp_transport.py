@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Feature-report framing faults are independent of OTP applet command faults."""
 from .otp import crc16
@@ -42,7 +42,7 @@ def run(session):
     for defect in ("bad-CRC", "missing-nonzero-report", "missing-final", "out-of-range-sequence", "dummy-abort", "reset-abort",
                    "reordered-complete", "duplicate-middle", "restart-first", "duplicate-final", "response-abort"):
         with session.case("transport.OTP-feature." + defect, ("T15", "Y01", "G05", "G12", "G14"), effects=("malformed_known_command",)):
-            session.require(session.profile == "rsk", "sequence acceptance rules are profiled for RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "sequence acceptance rules are profiled for cfb-Key", "excluded_by_profile")
             expected = serial(session)
             before = status(session)
             packets = frames(0x10, session.fixture("OTP.frame.payload", PAYLOAD_BYTES))

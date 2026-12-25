@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold the second assumption registry — the ones no model constant can carry.
 
 `scripts/checks/assumption_gate.py` accepts exactly one shape: a Boolean TLA constant
@@ -95,7 +95,7 @@ Thirteen rules, and the first is the one that earns the file:
 * **the unsafe page is held to the tree, both ways.** AGENTS.md requires
   `docs/unsafe.md` updated for every new site and nothing checked it: measured,
   that page's own `Runtime sites:` read 21 over a tree carrying 22, and the two
-  `link_section` attributes in `rsk-rsa` were on no line of it. The count is
+  `link_section` attributes in `cfbk-rsa` were on no line of it. The count is
   derived and compared; so, now, is the FILE list in both directions, the
   numbering (it must partition the runtime sites), and the two markers this
   page's own opening sentence promises under every justification. The first
@@ -237,7 +237,7 @@ UNSAFE = re.compile(r"\bunsafe\b")
 
 #: First-party Rust is every `.rs` EXCEPT these, which is what the rule always
 #: meant. A whitelist of roots was the first version and the review drove it: a
-#: new top-level crate — `rsk-wipe/`'s own shape — was invisible. `third_party/`
+#: new top-level crate — `cfbk-wipe/`'s own shape — was invisible. `third_party/`
 #: is out for the reason `citation_gate.py` gives: a vendored fork's `unsafe` is
 #: its author's invariant, not this tree's.
 #:
@@ -259,7 +259,7 @@ ATTR_RUN = re.compile(r"\s*#!?\[")
 
 #: How many words of a site's own code name it. Six is measured and not chosen:
 #: at five the two `critical_section::with(|_| unsafe { … })` bodies in
-#: `rsk-wipe` agree — both open `connect_internal_flash`, `flash_exit_xip` — and
+#: `cfbk-wipe` agree — both open `connect_internal_flash`, `flash_exit_xip` — and
 #: separate on the sixth (`flash_range_erase` against `flash_range_program`).
 #: Fewer words collide, more words make an edit three statements away rename the
 #: site. It is a FLOOR and not a length: [`site_keys`] spends more words on a
@@ -501,7 +501,7 @@ def _matching(code, i, opener, closer):
 def _past_attributes(code, i):
     """Past a run of `#[…]`, so an attribute site is named by the ITEM it decorates.
 
-    `#[inline(never)]` sits between `rsk-rsa`'s second `link_section` and the
+    `#[inline(never)]` sits between `cfbk-rsa`'s second `link_section` and the
     `fn` it places; without this the site is named `inline-never-pub-fn-step`,
     which renames it when an unrelated attribute is added beside it.
     """
@@ -695,7 +695,7 @@ def check_unsafe_page(root, found, registered, findings):
     it, so the drift went the way an unheld number always does: `Runtime sites:`
     said 21 while the tree carried 22 — the third sieve access, added with the
     section's own prose ("three call sites") and not with its heading — and the
-    two `link_section` attributes in `rsk-rsa` were named nowhere on it.
+    two `link_section` attributes in `cfbk-rsa` were named nowhere on it.
 
     The first version held the count both ways and the FILES only one way, and a
     review drove four spellings straight through it, each byte-identical at exit
@@ -905,7 +905,7 @@ def backend_candidates(root):
 
     The `abstracts` LIST, never the `gap` prose beside it. A regex over the prose
     was the obvious first reading and it is the shape this module refuses
-    everywhere else: `rsk-store`'s gap sentence names six mechanics in running
+    everywhere else: `cfbk-store`'s gap sentence names six mechanics in running
     text, and which of the six are obligations is a decision, not a noun phrase a
     pattern can pick out. So the decision is written down as a list, in the ledger
     rather than here, and the both-ways rule does the rest -- a row deleted from
@@ -2138,7 +2138,7 @@ def freshness(root, commit, inputs, memo=None):
 
     `memo` is [`settled_freshness`]'s per-run cache of the `git log` half, and it
     is per RUN and not a module global: two rows here share
-    `formal/RSKeySecurityState.tla`, and a cache that outlived one call would
+    `formal/CfbKeySecurityState.tla`, and a cache that outlived one call would
     answer from a history a fixture has since committed to.
     """
     known = subprocess.run(

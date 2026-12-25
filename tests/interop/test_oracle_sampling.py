@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Warmups and witnessed session boundaries cannot merge into measured populations."""
 import json
@@ -84,12 +84,12 @@ def test_capture_cli_records_warmup_cycles_before_measured_cycles(tmp_path, monk
     def probe(session):
         with session.case("sample.cli", ("T14",)):
             session.card_value(session.apdu(b"\x00\xfd\x00\x00"))
-    monkeypatch.setattr(oracle, "inventory", lambda: {"hid": [], "readers": ["RS-Key synthetic"]})
+    monkeypatch.setattr(oracle, "inventory", lambda: {"hid": [], "readers": ["cfb-Key synthetic"]})
     monkeypatch.setattr(oracle, "Pcsc", lambda *args: Card())
     monkeypatch.setitem(oracle.READ_SUITES, "piv", probe)
     monkeypatch.setitem(oracle.EXERCISE_SUITES, "piv", lambda session: None)
     path = tmp_path / "capture"
-    assert oracle.main(["capture", "--reader", "RS-Key synthetic", "--suite", "piv", "--out", str(path), "--warmups", "2", "--samples", "3"]) == 0
+    assert oracle.main(["capture", "--reader", "cfb-Key synthetic", "--suite", "piv", "--out", str(path), "--warmups", "2", "--samples", "3"]) == 0
     result = recover(path)
     cases = [row for row in result["cases"] if row["scenario_id"] == "sample.cli"]
     assert [row["sample_role"] for row in cases] == ["warmup", "warmup", "measured", "measured", "measured"]

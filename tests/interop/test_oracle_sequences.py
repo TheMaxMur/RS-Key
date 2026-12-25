@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Sequence faults survive fresh semantic replay and shrink only the same property."""
 import json
@@ -39,8 +39,8 @@ class Peer(Oath):
 @pytest.mark.parametrize("defect", [None, "refusal-spends-HOTP", "SELECT-resets-HOTP"])
 def test_seeded_sequences_use_exact_private_counters_after_each_transition(tmp_path, defect):
     peer = Peer(defect)
-    trace = Trace(tmp_path / "sequences", {"profile": "rsk", "backend": "synthetic"})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True))
+    trace = Trace(tmp_path / "sequences", {"profile": "cfbk", "backend": "synthetic"})
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True))
     oracle.execute(session, ["oath-sequences"])
     trace.finish()
     failed = [row for row in trace.cases if row["verdict"] == "fail"]
@@ -56,8 +56,8 @@ def test_seeded_sequences_use_exact_private_counters_after_each_transition(tmp_p
 
 def source(tmp_path, defect="refusal-spends-HOTP", samples=1):
     recipe = {"model": "oath-v1", "seed": "stable", "steps": ["select", "put", "calculate", "select", "refuse", "calculate"]}
-    trace = Trace(tmp_path / "original", {"profile": "rsk", "backend": "synthetic"})
-    session = Session(trace, card=Peer(defect), profile="rsk", options=Options(exercise=True, seed="stable"))
+    trace = Trace(tmp_path / "original", {"profile": "cfbk", "backend": "synthetic"})
+    session = Session(trace, card=Peer(defect), profile="cfbk", options=Options(exercise=True, seed="stable"))
     for sample in range(samples):
         trace.sample = sample
         oath_sequences.replay(session, recipe, "sequence.reproduce")
@@ -69,7 +69,7 @@ def factory(path, defect):
     path.write_text("from test_oracle_sequences import Peer\n"
                     "from oracle_lib.runner import Session, Options\n"
                     "def make_session(trace, seed):\n"
-                    f"    return Session(trace, card=Peer({defect!r}), profile='rsk', options=Options(exercise=True, seed=seed))\n")
+                    f"    return Session(trace, card=Peer({defect!r}), profile='cfbk', options=Options(exercise=True, seed=seed))\n")
     return path
 
 

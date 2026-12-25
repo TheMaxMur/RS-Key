@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -8,7 +8,7 @@
 //! contain an iteration loop that must never hang — and the AEAD must round-trip.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::kdf::{Device, PinKdf};
+use cfbk_crypto::kdf::{Device, PinKdf};
 
 fuzz_target!(|data: &[u8]| {
     let dev = Device {

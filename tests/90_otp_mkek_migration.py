@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OTP-MKEK migration test — two-phase, over PC/SC (pyscard).
 
@@ -97,7 +97,7 @@ def connect():
     # Marker required: this migrates the OTP kbase, so it must not run on a stranger.
     target = find_reader(require_marker=True)
     if not target:
-        fail("no RSK reader (device plugged in? pcscd up? scdaemon holding it?)")
+        fail("no CFBK reader (device plugged in? pcscd up? scdaemon holding it?)")
     conn = target.createConnection()
     conn.connect()
     return conn

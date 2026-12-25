@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Per-credential secrets and counters are produced by an independent CTAP peer."""
 import hashlib
@@ -120,7 +120,7 @@ class PropertyPeer(ExtensionPeer):
 def test_property_matrix_uses_real_requests_and_signed_witnesses(tmp_path, defect, expected):
     trace = Trace(tmp_path / "properties", {})
     peer = PropertyPeer(defect)
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
     oracle.execute(session, ["fido-properties"])
     trace.finish()
     failed = [row for row in trace.cases if row["verdict"] == "fail"]
@@ -176,7 +176,7 @@ def test_credential_properties_survive_actual_reconnect_dispatch(tmp_path, defec
     trace = Trace(tmp_path / "properties-reconnected", {})
     card, peer = Identity(17), ReconnectedPeer(defect)
     card.emulated = True
-    session = Session(trace, hid=peer, card=card, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("reboot",)))
+    session = Session(trace, hid=peer, card=card, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("reboot",)))
     binding.confirm(session)
     oracle.execute(session, ["fido-property-reconnect"])
     trace.finish()

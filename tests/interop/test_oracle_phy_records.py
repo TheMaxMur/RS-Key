@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """One-byte PHY overlay behavior is checked against a separate field walk and key."""
 import pytest
@@ -70,7 +70,7 @@ def test_every_PHY_field_uses_actual_overlay_and_retained_private_key(tmp_path, 
     card = Card(defect)
     original = dict(card.fields)
     trace = Trace(tmp_path / "PHY-records", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, allow_effects=("config_change",)))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, allow_effects=("config_change",)))
     oracle.execute(session, ["phy-records"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]
@@ -85,7 +85,7 @@ def test_an_absent_numeric_PHY_field_needs_a_known_effective_restore_value(tmp_p
     card = Card()
     card.fields.pop(4)
     trace = Trace(tmp_path / "PHY-no-guessed-default", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, allow_effects=("config_change",)))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, allow_effects=("config_change",)))
     with session.case("missing GPIO restore", effects=("config_change",)):
         before = phy_records.read(session)
         with phy_records.fixture(session, before, {**before, 4: b"\xff"}):
@@ -112,7 +112,7 @@ def test_PHY_record_and_private_key_survive_every_connection_action(tmp_path, de
     card = PersistentCard()
     original = dict(card.fields)
     trace = Trace(tmp_path / "PHY-persistence", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, operator=True, allow_effects=("config_change", "reboot")))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, allow_effects=("config_change", "reboot")))
     oracle.execute(session, ["phy-persistence"])
     trace.finish()
     failures = [row["reason"] for row in trace.cases if row["verdict"] == "fail"]

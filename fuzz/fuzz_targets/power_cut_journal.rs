@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
-use rsk_fido::consts::{AUDIT_RING_SLOTS, EF_AUDIT_ENABLED, EF_COUNTER};
-use rsk_fido::journal::{
+use cfbk_fido::consts::{AUDIT_RING_SLOTS, EF_AUDIT_ENABLED, EF_COUNTER};
+use cfbk_fido::journal::{
     ENTRY_LEN, EV_PIN_CHANGE, EV_PIN_SET, append, chain_head, fold_and_scrub, vendor_read,
 };
 use sha2::{Digest, Sha256};
@@ -39,16 +39,16 @@ fn budget(data: &[u8], offset: usize) -> u32 {
     .into()
 }
 
-fn command(fs: &mut Fs<TortureStorage>, identity: rsk_crypto::Device<'_>, scrub: bool) {
-    let mut state = rsk_fido::FidoState::new();
+fn command(fs: &mut Fs<TortureStorage>, identity: cfbk_crypto::Device<'_>, scrub: bool) {
+    let mut state = cfbk_fido::FidoState::new();
     state.audit_boot_logged = true;
-    let mut ctx = rsk_fido::Ctx {
+    let mut ctx = cfbk_fido::Ctx {
         dev: identity,
         fs,
         rng: &mut ResetRng(1),
         state: &mut state,
         now_ms: 17,
-        presence: &mut rsk_fido::AlwaysConfirm,
+        presence: &mut cfbk_fido::AlwaysConfirm,
     };
     if scrub {
         fold_and_scrub(&mut ctx);
@@ -57,16 +57,16 @@ fn command(fs: &mut Fs<TortureStorage>, identity: rsk_crypto::Device<'_>, scrub:
     }
 }
 
-fn exported_head(fs: &mut Fs<TortureStorage>, identity: rsk_crypto::Device<'_>) -> [u8; 32] {
+fn exported_head(fs: &mut Fs<TortureStorage>, identity: cfbk_crypto::Device<'_>) -> [u8; 32] {
     let mut out = [0; AUDIT_RING_SLOTS as usize * ENTRY_LEN + 128];
     let n = vendor_read(
-        &mut rsk_fido::Ctx {
+        &mut cfbk_fido::Ctx {
             dev: identity,
             fs,
             rng: &mut ResetRng(1),
-            state: &mut rsk_fido::FidoState::new(),
+            state: &mut cfbk_fido::FidoState::new(),
             now_ms: 17,
-            presence: &mut rsk_fido::AlwaysConfirm,
+            presence: &mut cfbk_fido::AlwaysConfirm,
         },
         &mut out,
     )
@@ -104,7 +104,7 @@ pub fn run(data: &[u8]) -> Outcome {
         },
         boots: 0,
     };
-    let identity = rsk_crypto::Device {
+    let identity = cfbk_crypto::Device {
         serial_hash: &[0xA5; 32],
         serial_id: &[1, 2, 3, 4, 5, 6, 7, 8],
         otp_key: None,
@@ -123,20 +123,20 @@ pub fn run(data: &[u8]) -> Outcome {
     fs.put(0xB001, b"unrelated record").unwrap();
     fs.put_counter(EF_COUNTER, &73u32.to_le_bytes()).unwrap();
     let mut hash = Sha256::new();
-    hash.update(b"RSK-AUDIT-GENESIS-v1");
+    hash.update(b"\x52\x53\x4b-AUDIT-GENESIS-v1");
     hash.update(identity.serial_hash);
     let mut original: [u8; 32] = hash.finalize().into();
-    let mut state = rsk_fido::FidoState::new();
+    let mut state = cfbk_fido::FidoState::new();
     state.audit_boot_logged = true;
     for seq in 0..count {
         append(
-            &mut rsk_fido::Ctx {
+            &mut cfbk_fido::Ctx {
                 dev: identity,
                 fs: &mut fs,
                 rng: &mut ResetRng(1),
                 state: &mut state,
                 now_ms: 17,
-                presence: &mut rsk_fido::AlwaysConfirm,
+                presence: &mut cfbk_fido::AlwaysConfirm,
             },
             EV_PIN_SET,
             0,
@@ -199,7 +199,7 @@ pub fn run(data: &[u8]) -> Outcome {
     fs = dev.boot();
     fs.scan();
     assert_eq!(record(&mut fs, 0xB001), b"unrelated record");
-    assert_eq!(rsk_fido::seed::global_sign_counter(&mut fs), Ok(73));
+    assert_eq!(cfbk_fido::seed::global_sign_counter(&mut fs), Ok(73));
     assert_eq!(
         flash.borrow().as_bytes()[COUNTER_RANGE.start as usize..COUNTER_RANGE.end as usize],
         counter_bytes

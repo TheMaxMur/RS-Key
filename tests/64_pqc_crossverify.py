@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Cross-verify on-device ML-DSA-44 and ML-DSA-65 signatures under THREE
 independent implementations: dilithium-py (pure Python), OpenSSL (via pyca
-`cryptography` >= 44), and — implicitly — the device's own `rsk-mldsa`. Proves
+`cryptography` >= 44), and — implicitly — the device's own `cfbk-mldsa`. Proves
 the real device output interoperates with the wider ecosystem, not just our
 host tests. Asks for a replug before its clean-slate reset — CTAP 2.1 §6.6
 accepts a reset only just after power-up (see replug.py).

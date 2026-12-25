@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reset refusal is falsified with retained keys and grants, including late display consent."""
 import pytest
@@ -55,7 +55,7 @@ def test_refused_reset_preserves_private_and_authorized_state(tmp_path, monkeypa
     monkeypatch.setattr(reset_matrix, "wait", lambda *args: None)
     trace = Trace(tmp_path / "reset-refusals", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, card=Card(), profile="rsk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN", timeout=131,
+    session = Session(trace, hid=peer, card=Card(), profile="cfbk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN", timeout=131,
         features=("display",) if display else (), allow_effects=("applet_reset", "pin_change", "reboot")))
     peer.session = session
     oracle.execute(session, ["reset-matrix"])

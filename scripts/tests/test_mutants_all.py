@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for `scripts/mutants/mutants-all.sh`: its accepted-survivors
 baseline and its `--in-diff` mode.
 
@@ -48,8 +48,8 @@ SCRIPT = ROOT / "scripts" / "mutants/mutants-all.sh"
 #: outcomes into `--output` and prints the fixture summary, with the real
 #: tool's exit codes for survivors and timeouts.
 FAKE = """#!/usr/bin/env bash
-for rsk_profile_var in CARGO_PROFILE_TEST_OPT_LEVEL CARGO_PROFILE_TEST_DEBUG CARGO_PROFILE_TEST_DEBUG_ASSERTIONS CARGO_PROFILE_TEST_OVERFLOW_CHECKS; do
-  printenv "$rsk_profile_var" || echo unset
+for cfbk_profile_var in CARGO_PROFILE_TEST_OPT_LEVEL CARGO_PROFILE_TEST_DEBUG CARGO_PROFILE_TEST_DEBUG_ASSERTIONS CARGO_PROFILE_TEST_OVERFLOW_CHECKS; do
+  printenv "$cfbk_profile_var" || echo unset
 done > "$FAKE/build-profile"
 printf '%s\\n' "$@" > "$FAKE/argv"
 out="" list=0 diff=""
@@ -76,7 +76,7 @@ fi
 mkdir -p "$out/mutants.out"
 if [ -e "$FAKE/doc-only-mutant" ]; then
   for kind in missed caught timeout unviable; do : > "$out/mutants.out/$kind.txt"; done
-  if cargo-nextest nextest run ${BUILD_ONLY:+--no-run} --verbose --package=${TEST_PACKAGE:-rsk-a} ${OTHER_PACKAGE:+--package=$OTHER_PACKAGE} --target=x86_64-unknown-linux-gnu; then
+  if cargo-nextest nextest run ${BUILD_ONLY:+--no-run} --verbose --package=${TEST_PACKAGE:-cfbk-a} ${OTHER_PACKAGE:+--package=$OTHER_PACKAGE} --target=x86_64-unknown-linux-gnu; then
     kind=missed
   else
     kind=caught
@@ -94,7 +94,7 @@ cat "$FAKE/summary" 2>/dev/null
 
 #: The fixture crate's one source file, and the mutants the fake reports in it,
 #: each as `path:LINE:COL: mutation` the way cargo-mutants prints them.
-LIB = "crates/rsk-a/src/lib.rs"
+LIB = "crates/cfbk-a/src/lib.rs"
 F = f"{LIB}:10:5: replace f -> bool with true"
 G1 = f"{LIB}:12:9: replace + with - in g"
 G2 = f"{LIB}:12:14: replace + with - in g"
@@ -128,7 +128,7 @@ class Tree:
         self.root = root / "tree"
         self.fake = root / "fake"
         (self.root / "scripts/mutants").mkdir(parents=True)
-        (self.root / "crates/rsk-a/src").mkdir(parents=True)
+        (self.root / "crates/cfbk-a/src").mkdir(parents=True)
         (self.fake / "out").mkdir(parents=True)
         (self.fake / "bin").mkdir()
         shutil.copy(SCRIPT, self.root / "scripts/mutants" / SCRIPT.name)
@@ -154,7 +154,7 @@ class Tree:
         nextest.write_text("#!/usr/bin/env bash\nexit 0\n")
         nextest.chmod(0o755)
         # The roster floor is 10000, so the fixture roster clears it with filler.
-        filler = [f"crates/rsk-a/src/fill.rs:{i}:1: replace fill{i} -> bool with true"
+        filler = [f"crates/cfbk-a/src/fill.rs:{i}:1: replace fill{i} -> bool with true"
                   for i in range(10000)]
         self.roster([F, G1, G2, H, ELSEWHERE] + filler)
         (self.fake / "diff-list").write_text("")
@@ -269,7 +269,7 @@ def test_mutation_builds_optimize_speed_and_keep_runtime_checks(tree):
 
 
 def test_broad_shards_keep_every_file_and_its_repeated_baseline_names_together(tree):
-    filler = [f"crates/rsk-a/src/fill{i % 4}.rs:{i}:1: replace fill{i} -> bool with true"
+    filler = [f"crates/cfbk-a/src/fill{i % 4}.rs:{i}:1: replace fill{i} -> bool with true"
               for i in range(10000)]
     roster = [F, G1, G2, H, ELSEWHERE] + filler
     tree.roster(roster)
@@ -329,7 +329,7 @@ def test_the_container_launcher_enforces_the_whole_tree_limit(tree):
                  "--cap-drop=ALL", "--cap-add=CHOWN", "--cap-add=DAC_OVERRIDE",
                  "--security-opt=no-new-privileges", "--init"]:
         assert flag in argv, f"the actual launcher must enforce {flag}"
-    assert argv[argv.index("--name") + 1] == "rsk-mutants-safe"
+    assert argv[argv.index("--name") + 1] == "cfbk-mutants-safe"
     assert not any("dst=/work" in arg for arg in argv)
     command = [line.strip() for line in argv[argv.index("sh"):]]
     assert command[:2] == ["sh", "-ec"]
@@ -441,13 +441,13 @@ def test_a_doc_only_defect_is_still_caught_through_the_shard_row(tree):
     assert code == 0, out
     assert "doctest: protected output differs" in out
     assert (tree.fake / "doc-argv").read_text().splitlines() == [
-        "test", "--doc", "--verbose", "--package=rsk-a", "--target=x86_64-unknown-linux-gnu"
+        "test", "--doc", "--verbose", "--package=cfbk-a", "--target=x86_64-unknown-linux-gnu"
     ]
     assert (tree.root / "target/mutants/mutants.out/caught.txt").read_text() == f"{F}\n"
 
 
 @pytest.mark.parametrize("build_only", ["", "yes"])
-@pytest.mark.parametrize("package", ["rsk-fido", "rsk-usb"])
+@pytest.mark.parametrize("package", ["cfbk-fido", "cfbk-usb"])
 def test_attestation_mutations_must_pass_the_feature_build(tree, build_only, package):
     tree.accept("[control] the attestation build must catch the mutation\n")
     (tree.fake / "doc-only-mutant").write_text(f"{F}\n")
@@ -458,22 +458,22 @@ def test_attestation_mutations_must_pass_the_feature_build(tree, build_only, pac
     cargo = tree.fake / "bin/cargo"
     cargo.write_text("#!/usr/bin/env bash\nexit 0\n")
     cargo.chmod(0o755)
-    code, out = tree.run(TEST_PACKAGE=f"{package}@0.1.0", OTHER_PACKAGE="rsk-a", BUILD_ONLY=build_only)
+    code, out = tree.run(TEST_PACKAGE=f"{package}@0.1.0", OTHER_PACKAGE="cfbk-a", BUILD_ONLY=build_only)
     assert code == 0, out
     profiles = (tree.fake / "profiles").read_text().splitlines()
     assert "--features" not in profiles[0]
-    assert "--package=rsk-a" in profiles[0]
+    assert "--package=cfbk-a" in profiles[0]
     attestation = profiles[-1]
     assert f"{package}/pqc-long-attestation" in attestation
-    assert "--package=rsk-a" not in attestation
+    assert "--package=cfbk-a" not in attestation
     assert f"--package={package}@0.1.0" in attestation
     assert ("--no-run" in attestation) == bool(build_only)
-    if package == "rsk-fido":
-        assert "rsk-fido/pqc-self-attestation" in attestation
-        assert "rsk-fido/composite-pqc" in attestation
-        assert "rsk-fido/preview-sign" in attestation
-        assert "rsk-fido/advertise-pqc" in attestation
-        assert "rsk-fido/composite-pqc" in profiles[1]
+    if package == "cfbk-fido":
+        assert "cfbk-fido/pqc-self-attestation" in attestation
+        assert "cfbk-fido/composite-pqc" in attestation
+        assert "cfbk-fido/preview-sign" in attestation
+        assert "cfbk-fido/advertise-pqc" in attestation
+        assert "cfbk-fido/composite-pqc" in profiles[1]
         assert "pqc-long-attestation" not in profiles[1]
     assert (tree.root / "target/mutants/mutants.out/caught.txt").read_text() == f"{F}\n"
 
@@ -489,18 +489,18 @@ def test_fido_mutations_must_pass_both_builds(tree, build_only):
     cargo = tree.fake / "bin/cargo"
     cargo.write_text("#!/usr/bin/env bash\nexit 0\n")
     cargo.chmod(0o755)
-    code, out = tree.run(TEST_PACKAGE="rsk-fido@0.1.0", OTHER_PACKAGE="rsk-a", BUILD_ONLY=build_only)
+    code, out = tree.run(TEST_PACKAGE="cfbk-fido@0.1.0", OTHER_PACKAGE="cfbk-a", BUILD_ONLY=build_only)
     assert code == 0, out
     default, composite = (tree.fake / "profiles").read_text().splitlines()
     assert "--features" not in default
-    assert "--package=rsk-a" in default
-    assert "--package=rsk-a" not in composite
-    assert "rsk-fido/composite-pqc" in composite
-    assert "rsk-fido/preview-sign" in composite
-    assert "rsk-fido/advertise-pqc" in composite
+    assert "--package=cfbk-a" in default
+    assert "--package=cfbk-a" not in composite
+    assert "cfbk-fido/composite-pqc" in composite
+    assert "cfbk-fido/preview-sign" in composite
+    assert "cfbk-fido/advertise-pqc" in composite
     for invocation in (default, composite):
         assert ("--no-run" in invocation) == bool(build_only)
-        assert "--package=rsk-fido@0.1.0" in invocation
+        assert "--package=cfbk-fido@0.1.0" in invocation
         assert "--target=x86_64-unknown-linux-gnu" in invocation
     assert (tree.root / "target/mutants/mutants.out/caught.txt").read_text() == f"{F}\n"
 
@@ -620,7 +620,7 @@ def test_in_diff_reads_the_working_tree_and_the_files_git_has_not_seen(tree):
     """A fix's new module is the code that most needs a test that notices it,
     and `git diff` alone does not show a file git has never seen."""
     (tree.root / LIB).write_text("pub fn f() -> bool { true }\n")
-    (tree.root / "crates/rsk-a/src/new.rs").write_text("pub fn n() -> u8 { 7 }\n")
+    (tree.root / "crates/cfbk-a/src/new.rs").write_text("pub fn n() -> u8 { 7 }\n")
     (tree.fake / "diff-list").write_text(f"{F}\n")
     tree.outcomes(caught=[F])
     tree.summary("1 mutant tested in 1s: 1 caught")

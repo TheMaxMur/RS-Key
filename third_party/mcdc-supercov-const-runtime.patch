@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 # Isolated Supercov 4.22.0 experiment; apply after the anonymous-const patch.
 # Generates const/runtime twins for the explicitly audited source set.
 # This example uses existing ra_ap_syntax and serde_json dependencies.
@@ -9,7 +9,7 @@ new file mode 100644
 +++ b/crates/supercov-engine/examples/const_runtime.rs
 @@ -0,0 +1,237 @@
 +// SPDX-License-Identifier: AGPL-3.0-only
-+// Copyright (C) 2026 RS-Key contributors
++// Copyright (C) 2026 cfb-Key contributors
 +
 +use ra_ap_syntax::ast::{HasAttrs, HasGenericParams, HasName};
 +use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
@@ -20,7 +20,7 @@ new file mode 100644
 +    let arguments: Vec<_> = env::args().collect();
 +    assert_eq!(arguments.len(), 4);
 +    let source = fs::read_to_string(&arguments[1]).unwrap();
-+    assert!(!source.contains("__rsk_mcdc_"));
++    assert!(!source.contains("__cfbk_mcdc_"));
 +    let (tree, edition) = [
 +        Edition::Edition2024,
 +        Edition::Edition2021,
@@ -159,8 +159,8 @@ new file mode 100644
 +        let name_end = usize::from(name.syntax().text_range().end());
 +        let const_start = usize::from(constant.text_range().start());
 +        let const_end = usize::from(constant.text_range().end());
-+        let const_name = format!("__rsk_mcdc_const_{start}_{}", name.text());
-+        let runtime_name = format!("__rsk_mcdc_runtime_{start}_{}", name.text());
++        let const_name = format!("__cfbk_mcdc_const_{start}_{}", name.text());
++        let runtime_name = format!("__cfbk_mcdc_runtime_{start}_{}", name.text());
 +        let qualifier = if associated { "Self::" } else { "" };
 +        let generic_args = if generics.is_empty() {
 +            String::new()

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for `elf_gate.py`.
 
 Every case runs against RECORDED tool output and a registry handed in as text.
@@ -53,15 +53,15 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 @pytest.mark.parametrize("missing", [False, True])
 def test_ed25519_cache_offset_keeps_a_signable_section(tmp_path, missing):
     source = (ROOT / "firmware/trustzone/build.rs").read_text()
-    begin = source.index('"__rsk_ed25519_offset =')
+    begin = source.index('"__cfbk_ed25519_offset =')
     end = source.index('\n    ));', begin)
     literal = re.sub(r'\\\n\s*', '', source[begin:end].strip().removesuffix(','))
     fragment = json.loads(literal).format(XIP_WAY_BYTES=8192, XIP_LINE_BYTES=8)
     linker = tmp_path / "layout.x"
     linker.write_text(
         'MEMORY { FLASH : ORIGIN = 0x10000000, LENGTH = 64K }\n'
-        '__rsk_curve25519_start = 0x10000000;\n'
-        '__rsk_curve25519_field_end = 0x10000ae8;\n'
+        '__cfbk_curve25519_start = 0x10000000;\n'
+        '__cfbk_curve25519_field_end = 0x10000ae8;\n'
         'SECTIONS { .curve : { *(.curve) } > FLASH\n'
         ' .rodata : { *(.rodata) } > FLASH }\n' + fragment
     )
@@ -79,14 +79,14 @@ def test_ed25519_cache_offset_keeps_a_signable_section(tmp_path, missing):
         return
     assert linked.returncode == 0, linked.stderr
     sections = subprocess.check_output(['arm-none-eabi-readelf', '-SW', str(elf)], text=True)
-    line = next(line for line in sections.splitlines() if ' .rsk_ed25519 ' in line)
+    line = next(line for line in sections.splitlines() if ' .cfbk_ed25519 ' in line)
     assert int(line.split()[-1]) == 8192, line
     assert '10002000' in line, line
     symbols = subprocess.check_output(['arm-none-eabi-nm', str(elf)], text=True)
-    assert re.search(r'^10002ae8 . __rsk_ed25519_code_start$', symbols, re.M), symbols
+    assert re.search(r'^10002ae8 . __cfbk_ed25519_code_start$', symbols, re.M), symbols
 
 
-@pytest.mark.parametrize("script", ["firmware/memory.x", "rsk-wipe/memory.x"])
+@pytest.mark.parametrize("script", ["firmware/memory.x", "cfbk-wipe/memory.x"])
 @pytest.mark.parametrize("alignment", [8, 16, 32])
 def test_text_after_boot_block_keeps_input_alignment(tmp_path, script, alignment):
     assembly = tmp_path / "layout.s"

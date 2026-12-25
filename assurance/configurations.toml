@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # The half of the property × build-configuration matrix no derivation can
 # produce: what each cell's disposition IS. The axes are NOT here — columns come
@@ -27,13 +27,13 @@
 #                 evidence field (properties.toml's own header says why), so the
 #                 second half is `assurance_gate`'s derivation: a Kani harness,
 #                 a fuzz target, a `tests/*.py`. A crate's own unit tests are in
-#                 none of those classes, which is why `cargo test -p rsk-fido
+#                 none of those classes, which is why `cargo test -p cfbk-fido
 #                 --features fips-profile` cannot carry the word — and the gate
 #                 ran without that half long enough for 80 `gap` cells to sit
 #                 one edit away from `covered` on eight rows of exactly that
 #                 shape. Two things a named row cannot be: one whose `-p` and
 #                 `--features` are inert because its program is not cargo (a
-#                 `python tests/emu.py … -p rsk-fido --features fips-profile` row
+#                 `python tests/emu.py … -p cfbk-fido --features fips-profile` row
 #                 carried four cells to `covered`), and a `cargo test` filtered
 #                 on a name no `#[test]` answers to — `running 0 tests`, rc 0.
 #                 There is no prose spelling: `covered` asserts more than
@@ -205,7 +205,7 @@ columns = [
 disposition = "out-of-scope"
 basis = "crate-absent"
 why = """
-`rsk-display` owns the ceremony and `rsk-ui` the screen model, and both are \
+`cfbk-display` owns the ceremony and `cfbk-ui` the screen model, and both are \
 `dep:`-gated behind `--features display`. The feature resolution the gate \
 re-runs puts neither crate in any of these builds, so there is no ceremony to \
 make a claim about. Note what this does NOT say: `waveshare-touch-lcd` is the \
@@ -223,7 +223,7 @@ columns = [
 ]
 feature = "no-touch"
 cfg = ["firmware/src/presence.rs"]
-hook = "rsk_sdk::UserPresence"
+hook = "cfbk_sdk::UserPresence"
 disposition = "out-of-scope"
 basis = "gate-compiled-out"
 why = """
@@ -360,8 +360,8 @@ column = "firmware-fips"
 owner = "contributor"
 settled_by = "evidence"
 text = """
-`fips-profile` changes `rsk-fido` and `rsk-piv` — the PIN policy and the \
-permitted algorithm set. `check.sh` runs the `rsk-fido` and `rsk-piv` test \
+`fips-profile` changes `cfbk-fido` and `cfbk-piv` — the PIN policy and the \
+permitted algorithm set. `check.sh` runs the `cfbk-fido` and `cfbk-piv` test \
 suites under it, so the question is narrow: does any P0-family invariant's \
 model take the PIN floor or the algorithm set as a parameter, and if so, was \
 it re-checked at the profile's values?"""
@@ -407,7 +407,7 @@ it across reset for `SEC-FIDO-006B`? The model checks the on arm of \
 `formal/AlwaysUv.cfg`. See `formal/runs.toml` for the recorded verdict. \
 The firmware still needs a dedicated test profile. Without a PIN this \
 build answers `PUAT_REQUIRED`, while the default tests expect a different \
-result. At `709cb52`, `cargo test -p rsk-fido --features always-uv \
+result. At `709cb52`, `cargo test -p cfbk-fido --features always-uv \
 --target "$HOST"` reported 496 passed, 176 failed and one ignored. The \
 separate run in `assurance/bundle/logs/cargo-test-always-uv.log` reported \
 446 passed, 172 failed and one ignored. Neither establishes coverage for \
@@ -442,14 +442,14 @@ Approve/Deny instead of the button. Each non-display row therefore has to \
 answer three questions, not one — and the flash-geometry half is the same \
 16 MB question the board axis carries. It reaches the three `SEC-DISP-*` rows \
 too, which is why they are `gap` here and not `covered`: the ceremony's \
-evidence — `formal/Display.cfg`, the `rsk-ui`/`rsk-display` host tests and the \
+evidence — `formal/Display.cfg`, the `cfbk-ui`/`cfbk-display` host tests and the \
 `check.sh` rows that compile the feature — was every bit of it produced at the \
 DEFAULT 4 MB geometry. The BUILD half is answered now: `build firmware \
 (display)` sets `FLASH_SIZE=16M` too, so the gate compiles the image this \
 column IS rather than a combination no package ships. The EVIDENCE half is \
 not, and that is what keeps these three at `gap` — `Display.cfg`, the \
-`rsk-ui`/`rsk-display` host tests and the three co-mutants all run at the \
-default geometry, and `BugPadSubstitutesForCard` runs in `rsk-fido` with no \
+`cfbk-ui`/`cfbk-display` host tests and the three co-mutants all run at the \
+default geometry, and `BugPadSubstitutesForCard` runs in `cfbk-fido` with no \
 display feature at all. Closing it takes evidence produced at this \
 configuration, or a `conditional` saying what the ceremony claim is \
 conditional on."""
@@ -530,16 +530,16 @@ settled_by = "evidence"
 text = """
 As `keygen-bench`, and the one of the three the measurement separates rather \
 than groups: `bench` is not a `firmware`-only delta. It turns on \
-`rsk-fido/bench` and pulls `rsk-bench` into the image, so the `rsk-fido`-owned \
+`cfbk-fido/bench` and pulls `cfbk-bench` into the image, so the `cfbk-fido`-owned \
 rows and `SEC-BOOT-002` are open on a column where the code they are ABOUT is a \
 different compilation, and the rest are not. It is also the only one of the \
 three with `check.sh` rows — and none of them is evidence for a P0-family \
 statement: `clippy (bench fw)` and `clippy (bench host)` are lints, and \
-`test (bench)` selects `rsk-fido` under the name FILTER `bench`, which \
+`test (bench)` selects `cfbk-fido` under the name FILTER `bench`, which \
 `--list` answers with the harness's own four selector tests and one \
 `#[ignore]`d timing loop — no invariant among them. So `covered` has nothing to \
 rest on here either, and the open question is the `keygen-bench` one plus \
-whichever `rsk-fido` statements a second timing entrypoint can reach."""
+whichever `cfbk-fido` statements a second timing entrypoint can reach."""
 
 [[question]]
 column = "fido-conformance"
@@ -636,7 +636,7 @@ rows that quantify over a presence decision are still open on it. The four \
 reset clauses used to be held here as reached-through-a-touch; that is a \
 reachability argument and it is withdrawn in the cell above, where applied \
 evenly it would have taken SEC-FIDO-003 out with them. What is left is \
-genuinely about the button: `crates/rsk-device/src/presence.rs` arbitrates \
+genuinely about the button: `crates/cfbk-device/src/presence.rs` arbitrates \
 the scope and `firmware/src/presence.rs` holds the latch, and both compile \
 identically here — the one arm that moves is the raw sample."""
 
@@ -674,7 +674,7 @@ addressable LED, and panel pins compiled as inert constants. The geometry \
 question is `firmware-16mb`'s. The sharper half is now measured rather than \
 asked: this preset IS buildable without `--features display` — `build.rs` \
 parses the `[display]` keys with no `CARGO_FEATURE_DISPLAY` gate — and nothing \
-in `check.sh` builds `firmware` on it at all. The board loop builds `rsk-wipe`, \
+in `check.sh` builds `firmware` on it at all. The board loop builds `cfbk-wipe`, \
 and both `BOARD=` firmware rows pin `waveshare-one`. So the column is real and \
 WHOLLY UNEXERCISED, and what is left to decide is whether the tree should build \
 it, or whether it should be a knob of `firmware-display` instead."""

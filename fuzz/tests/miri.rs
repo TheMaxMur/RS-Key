@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 // =========================================================================
 // Miri integration tests — exercises each fuzz target's logic under the
@@ -17,25 +17,25 @@
 // Filter to a single target: add `-- miri_apdu`
 // =========================================================================
 
-use rsk_crypto::{Device, HmacDrbg, MlKem768Pair, base64url, chachapoly, sha256};
-use rsk_crypto::{kdf::PinKdf, mldsa44_verify, mlkem768_encapsulate, pinproto};
-use rsk_ec::{Curve, PrivKey};
-use rsk_fido::credential::{CredExt, CredInput, credential_create, credential_load};
-use rsk_fido::hmacsecret;
-use rsk_fido::seed::{ensure_seed, load_keydev};
-use rsk_fido::{Ctx, FidoState, Rng};
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_openpgp::consts::{PW1_DEFAULT, PW1_MODE81, PW1_MODE82, PW3_DEFAULT, PW3_MODE83};
-use rsk_openpgp::keys::curve_from_attr;
-use rsk_openpgp::pso::parse_ecdh_point;
-use rsk_openpgp::{OpenpgpApplet, scan_files};
-use rsk_phy::{PHY_MAX_SIZE, PhyData};
-use rsk_sdk::apdu::Apdu;
-use rsk_sdk::applet::RESP_BUILD;
-use rsk_sdk::tlv::{Tlv, find_tag};
-use rsk_sdk::{Applet, ResBuf, Sw};
-use rsk_usb::ctaphid::{CTAP_MAX_MESSAGE, HID_RPT_SIZE, Outcome, Reassembler, TxFrames};
+use cfbk_crypto::{Device, HmacDrbg, MlKem768Pair, base64url, chachapoly, sha256};
+use cfbk_crypto::{kdf::PinKdf, mldsa44_verify, mlkem768_encapsulate, pinproto};
+use cfbk_ec::{Curve, PrivKey};
+use cfbk_fido::credential::{CredExt, CredInput, credential_create, credential_load};
+use cfbk_fido::hmacsecret;
+use cfbk_fido::seed::{ensure_seed, load_keydev};
+use cfbk_fido::{Ctx, FidoState, Rng};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_openpgp::consts::{PW1_DEFAULT, PW1_MODE81, PW1_MODE82, PW3_DEFAULT, PW3_MODE83};
+use cfbk_openpgp::keys::curve_from_attr;
+use cfbk_openpgp::pso::parse_ecdh_point;
+use cfbk_openpgp::{OpenpgpApplet, scan_files};
+use cfbk_phy::{PHY_MAX_SIZE, PhyData};
+use cfbk_sdk::apdu::Apdu;
+use cfbk_sdk::applet::RESP_BUILD;
+use cfbk_sdk::tlv::{Tlv, find_tag};
+use cfbk_sdk::{Applet, ResBuf, Sw};
+use cfbk_usb::ctaphid::{CTAP_MAX_MESSAGE, HID_RPT_SIZE, Outcome, Reassembler, TxFrames};
 
 use core::cell::RefCell;
 
@@ -87,7 +87,7 @@ impl Rng for SeqRng {
 }
 
 struct CountRng(u8);
-impl rsk_sdk::Rng for CountRng {
+impl cfbk_sdk::Rng for CountRng {
     fn fill(&mut self, b: &mut [u8]) {
         for x in b.iter_mut() {
             *x = self.0;
@@ -148,13 +148,13 @@ fn miri_tlv() {
 
 #[test]
 fn miri_fs_meta() {
-    use rsk_fs::{Fs, Storage};
-    use rsk_sdk::error::Result;
+    use cfbk_fs::{Fs, Storage};
+    use cfbk_sdk::error::Result;
 
     struct MetaBlob<'a>(&'a [u8]);
     impl Storage for MetaBlob<'_> {
         fn read(&mut self, fid: u16, buf: &mut [u8]) -> Option<usize> {
-            if fid != rsk_fs::EF_META {
+            if fid != cfbk_fs::EF_META {
                 return None;
             }
             let n = self.0.len().min(buf.len());
@@ -168,7 +168,7 @@ fn miri_fs_meta() {
             Ok(())
         }
         fn size(&mut self, fid: u16) -> Option<usize> {
-            (fid == rsk_fs::EF_META).then_some(self.0.len())
+            (fid == cfbk_fs::EF_META).then_some(self.0.len())
         }
         // Non-enumerating stub: report "incomplete" so `scan` keeps confirm-on-miss.
         fn for_each_key(&mut self, _f: &mut dyn FnMut(u16)) -> bool {
@@ -293,10 +293,10 @@ fn miri_aes_gcm() {
         aad[..aad_len].copy_from_slice(&msg[..aad_len]);
         let aad = &aad[..aad_len];
 
-        let tag = rsk_crypto::aes::aes256gcm_encrypt(&key, &nonce, aad, &mut buf[..n]);
+        let tag = cfbk_crypto::aes::aes256gcm_encrypt(&key, &nonce, aad, &mut buf[..n]);
         let mut dec = [0u8; 128];
         dec[..n].copy_from_slice(&buf[..n]);
-        rsk_crypto::aes::aes256gcm_decrypt(&key, &nonce, aad, &mut dec[..n], &tag)
+        cfbk_crypto::aes::aes256gcm_decrypt(&key, &nonce, aad, &mut dec[..n], &tag)
             .expect("round-trip authenticates");
         assert_eq!(&dec[..n], &msg[..n]);
 
@@ -305,7 +305,7 @@ fn miri_aes_gcm() {
         let mut dec2 = [0u8; 128];
         dec2[..n].copy_from_slice(&buf[..n]);
         assert!(
-            rsk_crypto::aes::aes256gcm_decrypt(&key, &nonce, aad, &mut dec2[..n], &bad).is_err()
+            cfbk_crypto::aes::aes256gcm_decrypt(&key, &nonce, aad, &mut dec2[..n], &bad).is_err()
         );
     }
 }
@@ -367,7 +367,7 @@ fn miri_fido_cbor() {
         let _ = ensure_seed(&d, &mut fs, &mut rng);
         let mut out = [0u8; 2048];
         let mut state = FidoState::new();
-        let mut presence = rsk_fido::AlwaysConfirm;
+        let mut presence = cfbk_fido::AlwaysConfirm;
         let mut ctx = Ctx {
             presence: &mut presence,
             dev: d,
@@ -376,7 +376,7 @@ fn miri_fido_cbor() {
             state: &mut state,
             now_ms: 0,
         };
-        let n = rsk_fido::process_cbor(&mut ctx, data, &mut out);
+        let n = cfbk_fido::process_cbor(&mut ctx, data, &mut out);
         assert!(n >= 1 && n <= out.len());
     }
 }
@@ -387,8 +387,8 @@ fn miri_fido_cbor() {
 
 #[test]
 fn miri_fido_vendor() {
-    use rsk_fido::seed::seal_seed_locked;
-    use rsk_fido::vendor::vendor;
+    use cfbk_fido::seed::seal_seed_locked;
+    use cfbk_fido::vendor::vendor;
 
     for (data, soft_lock) in [(&b"\x00"[..], false), (b"\x01", true)] {
         let d = dev();
@@ -397,13 +397,13 @@ fn miri_fido_vendor() {
         let _ = ensure_seed(&d, &mut fs, &mut rng);
         if soft_lock {
             let blob = seal_seed_locked(&mut rng, &[0x4D; 32], &[0x5A; 32]);
-            let _ = fs.put(rsk_fido::consts::EF_KEY_DEV_ENC.get(), &blob);
-            let _ = fs.delete(rsk_fido::consts::EF_KEY_DEV.get());
+            let _ = fs.put(cfbk_fido::consts::EF_KEY_DEV_ENC.get(), &blob);
+            let _ = fs.delete(cfbk_fido::consts::EF_KEY_DEV.get());
         }
         let mut state = FidoState::new();
         state.establish_mse_for_test([0x5A; 32], [0x04; 65]);
         let mut out = [0u8; 2048];
-        let mut presence = rsk_fido::AlwaysConfirm;
+        let mut presence = cfbk_fido::AlwaysConfirm;
         let mut ctx = Ctx {
             presence: &mut presence,
             dev: d,
@@ -439,7 +439,7 @@ fn miri_fido_cred() {
 
 #[test]
 fn miri_fido_cred_ext() {
-    use rsk_fido::consts::MAX_CREDBLOB_LENGTH;
+    use cfbk_fido::consts::MAX_CREDBLOB_LENGTH;
     for (flags, blob) in [(0u8, &b""[..]), (3, b"myblob"), (0x10, b""), (0xFF, b"x")] {
         let d = dev();
         let seed = [0x42u8; 32];
@@ -506,9 +506,9 @@ fn miri_fido_hmac_secret() {
 
 #[test]
 fn miri_fido_credmgmt() {
-    use rsk_fido::credential::credential_store;
-    use rsk_fido::credmgmt::cred_mgmt;
-    use rsk_fido::state::PERM_CM;
+    use cfbk_fido::credential::credential_store;
+    use cfbk_fido::credmgmt::cred_mgmt;
+    use cfbk_fido::state::PERM_CM;
 
     for data in [&b""[..], b"\x08\xa1\x02\xa1", b"\x05\xa1\x03\xa1\x05\xa1"] {
         let d = dev();
@@ -562,7 +562,7 @@ fn miri_fido_credmgmt() {
         state.paut.permissions = PERM_CM;
         state.begin_using_token(false, 0);
         let mut out = [0u8; 2048];
-        let mut presence = rsk_fido::AlwaysConfirm;
+        let mut presence = cfbk_fido::AlwaysConfirm;
         let mut ctx = Ctx {
             presence: &mut presence,
             dev: d,
@@ -596,7 +596,7 @@ fn miri_fido_u2f() {
         let _ = ensure_seed(&d, &mut fs, &mut rng);
         let mut out = [0u8; 2048];
         let mut state = FidoState::new();
-        let mut presence = rsk_fido::AlwaysConfirm;
+        let mut presence = cfbk_fido::AlwaysConfirm;
         let mut ctx = Ctx {
             presence: &mut presence,
             dev: d,
@@ -605,7 +605,7 @@ fn miri_fido_u2f() {
             state: &mut state,
             now_ms: 0,
         };
-        let (_sw, n) = rsk_fido::u2f::process_u2f(&mut ctx, &apdu, &mut out);
+        let (_sw, n) = cfbk_fido::u2f::process_u2f(&mut ctx, &apdu, &mut out);
         assert!(n <= out.len());
     }
 }
@@ -616,8 +616,8 @@ fn miri_fido_u2f() {
 
 #[test]
 fn miri_fido_largeblobs() {
-    use rsk_fido::largeblobs::large_blobs;
-    use rsk_fido::state::PERM_LBW;
+    use cfbk_fido::largeblobs::large_blobs;
+    use cfbk_fido::state::PERM_LBW;
 
     for data in [&b""[..], b"\x01", b"\x00"] {
         let d = dev();
@@ -629,7 +629,7 @@ fn miri_fido_largeblobs() {
         state.paut.permissions = PERM_LBW;
         state.begin_using_token(false, 0);
         let mut out = [0u8; 2048];
-        let mut presence = rsk_fido::AlwaysConfirm;
+        let mut presence = cfbk_fido::AlwaysConfirm;
         let mut ctx = Ctx {
             presence: &mut presence,
             dev: d,
@@ -678,7 +678,7 @@ fn miri_pin_kdf() {
 
 #[test]
 fn miri_pinproto() {
-    use rsk_crypto::pinproto::PinProto;
+    use cfbk_crypto::pinproto::PinProto;
 
     let shared = [0x5Au8; 64];
     for proto in [PinProto::One, PinProto::Two] {
@@ -733,7 +733,7 @@ fn miri_openpgp_apdu() {
         return;
     }
     let rng = RefCell::new(CountRng(0));
-    let presence = RefCell::new(rsk_openpgp::AlwaysConfirm);
+    let presence = RefCell::new(cfbk_openpgp::AlwaysConfirm);
     let mut app = OpenpgpApplet::new(SERIAL_ID, SERIAL_HASH, None, &rng, &presence);
 
     for (mode, pin) in [
@@ -743,7 +743,7 @@ fn miri_openpgp_apdu() {
     ] {
         let mut v = vec![
             0x00,
-            rsk_openpgp::consts::INS_VERIFY,
+            cfbk_openpgp::consts::INS_VERIFY,
             0x00,
             mode,
             pin.len() as u8,
@@ -770,7 +770,7 @@ fn miri_openpgp_apdu() {
 
 #[test]
 fn miri_openpgp_import() {
-    use rsk_openpgp::importdata::{parse_ehl_body, parse_ehl_head};
+    use cfbk_openpgp::importdata::{parse_ehl_body, parse_ehl_head};
     for data in [
         &b""[..],
         b"\x00\x00\x00\x00\x00\x00\x00",
@@ -894,8 +894,8 @@ fn miri_drbg() {
 
 #[test]
 fn miri_pqc() {
-    use rsk_crypto::mlkem::{MLKEM768_CT_LEN, MLKEM768_EK_LEN, MLKEM768_SEED_LEN};
-    use rsk_crypto::{MLDSA44_PK_LEN, MLDSA44_SIG_LEN};
+    use cfbk_crypto::mlkem::{MLKEM768_CT_LEN, MLKEM768_EK_LEN, MLKEM768_SEED_LEN};
+    use cfbk_crypto::{MLDSA44_PK_LEN, MLDSA44_SIG_LEN};
 
     for data in [&[0u8; 16], &[0x42u8; 16]] {
         let mut pk = [0u8; MLDSA44_PK_LEN];
@@ -934,7 +934,7 @@ fn miri_pqc() {
 
 #[test]
 fn miri_mgmt_apdu() {
-    use rsk_mgmt::{AlwaysConfirm, ManagementApplet};
+    use cfbk_mgmt::{AlwaysConfirm, ManagementApplet};
     let presence = RefCell::new(AlwaysConfirm);
     for data in [
         &b"\x00\xa4\x04\x00"[..],
@@ -959,7 +959,7 @@ fn miri_mgmt_apdu() {
 
 #[test]
 fn miri_mgmt_config() {
-    use rsk_mgmt::{AlwaysConfirm, ManagementApplet};
+    use cfbk_mgmt::{AlwaysConfirm, ManagementApplet};
 
     fn run(app: &mut ManagementApplet<'_>, fs: &mut Fs<RamStorage>, raw: &[u8]) {
         if let Ok(apdu) = Apdu::parse(raw) {
@@ -990,15 +990,15 @@ fn miri_mgmt_config() {
 #[test]
 fn miri_cross_applet() {
     use core::cell::RefCell;
-    use rsk_mgmt::ManagementApplet;
-    use rsk_oath::OathApplet;
-    use rsk_openpgp::OpenpgpApplet;
-    use rsk_otp::OtpApplet;
-    use rsk_piv::PivApplet;
-    use rsk_sdk::Dispatcher;
+    use cfbk_mgmt::ManagementApplet;
+    use cfbk_oath::OathApplet;
+    use cfbk_openpgp::OpenpgpApplet;
+    use cfbk_otp::OtpApplet;
+    use cfbk_piv::PivApplet;
+    use cfbk_sdk::Dispatcher;
 
     struct R(u64);
-    impl rsk_sdk::Rng for R {
+    impl cfbk_sdk::Rng for R {
         fn fill(&mut self, b: &mut [u8]) {
             for x in b.iter_mut() {
                 self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -1019,10 +1019,10 @@ fn miri_cross_applet() {
     let mut fs = Fs::new(RamStorage::new());
     fs.scan();
     let rng = RefCell::new(R(1));
-    let pgp_pres = RefCell::new(rsk_openpgp::AlwaysConfirm);
-    let oath_pres = RefCell::new(rsk_oath::AlwaysConfirm);
-    let otp_pres = RefCell::new(rsk_otp::AlwaysConfirm);
-    let mgmt_pres = RefCell::new(rsk_mgmt::AlwaysConfirm);
+    let pgp_pres = RefCell::new(cfbk_openpgp::AlwaysConfirm);
+    let oath_pres = RefCell::new(cfbk_oath::AlwaysConfirm);
+    let otp_pres = RefCell::new(cfbk_otp::AlwaysConfirm);
+    let mgmt_pres = RefCell::new(cfbk_mgmt::AlwaysConfirm);
     let mut openpgp = OpenpgpApplet::new(SID, SH, None, &rng, &pgp_pres);
     let mut management = ManagementApplet::new(SID, &mgmt_pres);
     let mut oath = OathApplet::new(SID, SH, None, &rng, &oath_pres);
@@ -1036,18 +1036,18 @@ fn miri_cross_applet() {
     // chaining seam (a chained segment followed by a SELECT — the dispatcher
     // absorbs the SELECT as the final chained command).
     let seq: std::vec::Vec<std::vec::Vec<u8>> = std::vec![
-        sel(rsk_openpgp::consts::OPENPGP_AID),
+        sel(cfbk_openpgp::consts::OPENPGP_AID),
         std::vec![0x00, 0xCA, 0x00, 0x6E, 0x00], // openpgp GET DATA
-        sel(rsk_piv::PIV_AID),
+        sel(cfbk_piv::PIV_AID),
         std::vec![0x00, 0xCB, 0x3F, 0xFF, 0x05, 0x5C, 0x03, 0x5F, 0xC1, 0x06], // piv GET DATA
-        sel(rsk_mgmt::MANAGEMENT_AID),
+        sel(cfbk_mgmt::MANAGEMENT_AID),
         std::vec![0x00, 0x1C, 0x00, 0x00, 0x05, 0x04, 0x03, 0x02, 0x02, 0x02], // write config
         std::vec![0x00, 0x1D, 0x00, 0x00, 0x00],                               // read config
-        sel(rsk_oath::OATH_AID),
+        sel(cfbk_oath::OATH_AID),
         std::vec![0x00, 0xA1, 0x00, 0x00, 0x00], // oath list
-        sel(rsk_otp::OTP_AID),
+        sel(cfbk_otp::OTP_AID),
         std::vec![0x10, 0x01, 0x00, 0x00, 0x03, 0xAA, 0xBB, 0xCC], // a chained segment …
-        sel(rsk_piv::PIV_AID),                                     // … then SELECT mid-chain
+        sel(cfbk_piv::PIV_AID),                                     // … then SELECT mid-chain
     ];
     let mut resp = [0u8; 2048];
     for raw in &seq {
@@ -1062,7 +1062,7 @@ fn miri_cross_applet() {
 
 #[test]
 fn miri_oath_apdu() {
-    use rsk_oath::OathApplet;
+    use cfbk_oath::OathApplet;
 
     fn run(app: &mut OathApplet, fs: &mut Fs<RamStorage>, raw: &[u8]) {
         if let Ok(apdu) = Apdu::parse(raw) {
@@ -1075,7 +1075,7 @@ fn miri_oath_apdu() {
     let mut fs = Fs::new(RamStorage::new());
     fs.scan();
     let rng = RefCell::new(CountRng(0));
-    let touch = RefCell::new(rsk_oath::AlwaysConfirm);
+    let touch = RefCell::new(cfbk_oath::AlwaysConfirm);
     let mut app = OathApplet::new([1, 2, 3, 4, 5, 6, 7, 8], [0x22; 32], None, &rng, &touch);
 
     // Seed one TOTP credential.
@@ -1145,7 +1145,7 @@ fn miri_oath_mark_read_faults_and_recovery() {
 
 #[test]
 fn miri_otp_apdu() {
-    use rsk_otp::{AlwaysConfirm, OtpApplet};
+    use cfbk_otp::{AlwaysConfirm, OtpApplet};
 
     fn crc16(data: &[u8]) -> u16 {
         let mut crc: u16 = 0xFFFF;
@@ -1218,7 +1218,7 @@ fn miri_otp_hid() {
 
 #[test]
 fn miri_piv_apdu() {
-    use rsk_piv::{AlwaysConfirm, PivApplet};
+    use cfbk_piv::{AlwaysConfirm, PivApplet};
 
     fn run(app: &mut PivApplet, fs: &mut Fs<RamStorage>, raw: &[u8]) -> (Sw, Vec<u8>) {
         if let Ok(apdu) = Apdu::parse(raw) {
@@ -1302,8 +1302,8 @@ fn miri_piv_apdu() {
 
 #[test]
 fn miri_rescue_apdu() {
-    use rsk_rescue::rollback::{ROLLBACK_REQUIRED_BIT, RollbackRaw};
-    use rsk_rescue::{AlwaysConfirm, Platform, RescueApplet, SecureBootStatus};
+    use cfbk_rescue::rollback::{ROLLBACK_REQUIRED_BIT, RollbackRaw};
+    use cfbk_rescue::{AlwaysConfirm, Platform, RescueApplet, SecureBootStatus};
 
     const SERIAL_ID: [u8; 8] = [0xAA, 0xBB, 0xCC, 0xDD, 5, 6, 7, 8];
     const SERIAL_HASH: [u8; 32] = [0x22; 32];
@@ -1416,7 +1416,7 @@ fn miri_phy_tlv() {
 
 #[test]
 fn miri_seed_blob() {
-    use rsk_fido::seed::{load_keydev, migrate_keydev_boot, migrate_keydev_pin};
+    use cfbk_fido::seed::{load_keydev, migrate_keydev_boot, migrate_keydev_pin};
 
     const EF_KEY_DEV: u16 = 0xCC00;
     const OTP: [u8; 32] = [0x5A; 32];
@@ -1537,7 +1537,7 @@ fn miri_fs_ops() {
     });
     assert_eq!(
         live,
-        std::collections::BTreeSet::from([F1, rsk_fs::EF_META])
+        std::collections::BTreeSet::from([F1, cfbk_fs::EF_META])
     );
 
     // delete drops contents and metadata; EF_META clears once empty.
@@ -1747,7 +1747,7 @@ fn audit_journal_operation_and_recovery_byte_cuts() {
 
 #[test]
 fn miri_mldsa_verify() {
-    use rsk_crypto::{
+    use cfbk_crypto::{
         MLDSA44_PK_LEN, MLDSA44_SIG_LEN, MLDSA65_PK_LEN, MLDSA65_SIG_LEN, mldsa65_verify,
     };
     // One input: the decoders (both param sets) reject early on garbage, so this
@@ -1780,10 +1780,10 @@ fn miri_mldsa_verify() {
 
 #[test]
 fn miri_mldsa_roundtrip() {
-    use rsk_crypto::{MLDSA44_SIG_LEN, MlDsa44, MlDsa65};
+    use cfbk_crypto::{MLDSA44_SIG_LEN, MlDsa44, MlDsa65};
     // ML-DSA keygen + the rejection-loop sign are far too slow under Miri (each
     // keygen streams matrix A via SHAKE; a full sign runs the loop several times).
-    // `rsk-mldsa` is `no unsafe`, so Miri adds nothing the fuzzer's ASAN/UBSAN
+    // `cfbk-mldsa` is `no unsafe`, so Miri adds nothing the fuzzer's ASAN/UBSAN
     // does not already cover on this exact path. Keep the body compiled by the
     // gate's `cargo check --tests`, but do not execute it under the interpreter.
     if cfg!(miri) {
@@ -1812,10 +1812,10 @@ fn miri_mldsa_roundtrip() {
 
 #[test]
 fn miri_fido_cred_pqc() {
-    use rsk_crypto::sha256;
-    use rsk_fido::consts::{ALG_MLDSA44, ALG_MLDSA65, CURVE_MLDSA44, CURVE_MLDSA65};
-    use rsk_fido::credential::{CredExt, CredInput, credential_create, credential_load};
-    use rsk_fido::ec::CredKey;
+    use cfbk_crypto::sha256;
+    use cfbk_fido::consts::{ALG_MLDSA44, ALG_MLDSA65, CURVE_MLDSA44, CURVE_MLDSA65};
+    use cfbk_fido::credential::{CredExt, CredInput, credential_create, credential_load};
+    use cfbk_fido::ec::CredKey;
 
     let d = dev();
     let seed = [0x42u8; 32];
@@ -1848,7 +1848,7 @@ fn miri_fido_cred_pqc() {
         assert_eq!(c.curve, CURVE_MLDSA65 as i64);
     }
     // from_raw(-44) + cose_public exercises an ML-DSA keygen + the AKP-encode;
-    // skip it under Miri (keygen is far too slow there, `rsk-mldsa` is `no unsafe`
+    // skip it under Miri (keygen is far too slow there, `cfbk-mldsa` is `no unsafe`
     // and the fuzzer covers this), but keep it compiled by `cargo check --tests`.
     if !cfg!(miri) {
         let raw = [0x33u8; 66];
@@ -1874,7 +1874,7 @@ fn miri_display_label() {
         geometry::{OriginDimensions, Size},
         pixelcolor::Rgb565,
     };
-    use rsk_ui::{ConfirmPrompt, LABEL_MAX, Label, PANEL_H, PANEL_W, Screen};
+    use cfbk_ui::{ConfirmPrompt, LABEL_MAX, Label, PANEL_H, PANEL_W, Screen};
 
     struct Sink;
     impl OriginDimensions for Sink {
@@ -1882,7 +1882,7 @@ fn miri_display_label() {
             Size::new(PANEL_W as u32, PANEL_H as u32)
         }
     }
-    impl rsk_ui::theme::Themed for Sink {}
+    impl cfbk_ui::theme::Themed for Sink {}
     impl DrawTarget for Sink {
         type Color = Rgb565;
         type Error = core::convert::Infallible;
@@ -1908,7 +1908,7 @@ fn miri_display_label() {
         }
         let prompt = ConfirmPrompt::new("Approve?", primary, secondary);
         let mut sink = Sink;
-        let _ = rsk_ui::render::render(&mut sink, &Screen::Confirm(prompt));
+        let _ = cfbk_ui::render::render(&mut sink, &Screen::Confirm(prompt));
     }
 }
 
@@ -2000,7 +2000,7 @@ fn seed_load_during_erase_byte_cuts() {
 fn miri_raw_bank_stages_an_aligned_flash_buffer() {
     use sequential_storage::mock_flash::{MockFlashBase, WriteCountCheck};
 
-    use rsk_store::authenticated::RawBank;
+    use cfbk_store::authenticated::RawBank;
 
     // `alignment_check = true`: the mock panics if the pointer handed to a flash
     // write is not 4-byte aligned, which is the RP2350 ROM's own requirement.
@@ -2039,10 +2039,10 @@ fn miri_kv_durability() {
 
 #[test]
 fn miri_otp_slot_seal() {
-    use rsk_fs::KeyFid;
-    use rsk_otp::SlotRecord;
-    use rsk_otp::seal::{seal_put, seal_read};
-    use rsk_secret::Secret;
+    use cfbk_fs::KeyFid;
+    use cfbk_otp::SlotRecord;
+    use cfbk_otp::seal::{seal_put, seal_read};
+    use cfbk_secret::Secret;
 
     const SLOT_FID: u16 = 0xBB00;
     let dev_old = dev();
@@ -2061,18 +2061,18 @@ fn miri_otp_slot_seal() {
                 let n = seal_read(&dev_old, &mut fs, fid, &mut out).expect("fresh seal");
                 assert_eq!(&out.expose()[..n], data);
                 let _ = seal_read(&dev_new, &mut fs, fid, &mut out);
-                rsk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
+                cfbk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
                 let m = seal_read(&dev_new, &mut fs, fid, &mut out).expect("migrated seal");
                 assert_eq!(&out.expose()[..m], data);
-                rsk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
+                cfbk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
                 let _ = seal_read(&dev_new, &mut fs, fid, &mut out);
             }
         }
         let mut fs = Fs::new(RamStorage::new());
         fs.scan();
         let _ = fs.put(SLOT_FID, data);
-        rsk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
-        rsk_otp::migrate_seal(&dev_old, &mut fs, &mut rng);
+        cfbk_otp::migrate_seal(&dev_new, &mut fs, &mut rng);
+        cfbk_otp::migrate_seal(&dev_old, &mut fs, &mut rng);
         let _ = seal_read(&dev_new, &mut fs, fid, &mut out);
     }
 }
@@ -2083,7 +2083,7 @@ fn miri_otp_slot_seal() {
 
 #[test]
 fn miri_keydev_seal() {
-    use rsk_rescue::keydev::{EF_DEVCERT_KEY, load_or_generate, migrate_kbase};
+    use cfbk_rescue::keydev::{EF_DEVCERT_KEY, load_or_generate, migrate_kbase};
 
     let dev_old = dev();
     let dev_new = Device {
@@ -2113,8 +2113,8 @@ fn miri_keydev_seal() {
 
 #[test]
 fn miri_oath_otp_pin() {
-    use rsk_crypto::FusedKey;
-    use rsk_oath::OathApplet;
+    use cfbk_crypto::FusedKey;
+    use cfbk_oath::OathApplet;
 
     const EF_OTP_PIN: u16 = 0x10A0;
     const INS_VERIFY_PIN: u8 = 0xB2;
@@ -2162,7 +2162,7 @@ fn miri_oath_otp_pin() {
                 continue;
             }
             let rng = RefCell::new(CountRng(0));
-            let touch = RefCell::new(rsk_oath::AlwaysConfirm);
+            let touch = RefCell::new(cfbk_oath::AlwaysConfirm);
             let mut app = OathApplet::new([1, 2, 3, 4, 5, 6, 7, 8], [0x22; 32], otp, &rng, &touch);
             drive(
                 &mut app,
@@ -2186,14 +2186,14 @@ fn miri_sha512_diff() {
 
     for data in [&b""[..], b"abc", &[0xA5; 128], &[0x5A; 257]] {
         assert_eq!(
-            rsk_sha512::Sha512::digest(data)[..],
+            cfbk_sha512::Sha512::digest(data)[..],
             sha2::Sha512::digest(data)[..],
         );
         assert_eq!(
-            rsk_sha512::Sha384::digest(data)[..],
+            cfbk_sha512::Sha384::digest(data)[..],
             sha2::Sha384::digest(data)[..],
         );
-        let mut ours = rsk_sha512::Sha512::new();
+        let mut ours = cfbk_sha512::Sha512::new();
         let mut reff = sha2::Sha512::new();
         let mut rest = data;
         let mut guard = 0u32;
@@ -2214,7 +2214,7 @@ fn miri_sha512_diff() {
 
 #[test]
 fn miri_ccid_secure_pin() {
-    use rsk_usb::secure_pin::{MAX_PIN, assemble_verify, parse_secure};
+    use cfbk_usb::secure_pin::{MAX_PIN, assemble_verify, parse_secure};
 
     for data in [&b""[..], b"\x00", b"\x041234\x00\x20\x00\x81", &[0x20; 80]] {
         let Some((&plen, abdata)) = data.split_first() else {
@@ -2241,8 +2241,8 @@ fn miri_ccid_secure_pin() {
 
 #[test]
 fn miri_fido_audit_journal() {
-    use rsk_fido::consts::{AUDIT_RING_SLOTS, EF_AUDIT_META, EF_AUDIT_RING};
-    use rsk_fido::journal::{ENTRY_LEN, chain_head, for_each_event, vendor_read};
+    use cfbk_fido::consts::{AUDIT_RING_SLOTS, EF_AUDIT_META, EF_AUDIT_RING};
+    use cfbk_fido::journal::{ENTRY_LEN, chain_head, for_each_event, vendor_read};
 
     for data in [
         &[0u8; 8][..],
@@ -2283,7 +2283,7 @@ fn miri_fido_audit_journal() {
         let _ = for_each_event(&d, &mut fs, |_| true);
         let mut state = FidoState::new();
         let mut rng = SeqRng(1);
-        let mut presence = rsk_fido::AlwaysConfirm;
+        let mut presence = cfbk_fido::AlwaysConfirm;
         let mut out = [0u8; AUDIT_RING_SLOTS as usize * ENTRY_LEN + 128];
         let mut ctx = Ctx {
             presence: &mut presence,
@@ -2306,7 +2306,7 @@ fn miri_fido_audit_journal() {
 #[test]
 fn miri_openpgp_key_load() {
     use num_bigint_dig::BigUint;
-    use rsk_rsa::rsa_from_pqe;
+    use cfbk_rsa::rsa_from_pqe;
 
     for data in [
         &b""[..],
@@ -2342,8 +2342,8 @@ fn miri_openpgp_key_load() {
 
 #[test]
 fn miri_piv_info_read() {
-    use rsk_piv::files::{EF_RETRIES, cert_fid_for_slot, key_fid};
-    use rsk_piv::info::{
+    use cfbk_piv::files::{EF_RETRIES, cert_fid_for_slot, key_fid};
+    use cfbk_piv::info::{
         MAX_EXTRA_SLOTS, PRIMARY_SLOTS, PivSlot, read_extra, read_info, read_slot,
     };
 
@@ -2394,10 +2394,10 @@ fn miri_piv_info_read() {
 
 #[test]
 fn miri_otp_ticket() {
-    use rsk_fs::KeyFid;
-    use rsk_otp::seal::seal_put;
-    use rsk_otp::ticket::MAX_TICKET;
-    use rsk_otp::{AlwaysConfirm, OtpApplet, SlotRecord};
+    use cfbk_fs::KeyFid;
+    use cfbk_otp::seal::seal_put;
+    use cfbk_otp::ticket::MAX_TICKET;
+    use cfbk_otp::{AlwaysConfirm, OtpApplet, SlotRecord};
 
     const SLOT1_FID: u16 = 0xBB00;
     for data in [&b""[..], &[0; 62], &[0xA5; 96], &[0, 1, 2, 3, 4, 5, 6, 7]] {

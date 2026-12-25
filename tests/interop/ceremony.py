@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Stage-2 scriptable ceremonies + the manual checklist.
 
@@ -81,9 +81,9 @@ CHECKLIST = """Stage-2 differential checklist — run ONCE PER KEY (leave one pl
     [opensc]     what OpenSC's PKCS#11 module binds + object count.
 
   INTERACTIVE — you run these (PIN + a touch when the LED blinks):
-    [ssh-sk]     ssh-keygen -t ed25519-sk -f /tmp/rsk_sk -N "" -C rsk-ceremony
+    [ssh-sk]     ssh-keygen -t ed25519-sk -f /tmp/cfbk_sk -N "" -C cfbk-ceremony
                  → enrols a FIDO2 sk-key; type the FIDO PIN (12345678) + touch.
-                   Both keys must write /tmp/rsk_sk.pub. (ecdsa-sk if ed25519-sk is refused.)
+                   Both keys must write /tmp/cfbk_sk.pub. (ecdsa-sk if ed25519-sk is refused.)
     [age]        age-plugin-yubikey --identity   (lists PIV-backed age identities; -g to generate)
 
   GUI / manual — do on each key, note pass/fail:
@@ -92,12 +92,12 @@ CHECKLIST = """Stage-2 differential checklist — run ONCE PER KEY (leave one pl
     [otp-type]   Focus a text field, short-tap the key — does it type a Yubico-OTP / static string?
     [macos-ctk]  sc_auth identities ; system_profiler SPSmartCardsDataType — CTK sees reader + ATR.
 
-  Record each cell's real-vs-rsk result in assurance/reports/interop.md (the Stage-2 matrix rows).
+  Record each cell's real-vs-cfbk result in assurance/reports/interop.md (the Stage-2 matrix rows).
 """
 
 
 def main():
-    ap = argparse.ArgumentParser(description="RS-Key Stage-2 ceremonies (PIV sign, OpenSC) + checklist")
+    ap = argparse.ArgumentParser(description="cfb-Key Stage-2 ceremonies (PIV sign, OpenSC) + checklist")
     ap.add_argument("--piv-pin", default="123456", help="PIV PIN (NOT the FIDO PIN; default 123456)")
     ap.add_argument("--slot", default="9a", help="PIV slot to sign with (default 9a)")
     ap.add_argument("--list", action="store_true", help="print the manual ceremony checklist")

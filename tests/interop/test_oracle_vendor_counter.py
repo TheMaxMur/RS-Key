@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Counter witnesses distinguish consent, sharing, persistence and uncertain delivery."""
 import builtins
@@ -79,7 +79,7 @@ class Hid:
         return self.peer.transfer("hid", wire, observe)
 
     def reopen(self, operator):
-        return {"profile": "rsk", "serial_number": "offline-counter"}
+        return {"profile": "cfbk", "serial_number": "offline-counter"}
 
     def initialize(self, trace, timeout):
         pass
@@ -92,7 +92,7 @@ class Hid:
 def test_counter_consent_all_parameters_wrap_routes_and_connection_lifetimes(tmp_path, monkeypatch, fault, delivered, needle):
     peer = Peer(fault, delivered)
     trace = Trace(tmp_path / "counter", {})
-    session = Session(trace, card=Card(peer), hid=Hid(peer), profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=Card(peer), hid=Hid(peer), profile="cfbk", options=Options(exercise=True, touch=True,
         operator=True, timeout=131, features=("display",), allow_effects=("reboot",)))
     session.values["same_instance_confirmed"] = True
     monkeypatch.setattr(binding, "check_pair", lambda session: session.values.update(same_instance_confirmed=True))
@@ -118,7 +118,7 @@ def test_unavailable_power_action_is_excluded_before_the_irreversible_fixture_in
     card = Card(peer)
     card.emulated = False
     trace = Trace(tmp_path / "counter-preflight", {})
-    session = Session(trace, card=card, hid=Hid(peer), profile="rsk", options=Options(exercise=True, touch=True, allow_effects=("reboot",)))
+    session = Session(trace, card=card, hid=Hid(peer), profile="cfbk", options=Options(exercise=True, touch=True, allow_effects=("reboot",)))
     session.values["same_instance_confirmed"] = True
     monkeypatch.setattr(binding, "check_pair", lambda session: session.values.update(same_instance_confirmed=True))
     vendor_counter.persistence(session)

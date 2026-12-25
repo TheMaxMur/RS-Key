@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Rename grammar is checked against independent names, secret fields and moving factors."""
 import pytest
@@ -62,7 +62,7 @@ class Peer(PinPeer):
 def test_rename_TLV_byte_boundaries_and_existing_private_state(tmp_path, defect, needle):
     trace = Trace(tmp_path / "OATH-rename", {})
     peer = Peer(defect)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, allow_effects=("pin_change", "applet_reset", "config_change")))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, allow_effects=("pin_change", "applet_reset", "config_change")))
     oracle.execute(session, ["oath-rename"])
     trace.finish()
     failures = [row["reason"] for row in trace.cases if row["verdict"] == "fail"]

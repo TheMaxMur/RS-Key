@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Guest side of one compatibility test. The caller owns the test and its verdict."""
 
@@ -32,7 +32,7 @@ def prepare_link():
 def attach(redir):
     if not redir:
         prepare_link()
-        subprocess.run(["usbip", "attach", "-r", "10.0.2.100", "-b", "rsk-emu"],
+        subprocess.run(["usbip", "attach", "-r", "10.0.2.100", "-b", "cfbk-emu"],
                        timeout=45, check=True)
     end = time.monotonic() + 60
     while time.monotonic() < end:
@@ -42,7 +42,7 @@ def attach(redir):
         if devices and Path(devices[0]).exists():
             return devices[0]
         time.sleep(0.2)
-    raise RuntimeError("no RS-Key FIDO interface on the virtual controller")
+    raise RuntimeError("no cfb-Key FIDO interface on the virtual controller")
 
 
 def wait_permissions(node):
@@ -64,7 +64,7 @@ def prepare_reader(required, hid=None, raw_usb=False):
         wait_permissions(node)
     if required:
         options = {"node": node} if node else {}
-        os.environ["RSK_TEST_READER"] = wait_for_reader(os.environ["RSK_TEST_PCSCLITE"], **options)
+        os.environ["CFBK_TEST_READER"] = wait_for_reader(os.environ["CFBK_TEST_PCSCLITE"], **options)
 
 
 def detach():
@@ -93,7 +93,7 @@ def watch(request, interfaces, hid, controller):
                         raise TimeoutError("virtual USB detach timed out")
                     time.sleep(0.1)
                 if request["wait_pcsc"]:
-                    wait_removed(os.environ["RSK_TEST_PCSCLITE"], os.environ.pop("RSK_TEST_READER"))
+                    wait_removed(os.environ["CFBK_TEST_PCSCLITE"], os.environ.pop("CFBK_TEST_READER"))
                 result = {}
             elif action == "connect":
                 hid = attach(request["redir"])
@@ -116,8 +116,8 @@ def watch(request, interfaces, hid, controller):
 
 
 def execute(request, hid, interfaces, entry):
-    os.environ["RSK_TEST_HID"] = hid
-    os.environ["RSK_TEST_BACKEND"] = request["backend"]
+    os.environ["CFBK_TEST_HID"] = hid
+    os.environ["CFBK_TEST_BACKEND"] = request["backend"]
     with open("/out/stdout", "wb") as out, open("/out/stderr", "wb") as err:
         streams = dict(stdout=out, stderr=err, stdin=subprocess.DEVNULL)
         return oci.run(request, hid, streams, interfaces, entry)

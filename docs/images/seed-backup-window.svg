@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 371" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">Seed-backup export window</title>
-  <desc id="dsc">The one-time seed-export window as a state machine. A device starts with No seed. First boot or a factory reset provisions a seed and Opens the export window, during which rsk backup export works given touch and the FIDO PIN/UV. rsk backup finalize moves it to Finalized, where export is refused. A factory reset regenerates a new seed and returns to No seed, reopening a fresh window.</desc>
+  <desc id="dsc">The one-time seed-export window as a state machine. A device starts with No seed. First boot or a factory reset provisions a seed and Opens the export window, during which cfbk backup export works given touch and the FIDO PIN/UV. cfbk backup finalize moves it to Finalized, where export is refused. A factory reset regenerates a new seed and returns to No seed, reopening a fresh window.</desc>
   <defs>
     <style>
       :root {
@@ -80,11 +80,11 @@
     <text class="tc" x="262" y="128" text-anchor="middle">/ reset</text>
 
     <line x1="466" y1="140" x2="570" y2="140" stroke="var(--wire)" stroke-width="1.55" marker-end="url(#arrow)"/>
-    <text class="tk" x="518" y="104" text-anchor="middle">rsk backup</text>
+    <text class="tk" x="518" y="104" text-anchor="middle">cfbk backup</text>
     <text class="tk" x="518" y="120" text-anchor="middle">finalize</text>
 
     <!-- callouts under states -->
-    <text class="callk" x="390" y="192" text-anchor="middle">rsk backup export ✓</text>
+    <text class="callk" x="390" y="192" text-anchor="middle">cfbk backup export ✓</text>
     <text class="call"  x="390" y="207" text-anchor="middle">touch + PIN/UV, one-time</text>
     <text class="call"  x="646" y="192" text-anchor="middle">export refused</text>
     <text class="call"  x="646" y="207" text-anchor="middle">until a full reset</text>

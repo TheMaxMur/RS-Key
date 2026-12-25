@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use crate::image::elf::{Segment, Symbol};
@@ -24,7 +24,7 @@ fn image(fill: u8, len: usize) -> Elf {
 }
 
 fn scratch(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("rsk-emu-flash-{name}-{}.bin", std::process::id()))
+    std::env::temp_dir().join(format!("cfbk-emu-flash-{name}-{}.bin", std::process::id()))
 }
 
 #[test]

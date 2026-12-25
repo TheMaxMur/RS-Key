@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Exercise the Nix flash app with a recording tool, never a connected board."""
 import os
@@ -26,7 +26,7 @@ def flash(tmp_path):
     tool = bin_dir / "picotool"
     tool.write_text('''#!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 import os, pathlib, sys
 args = sys.argv[1:]
 with open(os.environ["FLASH_LOG"], "a") as log:
@@ -41,7 +41,7 @@ elif args[0] == "load":
     assert pathlib.Path(args[1]).read_bytes() == b"SIGNED_UF2"
 ''')
     tool.chmod(0o755)
-    for name in ("rsk", "gpgconf"):
+    for name in ("cfbk", "gpgconf"):
         tool = bin_dir / name
         tool.write_text("#!/bin/sh\nexit 0\n")
         tool.chmod(0o755)
@@ -49,8 +49,8 @@ elif args[0] == "load":
 
     def run(*args):
         env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}",
-                   RS_KEY_SECRETS=str(tmp_path), FLASH_LOG=str(log))
-        result = subprocess.run(["bash", "-euc", script, "rsk-flash", *args],
+                   CFB_KEY_SECRETS=str(tmp_path), FLASH_LOG=str(log))
+        result = subprocess.run(["bash", "-euc", script, "cfbk-flash", *args],
                                 env=env, input="n\n", text=True, capture_output=True)
         return result, log.read_text() if log.exists() else ""
 

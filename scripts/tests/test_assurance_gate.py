@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `assurance_gate.py` is verified against.
 
 The gate came back green on the real tree on its first run, which in this tree
@@ -45,13 +45,13 @@ ruling = "maintainer said so, dated"
 """
 
 CRATES = """\
-[crate.rsk-a]
+[crate.cfbk-a]
 class = "state-modelled"
 model = "Mini"
 
-[crate.rsk-b]
+[crate.cfbk-b]
 class = "pure"
-evidence = ["crates/rsk-b/src/kani.rs"]
+evidence = ["crates/cfbk-b/src/kani.rs"]
 """
 
 TIERS = """\
@@ -118,15 +118,15 @@ def build(root: pathlib.Path) -> pathlib.Path:
     (root / "assurance" / "properties.toml").write_text(PROPERTIES)
     (root / "assurance" / "crates.toml").write_text(CRATES)
     (root / "Cargo.toml").write_text(
-        '[workspace]\nmembers = ["crates/rsk-a", "crates/rsk-b"]\n'
+        '[workspace]\nmembers = ["crates/cfbk-a", "crates/cfbk-b"]\n'
     )
 
-    for name in ["rsk-a", "rsk-b"]:
+    for name in ["cfbk-a", "cfbk-b"]:
         directory = root / "crates" / name
         directory.mkdir(parents=True)
         (directory / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n')
 
-    a = root / "crates" / "rsk-a" / "src"
+    a = root / "crates" / "cfbk-a" / "src"
     a.mkdir(parents=True)
     (a / "lib.rs").write_text(
         "/// Refines `Mini!FooStaysClosed` — SEC-T-001.\n"
@@ -135,7 +135,7 @@ def build(root: pathlib.Path) -> pathlib.Path:
         "fn bar() {}\n"
     )
     (a / "state_kani.rs").write_text("fn foo_stays_closed() {}\n")
-    b = root / "crates" / "rsk-b" / "src"
+    b = root / "crates" / "cfbk-b" / "src"
     b.mkdir(parents=True)
     (b / "kani.rs").write_text("fn roundtrip() {}\n")
     (root / "fuzz" / "fuzz_targets").mkdir(parents=True)
@@ -239,7 +239,7 @@ def test_solo_cfg_at_unregistered_target_fails(tree, capsys):
 
 
 def test_bounded_without_kani_fails(tree, capsys):
-    (tree / "crates" / "rsk-a" / "src" / "state_kani.rs").write_text("\n")
+    (tree / "crates" / "cfbk-a" / "src" / "state_kani.rs").write_text("\n")
     red(tree, capsys, "BOUNDED with no Kani harness")
 
 
@@ -284,18 +284,18 @@ def test_entry_without_tla_definition_fails(tree, capsys):
 
 
 def test_tag_with_ghost_module_fails(tree, capsys):
-    edit(tree / "crates" / "rsk-a" / "src" / "lib.rs", "`Mini!", "`Atlantis!")
+    edit(tree / "crates" / "cfbk-a" / "src" / "lib.rs", "`Mini!", "`Atlantis!")
     red(tree, capsys, "no such formal/ module")
 
 
 def test_tag_with_unregistered_id_fails(tree, capsys):
-    edit(tree / "crates" / "rsk-a" / "src" / "lib.rs", "SEC-T-001", "SEC-T-666")
+    edit(tree / "crates" / "cfbk-a" / "src" / "lib.rs", "SEC-T-001", "SEC-T-666")
     red(tree, capsys, "id not in the registry")
 
 
 def test_tag_pairing_mismatch_fails(tree, capsys):
     edit(
-        tree / "crates" / "rsk-a" / "src" / "lib.rs",
+        tree / "crates" / "cfbk-a" / "src" / "lib.rs",
         "`Mini!FooStaysClosed` — SEC-T-001",
         "`Mini!FooStaysClosed` — SEC-T-002",
     )
@@ -303,14 +303,14 @@ def test_tag_pairing_mismatch_fails(tree, capsys):
 
 
 def test_bare_unregistered_id_fails(tree, capsys):
-    with open(tree / "crates" / "rsk-a" / "src" / "lib.rs", "a") as fh:
+    with open(tree / "crates" / "cfbk-a" / "src" / "lib.rs", "a") as fh:
         fh.write("// see SEC-T-777 for the story\n")
     red(tree, capsys, "SEC-T-777 is not in the registry")
 
 
 def test_owner_config_invariant_without_a_tag_fails(tree, capsys):
     edit(
-        tree / "crates" / "rsk-a" / "src" / "lib.rs",
+        tree / "crates" / "cfbk-a" / "src" / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
         "",
     )
@@ -320,7 +320,7 @@ def test_owner_config_invariant_without_a_tag_fails(tree, capsys):
 def test_tag_must_name_the_module_that_defines_the_property(tree, capsys):
     (tree / "formal" / "Other.tla").write_text("OtherThing == TRUE\n")
     edit(
-        tree / "crates" / "rsk-a" / "src" / "lib.rs",
+        tree / "crates" / "cfbk-a" / "src" / "lib.rs",
         "`Mini!FooStaysClosed`",
         "`Other!FooStaysClosed`",
     )
@@ -329,7 +329,7 @@ def test_tag_must_name_the_module_that_defines_the_property(tree, capsys):
 
 def test_firmware_tag_counts_as_a_production_owner(tree, capsys):
     edit(
-        tree / "crates" / "rsk-a" / "src" / "lib.rs",
+        tree / "crates" / "cfbk-a" / "src" / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
         "",
     )
@@ -363,11 +363,11 @@ def test_cross_model_support_pairing_mismatch_fails(tree, capsys):
 def test_the_report_covers_properties_and_crates(tree):
     findings, page = assurance_gate.report(tree)
     assert findings == []
-    assert "| `SEC-T-001`" in page and "| `rsk-a` |" in page
+    assert "| `SEC-T-001`" in page and "| `cfbk-a` |" in page
 
 
 def test_the_report_refuses_an_invalid_crate_ledger(tree):
-    pure_evidence(tree, '"crates/rsk-b/src/no-such-file.rs"')
+    pure_evidence(tree, '"crates/cfbk-b/src/no-such-file.rs"')
     findings, page = assurance_gate.report(tree)
     assert any("no-such-file.rs" in f for f in findings)
     assert page == ""
@@ -398,28 +398,28 @@ def test_tier_naming_a_missing_file_fails(tree, capsys):
 def test_member_missing_from_ledger_fails(tree, capsys):
     edit(
         tree / "Cargo.toml",
-        '"crates/rsk-a", "crates/rsk-b"',
-        '"crates/rsk-a", "crates/rsk-b", "crates/rsk-new"',
+        '"crates/cfbk-a", "crates/cfbk-b"',
+        '"crates/cfbk-a", "crates/cfbk-b", "crates/cfbk-new"',
     )
-    added = tree / "crates/rsk-new"
+    added = tree / "crates/cfbk-new"
     added.mkdir()
-    (added / "Cargo.toml").write_text('[package]\nname = "rsk-new"\n')
-    red(tree, capsys, "workspace member not in the crate ledger: rsk-new")
+    (added / "Cargo.toml").write_text('[package]\nname = "cfbk-new"\n')
+    red(tree, capsys, "workspace member not in the crate ledger: cfbk-new")
 
 
 def test_member_directory_does_not_replace_its_package_name(tree, capsys):
-    (tree / "crates/rsk-a").rename(tree / "crates/renamed")
-    edit(tree / "Cargo.toml", '"crates/rsk-a"', '"crates/renamed"')
+    (tree / "crates/cfbk-a").rename(tree / "crates/renamed")
+    edit(tree / "Cargo.toml", '"crates/cfbk-a"', '"crates/renamed"')
     assert assurance_gate.run(tree) == 0
 
 
 def test_stale_ledger_entry_fails(tree, capsys):
-    edit(tree / "Cargo.toml", ', "crates/rsk-b"', "")
-    red(tree, capsys, "ledgered but not a workspace member: rsk-b")
+    edit(tree / "Cargo.toml", ', "crates/cfbk-b"', "")
+    red(tree, capsys, "ledgered but not a workspace member: cfbk-b")
 
 
 def test_pure_evidence_must_exist(tree, capsys):
-    (tree / "crates" / "rsk-b" / "src" / "kani.rs").unlink()
+    (tree / "crates" / "cfbk-b" / "src" / "kani.rs").unlink()
     red(tree, capsys, "evidence file missing")
 
 
@@ -440,7 +440,7 @@ def add(tree: pathlib.Path, rel: str, text: str) -> None:
 def pure_evidence(tree: pathlib.Path, value: str) -> None:
     edit(
         tree / "assurance" / "crates.toml",
-        'evidence = ["crates/rsk-b/src/kani.rs"]',
+        'evidence = ["crates/cfbk-b/src/kani.rs"]',
         f'evidence = [{value}]',
     )
 
@@ -463,19 +463,19 @@ def test_appending_a_page_to_real_evidence_is_refused(tree, capsys):
     on it — the row keeps its proof and gains a paragraph that settles nothing.
     Like the case above it this is a shape, not an arm."""
     add(tree, "README.md", "# Fixture\n\nProse about the crate.\n")
-    pure_evidence(tree, '"crates/rsk-b/src/kani.rs", "README.md"')
+    pure_evidence(tree, '"crates/cfbk-b/src/kani.rs", "README.md"')
     red(tree, capsys, "evidence 'README.md' is")
 
 
 def test_a_page_inside_the_crate_is_still_a_page(tree, capsys):
     """ARM for [`EVIDENCE_SUFFIX`], and it must be a path the OTHER two clauses
     accept or it proves nothing: this page is git's own spelling and sits in
-    `rsk-b`'s own `src/`, so only the suffix refuses it. Deleting that clause
+    `cfbk-b`'s own `src/`, so only the suffix refuses it. Deleting that clause
     alone puts this construction — a crate's notes filed as its proof — at exit
     0, which is `README.md` moved one directory in."""
-    add(tree, "crates/rsk-b/src/notes.md", "# Notes\n\nThe roundtrip looks fine.\n")
-    pure_evidence(tree, '"crates/rsk-b/src/notes.md"')
-    red(tree, capsys, "'crates/rsk-b/src/notes.md' is not Rust source")
+    add(tree, "crates/cfbk-b/src/notes.md", "# Notes\n\nThe roundtrip looks fine.\n")
+    pure_evidence(tree, '"crates/cfbk-b/src/notes.md"')
+    red(tree, capsys, "'crates/cfbk-b/src/notes.md' is not Rust source")
 
 
 def test_a_miscased_evidence_path_is_not_in_the_tree(tree, capsys):
@@ -484,10 +484,10 @@ def test_a_miscased_evidence_path_is_not_in_the_tree(tree, capsys):
     so `.is_file()` answers True for a file git lists as `kani.rs`, while the
     suffix clause folds too and the home clause matches the prefix — both accept
     it. Measured on this machine, `evidence = ["README.MD"]` on the real
-    `rsk-led` row was exit 0 under `.is_file()`. git's listing is case-exact, so
+    `cfbk-led` row was exit 0 under `.is_file()`. git's listing is case-exact, so
     one message on both filesystems."""
-    pure_evidence(tree, '"crates/rsk-b/src/KANI.RS"')
-    red(tree, capsys, "evidence file missing: crates/rsk-b/src/KANI.RS")
+    pure_evidence(tree, '"crates/cfbk-b/src/KANI.RS"')
+    red(tree, capsys, "evidence file missing: crates/cfbk-b/src/KANI.RS")
 
 
 def test_a_directory_is_not_an_evidence_file(tree, capsys):
@@ -499,21 +499,21 @@ def test_a_directory_is_not_an_evidence_file(tree, capsys):
 
 
 def test_another_crates_source_settles_that_crate(tree, capsys):
-    """ARM for [`evidence_homes`]. `crates/rsk-a/src/lib.rs` is git's own
+    """ARM for [`evidence_homes`]. `crates/cfbk-a/src/lib.rs` is git's own
     spelling and is Rust source, so both other clauses accept it — and it is
-    `rsk-a`'s proof, not `rsk-b`'s. This is the relevance half `platform_gate`
+    `cfbk-a`'s proof, not `cfbk-b`'s. This is the relevance half `platform_gate`
     says outright it cannot check, reachable here only because a `pure` row's
     subject is a directory rather than a prose assumption."""
-    pure_evidence(tree, '"crates/rsk-a/src/lib.rs"')
-    red(tree, capsys, "'crates/rsk-a/src/lib.rs' is neither rsk-b's own source")
+    pure_evidence(tree, '"crates/cfbk-a/src/lib.rs"')
+    red(tree, capsys, "'crates/cfbk-a/src/lib.rs' is neither cfbk-b's own source")
 
 
 def test_a_fuzz_target_is_evidence_for_any_crate(tree, capsys):
     """CONTROL, and not a no-op: it is the only case that runs the SECOND arm of
     [`evidence_homes`], so deleting that arm turns this red. The allowance is
     deliberately loose — requiring the target to name the crate reddens
-    `rsk-mldsa`'s two, which reach it through `rsk_crypto`'s re-export."""
-    pure_evidence(tree, '"crates/rsk-b/src/kani.rs", "fuzz/fuzz_targets/t.rs"')
+    `cfbk-mldsa`'s two, which reach it through `cfbk_crypto`'s re-export."""
+    pure_evidence(tree, '"crates/cfbk-b/src/kani.rs", "fuzz/fuzz_targets/t.rs"')
     assert assurance_gate.run(tree) == 0
     assert "assurance-gate: ok" in capsys.readouterr().out
 
@@ -741,7 +741,7 @@ CFG_CASES = [
     # `[dev-dependencies]`: on in `cargo test`, in no image.
     ("any(test, feature = \"test-util\", kani)", False),
     # One level out, and the reason the closure is ROOTED at firmware rather
-    # than unioned over the workspace: `rsk-device`'s `security-trace` enables
+    # than unioned over the workspace: `cfbk-device`'s `security-trace` enables
     # `assurance-trace`, and only `tools/emu` enables `security-trace`.
     ("any(test, kani, feature = \"assurance-trace\")", False),
     # Unrecognised atoms stay free, because the direction that hides an owner
@@ -827,11 +827,11 @@ def _mirror_tree(tree, gate: str) -> pathlib.Path:
     written two lines above — this helper can only report on itself.
     """
     edit(
-        tree / "crates" / "rsk-a" / "src" / "lib.rs",
+        tree / "crates" / "cfbk-a" / "src" / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
         f"{gate}mod conformance;\n",
     )
-    home = tree / "crates" / "rsk-a" / "src" / "conformance"
+    home = tree / "crates" / "cfbk-a" / "src" / "conformance"
     home.mkdir()
     (home / "mod.rs").write_text("mod wire;\n")
     (home / "wire.rs").write_text("// Refines `Mini!BarNeverOpens` — SEC-T-002.\n")
@@ -846,7 +846,7 @@ def _undeclared_leaf(tree, gate: str, decl: str, anchor: str, leaf: str) -> path
     the ancestor walk they aim at is never asked — the two mutants those cases
     exist to kill would both survive a fixture that declared its leaf.
     """
-    src = tree / "crates" / "rsk-a" / "src"
+    src = tree / "crates" / "cfbk-a" / "src"
     edit(
         src / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
@@ -873,7 +873,7 @@ def _declared_chain(tree, gate: str) -> pathlib.Path:
     the tag on `leaf.rs` in the production set. One link would score the same
     for both, and the pass order would be the filesystem's.
     """
-    src = tree / "crates" / "rsk-a" / "src"
+    src = tree / "crates" / "cfbk-a" / "src"
     edit(
         src / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
@@ -907,7 +907,7 @@ def test_a_tag_under_a_withheld_mod_is_not_a_production_owner(tree, capsys):
     `cfg_excluded` maps a withheld `mod` onto the ONE file it names, so a
     directory module shut by `#[cfg(test)] mod conformance;` kept every sibling
     below its `mod.rs` in the production set — eighteen of them on the real
-    tree, under `crates/rsk-fido/src/conformance/`. Harmless only while none
+    tree, under `crates/cfbk-fido/src/conformance/`. Harmless only while none
     carries a tag, which is a condition a commit changes silently. Measured on a
     copy of the shipped tree: moving `SEC-FIDO-008`'s sole tag out of
     `clientpin.rs` and into `conformance/clientpin.rs` was EXIT=0, and the
@@ -961,7 +961,7 @@ def test_a_tag_a_withheld_file_declares_out_of_its_sub_tree_is_not_an_owner(
 ):
     """The residual the directory closure cannot see, driven on the real tree
     before it was closed: `#[path = "helpers/oracle.rs"] mod oracle;` inside
-    `crates/rsk-led/src/tests.rs`, carrying `SEC-FIDO-008`'s only tag, was EXIT=0
+    `crates/cfbk-led/src/tests.rs`, carrying `SEC-FIDO-008`'s only tag, was EXIT=0
     and the table went on publishing `Rust = 1` for a file no image compiles."""
     _declared_chain(tree, "#[cfg(test)]\n")
     red(tree, capsys, "checked by Seams.cfg but has no Refines tag")
@@ -984,7 +984,7 @@ def test_a_leaf_one_shipped_module_still_declares_keeps_its_tag(tree, capsys):
     not any. A closure asking whether some declarer is withheld drops this leaf
     and takes the shipped module's tag with it.
     """
-    src = tree / "crates" / "rsk-a" / "src"
+    src = tree / "crates" / "cfbk-a" / "src"
     edit(
         src / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
@@ -1012,15 +1012,15 @@ def only_owner_finding(tree, name: str) -> None:
 def _sub_directory_leaf(tree, gate: str) -> pathlib.Path:
     """Move the tag into `screen/helper.rs`, declared from `screen.rs`.
 
-    The shape `crates/rsk-ui/src/render.rs` has and nothing else in the tree
+    The shape `crates/cfbk-ui/src/render.rs` has and nothing else in the tree
     does: a declaring file that is neither a crate root nor a `mod.rs`, so a
     plain `mod helper;` inside it resolves under `screen/` and NOT beside it. A
     resolver missing that looks for `src/helper.rs`, finds nothing, and drops the
     declaration unrecorded — which leaves the leaf production whatever `gate`
-    says, and left eleven real `crates/rsk-ui/src/render/` files with no recorded
+    says, and left eleven real `crates/cfbk-ui/src/render/` files with no recorded
     declarer at all.
     """
-    src = tree / "crates" / "rsk-a" / "src"
+    src = tree / "crates" / "cfbk-a" / "src"
     edit(
         src / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
@@ -1065,7 +1065,7 @@ def _self_gated_leaf(tree, prologue: str) -> pathlib.Path:
     the whole difference, and it is the `*_assurance.rs` defect with the gate
     written on the other side of the file.
     """
-    src = tree / "crates" / "rsk-a" / "src"
+    src = tree / "crates" / "cfbk-a" / "src"
     edit(
         src / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
@@ -1125,7 +1125,7 @@ def test_a_production_file_spelled_like_a_test_still_owns_its_tag(tree, capsys, 
     owner, printed over a file every image compiles, which is the worst message
     the gate has: it sends the reader to look for code that is already there.
     """
-    src = tree / "crates" / "rsk-a" / "src"
+    src = tree / "crates" / "cfbk-a" / "src"
     edit(
         src / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
@@ -1142,7 +1142,7 @@ def test_the_same_spelling_under_a_withheld_mod_is_not_an_owner(tree, stem):
     """Its twin, and the pair is what makes the green above an assertion rather
     than the absence of one: the SAME name goes both colours, so what moved is
     the attribute and nothing else."""
-    src = tree / "crates" / "rsk-a" / "src"
+    src = tree / "crates" / "cfbk-a" / "src"
     edit(
         src / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
@@ -1247,7 +1247,7 @@ def _spelled_leaf(tree, spelling: str, cfg: str) -> pathlib.Path:
     the leaf says about ITSELF, which is the half no declaration can express.
     """
     declaration, where = SPELLINGS[spelling]
-    src = tree / "crates" / "rsk-a" / "src"
+    src = tree / "crates" / "cfbk-a" / "src"
     edit(
         src / "lib.rs",
         "/// Refines `Mini!BarNeverOpens` — SEC-T-002.\n",
@@ -1292,7 +1292,7 @@ TAGGED = "// Refines `Mini!BarNeverOpens` — SEC-T-002.\n"
 
 def _rewrite(tree, declaration: str) -> pathlib.Path:
     """Spend `BarNeverOpens`'s only tag on `declaration` and hand back `src`."""
-    src = tree / "crates" / "rsk-a" / "src"
+    src = tree / "crates" / "cfbk-a" / "src"
     edit(src / "lib.rs", TAG_LINE, declaration)
     return src
 
@@ -1330,7 +1330,7 @@ def test_a_brace_inside_a_string_does_not_extend_the_block_around_it(tree):
 
 def test_a_mod_declaration_under_a_root_directory_leaf_is_found(tree):
     """`mod screen;` resolves to `screen.rs` OR to `screen/mod.rs`, and the tree
-    rests on the second: `crates/rsk-fido/src/lib.rs` withholds eighteen
+    rests on the second: `crates/cfbk-fido/src/lib.rs` withholds eighteen
     conformance files through a `conformance/mod.rs` that declares them."""
     src = _rewrite(tree, "#[cfg(test)]\nmod screen;\n")
     (src / "screen").mkdir()

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="552" viewBox="0 0 960 552" role="img" aria-labelledby="title description">
   <title id="title">Two sign-in attempts on the same Native key</title>
   <desc id="description">Follow the request number on each USB response. The key denied GetAssertion 51. A new request 66 succeeded and the site verified the signature.</desc>

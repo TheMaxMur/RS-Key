@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Binding failures stop execution before a neighboring key supplies evidence."""
 import pytest
@@ -42,7 +42,7 @@ class Identity:
 def test_reconnect_rechecks_original_protocol_serial(tmp_path, changed):
     trace = Trace(tmp_path / "binding", {})
     hid, card = Identity(17), Identity(17)
-    session = Session(trace, hid=hid, card=card, profile="rsk")
+    session = Session(trace, hid=hid, card=card, profile="cfbk")
     binding.confirm(session)
     assert session.values["same_instance_confirmed"]
     if changed:
@@ -62,7 +62,7 @@ def test_reconnect_rechecks_original_protocol_serial(tmp_path, changed):
 
 def test_initial_mixed_interfaces_abort_capture(tmp_path):
     trace = Trace(tmp_path / "mixed", {})
-    session = Session(trace, hid=Identity(17), card=Identity(18), profile="rsk")
+    session = Session(trace, hid=Identity(17), card=Identity(18), profile="cfbk")
     with pytest.raises(ValueError, match="capture aborted"):
         binding.confirm(session)
     trace.finish()
@@ -71,7 +71,7 @@ def test_initial_mixed_interfaces_abort_capture(tmp_path):
 
 @pytest.mark.parametrize("count", [0, 1, 2])
 def test_replug_uses_unique_serial_and_interface_without_fallback(monkeypatch, count):
-    expected = dict(serial_number="17", vendor_id=1, product_id=2, interface_number=3, profile="rsk", id="old")
+    expected = dict(serial_number="17", vendor_id=1, product_id=2, interface_number=3, profile="cfbk", id="old")
     correct = {**expected, "id": "new"}
     others = [{**correct, "serial_number": "18"}, {**correct, "interface_number": 4}]
     monkeypatch.setattr(transport, "inventory", lambda: {"hid": [*others, *[correct.copy() for _ in range(count)]]})
@@ -97,7 +97,7 @@ def test_missing_secondary_rebind_backend_blocks_before_power_action(tmp_path):
 def test_USB_reconnect_reopens_HID_and_allocates_before_identity_check(tmp_path):
     trace = Trace(tmp_path / "USB-binding", {})
     hid, card = Identity(17), Identity(17)
-    session = Session(trace, hid=hid, card=card, profile="rsk")
+    session = Session(trace, hid=hid, card=card, profile="cfbk")
     binding.confirm(session)
     calls = []
     hid.reopen = lambda operator: calls.append("reopen") or {"serial_number": "17"}

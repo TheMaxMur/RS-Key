@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Prepared recovery layouts enforce selection, command and administration policy."""
 import pytest
@@ -66,7 +66,7 @@ def test_full_recovery_whitelist_and_prepared_negative_layouts(tmp_path, monkeyp
         return
     card = Card(layout, defect)
     trace = Trace(tmp_path / "rescue-recovery", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, operator=True, timeout=131,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, timeout=131,
         features=("display",), recovery_layout=layout, allow_effects=("storage_setup",)))
     monkeypatch.setattr(rescue_recovery, "cue", lambda session, mode: setattr(card, "confirmed", mode == "accept"))
     oracle.execute(session, ["rescue-recovery"])

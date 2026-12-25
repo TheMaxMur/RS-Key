@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Encrypted store-state tags follow successful resident mutations and FIDO reset."""
 from .fido import cm, info, pin_token
@@ -60,7 +60,7 @@ def reset(session):
     for version in (1, 2):
         with session.case(f"fido.encrypted-state.reset.protocol-{version}", ("FE14", "F10", "F23", "X06", "G14"),
                 effects=("applet_reset", "pin_change", "reboot"), touch=True):
-            session.require(session.profile == "rsk", "reset identity contract requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "reset identity contract requires cfb-Key", "excluded_by_profile")
             session.require(info(session).get(4, {}).get("perCredMgmtRO"), "persistent read-only support required", "unknown")
             session.require(session.card is not None and hasattr(session.card, "control"), "reset requires an explicit power-cycle backend")
             neighbors = snapshot(session, "fido")

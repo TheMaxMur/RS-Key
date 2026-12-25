@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # `nix build` of the firmware image(s). Hand it pkgs + the cross target + the
 # fenix toolchain (which carries the thumbv8m rust-std); it returns the package
@@ -192,7 +192,7 @@ let
           if imageVersion == null then
             builtins.head (
               builtins.match ''.*unwrap_or_else\(\|_\| "([0-9.]+)"\.into\(\)\).*'' (
-                builtins.readFile ../crates/rsk-sdk/build.rs
+                builtins.readFile ../crates/cfbk-sdk/build.rs
               )
             )
           else
@@ -221,7 +221,7 @@ let
           # on the same nested TOML key the repo config uses — a quoted
           # "thumbv8m.main-none-eabihf" is a different key and merges nothing.
           export CARGO_NET_OFFLINE=true
-          export RSK_TZ_OUT="$PWD/target/trustzone"
+          export CFBK_TZ_OUT="$PWD/target/trustzone"
           remap_config="target.${target}.rustflags=[\"--remap-path-prefix=$NIX_BUILD_TOP=/build\",\"--remap-path-prefix=${toolchain}=/toolchain\"]"
           bash scripts/build.sh --config "$remap_config" ${lib.escapeShellArgs buildFlags}
           runHook postBuild
@@ -241,7 +241,7 @@ let
         '';
         doCheck = false;
         meta = {
-          description = "RS-Key RP2350 firmware (${name}, unsigned UF2)";
+          description = "cfb-Key RP2350 firmware (${name}, unsigned UF2)";
           license = lib.licenses.agpl3Only;
         };
       }
@@ -393,7 +393,7 @@ in
         ];
       }
     );
-    # Default (feature-less, RS-Key identity) images for boards whose physical
+    # Default (feature-less, cfb-Key identity) images for boards whose physical
     # flash is not the 4 MB default — the geometry siblings of `firmware`. The
     # FLASH_SIZE must match the chip (it is the embassy Flash const generic). A
     # 2 MB board needs a shrunk KVMAIN so ≥1 MiB is left for code (build.rs

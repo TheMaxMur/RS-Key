@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Validate and record TLC tier runs. Render checked results with --report.
 
 Compare the runner's rows with the independent TLC summaries and the current
@@ -958,7 +958,7 @@ def record(root, log):
 #: of a matrix a run printed.
 HEADER = """\
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Record a complete tier with scripts/checks/run_count_gate.py --record <log>.
 # The matrix holds the runner rows. The tlc block keeps independent summaries

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """USB control ABORT and disconnects retain applet/private-operation witnesses."""
 from itertools import product
@@ -13,7 +13,7 @@ from .trace import Outcome, TransferError
 
 
 def require(session):
-    session.require(session.profile == "rsk", "native CCID USB control/abort profile requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "native CCID USB control/abort profile requires cfb-Key", "excluded_by_profile")
     session.require(session.card is not None and hasattr(session.card, "usb_control"), "native USB control backend required; PC/SC cannot provide USB control evidence", "excluded_by_mode")
 
 
@@ -43,7 +43,7 @@ def idle(session):
                 sdk.verify_pin(session.options.openpgp_pin)
                 sign(session, KEY_REF.SIG, private.public_key(), session.fixture("CCID.USB.before-control"))
                 result = abort(session, slot, sequence, body)
-                session.check("current RS-Key USB class ABORT is explicitly stalled", (result.protocol, result.status), ("transport_error", "USB_STALL"))
+                session.check("current cfb-Key USB class ABORT is explicitly stalled", (result.protocol, result.status), ("transport_error", "USB_STALL"))
                 sign(session, KEY_REF.SIG, private.public_key(), session.fixture("CCID.USB.after-control"))
                 session.check("stalled USB control preserves private key, PIN grant and counter scope", sdk.get_signature_counter(), 2)
 
@@ -71,7 +71,7 @@ def waits(session):
                         slot = 1 if mode == "foreign-slot-ABORT" else frame[5]
                         sequence = (frame[6] + 1) & 255 if mode == "foreign-sequence-ABORT" else frame[6]
                         result = abort(session, slot, sequence)
-                        session.check("USB control ABORT cannot cancel the current RS-Key command", (result.protocol, result.status), ("transport_error", "USB_STALL"))
+                        session.check("USB control ABORT cannot cancel the current cfb-Key command", (result.protocol, result.status), ("transport_error", "USB_STALL"))
                         cue(session, "accept")
                 session.card.on_extension = extension
                 cue(session, "withhold until the runner requests confirmation or removal")

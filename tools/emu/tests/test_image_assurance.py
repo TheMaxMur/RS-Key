@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Image command refusals and RSA partitions exercise their entrypoints.
 Mutation | none | core includes 4096 | missing CI job | missing group | swallowed failure | lost selector | no-op runner
@@ -331,7 +331,7 @@ def test_image_suite_requires_its_separate_probe_images(tmp_path, suite, failure
     script = tmp_path / "scripts/testing/image-suites.sh"
     script.parent.mkdir(parents=True)
     shutil.copyfile(ROOT / "scripts/testing/image-suites.sh", script)
-    binary = tmp_path / "tools/emu/target/test-host/release/rsk-emu"
+    binary = tmp_path / "tools/emu/target/test-host/release/cfbk-emu"
     binary.parent.mkdir(parents=True)
     binary.write_bytes(b"emulator")
     commands = tmp_path / "bin"
@@ -339,13 +339,13 @@ def test_image_suite_requires_its_separate_probe_images(tmp_path, suite, failure
     build = commands / "bash"
     build.write_text(f"#!{sys.executable}\n" + '''
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 import os
 from pathlib import Path
 out = Path("target/trustzone")
 out.mkdir(parents=True, exist_ok=True)
-name = os.environ.get("RSK_TZ_PROBE_NAME")
-image = b"hostile-" + name.encode() if name else b"probes" if os.environ.get("RSK_TZ_GATEWAY_PROBES") == "1" else b"ordinary"
+name = os.environ.get("CFBK_TZ_PROBE_NAME")
+image = b"hostile-" + name.encode() if name else b"probes" if os.environ.get("CFBK_TZ_GATEWAY_PROBES") == "1" else b"ordinary"
 out.joinpath("combined.elf").write_bytes(image)
 out.joinpath("import.elf").write_bytes(b"import")
 ns = out / "nonsecure/thumbv8m.main-none-eabihf/release/firmware-ns"
@@ -355,12 +355,12 @@ ns.write_bytes(image)
     build.chmod(0o755)
     cargo = commands / "cargo"
     cargo.write_text("#!/bin/sh\n# SPDX-License-Identifier: AGPL-3.0-only\n"
-                     "# Copyright (C) 2026 RS-Key contributors\nexit 0\n")
+                     "# Copyright (C) 2026 cfb-Key contributors\nexit 0\n")
     cargo.chmod(0o755)
     runner = commands / "python"
     runner.write_text(f"#!{sys.executable}\n" + '''
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 import os, sys
 from pathlib import Path
 args = sys.argv[1:]
@@ -411,12 +411,12 @@ if os.environ["PROBE_FAILURE"] == scenario:
 ''')
     runner.chmod(0o755)
     env = {key: value for key, value in os.environ.items()
-           if not key.startswith("RSK_TZ_") and key != "CARGO_TARGET_DIR"}
+           if not key.startswith("CFBK_TZ_") and key != "CARGO_TARGET_DIR"}
     hostile = tmp_path / "hostile-ran"
     scenarios = tmp_path / "scenarios-ran"
     env.update(PATH=f"{commands}:{env['PATH']}", HOST_TARGET="test-host",
-               RSK_TZ_GATEWAY_PROBES="1", RSK_TZ_PROBE_ADDRESS="0xdeadbeef",
-               RSK_TZ_PROBE_ACCESS="invalid",
+               CFBK_TZ_GATEWAY_PROBES="1", CFBK_TZ_PROBE_ADDRESS="0xdeadbeef",
+               CFBK_TZ_PROBE_ACCESS="invalid",
                PROBE_FAILURE=failure or "", HOSTILE_RAN=str(hostile), IMAGE_SCENARIOS=str(scenarios))
     work = tmp_path / "report"
     result = subprocess.run(["/bin/bash", str(script), str(work), *([suite] if suite else [])], cwd=tmp_path,
@@ -453,7 +453,7 @@ if os.environ["PROBE_FAILURE"] == scenario:
     ("read", "6001", "str", False),
 ])
 def test_hostile_mode_requires_the_actual_load_or_store(hostile, tmp_path, monkeypatch, access, encoding, operation, accepted):
-    outputs = iter(["20070000 B RSK_NS_PROBE_PROGRESS\n10084000 T RSK_NS_PROBE_ACCESS\n",
+    outputs = iter(["20070000 B CFBK_NS_PROBE_PROGRESS\n10084000 T CFBK_NS_PROBE_ACCESS\n",
                     f"10084000:\t{encoding}\t{operation}\tr1, [r0]\n"])
     monkeypatch.setattr(hostile.subprocess, "check_output", lambda *args, **kwargs: next(outputs))
     if accepted:
@@ -466,7 +466,7 @@ def test_hostile_mode_requires_the_actual_load_or_store(hostile, tmp_path, monke
 def test_hostile_entrypoint_rejects_a_read_labeled_as_write_before_opening_ports(hostile, tmp_path, monkeypatch):
     args = hostile.argparse.Namespace(ns_image=tmp_path / "ns.elf", access="write")
     monkeypatch.setattr(hostile, "arguments", lambda: args)
-    outputs = iter(["20070000 B RSK_NS_PROBE_PROGRESS\n10084000 T RSK_NS_PROBE_ACCESS\n",
+    outputs = iter(["20070000 B CFBK_NS_PROBE_PROGRESS\n10084000 T CFBK_NS_PROBE_ACCESS\n",
                     "10084000:\t6801\tldr\tr1, [r0]\n"])
     monkeypatch.setattr(hostile.subprocess, "check_output", lambda *args, **kwargs: next(outputs))
     with pytest.raises(AssertionError, match="hostile write probe is not STR"):

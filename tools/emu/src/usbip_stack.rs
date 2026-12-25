@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The device's own USB stack, run over USB/IP.
 //!
 //! `--usbip` builds what the firmware builds — the same `embassy_usb::Builder`,
-//! the same three interfaces in the same order, the same `rsk_usb::ctaphid` and
-//! `rsk_usb::ccid` transports — on top of [`crate::usbip_driver`]. So a Linux
+//! the same three interfaces in the same order, the same `cfbk_usb::ctaphid` and
+//! `cfbk_usb::ccid` transports — on top of [`crate::usbip_driver`]. So a Linux
 //! host that attaches gets `/dev/hidraw*` and a PC/SC reader, and what it reads
 //! out of them is the device's description of itself, not a second one written
 //! for the emulator.
@@ -30,8 +30,8 @@ use embassy_usb::class::hid::{
 };
 use embassy_usb::{Builder, Config as UsbConfig};
 
-use rsk_usb::ccid::{ApduHandler, Ccid};
-use rsk_usb::ctaphid::{CtapHid, FIDO_REPORT_DESCRIPTOR, HID_RPT_SIZE, MsgHandler};
+use cfbk_usb::ccid::{ApduHandler, Ccid};
+use cfbk_usb::ctaphid::{CtapHid, FIDO_REPORT_DESCRIPTOR, HID_RPT_SIZE, MsgHandler};
 
 use crate::device::{Job, Jobs, Unplug};
 use crate::signals::Signals;
@@ -40,19 +40,19 @@ use crate::usbip::{Ret, Urb, UsbDeviceInfo};
 use crate::usbip_driver::UsbIpDriver;
 use crate::usbip_server::Backend;
 
-/// The USB identity a default firmware build carries (`VIDPID=RSKey`), because
+/// The USB identity a default firmware build carries (`VIDPID=CfbKey`), because
 /// the point of this path is that a host treats the emulator the way it treats a
 /// device: udev rules, browser allow-lists and `ykman` all key off the pair. The
-/// product string says which it is, and the serial (`RSKEMU\0\1`) already makes
+/// product string says which it is, and the serial (`\x52\x53\x4bEMU\0\1`) already makes
 /// every value derived from it recognisably the emulator's.
 const VID: u16 = 0x1209;
 const PID: u16 = 0xF1D2;
-const MANUFACTURER: &str = "RS-Key";
+const MANUFACTURER: &str = "cfb-Key";
 /// Deliberately not a board serial: everything derived from it is the
 /// emulator's, and the Yubico identity keeps it so a masquerade still says which
 /// device answered.
-const SERIAL: &str = "rs-key-emu";
-const PRODUCT: &str = "RS-Key Security Key (emulator)";
+const SERIAL: &str = "cfb-key-emu";
+const PRODUCT: &str = "cfb-Key Security Key (emulator)";
 
 /// The Yubico interop identity, matching the firmware's `VIDPID=Yubikey5` build.
 ///
@@ -64,13 +64,13 @@ const PRODUCT: &str = "RS-Key Security Key (emulator)";
 const YUBICO_VID: u16 = 0x1050;
 const YUBICO_PID: u16 = 0x0407;
 const YUBICO_MANUFACTURER: &str = "Yubico";
-const YUBICO_PRODUCT: &str = "YubiKey RSK OTP+FIDO+CCID";
+const YUBICO_PRODUCT: &str = "YubiKey CFBK OTP+FIDO+CCID";
 
 use crate::usb_profile::Usb;
 static PROFILE: std::sync::OnceLock<Usb> = std::sync::OnceLock::new();
 fn usb() -> &'static Usb {
     PROFILE.get_or_init(|| {
-        let Ok(raw) = std::env::var("RSK_EMU_USB_PROFILE") else {
+        let Ok(raw) = std::env::var("CFBK_EMU_USB_PROFILE") else {
             return Usb::default();
         };
         let value: Usb =
@@ -116,11 +116,11 @@ const CONTROL_BUF_LEN: usize = 64;
 /// which is why the phy record clamps to it — so the emulator borrows the same
 /// ceiling and the same compile-time check the firmware has, rather than
 /// discovering it from a host that stopped enumerating.
-const _: () = assert!(PRODUCT.len() <= rsk_phy::USB_STR_MAX);
-const _: () = assert!(YUBICO_PRODUCT.len() <= rsk_phy::USB_STR_MAX);
-const _: () = assert!(MANUFACTURER.len() <= rsk_phy::USB_STR_MAX);
-const _: () = assert!(YUBICO_MANUFACTURER.len() <= rsk_phy::USB_STR_MAX);
-const _: () = assert!(SERIAL.len() <= rsk_phy::USB_STR_MAX);
+const _: () = assert!(PRODUCT.len() <= cfbk_phy::USB_STR_MAX);
+const _: () = assert!(YUBICO_PRODUCT.len() <= cfbk_phy::USB_STR_MAX);
+const _: () = assert!(MANUFACTURER.len() <= cfbk_phy::USB_STR_MAX);
+const _: () = assert!(YUBICO_MANUFACTURER.len() <= cfbk_phy::USB_STR_MAX);
+const _: () = assert!(SERIAL.len() <= cfbk_phy::USB_STR_MAX);
 
 /// The keyboard interface's report size (the boot-keyboard 8-byte report).
 const KBD_RPT_SIZE: usize = 8;
@@ -254,8 +254,8 @@ impl ApduHandler for CardJobs {
         }
     }
 
-    async fn handle_secure(&mut self, data: &[u8], out: &mut [u8]) -> rsk_usb::ccid::SecureResult {
-        use rsk_usb::ccid::{SECURE_STATUS_FAILED, SecureResult};
+    async fn handle_secure(&mut self, data: &[u8], out: &mut [u8]) -> cfbk_usb::ccid::SecureResult {
+        use cfbk_usb::ccid::{SECURE_STATUS_FAILED, SecureResult};
         let result = run_job(&self.0, Job::Secure(data.to_vec())).await;
         match result.as_deref() {
             Some([status, error, body @ ..]) if body.len() <= out.len() => SecureResult {
@@ -325,7 +325,7 @@ fn declare<'d>(
     builder: &mut Builder<'d, UsbIpDriver>,
     kbd_state: &'d mut HidState<'d>,
     fido_state: &'d mut HidState<'d>,
-    ccid_buffers: &'d mut rsk_usb::ccid::Buffers,
+    ccid_buffers: &'d mut cfbk_usb::ccid::Buffers,
     otp: Option<&'d mut crate::otp_kbd::OtpHandler>,
     jobs: &Jobs,
     (atr, display): (&'static [u8], bool),
@@ -339,7 +339,7 @@ fn declare<'d>(
             builder,
             kbd_state,
             HidConfig {
-                report_descriptor: rsk_usb::kbd::KEYBOARD_REPORT_DESCRIPTOR,
+                report_descriptor: cfbk_usb::kbd::KEYBOARD_REPORT_DESCRIPTOR,
                 // The OTP frame protocol — the `ykman otp` transport — rides this
                 // interface's feature reports, exactly as on the board.
                 request_handler: otp
@@ -467,9 +467,9 @@ pub fn serve(
 ) {
     let _ = SIGNALS.set(signals.clone());
     let atr: &'static [u8] = if yubico {
-        rsk_usb::ccid::ATR_YUBIKEY
+        cfbk_usb::ccid::ATR_YUBIKEY
     } else {
-        rsk_usb::ccid::ATR_RSKEY
+        cfbk_usb::ccid::ATR_CFBKEY
     };
 
     // Leaked, not stack-held: `Builder` hands `&'d` out to the classes, and the
@@ -488,7 +488,7 @@ pub fn serve(
         &mut builder,
         Box::leak(Box::new(HidState::new())),
         Box::leak(Box::new(HidState::new())),
-        Box::leak(Box::new(rsk_usb::ccid::Buffers::new())),
+        Box::leak(Box::new(cfbk_usb::ccid::Buffers::new())),
         Some(Box::leak(Box::new(otp.handler(signals.clone())))),
         &jobs,
         (atr, display),
@@ -506,7 +506,7 @@ pub fn serve(
             HidJobs(ctap_jobs),
             up_pending,
             request_cancel,
-            Box::leak(Box::new(rsk_usb::ctaphid::Buffers::new())),
+            Box::leak(Box::new(cfbk_usb::ctaphid::Buffers::new())),
         );
 
         ctap.run().await;

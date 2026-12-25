@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `docs_constants.py` was carved out of a roster for lacking.
 
 The guard's whole subject is a copy that goes on asserting a value after the code
@@ -34,10 +34,10 @@ GUARD = ROOT / "scripts/checks/docs_constants.py"
 
 DOC = "docs/fixture.md"
 TESTS = "tests/00_fixture.py"
-LIB = "crates/rsk-fixture/src/lib.rs"
-OTHER = "crates/rsk-other/src/lib.rs"
-META = "metadata/rs-key.metadata.json"
-META2 = "metadata/rs-key.u2f.metadata.json"
+LIB = "crates/cfbk-fixture/src/lib.rs"
+OTHER = "crates/cfbk-other/src/lib.rs"
+META = "metadata/cfb-key.metadata.json"
+META2 = "metadata/cfb-key.u2f.metadata.json"
 
 #: The FIDO names the statements publish, with the value the fixture's code says.
 #: All nine of `docs_constants.METADATA_CONSTANTS`, because a mapping entry with
@@ -85,7 +85,7 @@ class Tree:
             "pub const MIN_FIXTURE_PIN: u8 = 4;",
             # The shape the large-blob drift hid in: the docs name the alias and
             # the literal is a hop away, in another crate.
-            "pub const MAX_FIXTURE_BLOB: usize = rsk_other::MAX_FIXTURE_VALUE;",
+            "pub const MAX_FIXTURE_BLOB: usize = cfbk_other::MAX_FIXTURE_VALUE;",
             "pub const DUAL_FIXTURE_LIMIT: u8 = 9;",
         ]
         consts += [f"pub const {name}: usize = {value};" for name, value in METADATA.values()]
@@ -120,7 +120,7 @@ class Tree:
     def statement(self, keys):
         return json.dumps(
             {
-                "description": "RS-Key fixture",
+                "description": "cfb-Key fixture",
                 **{key: METADATA[key][1] for key in keys},
                 "attachmentHint": ["external"],
             },
@@ -219,7 +219,7 @@ def test_a_published_metadata_value_that_drifted_fails_the_row(tree):
     tree.edit(LIB, "MAX_LARGE_BLOB_SIZE: usize = 2046", "MAX_LARGE_BLOB_SIZE: usize = 2048")
     result = tree.run()
     assert result.returncode == 1
-    assert "metadata/rs-key.metadata.json" in result.stderr
+    assert "metadata/cfb-key.metadata.json" in result.stderr
     assert "MAX_LARGE_BLOB_SIZE copied as 2046, code says 2048" in result.stderr
 
 
@@ -247,7 +247,7 @@ def test_a_stale_copy_in_a_test_file_does_not_vouch_for_a_doc(tree):
     holding the OLD number goes on vouching for the doc after the real constant
     moved. The fixture files are skipped, so the finding stands."""
     tree.write(
-        "crates/rsk-fixture/src/lib_tests.rs", "const MAX_FIXTURE_FILES: usize = 1280;\n"
+        "crates/cfbk-fixture/src/lib_tests.rs", "const MAX_FIXTURE_FILES: usize = 1280;\n"
     )
     tree.edit(LIB, "MAX_FIXTURE_FILES: usize = 1280", "MAX_FIXTURE_FILES: usize = 2560")
     result = tree.run()
@@ -323,7 +323,7 @@ def test_a_metadata_key_the_mapping_does_not_name_is_not_compared(tree):
     """Only what `METADATA_CONSTANTS` links back to code; every other number in a
     statement is FIDO's, not this repo's. Mapped, the same 7 is compared and goes
     red, so the green is the mapping and not a scan that stopped."""
-    tree.edit(META, '  "description": "RS-Key fixture",', '  "authenticatorVersion": 7,')
+    tree.edit(META, '  "description": "cfb-Key fixture",', '  "authenticatorVersion": 7,')
     assert tree.run().returncode == 0
     cut = ('"maxCredBlobLength": "MAX_CREDBLOB_LENGTH"',
            '"authenticatorVersion": "MAX_CREDBLOB_LENGTH",'
@@ -354,7 +354,7 @@ def test_deleting_the_test_file_skip_lets_a_fixture_vouch_for_a_doc(tree):
     """The run-37 repair, falsified: with `_tests.rs` back in the index the old
     value is still defined, `1,280` matches it, and the stale doc is green."""
     tree.write(
-        "crates/rsk-fixture/src/lib_tests.rs", "const MAX_FIXTURE_FILES: usize = 1280;\n"
+        "crates/cfbk-fixture/src/lib_tests.rs", "const MAX_FIXTURE_FILES: usize = 1280;\n"
     )
     tree.edit(LIB, "MAX_FIXTURE_FILES: usize = 1280", "MAX_FIXTURE_FILES: usize = 2560")
     assert tree.run().returncode == 1

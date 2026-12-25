@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """An incomplete PHY field is a no-op; an incomplete LED block is refused."""
 import pytest
@@ -44,7 +44,7 @@ class Peer:
 def test_vendor_config_applies_each_record_grammar_without_inventing_PHY_refusal(tmp_path, defect, needle):
     trace = Trace(tmp_path / "vendor-config", {})
     peer = Peer(defect)
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, allow_effects=("config_change",)))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, allow_effects=("config_change",)))
     session.values["fido.info"] = {4: {"clientPin": False}}
     vendor_cases.configuration(session)
     trace.finish()

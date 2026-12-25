@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 mod inputs;
 use sha2::{Digest, Sha256};
@@ -27,15 +27,15 @@ fn tagged_version(root: &std::path::Path) -> Option<String> {
 
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(native_worker)");
-    println!("cargo:rustc-env=RSK_HOST={}", env::var("TARGET").unwrap());
+    println!("cargo:rustc-env=CFBK_HOST={}", env::var("TARGET").unwrap());
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         // Derive the PE timestamp and PDB identity from the image contents.
-        println!("cargo:rustc-link-arg-bin=rsk-emu=/Brepro");
-        println!("cargo:rustc-link-arg-bin=rsk-emu=/PDBALTPATH:%_PDB%");
+        println!("cargo:rustc-link-arg-bin=cfbk-emu=/Brepro");
+        println!("cargo:rustc-link-arg-bin=cfbk-emu=/PDBALTPATH:%_PDB%");
     }
-    println!("cargo:rerun-if-env-changed=RSK_RELEASE_VERSION");
+    println!("cargo:rerun-if-env-changed=CFBK_RELEASE_VERSION");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let version = env::var("RSK_RELEASE_VERSION")
+    let version = env::var("CFBK_RELEASE_VERSION")
         .ok()
         .or_else(|| tagged_version(&source))
         .unwrap_or_else(|| "0.0.0-dev".to_owned());
@@ -47,7 +47,7 @@ fn main() {
                 .all(|v| { v.parse::<u32>().is_ok_and(|n| n.to_string() == v) }),
         "expected X.Y.Z release version"
     );
-    println!("cargo:rustc-env=RSK_RELEASE_VERSION={version}");
+    println!("cargo:rustc-env=CFBK_RELEASE_VERSION={version}");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let root = source;
     for item in inputs::ROOTS {
@@ -56,11 +56,11 @@ fn main() {
     let sources = out.join("source.zip");
     inputs::pack(&root, &sources).expect("pack device sources");
     println!(
-        "cargo:rustc-env=RSK_INPUT_HASH={:x}",
+        "cargo:rustc-env=CFBK_INPUT_HASH={:x}",
         Sha256::digest(fs::read(sources).unwrap())
     );
-    println!("cargo:rerun-if-env-changed=RSK_SOURCE_REVISION");
-    let rev = env::var("RSK_SOURCE_REVISION")
+    println!("cargo:rerun-if-env-changed=CFBK_SOURCE_REVISION");
+    let rev = env::var("CFBK_SOURCE_REVISION")
         .ok()
         .or_else(|| {
             let git = root.join(".git");
@@ -84,8 +84,8 @@ fn main() {
                 .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
         })
         .unwrap_or_else(|| "unknown".into());
-    println!("cargo:rustc-env=RSK_SOURCE_REVISION={rev}");
-    for name in ["RSK_EMU_ELF", "RSK_EMU_DISPLAY_ELF", "RSK_EMU_ROM"] {
+    println!("cargo:rustc-env=CFBK_SOURCE_REVISION={rev}");
+    for name in ["CFBK_EMU_ELF", "CFBK_EMU_DISPLAY_ELF", "CFBK_EMU_ROM"] {
         println!("cargo:rerun-if-env-changed={name}");
         let dest = out.join(name);
         if dest.exists() {

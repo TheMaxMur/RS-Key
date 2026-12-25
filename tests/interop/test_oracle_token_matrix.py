@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Token scope is independently enforced before signing with retained EC keys."""
 import hashlib
@@ -106,7 +106,7 @@ class Peer(PinPeer):
 def test_legacy_scoped_and_persistent_grants(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "token-matrix", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("pin_change", "pin_attempts")))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("pin_change", "pin_attempts")))
     oracle.execute(session, ["token-matrix"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]
@@ -131,7 +131,7 @@ def test_reset_revokes_grants_that_were_live_after_reboot(tmp_path, monkeypatch,
         def control(self, action, deadline, observe):
             return Reply(b"offline ATR")
     trace = Trace(tmp_path / "reset-grants", {})
-    session = Session(trace, hid=Hid(defect), card=Control(), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("applet_reset", "pin_change", "reboot")))
+    session = Session(trace, hid=Hid(defect), card=Control(), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("applet_reset", "pin_change", "reboot")))
     monkeypatch.setattr(binding, "check_pair", lambda session: None)
     monkeypatch.setattr(reset_tokens, "snapshot", lambda session, excluded: None)
     oracle.execute(session, ["reset-tokens"])
@@ -150,7 +150,7 @@ def test_every_legacy_scoped_replacement_pair(tmp_path, monkeypatch, defect):
     for name in ("admission", "rp_binding", "pin_invalidation", "readonly_isolation", "refused_change_grants"):
         monkeypatch.setattr(token_matrix, name, lambda session: None)
     trace = Trace(tmp_path / "token-replacement", {})
-    session = Session(trace, hid=Peer(defect), profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
+    session = Session(trace, hid=Peer(defect), profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
     oracle.execute(session, ["token-matrix"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

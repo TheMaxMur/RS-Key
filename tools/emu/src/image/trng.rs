@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The TRNG as the bootrom and embassy-rp drive it: a block of 192 samples takes
 //! simulated time, EHR_VALID then rises, and reading EHR_DATA5 starts the next
@@ -29,7 +29,7 @@ const DEBUG_VNC_BYPASS: u32 = 1 << 1;
 
 pub(super) fn next_boot_seed(seed: &[u8]) -> [u8; 32] {
     let mut h = Sha256::new();
-    h.update(b"rsk-emu --image TRNG next boot");
+    h.update(b"cfbk-emu --image TRNG next boot");
     h.update(seed);
     h.finalize().into()
 }
@@ -49,7 +49,7 @@ pub struct Trng {
 impl Trng {
     pub fn new(seed: &[u8]) -> Self {
         let mut s = Sha256::new();
-        s.update(b"rsk-emu --image TRNG");
+        s.update(b"cfbk-emu --image TRNG");
         s.update(seed);
         Self {
             seed: s.finalize().into(),

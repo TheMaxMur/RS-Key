@@ -1,8 +1,8 @@
 # Linux host setup
 
 The board enumerates as a composite **FIDO HID + CCID** device. By default it
-uses the project's own RS-Key USB identity `0x1209:0xF1D2` (pid.codes), with the
-PC/SC reader name containing `RS-Key`. The opt-in `VIDPID=Yubikey5` interop build
+uses the project's own cfb-Key USB identity `0x1209:0xF1D2` (pid.codes), with the
+PC/SC reader name containing `cfb-Key`. The opt-in `VIDPID=Yubikey5` interop build
 instead presents the YubiKey identity `0x1050:0x0407` (other presets:
 [build.md](build.md)). The two transports have different host requirements on
 Linux:
@@ -30,7 +30,7 @@ the raw CCID interface and locking out `ykman`/`pcsc-tools`.
 > plain user over SSH once the udev rule below is in place, and `gpg
 > --card-status` works with `disable-ccid`. `ykman info` works the same way on
 > the opt-in `VIDPID=Yubikey5` build (it gates on the `Yubico YubiKey` reader
-> name, which the default RS-Key build does not present).
+> name, which the default cfb-Key build does not present).
 
 Replace `youruser` with your login name throughout.
 
@@ -39,13 +39,13 @@ Replace `youruser` with your login name throughout.
 **Read this first if the applets are missing.** `pcscd` does not drive readers
 itself — the **ccid** driver does, and it binds only USB ids that appear in its
 own reader list (`supported_readers.txt`, compiled into
-`ifd-ccid.bundle/Contents/Info.plist`). The default RS-Key identity
+`ifd-ccid.bundle/Contents/Info.plist`). The default cfb-Key identity
 `0x1209:0xF1D2` is **not** in that list, so the CCID interface is skipped
 **silently**: FIDO keeps working, `pcsc_scan` shows nothing, and OpenPGP, PIV,
 OATH and Yubico-OTP all look absent rather than broken. No polkit or udev change
 fixes this — those govern access to a reader the driver never claimed.
 
-[pid.codes allocated `1209:F1D2` to RS-Key](https://pid.codes/1209/F1D2/).
+[pid.codes allocated `1209:F1D2` to cfb-Key](https://pid.codes/1209/F1D2/).
 The upstream ccid submission is still pending; allocation alone does not add a
 reader to an installed driver. Older firmware uses `1209:0001`, the shared test
 PID. The opt-in overlay below keeps that id for existing keys as well; it must
@@ -68,8 +68,8 @@ Until then, pick one:
   `pcscd` and re-plug.
 
 Both routes are user reports rather than something CI covers: the source-patch
-route in [#67](https://github.com/TheMaxMur/RS-Key/issues/67), the `Info.plist`
-route in [discussion #58](https://github.com/TheMaxMur/RS-Key/discussions/58).
+route in [#67](https://github.com/cofob/cfb-Key/issues/67), the `Info.plist`
+route in [discussion #58](https://github.com/cofob/cfb-Key/discussions/58).
 
 ## NixOS (declarative)
 
@@ -82,7 +82,7 @@ Add to your `configuration.nix`:
   services.pcscd.enable = true;
 
   # udev rules that grant access to the FIDO hidraw node. The stock yubico
-  # rules match VID 0x1050 only, so the default RS-Key identity (0x1209) needs
+  # rules match VID 0x1050 only, so the default cfb-Key identity (0x1209) needs
   # its own rule; build VIDPID=Yubikey5 instead if you want to reuse the stock
   # yubico rules unchanged.
   services.udev.packages = [
@@ -90,10 +90,10 @@ Add to your `configuration.nix`:
     pkgs.libfido2
   ];
   services.udev.extraRules = ''
-    # RS-Key allocated identity (pid.codes 0x1209:0xF1D2).
+    # cfb-Key allocated identity (pid.codes 0x1209:0xF1D2).
     SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="f1d2", TAG+="uaccess"
     SUBSYSTEM=="usb", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="f1d2", TAG+="uaccess"
-    # Compatibility with older RS-Key firmware using the shared test PID.
+    # Compatibility with older cfb-Key firmware using the shared test PID.
     SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", TAG+="uaccess"
     SUBSYSTEM=="usb", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", TAG+="uaccess"
   '';
@@ -127,9 +127,9 @@ know the id (see above). This flake carries an overlay for it; add the repo as a
 input of your system flake and apply it:
 
 ```nix
-# flake.nix: inputs.rs-key.url = "github:TheMaxMur/RS-Key";
+# flake.nix: inputs.cfb-key.url = "github:cofob/cfb-Key";
 {
-  nixpkgs.overlays = [ inputs.rs-key.overlays.ccid-rs-key ];
+  nixpkgs.overlays = [ inputs.cfb-key.overlays.ccid-cfb-key ];
 }
 ```
 
@@ -141,7 +141,7 @@ in the plugin `buildEnv`:
 
 ```nix
 services.pcscd.plugins = lib.mkForce [
-  inputs.rs-key.packages.${pkgs.system}.ccid-rs-key
+  inputs.cfb-key.packages.${pkgs.system}.ccid-cfb-key
 ];
 ```
 
@@ -156,14 +156,14 @@ services.pcscd.plugins = lib.mkForce [
 
 3. **udev rules.** The stock yubico rules that ship with `libfido2` /
    `yubikey-personalization` / `libu2f-host` match VID `0x1050` only, so they do
-   **not** cover the default RS-Key identity (`0x1209`). Add your own rule.
-   Create `/etc/udev/rules.d/70-rsk.rules`:
+   **not** cover the default cfb-Key identity (`0x1209`). Add your own rule.
+   Create `/etc/udev/rules.d/70-cfbk.rules`:
 
    ```udev
-   # RS-Key allocated identity (pid.codes 0x1209:0xF1D2).
+   # cfb-Key allocated identity (pid.codes 0x1209:0xF1D2).
    SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="f1d2", TAG+="uaccess", GROUP="plugdev", MODE="0660"
    SUBSYSTEM=="usb", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="f1d2", TAG+="uaccess", GROUP="plugdev", MODE="0660"
-   # Compatibility with older RS-Key firmware using the shared test PID.
+   # Compatibility with older cfb-Key firmware using the shared test PID.
    SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", TAG+="uaccess", GROUP="plugdev", MODE="0660"
    SUBSYSTEM=="usb", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", TAG+="uaccess", GROUP="plugdev", MODE="0660"
    ```
@@ -174,7 +174,7 @@ services.pcscd.plugins = lib.mkForce [
    right group (`plugdev` on Debian/Ubuntu).
 
 4. **polkit rule** for non-root pcscd access. Create
-   `/etc/polkit-1/rules.d/41-pcsc-rsk.rules`:
+   `/etc/polkit-1/rules.d/41-pcsc-cfbk.rules`:
 
    ```javascript
    polkit.addRule(function(action, subject) {
@@ -223,7 +223,7 @@ The key file is a handle, copyable between machines. Use lowercase `-i` (not
 
 The FIDO-based YubiKey-on-NixOS recipes (PAM U2F for `sudo`/login, LUKS
 FIDO2 unlock, gpg-agent SSH) bind the FIDO HID usage page (or the OpenPGP
-card via PC/SC), not the VID/PID, so they apply to the default RS-Key build
+card via PC/SC), not the VID/PID, so they apply to the default cfb-Key build
 unchanged. (Recipes that gate on `ykman` or the `Yubico YubiKey` reader name
 need the opt-in `VIDPID=Yubikey5` build.) A good walkthrough:
 [Improving QoL on NixOS with a YubiKey](https://unmovedcentre.com/posts/improving-qol-on-nixos-with-yubikey/).
@@ -237,14 +237,14 @@ Substitute this device wherever it says YubiKey.
   `pcsc-shared` config above prevents the recurrence.
 - **`ykman` does not see the device at all:** `ykman` derives the device purely
   from the **PC/SC reader name**, which must contain `Yubico YubiKey`. The
-  default RS-Key build names the reader `RS-Key Security Key`, so `ykman` will
+  default cfb-Key build names the reader `cfb-Key Security Key`, so `ykman` will
   not recognize it. Build the opt-in `VIDPID=Yubikey5` flavor (reader name
-  `Yubico YubiKey RSK OTP+FIDO+CCID`) to use `ykman` (see [build.md](build.md)).
+  `Yubico YubiKey CFBK OTP+FIDO+CCID`) to use `ykman` (see [build.md](build.md)).
 - **Everything hangs after heavy USB debugging:** the `pcscd` + `scdaemon` +
   kernel USB stack can wedge in a way that surviving `pcscd`/`scdaemon`
   restarts or a re-plug do **not** clear. A **full host reboot** does. This is
   a host-stack quirk, not a firmware issue.
 - **Verify the reader:** `pcsc_scan` (or `opensc-tool -l`) should list
-  `RS-Key Security Key` on the default build (or `Yubico YubiKey RSK
+  `cfb-Key Security Key` on the default build (or `Yubico YubiKey CFBK
   OTP+FIDO+CCID` on the opt-in `VIDPID=Yubikey5` build). On that opt-in build,
   `ykman info` should report `5.8.0` with all six applications enabled.

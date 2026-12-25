@@ -8,7 +8,7 @@ From zero to a working security key in about ten minutes.
 
 ```mermaid
 flowchart TD
-    a["download rs-key-&lt;version&gt;-default.uf2<br/>(or build it yourself)"] --> c["hold BOOT, plug in"]
+    a["download cfb-key-&lt;version&gt;-default.uf2<br/>(or build it yourself)"] --> c["hold BOOT, plug in"]
     c --> d["flash: drag-and-drop or picotool load"]
     d --> e["board reboots, enumerates over USB"]
     e --> f["set PIN, enroll a passkey / ssh key"]
@@ -28,7 +28,7 @@ same applet code on your machine — enough to drive the protocol suites, and wi
 
 ## 0. Easy way: use the web flasher
 
-Use the [RS-Key Web Flasher](https://flash.rskey.dev/) for a guided browser flow.
+Use the [cfb-Key Web Flasher](https://flash.cfbkey.dev/) for a guided browser flow.
 It can download, verify, sign, and flash the firmware.
 
 **Browser requirement:** Flashing requires a desktop Chromium-based browser,
@@ -36,8 +36,8 @@ such as Google Chrome or Microsoft Edge.
 
 ## 1. Get the firmware
 
-Download the newest `rs-key-<version>-default.uf2` from the
-[releases page](https://github.com/TheMaxMur/RS-Key/releases/latest).
+Download the newest `cfb-key-<version>-default.uf2` from the
+[releases page](https://github.com/cofob/cfb-Key/releases/latest).
 Choose `token2-pico` for a Token2 Pico with PIN+ or `romu` for a Bitmerse
 Romu. Other boards may need `2mb`, `16mb` or `display`. See
 [releases.md](releases.md) for the full list of images, the cosign signature
@@ -82,11 +82,11 @@ To flash the firmware manually:
      the mounted drive on Linux.
    - **picotool (more reliable: it verifies and skips the mass-storage layer):**
      `picotool load -v firmware.uf2 && picotool reboot`.
-   - **`rsk flash` (checks a release image first):** put `SHA256SUMS` and
+   - **`cfbk flash` (checks a release image first):** put `SHA256SUMS` and
      `SHA256SUMS.sigstore.json` from the same release next to the image, and run
 
      ```sh
-     rsk flash rs-key-<version>-default.uf2
+     cfbk flash cfb-key-<version>-default.uf2
      ```
 
      It checks the signature (it needs [cosign](https://docs.sigstore.dev/)), the
@@ -101,9 +101,9 @@ To flash the firmware manually:
    instant the last block lands), so the copy errors or silently does nothing.
    `picotool load` speaks the bootrom's PICOBOOT protocol directly, so reach for
    it whenever the drive never appears or the copy fails.
-3. The board reboots itself and enumerates as `RS-Key Security Key`. (The
+3. The board reboots itself and enumerates as `cfb-Key Security Key`. (The
    default build uses the project's own USB identity, VID:PID
-   `0x1209:0xF1D2` from pid.codes; the PC/SC reader name contains "RS-Key".
+   `0x1209:0xF1D2` from pid.codes; the PC/SC reader name contains "cfb-Key".
    For a build that presents the YubiKey USB identity so `ykman`/Yubico
    Authenticator auto-recognize it, build the opt-in `VIDPID=Yubikey5`
    flavor; see [build.md](build.md).)
@@ -111,7 +111,7 @@ To flash the firmware manually:
 Check it (optional, needs the host tools from the dev shell or `tools/`):
 
 ```sh
-rsk status        # FIDO getInfo + secure-boot + backup state, over USB
+cfbk status        # FIDO getInfo + secure-boot + backup state, over USB
 ykman info        # needs the opt-in VIDPID=Yubikey5 build: YubiKey 5A, firmware 5.8.0, 6 apps
 ```
 
@@ -124,12 +124,12 @@ Or from a GUI, with no terminal at all:
 librekeys project) shows the same state on one screen — identity and firmware
 build, FIDO2 info, storage use, LED settings, boot mode — with sections for
 passkeys, PIV, OpenPGP, OTP slots, the audit journal, backup, soft-lock and
-attestation. It writes the same `phy` record `rsk hw` writes, over the interface
+attestation. It writes the same `phy` record `cfbk hw` writes, over the interface
 documented in
 [protocol.md §11](protocol.md#11-integration-notes-for-picoforge). It is not part
 of this repo and ships on its own schedule.
 
-![PicoForge Device Overview showing RS-Key v0.5.0, storage usage, FIDO2 PIN status, LED settings and boot mode](images/picoforge-overview.webp)
+![PicoForge Device Overview showing cfb-Key v0.5.0, storage usage, FIDO2 PIN status, LED settings and boot mode](images/picoforge-overview.webp)
 
 The example key already has a PIN and uses the optional `Yubikey5` USB identity
 (`1050:0407`). A new board with the default build shows `1209:F1D2` and no PIN.
@@ -139,7 +139,7 @@ Step 3 covers PIN setup. Before changing the boot mode, read the
 ## 3. Set a PIN (recommended)
 
 ```sh
-rsk fido set-pin
+cfbk fido set-pin
 ```
 
 Without the host tools, your browser does the same job: it offers to set a PIN
@@ -172,12 +172,12 @@ board. Copy it to other machines you ssh from.
 ## 5. Back up your identity (optional but wise)
 
 ```sh
-rsk backup export --scheme bip39          # 24 words, write them down
-rsk backup finalize                       # seals the export window
+cfbk backup export --scheme bip39          # 24 words, write them down
+cfbk backup finalize                       # seals the export window
 ```
 
 The words recover your deterministic FIDO identity (ssh-sk logins, 2FA
-registrations) onto a fresh board with `rsk backup restore`. Anyone who has the
+registrations) onto a fresh board with `cfbk backup restore`. Anyone who has the
 words can recreate that identity on their own board, so store them like cash.
 They do **not** cover resident passkeys, OpenPGP or PIV keys. See
 [guides/seed-backup.md](guides/seed-backup.md).

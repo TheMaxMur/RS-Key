@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -19,12 +19,12 @@ fn identity(ui: &mut egui::Ui, data: &mut Value) {
     let mut preset = if data["usb"]["vid"].is_number() {
         "Custom"
     } else {
-        data["usb"]["vidpid"].as_str().unwrap_or("RSKey")
+        data["usb"]["vidpid"].as_str().unwrap_or("CfbKey")
     }
     .to_owned();
     let previous = preset.clone();
     ui.horizontal(|ui| {
-        for id in ["RSKey", "Yubikey5", "Custom"] {
+        for id in ["CfbKey", "Yubikey5", "Custom"] {
             ui.selectable_value(&mut preset, id.into(), id);
         }
     });

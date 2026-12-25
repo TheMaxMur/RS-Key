@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """HIL: cut real board power during authenticatorReset, then inspect the next boot.
 
@@ -20,9 +20,9 @@ in flight the operator unplugs the key. On the next boot:
 * if the backup seal disappeared, the now-exportable seed must be a fresh seed,
   never the owner's pre-reset seed.
 
-For a relay rig, set `RSK_POWER_CUT_CMD` to an argv-style command that removes USB
+For a relay rig, set `CFBK_POWER_CUT_CMD` to an argv-style command that removes USB
 power long enough for the device to disappear and then restores it. Optional
-`RSK_POWER_CUT_DELAY_MS` selects the delay after the RESET sender starts
+`CFBK_POWER_CUT_DELAY_MS` selects the delay after the RESET sender starts
 (default [`DEFAULT_DELAY_MS`]). Without it, the script asks the operator to yank
 and restore the cable.
 
@@ -31,7 +31,7 @@ and restore the cable.
 A cut that lands before the RESET request reaches the board satisfies every
 assertion above — a device on which the reset never began is trivially
 fail-closed — so the run needs a device-sourced fact that the wipe was running.
-The only one on this wire is `CTAPHID_KEEPALIVE`: `rsk_usb::ctaphid`'s
+The only one on this wire is `CTAPHID_KEEPALIVE`: `cfbk_usb::ctaphid`'s
 `run_with_keepalive` is entered only after the whole CBOR message is
 reassembled, and it writes its first frame one `KEEPALIVE_MS` timer later, so a
 keepalive says the request arrived AND the handler had been running that long.
@@ -58,7 +58,7 @@ And it exists at all only because the operation is slower than `KEEPALIVE_MS` �
 
 Each cut appends one JSON object to [`CUT_RECORD`], because one run is one cut
 and a sweep is a series of runs. Zero is `worker.start()`, the instant the RESET
-sender is released — the same zero `RSK_POWER_CUT_DELAY_MS` counts from. Four
+sender is released — the same zero `CFBK_POWER_CUT_DELAY_MS` counts from. Four
 instants are written down, and not one of them is when the supply went:
 
 * `wipe_lower_ms.first_keepalive` — the earliest instant the device is known to
@@ -110,7 +110,7 @@ from ctaphid import (  # noqa: E402
     enc,
     send_cbor,
 )
-from rsk import backup  # noqa: E402
+from cfbk import backup  # noqa: E402
 
 PIN = b"6482"
 RP = "reset-power-cut.example"
@@ -118,11 +118,11 @@ PERM_MC, PERM_ACFG = 0x01, 0x20
 MAKE_CREDENTIAL, GET_ASSERTION, GET_INFO, AUTH_CONFIG = 0x01, 0x02, 0x04, 0x0D
 CTAP_RESET = 0x07
 PUAT_PREFIX = b"\xff" * 32
-# `rsk_usb::ctaphid`: the status byte a KEEPALIVE carries. PROCESSING is the
+# `cfbk_usb::ctaphid`: the status byte a KEEPALIVE carries. PROCESSING is the
 # worker running the command; UPNEEDED is the touch ceremony, which on this
 # command stands ahead of the first flash write, so it proves the opposite.
 STATUS_PROCESSING, STATUS_UPNEEDED = 0x01, 0x02
-# `rsk_usb::ctaphid::KEEPALIVE_MS`: the transport races the handler against this
+# `cfbk_usb::ctaphid::KEEPALIVE_MS`: the transport races the handler against this
 # timer, so the FIRST keepalive is this far into the command and there is no
 # earlier device-sourced proof that the reset began.
 KEEPALIVE_MS = 100
@@ -131,15 +131,15 @@ KEEPALIVE_MS = 100
 DEFAULT_DELAY_MS = 2 * KEEPALIVE_MS
 # One JSON object per cut, appended: PLAT-FLASH-001 asks for the delays LISTED
 # and a record a rerun overwrites lists nothing. Outside the checkout so a run
-# leaves nothing untracked in the tree; `RSK_POWER_CUT_LOG` aims it at a file
+# leaves nothing untracked in the tree; `CFBK_POWER_CUT_LOG` aims it at a file
 # meant to be committed. NOT `tests/54_sram_residue.py`'s fresh `mkdtemp`: that
 # default is per-run because its dump is a key image, and a per-run directory is
 # exactly what a sweep must not have — these lines accumulate or they enumerate
 # nothing. So the directory is stable and per-uid, made 0700, and the append
 # refuses a symlink. `os.getuid` stays behind the `or`: an operator who aimed the
 # record somewhere must not need it to import the script at all.
-CUT_RECORD = os.environ.get("RSK_POWER_CUT_LOG") or os.path.join(
-    tempfile.gettempdir(), f"rs-key-cuts-{os.getuid()}", "PLAT-FLASH-001-cuts.jsonl"
+CUT_RECORD = os.environ.get("CFBK_POWER_CUT_LOG") or os.path.join(
+    tempfile.gettempdir(), f"cfb-key-cuts-{os.getuid()}", "PLAT-FLASH-001-cuts.jsonl"
 )
 # One run is one cut, so this names both. It is in the record and on the console
 # line, because `verdict` below is the CUT's: `main`'s post-reboot assertions run
@@ -367,7 +367,7 @@ def append_cut(cut):
 
 def say_cut(cut):
     """Say on the console what each number in `cut` bounds, and what it does not."""
-    # `is not None`, because RSK_POWER_CUT_DELAY_MS=0 is a delay somebody chose.
+    # `is not None`, because CFBK_POWER_CUT_DELAY_MS=0 is a delay somebody chose.
     ordered = cut["commanded_delay_ms"]
     said = f"commanded delay {ordered} ms" if ordered is not None else "no commanded delay"
     print(f"cut appended to {CUT_RECORD}: {cut['verdict']}, {cut['arm']} arm, {said} "
@@ -407,9 +407,9 @@ def cut_during_reset(dev, cid):
             tap.close()
 
     worker = threading.Thread(target=send_reset, daemon=True)
-    command = os.environ.get("RSK_POWER_CUT_CMD")
+    command = os.environ.get("CFBK_POWER_CUT_CMD")
     commanded = (
-        int(os.environ.get("RSK_POWER_CUT_DELAY_MS", str(DEFAULT_DELAY_MS)))
+        int(os.environ.get("CFBK_POWER_CUT_DELAY_MS", str(DEFAULT_DELAY_MS)))
         if command
         else None
     )
@@ -445,7 +445,7 @@ def cut_during_reset(dev, cid):
         gone = time.perf_counter()
         if relay is not None and relay.wait() != 0:
             cut["verdict"] = "relay_failed"
-            sys.exit(f"FAIL: RSK_POWER_CUT_CMD exited {relay.returncode}")
+            sys.exit(f"FAIL: CFBK_POWER_CUT_CMD exited {relay.returncode}")
         cut["verdict"] = "never_back"
         fresh, fresh_cid, _ = replug.wait_back()
         worker.join(timeout=5)

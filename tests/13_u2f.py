@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: U2F register + authenticate over CTAPHID_MSG (CTAP1).
 
@@ -31,7 +31,7 @@ CTAPHID_INIT = 0x86
 CTAPHID_MSG = 0x83
 
 APP_ID = hashlib.sha256(b"https://example.com").digest()
-CHAL = hashlib.sha256(b"rs-key u2f challenge").digest()
+CHAL = hashlib.sha256(b"cfb-key u2f challenge").digest()
 
 
 def write(dev, payload):

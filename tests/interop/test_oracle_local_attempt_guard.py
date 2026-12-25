@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A local MC/GA PIN mismatch stops the same reference on both CTAP routes."""
 import pytest
@@ -34,7 +34,7 @@ class Peer:
 def test_unplanned_local_failure_blocks_a_second_PIN_consuming_request(tmp_path, route, command, always):
     peer = Peer()
     trace = Trace(tmp_path / "local-attempt", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk")
+    session = Session(trace, hid=peer, card=peer, profile="cfbk")
     session.values["fido.info"] = {4: {"alwaysUv": always}}
     request = {7 if command == 1 else 5: {} if always else {"uv": True}}
     with session.route(route):
@@ -51,7 +51,7 @@ def test_unplanned_local_failure_blocks_a_second_PIN_consuming_request(tmp_path,
 def test_declared_local_budget_and_host_auth_have_distinct_paths(tmp_path, route):
     peer = Peer()
     trace = Trace(tmp_path / "local-budget", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk", options=Options(exercise=True, allow_effects=("pin_attempts",)))
+    session = Session(trace, hid=peer, card=peer, profile="cfbk", options=Options(exercise=True, allow_effects=("pin_attempts",)))
     with session.route(route):
         with session.case("local-PIN-bounded", effects=("pin_attempts",)):
             with session.attempts("fido.pin", 2):
@@ -87,7 +87,7 @@ def test_successful_policy_change_cannot_leave_an_old_non_UV_attempt_policy(tmp_
             return super().transfer(*args)
     peer = PolicyPeer()
     trace = Trace(tmp_path / "local-policy-change", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk")
+    session = Session(trace, hid=peer, card=peer, profile="cfbk")
     session.values["fido.info"] = {4: {"alwaysUv": False}}
     with session.route(route):
         with session.case("change-policy"):
@@ -110,7 +110,7 @@ def test_negative_recovery_compares_pre_request_versions_when_getInfo_refreshes_
             observe("rx", output)
             return Reply(output, "applet_error" if output[0] else "success", output[0])
     trace = Trace(tmp_path / "negative-version-control", {})
-    session = Session(trace, hid=VersionPeer(), profile="rsk", options=Options(exercise=True))
+    session = Session(trace, hid=VersionPeer(), profile="cfbk", options=Options(exercise=True))
     session.values["fido.info"] = {1: ["FIDO_2_1"]}
     monkeypatch.setattr(negative, "ctap_inputs", lambda: [negative.CtapInput("one-parser-fault", 1, b"\xa0", ("F11",))])
     negative.fido(session)
@@ -125,7 +125,7 @@ def test_negative_recovery_compares_pre_request_versions_when_getInfo_refreshes_
 def test_device_PIN_gated_vendor_commands_stop_before_repeated_local_entry(tmp_path, route, sub, uv, has_host_pin):
     peer = Peer()
     trace = Trace(tmp_path / "vendor-local-PIN", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk", options=Options(features=("display", "strict-config")))
+    session = Session(trace, hid=peer, card=peer, profile="cfbk", options=Options(features=("display", "strict-config")))
     session.values["fido.info"] = {4: {"clientPin": has_host_pin, **({"uv": uv} if uv is not None else {})}}
     with session.route(route):
         for ordinal in range(2):
@@ -140,7 +140,7 @@ def test_device_PIN_gated_vendor_commands_stop_before_repeated_local_entry(tmp_p
 def test_ungated_vendor_status_MSE_and_config_are_not_local_PIN_comparisons(tmp_path, route):
     peer = Peer()
     trace = Trace(tmp_path / "vendor-public-control", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk")
+    session = Session(trace, hid=peer, card=peer, profile="cfbk")
     session.values["fido.info"] = {4: {"clientPin": False, "uv": True}}
     session.failed_auth.add("fido.pin")
     with session.route(route):

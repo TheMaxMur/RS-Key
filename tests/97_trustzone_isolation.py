@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run a disposable loopback image emulator; never opens physical key handles."""
 
@@ -85,8 +85,8 @@ def inspect(port, command):
 def load_probe(image, access):
     listing = subprocess.check_output(["arm-none-eabi-nm", "-n", str(image.resolve())], text=True)
     symbols = {line.split()[-1]: int(line.split()[0], 16) for line in listing.splitlines()
-               if line.endswith((" RSK_NS_PROBE_PROGRESS", " RSK_NS_PROBE_ACCESS"))}
-    marker, entry = symbols["RSK_NS_PROBE_PROGRESS"], symbols["RSK_NS_PROBE_ACCESS"]
+               if line.endswith((" CFBK_NS_PROBE_PROGRESS", " CFBK_NS_PROBE_ACCESS"))}
+    marker, entry = symbols["CFBK_NS_PROBE_PROGRESS"], symbols["CFBK_NS_PROBE_ACCESS"]
     assert 0x20070000 <= marker < 0x20080000
     listing = subprocess.check_output(
         ["arm-none-eabi-objdump", "-d", f"--start-address={entry}",
@@ -105,7 +105,7 @@ def run_probe(args, marker, address, base_port, target=None, allowed=False, secu
     for port in ports:
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", port))
-    with tempfile.NamedTemporaryFile(prefix="rsk-hostile-image-", suffix=".log", mode="w+") as log:
+    with tempfile.NamedTemporaryFile(prefix="cfbk-hostile-image-", suffix=".log", mode="w+") as log:
         proc = subprocess.Popen(
             [str(args.emulator.resolve()), "raw", "--image", str(args.image.resolve()),
              "--fido-port", str(ports[0]), "--ccid-port", str(ports[1]),
@@ -167,7 +167,7 @@ def check_fault(fault, address, access, cfsr, secure):
 def load_target(image):
     listing = subprocess.check_output(["arm-none-eabi-nm", "-n", str(image.resolve())], text=True)
     target = int(next(line.split()[0] for line in listing.splitlines()
-                      if line.endswith(" RSK_NS_PROBE_TARGET")), 16)
+                      if line.endswith(" CFBK_NS_PROBE_TARGET")), 16)
     assert 0x20070000 <= target <= 0x2007fffc
     return target
 

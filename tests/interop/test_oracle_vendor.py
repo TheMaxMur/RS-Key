@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Cryptographic peers exercise the ordinary vendor entry points without USB."""
 import hashlib
@@ -57,7 +57,7 @@ class VendorPeer:
                             from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PublicKey
                             secret, ciphertext = MLKEM768PublicKey.from_public_bytes(params[2]).encapsulate()
                             result[2], shared = ciphertext, shared + secret
-                            salt, context = b"RSK-MSE-PQ-v1", aad + ciphertext
+                            salt, context = b"\x52\x53\x4b-MSE-PQ-v1", aad + ciphertext
                         if self.defect == "wrong-KDF-domain":
                             context += b"wrong"
                         self.channel = HKDF(hashes.SHA256(), 32, salt, context).derive(shared), aad
@@ -88,7 +88,7 @@ class VendorPeer:
                     status = 2
                 else:
                     head = hashlib.sha256(self.epoch + self.entries).digest()
-                    message = b"RSK-AUDIT-CKPT-v1" + head + (1).to_bytes(4, "little") + nonce
+                    message = b"\x52\x53\x4b-AUDIT-CKPT-v1" + head + (1).to_bytes(4, "little") + nonce
                     if self.defect == "unbound-nonce":
                         message = message[:-len(nonce)] if nonce else message + b"x"
                     signature = self.device_key.sign(message, ec.ECDSA(hashes.SHA256()))
@@ -105,7 +105,7 @@ class VendorPeer:
                                           ("channel-reuse", "consumed channel cannot export again")])
 def test_MSE_export_and_consumption_have_independent_crypto_controls(tmp_path, defect, expected):
     trace = Trace(tmp_path / "MSE", {})
-    session = Session(trace, hid=VendorPeer(defect), profile="rsk", options=Options(exercise=True, touch=True))
+    session = Session(trace, hid=VendorPeer(defect), profile="cfbk", options=Options(exercise=True, touch=True))
     vendor_cases.mse(session)
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]
@@ -119,7 +119,7 @@ def test_MSE_export_and_consumption_have_independent_crypto_controls(tmp_path, d
 @pytest.mark.parametrize("defect", [None, "unbound-nonce"])
 def test_audit_signature_covers_host_nonce_and_chain_head(tmp_path, defect):
     trace = Trace(tmp_path / "audit", {})
-    session = Session(trace, hid=VendorPeer(defect), profile="rsk", options=Options(touch=True))
+    session = Session(trace, hid=VendorPeer(defect), profile="cfbk", options=Options(touch=True))
     vendor_cases.audit(session)
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]

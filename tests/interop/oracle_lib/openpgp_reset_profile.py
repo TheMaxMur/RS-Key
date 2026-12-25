@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reset reaches routed secrets and permanent policies, including blocked PW3."""
 from itertools import product
@@ -35,7 +35,7 @@ def run(session):
     for blocked, action in product((False, True), Action):
         with session.case(f"openpgp.reset.routed-profile.blocked-PW3-{blocked}.{action.value}", ("O01", "O02", "O03", "O04", "O05", "O06", "O07", "O11", "O15", "O16", "O18", "O19", "O20", "O21", "O22", "X06", "X11", "G10", "G13", "G14"),
                 effects=("applet_reset", "pin_change", "pin_attempts", "config_change", "replace_openpgp_keys", "replace_openpgp_aes_key", "reboot"), touch=True):
-            session.require(session.profile == "rsk", "routed reset profile requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "routed reset profile requires cfb-Key", "excluded_by_profile")
             session.require(session.card is not None and hasattr(session.card, "control"), "routed reset persistence requires an explicit connection backend", "excluded_by_mode")
             from .reset_witness import snapshot, preserved
             neighbors = snapshot(session, "openpgp")

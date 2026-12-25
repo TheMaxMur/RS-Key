@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 assumption = "PLAT-TZ-008"
 outcome = "pass"
 method = "Authorize PIV PIN and management access, confirm their live state, queue a nonzero CCID IN packet, then submit a forbidden NS USBCTRL store. Keep the PC/SC session open until USB removal. The production fatal fence runs before the diagnostic witness reads gateway admission, USB IRQ/pull-up, all endpoint controls and payload bytes. Recover the record after watchdog reset, inspect initial PIV authority before ICC power-on, then check refusal and fresh authorization over CCID. A disposable no-fence image must fail the same runner."
 boot_config = "Disposable combined no-touch S/NS diagnostic image; production fatal cleanup is unchanged, with a witness after cleanup and a watchdog in place of the final endless halt. Reset is a test mechanism and is not added to the production fatal path."
 expected = "PASS = USB detaches before watchdog expiry after an observed pending packet; the retained fault record shows closed admission, disabled USB interrupts/pull-up, empty endpoint controls and zero payload, and PIV authority is absent at boot while fresh authorization succeeds; omitting the fence fails these checks. FAIL = admission or USB data remains live, authority survives reset, or the no-fence control passes. INCONCLUSIVE = pending data, exact image, reset or fault witness cannot be established."
-board = "rs-key-0001, RP2350 QFN60, 4 MiB QSPI flash, chipid 0x170d3860ecf780fe, ARM selected, secure boot disabled."
+board = "cfb-key-0001, RP2350 QFN60, 4 MiB QSPI flash, chipid 0x170d3860ecf780fe, ARM selected, secure boot disabled."
 stepping = "RP2350 A2"
 firmware_sha256 = "9d6ed070cd6aa11c4598cb807302c8ea178aefe602f5a13af395807580bd52b2"
 first_boot_capture = "assurance/board/PLAT-TZ-2026-11-03-capture.json"

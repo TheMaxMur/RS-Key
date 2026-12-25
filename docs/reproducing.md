@@ -11,7 +11,7 @@ at the end of this page and no instructions for it are given here.
 ## The one command
 
 ```sh
-git clone https://github.com/TheMaxMur/RS-Key && cd RS-Key
+git clone https://github.com/cofob/cfb-Key && cd cfb-Key
 nix develop -c ./scripts/reproduce.sh quick     # start here
 ```
 
@@ -72,7 +72,7 @@ shortcoming of the script — each is evidence about something a checkout is not
   `emu` phase is exactly that; the rest need a board.
 - **The USB-stack suites.** They run the emulator's USB/IP mode inside a Linux
   guest with `vhci_hcd` and KVM. A macOS checkout has neither.
-- **Two-key interop.** The RS-Key/YubiKey differential cells need both keys
+- **Two-key interop.** The cfb-Key/YubiKey differential cells need both keys
   attached. The allow-list that separates an expected divergence from a fidelity
   gap is held by the gate; the cells themselves are not run.
 - **Fuzz-corpus coverage.** The coverage report measures the corpus the weekly

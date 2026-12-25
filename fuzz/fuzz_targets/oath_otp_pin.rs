@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
-//! Fuzz the OATH OTP-PIN record format parsing (`rsk_oath`): seed `EF_OTP_PIN`
+//! Fuzz the OATH OTP-PIN record format parsing (`cfbk_oath`): seed `EF_OTP_PIN`
 //! with arbitrary stored bytes and drive VERIFY / CHANGE with an arbitrary
 //! password, under both device generations. This exercises `otp_pin_matches`'s
 //! v1(34)/legacy(33) length dispatch and its pre-OTP `without_otp()` fallback,
@@ -13,13 +13,13 @@
 use core::cell::RefCell;
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::FusedKey;
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_oath::{OathApplet, Rng};
-use rsk_sdk::{Apdu, Applet, ResBuf};
+use cfbk_crypto::FusedKey;
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_oath::{OathApplet, Rng};
+use cfbk_sdk::{Apdu, Applet, ResBuf};
 
-// crate-private constants, mirrored (must match crates/rsk-oath/src/lib.rs).
+// crate-private constants, mirrored (must match crates/cfbk-oath/src/lib.rs).
 const EF_OTP_PIN: u16 = 0x10A0;
 const INS_VERIFY_PIN: u8 = 0xB2;
 const INS_CHANGE_PIN: u8 = 0xB3;
@@ -83,7 +83,7 @@ fuzz_target!(|data: &[u8]| {
             continue;
         }
         let rng = RefCell::new(CountRng(0));
-        let touch = RefCell::new(rsk_oath::AlwaysConfirm);
+        let touch = RefCell::new(cfbk_oath::AlwaysConfirm);
         let mut app = OathApplet::new([1, 2, 3, 4, 5, 6, 7, 8], [0x22; 32], otp, &rng, &touch);
 
         drive(

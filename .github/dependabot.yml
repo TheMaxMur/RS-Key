@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Keep the SHA-pinned GitHub Actions fresh. Pinning to a commit SHA freezes an
 # action forever otherwise; Dependabot bumps both the SHA and the `# vN` comment

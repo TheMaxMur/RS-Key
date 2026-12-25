@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Rendering only — no state mutation, no device I/O. Takes `&App` and paints a
 //! frame. The layout adapts to the terminal size: the sidebar narrows and the
@@ -68,7 +68,7 @@ fn header(f: &mut Frame, app: &App, theme: Theme, area: Rect) {
     let snap = &app.snapshot;
     let health = snap.overall_health();
     let mut spans = vec![
-        Span::styled(" rs-key ", theme.chip_style()),
+        Span::styled(" cfb-key ", theme.chip_style()),
         Span::raw(" cockpit  "),
         Span::styled(theme.dot(health), theme.health_style(health)),
         Span::raw(" "),
@@ -582,7 +582,7 @@ fn section_status_lines(app: &App, theme: Theme) -> Vec<Line<'static>> {
                 dim(),
             )));
             out.push(Line::from(Span::styled(
-                "the signature is checked here. Full chain proof: `rsk audit verify`.",
+                "the signature is checked here. Full chain proof: `cfbk audit verify`.",
                 dim(),
             )));
         }
@@ -943,7 +943,7 @@ fn help_lines() -> Vec<Line<'static>> {
         d("  • The seed is shown only after you confirm export, then zeroized;"),
         d("    it never reaches the event log or any file."),
         d("  • Production fuse / secure-boot / factory-reset rituals are left to"),
-        d("    the `rsk` CLI — this dashboard never performs them."),
+        d("    the `cfbk` CLI — this dashboard never performs them."),
     ]
 }
 

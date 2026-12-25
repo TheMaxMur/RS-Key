@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Extension output products and blob lifetime checks use owned credential state."""
 from itertools import product
@@ -22,7 +22,7 @@ def formats(session):
     for index, preference in enumerate(preferences):
         with session.case(f"fido.attestation.format-list-{index}", ("F11", "FE12", "G01", "G02", "G03", "G04", "G14"), effects=("create_fido_credential",), touch=True,
                 parameters={"attestationFormatsPreference": preference}):
-            session.require(session.profile == "rsk", "format-list decision is profiled for RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "format-list decision is profiled for cfb-Key", "excluded_by_profile")
             if preference and any(type(item) is not str for item in preference):
                 with credential(session, session.current.name + ".control") as fixture:
                     request = {1: fixture.challenge, 2: {"id": fixture.rp}, 3: {"id": b"format-refusal"}, 4: [{"type": "public-key", "alg": -7}], 11: preference}
@@ -126,7 +126,7 @@ def blob_fields(session):
     for size, original in product((0, 1, MAX_CRED_BLOB - 1, MAX_CRED_BLOB, MAX_CRED_BLOB + 1), (0, 0xffffffff, 0x100000000, 0xffffffffffffffff)):
         with session.case(f"fido.largeBlob.bounds.bytes-{size}.original-{original}", ("FE06", "G03", "G04", "G14"), effects=("create_fido_credential",), touch=True):
             supported(session, "largeBlob")
-            session.require(session.profile == "rsk", "per-credential blob ceiling requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "per-credential blob ceiling requires cfb-Key", "excluded_by_profile")
             with credential(session, session.current.name, True, {"largeBlob": {"support": "required"}}) as fixture:
                 fixture.assertion(session, extensions={"largeBlob": {"write": b"retained", "originalSize": 15}})
                 body = session.fixture("largeBlob.bound", size)

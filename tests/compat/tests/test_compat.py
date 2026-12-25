@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Host contracts that do not need a USB controller or an emulator."""
 
@@ -99,9 +99,9 @@ def test_card_clients_wait_for_exactly_one_reader(monkeypatch, suite):
 
     monkeypatch.setattr(cards.time, "sleep", advance)
     monkeypatch.setattr(cards.time, "monotonic", lambda: elapsed)
-    monkeypatch.setattr(cards, "readers", lambda: ["RS-Key"] * 2 if elapsed > 12 else [])
+    monkeypatch.setattr(cards, "readers", lambda: ["cfb-Key"] * 2 if elapsed > 12 else [])
     monkeypatch.setattr(cards.subprocess, "run", lambda *_a, **_kw: pytest.fail("client ran"))
-    with pytest.raises(RuntimeError, match="expected one RS-Key PC/SC reader"):
+    with pytest.raises(RuntimeError, match="expected one cfb-Key PC/SC reader"):
         cards.run(suite)
     assert 12 < elapsed < 13
 
@@ -140,7 +140,7 @@ def test_picoem_requires_a_real_frame_and_stack_bounds(tmp_path):
 def test_image_smoke_requires_both_clients(monkeypatch, failure):
     import suite
     called = []
-    monkeypatch.setenv("RSK_TEST_READER", "owned")
+    monkeypatch.setenv("CFBK_TEST_READER", "owned")
     monkeypatch.setattr(suite.Path, "read_text", lambda self: "{}")
 
     def sign(path, name, *args):

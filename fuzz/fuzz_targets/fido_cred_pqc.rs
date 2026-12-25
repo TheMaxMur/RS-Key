@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Fuzz the FIDO post-quantum credential path — the newest code in the tree and
 //! the surface the `mldsa_*` targets do NOT reach. Two boundaries:
@@ -16,14 +16,14 @@
 use libfuzzer_sys::fuzz_target;
 use minicbor::Encoder;
 use minicbor::encode::write::Cursor;
-use rsk_crypto::{Device, sha256};
-use rsk_fido::Rng;
-use rsk_fido::consts::{
+use cfbk_crypto::{Device, sha256};
+use cfbk_fido::Rng;
+use cfbk_fido::consts::{
     ALG_EDDSA, ALG_ES256, ALG_ES512, ALG_MLDSA44, ALG_MLDSA65, CURVE_ED25519, CURVE_MLDSA44,
     CURVE_MLDSA65, CURVE_P256, CURVE_P521,
 };
-use rsk_fido::credential::{CredExt, CredInput, credential_create, credential_load};
-use rsk_fido::ec::{CredKey, MAX_SIG_LEN};
+use cfbk_fido::credential::{CredExt, CredInput, credential_create, credential_load};
+use cfbk_fido::ec::{CredKey, MAX_SIG_LEN};
 
 struct CountRng(u8);
 impl Rng for CountRng {

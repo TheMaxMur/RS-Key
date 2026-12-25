@@ -512,7 +512,7 @@ wheels = [
 ]
 
 [[package]]
-name = "rsk"
+name = "cfbk"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },

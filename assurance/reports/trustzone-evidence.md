@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # TrustZone engineering history
 
@@ -64,13 +64,13 @@ does not undo a key or counter write that has already committed.
 | Unallocated Secure scratch | `20080000..200800FF` | 256 bytes |
 | Secure scratch code | `20080100..20081FFF` | 7936 bytes |
 
-With `RSK_TZ_GATEWAY_PROBES=1`, Non-secure boot probes invalid gateway pointers
+With `CFBK_TZ_GATEWAY_PROBES=1`, Non-secure boot probes invalid gateway pointers
 before attaching USB, including a span crossing into Secure memory. It links without a global allocator;
-the OTP frame codec reuses the existing `rsk-otp` implementation and dependency
+the OTP frame codec reuses the existing `cfbk-otp` implementation and dependency
 versions, while only that codec is linked into the transport image. TIMER1 uses
 the existing Embassy time-driver API and bounded timer queue for the NS image; it does not share Secure TIMER0's queue or wakers.
 
-With `RSK_TZ_TEST_DELAY=1`, `getInfo` executes synchronous SHA-256 work in Secure
+With `CFBK_TZ_TEST_DELAY=1`, `getInfo` executes synchronous SHA-256 work in Secure
 for three seconds before calling the existing FIDO handler. The host-side test
 requires PROCESSING keepalives throughout that interval and a successful,
 properly framed getInfo reply:
@@ -84,7 +84,7 @@ The test uses explicit loopback HID/inspection sockets and cannot select a hardw
 Intervals are checked on the image clock; wall time is reported separately
 because interpreter throughput changes under host build/test load.
 For real RSA and ML-DSA, start a fresh emulator with the same combined ELF and
-build with `RSK_TZ_NO_TOUCH=1` and run the independent crypto/liveness test:
+build with `CFBK_TZ_NO_TOUCH=1` and run the independent crypto/liveness test:
 
 ```sh
 nix develop -c python tests/95_trustzone_crypto_keepalive.py --fido-port 7899 --ccid-port 7900 --inspect-port 7901
@@ -241,7 +241,7 @@ assurance result for this image.
 
 ### ABI relocation at bcdDevice 0x0AA6 (2026-10-14)
 
-The shared constants moved unchanged into `rsk_usb::worker_abi`; both images
+The shared constants moved unchanged into `cfbk_usb::worker_abi`; both images
 import them through Cargo. Build commands and results now live on this page.
 Both images built and passed clippy with `-D warnings`; mdBook and the offline
 link check passed. The bounded in-diff mutation runner found no mutation sites
@@ -266,7 +266,7 @@ originally developed against
 at `9513634a7ba2c8331f4f8b363196eb24bace96df`. Upstream library code keeps
 its MIT OR Apache-2.0 terms; local security changes are AGPL-3.0-only. The ROM
 is BSD-3-Clause, with its licence beside the fixture. The external fork preserves
-the isolation model, the pinned A4 ROM and its integration-test fixtures. RS-Key
+the isolation model, the pinned A4 ROM and its integration-test fixtures. cfb-Key
 links only `rp2350-emu` and `picoem-common` into the host emulator; neither is a
 firmware dependency. `tools/emu/Cargo.lock` pins the source revision, and the
 quality gate resolves that same checkout for model formatting, clippy and tests.
@@ -438,7 +438,7 @@ scheduler path and does not claim complete banked-FPU or Arm instruction fidelit
 
 ## Secure USB front-end at bcdDevice 0x0AA8
 
-`rsk_usb::usb_abi` defines the packet interface used by both Cargo builds.
+`cfbk_usb::usb_abi` defines the packet interface used by both Cargo builds.
 Secure retains the Embassy RP controller, endpoint buffers, interrupt masks,
 acknowledgement and the persistent EP0 task. Non-secure uses an Embassy driver
 proxy. It receives copied packets and bus events and can operate only allocated
@@ -468,7 +468,7 @@ removed that failure. A disabled endpoint ends CTAPHID transmission immediately.
 OTP keyboard writes also retain the epoch captured before consuming a Secure
 character. These hooks are no-ops for the ordinary driver.
 
-The bcdDevice 0x0AA8 validation used `RSK_TZ_NS_IGNORE_RESET=1` to build an NS
+The bcdDevice 0x0AA8 validation used `CFBK_TZ_NS_IGNORE_RESET=1` to build an NS
 image without Secure reset calls in its bus callbacks. Since 0x0AAE, that is the
 normal policy and the switch has been removed. The real RSA
 generation/signing and ML-DSA-44/65/87 reset, cancel and disconnect matrix passed
@@ -564,11 +564,11 @@ alignment tests, including a needless extra executable alignment block.
 Run an address probe only with a disposable test image, never a release artifact:
 
 ```sh
-RSK_TZ_PROBE_ADDRESS=0x50110000 nix develop -c bash firmware/trustzone/build.sh
+CFBK_TZ_PROBE_ADDRESS=0x50110000 nix develop -c bash firmware/trustzone/build.sh
 nix develop -c python tests/97_trustzone_isolation.py \
   --image target/trustzone/combined.elf \
   --ns-image target/trustzone/nonsecure/thumbv8m.main-none-eabihf/release/firmware-ns \
-  --emulator tools/emu/target/aarch64-apple-darwin/release/rsk-emu \
+  --emulator tools/emu/target/aarch64-apple-darwin/release/cfbk-emu \
   --address 0x50110000
 nix develop -c bash firmware/trustzone/build.sh
 ```
@@ -595,8 +595,8 @@ UTF-8. Three host tests cover descriptor capacity/padding and the scalar/string 
 overlong strings and invalid lengths/UTF-8.
 
 The artificial three-second getInfo busy loop is compiled only with
-`RSK_TZ_TEST_DELAY=1`; gateway startup probes require
-`RSK_TZ_GATEWAY_PROBES=1`. Use both for the original synthetic keepalive test.
+`CFBK_TZ_TEST_DELAY=1`; gateway startup probes require
+`CFBK_TZ_GATEWAY_PROBES=1`. Use both for the original synthetic keepalive test.
 Normal builds leave both disabled. The hostile-MMIO and suppressed-callback
 features remain explicit disposable test builds. This identity step preceded the production presence/board and multi-board
 integration recorded below.
@@ -669,7 +669,7 @@ These commands describe the recorded build. In the current tree, use
 For the no-touch crypto/lifecycle harnesses use an explicit disposable test build:
 
 ```sh
-RSK_TZ_NO_TOUCH=1 LED_KIND=none nix develop -c bash firmware/trustzone/build.sh
+CFBK_TZ_NO_TOUCH=1 LED_KIND=none nix develop -c bash firmware/trustzone/build.sh
 ```
 
 `tests/98_trustzone_presence.py` requires explicit image/backend paths, starts its
@@ -874,7 +874,7 @@ no flash access and changes no applet selection or authorization.
 Run this on an explicitly selected test key:
 
 ```sh
-nix develop -c python tests/101_trustzone_otp_status.py --serial rs-key-0001 --reader "RS-Key RS-Key Security Key" --runs 3
+nix develop -c python tests/101_trustzone_otp_status.py --serial cfb-key-0001 --reader "cfb-Key cfb-Key Security Key" --runs 3
 ```
 
 It compares both status views, configures OTP slot 2, verifies HMAC-SHA1 against
@@ -1072,7 +1072,7 @@ a later blocked response. The script stops after a failed RESET without
 retrying it. It destroys the selected key's PIV data.
 
 ```sh
-RSK_TEST_READER='RS-Key RS-Key Security Key' nix develop -c \
+CFBK_TEST_READER='cfb-Key cfb-Key Security Key' nix develop -c \
     python tests/102_piv_factory_reset.py --runs 10 --churn 4 --rsa
 ```
 
@@ -1150,8 +1150,8 @@ build counter, dependency pin or hardware state was changed by this recheck.
 | Profiles | 2 MiB and 16 MiB no-touch images built and answered getInfo after cold boot; the 16 MiB trusted-display profile built with `LED_KIND=none`; its KV end retained the E10 exclusion |
 | Reproducibility | The immutable `firmware-trustzone` Nix derivation and independent `--rebuild` completed with identical ELF and UF2 outputs |
 | Upgrade | The saved v0.4.11 image's OATH key, resident FIDO signing key and changed OpenPGP PIN survived automatic migration into the new image |
-| Artifact coverage | Hash-only sealing verified the combined ELF; a changed byte in each of `.text`, `.rsk_exec`, `.gnu.sgstubs`, `.nonsecure` and `.pt` produced `hash: incorrect` |
-| Symbolic checks | All 12 `rsk-device` Kani harnesses passed using the runner's soft-backend flags, including both MPU-layout branches |
+| Artifact coverage | Hash-only sealing verified the combined ELF; a changed byte in each of `.text`, `.cfbk_exec`, `.gnu.sgstubs`, `.nonsecure` and `.pt` produced `hash: incorrect` |
+| Symbolic checks | All 12 `cfbk-device` Kani harnesses passed using the runner's soft-backend flags, including both MPU-layout branches |
 
 The hostile-image matrix also covers XIP/SRAM aliases, NSC data and mid-veneer
 execution, USB atomic aliases, DPRAM, DMA, clocks, resets, OTP, TRNG, QMI and
@@ -1255,7 +1255,7 @@ with balanced device order and a fixed schedule of delays outside each timer.
 All 11,340 calls, including warmups, passed their response or crypto checks.
 Representative API medians on the same test keys were:
 
-| Operation | RS-Key AFF before / B05 / AFF after (ms) | YubiKey with B05 (ms) |
+| Operation | cfb-Key AFF before / B05 / AFF after (ms) | YubiKey with B05 (ms) |
 |---|---|---|
 | CCID getInfo | 10.624 / 10.055 / 10.502 | 9.517 |
 | OpenPGP application data | 8.252 / 7.548 / 8.037 | 4.830 |
@@ -1296,7 +1296,7 @@ A physical B23/B44/B23 comparison retained 51 paired calls per key and operation
 with balanced device order and fixed delays outside the timers. All 11,340
 calls, including warmups, passed their response or crypto checks. API medians:
 
-| Operation | RS-Key B23 before / B44 / B23 after (ms) | YubiKey with B44 (ms) |
+| Operation | cfb-Key B23 before / B44 / B23 after (ms) | YubiKey with B44 (ms) |
 |---|---|---|
 | OpenPGP P-521 authentication | 446.493 / 107.213 / 446.424 | 226.337 |
 | OpenPGP P-521 ECDH | 437.045 / 179.932 / 436.974 | 218.834 |
@@ -1365,7 +1365,7 @@ the original `80_piv.py --rsa` workload then passed, including its first RESET.
 The old source used its original pinned Rust 1.96 environment. These synthetic
 states do not reconstruct the unavailable physical flash state at the refusal.
 
-On the physical `rs-key-0001`, ordinary build `0x0BDE` completed 100 approved
+On the physical `cfb-key-0001`, ordinary build `0x0BDE` completed 100 approved
 RESET/RSA cycles with eight varied-size object writes per cycle. Every RESET
 returned `9000`; the factory retry pairs, deleted keys/objects and replacement
 F9 certificate checks passed. The run took about 25 minutes and left PIV at its

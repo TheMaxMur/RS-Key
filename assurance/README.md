@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Reviewing a property
 
@@ -19,11 +19,11 @@ scope of each observation before relying on it.
 
 1. Follow [the hostile host's protocol gates](../docs/threat-model.md#TM-HOST-GATES)
    to `SEC-FIDO-001`. Its status is `BOUNDED`. Look up `NoAuthorizationBypass`
-   in [the security model](../formal/RSKeySecurityState.tla) and the
+   in [the security model](../formal/CfbKeySecurityState.tla) and the
    `Shipped.cfg` result in [the run ledger](../formal/runs.toml).
 2. For the RP walk, compare `CredMgmtState::may_walk_rps` in
-   [state.rs](../crates/rsk-fido/src/state.rs) with
-   `no_authorization_bypass_walk_owner` in [state_kani.rs](../crates/rsk-fido/src/state_kani.rs).
+   [state.rs](../crates/cfbk-fido/src/state.rs) with
+   `no_authorization_bypass_walk_owner` in [state_kani.rs](../crates/cfbk-fido/src/state_kani.rs).
    The [bundle](bundle/SEC-FIDO-001.toml) pairs `bound_sequence` with
    `stops_sequence`. Five dispatches leave defects requiring a sixth open.
 3. Match the SHA-256 in that bundle to the [compressed Kani log](bundle/logs/kani-state-tier.log.gz).

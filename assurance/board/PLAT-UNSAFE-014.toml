@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # docs/unsafe.md justifies the sweep's two `unsafe` sites as Rust invariants.
 # Whether the sweep removes what a request leaves is a different question, and

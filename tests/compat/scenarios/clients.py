@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run installed, unmodified client programs against the guest's virtual HID."""
 
@@ -15,7 +15,7 @@ import tempfile
 
 from .fido import require, RP
 
-PREVIEW = Path("/etc/rs-key-tests/preview")
+PREVIEW = Path("/etc/cfb-key-tests/preview")
 PQC = ("mldsa44", "mldsa65", "mldsa87")
 
 
@@ -23,7 +23,7 @@ def tool(client, project, name):
     if client == "stable":
         return str(Path("/bin") / name)
     if client == "custom":
-        return str(Path(os.environ["RSK_TEST_PREFIX"]) / "bin" / name)
+        return str(Path(os.environ["CFBK_TEST_PREFIX"]) / "bin" / name)
     return str(PREVIEW / project / "bin" / name)
 
 
@@ -46,7 +46,7 @@ def libfido2(path, client):
     assertion = tool(client, "libfido2", "fido2-assert")
     algorithms = ["es256"]
     if client == "preview" or (client == "custom" and
-                               "COSE_MLDSA87" in Path("/opt/rs-key-tests/include/fido/param.h").read_text()):
+                               "COSE_MLDSA87" in Path("/opt/cfb-key-tests/include/fido/param.h").read_text()):
         algorithms.extend(PQC)
     with tempfile.TemporaryDirectory() as directory:
         public = Path(directory) / "key.pem"
@@ -124,7 +124,7 @@ def exercise_keys(root, path, client, keygen, types):
     for alg in types:
         checked(keygen, "-q", "-t", alg, "-N", "", "-O", "device=" + path,
                 "-f", alg, cwd=root)
-        checked(keygen, "-q", "-s", "ca", "-I", "rs-key-tests", "-n", "lab",
+        checked(keygen, "-q", "-s", "ca", "-I", "cfb-key-tests", "-n", "lab",
                 "-V", "-1m:+5m", alg + ".pub", cwd=root)
         message = os.urandom(32)
         (root / "message").write_bytes(message)

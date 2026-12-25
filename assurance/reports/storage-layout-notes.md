@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Storage layout and implementation notes
 
@@ -252,8 +252,8 @@ their exact public metadata, in protected RAM. Every admitted backend read still
 reads OTP and applies the original arm and latch rules. A miss derives the persisted
 key and verifies the full binding and record MACs before seeding a tag from that
 same OTP observation. A hit instead verifies a full 32-byte root-key HMAC:
-`RSKV2RM1 || serial_hash || bound[100]` for absence, or
-`RSKV2RD1 || serial_hash || bound[100] || entry[32] || SHA256(value)` for a value.
+`\x52\x53\x4bV2RM1 || serial_hash || bound[100]` for absence, or
+`\x52\x53\x4bV2RD1 || serial_hash || bound[100] || entry[32] || SHA256(value)` for a value.
 The bound contains the canonical snapshot and its full mounted-binding tag.
 Every payload byte is hashed before any requested prefix is returned; a miss
 reuses the digest already verified by the record MAC. Root bytes are wiped

@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
-# RS-Key Emulator
+# cfb-Key Emulator
 
-RS-Key Emulator gives you a virtual USB security key on Linux, macOS and
+cfb-Key Emulator gives you a virtual USB security key on Linux, macOS and
 Windows. Run your browser, SSH client or test suite just as you would
 with a physical key plugged in.
 
@@ -91,7 +91,7 @@ exercise. Choose **one** way to start a temporary key.
 
 <a id="try-a-key-from-the-desktop"></a>**From the desktop**
 
-1. Run `rsk-emu` and click **Check USB client**.
+1. Run `cfbk-emu` and click **Check USB client**.
 2. Click **New key**. Leave **Native** selected and the touchscreen,
    automatic confirmation and **Keep in library** options off.
 3. Click **Start key** and wait for **Connected**.
@@ -101,13 +101,13 @@ prompts and replies appear.
 
 <a id="work-in-a-terminal"></a>**From a terminal**
 
-Run `rsk-emu doctor` and look for `"host":true`. If it is false, read
+Run `cfbk-emu doctor` and look for `"host":true`. If it is false, read
 `diagnosis` and finish the USB setup for your OS. Then start a key
 with an unused name.
 
 ```sh
-rsk-emu start --name alice
-rsk-emu status alice
+cfbk-emu start --name alice
+cfbk-emu status alice
 ```
 
 Look for `"ready":true` and a value for `hid`. If either is missing,
@@ -119,11 +119,11 @@ Look for `"ready":true` and a value for `hid`. If either is missing,
 
 [Open the local test site](first-key.md#start-the-sample-site) and keep
 the key you just started. Click **Register**. Confirm in the window or
-run `rsk-emu touch alice` for the terminal key. Click **Sign in** and
+run `cfbk-emu touch alice` for the terminal key. Click **Sign in** and
 confirm again. Look for **Signature verified** on the site.
 
 To try the SDK examples, **sign out** on the site and leave the terminal
-key running. Otherwise click **Stop** or run `rsk-emu stop alice`.
+key running. Otherwise click **Stop** or run `cfbk-emu stop alice`.
 Stopping a temporary key deletes its credentials.
 
 ## Automation and SDKs
@@ -137,7 +137,7 @@ registered yet, click **Register** instead.
 **Python** · Save as `touch.py` and run `python touch.py`.
 
 ```python
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with Emulator.attach(name="alice") as key:
     key.presence().touch(timeout=30)
@@ -146,7 +146,7 @@ with Emulator.attach(name="alice") as key:
 **TypeScript** · Save as `touch.mts` and run `node touch.mts` with Node.js 24.
 
 ```ts
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const session = await Emulator.attach({
   name: "alice"
@@ -162,7 +162,7 @@ try {
 
 The timeout is in seconds in Python and milliseconds in TypeScript.
 Both examples leave the key running. Check the result on the site,
-then run `rsk-emu stop alice`. For a test that starts and stops its own
+then run `cfbk-emu stop alice`. For a test that starts and stops its own
 key, see [SDK sessions](sdk.md), [pytest](sdk/pytest.md) or
 [Playwright](sdk/playwright.md). You can also [use the CLI](control.md)
 from a shell script.

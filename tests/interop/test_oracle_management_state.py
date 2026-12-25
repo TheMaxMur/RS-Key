@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Shared writer peers falsify lock no-op bypass and absent confirmation."""
 import pytest
@@ -39,7 +39,7 @@ def test_cross_writer_identical_authorization_and_confirmation(tmp_path, monkeyp
         return
     peer = Peer(strict, defect)
     trace = Trace(tmp_path / "management-state", {})
-    session = Session(trace, card=peer, hid=peer, otp_hid=ManagementOtp(peer), profile="rsk",
+    session = Session(trace, card=peer, hid=peer, otp_hid=ManagementOtp(peer), profile="cfbk",
         options=Options(exercise=True, touch=True, operator=True, timeout=131,
             features=("display", "strict-config") if strict else ("display",), allow_effects=("config_change",)))
     session.values["fido.info"] = {4: {"clientPin": False}}

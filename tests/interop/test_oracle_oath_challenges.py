@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """The two challenge readers are distinguished by independently parsed wire bytes."""
 import pytest
@@ -67,7 +67,7 @@ class Peer(PinPeer):
 def test_individual_and_bulk_challenge_grammar_and_authorization(tmp_path, defect, needle):
     trace = Trace(tmp_path / "OATH-challenges", {})
     peer = Peer(defect)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         allow_effects=("pin_change", "applet_reset", "config_change")))
     oracle.execute(session, ["oath-challenges"])
     trace.finish()

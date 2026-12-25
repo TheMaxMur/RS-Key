@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Native USB endpoints wrap a real-key applet peer through control/removal faults."""
 import builtins
@@ -88,7 +88,7 @@ def test_native_USB_ABORT_wait_removal_and_lost_response_have_retained_key_contr
     monkeypatch.setattr(usb_ccid, "inventory", lambda: {"interfaces": [dict(DESCRIPTOR)], "errors": []})
     trace = Trace(tmp_path / "USB-CCID-cases", {})
     card = usb_ccid.UsbCard(DESCRIPTOR, trace.now, backend=device, operator=True)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change", "reboot")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
     def cue(session, action):

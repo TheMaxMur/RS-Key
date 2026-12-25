@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Factory-unset PIN does not make authenticatorConfig an unauthenticated writer."""
 from itertools import product
@@ -14,7 +14,7 @@ def run(session):
     with session.case("fido.CONFIG.factory-unset-PIN.authorization-and-preservation", ("F01", "F21", "F23", "G01", "G03", "G10", "G13", "G14"),
             effects=("applet_reset", "pin_change", "config_change", "reboot", "create_fido_credential"), touch=True,
             parameters={"PIN_state": "verified factory-unset", "protocols": [None, 0, 1, 2, 3], "authentication_shapes": ["absent", "empty", "short", "valid-width-zero", "long"]}):
-        session.require(session.profile == "rsk", "factory configuration ACL requires RS-Key", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "factory configuration ACL requires cfb-Key", "excluded_by_profile")
         neighbors = snapshot(session, "fido")
         change(session, Action.POWER_CYCLE)
         session.ctap_value(session.ctap(7))

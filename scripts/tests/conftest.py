@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Fail on skipped tests. In either runner also require every mutation
 table to be collected and each selected parameter to reach its call.
 """

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for the compile-only arm of `matrix_gate.check_evidence`.
 
 `covered` is the strongest word in the matrix's vocabulary and every other thing
@@ -35,9 +35,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 #: A row that builds the `firmware-screen` column exactly — same feature, same
 #: (absent) knobs — and selects the crate `SEC-B-001` is carried by. Everything
 #: the two older rules ask for; it just never runs a line.
-BUILD_ROW = 'run "build (screen)" cargo build -p rsk-screen -p firmware --features screen\n'
+BUILD_ROW = 'run "build (screen)" cargo build -p cfbk-screen -p firmware --features screen\n'
 LINT_ROW = (
-    'run "lint (screen)" cargo clippy -p rsk-screen -p firmware --features screen'
+    'run "lint (screen)" cargo clippy -p cfbk-screen -p firmware --features screen'
     " -- -D warnings\n"
 )
 
@@ -56,7 +56,7 @@ def swap_evidence(tree, row, label):
 
 
 def test_a_row_that_runs_the_crate_still_carries_a_covered_cell(tree):
-    """`kani (screen)` builds the column, selects `rsk-screen`, and names the
+    """`kani (screen)` builds the column, selects `cfbk-screen`, and names the
     harness `assurance_gate` derives as `SEC-B-001`'s evidence. The fixture ships
     `covered` on it, so all four rules have a way to be satisfied at once."""
     assert tree.run() == 0
@@ -104,7 +104,7 @@ def test_both_reasons_reach_the_reader(tree, capsys):
     )
     said = red(tree, capsys)
     assert "runs `cargo build`" in said
-    assert "no row named here selects ['rsk-screen']" in said
+    assert "no row named here selects ['cfbk-screen']" in said
 
 
 # --- flags the row's program never reads -------------------------------------
@@ -113,12 +113,12 @@ def test_both_reasons_reach_the_reader(tree, capsys):
 def test_a_device_script_carrying_cargo_flags_is_not_read_as_cargo(tree, capsys):
     """`-p` and `--features` are cargo's flags and mean nothing to anything else.
     Measured on the real tree: `python tests/emu.py tests/29_reset_power_cut.py
-    -p rsk-fido --features fips-profile` had BOTH inert, and the gate credited
+    -p cfbk-fido --features fips-profile` had BOTH inert, and the gate credited
     both — four `gap` cells took `covered` on `firmware-fips` at EXIT=0."""
     swap_evidence(
         tree,
         'run "emu (screen)" python tests/emu.py tests/01_screen.py'
-        " -p rsk-screen --features screen\n",
+        " -p cfbk-screen --features screen\n",
         "emu (screen)",
     )
     said = red(tree, capsys)
@@ -150,7 +150,7 @@ def test_a_device_scripts_package_flag_does_not_select_the_owner(tree, capsys):
 def filtered_row(name):
     """The fixture's `cargo test` row, with a trailing name filter."""
     return (
-        f'run_tests "test (screen filter)" cargo test -p rsk-screen -p firmware'
+        f'run_tests "test (screen filter)" cargo test -p cfbk-screen -p firmware'
         f" --features screen {name}\n"
     )
 
@@ -171,7 +171,7 @@ def test_a_cargo_test_row_filtered_on_a_real_test_still_carries_covered(tree):
     the same command with a filter a `#[test]` answers to passes, so what is
     refused is the empty selection and not the filtering."""
     tree.write(
-        "crates/rsk-screen/src/lib_tests.rs",
+        "crates/cfbk-screen/src/lib_tests.rs",
         "#[test]\nfn shown_holds_on_every_build_smoke() {}\n",
     )
     swap_evidence(
@@ -223,7 +223,7 @@ def test_a_covered_cell_resting_on_a_rustdoc_row_is_refused(tree, capsys):
     the word `covered` rests on rustdoc having accepted the file."""
     swap_evidence(
         tree,
-        'run "doc (screen)" cargo doc -p rsk-screen -p firmware --features screen\n',
+        'run "doc (screen)" cargo doc -p cfbk-screen -p firmware --features screen\n',
         "doc (screen)",
     )
     assert "`doc (screen)` runs `cargo doc`" in red(tree, capsys)
@@ -240,7 +240,7 @@ def test_a_row_that_runs_no_registered_evidence_is_refused(tree, capsys):
     right crate. Measured on the real tree: 80 `gap` cells passed every other
     rule here on an existing row, carried by eight `cargo test` rows, and not
     one of the eight produces registered evidence for any of the 40 rows —
-    `test (fips: rsk-fido)` was one edit from `covered` on `SEC-FIDO-001`.
+    `test (fips: cfbk-fido)` was one edit from `covered` on `SEC-FIDO-001`.
     """
     tree.edit(
         "assurance/configurations.toml",
@@ -265,7 +265,7 @@ def test_a_row_that_runs_the_property_s_device_test_carries_the_cell(tree):
     tree.edit(
         "scripts/check.sh",
         'run "clippy (loud)"',
-        'run "device (screen)" cargo run -p rsk-screen --features screen'
+        'run "device (screen)" cargo run -p cfbk-screen --features screen'
         " -- tests/10_shown.py\n"
         'run "clippy (loud)"',
     )
@@ -286,7 +286,7 @@ def test_a_row_that_runs_the_property_s_fuzz_target_carries_the_cell(tree):
     tree.edit(
         "scripts/check.sh",
         'run "clippy (loud)"',
-        'run "fuzz (screen)" cargo fuzz run shown -p rsk-screen --features screen\n'
+        'run "fuzz (screen)" cargo fuzz run shown -p cfbk-screen --features screen\n'
         'run "clippy (loud)"',
     )
     tree.edit(
@@ -306,7 +306,7 @@ def test_an_artifact_a_row_merely_spells_is_not_one_it_ran(tree, capsys):
     would produce the property's evidence. The fixture's `screen` feature stands
     in for it: a target named `creen` is spelled by every row on this column.
     """
-    (tree.root / "crates/rsk-screen/src/screen_kani.rs").unlink()
+    (tree.root / "crates/cfbk-screen/src/screen_kani.rs").unlink()
     tree.write("fuzz/fuzz_targets/creen.rs", "// names Shown, and nothing runs it\n")
     matrix_gate.registry_evidence.cache_clear()
     # `Tree.__init__` primes the cached list, and this row DELETES a file after
@@ -327,7 +327,7 @@ def test_the_message_says_so_when_the_registry_derives_nothing_runnable(tree, ca
     not read as "you named the wrong row" — there is no right one, and the route
     out is the model run at this column that `settled_by = "evidence"` asks for.
     """
-    (tree.root / "crates/rsk-screen/src/screen_kani.rs").unlink()
+    (tree.root / "crates/cfbk-screen/src/screen_kani.rs").unlink()
     matrix_gate.production_rust.cache_clear()
     said = red(tree, capsys)
     assert "the registry derives none that a row can run" in said
@@ -338,7 +338,7 @@ def test_a_row_naming_the_harness_at_another_image_is_still_refused(tree, capsys
     harness is not enough if the row builds a different image."""
     swap_evidence(
         tree,
-        'run "kani (loud)" cargo kani -p rsk-screen -p firmware --features loud'
+        'run "kani (loud)" cargo kani -p cfbk-screen -p firmware --features loud'
         " --harness shown_holds_on_every_build\n",
         "kani (loud)",
     )

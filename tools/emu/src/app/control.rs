@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use engine::Engine;
@@ -79,7 +79,7 @@ impl Owner {
         build.metadata["host"] = json!(options.usbredir.is_none() && !options.export_only);
         let mut storage = store::Workspace::open(&options, &build)?;
         let external = options.export_only || options.usbredir.is_some();
-        if build.settings != json!({}) || build.phy != rsk_phy::PhyData::default() {
+        if build.settings != json!({}) || build.phy != cfbk_phy::PhyData::default() {
             super::provision::apply(&options, &build, &storage.root)?;
             build.settings = Value::Null;
         }
@@ -402,7 +402,7 @@ impl Owner {
         if let Some(record) = self.record.take()
             && let Err(error) = record.finish(false)
         {
-            eprintln!("rsk-emu: could not finalize failed recording: {error}");
+            eprintln!("cfbk-emu: could not finalize failed recording: {error}");
         }
     }
     fn snapshot(&mut self, q: &Value) -> Result<Value> {

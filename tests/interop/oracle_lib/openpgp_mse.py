@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """MSE changes the selected key; its password and UIF remain separate policies."""
 from itertools import product
@@ -68,7 +68,7 @@ def run(session):
         for label, p1, p2, body, accepted, status in inputs(reference):
             with session.case(f"openpgp.MSE.{template:02x}.reference-{reference}.PW82-{granted}.{label}", ("O02", "O11", "O12", "O13", "O14", "O19", "O22", "G01", "G03", "G04", "G07", "G09", "G10", "G13", "G14"),
                     effects=("replace_openpgp_keys",), touch=True, parameters={"template": template, "reference": reference, "PW82": granted, "defect": label}):
-                session.require(session.profile == "rsk", "MSE grammar and reassignment require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "MSE grammar and reassignment require cfb-Key", "excluded_by_profile")
                 session.select("piv")
                 sdk = fixture_session(session)
                 keys, installed = fixture_keys(session, (KEY_REF.DEC, KEY_REF.AUT)), []
@@ -105,7 +105,7 @@ def lifetimes(session):
     for template, action in product((0xa4, 0xb8), ("same-SELECT", "invalid-SELECT", "other-SELECT", *Action)):
         label = action.value if isinstance(action, Action) else action
         with session.case(f"openpgp.MSE.lifetime.{template:02x}.{label}", ("O01", "O02", "O12", "O13", "O14", "X11", "G10", "G11", "G14"), effects=("replace_openpgp_keys", "reboot") if action == Action.POWER_CYCLE else ("replace_openpgp_keys",), touch=True):
-            session.require(session.profile == "rsk", "MSE lifetime contract requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "MSE lifetime contract requires cfb-Key", "excluded_by_profile")
             session.select("piv")
             sdk = fixture_session(session)
             keys, installed = fixture_keys(session, (KEY_REF.DEC, KEY_REF.AUT)), []
@@ -141,7 +141,7 @@ def policies(session):
     from yubikit.openpgp import KEY_REF
     for template, target, touched, mode in product((0xa4, 0xb8), (KEY_REF.DEC, KEY_REF.AUT), (KEY_REF.DEC, KEY_REF.AUT), ("accept", "decline", "timeout")):
         with session.case(f"openpgp.MSE.UIF.{template:02x}.target-{target.name}.touch-{touched.name}.{mode}", ("O02", "O12", "O13", "O14", "O19", "O22", "G10", "G14"), effects=("replace_openpgp_keys", "config_change"), touch=True):
-            session.require(session.profile == "rsk", "reassigned UIF semantics require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "reassigned UIF semantics require cfb-Key", "excluded_by_profile")
             session.require(session.options.operator, "MSE touch outcomes need a controlled operator action")
             session.require(mode != "decline" or "display" in session.options.features, "decline needs a declared display")
             session.require(mode != "timeout" or session.options.timeout > 130, "UIF timeout needs the full device window")

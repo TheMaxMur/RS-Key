@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Regenerate third_party/wycheproof/*.txt from C2SP/wycheproof.
 
 Wycheproof's vectors are built to break implementations, not to confirm them:
 every malformed padding, special-case ciphertext and weak parameter a library
 has got wrong gets a case. This fetches the files at one pinned commit, keeps
 what the card's own code paths can be driven with, and writes one line per case
-in the order the Rust loaders (`crates/rsk-rsa/src/wycheproof.rs`,
-`crates/rsk-ec/src/key_wycheproof_tests.rs`) read, so the tests need no JSON
+in the order the Rust loaders (`crates/cfbk-rsa/src/wycheproof.rs`,
+`crates/cfbk-ec/src/key_wycheproof_tests.rs`) read, so the tests need no JSON
 parser and no hash of their own. A rerun at the same commit
 rewrites the files byte for byte. Run inside `nix develop`.
 """

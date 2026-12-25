@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Fuzz the ML-DSA verification decoders for BOTH parameter sets: the
 //! already-covered `mldsa44_verify` and the newer `mldsa65_verify` (COSE -49),
@@ -12,7 +12,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::{
+use cfbk_crypto::{
     MLDSA44_PK_LEN, MLDSA44_SIG_LEN, MLDSA65_PK_LEN, MLDSA65_SIG_LEN, mldsa44_verify,
     mldsa65_verify,
 };

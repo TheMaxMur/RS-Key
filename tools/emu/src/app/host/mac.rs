@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use plist::{Dictionary, Value as Plist};
@@ -56,7 +56,7 @@ pub(crate) fn guard_import(port: u16) -> Result<()> {
             "--usbip-cli",
             "attach",
             &format!("127.0.0.1:{port}"),
-            "rsk-emu",
+            "cfbk-emu",
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::null())

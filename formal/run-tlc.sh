@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Run TLC over one configuration, or over all of them (`./run-tlc.sh all`).
 # Runs are SEQUENTIAL and capped at 2 workers on purpose: this machine also
@@ -68,7 +68,7 @@ fi
 
 # Which module a configuration belongs to: the seam configs are the second
 # module's, and TLC takes the module name rather than reading it from the cfg.
-spec_for() { case "$1" in TokenGate*) echo RSKeyTokenGate ;; TokenRefinement*) echo RSKeyTokenRefinement ;; TraceSecurity*) echo TraceSecurity ;; TraceSeamsBad*) echo TraceSeamsBad ;; TraceSeams*) echo TraceSeams ;; Seam*) echo RSKeyAppletSeams ;; Store*) echo RSKeyStore ;; Lat*) echo RSKeyRetryLattice ;; Polic*) echo RSKeyAppletPolicies ;; Admin*) echo RSKeyAdminSurface ;; Disp*) echo RSKeyTrustedDisplay ;; Historical_Boot*|Boot*) echo RSKeyBootHardening ;; Trans*) echo RSKeyTransport ;; *) echo RSKeySecurityState ;; esac; }
+spec_for() { case "$1" in TokenGate*) echo CfbKeyTokenGate ;; TokenRefinement*) echo CfbKeyTokenRefinement ;; TraceSecurity*) echo TraceSecurity ;; TraceSeamsBad*) echo TraceSeamsBad ;; TraceSeams*) echo TraceSeams ;; Seam*) echo CfbKeyAppletSeams ;; Store*) echo CfbKeyStore ;; Lat*) echo CfbKeyRetryLattice ;; Polic*) echo CfbKeyAppletPolicies ;; Admin*) echo CfbKeyAdminSurface ;; Disp*) echo CfbKeyTrustedDisplay ;; Historical_Boot*|Boot*) echo CfbKeyBootHardening ;; Trans*) echo CfbKeyTransport ;; *) echo CfbKeySecurityState ;; esac; }
 
 # The invariants a configuration checks, in order.
 invariants_of() {

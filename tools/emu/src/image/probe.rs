@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Laboratory access to the running cores and their SRAM, outside the USB path.
 
@@ -195,7 +195,7 @@ impl Chip {
     }
 
     pub(in crate::image) fn touch_indicator(&self, address: u32) -> bool {
-        self.emu.bus.memory.sram_read8(address - SRAM_BASE) == rsk_led::STATUS_TOUCH
+        self.emu.bus.memory.sram_read8(address - SRAM_BASE) == cfbk_led::STATUS_TOUCH
     }
 
     pub fn read_sram(&self, address: u32, length: u32) -> String {

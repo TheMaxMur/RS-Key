@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Each dynamic quota is filled before creating and using other applets' objects."""
 from contextlib import ExitStack
@@ -107,7 +107,7 @@ def _neighbors(session, full):
 
 
 def ready(session):
-    session.require(session.profile == "rsk", "cross quota contracts require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "cross quota contracts require cfb-Key", "excluded_by_profile")
     require_pair(session)
     session.require(all((session.options.pin, session.options.piv_pin, session.options.management_key,
                          session.options.openpgp_pin, session.options.openpgp_admin)), "all neighbor credentials are required before filling a store")
@@ -182,7 +182,7 @@ def piv(session):
     for kind, width in (("bytes", MAX_OBJECT), ("records", 1)):
         prepared = False
         with session.case("cross.quota.PIV-" + kind + ".prepare", ("X07", "P16"), effects=("capacity", "applet_reset")):
-            session.require(session.profile == "rsk", "independent PIV quota requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "independent PIV quota requires cfb-Key", "excluded_by_profile")
             session.observe("quota_setup", "PIV reset establishes independent empty byte/record quota: " + kind)
             prepared = True
         first = len(session.trace.cases)

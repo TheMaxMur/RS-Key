@@ -1,19 +1,19 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Run existing tests
 
 <a id="use-an-existing-usb-test"></a>If your tests already work with a
 physical USB key, start a virtual key and run the same test command
 from your project. You can keep your existing test runner, dependencies
-and working directory. This path requires no RS-Key checkout or SDK.
+and working directory. This path requires no cfb-Key checkout or SDK.
 
 For a quick check, unplug physical keys and use a disposable account.
 
-1. In Terminal A, run `rsk-emu start --name alice` with an unused name.
+1. In Terminal A, run `cfbk-emu start --name alice` with an unused name.
 2. In Terminal B, run the usual command in your project, such as `cargo test`.
-3. When the test requests a touch, run `rsk-emu touch alice` in A.
-4. Check the result in B, then run `rsk-emu stop alice` in A.
+3. When the test requests a touch, run `cfbk-emu touch alice` in A.
+4. Check the result in B, then run `cfbk-emu stop alice` in A.
 
 If you already connected a key, skip the start command and use its name.
 For a smart card test, [start with PC/SC](#connect-the-key-in-terminal-a).
@@ -27,16 +27,16 @@ needs a key attached to Windows. A test inside a VM needs a key
 
 ## Connect the key in Terminal A
 
-Run `rsk-emu list` to see which keys are running. To reuse a key from
+Run `cfbk-emu list` to see which keys are running. To reuse a key from
 [the browser exercise](first-key.md), check its status and keep it
 running. For a test that expects a blank key, start a fresh one.
 
 ```sh
-rsk-emu start --name alice
-rsk-emu status alice
+cfbk-emu start --name alice
+cfbk-emu status alice
 ```
 
-For a smart card test, start with `rsk-emu start --name alice --wait-pcsc`
+For a smart card test, start with `cfbk-emu start --name alice --wait-pcsc`
 instead. The desktop equivalent is **New key → Wait for PC/SC → Start key**.
 Leave **Export only** off for a local application.
 
@@ -64,12 +64,12 @@ When a test asks you to touch the key, leave it running. In Terminal A
 check the current prompt.
 
 ```sh
-rsk-emu prompt alice
+cfbk-emu prompt alice
 ```
 
 For a Native button key, look for `"kind":"presence"` and the actions
-`touch` and `deny`. Answer **once** with `rsk-emu touch alice` or click
-**Confirm** in the window. To test refusal, use `rsk-emu deny alice`
+`touch` and `deny`. Answer **once** with `cfbk-emu touch alice` or click
+**Confirm** in the window. To test refusal, use `cfbk-emu deny alice`
 or **Deny** on a fresh prompt. If the result is `null`, check
 [Events](desktop/events.md) before sending input.
 
@@ -151,14 +151,14 @@ Run the trusted client under the same account. Read the path through
 PowerShell to preserve backslashes.
 
 ```powershell
-$key = rsk-emu status alice | ConvertFrom-Json
+$key = cfbk-emu status alice | ConvertFrom-Json
 python check_key.py $key.hid
 ```
 
 | Terminal B | In Terminal A |
 | --- | --- |
-| `Register: confirm on the key` | Wait for the prompt, then run `rsk-emu touch alice` |
-| `Sign in: confirm on the key` | Wait for the second prompt, then run `rsk-emu touch alice` |
+| `Register: confirm on the key` | Wait for the prompt, then run `cfbk-emu touch alice` |
+| `Sign in: confirm on the key` | Wait for the second prompt, then run `cfbk-emu touch alice` |
 | `Signature verified` | The client has finished. No more input is needed |
 
 Run the test again and deny the **second** prompt. With Native,
@@ -171,10 +171,10 @@ that attempt. A fresh run creates a new credential.
 | What the test expects | What to do |
 | --- | --- |
 | A blank key every time | Stop the temporary key, then start a new one with `--name alice`. Reusing the name does not restore credentials. |
-| The same registration after unplugging | Run `rsk-emu disconnect alice`, then `rsk-emu connect alice`. [Refresh interface paths](connections.md#compare-a-local-detach-and-reconnect) before reopening them. |
-| The same key after a restart | [Create a saved key](library.md) before registering. Start that library entry with `rsk-emu start alice`. |
+| The same registration after unplugging | Run `cfbk-emu disconnect alice`, then `cfbk-emu connect alice`. [Refresh interface paths](connections.md#compare-a-local-detach-and-reconnect) before reopening them. |
+| The same key after a restart | [Create a saved key](library.md) before registering. Start that library entry with `cfbk-emu start alice`. |
 | Independent runs from one prepared state | [Take a snapshot](snapshots.md) and start a disposable copy for each run. Keep the matching account data in your application. |
-| The firmware running on the emulated RP2350 | Stop the temporary key and start `rsk-emu start --name alice --backend picoem`. Repeat the test, including registration. Check [button behavior](backends.md) before testing refusal. |
+| The firmware running on the emulated RP2350 | Stop the temporary key and start `cfbk-emu start --name alice --backend picoem`. Repeat the test, including registration. Check [button behavior](backends.md) before testing refusal. |
 
 ## Unattended runs
 
@@ -183,8 +183,8 @@ isolated test host. Stop your manual key first. Only use automatic
 confirmation where you control which applications can reach the key.
 
 ```sh
-rsk-emu start --name trial --auto
-rsk-emu status trial
+cfbk-emu start --name trial --auto
+cfbk-emu status trial
 ```
 
 Run the test in Terminal B with the new key's selector. Add `--wait-pcsc`
@@ -193,7 +193,7 @@ button requests. Tests for refusal, timeouts, PIN entry or touchscreen
 interaction need [explicit input](sdk/input.md).
 
 On Windows over SSH, a script capturing the output of `start` through
-a pipe can keep waiting after the key connects. Check `rsk-emu list`
+a pipe can keep waiting after the key connects. Check `cfbk-emu list`
 in another session under the same account. If the key is already ready,
 use it. On the next run, send stdout to a file instead of a pipe.
 See [Windows startup checks](install/windows.md#if-something-fails).
@@ -204,8 +204,8 @@ Close application handles and stop the key you started. For the manual
 example, run the following. Substitute `trial` for an unattended run.
 
 ```sh
-rsk-emu stop alice
-rsk-emu list
+cfbk-emu stop alice
+cfbk-emu list
 ```
 
 A temporary key disappears. A saved key remains in the library, stopped.

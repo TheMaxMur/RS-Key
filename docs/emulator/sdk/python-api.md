@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Python signatures
 
-Use `from rs_key import Emulator, Library, after, expect` in a script.
-For asyncio import the same names from `rs_key.async_api`. The two
-modules export the same 16 names in `rs-key-sdk` `3.0.0rc2`. Use the
+Use `from cfb_key import Emulator, Library, after, expect` in a script.
+For asyncio import the same names from `cfb_key.async_api`. The two
+modules export the same 16 names in `cfb-key-sdk` `3.0.0rc2`. Use the
 device returned on context entry. Keep the `Emulator` if you need to
 share its endpoint or copy its store after shutdown.
 
@@ -54,7 +54,7 @@ session reachable. No USB driver is required.
 
 ```python
 import asyncio
-from rs_key.async_api import Emulator
+from cfb_key.async_api import Emulator
 
 async def main():
     owner = Emulator(export_only=True)
@@ -78,12 +78,12 @@ multiple events, see [watch a marker](operations.md#observe-the-first-event-with
 ## Emulator
 
 ```text
-Emulator(backend="native", *, launcher="rsk-emu", control=None, device=None, snapshot=None,
+Emulator(backend="native", *, launcher="cfbk-emu", control=None, device=None, snapshot=None,
     home=None, profile=None, store=None, restore=None, secrets=None, board=None,
     features=None, auto=False, auto_touch_ms=None, pcsc=False, free_button=False,
     timeout=420, image=None, record=None, export_only=False, usbredir=None,
     sudo_usbip=False, cache=None, offline=False, revision=None, build_id=None)
-attach(control=None, *, name=None, launcher="rsk-emu", home=None)
+attach(control=None, *, name=None, launcher="cfbk-emu", home=None)
 build(*, source=None)
 close()
 doctor(*, build=False, source=None)
@@ -225,7 +225,7 @@ This runnable example binds a decision to the exact onboarding prompt.
 It then checks that the same decision cannot be applied twice.
 
 ```python
-from rs_key import Emulator, StaleRequest
+from cfb_key import Emulator, StaleRequest
 
 with Emulator(board="display", export_only=True) as key:
     p = key.selection("onboarding").wait(timeout=30)
@@ -300,7 +300,7 @@ objects. A pre-existing diff file causes a file error on mismatch.
 ## Library
 
 ```text
-Library(*, home=None, launcher="rsk-emu")
+Library(*, home=None, launcher="cfbk-emu")
 close()
 create(name, *, snapshot=None, **options)
 delete_profile(name, *, confirm=False)
@@ -609,7 +609,7 @@ completion, including delay. `clock` is `"host-monotonic"`.
 
 ```text
 expect(value, *, timeout: float = 180, cancel: threading.Event | None = None) -> Expect
-after(key: rs_key.device.Device, event: str, action: str, *, delay: float = 0, timeout: float = 180)
+after(key: cfb_key.device.Device, event: str, action: str, *, delay: float = 0, timeout: float = 180)
 DeviceError(code: str, message: str)
 ProtocolError(code: str, message: str)
 StaleRequest(code: str, message: str)

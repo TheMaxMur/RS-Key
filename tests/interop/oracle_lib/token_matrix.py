@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Legacy and scoped grants are tested by the protected operations they open."""
 import hashlib
@@ -31,7 +31,7 @@ def admission(session):
         for permissions in (*range(256), 256, 257, 319, 320, 321, 65535, 0xFFFFFFFF):
             with session.case(f"fido.token.permissions.protocol-{version}.bits-{permissions}", ("F06", "F09", "F10", "G04", "G14"),
                               effects=("create_fido_credential",), touch=True, parameters={"protocol": version, "permissions": permissions}, method="exhaustive-byte-and-overflow-boundaries"):
-                session.require(session.profile == "rsk", "permission admission contract requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "permission admission contract requires cfb-Key", "excluded_by_profile")
                 session.require(info(session).get(4, {}).get("pinUvAuthToken"), "scoped tokens not advertised", "unknown")
                 with credential(session, session.current.name) as fixture:
                     before = metadata(session)
@@ -58,7 +58,7 @@ def admission(session):
             for rp in (None, "", "legacy.oracle.invalid"):
                 label = "omitted" if permissions is None else str(permissions)
                 with session.case(f"fido.token.legacy.protocol-{version}.bits-{label}.RP-{rp!r}", ("F06", "F09", "G01", "G04", "G14")):
-                    session.require(session.profile == "rsk", "legacy grant validation requires RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "legacy grant validation requires cfb-Key", "excluded_by_profile")
                     before = metadata(session)
                     _, old = pin_token(session, 4, version=version)
                     reply, token = issue(session, version, True, permissions, rp)
@@ -92,7 +92,7 @@ def rp_binding(session):
                     continue
                 with session.case(f"fido.token.RP.protocol-{version}.legacy-{legacy}.bits-{permissions}.{binding}", ("F06", "F09", "F10", "F11", "F12", "G10", "G14"),
                                   effects=("create_fido_credential",), touch=True):
-                    session.require(session.profile == "rsk", "RP grant semantics require RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "RP grant semantics require cfb-Key", "excluded_by_profile")
                     with ExitStack() as stack:
                         left, right = [stack.enter_context(credential(session, session.current.name + suffix)) for suffix in (".left", ".right")]
                         rp = None if binding == "omitted" else left.rp if binding == "matching" else "foreign.oracle.invalid" if binding == "foreign" else ""
@@ -116,7 +116,7 @@ def pin_invalidation(session):
             for candidate in ("same", "different"):
                 with session.case(f"fido.token.PIN-invalidation.protocol-{version}.{kind}.{candidate}", ("F05", "F06", "F09", "F10", "G10", "G14"),
                                   effects=("pin_change", "create_fido_credential"), touch=True):
-                    session.require(session.profile == "rsk", "PIN grant invalidation requires RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "PIN grant invalidation requires cfb-Key", "excluded_by_profile")
                     session.require(not info(session).get(27), "policy-enabled PIN changes require the dedicated policy fixture")
                     session.require(kind != "readonly" or info(session).get(4, {}).get("perCredMgmtRO"), "persistent RO token not advertised", "unknown")
                     original = session.options.pin
@@ -152,7 +152,7 @@ def readonly_isolation(session):
             label = action.value if isinstance(action, Action) else action
             with session.case(f"fido.token.persistent-RO.protocol-{version}.{label}", ("F06", "F09", "F10", "X11", "G14"),
                               effects=("reboot",) if action == Action.POWER_CYCLE else ()):
-                session.require(session.profile == "rsk", "persistent grant isolation requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "persistent grant isolation requires cfb-Key", "excluded_by_profile")
                 session.require(info(session).get(4, {}).get("perCredMgmtRO"), "persistent grant not advertised", "unknown")
                 before = metadata(session)
                 _, ordinary = pin_token(session, 4, version=version)
@@ -186,7 +186,7 @@ def refused_change_grants(session):
     for version in (1, 2):
         for defect in ("MAC", "new-policy", "old-PIN"):
             with session.case(f"fido.token.refused-PIN-change.protocol-{version}.{defect}", ("F05", "F09", "F10", "G10", "G13", "G14"), effects=("pin_attempts", "pin_change", "create_fido_credential"), touch=True):
-                session.require(session.profile == "rsk", "rejected PIN-change grant ordering requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "rejected PIN-change grant ordering requires cfb-Key", "excluded_by_profile")
                 session.require(info(session).get(4, {}).get("perCredMgmtRO"), "persistent RO grant not advertised", "unknown")
                 session.require(not info(session).get(12), "forced-change same-PIN rejection is handled by the policy suite")
                 with credential(session, session.current.name) as fixture:
@@ -223,7 +223,7 @@ def replacements(session):
         for old_legacy in (False, True):
             for new_legacy in (False, True):
                 with session.case(f"fido.token.replacement.protocol-{version}.legacy-{old_legacy}-to-{new_legacy}", ("F06", "F09", "F10", "G10", "G11", "G14"), effects=("create_fido_credential",), touch=True):
-                    session.require(session.profile == "rsk", "ordinary/legacy replacement contract requires RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "ordinary/legacy replacement contract requires cfb-Key", "excluded_by_profile")
                     with credential(session, session.current.name) as fixture:
                         persistent = pin_token(session, 64, version=version) if info(session).get(4, {}).get("perCredMgmtRO") else None
                         result, old = issue(session, version, old_legacy, None if old_legacy else 2, None if old_legacy else fixture.rp)

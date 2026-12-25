@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # USB applet oracle scenario matrix and trace format
 
@@ -10,11 +10,11 @@ or measurement of every variation below. The requirement audit below records
 implementation gaps independently of family presence.
 
 The oracle runs stateful scenarios against physical reference keys and
-RS-Key, records every observable request and response with timing, and compares
+cfb-Key, records every observable request and response with timing, and compares
 their behavior. Recorded reference runs must also support later comparisons
 without the reference device attached.
 
-The RS-Key scope follows the current [host protocol](../../docs/protocol.md)
+The cfb-Key scope follows the current [host protocol](../../docs/protocol.md)
 and [architecture](../../docs/architecture.md). The existing
 [interop harness](README.md) provides capability snapshots, comparison rules,
 and a frozen YubiKey baseline. The additional `oracle.py` recorder expands
@@ -52,7 +52,7 @@ Authentication rejection tests require an existing object and otherwise valid
 inputs. A signing attempt against an empty slot cannot establish whether an
 authentication guard ran.
 
-The logger must not issue hidden diagnostic requests. In current RS-Key,
+The logger must not issue hidden diagnostic requests. In current cfb-Key,
 `getInfo` can retire an active credential enumeration. State observations are
 explicit scenario steps placed where their effects are permitted.
 
@@ -175,12 +175,12 @@ type. Exercise allowList and excludeList at their list and credential-ID
 boundaries, including a matching element at the beginning, middle, and end.
 
 Test each supported algorithm alone, then preference lists with different
-orders and an unsupported first element. Current RS-Key includes classic
+orders and an unsupported first element. Current cfb-Key includes classic
 EC/EdDSA, supported alternative COSE identifiers, and ML-DSA-44/65/87.
 Implemented support and getInfo advertisement are separate properties.
 
 Command `0x41` requires particular care: the legacy credential-management
-preview and RS-Key's vendor protocol use the same command byte. Select its
+preview and cfb-Key's vendor protocol use the same command byte. Select its
 meaning from the confirmed profile and capability context.
 
 ## 5. FIDO2 extensions and response properties
@@ -203,7 +203,7 @@ meaning from the confirmed profile and capability context.
 | FE14 | Encrypted identifier and credential-store state | Repeated reads; decrypted stability with an available token; create, update, delete, and reset transitions |
 
 Treat `largeBlob` and the `largeBlobKey`/`largeBlobs` design as separate
-implementation profiles. Current RS-Key selects between them at build time.
+implementation profiles. Current cfb-Key selects between them at build time.
 Record requested versus returned extensions, signed versus unsigned outputs,
 authenticator-data flags, and the exact bytes covered by every signature.
 
@@ -329,7 +329,7 @@ and transport support belong to the device profile.
 | Y11 | Static password typing | Exact HID reports and resulting text | Layout, modifiers, TAB/CR, length, pacing |
 | Y12 | Gestures | Short and long press or profile-defined press sequence | Timing boundaries; hold; repeat; busy |
 | Y13 | Admin slots | Scan map, legacy config, NDEF config, DeviceInfo where supported | Malformed structure; strict-config; persistence after reboot |
-| Y14 | Additional RS-Key slots | Slots 3 and 4; CCID offset; gesture selection | Out-of-range slot; isolation from slots 1 and 2; status consistency |
+| Y14 | Additional cfb-Key slots | Slots 3 and 4; CCID offset; gesture selection | Out-of-range slot; isolation from slots 1 and 2; status consistency |
 
 Keyboard output is an operation that may start with a physical gesture rather
 than a host request. Record gesture start only when observed, its observation
@@ -353,10 +353,10 @@ Check actual enforcement as well as reported configuration.
 Changing USB interfaces and changing enabled applications are separate cases.
 An interface change can remove the transport used to configure the device.
 
-## 12. RS-Key vendor surfaces
+## 12. cfb-Key vendor surfaces
 
-Include RS-Key-specific operations even when reference hardware has no
-equivalent. Compare them against the RS-Key contract and their other
+Include cfb-Key-specific operations even when reference hardware has no
+equivalent. Compare them against the cfb-Key contract and their other
 transport paths; report external comparison as not comparable.
 
 | ID | Surface | Successful cases | Rejections and transitions |
@@ -378,7 +378,7 @@ transport paths; report external comparison as not comparable.
 For MSE, test a successful protected operation and every defined rejection
 path separately. After each outcome, test whether the channel can be reused.
 
-## 13. RS-Key rescue
+## 13. cfb-Key rescue
 
 | ID | Surface | Successful cases | Rejections and transitions |
 |---|---|---|---|
@@ -398,7 +398,7 @@ power-interruption results distinct.
 ## 14. Additional external-device profiles
 
 These families require a confirmed model and firmware-specific command
-catalog before execution. An absent RS-Key equivalent is an applicability
+catalog before execution. An absent cfb-Key equivalent is an applicability
 result, not a failed implementation test.
 
 | Profile | Operation matrix |
@@ -455,7 +455,7 @@ The manifest records:
 - Schema version, run ID, UTC start, monotonic clock source and resolution.
 - Host OS and architecture, tool and library versions, backend, capture mode.
 - Suite revision, scenario revisions, generator seed, input-corpus digest.
-- Device profile revision, model, firmware, RS-Key build identity where known,
+- Device profile revision, model, firmware, cfb-Key build identity where known,
   and physical or emulator backend identity.
 - Transport, interface and endpoint details available to the backend; USB port
   or hub placement where known; reader binding and rebinding evidence.
@@ -673,11 +673,11 @@ Statistics rules:
 | Time | Distribution under comparable conditions |
 | Vendor difference | Narrow, versioned rule with a reason |
 
-YubiKey remains RS-Key's primary compatibility reference. Preserve OnlyKey,
+YubiKey remains cfb-Key's primary compatibility reference. Preserve OnlyKey,
 Trezor, CanoKey, and other observations independently. A majority of devices
 does not establish the correct behavior. Report specification and reference
 disagreements separately; do not silently change expectations to match a run.
-Compatibility differences do not authorize data-loss regressions in RS-Key.
+Compatibility differences do not authorize data-loss regressions in cfb-Key.
 
 Use complete private captures and separately marked publication exports.
 Fixture references should identify test secrets. If sensitive raw bytes are
@@ -717,12 +717,12 @@ A family remains `not_certified` until actual applicable device evidence is
 reviewed; removing an implementation gap cannot manufacture that evidence.
 Section 14's unresolved model/firmware catalogs stay explicitly `unknown`.
 
-- [x] `G02, G14`: `fields.*` varies each parsed outer and nested field's CBOR type across makeCredential, getAssertion, clientPIN subcommands, credential management, largeBlobs, config and RS-Key vendor commands; verify exact type error, unchanged PIN retries and public FIDO state. This does not cover every presence, length or semantic combination.
-- [x] `T04, T05, T06, T08`: `transport.assembly.interval-*`, `transport.assembly.foreign-CID-continuation` and `transport.KEEPALIVE.after-completion` cover scheduled completion around the RS-Key assembly deadline, foreign continuation isolation and an explicit idle observation window. Record host write intervals and uncertainty; do not assert exact device arrival at 500 ms.
+- [x] `G02, G14`: `fields.*` varies each parsed outer and nested field's CBOR type across makeCredential, getAssertion, clientPIN subcommands, credential management, largeBlobs, config and cfb-Key vendor commands; verify exact type error, unchanged PIN retries and public FIDO state. This does not cover every presence, length or semantic combination.
+- [x] `T04, T05, T06, T08`: `transport.assembly.interval-*`, `transport.assembly.foreign-CID-continuation` and `transport.KEEPALIVE.after-completion` cover scheduled completion around the cfb-Key assembly deadline, foreign continuation isolation and an explicit idle observation window. Record host write intervals and uncertainty; do not assert exact device arrival at 500 ms.
 - [x] `T11, T13, O07, O17`: `transport.APDU.case-*`, `transport.APDU.response-chain.*` and `openpgp.GET-CHALLENGE.*` cover short/extended cases 1-4, Lc/Le boundaries, exact response reconstruction, no-pending/final-repeat continuations and valid/refused/SELECT interruptions. `61xx` has its own continuation outcome and cannot satisfy a refusal assertion.
 - [x] `FE02, FE03, FE05, FE11, FE13`: `fido.credBlob.visibility.*`, `fido.hmac-secret.isolation.*`, `fido.hmac-secret.member-*`, `fido.largeBlobKey.*`, `fido.extension-type.*`, `fido.unknown-extension.*` and `fido.counters.*` cover absent and non-UV blob reads, secret isolation, repeated evaluations, independently malformed HMAC fields, user-update stability, unsolicited results, and per-credential counters. Connection cases are conditional on an explicit backend.
 - [x] `A05, A06, A07, A08`: `oath.HOTP.initial-*`, `oath.increasing.equal-bulk-reselect.*` and `oath.paging.*` cover 32-bit IMF boundaries, bulk/error counter preservation, equal/decreasing challenge refusal, bulk high-water marks, reselect/power persistence and continuation retirement. Tests do not claim an unreachable 64-bit HOTP wrap.
-- [x] `R01, R04, R05, R06`: `rescue.READ.selector-*`, `rescue.refuse.*`, `rescue.RTC.civil.*`, `rescue.RTC.refuse.*` and `rescue.RTC.power-cycle-unsets` cover profiled selectors, civil writes, leap/month/year/epoch limits, normalization, ignored weekday, refusal preservation, and unset RTC after power loss. RS-Key normalizes short-month overflow and leap seconds; it must not be tested against an invented strict-date refusal.
+- [x] `R01, R04, R05, R06`: `rescue.READ.selector-*`, `rescue.refuse.*`, `rescue.RTC.civil.*`, `rescue.RTC.refuse.*` and `rescue.RTC.power-cycle-unsets` cover profiled selectors, civil writes, leap/month/year/epoch limits, normalization, ignored weekday, refusal preservation, and unset RTC after power loss. cfb-Key normalizes short-month overflow and leap seconds; it must not be tested against an invented strict-date refusal.
 - [x] `P05, P16`: `piv.puk.block-unblock` checks wrong PUK without unblocking the PIN, then correct recovery; `piv.reset.preconditions-and-factory-state` checks that blocking only PIN cannot authorize reset. Recovery uses the known PUK even when an assertion interrupts the fixture flow.
 
 - [x] `F02, F03, F04, F05, G03, G08, G14`: `pin-matrix` and `pin-setup-matrix` use actual ECDH/AES/HMAC for configured/factory-unset PIN paths, ciphertext/padding/MAC/point defects, code-point and UTF-8 byte limits, wrong-old/same-PIN paths, retry accounting, and retained private credentials. `test_oracle_pin_matrix.py` independently decrypts requests and falsifies MAC, character-count, agreement-rotation and retained-key defects.
@@ -744,7 +744,7 @@ Section 14's unresolved model/firmware catalogs stay explicitly `unknown`.
 - [x] `G05, G06`: `cbor-matrix` applies truncation, trailing items, duplicate/order rules, indefinite maps, skipped tags, unknown keys and non-shortest forms to every currently cataloged parsed CTAP subcommand. Vendor's permissive duplicate/order behavior is recorded separately. These are parser-gate controls with crypto placeholders, backed by retained private credentials; semantic field combinations remain below. `test_oracle_cbor_matrix.py` falsifies trailing-data acceptance.
 
 - [x] `G01, G03, G04`: The per-command semantic suites discharge presence, empty values and profile bounds separately from `fields` and `numeric`. `pin-commands` covers ClientPIN dispatch widths/reserved values and ignored optional fields; `pin-matrix` supplies real encrypted PIN fields and every AES-block neighbor. `registration-matrix`, `assertion-matrix`, `fido-lists`, `cm-matrix`, `blob-matrix`, `config-grammar` and `vendor-matrix` cover required/optional nested fields, empty versus absent lists/maps, raw 384-byte subparameter spans, advertised list/store limits and protocol/MAC/reference/user/RP boundaries. PIV/OpenPGP/OATH/OTP/management/rescue/vendor command suites below provide their fixed byte catalogs, field widths and capacity-specific controls. Ignored values retain their actual permissive profile meaning; parser placeholders cannot satisfy semantic success. Independent peers falsify dispatch order, raw limits, character counts, counter changes and state loss.
-- [x] `G05, G06, G07, G08`: `cbor-matrix` applies every truncation byte, declared lengths, trailing items, nested duplicates/order, non-shortest encodings and known versus skipped indefinite containers/strings across parsed RS-Key CTAP schemas. CM descriptor transports are read; MC/GA transports and MC RP name are skipped. The command-specific card/PHY/identity suites below cover their TLV/DER/one-byte grammars and actual opaque-versus-UTF8 semantics. `openpgp-objects` adds all byte-boundary/private/personal DOs and all 256 sex bytes; `card-pin-matrix` adds opaque binary/NUL/invalid-UTF8 PW1/PW3, exact verifier use, original private signatures and known-secret restoration. Registration/CM user text checks whole-codepoint truncation, while PIN checks first-NUL prefix/codepoint limits and ignored tails. Directed normalization/filter/length/parser defects reach the intended assertions.
+- [x] `G05, G06, G07, G08`: `cbor-matrix` applies every truncation byte, declared lengths, trailing items, nested duplicates/order, non-shortest encodings and known versus skipped indefinite containers/strings across parsed cfb-Key CTAP schemas. CM descriptor transports are read; MC/GA transports and MC RP name are skipped. The command-specific card/PHY/identity suites below cover their TLV/DER/one-byte grammars and actual opaque-versus-UTF8 semantics. `openpgp-objects` adds all byte-boundary/private/personal DOs and all 256 sex bytes; `card-pin-matrix` adds opaque binary/NUL/invalid-UTF8 PW1/PW3, exact verifier use, original private signatures and known-secret restoration. Registration/CM user text checks whole-codepoint truncation, while PIN checks first-NUL prefix/codepoint limits and ignored tails. Directed normalization/filter/length/parser defects reach the intended assertions.
 - [x] `G09, G10, G11, G12, G13, G14`: The populated-reference, grant/cursor/channel, reset, cross-surface and unknown-response suites below provide existing/deleted/replaced/foreign reference controls, same/other/invalid SELECT and session/USB/CPU/power lifetimes, named cancellation/timeout/transfer interruptions, and selected parser/authorization/semantic precedence products. Every uncertain mutation is sent once; readback either proves whole old/new state, identifies a partial result or retains `unknown`. A failed private/readback control halts cleanup and later mutations. `oath-sequences` adds seeded valid state histories with exact private HOTP/neighbor witnesses after each step. The offline minimizer reconstructs each trial from its semantic recipe and accepts only the same named assertion, triggering action and protocol evidence, then confirms the shortened recipe twice. It cannot accept an unrelated red run or replay captured raw mutators.
 - [x] `T02, T06, T07, T08, F22`: `hid-operations` exercises reserved/unallocated CIDs, INIT during outstanding UP, processing/UP/final-response CANCEL scheduling and retained private controls. Interleaved INIT replies have an explicit report-consumption contract. `selection-matrix` covers confirmation, decline, timeout, cancellation and a competing selection. `test_oracle_hid_operations.py`, `test_oracle_hid_processing.py` and `test_oracle_selection_matrix.py` falsify nonce corruption, lost private keys, late CANCEL replies and changed retries.
 - [x] `T16`: `pinpad-matrix`, `pinpad-properties` and `pinpad-headless` check Part 10 structure fields/lengths, PIN/display property consistency, driver-layer idle ABORT, secure-entry success/refusal/timeout with and without a standing grant, and raw CCID Secure refusal on a positively declared headless build. `test_oracle_pinpad_matrix.py` uses a real protected PIV private operation and falsifies false grants, lost standing grants and malformed property replies. This does not claim USB control-transfer ABORT coverage.
@@ -756,10 +756,10 @@ Section 14's unresolved model/firmware catalogs stay explicitly `unknown`.
 - [x] `P13`: `piv-escrow` checks live-key synthesis only after ADMIN opt-in, PIN versus management ACL, acknowledged-but-unstored host escrow copies, exact discrimination of nested/trailing/ordinary PRINTED data, rotation revocation, and immutable discovery and unauthenticated F9 certificate refusal. Authorized F9 writes run only in the isolated emulator suite. `test_oracle_piv_escrow.py` falsifies stored host key copies, retained escrow after rotation and management-only disclosure.
 - [x] `P03, P11, P12, P17`: `piv-policies` covers every slot/PIN/touch-policy product for signature and ECDH, repeated operations, refused touch/timeout, malformed-input freshness ordering, idle/SELECT/connection actions and retained private controls. Unsupported biometric PIN policies reach raw negative APDUs. `test_oracle_piv_policies.py` independently enforces freshness and presence and injects reusable ALWAYS grants, ignored touch and PIN consumption on refused touch.
 - [x] `FE05, FE14`: `store-state` decrypts independently keyed identity/store tags, checks fresh IVs, create/update/delete changes, unchanged tags after refused updates and assertions, deleted-credential blob-key refusal, encrypted-member absence after reset and a fresh identity/store/grant after reprovisioning. `test_oracle_store_state.py` falsifies fixed IVs, missing/spurious store-tag changes and a reset retaining its identifier.
-- [x] `T06, T07, T08, T09`: `hid-operations` covers processing/UP/final-response scheduling with real independently verified ML-DSA-44/65/87 regression results, including algorithms the RS-Key profile defines without advertising. Missing stages are reported as unobserved rather than invented. Together with `transport-boundaries`, `hid-sequences` and `cursor-matrix`, it records KEEPALIVE timelines/idle windows, foreign continuation ownership, WINK/LOCK parameter/expiry behavior, broadcast/owner INIT, foreign WINK/release/CANCEL, refresh and explicit owner release. `test_oracle_hid_processing.py` and `test_oracle_hid_operations.py` exercise the actual report assembler.
+- [x] `T06, T07, T08, T09`: `hid-operations` covers processing/UP/final-response scheduling with real independently verified ML-DSA-44/65/87 regression results, including algorithms the cfb-Key profile defines without advertising. Missing stages are reported as unobserved rather than invented. Together with `transport-boundaries`, `hid-sequences` and `cursor-matrix`, it records KEEPALIVE timelines/idle windows, foreign continuation ownership, WINK/LOCK parameter/expiry behavior, broadcast/owner INIT, foreign WINK/release/CANCEL, refresh and explicit owner release. `test_oracle_hid_processing.py` and `test_oracle_hid_operations.py` exercise the actual report assembler.
 - [x] `T10, T14`: `usb-ccid` records native bulk packets and actual USB control-transfer ABORT/STALL, matching/foreign slot/sequence cases during time extension, removal during consent, exact rebinding and uncertain-signature recovery without replay. Private signatures and counters detect lost keys and duplicate execution. `pcsc-grants` checks every PIV PIN/management, OpenPGP PW1.81/PW1.82/PW3 and OATH code/PIN grant subset across end-transaction/reconnect and leave/reset/unpower, with retained private keys/fields/HOTP controls. Synthetic native endpoints and reader peers falsify cancellation, grant retention/revocation, key loss and duplicate execution. `ccid-matrix` separately covers whole-message header/body/declared-length/trailing/idle-command faults. These layers are not interchangeable; hardware execution remains pending.
 - [x] `T15, Y07`: `otp-transport` covers feature sequencing/CRC/restart/response abort; `otp-waits` observes actual UP-needed, reset/dummy abort, complete command supersession and partial/bad-CRC frames that must preserve the wait. Program sequence, flags, the independent serial and the stored HMAC secret remain witnessed. `test_oracle_otp_waits.py` falsifies stale private output after abort, invalid-frame cancellation and replacement that retains the old wait. Cross-transport presence ownership remains in X05.
-- [x] `T11, T12`: `apdu-dispatch` checks every CLA byte on SELECT and a harmless command in all eight RS-Key applets, explicitly observing unserved classes as empty CCID blocks. Per-applet malformed short/extended Lc and unknown INS have distinct reader/parser/class refusals and valid controls. Command chains cover zero/boundary/overflow accumulation, distinct 2048-byte object and 3072-byte chain ceilings, wrong CLA/INS/P1/P2, same/other/refused SELECT, unserved classes, idle persistence and repeated final commands. `piv-objects` and `piv-pool-capacity` separately check object and full-store quotas; store capacity is never inferred from a chain refusal. `test_oracle_apdu_dispatch.py` falsifies fabricated status words, premature abandonment and swapped ceiling errors.
+- [x] `T11, T12`: `apdu-dispatch` checks every CLA byte on SELECT and a harmless command in all eight cfb-Key applets, explicitly observing unserved classes as empty CCID blocks. Per-applet malformed short/extended Lc and unknown INS have distinct reader/parser/class refusals and valid controls. Command chains cover zero/boundary/overflow accumulation, distinct 2048-byte object and 3072-byte chain ceilings, wrong CLA/INS/P1/P2, same/other/refused SELECT, unserved classes, idle persistence and repeated final commands. `piv-objects` and `piv-pool-capacity` separately check object and full-store quotas; store capacity is never inferred from a chain refusal. `test_oracle_apdu_dispatch.py` falsifies fabricated status words, premature abandonment and swapped ceiling errors.
 - [x] `F12`: `assertion-matrix` adds mandatory/optional presence, empty/hash/RP byte boundaries, ASCII whitespace versus opaque Unicode/NUL RP strings, option maps, independent protocol/MAC failures and exact per-credential counter changes. Each accepted result is independently signed; refusals retain the key and retry budget. `test_oracle_assertion_matrix.py` falsifies accepted field defects and counter consumption on refusal.
 - [x] `F13, F15, F16`: `cursor-matrix` additionally checks owned deletion/replacement/creation, card-command and card-continuation isolation, reconnect/card-reset/USB-rebind/cold-power outcomes and deleted-key refusal. Mutation grants are issued before Begin so issuance cannot mask a mutation's effect. `test_oracle_cursor_matrix.py` uses shared synthetic transports and independently held key/channel/cursor state; exact continuation and expiry checks are described above.
 - [x] `F21, G01, G03, G10, G13, G14`: `config-factory` witnesses an unset PIN after a permitted reset, then checks every standard/vendor CONFIG command against absent/unsupported/supported protocols and missing/empty/short/full/long authentication bytes. Unset PIN does not bypass the required configuration grant. Every refusal preserves public policy and an independently retained credential signature; the original supplied PIN is reprovisioned from observed factory state. A peer falsifies the no-PIN authorization bypass.
@@ -801,7 +801,7 @@ Section 14's unresolved model/firmware catalogs stay explicitly `unknown`.
 - [x] `X03, X04`: `cross-walks` covers both route directions, all three populated walks, both protocols and ordinary/read-only tokens. Foreign continuation refusal must preserve the owner's complete signed walk and the device-wide token. MSE has its consuming/parser/owner-route products and original-channel lifetime tests above; counter/config/OTP routes have exact shared-state witnesses. `cross` alternates two actual incorrect FIDO PIN comparisons across HID/CCID, observes the same persistent retry decrements and restores the budget with the known PIN; one transport does not invent an additional budget.
 - [x] `X07`: `cross-quota` independently fills OATH records, FIDO residents and PIV pool byte/record quotas, observes each source's actual exhaustion and reclaimed slot, then creates and uses neighboring objects. It fills all four OTP and all three regular OpenPGP key slots with distinct keys and proves private operations plus later object creation while they are occupied. Full source contents, private controls and final owned-object cleanup are checked. Directed peers falsify OATH-full blocking PIV, FIDO-full blocking OATH and PIV-full blocking OpenPGP. The separate attestation identity is not treated as a regular user slot.
 - [x] `X09`: existing `cross` schedules HID beside RSA generation and verifies the generated key. `cross-processing` additionally runs all three actual ML-DSA sizes for creation/assertion against each PIV/OpenPGP/OATH public operation, requires observed PROCESSING, verifies exact competing results and original private signatures, and records callback timing limitations. Faults reach wrong-result/signature assertions; a missing processing observation cannot establish overlap.
-- [x] `X12`: `cross-rejections` establishes private PIV/OpenPGP/FIDO/OATH/OTP fixtures and an enforcing management lock before unknown-instruction and known-command parser/authorization/semantic refusals in all eight confirmed RS-Key applets. It then verifies all existing private neighbors and the complete shared configuration without recreating their keys. Fault peers delete a neighboring private key or remove the management lock on refusal and fail their subsequent private/lock witnesses. External vendor AIDs are excluded from this confirmed RS-Key command catalog.
+- [x] `X12`: `cross-rejections` establishes private PIV/OpenPGP/FIDO/OATH/OTP fixtures and an enforcing management lock before unknown-instruction and known-command parser/authorization/semantic refusals in all eight confirmed cfb-Key applets. It then verifies all existing private neighbors and the complete shared configuration without recreating their keys. Fault peers delete a neighboring private key or remove the management lock on refusal and fail their subsequent private/lock witnesses. External vendor AIDs are excluded from this confirmed cfb-Key command catalog.
 - [x] `X02, X03, X11, G09, G10, G11, G14`: `cross-walks` checks 96 route/protocol/token/walk/SELECT combinations with actual populated continuations, foreign-route refusal, complete owner enumeration and retained private credentials. `extended-lifetimes` checks all PIV PIN/management, OpenPGP PW81/PW82/PW83 and OATH code/PIN grant subsets across same/different/invalid SELECT, native USB bus reset and CPU warm boot; FIDO adds ordinary/persistent tokens, encrypted identity/store state and PIN ECDH lifetime. The native path avoids an intervening card SELECT before grant observation and proves the original private credential with a fresh nonce before PIN/config writes. OATH pages additionally retain exact content, grants and moving factors after an invalid AID; separate MSE/certificate suites witness their selected references and challenges.
 - [x] `X05, G10, G12, G14`: `cross-presence` covers every supported cross-scope cancellation pair among FIDO, CCID and OTP HID, all four touch-capable CCID applet owners, actual CCID time extensions / FIDO UP-needed / OTP pending reports, foreign request busy/echo behavior, owner-only cancellation and independently confirmed private/counter controls. Unmatched FIDO/OTP serials and absent native scheduling surfaces are excluded before fixture writes. Independent peers falsify each of the six foreign cancel directions; host callbacks are not device presence timestamps.
 - [x] `X08, X11, M02, M03, M04, M05, M06, G10, G11, G14`: `config-lifetimes` installs a real disabled-applet mask, flags and known management lock through each enabled writer, then traverses all nine SELECT/session/card/USB/warm/power boundaries. All selected readers must return the entire original changed configuration; actual disabled OATH dispatch, locked real mask changes and an original private FIDO credential witness enforcement before known-code restoration. USB bus reset is a selected-device libusb API, distinct from handle reconnect and physical power loss; reset/reopen includes ICC power-on and does not locate the CPU reset instant.

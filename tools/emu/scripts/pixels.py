@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Pixel templates shared with the ELF display acceptance tests."""
 
@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 
-FONT = Path(os.environ["RSK_TEST_FONT"]) if "RSK_TEST_FONT" in os.environ else (
+FONT = Path(os.environ["CFBK_TEST_FONT"]) if "CFBK_TEST_FONT" in os.environ else (
     Path(__file__).resolve().parents[3] / "third_party/ibm-plex/font_data.rs")
 
 WIDTH, HEIGHT = 240, 320

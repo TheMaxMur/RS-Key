@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Exercise every cross-scope cancel pair at an observed pending boundary."""
 from contextlib import contextmanager
@@ -21,7 +21,7 @@ def cue(session, action):
 
 
 def ready(session, foreign):
-    session.require(session.profile == "rsk", "presence-scope contracts require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "presence-scope contracts require cfb-Key", "excluded_by_profile")
     require_pair(session)
     session.require(session.options.operator, "cross-scope waits require controlled withholding and separate confirmation")
     session.require(session.hid is not None and hasattr(session.hid, "send_only"), "raw HID scope scheduler unavailable", "excluded_by_mode")

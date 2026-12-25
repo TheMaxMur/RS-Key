@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
-# RS-Key SDK
+# cfb-Key SDK
 
 When your test clicks **Sign in**, the SDK can wait for the key to
 request a touch and press the virtual button. Your application talks to
@@ -15,8 +15,8 @@ the same process through the [local Control API](api.md).
 <a id="install-only-what-you-use"></a>
 ## Pick a first example
 
-Install [`rsk-emu`](overview.md#start-here) separately and check
-`rsk-emu --version` from the terminal that runs your test. Start in
+Install [`cfbk-emu`](overview.md#start-here) separately and check
+`cfbk-emu --version` from the terminal that runs your test. Start in
 the first column if you have no USB/IP driver yet. The last column
 runs the same FIDO client in each example.
 

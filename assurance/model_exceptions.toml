@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # THE PLACES A MODEL DELIBERATELY NARROWS, and what each of them owes.
 #
 # A `.tla` module here is checked exhaustively over the surface it names, so
 # every clause that takes something OUT of that surface moves a piece of the
-# product beyond every mutant the module has. `RSKeyAppletSeams`'s `Reselect`
+# product beyond every mutant the module has. `CfbKeyAppletSeams`'s `Reselect`
 # hard-coded `\/ a = Oath` twice — once to clear the statuses OATH did not keep
 # through a re-SELECT, once to stop the conformance recorder firing at it — and
 # for the whole life of that module, deleting either changed the input of no
@@ -22,7 +22,7 @@
 # into the gate's regex is the failure this tree has already paid for four
 # times: the list in the source shrinks, the copy in the guard shrinks with it,
 # and the registry stays "complete" over a shorter list. Measured while this
-# landed: scoping the vocabulary to the module's own text hid `RSKeyTokenGate`'s
+# landed: scoping the vocabulary to the module's own text hid `CfbKeyTokenGate`'s
 # only narrowing, because the eleven operations it narrows are defined in the
 # module it extends.
 #
@@ -52,7 +52,7 @@
 #
 # READ THE `owed` COLUMN AS DEBT, NOT AS A PLAN. Most rows still owe a mutant
 # and the price below is why. A narrowing in the seam family costs one switch in
-# RSKeyAppletSeams.tla's CONSTANTS and in gen-configs.sh's `SEAM_BUGS`,
+# CfbKeyAppletSeams.tla's CONSTANTS and in gen-configs.sh's `SEAM_BUGS`,
 # one arm in `seam_target`, a requirement-side statement for the clause to
 # violate — the ones that have none cost an invariant in `SEAM_INV` and a
 # `[[property]]` in assurance/properties.toml with it — two generated
@@ -97,14 +97,14 @@
 
 [[exception]]
 id = "MX-SEAM-001"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "set"
 site = "Refs"
 clause = "Refs"
-against = "RSKeyRetryLattice.tla:Refs"
+against = "CfbKeyRetryLattice.tla:Refs"
 omits = ["pivPuk", "rc"]
 kind = "narrowing"
-production = "PIV's PUK and OpenPGP's resetting code are real references with real verifiers (crates/rsk-piv/src/lib.rs, crates/rsk-openpgp/src/pin.rs), but neither leaves an in-RAM security status behind: each is PRESENTED inside a RESET RETRY and spends a counter, which is the lattice module's subject and not this one's."
+production = "PIV's PUK and OpenPGP's resetting code are real references with real verifiers (crates/cfbk-piv/src/lib.rs, crates/cfbk-openpgp/src/pin.rs), but neither leaves an in-RAM security status behind: each is PRESENTED inside a RESET RETRY and spends a counter, which is the lattice module's subject and not this one's."
 why = '''
 The seam module is about who HOLDS a status and what ends it, so a reference
 that grants nothing has nothing to hold. The narrowing is the reason the two
@@ -125,12 +125,12 @@ owed = "SeamSolo_BugRecoveryRefHoldsStatus.cfg"
 
 [[exception]]
 id = "MX-SEAM-002"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "ClearedFor"
 clause = 'r = "oathCode"'
 kind = "narrowing"
-production = "OATH is default-OPEN: `validated = !code_set` (crates/rsk-oath/src/lib.rs), so a deselect of a code-less applet leaves it unlocked rather than locked."
+production = "OATH is default-OPEN: `validated = !code_set` (crates/cfbk-oath/src/lib.rs), so a deselect of a code-less applet leaves it unlocked rather than locked."
 why = '''
 Every other reference falls to FALSE when its applet loses the selection; this
 one falls to "unlocked unless a code is provisioned". Without the exception the
@@ -146,12 +146,12 @@ carried_by = "NAR-OATH-REMOVAL"
 
 [[exception]]
 id = "MX-SEAM-003"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "AllCleared"
 clause = 'r = "oathCode"'
 kind = "narrowing"
-production = "The same default-OPEN rule one path over: a card reset and a power cycle rebuild the applet from `new()`, and a code-less OATH comes back unlocked (crates/rsk-oath/src/lib.rs)."
+production = "The same default-OPEN rule one path over: a card reset and a power cycle rebuild the applet from `new()`, and a code-less OATH comes back unlocked (crates/cfbk-oath/src/lib.rs)."
 why = '''
 Its own row rather than a share of MX-SEAM-002, for the reason
 `BugUnscopedOtpCancel` has its own switch in the sibling module: the same
@@ -168,13 +168,13 @@ carried_by = "NAR-OATH-REMOVAL"
 
 [[exception]]
 id = "MX-SEAM-005"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "Reselect"
 clause = "a = Oath"
 arm = '\/ (a = Oath /\ ~BugOathReselectUnrecorded'
 kind = "narrowing"
-production = "The recorder: `ReselectPreservesAccessStatus` is a conformance claim about every applet's access status, and OATH's OTP PIN is exempted in the writer rather than in the invariant, because the exemption belongs to that applet. The PIN is Nitrokey's password-safe extension — a YubiKey answers 6D00 to INS B1–B5, so no oracle speaks for it — and `select` never lets it survive a SELECT (crates/rsk-oath/src/lib.rs). OATH's VALIDATE is not exempt: a YubiKey 5.8.0 keeps it through a re-SELECT, measured twice."
+production = "The recorder: `ReselectPreservesAccessStatus` is a conformance claim about every applet's access status, and OATH's OTP PIN is exempted in the writer rather than in the invariant, because the exemption belongs to that applet. The PIN is Nitrokey's password-safe extension — a YubiKey answers 6D00 to INS B1–B5, so no oracle speaks for it — and `select` never lets it survive a SELECT (crates/cfbk-oath/src/lib.rs). OATH's VALIDATE is not exempt: a YubiKey 5.8.0 keeps it through a re-SELECT, measured twice."
 why = '''
 The one OATH narrowing left in `Reselect`. The `held'` step used to exempt the
 whole applet — OATH re-locked on every SELECT, with no oracle reading behind it,
@@ -187,7 +187,7 @@ exemption is load-bearing rather than decorative: the counterexample SELECTs
 OATH, verifies its OTP PIN, re-SELECTs, and the recorder fires because
 `oathOtpPin` fell TRUE -> FALSE with the exemption gone. With the switch off the
 same configuration is GREEN over the shipped seam space. The code twin is killed
-by crates/rsk-oath/src/reselect_tests.rs: a re-SELECT that kept the OTP PIN
+by crates/cfbk-oath/src/reselect_tests.rs: a re-SELECT that kept the OTP PIN
 would open the password safe.
 
 The step's own `a = Oath`, the `ELSE IF` that drops the PIN, is MX-SEAM-011.
@@ -196,12 +196,12 @@ mutant = "SeamSolo_BugOathReselectUnrecorded.cfg"
 
 [[exception]]
 id = "MX-SEAM-006"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "PgpOneShotSpend"
 clause = 'r = "pw1"'
 kind = "narrowing"
-production = "EF_PW_PRIV[0] = 0 makes PW1 no. 81 valid for exactly one use: crates/rsk-openpgp/src/keys.rs spends it, and its two callers decide when — pso.rs after every PSO:CDS past its PIN check, attest.rs after every ATTEST past its touch, served or refused alike. `PgpKeyOp` and `PgpKeyOpRefused` both reach this one clause. PW1 no. 82 — PSO:DECIPHER and INTERNAL AUTHENTICATE — carries no such rule and is not spent."
+production = "EF_PW_PRIV[0] = 0 makes PW1 no. 81 valid for exactly one use: crates/cfbk-openpgp/src/keys.rs spends it, and its two callers decide when — pso.rs after every PSO:CDS past its PIN check, attest.rs after every ATTEST past its touch, served or refused alike. `PgpKeyOp` and `PgpKeyOpRefused` both reach this one clause. PW1 no. 82 — PSO:DECIPHER and INTERNAL AUTHENTICATE — carries no such rule and is not spent."
 why = '''
 The one-shot spend is narrowed to the signature reference. `BugSigPinNotSpent`
 mutates whether the spend HAPPENS; `BugDecipherPinSpentLikeSig` mutates which
@@ -221,7 +221,7 @@ carried_by = "NAR-ASSIGNMENT-HOLES"
 
 [[exception]]
 id = "MX-SEAM-007"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "PgpSigFreshness"
 clause = 'r = "pw1"'
@@ -251,12 +251,12 @@ carried_by = "NAR-ASSIGNMENT-HOLES"
 
 [[exception]]
 id = "MX-SEAM-008"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "NoStatusOutsideItsSelection"
 clause = 'r = "oathCode"'
 kind = "narrowing"
-production = "An unlocked code-less OATH is not a status anybody authenticated for (crates/rsk-oath/src/lib.rs), so the seam invariant exempts that one reference while `~oathCodeSet`."
+production = "An unlocked code-less OATH is not a status anybody authenticated for (crates/cfbk-oath/src/lib.rs), so the seam invariant exempts that one reference while `~oathCodeSet`."
 why = '''
 The exemption inside the invariant, and the tree has already paid for it once:
 an unauthenticated access-code REMOVAL is DEFINITIONALLY invisible here, because
@@ -273,12 +273,12 @@ carried_by = "NAR-OATH-REMOVAL"
 
 [[exception]]
 id = "MX-SEAM-009"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "Init"
 clause = 'r = "oathCode"'
 kind = "narrowing"
-production = "A fresh card has no access code, so OATH answers `validated` from the start (crates/rsk-oath/src/lib.rs) while PIV and OpenPGP start with every status FALSE."
+production = "A fresh card has no access code, so OATH answers `validated` from the start (crates/cfbk-oath/src/lib.rs) while PIV and OpenPGP start with every status FALSE."
 why = '''
 The same default-OPEN fact as MX-SEAM-002/003, in the one place it has no
 connective to hang off — the initial predicate builds the characteristic function
@@ -294,12 +294,12 @@ carried_by = "NAR-OATH-REMOVAL"
 
 [[exception]]
 id = "MX-SEAM-010"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "FactoryWipe"
 clause = 'r = "oathCode"'
 kind = "narrowing"
-production = "`Fs::factory_wipe` (crates/rsk-fs/src/fs.rs) takes the access code with everything else, so the applet comes back code-less and therefore open — the fresh-card state again, reached the other way."
+production = "`Fs::factory_wipe` (crates/cfbk-fs/src/fs.rs) takes the access code with everything else, so the applet comes back code-less and therefore open — the fresh-card state again, reached the other way."
 why = '''
 Not a share of MX-SEAM-009, because the two differ in what they leave standing:
 the wipe is FLASH-only and never sees an applet, so every in-RAM status here
@@ -316,13 +316,13 @@ carried_by = "NAR-OATH-REMOVAL"
 
 [[exception]]
 id = "MX-SEAM-011"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "Reselect"
 clause = "a = Oath"
 arm = 'ELSE IF a = Oath THEN [held EXCEPT !["oathOtpPin"] = FALSE]'
 kind = "narrowing"
-production = "`select` in crates/rsk-oath/src/lib.rs clears `otp_pin_verified` on every SELECT, a re-SELECT included, while a VALIDATE survives a re-SELECT. The OTP PIN guards Nitrokey's password safe — a YubiKey answers 6D00 to INS B1–B5, so no oracle speaks for keeping it — and what it opens is stored passwords."
+production = "`select` in crates/cfbk-oath/src/lib.rs clears `otp_pin_verified` on every SELECT, a re-SELECT included, while a VALIDATE survives a re-SELECT. The OTP PIN guards Nitrokey's password safe — a YubiKey answers 6D00 to INS B1–B5, so no oracle speaks for keeping it — and what it opens is stored passwords."
 why = '''
 The step's half of OATH's exemption; MX-SEAM-005 is the recorder's. A re-SELECT
 drops `oathOtpPin` and keeps everything else, and nothing in the model requires
@@ -332,19 +332,19 @@ same 410 distinct states (measured 2026-09-23). The recorder accepts
 selection that bought it, which a re-SELECT never leaves. So the debt is a
 requirement before it is a mutant. Re-measured 2026-09-30: still GREEN, at the
 same 6 349 generated and 422 distinct states as Seams.cfg. What pays for the clause today is
-crates/rsk-oath/src/reselect_tests.rs `a_reselect_of_the_oath_aid_drops_the_otp_pin`.
+crates/cfbk-oath/src/reselect_tests.rs `a_reselect_of_the_oath_aid_drops_the_otp_pin`.
 '''
 mutant = "owes"
 owed = "SeamSolo_BugReselectKeepsOathOtpPin.cfg"
 
 [[exception]]
 id = "MX-SEAM-012"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "PgpVerify"
 clause = 'r = "pw1"'
 kind = "dispatch"
-production = "`psig` is PW1 no. 81's signature freshness, the status PSO:CDS spends (crates/rsk-openpgp/src/keys.rs), so a VERIFY arms it for no. 81 and for no other reference: no. 82 and PW3 answer for their own statuses."
+production = "`psig` is PW1 no. 81's signature freshness, the status PSO:CDS spends (crates/cfbk-openpgp/src/keys.rs), so a VERIFY arms it for no. 81 and for no other reference: no. 82 and PW3 answer for their own statuses."
 why = '''
 A per-reference answer, not an exception: each reference a VERIFY addresses moves
 its own status, and `psig` belongs to one of them. `BugAnyPgpVerifyArmsSig` lets a
@@ -358,12 +358,12 @@ mutant = "SeamSolo_BugAnyPgpVerifyArmsSig.cfg"
 
 [[exception]]
 id = "MX-SEAM-013"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "PgpChangeRefused"
 clause = 'r = "pw1"'
 kind = "dispatch"
-production = "A refused CHANGE REFERENCE DATA clears exactly the reference it addressed (crates/rsk-openpgp/src/pin.rs), and `psig` is no. 81's signature freshness, so only a refused PW1 change takes it down."
+production = "A refused CHANGE REFERENCE DATA clears exactly the reference it addressed (crates/cfbk-openpgp/src/pin.rs), and `psig` is no. 81's signature freshness, so only a refused PW1 change takes it down."
 why = '''
 MX-SEAM-012's per-reference answer on the clearing side: a refused change of
 no. 82 or PW3 leaves the signature freshness where it was.
@@ -377,7 +377,7 @@ mutant = "SeamSolo_BugRefusedPw1ChangeKeepsSig.cfg"
 
 [[exception]]
 id = "MX-SEAM-014"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "AdminOpGuard"
 clause = "a = Piv"
@@ -392,13 +392,13 @@ mutant = "SeamSolo_BugUserStatusOpensAdmin.cfg"
 
 [[exception]]
 id = "MX-SEAM-015"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "AdminOpGuard"
 clause = "a = Piv"
 arm = 'ELSE (IF a = Piv THEN held["pivMgm"] ELSE held["pw3"])'
 kind = "dispatch"
-production = "PUT DATA of an administrative DO needs the 9B management key on PIV and PW3 on OpenPGP (crates/rsk-openpgp/src/putdata.rs `write_authorized`): each applet's own admin status, never a user one."
+production = "PUT DATA of an administrative DO needs the 9B management key on PIV and PW3 on OpenPGP (crates/cfbk-openpgp/src/putdata.rs `write_authorized`): each applet's own admin status, never a user one."
 why = '''
 Each applet answers with its own admin status and nothing is left out. The
 switch claimed here replaces exactly this dispatch with MX-SEAM-014's arm, and
@@ -410,7 +410,7 @@ mutant = "SeamSolo_BugUserStatusOpensAdmin.cfg"
 
 [[exception]]
 id = "MX-SEAM-016"
-module = "RSKeyAppletSeams.tla"
+module = "CfbKeyAppletSeams.tla"
 shape = "clause"
 site = "AdminOpPolicy"
 clause = "a = Piv"
@@ -430,11 +430,11 @@ mutant = "SeamSolo_BugAdminPolicyIgnoresApplet.cfg"
 
 [[exception]]
 id = "MX-LAT-001"
-module = "RSKeyRetryLattice.tla"
+module = "CfbKeyRetryLattice.tla"
 shape = "set"
 site = "Refs"
 clause = "Refs"
-against = "RSKeyAppletSeams.tla:Refs"
+against = "CfbKeyAppletSeams.tla:Refs"
 omits = ["oathCode", "oathOtpPin", "pivMgm", "pw2"]
 kind = "narrowing"
 production = "PW2 shares PW1's verifier and counter. OATH's MAC code, the OTP slot code and PIV's management key have no retry counter. The management status is modelled separately because PIV FA needs it."
@@ -444,7 +444,7 @@ owed = "LatSolo_BugPw2HasItsOwnCounter.cfg"
 
 [[exception]]
 id = "MX-LAT-002"
-module = "RSKeyRetryLattice.tla"
+module = "CfbKeyRetryLattice.tla"
 shape = "set"
 site = "VerifyTargets"
 clause = "VerifyTargets"
@@ -458,7 +458,7 @@ owed = "LatSolo_BugRecoveryRefIsVerifiable.cfg"
 
 [[exception]]
 id = "MX-LAT-003"
-module = "RSKeyRetryLattice.tla"
+module = "CfbKeyRetryLattice.tla"
 shape = "case"
 site = "RecoveryOf"
 clause = "RecoveryOf"
@@ -473,7 +473,7 @@ carried_by = "NAR-RETRY-LATTICE"
 
 [[exception]]
 id = "MX-LAT-004"
-module = "RSKeyRetryLattice.tla"
+module = "CfbKeyRetryLattice.tla"
 shape = "case"
 site = "RecoveryOf"
 clause = "RecoveryOf"
@@ -488,7 +488,7 @@ carried_by = "NAR-RETRY-LATTICE"
 
 [[exception]]
 id = "MX-LAT-005"
-module = "RSKeyRetryLattice.tla"
+module = "CfbKeyRetryLattice.tla"
 shape = "set"
 site = "PgpRefs"
 clause = "PgpRefs"
@@ -503,7 +503,7 @@ carried_by = "NAR-RETRY-LATTICE"
 
 [[exception]]
 id = "MX-LAT-006"
-module = "RSKeyRetryLattice.tla"
+module = "CfbKeyRetryLattice.tla"
 shape = "clause"
 site = "Init"
 clause = 'r = "rc"'
@@ -516,7 +516,7 @@ carried_by = "NAR-RETRY-LATTICE"
 
 [[exception]]
 id = "MX-LAT-007"
-module = "RSKeyRetryLattice.tla"
+module = "CfbKeyRetryLattice.tla"
 shape = "clause"
 site = "Verify"
 clause = 'r = "pw1"'
@@ -529,7 +529,7 @@ carried_by = "NAR-RETRY-LATTICE"
 
 [[exception]]
 id = "MX-LAT-008"
-module = "RSKeyRetryLattice.tla"
+module = "CfbKeyRetryLattice.tla"
 shape = "clause"
 site = "Recover"
 clause = 'via # "rc"'
@@ -542,7 +542,7 @@ carried_by = "NAR-RETRY-LATTICE"
 
 [[exception]]
 id = "MX-LAT-009"
-module = "RSKeyRetryLattice.tla"
+module = "CfbKeyRetryLattice.tla"
 shape = "clause"
 site = "SetRetries"
 clause = 'r = "rc"'
@@ -555,12 +555,12 @@ carried_by = "NAR-RETRY-LATTICE"
 
 [[exception]]
 id = "MX-POL-001"
-module = "RSKeyAppletPolicies.tla"
+module = "CfbKeyAppletPolicies.tla"
 shape = "clause"
 site = "PivKeyOp"
 clause = 'pivPolicy # "never"'
 kind = "narrowing"
-production = "PIN policy NEVER needs no PIN, so a key operation at such a slot has no freshness to spend; ONCE and ALWAYS both do, and the firmware spends at both (crates/rsk-piv/src/auth.rs)."
+production = "PIN policy NEVER needs no PIN, so a key operation at such a slot has no freshness to spend; ONCE and ALWAYS both do, and the firmware spends at both (crates/cfbk-piv/src/auth.rs)."
 why = '''
 Two of the three PIN policies are treated as one. The narrowing is safe in the
 direction the module argues — a NEVER slot has nothing to spend — and unfalsified
@@ -585,12 +585,12 @@ owed = "PolicySolo_BugNeverSlotSpendsFreshness.cfg"
 
 [[exception]]
 id = "MX-POL-002"
-module = "RSKeyAppletPolicies.tla"
+module = "CfbKeyAppletPolicies.tla"
 shape = "clause"
 site = "PivKeyOp"
 clause = 'pivPolicy = "always"'
 kind = "narrowing"
-production = "`PivAlwaysSpendsFreshness` is a claim about PIN-policy-ALWAYS slots only: one VERIFY buys one operation there (crates/rsk-piv/src/auth.rs), while a ONCE slot keeps its freshness for the whole session by design."
+production = "`PivAlwaysSpendsFreshness` is a claim about PIN-policy-ALWAYS slots only: one VERIFY buys one operation there (crates/cfbk-piv/src/auth.rs), while a ONCE slot keeps its freshness for the whole session by design."
 why = '''
 The recorder is narrowed one policy value tighter than the spend it watches. The
 clause above spends at ONCE and at ALWAYS; this one records a failure to spend at
@@ -611,7 +611,7 @@ mutant = "PolicySolo_BugNeverSlotOwesASpend.cfg"
 
 [[exception]]
 id = "MX-TOKG-001"
-module = "RSKeyTokenGate.tla"
+module = "CfbKeyTokenGate.tla"
 shape = "clause"
 site = "AuthorizedFrom"
 clause = 'op = "UseAcfg"'

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -39,7 +39,7 @@ fn hotp(seed: &str) -> Result<Secret<[u8; 58]>> {
 pub(super) fn configure(card: &mut Card, settings: &Value, verify: bool) -> Result<()> {
     if let Some(level) = settings["led"]["brightness"].as_u64() {
         let level = u8::try_from(level)?;
-        card.send(0xa4, 4, 0, rsk_vendor::VENDOR_AID)?;
+        card.send(0xa4, 4, 0, cfbk_vendor::VENDOR_AID)?;
         let current = card.send(LED_GET, 0, 0, &[])?;
         let [steady, _, color, brightness, ..] = current.as_slice() else {
             bail!("invalid LED settings")
@@ -52,7 +52,7 @@ pub(super) fn configure(card: &mut Card, settings: &Value, verify: bool) -> Resu
         }
     }
     if let Some(otp) = settings.get("otp") {
-        card.send(0xa4, 4, 0, rsk_otp::OTP_AID)?;
+        card.send(0xa4, 4, 0, cfbk_otp::OTP_AID)?;
         for (field, slot) in [("slot1", 0), ("slot2", 1)] {
             if let Some(seed) = otp[field].as_str() {
                 if verify {
@@ -72,7 +72,7 @@ pub(super) fn configure(card: &mut Card, settings: &Value, verify: bool) -> Resu
             .into_iter()
             .filter(|(app, _)| apps.iter().any(|a| a == app))
             .fold(0, |mask, (_, cap)| mask | cap);
-        card.send(0xa4, 4, 0, rsk_mgmt::MANAGEMENT_AID)?;
+        card.send(0xa4, 4, 0, cfbk_mgmt::MANAGEMENT_AID)?;
         if verify {
             let info = card.send(READ_CONFIG, 0, 0, &[])?;
             let enabled = field(

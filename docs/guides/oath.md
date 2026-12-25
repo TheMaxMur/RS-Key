@@ -10,11 +10,11 @@ gate closed. It cannot open the password safe or authorize a replacement PIN.
 An access-code record without secret key material cannot validate a session.
 
 Clients are the stock Yubico tooling: `ykman oath` on the command line and the
-**Yubico Authenticator** desktop/mobile app over USB. There is no `rsk oath`
+**Yubico Authenticator** desktop/mobile app over USB. There is no `cfbk oath`
 subcommand; OATH is driven entirely through those. Both `ykman oath` and the
 Yubico Authenticator gate on a `Yubico YubiKey` reader name, so they only see
-the device on the opt-in `VIDPID=Yubikey5` build; the default RS-Key build
-enumerates as `RS-Key Security Key` (VID:PID `0x1209:0xF1D2`) and stays invisible
+the device on the opt-in `VIDPID=Yubikey5` build; the default cfb-Key build
+enumerates as `cfb-Key Security Key` (VID:PID `0x1209:0xF1D2`) and stays invisible
 to them. Build that flavor when you want to drive OATH from the Yubico tools
 ([build.md](../build.md)).
 
@@ -60,7 +60,7 @@ Options that matter:
 | `--force` | overwrite an existing account of the same name without asking | — |
 
 All three hashes are implemented on-card (SHA-1/256/512); RFC 6238/4226 test
-vectors for each pass in `crates/rsk-oath`. Adding a name that already exists
+vectors for each pass in `crates/cfbk-oath`. Adding a name that already exists
 **overwrites** the old secret in place (`--force` skips the prompt). There is
 one credential per name.
 
@@ -230,7 +230,7 @@ ykman oath reset                               # wipe the OATH applet only
 renaming to a name that already exists is rejected. `delete` of an unknown name
 is a no-op error. `reset` clears all accounts, the access password, and the OTP
 password-PIN. Nothing outside OATH is affected (FIDO/PIV/OpenPGP survive). To
-wipe the whole key instead, see `rsk offboard`.
+wipe the whole key instead, see `cfbk offboard`.
 
 ## Notes
 
@@ -257,7 +257,7 @@ wipe the whole key instead, see `rsk offboard`.
   changes no code, because HMAC pads its key with zeros anyway.
 - OATH interop (add → list → calculate → delete, plus TOTP crypto-verified
   against RFC vectors, via both `ykman oath` and Yubico Authenticator) is
-  tracked in the [OATH interop results](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/interop.md#oath--otp).
+  tracked in the [OATH interop results](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/interop.md#oath--otp).
 
 ## Troubleshooting
 

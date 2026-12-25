@@ -5,9 +5,9 @@ and logins, factory resets, PIN set/change/lockouts, policy changes, seed
 backup and soft-lock activity.
 
 ```sh
-rsk audit log              # export + print (add --pin if a PIN is set)
-rsk audit verify           # log + DEVK-signed checkpoint (touch)
-rsk audit verify --expect-key <hex>   # also pin the enrolled attestation key
+cfbk audit log              # export + print (add --pin if a PIN is set)
+cfbk audit verify           # log + DEVK-signed checkpoint (touch)
+cfbk audit verify --expect-key <hex>   # also pin the enrolled attestation key
 ```
 
 `log` is a plain read. It pretty-prints the live window and the recomputed
@@ -42,7 +42,7 @@ Each entry is a fixed 20 bytes:
 seeding and flash migrations, and none of it is time a host could have used.
 Each cycle's first new host entry is preceded by `BOOT`, and the sequence number gives total
 order. Wall-clock attribution is the host's job (e.g. record when you ran
-`rsk audit verify`).
+`cfbk audit verify`).
 
 For the FIDO operations — `MAKE_CREDENTIAL`, `GET_ASSERTION`, `U2F_REGISTER`,
 `U2F_AUTH` — the `detail` field carries the **first 8 bytes of the rpIdHash** and
@@ -73,7 +73,7 @@ reuses the newest live config-write entry. The two silent FIDO events keep the
 run) and count the rest in the entry's trailing `repeats(2 LE)`, scanning the
 whole window, as config writes do, so interleaving the three event classes does
 not defeat the fold. A gestured assertion always earns its own slot.
-`rsk audit log` renders both:
+`cfbk audit log` renders both:
 
 ```text
    seq      uptime  event              aux  detail
@@ -118,7 +118,7 @@ are gone. The chain head is `fold(epoch, window)`: the epoch run forward
 through every entry still in the ring.
 
 The chain is anchored, on an empty journal, at
-`SHA-256("RSK-AUDIT-GENESIS-v1" ‖ serial_hash)`, bound to the device so two
+`SHA-256("\x52\x53\x4b-AUDIT-GENESIS-v1" ‖ serial_hash)`, bound to the device so two
 boards' empty journals never share a head.
 
 ```mermaid
@@ -129,8 +129,8 @@ flowchart TD
     chain --> head["chain head = fold(epoch, window)"]
 ```
 
-`rsk audit verify` sends a fresh 16-byte random challenge. The device signs
-`"RSK-AUDIT-CKPT-v1" ‖ head ‖ seq_next ‖ challenge` with an ECDSA P-256 key
+`cfbk audit verify` sends a fresh 16-byte random challenge. The device signs
+`"\x52\x53\x4b-AUDIT-CKPT-v1" ‖ head ‖ seq_next ‖ challenge` with an ECDSA P-256 key
 derived (HKDF) from the **OTP DEVK** ([production.md](../production.md) stage 1)
 and returns the signature plus its 65-byte SEC1 public key. The host refolds
 the exported window, verifies the signature over the message *it* reconstructs,
@@ -163,9 +163,9 @@ given device always signs with the same public key. Record it once at
 provisioning, then pass it back on every later run:
 
 ```sh
-rsk audit verify                         # first run: copy the printed "att key" hex
-rsk audit verify --expect-key 04a1b2…    # afterwards: fail loudly on any mismatch
-rsk audit verify --expect-key 9c4e7f12ab…   # the short fingerprint works too
+cfbk audit verify                         # first run: copy the printed "att key" hex
+cfbk audit verify --expect-key 04a1b2…    # afterwards: fail loudly on any mismatch
+cfbk audit verify --expect-key 9c4e7f12ab…   # the short fingerprint works too
 ```
 
 A mismatch means the public key changed, which can only happen if the DEVK

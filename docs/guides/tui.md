@@ -1,35 +1,35 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
-# rsk-tui — the terminal cockpit
+# cfbk-tui — the terminal cockpit
 
-`rsk-tui` is a host-side dashboard for an RS-Key. It talks to the device
+`cfbk-tui` is a host-side dashboard for a cfb-Key. It talks to the device
 directly (CTAPHID over hidapi and the CCID applets over PC/SC), so it does not
-shell out to `rsk` or any other process. It lives in its own workspace
+shell out to `cfbk` or any other process. It lives in its own workspace
 (`tools/tui`), separate from the firmware, and links the host PC/SC and HID
 stacks.
 
-It is a companion to the `rsk` CLI, not a replacement: the cockpit covers the
+It is a companion to the `cfbk` CLI, not a replacement: the cockpit covers the
 safe, day-to-day reads and a few in-band actions (LED, seed backup, reboot,
 audit, identity verify). Irreversible production rituals (secure-boot staging,
 OTP fuses, factory resets, soft-lock, attestation import) stay in the CLI on
 purpose. The cockpit points you at the exact command instead of doing them.
 
-![rsk-tui cockpit — a terminal dashboard: a header with the device summary, a sidebar of sections (Overview selected, then FIDO, OpenPGP, PIV, OATH/OTP, Backup, LED, Audit, Reboot/Maintenance, Help), an Overview panel grouping Identity, Transports and Security rows, an actions panel, an events log and a key-binding footer](../images/tui-cockpit.svg)
+![cfbk-tui cockpit — a terminal dashboard: a header with the device summary, a sidebar of sections (Overview selected, then FIDO, OpenPGP, PIV, OATH/OTP, Backup, LED, Audit, Reboot/Maintenance, Help), an Overview panel grouping Identity, Transports and Security rows, an actions panel, an events log and a key-binding footer](../images/tui-cockpit.svg)
 
 ```mermaid
 flowchart LR
-    tui["rsk-tui (host process)"] -->|hidapi / CTAPHID| fido["Device — FIDO"]
+    tui["cfbk-tui (host process)"] -->|hidapi / CTAPHID| fido["Device — FIDO"]
     tui -->|PC/SC / pcscd| ccid["Device — CCID applets<br/>OpenPGP · PIV · OATH · OTP"]
 ```
 
 ## Running it
 
-In the dev shell `rsk-tui` is on `PATH`:
+In the dev shell `cfbk-tui` is on `PATH`:
 
 ```sh
 nix develop .#tui
-rsk-tui              # interactive cockpit
+cfbk-tui              # interactive cockpit
 ```
 
 Without Nix, run it from its workspace (the repo defaults to the firmware
@@ -68,8 +68,8 @@ explicit object (`identity`, `fido`, `backup`, `secure_boot`, `rollback`,
 honours `--demo`, so you can shape a pipeline against the mock first:
 
 ```sh
-rsk-tui --json | jq '.secure_boot, .rollback'
-rsk-tui --once --demo            # see the field layout without a key
+cfbk-tui --json | jq '.secure_boot, .rollback'
+cfbk-tui --once --demo            # see the field layout without a key
 ```
 
 `--selftest` drives the native MSE channel + clientPIN token + BIP-39 path
@@ -83,7 +83,7 @@ mislead: a flag where the PIN should be (`--selftest --demo` would have sent the
 literal string `--demo` as the PIN, spending a real retry), and `--demo` in any
 position (it does not apply — there is no simulated round-trip).
 
-A non-interactive snapshot of the simulated device (`rsk-tui --once --demo`)
+A non-interactive snapshot of the simulated device (`cfbk-tui --once --demo`)
 gives a sense of what the cockpit reads:
 
 ```text
@@ -110,11 +110,11 @@ This example has both policy pages locked for BOOTSEL and Non-secure
 writes. The hardening check is still incomplete. On firmware older than
 `0x0BFB`, the dashboard has only the summary and shows that details are
 unavailable. The [JSON policy fields](cli.md#machine-readable-output) follow
-the same rules as `rsk status`.
+the same rules as `cfbk status`.
 
 <!-- TODO(docs): a screenshot of the interactive cockpit could live in docs/assets/,
-     but rsk-tui --demo is a full-screen TUI and can't be rendered headlessly here.
-     Capture it manually with `rsk-tui --demo` rather than committing a fabricated
+     but cfbk-tui --demo is a full-screen TUI and can't be rendered headlessly here.
+     Capture it manually with `cfbk-tui --demo` rather than committing a fabricated
      image. The ASCII layout below and the --once snapshot above are honest stand-ins. -->
 
 ## Layout
@@ -134,7 +134,7 @@ The sidebar narrows and the event panel drops away on small terminals; the UI
 keeps working down to a few rows. Status uses an `OK / WARN / ERR / UNK / N/A`
 word plus a colored glyph, so it reads on a monochrome or color-blind terminal.
 `N/A` is reserved for things the device supports but the TUI deliberately leaves
-to the CLI. It is never a faked or unknown value. Set `RSK_TUI_ASCII=1` (or run
+to the CLI. It is never a faked or unknown value. Set `CFBK_TUI_ASCII=1` (or run
 in a non-UTF-8 locale) to force ASCII glyphs (`[+] [!] [x] [?] [-]` instead of
 `● ▲ ✖ ○ –`); a UTF-8 `LANG`/`LC_*` is auto-detected otherwise.
 
@@ -192,7 +192,7 @@ with its DEVK-derived P-256 attestation key (vendor `AUDIT_CHECKPOINT`), and
 **verifies the ECDSA signature locally** over `tag‖head‖seq‖challenge`. This is a
 real cryptographic check, not a display of device-asserted bytes. On success it
 prints an 8-byte **fingerprint** of the attestation public key. Record that
-fingerprint: a later `rsk inventory verify --expect-key <hex>` (or `rsk audit
+fingerprint: a later `cfbk inventory verify --expect-key <hex>` (or `cfbk audit
 verify --expect-key …`) pins it, so a swapped or cloned board fails the check
 instead of quietly verifying. Verify needs a touch, the FIDO2 PIN if one is set,
 and a provisioned OTP DEVK. Without the DEVK it says
@@ -203,7 +203,7 @@ hash-chained sequence of events (`BOOT`, `MAKE_CREDENTIAL`, `GET_ASSERTION`,
 `PIN_SET`, `BACKUP_EXPORT`, `CHECKPOINT`, ...) folded into an epoch, with the
 running chain `head`. It is read-only (the device never lets the host rewrite
 it) and asks for the FIDO2 PIN if one is set, or a physical touch if not. The full cross-check against the
-signed head lives in `rsk audit verify`.
+signed head lives in `cfbk audit verify`.
 
 **LED** reads the four LED states the firmware drives (`idle`, `processing`,
 `touch`, `boot`), each with a color and brightness, plus whether the idle LED is
@@ -216,7 +216,7 @@ it back; it is a cosmetic, unauthenticated setting, not a security control.
 ### PINs in the cockpit
 
 Every PIN the TUI asks for is the **FIDO2 clientPIN** (the same one
-`rsk fido set-pin` manages), not an OpenPGP PW1/PW3 or a PIV PIN. It gates the
+`cfbk fido set-pin` manages), not an OpenPGP PW1/PW3 or a PIV PIN. It gates the
 in-band actions that need it: Verify, Read journal, and seed Export/Restore (when
 a PIN is set). If no clientPIN is set, those actions skip the prompt. OpenPGP and
 PIV PINs are only ever entered in their own tools (`gpg`, `ykman`), never here.
@@ -226,27 +226,27 @@ PIV PINs are only ever entered in their own tools (`gpg`, `ykman`), never here.
 These are surfaced as menu entries that, when selected, print the exact command
 to run. They are never performed from the cockpit:
 
-- **FIDO**: set/change PIN (`rsk fido set-pin`), list resident passkeys (`rsk
+- **FIDO**: set/change PIN (`cfbk fido set-pin`), list resident passkeys (`cfbk
   fido list-passkeys --pin …`), factory reset (`ykman fido reset` on the
   `VIDPID=Yubikey5` build, or a browser's "reset security key" on any build)
 - **OpenPGP / PIV / OATH / OTP**: full card data and factory resets (`gpg
-  --card-status`, `ykman piv info`, `ykman oath accounts`, `rsk openpgp reset`,
+  --card-status`, `ykman piv info`, `ykman oath accounts`, `cfbk openpgp reset`,
   `ykman piv reset`, ...). The `ykman` commands gate on the "Yubico YubiKey"
   reader name, so they only see the device on the opt-in `VIDPID=Yubikey5`
-  build; `gpg` and `rsk` work on the default RS-Key build.
-- **Backup**: SLIP-39 *restore* (recombining shares): `rsk backup restore
+  build; `gpg` and `cfbk` work on the default cfb-Key build.
+- **Backup**: SLIP-39 *restore* (recombining shares): `cfbk backup restore
   --scheme slip39`. SLIP-39 *export* is now in the cockpit (2-of-3 shares, via
-  the in-tree `rsk-slip39` crate); other T-of-N splits stay in the CLI
+  the in-tree `cfbk-slip39` crate); other T-of-N splits stay in the CLI
   ([seed-backup.md](seed-backup.md))
-- **Maintenance** (Reboot section): seed soft-lock (`rsk lock enable | unlock |
-  disable`), org-attestation import/clear (`rsk fido attestation import | clear`),
+- **Maintenance** (Reboot section): seed soft-lock (`cfbk lock enable | unlock |
+  disable`), org-attestation import/clear (`cfbk fido attestation import | clear`),
   secure-boot staging, OTP fuses. See [production.md](../production.md) and
   [otp-fuses.md](../otp-fuses.md)
 
 The FIDO section's **Count resident passkeys** action reads the count over
 credMgmt `getCredsMetadata`. It needs the FIDO2 PIN — there is no unauthenticated
 way to read it — and reports how many passkeys are stored plus roughly how many
-slots remain. Enumerating the passkeys themselves stays in the CLI: `rsk fido
+slots remain. Enumerating the passkeys themselves stays in the CLI: `cfbk fido
 list-passkeys --pin …`.
 
 ## Safety model — what is and is not logged
@@ -272,7 +272,7 @@ list-passkeys --pin …`.
   raw mode first).
 
 The seed backup flows here are exactly the BIP-39 export/restore/finalize of
-`rsk backup`, just interactive: same touch + PIN + setup-window gates, same
+`cfbk backup`, just interactive: same touch + PIN + setup-window gates, same
 forever-sealed semantics after finalize. Read [seed-backup.md](seed-backup.md)
 for what a backup does and does not recover before you rely on it.
 

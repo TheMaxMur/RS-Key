@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # MC/DC source-decision extension
 
@@ -143,7 +143,7 @@ evidence corruptions, and 79 declared frontend warnings. The raw reports keep
 complete=false and structurallyComplete=false. Every residual is matched to
 its existing profile-specific source argument or a newly reviewed invariant.
 
-The complexity callback at `crates/rsk-fido/src/pinpolicy.rs:33` has one further
+The complexity callback at `crates/cfbk-fido/src/pinpolicy.rs:33` has one further
 profile-specific exclusion: strong-pin/fips-profile makes PIN_COMPLEXITY_POLICY
 true, so the outer OR never calls record.get(1).is_some_and. Its absent outcomes
 are not feasible callback invocations in those builds. The default has both
@@ -175,62 +175,62 @@ and [native annex](mcdc-residuals.md).
 
 | Original source | Why the missing outcome has no current producer |
 |---|---|
-| `crates/rsk-piv/src/keygen.rs:270`, `crates/rsk-piv/src/keygen.rs:426` | The selected curve is supported; rejection sampling supplies its exact scalar width. A rejected scalar is retried, not returned as None. |
-| `crates/rsk-piv/src/keygen.rs:278`, `crates/rsk-piv/src/keygen.rs:738`, `crates/rsk-piv/src/keygen.rs:767` | public_point returns the selected curve's fixed 65/97/32-byte encoding within the supplied buffer. |
-| `crates/rsk-piv/src/keygen.rs:301` | The public-key DO contains at most the fixed 141-byte EC encoding and fits its output buffer. |
-| `crates/rsk-piv/src/keygen.rs:342` | The current RSA sizes are 1024..4096 bits; the modulus and at-most-five-byte exponent fit the 533-byte DO buffer. |
-| `crates/rsk-piv/src/keygen.rs:525` | The preceding curve-specific check supplies exactly 32/48 scalar bytes. from_scalar refuses oversize input; zero is represented and is refused later by public_point. |
-| `crates/rsk-piv/src/keygen.rs:579` | The preceding Ed25519/X25519 check supplies exactly 32 bytes to the constructor. |
-| `crates/rsk-piv/src/keygen.rs:709` | modulus_be returns Err for insufficient capacity; its successful reported length is bounded by the buffer it received. |
-| `crates/rsk-piv/src/lib.rs:781`, `crates/rsk-piv/src/lib.rs:992`, `crates/rsk-piv/src/lib.rs:1051` | The object/meta readers clamp their returned lengths; the public-key DO builder bounds its output by the same supplied buffer. |
-| `crates/rsk-piv/src/lib.rs:810` | Management-key lengths are 16/24/32, fitting the 36-byte body and u8. |
-| `crates/rsk-piv/src/lib.rs:1027`, `crates/rsk-piv/src/lib.rs:1036` | The validated metadata is nonempty; public_point/modulus_be bounds the public bytes. The largest public key is 512 bytes, fitting u16. |
-| `crates/rsk-piv/src/lib.rs:1713` | The fixed PIVMAN fields and bounded timestamp fit the admin buffer; admin_len is produced by that same builder. |
-| `crates/rsk-oath/src/lib.rs:517` | The current entry length is bounded by ResBuf. skip/take are clamped against that same entry before slicing. |
-| `crates/rsk-oath/src/lib.rs:605`, `crates/rsk-oath/src/lib.rs:608` | The same algorithm/key already produced a successful HMAC. Its SHA-1/256/512 result is 20/32/64 bytes, fitting u8. |
-| `crates/rsk-oath/src/lib.rs:644`, `crates/rsk-oath/src/lib.rs:799`, `crates/rsk-oath/src/lib.rs:854`, `crates/rsk-oath/src/lib.rs:938`, `crates/rsk-oath/src/lib.rs:1005`, `crates/rsk-oath/src/lib.rs:1879` | The successful seal/open operation bounds its reported length by the same supplied scratch buffer. |
-| `crates/rsk-oath/src/lib.rs:694` | The recorded IMF offset came from this same blob with at least eight remaining bytes; the blob has not been resized. |
-| `crates/rsk-oath/src/lib.rs:752` | The parser bounds the challenge at 64 bytes before this copy and u8 conversion. |
-| `crates/rsk-oath/src/lib.rs:1468` | The range was parsed from the same live blob; no intervening mutation changes its length. |
-| `crates/rsk-oath/src/seal.rs:80` | The preceding plaintext bound establishes nonce/ciphertext/tag ranges in the fixed blob buffer. |
-| `crates/rsk-devconf/src/lib.rs:225`, `crates/rsk-devconf/src/lib.rs:229` | n starts at one; the bounded push path cannot exceed the 128-byte configuration buffer. |
-| `crates/rsk-devconf/src/lib.rs:520` | The input is a safe byte slice, its offset is bounded by isize::MAX, and the TLV length is u8. Neither checked addition can overflow usize on the supported 32/64-bit targets. |
-| `crates/rsk-devconf/src/lib.rs:532` | Only nine writable tags can reach this duplicate-rejecting loop; seen has sixteen slots. |
-| `crates/rsk-devconf/src/lib.rs:781` | The producer allocates each entry as two header bytes plus its value. |
-| `crates/rsk-sdk/src/applet.rs:59`, `crates/rsk-sdk/src/applet.rs:72` | The preceding capacity/end guards establish len <= capacity <= buf.len() and end <= capacity. |
-| `crates/rsk-sdk/src/applet.rs:354` | The preceding chain-length guard bounds chain_len + apdu.nc by the same chain buffer. |
-| `crates/rsk-sdk/src/applet.rs:456` | i is the position found in this exclusively borrowed applet slice; its length cannot change between lookup and dispatch. |
-| `crates/rsk-fido/src/getassertion.rs:528` | The parser bounds allow_len by the fixed descriptor array. |
-| `crates/rsk-fido/src/getassertion.rs:860`, `crates/rsk-fido/src/getassertion.rs:1182` | The extension CBOR writer bounds ext_len by its supplied buffer; authenticator data reserves the same extension capacity after its 37-byte prefix. |
-| `crates/rsk-fido/src/makecredential.rs:1281` | The preceding reader clamps n by the same record buffer. |
-| `crates/rsk-fido/src/clientpin.rs:1008` | The code-point count advances only after successful access to the same fixed array. |
-| `crates/rsk-fido/src/cbordec.rs:116` | The descriptor parser checks its count against out.len() before requesting the next slot. |
-| `crates/rsk-mldsa/src/sign.rs:372` | The public-key input has the fixed encoded width. Each decoded t1 coefficient is ten bits and every ten-bit pattern is admissible. |
-| `crates/rsk-otp/src/hid.rs:101` | The sequence is checked at 0..=9; the fixed frame has ten seven-byte data chunks. |
-| `crates/rsk-otp/src/ticket.rs:54` | The HMAC has twenty bytes; dynamic truncation uses an offset at most fifteen and reads four bytes. |
-| `crates/rsk-otp/src/record.rs:104` | The preceding CONFIG_SIZE..=SLOT_SIZE check bounds both slices. |
-| `crates/rsk-otp/src/seal.rs:91`, `crates/rsk-otp/src/seal.rs:167` | The preceding plaintext/stored-record checks bound nonce/ciphertext/tag and plaintext ranges. |
-| `crates/rsk-usb/src/ctaphid.rs:488`, `crates/rsk-usb/src/ctaphid.rs:577` | The payload length is min-clamped to 57 in a fixed 64-byte frame and to the supplied message/data buffer. |
-| `crates/rsk-usb/src/ctaphid.rs:592` | off < total and the continuation length is min-clamped to 59 and the remaining payload; both slices use those same bounds. |
-| `crates/rsk-phy/src/lib.rs:545` | The name length is clamped to the name and remaining output room; end cannot exceed output capacity. |
-| `crates/rsk-ui/src/scene.rs:282` | start is a private u16 stream offset, while a safe slice length is at most isize::MAX. Their sum cannot overflow usize on either supported target. |
-| `crates/rsk-ui/src/scene.rs:991`, `crates/rsk-ui/src/scene.rs:992` | RasterEncoder publishes only complete, bounded pixel/run streams. Failed writes roll back before publication; flush consumes exactly that stream. |
-| `crates/rsk-openpgp/src/dobj.rs:115`, `crates/rsk-openpgp/src/dobj.rs:118`, `crates/rsk-openpgp/src/dobj.rs:526` | These callers select fixed ATTR_* tables or the RSA-2048 fallback. These are not the reader of arbitrary persisted algorithm attributes. |
-| `crates/rsk-openpgp/src/retries.rs:52` | Both returned lengths were clamped to their respective eight-byte buffers. |
-| `crates/rsk-piv/src/seal.rs:86`, `crates/rsk-piv/src/seal.rs:140` | The preceding plaintext and record bounds establish the nonce/ciphertext/tag and plaintext slices. |
-| `crates/rsk-piv/src/seal.rs:244` | The PrivKey serializer supplies a fixed scalar encoding with at least the algorithm byte. |
-| `crates/rsk-piv/src/seal.rs:340` | parse_rsa_blob accepts a half width derived as n/2 or n/5; both prime ranges fit the same accepted blob. |
-| `crates/rsk-piv/src/objects.rs:109` | The preceding MAX_OBJECT check reserves the object-ID prefix and body in the same record buffer. |
-| `crates/rsk-store/src/authenticated/bank.rs:23` | A typed 32-byte group has exactly eight four-byte chunks. |
-| `crates/rsk-usb/src/bulk_retry.rs:27` | The address is masked to 0xff before conversion to u8. |
-| `crates/rsk-store/src/authenticated/main.rs:751`, `crates/rsk-store/src/authenticated/main.rs:798` | Successful resolution requires Complete journal scans with no pending transition. The exclusive Current owner and its cache/history helpers preserve those postconditions. |
-| `crates/rsk-store/src/authenticated/managed.rs:169` | The preceding any-Otp test is false. RootArm has only Otp and PreOtp variants, so every remaining header is PreOtp. |
-| `crates/rsk-store/src/authenticated/managed.rs:392`, `crates/rsk-store/src/authenticated/managed.rs:453` | ready is established only with Some(active); no ready-state transition removes that active owner. |
-| `crates/rsk-store/src/authenticated/counter_bank.rs:47` | The counter-location producer maps the FID injectively to its bank entry; the returned entry carries the requested FID. |
-| `crates/rsk-mldsa/src/round.rs:27` | The bounded coefficient decomposition reconstructs its input exactly without arithmetic overflow. |
-| `crates/rsk-mldsa/src/round.rs:49` | The current valid gamma2 values make the quotient/remainder decomposition reconstruct the input modulo Q. |
-| `crates/rsk-piv/src/chuid.rs:58` | The CHUID builder uses a fixed layout; the serial hash changes bytes, not field widths. Those encoded lengths sum to CHUID_LEN. |
-| `crates/rsk-fido/src/cert.rs:144` | The fixed certificate TBS fields sum to TBS_LEN. |
+| `crates/cfbk-piv/src/keygen.rs:270`, `crates/cfbk-piv/src/keygen.rs:426` | The selected curve is supported; rejection sampling supplies its exact scalar width. A rejected scalar is retried, not returned as None. |
+| `crates/cfbk-piv/src/keygen.rs:278`, `crates/cfbk-piv/src/keygen.rs:738`, `crates/cfbk-piv/src/keygen.rs:767` | public_point returns the selected curve's fixed 65/97/32-byte encoding within the supplied buffer. |
+| `crates/cfbk-piv/src/keygen.rs:301` | The public-key DO contains at most the fixed 141-byte EC encoding and fits its output buffer. |
+| `crates/cfbk-piv/src/keygen.rs:342` | The current RSA sizes are 1024..4096 bits; the modulus and at-most-five-byte exponent fit the 533-byte DO buffer. |
+| `crates/cfbk-piv/src/keygen.rs:525` | The preceding curve-specific check supplies exactly 32/48 scalar bytes. from_scalar refuses oversize input; zero is represented and is refused later by public_point. |
+| `crates/cfbk-piv/src/keygen.rs:579` | The preceding Ed25519/X25519 check supplies exactly 32 bytes to the constructor. |
+| `crates/cfbk-piv/src/keygen.rs:709` | modulus_be returns Err for insufficient capacity; its successful reported length is bounded by the buffer it received. |
+| `crates/cfbk-piv/src/lib.rs:781`, `crates/cfbk-piv/src/lib.rs:992`, `crates/cfbk-piv/src/lib.rs:1051` | The object/meta readers clamp their returned lengths; the public-key DO builder bounds its output by the same supplied buffer. |
+| `crates/cfbk-piv/src/lib.rs:810` | Management-key lengths are 16/24/32, fitting the 36-byte body and u8. |
+| `crates/cfbk-piv/src/lib.rs:1027`, `crates/cfbk-piv/src/lib.rs:1036` | The validated metadata is nonempty; public_point/modulus_be bounds the public bytes. The largest public key is 512 bytes, fitting u16. |
+| `crates/cfbk-piv/src/lib.rs:1713` | The fixed PIVMAN fields and bounded timestamp fit the admin buffer; admin_len is produced by that same builder. |
+| `crates/cfbk-oath/src/lib.rs:517` | The current entry length is bounded by ResBuf. skip/take are clamped against that same entry before slicing. |
+| `crates/cfbk-oath/src/lib.rs:605`, `crates/cfbk-oath/src/lib.rs:608` | The same algorithm/key already produced a successful HMAC. Its SHA-1/256/512 result is 20/32/64 bytes, fitting u8. |
+| `crates/cfbk-oath/src/lib.rs:644`, `crates/cfbk-oath/src/lib.rs:799`, `crates/cfbk-oath/src/lib.rs:854`, `crates/cfbk-oath/src/lib.rs:938`, `crates/cfbk-oath/src/lib.rs:1005`, `crates/cfbk-oath/src/lib.rs:1879` | The successful seal/open operation bounds its reported length by the same supplied scratch buffer. |
+| `crates/cfbk-oath/src/lib.rs:694` | The recorded IMF offset came from this same blob with at least eight remaining bytes; the blob has not been resized. |
+| `crates/cfbk-oath/src/lib.rs:752` | The parser bounds the challenge at 64 bytes before this copy and u8 conversion. |
+| `crates/cfbk-oath/src/lib.rs:1468` | The range was parsed from the same live blob; no intervening mutation changes its length. |
+| `crates/cfbk-oath/src/seal.rs:80` | The preceding plaintext bound establishes nonce/ciphertext/tag ranges in the fixed blob buffer. |
+| `crates/cfbk-devconf/src/lib.rs:225`, `crates/cfbk-devconf/src/lib.rs:229` | n starts at one; the bounded push path cannot exceed the 128-byte configuration buffer. |
+| `crates/cfbk-devconf/src/lib.rs:520` | The input is a safe byte slice, its offset is bounded by isize::MAX, and the TLV length is u8. Neither checked addition can overflow usize on the supported 32/64-bit targets. |
+| `crates/cfbk-devconf/src/lib.rs:532` | Only nine writable tags can reach this duplicate-rejecting loop; seen has sixteen slots. |
+| `crates/cfbk-devconf/src/lib.rs:781` | The producer allocates each entry as two header bytes plus its value. |
+| `crates/cfbk-sdk/src/applet.rs:59`, `crates/cfbk-sdk/src/applet.rs:72` | The preceding capacity/end guards establish len <= capacity <= buf.len() and end <= capacity. |
+| `crates/cfbk-sdk/src/applet.rs:354` | The preceding chain-length guard bounds chain_len + apdu.nc by the same chain buffer. |
+| `crates/cfbk-sdk/src/applet.rs:456` | i is the position found in this exclusively borrowed applet slice; its length cannot change between lookup and dispatch. |
+| `crates/cfbk-fido/src/getassertion.rs:528` | The parser bounds allow_len by the fixed descriptor array. |
+| `crates/cfbk-fido/src/getassertion.rs:860`, `crates/cfbk-fido/src/getassertion.rs:1182` | The extension CBOR writer bounds ext_len by its supplied buffer; authenticator data reserves the same extension capacity after its 37-byte prefix. |
+| `crates/cfbk-fido/src/makecredential.rs:1281` | The preceding reader clamps n by the same record buffer. |
+| `crates/cfbk-fido/src/clientpin.rs:1008` | The code-point count advances only after successful access to the same fixed array. |
+| `crates/cfbk-fido/src/cbordec.rs:116` | The descriptor parser checks its count against out.len() before requesting the next slot. |
+| `crates/cfbk-mldsa/src/sign.rs:372` | The public-key input has the fixed encoded width. Each decoded t1 coefficient is ten bits and every ten-bit pattern is admissible. |
+| `crates/cfbk-otp/src/hid.rs:101` | The sequence is checked at 0..=9; the fixed frame has ten seven-byte data chunks. |
+| `crates/cfbk-otp/src/ticket.rs:54` | The HMAC has twenty bytes; dynamic truncation uses an offset at most fifteen and reads four bytes. |
+| `crates/cfbk-otp/src/record.rs:104` | The preceding CONFIG_SIZE..=SLOT_SIZE check bounds both slices. |
+| `crates/cfbk-otp/src/seal.rs:91`, `crates/cfbk-otp/src/seal.rs:167` | The preceding plaintext/stored-record checks bound nonce/ciphertext/tag and plaintext ranges. |
+| `crates/cfbk-usb/src/ctaphid.rs:488`, `crates/cfbk-usb/src/ctaphid.rs:577` | The payload length is min-clamped to 57 in a fixed 64-byte frame and to the supplied message/data buffer. |
+| `crates/cfbk-usb/src/ctaphid.rs:592` | off < total and the continuation length is min-clamped to 59 and the remaining payload; both slices use those same bounds. |
+| `crates/cfbk-phy/src/lib.rs:545` | The name length is clamped to the name and remaining output room; end cannot exceed output capacity. |
+| `crates/cfbk-ui/src/scene.rs:282` | start is a private u16 stream offset, while a safe slice length is at most isize::MAX. Their sum cannot overflow usize on either supported target. |
+| `crates/cfbk-ui/src/scene.rs:991`, `crates/cfbk-ui/src/scene.rs:992` | RasterEncoder publishes only complete, bounded pixel/run streams. Failed writes roll back before publication; flush consumes exactly that stream. |
+| `crates/cfbk-openpgp/src/dobj.rs:115`, `crates/cfbk-openpgp/src/dobj.rs:118`, `crates/cfbk-openpgp/src/dobj.rs:526` | These callers select fixed ATTR_* tables or the RSA-2048 fallback. These are not the reader of arbitrary persisted algorithm attributes. |
+| `crates/cfbk-openpgp/src/retries.rs:52` | Both returned lengths were clamped to their respective eight-byte buffers. |
+| `crates/cfbk-piv/src/seal.rs:86`, `crates/cfbk-piv/src/seal.rs:140` | The preceding plaintext and record bounds establish the nonce/ciphertext/tag and plaintext slices. |
+| `crates/cfbk-piv/src/seal.rs:244` | The PrivKey serializer supplies a fixed scalar encoding with at least the algorithm byte. |
+| `crates/cfbk-piv/src/seal.rs:340` | parse_rsa_blob accepts a half width derived as n/2 or n/5; both prime ranges fit the same accepted blob. |
+| `crates/cfbk-piv/src/objects.rs:109` | The preceding MAX_OBJECT check reserves the object-ID prefix and body in the same record buffer. |
+| `crates/cfbk-store/src/authenticated/bank.rs:23` | A typed 32-byte group has exactly eight four-byte chunks. |
+| `crates/cfbk-usb/src/bulk_retry.rs:27` | The address is masked to 0xff before conversion to u8. |
+| `crates/cfbk-store/src/authenticated/main.rs:751`, `crates/cfbk-store/src/authenticated/main.rs:798` | Successful resolution requires Complete journal scans with no pending transition. The exclusive Current owner and its cache/history helpers preserve those postconditions. |
+| `crates/cfbk-store/src/authenticated/managed.rs:169` | The preceding any-Otp test is false. RootArm has only Otp and PreOtp variants, so every remaining header is PreOtp. |
+| `crates/cfbk-store/src/authenticated/managed.rs:392`, `crates/cfbk-store/src/authenticated/managed.rs:453` | ready is established only with Some(active); no ready-state transition removes that active owner. |
+| `crates/cfbk-store/src/authenticated/counter_bank.rs:47` | The counter-location producer maps the FID injectively to its bank entry; the returned entry carries the requested FID. |
+| `crates/cfbk-mldsa/src/round.rs:27` | The bounded coefficient decomposition reconstructs its input exactly without arithmetic overflow. |
+| `crates/cfbk-mldsa/src/round.rs:49` | The current valid gamma2 values make the quotient/remainder decomposition reconstruct the input modulo Q. |
+| `crates/cfbk-piv/src/chuid.rs:58` | The CHUID builder uses a fixed layout; the serial hash changes bytes, not field widths. Those encoded lengths sum to CHUID_LEN. |
+| `crates/cfbk-fido/src/cert.rs:144` | The fixed certificate TBS fields sum to TBS_LEN. |
 
 ## ARM image campaigns
 
@@ -476,7 +476,7 @@ The worker image is
 `01aa29c4bb66566675dc19bd9b8efeb8a00a53102ffefee482c12a06382a7c94`,
 with the supported display/TrustZone configuration WAKE_PIN=none, LED_KIND=none
 and FLASH_SIZE=16M. A laboratory TouchPad adapter supplies only Point/None input.
-All 35 rsk-display source files are byte-identical to the product. Original
+All 35 cfbk-display source files are byte-identical to the product. Original
 debounce, 800 ms hold, PIN layout, Presence and PinEntry results execute unchanged;
 an RAII guard disables the input script on every ordinary return. Fresh owned
 flash retains the default unscrambled layout. No physical CST328/I2C claim follows.
@@ -519,7 +519,7 @@ separate from the four completed reports.
 
 The current crate-source cfg review finds one additional ARM-only runtime
 Boolean condition outside the firmware-directory inventory:
-`crates/rsk-rsa/src/lib.rs:607`, the public-modexp wrapper's if ok. Its host
+`crates/cfbk-rsa/src/lib.rs:607`, the public-modexp wrapper's if ok. Its host
 fallback always returns true and cannot supply this pair. Other target-specific
 RSA wrappers contain FFI, conversions and for loops without additional Boolean
 control. The crypto target dependency selects an external SHA backend; the
@@ -528,7 +528,7 @@ sleep implementation. Their source hashes and cfg sites are retained separately.
 
 A fresh button/TrustZone image, SHA-256
 `d609c4b7781b3e25113dfcce88eebb6518430334b5a70db05aa7e4430005fef2`,
-measures the actual ARM Rust wrapper with a runtime owned by rsk-rsa. Both
+measures the actual ARM Rust wrapper with a runtime owned by cfbk-rsa. Both
 outcomes form **one same-image runtime pair**. With modulus 2^255+67, base 2
 and exponent 65537, all 32 result bytes match independent Python pow. A second
 call with base equal to the modulus receives the real C precondition refusal;
@@ -588,6 +588,6 @@ configuration and pinned expansions. A relevant source change reopens its
 argument. The raw reports keep complete=false and structurallyComplete=false.
 Compiler-native coverage, dependency internals, arbitrary future macro expansion,
 general match/?/for branch coverage, timing/layout equivalence and physical-device
-fault correspondence are separate obligations. The standalone rsk-wipe eraser
+fault correspondence are separate obligations. The standalone cfbk-wipe eraser
 image and host-tool workspaces retain their separate scopes. No cross-profile or cross-image
 vectors are used to manufacture a pair.

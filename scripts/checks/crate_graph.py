@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Check crate dependency layers and render the diagram for the book.
 
 Every workspace member needs a tier and an architecture row. Runtime
@@ -9,8 +9,8 @@ The applet band must match the enforcing ban in deny.toml.
 
 Limits, so the row is not read as more than it is. Only `[dependencies]` count,
 a `[target.'cfg(…)'.dependencies]` table included, since that is a runtime edge
-like any other. A dev- or build-dependency is not (`rsk-piv` KATs against
-`sha2`, `rsk-ec` builds comb tables from `p256`), and folding those in would
+like any other. A dev- or build-dependency is not (`cfbk-piv` KATs against
+`sha2`, `cfbk-ec` builds comb tables from `p256`), and folding those in would
 make the picture claim edges the firmware does not have — `deny.toml` does see
 them, so an applet -> applet *dev*-dependency is caught there rather than here.
 Only in-workspace names are drawn; a third-party dependency is `deny.toml`'s
@@ -29,7 +29,7 @@ import sys
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-LINK = "[Crate dependency diagram](https://docs.rskey.dev/images/crate-graph.svg)"
+LINK = "[Crate dependency diagram](https://docs.cfbkey.dev/images/crate-graph.svg)"
 ALT_PAGE = ROOT / "docs/architecture.md"
 DENY = ROOT / "deny.toml"
 
@@ -37,24 +37,24 @@ DENY = ROOT / "deny.toml"
 #: must point into a *later* band. Order inside a band is horizontal placement
 #: only — nothing may depend sideways, so nothing reads it.
 TIERS = [
-    ("BINARIES", "device binaries", "binary", ["firmware", "firmware-ns", "rsk-wipe"]),
+    ("BINARIES", "device binaries", "binary", ["firmware", "firmware-ns", "cfbk-wipe"]),
     ("DISPLAY FLOW", "which screen is shown when — display build only", "wiring",
-     ["rsk-display"]),
+     ["cfbk-display"]),
     ("DEVICE WIRING", "which applets exist, and how a message reaches one", "wiring",
-     ["rsk-device"]),
+     ["cfbk-device"]),
     (
         "APPLETS",
         "one AID each — no applet names another",
         "applet",
         [
-            "rsk-fido",
-            "rsk-openpgp",
-            "rsk-piv",
-            "rsk-oath",
-            "rsk-otp",
-            "rsk-mgmt",
-            "rsk-rescue",
-            "rsk-vendor",
+            "cfbk-fido",
+            "cfbk-openpgp",
+            "cfbk-piv",
+            "cfbk-oath",
+            "cfbk-otp",
+            "cfbk-mgmt",
+            "cfbk-rescue",
+            "cfbk-vendor",
         ],
     ),
     (
@@ -62,30 +62,30 @@ TIERS = [
         "a codec more than one applet reads",
         "shared",
         [
-            "rsk-phy",
-            "rsk-devconf",
-            "rsk-x509",
-            "rsk-store",
-            "rsk-led",
-            "rsk-ui",
-            "rsk-bip39",
-            "rsk-slip39",
-            "rsk-bench",
+            "cfbk-phy",
+            "cfbk-devconf",
+            "cfbk-x509",
+            "cfbk-store",
+            "cfbk-led",
+            "cfbk-ui",
+            "cfbk-bip39",
+            "cfbk-slip39",
+            "cfbk-bench",
         ],
     ),
     ("TRANSPORTS / STORAGE", "CTAPHID and CCID framing, the flash filesystem", "shared",
-     ["rsk-usb", "rsk-fs"]),
-    ("APDU CORE", "parsing, TLV, status words, the Applet seams", "shared", ["rsk-sdk"]),
-    ("CRYPTO FACADE", "the one crate that names a primitive", "crypto", ["rsk-crypto"]),
+     ["cfbk-usb", "cfbk-fs"]),
+    ("APDU CORE", "parsing, TLV, status words, the Applet seams", "shared", ["cfbk-sdk"]),
+    ("CRYPTO FACADE", "the one crate that names a primitive", "crypto", ["cfbk-crypto"]),
     ("ALGORITHMS", "reached by an allowlist, never by every applet", "algorithm",
-     ["rsk-rsa", "rsk-ec", "rsk-sha512", "rsk-sha256", "rsk-mldsa"]),
+     ["cfbk-rsa", "cfbk-ec", "cfbk-sha512", "cfbk-sha256", "cfbk-mldsa"]),
     ("SECRETS", "key-grade bytes that wipe themselves on every exit", "secret",
-     ["rsk-secret"]),
+     ["cfbk-secret"]),
 ]
 
 APPLET_LABEL = "APPLETS"
 #: A row of `docs/architecture.md`'s per-crate table.
-CRATE_ROW = re.compile(r"^\| `(firmware(?:-ns)?|rsk-[a-z0-9]+)` \|", re.M)
+CRATE_ROW = re.compile(r"^\| `(firmware(?:-ns)?|cfbk-[a-z0-9]+)` \|", re.M)
 
 
 def applet_tier():
@@ -150,8 +150,8 @@ def rank(members):
 def check_invariants(edges, placed):
     """R1 (strictly downward) and R2 (applet -> applet is zero).
 
-    Band index only, so a same-tier edge fails too: `rsk-fs -> rsk-sdk` and
-    `rsk-display -> rsk-device` are the two the tree has, and they are why those
+    Band index only, so a same-tier edge fails too: `cfbk-fs -> cfbk-sdk` and
+    `cfbk-display -> cfbk-device` are the two the tree has, and they are why those
     crates sit in bands of their own rather than sharing one.
     """
     tier = applet_tier()
@@ -195,7 +195,7 @@ def notes(members, edges, gated):
 
     Every one is a measurement, including the ones a reader would take on
     trust: the hand-written note this replaces said all seven applets build on
-    `rsk-crypto`, and `rsk-mgmt` and `rsk-vendor` do not.
+    `cfbk-crypto`, and `cfbk-mgmt` and `cfbk-vendor` do not.
     """
     applets = TIERS[applet_tier()][3]
     universal = [c for c in sorted(members) if all((a, c) in edges for a in applets)]
@@ -234,7 +234,7 @@ def notes(members, edges, gated):
 
 
 # 11px in the chip's mono stack advances ~6.6px; the pad keeps the widest name
-# ("rsk-openpgp") off the rounded corners.
+# ("cfbk-openpgp") off the rounded corners.
 CHAR_W, CHIP_PAD, CHIP_H, CHIP_GAP = 6.6, 20.0, 28.0, 10.0
 #: 11px bold with .5px letter-spacing, plus the gap before the subtitle.
 TIER_CHAR_W, TIER_SUB_GAP = 8.0, 14
@@ -352,12 +352,12 @@ def render(members, edges, firm):
     height = note_y + 18 * len(note_lines) + 40
     svg = [
         "<!-- SPDX-License-Identifier: AGPL-3.0-only -->",
-        "<!-- Copyright (C) 2026 RS-Key contributors -->",
+        "<!-- Copyright (C) 2026 cfb-Key contributors -->",
         "<!-- GENERATED by scripts/checks/crate_graph.py — do not edit; run the script. -->",
         f'<svg viewBox="0 0 {width} {height:.0f}" xmlns="http://www.w3.org/2000/svg" role="img"'
         ' aria-labelledby="ttl dsc"'
         ' font-family="Geist, system-ui, sans-serif">',
-        '  <title id="ttl">RS-Key crate dependency layers</title>',
+        '  <title id="ttl">cfb-Key crate dependency layers</title>',
         f'  <desc id="dsc">{esc(desc)}</desc>',
         "  <defs>",
         "    <style>",
@@ -395,7 +395,7 @@ def render(members, edges, firm):
         " in-workspace dependencies · every one points strictly downward</text>",
         f'  <text class="sub" x="{MARGIN}" y="88">each tier is host-tested (no_std) except'
         ' <tspan font-weight="700">firmware</tspan>, <tspan font-weight="700">firmware-ns</tspan>'
-        ' and <tspan font-weight="700">rsk-wipe</tspan>,'
+        ' and <tspan font-weight="700">cfbk-wipe</tspan>,'
         " which are thumbv8m-only</text>",
         f'  <path class="rule" d="M{MARGIN} 106H{width - MARGIN}'
         f' M{MARGIN} {note_y - 24:.0f}H{width - MARGIN}"/>',

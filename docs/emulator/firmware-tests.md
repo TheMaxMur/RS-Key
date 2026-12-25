@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Check a specific firmware build
 
@@ -17,7 +17,7 @@ Linux guest.
 ## Attestation profiles
 
 Start with a button board. The example uses a private USB/IP client on
-loopback and disposable keys. You need the RS-Key checkout and `rsk-emu`
+loopback and disposable keys. You need the cfb-Key checkout and `cfbk-emu`
 on your path. The development shell supplies the build tools and Python
 dependencies. No host USB import or physical key is involved.
 
@@ -42,9 +42,9 @@ Run these commands from the repository root in a POSIX shell.
 ```sh
 nix develop
 profile=target/self.toml
-rsk-emu profile validate "$profile"
-rsk-emu doctor --build --backend both --source . --profile "$profile"
-rsk-emu build --source . --backend both --profile "$profile" > target/attestation-builds.json
+cfbk-emu profile validate "$profile"
+cfbk-emu doctor --build --backend both --source . --profile "$profile"
+cfbk-emu build --source . --backend both --profile "$profile" > target/attestation-builds.json
 ```
 
 Check that the build exited successfully. The file contains
@@ -73,7 +73,7 @@ import subprocess
 import sys
 
 from fido2 import cbor
-from rs_key import Emulator
+from cfb_key import Emulator
 from scenarios.emulated_hid import Key
 
 
@@ -111,7 +111,7 @@ def check(backend, build_id):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("builds", type=Path, help="JSON from rsk-emu build --backend both")
+    parser.add_argument("builds", type=Path, help="JSON from cfbk-emu build --backend both")
     args = parser.parse_args()
     builds = json.loads(args.builds.read_text(encoding="utf-8"))
     for name in ("native", "picoem"):
@@ -121,7 +121,7 @@ if __name__ == "__main__":
 </details>
 
 ```sh
-export PYTHONPATH="tools:tests/compat:tools/rs-key-sdk/python/src:${PYTHONPATH:-}"
+export PYTHONPATH="tools:tests/compat:tools/cfb-key-sdk/python/src:${PYTHONPATH:-}"
 python target/check_attestation.py target/attestation-builds.json
 ```
 

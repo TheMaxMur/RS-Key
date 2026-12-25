@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Key handling — translates a `KeyEvent` (given the current mode) into a state
 //! change plus a [`Flow`] for the event loop. No device I/O, no rendering, so

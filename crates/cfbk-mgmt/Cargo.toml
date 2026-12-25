@@ -1,0 +1,30 @@
+[package]
+name = "cfbk-mgmt"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# Restore the strict config-write authorization (today's shipped behaviour):
+# WRITE CONFIG 0x1C requires operator presence and RESET 0x1E stays unsupported.
+# OFF by default now — the default build is the permissive, full-YubiKey-compat
+# admin surface. `--features strict-config` re-gates it. (Distinct from the
+# runtime flash flag EF_HARDENED — this is a compile-time policy feature.)
+strict-config = []
+
+[dependencies]
+cfbk-sdk = { workspace = true }
+cfbk-fs = { workspace = true }
+# The `EF_DEV_CONF` record this applet's READ/WRITE CONFIG is a transport for.
+cfbk-devconf = { workspace = true }
+
+[dev-dependencies]
+# RamStorage for the host tests (the same backend cfbk-fido/cfbk-openpgp use).
+cfbk-fs = { workspace = true, features = ["test-util"] }
+# `cfbk_devconf::raw` — the FID and tag numbers these applet tests assert the
+# DeviceInfo response and the persisted record against.
+cfbk-devconf = { workspace = true, features = ["test-util"] }

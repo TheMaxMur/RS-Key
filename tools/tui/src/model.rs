@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! Typed state model for rsk-tui — the vocabulary every other module speaks.
+//! Typed state model for cfbk-tui — the vocabulary every other module speaks.
 //!
 //! Pure data: no device I/O, no ratatui, no terminal. That keeps the UI and the
 //! navigation logic testable against a snapshot without any hardware (see the
@@ -97,7 +97,7 @@ pub struct TransportStatus {
     pub hid: Link,
     /// The PC/SC subsystem / reader list.
     pub pcsc: Link,
-    /// An RS-Key CCID applet that actually answered SELECT.
+    /// A cfb-Key CCID applet that actually answered SELECT.
     pub ccid: Link,
     pub note: Option<String>,
 }
@@ -381,7 +381,7 @@ pub struct DeviceSnapshot {
 }
 
 impl DeviceSnapshot {
-    /// Is *any* RS-Key channel answering?
+    /// Is *any* cfb-Key channel answering?
     pub fn any_device(&self) -> bool {
         self.fido.present || self.transport.ccid == Link::Present
     }
@@ -791,7 +791,7 @@ impl Section {
 // ---- actions ----
 
 /// A device operation the TUI can perform itself. Destructive/irreversible
-/// firmware rituals are deliberately *not* here — they stay in the `rsk` CLI.
+/// firmware rituals are deliberately *not* here — they stay in the `cfbk` CLI.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Action {
     Refresh,

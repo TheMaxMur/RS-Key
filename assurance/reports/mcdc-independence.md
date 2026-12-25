@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # MC/DC measurements
 
@@ -63,12 +63,12 @@ not added into a firmware percentage.
 
 | Group | Source decision | Tool witnesses | Tests and protected effects |
 |---|---|---|---|
-| D1, getAssertion token | `crates/rsk-fido/src/getassertion.rs:452`: bad MAC, UV absent, GA permission absent, RP bound, RP differs | **5/5**, with UV coupling below | `clientpin::tests::assertion::issued_tokens_exercise_each_getassertion_condition` obtains tokens through ECDH/clientPIN. It checks UV/UP assertions and counter progress; refusals preserve response bytes, flash generation, token bytes, binding, use timer and presence count |
-| D2, expiry | `crates/rsk-fido/src/state.rs:711`, inactive token; `crates/rsk-fido/src/state.rs:716`, absolute or rolling deadline | **1/1; 2/2** | Five `pin_uv_auth_token_` tests check idle/wrap, expiry, refresh, the absolute cap and retired grants |
-| D3, PIV | `crates/rsk-piv/src/auth.rs:45`, touch bypass; `crates/rsk-piv/src/auth.rs:63`, PIN and freshness | **1/1; 2/2**, with PIN-state coupling below | Seven `auth_decisions` tests drive signing/agreement policy and Confirmed/Declined/Timeout/Cancelled, checking status, output, freshness and retries. The presence enum match retains branch/functional evidence |
-| D4, OpenPGP | `crates/rsk-openpgp/src/pin.rs:403`, PW1 or PW2; `crates/rsk-openpgp/src/pin.rs:405`, PW3; `crates/rsk-openpgp/src/pin.rs:407`, RC | **2/2; 1/1; 1/1** | The new `dek_selection` test uses VERIFY/logout, checks the selected DEK FID and plaintext, and proves revoked access reads no key and changes neither output nor flash. The complete PIN selection passes 88 tests |
-| D5, presence | `crates/rsk-device/src/presence.rs:116`, pending and matching scope; `crates/rsk-device/src/presence.rs:124`, FIDO cancel; `crates/rsk-device/src/presence.rs:135`, OTP cancel | **2/2; 1/1; 1/1** | Twenty-five arbiter tests cover fresh state, scope mismatch, owning/cross-transport cancellation, spent holds and races |
-| D6, storage | `crates/rsk-store/src/verified_flash.rs:60`, readback mismatch; `crates/rsk-fs/src/fs.rs:279`, read failure; `crates/rsk-fs/src/fs.rs:336`, complete scan; `crates/rsk-fs/src/fs.rs:578`, complete range walk; `crates/rsk-fs/src/fs.rs:924`, metadata read failure | **1/1; 2/2; 1/1; 1/1; 2/2**, with read-result coupling below | The late-chunk/erase-word fault test takes both readback outcomes. All 168 Fs tests pass under instrumentation, including read-error, incomplete-walk and power-cut-oracle controls |
+| D1, getAssertion token | `crates/cfbk-fido/src/getassertion.rs:452`: bad MAC, UV absent, GA permission absent, RP bound, RP differs | **5/5**, with UV coupling below | `clientpin::tests::assertion::issued_tokens_exercise_each_getassertion_condition` obtains tokens through ECDH/clientPIN. It checks UV/UP assertions and counter progress; refusals preserve response bytes, flash generation, token bytes, binding, use timer and presence count |
+| D2, expiry | `crates/cfbk-fido/src/state.rs:711`, inactive token; `crates/cfbk-fido/src/state.rs:716`, absolute or rolling deadline | **1/1; 2/2** | Five `pin_uv_auth_token_` tests check idle/wrap, expiry, refresh, the absolute cap and retired grants |
+| D3, PIV | `crates/cfbk-piv/src/auth.rs:45`, touch bypass; `crates/cfbk-piv/src/auth.rs:63`, PIN and freshness | **1/1; 2/2**, with PIN-state coupling below | Seven `auth_decisions` tests drive signing/agreement policy and Confirmed/Declined/Timeout/Cancelled, checking status, output, freshness and retries. The presence enum match retains branch/functional evidence |
+| D4, OpenPGP | `crates/cfbk-openpgp/src/pin.rs:403`, PW1 or PW2; `crates/cfbk-openpgp/src/pin.rs:405`, PW3; `crates/cfbk-openpgp/src/pin.rs:407`, RC | **2/2; 1/1; 1/1** | The new `dek_selection` test uses VERIFY/logout, checks the selected DEK FID and plaintext, and proves revoked access reads no key and changes neither output nor flash. The complete PIN selection passes 88 tests |
+| D5, presence | `crates/cfbk-device/src/presence.rs:116`, pending and matching scope; `crates/cfbk-device/src/presence.rs:124`, FIDO cancel; `crates/cfbk-device/src/presence.rs:135`, OTP cancel | **2/2; 1/1; 1/1** | Twenty-five arbiter tests cover fresh state, scope mismatch, owning/cross-transport cancellation, spent holds and races |
+| D6, storage | `crates/cfbk-store/src/verified_flash.rs:60`, readback mismatch; `crates/cfbk-fs/src/fs.rs:279`, read failure; `crates/cfbk-fs/src/fs.rs:336`, complete scan; `crates/cfbk-fs/src/fs.rs:578`, complete range walk; `crates/cfbk-fs/src/fs.rs:924`, metadata read failure | **1/1; 2/2; 1/1; 1/1; 2/2**, with read-result coupling below | The late-chunk/erase-word fault test takes both readback outcomes. All 168 Fs tests pass under instrumentation, including read-error, incomplete-walk and power-cut-oracle controls |
 
 The focused OpenPGP test records `FF -> F`, `FT -> T`, `T- -> T`.
 Fresh MODE81/MODE82 sessions hold the other latch false. Both select
@@ -101,12 +101,12 @@ U's reset token hash differs from the request RP hash, but that comparison is
 deliberately not executed. M/R directly varies E with its peers still allowing.
 
 UV needs a separate security interpretation. `PinUvAuthToken::new` starts with
-zero permissions and UV false (`crates/rsk-fido/src/state.rs:275`). Production
+zero permissions and UV false (`crates/cfbk-fido/src/state.rs:275`). Production
 `issue_token` calls `begin_using_token` before publishing permissions
-(`crates/rsk-fido/src/clientpin.rs:469-471`). Beginning sets in-use and UV
-(`crates/rsk-fido/src/state.rs:623-631`). The other writers are reset, stop and
+(`crates/cfbk-fido/src/clientpin.rs:469-471`). Beginning sets in-use and UV
+(`crates/cfbk-fido/src/state.rs:623-631`). The other writers are reset, stop and
 `consume_after_user_presence`; each revokes GA before or with UV
-(`crates/rsk-fido/src/state.rs:605-617,647-667`). These are the token-state writers
+(`crates/cfbk-fido/src/state.rs:605-617,647-667`). These are the token-state writers
 in the firmware and app libraries. Arbitrary proof/test assignments do not
 prove reachability.
 
@@ -122,8 +122,8 @@ witness. No fabricated private-state row is credited.
 
 For PIV's ALWAYS policy, `has_pin && pin_fresh` has reachable command-boundary
 states `FF`, `TT` and `TF`. `Session::set_pin` writes both flags together
-(`crates/rsk-piv/src/lib.rs:193-195`); reset, logout and VERIFY paths use it.
-Only a private operation clears freshness alone (`crates/rsk-piv/src/auth.rs:117`).
+(`crates/cfbk-piv/src/lib.rs:193-195`); reset, logout and VERIFY paths use it.
+Only a private operation clears freshness alone (`crates/cfbk-piv/src/auth.rs:117`).
 Thus `pin_fresh` implies `has_pin` at every `pin_satisfied` call. The exclusive
 mutable session cannot be observed between the assignments in `set_pin`.
 This is a source observation-boundary invariant, not an arbitrary RAM/fault proof.
@@ -141,7 +141,7 @@ An existing helper test fabricates `FT` to test `spend_pin`; it neither proves
 command reachability nor supplies an authorization witness.
 
 For both Fs read-error guards, let `A=r.is_none()` and `B=last_error()`.
-The `Storage` contract (`crates/rsk-fs/src/storage.rs:70-84`) distinguishes a
+The `Storage` contract (`crates/cfbk-fs/src/storage.rs:70-84`) distinguishes a
 successful value, confirmed absence and failed read. Their actual rows are
 `FF`, `TF`, `TT`, observed as `F-`, `TF`, `TT`. A value plus a failed-read flag
 would violate that contract. B therefore has an independent absence/error
@@ -510,13 +510,13 @@ Set `SUPERCOV_SOURCE_ROOTS` to the reviewed files, then wrap the existing test
 command. For D1 on freshly issued tokens:
 
 ```sh
-nix develop -c env SUPERCOV_SOURCE_ROOTS=crates/rsk-fido/src/getassertion.rs \
+nix develop -c env SUPERCOV_SOURCE_ROOTS=crates/cfbk-fido/src/getassertion.rs \
   target/supercov-security-build/aarch64-apple-darwin/debug/supercov -- \
-  cargo test --locked --target aarch64-apple-darwin -p rsk-fido --lib \
+  cargo test --locked --target aarch64-apple-darwin -p cfbk-fido --lib \
   issued_tokens_exercise_each_getassertion_condition
 ```
 
-`supercov runs latest decision crates/rsk-fido/src/getassertion.rs:452 --json`
+`supercov runs latest decision crates/cfbk-fido/src/getassertion.rs:452 --json`
 prints vectors and pairs. Use the table's filters/files for other groups. Keep
 logs outside measured inputs. The recorded run retains exact commands, source
 hashes, tool patch, raw evidence, functional outcomes and falsification logs.
@@ -529,7 +529,7 @@ scope. Inside the existing Nix shell, run this from the fresh copy:
 SUPERCOV_SOURCE_ROOTS=crates SUPERCOV_KEEP_WORKSPACE=1 \
   /absolute/path/to/supercov -- \
   cargo test --locked --target aarch64-apple-darwin --workspace \
-  --exclude firmware --exclude firmware-ns --exclude rsk-wipe --lib
+  --exclude firmware --exclude firmware-ns --exclude cfbk-wipe --lib
 ```
 
 Add `--features <profile>` for a non-default row. Preserve the exact test

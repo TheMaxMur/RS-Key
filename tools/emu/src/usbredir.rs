@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! A single QEMU host owns the device from hello to socket close.
 //! Both backends complete URBs asynchronously while HID reads stay outstanding.
@@ -263,7 +263,7 @@ impl<'a> Session<'a> {
 }
 
 fn announce(state: &str) {
-    if std::env::var_os("RSK_EMU_EVENTS").is_some() {
+    if std::env::var_os("CFBK_EMU_EVENTS").is_some() {
         println!("{{\"usbredir\":\"{state}\"}}");
     }
 }

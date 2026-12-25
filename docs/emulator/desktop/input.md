@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Answer a prompt
 
@@ -21,7 +21,7 @@ and relying party in **Events**. Choose **Confirm** once and wait for
 the application. To test a refusal on Native, choose **Deny** and
 [follow the response](events.md#after-deny). On a Picoem button key,
 cancel in the client or wait for its deadline. Run
-`rsk-emu capabilities alice` to check whether `deny` is available.
+`cfbk-emu capabilities alice` to check whether `deny` is available.
 
 | How you start the button key | What to expect |
 | --- | --- |
@@ -43,7 +43,7 @@ Use physical gestures when you want to test the button itself.
 Start a temporary key with an unused name and a local USB connection.
 
 ```sh
-rsk-emu start --name alice --free-button
+cfbk-emu start --name alice --free-button
 ```
 
 In **Workspace → Physical button**, try **Click** or **Hold**. While
@@ -52,9 +52,9 @@ prompt above them. To control timing from a terminal, send the same
 gestures by name.
 
 ```sh
-rsk-emu button click --name alice
-rsk-emu button click --name alice --count 2 --interval 200
-rsk-emu button hold --name alice --duration 1500
+cfbk-emu button click --name alice
+cfbk-emu button click --name alice --count 2 --interval 200
+cfbk-emu button hold --name alice --duration 1500
 ```
 
 [![Physical button controls and four pairs of button events. Selected event 39 shows down changing from true to false](../../images/emulator/gestures.png)](../../images/emulator/gestures.png)
@@ -67,7 +67,7 @@ The measured interval was 5,935 − 4,426 = **1,509 ms** for a requested
 
 **Only one button event in the terminal?** On this Mac the first 31
 events included card reader traffic. The first page ended at **#32**,
-halfway through the click. Running `rsk-emu events alice --after 32`
+halfway through the click. Running `cfbk-emu events alice --after 32`
 returned the other seven rows. Use the [last sequence number on your
 page](../reference/events.md#subscribe-before-triggering-the-application)
 as the cursor.
@@ -79,7 +79,7 @@ Check the response in your application too.
 
 If `button click` reports `key is disconnected`, check for an attached
 USB consumer. A listening export alone is insufficient. Stop the
-practice key with `rsk-emu stop alice`.
+practice key with `cfbk-emu stop alice`.
 
 ## Touchscreen
 
@@ -112,9 +112,9 @@ can discard an early tap.
 [![The Native screen is black while the USB export is still attached on attachment 1](../../images/emulator/sleeping.png)](../../images/emulator/sleeping.png)
 
 Read the header before pressing anything. Here the USB export still
-has **Attachment 1**. Run `rsk-emu panel default`, substituting your
+has **Attachment 1**. Run `cfbk-emu panel default`, substituting your
 key's name. If the panel is asleep, press **Wake** once or run
-`rsk-emu wake default`. Read the panel again.
+`cfbk-emu wake default`. Read the panel again.
 
 [![After one wake pulse the firmware shows Ready and USB connected, still on attachment 1](../../images/emulator/after-wake.png)](../../images/emulator/after-wake.png)
 

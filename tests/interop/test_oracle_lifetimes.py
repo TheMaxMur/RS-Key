@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A synthetic clock distinguishes ordinary token expiry from persistent grants."""
 import hashlib
@@ -63,7 +63,7 @@ def test_token_idle_lifetimes_through_dispatch(tmp_path, monkeypatch, defect, ex
     clock = [0]
     peer = Peer(clock, defect)
     trace = Trace(tmp_path / "lifetimes", {"clock_fixture": "synthetic peer only"})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(pin="fixture-PIN", timeout=602))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(pin="fixture-PIN", timeout=602))
     session.values["fido.info"] = {4: {"credMgmt": True, "perCredMgmtRO": True, "clientPin": True, "pinUvAuthToken": True}, 6: [1, 2]}
     monkeypatch.setattr(fido_lifetimes, "wait", lambda session, seconds: clock.__setitem__(0, clock[0] + seconds))
     oracle.execute(session, ["fido-lifetimes"])

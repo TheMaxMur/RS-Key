@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -7,7 +7,7 @@
 //! by `TxFrames` must reassemble back to the same bytes, command and channel.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_usb::ctaphid::{CTAP_MAX_MESSAGE, Outcome, Reassembler, TxFrames};
+use cfbk_usb::ctaphid::{CTAP_MAX_MESSAGE, Outcome, Reassembler, TxFrames};
 
 const CID: u32 = 0x0100_0000;
 const CMD: u8 = 0x80 | 0x01; // CTAPHID_PING (TYPE_INIT bit set)

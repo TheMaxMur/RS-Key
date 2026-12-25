@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Use HID and PC/SC
 
@@ -21,7 +21,7 @@ emulator.
 
 ## Connect one key
 
-If a key is already running, keep it and check `rsk-emu status alice`.
+If a key is already running, keep it and check `cfbk-emu status alice`.
 Use the name shown in the sidebar. For example, run
 `python get_info.py default` if you started `default` in the desktop app.
 The scripts use `alice` when you omit the name.
@@ -29,17 +29,17 @@ The scripts use `alice` when you omit the name.
 For a new key, choose **one** start command.
 
 ```sh
-rsk-emu start --name alice
+cfbk-emu start --name alice
 ```
 
 If you plan to use PC/SC, use this command instead. It also exposes
 both HID interfaces on the default profile.
 
 ```sh
-rsk-emu start --name alice --wait-pcsc
+cfbk-emu start --name alice --wait-pcsc
 ```
 
-Run `rsk-emu status alice`. Look for `"ready":true` and the field your
+Run `cfbk-emu status alice`. Look for `"ready":true` and the field your
 client needs. These values came from one Native key in a Linux VM.
 
 ```json
@@ -47,7 +47,7 @@ client needs. These values came from one Native key in a Linux VM.
   "ready": true,
   "hid": "/dev/hidraw1",
   "otp_hid": "/dev/hidraw0",
-  "reader": "RS-Key (rs-key-emu) 00 00"
+  "reader": "cfb-Key (cfb-key-emu) 00 00"
 }
 ```
 
@@ -93,7 +93,7 @@ or registration.
 **`get_info.py`**
 
 ```python
-"""Read GetInfo from one locally attached RS-Key instance."""
+"""Read GetInfo from one locally attached cfb-Key instance."""
 
 import json
 import os
@@ -104,7 +104,7 @@ from fido2.ctap2 import Ctap2
 from fido2.hid import open_device
 
 name = sys.argv[1] if len(sys.argv) > 1 else "alice"
-status = json.loads(subprocess.check_output(["rsk-emu", "status", name]))
+status = json.loads(subprocess.check_output(["cfbk-emu", "status", name]))
 path = status["hid"]
 if not status["ready"] or not path:
     sys.exit(f"{name} has no ready local FIDO interface")
@@ -163,7 +163,7 @@ Check smart card support on [Linux](install/linux.md#use-smart-cards),
 **`select_piv.py`**
 
 ```python
-"""Select PIV on the PC/SC reader of one locally attached RS-Key instance."""
+"""Select PIV on the PC/SC reader of one locally attached cfb-Key instance."""
 
 import json
 import subprocess
@@ -172,7 +172,7 @@ import sys
 from smartcard.System import readers
 
 name = sys.argv[1] if len(sys.argv) > 1 else "alice"
-status = json.loads(subprocess.check_output(["rsk-emu", "status", name]))
+status = json.loads(subprocess.check_output(["cfbk-emu", "status", name]))
 if not status["ready"] or not status["reader"]:
     sys.exit(f"{name} needs a local reader. Start with --wait-pcsc")
 
@@ -228,7 +228,7 @@ import sys
 
 HIDIOCGFEATURE_9 = 0xC0094807
 name = sys.argv[1] if len(sys.argv) > 1 else "alice"
-status = json.loads(subprocess.check_output(["rsk-emu", "status", name]))
+status = json.loads(subprocess.check_output(["cfbk-emu", "status", name]))
 path = status["otp_hid"]
 if not status["ready"] or not path or path == status["hid"]:
     sys.exit(f"{name} needs a separate local OTP interface")
@@ -248,14 +248,14 @@ python otp_status.py alice
 
 On the default Linux test key the script printed `Firmware: 5.8.0`.
 This is the version reported by the OTP interface. Use
-`rsk-emu --version` for the application version.
+`cfbk-emu --version` for the application version.
 
 The ioctl requests a nine-byte HID feature report, including the
 report ID. The three bytes at offsets 2 through 4 give the firmware
 version. Check permissions on `otp_hid` even if FIDO already works.
 
 Local attachment suppresses OTP keystrokes. The test-only
-`RSK_EMU_KEYBOARD=isolated` setting requires an external USB consumer,
+`CFBK_EMU_KEYBOARD=isolated` setting requires an external USB consumer,
 OTP HID and physical button mode. Keep that keyboard isolated from
 interactive desktops.
 
@@ -270,7 +270,7 @@ readlink -f /sys/class/hidraw/hidraw1/device
 ```
 
 In our Linux VM the path contained `/usb1/1-1/1-1:1.1/`. The parent
-`1-1` matched the port with an export URL ending in `/rsk-emu`.
+`1-1` matched the port with an export URL ending in `/cfbk-emu`.
 Use your own parent in the following commands.
 
 ```sh
@@ -301,4 +301,4 @@ disconnect it, the scripts stop when the requested interface disappears.
 Reconnect and run the script again to pick up the current path.
 
 To [run your own tests](existing-tests.md), leave the key running.
-When you finish, close client handles and run `rsk-emu stop alice`.
+When you finish, close client handles and run `cfbk-emu stop alice`.

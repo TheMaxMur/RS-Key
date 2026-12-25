@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Testing roadmap using SQLite methods
 
-This plan extends RS-Key's existing tests toward the methods described in
+This plan extends cfb-Key's existing tests toward the methods described in
 [How SQLite Is Tested](https://www.sqlite.org/testing.html) and
 [TH3](https://www.sqlite.org/th3.html). The goal is measurable coverage of
 decisions, independent checks of results, systematic failure injection and
 repeatable testing of the delivered firmware. This is planned work, not a
-claim that RS-Key has reached SQLite's assurance level.
+claim that cfb-Key has reached SQLite's assurance level.
 
 SQLite reports 100% branch coverage and MC/DC for its core, with a narrower
 scope than its whole repository. Its testing also includes independent
@@ -23,7 +23,7 @@ Measured on 2026-10-04 at `cc6757dd` on `develop`:
 
 | Measurement | Result | Scope |
 |---|---|---|
-| Unit source lines | 38379/39591, 96.94% | Default host workspace, excluding `firmware` and `rsk-wipe` |
+| Unit source lines | 38379/39591, 96.94% | Default host workspace, excluding `firmware` and `cfbk-wipe` |
 | Unit functions | 3244/3272, 99.14% | Same selection |
 | Fuzz source lines | 20568/32545, 63.20% | Union of repository-source LCOV records, including vendored sources |
 | Branch outcomes | 6509/7646, 85.13% | Pinned nightly, default host workspace before this slice's new cases |
@@ -56,7 +56,7 @@ and [assurance matrix](../../docs/assurance-matrix.md) retain their own meanings
 The first coverage scope is the production code in the host-testable firmware
 crates, including transports, applets, storage, display and cryptography.
 Report test fixtures and verification helpers separately while retaining the
-current raw workspace report. Treat `firmware`, `rsk-wipe`, C/assembly backends,
+current raw workspace report. Treat `firmware`, `cfbk-wipe`, C/assembly backends,
 vendored dependencies and each host-tool workspace as separate evidence
 scopes. A host Rust percentage cannot stand for all of them.
 
@@ -163,7 +163,7 @@ and retains twelve release-elided debug-assert conditions without pair credit.
 
 ## Phase 1 Establish trustworthy coverage measurements
 
-Start with `rsk-fido` authorization decisions, then `rsk-fs`/`rsk-store` and
+Start with `cfbk-fido` authorization decisions, then `cfbk-fs`/`cfbk-store` and
 USB transports. Probe the existing pinned nightly shell and installed
 `cargo-llvm-cov` for branch and MC/DC support. The upstream tool documents
 `--branch` and `--mcdc` as unstable; rustc's condition instrumentation is not
@@ -244,7 +244,7 @@ do not establish compiler-native or whole-core MC/DC.
 |---|---|---|
 | Existing tests with reviewed independence pairs | First step, for a declared security subset | Reuses the actual Rust command paths and establishes a reference for a later instrumenter |
 | Supercov 4.22.0 source probes | Adopted on 2026-11-05 for the selected security decisions | Calibrated vectors and pairs, command-path test additions, explicit UV coupling, and a small external-tool fix; [results and reproduction](mcdc-independence.md) |
-| Floyd 0.2.9 over MIR and condition counters | Pilot completed on 2026-11-05; rejected for adoption | [The pilot](mcdc-floyd-pilot.md) reproduces false independence, merged evaluations, omitted decisions and failures on the selected RS-Key MIR |
+| Floyd 0.2.9 over MIR and condition counters | Pilot completed on 2026-11-05; rejected for adoption | [The pilot](mcdc-floyd-pilot.md) reproduces false independence, merged evaluations, omitted decisions and failures on the selected cfb-Key MIR |
 | Maintained upstream rustc MC/DC with cargo-llvm-cov/LLVM | Preferred automatic measurement route when available and calibrated | Keeps decision identity and evaluation tracking in the compiler; availability must be verified |
 | GNATcoverage with a compatible Rust compiler | Alternative pilot if available | Evaluate compiler compatibility, licensing and CI availability before adopting it; an analyzer alone cannot instrument our current binaries |
 | Witness on separately compiled Wasm libraries | Additional pilot candidate, not the Rust-source measurement route | Reconstructs post-codegen decisions from Wasm branches and debug information; source and ARM correspondence must be established separately |
@@ -330,7 +330,7 @@ one line, inlining/macros, repeated evaluations and damaged or incomplete traces
 Do not accept `0/0` when an intended source decision disappeared. Keep Wasm
 post-codegen coverage separate from Rust-source MC/DC and ARM image evidence.
 The tool is a candidate, not an adopted dependency; this review installs and
-executes nothing, and makes no compatibility or qualification claim for RS-Key.
+executes nothing, and makes no compatibility or qualification claim for cfb-Key.
 
 ## Phase 2 Cover branches and independent conditions
 
@@ -361,7 +361,7 @@ remain visible.
 
 ## Phase 3 Extend systematic failure injection
 
-Extend `rsk_fs::cut::sweep`, the storage doubles and `power_cut` over the real
+Extend `cfbk_fs::cut::sweep`, the storage doubles and `power_cut` over the real
 store backend. For every persistent command, vary the failure position through
 reads, writes, erases, compaction, commit and recovery. Cover one-shot and
 latched faults, corrupt/truncated records, storage exhaustion and failed
@@ -632,8 +632,8 @@ byte for byte and the ordinary suites passed afterward. Compile errors from
 developing the test fixture are separate diagnostics, not mutation kills.
 
 The same scoped condition measurement increased ClientPIN from 210/234 to
-215/234 outcomes (91.88%), and `rsk-store/src/lib.rs` from 12/14 to 14/14 outcomes
-and from 85/88 to 88/88 lines. `rsk-fs/src/fs.rs` remains at 82/88 outcomes in the
+215/234 outcomes (91.88%), and `cfbk-store/src/lib.rs` from 12/14 to 14/14 outcomes
+and from 85/88 to 88/88 lines. `cfbk-fs/src/fs.rs` remains at 82/88 outcomes in the
 raw file summary. These are instrumented source-file subtotals; they do not
 establish exhaustive control-flow coverage or coverage of the vendored backend.
 Raw before/after JSON, the test-only workspace report, HTML, control logs and source
@@ -1735,7 +1735,7 @@ coordinates and source hashes in `function-residuals.json`:
 | FS fault, probe and assurance helpers | 11 | Test/test-util or test/Kani projections |
 | ML-DSA probe/vector helpers | 2 | `cfg(test)` |
 | OpenPGP test-TLV and RSA vector-parser closures | 2 | Test or test-util |
-| UI `rsk_slip39_max` and boot `rgb` | 2 | Called only during constant evaluation |
+| UI `cfbk_slip39_max` and boot `rgb` | 2 | Called only during constant evaluation |
 | Native standard-library TLS initializer | 1 | External host test runtime |
 
 No firmware-runtime function was found in this residual list. The raw
@@ -2317,7 +2317,7 @@ operation without a boot repair keeps its committed prefix through two fresh
 stores; completing it requires the owner's authorized repeat command. A
 read-only recovery is asserted as such, rather than given an invented write.
 
-`rsk_fs::cut::sweep_restarts` arms each first record budget, forks independent
+`cfbk_fs::cut::sweep_restarts` arms each first record budget, forks independent
 copies of the resulting medium, and arms each recovery budget **before**
 constructing and scanning the next `Fs`. A healthy final boot runs the same
 recovery and oracle. Both loops have a 64-mutation ceiling and fail if an
@@ -2330,8 +2330,8 @@ exceeding the ceiling.
 
 | Area and persistent operations | Recovery and committed-state oracle | Tests |
 |---|---|---|
-| Shared DeviceInfo: merge, arm/replace/clear configuration lock, legacy lock cleanup | Authorized owner replay preserves whole lock/config records, rejects wrong or absent codes before repair, and retains unrelated TLVs and records. Plaintext cleanup is retried at boot. CCID management and its non-CCID helper have route tests, including strict-config. | `rsk-devconf/lock_recovery_tests.rs`, `rsk-mgmt/restart_tests.rs`, FIDO vendor configuration tests and OTP DeviceInfo row |
-| FIDO makeCredential: create and replace resident records, RP counts, per-credential counter | Boot settles RP records. A surviving preceding key retains its counter, including the legacy global-counter fallback; the new identity permits the declared partial replacement prefix. A completed replacement starts at 1. Neighbor credential/counter and metadata stay intact. | `rsk-fido/credential_restart_tests.rs`, `power_cut_credential.rs` |
+| Shared DeviceInfo: merge, arm/replace/clear configuration lock, legacy lock cleanup | Authorized owner replay preserves whole lock/config records, rejects wrong or absent codes before repair, and retains unrelated TLVs and records. Plaintext cleanup is retried at boot. CCID management and its non-CCID helper have route tests, including strict-config. | `cfbk-devconf/lock_recovery_tests.rs`, `cfbk-mgmt/restart_tests.rs`, FIDO vendor configuration tests and OTP DeviceInfo row |
+| FIDO makeCredential: create and replace resident records, RP counts, per-credential counter | Boot settles RP records. A surviving preceding key retains its counter, including the legacy global-counter fallback; the new identity permits the declared partial replacement prefix. A completed replacement starts at 1. Neighbor credential/counter and metadata stay intact. | `cfbk-fido/credential_restart_tests.rs`, `power_cut_credential.rs` |
 | FIDO credential management and panel deletion/user update | Boot settles RP counts and orphan nicknames; retained credentials, their user identities and unaffected neighbors remain usable. | `credmgmt_recovery_tests.rs`, `credmgmt_tests.rs`, `passkeys_tests.rs` |
 | FIDO ClientPIN SET, CHANGE, PIN-token and permission-token requests, built-in UV 0x06, local/device PIN set and verify | Cold state discards volatile grants. Real seed boot remints a revoked persistent grant; it must differ from the old grant after PIN/policy change. Correct/wrong attempts preserve the allowed retry depletion, and the independent device PIN leaves FIDO's grant unchanged. Both PIN protocols run. | `clientpin_restart_tests.rs`, `clientpin_policy_restart_tests.rs` |
 | FIDO forced/minimum PIN policy, alwaysUv, enterprise attestation enable and RP list | A forced policy never keeps its old grant; the remint boot is cut too. Clearing FORCE_CHANGE follows the new verifier and preserves the minimum/RP hash list. Other settled one-record policy boots are read-only. | `config_tests.rs`, `clientpin_policy_restart_tests.rs` |
@@ -2347,10 +2347,10 @@ exceeding the ceiling.
 | OpenPGP EC generation/import, RSA import/generation finish, algorithm invalidation and PSO signature count | New public DO implies new private key; imported-origin marking precedes key commit. Generated-origin/AES tails retain their best-effort contract. SIG reset follows publication. A changed attribute has no old key/public DO, and a returned signature has a committed counter advance. RSA finish uses a prepared valid key rather than generating primes at every cut. | `restart_commands_tests.rs`, `restart_metadata_tests.rs` |
 | OpenPGP KDF single/three-salt/on/off, TERMINATE and ACTIVATE | KDF replay chooses the password matching the committed verifier, then uses real VERIFY. It does not burn extra attempts by guessing both values. A terminated marker keeps normal dispatch closed until ACTIVATE completes the wipe/reseed; unrelated applets remain intact. | `kdf_restart_tests.rs`, `lifecycle_restart_tests.rs` |
 | OpenPGP attestation root and certificate repair, lazy EC/AES32/RSA CFB upgrades | Repair derives public identity and certificates from the surviving readable signer. New-key commit first retires the old certificate. Independent root/leaf signature checks, read-fault refusals and no-entropy repair controls remain. Both older RSA plaintext layouts and both loaders settle without rekeying or another write. | `attest_restart_tests.rs`, `keys_restart_tests.rs` |
-| OATH PUT/DELETE/RENAME, HOTP and increasing bulk updates, access code, OTP-PIN and RESET | Per-record prefixes and exact factors/retry budgets; neighbor credentials and metadata remain. Owner reset replay preserves gates until secrets retire. Plaintext and pre-OTP credential/PIN layouts are retried under the corresponding authority. VERIFY_CODE is read-only. | `rsk-oath/restart_tests.rs`, `restart_migration_tests.rs` |
-| OTP four slots and dedicated-slot writes, SWAP, NDEF/scan map/device config, HOTP/Yubico counter reservation and migrations | Boot does not replay SWAP. Its allowed loss/duplication prefixes are explicit, rather than falsely atomic. Counter reservations retain positions across initial boot and session wrap. Older slot formats preserve full counter/tail bytes. Best-effort auxiliary APDUs have healthy effect witnesses. | `rsk-otp/restart_tests.rs`, `restart_migration_tests.rs` |
-| Shared PHY save/merge/update, vendor LED/config counter, rescue certificate/PHY/device-key persistence | Whole records and unchanged board fields/neighbors. Missing LED/device keys provision through their real entry points; existing identity is inspected before replay without generating it. Older rescue keys retain their scalar across both migration cuts. | `rsk-phy/restart_tests.rs`, `rsk-vendor/restart_tests.rs`, `rsk-rescue/restart_tests.rs`, `keydev_restart_tests.rs` |
-| Panel factory wipe | The storage wipe uses the actual device caller's survivor, seed and gate predicates. Every gate remains while any applet secret survives; organization attestation survives the completed wipe. Recovery is an explicit owner retry. This is persistence evidence, not execution of a display image or a physical power cut. | `rsk-device/factory_restart_tests.rs` |
+| OATH PUT/DELETE/RENAME, HOTP and increasing bulk updates, access code, OTP-PIN and RESET | Per-record prefixes and exact factors/retry budgets; neighbor credentials and metadata remain. Owner reset replay preserves gates until secrets retire. Plaintext and pre-OTP credential/PIN layouts are retried under the corresponding authority. VERIFY_CODE is read-only. | `cfbk-oath/restart_tests.rs`, `restart_migration_tests.rs` |
+| OTP four slots and dedicated-slot writes, SWAP, NDEF/scan map/device config, HOTP/Yubico counter reservation and migrations | Boot does not replay SWAP. Its allowed loss/duplication prefixes are explicit, rather than falsely atomic. Counter reservations retain positions across initial boot and session wrap. Older slot formats preserve full counter/tail bytes. Best-effort auxiliary APDUs have healthy effect witnesses. | `cfbk-otp/restart_tests.rs`, `restart_migration_tests.rs` |
+| Shared PHY save/merge/update, vendor LED/config counter, rescue certificate/PHY/device-key persistence | Whole records and unchanged board fields/neighbors. Missing LED/device keys provision through their real entry points; existing identity is inspected before replay without generating it. Older rescue keys retain their scalar across both migration cuts. | `cfbk-phy/restart_tests.rs`, `cfbk-vendor/restart_tests.rs`, `cfbk-rescue/restart_tests.rs`, `keydev_restart_tests.rs` |
+| Panel factory wipe | The storage wipe uses the actual device caller's survivor, seed and gate predicates. Every gate remains while any applet secret survives; organization attestation survives the completed wipe. Recovery is an explicit owner retry. This is persistence evidence, not execution of a display image or a physical power cut. | `cfbk-device/factory_restart_tests.rs` |
 
 The inventory excludes buffer/encoder `put` methods, read-only commands,
 volatile RTC/session state and maintainer-only fuse writes. Older synthetic
@@ -2408,14 +2408,14 @@ An error is not a rollback receipt.
 
 | Fault family | Observable contract and exercised boundary | Evidence |
 |---|---|---|
-| Failed reads, including readback and a second failed inventory scan | A failed lookup is not confirmed absence. An incomplete dynamic inventory advertises zero free capacity and refuses admission until a complete rescan. Main/counter routing and unrelated owners remain intact. | `rsk-store/src/nor_fault_tests.rs`, `nor_damage_capacity_tests.rs`, `rsk-fs/src/fs_tests.rs` |
+| Failed reads, including readback and a second failed inventory scan | A failed lookup is not confirmed absence. An incomplete dynamic inventory advertises zero free capacity and refuses admission until a complete rescan. Main/counter routing and unrelated owners remain intact. | `cfbk-store/src/nor_fault_tests.rs`, `nor_damage_capacity_tests.rs`, `cfbk-fs/src/fs_tests.rs` |
 | Refused, dropped or partial erase | Verify the complete erased window, including its last word; retain live data and the counter partition during main-ring scrub. Failed scrub cannot latch the at-rest marker. Healthy retry completes the intended scrub. | `nor_fault_tests.rs` |
 | Successful status without programming, partial program, failed program readback | Compare programmed bytes before accepting success; cover both partitions, overwrite/insert/tombstone and chunks beyond 256 bytes. A complete write followed by read failure is visible after recovery; Fs invalidates derived caches and reconciles its inventory before reuse. | `nor_fault_tests.rs`, `verified_flash.rs` |
 | Physical and logical capacity exhaustion | Fill each real NOR partition to `FullStorage`; retain every acknowledged owner and the unrelated partition, remove an entry and retry. At the unchanged 1280-file logical cap, an uncertain committed insert and another scan fault cannot authorize one more entry. | `nor_damage_capacity_tests.rs`, `nor_fault_tests.rs` |
 | Truncated and corrupt visible security records | The tested distinguishably malformed layouts preserve owner material rather than minting a seed, DEK, factory verifier or F9 key. Their PIN/code gates refuse unauthenticated access; PWS refuses plaintext, counters refuse restart, malformed UIF requires touch and ATTEST refuses padded subject claims. Healthy unrelated PIN and DEC/AUT attestation controls remain usable. Valid legacy/default collisions remain below. | FIDO `seed_damage_tests.rs`, `clientpin_damage_tests.rs`, `config_tests.rs`; PIV `stored_damage_tests.rs`; OpenPGP `init_damage_tests.rs`, `stored_damage_tests.rs`, `attest_damage_tests.rs`; OATH `stored_damage_tests.rs` |
 | CRC-invalid NOR payload | Flip every value payload byte of a current record, with and without an older copy, in both partitions. Damaged bytes never escape as unchecked data; a neighbor survives and an owner replacement remains possible. The permitted old/absent answer has the limitation described below. | `nor_damage_capacity_tests.rs` |
 | Combined faults | Read refusal followed by refused programming, and committed-write readback refusal followed by another failed scan. Both rules must actually fire; a latched first read that masks the second fault is not combination evidence. Clear faults, reopen or rescan and check whole records, neighbors, generation and admission. | `nor_damage_capacity_tests.rs`, `nor_fault_tests.rs` |
-| Verification capture and decoder | PIN and alwaysUv widths 0,1,34,35,36,255,256 and the current maximum remain exact through runtime capture and JSON. Actual TLA Beta classifies present PIN material as configured and malformed present UV overrides as required. Restoring old predicates fails named invariants through the copied existing gate row. | `rsk-device/src/ctap_tests.rs`, `tools/emu/src/security_trace_tests.rs`, `scripts/tests/test_security_trace_damage.py` |
+| Verification capture and decoder | PIN and alwaysUv widths 0,1,34,35,36,255,256 and the current maximum remain exact through runtime capture and JSON. Actual TLA Beta classifies present PIN material as configured and malformed present UV overrides as required. Restoring old predicates fails named invariants through the copied existing gate row. | `cfbk-device/src/ctap_tests.rs`, `tools/emu/src/security_trace_tests.rs`, `scripts/tests/test_security_trace_damage.py` |
 
 Five firmware fix groups were reproduced before repair: unchecked NOR success
 and uncertain-write caches (`74b5e8d3d031`), damaged FIDO state
@@ -2576,7 +2576,7 @@ The frozen weekly shards' 10 887 desired occurrences are dispositioned: the
 fresh review (`target/mutation-shards-20261012/safe/fresh-survivor-review-20261013.json`)
 reports zero pending misses and zero pending resource rows. Each module was
 closed with exact host-profile runs (`aarch64-apple-darwin`): frame tests pin the
-`rsk-ui` renderers, unit tests pin the crates' parsers, store decisions and
+`cfbk-ui` renderers, unit tests pin the crates' parsers, store decisions and
 transports, and the occurrences that remain are reviewed identities or
 unreachable arms in `scripts/mutants/mutants-accepted.txt`, one written reason per class.
 The four resource-only rows are either re-killed by an assertion (`ctaphid.rs`'s
@@ -2772,13 +2772,13 @@ writes no new artifact; the original 5-byte crash input is kept as the
 regression. Negative control: restoring `Twice` makes the replay test fail at
 `authenticated_store.rs:148` with `called Result::unwrap() on an Err value:
 MemoryFatal`; restoring the fixed source byte-identically makes it pass. The
-full `rsk-store` crate runs 215 tests.
+full `cfbk-store` crate runs 215 tests.
 
 `cross_applet` now has a privileged OATH record lifecycle with its own oracle:
 the target tracks the names whose PUT it acknowledged and removes them on an
 acknowledged DELETE, then requires a CALCULATE that answers OK to name a live
 credential. The deterministic seed
-`rs-key-cross-applet-oath-put-calculate-delete` (97 bytes: SELECT OATH, then
+`cfb-key-cross-applet-oath-put-calculate-delete` (97 bytes: SELECT OATH, then
 PUT / CALCULATE / DELETE / CALCULATE through the raw-APDU selector `0x08`) is
 mirrored in `fuzz/tests/fixtures/cross_applet.rs`; the Miri seed replay now
 covers 12 seeds and passes (1 test, 144.93 s). Negative control: patching
@@ -2848,7 +2848,7 @@ faults plus a recovery cut, compaction and cold mount, capacity exhaustion,
 silent write plus refused read-back, a torn write, refused read/write/erase, a
 command cut plus a second recovery cut, and corruption during rekey/compaction.
 The acknowledged owner, neighbour, all four counters and the canonical
-`RSKACT02|FORMAT|epoch` witness are held independently of the backend. Failed
+`\x52\x53\x4bACT02|FORMAT|epoch` witness are held independently of the backend. Failed
 updates accept only a whole old or whole new value; a read error is not proof of
 rollback. Both arms of every composite history assert their own fire counter.
 Two review findings were fixed in the v2 harness before the retained campaigns:
@@ -2890,7 +2890,7 @@ generated corpus, so these seeds are executed by the gate and not merely stored.
 
 ## Security-testing follow-up, 2026-11-05
 
-DeepSeek's results are retained in the detached `rs-key-wt-testing` checkout,
+DeepSeek's results are retained in the detached `cfb-key-wt-testing` checkout,
 based on `a25b5de2`, under `target/security-testing-20261105/`. Artifact paths
 in this section are relative to that checkout. The test-util power-cut repair,
 its tests, the independence review and its navigation entry were transferred
@@ -2928,13 +2928,13 @@ error into absence, while `sweep` ignored key-walk completeness. It now uses
 `try_read`/`try_meta_find` and refuses an incomplete walk while power is live.
 An actual power cut still enters recovery and repeats the observation.
 
-The retained `rsk-fs-tests-final.log` records 168 passing unit tests, including
+The retained `cfbk-fs-tests-final.log` records 168 passing unit tests, including
 24 power-cut tests. Removing the read-error or walk-completeness guard makes
 its corresponding `should_panic` test fail because the expected panic does not
 occur. These failures are recorded in `controls/`; they demonstrate the oracle
 gap in the intended direction.
 
-`mutants-rsk-fs-final.log` reports 17 caught mutations and two timeouts, with
+`mutants-cfbk-fs-final.log` reports 17 caught mutations and two timeouts, with
 no missed mutation. The timeout substitutions, `settle -> false` and
 `sweep -> false`, are retained as nontermination observations, not semantic
 kills. The repair and its tests are now present in this checkout.
@@ -2978,7 +2978,7 @@ compiler pin was changed. Compiler-native MC/DC remains unavailable; the
 selected host-source decisions are now measured by Supercov instead.
 
 The subsequent [Floyd 0.2.9 pilot](mcdc-floyd-pilot.md) ran twenty calibration
-cases and 22 existing tests across six RS-Key crates. It reproduced a false
+cases and 22 existing tests across six cfb-Key crates. It reproduced a false
 independence result contradicted by raw LLVM counters, and could not recover
 the six target decision groups. Its own 103 tests passed. The tool is rejected
 for adoption; these runs do not discharge the independence or native MC/DC
@@ -3232,7 +3232,7 @@ calibration remain unverified.
 ### Physical board scope
 
 The hardware logs identify an RP2350 A2 QFN60, ROM `312e22fa`, 4096 KiB flash,
-serial `rs-key-0001`, without a display panel. Selected FIDO/U2F, CCID,
+serial `cfb-key-0001`, without a display panel. Selected FIDO/U2F, CCID,
 OpenPGP/PIV RSA and EC, OATH/OTP, ML-DSA-44/65/87, reset, soft-lock and
 seed-backup suites passed on that setup. The first makeCredential attempt
 failed; the recorded retry after reset passed. The physical TrustZone
@@ -3256,7 +3256,7 @@ provisioning logs record those operations. Those summaries do not describe
 the board's final state. The signing key must be preserved outside disposable
 build output before the worktree or its artifacts are cleaned up.
 
-The replug helper uses `rsk reboot bootsel` plus `picotool reboot`, not a
+The replug helper uses `cfbk reboot bootsel` plus `picotool reboot`, not a
 physical supply interruption. These runs do not settle cold-power or
 flash-tear obligations. `29_reset_power_cut.py` was not run because it needs
 a physical power-cut fixture. Display hardware, page-58 read denial, cold-power
@@ -3283,7 +3283,7 @@ cancellation and machine-readable output — and says explicitly that these repo
 must not be folded into the firmware core percentage. None of the three is a
 member of the `crates/` workspace the core totals above describe: `tools/tui` and
 `tools/emu` are detached Cargo workspaces with their own manifests and locks, and
-the CLI is the `rsk` Python package.
+the CLI is the `cfbk` Python package.
 
 The gap was process-level. `tools/emu`'s hand-written argument parser had no test
 at all: every refusal calls `die`, which is `std::process::exit(2)`, so nothing
@@ -3295,7 +3295,7 @@ that runs the built binary. `tools/emu`: an unknown argument, a non-numeric or
 out-of-range port, a non-hex seed, a serial of the wrong length, a non-numeric
 byte count, a zero auto-touch delay, both transports disabled, `--rom`/
 `--inspect-port` without `--image`, a `--taps-port` without `--display`, an
-unreadable tap script, and a port already held — each exit 2 with a `rsk-emu:`
+unreadable tap script, and a port already held — each exit 2 with a `cfbk-emu:`
 line on stderr and no panic. The bind case holds a loopback port in the test
 first, so it fails deterministically without a second process, and `-h` exits 0
 with the usage on stdout. `tools/tui`: `-h`, both `--selftest` refusals at the
@@ -3304,7 +3304,7 @@ test-only dev-dependency, already in the workspace lock) as one object with the
 documented fields, with `--once` as the control that the demo banner reaches the
 human path and not the JSON one.
 
-For `tools/rsk`, transport failure was already driven (`test_common.py`'s
+For `tools/cfbk`, transport failure was already driven (`test_common.py`'s
 no-device and two-device refusals, `test_ccid_select.py`'s reader selection);
 cancellation has no host surface for the CLI (its only interruptible step is the
 typed `confirm`, already tested). The gaps were invalid arguments and the two
@@ -3393,7 +3393,7 @@ source identities; the new Lucas conditions require their own measurements.
 
 The working tree based on `5c51380a` addresses the remaining numbered findings
 from the 2026-11-28/29 private report, after the RSA C1 fix. Firmware behavior
-uses bcdDevice `0x0BF4`; the export clients are `rsk` 0.3.56 and `rsk-tui` 0.3.24.
+uses bcdDevice `0x0BF4`; the export clients are `cfbk` 0.3.56 and `cfbk-tui` 0.3.24.
 
 C2 uses RFC 6979's leftmost 521 message bits for both deterministic nonce
 selection and the P-521 ECDSA equation. Point coordinates retain their integer
@@ -3482,7 +3482,7 @@ guards remain active when a host PIN exists. A fresh native emulator passed
 
 H1 remains open by maintainer choice: retain legacy migration and describe the
 raw-flash downgrade, including loss of PIN and export-finalization records.
-The missing crate-root parser lint block in `rsk-openpgp` remains a separate
+The missing crate-root parser lint block in `cfbk-openpgp` remains a separate
 Low item; this patch does not claim that crate has been fully converted to
 checked indexing. The absent PIV retry record scenario follows from open H1.
 

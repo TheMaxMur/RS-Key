@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The emulator's flash: `sequential-storage`'s own mock NOR device, with the
-//! device's geometry, behind the device's store ([`rsk_store::SeqStorage`]).
+//! device's geometry, behind the device's store ([`cfbk_store::SeqStorage`]).
 //!
 //! It used to be a `BTreeMap` that overwrote in place, which meant every suite
 //! ran against a store with no log structure, no page migration and no superseded
@@ -46,7 +46,7 @@ const COUNTER_RANGE: std::ops::Range<u32> = (MAIN_PAGES as u32 * SECTOR)..(PAGES
 
 /// Cache geometry, mirroring the firmware's: main must cover every live
 /// main-partition file or a full device pays the O(flash) fetch cliff.
-const MAIN_CACHE_KEYS: usize = rsk_store::authenticated::MAX_MAIN_ENTRIES;
+const MAIN_CACHE_KEYS: usize = cfbk_store::authenticated::MAX_MAIN_ENTRIES;
 
 type Mock = MockFlashBase<PAGES, WORD, PAGE_WORDS>;
 type MainCache = Cache<
@@ -56,11 +56,11 @@ type MainCache = Cache<
     u16,
 >;
 /// The store the emulator runs — the firmware's, over the mock medium.
-pub type EmuStore = rsk_store::authenticated::Managed<FlashFile, MainCache>;
+pub type EmuStore = cfbk_store::authenticated::Managed<FlashFile, MainCache>;
 
 /// File magic + layout version. A flash image is only meaningful to the geometry
 /// that wrote it, so a mismatch is refused rather than mounted.
-const MAGIC: &[u8; 16] = b"RSKEMU-FLASH\x00\x00\x01\x02";
+const MAGIC: &[u8; 16] = b"\x52\x53\x4bEMU-FLASH\x00\x00\x01\x02";
 
 /// One mock flash, shared by both partitions (`MapStorage` takes its flash by
 /// value) and mirrored to a file after every mutation.
@@ -105,7 +105,7 @@ impl FlashFile {
                 if raw.len() != want || !raw.starts_with(MAGIC) {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidData,
-                        "not an rsk-emu flash image of this geometry",
+                        "not a cfbk-emu flash image of this geometry",
                     ));
                 }
                 flash.as_bytes_mut().copy_from_slice(&raw[MAGIC.len()..]);
@@ -184,10 +184,10 @@ pub fn open(
     power_cut_after: Option<u32>,
     serial: &[u8; 8],
 ) -> io::Result<EmuStore> {
-    use rsk_fs::Storage;
+    use cfbk_fs::Storage;
     let flash = FlashFile::open(path, power_cut_after)?;
     let source =
-        rsk_store::authenticated::KeySource::new(rsk_crypto::sha256(serial), blank_root, false);
+        cfbk_store::authenticated::KeySource::new(cfbk_crypto::sha256(serial), blank_root, false);
     let mut storage = EmuStore::new_unmounted(flash, MAIN_RANGE, COUNTER_RANGE, source, main_cache);
     let mut epoch = [0; 16];
     crate::rng::os_entropy(&mut epoch)?;
@@ -195,8 +195,8 @@ pub fn open(
     Ok(storage)
 }
 
-fn blank_root(_: &mut [u8; 32]) -> rsk_store::authenticated::RootRead {
-    rsk_store::authenticated::RootRead::Blank
+fn blank_root(_: &mut [u8; 32]) -> cfbk_store::authenticated::RootRead {
+    cfbk_store::authenticated::RootRead::Blank
 }
 
 fn main_cache() -> MainCache {

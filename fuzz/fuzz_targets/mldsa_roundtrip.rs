@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Property-fuzz the ML-DSA sign path the device actually runs. Expand a keypair
 //! from a fuzzed seed, sign a fuzzed message with fuzzed hedge randomness, and
@@ -12,7 +12,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::{
+use cfbk_crypto::{
     MLDSA44_SIG_LEN, MLDSA65_SIG_LEN, MlDsa44, MlDsa65, mldsa44_verify, mldsa65_verify,
 };
 

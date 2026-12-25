@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The image's descriptors read the way a host reads them: the configuration's
 //! interfaces and endpoints, and which HID interface is the FIDO one — by its

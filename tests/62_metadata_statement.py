@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Validate the self-published FIDO Metadata Statement against source + device.
 
     nix develop -c python tests/62_metadata_statement.py
 
-This is a drift guard for `metadata/rs-key.metadata.json`. Parts A, C and D are
+This is a drift guard for `metadata/cfb-key.metadata.json`. Parts A, C and D are
 host-only, so `scripts/testing/emu-suites.sh` sweeps them on every pull request; Part B
 needs a device and is the half you run by hand on a board.
 
 Part A (host-only, always runs):
   * required MDS3 statement fields present;
-  * `aaguid` (dashed) == the firmware `AAGUID` const in rsk-fido/consts.rs
+  * `aaguid` (dashed) == the firmware `AAGUID` const in cfbk-fido/consts.rs
     == the dashless `authenticatorGetInfo.aaguid`;
   * attestation-root invariant: attestationTypes == ["basic_surrogate"] implies
-    attestationRootCertificates == []; RS-Key declares ["basic_full"] and also
+    attestationRootCertificates == []; cfb-Key declares ["basic_full"] and also
     lists no root, because its x5c leaf is a per-device self-signed certificate
     with no shareable root to publish;
   * `authenticationAlgorithms` (FIDO Registry strings) map exactly onto the
@@ -41,7 +41,7 @@ EdDSA (-8): the Windows WebAuthn API drops unadvertised algorithms, breaking
 `ssh-keygen -t ed25519-sk`. ES256K (-47) is never advertised (the FIDO
 conformance tool cannot verify a secp256k1 self-attestation). The
 `fido-conformance` build suppresses -8 too; its EdDSA-free metadata variant
-`metadata/rs-key.conformance.metadata.json` is checked here to be exactly the
+`metadata/cfb-key.conformance.metadata.json` is checked here to be exactly the
 shipping statement minus EdDSA. Part B checks the exact optional prefixes from
 `composite-pqc` and `advertise-pqc` in front of either profile's algorithms.
 """
@@ -57,10 +57,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pqc_algorithms import COMPOSITE, STANDALONE  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-META = os.path.join(ROOT, "metadata", "rs-key.metadata.json")
-CONF_META = os.path.join(ROOT, "metadata", "rs-key.conformance.metadata.json")
-U2F_META = os.path.join(ROOT, "metadata", "rs-key.u2f.metadata.json")
-BUILD_RS = os.path.join(ROOT, "crates", "rsk-fido", "build.rs")
+META = os.path.join(ROOT, "metadata", "cfb-key.metadata.json")
+CONF_META = os.path.join(ROOT, "metadata", "cfb-key.conformance.metadata.json")
+U2F_META = os.path.join(ROOT, "metadata", "cfb-key.u2f.metadata.json")
+BUILD_RS = os.path.join(ROOT, "crates", "cfbk-fido", "build.rs")
 
 # FIDO Registry (v2.2) sign-algorithm string <-> COSE alg id, classic set only.
 ALG_STR_TO_COSE = {
@@ -100,7 +100,7 @@ def firmware_aaguid_bytes():
     src = open(BUILD_RS).read()
     m = re.search(r'const DEFAULT:\s*&str\s*=\s*"([0-9a-fA-F-]+)"', src)
     if not m:
-        sys.exit("could not find the default AAGUID in rsk-fido/build.rs")
+        sys.exit("could not find the default AAGUID in cfbk-fido/build.rs")
     hexstr = m.group(1).replace("-", "").lower()
     if len(hexstr) != 32:
         sys.exit(f"AAGUID default has {len(hexstr)} hex chars, expected 32")
@@ -179,7 +179,7 @@ def check_conformance_variant(stmt):
 
     The `fido-conformance` build drops EdDSA (-8) from getInfo (the conformance
     tool cannot verify an EdDSA self-attestation), so the operator feeds the tool
-    `rs-key.conformance.metadata.json`. Deriving it as "shipping minus EdDSA"
+    `cfb-key.conformance.metadata.json`. Deriving it as "shipping minus EdDSA"
     guarantees the two never disagree on anything else.
     """
     if not os.path.exists(CONF_META):
@@ -507,7 +507,7 @@ def _check_members(stmt, family, out):
 
 def _check_scalars(stmt, family, out):
     # MDS §4 requires a nonempty header; the official tool's P-36 requires this
-    # exact example. Keep RS-Key's self-publication caveat in the documentation.
+    # exact example. Keep cfb-Key's self-publication caveat in the documentation.
     header = stmt.get("legalHeader")
     if not (isinstance(header, str) and header):
         out.append(("P-1", "legalHeader", "must be present and not empty (MDS §4)"))
@@ -785,7 +785,7 @@ def part_d(stmt):
     broken["notAnMds3Member"] = True
     broken["icon"] = "data:image/png;base64," + base64.b64encode(b"GIF89a").decode()
     broken["schema"] = MDS3_SCHEMA - 1
-    broken["legalHeader"] = "RS-Key self-published metadata"
+    broken["legalHeader"] = "cfb-Key self-published metadata"
     want = {("P-4", "description"), ("P-7", "protocolFamily"), ("P-34", "notAnMds3Member"),
             ("P-29", "icon"), ("P-31", "schema"), ("P-36", "legalHeader")}
     got = {(case, member) for case, member, _ in mds3_problems(broken, STATEMENT_FAMILIES[META])}

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # What CodeQL extracts, for the `codeql` workflow.
 #
@@ -21,7 +21,7 @@
 paths-ignore:
   # AGENTS.md puts a crate root's tests in `tests.rs` and every other unit's in
   # `<unit>_tests.rs`, so BOTH spellings are needed — `**/*_tests.rs` alone
-  # leaves `crates/rsk-oath/src/tests.rs`, which is the single largest source of
+  # leaves `crates/cfbk-oath/src/tests.rs`, which is the single largest source of
   # alerts in the tree at 37, and nine more crate roots behind it.
   - "**/*_tests.rs"
   - "**/tests.rs"

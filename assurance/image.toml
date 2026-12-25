@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # What the linked combined Secure/Non-secure image may contain, for `scripts/checks/elf_gate.py`.
 # HAND-WRITTEN FIELDS ONLY: which ELF, which sections may be writable AND

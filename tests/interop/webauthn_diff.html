@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <!doctype html>
 <meta charset="utf-8">
-<title>RS-Key WebAuthn tests</title>
+<title>cfb-Key WebAuthn tests</title>
 <style>
   body { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; max-width: 900px;
          margin: 2rem auto; padding: 0 1rem; color: #ddd; background: #1b1d22; }
@@ -16,12 +16,12 @@
   .row { margin: .5rem 0; } .hint { color: #9aa; }
 </style>
 
-<h1>RS-Key — WebAuthn capture &amp; diff</h1>
+<h1>cfb-Key — WebAuthn capture &amp; diff</h1>
 <p class="hint">Plug ONE key. Register, then Authenticate. Download the JSON. Swap keys, repeat.
 Then diff the two files (or paste both below). rpId = <code>localhost</code>.</p>
 
 <div class="row">
-  <label>Label: <input id="label" value="rsk" size="8"></label>
+  <label>Label: <input id="label" value="cfbk" size="8"></label>
   <label>Attestation:
     <select id="att"><option>none</option><option>direct</option><option>indirect</option></select></label>
   <label>UV:
@@ -114,8 +114,8 @@ async function register() {
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   const params = [-7,-8,-35,-36,-257].map(alg => ({type:'public-key', alg}));
   const opts = { publicKey: {
-    challenge, rp: { id: 'localhost', name: 'RSK WebAuthn diff' },
-    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'rsk-ceremony', displayName: 'rsk-ceremony' },
+    challenge, rp: { id: 'localhost', name: 'CFBK WebAuthn diff' },
+    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'cfbk-ceremony', displayName: 'cfbk-ceremony' },
     pubKeyCredParams: params, timeout: 60000,
     attestation: $('att').value,
     authenticatorSelection: { userVerification: $('uv').value, residentKey: $('rk').value,

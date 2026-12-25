@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Timed button inputs need sensor evidence, separate from unsolicited USB output."""
 from contextlib import ExitStack
@@ -91,7 +91,7 @@ class Window:
 
 
 def ready(session):
-    session.require(session.profile == "rsk", "multi-click mapping requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "multi-click mapping requires cfb-Key", "excluded_by_profile")
     session.require(session.options.operator and session.keyboard is not None and session.card is not None, "gesture matrix needs explicit card/keyboard selectors and operator")
     session.require(getattr(session.keyboard, "continuous", False), "gesture matrix requires complete keyboard observation windows", "excluded_by_mode")
     session.require(session.options.timeout > 2, "gesture controls need the full post-release window")

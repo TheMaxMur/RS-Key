@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Independent quotas cannot prevent other applets from creating real private objects."""
 import pytest
@@ -53,7 +53,7 @@ def test_each_full_dynamic_quota_keeps_all_neighbor_writes_and_private_operation
     hid = StorePeer()
     card = Card(hid, fault)
     trace = Trace(tmp_path / "cross-quota", {})
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", piv_pin="123456", piv_puk="12345678", management_key=DEFAULT_KEY,
         openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("capacity", "config_change", "applet_reset", "pin_change", "pin_attempts", "otp_both_slots", "otp_extra_slots")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_type(session))

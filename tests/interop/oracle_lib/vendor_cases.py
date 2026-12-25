@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""Profile-bound RS-Key MSE, config rollback, and independently verified audit evidence."""
+"""Profile-bound cfb-Key MSE, config rollback, and independently verified audit evidence."""
 import hashlib
 
 from cryptography.hazmat.primitives import hashes
@@ -13,17 +13,17 @@ from . import codec
 from .fido import info, pin_token, token_mac, verified
 
 VENDOR_COMMAND = 0x41
-MSE_PQ_SALT = b"RSK-MSE-PQ-v1"
+MSE_PQ_SALT = b"\x52\x53\x4b-MSE-PQ-v1"
 AUDIT_ENTRY_BYTES = 20
-AUDIT_CHECKPOINT_DOMAIN = b"RSK-AUDIT-CKPT-v1"
+AUDIT_CHECKPOINT_DOMAIN = b"\x52\x53\x4b-AUDIT-CKPT-v1"
 
 
-def rsk(session):
-    session.require(session.profile == "rsk", "RS-Key command catalog requires the RS-Key profile", "excluded_by_profile")
+def cfbk(session):
+    session.require(session.profile == "cfbk", "cfb-Key command catalog requires the cfb-Key profile", "excluded_by_profile")
 
 
 def vendor(session, subcommand, parameters=None, authenticated=False, *, mse_pub=None):
-    rsk(session)
+    cfbk(session)
     request = {1: subcommand}
     if subcommand == 2 and mse_pub is not None:
         request[5] = mse_pub
@@ -67,9 +67,9 @@ def handshake(session, hybrid=False):
 
 def mse(session):
     for hybrid in (False, True):
-        with session.case("rsk.transition.MSE." + ("hybrid" if hybrid else "classical"), ("V01", "V02", "G11", "G14"),
+        with session.case("cfbk.transition.MSE." + ("hybrid" if hybrid else "classical"), ("V01", "V02", "G11", "G14"),
                           effects=("read_encrypted_seed",), touch=True):
-            rsk(session)
+            cfbk(session)
             state = session.ctap_value(vendor(session, 5))
             session.require(not state[1], "export window is sealed; this case does not reset it")
             key, aad = handshake(session, hybrid)
@@ -87,10 +87,10 @@ def mse(session):
             session.observe("fixture_seed_sha256", hashlib.sha256(seed).digest(), "presence")
             again = vendor(session, 2, authenticated=True, mse_pub=aad)
             session.check("consumed channel cannot export again", again.protocol, "applet_error")
-            session.transition("rsk.MSE", "active", "consumed_after_export", exported_at, [trigger, exported_at, session.evidence()])
+            session.transition("cfbk.MSE", "active", "consumed_after_export", exported_at, [trigger, exported_at, session.evidence()])
     for defect in ("missing-point", "short-x", "short-y", "off-curve", "short-KEM"):
-        with session.case("rsk.negative.MSE." + defect, ("V01", "G01", "G03", "G14")):
-            rsk(session)
+        with session.case("cfbk.negative.MSE." + defect, ("V01", "G01", "G03", "G14")):
+            cfbk(session)
             generator = ec.derive_private_key(1, ec.SECP256R1()).public_key().public_numbers()
             point = {1: 2, 3: -25, -1: 1, -2: generator.x.to_bytes(32, "big"), -3: generator.y.to_bytes(32, "big")}
             params = {1: point}
@@ -112,8 +112,8 @@ def mse(session):
 
 def configuration(session):
     for target in (1, 2):
-        with session.case(f"rsk.transition.config.{target}", ("V09", "M05", "G14"), effects=("config_change",), touch=True):
-            rsk(session)
+        with session.case(f"cfbk.transition.config.{target}", ("V09", "M05", "G14"), effects=("config_change",), touch=True):
+            cfbk(session)
             original = session.ctap_value(vendor(session, 13, {1: target}))[1]
             session.require(original, "no stored config to rewrite and restore without changing absence semantics")
             session.ctap_value(vendor(session, 12, {1: target, 2: original}, authenticated=True))
@@ -132,12 +132,12 @@ def configuration(session):
                 session.broken = True
                 session.values["halt_reason"] = "incomplete config input changed the stored record; no mutation replayed"
             session.check("incomplete-input outcome preserved stored config", current, original)
-            session.transition("rsk.config", "original", "unchanged_after_incomplete_input", trigger, [trigger, session.evidence()])
+            session.transition("cfbk.config", "original", "unchanged_after_incomplete_input", trigger, [trigger, session.evidence()])
 
 
 def audit(session):
-    with session.case("rsk.audit.checkpoint", ("V07", "V08"), touch=True):
-        rsk(session)
+    with session.case("cfbk.audit.checkpoint", ("V07", "V08"), touch=True):
+        cfbk(session)
         window = session.ctap_value(vendor(session, 7, authenticated=True))
         start, end, epoch, entries = (window[key] for key in (1, 2, 3, 4))
         session.check("audit epoch length", len(epoch), 32)
@@ -159,8 +159,8 @@ def audit(session):
         verified(session, "audit checkpoint signature", public, -7, checkpoint[3], message)
         session.observe("identity_binding", "response-provided key; manufacturer identity is not pinned")
     for length in (0, 1, 31, 32, 33):
-        with session.case(f"rsk.audit.nonce.{length}", ("V08", "G03"), touch=True):
-            rsk(session)
+        with session.case(f"cfbk.audit.nonce.{length}", ("V08", "G03"), touch=True):
+            cfbk(session)
             nonce = session.fixture("audit.nonce", length)
             reply = vendor(session, 8, {1: nonce}, authenticated=True)
             if length > 32:

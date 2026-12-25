@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Trusted display
 
-**Experimental.** An RS-Key variant for a screen-and-touch RP2350 board (the
+**Experimental.** A cfb-Key variant for a screen-and-touch RP2350 board (the
 reference target is the **Waveshare RP2350-Touch-LCD-2.8**). The screen turns the
 key into a *trusted display*: the operations that matter (approving a sign-in,
 typing a PIN) happen on the device's own glass, not on the host. A compromised or
@@ -18,7 +18,7 @@ phishing host cannot fake what you see or capture what you type. Concretely:
   passkey, read the applet state) without a host.
 
 The whole feature is `dep:`-gated. A standard key without a screen compiles
-**none** of the UI or driver code (the gate asserts the `rsk-ui` crate is absent
+**none** of the UI or driver code (the gate asserts the `cfbk-ui` crate is absent
 from the default firmware image), so an ordinary build is byte-for-byte
 unaffected.
 
@@ -66,7 +66,7 @@ is unaffected.
 
 ## Try it without a board
 
-The screens on this page are not photographs — they are what `rsk_ui::render`
+The screens on this page are not photographs — they are what `cfbk_ui::render`
 draws, at the panel's own 240×320. The same renderer runs in a window:
 
 ```sh
@@ -75,7 +75,7 @@ cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" --features raw-s
 
 That is the whole flow, not a viewer. The ambient loop, the Approve/Deny hold,
 the on-screen PIN pad and the Settings menu are the code the board runs
-(`crates/rsk-display`); a mouse held on a button enters it through the same
+(`crates/cfbk-display`); a mouse held on a button enters it through the same
 `TouchPad` a finger does, and the power button is the space bar. So the ceremony
 this page is about — *a signature cannot be had without a tap on a screen naming
 the true relying party* — can be tried before deciding whether to buy the
@@ -92,11 +92,11 @@ takes six taps to reach can be replayed instead of performed:
 119,123
 ```
 
-Run `rsk-emu raw --screenshots docs/images` to regenerate the examples.
+Run `cfbk-emu raw --screenshots docs/images` to regenerate the examples.
 Each screen has a dark version and a second file ending in `-light.png`.
 
 To run the compiled firmware itself, build the ordinary display image below,
-then launch it with `rsk-emu raw --image target/trustzone/combined.elf --display`.
+then launch it with `cfbk-emu raw --image target/trustzone/combined.elf --display`.
 The window shows pixels captured from the firmware's PIO serial output. Mouse
 contacts become CST328 or CST3530 I2C reports; Space drives the board's wake GPIO. Add
 `--headless` for scripted runs. In image mode, tap-script hold and gap durations
@@ -321,7 +321,7 @@ The three rows open the following menus.
 - **Display**: backlight brightness (PWM), the display-sleep timeout,
   the touch timeout and the theme. All four persist across reboots. Brightness,
   sleep and theme use the `EF_DISPLAY` flash record. The touch timeout uses
-  `EF_PHY`'s `PresenceTimeout`, the same field `rsk hw --touch-timeout` writes,
+  `EF_PHY`'s `PresenceTimeout`, the same field `cfbk hw --touch-timeout` writes,
   so the panel and the host tool stay in sync. A configuration lock shuts the host
   tool's write and not the panel's, which no host can reach.
 - **Security**: set / change the **device PIN** and the **FIDO clientPIN** (each

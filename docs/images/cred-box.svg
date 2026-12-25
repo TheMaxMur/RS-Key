@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 582" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">FIDO credential box (credential ID)</title>
   <desc id="dsc">The credential ID is a self-contained ChaCha20-Poly1305 box: proto(4) iv(12) then a variable CBOR ciphertext, poly1305 tag(16) and silent tag(16). The four framing pieces total 48 bytes; with a maximal CBOR body the box is at most 748 bytes. Resident credentials also derive a 42-byte resident id returned to the relying party. Envelope pieces are blue, the sealed CBOR is teal.</desc>
@@ -121,6 +121,6 @@
 
     <!-- notes -->
     <text class="co" x="40" y="474"><tspan class="fkey" fill="var(--blue)">silent_tag</tspan> binds the box to this device + rp <tspan font-weight="700">without decrypting it</tspan>;<tspan x="40" dy="18"> the ChaCha key derives from the seed, so boxes verify by decrypting.</tspan></text>
-    <text class="co" x="40" y="516">The full box stays in flash — <tspan class="mono">EF_CRED = rpIdHash(32) ‖ resident_id(42) ‖ box</tspan>.<tspan class="foot" x="40" dy="20"> Source: crates/rsk-fido/src/credential.rs.</tspan></text>
+    <text class="co" x="40" y="516">The full box stays in flash — <tspan class="mono">EF_CRED = rpIdHash(32) ‖ resident_id(42) ‖ box</tspan>.<tspan class="foot" x="40" dy="20"> Source: crates/cfbk-fido/src/credential.rs.</tspan></text>
   </g>
 </svg>

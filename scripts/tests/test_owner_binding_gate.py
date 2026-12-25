@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for `owner_binding_gate.py`.
 
 Every case runs against RECORDED `arm-none-eabi-readelf` / `arm-none-eabi-nm`
@@ -57,9 +57,9 @@ RAWLINE = """Raw dump of debug contents of section .debug_line:
   Opcode 1 has 0 args
 
  The Directory Table (offset 0x1c):
-  1\tcrates/rsk-fido/src
-  2\tcrates/rsk-device/src
-  3\tcrates/rsk-fido/src/conformance
+  1\tcrates/cfbk-fido/src
+  2\tcrates/cfbk-device/src
+  3\tcrates/cfbk-fido/src/conformance
 
  The File Name Table (offset 0x203f):
   Entry\tDir\tTime\tSize\tName
@@ -74,7 +74,7 @@ RAWLINE = """Raw dump of debug contents of section .debug_line:
   DWARF Version:               4
 
  The Directory Table (offset 0x3f01c):
-  1\tcrates/rsk-fs/src
+  1\tcrates/cfbk-fs/src
 
  The File Name Table (offset 0x3f03f):
   Entry\tDir\tTime\tSize\tName
@@ -96,25 +96,25 @@ DWARF = """  Compilation Unit @ offset 0:
     <10>   DW_AT_language    : 28\t(Rust)
     <12>   DW_AT_name        : (indirect string, offset: 0x19db5d): firmware/src/main.rs/@/firmware.63ca95cc0d98da63-cgu.0
     <16>   DW_AT_stmt_list   : 0
-    <1a>   DW_AT_comp_dir    : (indirect string, offset: 0x1ab1a): /Users/maxmur/Code/RS-Key
+    <1a>   DW_AT_comp_dir    : (indirect string, offset: 0x1ab1a): /Users/maxmur/Code/cfb-Key
  <1><96c6a>: Abbrev Number: 14 (DW_TAG_subprogram)
     <96c6b>   DW_AT_low_pc      : 0x1006bd6c
     <96c6f>   DW_AT_high_pc     : 0xc2
-    <96c79>   DW_AT_linkage_name: (indirect string, offset: 0x2af260): _ZN8rsk_fido5reset5sweep17hb74b7f7c3f715bcfE
-    <96c7d>   DW_AT_name        : (indirect string, offset: 0x209ee3): sweep<rsk_store::SeqStorage<firmware::flash_storage::SharedFlash>, firmware::handler::FidoRng>
+    <96c79>   DW_AT_linkage_name: (indirect string, offset: 0x2af260): _ZN9cfbk_fido5reset5sweep17hb74b7f7c3f715bcfE
+    <96c7d>   DW_AT_name        : (indirect string, offset: 0x209ee3): sweep<cfbk_store::SeqStorage<firmware::flash_storage::SharedFlash>, firmware::handler::FidoRng>
     <96c81>   DW_AT_decl_file   : 1
     <96c82>   DW_AT_decl_line   : 106
  <2><96c90>: Abbrev Number: 7 (DW_TAG_variable)
     <96c91>   DW_AT_name        : (indirect string, offset: 0x209000): FIDO_SEED_FIDS
     <96c95>   DW_AT_decl_file   : 4
  <1><ac850>: Abbrev Number: 169 (DW_TAG_subprogram)
-    <ac852>   DW_AT_linkage_name: (indirect string, offset: 0x285c0e): _ZN8rsk_fido4seed11clear_ppuat17h90b7fc19f5c74d0fE
-    <ac856>   DW_AT_name        : (indirect string, offset: 0x26b166): clear_ppuat<rsk_store::SeqStorage<firmware::flash_storage::SharedFlash>>
+    <ac852>   DW_AT_linkage_name: (indirect string, offset: 0x285c0e): _ZN9cfbk_fido4seed11clear_ppuat17h90b7fc19f5c74d0fE
+    <ac856>   DW_AT_name        : (indirect string, offset: 0x26b166): clear_ppuat<cfbk_store::SeqStorage<firmware::flash_storage::SharedFlash>>
     <ac85a>   DW_AT_decl_file   : 2
     <ac85c>   DW_AT_decl_line   : 337
     <ac862>   DW_AT_inline      : 1\t(inlined)
  <2><83ef1>: Abbrev Number: 131 (DW_TAG_subprogram)
-    <83ef3>   DW_AT_linkage_name: (indirect string, offset: 0x2b48a2): _ZN8rsk_fido5state9FidoState15mark_token_used17h299e14bc1842cea0E
+    <83ef3>   DW_AT_linkage_name: (indirect string, offset: 0x2b48a2): _ZN9cfbk_fido5state9FidoState15mark_token_used17h299e14bc1842cea0E
     <83ef7>   DW_AT_name        : (indirect string, offset: 0x1a1b3f): mark_token_used
     <83efb>   DW_AT_decl_file   : 3
     <83efc>   DW_AT_decl_line   : 491
@@ -131,8 +131,8 @@ DWARF = """  Compilation Unit @ offset 0:
     <2e4>   DW_AT_low_pc      : 0x100034a0
     <2e8>   DW_AT_high_pc     : 0x6
  <1><ad000>: Abbrev Number: 169 (DW_TAG_subprogram)
-    <ad002>   DW_AT_linkage_name: (indirect string, offset: 0x2af260): _ZN8rsk_fido5reset5sweep17hb74b7f7c3f715bcfE
-    <ad006>   DW_AT_name        : (indirect string, offset: 0x209ee3): sweep<rsk_store::SeqStorage<firmware::flash_storage::SharedFlash>, firmware::handler::FidoRng>
+    <ad002>   DW_AT_linkage_name: (indirect string, offset: 0x2af260): _ZN9cfbk_fido5reset5sweep17hb74b7f7c3f715bcfE
+    <ad006>   DW_AT_name        : (indirect string, offset: 0x209ee3): sweep<cfbk_store::SeqStorage<firmware::flash_storage::SharedFlash>, firmware::handler::FidoRng>
     <ad00a>   DW_AT_decl_file   : 1
     <ad00c>   DW_AT_decl_line   : 106
     <ad012>   DW_AT_inline      : 1\t(inlined)
@@ -142,32 +142,32 @@ DWARF = """  Compilation Unit @ offset 0:
     <2f8>   DW_AT_high_pc     : 0x4
 """
 
-#: The four `fn reset` of `crates/rsk-fido/src/state.rs`, verbatim in shape and
+#: The four `fn reset` of `crates/cfbk-fido/src/state.rs`, verbatim in shape and
 #: the reason this table exists: one bare name, four functions, and the roster
 #: row is the `FidoState` one. `FidoState::reset` is the concrete instance; the
 #: three siblings are abstract with a call site each.
 FIDO_RESET = """ <1><b0000>: Abbrev Number: 14 (DW_TAG_subprogram)
     <b0001>   DW_AT_low_pc      : 0x1006c000
     <b0005>   DW_AT_high_pc     : 0x40
-    <b0009>   DW_AT_linkage_name: (indirect string, offset: 0x2af300): _ZN8rsk_fido5state9FidoState5reset17h0123456789abcdefE
+    <b0009>   DW_AT_linkage_name: (indirect string, offset: 0x2af300): _ZN9cfbk_fido5state9FidoState5reset17h0123456789abcdefE
     <b000d>   DW_AT_name        : (indirect string, offset: 0x209f00): reset
     <b0011>   DW_AT_decl_file   : 3
     <b0012>   DW_AT_decl_line   : 426
 """
 SIBLING_RESETS = """ <1><b1000>: Abbrev Number: 169 (DW_TAG_subprogram)
-    <b1002>   DW_AT_linkage_name: (indirect string, offset: 0x2af310): _ZN8rsk_fido5state14AssertionState5reset17haaaaaaaaaaaaaaaaE
+    <b1002>   DW_AT_linkage_name: (indirect string, offset: 0x2af310): _ZN9cfbk_fido5state14AssertionState5reset17haaaaaaaaaaaaaaaaE
     <b1006>   DW_AT_name        : (indirect string, offset: 0x209f00): reset
     <b100a>   DW_AT_decl_file   : 3
     <b100c>   DW_AT_decl_line   : 96
     <b1012>   DW_AT_inline      : 1\t(inlined)
  <1><b2000>: Abbrev Number: 169 (DW_TAG_subprogram)
-    <b2002>   DW_AT_linkage_name: (indirect string, offset: 0x2af320): _ZN8rsk_fido5state13CredMgmtState5reset17hbbbbbbbbbbbbbbbbE
+    <b2002>   DW_AT_linkage_name: (indirect string, offset: 0x2af320): _ZN9cfbk_fido5state13CredMgmtState5reset17hbbbbbbbbbbbbbbbbE
     <b2006>   DW_AT_name        : (indirect string, offset: 0x209f00): reset
     <b200a>   DW_AT_decl_file   : 3
     <b200c>   DW_AT_decl_line   : 193
     <b2012>   DW_AT_inline      : 1\t(inlined)
  <1><b3000>: Abbrev Number: 169 (DW_TAG_subprogram)
-    <b3002>   DW_AT_linkage_name: (indirect string, offset: 0x2af330): _ZN8rsk_fido5state14LargeBlobState5reset17hccccccccccccccccE
+    <b3002>   DW_AT_linkage_name: (indirect string, offset: 0x2af330): _ZN9cfbk_fido5state14LargeBlobState5reset17hccccccccccccccccE
     <b3006>   DW_AT_name        : (indirect string, offset: 0x209f00): reset
     <b300a>   DW_AT_decl_file   : 3
     <b300c>   DW_AT_decl_line   : 241
@@ -185,12 +185,12 @@ SIBLING_RESETS = """ <1><b1000>: Abbrev Number: 169 (DW_TAG_subprogram)
     <324>   DW_AT_low_pc      : 0x100034e0
     <328>   DW_AT_high_pc     : 0x4
 """
-RESET_SYMBOL = "1006c000 t _ZN8rsk_fido5state9FidoState5reset17h0123456789abcdefE\n"
-RESET_SITE = ("volatile_writer", "crates/rsk-fido/src/state.rs", "reset")
+RESET_SYMBOL = "1006c000 t _ZN9cfbk_fido5state9FidoState5reset17h0123456789abcdefE\n"
+RESET_SITE = ("volatile_writer", "crates/cfbk-fido/src/state.rs", "reset")
 
 #: `arm-none-eabi-nm --defined-only`. `sweep` is defined; the two inlined owners
 #: are NOT, which is the whole point of them.
-DEFINED = """1006bd6c t _ZN8rsk_fido5reset5sweep17hb74b7f7c3f715bcfE
+DEFINED = """1006bd6c t _ZN9cfbk_fido5reset5sweep17hb74b7f7c3f715bcfE
 100952b0 t _ZN4core3ptr70drop_in_place$LT$core..option..Option$GT$17ha07151873ef7e222E
 """
 
@@ -204,13 +204,13 @@ RECORDED = {
 #: The roster the cases audit: one owner of each disposition, plus the two the
 #: rules about absence are written for.
 SITES = [
-    ("persistent_writer", "crates/rsk-fido/src/reset.rs", "sweep"),
-    ("persistent_writer", "crates/rsk-fido/src/seed.rs", "clear_ppuat"),
-    ("volatile_writer", "crates/rsk-fido/src/state.rs", "mark_token_used"),
-    ("softlock_owner", "crates/rsk-device/src/ctap.rs", "security_trace_snapshot"),
-    ("volatile_writer", "crates/rsk-fido/src/conformance/mod.rs", "arm_token"),
+    ("persistent_writer", "crates/cfbk-fido/src/reset.rs", "sweep"),
+    ("persistent_writer", "crates/cfbk-fido/src/seed.rs", "clear_ppuat"),
+    ("volatile_writer", "crates/cfbk-fido/src/state.rs", "mark_token_used"),
+    ("softlock_owner", "crates/cfbk-device/src/ctap.rs", "security_trace_snapshot"),
+    ("volatile_writer", "crates/cfbk-fido/src/conformance/mod.rs", "arm_token"),
 ]
-GATED = {"crates/rsk-fido/src/conformance/mod.rs"}
+GATED = {"crates/cfbk-fido/src/conformance/mod.rs"}
 #: A PARAMETER, at the fixture's own measurement. The shipped floor is 14 against
 #: 20 and is not reachable by a five-owner roster; handing it in is how both arms
 #: stay drivable without patching the number the real row is judged by.
@@ -235,7 +235,7 @@ statement = "the published images rebuild bit-identical; this gate does not disc
 
 ABSENT = """
 [[absent]]
-file = "crates/rsk-device/src/ctap.rs"
+file = "crates/cfbk-device/src/ctap.rs"
 function = "security_trace_snapshot"
 basis = "cfg-gated"
 why = "compiled only into the emulator's trace build"
@@ -490,7 +490,7 @@ def test_the_artifact_is_held_against_the_other_registry_in_this_window():
     build overwrites it ~250 rows later."""
     findings, _ = run(CLAIMS.replace(
         "target/trustzone/combined.elf",
-        "target/thumbv8m.main-none-eabihf/release/rsk-wipe",
+        "target/thumbv8m.main-none-eabihf/release/cfbk-wipe",
     ) + ABSENT)
     assert any("names `target/trustzone/combined.elf`" in f for f in findings), findings
 
@@ -557,7 +557,7 @@ def test_an_inlined_owner_is_bound_by_a_call_site_and_not_by_debug_info():
     `DW_TAG_inlined_subroutine` pointing at it describes a function the image
     does not carry, and reading it as present makes the gate decorative."""
     findings, _ = run(raw=raw(dwarf=DWARF.replace("DW_AT_abstract_origin: <0xac850>", "DW_AT_abstract_origin: <0x1>")))
-    assert any("crates/rsk-fido/src/seed.rs::clear_ppuat" in f and "no part of the image" in f
+    assert any("crates/cfbk-fido/src/seed.rs::clear_ppuat" in f and "no part of the image" in f
                for f in findings), findings
 
 
@@ -565,7 +565,7 @@ def test_an_owner_reached_only_through_a_specification_is_still_found():
     """Rust hangs the name and the file on a `DW_AT_declaration` inside the type;
     dropping the chain loses every method in the roster at once."""
     findings, _ = run(raw=raw(dwarf=DWARF.replace("DW_AT_specification: <0x83ef1>", "DW_AT_specification: <0x2>")))
-    assert any("crates/rsk-fido/src/state.rs::mark_token_used" in f for f in findings), findings
+    assert any("crates/cfbk-fido/src/state.rs::mark_token_used" in f for f in findings), findings
 
 
 # ---- a site is a qualified path, not a bare name ------------------------------
@@ -578,10 +578,10 @@ def test_four_functions_of_one_name_are_four_sites():
     by_site, _inlined = gate.instances(DWARF + FIDO_RESET + SIBLING_RESETS, gate.source_paths(RAWLINE))
     resets = sorted(k[1] for k in by_site if k[1].rsplit("::", 1)[-1] == "reset")
     assert resets == [
-        "rsk_fido::state::AssertionState::reset",
-        "rsk_fido::state::CredMgmtState::reset",
-        "rsk_fido::state::FidoState::reset",
-        "rsk_fido::state::LargeBlobState::reset",
+        "cfbk_fido::state::AssertionState::reset",
+        "cfbk_fido::state::CredMgmtState::reset",
+        "cfbk_fido::state::FidoState::reset",
+        "cfbk_fido::state::LargeBlobState::reset",
     ], resets
 
 
@@ -591,53 +591,53 @@ def test_an_instance_with_no_linkage_name_keeps_its_declarations_path():
     the linkage name off the INSTANCE drops back to the bare name and splits one
     function into two sites — driven, that reported `mark_token_used` absent."""
     by_site, _inlined = gate.instances(DWARF, gate.source_paths(RAWLINE))
-    state = "crates/rsk-fido/src/state.rs"
-    assert (state, "rsk_fido::state::FidoState::mark_token_used") in by_site
+    state = "crates/cfbk-fido/src/state.rs"
+    assert (state, "cfbk_fido::state::FidoState::mark_token_used") in by_site
     assert (state, "mark_token_used") not in by_site
 
 
 def test_a_plain_c_name_keeps_the_bare_name():
     """A C name cannot attribute a Rust owner to an unrelated qualified path."""
     dwarf = DWARF.replace(
-        "_ZN8rsk_fido5reset5sweep17hb74b7f7c3f715bcfE", "a_c_function"
+        "_ZN9cfbk_fido5reset5sweep17hb74b7f7c3f715bcfE", "a_c_function"
     )
     by_site, _ = gate.instances(dwarf, gate.source_paths(RAWLINE))
-    assert ("crates/rsk-fido/src/reset.rs", "sweep") in by_site
-    assert ("crates/rsk-fido/src/reset.rs", "rsk_fido::reset::sweep") not in by_site
+    assert ("crates/cfbk-fido/src/reset.rs", "sweep") in by_site
+    assert ("crates/cfbk-fido/src/reset.rs", "cfbk_fido::reset::sweep") not in by_site
 
 
 # Linkage names recorded from the Rust 1.99.1 default ELF. The generic free
 # functions exercise v0 instantiations as well as the four distinct reset owners.
 V0_NAMES = {
-    "_ZN8rsk_fido5reset5sweep17hb74b7f7c3f715bcfE": (
-        "_RINvNtCs99D6QPz3uut_8rsk_fido5reset5sweepINtNtNtCsk5waN0OSTRl_9rsk_store1"
+    "_ZN9cfbk_fido5reset5sweep17hb74b7f7c3f715bcfE": (
+        "_RINvNtCs99D6QPz3uut_9cfbk_fido5reset5sweepINtNtNtCsk5waN0OSTRl_10cfbk_store1"
         "3authenticated7managed7ManagedNtNtCs8dDKasuzl7Y_8firmware13flash_storage11"
         "SharedFlashINtNtCs9QvSXyS3s5K_18sequential_storage5cache5CacheINtNtB2z_11p"
         "age_states15ArrayPageStatesKj160_EINtNtB2z_13page_pointers17ArrayPagePoint"
         "ersKB3Z_EINtNtB2z_12key_pointers16ArrayKeyPointerstKj507_EtEENtNtB1H_7hand"
         "ler7FidoRngEB1H_"
     ),
-    "_ZN8rsk_fido4seed11clear_ppuat17h90b7fc19f5c74d0fE": (
-        "_RINvNtCs99D6QPz3uut_8rsk_fido4seed11clear_ppuatINtNtNtCsk5waN0OSTRl_9rsk_"
+    "_ZN9cfbk_fido4seed11clear_ppuat17h90b7fc19f5c74d0fE": (
+        "_RINvNtCs99D6QPz3uut_9cfbk_fido4seed11clear_ppuatINtNtNtCsk5waN0OSTRl_9cfbk_"
         "store13authenticated7managed7ManagedNtNtCs8dDKasuzl7Y_8firmware13flash_sto"
         "rage11SharedFlashINtNtCs9QvSXyS3s5K_18sequential_storage5cache5CacheINtNtB"
         "2F_11page_states15ArrayPageStatesKj160_EINtNtB2F_13page_pointers17ArrayPag"
         "ePointersKB45_EINtNtB2F_12key_pointers16ArrayKeyPointerstKj507_EtEEEB1N_"
     ),
-    "_ZN8rsk_fido5state9FidoState15mark_token_used17h299e14bc1842cea0E": (
-        "_RNvMs4_NtCs99D6QPz3uut_8rsk_fido5stateNtB5_9FidoState15mark_token_used"
+    "_ZN9cfbk_fido5state9FidoState15mark_token_used17h299e14bc1842cea0E": (
+        "_RNvMs4_NtCs99D6QPz3uut_9cfbk_fido5stateNtB5_9FidoState15mark_token_used"
     ),
-    "_ZN8rsk_fido5state9FidoState5reset17h0123456789abcdefE": (
-        "_RNvMs4_NtCs99D6QPz3uut_8rsk_fido5stateNtB5_9FidoState5reset"
+    "_ZN9cfbk_fido5state9FidoState5reset17h0123456789abcdefE": (
+        "_RNvMs4_NtCs99D6QPz3uut_9cfbk_fido5stateNtB5_9FidoState5reset"
     ),
-    "_ZN8rsk_fido5state14AssertionState5reset17haaaaaaaaaaaaaaaaE": (
-        "_RNvMNtCs99D6QPz3uut_8rsk_fido5stateNtB2_14AssertionState5reset"
+    "_ZN9cfbk_fido5state14AssertionState5reset17haaaaaaaaaaaaaaaaE": (
+        "_RNvMNtCs99D6QPz3uut_9cfbk_fido5stateNtB2_14AssertionState5reset"
     ),
-    "_ZN8rsk_fido5state13CredMgmtState5reset17hbbbbbbbbbbbbbbbbE": (
-        "_RNvMs_NtCs99D6QPz3uut_8rsk_fido5stateNtB4_13CredMgmtState5reset"
+    "_ZN9cfbk_fido5state13CredMgmtState5reset17hbbbbbbbbbbbbbbbbE": (
+        "_RNvMs_NtCs99D6QPz3uut_9cfbk_fido5stateNtB4_13CredMgmtState5reset"
     ),
-    "_ZN8rsk_fido5state14LargeBlobState5reset17hccccccccccccccccE": (
-        "_RNvMs0_NtCs99D6QPz3uut_8rsk_fido5stateNtB5_14LargeBlobState5reset"
+    "_ZN9cfbk_fido5state14LargeBlobState5reset17hccccccccccccccccE": (
+        "_RNvMs0_NtCs99D6QPz3uut_9cfbk_fido5stateNtB5_14LargeBlobState5reset"
     ),
 }
 
@@ -650,12 +650,12 @@ def v0(text):
 
 def test_v0_generic_and_specification_owners_keep_their_qualified_paths():
     by_site, inlined = gate.instances(v0(DWARF), gate.source_paths(RAWLINE))
-    sweep = ("crates/rsk-fido/src/reset.rs", "rsk_fido::reset::sweep")
-    state = ("crates/rsk-fido/src/state.rs", "rsk_fido::state::FidoState::mark_token_used")
+    sweep = ("crates/cfbk-fido/src/reset.rs", "cfbk_fido::reset::sweep")
+    state = ("crates/cfbk-fido/src/state.rs", "cfbk_fido::state::FidoState::mark_token_used")
     assert sweep in by_site and state in by_site
     status, evidence = gate.bind(sweep, by_site[sweep], inlined,
                                  {line.split()[-1] for line in v0(DEFINED).splitlines()})
-    assert status == "symbol" and evidence.startswith("rsk_fido::reset::sweep::<")
+    assert status == "symbol" and evidence.startswith("cfbk_fido::reset::sweep::<")
     findings, _ = run(raw=raw(dwarf=v0(DWARF), defined=v0(DEFINED)))
     assert findings == [], findings
 
@@ -664,10 +664,10 @@ def test_v0_four_functions_of_one_name_remain_four_sites():
     by_site, _ = gate.instances(v0(DWARF + FIDO_RESET + SIBLING_RESETS), gate.source_paths(RAWLINE))
     resets = sorted(key[1] for key in by_site if key[1].rsplit("::", 1)[-1] == "reset")
     assert resets == [
-        "rsk_fido::state::AssertionState::reset",
-        "rsk_fido::state::CredMgmtState::reset",
-        "rsk_fido::state::FidoState::reset",
-        "rsk_fido::state::LargeBlobState::reset",
+        "cfbk_fido::state::AssertionState::reset",
+        "cfbk_fido::state::CredMgmtState::reset",
+        "cfbk_fido::state::FidoState::reset",
+        "cfbk_fido::state::LargeBlobState::reset",
     ]
 
 
@@ -692,7 +692,7 @@ def test_v0_missing_owner_reddens_the_gate_entry(monkeypatch, capsys):
 
 
 def test_v0_instantiations_do_not_supply_a_missing_source_owner():
-    original = V0_NAMES["_ZN8rsk_fido5state14AssertionState5reset17haaaaaaaaaaaaaaaaE"]
+    original = V0_NAMES["_ZN9cfbk_fido5state14AssertionState5reset17haaaaaaaaaaaaaaaaE"]
     # The extra I prefix shifts the owner backreference by one byte.
     path = original[2:].replace("B2_", "B3_")
     first, second = "_RI" + path + "hE", "_RI" + path + "tE"
@@ -709,15 +709,15 @@ def test_v0_instantiations_do_not_supply_a_missing_source_owner():
 
 
 def test_v0_definition_identity_keeps_trait_and_owner_paths():
-    first = gate.definition_path("<rsk_test::State<u8> as rsk_sdk::First<u16>>::reset::<u32>")
-    second = gate.definition_path("<rsk_test::State<u8> as rsk_sdk::Second<u16>>::reset::<u32>")
-    assert first == "rsk_test::State as rsk_sdk::First::reset"
-    assert second == "rsk_test::State as rsk_sdk::Second::reset"
-    assert gate.definition_path("<rsk_test::State<fn(u8) -> u16>>::reset") == "rsk_test::State::reset"
+    first = gate.definition_path("<cfbk_test::State<u8> as cfbk_sdk::First<u16>>::reset::<u32>")
+    second = gate.definition_path("<cfbk_test::State<u8> as cfbk_sdk::Second<u16>>::reset::<u32>")
+    assert first == "cfbk_test::State as cfbk_sdk::First::reset"
+    assert second == "cfbk_test::State as cfbk_sdk::Second::reset"
+    assert gate.definition_path("<cfbk_test::State<fn(u8) -> u16>>::reset") == "cfbk_test::State::reset"
 
 
 def test_invalid_v0_owner_linkage_is_an_explicit_decode_failure():
-    dwarf = DWARF.replace("_ZN8rsk_fido5reset5sweep17hb74b7f7c3f715bcfE", "_Rinvalid")
+    dwarf = DWARF.replace("_ZN9cfbk_fido5reset5sweep17hb74b7f7c3f715bcfE", "_Rinvalid")
     findings, _ = run(raw=raw(dwarf=dwarf))
     assert len(findings) == 1 and "demangling failed" in findings[0], findings
 
@@ -725,7 +725,7 @@ def test_invalid_v0_owner_linkage_is_an_explicit_decode_failure():
 def test_every_function_of_the_name_the_file_declares_is_owed():
     """The false pass, driven. Deleting the two production callers of the
     `authenticatorReset` session wipe drops
-    `_ZN8rsk_fido5state9FidoState5reset17h…E` from the image, and the owner's
+    `_ZN9cfbk_fido5state9FidoState5reset17h…E` from the image, and the owner's
     candidates drop with it — so the count comes from `state.rs`, which declares
     four, and never from the image, where three is all there is to count."""
     findings, _ = run(
@@ -738,10 +738,10 @@ def test_every_function_of_the_name_the_file_declares_is_owed():
 
 
 def test_an_impl_header_split_across_lines_still_names_its_item():
-    """The `AppletHandler` impl of `crates/rsk-device/src/ctap.rs` puts the
+    """The `AppletHandler` impl of `crates/cfbk-device/src/ctap.rs` puts the
     parameter list on one line and the self type on the next, so a header read to
     the NEWLINE labels that item with the empty string a free function gets."""
-    text = (ROOT / "crates/rsk-device/src/ctap.rs").read_text(encoding="utf-8")
+    text = (ROOT / "crates/cfbk-device/src/ctap.rs").read_text(encoding="utf-8")
     assert gate.declarations(text, "new") == ["AppletHandler"]
     assert gate.declarations(text, "handle_cbor") == ["AppletHandler"]
     free = (ROOT / "firmware/src/pin_lock.rs").read_text(encoding="utf-8")
@@ -778,7 +778,7 @@ def test_an_owner_takes_the_WEAKEST_of_the_functions_it_names():
     # reported through one of them says nothing about the other three.
     findings, _ = run(CLAIMS + ABSENT + """
 [[absent]]
-file = "crates/rsk-fido/src/state.rs"
+file = "crates/cfbk-fido/src/state.rs"
 function = "reset"
 basis = "unreached"
 why = "stale"
@@ -792,7 +792,7 @@ def test_a_concrete_instance_decides_before_an_abstract_one():
     the abstract half first reports a function `nm` defines as
     evidence-by-call-site."""
     by_site, inlined = gate.instances(DWARF, gate.source_paths(RAWLINE))
-    site = ("crates/rsk-fido/src/reset.rs", "rsk_fido::reset::sweep")
+    site = ("crates/cfbk-fido/src/reset.rs", "cfbk_fido::reset::sweep")
     assert inlined[site] == 1 and len(by_site[site]) == 2, (inlined[site], by_site[site])
     defined = {line.split()[-1] for line in DEFINED.splitlines() if line.strip()}
     assert gate.bind(site, by_site[site], inlined, defined)[0] == "symbol"
@@ -809,7 +809,7 @@ def test_the_decl_file_index_is_resolved_through_the_line_program():
     """A `DW_AT_decl_file` is an index into the CU's OWN table; index 1 is a
     different file in another unit, so a reader that guesses binds nothing."""
     findings, _ = run(raw=raw(rawline=RAWLINE.replace("  1\t1\t0\t0\treset.rs", "  1\t1\t0\t0\tzzz.rs")))
-    assert any("crates/rsk-fido/src/reset.rs::sweep" in f for f in findings), findings
+    assert any("crates/cfbk-fido/src/reset.rs::sweep" in f for f in findings), findings
 
 
 def test_an_absolute_directory_table_is_still_bound():
@@ -817,7 +817,7 @@ def test_an_absolute_directory_table_is_still_bound():
     directories, and the owner paths are repo-relative. Driven, because this
     image's first-party directories happen to be relative already: with the
     normaliser removed the fixture stays green and this case does not."""
-    absolute = RAWLINE.replace("  1\tcrates/", "  1\t/Users/maxmur/Code/RS-Key/crates/")
+    absolute = RAWLINE.replace("  1\tcrates/", "  1\t/Users/maxmur/Code/cfb-Key/crates/")
     findings, summary = run(raw=raw(rawline=absolute))
     assert not findings, findings
     assert "1 symbol" in summary, summary
@@ -836,7 +836,7 @@ def test_the_floor_holds_the_inlined_class():
 def test_a_test_only_owner_in_the_shipped_image_is_named_a_defect():
     """The direction matters: this fires when the conformance writer IS present,
     not when it is missing."""
-    findings, _ = run(gated={"crates/rsk-fido/src/reset.rs"})
+    findings, _ = run(gated={"crates/cfbk-fido/src/reset.rs"})
     assert any("is TEST-ONLY and is in the shipped image as `symbol`" in f for f in findings), findings
 
 
@@ -845,7 +845,7 @@ def test_a_test_only_owner_may_not_carry_a_hand_written_absence():
     second answer to a derived question."""
     findings, _ = run(CLAIMS + ABSENT + """
 [[absent]]
-file = "crates/rsk-fido/src/conformance/mod.rs"
+file = "crates/cfbk-fido/src/conformance/mod.rs"
 function = "arm_token"
 basis = "unreached"
 why = "conformance only"
@@ -863,19 +863,19 @@ def test_a_stale_exemption_is_refused():
     """A row kept for an owner the image now binds is one nobody will notice go
     stale — the allowlist would then be shorter than the contract by one. Its
     evidence names the FUNCTION: `ct_gate.demangle_names` is the reason a finding
-    reads `rsk_fido::reset::sweep` rather than the mangling `nm` prints."""
+    reads `cfbk_fido::reset::sweep` rather than the mangling `nm` prints."""
     findings, _ = run(CLAIMS + ABSENT.replace(
-        'file = "crates/rsk-device/src/ctap.rs"\nfunction = "security_trace_snapshot"',
-        'file = "crates/rsk-fido/src/reset.rs"\nfunction = "sweep"',
+        'file = "crates/cfbk-device/src/ctap.rs"\nfunction = "security_trace_snapshot"',
+        'file = "crates/cfbk-fido/src/reset.rs"\nfunction = "sweep"',
     ))
-    assert any("stale exemption" in f and "(rsk_fido::reset::sweep)" in f
+    assert any("stale exemption" in f and "(cfbk_fido::reset::sweep)" in f
                for f in findings), findings
 
 
 def test_an_absence_for_a_site_no_axis_owns_is_refused():
     findings, _ = run(CLAIMS + ABSENT + """
 [[absent]]
-file = "crates/rsk-fido/src/getinfo.rs"
+file = "crates/cfbk-fido/src/getinfo.rs"
 function = "get_info"
 basis = "unreached"
 why = "not an owner at all"
@@ -890,10 +890,10 @@ def bases_of(function: str):
     """Which of the five the tree bears for one real absent owner."""
     catalogue = gate.callers(ROOT)
     where = {
-        "security_trace_snapshot": "crates/rsk-device/src/ctap.rs",
-        "store_pin_lock": "crates/rsk-device/src/lib.rs",
-        "store_local_pin": "crates/rsk-fido/src/clientpin.rs",
-        "spend_and_verify_local_pin": "crates/rsk-fido/src/clientpin.rs",
+        "security_trace_snapshot": "crates/cfbk-device/src/ctap.rs",
+        "store_pin_lock": "crates/cfbk-device/src/lib.rs",
+        "store_local_pin": "crates/cfbk-fido/src/clientpin.rs",
+        "spend_and_verify_local_pin": "crates/cfbk-fido/src/clientpin.rs",
         "round_trips": "firmware/src/pin_lock.rs",
     }[function]
     return {
@@ -919,7 +919,7 @@ def test_each_registered_absence_bears_exactly_one_basis():
 
 def test_a_door_called_only_from_an_unlinked_crate_is_not_unreached():
     """The word has to match the derivation. Both `clientpin.rs` doors ARE called
-    — from `crates/rsk-display`, which the default image does not link — and
+    — from `crates/cfbk-display`, which the default image does not link — and
     reading that as "nobody calls it" is what let a scope of three directories
     answer for a tree of twenty-seven crates."""
     for door in ("store_local_pin", "spend_and_verify_local_pin"):
@@ -930,11 +930,11 @@ def test_a_door_called_only_from_an_unlinked_crate_is_not_unreached():
 
 def test_a_caller_outside_the_writer_axes_three_directories_is_still_a_caller():
     """Measured: 71 files against 244. `token_refinement_gate.catalogue` is the
-    axes' own scope and cannot see `crates/rsk-display` at all."""
+    axes' own scope and cannot see `crates/cfbk-display` at all."""
     wide = {f for f, _fn in gate.callers(ROOT)}
     narrow = {f for f, _fn in refinement.catalogue(ROOT)}
-    assert "crates/rsk-display/src/pin.rs" in wide - narrow
-    assert "crates/rsk-fido/src/clientpin.rs" in wide & narrow
+    assert "crates/cfbk-display/src/pin.rs" in wide - narrow
+    assert "crates/cfbk-fido/src/clientpin.rs" in wide & narrow
     assert len(wide) > len(narrow), (len(wide), len(narrow))
 
 
@@ -943,10 +943,10 @@ def test_the_default_images_closure_is_walked_and_leaves_the_optional_crates_out
     `cargo tree -p firmware -e normal`: the same 23 crates, and the paths it leaves
     out are display/bench optionals and the separate NS binary."""
     linked = gate.linked_crates(ROOT)
-    assert "firmware" in linked and "crates/rsk-fido" in linked
+    assert "firmware" in linked and "crates/cfbk-fido" in linked
     assert set(gate.crates(ROOT).values()) - linked == {
-        "crates/rsk-bench", "crates/rsk-bip39", "crates/rsk-display",
-        "crates/rsk-slip39", "crates/rsk-ui", "firmware/trustzone/nonsecure"}
+        "crates/cfbk-bench", "crates/cfbk-bip39", "crates/cfbk-display",
+        "crates/cfbk-slip39", "crates/cfbk-ui", "firmware/trustzone/nonsecure"}
 
 
 def test_a_nested_workspace_cannot_shadow_the_images_package(tmp_path):
@@ -987,7 +987,7 @@ def test_a_basis_over_a_function_the_file_no_longer_declares_is_refused():
     """An `[[absent]]` row outliving its `fn` is the shape every registry rots
     into, and without the guard it is an AttributeError rather than a finding."""
     held, measured = gate.basis_holds(
-        ROOT, "crates/rsk-fido/src/state.rs", "no_such_writer", "unreached", {}
+        ROOT, "crates/cfbk-fido/src/state.rs", "no_such_writer", "unreached", {}
     )
     assert not held and "no `fn no_such_writer`" in measured, measured
 
@@ -1019,8 +1019,8 @@ def test_a_basis_outside_the_vocabulary_is_refused():
 def test_a_feature_turned_on_by_default_stops_being_a_basis():
     """`cfg-gated` is a claim about the DEFAULT image, so it is re-derived from
     the manifests rather than read off the attribute."""
-    assert "security-trace" not in gate.default_features(ROOT, "crates/rsk-device/src/ctap.rs")
-    assert gate.default_features(ROOT, "crates/rsk-fido/src/clientpin.rs") == set()
+    assert "security-trace" not in gate.default_features(ROOT, "crates/cfbk-device/src/ctap.rs")
+    assert gate.default_features(ROOT, "crates/cfbk-fido/src/clientpin.rs") == set()
 
 
 def test_the_default_feature_set_is_subtracted_by_basis_holds_itself(tmp_path):
@@ -1043,8 +1043,8 @@ def test_the_default_feature_set_is_subtracted_by_basis_holds_itself(tmp_path):
 def crate(tmp_path, manifest: str, image: str = "") -> pathlib.Path:
     """A two-manifest tree, because this tree cannot drive the rule.
 
-    Measured: neither `rsk-device` nor `firmware` declares a `default` list and
-    `rsk-device = { workspace = true }` enables nothing, so `default_features`
+    Measured: neither `cfbk-device` nor `firmware` declares a `default` list and
+    `cfbk-device = { workspace = true }` enables nothing, so `default_features`
     returns the empty set here whatever it reads — a case written over the real
     manifests is green with the function stubbed out to `set()`, driven.
     """
@@ -1085,10 +1085,10 @@ def test_a_feature_the_image_asks_of_a_dependency_is_on(tmp_path):
 def test_a_trait_body_is_found_by_brace_counting_and_not_by_a_pattern():
     """A trait body holds nested blocks; a regex stopping at the first `}` reads
     the trait as ending inside its own first default method. And it has to END
-    where its braces do: every `fn` of `rsk-device/src/lib.rs` is inside the one
+    where its braces do: every `fn` of `cfbk-device/src/lib.rs` is inside the one
     trait, so the arm that says the block CLOSES is constructed here — a counter
     that never balances runs the item to EOF and swallows what follows it."""
-    text = (ROOT / "crates/rsk-device/src/lib.rs").read_text(encoding="utf-8")
+    text = (ROOT / "crates/cfbk-device/src/lib.rs").read_text(encoding="utf-8")
     assert gate.in_trait_item(text, "store_pin_lock")
     assert not gate.in_trait_item(text, "no_such_method_anywhere")
     closes = "trait Hooks {\n    fn provided(&self) { let _ = |x| { x }; }\n}\n\nfn after() {}\n"
@@ -1143,8 +1143,8 @@ def test_each_compile_units_own_file_table_is_kept():
     the last program happened to name."""
     tables = gate.source_paths(RAWLINE)
     assert set(tables) == {0, 0x3F492}, sorted(tables)
-    assert tables[0][1] == "crates/rsk-fido/src/reset.rs"
-    assert tables[0x3F492][1] == "crates/rsk-fs/src/ring.rs"
+    assert tables[0][1] == "crates/cfbk-fido/src/reset.rs"
+    assert tables[0x3F492][1] == "crates/cfbk-fs/src/ring.rs"
 
 
 def test_a_die_that_is_not_a_subprogram_does_not_donate_its_attributes():
@@ -1152,7 +1152,7 @@ def test_a_die_that_is_not_a_subprogram_does_not_donate_its_attributes():
     parser is line-oriented: a reader that does not drop the current DIE at a tag
     it does not read hands `sweep` the NEXT DIE's file."""
     by_site, _inlined = gate.instances(DWARF, gate.source_paths(RAWLINE))
-    assert ("crates/rsk-fido/src/reset.rs", "rsk_fido::reset::sweep") in by_site
+    assert ("crates/cfbk-fido/src/reset.rs", "cfbk_fido::reset::sweep") in by_site
     assert not [k for k in by_site if "FIDO_SEED_FIDS" in k[1]], sorted(by_site)
 
 

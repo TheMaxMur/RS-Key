@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Raw CCID distinguishes an unanswered class from an applet status word."""
 from itertools import product
@@ -19,7 +19,7 @@ DO_BYTES = 2048
 
 
 def require(session):
-    session.require(session.profile == "rsk", "CCID class/chain grammar requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "CCID class/chain grammar requires cfb-Key", "excluded_by_profile")
     session.require(session.card is not None and hasattr(session.card, "raw"), "raw CCID is required to observe empty data blocks independently of PC/SC", "excluded_by_mode")
 
 

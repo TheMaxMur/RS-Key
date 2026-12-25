@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use core::sync::atomic::{AtomicU32, Ordering};
 
@@ -9,13 +9,13 @@ include!(concat!(env!("OUT_DIR"), "/probe_address.rs"));
 const PROBE_WRITE_VALUE: u32 = 0x7f;
 
 #[unsafe(no_mangle)]
-static RSK_NS_PROBE_PROGRESS: AtomicU32 = AtomicU32::new(0);
+static CFBK_NS_PROBE_PROGRESS: AtomicU32 = AtomicU32::new(0);
 #[unsafe(no_mangle)]
-static RSK_NS_PROBE_TARGET: AtomicU32 = AtomicU32::new(PROBE_ADDRESS);
+static CFBK_NS_PROBE_TARGET: AtomicU32 = AtomicU32::new(PROBE_ADDRESS);
 
 #[embassy_executor::task]
 pub async fn after_usb() {
-    use rsk_usb::usb_abi;
+    use cfbk_usb::usb_abi;
     let mut marker = [0xa5; 8];
     loop {
         let epoch = super::usb::epoch();
@@ -25,8 +25,8 @@ pub async fn after_usb() {
         }
         embassy_time::Timer::after_millis(1).await;
     }
-    RSK_NS_PROBE_PROGRESS.store(1, Ordering::Release);
-    while RSK_NS_PROBE_TARGET.load(Ordering::Acquire) == 0 {
+    CFBK_NS_PROBE_PROGRESS.store(1, Ordering::Release);
+    while CFBK_NS_PROBE_TARGET.load(Ordering::Acquire) == 0 {
         embassy_time::Timer::after_millis(1).await;
     }
     run();
@@ -34,9 +34,9 @@ pub async fn after_usb() {
 
 #[inline(never)]
 pub fn run() -> ! {
-    RSK_NS_PROBE_PROGRESS.store(1, Ordering::Release);
+    CFBK_NS_PROBE_PROGRESS.store(1, Ordering::Release);
     let address = loop {
-        let address = RSK_NS_PROBE_TARGET.load(Ordering::Acquire);
+        let address = CFBK_NS_PROBE_TARGET.load(Ordering::Acquire);
         if address != 0 {
             break address;
         }
@@ -49,8 +49,8 @@ pub fn run() -> ! {
         cortex_m::asm::isb();
         if PROBE_WRITE {
             core::arch::asm!(
-                ".global RSK_NS_PROBE_ACCESS",
-                ".set RSK_NS_PROBE_ACCESS, .",
+                ".global CFBK_NS_PROBE_ACCESS",
+                ".set CFBK_NS_PROBE_ACCESS, .",
                 "str {value}, [{address}]",
                 address = in(reg) address,
                 value = inout(reg) PROBE_WRITE_VALUE => _,
@@ -58,8 +58,8 @@ pub fn run() -> ! {
             );
         } else {
             core::arch::asm!(
-                ".global RSK_NS_PROBE_ACCESS",
-                ".set RSK_NS_PROBE_ACCESS, .",
+                ".global CFBK_NS_PROBE_ACCESS",
+                ".set CFBK_NS_PROBE_ACCESS, .",
                 "ldr {value}, [{address}]",
                 address = in(reg) address,
                 value = out(reg) _,
@@ -68,7 +68,7 @@ pub fn run() -> ! {
         }
         cortex_m::asm::dsb();
     }
-    RSK_NS_PROBE_PROGRESS.store(2, Ordering::Release);
+    CFBK_NS_PROBE_PROGRESS.store(2, Ordering::Release);
     loop {
         cortex_m::asm::wfi();
     }

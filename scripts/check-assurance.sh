@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,7 +14,7 @@ run "release manifest"        python scripts/checks/release_gate.py
 matrix=$(mktemp -d)
 trap 'rm -rf "$matrix"' EXIT
 run "generated TLC configs"    python scripts/checks/config_gen_gate.py --output "$matrix"
-export RSK_TLC_MATRIX="$matrix"
+export CFBK_TLC_MATRIX="$matrix"
 
 run "formal citations"         python scripts/checks/citation_gate.py
 run "assurance registry"       python scripts/checks/assurance_gate.py

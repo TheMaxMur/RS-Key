@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Token refinement pilot
 
@@ -10,9 +10,9 @@ verification, cross-reset refinement, or liveness.
 
 ## The three tiers
 
-- A is `formal/RSKeyTokenAbstract.tla`: 44 states and an outcome-labelled
+- A is `formal/CfbKeyTokenAbstract.tla`: 44 states and an outcome-labelled
   `AllowedEventRel`. `Next` is its existential closure, not a second relation.
-- B is `formal/RSKeySecurityState.tla`. TLC checks native `INSTANCE` refinement
+- B is `formal/CfbKeySecurityState.tla`. TLC checks native `INSTANCE` refinement
   in `TokenRefinement.cfg`, and checks labelled outcomes separately in
   `TokenRefinementOutcome.cfg`.
 - C is `(FidoState, TokenPersistentView)`. The persistent view contains exactly
@@ -88,7 +88,7 @@ of those a site *can* be from what it writes.
 Three of them are configuration-conditional, and the `column` field names the
 `docs/assurance-matrix.md` column that makes them so. The panel's set-PIN and
 PIN-check doors onto `EF_PIN` exist only where `firmware-display` pulls in
-`rsk-display`; the `authenticatorLargeBlobs` write gate — the one authorization
+`cfbk-display`; the `authenticatorLargeBlobs` write gate — the one authorization
 decision on a permission bit A has no word for — is dead in the `largeblob-ext`
 column, because CTAP 2.3 §12.4 forbids serving both large-blob designs and the
 dispatch is guarded on it.

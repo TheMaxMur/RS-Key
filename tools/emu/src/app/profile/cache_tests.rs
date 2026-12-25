@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -57,7 +57,7 @@ fn refs_are_data_and_cannot_override_git_options() {
 #[test]
 fn moving_a_branch_preserves_the_original_profile_for_an_exact_build() {
     let root = tempfile::tempdir().unwrap();
-    let cli = Cli::try_parse_from(["rsk-emu", "start", "--cache", root.path().to_str().unwrap()])
+    let cli = Cli::try_parse_from(["cfbk-emu", "start", "--cache", root.path().to_str().unwrap()])
         .unwrap();
     let Some(Cmd::Start(key)) = cli.cmd else {
         panic!("start")
@@ -90,7 +90,7 @@ fn moving_a_branch_preserves_the_original_profile_for_an_exact_build() {
 fn branch_build_can_be_reselected_offline_by_its_resolved_commit() {
     let dir = tempfile::tempdir().unwrap();
     let cli =
-        Cli::try_parse_from(["rsk-emu", "start", "--cache", dir.path().to_str().unwrap()]).unwrap();
+        Cli::try_parse_from(["cfbk-emu", "start", "--cache", dir.path().to_str().unwrap()]).unwrap();
     let Some(Cmd::Start(key)) = cli.cmd else {
         panic!("start")
     };
@@ -125,7 +125,7 @@ fn branch_build_can_be_reselected_offline_by_its_resolved_commit() {
 #[test]
 fn firmware_before_native_support_uses_its_own_picoem_features() {
     let dir = tempfile::tempdir().unwrap();
-    for path in ["firmware", "crates/rsk-fido"] {
+    for path in ["firmware", "crates/cfbk-fido"] {
         let project = dir.path().join(path);
         fs::create_dir_all(&project).unwrap();
         fs::write(
@@ -153,7 +153,7 @@ fn firmware_before_native_support_uses_its_own_picoem_features() {
 #[test]
 fn doctor_reads_feature_dependencies_from_the_selected_checkout() {
     let dir = tempfile::tempdir().unwrap();
-    for path in ["tools/emu/native", "firmware", "crates/rsk-fido"] {
+    for path in ["tools/emu/native", "firmware", "crates/cfbk-fido"] {
         let project = dir.path().join(path);
         fs::create_dir_all(&project).unwrap();
         fs::write(
@@ -163,7 +163,7 @@ fn doctor_reads_feature_dependencies_from_the_selected_checkout() {
         .unwrap();
     }
     let cli =
-        Cli::try_parse_from(["rsk-emu", "start", "--export-only", "--features", "custom"]).unwrap();
+        Cli::try_parse_from(["cfbk-emu", "start", "--export-only", "--features", "custom"]).unwrap();
     let Some(Cmd::Start(key)) = cli.cmd else {
         panic!("start")
     };

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Operation syntax, missing keys and resettable counters have independent state."""
 import pytest
@@ -42,7 +42,7 @@ def test_private_modes_missing_keys_and_counter_scope_across_reconnect_and_repla
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-operation-state", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change", "reboot")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
     oracle.execute(session, ["openpgp-operation-state"])

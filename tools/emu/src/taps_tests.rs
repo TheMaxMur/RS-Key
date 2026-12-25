@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use std::sync::mpsc;
 
-use rsk_display::TouchPad;
+use cfbk_display::TouchPad;
 
 use super::*;
 
@@ -18,7 +18,7 @@ fn pad(taps: &[Tap]) -> TapPad {
 }
 
 /// Poll the pad the way a modal does, collecting what it reports.
-fn poll(p: &mut TapPad, times: usize) -> Vec<Option<rsk_ui::Point>> {
+fn poll(p: &mut TapPad, times: usize) -> Vec<Option<cfbk_ui::Point>> {
     (0..times)
         .map(|_| {
             let s = p.read();
@@ -38,7 +38,7 @@ fn a_tap_is_preceded_by_a_lifted_sample() {
     let seen = poll(&mut p, 12);
     assert!(seen[0].is_none(), "still lifted on the next poll");
     assert!(
-        seen.contains(&Some(rsk_ui::Point::new(10, 20))),
+        seen.contains(&Some(cfbk_ui::Point::new(10, 20))),
         "the contact never arrived"
     );
 }
@@ -53,11 +53,11 @@ fn taps_are_separated_by_several_lifted_samples() {
     let seen: Vec<_> = poll(&mut p, 20).into_iter().collect();
     let first = seen
         .iter()
-        .position(|s| *s == Some(rsk_ui::Point::new(1, 2)))
+        .position(|s| *s == Some(cfbk_ui::Point::new(1, 2)))
         .expect("the first contact");
     let second = seen
         .iter()
-        .position(|s| *s == Some(rsk_ui::Point::new(3, 4)))
+        .position(|s| *s == Some(cfbk_ui::Point::new(3, 4)))
         .expect("the second contact");
     let lifted = seen[first + 1..second]
         .iter()
@@ -86,7 +86,7 @@ fn a_hold_is_reported_for_its_whole_duration() {
     let start = Instant::now();
     let mut samples = 1;
     while let Some(at) = p.read() {
-        assert_eq!(at, rsk_ui::Point::new(5, 6));
+        assert_eq!(at, cfbk_ui::Point::new(5, 6));
         samples += 1;
         std::thread::sleep(Duration::from_millis(8));
     }
@@ -128,7 +128,7 @@ fn a_tap_queued_late_is_not_missed() {
     assert_eq!(p.read(), None);
     tx.send(Tap::at(9, 9)).expect("the receiver is alive");
     assert!(
-        poll(&mut p, 12).contains(&Some(rsk_ui::Point::new(9, 9))),
+        poll(&mut p, 12).contains(&Some(cfbk_ui::Point::new(9, 9))),
         "a tap queued after the first poll was lost"
     );
 }
@@ -144,7 +144,7 @@ fn the_script_parser_takes_coordinates_durations_and_comments() {
     )
     .expect("a valid script");
     assert_eq!(taps.len(), 3);
-    assert_eq!(taps[0].at, rsk_ui::Point::new(120, 300));
+    assert_eq!(taps[0].at, cfbk_ui::Point::new(120, 300));
     assert_eq!(taps[0].hold, Duration::ZERO);
     assert_ne!(
         taps[0].gap,
@@ -216,14 +216,14 @@ fn the_socket_pad_answers_a_line_only_once_the_panel_has_room() {
         "the second was answered with the first still on the pad"
     );
 
-    assert_eq!(rx.recv().unwrap().at, rsk_ui::Point::new(10, 20));
+    assert_eq!(rx.recv().unwrap().at, cfbk_ui::Point::new(10, 20));
     reading.set_read_timeout(None).unwrap();
     assert_eq!(
         answer().unwrap(),
         "ok\n",
         "taking one makes room for the next"
     );
-    assert_eq!(rx.recv().unwrap().at, rsk_ui::Point::new(30, 40));
+    assert_eq!(rx.recv().unwrap().at, cfbk_ui::Point::new(30, 40));
 
     // `settle` is two lifted samples, because one is what a nested release wait
     // swallows; and a malformed line is answered on the connection that sent it
@@ -247,8 +247,8 @@ fn the_socket_pad_answers_a_line_only_once_the_panel_has_room() {
     let at = rx.recv().unwrap().at;
     assert_eq!(answer().unwrap(), "ok\n");
     assert_eq!(
-        rsk_ui::hit_pin(at, &rsk_ui::PinLayout::identity()),
-        Some(rsk_ui::PinKey::Digit(7)),
+        cfbk_ui::hit_pin(at, &cfbk_ui::PinLayout::identity()),
+        Some(cfbk_ui::PinKey::Digit(7)),
         "`key 7` must land where the pad dispatches a 7"
     );
 
@@ -258,8 +258,8 @@ fn the_socket_pad_answers_a_line_only_once_the_panel_has_room() {
     let tap = rx.recv().unwrap();
     assert_eq!(answer().unwrap(), "ok\n");
     assert_eq!(
-        rsk_ui::hit_onboard(tap.at),
-        Some(rsk_ui::OnboardChoice::Skip)
+        cfbk_ui::hit_onboard(tap.at),
+        Some(cfbk_ui::OnboardChoice::Skip)
     );
     assert_eq!(tap.gap, Duration::from_millis(250), "the tail still parses");
 

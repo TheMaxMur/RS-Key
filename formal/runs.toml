@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Record a complete tier with scripts/checks/run_count_gate.py --record <log>.
 # The matrix holds the runner rows. The tlc block keeps independent summaries
@@ -300,7 +300,7 @@ TokenGateOracle.cfg                          GREEN                              
 TokenGateDisagreement.cfg                    RED: RequiredGateAgreesWithRelation      states=?          distinct=?         depth=?   1s
 TokenGateMut_BugUnauthorizedEdge.cfg         RED: NoAuthorizationBypassA              states=?          distinct=?         depth=?   1s
 TokenRefinement.cfg                          GREEN                                    states=48737609   distinct=4611484   depth=44  318s
-TokenRefinementBadMap.cfg                    RED: Error: Action property line 138, col 17 to line 138, col 30 of module RSKeyTokenAbstract is violated. states=1526       distinct=522       depth=6   1s
+TokenRefinementBadMap.cfg                    RED: Error: Action property line 138, col 17 to line 138, col 30 of module CfbKeyTokenAbstract is violated. states=1526       distinct=522       depth=6   1s
 TokenRefinementOutcome.cfg                   GREEN                                    states=48737609   distinct=4611484   depth=44  307s
 TokenRefinementDeadToken.cfg                 RED: Error: Action property R1oTokenOutcomes is violated. states=2          distinct=2         depth=2   0s
 '''

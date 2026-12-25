@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Stored raw material generates independent boot reports with explicit faults."""
 import pytest
@@ -43,7 +43,7 @@ class Keyboard:
 def test_static_lengths_flags_modifiers_and_all_four_slot_gestures(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "OTP-static-keyboard", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, operator=True, allow_effects=("otp_extra_slots",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, operator=True, allow_effects=("otp_extra_slots",)))
     session.keyboard = Keyboard(peer, session)
     oracle.execute(session, ["keyboard-matrix"])
     trace.finish()

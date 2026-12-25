@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Registration products verify real keys after each accepted or refused request."""
 import copy
@@ -92,7 +92,7 @@ class RegistrationPeer(StorePeer):
 def test_registration_matrix_expands_options_bounds_encoding_and_visibility(tmp_path, defect, expected):
     peer = RegistrationPeer(defect)
     trace = Trace(tmp_path / "registration", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("config_change",)))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", allow_effects=("config_change",)))
     oracle.execute(session, ["registration-matrix"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]

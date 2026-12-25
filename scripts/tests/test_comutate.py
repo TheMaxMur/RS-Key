@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `comutate.py` is verified against.
 
 The instrument injects defects and demands red, so the first question it must
@@ -452,7 +452,7 @@ def test_a_test_binary_that_died_is_a_kill(tmp_path):
     # The inverse, and the reason the `test result:`-only reading was refused: a
     # binary that ABORTS never prints a summary, so `^error:` sees only cargo's
     # `error: test failed` and calls a suite that caught the defect by crashing a
-    # patch that will not build. Measured on a stack overflow in rsk-fs: 0
+    # patch that will not build. Measured on a stack overflow in cfbk-fs: 0
     # `test result:` lines, 0 `FAILED` lines, SIGABRT, and ('build-broke', …).
     root = git_tree(tmp_path)
     entry = {
@@ -462,7 +462,7 @@ def test_a_test_binary_that_died_is_a_kill(tmp_path):
             "sh",
             "-c",
             'echo "fatal runtime error: stack overflow, aborting";'
-            ' echo "error: test failed, to rerun pass \\`-p rsk-fs --lib\\`" >&2;'
+            ' echo "error: test failed, to rerun pass \\`-p cfbk-fs --lib\\`" >&2;'
             " exit 101",
         ],
     }
@@ -740,9 +740,9 @@ def test_a_proof_that_reached_no_verdict_carries_the_tools_own_line():
     child = "cbmc: error while loading shared libraries: libstdc++.so.6"
     _, detail = comutate.proof_verdict(f"{child}\nError: Failed to run cbmc\n", 1, "B1")
     assert detail.endswith(child), detail
-    cascade = "error: could not compile `rsk-fido`\nerror: aborting due to 1 error\n"
+    cascade = "error: could not compile `cfbk-fido`\nerror: aborting due to 1 error\n"
     _, detail = comutate.proof_verdict(cascade, 101, "B1")
-    assert detail.endswith("could not compile `rsk-fido`"), detail
+    assert detail.endswith("could not compile `cfbk-fido`"), detail
 
 
 def test_a_proof_that_fell_on_its_named_check_is_not_refused():

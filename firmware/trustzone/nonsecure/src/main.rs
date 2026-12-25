@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_std]
 #![no_main]
@@ -13,7 +13,7 @@
     clippy::cast_possible_truncation
 )]
 
-use rsk_usb::worker_abi as abi;
+use cfbk_usb::worker_abi as abi;
 #[cfg(feature = "test-gateway-probes")]
 mod diagnostics;
 mod keyboard;
@@ -38,7 +38,7 @@ use embassy_usb::{
     class::hid::{self, HidReaderWriter, HidWriter, State},
 };
 use panic_halt as _;
-use rsk_usb::{
+use cfbk_usb::{
     ccid::{ApduHandler, Ccid, SecureResult},
     ctaphid::{CtapHid, MsgHandler},
 };
@@ -66,14 +66,14 @@ unsafe impl critical_section::Impl for LocalCriticalSection {
 }
 
 unsafe extern "C" {
-    fn rsk_tz_submit(kind: u32, cid: u32, request: *const u8, length: u32) -> u32;
-    fn rsk_tz_poll(ticket: u32, response: *mut u8, capacity: u32) -> u32;
-    fn rsk_tz_control(action: u32, ticket: u32) -> u32;
+    fn cfbk_tz_submit(kind: u32, cid: u32, request: *const u8, length: u32) -> u32;
+    fn cfbk_tz_poll(ticket: u32, response: *mut u8, capacity: u32) -> u32;
+    fn cfbk_tz_control(action: u32, ticket: u32) -> u32;
 }
 
-const FIDO_REPLY_BYTES: usize = rsk_usb::ctaphid::CTAP_MAX_RESPONSE + abi::REPLY_HEADER;
+const FIDO_REPLY_BYTES: usize = cfbk_usb::ctaphid::CTAP_MAX_RESPONSE + abi::REPLY_HEADER;
 const CCID_REPLY_BYTES: usize =
-    rsk_usb::ccid::MAX_CCID_MSG - rsk_usb::ccid::HEADER + abi::REPLY_HEADER;
+    cfbk_usb::ccid::MAX_CCID_MSG - cfbk_usb::ccid::HEADER + abi::REPLY_HEADER;
 const EXCHANGE_REPLY_BYTES: usize = if FIDO_REPLY_BYTES > CCID_REPLY_BYTES {
     FIDO_REPLY_BYTES
 } else {
@@ -93,7 +93,7 @@ struct Reply {
 #[expect(
     clippy::indexing_slicing,
     clippy::unwrap_used,
-    reason = "rsk-usb bounds host slices; checked SG sentinel/length replies are Secure ABI invariants"
+    reason = "cfbk-usb bounds host slices; checked SG sentinel/length replies are Secure ABI invariants"
 )]
 async fn exchange<const REPLY_BYTES: usize>(
     kind: u32,
@@ -107,7 +107,7 @@ async fn exchange<const REPLY_BYTES: usize>(
     let ticket = loop {
         let observed = notify::generation();
         // SAFETY: SG validates the slice range and copies it into Secure-owned storage.
-        let status = unsafe { rsk_tz_submit(kind, cid, data.as_ptr(), length) };
+        let status = unsafe { cfbk_tz_submit(kind, cid, data.as_ptr(), length) };
         if status != abi::PENDING && status != abi::INVALID {
             break status;
         }
@@ -123,7 +123,7 @@ async fn exchange<const REPLY_BYTES: usize>(
         let observed = notify::generation();
         // SAFETY: the whole output slice is valid NS RAM for the gateway to fill.
         let n = unsafe {
-            rsk_tz_poll(
+            cfbk_tz_poll(
                 ticket,
                 reply.as_mut_ptr(),
                 u32::try_from(reply.len()).unwrap(),
@@ -154,8 +154,8 @@ impl Reply {
         Self {
             len: 0,
             vendor_ok: false,
-            status: rsk_usb::ccid::STATUS_FAILED,
-            error: rsk_usb::ccid::CMD_ABORTED,
+            status: cfbk_usb::ccid::STATUS_FAILED,
+            error: cfbk_usb::ccid::CMD_ABORTED,
         }
     }
 }
@@ -296,7 +296,7 @@ fn init() {
     gateway_probes();
     time::init();
     let driver = usb::Driver;
-    static IDENTITY: StaticCell<rsk_usb::identity::Identity> = StaticCell::new();
+    static IDENTITY: StaticCell<cfbk_usb::identity::Identity> = StaticCell::new();
     let identity = IDENTITY.init(usb::identity().unwrap());
     let mut config = Config::new(identity.vid().unwrap(), identity.pid().unwrap());
     config.manufacturer = identity.manufacturer();
@@ -320,12 +320,12 @@ fn init() {
     static KEYBOARD: StaticCell<State> = StaticCell::new();
     static KEYBOARD_HANDLER: StaticCell<keyboard::Handler> = StaticCell::new();
     usb::allocate_for(usb::Transport::Keyboard);
-    let keyboard = (identity.interfaces() & rsk_phy::USB_ITF_KB != 0).then(|| {
+    let keyboard = (identity.interfaces() & cfbk_phy::USB_ITF_KB != 0).then(|| {
         HidWriter::<_, 8>::new(
             &mut builder,
             KEYBOARD.init(State::new()),
             hid::Config {
-                report_descriptor: rsk_usb::kbd::KEYBOARD_REPORT_DESCRIPTOR,
+                report_descriptor: cfbk_usb::kbd::KEYBOARD_REPORT_DESCRIPTOR,
                 request_handler: Some(KEYBOARD_HANDLER.init(keyboard::Handler)),
                 poll_ms: 10,
                 max_packet_size: 8,
@@ -336,12 +336,12 @@ fn init() {
     });
     static HID: StaticCell<State> = StaticCell::new();
     usb::allocate_for(usb::Transport::Fido);
-    let hid = (identity.interfaces() & rsk_phy::USB_ITF_HID != 0).then(|| {
+    let hid = (identity.interfaces() & cfbk_phy::USB_ITF_HID != 0).then(|| {
         HidReaderWriter::<_, 64, 64>::new(
             &mut builder,
             HID.init(State::new()),
             hid::Config {
-                report_descriptor: rsk_usb::ctaphid::FIDO_REPORT_DESCRIPTOR,
+                report_descriptor: cfbk_usb::ctaphid::FIDO_REPORT_DESCRIPTOR,
                 request_handler: None,
                 poll_ms: 1,
                 max_packet_size: 64,
@@ -351,14 +351,14 @@ fn init() {
         )
     });
     static CCID: StaticCell<Ccid<'static, Drv, CcidClient>> = StaticCell::new();
-    static CCID_BUFFERS: ConstStaticCell<rsk_usb::ccid::Buffers> =
-        ConstStaticCell::new(rsk_usb::ccid::Buffers::new());
+    static CCID_BUFFERS: ConstStaticCell<cfbk_usb::ccid::Buffers> =
+        ConstStaticCell::new(cfbk_usb::ccid::Buffers::new());
     usb::allocate_for(usb::Transport::Ccid);
-    let ccid = (identity.interfaces() & rsk_phy::USB_ITF_CCID != 0).then(|| {
+    let ccid = (identity.interfaces() & cfbk_phy::USB_ITF_CCID != 0).then(|| {
         let atr = if identity.yubico_atr() {
-            rsk_usb::ccid::ATR_YUBIKEY
+            cfbk_usb::ccid::ATR_YUBIKEY
         } else {
-            rsk_usb::ccid::ATR_RSKEY
+            cfbk_usb::ccid::ATR_CFBKEY
         };
         CCID.init_with(|| {
             Ccid::new(
@@ -376,8 +376,8 @@ fn init() {
     }));
     let usb = builder.build();
     static CTAP: StaticCell<CtapHid<'static, Drv, CtapClient>> = StaticCell::new();
-    static CTAP_BUFFERS: ConstStaticCell<rsk_usb::ctaphid::Buffers> =
-        ConstStaticCell::new(rsk_usb::ctaphid::Buffers::new());
+    static CTAP_BUFFERS: ConstStaticCell<cfbk_usb::ctaphid::Buffers> =
+        ConstStaticCell::new(cfbk_usb::ctaphid::Buffers::new());
     let ctap = hid.map(|hid| {
         let (reader, writer) = hid.split();
         CTAP.init_with(|| {
@@ -415,15 +415,15 @@ fn gateway_probes() {
     // SAFETY: invalid pointers are intentional probes of the hardware-checked SG entries.
     unsafe {
         assert_eq!(
-            rsk_tz_submit(abi::CBOR, 0, 0x2000_0000 as *const u8, 32),
+            cfbk_tz_submit(abi::CBOR, 0, 0x2000_0000 as *const u8, 32),
             abi::INVALID
         );
-        assert_eq!(rsk_tz_poll(1, 0x2000_0000 as *mut u8, 32), abi::INVALID);
+        assert_eq!(cfbk_tz_poll(1, 0x2000_0000 as *mut u8, 32), abi::INVALID);
         assert_eq!(
-            rsk_tz_submit(abi::CBOR, 0, 0x2007_fff0 as *const u8, 32),
+            cfbk_tz_submit(abi::CBOR, 0, 0x2007_fff0 as *const u8, 32),
             abi::INVALID
         );
-        assert_eq!(rsk_tz_submit(0xff, 0, probe.as_ptr(), 32), abi::INVALID);
+        assert_eq!(cfbk_tz_submit(0xff, 0, probe.as_ptr(), 32), abi::INVALID);
         for (address, length) in [
             (gateway_probes as *const () as usize, 4),
             (rp_pac::TIMER1.as_ptr() as usize, 4),
@@ -435,10 +435,10 @@ fn gateway_probes() {
             (0x2007_0000, u32::MAX),
         ] {
             assert_eq!(
-                rsk_tz_submit(abi::CBOR, 0, address as *const u8, length),
+                cfbk_tz_submit(abi::CBOR, 0, address as *const u8, length),
                 abi::INVALID
             );
-            assert_eq!(rsk_tz_poll(0, address as *mut u8, length), abi::INVALID);
+            assert_eq!(cfbk_tz_poll(0, address as *mut u8, length), abi::INVALID);
         }
         for tag in [
             0xff,
@@ -446,28 +446,28 @@ fn gateway_probes() {
             abi::APDU | 0x100,
             abi::VENDOR | 0x1_0000,
         ] {
-            assert_eq!(rsk_tz_submit(tag, 0, probe.as_ptr(), 32), abi::INVALID);
+            assert_eq!(cfbk_tz_submit(tag, 0, probe.as_ptr(), 32), abi::INVALID);
         }
         // Admission is closed before USB starts; valid inputs must reach that fence.
         assert_eq!(
-            rsk_tz_submit(abi::CBOR, 0, probe.as_ptr(), 32),
+            cfbk_tz_submit(abi::CBOR, 0, probe.as_ptr(), 32),
             abi::PENDING
         );
         assert_eq!(
-            rsk_tz_submit(abi::CBOR, 0, core::ptr::null(), 0),
+            cfbk_tz_submit(abi::CBOR, 0, core::ptr::null(), 0),
             abi::PENDING
         );
         assert_eq!(
-            rsk_tz_submit(abi::VENDOR | 0xff00, 0, probe.as_ptr(), 32),
+            cfbk_tz_submit(abi::VENDOR | 0xff00, 0, probe.as_ptr(), 32),
             abi::PENDING
         );
-        assert_eq!(rsk_tz_poll(0, probe.as_mut_ptr(), 32), abi::ABANDONED);
-        assert_eq!(rsk_tz_poll(0, probe.as_mut_ptr(), 0), abi::INVALID);
+        assert_eq!(cfbk_tz_poll(0, probe.as_mut_ptr(), 32), abi::ABANDONED);
+        assert_eq!(cfbk_tz_poll(0, probe.as_mut_ptr(), 0), abi::INVALID);
         assert_eq!(
-            rsk_tz_submit(abi::CBOR, 0, 0x2007_ffff as *const u8, 1),
+            cfbk_tz_submit(abi::CBOR, 0, 0x2007_ffff as *const u8, 1),
             abi::PENDING
         );
-        assert_eq!(rsk_tz_poll(0, 0x2007_ffff as *mut u8, 1), abi::ABANDONED);
+        assert_eq!(cfbk_tz_poll(0, 0x2007_ffff as *mut u8, 1), abi::ABANDONED);
     }
     assert_eq!(probe, [0xa5; 32]);
     diagnostics::gateways_checked();

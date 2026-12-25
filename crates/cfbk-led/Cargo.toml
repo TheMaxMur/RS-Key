@@ -1,0 +1,17 @@
+[package]
+name = "cfbk-led"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# `scripts/testing/kani.sh` only, and empty here — this crate pulls no hashing
+# backend. It exists because `cargo kani` re-invokes cargo once per selected
+# package, so the feature must name something on every crate a tier selects.
+kani-soft = []
+
+[dependencies]

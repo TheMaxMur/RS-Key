@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Configuration auth, RP-list bounds and PIN-policy recovery use owned keys."""
 from . import codec
@@ -29,7 +29,7 @@ def authorization(session):
             for defect in ("missing-auth", "missing-protocol", "empty-auth", "short-auth", "long-auth", "wrong-MAC", "wrong-permission", "readonly", "protocol-zero", "protocol-unknown"):
                 with session.case(f"fido.CONFIG.auth.protocol-{version}.sub-{subcommand}.{defect}", ("F21", "F01", "F09", "F10", "G01", "G03", "G04", "G10", "G14"),
                                   effects=("config_change", "create_fido_credential"), touch=True):
-                    session.require(session.profile == "rsk", "config authorization contract requires RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "config authorization contract requires cfb-Key", "excluded_by_profile")
                     session.require(info(session).get(4, {}).get("authnrCfg"), "configuration command not advertised", "unknown")
                     with credential(session, session.current.name) as fixture:
                         before = session.ctap_value(session.ctap(4))
@@ -61,7 +61,7 @@ def authorization(session):
     for subcommand in (0, 4, 254, 256, 0xFFFFFFFF):
         for protocol in (None, 0, 2):
             with session.case(f"fido.CONFIG.subcommand-{subcommand}.protocol-{protocol}", ("F21", "G01", "G04", "G13", "G14")):
-                session.require(session.profile == "rsk", "CONFIG validation precedence requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "CONFIG validation precedence requires cfb-Key", "excluded_by_profile")
                 before = session.ctap_value(session.ctap(4))
                 fields = {1: subcommand}
                 if protocol is not None:
@@ -82,7 +82,7 @@ def policy(session):
     with session.case("fido.CONFIG.policy.RP-boundaries-complexity-and-forced-change", ("F01", "F04", "F05", "F06", "F09", "F10", "F21", "FE07", "G03", "G04", "G08", "G10", "G14"),
                       effects=("config_change", "pin_change", "pin_attempts", "applet_reset", "reboot", "create_fido_credential"), touch=True,
                       method="profile-derived bounds with independent code-point/PIN witnesses"):
-        session.require(session.profile == "rsk", "policy edge contract requires RS-Key", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "policy edge contract requires cfb-Key", "excluded_by_profile")
         original = info(session)
         session.require(original.get(4, {}).get("setMinPINLength") and "pinComplexityPolicy" in original.get(2, []), "required policy features not advertised", "unknown")
         session.require(session.options.pin is not None and not original.get(12), "known PIN with no pending forced change is required")

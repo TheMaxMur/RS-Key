@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -10,15 +10,15 @@
 //! most the bounded body, and must stay in bounds.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::Device;
-use rsk_fido::consts::EF_KEY_DEV;
-use rsk_fido::{
+use cfbk_crypto::Device;
+use cfbk_fido::consts::EF_KEY_DEV;
+use cfbk_fido::{
     Ctx, Rng,
     seed::{ensure_seed, seal_seed_locked},
     vendor::vendor,
 };
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
 
 /// The OTP DEVK as `FidoState` takes it — a reader, not the key.
 fn devk(out: &mut [u8; 32]) -> bool {
@@ -52,20 +52,20 @@ fuzz_target!(|data: &[u8]| {
     // locked guards in EXPORT/LOAD are reachable too.
     if data.first().is_some_and(|b| b & 1 == 1) {
         let blob = seal_seed_locked(&mut rng, &[0x4D; 32], &[0x5A; 32]);
-        let _ = fs.put(rsk_fido::consts::EF_KEY_DEV_ENC.get(), &blob);
+        let _ = fs.put(cfbk_fido::consts::EF_KEY_DEV_ENC.get(), &blob);
         let _ = fs.delete(EF_KEY_DEV.get());
     }
 
-    let mut state = rsk_fido::FidoState::new();
+    let mut state = cfbk_fido::FidoState::new();
     // Pre-establish the MSE channel so EXPORT/LOAD/UNLOCK reach the AEAD paths.
     state.establish_mse_for_test([0x5A; 32], [0x04; 65]);
     // A DEVK so AUDIT_CHECKPOINT's derive-and-sign path is reachable too. The state
     // holds a READER, not the key: the OTP row is read on demand so an unrotatable
     // signing key never sits in RAM for the whole power cycle.
-    state.devk_source = Some(rsk_crypto::FusedKey::open(devk));
+    state.devk_source = Some(cfbk_crypto::FusedKey::open(devk));
 
     let mut out = [0u8; 2048];
-    let mut presence = rsk_fido::AlwaysConfirm;
+    let mut presence = cfbk_fido::AlwaysConfirm;
     let mut ctx = Ctx {
         presence: &mut presence,
         dev,

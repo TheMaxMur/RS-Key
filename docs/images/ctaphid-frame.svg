@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 459" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">CTAPHID transport framing</title>
   <desc id="dsc">Two 64-byte HID report layouts. The init frame is CID(4) CMD(1) BCNT-hi(1) BCNT-lo(1) then 57 payload bytes; a continuation frame is CID(4) SEQ(1) then 59 payload bytes. Header fields shown in blue, payload in teal.</desc>
@@ -102,5 +102,5 @@
   </g>
 
   <path d="M32 412H748" stroke="var(--line)"/>
-  <text class="foot" x="34" y="433">Reference transport: tools/rsk/ctaphid.py · CID assigned by the CTAPHID_INIT handshake</text>
+  <text class="foot" x="34" y="433">Reference transport: tools/cfbk/ctaphid.py · CID assigned by the CTAPHID_INIT handshake</text>
 </svg>

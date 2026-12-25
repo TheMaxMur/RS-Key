@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Every MSE consumer spends the owner channel, including foreign-CID refusals."""
 from itertools import product
@@ -39,7 +39,7 @@ def consumers(session):
     routes = ((CtapRoute.HID, CtapRoute.HID, False), (CtapRoute.HID, CtapRoute.HID, True),
               (CtapRoute.HID, CtapRoute.CARD, False), (CtapRoute.CARD, CtapRoute.HID, False), (CtapRoute.CARD, CtapRoute.CARD, False))
     for sub, (owner, caller, foreign) in product(CONSUMERS, routes):
-        with session.case(f"rsk.MSE.consume-{sub}.owner-{owner.value}.caller-{caller.value}.foreign-CID-{foreign}",
+        with session.case(f"cfbk.MSE.consume-{sub}.owner-{owner.value}.caller-{caller.value}.foreign-CID-{foreign}",
                 ("V01", "V02", "V03", "V05", "V06", "X03", "G09", "G10", "G11", "G13", "G14"),
                 effects=("read_encrypted_seed", "seed_change", "replace_identity", "config_change", "create_fido_credential"), touch=True):
             ready(session)
@@ -82,7 +82,7 @@ def consumers(session):
 
 def parse_boundary(session):
     for sub, defect in product((1, 2, 3, 6, 9, 10), ("subcommand-type", "params-type", "outer-protocol-type", "outer-auth-type", "outer-export-pub-type", "trailing-item", "truncated-map")):
-        with session.case(f"rsk.MSE.parser-boundary.consumer-{sub}.{defect}", ("V01", "V02", "V03", "V05", "V06", "G02", "G05", "G11", "G13", "G14"),
+        with session.case(f"cfbk.MSE.parser-boundary.consumer-{sub}.{defect}", ("V01", "V02", "V03", "V05", "V06", "G02", "G05", "G11", "G13", "G14"),
                 effects=("read_encrypted_seed",), touch=True):
             exportable(session)
             vacant(session)
@@ -111,7 +111,7 @@ def parse_boundary(session):
 
 def metadata(session):
     for variant in ("coordinates-only", "empty-KEM", "ignored-kty", "ignored-alg", "ignored-curve", "unknown-key"):
-        with session.case("rsk.MSE.ignored-metadata-and-fresh-ephemeral." + variant,
+        with session.case("cfbk.MSE.ignored-metadata-and-fresh-ephemeral." + variant,
                 ("V01", "V02", "G01", "G02", "G03", "G04", "G09", "G11", "G14"), effects=("read_encrypted_seed",), touch=True):
             exportable(session)
             vacant(session)
@@ -144,7 +144,7 @@ def metadata(session):
 
 def live_semantic_refusals(session):
     for defect in ("missing-point", "missing-x", "short-x", "off-curve", "invalid-KEM"):
-        with session.case("rsk.MSE.live-channel.semantic-precedence." + defect, ("V01", "V02", "G03", "G11", "G13", "G14"), effects=("read_encrypted_seed",), touch=True):
+        with session.case("cfbk.MSE.live-channel.semantic-precedence." + defect, ("V01", "V02", "G03", "G11", "G13", "G14"), effects=("read_encrypted_seed",), touch=True):
             exportable(session)
             vacant(session)
             seed = export_seed(session)
@@ -169,7 +169,7 @@ def live_semantic_refusals(session):
 
 def export_binding(session):
     for defect in ("missing-reference", "wrong-reference", "legacy-MAC", "replaced-channel-MAC"):
-        with session.case("rsk.MSE.export-binding." + defect, ("V01", "V02", "G10", "G11", "G14"),
+        with session.case("cfbk.MSE.export-binding." + defect, ("V01", "V02", "G10", "G11", "G14"),
                 effects=("read_encrypted_seed",), touch=True):
             exportable(session)
             has_pin = bool(info(session).get(4, {}).get("clientPin"))

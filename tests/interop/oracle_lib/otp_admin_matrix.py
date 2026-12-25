@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Admin acknowledgments, sequence effects and scan-map output are distinct evidence."""
 from contextlib import ExitStack
@@ -43,7 +43,7 @@ def grammar(session):
         for size, presented in product(sorted({0, 1, width - 1, width, width + 1, width + 5, width + 6, width + 7, 127, 128, 255}), (bytes(6), ACCESS, b"wrong!")):
             with session.case(f"otp.admin.grammar.{route.value}.{command:02x}.{policy}.length-{size}.code-{presented.hex()}",
                     ("Y01", "Y06", "Y13", "Y14", "G01", "G03", "G05", "G10", "G13", "G14"), effects=("config_change", "otp_both_slots", "otp_extra_slots")):
-                session.require(session.profile == "rsk", "admin truncation/strict rules require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "admin truncation/strict rules require cfb-Key", "excluded_by_profile")
                 session.require(route != Route.HID or size <= 64, "HID always carries 64 bytes; a longer card body has no feature equivalent", "excluded_by_mode")
                 configs = configurations(session, codes)
                 with ExitStack() as stack:

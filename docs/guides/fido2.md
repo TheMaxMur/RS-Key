@@ -101,14 +101,14 @@ interface, so standard WebAuthn browsers and OS dialogs drive it without extra
 software. It passes the FIDO Alliance Conformance Tools clean (CTAP2.3
 235/0, U2F 55/0, a self-run pass, not a paid certification; see
 [testing](../testing.md#fido-conformance)). What has been checked against
-real client software is in the [FIDO2 interop results](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/interop.md#fido2--webauthn--u2f).
+real client software is in the [FIDO2 interop results](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/interop.md#fido2--webauthn--u2f).
 
 When a site has several discoverable passkeys, login returns the newest first.
 One discovery walk serves up to 16 distinct passkeys, including when creation
 times coincide; a larger matching set keeps the newest 16. This does not change
 the device's 256-passkey storage capacity.
 
-The default build enumerates as "RS-Key", its own USB identity
+The default build enumerates as "cfb-Key", its own USB identity
 (`0x1209:0xF1D2`, the pid.codes FOSS VID), not a YubiKey one
 ([build.md](../build.md)). FIDO clients don't care: browsers, `python-fido2`,
 and libfido2 bind the FIDO HID usage page, not the VID/PID, so everything on this
@@ -116,7 +116,7 @@ page works regardless of USB identity. The one exception is `ykman`, which gates
 on a "Yubico YubiKey" reader name and so needs the opt-in
 `VIDPID=Yubikey5` interop build ([build.md](../build.md)). The reported firmware
 version is `5.8.0`, which is what FIDO tooling reads back. It is a build constant,
-not the RS-Key release.
+not the cfb-Key release.
 
 <a id="touch-is-always-required"></a>
 
@@ -135,7 +135,7 @@ presence wait; an absent presence button on a custom board confirms immediately.
 ## Set a PIN first
 
 ```sh
-rsk fido set-pin            # set, or change once one exists
+cfbk fido set-pin            # set, or change once one exists
 ykman fido access change-pin   # the same operation via ykman (needs the VIDPID=Yubikey5 build)
 ```
 
@@ -162,7 +162,7 @@ unattended.
 The retry counter resets on a correct PIN. There is no PUK or admin override:
 once it is locked, the only way back is `ykman fido reset`, which wipes everything
 and has to run within ten seconds of a replug (see [Factory
-reset](#factory-reset)). `rsk fido set-pin` asks for the current PIN when changing,
+reset](#factory-reset)). `cfbk fido set-pin` asks for the current PIN when changing,
 the new one twice, and prints the resulting `clientPin` state.
 
 From `0x0BA8`, persistent retry updates use the mirrored counter journal, bound
@@ -201,19 +201,19 @@ browser reports the key is out of space. Delete some first.
 Inspect and clean up (PIN required, credentialManagement is PIN-gated):
 
 ```sh
-rsk fido list-passkeys              # relying parties + user handles + free slots
+cfbk fido list-passkeys              # relying parties + user handles + free slots
 ykman fido credentials list        # same, via ykman (needs the VIDPID=Yubikey5 build)
 ykman fido credentials delete <id>  # remove one (same build; browsers expose this too)
 ```
 
-`rsk fido list-passkeys` prints the existing count and remaining slots, then each
+`cfbk fido list-passkeys` prints the existing count and remaining slots, then each
 relying party with its user names and a credential-id prefix. There is no
-`rsk`-native delete yet. Use `ykman` or the browser/OS passkey manager for that.
+`cfbk`-native delete yet. Use `ykman` or the browser/OS passkey manager for that.
 
 **credProtect.** A site can mark a passkey UV-required (credProtect level 3). The
 firmware then hides it from discovery and from exclude-list checks until you
 verify with the PIN, so it never leaks its existence to an unauthenticated
-caller. RS-Key applies a credProtect level only when the relying party asks for
+caller. cfb-Key applies a credProtect level only when the relying party asks for
 one. It does not silently force a default.
 
 ## Second-factor registrations (non-resident)
@@ -235,7 +235,7 @@ exception, where each U2F operation asks for the PIN on the panel.
 ## Signature counters
 
 Every assertion carries a signature counter, the tripwire a relying party watches
-for a cloned key. RS-Key keeps one **per resident credential**: a passkey starts at
+for a cloned key. cfb-Key keeps one **per resident credential**: a passkey starts at
 0 and only its own logins advance it, so colluding sites can't read a shared global
 counter to gauge how much you use the key elsewhere (WebAuthn §6.1.1). A non-resident
 second-factor credential stores nothing on the device, so it reports 0. Legacy U2F
@@ -269,7 +269,7 @@ getInfo advertises these COSE algorithms. A relying party picks one in its
 | `-36` ES512 | NIST P-521 | slow keygen/sign |
 | `-47` ES256K | secp256k1 | dropped from new credentials on `fips-profile` |
 
-RS-Key selects the **first** supported algorithm a site offers, so put your
+cfb-Key selects the **first** supported algorithm a site offers, so put your
 preferred curve first in the list.
 
 Build `0x0ACA` uses compact software SHA-2 rounds for the ECDSA dependency
@@ -293,7 +293,7 @@ getAssertion. They obey the same first-supported rule as everything else, so a
 site that wants one lists it **before** its classic fallback. Nothing mainstream
 requests them yet. A client that does (e.g. a `python-fido2` script offering
 `-50`) gets a PQC credential today. All three are backed by the in-tree,
-stack-optimized `rsk-mldsa` implementation, which streams the FIPS 204 matrix A
+stack-optimized `cfbk-mldsa` implementation, which streams the FIPS 204 matrix A
 on the fly so even ML-DSA-87's 2592-byte key and 4627-byte signature fit the
 RP2350 stack.
 
@@ -361,11 +361,11 @@ getInfo advertises nine extensions:
 | `uvm` | signed record of the presence and PIN methods used | registration and authentication |
 | `thirdPartyPayment` | the secure-payment-confirmation marker | |
 
-Read or strengthen the PIN policy with `rsk fido pin-policy`. For example:
+Read or strengthen the PIN policy with `cfbk fido pin-policy`. For example:
 
 ```sh
-rsk fido pin-policy
-rsk fido pin-policy --complexity --min-length 6 --rp-id login.example --force-change
+cfbk fido pin-policy
+cfbk fido pin-policy --complexity --min-length 6 --rp-id login.example --force-change
 ```
 
 The second command authenticates with the current FIDO PIN. It enables the
@@ -454,7 +454,7 @@ run the reset, touch within ten seconds.
 Two details that catch people out:
 
 - **A software reboot does not reopen the window** — it closes it. A host can ask
-  the device to reboot without any credential (`rsk reboot`, a phy config write),
+  the device to reboot without any credential (`cfbk reboot`, a phy config write),
   so a window a host could restart at will would be no protection. Pull the key out.
 - **Trusted-display builds are exempt.** There the prompt names the operation on
   screen, so the window is not what stands between you and an accidental wipe; the
@@ -464,7 +464,7 @@ The flash wipe is bounded: if storage keeps reporting a record after a successfu
 delete, reset returns `CTAP2_ERR_OTHER` instead of staying in the processing state
 indefinitely.
 
-`rsk offboard` handles this for you: it sends the reset, and only if the device
+`cfbk offboard` handles this for you: it sends the reset, and only if the device
 refuses does it prompt for the replug and retry.
 
 ## Troubleshooting
@@ -477,14 +477,14 @@ refuses does it prompt for the replug and retry.
   clears it — replug first.
 - **The reset fails immediately with `CTAP2_ERR_NOT_ALLOWED` (`0x30`)**, without
   ever asking for a touch. The key was plugged in more than ten seconds ago.
-  Unplug it, plug it back in, re-run. A `rsk reboot` does not count: only a real
+  Unplug it, plug it back in, re-run. A `cfbk reboot` does not count: only a real
   power cycle opens the window.
-- **A site demands UV but you have no PIN**. Set one (`rsk fido set-pin`); UV on
+- **A site demands UV but you have no PIN**. Set one (`cfbk fido set-pin`); UV on
   this device means the FIDO PIN.
 - **"no space" / store-full at registration**. 256 resident passkeys is the cap
   (`KEY_STORE_FULL 0x28`). Delete some with `ykman fido credentials delete` (needs
   the `VIDPID=Yubikey5` build) or your browser/OS passkey manager.
-- **`rsk fido …` says "missing dependency: python-fido2"**. Run `rsk` from
+- **`cfbk fido …` says "missing dependency: python-fido2"**. Run `cfbk` from
   inside `nix develop`. The management commands need the `python-fido2` library.
 - **A "no-touch" SSH key still asks for a touch**. By design: the firmware
   always polls the button (see the top of this page). For the `ssh-keygen` PIN /

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Backup key — a primary + backup pair
 
@@ -39,21 +39,21 @@ Both keys are enrolled on every account. Day to day you use the primary. The
 backup sits in a drawer or a safe. If the primary is gone, the backup logs you in
 to remove the lost key and enroll a fresh replacement. No downtime, no restore.
 
-## Set it up — `rsk pair`
+## Set it up — `cfbk pair`
 
-`rsk pair` walks you through it. It reads each device in turn (touch-free),
+`cfbk pair` walks you through it. It reads each device in turn (touch-free),
 confirms they are two *different* physical keys, and prints the checklist:
 
 ```sh
-rsk pair          # plug in the primary, then the backup, when prompted
+cfbk pair          # plug in the primary, then the backup, when prompted
 ```
 
 Then, working down the checklist:
 
 1. **Give each device its own PIN** (in your browser / OS security-key settings).
 2. **Back up each seed separately.** Two independent seeds means two different
-   mnemonics ([seed-backup.md](seed-backup.md)). Do `rsk backup export` with each
-   device, then `rsk backup finalize`.
+   mnemonics ([seed-backup.md](seed-backup.md)). Do `cfbk backup export` with each
+   device, then `cfbk backup finalize`.
 3. **Register both keys on every important account.** In each service's
    security-key settings, add the primary *and* the backup. Don't stop at the
    accounts you remember. Email and your password manager first, since they
@@ -64,18 +64,18 @@ Then, working down the checklist:
 
 ## Different seeds — on purpose
 
-Each RS-Key generates its own seed on first boot, so two fresh keys are already
+Each cfb-Key generates its own seed on first boot, so two fresh keys are already
 independent. You don't have to do anything to make their seeds differ. The one
-way to *accidentally* defeat this is to `rsk backup restore` the **same** mnemonic
+way to *accidentally* defeat this is to `cfbk backup restore` the **same** mnemonic
 onto both, which turns them into clones. Don't. If you want the same identity on a
 replacement board, that's the seed-backup flow, not the pair flow.
 
-> **`rsk pair` can't cryptographically prove the seeds differ.** RS-Key
+> **`cfbk pair` can't cryptographically prove the seeds differ.** cfb-Key
 > credentials are randomized (a fresh key handle per registration), so there is
 > no stable seed-derived value to compare between two devices, and the device
 > attestation key is per-chip, not per-seed. The wizard confirms two distinct
 > physical devices and relies on the self-generated-seed property above. If you
-> want to check by hand, `rsk backup export` both and compare the phrases (they
+> want to check by hand, `cfbk backup export` both and compare the phrases (they
 > must differ).
 
 ## If you lose a key
@@ -85,7 +85,7 @@ Losing one of a registered pair is a routine event, not an emergency:
 1. **Sign in with the surviving key.** It is already enrolled everywhere.
 2. **Remove the lost key from each account.** In each service's security-key
    settings, delete the missing authenticator so it can no longer be used.
-3. **Get a new key and make it the new backup.** `rsk pair` again with the
+3. **Get a new key and make it the new backup.** `cfbk pair` again with the
    survivor as the primary, then enroll the new one across your accounts.
 
 A stolen key is gated by its PIN (a few wrong tries lock it), but removing it from

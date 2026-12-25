@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Host-side composition shared by the standalone emulator and scripts/build.sh.
 use std::fs;
@@ -38,19 +38,19 @@ pub fn compose(plan: Plan<'_>, cargo: impl Fn(bool) -> Command) -> io::Result<Pa
     let build = |query: bool, nonsecure: bool| {
         let dir = if nonsecure { &ns } else { &secure };
         let mut cmd = cargo(query);
-        cmd.env_remove("RSK_TZ_STAGE")
-            .env_remove("RSK_TZ_NS_IMAGE")
+        cmd.env_remove("CFBK_TZ_STAGE")
+            .env_remove("CFBK_TZ_NS_IMAGE")
             .env("CARGO_TARGET_DIR", dir)
             .env(
-                "RSK_TZ_IMPLIB",
+                "CFBK_TZ_IMPLIB",
                 if nonsecure {
                     &ns_import
                 } else {
                     &secure_import
                 },
             )
-            .env("RSK_TZ_SECURE_MEMORY", out.join("secure-memory.x"))
-            .env("RSK_TZ_NS_MEMORY", out.join("nonsecure-memory.x"))
+            .env("CFBK_TZ_SECURE_MEMORY", out.join("secure-memory.x"))
+            .env("CFBK_TZ_NS_MEMORY", out.join("nonsecure-memory.x"))
             .args(["--locked", "--target", TARGET]);
         if !query {
             cmd.arg("--release").arg("--target-dir").arg(dir);
@@ -64,7 +64,7 @@ pub fn compose(plan: Plan<'_>, cargo: impl Fn(bool) -> Command) -> io::Result<Pa
     };
 
     run(
-        build(false, false).env("RSK_TZ_STAGE", "import"),
+        build(false, false).env("CFBK_TZ_STAGE", "import"),
         "secure import",
     )?;
     fs::copy(&image, out.join("import.elf"))?;
@@ -76,7 +76,7 @@ pub fn compose(plan: Plan<'_>, cargo: impl Fn(bool) -> Command) -> io::Result<Pa
             "--edges",
             "normal,build",
             "--invert",
-            "rsk-otp",
+            "cfbk-otp",
             "--depth",
             "0",
             "--prefix",
@@ -122,8 +122,8 @@ pub fn compose(plan: Plan<'_>, cargo: impl Fn(bool) -> Command) -> io::Result<Pa
     )?;
     run(
         build(false, false)
-            .env("RSK_TZ_STAGE", "final")
-            .env("RSK_TZ_NS_IMAGE", &raw),
+            .env("CFBK_TZ_STAGE", "final")
+            .env("CFBK_TZ_NS_IMAGE", &raw),
         "secure final link",
     )?;
     if fs::read(ns_import)? != fs::read(secure_import)? {
@@ -170,9 +170,9 @@ fn partition(image: &Path, work: &Path, combined: &Path) -> io::Result<()> {
       "version":[1,0],
       "unpartitioned":{{"families":["absolute"],"permissions":{{"secure":"rw","nonsecure":"","bootloader":"rw"}}}},
       "partitions":[
-        {{"name":"RS-Key Firmware","id":0,"start":0,"size":{start},"families":["rp2350-arm-s"],
+        {{"name":"cfb-Key Firmware","id":0,"start":0,"size":{start},"families":["rp2350-arm-s"],
           "permissions":{{"secure":"rw","nonsecure":"rw","bootloader":"rw"}}}},
-        {{"name":"RS-Key Store","id":1,"start":{start},"size":{size},"families":["data"],
+        {{"name":"cfb-Key Store","id":1,"start":{start},"size":{size},"families":["data"],
           "permissions":{{"secure":"rw","nonsecure":"","bootloader":""}},"link":["owner",0],
           "ignored_during_arm_boot":true,"ignored_during_riscv_boot":true}}
       ]

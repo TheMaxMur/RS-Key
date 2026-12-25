@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 name: preview-publish
 
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.event.workflow_run.conclusion == 'success'
+    if: github.event.workflow_run.conclusion == 'success' && vars.PREVIEW_API_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,6 +34,6 @@ jobs:
       - name: publish preview firmware
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PREVIEW_API_URL: https://rskey.fob.wtf/api/previews
-          PREVIEW_PAGE_URL: https://flash.rskey.dev/preview
+          PREVIEW_API_URL: ${{ vars.PREVIEW_API_URL }}
+          PREVIEW_PAGE_URL: https://flash.cfbkey.dev/preview
         run: node .github/scripts/publish-preview.mjs

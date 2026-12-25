@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The card side over a TCP socket, one CCID message at a time:
 //!
@@ -16,7 +16,7 @@
 //! stream does: a slow `XfrBlock` gets time-extensions before its DataBlock.
 //!
 //! Serving bare APDUs would have been simpler and would have left
-//! `rsk_usb::ccid` — the block framing, its length validation, the WTX cadence —
+//! `cfbk_usb::ccid` — the block framing, its length validation, the WTX cadence —
 //! exercised by nothing but its own unit tests. That layer is where the no-`Le`
 //! chaining bug that made PIV certificates invisible to `age-plugin` lived.
 //!
@@ -29,7 +29,7 @@ use std::net::TcpStream;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use rsk_usb::ccid::{
+use cfbk_usb::ccid::{
     CCID_DATA_BLOCK_RET, CCID_POWER_OFF, CCID_POWER_ON, HEADER, MAX_CCID_MSG, SECURE_STATUS_FAILED,
     STATUS_INACTIVE, STATUS_TIMEEXT, WTX_INTERVAL_MS, process_message, put_header,
     refuse_short_xfr, secure_apdu, xfr_apdu,

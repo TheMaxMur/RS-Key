@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::{Pipe, abi, observe, outcome, serialized, with_controller};
 use core::{
@@ -16,8 +16,8 @@ use embassy_sync::{
     waitqueue::AtomicWaker,
 };
 use embassy_usb::driver::ControlPipe as _;
-use rsk_device::transport_session::{Job, Poll as SessionPoll, Session};
-use rsk_usb::worker_abi::{ABANDONED, INVALID, PENDING};
+use cfbk_device::transport_session::{Job, Poll as SessionPoll, Session};
+use cfbk_usb::worker_abi::{ABANDONED, INVALID, PENDING};
 
 pub(super) fn init() {
     interrupt::SWI_IRQ_2.set_priority(Priority::P1);
@@ -153,7 +153,7 @@ async fn control_task(mut pipe: SendPipe) {
             }),
             Some(Job::Dispatch(ticket)) => {
                 let mut packet = [0; abi::PACKET_SIZE];
-                let mut packet = rsk_secret::WipeGuard::new(&mut packet);
+                let mut packet = cfbk_secret::WipeGuard::new(&mut packet);
                 let (operation, length) = with_command(|command| {
                     packet.copy_from_slice(&command.packet);
                     (command.operation, command.length)

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Profile format version 1
 
@@ -60,7 +60,7 @@ version = 1
 chip_id = "0102030405060708"
 
 [usb]
-vidpid = "RSKey"
+vidpid = "CfbKey"
 serial = "alice-01"
 ```
 
@@ -71,11 +71,11 @@ and `pid = 0xf1d2` on separate lines.
 | Field in **Board & USB** | Type and default | Accepted values |
 | --- | --- | --- |
 | `identity.chip_id` | String, backend supplied | Exactly 16 hexadecimal digits |
-| `usb.vidpid` | String, `"RSKey"` | `"RSKey"` gives `1209:f1d2`. `"Yubikey5"` gives `1050:0407` |
+| `usb.vidpid` | String, `"CfbKey"` | `"CfbKey"` gives `1209:f1d2`. `"Yubikey5"` gives `1050:0407` |
 | `usb.vid`, `usb.pid` | Integer pair, omitted | Each 1–65535. Select **Custom**. The pair excludes `vidpid` |
 | `usb.manufacturer` | String, firmware default | For example `"Example"` |
 | `usb.product` | String, firmware default | For example `"FIDO test key"` |
-| `usb.serial` | String, backend default | Native only. Bundled Picoem uses the firmware serial `rs-key-0001` |
+| `usb.serial` | String, backend default | Native only. Bundled Picoem uses the firmware serial `cfb-key-0001` |
 | `usb.interfaces` | String array, all three | Unique names from `"fido"`, `"ccid"`, `"otp"`. Keep FIDO or CCID |
 | `presence.timeout` | Integer, 30 seconds | 10–255 seconds. Required if you include `[presence]` |
 
@@ -104,10 +104,10 @@ timeout = 15
 [![Board and USB shows only FIDO checked, the product FIDO test key and a 15 second presence timeout](../../images/emulator/usb-settings.png)](../../images/emulator/usb-settings.png)
 
 ```sh
-rsk-emu profile validate usb.toml
-rsk-emu start --name web --profile usb.toml
-rsk-emu status web
-rsk-emu stop web
+cfbk-emu profile validate usb.toml
+cfbk-emu start --name web --profile usb.toml
+cfbk-emu status web
+cfbk-emu stop web
 ```
 
 Compare the following fields from a locally connected key. Both
@@ -204,10 +204,10 @@ Start without a USB consumer so the virtual keyboard cannot type into
 your desktop.
 
 ```sh
-rsk-emu profile validate apps.toml
-rsk-emu start --name cards --profile apps.toml --export-only
-rsk-emu status cards
-rsk-emu stop cards
+cfbk-emu profile validate apps.toml
+cfbk-emu start --name cards --profile apps.toml --export-only
+cfbk-emu status cards
+cfbk-emu stop cards
 ```
 
 Repeat with `--backend picoem` on the start command. Both engines
@@ -221,7 +221,7 @@ uses an empty key for comparison.
 
 ## Distinguish parse errors from startup errors
 
-First run `rsk-emu profile validate FILE`. Fix one problem and repeat.
+First run `cfbk-emu profile validate FILE`. Fix one problem and repeat.
 Then start a fresh key with the intended backend. A valid file may
 still need another image, a different board or a value from a private file.
 

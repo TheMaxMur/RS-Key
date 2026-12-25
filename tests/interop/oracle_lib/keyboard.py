@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Observe unsolicited keyboard reports without inventing a request or touch time."""
 import sys
@@ -18,7 +18,7 @@ US_SHIFT = dict(zip("1234567890-=[]\\;'`,./", '!@#$%^&*()_+{}|:"~<>?'))
 
 
 def gesture(session, slot):
-    if session.profile == "rsk":
+    if session.profile == "cfbk":
         return f"{slot} click(s), each release less than 1 second apart; then release and wait more than 1 second"
     session.require(slot in (1, 2) and session.profile == "yubikey", "gesture mapping needs a confirmed device profile", "unknown")
     return "short press" if slot == 1 else "long press"

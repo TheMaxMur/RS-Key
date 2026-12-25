@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: PIN-gated WebAuthn over CTAPHID_CBOR.
 
@@ -25,7 +25,7 @@ survived the touch let a follow-on authenticatorConfig ride it. This test reused
 one token across two makeCredentials until 2026-08-08 and had been failing since
 that fix shipped in 0.4.1.
 
-A clean device is assumed (flash rsk-wipe first); a second run reuses the PIN.
+A clean device is assumed (flash cfbk-wipe first); a second run reuses the PIN.
 """
 import hashlib
 import os
@@ -98,7 +98,7 @@ def main():
 
         print("clientPIN: pinUvAuthToken obtained")
 
-        cdh = hashlib.sha256(b"rs-key test").digest()
+        cdh = hashlib.sha256(b"cfb-key test").digest()
 
         def make_cred(user):
             r = send_cbor(dev, cid, bytes([0x01]) + enc({

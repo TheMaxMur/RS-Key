@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PIV malformed operations retain a populated key and a valid private control."""
 from contextlib import contextmanager
@@ -63,7 +63,7 @@ def malformed_keys(session):
                     continue
                 with session.case(f"piv.semantic.{algorithm}.{operation}.{defect}", ("P02", "P06", "P09", "P10", "P11", "P12", "P14", "P17", "G01", "G03", "G04", "G05", "G10", "G14"),
                                   effects=("replace_piv_keys",), touch=True, parameters={"algorithm": algorithm, "operation": operation, "defect": defect}):
-                    session.require(session.profile == "rsk", "malformed PIV key catalog is RS-Key only", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "malformed PIV key catalog is cfb-Key only", "excluded_by_profile")
                     with key_fixture(session, algorithm) as (sdk, private):
                         public, key_type = private.public_key(), KEY_TYPE[algorithm]
                         sdk.verify_pin(session.options.piv_pin)
@@ -128,7 +128,7 @@ def private_lengths(session):
     for algorithm in ("ECCP256", "ECCP384", "RSA1024", "RSA2048", "RSA3072", "RSA4096", "ED25519", "X25519"):
         for boundary in ("empty", "one", "width-minus-one", "width", "width-plus-one"):
             with session.case(f"piv.private-length.{algorithm}.{boundary}", ("P11", "P12", "G03", "G14"), effects=("replace_piv_keys",), touch=True):
-                session.require(session.profile == "rsk", "raw private-operation lengths require the RS-Key profile", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "raw private-operation lengths require the cfb-Key profile", "excluded_by_profile")
                 with key_fixture(session, algorithm) as (sdk, private):
                     width = int(algorithm[3:]) // 8 if algorithm.startswith("RSA") else 48 if algorithm == "ECCP384" else 32
                     size = {"empty": 0, "one": 1, "width-minus-one": width - 1, "width": width, "width-plus-one": width + 1}[boundary]
@@ -176,7 +176,7 @@ def handshake(session):
             if scheme == "single" and defect in ("missing-host-challenge", "short-host-challenge"):
                 continue
             with session.case(f"piv.management-auth.{algorithm_name}.{scheme}.{defect}", ("P01", "P06", "P07", "G03", "G09", "G10", "G11", "G14"), effects=("config_change", "write_piv_fixture_object"), touch=True):
-                session.require(session.profile == "rsk", "handshake grant persistence is profiled for RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "handshake grant persistence is profiled for cfb-Key", "excluded_by_profile")
                 session.require(algorithm_name != "TDES" or "fips-profile" not in session.options.features, "declared FIPS profile excludes provisioning a new 3DES management key", "excluded_by_profile")
                 sdk = fixture_session(session)
                 original_type = sdk.management_key_type

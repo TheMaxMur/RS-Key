@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Guest-only device nodes for an already running OCI client."""
 
@@ -20,11 +20,11 @@ class Interfaces:
 
     @property
     def directory(self):
-        return self.dev / "rs-key"
+        return self.dev / "cfb-key"
 
     @property
     def view(self):
-        return self.dev / "rs-key-dev"
+        return self.dev / "cfb-key-dev"
 
     def prepare_view(self):
         # A bind mount of a single device pins its inode across unplug.
@@ -51,14 +51,14 @@ class Interfaces:
 
     def install(self, hid, keyboards):
         parent = usb_parent(hid)
-        self.nodes = {"RSK_TEST_HID": hid}
+        self.nodes = {"CFBK_TEST_HID": hid}
         if self.request["otp_hid"]:
             matching = [path for path in keyboards if usb_parent(path) == parent]
             if len(matching) != 1:
                 raise RuntimeError("expected one OTP keyboard on the virtual device")
-            self.nodes["RSK_TEST_OTP_HID"] = matching[0]
+            self.nodes["CFBK_TEST_OTP_HID"] = matching[0]
         if self.request["usb"]:
-            self.nodes["RSK_TEST_USB"] = device_path(parent)
+            self.nodes["CFBK_TEST_USB"] = device_path(parent)
         # A waiting client can open either name the moment the link appears.
         if self.user:
             self.grant(self.user)
@@ -67,7 +67,7 @@ class Interfaces:
                 self.prepare_view()
             self.directory.mkdir(exist_ok=True)
             for key, path in self.nodes.items():
-                target = self.directory / key.removeprefix("RSK_TEST_").lower()
+                target = self.directory / key.removeprefix("CFBK_TEST_").lower()
                 alias = self.view / Path(path).relative_to(self.dev)
                 alias.parent.mkdir(parents=True, exist_ok=True)
                 os.link(path, alias)
@@ -75,11 +75,11 @@ class Interfaces:
                 os.link(path, target)
                 self.nodes[key] = str(target)
         os.environ.update(self.nodes)
-        return dict(hid=self.nodes["RSK_TEST_HID"], reader=os.environ.get("RSK_TEST_READER"))
+        return dict(hid=self.nodes["CFBK_TEST_HID"], reader=os.environ.get("CFBK_TEST_READER"))
 
     def grant(self, user):
         self.user = user
         for key, path in self.nodes.items():
             # The USB node's udev group lets pcscd reopen the reader.
-            group = -1 if key == "RSK_TEST_USB" else user["gid"]
+            group = -1 if key == "CFBK_TEST_USB" else user["gid"]
             os.chown(path, user["uid"], group)

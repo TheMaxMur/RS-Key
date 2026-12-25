@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Assert the Kani rows, all of them, run every harness the tree has.
 
 `cargo kani` is invoked with a hand-written `-p` list, and a crate that is not on
 it is not proven — but nothing says so. The row was named "prove every harness"
-and it was running 29 of 49. Never added: `rsk-ui` (the trusted display's
-touch-target geometry — the anti-phishing consent surface), `rsk-led`
-(`EF_LED_CONF`, a persisted record with a published wire format), `rsk-slip39`
-and `rsk-bip39`. Green daily, asserting nothing about any of them. A harness in
+and it was running 29 of 49. Never added: `cfbk-ui` (the trusted display's
+touch-target geometry — the anti-phishing consent surface), `cfbk-led`
+(`EF_LED_CONF`, a persisted record with a published wire format), `cfbk-slip39`
+and `cfbk-bip39`. Green daily, asserting nothing about any of them. A harness in
 an unlisted crate is worse than no harness, because the reviewer believes it
 runs.
 
@@ -48,7 +48,7 @@ correctly, since its rule is "selects the whole tree" and a Kani row selects the
 proof-carrying subset on purpose. The hand-off went nowhere, and adding one file
 to the list left the same hand-off open one file over: `nix/checks.nix` runs
 `cargo`, `roster_gate` reads it and hands `kani` over, and a live
-`cargo kani -p rsk-sha512 -p rsk-ec` there measured GREEN under both guards after
+`cargo kani -p cfbk-sha512 -p cfbk-ec` there measured GREEN under both guards after
 the fix. So is a roster in any other `scripts/**/*.sh`, one in a `.yaml` workflow
 (the glob was `*.yml`), and one an expansion fills in (`-p "$c"` matches no crate
 name). All four are closed by asking the CHECKOUT rather than a list — see
@@ -89,8 +89,8 @@ LEDGER = pathlib.Path("assurance/crates.toml")
 #: says which crate, and both spellings the ledger uses — a digit and the word
 #: `zero` — then count. A claim in ordinary prose elsewhere is not, and a rule
 #: that hunted for one would fire on every sentence about proofs — the shape a
-#: guard gets switched off for. Live claims when this landed: three, on `rsk-ui`,
-#: `rsk-ec` and `rsk-sha512`.
+#: guard gets switched off for. Live claims when this landed: three, on `cfbk-ui`,
+#: `cfbk-ec` and `cfbk-sha512`.
 CLAIM = re.compile(r"\b(?:(\d+)|zero|no) Kani proofs?\b")
 
 #: Crates with a harness the daily row deliberately does not run, each with the
@@ -98,7 +98,7 @@ CLAIM = re.compile(r"\b(?:(\d+)|zero|no) Kani proofs?\b")
 #: that no longer has a proof is stale and fails, rather than quietly covering for a
 #: harness someone deleted.
 EXCLUDED = {
-    "rsk-bench": "`summarize` sorts `samples[warmup..]`, a symbolic-length slice, so "
+    "cfbk-bench": "`summarize` sorts `samples[warmup..]`, a symbolic-length slice, so "
     "CBMC unwinds it without a bound: no verdict in 5 min, and none with "
     "--default-unwind 5 either (measured, kani 0.67.0, 2026-08-11).",
 }
@@ -272,7 +272,7 @@ def handwritten(rel, text, read):
     second list a reader copies. The carve-out is the FILE SET and not a rule
     inside this loop — a source file's doc comment is never opened here.
 
-    All of `gate_lines.selection`, not `-p` alone. A `for c in rsk-a rsk-b; do
+    All of `gate_lines.selection`, not `-p` alone. A `for c in cfbk-a cfbk-b; do
     cargo kani -p "$c"; done` is a roster written in shell, and it was invisible
     because the operand is not a crate name; a `--manifest-path` picks the crate
     by its directory instead. Both are the list this file forbids, spelled so the
@@ -293,7 +293,7 @@ def handwritten(rel, text, read):
 
 #: The suffixes of a file that RUNS a command, and so a file a roster can be
 #: written into. `.md`, `.toml` and `.rs` are deliberately out: they QUOTE one —
-#: `assurance/bundle/*.toml` records a real `cargo kani -p rsk-fido --harness …`
+#: `assurance/bundle/*.toml` records a real `cargo kani -p cfbk-fido --harness …`
 #: run seven times over, and each is a record of what was done, not a claim about
 #: what CI proves.
 RUNS_CARGO = (".sh", ".nix")
@@ -397,7 +397,7 @@ def code_lines(text):
     above anything a run can report.
 
     Strings are stripped *first*, and that ordering is the whole of it. A `/*`
-    inside a string literal — `rsk-wipe/build.rs` has the shape — otherwise opens
+    inside a string literal — `cfbk-wipe/build.rs` has the shape — otherwise opens
     a block comment that never closes and swallows the rest of the file, taking
     the refusal below down with it, so the under-count would be silent in exactly
     the place it must not be. Rust that compiles never ends inside a block

@@ -1,7 +1,7 @@
 ---- MODULE TraceSeamsBadData ----
 (*****************************************************************************)
 (* SPDX-License-Identifier: AGPL-3.0-only                                    *)
-(* Copyright (C) 2026 RS-Key contributors                                    *)
+(* Copyright (C) 2026 cfb-Key contributors                                    *)
 (*                                                                           *)
 (* HAND-WRITTEN, deliberately: a session the model must REFUSE, so the       *)
 (* replay harness is proven able to reject one. A PIV key operation lands    *)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # mdBook config for the documentation site. The source is the existing docs/
 # tree (so the same files render on GitHub and on the site); the nav is
@@ -9,9 +9,9 @@
 # this for you.
 
 [book]
-title = "RS-Key"
+title = "cfb-Key"
 description = "Experimental open-source security-key firmware for the Raspberry Pi RP2350."
-authors = ["RS-Key contributors"]
+authors = ["cfb-Key contributors"]
 language = "en"
 src = "docs"
 
@@ -20,8 +20,8 @@ theme = "assets/theme"
 default-theme = "light"
 preferred-dark-theme = "ayu"
 site-url = "/"
-git-repository-url = "https://github.com/TheMaxMur/RS-Key"
-edit-url-template = "https://github.com/TheMaxMur/RS-Key/edit/main/{path}"
+git-repository-url = "https://github.com/cofob/cfb-Key"
+edit-url-template = "https://github.com/cofob/cfb-Key/edit/main/{path}"
 additional-css = ["assets/theme/docs.css"]
 additional-js = ["assets/theme/docs.js", "mermaid.min.js", "docs/mermaid-init.js"]
 

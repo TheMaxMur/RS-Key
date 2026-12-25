@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Policy state is independent from the SDK and signs with retained real keys."""
 import pytest
@@ -61,7 +61,7 @@ def test_PIV_policy_product_with_touch_refusals_and_freshness(tmp_path, monkeypa
         peer.presence = action == "accept"
         original_cue(session, action)
     monkeypatch.setattr(piv_policies, "cue", operator)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True, piv_pin="123456", management_key=DEFAULT_KEY, timeout=131, allow_effects=("reboot",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, piv_pin="123456", management_key=DEFAULT_KEY, timeout=131, allow_effects=("reboot",)))
     oracle.execute(session, ["piv-policies"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]

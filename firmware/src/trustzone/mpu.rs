@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 unsafe extern "C" {
-    static __rsk_exec_start: u8;
-    static __rsk_exec_end: u8;
-    static __rsk_scratch_exec_start: u8;
+    static __cfbk_exec_start: u8;
+    static __cfbk_exec_end: u8;
+    static __cfbk_scratch_exec_start: u8;
 }
 
 const SECURE_MPU: usize = 0xe000_ed90;
@@ -14,7 +14,7 @@ const ENABLE: u32 = 1 | 2;
 const READ_ONLY: u32 = 2 << 1;
 const EXECUTE_NEVER: u32 = 1;
 const DEVICE: u32 = 1 << 1;
-use rsk_device::mpu_layout::{Permission, RamCode, Region};
+use cfbk_device::mpu_layout::{Permission, RamCode, Region};
 static CORE0_CONFIGURED: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
@@ -51,9 +51,9 @@ fn configure(base: usize, regions: &[(u32, u32, u32, u32)], control: u32) {
 
 fn ram_code() -> RamCode {
     RamCode::new(
-        core::ptr::addr_of!(__rsk_exec_start) as u32,
-        core::ptr::addr_of!(__rsk_exec_end) as u32,
-        core::ptr::addr_of!(__rsk_scratch_exec_start) as u32,
+        core::ptr::addr_of!(__cfbk_exec_start) as u32,
+        core::ptr::addr_of!(__cfbk_exec_end) as u32,
+        core::ptr::addr_of!(__cfbk_scratch_exec_start) as u32,
     )
     .unwrap()
 }

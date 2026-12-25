@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Mutation table for the formal runner's verdict boundary.
 
 TLC itself is the slow system under test in the weekly job. These cases replace
@@ -572,7 +572,7 @@ Error: Invariant R4cGateAnswers is violated.
 
 HOLED_DEAD_ACTION = HOLED_GREEN.replace(
     "699350223 states generated",
-    "<SetPin line 214, col 3 to line 219, col 41 of module RSKeySecurityState>: 0:0\n"
+    "<SetPin line 214, col 3 to line 219, col 41 of module CfbKeySecurityState>: 0:0\n"
     "699350223 states generated",
 )
 
@@ -622,7 +622,7 @@ RED_ACTION_AT_LINE = """\
 1405 states generated
 483 distinct states found
 The depth of the complete state graph search is 6.
-Error: Action property line 130, col 17 to line 130, col 30 of module RSKeyTokenAbstract is violated.
+Error: Action property line 130, col 17 to line 130, col 30 of module CfbKeyTokenAbstract is violated.
 """
 
 #: And the third form: TLC naming the action property it refuted. Already seen on

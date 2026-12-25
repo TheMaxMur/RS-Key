@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
-use rsk_crypto::{hmac_sha1, hmac_sha256, hmac_sha512};
-use rsk_fs::Storage;
-use rsk_fs::storage::faults::ProbeStuck;
-use rsk_oath::{EF_OATH_CRED, OathApplet};
-use rsk_sdk::tlv::find_tag;
+use cfbk_crypto::{hmac_sha1, hmac_sha256, hmac_sha512};
+use cfbk_fs::Storage;
+use cfbk_fs::storage::faults::ProbeStuck;
+use cfbk_oath::{EF_OATH_CRED, OathApplet};
+use cfbk_sdk::tlv::find_tag;
 
 const NAME: u8 = 0x71;
 const KEY: u8 = 0x73;
@@ -87,7 +87,7 @@ pub(super) fn check(data: &[u8]) {
     let mut fs = Fs::new(RamStorage::new());
     fs.scan();
     let rng = RefCell::new(CountRng(0));
-    let touch = RefCell::new(rsk_oath::AlwaysConfirm);
+    let touch = RefCell::new(cfbk_oath::AlwaysConfirm);
     let mut app = OathApplet::new([1, 2, 3, 4, 5, 6, 7, 8], [0x22; 32], None, &rng, &touch);
     let mut key = vec![if hotp { 0x10 | alg } else { 0x20 | alg }, digits];
     key.extend(&secret);
@@ -202,7 +202,7 @@ fn check_marks(data: &[u8]) {
     let mut fs = Fs::new(backend);
     fs.scan();
     let rng = RefCell::new(CountRng(0));
-    let touch = RefCell::new(rsk_oath::AlwaysConfirm);
+    let touch = RefCell::new(cfbk_oath::AlwaysConfirm);
     let mut app = OathApplet::new([1, 2, 3, 4, 5, 6, 7, 8], [0x22; 32], None, &rng, &touch);
     let mut key = vec![0x20 | alg, digits];
     key.extend(&secret);

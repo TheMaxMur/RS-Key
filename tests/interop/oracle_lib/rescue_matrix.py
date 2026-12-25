@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Rescue selectors and calendar inputs, including the profile's normalization."""
 from datetime import datetime, timedelta, timezone
@@ -45,7 +45,7 @@ def calendars(session):
                 elapsed = (session.trace.now() - started) // 1000000000 + 2
                 session.check("calendar normalized date", (int(observed.timestamp()) - int(expected.timestamp())) & RTC_MAX <= elapsed)
                 session.check("weekday recomputed from calendar", wire[4], (observed.weekday() + 1) % 7)
-                session.observe("calendar_profile", "RS-Key normalizes short-month overflow and leap second; weekday on write is ignored")
+                session.observe("calendar_profile", "cfb-Key normalizes short-month overflow and leap second; weekday on write is ignored")
 
 
 def invalid_clock(session):

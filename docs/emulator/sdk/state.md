@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Repeat a test with isolated state
 
@@ -27,7 +27,7 @@ signature before checking the counter in the signed data.
 [![The enrolled snapshot supplies both trials. The first fork signs with counters 1 and 2. A fresh fork signs with 1 again. The client keeps the registration separately.](../../images/emulator/fork-counters.svg)](../../images/emulator/fork-counters.svg)
 
 **Why a discoverable credential?** The test asks for `rk=true` so
-RS-Key stores the credential and tracks its counter on the key. A
+cfb-Key stores the credential and tracks its counter on the key. A
 non-resident credential in this build can keep reporting zero. Distinct
 session IDs alone would only prove that two sessions ran.
 
@@ -129,7 +129,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from rs_key import Library
+from cfb_key import Library
 
 here = Path(__file__).resolve().parent
 
@@ -189,7 +189,7 @@ The inner loop deliberately stays on the same live fork.
 ## asyncio
 
 Save this as `fork_login_async.py` beside the client and profile.
-It uses `rs_key.async_api` from the same Python package.
+It uses `cfb_key.async_api` from the same Python package.
 
 <details id="fork-login-async-py">
 <summary><code>fork_login_async.py</code> — test isolated forks with asyncio</summary>
@@ -203,7 +203,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-from rs_key.async_api import Library
+from cfb_key.async_api import Library
 
 here = Path(__file__).resolve().parent
 
@@ -280,7 +280,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
-import { Library, type Device, type Status } from "@rs-key/sdk"
+import { Library, type Device, type Status } from "@cfb-key/sdk"
 
 const run = promisify(execFile)
 const client = fileURLToPath(new URL("./fido_counter.py", import.meta.url))
@@ -418,7 +418,7 @@ operation and require the target device ID to stay the same.
 
 ```python
 import sys
-from rs_key import Library
+from cfb_key import Library
 
 backend = sys.argv[1]
 with Library.temporary() as lib:
@@ -448,7 +448,7 @@ shared entry type only declares the common fields.
 
 ```ts
 import assert from "node:assert/strict"
-import { Library, type Snapshot } from "@rs-key/sdk"
+import { Library, type Snapshot } from "@cfb-key/sdk"
 
 function hashes(snapshot: Snapshot) {
   const info = snapshot.info
@@ -517,7 +517,7 @@ import time
 
 from fido2.ctap2 import Ctap2
 from fido2.hid import list_descriptors, open_device
-from rs_key import Emulator
+from cfb_key import Emulator
 from smartcard.System import readers
 
 
@@ -595,7 +595,7 @@ matches the old values.
 
 ```ts
 import assert from "node:assert/strict"
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const backend = process.argv[2]
 if (backend !== "native" && backend !== "picoem") throw new Error("Choose a backend")

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""Run RS-Key compatibility suites using the installed emulator and SDK."""
+"""Run cfb-Key compatibility suites using the installed emulator and SDK."""
 
 import argparse
 from hashlib import sha256

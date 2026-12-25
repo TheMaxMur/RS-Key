@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Capture USB applet exchanges and compare saved oracle runs."""
 import argparse
@@ -262,10 +262,10 @@ def parser():
     listing = commands.add_parser("list", help="list exact HID selectors and PC/SC reader names")
     listing.add_argument("--ccid-usb", action="store_true", help="also enumerate native CCID USB interfaces without claiming them")
     plan = commands.add_parser("plan", help="expand cases and show matrix gaps offline; opens no device")
-    plan.add_argument("--profile", choices=("rsk", "yubikey", "trezor", "generic"), default="rsk")
+    plan.add_argument("--profile", choices=("cfbk", "yubikey", "trezor", "generic"), default="cfbk")
     plan.add_argument("--suite", action="append", choices=("all", *SUITES))
     plan.add_argument("--out", type=Path, help="optional JSON catalog destination")
-    plan.add_argument("--seed", default="rs-key-oracle-v1")
+    plan.add_argument("--seed", default="cfb-key-oracle-v1")
     plan.add_argument("--foreign-references", type=Path, help="offline signed public references to include in the potential case catalog")
     capture = commands.add_parser("capture", help="capture selected applet scenarios")
     capture.add_argument("--out", required=True, type=Path, help="new private capture directory")
@@ -276,7 +276,7 @@ def parser():
     capture.add_argument("--ccid-usb", help="exact native CCID USB selector from list --ccid-usb; OS driver must have released that interface")
     capture.add_argument("--emu-hid", help="explicit emulator report host:port; no USB fallback")
     capture.add_argument("--emu-card", help="explicit emulator card host:port; no USB fallback")
-    capture.add_argument("--profile", choices=("rsk", "yubikey", "trezor", "generic"))
+    capture.add_argument("--profile", choices=("cfbk", "yubikey", "trezor", "generic"))
     capture.add_argument("--suite", action="append", choices=("all", *SUITES), help="repeat to select suites; default all")
     capture.add_argument("--script", type=Path, help="trusted Python file exporting run(session) and optional configure(session)")
     capture.add_argument("--exercise", action="store_true", help="also execute fixture-write scenarios")
@@ -286,14 +286,14 @@ def parser():
     capture.add_argument("--operator", action="store_true", help="allow interactive prompts for physical connection actions")
     capture.add_argument("--recovery-layout", choices=rescue_recovery.LAYOUTS, help="operator-declared prepared recovery fixture; never inferred from a family name")
     capture.add_argument("--phy-defaults", type=Path, help="JSON of known per-device boot-default numeric PHY values, needed only when a tested field was absent")
-    capture.add_argument("--device-pin-state", choices=("set", "unset"), help="known separate RS-Key display PIN state; getInfo clientPin/uv cannot establish its absence")
+    capture.add_argument("--device-pin-state", choices=("set", "unset"), help="known separate cfb-Key display PIN state; getInfo clientPin/uv cannot establish its absence")
     capture.add_argument("--foreign-references", type=Path, help="offline signed public references from other test keys; never opens their devices")
     capture.add_argument("--feature", action="append", default=[], choices=("display", "headless", "strict-config", "fips-profile", "bench", "keygen-bench", "core1-stats", "preview-sign", "largeblob-ext", "pin-complexity"),
-                         help="known RS-Key build feature; recorded as an operator assertion")
+                         help="known cfb-Key build feature; recorded as an operator assertion")
     capture.add_argument("--timeout", type=float, default=15)
     capture.add_argument("--samples", type=int, default=1)
     capture.add_argument("--warmups", type=int, default=0, help="additional full fixture cycles, retained in separate timing populations")
-    capture.add_argument("--seed", default="rs-key-oracle-v1")
+    capture.add_argument("--seed", default="cfb-key-oracle-v1")
     capture.add_argument("--otp-slot", type=int, choices=(1, 2), default=2, help="fixture replaces and clears this test slot (default 2)")
     for name in ("pin", "piv-pin", "piv-puk", "openpgp-pin", "openpgp-admin", "openpgp-reset-code", "management-key", "oath-password", "oath-pin"):
         capture.add_argument("--" + name + "-env", help="environment variable containing the fixture secret")
@@ -376,7 +376,7 @@ def _capture(args, trace):
         host_step(trace, "discovery.selector.reader", selected_reader, {"reader": args.reader})
     identity = descriptor or otp_descriptor or keyboard_descriptor or ccid_descriptor
     reader_name = (args.reader or "").lower()
-    detected = identity["profile"] if identity else "trezor" if "trezor" in reader_name else "rsk" if args.emu_hid or args.emu_card or "rs-key" in reader_name or " rsk" in reader_name else "yubikey" if "yubikey" in reader_name else "generic"
+    detected = identity["profile"] if identity else "trezor" if "trezor" in reader_name else "cfbk" if args.emu_hid or args.emu_card or "cfb-key" in reader_name or " cfbk" in reader_name else "yubikey" if "yubikey" in reader_name else "generic"
     if detected == "trezor" and args.profile not in (None, "trezor"):
         raise ValueError("Trezor wallet protection cannot be overridden by another profile")
     profile = args.profile or detected
@@ -385,8 +385,8 @@ def _capture(args, trace):
     if profile == "trezor" and (args.reader or args.ccid_usb or args.emu_card or args.otp_hid or args.keyboard_hid):
         raise ValueError("Trezor profile exposes the FIDO interface only")
     if identity and args.reader:
-        reader_rsk = "RS-Key" in args.reader or " RSK" in args.reader
-        if (detected == "rsk" and not reader_rsk) or (detected == "yubikey" and reader_rsk):
+        reader_cfbk = "cfb-Key" in args.reader or " CFBK" in args.reader
+        if (detected == "cfbk" and not reader_cfbk) or (detected == "yubikey" and reader_cfbk):
             raise ValueError("HID descriptor and card reader identify different device families")
     if descriptor and otp_descriptor:
         if descriptor["profile"] != otp_descriptor["profile"]:
@@ -453,7 +453,7 @@ def _capture(args, trace):
     outcome = "completed"
     try:
         if descriptor or args.emu_hid:
-            session.hid = host_step(trace, "open.hid", lambda: Hid(descriptor or {"profile": "rsk", "emulator": args.emu_hid}, trace.now,
+            session.hid = host_step(trace, "open.hid", lambda: Hid(descriptor or {"profile": "cfbk", "emulator": args.emu_hid}, trace.now,
                               TcpReports(args.emu_hid) if args.emu_hid else None), describe=lambda value: {"backend": value.layer})
             session.hid.initialize(trace, args.timeout)
         if args.reader:

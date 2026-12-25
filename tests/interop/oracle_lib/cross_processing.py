@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Observe actual PQC processing before a second applet's request, then verify both."""
 from itertools import product
@@ -18,7 +18,7 @@ def run(session):
     for algorithm, operation, target in product(ALGORITHMS, ("make", "assert"), ("piv", "openpgp", "oath")):
         with session.case(f"cross.PQC-processing.{algorithm}.{operation}.CCID-{target}", ("X05", "X09", "X12", "T06", "F11", "F12", "G14"),
                 effects=("create_fido_credential",), touch=True, parameters={"algorithm": algorithm, "operation": operation, "competing_applet": target}):
-            session.require(session.profile == "rsk", "profiled PQC and concurrent applet contracts require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "profiled PQC and concurrent applet contracts require cfb-Key", "excluded_by_profile")
             require_pair(session)
             session.observe("PQC_advertised", any(row.get("alg") == algorithm for row in info(session).get(10, [])))
             session.require(session.hid is not None and hasattr(session.hid, "send_only"), "processing overlap requires raw KEEPALIVE callbacks", "excluded_by_mode")

@@ -5,5 +5,5 @@
 
   status      : 0x00  (OK)
   RESET took  : 487.2 ms   <-- the whole window a hand must hit
-  the test cuts at RSK_POWER_CUT_DELAY_MS = 25 ms by default
+  the test cuts at CFBK_POWER_CUT_DELAY_MS = 25 ms by default
   VERDICT: a hand may fit. 487 ms is reachable if the yank rides the Enter.

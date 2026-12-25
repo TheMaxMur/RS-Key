@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """One mutation per rule `threat_gate.py` states, both directions.
 
 The fixture is a five-file tree — a threat model, a clause roster, a property

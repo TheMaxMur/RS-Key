@@ -1,10 +1,10 @@
-# `rsk` — RS-Key device CLI
+# `cfbk` — cfb-Key device CLI
 
-The host-side CLI for [RS-Key](https://github.com/TheMaxMur/RS-Key): device
+The host-side CLI for [cfb-Key](https://github.com/cofob/cfb-Key): device
 status, wallet-style seed backup, secure-boot provisioning, OTP/MKEK burn, FIDO2
 management, OpenPGP reset, audit-journal verification, and more.
 
-Inside the repo's Nix dev shell `rsk` is already on `PATH`. This package exists
+Inside the repo's Nix dev shell `cfbk` is already on `PATH`. This package exists
 so you can run it **without Nix** on any host with Python ≥ 3.9.
 
 ## Run without Nix
@@ -13,20 +13,20 @@ With [uv](https://docs.astral.sh/uv/) (no install step — ephemeral env), from
 the repo root:
 
 ```sh
-uvx --from ./tools rsk status
-uvx --from ./tools rsk --help
+uvx --from ./tools cfbk status
+uvx --from ./tools cfbk --help
 ```
 
 Or install it as a persistent tool:
 
 ```sh
-uv tool install ./tools      # then: rsk status
+uv tool install ./tools      # then: cfbk status
 # or, classic pip / pipx:
 pipx install ./tools
 pip install ./tools
 ```
 
-For repeated use during development, `cd tools && uv run rsk status` reuses one
+For repeated use during development, `cd tools && uv run cfbk status` reuses one
 environment.
 
 ### Native dependencies
@@ -46,7 +46,7 @@ Two wheels wrap system libraries:
 The pure-logic unit tests need no device:
 
 ```sh
-uv run --with pytest --extra test python -m pytest rsk/test_common.py rsk/test_secureboot.py
+uv run --with pytest --extra test python -m pytest cfbk/test_common.py cfbk/test_secureboot.py
 ```
 
 The on-device test suites under [`../tests/`](../tests) need real hardware and

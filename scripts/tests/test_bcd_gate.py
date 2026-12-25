@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `bcd_gate.py` is verified against.
 
 Four gate guards were written in one night and every one of them shipped with a
@@ -40,7 +40,7 @@ mod helper;
 
 pub const WIDTH: usize = 8;
 
-pub const PRODUCT: &str = "RS Key Probe";
+pub const PRODUCT: &str = "cfb-Key Probe";
 
 pub fn judge(byte: u8) -> bool {
     byte < 0x80
@@ -66,11 +66,11 @@ fn judges() {
 """
 
 MANIFEST = """[package]
-name = "rsk-a"
+name = "cfbk-a"
 version = "0.1.0"
 
 [[bin]]
-name = "rsk-a"
+name = "cfbk-a"
 path = "src/main.rs"
 
 [dependencies]
@@ -95,15 +95,15 @@ class Tree:
         self.root = root
         self.write("firmware/src/main.rs", MAIN)
         self.write("firmware/memory.x", "MEMORY { FLASH : ORIGIN = 0x10000000 }\n")
-        self.write("crates/rsk-a/Cargo.toml", MANIFEST)
-        self.write("crates/rsk-a/src/lib.rs", LIB)
-        self.write("crates/rsk-a/src/helper.rs", "pub fn help() -> u8 { 1 }\n")
-        self.write("crates/rsk-a/README.md", "# rsk-a\n")
+        self.write("crates/cfbk-a/Cargo.toml", MANIFEST)
+        self.write("crates/cfbk-a/src/lib.rs", LIB)
+        self.write("crates/cfbk-a/src/helper.rs", "pub fn help() -> u8 { 1 }\n")
+        self.write("crates/cfbk-a/README.md", "# cfbk-a\n")
         self.write("firmware/boards/probe.toml", "# a knob\nflash = \"4M\"\n")
-        self.write("crates/rsk-a/src/tests.rs", TESTS)
-        self.write("crates/rsk-a/src/sub_tests.rs", "use super::*;\n")
-        self.write("crates/rsk-a/src/kani.rs", "use super::*;\n")
-        self.write("crates/rsk-a/src/lib_tests.rs", "use super::*;\n")
+        self.write("crates/cfbk-a/src/tests.rs", TESTS)
+        self.write("crates/cfbk-a/src/sub_tests.rs", "use super::*;\n")
+        self.write("crates/cfbk-a/src/kani.rs", "use super::*;\n")
+        self.write("crates/cfbk-a/src/lib_tests.rs", "use super::*;\n")
         self.write("tools/host.py", "print('host only')\n")
         self.write("docs/protocol.md", "# Protocol\n")
         self.write("CHANGELOG.md", CHANGELOG)
@@ -187,19 +187,19 @@ def test_this_checkout_is_green():
 
 
 def test_a_code_line_in_a_firmware_crate(tree):
-    tree.append("crates/rsk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
     assert only(tree.problems(), "pub const EXTRA")
 
 
 def test_deleted_code_counts_too(tree):
-    tree.edit("crates/rsk-a/src/lib.rs", "pub const WIDTH: usize = 8;\n", "")
+    tree.edit("crates/cfbk-a/src/lib.rs", "pub const WIDTH: usize = 8;\n", "")
     assert only(tree.problems(), "pub const WIDTH")
 
 
 def test_a_brand_new_untracked_source_file(tree):
     """`git diff` cannot see it; a new module is exactly what this row is for."""
-    tree.write("crates/rsk-a/src/extra.rs", "pub fn extra() -> u8 { 7 }\n")
-    assert only(tree.problems(), "crates/rsk-a/src/extra.rs")
+    tree.write("crates/cfbk-a/src/extra.rs", "pub fn extra() -> u8 { 7 }\n")
+    assert only(tree.problems(), "crates/cfbk-a/src/extra.rs")
 
 
 def test_a_non_rust_file_under_firmware(tree):
@@ -208,14 +208,14 @@ def test_a_non_rust_file_under_firmware(tree):
 
 
 def test_a_real_dependency(tree):
-    tree.edit("crates/rsk-a/Cargo.toml", 'minicbor = "2.2"', 'minicbor = "2.3"')
+    tree.edit("crates/cfbk-a/Cargo.toml", 'minicbor = "2.2"', 'minicbor = "2.3"')
     assert only(tree.problems(), "a table a build reads")
 
 
 def test_a_plain_module_declaration_is_code(tree):
     """`mod x;` with no cfg pulls a file into the image, hook-shaped or not."""
-    tree.write("crates/rsk-a/src/extra.rs", "pub fn extra() {}\n")
-    tree.append("crates/rsk-a/src/lib.rs", "\nmod extra;\n")
+    tree.write("crates/cfbk-a/src/extra.rs", "pub fn extra() {}\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\nmod extra;\n")
     tree.commit("add the module and its file")
     assert only(tree.problems(), "mod extra;")
 
@@ -227,15 +227,15 @@ def test_a_comment_quoting_the_binding_is_not_the_counter(tree):
         "    let device_release",
         "    // next release: `let device_release: u16 = 0xFFFF`\n    let device_release",
     )
-    tree.append("crates/rsk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
     tree.note()
     assert only(tree.problems(), "pub const EXTRA")
 
 
 def test_an_inner_attribute_does_not_gate_the_module_below_it(tree):
     """`#![cfg_attr(not(test), no_std)]` gated three shipping modules for real."""
-    tree.append("crates/rsk-a/src/helper.rs", "\npub const EXTRA: u8 = 1;\n")
-    assert only(tree.problems(), "crates/rsk-a/src/helper.rs")
+    tree.append("crates/cfbk-a/src/helper.rs", "\npub const EXTRA: u8 = 1;\n")
+    assert only(tree.problems(), "crates/cfbk-a/src/helper.rs")
 
 
 def test_making_a_crate_host_testable_is_not_an_image_change(tree):
@@ -245,7 +245,7 @@ def test_making_a_crate_host_testable_is_not_an_image_change(tree):
     unbumped; the row fired on the removed line because it carries no `test`.
     """
     tree.edit(
-        "crates/rsk-a/src/lib.rs", "#![cfg_attr(not(test), no_std)]", "#![no_std]"
+        "crates/cfbk-a/src/lib.rs", "#![cfg_attr(not(test), no_std)]", "#![no_std]"
     )
     assert tree.problems() == []
 
@@ -253,7 +253,7 @@ def test_making_a_crate_host_testable_is_not_an_image_change(tree):
 def test_dropping_no_std_altogether_still_counts(tree):
     """The excuse is for the attribute, not for whatever replaces it."""
     tree.edit(
-        "crates/rsk-a/src/lib.rs",
+        "crates/cfbk-a/src/lib.rs",
         "#![cfg_attr(not(test), no_std)]",
         "pub const LINKED_STD: u8 = 1;",
     )
@@ -263,7 +263,7 @@ def test_dropping_no_std_altogether_still_counts(tree):
 def test_a_cfg_attribute_sharing_a_line_with_code(tree):
     """`#[cfg(not(test))] pub const X` ships every byte of the const."""
     tree.append(
-        "crates/rsk-a/src/lib.rs",
+        "crates/cfbk-a/src/lib.rs",
         "\n#[cfg(not(test))] pub const TIMEOUT_MS: u32 = 1;\n",
     )
     assert only(tree.problems(), "TIMEOUT_MS")
@@ -271,7 +271,7 @@ def test_a_cfg_attribute_sharing_a_line_with_code(tree):
 
 @pytest.fixture
 def inline_tree(tree):
-    tree.edit("crates/rsk-a/src/lib.rs", "pub fn judge", "#[inline]\npub fn judge")
+    tree.edit("crates/cfbk-a/src/lib.rs", "pub fn judge", "#[inline]\npub fn judge")
     tree.bump()
     tree.note()
     tree.commit("inline the method and bump its build")
@@ -279,9 +279,9 @@ def inline_tree(tree):
 
 
 def test_coverage_only_inline_rewrite_keeps_the_ordinary_attribute(inline_tree):
-    inline_tree.edit("crates/rsk-a/src/lib.rs", "#[inline]",
+    inline_tree.edit("crates/cfbk-a/src/lib.rs", "#[inline]",
                      "#[cfg_attr(not(coverage), inline)]")
-    inline_tree.append("crates/rsk-a/src/lib.rs", "\n// coverage workaround\n")
+    inline_tree.append("crates/cfbk-a/src/lib.rs", "\n// coverage workaround\n")
     assert inline_tree.problems() == []
 
 
@@ -291,49 +291,49 @@ def test_coverage_only_inline_rewrite_keeps_the_ordinary_attribute(inline_tree):
     "#[cfg_attr(not(coverage), inline)] pub const EXTRA: u8 = 1;",
 ])
 def test_other_inline_or_coverage_attributes_still_count(inline_tree, replacement):
-    inline_tree.edit("crates/rsk-a/src/lib.rs", "#[inline]", replacement)
-    assert only(inline_tree.problems(), "crates/rsk-a/src/lib.rs")
+    inline_tree.edit("crates/cfbk-a/src/lib.rs", "#[inline]", replacement)
+    assert only(inline_tree.problems(), "crates/cfbk-a/src/lib.rs")
 
 
 def test_coverage_inline_rewrite_does_not_hide_accompanying_code(inline_tree):
-    inline_tree.edit("crates/rsk-a/src/lib.rs", "#[inline]",
+    inline_tree.edit("crates/cfbk-a/src/lib.rs", "#[inline]",
                      "#[cfg_attr(not(coverage), inline)]")
-    inline_tree.edit("crates/rsk-a/src/lib.rs", "byte < 0x80", "byte < 0x81")
+    inline_tree.edit("crates/cfbk-a/src/lib.rs", "byte < 0x80", "byte < 0x81")
     assert only(inline_tree.problems(), "byte < 0x80")
 
 
 def test_inline_text_inside_a_raw_string_is_still_a_changed_value(tree):
     value = 'pub const TEXT: &str = r#"\n#[inline]\n"#;'
-    tree.append("crates/rsk-a/src/lib.rs", "\n" + value + "\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\n" + value + "\n")
     tree.bump()
     tree.note()
     tree.commit("add the text value and bump its build")
-    tree.edit("crates/rsk-a/src/lib.rs", value,
+    tree.edit("crates/cfbk-a/src/lib.rs", value,
               value.replace("#[inline]", "#[cfg_attr(not(coverage), inline)]"))
     assert only(tree.problems(), "#[inline]")
 
 
 def test_un_gating_a_test_module_puts_it_in_the_image(tree):
-    tree.edit("crates/rsk-a/src/lib.rs", "#[cfg(test)]\nmod tests;", "pub mod tests;")
-    tree.append("crates/rsk-a/src/tests.rs", "\npub const NOW_SHIPPED: u8 = 1;\n")
+    tree.edit("crates/cfbk-a/src/lib.rs", "#[cfg(test)]\nmod tests;", "pub mod tests;")
+    tree.append("crates/cfbk-a/src/tests.rs", "\npub const NOW_SHIPPED: u8 = 1;\n")
     tree.commit("un-gate the test module")
-    assert only(tree.problems(), "crates/rsk-a/src/tests.rs")
+    assert only(tree.problems(), "crates/cfbk-a/src/tests.rs")
 
 
 def test_whitespace_inside_a_string_literal(tree):
     """`git diff -w` ignored it, and a USB descriptor is made of exactly that."""
-    tree.edit("crates/rsk-a/src/lib.rs", '"RS Key Probe"', '"RSKeyProbe"')
+    tree.edit("crates/cfbk-a/src/lib.rs", '"cfb-Key Probe"', '"CfbKeyProbe"')
     assert only(tree.problems(), "PRODUCT")
 
 
 def test_repointing_a_binary_at_another_source_file(tree):
-    tree.edit("crates/rsk-a/Cargo.toml", 'path = "src/main.rs"', 'path = "src/other.rs"')
+    tree.edit("crates/cfbk-a/Cargo.toml", 'path = "src/main.rs"', 'path = "src/other.rs"')
     assert only(tree.problems(), "a table a build reads")
 
 
 def test_a_path_git_would_quote(tree):
     """Without `-z` git quotes it, and a quoted path matches no prefix here."""
-    tree.write("crates/rsk-a/src/caf\u00e9.rs", "pub fn cafe() -> u8 { 1 }\n")
+    tree.write("crates/cfbk-a/src/caf\u00e9.rs", "pub fn cafe() -> u8 { 1 }\n")
     assert only(tree.problems(), "caf")
 
 
@@ -348,7 +348,7 @@ def test_deleting_the_changelog_is_not_a_way_to_satisfy_the_row(tree):
 
 def test_a_crate_readme(tree):
     """Nothing under these paths `include_str!`s prose, so it reaches no image."""
-    tree.append("crates/rsk-a/README.md", "\nA sentence.\n")
+    tree.append("crates/cfbk-a/README.md", "\nA sentence.\n")
     assert tree.problems() == []
 
 
@@ -365,35 +365,35 @@ def test_a_board_knob_value(tree):
 
 
 def test_a_doc_comment(tree):
-    tree.append("crates/rsk-a/src/lib.rs", "\n/// A link fix that reaches no image.\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\n/// A link fix that reaches no image.\n")
     assert tree.problems() == []
 
 
 def test_an_ordinary_comment(tree):
-    tree.append("crates/rsk-a/src/lib.rs", "\n// why, not what\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\n// why, not what\n")
     assert tree.problems() == []
 
 
 def test_a_cfg_gated_sibling(tree):
-    tree.append("crates/rsk-a/src/tests.rs", "\n#[test]\nfn more() {}\n")
+    tree.append("crates/cfbk-a/src/tests.rs", "\n#[test]\nfn more() {}\n")
     assert tree.problems() == []
 
 
 def test_gating_is_inherited_two_levels_down(tree):
     """`sub_tests.rs` carries no cfg of its own — `tests.rs` already did."""
-    tree.append("crates/rsk-a/src/sub_tests.rs", "\n#[test]\nfn deeper() {}\n")
+    tree.append("crates/cfbk-a/src/sub_tests.rs", "\n#[test]\nfn deeper() {}\n")
     assert tree.problems() == []
 
 
 def test_a_kani_sibling(tree):
-    tree.append("crates/rsk-a/src/kani.rs", "\n#[kani::proof]\nfn p() {}\n")
+    tree.append("crates/cfbk-a/src/kani.rs", "\n#[kani::proof]\nfn p() {}\n")
     assert tree.problems() == []
 
 
 def test_a_newly_added_cfg_hook(tree):
     """The three lines that hook a sibling in, added at once."""
     tree.append(
-        "crates/rsk-a/src/lib.rs",
+        "crates/cfbk-a/src/lib.rs",
         '\n#[cfg(test)]\n#[path = "lib_tests.rs"]\nmod more;\n',
     )
     assert tree.problems() == []
@@ -403,24 +403,24 @@ def test_a_sibling_gated_above_a_multi_line_attribute(tree):
     """rustfmt breaks a long `#[allow(…)]` over lines, and the `cfg` above it is
     what gates the module: a test-only change behind it owes no bump."""
     tree.append(
-        "crates/rsk-a/src/lib.rs",
+        "crates/cfbk-a/src/lib.rs",
         '\n#[cfg(test)]\n#[allow(\n    clippy::panic,\n    reason = "a fixture"\n)]\n'
         '#[path = "lib_tests.rs"]\nmod more;\n',
     )
     tree.bump()
     tree.note()
     tree.commit("hook the sibling in, and 0x0101")
-    tree.append("crates/rsk-a/src/lib_tests.rs", "\n#[test]\nfn more() {}\n")
+    tree.append("crates/cfbk-a/src/lib_tests.rs", "\n#[test]\nfn more() {}\n")
     assert tree.problems() == []
 
 
 def test_a_dev_dependency(tree):
-    tree.edit("crates/rsk-a/Cargo.toml", 'hex-literal = "1"', 'hex-literal = "2"')
+    tree.edit("crates/cfbk-a/Cargo.toml", 'hex-literal = "1"', 'hex-literal = "2"')
     assert tree.problems() == []
 
 
 def test_an_integration_target(tree):
-    tree.write("crates/rsk-a/tests/it.rs", "#[test]\nfn it() {}\n")
+    tree.write("crates/cfbk-a/tests/it.rs", "#[test]\nfn it() {}\n")
     assert tree.problems() == []
 
 
@@ -435,7 +435,7 @@ def test_a_docs_page(tree):
 
 
 def test_a_compile_time_assertion(tree):
-    tree.append("crates/rsk-a/src/lib.rs", "\nconst _: () = assert!(WIDTH == 8);\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\nconst _: () = assert!(WIDTH == 8);\n")
     assert tree.problems() == []
 
 
@@ -443,13 +443,13 @@ def test_a_reindent_counts(tree):
     """`-w` would drop it — and with it a string literal losing its spaces, which
     is what a USB descriptor is. `cargo fmt --check` is its own gate row, so a
     reindent does not arrive on its own here."""
-    tree.edit("crates/rsk-a/src/lib.rs", "    byte < 0x80", "        byte < 0x80")
+    tree.edit("crates/cfbk-a/src/lib.rs", "    byte < 0x80", "        byte < 0x80")
     assert only(tree.problems(), "byte < 0x80")
 
 
 def test_a_cfg_attribute_over_shipped_code(tree):
     """`#[cfg(not(kani))]` emits nothing; what it gates is judged on its own lines."""
-    tree.edit("crates/rsk-a/src/lib.rs", "pub fn judge", "#[cfg(not(kani))]\npub fn judge")
+    tree.edit("crates/cfbk-a/src/lib.rs", "pub fn judge", "#[cfg(not(kani))]\npub fn judge")
     assert tree.problems() == []
 
 
@@ -465,7 +465,7 @@ def test_a_line_inside_a_cfg_gated_region_is_not_excused(tree):
     direction is to excuse a line that ships. Wrong the safe way round at 1-in-51
     beats right-with-a-parser that can be wrong the other way.
     """
-    tree.append("crates/rsk-a/src/lib.rs", "\n#[cfg(kani)]\npub const SHRUNK: u8 = 3;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\n#[cfg(kani)]\npub const SHRUNK: u8 = 3;\n")
     assert only(tree.problems(), "pub const SHRUNK")
 
 
@@ -473,13 +473,13 @@ def test_a_line_inside_a_cfg_gated_region_is_not_excused(tree):
 
 
 def test_a_committed_change_with_no_bump(tree):
-    tree.append("crates/rsk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
     tree.commit("a firmware change that forgot the counter")
     assert only(tree.problems(), "pub const EXTRA")
 
 
 def test_the_bump_may_arrive_later_in_the_working_tree(tree):
-    tree.append("crates/rsk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
     tree.commit("a firmware change that forgot the counter")
     tree.bump()
     tree.note()
@@ -490,7 +490,7 @@ def test_a_commit_that_only_moves_the_line_is_not_a_bump(tree):
     """`git log -G` matches a mover too; taking it would reset the base."""
     tree.edit("firmware/src/main.rs", "    let device_release", "\n    let device_release")
     tree.commit("reflow main.rs without touching the value")
-    tree.append("crates/rsk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
     tree.commit("a firmware change that forgot the counter")
     assert only(tree.problems(), "pub const EXTRA")
 
@@ -509,7 +509,7 @@ def test_the_counter_may_not_stand_still_across_a_bump_commit(tree):
     tree.bump()
     tree.note()
     tree.commit("bump to 0x0101")
-    tree.append("crates/rsk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
     tree.edit("firmware/src/main.rs", "0x0101", "0x0100")
     assert only(tree.problems(), "it only goes up")
 
@@ -518,12 +518,12 @@ def side_line_merged(tree, merged_value=None):
     """A side line that bumps to 0x0101, merged into a main line that changed code
     without a bump; the merge commit then bumps to `merged_value`, or keeps 0x0101."""
     tree.git("checkout", "-q", "-b", "side")
-    tree.append("crates/rsk-a/src/helper.rs", "\npub fn side() -> u8 { 2 }\n")
+    tree.append("crates/cfbk-a/src/helper.rs", "\npub fn side() -> u8 { 2 }\n")
     tree.bump()
     tree.note()
     tree.commit("side, and 0x0101")
     tree.git("checkout", "-q", "-")
-    tree.append("crates/rsk-a/src/lib.rs", "\npub const MAIN_ONLY: u8 = 3;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\npub const MAIN_ONLY: u8 = 3;\n")
     tree.commit("main, unbumped")
     tree.git("merge", "-q", "--no-ff", "--no-commit", "side")
     if merged_value:
@@ -654,7 +654,7 @@ def test_a_landing_debt_carries_exactly_its_own_span(tree):
     """Everything in the named span is carried, and only that span."""
     base, _, _ = bcd_gate.bump_commit(tree.root)
     debt = (base[:8], "the span under test")
-    tree.append("crates/rsk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
     assert tree.problems(landed_over=debt) == []
     # The same change with the entry pointing elsewhere is not carried at all.
     assert only(tree.problems(landed_over=("deadbee", "another span")), "pub const EXTRA")
@@ -672,7 +672,7 @@ def test_the_guidance_says_what_the_row_actually_asks(tree, monkeypatch, capsys)
     Told they owe a bump for a behaviour change they did not make, an author
     either skips it or writes a CHANGELOG entry that is false by construction.
     """
-    tree.append("crates/rsk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
+    tree.append("crates/cfbk-a/src/lib.rs", "\npub const EXTRA: u8 = 1;\n")
     monkeypatch.setattr(bcd_gate, "ROOT", tree.root)
     assert bcd_gate.main() == 1
     printed = capsys.readouterr().out

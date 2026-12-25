@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reset refusals preserve private keys; display consent has a distinct window."""
 import sys
@@ -20,7 +20,7 @@ def run(session):
         with session.case("fido.RESET.refusal." + mode, ("F23", "F09", "F10", "X06", "G14"),
                 effects=("applet_reset", "pin_change", "reboot", "create_fido_credential"), touch=True,
                 parameters={"reset_action": mode, "window_seconds": RESET_WINDOW_SECONDS}):
-            session.require(session.profile == "rsk", "reset window/consent contract requires RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "reset window/consent contract requires cfb-Key", "excluded_by_profile")
             session.require(session.card is not None and hasattr(session.card, "control"), "reset window requires an explicit power-cycle backend")
             display = "display" in session.options.features
             session.require(mode != "decline" or display and session.options.operator, "explicit decline needs a display and an operator")

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 name: release-packages
 on:
@@ -20,7 +20,7 @@ permissions:
   actions: read
 
 env:
-  RSK_RELEASE_VERSION: ${{ inputs.version }}
+  CFBK_RELEASE_VERSION: ${{ inputs.version }}
 
 jobs:
   images:
@@ -36,11 +36,11 @@ jobs:
       - id: images
         run: |
           nix develop -c cargo emu images
-          echo "digest=$(sha256sum target/rsk-emu/images/inputs.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "digest=$(sha256sum target/cfbk-emu/images/inputs.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: images-${{ github.run_attempt }}
-          path: target/rsk-emu/images
+          path: target/cfbk-emu/images
           if-no-files-found: error
           retention-days: 1
 
@@ -73,9 +73,9 @@ jobs:
         shell: bash
         run: |
           gh run download "$GITHUB_RUN_ID" --name "images-$GITHUB_RUN_ATTEMPT" \
-            --dir target/rsk-emu/images
+            --dir target/cfbk-emu/images
           python -c 'import hashlib, pathlib, sys
-          path = pathlib.Path("target/rsk-emu/images/inputs.json")
+          path = pathlib.Path("target/cfbk-emu/images/inputs.json")
           if hashlib.sha256(path.read_bytes()).hexdigest() != sys.argv[1]:
               sys.exit("board image record changed")' "$EXPECTED"
       - if: runner.os == 'Linux'
@@ -103,15 +103,15 @@ jobs:
         run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
           cargo emu host
-          python tools/emu/packaging/package.py --version "$RSK_RELEASE_VERSION" \
+          python tools/emu/packaging/package.py --version "$CFBK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" --epoch "$(git log -1 --format=%ct)" --out candidate
-          mv target/rsk-emu/host target/rsk-emu/first-build
+          mv target/cfbk-emu/host target/cfbk-emu/first-build
           cargo emu host
-          python tools/emu/packaging/package.py --version "$RSK_RELEASE_VERSION" \
+          python tools/emu/packaging/package.py --version "$CFBK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" --epoch "$(git log -1 --format=%ct)" --out rebuilt
-          python tools/emu/packaging/release.py --version "$RSK_RELEASE_VERSION" \
+          python tools/emu/packaging/release.py --version "$CFBK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" compare candidate rebuilt
-          python tools/emu/packaging/release.py --version "$RSK_RELEASE_VERSION" \
+          python tools/emu/packaging/release.py --version "$CFBK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" record candidate
           digest=$(python -c 'import hashlib, pathlib
           print(hashlib.sha256(pathlib.Path("candidate/build-record.json").read_bytes()).hexdigest())')
@@ -119,27 +119,27 @@ jobs:
       - name: Install DEB and exercise both boards without USB drivers
         if: runner.os == 'Linux'
         run: |
-          tar -xOf candidate/*.tar.gz rsk-emu | cmp target/rsk-emu/rsk-emu -
+          tar -xOf candidate/*.tar.gz cfbk-emu | cmp target/cfbk-emu/cfbk-emu -
           for file in candidate/*.rpm candidate/*.pkg.tar.zst; do
             test -f "$file" || continue
-            path=$(bsdtar -tf "$file" | grep -Ex '(\./)?usr/bin/rsk-emu')
-            bsdtar -xOf "$file" "$path" | cmp target/rsk-emu/rsk-emu -
+            path=$(bsdtar -tf "$file" | grep -Ex '(\./)?usr/bin/cfbk-emu')
+            bsdtar -xOf "$file" "$path" | cmp target/cfbk-emu/cfbk-emu -
           done
           sudo apt-get install -y --no-install-recommends ./candidate/*.deb
-          cmp target/rsk-emu/rsk-emu /usr/bin/rsk-emu
-          python3 tools/emu/packaging/smoke.py /usr/bin/rsk-emu \
-            --version "$RSK_RELEASE_VERSION" --revision "$GITHUB_SHA"
+          cmp target/cfbk-emu/cfbk-emu /usr/bin/cfbk-emu
+          python3 tools/emu/packaging/smoke.py /usr/bin/cfbk-emu \
+            --version "$CFBK_RELEASE_VERSION" --revision "$GITHUB_SHA"
       - name: Launch the installed desktop entry on X11
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get remove -y rsk-emu
+          sudo apt-get remove -y cfbk-emu
           sudo apt-get install -y --install-recommends ./candidate/*.deb \
             libglib2.0-bin xvfb xauth xdotool
           home=$(mktemp -d)
           export HOME="$home" XDG_RUNTIME_DIR="$home" LIBGL_ALWAYS_SOFTWARE=1
           xvfb-run -a bash -ec '
-            gio launch /usr/share/applications/rsk-emu.desktop
-            timeout 30 xdotool search --sync --onlyvisible --name "RS-Key Emulator"
+            gio launch /usr/share/applications/cfbk-emu.desktop
+            timeout 30 xdotool search --sync --onlyvisible --name "cfb-Key Emulator"
           '
       - name: Install the Mac app from the DMG
         if: runner.os == 'macOS'
@@ -147,22 +147,22 @@ jobs:
           mount="$RUNNER_TEMP/disk"
           hdiutil attach -nobrowse -readonly -mountpoint "$mount" candidate/*.dmg
           trap 'hdiutil detach "$mount"' EXIT
-          ditto "$mount/RS-Key Emulator.app" "$RUNNER_TEMP/RS-Key Emulator.app"
-          bin="$RUNNER_TEMP/RS-Key Emulator.app/Contents/MacOS/rsk-emu"
-          cmp target/rsk-emu/rsk-emu "$bin"
-          python3 tools/emu/packaging/smoke.py "$bin" --version "$RSK_RELEASE_VERSION" --revision "$GITHUB_SHA"
+          ditto "$mount/cfb-Key Emulator.app" "$RUNNER_TEMP/cfb-Key Emulator.app"
+          bin="$RUNNER_TEMP/cfb-Key Emulator.app/Contents/MacOS/cfbk-emu"
+          cmp target/cfbk-emu/cfbk-emu "$bin"
+          python3 tools/emu/packaging/smoke.py "$bin" --version "$CFBK_RELEASE_VERSION" --revision "$GITHUB_SHA"
       - name: Compare ZIP and installed MSI, then exercise the installed file
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $msi = (Get-Item candidate/*.msi).FullName
-          $bin = "$env:LOCALAPPDATA\Programs\RS-Key Emulator\rsk-emu.exe"
+          $bin = "$env:LOCALAPPDATA\Programs\cfb-Key Emulator\cfbk-emu.exe"
           Expand-Archive -Path candidate/*.zip -DestinationPath unpack
           $result = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /norestart" -PassThru -Wait
           if ($result.ExitCode -ne 0) { throw "MSI installation failed" }
           try {
-            if ((Get-FileHash $bin).Hash -ne (Get-FileHash unpack/rsk-emu.exe).Hash) { throw "EXE mismatch" }
-            python tools/emu/packaging/smoke.py $bin --version $env:RSK_RELEASE_VERSION --revision $env:GITHUB_SHA
+            if ((Get-FileHash $bin).Hash -ne (Get-FileHash unpack/cfbk-emu.exe).Hash) { throw "EXE mismatch" }
+            python tools/emu/packaging/smoke.py $bin --version $env:CFBK_RELEASE_VERSION --revision $env:GITHUB_SHA
             if ($LASTEXITCODE -ne 0) { throw "Smoke test failed" }
           } finally {
             $result = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn /norestart" -PassThru -Wait
@@ -209,7 +209,7 @@ jobs:
       - name: Reject a partial or mixed release
         id: catalog
         run: |
-          python3 tools/emu/packaging/release.py --version "$RSK_RELEASE_VERSION" \
+          python3 tools/emu/packaging/release.py --version "$CFBK_RELEASE_VERSION" \
             --revision "$GITHUB_SHA" assemble --out unsigned inputs/*
           cd unsigned
           sha256sum --check SHA256SUMS

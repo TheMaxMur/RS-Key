@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use std::net::TcpListener;
 
-use rsk_usb::ctaphid::{CID_BROADCAST, STATUS_UPNEEDED};
+use cfbk_usb::ctaphid::{CID_BROADCAST, STATUS_UPNEEDED};
 
 use super::*;
 use crate::signals::SCOPE_FIDO;

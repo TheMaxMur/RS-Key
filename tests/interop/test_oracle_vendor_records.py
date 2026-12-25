@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Independent raw/live LED peers falsify normalization, gates and persistence."""
 import pytest
@@ -136,7 +136,7 @@ def test_vendor_raw_live_LED_lengths_all_parameter_bits_gates_and_lifetimes(tmp_
     card = Card(strict, fault)
     original = card.raw
     trace = Trace(tmp_path / "vendor-records", {})
-    session = Session(trace, card=card, hid=Hid(card), profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=card, hid=Hid(card), profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         timeout=131, pin="fixture-PIN", features=("display", "strict-config") if strict else ("display",), allow_effects=("config_change", "reboot")))
     monkeypatch.setattr(binding, "check_pair", lambda session: session.values.update(same_instance_confirmed=True))
     original_cue = vendor_records.cue

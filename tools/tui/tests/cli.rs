@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! The `rsk-tui` one-shot argument contract, observed at the process boundary.
+//! The `cfbk-tui` one-shot argument contract, observed at the process boundary.
 //!
 //! Phase 6 asks a host tool's invalid arguments and its machine-readable output
 //! to be measured where an operator meets them. `main` reads `std::env::args`
@@ -12,16 +12,16 @@
 
 use std::process::Command;
 
-const TUI: &str = env!("CARGO_BIN_EXE_rsk-tui");
+const TUI: &str = env!("CARGO_BIN_EXE_cfbk-tui");
 
 /// Run the cockpit with `args`; the process must finish on its own.
 fn run(args: &[&str]) -> (i32, String, String) {
     let out = Command::new(TUI)
         .args(args)
         .output()
-        .expect("spawn rsk-tui");
+        .expect("spawn cfbk-tui");
     (
-        out.status.code().expect("rsk-tui exited normally"),
+        out.status.code().expect("cfbk-tui exited normally"),
         String::from_utf8_lossy(&out.stdout).into_owned(),
         String::from_utf8_lossy(&out.stderr).into_owned(),
     )
@@ -45,7 +45,7 @@ fn selftest_refuses_a_flag_as_a_pin_at_the_process_boundary() {
     let (code, out, err) = run(&["--selftest", "--json"]);
     assert_eq!(code, 2, "stderr: {err}");
     assert!(out.is_empty(), "stdout: {out}");
-    assert!(err.starts_with("rsk-tui: "), "{err}");
+    assert!(err.starts_with("cfbk-tui: "), "{err}");
     assert!(err.contains("that is a flag, not a PIN"), "{err}");
     assert!(err.contains("--help"), "{err}");
     assert!(!err.contains("panicked"), "{err}");

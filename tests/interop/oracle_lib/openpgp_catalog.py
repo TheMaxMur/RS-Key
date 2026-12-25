@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Read and write each public/private DO under its actual owner and lifetime."""
 from . import codec
@@ -43,7 +43,7 @@ def acl(session):
         for label, references in (("none", ()), ("PW1-81", (0x81,)), ("PW1-82", (0x82,)), ("PW3", (0x83,)), ("both", (0x82, 0x83))):
             with session.case(f"openpgp.DO-owner.{tag:04x}.{label}", ("O01", "O07", "O02", "G10", "G14"),
                               effects=("write_and_restore_openpgp_DO", "replace_openpgp_sig_key"), touch=True):
-                session.require(session.profile == "rsk", "complete DO ownership table requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "complete DO ownership table requires cfb-Key", "excluded_by_profile")
                 with pgp_key(session) as (sdk, key):
                     sdk.verify_pin(session.options.openpgp_pin, extended=True)
                     original = read_do(sdk, tag)
@@ -80,7 +80,7 @@ def catalog(session):
         for tag in dict.fromkeys(tags):
             for authenticated in (False, True):
                 with session.case(f"openpgp.GET-catalog.{kind}.{tag:04x}.PW3-{authenticated}", ("O01", "O07", "G04", "G10", "G14")):
-                    session.require(session.profile == "rsk", "GET DATA visibility catalog requires RS-Key", "excluded_by_profile")
+                    session.require(session.profile == "cfbk", "GET DATA visibility catalog requires cfb-Key", "excluded_by_profile")
                     sdk = fixture_session(session)
                     grants(session, sdk, (0x83,) if authenticated else ())
                     before = sdk.get_data(0x6E)
@@ -90,7 +90,7 @@ def catalog(session):
     for tag in READ_ONLY:
         for references in ((), (0x82,), (0x83,)):
             with session.case(f"openpgp.PUT-read-only.{tag:04x}.grants-{'-'.join(map(str, references)) or 'none'}", ("O01", "O07", "G10", "G14")):
-                session.require(session.profile == "rsk", "PUT DATA read-only catalog requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "PUT DATA read-only catalog requires cfb-Key", "excluded_by_profile")
                 sdk = fixture_session(session)
                 grants(session, sdk, references)
                 before = sdk.get_data(0x6E)
@@ -104,7 +104,7 @@ def persistence(session):
         for action in Action:
             with session.case(f"openpgp.DO-lifetime.{tag:04x}.{action.value}", ("O01", "O07", "X11", "G14"),
                               effects=("write_and_restore_openpgp_DO", "reboot") if action == Action.POWER_CYCLE else ("write_and_restore_openpgp_DO",)):
-                session.require(session.profile == "rsk", "DO lifetime catalog requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "DO lifetime catalog requires cfb-Key", "excluded_by_profile")
                 session.require(session.card is not None and hasattr(session.card, "control"), "DO lifetime requires an explicit connection backend", "excluded_by_mode")
                 sdk = fixture_session(session)
                 sdk.verify_pin(session.options.openpgp_pin, extended=True)
@@ -139,7 +139,7 @@ def reset_defaults(session):
     ready = False
     with session.namespace("openpgp.DO-reset."):
         with session.case("populate-catalog", ("O01", "O07", "O21", "X06"), effects=("write_and_restore_openpgp_DO",)):
-            session.require(session.profile == "rsk", "DO reset defaults require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "DO reset defaults require cfb-Key", "excluded_by_profile")
             sdk = fixture_session(session)
             sdk.verify_pin(session.options.openpgp_pin, extended=True)
             for tag, value in WRITABLE.items():

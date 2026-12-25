@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Bounded stateful generation reestablishes an owned fixture for every replay."""
 import random
@@ -58,7 +58,7 @@ def replay(session, recipe, name):
     with session.case(name, ("A02", "A03", "A04", "A05", "G09", "G11", "G13", "G14"),
             effects=("create_oath_record",), parameters={"sequence_recipe": recipe},
             method="seeded bounded state sequence; fresh setup and private witness after every step"):
-        session.require(session.profile == "rsk", "sequence transition semantics require RS-Key", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "sequence transition semantics require cfb-Key", "excluded_by_profile")
         session.require(session.options.seed == recipe["seed"], "replay must use the original fixture seed")
         oath_open(session)
         before = oath_names(session)

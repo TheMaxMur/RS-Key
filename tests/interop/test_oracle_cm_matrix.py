@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """CM parser/auth/walk ordering is independent from the generated case expectations."""
 import hashlib
@@ -101,7 +101,7 @@ def test_each_CM_field_authority_and_initialized_continuation(tmp_path, monkeypa
     peer = Peer(defect)
     trace = Trace(tmp_path / "CM-fields", {})
     monkeypatch.setattr(cm_matrix, "wait", lambda session, seconds: setattr(peer, "now", peer.now + seconds))
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", timeout=32))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", timeout=32))
     oracle.execute(session, ["cm-matrix"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

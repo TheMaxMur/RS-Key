@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """QEMU invocation shared by the USB regression fixtures."""
 
@@ -29,9 +29,9 @@ def command(resources, work, port, arch):
 def launch(resources, work, port, arch, request):
     args = command(resources, work, port, arch)
     if request["redir"]:
-        args += ["-device", "qemu-xhci,id=rskusb",
+        args += ["-device", "qemu-xhci,id=cfbkusb",
                  "-chardev", f"socket,id=key,path={work}/usb.sock",
-                 "-device", "usb-redir,bus=rskusb.0,chardev=key,id=rskkey",
+                 "-device", "usb-redir,bus=cfbkusb.0,chardev=key,id=cfbkkey",
                  "-qmp", f"unix:{work}/qmp,server=on,wait=off"]
     disk = work / "scratch"
     with disk.open("xb") as stream:

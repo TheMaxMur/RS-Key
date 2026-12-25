@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -9,9 +9,9 @@
 //! credBlob is sealed only when no longer than `MAX_CREDBLOB_LENGTH`).
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::{Device, sha256};
-use rsk_fido::consts::MAX_CREDBLOB_LENGTH;
-use rsk_fido::credential::{CredExt, CredInput, credential_create, credential_load};
+use cfbk_crypto::{Device, sha256};
+use cfbk_fido::consts::MAX_CREDBLOB_LENGTH;
+use cfbk_fido::credential::{CredExt, CredInput, credential_create, credential_load};
 
 fuzz_target!(|data: &[u8]| {
     let dev = Device {

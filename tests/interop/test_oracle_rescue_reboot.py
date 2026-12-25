@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Native fake endpoints distinguish acknowledgment, physical-loss error and timeout."""
 import builtins
@@ -68,7 +68,7 @@ def test_reboot_reply_precedes_observed_USB_disconnect_and_retains_device_key(tm
         return {"interfaces": [dict(DESCRIPTOR)]}
     monkeypatch.setattr(usb_ccid, "inventory", replug)
     monkeypatch.setattr(builtins, "input", lambda prompt: "")
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, operator=True, allow_effects=("reboot",)))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, allow_effects=("reboot",)))
     oracle.execute(session, ["rescue-reboot"])
     card.close()
     trace.finish()

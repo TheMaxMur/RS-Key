@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """HID presence/cancellation races and channel isolation on the raw report path."""
 from contextlib import contextmanager
@@ -104,7 +104,7 @@ def concurrent(session):
                 response = foreign[0][0]
                 session.check("foreign channel busy code", (response[4], response[5:8]), (HID_ERROR | 128, b"\x00\x01\x06"))
             else:
-                session.require(session.profile == "rsk", "selected profile requires a CHANNEL_BUSY response")
+                session.require(session.profile == "cfbk", "selected profile requires a CHANNEL_BUSY response")
                 session.check("ignored foreign traffic did not complete the owner wait", sum(status == 2 for status, _ in timeline) >= 3)
             session.observe("foreign_during_UP", "CHANNEL_BUSY" if foreign else "ignored until owner cancellation")
             hid.on_keepalive, hid.on_report = None, None

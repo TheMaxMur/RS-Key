@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Advertised RSA widths reach real APDUs despite an SDK that cannot name them."""
 import math
@@ -90,7 +90,7 @@ def test_all_advertised_RSA_widths_reach_the_card(tmp_path, bits, origin):
     from yubikit.openpgp import KEY_REF
     peer = Peer()
     trace = Trace(tmp_path / "RSA-wire", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True))
     class Sdk:
         def get_public_key(self, slot):
             result = session.card_value(session.apdu(codec.apdu(0x47, 0x81, data=slot.crt)))

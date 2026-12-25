@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="569" viewBox="0 0 960 569" role="img" aria-labelledby="title description">
   <title id="title">One registration, two independent sign-in trials</title>
   <desc id="description">The client retains the credential ID and public key outside the device. A snapshot of Alice after registration produces two independent forks. Fork A reports signed counters one and two. Fork B starts over at one.</desc>

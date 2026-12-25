@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A lost ACK cannot become proof of reboot or complete legacy migration."""
 import builtins
@@ -78,7 +78,7 @@ class Card(Rescue):
 def test_prepared_setup_reports_only_observed_readiness_and_retains_unknown_media(tmp_path, commit, layout):
     trace = Trace(tmp_path / "unknown-setup", {})
     card = Card(commit, layout=layout)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         recovery_layout=layout, allow_effects=("session_recovery", "storage_setup", "reboot")))
     oracle.execute(session, ["unknown-boot"])
     trace.finish()
@@ -93,7 +93,7 @@ def test_lost_reboot_stays_unknown_even_after_real_key_continuity_proofs(tmp_pat
     hid = Hid()
     card = Card(commit, hid)
     trace = Trace(tmp_path / "unknown-reboot", {})
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         pin="fixture-PIN", allow_effects=("session_recovery", "reboot")))
     session.values["same_instance_confirmed"] = True
     monkeypatch.setattr(binding, "check_pair", lambda session: session.values.update(same_instance_confirmed=True))
@@ -109,7 +109,7 @@ def test_failed_post_rebind_identity_stops_before_PIN_or_another_boot_write(tmp_
     hid = Hid()
     card = Card(True, hid, fault="lost-private-key")
     trace = Trace(tmp_path / "unknown-reboot-wrong-key", {})
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         pin="fixture-PIN", allow_effects=("session_recovery", "reboot")))
     session.values["same_instance_confirmed"] = True
     monkeypatch.setattr(binding, "check_pair", lambda session: session.values.update(same_instance_confirmed=True))

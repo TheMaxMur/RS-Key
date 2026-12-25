@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="737" viewBox="0 0 960 737" role="img" aria-labelledby="title description">
-  <title id="title">How one rsk-emu installation selects a device build</title>
+  <title id="title">How one cfbk-emu installation selects a device build</title>
   <desc id="description">Use the bundled code for a default key. Build a Native worker or Picoem ELF from matching sources for another version or feature set. Select the cached artifact by its profile or exact build ID. Only Picoem accepts an external combined ELF.</desc>
   <defs>
     <style>
@@ -35,7 +35,7 @@
   <rect x="1" y="1" width="958" height="735" rx="12" fill="url(#grid)"/>
   <path class="divider" d="M31 324h898"/>
   <path transform="translate(34 31.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
-  <text class="section" x="67" y="49">Prepare custom device code   ·   rsk-emu build</text>
+  <text class="section" x="67" y="49">Prepare custom device code   ·   cfbk-emu build</text>
   <rect class="node" x="36" y="74" width="275" height="78" rx="8"/>
   <text x="173.5" y="107">Bundled sources</text>
   <text class="note" x="173.5" y="133">Bundled revision</text>
@@ -52,7 +52,7 @@
   <text x="480" y="235.5">Build cache   ·   one ID per build</text>
   <text class="note" x="480" y="261.5">Native worker for the host   /   combined firmware ELF for Picoem</text>
   <path transform="translate(34 367.8) scale(0.85)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
-  <text class="section" x="67" y="385">rsk-emu start</text>
+  <text class="section" x="67" y="385">cfbk-emu start</text>
   <path class="flow" d="M480 279V407"/>
   <rect class="node" x="37" y="407" width="276" height="73" rx="8"/>
   <text x="175" y="437.5">Bundled build</text>

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PW1-SIG entry grants are proved with a retained signing key, not VERIFY status."""
 import pytest
@@ -46,7 +46,7 @@ def test_secure_PW1_SIG_entry_performs_actual_signing(tmp_path, monkeypatch, def
     monkeypatch.setattr(pinpad_matrix, "REFERENCES", (("openpgp", 0x81),))
     trace = Trace(tmp_path / "pinpad-PW1", {})
     peer = Peer(defect)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True, openpgp_pin="123456", openpgp_admin="12345678", features=("display",), timeout=131, allow_effects=("config_change",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, openpgp_pin="123456", openpgp_admin="12345678", features=("display",), timeout=131, allow_effects=("config_change",)))
     peer.session = session
     class Sdk(sdk_type(session)):
         def sign(self, message, algorithm):
@@ -74,7 +74,7 @@ def test_failed_secure_SIG_fixture_setup_restores_the_changed_PIN_mode(tmp_path,
     from test_oracle_expanded import apdu_parts
     trace = Trace(tmp_path / "pinpad-partial-setup", {})
     peer = Peer()
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_type(session))
     def fail_import(*args):
         raise ValueError("synthetic setup failure after PIN-mode write")

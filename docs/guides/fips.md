@@ -25,7 +25,7 @@ nix build .#firmware-fips
 ## What the profile locks
 
 The flag wires through to two crates only: the FIDO applet
-(`rsk-fido/fips-profile`) and the PIV applet (`rsk-piv/fips-profile`). Every
+(`cfbk-fido/fips-profile`) and the PIV applet (`cfbk-piv/fips-profile`). Every
 gate below is a compile-time `cfg`, so the restricted path is the *only* path
 compiled into the image.
 
@@ -44,8 +44,8 @@ Two things worth reading carefully:
   asks for `-47` anyway, `makeCredential` maps it to "unsupported" and
   declines. There is no path to a *new* secp256k1 FIDO credential.
 - **RSA-1024 is blocked on two independent gates**: the generation template
-  parser (`crates/rsk-piv/src/keygen.rs:49-52`) and the separate import path
-  (`crates/rsk-piv/src/keygen.rs:671-673`), which does not go through that parser. So neither
+  parser (`crates/cfbk-piv/src/keygen.rs:49-52`) and the separate import path
+  (`crates/cfbk-piv/src/keygen.rs:671-673`), which does not go through that parser. So neither
   `ykman piv keys generate ... RSA1024` nor importing an external 1024-bit
   key onto a slot succeeds. Both return `6A 80` (incorrect data).
 
@@ -92,9 +92,9 @@ ykman piv certificates generate --subject "CN=me" 9a pub.pem  # the new key its
 ```
 
 > **`ykman` needs the opt-in `VIDPID=Yubikey5` build.** It gates on the "Yubico
-> YubiKey" reader name, which the default RS-Key build (`0x1209:0xF1D2`) does not
+> YubiKey" reader name, which the default cfb-Key build (`0x1209:0xF1D2`) does not
 > present. Build that flavor for the `ykman` commands here and under *Verifying*
-> below, or drive the device with `rsk` / `rsk-tui` on the default build.
+> below, or drive the device with `cfbk` / `cfbk-tui` on the default build.
 
 There is no "convert" command. You generate a new approved key and retire
 the old one through normal applet flows. The old 3DES/RSA-1024/secp256k1
@@ -141,7 +141,7 @@ and the fuses only boot your signatures. Changing the policy means signing
 and flashing a different image. That is exactly the auditable, physical
 event you want a policy change to be, rather than a silent state flip.
 
-This mirrors how the rest of RS-Key's hardening works: every knob is
+This mirrors how the rest of cfb-Key's hardening works: every knob is
 [compile-time](../build.md), and the irreversible posture lives in
 [OTP fuses](../otp-fuses.md), not in mutable runtime state.
 

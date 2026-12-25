@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! [`rsk_rescue::Platform`] for the RP2350: read-only OTP secure-boot status (the
+//! [`cfbk_rescue::Platform`] for the RP2350: read-only OTP secure-boot status (the
 //! PAC's OTP_DATA_RAW alias), a session RTC carried as an epoch base plus uptime
 //! (lost on power-cycle), the deferred reboot via the vendor applet's
 //! pending-reboot slot (run by the worker after the response has flushed), and
@@ -10,8 +10,8 @@
 
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use rsk_rescue::seal::Status;
-use rsk_rescue::{Platform, SecureBootStatus};
+use cfbk_rescue::seal::Status;
+use cfbk_rescue::{Platform, SecureBootStatus};
 
 static AUTO_SEAL: embassy_sync::blocking_mutex::Mutex<
     embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex,
@@ -48,7 +48,7 @@ pub struct RescuePlatform;
 impl Platform for RescuePlatform {
     /// Read physical reliability copies before claiming completed hardening.
     fn secure_boot_status(&self) -> SecureBootStatus {
-        rsk_rescue::boot_status::read_status(|row| embassy_rp::otp::read_raw_word(row).ok())
+        cfbk_rescue::boot_status::read_status(|row| embassy_rp::otp::read_raw_word(row).ok())
     }
 
     fn now(&self) -> Option<u32> {
@@ -86,7 +86,7 @@ impl Platform for RescuePlatform {
         crate::otp_keys::apply_page58_lock()
     }
 
-    fn read_rollback_raw(&self) -> Option<rsk_rescue::rollback::RollbackRaw> {
+    fn read_rollback_raw(&self) -> Option<cfbk_rescue::rollback::RollbackRaw> {
         crate::otp_keys::read_rollback_raw()
     }
 

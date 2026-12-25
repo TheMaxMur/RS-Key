@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Access-code replacement/removal and slot references retain exact key controls."""
 from itertools import product
@@ -67,7 +67,7 @@ def reads_and_unknown(session):
                     witness(session, route, 1, config)
     for p1, p2, size in product((0, 1, 255), (0, 1, 255), (0, 1, 255)):
         with session.case(f"otp.STATUS.CCID.parameters-{p1}-{p2}.body-{size}", ("Y01", "G03", "G04", "G14")):
-            session.require(session.profile == "rsk", "status parameter semantics require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "status parameter semantics require cfb-Key", "excluded_by_profile")
             session.select("otp")
             before = status(session, Route.CARD)
             body = session.card_value(session.apdu(codec.apdu(3, p1, p2, bytes(size))))

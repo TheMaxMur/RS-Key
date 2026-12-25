@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Secure compute worker. Non-secure transports submit copied requests through
 //! the gateway; the transport session serializes dispatch, completion and reset.
@@ -14,9 +14,9 @@ use embassy_sync::signal::Signal;
 use embassy_time::{Duration, Instant};
 use zeroize::Zeroize;
 
-use rsk_device::click::Clicks;
-use rsk_secret::WipeGuard;
-use rsk_usb::ctaphid::CTAP_MAX_MESSAGE;
+use cfbk_device::click::Clicks;
+use cfbk_secret::WipeGuard;
+use cfbk_usb::ctaphid::CTAP_MAX_MESSAGE;
 
 use crate::handler::{Ccid, Ctap, FidoRng};
 use crate::otp_kbd;
@@ -26,7 +26,7 @@ use crate::presence::Presence;
 /// an ML-DSA-44 makeCredential response runs ~4 KB, and getInfo advertises
 /// `maxMsgSize` = the transport maximum.
 const REQ_CAP: usize = CTAP_MAX_MESSAGE;
-const RESP_CAP: usize = rsk_usb::ctaphid::CTAP_MAX_RESPONSE;
+const RESP_CAP: usize = cfbk_usb::ctaphid::CTAP_MAX_RESPONSE;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -100,7 +100,7 @@ static MSG_DESELECT: core::sync::atomic::AtomicBool = core::sync::atomic::Atomic
 /// which is a precise alternative to capping the wait with a blind inactivity timeout.
 ///
 /// **Every host-request source [`Worker::run`] races belongs here**, not only the
-/// transports': `rsk_display::tests::every_worker_wake_source_is_classified` holds
+/// transports': `cfbk_display::tests::every_worker_wake_source_is_classified` holds
 /// the two lists together. The INIT deselect is an atomic; the tick is our own.
 #[cfg(feature = "display")]
 pub(crate) fn host_request_pending() -> bool {
@@ -141,10 +141,10 @@ fn secure_pin_meta(p2: u8) -> Option<(&'static str, usize)> {
     // No generic "Enter PIN" fallback: a reference no applet here implements gets
     // refused rather than painted under a label that names nothing (audit run-36).
     let title = match p2 {
-        rsk_openpgp::consts::PW1_MODE81 => "OpenPGP Sign PIN",
-        rsk_openpgp::consts::PW1_MODE82 => "OpenPGP PIN",
-        rsk_openpgp::consts::PW3_MODE83 => "OpenPGP Admin PIN",
-        rsk_usb::secure_pin::PIV_PIN_P2 => crate::display::piv_ref_title(rsk_piv::PinRef::Pin),
+        cfbk_openpgp::consts::PW1_MODE81 => "OpenPGP Sign PIN",
+        cfbk_openpgp::consts::PW1_MODE82 => "OpenPGP PIN",
+        cfbk_openpgp::consts::PW3_MODE83 => "OpenPGP Admin PIN",
+        cfbk_usb::secure_pin::PIV_PIN_P2 => crate::display::piv_ref_title(cfbk_piv::PinRef::Pin),
         _ => return None,
     };
     Some((title, 6))
@@ -164,7 +164,7 @@ pub struct Worker<'a> {
     /// for the typed-ticket press watcher and the same backend the applets borrow
     /// for touch confirmation, behind the shared `RefCell`.
     presence: &'a RefCell<Presence>,
-    /// The idle click gesture. Host-tested in `rsk_device::click`, because its one
+    /// The idle click gesture. Host-tested in `cfbk_device::click`, because its one
     /// load-bearing rule — a press a ceremony consumed is not a click — is pure
     /// logic over a level and a clock.
     clicks: Clicks,
@@ -181,20 +181,20 @@ const BTN_POLL_MS: u64 = 16;
 
 static SESSION: embassy_sync::blocking_mutex::Mutex<
     Cs,
-    core::cell::RefCell<rsk_device::transport_session::Session>,
+    core::cell::RefCell<cfbk_device::transport_session::Session>,
 > = embassy_sync::blocking_mutex::Mutex::new(core::cell::RefCell::new(
-    rsk_device::transport_session::Session::new(),
+    cfbk_device::transport_session::Session::new(),
 ));
 
-fn session<T>(f: impl FnOnce(&mut rsk_device::transport_session::Session) -> T) -> T {
+fn session<T>(f: impl FnOnce(&mut cfbk_device::transport_session::Session) -> T) -> T {
     crate::trustzone::usb::serialized(|| {
         crate::trustzone::usb::observe();
         SESSION.lock(|state| f(&mut state.borrow_mut()))
     })
 }
 
-fn complete_portal_work(job: rsk_device::transport_session::Job) {
-    use rsk_device::transport_session::Job;
+fn complete_portal_work(job: cfbk_device::transport_session::Job) {
+    use cfbk_device::transport_session::Job;
     match job {
         Job::Dispatch(ticket) => {
             if session(|state| state.finish(ticket)) {
@@ -215,13 +215,13 @@ pub fn revoke_transport() {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rsk_tz_submit_impl(
+pub unsafe extern "C" fn cfbk_tz_submit_impl(
     tag: u32,
     cid: u32,
     request: *const u8,
     length: u32,
 ) -> u32 {
-    use rsk_usb::worker_abi as abi;
+    use cfbk_usb::worker_abi as abi;
     if crate::trustzone::fault::failed() {
         return abi::INVALID;
     }
@@ -267,16 +267,16 @@ pub unsafe extern "C" fn rsk_tz_submit_impl(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rsk_tz_poll_impl(ticket: u32, response: *mut u8, capacity: u32) -> u32 {
+pub unsafe extern "C" fn cfbk_tz_poll_impl(ticket: u32, response: *mut u8, capacity: u32) -> u32 {
     if crate::trustzone::fault::failed() {
-        return rsk_usb::worker_abi::ABANDONED;
+        return cfbk_usb::worker_abi::ABANDONED;
     }
     crate::trustzone::usb::serialized(|| {
-        use rsk_usb::worker_abi as abi;
+        use cfbk_usb::worker_abi as abi;
         match session(|state| state.poll(ticket)) {
-            rsk_device::transport_session::Poll::Pending => return abi::PENDING,
-            rsk_device::transport_session::Poll::Abandoned => return abi::ABANDONED,
-            rsk_device::transport_session::Poll::Ready => {}
+            cfbk_device::transport_session::Poll::Pending => return abi::PENDING,
+            cfbk_device::transport_session::Poll::Abandoned => return abi::ABANDONED,
+            cfbk_device::transport_session::Poll::Ready => {}
         }
         let Ok(mut ex) = EXCHANGE.try_lock() else {
             return abi::PENDING;
@@ -315,8 +315,8 @@ fn publish_otp_status(record: [u8; 7]) {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rsk_tz_control_impl(action: u32, ticket: u32) -> u32 {
-    use rsk_usb::worker_abi as abi;
+pub extern "C" fn cfbk_tz_control_impl(action: u32, ticket: u32) -> u32 {
+    use cfbk_usb::worker_abi as abi;
     if crate::trustzone::fault::failed() {
         return abi::INVALID;
     }
@@ -426,8 +426,8 @@ impl<'a> Worker<'a> {
         }
     }
 
-    async fn handle_portal_work(&mut self, job: rsk_device::transport_session::Job) {
-        use rsk_device::transport_session::Job;
+    async fn handle_portal_work(&mut self, job: cfbk_device::transport_session::Job) {
+        use cfbk_device::transport_session::Job;
         match job {
             Job::Dispatch(_) => self.handle_transport().await,
             Job::Discard(_) => {
@@ -457,16 +457,16 @@ impl<'a> Worker<'a> {
     /// `EXCHANGE` after `DONE`, and the lock's critical section is momentary, so
     /// the high-priority executor is never blocked.
     async fn handle_transport(&mut self) {
-        #[cfg(rsk_tz_test_delay)]
+        #[cfg(cfbk_tz_test_delay)]
         {
             let info = EXCHANGE
                 .try_lock()
                 .is_ok_and(|ex| ex.kind == Kind::Cbor && ex.req.get(..ex.req_len) == Some(&[0x04]));
             if info {
                 let until =
-                    Instant::now() + Duration::from_millis(rsk_usb::worker_abi::LONG_OPERATION_MS);
+                    Instant::now() + Duration::from_millis(cfbk_usb::worker_abi::LONG_OPERATION_MS);
                 while Instant::now() < until {
-                    core::hint::black_box(rsk_crypto::sha256(b"Secure keepalive prototype"));
+                    core::hint::black_box(cfbk_crypto::sha256(b"Secure keepalive prototype"));
                 }
             }
         }
@@ -505,10 +505,10 @@ impl<'a> Worker<'a> {
                 // does nothing until re-enabled. The re-enable path — CCID management
                 // and the FIDO Management vendor command (`Kind::Vendor`) — is never
                 // gated, so a disable is always reversible.
-                let fido2_on = self.ccid.caps_enabled(rsk_devconf::CAP_FIDO2);
-                let u2f_on = self.ccid.caps_enabled(rsk_devconf::CAP_U2F);
-                let cbor_denied = [rsk_fido::CtapError::OperationDenied as u8];
-                let u2f_denied = rsk_sdk::Sw::CONDITIONS_NOT_SATISFIED.to_bytes();
+                let fido2_on = self.ccid.caps_enabled(cfbk_devconf::CAP_FIDO2);
+                let u2f_on = self.ccid.caps_enabled(cfbk_devconf::CAP_U2F);
+                let cbor_denied = [cfbk_fido::CtapError::OperationDenied as u8];
+                let u2f_denied = cfbk_sdk::Sw::CONDITIONS_NOT_SATISFIED.to_bytes();
                 let Exchange {
                     kind,
                     cid,
@@ -627,15 +627,15 @@ impl<'a> Worker<'a> {
     /// so it is borrow-disjoint from `self.ccid`/`fs`.
     #[cfg(feature = "display")]
     fn handle_secure_req(&mut self, ex: &mut Exchange) {
-        use rsk_sdk::UserPresence as _;
-        use rsk_secret::Secret;
-        use rsk_usb::ccid::{SECURE_ERR_CANCELLED, SECURE_ERR_TIMEOUT, SECURE_STATUS_FAILED};
+        use cfbk_sdk::UserPresence as _;
+        use cfbk_secret::Secret;
+        use cfbk_usb::ccid::{SECURE_ERR_CANCELLED, SECURE_ERR_TIMEOUT, SECURE_STATUS_FAILED};
         let failed = |ex: &mut Exchange, err: u8| {
             ex.resp_len = 0;
             ex.sec_status = SECURE_STATUS_FAILED;
             ex.sec_error = err;
         };
-        let Some(req) = rsk_usb::secure_pin::parse_secure(&ex.req[..ex.req_len]) else {
+        let Some(req) = cfbk_usb::secure_pin::parse_secure(&ex.req[..ex.req_len]) else {
             return failed(ex, 0);
         };
         // Only VERIFY (bPINOperation 0x00) is advertised (bPINSupport=0x01); refuse
@@ -661,20 +661,20 @@ impl<'a> Worker<'a> {
         if !matches!(
             self.presence
                 .borrow_mut()
-                .request_ceremony(rsk_sdk::Confirm::titled("Allow host PIN entry?")),
-            rsk_sdk::Presence::Confirmed
+                .request_ceremony(cfbk_sdk::Confirm::titled("Allow host PIN entry?")),
+            cfbk_sdk::Presence::Confirmed
         ) {
             return failed(ex, SECURE_ERR_CANCELLED);
         }
-        let mut pin = Secret::<[u8; rsk_usb::secure_pin::MAX_PIN]>::zeroed();
+        let mut pin = Secret::<[u8; cfbk_usb::secure_pin::MAX_PIN]>::zeroed();
         let entry = self
             .presence
             .borrow_mut()
             .collect_pin_titled(title, min_len, pin.expose_mut());
         match entry {
-            rsk_sdk::PinEntry::Entered(n) => {
-                let mut apdu = Secret::<[u8; 5 + rsk_usb::secure_pin::MAX_PIN]>::zeroed();
-                if let Some(len) = rsk_usb::secure_pin::assemble_verify(
+            cfbk_sdk::PinEntry::Entered(n) => {
+                let mut apdu = Secret::<[u8; 5 + cfbk_usb::secure_pin::MAX_PIN]>::zeroed();
+                if let Some(len) = cfbk_usb::secure_pin::assemble_verify(
                     req.apdu_template,
                     &pin.expose()[..n],
                     apdu.expose_mut(),
@@ -688,18 +688,18 @@ impl<'a> Worker<'a> {
                     let m = body.len().min(ex.resp.len());
                     ex.resp[..m].copy_from_slice(&body[..m]);
                     ex.resp_len = m;
-                    ex.sec_status = rsk_usb::ccid::SECURE_STATUS_OK;
+                    ex.sec_status = cfbk_usb::ccid::SECURE_STATUS_OK;
                     ex.sec_error = 0;
                 } else {
                     failed(ex, 0);
                 }
                 apdu.wipe();
             }
-            rsk_sdk::PinEntry::Cancelled | rsk_sdk::PinEntry::Declined => {
+            cfbk_sdk::PinEntry::Cancelled | cfbk_sdk::PinEntry::Declined => {
                 failed(ex, SECURE_ERR_CANCELLED)
             }
-            rsk_sdk::PinEntry::Timeout => failed(ex, SECURE_ERR_TIMEOUT),
-            rsk_sdk::PinEntry::Unsupported => failed(ex, 0),
+            cfbk_sdk::PinEntry::Timeout => failed(ex, SECURE_ERR_TIMEOUT),
+            cfbk_sdk::PinEntry::Unsupported => failed(ex, 0),
         }
         pin.wipe();
     }
@@ -709,7 +709,7 @@ impl<'a> Worker<'a> {
     #[cfg(not(feature = "display"))]
     fn handle_secure_req(&mut self, ex: &mut Exchange) {
         ex.resp_len = 0;
-        ex.sec_status = rsk_usb::ccid::SECURE_STATUS_FAILED;
+        ex.sec_status = cfbk_usb::ccid::SECURE_STATUS_FAILED;
         ex.sec_error = 0;
     }
 
@@ -721,7 +721,7 @@ impl<'a> Worker<'a> {
     /// before the next request. Cheap (one relaxed atomic) on the common no-change
     /// path; a flash re-read only right after `ykman config usb` changed it.
     fn refresh_caps_if_dirty(&mut self) {
-        if rsk_devconf::take_dev_conf_dirty() {
+        if cfbk_devconf::take_dev_conf_dirty() {
             self.ccid.refresh_enabled();
         }
     }
@@ -752,12 +752,12 @@ impl<'a> Worker<'a> {
         let Some(request) = ex
             .req
             .get(..ex.req_len)
-            .and_then(|b| b.first_chunk::<{ rsk_usb::worker_abi::OTP_REQUEST_LEN }>())
+            .and_then(|b| b.first_chunk::<{ cfbk_usb::worker_abi::OTP_REQUEST_LEN }>())
         else {
             ex.resp_len = 0;
             return;
         };
-        let mut payload = rsk_secret::Secret::<[u8; rsk_otp::hid::PAYLOAD_SIZE]>::zeroed();
+        let mut payload = cfbk_secret::Secret::<[u8; cfbk_otp::hid::PAYLOAD_SIZE]>::zeroed();
         payload.expose_mut().copy_from_slice(&request[1..]);
         let (mut body, n, status) = self.ccid.handle_otp_hid(request[0], payload.expose());
         let body = WipeGuard::new(&mut body);

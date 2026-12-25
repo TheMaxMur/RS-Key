@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use crate::device::MockProvider;
@@ -27,7 +27,7 @@ fn demo_app() -> App {
 fn renders_demo_overview() {
     let app = demo_app();
     let text = buffer_text(&app, 100, 40);
-    assert!(text.contains("rs-key"));
+    assert!(text.contains("cfb-key"));
     assert!(text.contains("Overview"));
     assert!(text.contains("DEMO"));
     assert!(text.contains("firmware"));

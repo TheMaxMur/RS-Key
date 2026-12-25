@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
-//! Fuzz the rescue device-key seal (`rsk_rescue::keydev`): `load_or_generate`
+//! Fuzz the rescue device-key seal (`cfbk_rescue::keydev`): `load_or_generate`
 //! (which drives `unseal_scalar`) and the boot `migrate_kbase`, over arbitrary
 //! `EF_DEVCERT_KEY` bytes and both device generations. The seal moved from raw
 //! AES-CBC to AES-256-GCM with a pre-OTP→OTP recovery arm; the invariants:
@@ -12,11 +12,11 @@
 //! repeated boot migration cannot corrupt the attestation key.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::Device;
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_rescue::Rng;
-use rsk_rescue::keydev::{EF_DEVCERT_KEY, load_or_generate, migrate_kbase};
+use cfbk_crypto::Device;
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_rescue::Rng;
+use cfbk_rescue::keydev::{EF_DEVCERT_KEY, load_or_generate, migrate_kbase};
 
 const OTP: [u8; 32] = [0x5A; 32];
 

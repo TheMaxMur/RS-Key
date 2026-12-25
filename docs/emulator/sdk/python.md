@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Python
 
-Use `rs_key` from a script or a synchronous test. If your application
+Use `cfb_key` from a script or a synchronous test. If your application
 already runs an event loop, use [asyncio](asyncio.md) from the same
 package. Both need Python 3.10 or later and a separate
-[`rsk-emu` executable](../overview.md#start-here).
+[`cfbk-emu` executable](../overview.md#start-here).
 
 ## Install in your project
 
@@ -26,25 +26,25 @@ py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-If you have the RS-Key checkout, run this from its root with the
+If you have the cfb-Key checkout, run this from its root with the
 environment active. You can now return to your project.
 
 ```sh
-python -m pip install ./tools/rs-key-sdk/python
+python -m pip install ./tools/cfb-key-sdk/python
 ```
 
 To install on another machine, build a wheel at the checkout root
-with `python -m pip wheel --no-deps ./tools/rs-key-sdk/python -w wheels`.
+with `python -m pip wheel --no-deps ./tools/cfb-key-sdk/python -w wheels`.
 Copy the wheel from `wheels` into your project. Use the filename you
 built in place of this revision's name.
 
 ```sh
-python -m pip install ./rs_key_sdk-3.0.0rc2-py3-none-any.whl
+python -m pip install ./cfb_key_sdk-3.0.0rc2-py3-none-any.whl
 ```
 
-Run `python -m pip show rs-key-sdk` and `rsk-emu --version` in the
+Run `python -m pip show cfb-key-sdk` and `cfbk-emu --version` in the
 same terminal. If several launchers are installed, pass
-`launcher="/absolute/path/to/rsk-emu"` to `Emulator`.
+`launcher="/absolute/path/to/cfbk-emu"` to `Emulator`.
 
 ## Start a key without a driver
 
@@ -52,7 +52,7 @@ Save as `probe.py` and run `python probe.py`. Leave the USB export
 unattached for this check.
 
 ```python
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with Emulator(export_only=True) as key:
     status = key.wait("listening", timeout=5)
@@ -93,7 +93,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from rs_key import Emulator
+from cfb_key import Emulator
 
 
 def login(backend):
@@ -123,7 +123,7 @@ if __name__ == "__main__":
 
 </details>
 
-1. Finish [USB setup](../overview.md#start-here). Check `rsk-emu doctor`
+1. Finish [USB setup](../overview.md#start-here). Check `cfbk-emu doctor`
    for `"host":true`. On Linux, if your setup requires the
    [USB/IP helper](../install/linux.md), add `sudo_usbip=True` to
    `Emulator(...)`. On Windows check [direct HID access](../install/windows.md#use-the-key-with-windows-applications).
@@ -174,13 +174,13 @@ in `runs` alongside the client error.
 
 ## Borrow a running key
 
-Start `rsk-emu start --name alice` with manual confirmation. If you
+Start `cfbk-emu start --name alice` with manual confirmation. If you
 already have `alice` open, leave it running. Open the
 [local site](../first-key.md#start-the-sample-site) in a browser.
 Save this as `answer.py`.
 
 ```python
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with Emulator.attach(name="alice") as key:
     prompt = key.presence().wait(timeout=30)
@@ -194,9 +194,9 @@ with Emulator.attach(name="alice") as key:
    [signed-in user](../first-key.md#sign-in). The request token binds
    the touch to the prompt you saw. If that prompt expired, inspect
    the new request before deciding how to answer.
-3. Run `rsk-emu status alice`. The same key is still running. If you
+3. Run `cfbk-emu status alice`. The same key is still running. If you
    started this temporary key for the exercise, finish with
-   `rsk-emu stop alice`. Stopping it discards its temporary state.
+   `cfbk-emu stop alice`. Stopping it discards its temporary state.
 
 If the helper times out, check [which key the application opened](../troubleshooting.md).
 To retain a registration across launches, [use a saved device](state.md).

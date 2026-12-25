@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Verify the guest's pinpad through Linux usbfs without a PC/SC driver."""
 
@@ -62,9 +62,9 @@ def exchange(fd, endpoints, seq, kind, payload=b""):
 
 
 def run(applet, deny=False):
-    if os.environ.get("RSK_TEST_BACKEND") not in ("native", "picoem"):
-        raise RuntimeError("run inside an RS-Key Lab guest")
-    with open(os.environ["RSK_TEST_USB"], "rb+", buffering=0) as fd:
+    if os.environ.get("CFBK_TEST_BACKEND") not in ("native", "picoem"):
+        raise RuntimeError("run inside a cfb-Key Lab guest")
+    with open(os.environ["CFBK_TEST_USB"], "rb+", buffering=0) as fd:
         number, support, endpoints = interface(fd.read(65536))
         if applet == "button":
             if support != 0:

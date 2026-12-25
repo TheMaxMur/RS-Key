@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Build explicitly supplied client trees inside the disposable guest."""
 
@@ -9,7 +9,7 @@ import shlex
 import shutil
 import subprocess
 
-PREFIX = Path("/opt/rs-key-tests")
+PREFIX = Path("/opt/cfb-key-tests")
 
 
 def execute(root, *command):
@@ -55,4 +55,4 @@ def build(projects):
             (PREFIX / target).mkdir(parents=True, exist_ok=True)
             shutil.copy2(tree / binary, PREFIX / target / binary)
     os.environ["PATH"] = prefix + "/bin:" + os.environ["PATH"]
-    os.environ["RSK_TEST_PREFIX"] = prefix
+    os.environ["CFBK_TEST_PREFIX"] = prefix

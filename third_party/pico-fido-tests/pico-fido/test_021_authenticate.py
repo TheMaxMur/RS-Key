@@ -164,12 +164,12 @@ def test_unknown_option(device, MCRes):
             {"id": MCRes['res'].attestation_object.auth_data.credential_data.credential_id, "type": "public-key"}
         ])
 
-# Local fix (RS-Key), both tests: `doGA` is the WebAuthn-level helper and builds
+# Local fix (cfb-Key), both tests: `doGA` is the WebAuthn-level helper and builds
 # its own options, so `options=` raised TypeError before a byte reached the
 # device. `GA` is the raw CTAP2 one the neighbours above call, and it wants the
 # credential named — an options map alone finds nothing on a device whose only
 # credential is not discoverable. Unreachable upstream, whose own getInfo omits
-# "up"; RS-Key and a YubiKey 5.7.4 both advertise it, so both walked into it.
+# "up"; cfb-Key and a YubiKey 5.7.4 both advertise it, so both walked into it.
 def test_option_uv(device, info, MCRes, GARes):
     if "uv" in info.options:
         if info.options["uv"]:

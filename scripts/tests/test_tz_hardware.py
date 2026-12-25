@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Exercise the board runner's verdict entry point with incomplete witnesses."""
 
@@ -122,14 +122,14 @@ def test_fixture_keeps_the_existing_failure_latch_before_its_control_selector(tm
     paths = ('firmware/src/trustzone/mod.rs', 'firmware/src/main.rs', 'firmware/src/worker.rs',
              'firmware/src/trustzone/fault.rs', 'firmware/src/core1.rs',
              'firmware/trustzone/nonsecure/src/diagnostics.rs', 'firmware/trustzone/nonsecure/src/main.rs',
-             'firmware/trustzone/build.rs', 'crates/rsk-device/src/ccid.rs', 'crates/rsk-piv/src/lib.rs',
+             'firmware/trustzone/build.rs', 'crates/cfbk-device/src/ccid.rs', 'crates/cfbk-piv/src/lib.rs',
              'firmware/src/trustzone/mpu.rs', 'firmware/src/trustzone/security_policy.rs')
     for name in paths:
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text((ROOT / name).read_text())
     hardware.instrument(tmp_path, 1234, control)
-    body = (tmp_path / 'firmware/src/worker.rs').read_text().split('fn rsk_tz_control_impl', 1)[1]
+    body = (tmp_path / 'firmware/src/worker.rs').read_text().split('fn cfbk_tz_control_impl', 1)[1]
     assert body.index('fault::failed()') < body.index('hardware_probe::control(')
     probe = (tmp_path / 'firmware/trustzone/nonsecure/src/probe.rs').read_text()
     if control != 'no-probe':

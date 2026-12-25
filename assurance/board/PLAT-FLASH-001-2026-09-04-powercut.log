@@ -9,16 +9,16 @@
 Phase-6 HIL — use a throwaway key; this intentionally tears a flash wipe.
 
 👉 UNPLUG the key, then plug it straight back in — the phase-6 clean-slate setup needs the CTAP 2.1 §6.6 power-up window (10s from the attach).
-device: RS-Key Security Key  1209:0001  serial=rs-key-0001  path=DevSrvsID:4295085732
+device: cfb-Key Security Key  1209:0001  serial=cfb-key-0001  path=DevSrvsID:4295085732
    unplugged — plug it back in…
-device: RS-Key Security Key  1209:0001  serial=rs-key-0001  path=DevSrvsID:4295085996
+device: cfb-Key Security Key  1209:0001  serial=cfb-key-0001  path=DevSrvsID:4295085996
    reset inside the window (0.3s after enumeration)
 MSE channel: hybrid P-256 + ML-KEM-768
 provisioned: sealed owner seed + PIN + alwaysUv + resident credential
 Press Enter when your hand is on the cable; yank it at the CUT line…
 
 >>> CUT POWER NOW — then plug the key back in once it disappears <<<
-device: RS-Key Security Key  1209:0001  serial=rs-key-0001  path=DevSrvsID:4295086042
+device: cfb-Key Security Key  1209:0001  serial=cfb-key-0001  path=DevSrvsID:4295086042
 reset interrupted as intended (OSError('read error'))
 post-cut: clientPin=True alwaysUv=True sealed=True old-assertion=0x36
 PASS — torn reset remained fail-closed across the real reboot

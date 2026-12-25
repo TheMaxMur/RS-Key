@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 pub mod fault;
 pub mod mpu;
@@ -12,7 +12,7 @@ use embassy_rp::interrupt;
 use embassy_rp::interrupt::{InterruptExt, Priority};
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rsk_tz_readable_impl(ptr: *const u8, len: u32) -> u32 {
+pub extern "C" fn cfbk_tz_readable_impl(ptr: *const u8, len: u32) -> u32 {
     use cortex_m::cmse::{AccessType, TestTarget};
     if !data_span(ptr as usize, len) {
         return 0;
@@ -27,7 +27,7 @@ pub extern "C" fn rsk_tz_readable_impl(ptr: *const u8, len: u32) -> u32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rsk_tz_writable_impl(ptr: *mut u8, len: u32) -> u32 {
+pub extern "C" fn cfbk_tz_writable_impl(ptr: *mut u8, len: u32) -> u32 {
     use cortex_m::cmse::{AccessType, TestTarget};
     if !data_span(ptr as usize, len) {
         return 0;
@@ -47,7 +47,7 @@ pub const FLASH_END: u32 = crate::env_u32(env!("PK_TZ_FLASH_END"));
 const NS_RAM: u32 = 0x2007_0000;
 const NSC_FLASH: u32 = crate::env_u32(env!("PK_TZ_NSC_FLASH"));
 unsafe extern "C" {
-    fn rsk_tz_enter_ns(entry: u32) -> !;
+    fn cfbk_tz_enter_ns(entry: u32) -> !;
 }
 
 const NS_RAM_END: usize = 0x2008_0000;
@@ -82,18 +82,18 @@ async fn boot() {
 
 fn initialize_scratch_code() {
     unsafe extern "C" {
-        static __rsk_scratch_exec_start: u8;
-        static __rsk_scratch_exec_end: u8;
-        static __rsk_scratch_exec_load: u8;
+        static __cfbk_scratch_exec_start: u8;
+        static __cfbk_scratch_exec_end: u8;
+        static __cfbk_scratch_exec_load: u8;
     }
-    let start = core::ptr::addr_of!(__rsk_scratch_exec_start);
-    let end = core::ptr::addr_of!(__rsk_scratch_exec_end) as usize;
+    let start = core::ptr::addr_of!(__cfbk_scratch_exec_start);
+    let end = core::ptr::addr_of!(__cfbk_scratch_exec_end) as usize;
     let length = end.checked_sub(start as usize).unwrap();
     // SAFETY: the linker bounds disjoint flash/RAM sections including zero padding.
     // Startup calls this once, before tasks, core1, NS or any scratch-code caller.
     unsafe {
         core::ptr::copy_nonoverlapping(
-            core::ptr::addr_of!(__rsk_scratch_exec_load),
+            core::ptr::addr_of!(__cfbk_scratch_exec_load),
             start.cast_mut(),
             length,
         );
@@ -111,11 +111,11 @@ fn halt_incomplete_image() -> ! {
 
 pub fn start() {
     unsafe extern "C" {
-        static __rsk_ns_image_len: u8;
+        static __cfbk_ns_image_len: u8;
     }
     // The import-library link must halt even over a previous valid NS image.
     // The linker symbol keeps the same Secure code in both link stages.
-    if (core::ptr::addr_of!(__rsk_ns_image_len) as usize) < 8 {
+    if (core::ptr::addr_of!(__cfbk_ns_image_len) as usize) < 8 {
         halt_incomplete_image();
     }
     initialize_scratch_code();
@@ -230,7 +230,7 @@ unsafe fn launch_nonsecure() -> ! {
         );
         cortex_m::register::msp::write_ns(stack);
         core::arch::asm!("msr MSPLIM_NS, {floor}", floor = in(reg) NS_RAM, options(nostack, preserves_flags));
-        rsk_tz_enter_ns(entry & !1);
+        cfbk_tz_enter_ns(entry & !1);
     }
 }
 

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="380" viewBox="0 0 960 380" role="img" aria-labelledby="title description">
   <title id="title">Two reconnects in a 1,061 ms series</title>
   <desc id="description">Recording time 379 to 1440 milliseconds. Reconnects took 315 and 243 milliseconds. The requested 500 millisecond gap and scheduling time count towards the whole series. The initial connect is outside it.</desc>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Adapt pinned upstream seeds and local regressions to the fuzz targets.
 
 The source archives and selection rules are recorded in third_party/corpus/README.md.
@@ -46,7 +46,7 @@ def assertion_sequences():
                     bytes([8, 6]), short, discover)
         # Raw arm with bounded replies; Next ignores the capacity selector byte.
         data = bytes([20]) + b"".join(len(c).to_bytes(2, "big") + c for c in commands)
-        yield "fido_session", f"rs-key-assertion-capacity-{capacity}", data
+        yield "fido_session", f"cfb-key-assertion-capacity-{capacity}", data
 
 
 def fido_token_sequences():
@@ -72,7 +72,7 @@ def fido_token_sequences():
         ("spend-extra-perms", b"\x00\x00\x24\x00"),
     )
     for label, body in seeds:
-        yield "fido_session", f"rs-key-fido-token-{label}", b"TOK1" + body
+        yield "fido_session", f"cfb-key-fido-token-{label}", b"TOK1" + body
 
 
 def backup_sequences():
@@ -84,7 +84,7 @@ def backup_sequences():
             for recovery_cut in (0, 17, 700):
                 data = (bytes([0xE0, churn]) + load_cut.to_bytes(2, "big")
                         + recovery_cut.to_bytes(2, "big") + bytes([0x33]))
-                yield "power_cut", f"rs-key-backup-{churn}-{load_cut}-{recovery_cut}", data
+                yield "power_cut", f"cfb-key-backup-{churn}-{load_cut}-{recovery_cut}", data
 
 
 def journal_sequences():
@@ -94,7 +94,7 @@ def journal_sequences():
                 for recovery_cut in (0, 17, 65535):
                     data = (bytes([mode, settings]) + cut.to_bytes(2, "big")
                             + recovery_cut.to_bytes(2, "big"))
-                    yield "power_cut", f"rs-key-journal-{mode}-{settings}-{cut}-{recovery_cut}", data
+                    yield "power_cut", f"cfb-key-journal-{mode}-{settings}-{cut}-{recovery_cut}", data
 
 
 def openpgp_cut_sequences():
@@ -105,7 +105,7 @@ def openpgp_cut_sequences():
                     for recovery in (0, 17, 65535):
                         data = (bytes([mode, command]) + cut.to_bytes(2, "big")
                                 + recovery.to_bytes(2, "big") + bytes([churn]))
-                        yield "power_cut", f"rs-key-openpgp-{mode}-{command}-{churn}-{cut}-{recovery}", data
+                        yield "power_cut", f"cfb-key-openpgp-{mode}-{command}-{churn}-{cut}-{recovery}", data
 
 
 def oath_mark_sequences():
@@ -113,14 +113,14 @@ def oath_mark_sequences():
         for position in range(3):
             for persistent in (0, 0x40):
                 data = bytes([selector | persistent, position, 1])
-                yield "oath_apdu", f"rs-key-oath-mark-read-{selector}-{position}-{persistent}", data
+                yield "oath_apdu", f"cfb-key-oath-mark-read-{selector}-{position}-{persistent}", data
 
 
 # `cross_applet`'s opcode table (fuzz/fuzz_targets/cross_applet.rs): applet
 # indices 0-7 in registration order, then F0 management, F1 reset-card, F2
 # reset-chaining, F3 refresh-caps, F4 factory-wipe, F5 OTP-HID, F6 SET_CAPS
 # hi lo and F7 the scripted OATH code route. The capability-gated applets and
-# their bits are `rsk_devconf`'s.
+# their bits are `cfbk_devconf`'s.
 CROSS_APPLET_GATED = (
     (1, "openpgp", 0x0008),  # CAP_OPENPGP
     (3, "oath", 0x0020),     # CAP_OATH
@@ -128,7 +128,7 @@ CROSS_APPLET_GATED = (
     (5, "piv", 0x0010),      # CAP_PIV
     (7, "fido", 0x0202),     # CAP_FIDO2 | CAP_U2F
 )
-CROSS_APPLET_SUPPORTED = 0x023B  # rsk_devconf::SUPPORTED_CAPS
+CROSS_APPLET_SUPPORTED = 0x023B  # cfbk_devconf::SUPPORTED_CAPS
 
 
 def cross_applet_sequences():
@@ -141,16 +141,16 @@ def cross_applet_sequences():
     for index, name, cap in CROSS_APPLET_GATED:
         off = CROSS_APPLET_SUPPORTED & ~cap
         refused = set_caps(off) + refresh + bytes([index])
-        yield "cross_applet", f"rs-key-cross-applet-{name}-disabled-select", refused
+        yield "cross_applet", f"cfb-key-cross-applet-{name}-disabled-select", refused
         # The very same SELECT once the config restores the bit: OK, not
         # FILE_NOT_FOUND, so the gate is the mask and not the applet's own select.
         restored = refused + set_caps(CROSS_APPLET_SUPPORTED) + refresh + bytes([index])
-        yield "cross_applet", f"rs-key-cross-applet-{name}-reenabled-select", restored
+        yield "cross_applet", f"cfb-key-cross-applet-{name}-reenabled-select", restored
     # Disable every gated applet, then run the trusted display's device-wide wipe:
     # it must take EF_DEV_CONF with it so the disabled applets become reachable.
     disabled = set_caps(0) + refresh + b"".join(bytes([index]) for index, _, _ in CROSS_APPLET_GATED)
     wipe = disabled + bytes([0xF1, 0xF4]) + refresh + bytes([1, 3])
-    yield "cross_applet", "rs-key-cross-applet-factory-wipe-restores-caps", wipe
+    yield "cross_applet", "cfb-key-cross-applet-factory-wipe-restores-caps", wipe
 
 
 # `fs_ops`'s bytes (fuzz/fuzz_targets/fs_ops.rs): fid = 0xB000 + ((b >> 3) & 7),
@@ -168,33 +168,33 @@ def fs_ops_sequences():
     def reboot():
         return bytes([FS_REBOOT])
 
-    yield "fs_ops", "rs-key-fs-ops-put-read-clamp", (
+    yield "fs_ops", "cfb-key-fs-ops-put-read-clamp", (
         op(0, FS_PUT, [40]) + op(0, FS_READ, [0]) + op(0, FS_READ, [16])
         + op(0, FS_READ, [39]) + op(0, FS_READ, [40]) + op(0, FS_READ, [255])
         + op(0, FS_QUERY)
     )
-    yield "fs_ops", "rs-key-fs-ops-put-delete", (
+    yield "fs_ops", "cfb-key-fs-ops-put-delete", (
         op(0, FS_PUT, [10]) + op(0, FS_PUT, [200]) + op(0, FS_READ, [255])
         + op(0, FS_DELETE) + op(0, FS_READ, [8]) + op(0, FS_QUERY)
         + op(1, FS_PUT, [1]) + op(1, FS_DELETE)
     )
-    yield "fs_ops", "rs-key-fs-ops-meta-add-replace-find-delete", (
+    yield "fs_ops", "cfb-key-fs-ops-meta-add-replace-find-delete", (
         op(0, FS_META_ADD, [8]) + op(0, FS_META_ADD, [20]) + op(0, FS_META_FIND)
         + op(0, FS_META_DELETE) + op(0, FS_META_FIND) + op(0, FS_QUERY)
     )
     # Four 255-byte meta values: the first three fit META_MAX, the fourth must
     # answer NoMemory and leave the store untouched; a delete then makes room.
-    yield "fs_ops", "rs-key-fs-ops-meta-nomemory-boundary", (
+    yield "fs_ops", "cfb-key-fs-ops-meta-nomemory-boundary", (
         op(0, FS_META_ADD, [255]) + op(1, FS_META_ADD, [255]) + op(2, FS_META_ADD, [255])
         + op(3, FS_META_ADD, [255]) + op(3, FS_META_FIND) + op(2, FS_META_FIND)
         + op(2, FS_META_DELETE) + op(3, FS_META_ADD, [250]) + op(3, FS_META_FIND)
         + op(0, FS_QUERY)
     )
-    yield "fs_ops", "rs-key-fs-ops-reboot-read", (
+    yield "fs_ops", "cfb-key-fs-ops-reboot-read", (
         op(0, FS_PUT, [50]) + op(0, FS_META_ADD, [6]) + reboot()
         + op(0, FS_READ, [64]) + op(0, FS_META_FIND) + op(0, FS_QUERY)
     )
-    yield "fs_ops", "rs-key-fs-ops-reboot-clears-meta", (
+    yield "fs_ops", "cfb-key-fs-ops-reboot-clears-meta", (
         op(0, FS_META_ADD, [4]) + op(0, FS_META_DELETE) + reboot()
         + op(0, FS_QUERY) + op(0, FS_META_FIND)
     )
@@ -222,7 +222,7 @@ def credential_cut_sequences():
                              (0, 0, "cut-first"),
                              (64, 0, "command-cut"),
                              (0, 64, "recovery-cut")):
-            yield "power_cut", f"rs-key-power-cut-credential-{label}-{tag}", bytes(
+            yield "power_cut", f"cfb-key-power-cut-credential-{label}-{tag}", bytes(
                 [0x90, mode]) + _be16(op) + _be16(rec) + bytes([0])
 
 
@@ -240,7 +240,7 @@ def config_cut_sequences():
                              (0, 0, "cut-first"),
                              (64, 0, "command-cut"),
                              (0, 64, "recovery-cut")):
-            yield "power_cut", f"rs-key-power-cut-config-{label}-{tag}", bytes(
+            yield "power_cut", f"cfb-key-power-cut-config-{label}-{tag}", bytes(
                 [0xA0, change]) + _be16(op) + _be16(rec) + bytes([0])
 
 
@@ -258,7 +258,7 @@ def piv_cut_sequences():
                              (0, 0, "cut-first"),
                              (64, 0, "command-cut"),
                              (0, 64, "recovery-cut")):
-            yield "power_cut", f"rs-key-power-cut-piv-{label}-{tag}", bytes(
+            yield "power_cut", f"cfb-key-power-cut-piv-{label}-{tag}", bytes(
                 [0xB0 | mode | bit, 7]) + _be16(op) + _be16(rec) + bytes([0])
 
 
@@ -275,7 +275,7 @@ def reset_cut_sequences():
                                      (0x00, 0x00, 0x10, 0, "cut-16"),
                                      (0x00, 0x00, 0x10, 1, "cut-16-keydev"),
                                      (0x00, 0x10, 0x00, 0, "cut-4096")):
-        yield "power_cut", f"rs-key-power-cut-reset-{tag}", bytes(
+        yield "power_cut", f"cfb-key-power-cut-reset-{tag}", bytes(
             [0xF0, hi, mid, lo, keydev])
 
 
@@ -302,7 +302,7 @@ def authenticated_store_sequences():
         ("counter-damage", 0x09, 0xFFFF, 0xFFFF, 0x5C, 0),
     )
     for label, flags, op, rec, fill, warm in seeds:
-        yield ("authenticated_store", f"rs-key-authenticated-store-{label}",
+        yield ("authenticated_store", f"cfb-key-authenticated-store-{label}",
                _le16(op) + _le16(rec) + bytes([flags, fill, warm]))
     # The stateful v2 histories in `authenticated_store_v2.rs`; the magic routes
     # them away from the original write/remove contract above.
@@ -327,7 +327,7 @@ def authenticated_store_sequences():
         ("corrupt-during-compaction", b"\x0f\x01"),
     )
     for label, history in histories:
-        yield ("authenticated_store", f"rs-key-authenticated-store-v2-{label}",
+        yield ("authenticated_store", f"cfb-key-authenticated-store-v2-{label}",
                b"V2H1" + history)
 
 
@@ -357,7 +357,7 @@ def cross_applet_privileged_sequences():
     def frame(command):
         return bytes([0x08, len(command)]) + command
 
-    yield ("cross_applet", "rs-key-cross-applet-oath-put-calculate-delete",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-put-calculate-delete",
            bytes([3]) + b"".join(frame(command)
                                  for command in (put, calculate, delete, calculate)))
 
@@ -373,25 +373,25 @@ def cross_applet_oath_code_sequences():
     def script(alg, secret_len, fill, challenge, variants):
         return bytes([0xF7, alg, secret_len, fill]) + challenge + bytes([variants])
 
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-sha1",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-sha1",
            script(1, 14, 0xA5, bytes(range(1, 9)), 0x01))
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-sha256",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-sha256",
            script(2, 32, 0x5A, bytes(range(9, 1, -1)), 0x01))
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-sha512",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-sha512",
            script(3, 64, 0x3C, bytes([0x11]) * 8, 0x01))
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-wrong-set",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-wrong-set",
            script(1, 14, 0xA5, bytes([0x22]) * 8, 0x02))
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-wrong-validate",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-wrong-validate",
            script(3, 20, 0x77, bytes([0x33]) * 8, 0x04))
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-stale",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-stale",
            script(1, 16, 0x44, bytes([0x44]) * 8, 0x08))
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-malformed",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-malformed",
            script(2, 14, 0x99, bytes([0x55]) * 8, 0x10))
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-replace",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-replace",
            script(1, 14, 0xA5, bytes([0x66]) * 8, 0x20))
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-remove",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-remove",
            script(1, 14, 0xA5, bytes([0x77]) * 8, 0x40))
-    yield ("cross_applet", "rs-key-cross-applet-oath-code-reset",
+    yield ("cross_applet", "cfb-key-cross-applet-oath-code-reset",
            script(2, 32, 0x5A, bytes([0x88]) * 8, 0x80))
 
 
@@ -471,7 +471,7 @@ def replay(manifest):
         artifact = json.loads(line)
         if artifact.get("reason") == "compiler-artifact" and artifact.get("executable"):
             binaries[artifact["target"]["name"]] = artifact["executable"]
-    with tempfile.TemporaryDirectory(prefix="rsk-external-corpus-") as work:
+    with tempfile.TemporaryDirectory(prefix="cfbk-external-corpus-") as work:
         destination = Path(work)
         for target, count in prepare(destination).items():
             artifacts = ROOT / "fuzz/artifacts" / target

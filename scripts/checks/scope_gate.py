@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold every TLC configuration above the scope its own mutants need.
 
 `floors.txt` asks whether a run got smaller. This asks the question one level
@@ -38,7 +38,7 @@ What it refuses: a scope constant with no row, a row naming no constant, and any
 safety-tier configuration assigning a scope BELOW its recorded minimum.
 
 And, since the rule above reads the minimum out of the same file the author
-edits, the minimum ITSELF. Measured: lowering `RSKeyStore Fids` from 2 to 1 in
+edits, the minimum ITSELF. Measured: lowering `CfbKeyStore Fids` from 2 to 1 in
 `formal/scopes.txt` and running this file is exit 0 — every configuration is
 still above the number, because the number moved. So [`MEASURED_MINIMA`] pins the
 rows that are above the degenerate scope, and each one names the configuration it
@@ -89,7 +89,7 @@ RATCHET_FLOOR = 2
 #: one directory over. Everything else here is derived, on purpose; this cannot
 #: be. `scopes.txt` is the only record of a measured minimum, so a gate that reads
 #: only `scopes.txt` reports whatever `scopes.txt` says -- measured: lowering
-#: `RSKeyStore Fids` from 2 to 1 and running `python scripts/checks/scope_gate.py` is
+#: `CfbKeyStore Fids` from 2 to 1 and running `python scripts/checks/scope_gate.py` is
 #: exit 0, over a mutant (`BugMetaAddDropsOnFault`) that needs the second FID. A
 #: ratchet that lives in the file it ratchets is not one, so the number is
 #: recorded HERE as well, and moving it takes an edit in two places -- which is
@@ -110,26 +110,26 @@ RATCHET_FLOOR = 2
 #: does not trip it -- is for a quantity that moves; a scope minimum is 0, 1 or 2
 #: here, and slack of one element IS the defect it exists to refuse.
 MEASURED_MINIMA = {
-    ("RSKeySecurityState", "Channels"): (2, "Solo_BugCmWalkIgnoresChannel.cfg"),
-    ("RSKeyStore", "Fids"): (2, "StoreSolo_BugMetaAddDropsOnFault.cfg"),
-    ("RSKeyTransport", "Channels"): (2, "TransSolo_BugContIgnoresChannel.cfg"),
-    # `Cap`'s 2 is the module's own precondition (`RSKeyTransport.tla:63`, a
+    ("CfbKeySecurityState", "Channels"): (2, "Solo_BugCmWalkIgnoresChannel.cfg"),
+    ("CfbKeyStore", "Fids"): (2, "StoreSolo_BugMetaAddDropsOnFault.cfg"),
+    ("CfbKeyTransport", "Channels"): (2, "TransSolo_BugContIgnoresChannel.cfg"),
+    # `Cap`'s 2 is the module's own precondition (`CfbKeyTransport.tla:63`, a
     # COMMENT and not an `ASSUME` -- said here because that is worth knowing), and
     # what `scopes.txt` records is that the mutants fire there. The witness is the
     # one that checks `NoBufferOverrun`, which is the invariant the row names.
-    ("RSKeyTransport", "Cap"): (2, "TransSolo_BugInitLenUnchecked.cfg"),
+    ("CfbKeyTransport", "Cap"): (2, "TransSolo_BugInitLenUnchecked.cfg"),
     # The Yubico OTP replay position is indexed two different ways -- the use
     # counter by RECORD, the session counter by SLOT -- so the swap defect needs
     # a second slot to have somewhere to move a record to. Re-measured at one
     # slot: the witness explores its whole space with no counterexample.
-    ("RSKeyAppletPolicies", "Slots"): (2, "PolicySolo_BugOtpSwapKeepsSession.cfg"),
+    ("CfbKeyAppletPolicies", "Slots"): (2, "PolicySolo_BugOtpSwapKeepsSession.cfg"),
     # The first press of a boot steps the use counter before it types, so a
     # counter of one is spent there and no press follows it. Re-measured at one:
     # the witness explores its whole space with no counterexample.
-    ("RSKeyAppletPolicies", "CounterMax"): (2, "PolicySolo_BugOtpCounterRepeats.cfg"),
+    ("CfbKeyAppletPolicies", "CounterMax"): (2, "PolicySolo_BugOtpCounterRepeats.cfg"),
     # SET PIN RETRIES resetting a count to the maximum it replaces needs a second
     # maximum to replace. Measured at one: the witness explores its whole space.
-    ("RSKeyRetryLattice", "Max"): (2, "LatSolo_BugSetRetriesRefillsOldMaximum.cfg"),
+    ("CfbKeyRetryLattice", "Max"): (2, "LatSolo_BugSetRetriesRefillsOldMaximum.cfg"),
 }
 
 
@@ -210,8 +210,8 @@ def defined_in(module, formal=FORMAL, seen=None):
     """Operator names a module defines, following EXTENDS.
 
     Needed because the constant set alone does not identify a module: an
-    EXTENDS child that adds no constant of its own -- `RSKeyTokenRefinement`
-    over `RSKeySecurityState`, `TraceSecurity` over `TraceSecurityData` -- has
+    EXTENDS child that adds no constant of its own -- `CfbKeyTokenRefinement`
+    over `CfbKeySecurityState`, `TraceSecurity` over `TraceSecurityData` -- has
     exactly its parent's constants, and a configuration would match both.
     """
     seen = set() if seen is None else seen

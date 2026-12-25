@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Test: getInfo's encIdentifier (0x19) over CTAPHID_CBOR.
 
@@ -103,7 +103,7 @@ def main():
         print(f"4. both decrypt to one identifier: {one.hex()}")
 
         assert one != b"\x00" * 16, "an all-zero identifier identifies nothing"
-        assert one != aaguid, "the AAGUID is public and identical across RS-Keys"
+        assert one != aaguid, "the AAGUID is public and identical across cfb-Keys"
         assert one not in (token[:16], token[16:]), "must not expose the token"
         print("5. identifier is not zero, not the AAGUID, not the token")
 

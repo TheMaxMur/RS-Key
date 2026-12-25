@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Local UV grants carry passcode provenance and share the recorded PIN budget."""
 import sys
@@ -14,7 +14,7 @@ PERMISSIONS = (*range(256), 256, 257, 319, 320, 321, 65535, 0xffffffff)
 
 
 def ready(session):
-    session.require(session.profile == "rsk", "local-UV dialect requires the confirmed RS-Key profile", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "local-UV dialect requires the confirmed cfb-Key profile", "excluded_by_profile")
     session.require(session.options.operator and session.options.touch, "local UV requires an operator at the selected test key")
     session.require(info(session).get(4, {}).get("uv"), "configured local UV not advertised", "unsupported_confirmed")
     session.require(session.options.pin is not None, "supply the known PIN for independent host controls and recovery")

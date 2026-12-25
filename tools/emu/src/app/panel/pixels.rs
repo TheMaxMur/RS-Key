@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Locate controls using only RGB565 display output. The font renderer is
 //! shared with the firmware, so the templates follow its glyph metrics.
@@ -7,8 +7,8 @@ use embedded_graphics::{
     pixelcolor::{Rgb565, raw::RawU16},
     prelude::*,
 };
-use rsk_ui::font::{self, Role};
-use rsk_ui::{Palette, ThemeId};
+use cfbk_ui::font::{self, Role};
+use cfbk_ui::{Palette, ThemeId};
 use sha2::{Digest, Sha256};
 use std::convert::Infallible;
 

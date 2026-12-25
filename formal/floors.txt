@@ -1,5 +1,5 @@
 \* SPDX-License-Identifier: AGPL-3.0-only
-\* Copyright (C) 2026 RS-Key contributors
+\* Copyright (C) 2026 cfb-Key contributors
 \*
 \* WHAT EACH CONFIGURATION MUST PRODUCE, so that a run nobody watched cannot
 \* pass by getting SMALLER. `Seams.cfg` once came back GREEN over ONE distinct
@@ -69,28 +69,28 @@ PermWide.cfg                         GREEN   9728632
 \* its siblings.
 ForceChange.cfg                      GREEN   4951108
 Seams.cfg                            GREEN   200
-\* The flash layer (RSKeyStore): a small exhaustive space -- 364 distinct at
+\* The flash layer (CfbKeyStore): a small exhaustive space -- 364 distinct at
 \* depth 6 -- so its floor is set near a third, the same rule as its siblings.
 Store.cfg                            GREEN   121
-\* The retry/recovery lattice (RSKeyRetryLattice): five budgeted references,
+\* The retry/recovery lattice (CfbKeyRetryLattice): five budgeted references,
 \* each with a stored maximum under a ceiling of two, and the statuses SET PIN
 \* RETRIES reads -- a third of the distinct count is the floor here too.
 Lattice.cfg                          GREEN   8306
-\* Four-app operation policies (RSKeyAppletPolicies), separate from the real
+\* Four-app operation policies (CfbKeyAppletPolicies), separate from the real
 \* PIV/OpenPGP retry counters. A third of the measured distinct count is the
 \* floor, the same rule as its siblings; the measurement itself is the results
 \* table's, and is not copied here because at this size a second copy of it is
 \* what the value rule of scripts/checks/run_count_gate.py exists to refuse.
 Policies.cfg                         GREEN   110000
-\* The administrative surface (RSKeyAdminSurface): 8 distinct -- a 3-capability
+\* The administrative surface (CfbKeyAdminSurface): 8 distinct -- a 3-capability
 \* mask whose properties are step ghosts, so the space IS the mask's power set.
 \* A third rounds to 3; below it the mask itself has collapsed.
 Admin.cfg                            GREEN   3
-\* The trusted-display ceremony (RSKeyTrustedDisplay): 5 distinct. At this size
+\* The trusted-display ceremony (CfbKeyTrustedDisplay): 5 distinct. At this size
 \* the third-rule stops serving -- losing even one state means an action died --
 \* so the floor sits one under the measurement instead.
 Display.cfg                          GREEN   4
-\* The cross-boot hardening (RSKeyBootHardening): 24 distinct at depth 5, the
+\* The cross-boot hardening (CfbKeyBootHardening): 24 distinct at depth 5, the
 \* marker/weak/lock product across the reset line -- a third, as usual.
 Boot.cfg                             GREEN   8
 \* The same module with the open hardware assumption taking its other arm: a
@@ -136,7 +136,7 @@ BootCarry.cfg                        GREEN   6
 \* its floor, the same rule as its siblings.
 Historical_BootWriteThenRearm.cfg    RED     -       -       MarkerNeverLies
 Historical_BootRearmThenWrite.cfg    GREEN   12
-\* The CTAPHID reassembler (RSKeyTransport): 13 distinct at depth 4, the
+\* The CTAPHID reassembler (CfbKeyTransport): 13 distinct at depth 4, the
 \* owner/seq/got/need product over two channels -- a third rounds to 4.
 Transport.cfg                        GREEN   4
 \* Phase 4, trace validation: a replay is LINEAR (distinct = trace length + 1),
@@ -146,7 +146,7 @@ Transport.cfg                        GREEN   4
 \* harness proven able to refuse a session at all.
 TraceSeams.cfg                       GREEN   5
 TraceSeamsBad.cfg                    RED     -
-\* Full RSKeySecurityState refinement replay: the B micro-steps inferred from
+\* Full CfbKeySecurityState refinement replay: the B micro-steps inferred from
 \* five suites' real CBOR boundaries and one replug, counted by the pins below.
 \* The α mutant's GREEN control, with R4b disabled, proves that the corresponding
 \* RED row is caught by R4b alone. The last two are R4c's, one per half of the gate rule,
@@ -204,7 +204,7 @@ TraceSecurityBadPinSet.cfg           RED     -       -       R4cGateAnswers
 \* what makes a retreat to NO-OPINION cost something; `audit_no_opinion`'s
 \* per-event rule is, and this stays a floor in this file's own sense.
 @TraceSecurityOutcomesMin 13
-\* Tier A's requirement half (RSKeyTokenGate). The first floor is a PIN at 44
+\* Tier A's requirement half (CfbKeyTokenGate). The first floor is a PIN at 44
 \* and not a third: NoAuthorizationBypassA is asserted over the relation's SLICE
 \* at the current state, so it covers AllowedRelation only if every A state is
 \* reachable -- and 44 is the whole domain. Lose one and the invariant quietly
@@ -259,7 +259,7 @@ Fairness.cfg                         GREEN   4838141
 \* in the tree ever passed the constant TRUE: every configuration that assigned
 \* it assigned it FALSE, so the conjunct it guards could be deleted with every
 \* recorded verdict unchanged. GREEN here is what makes it load-bearing -- delete the
-\* conjunct at RSKeySecurityState.tla:1412 and this file behaves as
+\* conjunct at CfbKeySecurityState.tla:1412 and this file behaves as
 \* `Mut_BugSeedDoesNotLead.cfg` does, which is RED.
 \*
 \* THE FLOOR WAS ARGUED, NOT MEASURED, AND NOTHING HERE COULD CHECK THAT. Driven
@@ -277,7 +277,7 @@ Fairness.cfg                         GREEN   4838141
 \* The dead-disjunct half rests on `ram = FALSE` through the whole sweep, and
 \* that is not a property of `KeepOpen` -- it holds because `BugStateResetAfterWipe`
 \* is FALSE here, which is what lets ResetConfirmed's `ram' = FALSE` stand
-\* (RSKeySecurityState.tla:1317). With the RAM copy gone, the seed's delete
+\* (CfbKeySecurityState.tla:1317). With the RAM copy gone, the seed's delete
 \* empties `store.rpent`, so `\E r \in store.rpent` can never fire on Shipped and
 \* the added conjunct removes nothing it had. Arm that switch and the argument
 \* goes with it.

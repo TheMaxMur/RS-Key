@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Versioned synthetic PIV histories; no device access in this module."""
 
@@ -73,7 +73,7 @@ def generate(seed, steps, rsa=False):
 
 
 def payload(seed, operation):
-    domain = f"RS-Key public PIV history v{SCHEMA}:{seed}:{operation.id}".encode()
+    domain = f"cfb-Key public PIV history v{SCHEMA}:{seed}:{operation.id}".encode()
     return hashlib.shake_256(domain).digest(operation.length)
 
 

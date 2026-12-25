@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # THE BEST-SUPPORTED ROW OF THE REGISTRY, AS RAW EVIDENCE — and therefore the
 # calibration point for how much of stage 1A item 3's ten-group contract is
@@ -29,7 +29,7 @@
 #    over three files, and the function where the revoke-before-write order
 #    actually lives — `write_pin_verifier` — is not one of them. The two tagged
 #    PIN-flow sites hold a redundant outer layer, which `formal/comutants.toml`
-#    measured: deleting `set_pin`'s own `clear_ppuat` leaves all 668 rsk-fido
+#    measured: deleting `set_pin`'s own `clear_ppuat` leaves all 668 cfbk-fido
 #    tests green over three runs;
 #  * The original citation check passed despite three incorrect references.
 #    AS-NTAI-7 records the follow-up review.
@@ -55,7 +55,7 @@ requirement = [
   "CTAP 2.3 §6.5.5.7 obtaining and using a pinUvAuthToken — the usage timers, beginUsingPinUvAuthToken/stopUsingPinUvAuthToken, and the post-user-presence triad. The registry names this section and nothing else, and it is the SESSION token's clause",
   "CTAP 2.3 §6.5.5.5 setPIN — the registry does NOT name it, and `set_pin` is one of the six tagged owners",
   "CTAP 2.3 §6.5.5.6 changePIN step 15, which calls resetPersistentPinUvAuthToken — the registry does NOT name it either, and it is the clause the write-ORDER conjunct is about",
-  "CTAP 2.3 §6.5.4 resetPersistentPinUvAuthToken — the persistent `pcmr` grant's own clause; `crates/rsk-fido/src/seed.rs::clear_ppuat[// drop the token]` cites it and the registry does not",
+  "CTAP 2.3 §6.5.4 resetPersistentPinUvAuthToken — the persistent `pcmr` grant's own clause; `crates/cfbk-fido/src/seed.rs::clear_ppuat[// drop the token]` cites it and the registry does not",
   "CTAP 2.3 §6.6 authenticatorReset — the `reset` invalidator the statement names, also unrooted",
 ]
 threat_clause = "docs/threat-model.md#TM-HOST-GATES"
@@ -67,7 +67,7 @@ threat_clause = "docs/threat-model.md#TM-HOST-GATES"
 # happens to a grant AFTER it has passed one. No sentence of it names a
 # revocation, a lifetime, a write order or a power cycle.
 threat_clause_reading = "measured rather than argued: `python3 scripts/checks/threat_gate.py` reports `TM-HOST-GATES  19  SEC-FIDO-001, SEC-FIDO-003, SEC-FIDO-004, …` — nineteen of the forty P0-family rows root on this one three-line bullet, which is the shape of a catch-all anchor and not of a covering clause. For SEC-FIDO-001 it IS the claim: `no protected operation completes without the live authorization its own gate requires` is what `Protocol gates` means. For this property it is the neighbouring subject. What would fix it is a clause naming the grant's lifetime — that an authenticator which retires a grant must leave nothing behind that still opens a door, and that the revoke must land before the new verifier does. TM-HOST-POWER-CUT is the nearest existing clause and is about what an interrupted WRITE leaves behind, which is half of the ordering conjunct and none of the other two"
-# The invariant's own text (formal/RSKeySecurityState.tla:1748-1757). THREE
+# The invariant's own text (formal/CfbKeySecurityState.tla:1748-1757). THREE
 # conjuncts, and the bundle is organised on them because they have different
 # owners, different mutants and different coverage.
 clause_ghost = "`\"NoTokenAfterInvalidation\" \\notin viol` — the step half. Written by TokenBypass (:600-605) at five call sites, by SetPinWrite (:846) and ChangePinWrite (:880) when the verifier lands over a standing grant, and by CmBeginViaPpuat (:1193) for a stale persistent record"
@@ -77,42 +77,42 @@ clause_persistent = "`~(gate.ppuat /\\ gate.ppuatStale)` — a revoked persisten
 # three conjuncts. Both of the halves the design page claims are covered ARE
 # covered; the finding is the third.
 owners_tagged = [
-  "crates/rsk-fido/src/state.rs[fn reset_pin_uv_auth_token] FidoState::reset_pin_uv_auth_token — session",
-  "crates/rsk-fido/src/state.rs[fn stop_using_token] FidoState::stop_using_token — session, and the site the model cites",
-  "crates/rsk-fido/src/state.rs[fn expire_stale_token] FidoState::expire_stale_token — session, on the timer arm",
-  "crates/rsk-fido/src/clientpin.rs[fn set_pin] set_pin — persistent, and the REDUNDANT layer",
-  "crates/rsk-fido/src/clientpin.rs[fn change_pin] change_pin — persistent, and the REDUNDANT layer",
-  "crates/rsk-fido/src/seed.rs[fn clear_ppuat] clear_ppuat — persistent, the deletion itself",
+  "crates/cfbk-fido/src/state.rs[fn reset_pin_uv_auth_token] FidoState::reset_pin_uv_auth_token — session",
+  "crates/cfbk-fido/src/state.rs[fn stop_using_token] FidoState::stop_using_token — session, and the site the model cites",
+  "crates/cfbk-fido/src/state.rs[fn expire_stale_token] FidoState::expire_stale_token — session, on the timer arm",
+  "crates/cfbk-fido/src/clientpin.rs[fn set_pin] set_pin — persistent, and the REDUNDANT layer",
+  "crates/cfbk-fido/src/clientpin.rs[fn change_pin] change_pin — persistent, and the REDUNDANT layer",
+  "crates/cfbk-fido/src/seed.rs[fn clear_ppuat] clear_ppuat — persistent, the deletion itself",
 ]
 # AND THE ORDER'S OWNER IS NOT AMONG THEM. `write_pin_verifier`
 # (clientpin.rs[fn write_pin_verifier]) clears the grant at :893-895 and writes EF_PIN at :905 — it
 # is the one function every EF_PIN verifier write goes through, from
 # `store_new_pin` (:1021), the panel's `store_local_pin` (:1312) and the
 # device-PIN path (:1355). It carries no tag of any kind.
-owners_tag_reading = "the tagged pair `set_pin`/`change_pin` hold a SECOND `clear_ppuat` above the one that matters, and `formal/comutants.toml [comutant.BugSetPinKeepsPpuat]` records the measurement: deleting `set_pin`'s leaves all 668 rsk-fido tests green over three runs, while deleting `write_pin_verifier`'s is red at once on `every_ef_pin_verifier_write_revokes_the_persistent_token` and `local_pin_change_revokes_the_persistent_token`. So the tags sit on the layer whose removal nothing notices. The column would not move if this were fixed — `assurance_gate.grep_word` returns FILE names and `clientpin.rs` is already counted — which is exactly why no gate has ever asked for it"
+owners_tag_reading = "the tagged pair `set_pin`/`change_pin` hold a SECOND `clear_ppuat` above the one that matters, and `formal/comutants.toml [comutant.BugSetPinKeepsPpuat]` records the measurement: deleting `set_pin`'s leaves all 668 cfbk-fido tests green over three runs, while deleting `write_pin_verifier`'s is red at once on `every_ef_pin_verifier_write_revokes_the_persistent_token` and `local_pin_change_revokes_the_persistent_token`. So the tags sit on the layer whose removal nothing notices. The column would not move if this were fixed — `assurance_gate.grep_word` returns FILE names and `clientpin.rs` is already counted — which is exactly why no gate has ever asked for it"
 # The fourth invalidation door, in a crate the `rust` axis DOES scan, with a
 # killed code twin and no tag. Fixing this one WOULD move the column, 3 -> 4.
 owners_untagged = [
-  "crates/rsk-fido/src/clientpin.rs[fn write_pin_verifier] write_pin_verifier — the revoke-before-write order, three callers",
-  "crates/rsk-display/src/gates.rs::local_pin_gate[is_some_and] local_pin_gate's `ends_host_token` — the panel PIN pad as a fourth door (E66); `formal/comutants.toml [comutant.BugLocalPinKeepsToken]` patches it and records `expect = \"killed\"`",
-  "crates/rsk-fido/src/state.rs::reset[fn reset…let devk_source] FidoState::reset — the `reset` invalidator the statement names; tagged for SEC-FIDO-006 and not for this one, though `state_kani.rs`'s OP_AUTHENTICATOR_RESET drives it and asserts A1-A4 after it",
-  "crates/rsk-fido/src/state.rs::new[pub const fn new() -> Self {] FidoState::new — the `power cycle` invalidator the statement names, driven as OP_POWER_CYCLE and carrying no tag at all",
+  "crates/cfbk-fido/src/clientpin.rs[fn write_pin_verifier] write_pin_verifier — the revoke-before-write order, three callers",
+  "crates/cfbk-display/src/gates.rs::local_pin_gate[is_some_and] local_pin_gate's `ends_host_token` — the panel PIN pad as a fourth door (E66); `formal/comutants.toml [comutant.BugLocalPinKeepsToken]` patches it and records `expect = \"killed\"`",
+  "crates/cfbk-fido/src/state.rs::reset[fn reset…let devk_source] FidoState::reset — the `reset` invalidator the statement names; tagged for SEC-FIDO-006 and not for this one, though `state_kani.rs`'s OP_AUTHENTICATOR_RESET drives it and asserts A1-A4 after it",
+  "crates/cfbk-fido/src/state.rs::new[pub const fn new() -> Self {] FidoState::new — the `power cycle` invalidator the statement names, driven as OP_POWER_CYCLE and carrying no tag at all",
 ]
 # The six comutants the `co` column counts, and the seventh that is not a patch.
 owners_co_refuted = [
-  "crates/rsk-fido/src/clientpin.rs — BugTokenSurvivesPinChange, BugWrongPinKeepsToken, BugChangePinKeepsPpuat, BugPinWriteBeforeRevoke",
-  "crates/rsk-fido/src/state.rs — BugStopUsingKeepsPerms",
-  "crates/rsk-display/src/gates.rs — BugLocalPinKeepsToken, the only one outside rsk-fido",
+  "crates/cfbk-fido/src/clientpin.rs — BugTokenSurvivesPinChange, BugWrongPinKeepsToken, BugChangePinKeepsPpuat, BugPinWriteBeforeRevoke",
+  "crates/cfbk-fido/src/state.rs — BugStopUsingKeepsPerms",
+  "crates/cfbk-display/src/gates.rs — BugLocalPinKeepsToken, the only one outside cfbk-fido",
 ]
 # The citations that carry the bridge, read BY CONTENT rather than by the gate.
 citation_reading = "The original review of 23 references at 31c21a7 found 16 on target, five occurrences of three stale references and two off by one. The model cited state.rs lines 584–599 for stop_using_token. The guide cited the end of ensure_ppuat in seed.rs lines 323–324 for clear_ppuat. The model used the bare range 300–304 in clientpin.rs three times for a call on line 308. The guide's two mutant rows cited lines 316 and 786 for the resets on lines 315 and 785. The corresponding calls are `clientpin.rs::change_pin[ctx.state.reset_pin_uv_auth_token]` and `clientpin.rs::spend_and_verify_pin_hash[ctx.state.reset_pin_uv_auth_token]`."
-citation_gate_reading = "At ce808ca9 the former lock recorded the wrong text for the stop and clear operations. The old parser skipped the three bare continuations at lines 89, 826 and 1770 of RSKeySecurityState.tla. Its guide counterpart in backticks was parsed. The current reader `scripts/checks/citation_gate.py[def citations]` requires the file and clause together. Only review can establish whether a clause supports the claim."
+citation_gate_reading = "At ce808ca9 the former lock recorded the wrong text for the stop and clear operations. The old parser skipped the three bare continuations at lines 89, 826 and 1770 of CfbKeySecurityState.tla. Its guide counterpart in backticks was parsed. The current reader `scripts/checks/citation_gate.py[def citations]` requires the file and clause together. Only review can establish whether a clause supports the claim."
 
 # ---- 2. Commit, build and features -------------------------------------------
 
 [build]
 commit = "31c21a771734c1fc87f093c38125bffbee47c558"
-tree_state = "clean at this commit but for the untracked FORMAL_VERIFICATION_ROADMAP.md, this bundle and its twelve logs, and the uncommitted work of eight sibling bundles being written into the same tree at the same time. That is the one thing about this file a reader should distrust, so it is measured rather than waved at. Of the concurrent edits, four touch a page this bundle reads and NONE changes what it reads: `assurance/properties.toml` gains a `source` entry on SEC-POL-003 and SEC-POL-006 only, so this property's row is byte-identical; `docs/threat-model.md` gains one hunk at line 114, below the `TM-HOST-GATES` anchor, whose three lines at :27-29 are unchanged; `formal/RSKeySecurityState.tla`'s two hunks are both inside comment blocks about `WidePerms`, so no action, guard or invariant moved; and `formal/README.md` moves six lines. What DID move, and matters: `formal/Shipped.cfg` gained three more invariants in its INVARIANTS block, `formal/gen-configs.sh` gained a `PermWideMut_*` family, and two of those configurations are now in the working tree untracked and unrun — one of them, `PermWideMut_BugStopUsingKeepsPerms.cfg`, names this invariant. So the working tree's Shipped.cfg is no longer the file that produced this bundle's tlc-Shipped.log, and the `cfgs` count of the registry line moved twice while this was being written"
+tree_state = "clean at this commit but for the untracked FORMAL_VERIFICATION_ROADMAP.md, this bundle and its twelve logs, and the uncommitted work of eight sibling bundles being written into the same tree at the same time. That is the one thing about this file a reader should distrust, so it is measured rather than waved at. Of the concurrent edits, four touch a page this bundle reads and NONE changes what it reads: `assurance/properties.toml` gains a `source` entry on SEC-POL-003 and SEC-POL-006 only, so this property's row is byte-identical; `docs/threat-model.md` gains one hunk at line 114, below the `TM-HOST-GATES` anchor, whose three lines at :27-29 are unchanged; `formal/CfbKeySecurityState.tla`'s two hunks are both inside comment blocks about `WidePerms`, so no action, guard or invariant moved; and `formal/README.md` moves six lines. What DID move, and matters: `formal/Shipped.cfg` gained three more invariants in its INVARIANTS block, `formal/gen-configs.sh` gained a `PermWideMut_*` family, and two of those configurations are now in the working tree untracked and unrun — one of them, `PermWideMut_BugStopUsingKeepsPerms.cfg`, names this invariant. So the working tree's Shipped.cfg is no longer the file that produced this bundle's tlc-Shipped.log, and the `cfgs` count of the registry line moved twice while this was being written"
 matrix_column = "firmware"
 cargo_features = "the default workspace feature set, with no cargo feature requested — which is what `assurance/configurations.toml`'s `firmware` column IS. The Kani rows are the exception and name theirs in the method table: `--features kani-soft`"
 board_knobs = "BOARD unset and LED_KIND unset, so `firmware/build.rs` resolves its own defaults — the 4 MB layout, ws2812 rgb on GPIO16, BOOTSEL presence"
@@ -140,7 +140,7 @@ kani_run = "not run here. Both harness verdicts are read out of `assurance/bundl
 [[method]]
 obligation = "tier B: the whole invariant over the shipped constants, on the arm the image actually builds"
 method = "model-check"
-artifact = "formal/RSKeySecurityState.tla::NoTokenAfterInvalidation + Shipped.cfg::NoTokenAfterInvalidation"
+artifact = "formal/CfbKeySecurityState.tla::NoTokenAfterInvalidation + Shipped.cfg::NoTokenAfterInvalidation"
 bound_rps = 2
 stops_rps = "an rpId-binding defect that needs a third relying party; two is what the ghost's binding half is checked over"
 bound_channels = 2
@@ -153,7 +153,7 @@ bound_max_clock = 1
 stops_max_clock = "every question about elapsed time. One Tick is the whole clock, so the TIMER invalidator — `expire_stale_token` against a usage period this model has no wall clock for — is exercised as `some time has passed` and never at a duration"
 bound_reset_window = 0
 stops_reset_window = "the reset invalidator as a legitimate in-window reset. At zero the window is only ever seen closed, so `reset` is reached through ResetStart and ResetConfirmed and never through the power-up window the shipped device opens"
-shipped_relation = "MaxRetries and MismatchLimit ARE the shipped MAX_PIN_RETRIES (8) and PIN_MISMATCH_LIMIT (3) at crates/rsk-fido/src/consts.rs[const MAX_PIN_RETRIES], crates/rsk-fido/src/consts.rs[const PIN_MISMATCH_LIMIT], and for THIS property that matters in a way it does not for SEC-FIDO-007: `BugWrongPinKeepsToken` and `BugLocalPinKeepsToken` are both reached through the retry ladder, so the ladder is on the path. RPs and Channels are 2 against an unbounded device; MaxClock 1 is the smallest value at which Tick is not dead, which bounds the TIMER arm — `expire_stale_token` is a tagged owner and PUAT_MAX_USAGE_PERIOD_MS (600 000 ms) is a wall clock this model does not have. ResetWindow 0 runs the window closed only, so the `reset` invalidator is exercised through ResetStart/ResetConfirmed and never through a legitimate in-window reset. This is the ONLY one of the four GREEN rows at AlwaysUvShipped = FALSE"
+shipped_relation = "MaxRetries and MismatchLimit ARE the shipped MAX_PIN_RETRIES (8) and PIN_MISMATCH_LIMIT (3) at crates/cfbk-fido/src/consts.rs[const MAX_PIN_RETRIES], crates/cfbk-fido/src/consts.rs[const PIN_MISMATCH_LIMIT], and for THIS property that matters in a way it does not for SEC-FIDO-007: `BugWrongPinKeepsToken` and `BugLocalPinKeepsToken` are both reached through the retry ladder, so the ladder is on the path. RPs and Channels are 2 against an unbounded device; MaxClock 1 is the smallest value at which Tick is not dead, which bounds the TIMER arm — `expire_stale_token` is a tagged owner and PUAT_MAX_USAGE_PERIOD_MS (600 000 ms) is a wall clock this model does not have. ResetWindow 0 runs the window closed only, so the `reset` invalidator is exercised through ResetStart/ResetConfirmed and never through a legitimate in-window reset. This is the ONLY one of the four GREEN rows at AlwaysUvShipped = FALSE"
 cfg = "none"
 features = "none"
 
@@ -191,7 +191,7 @@ bound_max_retries = 2
 stops_max_retries = "the six rungs between two and the shipped eight, so the two ladder-walking mutants are shallower here than on the shipped row"
 bound_mismatch_limit = 1
 stops_mismatch_limit = "the two mismatches between one and the shipped three, on the wide-permission arm"
-shipped_relation = "WidePerms = TRUE draws `ps` from SUBSET Perms — all sixteen subsets of {mc, ga, cm, acfg} instead of the five `PermSets` narrows to (RSKeySecurityState.tla:174-177). This row is worth MORE to this property than to SEC-FIDO-001, and the reason is textual: `tok.perms # {}` is a TERM of the second conjunct, so the domain the token's permission set is drawn from is the domain the invariant quantifies over. The cost is on the other axis and is real — RPs drops to 1, so the rpId-binding half of the ghost has no second relying party to be bound to on this row, and AlwaysUvShipped is TRUE here as well"
+shipped_relation = "WidePerms = TRUE draws `ps` from SUBSET Perms — all sixteen subsets of {mc, ga, cm, acfg} instead of the five `PermSets` narrows to (CfbKeySecurityState.tla:174-177). This row is worth MORE to this property than to SEC-FIDO-001, and the reason is textual: `tok.perms # {}` is a TERM of the second conjunct, so the domain the token's permission set is drawn from is the domain the invariant quantifies over. The cost is on the other axis and is real — RPs drops to 1, so the rpId-binding half of the ghost has no second relying party to be bound to on this row, and AlwaysUvShipped is TRUE here as well"
 cfg = "none"
 features = "none"
 
@@ -230,7 +230,7 @@ features = "none"
 [[method]]
 obligation = "tier C: the session token's own state machine, over a symbolic five-operation sequence"
 method = "bounded proof"
-artifact = "crates/rsk-fido/src/state_kani.rs::no_token_after_invalidation"
+artifact = "crates/cfbk-fido/src/state_kani.rs::no_token_after_invalidation"
 bound_sequence = 5
 stops_sequence = "any defect needing a sixth operation. Five from one starting state against a device that dispatches unboundedly, so an invalidation sequence that has to set itself up over six steps is outside this harness"
 bound_opcodes = 8
@@ -248,7 +248,7 @@ features = "kani-soft"
 [[method]]
 obligation = "tier C: the credentialManagement gate's own decision, at its call site, with a replayed MAC"
 method = "bounded proof"
-artifact = "crates/rsk-fido/src/credmgmt_kani.rs::no_token_after_invalidation_at_call_site"
+artifact = "crates/cfbk-fido/src/credmgmt_kani.rs::no_token_after_invalidation_at_call_site"
 bound_sequence = 4
 stops_sequence = "any replay that needs a fifth step to set up. Four operations is the whole run, so a longer approach to the same call site is outside it"
 bound_opcodes = 3
@@ -266,7 +266,7 @@ features = "kani-soft"
 [[method]]
 obligation = "the production side: which sites own each of the three conjuncts, and whether the tagged owners are those sites"
 method = "review"
-artifact = "crates/rsk-fido/src/state.rs::stop_using_token + crates/rsk-fido/src/seed.rs::clear_ppuat + crates/rsk-fido/src/clientpin.rs::write_pin_verifier"
+artifact = "crates/cfbk-fido/src/state.rs::stop_using_token + crates/cfbk-fido/src/seed.rs::clear_ppuat + crates/cfbk-fido/src/clientpin.rs::write_pin_verifier"
 bound_tagged_owners = 6
 stops_tagged_owners = "any owner outside the six tagged sites. This is a count of SITES and not a shrink of a shipped constant, because a review has no other unit"
 bound_tagged_files = 3
@@ -286,7 +286,7 @@ features = "none"
 [[method]]
 obligation = "the code twins: the same defects injected into production Rust, and the one that could not be"
 method = "mutation"
-artifact = "formal/comutants.toml::BugStopUsingKeepsPerms + scripts/checks/comutate.py + crates/rsk-display/src/gates.rs::local_pin_gate"
+artifact = "formal/comutants.toml::BugStopUsingKeepsPerms + scripts/checks/comutate.py + crates/cfbk-display/src/gates.rs::local_pin_gate"
 bound_patched_files = 3
 stops_patched_files = "a defect that has to span files the three do not include. A comutant is a hunk in a file, so a cross-file ordering defect is not something this apparatus can inject"
 bound_patched_crates = 2
@@ -297,9 +297,9 @@ bound_killed = 6
 stops_killed = "anything about the seventh switch. Six carry a killed patch, so the co-refutation column covers six of the model's seven defects"
 bound_unreachable = 1
 stops_unreachable = "the setPIN arm at code level. No site's removal reproduces `setPIN keeps the grant` alone, because the authoritative revoke is the chokepoint changePIN shares — so that switch has a model verdict and no code twin, which is why `mut` is 7 and `co` is 6"
-shipped_relation = "six of the seven switches carry a patch with `expect = \"killed\"`, which that file's own status vocabulary (:20-22) defines as a RECORDED verdict and not a plan; the hunk count is the `find`/`find2`/`find3` blocks summed over the six. Two crates, because BugLocalPinKeepsToken patches `rsk-display` — the only co-refutation entry for this property outside rsk-fido, and the door the model calls the fourth. The seventh, BugSetPinKeepsPpuat, is `status = \"unreachable\"` and its `evidence` field is a CODE-level measurement, not a model one: there is no site whose removal reproduces `setPIN keeps the grant` alone, because the authoritative revoke is the chokepoint changePIN shares. That asymmetry is why `mut` is 7 and `co` is 6"
+shipped_relation = "six of the seven switches carry a patch with `expect = \"killed\"`, which that file's own status vocabulary (:20-22) defines as a RECORDED verdict and not a plan; the hunk count is the `find`/`find2`/`find3` blocks summed over the six. Two crates, because BugLocalPinKeepsToken patches `cfbk-display` — the only co-refutation entry for this property outside cfbk-fido, and the door the model calls the fourth. The seventh, BugSetPinKeepsPpuat, is `status = \"unreachable\"` and its `evidence` field is a CODE-level measurement, not a model one: there is no site whose removal reproduces `setPIN keeps the grant` alone, because the authoritative revoke is the chokepoint changePIN shares. That asymmetry is why `mut` is 7 and `co` is 6"
 cfg = "none"
-features = "none — the slices are `cargo test -p rsk-fido` and `cargo test -p rsk-display` on the default feature set"
+features = "none — the slices are `cargo test -p cfbk-fido` and `cargo test -p cfbk-display` on the default feature set"
 
 # ---- 4. Tool, version, invocation and environment ----------------------------
 
@@ -312,7 +312,7 @@ features = "none — the slices are `cargo test -p rsk-fido` and `cargo test -p 
 name = "tlaplus"
 version = "1.7.4 (the jar's own banner reads TLC2 Version 2.19 of 08 August 2024, rev 5a47802, in all twelve logs)"
 provenance = "flake.lock; tla2tools.jar sha256 936a262061c91469… — re-derived here with `shasum -a 256 $TLA2TOOLS_JAR`, which is the prefix formal/run-tlc.sh[# sha256 936a2620] records"
-invocation = "java -XX:+UseParallelGC -Xmx4g -cp $TLA2TOOLS_JAR tlc2.TLC -nowarning -workers 2 -config <cfg> RSKeySecurityState"
+invocation = "java -XX:+UseParallelGC -Xmx4g -cp $TLA2TOOLS_JAR tlc2.TLC -nowarning -workers 2 -config <cfg> CfbKeySecurityState"
 environment = "nix develop; WORKERS=2, HEAP=4g — the safety tier's split. The logs' own banner resolves that to 3641MB heap and 64MB offheap"
 
 [[tool]]
@@ -326,7 +326,7 @@ environment = "nix develop"
 name = "cargo-kani"
 version = "0.67.0"
 provenance = "NOT in flake.lock — not packaged in nixpkgs. Installed with `cargo install --locked kani-verifier --version $KANI_VERSION`, and KANI_VERSION is a workflow variable at .github/workflows/deep-checks.yml:354 and :446. The one tool on either of this property's paths OUTSIDE the hermetic shell — which is not the same as unpinned: the version is pinned there and scripts/checks/kani_gate.py holds it; what nothing records is the fetched solver bundle (PLAT-TOOL-003)"
-invocation = "scripts/testing/kani.sh state, which resolves to `cargo kani -p rsk-fido … --features kani-soft`; FLOOR_state=29 harnesses, TIMEOUT_state=30m"
+invocation = "scripts/testing/kani.sh state, which resolves to `cargo kani -p cfbk-fido … --features kani-soft`; FLOOR_state=29 harnesses, TIMEOUT_state=30m"
 environment = 'RUSTFLAGS=--cfg sha2_backend="soft" --cfg poly1305_force_soft --cfg sha1_force_soft (scripts/testing/kani.sh[# SC2086])'
 
 [[tool]]
@@ -340,7 +340,7 @@ environment = "the harness bounds are the environment here: 442 checks on the st
 name = "rustc"
 version = "1.96.0 (ac68faa20 2026-05-25)"
 provenance = "flake.lock"
-invocation = "cargo test -p rsk-fido and cargo test -p rsk-display, the two co-refutation slices formal/comutants.toml names"
+invocation = "cargo test -p cfbk-fido and cargo test -p cfbk-display, the two co-refutation slices formal/comutants.toml names"
 environment = "nix develop"
 
 [[tool]]
@@ -379,13 +379,13 @@ c_provenance = "NEITHER WAS RUN FOR THIS BUNDLE. Both verdicts are read out of `
 c_scope = "both harnesses are about the SESSION token. `grep -c keydev\\|EF_PAUTHTOKEN` over either is 0, both headers say the persistent `pcmr` grant is out of reach, and so `kani = 2` covers one of the invariant's three conjuncts"
 
 # THE CODE TWINS, from formal/comutants.toml's own recorded verdicts.
-co_killed = "six of the seven switches carry `status = \"patch\"` and `expect = \"killed\"`: BugTokenSurvivesPinChange, BugStopUsingKeepsPerms, BugWrongPinKeepsToken, BugChangePinKeepsPpuat, BugPinWriteBeforeRevoke (all `cargo test -p rsk-fido`) and BugLocalPinKeepsToken (`cargo test -p rsk-display`). `assurance_gate.co_refuted` credits them by reading `comutate.solo_invariants`, so `co = 6`"
-co_unreachable = "the seventh is the finding. BugSetPinKeepsPpuat is `status = \"unreachable\"`, and its `evidence` is a code measurement rather than a model one: deleting `set_pin`'s own `clear_ppuat` (clientpin.rs::set_pin[clear_ppuat]) leaves all 668 rsk-fido tests green over three runs, because `write_pin_verifier` clears the grant before the EF_PIN write; deleting THAT one is red at once, but it is the site changePIN and the panel share, so it is BugChangePinKeepsPpuat's twin as much as this one's. A shared chokepoint has no per-caller mutant, and the file says so"
+co_killed = "six of the seven switches carry `status = \"patch\"` and `expect = \"killed\"`: BugTokenSurvivesPinChange, BugStopUsingKeepsPerms, BugWrongPinKeepsToken, BugChangePinKeepsPpuat, BugPinWriteBeforeRevoke (all `cargo test -p cfbk-fido`) and BugLocalPinKeepsToken (`cargo test -p cfbk-display`). `assurance_gate.co_refuted` credits them by reading `comutate.solo_invariants`, so `co = 6`"
+co_unreachable = "the seventh is the finding. BugSetPinKeepsPpuat is `status = \"unreachable\"`, and its `evidence` is a code measurement rather than a model one: deleting `set_pin`'s own `clear_ppuat` (clientpin.rs::set_pin[clear_ppuat]) leaves all 668 cfbk-fido tests green over three runs, because `write_pin_verifier` clears the grant before the EF_PIN write; deleting THAT one is red at once, but it is the site changePIN and the panel share, so it is BugChangePinKeepsPpuat's twin as much as this one's. A shared chokepoint has no per-caller mutant, and the file says so"
 co_two_layer = "BugChangePinKeepsPpuat needed TWO hunks for the same reason, and its note records the first attempt measuring exactly that redundancy: removing only the outer layer left every test green. The property is enforced twice and a single-layer mutant cannot re-create the model's defect"
 
 # THE PRODUCTION SIDE, by review, and the three axes no gate derives.
 r_owners = "6 tagged owners over 3 files, covering the session conjunct at three sites and the persistent conjunct at three; 4 further owner sites carry no tag for this property — write_pin_verifier, gates.rs's ends_host_token, FidoState::reset and FidoState::new"
-r_column = "the `rust` column is not a count of tags: `grep_word` matches the bare invariant name anywhere in a production file and returns file names, so tagging `write_pin_verifier` would move nothing and tagging `crates/rsk-display/src/gates.rs` would move it 3 -> 4"
+r_column = "the `rust` column is not a count of tags: `grep_word` matches the bare invariant name anywhere in a production file and returns file names, so tagging `write_pin_verifier` would move nothing and tagging `crates/cfbk-display/src/gates.rs` would move it 3 -> 4"
 r_citations = "The recorded review covered 23 references. The citation reader of that revision accepted all the discrepancies described in citation_reading. AS-NTAI-7 remains pending."
 t_trace = "0 of 0, and it is the honest value rather than a gap: no `TraceSecurity*` configuration checks this invariant, so nothing in this bundle is evidence about a recorded device session. `formal/traces/security-phase4.jsonl` is the recording that exists and it performs no changePIN, no stopUsingPinUvAuthToken and no panel PIN entry"
 f_fuzz = "1, and it is one FILE. `fuzz/fuzz_targets/fido_session.rs::pin_handshake[assert_ne!( first, second,]` asserts that getPinToken never re-issues the standing token, carrying the invariant's name so the trace is greppable; the axis is a `grep_word` over `fuzz/fuzz_targets/*.rs` and counts no execution"
@@ -447,7 +447,7 @@ bytes = 7282
 sha256 = "f9bad6e4e75c63645278257f0a9dac443869b1a3025fc91570b5881cdc66d94e"
 
 [[artifact]]
-run = "formal/run-tlc.sh Solo_BugLocalPinKeepsToken.cfg — E66, the trusted-display PIN pad as a fourth door; the only switch of the seven whose code twin is outside rsk-fido"
+run = "formal/run-tlc.sh Solo_BugLocalPinKeepsToken.cfg — E66, the trusted-display PIN pad as a fourth door; the only switch of the seven whose code twin is outside cfbk-fido"
 path = "assurance/bundle/logs/SEC-FIDO-003/tlc-Solo_BugLocalPinKeepsToken.log"
 bytes = 7287
 sha256 = "9167675c19656aad8161f42fec967f9cbd3d43d42a6460d00b3f626d8c84494b"
@@ -494,15 +494,15 @@ sha256 = "beedae517d84c4e8900a89f584a439ca0e09bc71d81810e6a52857c9f79fee30"
 id = "AS-NTAI-1"
 statement = "`gate.ppuatStale` has no counterpart in the firmware: `clear_ppuat` is a `force_delete` of EF_PAUTHTOKEN, so the code has present-and-live or absent and nothing between. The third conjunct's forbidden state is one only a mutant can build."
 kind = "model abstraction"
-discharger = "reading the four call sites of crates/rsk-fido/src/seed.rs[fn clear_ppuat] and asking what could leave a record standing but unhonoured. Nothing can today — which is the point: `~(gate.ppuat /\\ gate.ppuatStale)` is UNFALSIFIABLE on the shipped tree by construction, the same shape SEC-FIDO-007's AS-RAM-5 records for RamNeverOutlivesFlashSeed. A second EF_PAUTHTOKEN writer, or a `force_delete` error a caller drops, would make it bite"
+discharger = "reading the four call sites of crates/cfbk-fido/src/seed.rs[fn clear_ppuat] and asking what could leave a record standing but unhonoured. Nothing can today — which is the point: `~(gate.ppuat /\\ gate.ppuatStale)` is UNFALSIFIABLE on the shipped tree by construction, the same shape SEC-FIDO-007's AS-RAM-5 records for RamNeverOutlivesFlashSeed. A second EF_PAUTHTOKEN writer, or a `force_delete` error a caller drops, would make it bite"
 expressible = "no — the alternative needs a second model VARIABLE, not a boolean constant a configuration could assign"
 registered = "yes — assurance/platform.toml PLAT-MODEL-012, pending"
 
 [[assumption]]
 id = "AS-NTAI-2"
-statement = "The revoke-before-write ORDER the ghost conjunct is about is owned by one function, `write_pin_verifier` (crates/rsk-fido/src/clientpin.rs[fn write_pin_verifier]), which clears the grant at :893-895 and writes EF_PIN at :905 — and that function carries no `Refines` tag."
+statement = "The revoke-before-write ORDER the ghost conjunct is about is owned by one function, `write_pin_verifier` (crates/cfbk-fido/src/clientpin.rs[fn write_pin_verifier]), which clears the grant at :893-895 and writes EF_PIN at :905 — and that function carries no `Refines` tag."
 kind = "model fidelity"
-discharger = "a tag on write_pin_verifier, and the review of its other two callers that a tag forces. The measurement that says the tagged sites are the wrong ones is already in the tree: formal/comutants.toml's BugSetPinKeepsPpuat entry records that deleting `set_pin`'s own `clear_ppuat` leaves all 668 rsk-fido tests green over three runs, and that deleting write_pin_verifier's is red at once on two named tests. No gate will ask for this — clientpin.rs is already one of the three files the `rust` axis counts"
+discharger = "a tag on write_pin_verifier, and the review of its other two callers that a tag forces. The measurement that says the tagged sites are the wrong ones is already in the tree: formal/comutants.toml's BugSetPinKeepsPpuat entry records that deleting `set_pin`'s own `clear_ppuat` leaves all 668 cfbk-fido tests green over three runs, and that deleting write_pin_verifier's is red at once on two named tests. No gate will ask for this — clientpin.rs is already one of the three files the `rust` axis counts"
 expressible = "no — a fact about which source site owns a clause, not a constant"
 registered = "yes — assurance/platform.toml PLAT-SOURCE-001, pending"
 
@@ -510,7 +510,7 @@ registered = "yes — assurance/platform.toml PLAT-SOURCE-001, pending"
 id = "AS-NTAI-3"
 statement = "Both Kani harnesses cover the SESSION token only. The persistent `pcmr` grant lives in EF_PAUTHTOKEN, needs a `Ctx` with flash behind it, and both harness headers say so."
 kind = "model fidelity"
-discharger = "a harness over clear_ppuat and write_pin_verifier with a Ctx — which is the `p256`-in-the-reachable-set problem credmgmt_kani.rs's own header records, where Kani 0.67.0 aborts in codegen on crypto-bigint 0.7.5. Until then the persistent half is held by the model and by host tests (crates/rsk-fido/src/clientpin_tests.rs::every_ef_pin_verifier_write_revokes_the_persistent_token[// EF_PIN] and its neighbours), not by a proof — so `kani = 2` is two harnesses over one of three conjuncts, and BOUNDED keys on a harness NAME"
+discharger = "a harness over clear_ppuat and write_pin_verifier with a Ctx — which is the `p256`-in-the-reachable-set problem credmgmt_kani.rs's own header records, where Kani 0.67.0 aborts in codegen on crypto-bigint 0.7.5. Until then the persistent half is held by the model and by host tests (crates/cfbk-fido/src/clientpin_tests.rs::every_ef_pin_verifier_write_revokes_the_persistent_token[// EF_PIN] and its neighbours), not by a proof — so `kani = 2` is two harnesses over one of three conjuncts, and BOUNDED keys on a harness NAME"
 expressible = "no — a scope statement about two existing proofs"
 registered = "yes — assurance/platform.toml PLAT-MODEL-013, pending"
 
@@ -532,7 +532,7 @@ registered = "yes — assurance/platform.toml PLAT-TOOL-006, pending; proposed a
 
 [[assumption]]
 id = "AS-NTAI-6"
-statement = "EF_MINPINLEN's floor (byte 0) and its RP-id disclosure list (bytes 2..) are outside RSKeySecurityState because neither can admit an operation; byte 1, forceChangePin, is inside it and is a gate on token ISSUANCE."
+statement = "EF_MINPINLEN's floor (byte 0) and its RP-id disclosure list (bytes 2..) are outside CfbKeySecurityState because neither can admit an operation; byte 1, forceChangePin, is inside it and is a gate on token ISSUANCE."
 kind = "model abstraction"
 discharger = "already argued and already registered — this row is the SLICE spelling of an entry that exists. assurance/platform.toml PLAT-MODEL-009 states it, names SEC-FIDO-003 in its `supports`, and carries NO `covers` at all: the near miss, the same shape PLAT-MEM-001 was for SEC-FIDO-007. Its own discharge route is a source audit of the EF_MINPINLEN read sites, re-run when one is added"
 expressible = "no for the floor and the list; YES for byte 1, which is the ForceChangeModelled constant PLAT-MODEL-010 discharges and ForceChange.cfg assigns TRUE"
@@ -558,7 +558,7 @@ registered = "yes — assurance/assumptions.toml AlwaysUvShipped, and assurance/
 id = "AS-AUTH-5"
 statement = "PermSets, five of the sixteen subsets, is the set a host can actually obtain."
 kind = "model fidelity"
-discharger = "PermWide.cfg runs the other arm — WidePerms = TRUE draws `ps` from SUBSET Perms and this invariant is among those checked, GREEN. It is load-bearing here in a way it is not for SEC-FIDO-001: `tok.perms # {}` is a TERM of the second conjunct, so the widening is over the invariant's own domain rather than beside it. The half no widening can reach is the same: `be`, `lbw` and `pcmr` are not elements of Perms at all, and that half is the 512-case sweep in crates/rsk-fido/src/clientpin_perms_tests.rs"
+discharger = "PermWide.cfg runs the other arm — WidePerms = TRUE draws `ps` from SUBSET Perms and this invariant is among those checked, GREEN. It is load-bearing here in a way it is not for SEC-FIDO-001: `tok.perms # {}` is a TERM of the second conjunct, so the widening is over the invariant's own domain rather than beside it. The half no widening can reach is the same: `be`, `lbw` and `pcmr` are not elements of Perms at all, and that half is the 512-case sweep in crates/cfbk-fido/src/clientpin_perms_tests.rs"
 expressible = "yes — WidePerms is a boolean constant assigned both ways, which is why this row can point at a run rather than at an argument"
 registered = "yes — assurance/platform.toml PLAT-MODEL-001, pending, which covers slice:AS-AUTH-5 and model:WidePerms. Its `supports` names SEC-FIDO-001 only, and this bundle proposes widening it"
 
@@ -582,9 +582,9 @@ registered = "yes — assurance/platform.toml PLAT-TOOL-004, pending. The id is 
 id = "TCB-2"
 statement = "The HMAC-SHA-256 under pinproto is correct; the call-site harness replays one concrete MAC and says nothing about it as a MAC."
 kind = "crypto primitive"
-discharger = "rsk-crypto's own vectors, and the soft backends the RUSTFLAGS above force. It is load-bearing here in a way it is not for SEC-FIDO-001's walk rows: C2 asserts that the REPLAYED param still verifies, and that assertion is what turns C1's equality into a statement about `permissions` rather than about the MAC. If the MAC stopped verifying for a reason unrelated to the grant, C1 would pass while proving less than it claims — which is exactly what C2's own message says"
+discharger = "cfbk-crypto's own vectors, and the soft backends the RUSTFLAGS above force. It is load-bearing here in a way it is not for SEC-FIDO-001's walk rows: C2 asserts that the REPLAYED param still verifies, and that assertion is what turns C1's equality into a statement about `permissions` rather than about the MAC. If the MAC stopped verifying for a reason unrelated to the grant, C1 would pass while proving less than it claims — which is exactly what C2's own message says"
 expressible = "no — a fact about a primitive, not about the model"
-registered = "yes — assurance/platform.toml PLAT-CRYPTO-001, pending on rsk-crypto's own vectors"
+registered = "yes — assurance/platform.toml PLAT-CRYPTO-001, pending on cfbk-crypto's own vectors"
 
 # ---- 8. Mutation verdicts ----------------------------------------------------
 
@@ -633,7 +633,7 @@ expected = "RED: NoTokenAfterInvalidation"
 verdict = "RED: NoTokenAfterInvalidation, 5886 states, 1619 distinct, depth 7, 1 s"
 fell = "the second conjunct, at a state reached by LocalPinWrong — the panel's own wrong-PIN arm"
 direction = "modelled"
-reading = "the fourth door, and the only one of the seven whose production owner is in another crate: crates/rsk-display/src/gates.rs::local_pin_gate[is_some_and] decides `ends_host_token` and its code twin patches it to `false`. The state count is one below BugWrongPinKeepsToken's on the same depth, which is what says the panel arm and the wire arm are two paths and not one — a single shared owner would have produced identical spaces."
+reading = "the fourth door, and the only one of the seven whose production owner is in another crate: crates/cfbk-display/src/gates.rs::local_pin_gate[is_some_and] decides `ends_host_token` and its code twin patches it to `false`. The state count is one below BugWrongPinKeepsToken's on the same depth, which is what says the panel arm and the wire arm are two paths and not one — a single shared owner would have produced identical spaces."
 
 [[mutation]]
 level = "B"
@@ -679,7 +679,7 @@ reading = "and the received explanation does not hold here. formal/gen-configs.s
 level = "code"
 mutant = "the six code twins: the same defects patched into production Rust across two crates"
 invocation = "python3 scripts/checks/comutate.py run <bug>, for BugTokenSurvivesPinChange, BugStopUsingKeepsPerms, BugWrongPinKeepsToken, BugChangePinKeepsPpuat, BugPinWriteBeforeRevoke and BugLocalPinKeepsToken"
-expected = "killed by the tree's own suite — `cargo test -p rsk-fido` for five, `cargo test -p rsk-display` for the sixth"
+expected = "killed by the tree's own suite — `cargo test -p cfbk-fido` for five, `cargo test -p cfbk-display` for the sixth"
 verdict = "six of six recorded `expect = \"killed\"` in formal/comutants.toml, whose status vocabulary (:20-22) defines that field as the MEASURED verdict and a killed-becoming-gap as a regression"
 fell = "not re-driven here, and the field this bundle can honestly fill is the file's own record rather than a test name — SEC-FIDO-007 took the test name by applying its single patch by hand, and six patches over two crates was a cost this bundle did not spend"
 direction = "modelled"
@@ -690,7 +690,7 @@ level = "code"
 mutant = "BugSetPinKeepsPpuat as a CODE twin — the seventh switch, and the one that could not be made"
 invocation = "formal/comutants.toml [comutant.BugSetPinKeepsPpuat], `status = \"unreachable\"`"
 expected = "a patch reproducing `setPIN keeps the grant` and nothing else"
-verdict = "no such patch exists, measured: deleting set_pin's own `clear_ppuat` (clientpin.rs::set_pin[clear_ppuat]) leaves all 668 rsk-fido tests green over three runs, and deleting write_pin_verifier's is red at once on `every_ef_pin_verifier_write_revokes_the_persistent_token` and `local_pin_change_revokes_the_persistent_token`"
+verdict = "no such patch exists, measured: deleting set_pin's own `clear_ppuat` (clientpin.rs::set_pin[clear_ppuat]) leaves all 668 cfbk-fido tests green over three runs, and deleting write_pin_verifier's is red at once on `every_ef_pin_verifier_write_revokes_the_persistent_token` and `local_pin_change_revokes_the_persistent_token`"
 fell = "nothing, on the redundant site — which IS the result. The green suite over a deleted `clear_ppuat` is the measurement, and the red one over the chokepoint is what says the property is enforced there instead"
 direction = "modelled"
 reading = "this row is why `mut = 7` and `co = 6`, and it is a finding about the CODE rather than a hole in the evidence: the site changePIN and the panel share has no per-caller mutant, so a defect scoped to setPIN alone cannot be built. The entry's own history is the warning it carries — it was written as a MODEL measurement first, after its sibling BugBackupSealedNotAGate was caught carrying a model result in a code field, and the code half turned out to be a different answer."
@@ -703,7 +703,7 @@ expires_on_prover_bump = "tlaplus 1.7.4 or its jar hash — seventeen of the eig
 expires_on_toolchain_bump = "rustc/cargo 1.96.0 — the two co-refutation slices and, through MIR, both Kani verdicts"
 expires_on_stepping = "nothing here is a hardware result and `property.subjects_absent` says so; no method row is a `measurement`, so this bundle declares no board and records no revision"
 expires_on_owner_change = "any file in property.owners_tagged, property.owners_untagged or property.owners_co_refuted — and clientpin.rs[fn write_pin_verifier] write_pin_verifier in particular, which is the untagged chokepoint AS-NTAI-2 is about"
-expires_on_model_change = "RSKeySecurityState's TokenBypass, SetPinClearPpuat, SetPinWrite, ChangePinClearPpuat, ChangePinWrite, StopUsingToken, WrongPin, LocalPinWrong or CmBeginViaPpuat — the nine actions that write the three conjuncts"
+expires_on_model_change = "CfbKeySecurityState's TokenBypass, SetPinClearPpuat, SetPinWrite, ChangePinClearPpuat, ChangePinWrite, StopUsingToken, WrongPin, LocalPinWrong or CmBeginViaPpuat — the nine actions that write the three conjuncts"
 expires_on_feature_change = "the default feature set of firmware/Cargo.toml, or the `kani-soft` feature the two harnesses are built with"
 expires_on_schema_change = "assurance/properties.toml's field set, formal/comutants.toml's status vocabulary, or formal/gen-configs.sh's SOLO block — the last because the whole non-degeneracy argument rests on a Solo_ configuration checking one invariant"
 # AND IT IS ALREADY STALE BY ONE, measured rather than waited for.
@@ -796,7 +796,7 @@ artifact = "assurance/bundle/logs/SEC-FIDO-003/tlc-Solo_BugLocalPinKeepsToken.lo
 human_minutes = 10
 runner_seconds = 1
 peak_memory_mb = 2940
-basis = "runner from run-tlc.sh's timer; peak is the Shipped bound in MiB. human is attended time — RECONSTRUCTED after the fact, not measured — over crates/rsk-display/src/gates.rs — the fourth door, the only co-refutation site outside rsk-fido, and the one untagged owner whose tagging would actually move the derived column"
+basis = "runner from run-tlc.sh's timer; peak is the Shipped bound in MiB. human is attended time — RECONSTRUCTED after the fact, not measured — over crates/cfbk-display/src/gates.rs — the fourth door, the only co-refutation site outside cfbk-fido, and the one untagged owner whose tagging would actually move the derived column"
 
 [[cost]]
 artifact = "assurance/bundle/logs/SEC-FIDO-003/tlc-Solo_BugChangePinKeepsPpuat.log"

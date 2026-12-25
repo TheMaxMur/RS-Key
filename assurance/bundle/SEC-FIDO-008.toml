@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # THE THIN END OF THE SCALE, and the second measurement of it.
 #
@@ -62,11 +62,11 @@ subjects_absent = ["FFI", "binary", "hardware", "integration"]
 requirement = [
   "CTAP 2.3 §6.5 authenticatorClientPIN — the registered root (assurance/properties.toml:168), and it covers the MINTING half: a token cannot be obtained where no PIN record exists",
   "CTAP 2.3 §6.6 authenticatorReset — where the surviving half would have to live, and it is NOT in the registered source",
-  "formal/RSKeySecurityState.tla:1808-1817 — the model's own argument: the sentence ConfigGuard's justification is made of, and the same sentence that makes the alwaysUv-with-no-PIN conjunct inert",
+  "formal/CfbKeySecurityState.tla:1808-1817 — the model's own argument: the sentence ConfigGuard's justification is made of, and the same sentence that makes the alwaysUv-with-no-PIN conjunct inert",
   "formal/README.md:122 — the claim-table row, and the record that this sentence was refuted once and then relied on again",
 ]
 # AND THE REQUIREMENT COVERS ONE HALF OF THE IMPLICATION. §6.5's rule is about
-# ISSUANCE — `crates/rsk-fido/src/clientpin.rs[fn pin_set_and_unblocked…}]` is that rule in Rust,
+# ISSUANCE — `crates/cfbk-fido/src/clientpin.rs[fn pin_set_and_unblocked…}]` is that rule in Rust,
 # `PinNotSet` when `EF_PIN` has no data, called from `get_pin_token` at :369 —
 # and it constrains the antecedent-maker only. Nothing in §6.5 says a token may
 # not SURVIVE the record's deletion; the only way a CTAP authenticator deletes
@@ -86,53 +86,53 @@ threat_clause = "docs/threat-model.md#TM-HOST-GATES"
 # bought it, so it roots the property without stating it.
 threat_clause_reading = "linkage stronger than the counterpart's and still not coverage. `SEC-FIDO-007` is the one `[[untraced]]` row of assurance/threat_clauses.toml, verdict `would-overclaim`; this row is traced and no gate disputes it. What the page does not carry is a sentence about a session grant's lifetime against its record — the nearest is the torn-reset half of TM-HOST-POWER-CUT, which is about what a cut LEAVES BEHIND in flash and says nothing about volatile authorization surviving it"
 # The one `Refines … — SEC-FIDO-008` tag in the tree. `git grep -n \"Refines
-# \\`RSKeySecurityState\"` over `crates/` returns 28 tags across 9 files and
+# \\`CfbKeySecurityState\"` over `crates/` returns 28 tags across 9 files and
 # exactly one of them names this property.
-owners_tagged = ["crates/rsk-fido/src/clientpin.rs[// SEC-FIDO-008] clientpin::issue_token — the doc comment above `fn issue_token` at :436"]
+owners_tagged = ["crates/cfbk-fido/src/clientpin.rs[// SEC-FIDO-008] clientpin::issue_token — the doc comment above `fn issue_token` at :436"]
 # AND IT IS ON A HALF THAT CAN FALSIFY, which the counterpart's is not. This is
 # the measured contrast with `SEC-FIDO-007`, whose tag sits on `ensure_seed` —
 # a function that writes the CONSEQUENT and structurally cannot break the
 # implication. `issue_token` makes `tok.live` TRUE (`begin_using_token` at
 # :456), so an unguarded issuance IS a falsifying step, and the model's
-# `GetPinToken` (RSKeySecurityState.tla:694-703) is exactly this function.
-owners_tag_reading = "the tag is correct and the coverage is half. `git grep -n begin_using_token` gives two non-test callers, `clientpin.rs::issue_token[now_ms]` inside the tagged function and `crates/rsk-fido/src/conformance/mod.rs::arm_token[self.clock]`, and the second is not in any image — `assurance_gate.cfg_excluded` reports `lib.rs declares mod conformance under cfg(test)`, measured by running that derivation. So the antecedent has exactly ONE production maker and it is tagged. The consequent's DESTROYER is not: `crates/rsk-fido/src/reset.rs::wipe[ctx.state.reset();]` `ctx.state.reset()`, ahead of the flash phases that delete EF_PIN, is what makes this invariant true, and reset.rs carries seven Refines tags — 006 four times, 004, 006A, 006B, 006C — and none for 008. formal/README.md:122 records that this invariant was refuted once by modelling ONLY the `keydev_dec` half of that call, so the untagged half is the half with the history"
+# `GetPinToken` (CfbKeySecurityState.tla:694-703) is exactly this function.
+owners_tag_reading = "the tag is correct and the coverage is half. `git grep -n begin_using_token` gives two non-test callers, `clientpin.rs::issue_token[now_ms]` inside the tagged function and `crates/cfbk-fido/src/conformance/mod.rs::arm_token[self.clock]`, and the second is not in any image — `assurance_gate.cfg_excluded` reports `lib.rs declares mod conformance under cfg(test)`, measured by running that derivation. So the antecedent has exactly ONE production maker and it is tagged. The consequent's DESTROYER is not: `crates/cfbk-fido/src/reset.rs::wipe[ctx.state.reset();]` `ctx.state.reset()`, ahead of the flash phases that delete EF_PIN, is what makes this invariant true, and reset.rs carries seven Refines tags — 006 four times, 004, 006A, 006B, 006C — and none for 008. formal/README.md:122 records that this invariant was refuted once by modelling ONLY the `keydev_dec` half of that call, so the untagged half is the half with the history"
 # The antecedent: every production site that can make `tok.live` true.
 owners_antecedent = [
-  "crates/rsk-fido/src/state.rs[fn begin_using_token] `begin_using_token` — the definition, `paut.in_use = true`; the model's `tok' = [live |-> TRUE, …]`",
-  "crates/rsk-fido/src/clientpin.rs::issue_token[now_ms] — the ONLY call site in a buildable image, inside the tagged `issue_token`",
-  "crates/rsk-fido/src/clientpin.rs::get_pin_token[pin_set_and_unblocked(ctx)?;] `get_pin_token` — the door, and where `pin_set_and_unblocked` gates issuance on the record",
-  "crates/rsk-fido/src/clientpin.rs[fn pin_set_and_unblocked…}] `pin_set_and_unblocked` — §6.5's rule in Rust: `PinNotSet` when EF_PIN has no data",
-  "crates/rsk-fido/src/conformance/mod.rs::arm_token[self.clock] — the second caller, and NOT one: `mod conformance` is `#[cfg(test)]`, so it is in `assurance_gate.cfg_excluded` and reaches no image",
+  "crates/cfbk-fido/src/state.rs[fn begin_using_token] `begin_using_token` — the definition, `paut.in_use = true`; the model's `tok' = [live |-> TRUE, …]`",
+  "crates/cfbk-fido/src/clientpin.rs::issue_token[now_ms] — the ONLY call site in a buildable image, inside the tagged `issue_token`",
+  "crates/cfbk-fido/src/clientpin.rs::get_pin_token[pin_set_and_unblocked(ctx)?;] `get_pin_token` — the door, and where `pin_set_and_unblocked` gates issuance on the record",
+  "crates/cfbk-fido/src/clientpin.rs[fn pin_set_and_unblocked…}] `pin_set_and_unblocked` — §6.5's rule in Rust: `PinNotSet` when EF_PIN has no data",
+  "crates/cfbk-fido/src/conformance/mod.rs::arm_token[self.clock] — the second caller, and NOT one: `mod conformance` is `#[cfg(test)]`, so it is in `assurance_gate.cfg_excluded` and reaches no image",
 ]
 # The consequent: every production site that can make `pin.set` false, and the
 # one that must kill the token before it does.
 owners_consequent = [
-  "crates/rsk-fido/src/reset.rs::wipe[ctx.state.reset();] `ctx.state.reset()` — the ordering the invariant IS, ahead of every flash write; UNTAGGED for this property",
-  "crates/rsk-fido/src/reset.rs::wipe[sweep(ctx, is_fido_gate_fid)?;] the phase-2 sweep over `is_fido_gate_fid` — the only path in the FIDO applet that deletes EF_PIN",
-  "crates/rsk-fido/src/reset.rs[fn is_fido_gate_fid…EF_BACKUP_SEALED )] `is_fido_gate_fid` / `is_fido_gate_record` — EF_PIN is a member, and the list is five where the clauses are three",
-  "crates/rsk-fs/src/fs.rs[fn factory_wipe] `Fs::factory_wipe` — the SECOND deleter, device-wide, which bypasses `reset()` entirely and is unmodelled (AS-TOK-4)",
-  "crates/rsk-fido/src/clientpin.rs::write_pin_verifier[if fid == EF_PIN…clear_ppuat] `write_pin_verifier` — the one EF_PIN writer that is not a deleter: it OVERWRITES and clears the persistent grant first, so it cannot falsify this implication",
+  "crates/cfbk-fido/src/reset.rs::wipe[ctx.state.reset();] `ctx.state.reset()` — the ordering the invariant IS, ahead of every flash write; UNTAGGED for this property",
+  "crates/cfbk-fido/src/reset.rs::wipe[sweep(ctx, is_fido_gate_fid)?;] the phase-2 sweep over `is_fido_gate_fid` — the only path in the FIDO applet that deletes EF_PIN",
+  "crates/cfbk-fido/src/reset.rs[fn is_fido_gate_fid…EF_BACKUP_SEALED )] `is_fido_gate_fid` / `is_fido_gate_record` — EF_PIN is a member, and the list is five where the clauses are three",
+  "crates/cfbk-fs/src/fs.rs[fn factory_wipe] `Fs::factory_wipe` — the SECOND deleter, device-wide, which bypasses `reset()` entirely and is unmodelled (AS-TOK-4)",
+  "crates/cfbk-fido/src/clientpin.rs::write_pin_verifier[if fid == EF_PIN…clear_ppuat] `write_pin_verifier` — the one EF_PIN writer that is not a deleter: it OVERWRITES and clears the persistent grant first, so it cannot falsify this implication",
 ]
 # The file the one killed code twin patches (formal/comutants.toml:370-393). Not
 # among the tagged owners, and the same file the counterpart's twin patches.
-owners_co_refuted = ["crates/rsk-fido/src/reset.rs"]
+owners_co_refuted = ["crates/cfbk-fido/src/reset.rs"]
 # The test that falls when that twin is applied — and it asserts about the RAM
 # SEED, not about the token. Recorded because the `co = 1` column says nothing
 # about which half of which invariant the killing assertion is about.
-owner_of_the_kill = "crates/rsk-fido/src/reset_tests.rs[fn a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed] a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed — its assertion is `state.keydev_dec.is_none()`, which is `SEC-FIDO-007`'s consequent and not this one's antecedent"
+owner_of_the_kill = "crates/cfbk-fido/src/reset_tests.rs[fn a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed] a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed — its assertion is `state.keydev_dec.is_none()`, which is `SEC-FIDO-007`'s consequent and not this one's antecedent"
 # The nearest thing in the suite to a shipped twin of THIS implication, and why
 # it is not one: it drives an UNTORN reset, where the twin's patch still runs
 # `ctx.state.reset()` before returning, so the assertion holds under the mutant.
-owner_of_the_near_miss = "crates/rsk-fido/src/reset_tests.rs[fn reset_wipes_state_and_regenerates] reset_wipes_state_and_regenerates — asserts `!fs.has_data(EF_PIN)` at :77 and `state.paut.permissions == 0` at :96, which is both halves in one test; it tears nothing, so the ordering the invariant is about is exactly what it cannot see"
+owner_of_the_near_miss = "crates/cfbk-fido/src/reset_tests.rs[fn reset_wipes_state_and_regenerates] reset_wipes_state_and_regenerates — asserts `!fs.has_data(EF_PIN)` at :77 and `state.paut.permissions == 0` at :96, which is both halves in one test; it tears nothing, so the ordering the invariant is about is exactly what it cannot see"
 # The sibling that owns the OTHER kind of grant. Written down because a reader
 # who finds no `gate.ppuat` clause here should not conclude the model has none.
-sibling_clause = "the persistent grant's half of the same shape is `NoAccessibleSecretWithoutGate`'s third clause, `Idle => (gate.ppuat => pin.set)` at formal/RSKeySecurityState.tla:1788 — SEC-FIDO-004's, not this one's. This invariant is the SESSION token's half and carries no `Idle` guard, so it also holds mid-operation, which the sibling clause does not claim"
+sibling_clause = "the persistent grant's half of the same shape is `NoAccessibleSecretWithoutGate`'s third clause, `Idle => (gate.ppuat => pin.set)` at formal/CfbKeySecurityState.tla:1788 — SEC-FIDO-004's, not this one's. This invariant is the SESSION token's half and carries no `Idle` guard, so it also holds mid-operation, which the sibling clause does not claim"
 
 # ---- 2. Commit, build and features -------------------------------------------
 
 [build]
 commit = "31c21a771734c1fc87f093c38125bffbee47c558"
-tree_state = "NOT CLEAN, and saying how is load-bearing here in a way it is not in the other two bundles. The recorded runs were taken at b819ee5949022b92229e25dfdc2930211e29e013 and this commit is five later; `git diff b819ee5..HEAD -- 'formal/*.tla' 'formal/*.cfg' 'formal/*.sh'` is EMPTY, measured, so the committed model, configurations and runner that produced every number below are byte-identical at this commit. The WORKING TREE is not: this bundle was written beside several others in one checkout, and `git status --short` during it carried uncommitted edits to formal/RSKeySecurityState.tla, formal/Shipped.cfg, formal/floors.txt, formal/gen-configs.sh, formal/run-tlc.sh and two new formal/PermWideMut_*.cfg. Each was read against this property rather than assumed harmless: the .tla edit is COMMENT-ONLY (two lines, both inside comment blocks, no line-number shift); the Shipped.cfg edit ADDS three reset-clause invariants to the INVARIANTS block and removes none, so the recorded GREEN still covers this invariant and no longer describes that file's whole block; and neither new configuration names this invariant — `grep -lw NoLiveTokenWithoutPinRecord formal/*.cfg` is still exactly the five below, so `cfgs = 5` is unmoved"
+tree_state = "NOT CLEAN, and saying how is load-bearing here in a way it is not in the other two bundles. The recorded runs were taken at b819ee5949022b92229e25dfdc2930211e29e013 and this commit is five later; `git diff b819ee5..HEAD -- 'formal/*.tla' 'formal/*.cfg' 'formal/*.sh'` is EMPTY, measured, so the committed model, configurations and runner that produced every number below are byte-identical at this commit. The WORKING TREE is not: this bundle was written beside several others in one checkout, and `git status --short` during it carried uncommitted edits to formal/CfbKeySecurityState.tla, formal/Shipped.cfg, formal/floors.txt, formal/gen-configs.sh, formal/run-tlc.sh and two new formal/PermWideMut_*.cfg. Each was read against this property rather than assumed harmless: the .tla edit is COMMENT-ONLY (two lines, both inside comment blocks, no line-number shift); the Shipped.cfg edit ADDS three reset-clause invariants to the INVARIANTS block and removes none, so the recorded GREEN still covers this invariant and no longer describes that file's whole block; and neither new configuration names this invariant — `grep -lw NoLiveTokenWithoutPinRecord formal/*.cfg` is still exactly the five below, so `cfgs = 5` is unmoved"
 matrix_column = "firmware"
 cargo_features = "the default workspace feature set, and nothing was built: no cargo invocation produced a verdict in this bundle, so the feature set is a property of the tree the source review read rather than of a compilation"
 board_knobs = "BOARD unset, LED_KIND unset, the default 4 MB layout — and none of the three is an input here: a TLC run and a source review read no board preset and no flash geometry"
@@ -156,7 +156,7 @@ equivalent_columns = ["firmware-pico", "waveshare-one"]
 [[method]]
 obligation = "the invariant over the whole reachable space of the shipped constants"
 method = "model-check"
-artifact = "formal/RSKeySecurityState.tla::NoLiveTokenWithoutPinRecord + Shipped.cfg::NoLiveTokenWithoutPinRecord"
+artifact = "formal/CfbKeySecurityState.tla::NoLiveTokenWithoutPinRecord + Shipped.cfg::NoLiveTokenWithoutPinRecord"
 bound_rps = 2
 stops_rps = "nothing this invariant can express — `tok.live => pin.set` names two booleans and no relying party. What two costs is reach alone"
 bound_channels = 2
@@ -169,7 +169,7 @@ bound_max_clock = 1
 stops_max_clock = "any falsifying state that needs a second unit of elapsed time"
 bound_reset_window = 0
 stops_reset_window = "the in-window arm. At zero the reset that clears the PIN record is reached only outside the power-up window"
-shipped_relation = "MaxRetries and MismatchLimit ARE the shipped MAX_PIN_RETRIES (8) and PIN_MISMATCH_LIMIT (3) at crates/rsk-fido/src/consts.rs; RPs and Channels are 2 against an unbounded device; MaxClock 1 is the smallest value at which Tick is not dead; ResetWindow 0 runs the window closed only. FOUR of the six are off this property's path — `tok.live => pin.set` names two booleans and no constant — but two are NOT, and that is the difference from the counterpart: MaxRetries and MismatchLimit bound the PIN-attempt ladder, and `GetPinToken` (the only producer of the antecedent) is reachable only THROUGH a successful PinAttempt. A ladder of 8 is the shipped one, so the antecedent's own approach is at full shipped depth here and reduced on the three arms below"
+shipped_relation = "MaxRetries and MismatchLimit ARE the shipped MAX_PIN_RETRIES (8) and PIN_MISMATCH_LIMIT (3) at crates/cfbk-fido/src/consts.rs; RPs and Channels are 2 against an unbounded device; MaxClock 1 is the smallest value at which Tick is not dead; ResetWindow 0 runs the window closed only. FOUR of the six are off this property's path — `tok.live => pin.set` names two booleans and no constant — but two are NOT, and that is the difference from the counterpart: MaxRetries and MismatchLimit bound the PIN-attempt ladder, and `GetPinToken` (the only producer of the antecedent) is reachable only THROUGH a successful PinAttempt. A ladder of 8 is the shipped one, so the antecedent's own approach is at full shipped depth here and reduced on the three arms below"
 cfg = "none"
 features = "none"
 
@@ -250,7 +250,7 @@ features = "none"
 [[method]]
 obligation = "the production side: which sites own each half of the implication, and whether the one tag is on a half that can falsify it"
 method = "review"
-artifact = "crates/rsk-fido/src/clientpin.rs::issue_token + crates/rsk-fido/src/state.rs::begin_using_token + crates/rsk-fido/src/reset.rs::reset"
+artifact = "crates/cfbk-fido/src/clientpin.rs::issue_token + crates/cfbk-fido/src/state.rs::begin_using_token + crates/cfbk-fido/src/reset.rs::reset"
 bound_tagged_owners = 1
 stops_tagged_owners = "any owner outside the one tagged site — and which HALF it is on: the tag sits on the antecedent, and the half with the recorded history is the consequent. This is a count of SITES and not a shrink of a shipped constant, because a review has no other unit"
 bound_antecedent_sites = 4
@@ -263,14 +263,14 @@ bound_files_in_argument = 5
 stops_files_in_argument = "anything in a sixth file — and the measurement is the point: the slice page estimated ONE file, the tag's, which is the antecedent half only"
 bound_crates = 2
 stops_crates = "a site outside the two crates, including any other holder of the record the consequent names"
-shipped_relation = "the four antecedent sites are the definition (state.rs[fn begin_using_token]), its one in-image caller (clientpin.rs::issue_token[now_ms]), the door above it (clientpin.rs::get_pin_token[pin_set_and_unblocked(ctx)?;]) and the record gate that door runs first (clientpin.rs[fn pin_set_and_unblocked…}]); the five consequent sites are reset.rs::wipe[ctx.state.reset();], the phase-2 sweep at :128, the membership predicate at :235-259, `Fs::factory_wipe` at crates/rsk-fs/src/fs.rs[fn factory_wipe] and the overwriting writer at clientpin.rs::write_pin_verifier[if fid == EF_PIN…clear_ppuat]. Five files over two crates, against the ONE file `docs/authorization-slice.md:462-467` estimated (`crates/rsk-fido/src/clientpin.rs`) — the estimate named the tag's file, which is the antecedent half only, and the half with the recorded history is in a file it did not name. THIS BOUND IS A COUNT OF SITES, not a shrink of a shipped constant, because a review has no other unit; the same weakness the counterpart recorded, at the same group"
-cfg = "none — every site above is unconditional production code except crates/rsk-fido/src/conformance/mod.rs::arm_token[self.clock], which is cfg(test) and is counted apart in `owners_antecedent` rather than in these bounds"
+shipped_relation = "the four antecedent sites are the definition (state.rs[fn begin_using_token]), its one in-image caller (clientpin.rs::issue_token[now_ms]), the door above it (clientpin.rs::get_pin_token[pin_set_and_unblocked(ctx)?;]) and the record gate that door runs first (clientpin.rs[fn pin_set_and_unblocked…}]); the five consequent sites are reset.rs::wipe[ctx.state.reset();], the phase-2 sweep at :128, the membership predicate at :235-259, `Fs::factory_wipe` at crates/cfbk-fs/src/fs.rs[fn factory_wipe] and the overwriting writer at clientpin.rs::write_pin_verifier[if fid == EF_PIN…clear_ppuat]. Five files over two crates, against the ONE file `docs/authorization-slice.md:462-467` estimated (`crates/cfbk-fido/src/clientpin.rs`) — the estimate named the tag's file, which is the antecedent half only, and the half with the recorded history is in a file it did not name. THIS BOUND IS A COUNT OF SITES, not a shrink of a shipped constant, because a review has no other unit; the same weakness the counterpart recorded, at the same group"
+cfg = "none — every site above is unconditional production code except crates/cfbk-fido/src/conformance/mod.rs::arm_token[self.clock], which is cfg(test) and is counted apart in `owners_antecedent` rather than in these bounds"
 features = "none"
 
 [[method]]
 obligation = "the code twin: what the `co = 1` column credits, which configuration attributes it, and what the killing assertion is actually about"
 method = "mutation"
-artifact = "formal/comutants.toml::BugStateResetAfterWipe + scripts/checks/comutate.py::solo_invariants + crates/rsk-fido/src/reset_tests.rs::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed"
+artifact = "formal/comutants.toml::BugStateResetAfterWipe + scripts/checks/comutate.py::solo_invariants + crates/cfbk-fido/src/reset_tests.rs::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed"
 bound_patch_hunks = 2
 stops_patch_hunks = "any defect the two hunks cannot express. They move one call behind another in the shipped file, which is the historical regression and not the class it belongs to"
 bound_patched_files = 1
@@ -283,12 +283,12 @@ bound_slice_crates = 1
 stops_slice_crates = "any test outside the one crate the slice runs — and this row was not re-driven here, so the verdict it records is the tree's own recorded status"
 shipped_relation = "the patch moves `ctx.state.reset()` from ahead of the flash work to behind `ensure_seed` (formal/comutants.toml:373-386) — the E76 regression, in the shipped file — and `expect = \"killed\"` is a RECORDED verdict in that file's own status vocabulary. The one credited configuration is Solo_NoLiveTokenWithoutPinRecord.cfg, reached only because `comutate.solo_index` reads solo-style configurations BY INVARIANT NAME; `comutate.solo_invariant`, the older single-answer path, resolves this bug to Solo_BugStateResetAfterWipe.cfg and answers ResetNeverWeakensSurvivingState, so the kill is credited to SEC-FIDO-006 alone. AND THE FOURTH BOUND IS THE FINDING: ZERO tests in this tree assert the token half. The twin's one falling test asserts `state.keydev_dec.is_none()`; the only test that asserts both `!fs.has_data(EF_PIN)` and `paut.permissions == 0` tears nothing, so the mutant leaves it green. This row was NOT re-run here — `comutate.py run` patches a shared working tree and other agents are in it — so the verdict this bundle records for it is the tree's own recorded status, and the mutation group says so"
 cfg = "none"
-features = "none — the slice formal/comutants.toml names is `cargo test -p rsk-fido` on the default feature set"
+features = "none — the slice formal/comutants.toml names is `cargo test -p cfbk-fido` on the default feature set"
 
 [[method]]
 obligation = "the two arguments that rest on this invariant, and the measurement that says the guard it makes redundant is inert while the invariant is not"
 method = "review"
-artifact = "formal/RSKeySecurityState.tla::ConfigGuard + formal/README.md::NoLiveTokenWithoutPinRecord + formal/gen-configs.sh::EXTRA_INV"
+artifact = "formal/CfbKeySecurityState.tla::ConfigGuard + formal/README.md::NoLiveTokenWithoutPinRecord + formal/gen-configs.sh::EXTRA_INV"
 bound_dependent_model_sites = 3
 stops_dependent_model_sites = "any site outside the module that rests on this sentence. Three model sites were read; the Rust that carries the same conjunct is not in the count"
 bound_measured_inert_conjuncts = 1
@@ -316,7 +316,7 @@ features = "none"
 name = "tlaplus"
 version = "1.7.4"
 provenance = "flake.lock; tla2tools.jar sha256 936a2620… — the prefix formal/run-tlc.sh[# sha256 936a2620] records, which is the half PLAT-TOOL-003 does not have for cargo-kani"
-invocation = "java -XX:+UseParallelGC -Xmx4g -cp $TLA2TOOLS_JAR tlc2.TLC -nowarning -workers 2 -config <cfg> RSKeySecurityState — the recorded safety tier's, not re-run here"
+invocation = "java -XX:+UseParallelGC -Xmx4g -cp $TLA2TOOLS_JAR tlc2.TLC -nowarning -workers 2 -config <cfg> CfbKeySecurityState — the recorded safety tier's, not re-run here"
 environment = "nix develop; WORKERS=2, HEAP=4g. Not the liveness tier's 12g — no configuration in this bundle declares a temporal property"
 
 [[tool]]
@@ -337,7 +337,7 @@ environment = "nix develop"
 name = "git"
 version = "2.55.0"
 provenance = "nixpkgs via flake.lock; the version `git --version` reports inside nix develop"
-invocation = "git diff --stat b819ee5..HEAD -- 'formal/*.tla' 'formal/*.cfg' 'formal/*.sh' (empty, the model freeze) and git grep -n 'Refines `RSKeySecurityState' -- crates/ (28 tags, 9 files, one naming this property)"
+invocation = "git diff --stat b819ee5..HEAD -- 'formal/*.tla' 'formal/*.cfg' 'formal/*.sh' (empty, the model freeze) and git grep -n 'Refines `CfbKeySecurityState' -- crates/ (28 tags, 9 files, one naming this property)"
 environment = "nix develop"
 
 # ---- 5. Principal result -----------------------------------------------------
@@ -354,7 +354,7 @@ b_shipped = "Shipped.cfg GREEN — 986 836 197 states, 77 563 872 distinct, dept
 b_always_uv = "AlwaysUv.cfg GREEN — 273 124 081 states, 23 521 512 distinct, depth 51, 519 s; the same invariant with alwaysUv as the compiled default"
 b_perm_wide = "PermWide.cfg GREEN — 344 527 413 states, 21 456 020 distinct, depth 45, 553 s; the permission domain widened from PermSets' five subsets to all sixteen"
 b_force_change = "ForceChange.cfg GREEN — 106 956 959 states, 10 765 176 distinct, depth 46, 177 s; the forced-PIN-change gate modelled, which is the one arm where a correct PIN does not reach token issuance"
-b_all_arms = "THREE of the four standing booleans are checked BOTH WAYS against this property, which is more than most MODELLED-ONLY rows have: AlwaysUvShipped FALSE on Shipped and the solo, TRUE on the other three; WidePerms TRUE on PermWide alone; ForceChangeModelled TRUE on ForceChange alone. The fourth, PowerOnClearsScratch2, lives in RSKeyBootHardening and the overlap with the configurations that check this invariant is ZERO — the same gap AS-AUTH-4 records for SEC-FIDO-001"
+b_all_arms = "THREE of the four standing booleans are checked BOTH WAYS against this property, which is more than most MODELLED-ONLY rows have: AlwaysUvShipped FALSE on Shipped and the solo, TRUE on the other three; WidePerms TRUE on PermWide alone; ForceChangeModelled TRUE on ForceChange alone. The fourth, PowerOnClearsScratch2, lives in CfbKeyBootHardening and the overlap with the configurations that check this invariant is ZERO — the same gap AS-AUTH-4 records for SEC-FIDO-001"
 
 # NON-DEGENERACY, and the only place in the tree where this property is observed
 # to fail.
@@ -375,7 +375,7 @@ r_column = "the `rust` column is not a count of tags: assurance_gate.grep_word m
 
 # THE CODE TWIN, and the one number in this bundle that is a status rather than
 # a run.
-c_twin = "formal/comutants.toml BugStateResetAfterWipe: `status = \"patch\"`, `expect = \"killed\"`, two hunks over crates/rsk-fido/src/reset.rs, slice `cargo test -p rsk-fido`. NOT re-run for this bundle — `comutate.py run` patches a working tree several agents share — so what is recorded is the tree's own status vocabulary and the attribution measurement below it, and no wall clock is claimed for it"
+c_twin = "formal/comutants.toml BugStateResetAfterWipe: `status = \"patch\"`, `expect = \"killed\"`, two hunks over crates/cfbk-fido/src/reset.rs, slice `cargo test -p cfbk-fido`. NOT re-run for this bundle — `comutate.py run` patches a working tree several agents share — so what is recorded is the tree's own status vocabulary and the attribution measurement below it, and no wall clock is claimed for it"
 c_twin_attribution = "the credit is real and it is BY CONFIGURATION NAME: driven here, `comutate.solo_invariants` with the invariant-named index returns both ResetNeverWeakensSurvivingState and NoLiveTokenWithoutPinRecord for this bug, and `comutate.solo_invariant` — the older single-answer path — returns ResetNeverWeakensSurvivingState alone, which takes this property's `co` to 0"
 c_twin_assertion = "and the killing ASSERTION is a sibling's. The falling test asserts the RAM seed copy is gone; ZERO tests in this tree assert that a torn reset kills the pinUvAuthToken. `reset_wipes_state_and_regenerates` asserts both halves and tears nothing, so the mutant leaves it green — the `co = 1` column is true and it does not mean a test of this property exists"
 
@@ -460,7 +460,7 @@ sha256 = "d7a2afff0957968c4a41ea7eb2e3efbc247bceccf872007aba82072512fb61ec"
 id = "AS-TOK-1"
 statement = "The model's `tok.live` is `FidoState::paut.in_use` and its `pin.set` is `Fs::exists(EF_PIN)`, and nothing else in the tree is a second live token or a second PIN record the model would have to see."
 kind = "model fidelity"
-discharger = "the projection is already written down twice and compared once. crates/rsk-device/src/ctap.rs::security_trace_snapshot[in_use] and crates/rsk-device/src/ctap.rs::security_trace_abstract_token[pin_set] record `token_in_use_raw` and `pin_set`, formal/TraceSecurity.tla:44 and :32 map them into B, and :60 and :52 map the model side; R4aRawRefinesB equates them at every boundary. MEASURED over formal/traces/security-phase4.jsonl and it is the good direction: the antecedent is TRUE at 24 of 40 pre and 24 of 40 post snapshots, so unlike the counterpart's `keydevRam` this comparison runs its true arm — 48 times. What is missing is not the projection but the assertion: no configuration checks the implication over the replay"
+discharger = "the projection is already written down twice and compared once. crates/cfbk-device/src/ctap.rs::security_trace_snapshot[in_use] and crates/cfbk-device/src/ctap.rs::security_trace_abstract_token[pin_set] record `token_in_use_raw` and `pin_set`, formal/TraceSecurity.tla:44 and :32 map them into B, and :60 and :52 map the model side; R4aRawRefinesB equates them at every boundary. MEASURED over formal/traces/security-phase4.jsonl and it is the good direction: the antecedent is TRUE at 24 of 40 pre and 24 of 40 post snapshots, so unlike the counterpart's `keydevRam` this comparison runs its true arm — 48 times. What is missing is not the projection but the assertion: no configuration checks the implication over the replay"
 expressible = "no — a mapping between two model variables and two Rust reads, not a boolean constant a configuration could assign"
 registered = "yes — assurance/platform.toml PLAT-TOKEN-001, pending, class model-abstraction, and the entry claims `slice:AS-TOK-1`"
 
@@ -468,7 +468,7 @@ registered = "yes — assurance/platform.toml PLAT-TOKEN-001, pending, class mod
 id = "AS-TOK-2"
 statement = "One `pin.set` boolean stands for one record, and the display build's second PIN verifier `EF_DEVICE_PIN` is not it: a state where the device PIN exists and `EF_PIN` does not is a state this invariant cannot distinguish from a factory-fresh one."
 kind = "model abstraction"
-discharger = "reading the two records apart. crates/rsk-display/src/gates.rs[// EF_PIN] states in as many words that the backing record and the floor differ between the two PINs; crates/rsk-display/src/pin.rs::run_set_pin[// EF_PIN] says the FIDO PIN goes to EF_PIN as the same verifier the host uses, and crates/rsk-display/src/pin.rs::show_pin_blocked[// clears both] that a host authenticatorReset clears both. Built-in UV verifies EF_PIN and not the device PIN (crates/rsk-fido/src/clientpin.rs::builtin_uv_ready[if !ctx.fs.exists(EF_PIN)], clientpin.rs::builtin_uv_enabled[fs.exists(EF_PIN)]), so the antecedent's second door is gated on the same record the model has — which is what makes the single boolean sound TODAY and is exactly what a new pad-only issuance path would break"
+discharger = "reading the two records apart. crates/cfbk-display/src/gates.rs[// EF_PIN] states in as many words that the backing record and the floor differ between the two PINs; crates/cfbk-display/src/pin.rs::run_set_pin[// EF_PIN] says the FIDO PIN goes to EF_PIN as the same verifier the host uses, and crates/cfbk-display/src/pin.rs::show_pin_blocked[// clears both] that a host authenticatorReset clears both. Built-in UV verifies EF_PIN and not the device PIN (crates/cfbk-fido/src/clientpin.rs::builtin_uv_ready[if !ctx.fs.exists(EF_PIN)], clientpin.rs::builtin_uv_enabled[fs.exists(EF_PIN)]), so the antecedent's second door is gated on the same record the model has — which is what makes the single boolean sound TODAY and is exactly what a new pad-only issuance path would break"
 expressible = "no — the model has one `pin` record and expressing the alternative needs a second field, and scripts/checks/assumption_gate.py accepts a boolean CONSTANT and nothing else"
 registered = "yes — assurance/platform.toml PLAT-TOKEN-002, pending, class model-abstraction"
 
@@ -476,7 +476,7 @@ registered = "yes — assurance/platform.toml PLAT-TOKEN-002, pending, class mod
 id = "AS-TOK-3"
 statement = "`issue_token` is the only production maker of the antecedent: every other caller of `begin_using_token` is outside every buildable image, so the one tagged owner is the whole antecedent side."
 kind = "model fidelity"
-discharger = "an enumeration that a derivation already in the tree can re-run, and it was re-run here rather than read. `git grep -n begin_using_token` gives 28 hits; all but two are in files `assurance_gate.production_rust` drops by name, and of the two remaining, `crates/rsk-fido/src/conformance/mod.rs::arm_token[self.clock]` is reported by `assurance_gate.cfg_excluded` as `lib.rs declares mod conformance under cfg(test)`. That leaves `crates/rsk-fido/src/clientpin.rs::issue_token[now_ms]`, inside the tagged function. What ends this row is a second in-image caller, and the derivation that would find it is the one just named"
+discharger = "an enumeration that a derivation already in the tree can re-run, and it was re-run here rather than read. `git grep -n begin_using_token` gives 28 hits; all but two are in files `assurance_gate.production_rust` drops by name, and of the two remaining, `crates/cfbk-fido/src/conformance/mod.rs::arm_token[self.clock]` is reported by `assurance_gate.cfg_excluded` as `lib.rs declares mod conformance under cfg(test)`. That leaves `crates/cfbk-fido/src/clientpin.rs::issue_token[now_ms]`, inside the tagged function. What ends this row is a second in-image caller, and the derivation that would find it is the one just named"
 expressible = "no — a fact about the call graph of one method, not about the model"
 registered = "yes — assurance/platform.toml PLAT-TOKEN-003, pending, class model-abstraction"
 
@@ -484,7 +484,7 @@ registered = "yes — assurance/platform.toml PLAT-TOKEN-003, pending, class mod
 id = "AS-TOK-4"
 statement = "`reset()` is the only modelled deleter of `EF_PIN`, and it is not the only deleter: `Fs::factory_wipe` bypasses `reset()` entirely and no configuration runs it, so the second path to a device with no PIN record is outside every verdict in this bundle."
 kind = "model abstraction"
-discharger = "reading the second path. crates/rsk-fido/src/reset.rs::is_fido_seed_fid[// factory_wipe] and :220 both say in as many words that `Fs::factory_wipe` bypasses this file and needs the same rule; the entry point is crates/rsk-fs/src/fs.rs[fn factory_wipe] and its one live caller is crates/rsk-display/src/pin.rs::run_factory_reset[factory_wipe], the trusted display's factory reset (the Management reset that also called it was removed in bcdDevice 0x0A01). The model has no action for it. It is the SAME unmodelled path formal/README.md names as what would make the counterpart's invariant bite, reached here from the other side: for this property the question is whether the wipe kills the session, and the display answers it with a queued reboot that the model does not represent either"
+discharger = "reading the second path. crates/cfbk-fido/src/reset.rs::is_fido_seed_fid[// factory_wipe] and :220 both say in as many words that `Fs::factory_wipe` bypasses this file and needs the same rule; the entry point is crates/cfbk-fs/src/fs.rs[fn factory_wipe] and its one live caller is crates/cfbk-display/src/pin.rs::run_factory_reset[factory_wipe], the trusted display's factory reset (the Management reset that also called it was removed in bcdDevice 0x0A01). The model has no action for it. It is the SAME unmodelled path formal/README.md names as what would make the counterpart's invariant bite, reached here from the other side: for this property the question is whether the wipe kills the session, and the display answers it with a queued reboot that the model does not represent either"
 expressible = "no — a missing model action, not a constant; the alternative is writing the action"
 registered = "yes — assurance/platform.toml PLAT-TOKEN-004, pending, class model-abstraction"
 
@@ -492,7 +492,7 @@ registered = "yes — assurance/platform.toml PLAT-TOKEN-004, pending, class mod
 id = "AS-TOK-5"
 statement = "The C-tier bridges in this tree cannot be reused as bounded evidence here, so `kani = 0` is correct rather than merely unfilled: the reset family's bridge does not constrain the token at all, and the four state-refinement harnesses that DO drive `begin_using_token` never delete the PIN record."
 kind = "model fidelity"
-discharger = "reading both bridges. crates/rsk-fido/src/reset_assurance.rs constrains the reset's own survivors and names no token field, so the SEC-FIDO-006 harnesses run over states where a token is live and the record is gone. The harnesses initializing a token at crates/rsk-fido/src/credmgmt_kani.rs::no_token_after_invalidation_at_call_site[begin_using_token], credmgmt_kani.rs::begin_mac_state[st.begin_using_token(false, NOW);], credmgmt_kani.rs::no_authorization_bypass_rps_begin_at_call_site[st.begin_using_token(false, NOW);], credmgmt_kani.rs::no_authorization_bypass_creds_begin_at_call_site[st.begin_using_token(false, NOW);] and crates/rsk-fido/src/state_kani.rs::issue_token[begin_using_token] keep the PIN record fixed present. None models a deletion, the only step that can falsify this implication. Writing a harness for this property means adding that step, and stage 4 owns whether to"
+discharger = "reading both bridges. crates/cfbk-fido/src/reset_assurance.rs constrains the reset's own survivors and names no token field, so the SEC-FIDO-006 harnesses run over states where a token is live and the record is gone. The harnesses initializing a token at crates/cfbk-fido/src/credmgmt_kani.rs::no_token_after_invalidation_at_call_site[begin_using_token], credmgmt_kani.rs::begin_mac_state[st.begin_using_token(false, NOW);], credmgmt_kani.rs::no_authorization_bypass_rps_begin_at_call_site[st.begin_using_token(false, NOW);], credmgmt_kani.rs::no_authorization_bypass_creds_begin_at_call_site[st.begin_using_token(false, NOW);] and crates/cfbk-fido/src/state_kani.rs::issue_token[begin_using_token] keep the PIN record fixed present. None models a deletion, the only step that can falsify this implication. Writing a harness for this property means adding that step, and stage 4 owns whether to"
 expressible = "no — a scope statement about existing proofs, not a constant"
 registered = "yes — assurance/platform.toml PLAT-TOKEN-005, pending, class model-abstraction"
 
@@ -522,7 +522,7 @@ registered = "yes — assurance/assumptions.toml AlwaysUvShipped, and assurance/
 # property. FOUR are the recorded safety tier's TLC verdicts — the logs above
 # are their unedited output — and FIVE are gate-level mutants driven here, in
 # this tree, against the real scripts. What is NOT here is a code-level row:
-# `comutate.py run` patches crates/rsk-fido/src/reset.rs in a working tree
+# `comutate.py run` patches crates/cfbk-fido/src/reset.rs in a working tree
 # several agents are writing in, so it was not run, and a `verdict` for a run
 # nobody made is the one thing this group may not contain.
 
@@ -579,10 +579,10 @@ reading = "the direction that matters is the one that UNDER-credits: a bug whose
 [[mutation]]
 level = "gate"
 mutant = "the single `Refines … — SEC-FIDO-008` tag taken out of the production corpus — the derivation run with clientpin.rs dropped from `production_rust`"
-invocation = "python3, in-process: assurance_gate.grep_word over production_rust(root), then over the same list minus crates/rsk-fido/src/clientpin.rs, with assurance_gate.derive read beside it"
+invocation = "python3, in-process: assurance_gate.grep_word over production_rust(root), then over the same list minus crates/cfbk-fido/src/clientpin.rs, with assurance_gate.derive read beside it"
 expected = "rust 1 -> 0, and the property's only production owner column empties"
 verdict = "driven: grep_word returns ['clientpin.rs'] over the whole corpus and [] with that one file dropped, so rust goes 1 -> 0 while derive still reports mutants=1 co=1 kani=0 fuzz=0 test=0"
-fell = "the `rust` column, and NOTHING ELSE — which is the finding. NO GATE EXIT WAS DRIVEN: reddening `assurance-gate` means editing crates/rsk-fido/src/clientpin.rs, a file this bundle does not own, so the derivation was called on a reduced corpus instead and the column was read off it"
+fell = "the `rust` column, and NOTHING ELSE — which is the finding. NO GATE EXIT WAS DRIVEN: reddening `assurance-gate` means editing crates/cfbk-fido/src/clientpin.rs, a file this bundle does not own, so the derivation was called on a reduced corpus instead and the column was read off it"
 direction = "modelled"
 reading = "the column is one FILE, so this is the smallest edit that empties it, and the point of driving it is what the number does NOT move: the tag removed, `cfgs`, `mut` and `co` are untouched and the property still reads MODELLED-ONLY, which is why an untagged owner such as the reset half is invisible to every gate in this tree."
 
@@ -623,7 +623,7 @@ measured = "2026-08-30, Europe/Moscow"
 expires_on_prover_bump = "tlaplus 1.7.4 or its jar hash — every mechanised verdict here is TLC's, and AS-TOK-6 is the row that says a defect in it takes all of them"
 expires_on_toolchain_bump = "nothing — no compiler ran, and `build.cargo_features` says so; a rustc bump expires the co-refutation status this bundle transcribes, which lives in formal/comutants.toml rather than here"
 expires_on_stepping = "nothing here is a hardware result; a stepping change revalidates no row of this bundle"
-expires_on_owner_change = "any file in property.owners_antecedent or property.owners_consequent, and formal/RSKeySecurityState.tla's GetPinToken, ResetConfirmed, ResetSweepGates or PinRecordDeleted"
+expires_on_owner_change = "any file in property.owners_antecedent or property.owners_consequent, and formal/CfbKeySecurityState.tla's GetPinToken, ResetConfirmed, ResetSweepGates or PinRecordDeleted"
 expires_on_model_change = "the `~(gate.alwaysUv /\\ ~pin.set)` conjuncts at RegisterStart and AssertStart, ConfigGuard's conjunct list, or a second EF_PIN deleter entering the model — AS-TOK-4 names `Fs::factory_wipe` as the one that would"
 expires_on_requirement_change = "assurance/properties.toml's `source` for this row: adding CTAP 2.3 §6.6 is what would make `requirement_reading` stale, and it is the cheapest repair this bundle names"
 expires_on_schema_change = "assurance/properties.toml's field set, formal/comutants.toml's status vocabulary, or formal/TraceSecurityData.tla's shape — the last because `t_trace` reads the recorded snapshot's field names directly"
@@ -721,7 +721,7 @@ artifact = "the analytical half — groups 1, 3 and 7, which produced no run of 
 human_minutes = 115
 runner_seconds = 0
 peak_memory_mb = 0
-basis = "the human figure is attended time RECONSTRUCTED from this session's work log and no timer produced it: reading the invariant and the four actions it is about in formal/RSKeySecurityState.tla, auditing both halves of the implication across five production files in two crates, reading CTAP 2.3 §6.5's rule in the Rust that implements it, reading assurance/threat_clauses.toml's own tracing rule against TM-HOST-GATES, and deriving the seven premises. It is the largest single figure in this bundle. The zeros are honest — no process ran"
+basis = "the human figure is attended time RECONSTRUCTED from this session's work log and no timer produced it: reading the invariant and the four actions it is about in formal/CfbKeySecurityState.tla, auditing both halves of the implication across five production files in two crates, reading CTAP 2.3 §6.5's rule in the Rust that implements it, reading assurance/threat_clauses.toml's own tracing rule against TM-HOST-GATES, and deriving the seven premises. It is the largest single figure in this bundle. The zeros are honest — no process ran"
 
 [[cost]]
 artifact = "the measured half that produced no log of its own — the gate derivations, the trace measurement and the five driven gate mutants"

@@ -1,5 +1,5 @@
 [package]
-name = "rsk-fuzz"
+name = "cfbk-fuzz"
 version = "0.0.0"
 license = "AGPL-3.0-only"
 edition = "2024"
@@ -10,47 +10,47 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-rsk-sdk = { path = "../crates/rsk-sdk" }
-rsk-fs = { path = "../crates/rsk-fs", features = ["test-util"] }
-rsk-usb = { path = "../crates/rsk-usb" }
-rsk-crypto = { path = "../crates/rsk-crypto" }
+cfbk-sdk = { path = "../crates/cfbk-sdk" }
+cfbk-fs = { path = "../crates/cfbk-fs", features = ["test-util"] }
+cfbk-usb = { path = "../crates/cfbk-usb" }
+cfbk-crypto = { path = "../crates/cfbk-crypto" }
 # test-util: FidoState::establish_mse_for_test, to start past the MSE handshake.
-rsk-fido = { path = "../crates/rsk-fido", features = ["test-util"] }
-rsk-openpgp = { path = "../crates/rsk-openpgp" }
+cfbk-fido = { path = "../crates/cfbk-fido", features = ["test-util"] }
+cfbk-openpgp = { path = "../crates/cfbk-openpgp" }
 # The EC key type the two openpgp_ec* targets drive directly (`PrivKey` over
 # `Curve`); the applet no longer owns it, only its algorithm-attribute mapping.
-rsk-ec = { path = "../crates/rsk-ec" }
+cfbk-ec = { path = "../crates/cfbk-ec" }
 # The RSA layer the openpgp_key_load target fuzzes directly: the import-side key
 # rebuild (`rsa_from_pqe`).
-rsk-rsa = { path = "../crates/rsk-rsa" }
-rsk-devconf = { path = "../crates/rsk-devconf", features = ["test-util"] }
-rsk-mgmt = { path = "../crates/rsk-mgmt" }
-rsk-oath = { path = "../crates/rsk-oath" }
+cfbk-rsa = { path = "../crates/cfbk-rsa" }
+cfbk-devconf = { path = "../crates/cfbk-devconf", features = ["test-util"] }
+cfbk-mgmt = { path = "../crates/cfbk-mgmt" }
+cfbk-oath = { path = "../crates/cfbk-oath" }
 # test-util: SlotRecord::from_bytes, the one way to seal a record the fuzzer chose.
-rsk-otp = { path = "../crates/rsk-otp", features = ["test-util"] }
-# otp_slot_seal reads a slot back through rsk-otp's seal, which unseals only
+cfbk-otp = { path = "../crates/cfbk-otp", features = ["test-util"] }
+# otp_slot_seal reads a slot back through cfbk-otp's seal, which unseals only
 # into a Secret.
-rsk-secret = { path = "../crates/rsk-secret" }
-rsk-phy = { path = "../crates/rsk-phy" }
-rsk-piv = { path = "../crates/rsk-piv" }
-rsk-rescue = { path = "../crates/rsk-rescue" }
+cfbk-secret = { path = "../crates/cfbk-secret" }
+cfbk-phy = { path = "../crates/cfbk-phy" }
+cfbk-piv = { path = "../crates/cfbk-piv" }
+cfbk-rescue = { path = "../crates/cfbk-rescue" }
 # The applet wiring the firmware and `tools/emu` both run — registration order,
 # the capability gating, reset_card/reset_chaining, the CTAPHID config surface.
 # cross_applet used to hand-roll a five-applet dispatcher of its own, and a second
 # copy of the routing rules is the drift this crate exists to prevent. `display`
 # only adds `pin_ref_ready` / `reset_chaining`; the dispatch path is unchanged.
-rsk-device = { path = "../crates/rsk-device", features = ["display"] }
+cfbk-device = { path = "../crates/cfbk-device", features = ["display"] }
 # The seventh applet's AID and its `Platform`, for the same target's applet set.
-rsk-vendor = { path = "../crates/rsk-vendor" }
+cfbk-vendor = { path = "../crates/cfbk-vendor" }
 # The store the device runs. `power_cut` used to torture a hand-written mirror of
 # it; a mirror can only be as right as whoever last synced it, and this one had
 # already drifted (no `last_error`, no `compact`, one missing counter FID).
-rsk-store = { path = "../crates/rsk-store" }
+cfbk-store = { path = "../crates/cfbk-store" }
 # sha512_diff differential-fuzzes this fast SHA-512/384 against `sha2` below.
-rsk-sha512 = { path = "../crates/rsk-sha512" }
-# rsk-ui is the host-testable trusted-display logic; display_label fuzzes its
+cfbk-sha512 = { path = "../crates/cfbk-sha512" }
+# cfbk-ui is the host-testable trusted-display logic; display_label fuzzes its
 # Label sanitizer + the confirm-screen renderer, which needs the DrawTarget trait.
-rsk-ui = { path = "../crates/rsk-ui" }
+cfbk-ui = { path = "../crates/cfbk-ui" }
 embedded-graphics = { version = "0.8", default-features = false }
 # fido_cred_pqc drives CredKey::cose_public, which encodes into a minicbor Encoder.
 minicbor = { version = "2.2", default-features = false }
@@ -60,7 +60,7 @@ aes = { version = "0.8", default-features = false }
 # their streaming APIs compatible with the facade's software hash cores.
 sha2 = { version = "0.11", default-features = false }
 # openpgp_key_load reconstructs an RSA key from attacker MPIs and checks n == p*q
-# against a plain BigUint multiply — the same bignum rsk-rsa is arithmetic over.
+# against a plain BigUint multiply — the same bignum cfbk-rsa is arithmetic over.
 num-bigint-dig = { version = "0.8.6", default-features = false, features = ["i128", "prime", "zeroize"] }
 # power_cut: the real on-device storage stack (pinned to the firmware's
 # version) over sequential-storage's power-cut-injecting mock flash (`_test`).
@@ -72,20 +72,20 @@ embassy-futures = "0.1"
 # The shipped build flavours, forwarded exactly as firmware/Cargo.toml forwards
 # them: identical names let a target carry the applet crate's own
 # `cfg(feature = "…")` rather than ask which union it is in (cross_applet does).
-advertise-pqc = ["rsk-fido/advertise-pqc"]
-fips-profile = ["rsk-fido/fips-profile", "rsk-piv/fips-profile"]
-strong-pin = ["rsk-fido/strong-pin"]
-pinplus = ["rsk-fido/pinplus"]
-strict-up = ["rsk-fido/strict-up"]
-always-uv = ["rsk-fido/always-uv"]
-# `rsk-device/display` is on for every config here (the dependency line above), so
+advertise-pqc = ["cfbk-fido/advertise-pqc"]
+fips-profile = ["cfbk-fido/fips-profile", "cfbk-piv/fips-profile"]
+strong-pin = ["cfbk-fido/strong-pin"]
+pinplus = ["cfbk-fido/pinplus"]
+strict-up = ["cfbk-fido/strict-up"]
+always-uv = ["cfbk-fido/always-uv"]
+# `cfbk-device/display` is on for every config here (the dependency line above), so
 # its display-only paths are fuzzed in every flavour, strict-config included.
 strict-config = [
-    "rsk-mgmt/strict-config",
-    "rsk-fido/strict-config",
-    "rsk-otp/strict-config",
-    "rsk-vendor/strict-config",
-    "rsk-device/strict-config",
+    "cfbk-mgmt/strict-config",
+    "cfbk-fido/strict-config",
+    "cfbk-otp/strict-config",
+    "cfbk-vendor/strict-config",
+    "cfbk-device/strict-config",
 ]
 # All six at once — the second config the deep-checks `fuzz` and `miri` rows run;
 # one union and not six configs because they are additive and no crate refuses a

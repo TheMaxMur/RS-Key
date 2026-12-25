@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Jobs:
 #   changes — what this change can possibly affect (`scripts/ci/ci-scope.sh`), so a
@@ -19,7 +19,7 @@
 #             Green locally means green here; no CI-only logic to drift.
 #   proofs  — the Kani harnesses this change can have broken: the fast tier of
 #             `scripts/testing/kani.sh` on any crate edit, plus the security-state tier
-#             (rsk-fido and rsk-fs — twelve minutes, one harness peaking at
+#             (cfbk-fido and cfbk-fs — twelve minutes, one harness peaking at
 #             9.3 GiB) when the diff reaches the state those sequence proofs are
 #             about. Everything slower — the phy round-trip, the
 #             functional division specs — stays in the daily `deep-checks` row,
@@ -34,7 +34,7 @@
 #   knob-builds — build smokes for the compile-time env knobs (docs/build.md),
 #             five parallel rows over `scripts/ci/ci-knobs.sh`: all VIDPID presets,
 #             FW_VERSION, XOSC_DELAY_MULT, FAKE_* test keys, and a check that the
-#             default build bakes this project's own RS-Key identity while the
+#             default build bakes this project's own cfb-Key identity while the
 #             opt-in Yubico flavor bakes Yubico's (the vendor-mimicking ids are
 #             local interop only, never shipped).
 #   knobs   — the aggregate of those rows, and the name `main`'s ruleset requires.
@@ -237,7 +237,7 @@ jobs:
           - name: display-v2
             args: "--features display"
             env: "LED_KIND=none FLASH_SIZE=16M DISPLAY_TP_CHIP=cst3530"
-          # Flash-geometry siblings of the default image (default features, RS-Key
+          # Flash-geometry siblings of the default image (default features, cfb-Key
           # identity). 2mb shrinks KVMAIN so the image still fits ≥1 MiB of code;
           # smoke-building it here catches a link/fit regression in PR CI rather
           # than at tag time.

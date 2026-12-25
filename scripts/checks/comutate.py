@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Co-refutation: inject each model mutant's defect into the Rust, expect red.
 
 The security module's `Bug*` switches and the later store, admin,
-display and transport modules each rebuild a real RS-Key defect, and the TLC
+display and transport modules each rebuild a real cfb-Key defect, and the TLC
 matrix proves the MODEL catches every one.
 Nothing measured whether the code level — the unit tests, on the same defect —
 catches them too. Three green checkers over three slightly different systems is
@@ -14,7 +14,7 @@ the two answers is a measured abstraction gap with a file and line attached.
 The roster is `Mut_*`, `StoreMut_*`, `AdminMut_*`, `DispMut_*`, `TransMut_*`, —
 since the applet batch — `SeamMut_*`, `LatMut_*`, `PolicyMut_*`, and `BootMut_*`.
 The applet batch was the answer to a measured skew: 31 of the first 43 patches
-landed in `rsk-fido`, `rsk-device` and `rsk-fs`, and the four applet crates that
+landed in `cfbk-fido`, `cfbk-device` and `cfbk-fs`, and the four applet crates that
 four of the nine modules are written about held ZERO. "TLC is green over the
 applets" was therefore fidelity nobody had measured, not fidelity measured and
 found good.
@@ -24,11 +24,11 @@ and how it fell is the point of writing exclusions down. The stated ground was
 that two of its three defended sites live in `firmware/`, which has no host
 tests by construction. Only one did: the scratch-word carry's model conjunct is
 `lock' = recorded`, and that assignment is `restore_pin_lock` at
-crates/rsk-fido/src/state.rs[fn restore_pin_lock…}] — `firmware/src/pin_lock.rs` holds the
+crates/cfbk-fido/src/state.rs[fn restore_pin_lock…}] — `firmware/src/pin_lock.rs` holds the
 register encode, not the restore. The marker-after-lap order really was in
 `firmware/`, where a patch could not have scored a kill in any case since a
 build failure is classified `build-broke` below, so it was lifted into
-`crates/rsk-fs` to be measurable at all. An exclusion reasoned about the MODULE
+`crates/cfbk-fs` to be measurable at all. An exclusion reasoned about the MODULE
 read as covering three sites nobody had opened, and `roster()` matching no
 prefix made that reading unfalsifiable in BOTH directions. `test_comutate.py`
 drives an unregistered `BootMut_*.cfg` through `lint()` now, so the tuple below
@@ -972,7 +972,7 @@ def worktree_path(root: pathlib.Path, bug: str) -> pathlib.Path:
     green over the defect the moment the path moves, which was measured.
     """
     checkout = hashlib.sha256(str(root.resolve()).encode()).hexdigest()[:12]
-    return pathlib.Path("/tmp") / f"rsk-comutant-{checkout}-{bug}"
+    return pathlib.Path("/tmp") / f"cfbk-comutant-{checkout}-{bug}"
 
 
 def run_one(root: pathlib.Path, bug: str, entry: dict, host: str) -> tuple[str, str]:

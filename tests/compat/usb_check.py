@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Exercise an installed emulator through a real guest kernel and USB stack."""
 
@@ -15,7 +15,7 @@ import threading
 import time
 from types import SimpleNamespace
 
-from rs_key import Emulator, Library, StaleRequest
+from cfb_key import Emulator, Library, StaleRequest
 
 FIXTURE = Path(__file__).resolve().with_name("guest")
 sys.path.insert(0, str(FIXTURE))
@@ -77,9 +77,9 @@ def instrumented(resources, work, backend, transport, fixture):
     # Stack watermarks and firmware migration need raw access to the board.
     from board import Board, check_image, storage
 
-    executable = shutil.which("rsk-emu")
+    executable = shutil.which("cfbk-emu")
     if not executable:
-        raise RuntimeError("install rsk-emu on PATH")
+        raise RuntimeError("install cfbk-emu on PATH")
     if fixture.image:
         check_image(fixture.image)
     state = fixture.state or work / "state"
@@ -101,9 +101,9 @@ def wait_marker(vm, path, deadline):
 def run(image, backend, transport, argv=(), *, name=None, library=None, source=None,
         export=None, pcsc=False, otp=False, manual=False, cancel=False, docker=False,
         options=None, fixture=None):
-    resources = json.loads(Path(os.environ["RSK_TEST_VM"]).read_text())
+    resources = json.loads(Path(os.environ["CFBK_TEST_VM"]).read_text())
     redir = transport == "usbredir"
-    with tempfile.TemporaryDirectory(prefix="rsk-vm-") as directory:
+    with tempfile.TemporaryDirectory(prefix="cfbk-vm-") as directory:
         work = Path(directory)
         incoming, output = work / "input", work / "output"
         incoming.mkdir()

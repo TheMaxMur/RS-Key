@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Independent consumer of the virtual guest's HID and PC/SC interfaces."""
 
@@ -100,7 +100,7 @@ def secure(applet):
     from smartcard.System import readers
     from smartcard.pcsc.PCSCPart10 import getFeatureRequest, hasFeature, FEATURE_VERIFY_PIN_DIRECT
 
-    reader, = [r for r in readers() if str(r) == os.environ["RSK_TEST_READER"]]
+    reader, = [r for r in readers() if str(r) == os.environ["CFBK_TEST_READER"]]
     connection = reader.createConnection()
     connection.connect()
     try:
@@ -126,7 +126,7 @@ def main(scenario):
 
     if scenario in ("piv", "openpgp", "button"):
         return secure(scenario)
-    with open_device(os.environ["RSK_TEST_HID"]) as device:
+    with open_device(os.environ["CFBK_TEST_HID"]) as device:
         client = Ctap2(device)
         if scenario == "client":
             return client_pin(client)

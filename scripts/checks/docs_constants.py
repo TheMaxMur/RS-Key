@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Assert every constant copied out of the code still matches it — in the docs,
 in the on-device tests, and in the published metadata statements.
 
@@ -13,7 +13,7 @@ get. `docs/protocol.md` is worse than that, being the wire spec third-party tool
 implement against: a file id that drifts there is a bug they inherit.
 
 The other two sources joined after `MAX_LARGE_BLOB_SIZE` moved from a flat 2048 to
-`rsk_fs::MAX_VALUE_BYTES` (2046) on 2026-08-04 and left **four** copies behind: the
+`cfbk_fs::MAX_VALUE_BYTES` (2046) on 2026-08-04 and left **four** copies behind: the
 interop allow-list, `tests/25_large_blobs.py`, and both metadata statements — which
 are *published*, so that drift reached relying parties, not just CI. Each copy was
 its own reviewer's job and each was missed, which is the argument for checking them

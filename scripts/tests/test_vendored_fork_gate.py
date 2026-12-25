@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `vendored_fork_gate.py` was verified against, kept.
 
 The guard exists because one vendored fork is wired into three manifests by hand
@@ -101,7 +101,7 @@ class Tree:
         # A vendored directory that is not a crate: it declares no `[package]`,
         # so nothing patches it and nothing is owed for it.
         self.write("third_party/pico-fido-tests/conftest.py", "# upstream's suite\n")
-        self.write("Cargo.toml", manifest("rs-key", "third_party/sequential-storage"))
+        self.write("Cargo.toml", manifest("cfb-key", "third_party/sequential-storage"))
         self.write("Cargo.lock", PATCHED_LOCK)
         self.write("fuzz/Cargo.toml", manifest("fuzz", "../third_party/sequential-storage"))
         self.write("fuzz/Cargo.lock", PATCHED_LOCK)

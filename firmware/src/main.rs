@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Composite USB device: FIDO CTAPHID + CCID smart-card + emulated keyboard.
 //! USB framing runs in Non-secure; the Secure [`worker::Worker`] owns applets,
@@ -30,8 +30,8 @@ use embassy_rp::trng::{Config as TrngConfig, InterruptHandler as TrngIrq, Trng};
 use embassy_rp::usb::InterruptHandler as UsbIrq;
 use static_cell::StaticCell;
 
-use rsk_crypto::{Device, FusedKey};
-use rsk_fs::Fs;
+use cfbk_crypto::{Device, FusedKey};
+use cfbk_fs::Fs;
 
 mod core1;
 #[cfg(feature = "display")]
@@ -72,7 +72,7 @@ use worker::Worker;
 use core::alloc::{GlobalAlloc, Layout};
 use embedded_alloc::LlffHeap as Heap;
 
-/// The heap `rsk-rsa`'s big integers and the ML-DSA keys live on, zeroing each
+/// The heap `cfbk-rsa`'s big integers and the ML-DSA keys live on, zeroing each
 /// block as it is freed: `num-bigint-dig` frees its limbs unwiped. `realloc` stays
 /// the default alloc-copy-free, so a grown `Vec`'s old block is wiped too.
 struct ZeroingHeap(Heap);
@@ -148,16 +148,16 @@ const USB_PRODUCT: &str = env!("PK_USB_PRODUCT");
 /// (`0x0F`) or `usb_product` (`0x09`) tag always wins over these defaults.
 const YUBICO_VID: u16 = 0x1050;
 const YUBICO_MANUFACTURER: &str = "Yubico";
-const YUBICO_PRODUCT: &str = "YubiKey RSK OTP+FIDO+CCID";
+const YUBICO_PRODUCT: &str = "YubiKey CFBK OTP+FIDO+CCID";
 
 // A string descriptor longer than `USB_STR_MAX` code units panics embassy-usb at
 // enumeration, and nothing recovers it in software — so catch a bad build-time
 // override here rather than on the bench. Byte length is the conservative proxy:
 // non-ASCII costs at least as many bytes as code units.
-const _: () = assert!(USB_MANUFACTURER.len() <= rsk_phy::USB_STR_MAX);
-const _: () = assert!(USB_PRODUCT.len() <= rsk_phy::USB_STR_MAX);
-const _: () = assert!(YUBICO_MANUFACTURER.len() <= rsk_phy::USB_STR_MAX);
-const _: () = assert!(YUBICO_PRODUCT.len() <= rsk_phy::USB_STR_MAX);
+const _: () = assert!(USB_MANUFACTURER.len() <= cfbk_phy::USB_STR_MAX);
+const _: () = assert!(USB_PRODUCT.len() <= cfbk_phy::USB_STR_MAX);
+const _: () = assert!(YUBICO_MANUFACTURER.len() <= cfbk_phy::USB_STR_MAX);
+const _: () = assert!(YUBICO_PRODUCT.len() <= cfbk_phy::USB_STR_MAX);
 
 /// OpenPGP AID manufacturer id for an effective USB VID: the Yubico id when the
 /// key presents the Yubico VID (so hosts show the same vendor as a real YubiKey),
@@ -167,9 +167,9 @@ const _: () = assert!(YUBICO_PRODUCT.len() <= rsk_phy::USB_STR_MAX);
 /// runtime — a deliberate masquerade capability (see docs/threat-model.md).
 fn openpgp_mfr_for(vid: u16) -> u16 {
     if vid == YUBICO_VID {
-        rsk_openpgp::consts::OPGP_MFR_YUBICO
+        cfbk_openpgp::consts::OPGP_MFR_YUBICO
     } else {
-        rsk_openpgp::consts::OPGP_MFR_UNMANAGED
+        cfbk_openpgp::consts::OPGP_MFR_UNMANAGED
     }
 }
 
@@ -185,7 +185,7 @@ const fn env_u32(s: &str) -> u32 {
 }
 const XOSC_DELAY_MULT: u32 = env_u32(env!("PK_XOSC_DELAY_MULT"));
 
-// Build-time LED defaults. The runtime `EF_PHY` record (PicoForge / `rsk hw`)
+// Build-time LED defaults. The runtime `EF_PHY` record (PicoForge / `cfbk hw`)
 // overrides each at boot; absent that, the LED behaves exactly as the build
 // flags say. Only a non-`none` build renders an LED, so these exist only there.
 // The wire-order default lives in `led` (the `LED_RG_SWAP` atomic seeds from the
@@ -461,14 +461,14 @@ static FLASH_CELL: StaticCell<RefCell<flash_storage::AsyncFlash>> = StaticCell::
 static RNG_CELL: StaticCell<RefCell<FidoRng>> = StaticCell::new();
 static PRESENCE: StaticCell<RefCell<presence::Presence>> = StaticCell::new();
 static RESCUE_PLATFORM: StaticCell<RefCell<rescue_platform::RescuePlatform>> = StaticCell::new();
-/// What `rsk-device` reaches back into this board for (the LED atomics, the soft
+/// What `cfbk-device` reaches back into this board for (the LED atomics, the soft
 /// lock's watchdog register, the dual-core prime search). Same RefCell invariant
 /// as the cells above: thread-executor only.
 static DEVICE_HOOKS: StaticCell<RefCell<handler::DeviceHooks>> = StaticCell::new();
 /// The device's one FIDO session state. Static because both the CTAPHID handler and
 /// the CCID transport's FIDO applet borrow it for the whole run — a second copy
 /// would hand a host a second per-boot PIN-mismatch budget.
-static FIDO_STATE: StaticCell<RefCell<rsk_fido::FidoState>> = StaticCell::new();
+static FIDO_STATE: StaticCell<RefCell<cfbk_fido::FidoState>> = StaticCell::new();
 // Same RefCell invariant as FS/RNG above — thread-executor only.
 // Sized for a 32-byte phy product plus the appended YubiKey interface-token
 // suffix (`normalize_usb_product`), so a masquerade name is never truncated.
@@ -512,7 +512,7 @@ struct WorkerInit {
     presence: &'static RefCell<presence::Presence>,
     platform: &'static RefCell<rescue_platform::RescuePlatform>,
     hooks: &'static RefCell<handler::DeviceHooks>,
-    fido_state: &'static RefCell<rsk_fido::FidoState>,
+    fido_state: &'static RefCell<cfbk_fido::FidoState>,
     serial_id: [u8; 8],
     serial_hash: [u8; 32],
     mkek_source: Option<FusedKey>,
@@ -622,7 +622,7 @@ fn initialize_storage(
         flash,
         kvmain_range(),
         kvcnt_range(),
-        rsk_store::authenticated::KeySource::new(
+        cfbk_store::authenticated::KeySource::new(
             serial_hash,
             flash_storage::read_storage_root,
             latched,
@@ -678,14 +678,14 @@ async fn main(spawner: Spawner) {
     }
 
     let serial_id = embassy_rp::otp::get_chipid().unwrap_or(0).to_le_bytes();
-    let serial_hash = rsk_crypto::sha256(&serial_id);
+    let serial_hash = cfbk_crypto::sha256(&serial_id);
     // Use the validated latch snapshot: a second failed read must not reopen arms.
     let provisioning = otp_keys::check_boot_provisioning();
     let latched = provisioning.map_or(true, |raw| {
-        raw.is_some_and(rsk_rescue::otp_lock::arms_closed)
+        raw.is_some_and(cfbk_rescue::otp_lock::arms_closed)
     });
     let seal_pending =
-        matches!(provisioning, Ok(Some(raw)) if !rsk_rescue::otp_lock::arms_closed(raw));
+        matches!(provisioning, Ok(Some(raw)) if !cfbk_rescue::otp_lock::arms_closed(raw));
     // The applets carry these readers, not the keys: a fused key exists in RAM only
     // for the operation that asked for it, so a bug that discloses adjacent memory
     // has nothing to disclose — the OTP window is not RAM.
@@ -710,7 +710,7 @@ async fn main(spawner: Spawner) {
     let trng = Trng::new(p.TRNG, Irqs, trng_cfg);
     let mut rng = FidoRng::new(trng);
     let mut storage_epoch = [0; 16];
-    rsk_sdk::Rng::fill(&mut rng, &mut storage_epoch);
+    cfbk_sdk::Rng::fill(&mut rng, &mut storage_epoch);
 
     let flash = Flash::<_, Blocking, FLASH_SIZE>::new_blocking(p.FLASH);
     let flash_cell = FLASH_CELL.init(RefCell::new(flash_storage::wrap_flash(flash)));
@@ -736,15 +736,15 @@ async fn main(spawner: Spawner) {
         // drives the LED hardware, applied at the spawn site below.
         let mut phy_product: Option<&str> = None;
         let mut phy_manufacturer: Option<&str> = None;
-        // Not `rsk_phy::load`: it folds "never written" into "the flash would not say",
+        // Not `cfbk_phy::load`: it folds "never written" into "the flash would not say",
         // and the second one then takes the build defaults -- including the interface
         // mask, which is the one field here that is a gate rather than an identity.
-        let phy_boot = rsk_phy::boot_load(&mut fs);
-        let storage_ready = fs.storage_state() == rsk_fs::storage::StorageState::Ready;
+        let phy_boot = cfbk_phy::boot_load(&mut fs);
+        let storage_ready = fs.storage_state() == cfbk_fs::storage::StorageState::Ready;
         let usb_itf = if storage_ready {
             phy_boot.usb_itf()
         } else {
-            rsk_phy::USB_ITF_CCID
+            cfbk_phy::USB_ITF_CCID
         };
         let phy = phy_boot.record().copied();
         if let Some(phy) = phy {
@@ -753,14 +753,14 @@ async fn main(spawner: Spawner) {
             }
             if let Some(s) = phy.usb_product.as_ref().and_then(|prod| prod.as_str()) {
                 let buf = PHY_PRODUCT.init([0; 64]);
-                let n = rsk_phy::normalize_usb_product(s.as_bytes(), buf);
+                let n = cfbk_phy::normalize_usb_product(s.as_bytes(), buf);
                 phy_product = core::str::from_utf8(&buf[..n]).ok();
             }
             if let Some(s) = phy.usb_manufacturer.as_ref().and_then(|m| m.as_str()) {
                 // Clamp to the descriptor ceiling, not the buffer: the binding limit is
                 // the 64-byte USB control buffer (USB_STR_MAX code units), not this cell.
                 let buf = PHY_MANUFACTURER.init([0; 64]);
-                let n = rsk_phy::clamp_usb_string(s.as_bytes(), buf);
+                let n = cfbk_phy::clamp_usb_string(s.as_bytes(), buf);
                 phy_manufacturer = core::str::from_utf8(&buf[..n]).ok();
             }
             // Touch-wait timeout (phy tag 0x08, seconds; 0/absent = default).
@@ -780,11 +780,11 @@ async fn main(spawner: Spawner) {
         // to read it, and this block is that place: the read dies at its closing brace,
         // and everything past it carries only `mkek_source`.
         {
-            use rsk_rescue::otp_lock::{
+            use cfbk_rescue::otp_lock::{
                 KeyRows, PRE_OTP_DEVICE_KEY, PRE_OTP_FIDO, PRE_OTP_KEY_UNREADABLE, PRE_OTP_OATH,
                 PRE_OTP_OTP, PRE_OTP_PIV, PRE_OTP_STORAGE,
             };
-            let mut key = rsk_secret::Secret::<[u8; 32]>::zeroed();
+            let mut key = cfbk_secret::Secret::<[u8; 32]>::zeroed();
             let rows = match otp_keys::read_boot_mkek(key.expose_mut()) {
                 // The latch burns only over fused keys, so blank rows past it are a fault
                 // too: taken for a blank page, the passes would provision under the serial.
@@ -807,19 +807,19 @@ async fn main(spawner: Spawner) {
                 // What each pass left under the pre-burn key is what the page-58 lock waits on.
                 let passes = [
                     (
-                        rsk_fido::seed::migrate_keydev_boot(&dev, &mut fs).unwrap_or(true),
+                        cfbk_fido::seed::migrate_keydev_boot(&dev, &mut fs).unwrap_or(true),
                         PRE_OTP_FIDO,
                     ),
                     (
-                        rsk_rescue::keydev::migrate_kbase(&dev, &mut fs, &mut rng),
+                        cfbk_rescue::keydev::migrate_kbase(&dev, &mut fs, &mut rng),
                         PRE_OTP_DEVICE_KEY,
                     ),
-                    (rsk_piv::migrate_kbase(&dev, &mut fs, &mut rng), PRE_OTP_PIV),
+                    (cfbk_piv::migrate_kbase(&dev, &mut fs, &mut rng), PRE_OTP_PIV),
                     (
-                        rsk_oath::migrate_seal(&dev, &mut fs, &mut rng),
+                        cfbk_oath::migrate_seal(&dev, &mut fs, &mut rng),
                         PRE_OTP_OATH,
                     ),
-                    (rsk_otp::migrate_seal(&dev, &mut fs, &mut rng), PRE_OTP_OTP),
+                    (cfbk_otp::migrate_seal(&dev, &mut fs, &mut rng), PRE_OTP_OTP),
                 ];
                 let left = passes.iter().filter(|(l, _)| *l).fold(
                     if fs.storage_root_closed() {
@@ -830,18 +830,18 @@ async fn main(spawner: Spawner) {
                     |m, (_, bit)| m | bit,
                 );
                 rescue_platform::record_pre_otp_left(dev.otp_key.is_some().then_some(left));
-                rsk_fido::credential::migrate_rp_seal(&dev, &mut fs);
-                let _ = rsk_fido::seed::ensure_seed(&dev, &mut fs, &mut rng);
-                let _ = rsk_openpgp::scan_files(&dev, &mut fs, &mut rng);
+                cfbk_fido::credential::migrate_rp_seal(&dev, &mut fs);
+                let _ = cfbk_fido::seed::ensure_seed(&dev, &mut fs, &mut rng);
+                let _ = cfbk_openpgp::scan_files(&dev, &mut fs, &mut rng);
             }
             let mut scrub_ready = true;
             if storage_ready {
-                let _ = rsk_devconf::scrub_legacy_lock(&mut fs);
-                let _ = rsk_fido::credmgmt::settle_rp_records(&mut fs);
+                let _ = cfbk_devconf::scrub_legacy_lock(&mut fs);
+                let _ = cfbk_fido::credmgmt::settle_rp_records(&mut fs);
                 // One-shot at-rest hardening: the seal migrations above leave the superseded
                 // chip-serial-sealed copies recoverable from a flash dump until a GC lap
                 // reclaims the page. The marker, the write order and the crash-safety are
-                // `rsk_fs::run_at_rest_lap`; here because the lap is a multi-second stall
+                // `cfbk_fs::run_at_rest_lap`; here because the lap is a multi-second stall
                 // that belongs before USB attach, at an attended provisioning boot, and
                 // because the OTP gate is ours — a pre-OTP board has nothing weaker to
                 // supersede. See `flash_storage::FlashStorage::compact`.
@@ -854,18 +854,18 @@ async fn main(spawner: Spawner) {
                 // nothing at this position: it clears the marker the lap below re-latches.
                 if mkek.is_some() {
                     if seal_pending && rescue_platform::RescuePlatform.pre_otp_left() == Some(0) {
-                        scrub_ready = rsk_rescue::seal::scrub_before_seal(&mut fs);
+                        scrub_ready = cfbk_rescue::seal::scrub_before_seal(&mut fs);
                     } else {
-                        rsk_fs::run_at_rest_lap(&mut fs);
+                        cfbk_fs::run_at_rest_lap(&mut fs);
                     }
                 }
             }
-            use rsk_rescue::Platform;
+            use cfbk_rescue::Platform;
             let mut marker = [0; 1];
             let scrubbed = scrub_ready
-                && fs.read(rsk_fs::EF_HARDENED, &mut marker) == Some(1)
+                && fs.read(cfbk_fs::EF_HARDENED, &mut marker) == Some(1)
                 && marker == [1];
-            let outcome = rsk_rescue::seal::seal_at_boot(
+            let outcome = cfbk_rescue::seal::seal_at_boot(
                 &mut otp_keys::Page58,
                 rescue_platform::RescuePlatform.pre_otp_left(),
                 scrubbed,
@@ -880,20 +880,20 @@ async fn main(spawner: Spawner) {
             }
         }
         // PHY carries the boot-default LED brightness + steady (PicoForge's global LED
-        // knobs) and the RS-Key wire-order tag. Apply them BEFORE `load_led_config` so
-        // a per-status `EF_LED_CONF` (set via `rsk led`) overrides brightness/steady;
+        // knobs) and the cfb-Key wire-order tag. Apply them BEFORE `load_led_config` so
+        // a per-status `EF_LED_CONF` (set via `cfbk led`) overrides brightness/steady;
         // the wire order is not in EF_LED_CONF, so it stands.
         #[cfg(not(led_kind = "none"))]
         if let Some(phy) = &phy {
             // OPT_DIMM ("LED Dimmable") gates the global brightness override: without
             // it, the boot brightness is not forced and the per-status EF_LED_CONF /
             // defaults stand, so the toggle actually means something.
-            if phy.opts & rsk_phy::OPT_DIMM != 0
+            if phy.opts & cfbk_phy::OPT_DIMM != 0
                 && let Some(b) = phy.led_brightness
             {
                 led::set_all_brightness(b);
             }
-            led::set_steady(phy.opts & rsk_phy::OPT_LED_STEADY != 0);
+            led::set_steady(phy.opts & cfbk_phy::OPT_LED_STEADY != 0);
             if let Some(order) = phy.led_order {
                 led::set_rg_swap(order != 0);
             }
@@ -919,7 +919,7 @@ async fn main(spawner: Spawner) {
     let phy = _phy;
     let rng_ref = RNG_CELL.init(RefCell::new(rng));
 
-    let device_release: u16 = 0x0C08;
+    let device_release: u16 = 0x0C09;
 
     {
         let (manufacturer, product) = if usb_vid == YUBICO_VID {
@@ -928,7 +928,7 @@ async fn main(spawner: Spawner) {
             (USB_MANUFACTURER, USB_PRODUCT)
         };
         trustzone::usb::set_identity(
-            rsk_usb::identity::Identity::new(
+            cfbk_usb::identity::Identity::new(
                 usb_vid,
                 usb_pid,
                 device_release,
@@ -936,7 +936,7 @@ async fn main(spawner: Spawner) {
                 usb_vid == YUBICO_VID,
                 phy_manufacturer.unwrap_or(manufacturer),
                 phy_product.unwrap_or(product),
-                "rs-key-0001",
+                "cfb-key-0001",
             )
             .unwrap()
             .with_pinpad_verify(cfg!(feature = "display"))
@@ -1041,7 +1041,7 @@ async fn main(spawner: Spawner) {
             .filter(|&t| t != 0)
             .map(|t| t.max(presence::MIN_TIMEOUT_SECS))
             .unwrap_or(30);
-        rsk_fido::config::set_effective_phy(led_gpio, led_driver, effective_timeout_secs);
+        cfbk_fido::config::set_effective_phy(led_gpio, led_driver, effective_timeout_secs);
 
         match led_driver {
             #[cfg(led_kind = "rgb_gpio")]
@@ -1305,7 +1305,7 @@ async fn main(spawner: Spawner) {
     let hooks_ref = DEVICE_HOOKS.init(RefCell::new(handler::DeviceHooks));
     let (kvm, kvc) = (kvmain_range(), kvcnt_range());
     let kv_total = (kvm.end - kvm.start) + (kvc.end - kvc.start);
-    let fido_state_ref = FIDO_STATE.init(RefCell::new(rsk_fido::FidoState::new()));
+    let fido_state_ref = FIDO_STATE.init(RefCell::new(cfbk_fido::FidoState::new()));
     spawner.spawn(
         worker_task(
             WorkerInit {

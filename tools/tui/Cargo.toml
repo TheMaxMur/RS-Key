@@ -1,14 +1,14 @@
 # Standalone host TUI — NOT part of the firmware workspace (the empty [workspace]
 # table below detaches it from the parent so it builds for the host, not thumbv8m).
 [package]
-name = "rsk-tui"
-version = "0.3.27"
+name = "cfbk-tui"
+version = "0.3.28"
 license = "AGPL-3.0-only"
 edition = "2024"
-description = "rs-key device dashboard — a self-contained ratatui cockpit"
+description = "cfb-key device dashboard — a self-contained ratatui cockpit"
 
 [[bin]]
-name = "rsk-tui"
+name = "cfbk-tui"
 path = "src/main.rs"
 
 [dependencies]
@@ -36,9 +36,9 @@ bip39 = { version = "2", features = ["zeroize"] }
 rand_core = { version = "0.6", features = ["getrandom"] }
 zeroize = "1"
 # SLIP-39 share encoding for seed export — the in-tree crate, so the shares the
-# cockpit shows are bit-compatible with `rsk backup restore --scheme slip39`.
-# It pulls rsk-crypto (hence ml-kem/rsk-mldsa) transitively; accepted for the host tool.
-rsk-slip39 = { path = "../../crates/rsk-slip39" }
+# cockpit shows are bit-compatible with `cfbk backup restore --scheme slip39`.
+# It pulls cfbk-crypto (hence ml-kem/cfbk-mldsa) transitively; accepted for the host tool.
+cfbk-slip39 = { path = "../../crates/cfbk-slip39" }
 
 [dev-dependencies]
 # The `--json` contract is a documented machine-readable surface, so its output is

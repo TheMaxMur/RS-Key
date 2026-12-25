@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Refactor reconnaissance — advisory metrics, NOT a gate. Run it when deciding
 # *where* to refactor; nothing here gates a commit (that stays scripts/check.sh).
@@ -48,7 +48,7 @@ identity = {
     "target": host,
     "compiler": subprocess.check_output(["rustc", "-vV"], text=True),
     "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-    "scope": "raw host workspace; firmware, firmware-ns and rsk-wipe excluded; verification helpers retained",
+    "scope": "raw host workspace; firmware, firmware-ns and cfbk-wipe excluded; verification helpers retained",
     "instrumentation": "condition outcomes; not MC/DC; match, ? and for require semantic evidence",
     "status": "incomplete",
     "commands": [],
@@ -107,10 +107,10 @@ shipping = json.loads((out / "firmware.metadata.json").read_text())
 names = {package["id"]: package["name"] for package in shipping["packages"]}
 host_features = sorted(names[node["id"]] + "/" + feature
                        for node in shipping["resolve"]["nodes"]
-                       if names[node["id"]].startswith("rsk-") and names[node["id"]] != "rsk-wipe"
+                       if names[node["id"]].startswith("cfbk-") and names[node["id"]] != "cfbk-wipe"
                        for feature in set(node["features"]) - base_features.get(node["id"], set()))
 identity["host_feature_args"] = host_features
-selection = ["--workspace", "--exclude", "firmware", "--exclude", "firmware-ns", "--exclude", "rsk-wipe", "--target", host]
+selection = ["--workspace", "--exclude", "firmware", "--exclude", "firmware-ns", "--exclude", "cfbk-wipe", "--target", host]
 feature_args = ["--features", ",".join(host_features)] if host_features else []
 run(["cargo", "llvm-cov", *selection, *feature_args, "--json", "--output-path", str(out / "coverage.json")],
     "tests.log")
@@ -136,11 +136,11 @@ fi
 crates=("$@")
 if [ "${#crates[@]}" -eq 0 ]; then
   crates=(
-    crates/rsk-fido/src
-    crates/rsk-piv/src
-    crates/rsk-openpgp/src
-    crates/rsk-oath/src
-    crates/rsk-mgmt/src
+    crates/cfbk-fido/src
+    crates/cfbk-piv/src
+    crates/cfbk-openpgp/src
+    crates/cfbk-oath/src
+    crates/cfbk-mgmt/src
   )
 fi
 

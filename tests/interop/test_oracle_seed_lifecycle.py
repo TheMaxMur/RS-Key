@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Seed migration is exercised over real ECDH/AEAD and signed credential wires."""
 import pytest
@@ -70,10 +70,10 @@ def test_seed_lifecycle_dispatch_and_restoration(tmp_path, defect, expected):
     peer = Peer(defect)
     original = peer.vendor.seed
     trace = Trace(tmp_path / "seed", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, allow_effects=("seed_change",)))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, allow_effects=("seed_change",)))
     oracle.execute(session, ["vendor-lifecycle"])
     trace.finish()
-    rows = [row for row in trace.cases if row["scenario_id"].startswith("rsk.seed.")]
+    rows = [row for row in trace.cases if row["scenario_id"].startswith("cfbk.seed.")]
     failures = [row for row in rows if row["verdict"] == "fail"]
     if expected is None:
         assert not failures and all(row["verdict"] == "pass" for row in rows), rows

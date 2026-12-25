@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A touch-gated challenge must not wedge the OTP transport.
 
@@ -11,7 +11,7 @@ ends it one of two ways, both of which a YubiKey honours:
   * the dummy write `0x8f` — an out-of-range sequence, ykpers `yk_force_key_update`;
   * simply sending the next command, which supersedes the pending challenge.
 
-RS-Key honoured neither before bcdDevice `0x085B`: it sat in the wait and answered
+cfb-Key honoured neither before bcdDevice `0x085B`: it sat in the wait and answered
 "would block" to everything for the whole touch timeout, which was enough to make
 KeePassXC treat the key as broken. This test needs no press — it checks that the
 device lets go, not that it computes the right HMAC (`73_otp_keyboard.py` covers
@@ -114,7 +114,7 @@ def main():
             if "RS" in (usb.util.get_string(d, d.iProduct) or "").upper():
                 dev = d
     if dev is None:
-        sys.exit("no RS-Key found")
+        sys.exit("no cfb-Key found")
     print(f"{usb.util.get_string(dev, dev.iProduct)}  bcdDevice=0x{dev.bcdDevice:04x}")
 
     otp = Otp(dev)

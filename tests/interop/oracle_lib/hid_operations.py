@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Interleaved INIT/KA frames retain channel ownership and recovery controls."""
 from .fido import auth_data, authorize, info, public_key, verified
@@ -71,8 +71,8 @@ def processing(session):
         for moment in ("processing", "UP-needed", "final-response"):
             with session.case(f"transport.CANCEL.makeCredential.alg-{algorithm}.{moment}", ("T06", "T07", "T08", "F11", "G14"),
                     effects=("create_fido_credential",), touch=True):
-                session.require(algorithm in [row["alg"] for row in info(session).get(10, [])] or session.profile == "rsk" and algorithm in (-48, -49, -50),
-                                "algorithm not advertised or defined by the selected RS-Key profile", "unsupported_confirmed")
+                session.require(algorithm in [row["alg"] for row in info(session).get(10, [])] or session.profile == "cfbk" and algorithm in (-48, -49, -50),
+                                "algorithm not advertised or defined by the selected cfb-Key profile", "unsupported_confirmed")
                 with hooks(session) as hid:
                     rp = session.fixture(session.current.name, 8).hex() + ".oracle.invalid"
                     challenge = session.fixture("processing.hash")
@@ -121,7 +121,7 @@ def run(session):
 
 def lock_interactions(session):
     with session.case("transport.LOCK.INIT-WINK-CANCEL-refresh-and-release", ("T02", "T08", "T09", "G10", "G14")):
-        session.require(session.profile == "rsk", "prestandard LOCK interactions require the known RS-Key contract", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "prestandard LOCK interactions require the known cfb-Key contract", "excluded_by_profile")
         with hooks(session) as hid:
             owner, held = hid.cid, False
             try:

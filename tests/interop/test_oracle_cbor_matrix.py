@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Encoding corpus reaches normal capture dispatch and checks surviving keys."""
 import pytest
@@ -123,7 +123,7 @@ class Peer(PinPeer):
 def test_all_request_schemas_reach_the_encoding_gate(tmp_path, defect):
     peer = Peer(defect)
     trace = Trace(tmp_path / "CBOR-matrix", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN"))
     oracle.execute(session, ["cbor-matrix"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]
@@ -145,7 +145,7 @@ def test_generic_encoding_controls_stop_before_fixture_or_mutator_on_unset_PIN(t
             return Reply(output, status=0)
     monkeypatch.setattr(cbor_matrix, "commands", lambda: iter((("FINALIZE", 0x41, {1: 4, 2: {}, 3: 2, 4: bytes(32)}, "V04", ()),)))
     trace = Trace(tmp_path / "unset-PIN-CBOR", {})
-    session = Session(trace, hid=Unset(), profile="rsk", options=Options(exercise=True, touch=True))
+    session = Session(trace, hid=Unset(), profile="cfbk", options=Options(exercise=True, touch=True))
     oracle.execute(session, ["cbor-matrix"])
     trace.finish()
     assert trace.cases and all(row["applicability"] == "blocked_by_precondition" and "known host PIN" in row["reason"] for row in trace.cases), trace.cases

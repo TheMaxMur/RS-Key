@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -14,8 +14,8 @@
 //! Neither may panic; the agreement may only return a status word.
 
 use libfuzzer_sys::fuzz_target;
-use rsk_ec::{Curve, PrivKey};
-use rsk_openpgp::pso::parse_ecdh_point;
+use cfbk_ec::{Curve, PrivKey};
+use cfbk_openpgp::pso::parse_ecdh_point;
 
 fuzz_target!(|data: &[u8]| {
     // Fixed valid scalars — we are fuzzing the parse + the peer-point decode, not

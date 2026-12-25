@@ -219,7 +219,7 @@ submit commands directly at the gateways.
   half, as on a YubiKey: once one is set, all four writes need it
   ([protocol.md §6.2](protocol.md#62-configuration-lock)). It keeps no retry
   counter, a YubiKey keeping none either, so a code a person could remember can be
-  guessed online — use `--generate`. It shuts RS-Key's own phy and LED records
+  guessed online — use `--generate`. It shuts cfb-Key's own phy and LED records
   too, which no code opens: they change only once the lock is cleared. The
   USB *identity* (serial, strings) is cosmetic — never proof a device is genuine,
   attestation is (§3). The **enabled-applications mask is enforced**, though: a
@@ -233,7 +233,7 @@ submit commands directly at the gateways.
   **A lock code the attacker set would end that**, so setting one where none is
   set takes a touch of the key, on all four writers, where a YubiKey 5.8.0 asks
   none: with a code nobody holds, nothing turns an application back on, and the
-  display build's factory reset or an `rsk-wipe` erase, both of which destroy
+  display build's factory reset or an `cfbk-wipe` erase, both of which destroy
   every credential, is the only way back. What is left is a touch given to the
   wrong prompt, since the BOOTSEL button cannot show what it approves; setting a
   code of your own at provisioning closes that too, as changing one needs the
@@ -388,7 +388,7 @@ QSPI bus to serve the genuine image to secure boot's verifier and a tampered one
 to the CPU, since nothing binds checked bytes to executed bytes and the image is
 too large to verify-in-place from SRAM. An in-package-flash part (RP2354) leaves
 no discrete flash chip to tap, raising a reliable swap to decap-class effort. The
-RP2350 is not a secure element and RS-Key does not pretend otherwise. If your
+RP2350 is not a secure element and cfb-Key does not pretend otherwise. If your
 threat model includes a funded lab, buy a certified key.
 
 **One residual straddles this line, and it is written down rather than left to
@@ -415,7 +415,7 @@ reaches the device through host software.
 
 ## Flash snapshot rollback (the PIN-counter reset) <span id="TM-ROLLBACK"></span>
 
-Reported by Token2 ([issue #37](https://github.com/TheMaxMur/RS-Key/issues/37),
+Reported by Token2 ([issue #37](https://github.com/cofob/cfb-Key/issues/37),
 [advisory PDF](https://github.com/user-attachments/files/30152894/T2-SA-RP2350-Dec2025.pdf)).
 An attacker with physical access and a way to read and rewrite the store can
 save the flash, submit PIN guesses to the device and restore the saved copy
@@ -467,7 +467,7 @@ you"](limitations.md).
 ## Platform silicon: the RP2350 security challenges <span id="TM-SILICON"></span>
 
 Raspberry Pi has publicly stress-tested the RP2350 die. The results bound
-RS-Key's physical-attack posture.
+cfb-Key's physical-attack posture.
 
 **Challenge 1 broke the A2 stepping** ([results][c1]). The task was to extract an
 OTP secret from a board running secure boot. The winning attacks:
@@ -490,7 +490,7 @@ not an RP2350-specific defect.
 
 **A4 addresses the original fault and boot-ROM attacks.** It replaces the
 affected boot ROM and changes the OTP power-glitch circuitry. The direct
-antifuse readout remains applicable. RS-Key uses OTP chaff to address the
+antifuse readout remains applicable. cfb-Key uses OTP chaff to address the
 demonstrated paired-row readout. Raspberry Pi's second challenge targets
 side channels in the boot ROM's AES implementation. See the [A4 announcement][a4],
 [second challenge][c2] and [OTP fuses](otp-fuses.md).
@@ -503,12 +503,12 @@ the boot ROM before any firmware runs, and the OTP reads out. About $250k of
 equipment. Raspberry Pi will not respin: the attack is destructive, and with
 per-device keys it has single-device scope ([response][rpi-laser]).
 
-**What this means for RS-Key.** The project has board records from A2 and A4.
+**What this means for cfb-Key.** The project has board records from A2 and A4.
 The Donjon experiment read its challenge secret from page 48. It also shows
-why an attacker who restores Secure debug could read RS-Key's MKEK and DEVK
+why an attacker who restores Secure debug could read cfb-Key's MKEK and DEVK
 on page 58. Our completed latch still permits Secure reads, and a logical
 debug read can recover the real rows despite chaff. That application to
-RS-Key follows from the access policy. The published experiment used the
+cfb-Key follows from the access policy. The published experiment used the
 challenge firmware. A recovered MKEK exposes device-sealed records from that
 board and enables offline PIN guessing against verifiers derived from it.
 A soft-locked seed still depends on its separate off-device key while it is
@@ -609,7 +609,7 @@ few hundred bytes above the shallowest of those callers — the tasks' own poll
 frames, interrupt frames taken while the worker idles — no sweep reaches. The
 working buffers `num-bigint-dig` allocates inside its own
 arithmetic — a division's, a modular inverse's, a modular exponentiation's — it
-frees unwiped; `rsk-rsa` holds a key's values, its blinding values and a private
+frees unwiped; `cfbk-rsa` holds a key's values, its blinding values and a private
 operation's result and intermediates in a `Secret` or a key type whose `Drop`
 wipes them, except the primes and `d` of a key `RsaKey::from_p_q` refuses. The
 heap closes both for what it holds: it wipes each block as it frees it
@@ -649,14 +649,14 @@ through `SCB::PTR`, a ROM function called through its `ptr()`, and the ROM's
 - Dependencies are pinned in the workspace lockfiles. Firmware Git <span id="TM-SUPPLY-PINNED"></span>
   dependencies come from `embassy-rs`. The emulator has its own `picoem` pin.
 - **Advisory exceptions.** `deny.toml` lists exceptions for unmaintained or <span id="TM-SUPPLY-ADVISORIES"></span>
-  deprecated dependencies. The firmware uses `rsk-rsa` for RSA private-key
+  deprecated dependencies. The firmware uses `cfbk-rsa` for RSA private-key
   operations. The signing and deciphering paths blind the base on each
   operation. See the [constant-time audit](ct-audit.md) for scope and residuals.
 
 ## Post-quantum notes <span id="TM-PQC"></span>
 
 FIDO2 credentials support ML-DSA-44 (COSE −48), ML-DSA-65 (−49) and
-ML-DSA-87 (−50). `rsk-mldsa` uses hedged signing with 32 fresh DRBG bytes per
+ML-DSA-87 (−50). `cfbk-mldsa` uses hedged signing with 32 fresh DRBG bytes per
 signature and checks the implementation against NIST ACVP vectors. The
 constant-time analysis and stack measurements have their own scope. See the
 [constant-time audit](ct-audit.md) and [image testing](testing.md#the-image-itself----image).
@@ -685,7 +685,7 @@ statement may fail verification between the two provisioning operations.
 The card checks the issuer's encoding without establishing trust, checking
 revocation or enforcing a match. Validate the chain to an enrolled root,
 issuer identity, time, CA constraints, key usage and the expected slot key
-and policies. A self-signed RS-Key issuer and a corporate issuer both lack
+and policies. A self-signed cfb-Key issuer and a corporate issuer both lack
 Yubico factory provenance. The compatible OIDs convey no such trust.
 See [PIV enrollment](guides/piv.md#attestation).
 

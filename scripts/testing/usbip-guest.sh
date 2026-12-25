@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # The guest half of the USB-stack suites — see `scripts/testing/usbip-suites.sh`, which
 # is what you run. This runs INSIDE the VM `nix/usbip-vm.nix` builds, with the
@@ -65,7 +65,7 @@ attach() { # <tcp port> <ccid port> <expected product-string fragment>
   done
   # `--tcp-port` is a global option, before the subcommand — `attach` itself takes
   # only the remote and the busid.
-  usbip --tcp-port="$1" attach -r "$HOST" -b rsk-emu || { echo "FAIL: attach on $1"; return 1; }
+  usbip --tcp-port="$1" attach -r "$HOST" -b cfbk-emu || { echo "FAIL: attach on $1"; return 1; }
   # The kernel enumerates asynchronously, so wait for the device — by name, which
   # also settles WHICH one it is. The two phases differ only by identity, and a
   # detach the kernel has not finished would leave the previous one in place: the
@@ -80,7 +80,7 @@ attach() { # <tcp port> <ccid port> <expected product-string fragment>
     usbip port
     return 1
   fi
-  export RSK_EMU_CCID="$HOST:$2"
+  export CFBK_EMU_CCID="$HOST:$2"
   echo "attached :$1 — $(hid_names | grep -cF "$3") node(s) of '$3'"
 }
 
@@ -98,7 +98,7 @@ detach() { # <the product-string fragment that must go away>
 echo "== phase 1: the default identity"
 # The default identity's product string; the Yubico one below must differ,
 # which is the whole point of asserting it.
-attach "$PORT_DEFAULT" 7800 "RS-Key Security Key" || exit 1
+attach "$PORT_DEFAULT" 7800 "cfb-Key Security Key" || exit 1
 # The CTAP 2.1 §6.6 reset window runs from the attach, and several suites reset.
 # Let it lapse so they exercise `replug.py`'s power-cycle stand-in rather than
 # happening to land inside the initial window — which once made a whole run look
@@ -115,7 +115,7 @@ echo "== third_party: the pico-fido conformance suite"
 tp=0
 python tests/third_party.py fido -q || tp=$?
 run tests/third_party.py python-fido2 -q
-detach "RS-Key Security Key" || exit 1
+detach "cfb-Key Security Key" || exit 1
 
 echo
 echo "== phase 2: the Yubico identity (ykman's OtpConnection binds no other)"
@@ -148,7 +148,7 @@ detach "YubiKey" || exit 1
 echo
 echo "== phase 3: the firmware ROM loader and mass storage"
 for scenario in picoboot msc; do
-  run "tools/emu/scripts/image_$scenario.py" --emulator /out/rsk-emu \
+  run "tools/emu/scripts/image_$scenario.py" --emulator /out/cfbk-emu \
     --image /out/firmware-pt.elf --rom /out/bootrom.bin --work "/out/image/$scenario"
 done
 

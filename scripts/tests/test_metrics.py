@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Exercise the coverage command's missing-evidence exits through its shell entry."""
 
 import json
@@ -26,7 +26,7 @@ args = sys.argv[1:]
 mode = os.environ["METRICS_FIXTURE"]
 if args[0] == "metadata":
     features = ["always-uv"] if "firmware/always-uv" in args else []
-    print(json.dumps({"packages": [{"id": "fido", "name": "rsk-fido"}],
+    print(json.dumps({"packages": [{"id": "fido", "name": "cfbk-fido"}],
                       "resolve": {"nodes": [{"id": "fido", "features": features}]}}))
     print("metadata diagnostics belong on stderr", file=sys.stderr)
 elif args[:2] == ["llvm-cov", "report"]:
@@ -44,7 +44,7 @@ elif args[0] == "llvm-cov":
                         "totals": {"lines": {"count": count, "covered": count}}}]}
     Path(args[args.index("--output-path") + 1]).write_text(json.dumps(report))
     if mode == "source-change":
-        with Path("crates/rsk-sdk/src/lib.rs").open("a") as source:
+        with Path("crates/cfbk-sdk/src/lib.rs").open("a") as source:
             source.write("\n// changed while the report was being measured\n")
 else:
     raise SystemExit(f"unexpected cargo command: {args}")
@@ -70,11 +70,11 @@ def test_profile_features_and_diagnostics_survive_the_actual_command(tmp_path):
     assert result.returncode == 0, result.stderr
     manifest = json.loads((out / "manifest.json").read_text())
     assert manifest["status"] == "complete"
-    assert manifest["host_feature_args"] == ["rsk-fido/always-uv"]
+    assert manifest["host_feature_args"] == ["cfbk-fido/always-uv"]
     args = manifest["commands"][2]["argv"]
     assert [args[i + 1] for i, arg in enumerate(args) if arg == "--exclude"] == [
-        "firmware", "firmware-ns", "rsk-wipe"]
-    assert manifest["commands"][2]["argv"].count("rsk-fido/always-uv") == 1
+        "firmware", "firmware-ns", "cfbk-wipe"]
+    assert manifest["commands"][2]["argv"].count("cfbk-fido/always-uv") == 1
     assert "stderr" in (out / "firmware.metadata.json.stderr").read_text()
 
 
@@ -111,14 +111,14 @@ def checkout(tmp_path):
 @pytest.mark.parametrize("staged", [False, True])
 def test_staged_and_untracked_build_inputs_survive_the_actual_command(tmp_path, staged):
     repository = checkout(tmp_path)
-    tracked = repository / "crates/rsk-sdk/src/lib.rs"
+    tracked = repository / "crates/cfbk-sdk/src/lib.rs"
     if staged:
         with tracked.open("a") as source:
             source.write("\n// staged coverage provenance fixture\n")
         subprocess.run(["git", "add", str(tracked)], cwd=repository, check=True)
-    name = "crates/rsk-sdk/src/coverage_fixture.rs"
+    name = "crates/cfbk-sdk/src/coverage_fixture.rs"
     untracked = repository / name
-    untracked.write_text("// SPDX-License-Identifier: AGPL-3.0-only\n// Copyright (C) 2026 RS-Key contributors\nconst FIXTURE: u8 = 7;\n")
+    untracked.write_text("// SPDX-License-Identifier: AGPL-3.0-only\n// Copyright (C) 2026 cfb-Key contributors\nconst FIXTURE: u8 = 7;\n")
     result, out = run(tmp_path, "present", repository=repository)
     assert result.returncode == 0, result.stderr
     if staged:

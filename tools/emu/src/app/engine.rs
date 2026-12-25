@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use std::io::{Read, Write};
@@ -23,7 +23,7 @@ pub struct Engine {
 impl profile::Build {
     pub fn command(&self) -> Command {
         let mut cmd = Command::new(&self.executable);
-        cmd.arg("raw").env_remove("RSK_EMU_LOCAL_DISPLAY");
+        cmd.arg("raw").env_remove("CFBK_EMU_LOCAL_DISPLAY");
         if let Some(serial) = &self.identity {
             cmd.args(["--serial", serial]);
         }
@@ -56,17 +56,17 @@ fn configure_keyboard(
 impl Engine {
     pub fn spawn(options: &NewKey, b: &profile::Build, root: &Path) -> Result<Self> {
         let mut cmd = b.command();
-        cmd.env_remove("RSK_EMU_OWNER_BUS")
-            .env("RSK_EMU_OWNED", "1")
-            .env("RSK_EMU_INSPECT_USB", "1")
-            .env_remove("RSK_EMU_USB_PROFILE")
-            .env_remove("RSK_EMU_OWNER_EVENTS")
-            .env_remove("RSK_EMU_FACTORY")
+        cmd.env_remove("CFBK_EMU_OWNER_BUS")
+            .env("CFBK_EMU_OWNED", "1")
+            .env("CFBK_EMU_INSPECT_USB", "1")
+            .env_remove("CFBK_EMU_USB_PROFILE")
+            .env_remove("CFBK_EMU_OWNER_EVENTS")
+            .env_remove("CFBK_EMU_FACTORY")
             .arg("--store")
             .arg(root.join(format!("{}.store", options.backend.name())))
             .args(["--fido-port", "0", "--ccid-port", "0"])
-            .env("RSK_EMU_EVENTS", "2")
-            .env_remove("RSK_EMU_BUTTON");
+            .env("CFBK_EMU_EVENTS", "2")
+            .env_remove("CFBK_EMU_BUTTON");
         let keyboard = configure_keyboard(&mut cmd, options, &b.usb, crate::otp_kbd::requested());
         if b.display {
             cmd.args(["--display", "--headless", "--panel-stdio"]);
@@ -74,11 +74,11 @@ impl Engine {
             cmd.arg("--touch");
 
             if options.free_button {
-                cmd.env("RSK_EMU_BUTTON", "1");
+                cmd.env("CFBK_EMU_BUTTON", "1");
             }
         }
         if options.export_only {
-            cmd.env("RSK_EMU_OWNER_EVENTS", "1");
+            cmd.env("CFBK_EMU_OWNER_EVENTS", "1");
         }
         let port = if let Some(path) = &options.usbredir {
             ensure!(cfg!(unix), "usbredir needs Unix");
@@ -97,15 +97,15 @@ impl Engine {
             let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
             cmd.args(["--usbip", &format!("127.0.0.1:{port}")]);
             if b.display && !options.export_only && options.image.is_none() {
-                cmd.env("RSK_EMU_LOCAL_DISPLAY", "1");
+                cmd.env("CFBK_EMU_LOCAL_DISPLAY", "1");
             }
             port
         };
         if b.image.is_some() {
             cmd.args(["--clock", "usb"]);
         } else {
-            cmd.env("RSK_EMU_OWNER_BUS", "1")
-                .env("RSK_EMU_USB_PROFILE", serde_json::to_string(&b.usb)?);
+            cmd.env("CFBK_EMU_OWNER_BUS", "1")
+                .env("CFBK_EMU_USB_PROFILE", serde_json::to_string(&b.usb)?);
         }
         let mut engine = Self::launch(
             cmd,
@@ -232,7 +232,7 @@ impl Engine {
             (&self.log).take(2048).read_to_string(&mut reason)?;
             let message = reason
                 .lines()
-                .find(|line| line.starts_with("rsk-emu: "))
+                .find(|line| line.starts_with("cfbk-emu: "))
                 .unwrap_or("backend exited");
             bail!("lost: {message} ({exit})")
         }
@@ -259,7 +259,7 @@ impl Engine {
                 sock.read_exact(&mut reply)?;
                 ensure!(
                     reply[..12] == [1, 17, 0, 5, 0, 0, 0, 0, 0, 0, 0, 1]
-                        && &reply[268..276] == b"rsk-emu\0",
+                        && &reply[268..277] == b"cfbk-emu\0",
                     "unexpected USB/IP export"
                 );
                 let vid = u16::from_be_bytes([reply[312], reply[313]]);

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OATH moving factors, increasing marks and continuation invalidation."""
 from contextlib import contextmanager
@@ -83,7 +83,7 @@ def paging(session):
                     data = codec.tlv(0x74, bytes(8)) if command == 0xA4 else b""
                     complete = oath_request(session, command, data, p2=1 if command == 0xA4 else 0)
                     first = session.apdu(codec.apdu(command, p2=1 if command == 0xA4 else 0, data=data, le=17), "oath.begin-page")
-                    if first.status == 0x9000 and session.profile != "rsk":
+                    if first.status == 0x9000 and session.profile != "cfbk":
                         session.check("unpaged profile returns complete result", first.data[:-2], complete)
                         session.require(False, "profile does not expose OATH pages for this response size", "unsupported_confirmed")
                     session.check("initial OATH response exposes required page", first.status >> 8, 0x61)

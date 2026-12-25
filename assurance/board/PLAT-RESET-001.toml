@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # M7-Q1. The measurement the model's PowerOnClearsScratch2 arm stands on, and
 # the one place a warm reset is NOT a substitute: firmware/src/pin_lock.rs

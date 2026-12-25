@@ -1,5 +1,5 @@
-warning: Git tree '/Users/maxmur/Code/RS-Key' has uncommitted changes
-rs-key devshell
+warning: Git tree '/Users/maxmur/Code/cfb-Key' has uncommitted changes
+cfb-key devshell
   rustc:    rustc 1.96.0 (ac68faa20 2026-05-25)
   target:   thumbv8m.main-none-eabihf
   picotool: picotool v2.2.0-a4 (Darwin, Clang-21.1.8, Release)
@@ -11,17 +11,17 @@ UF2:    picotool uf2 convert fw-pt.elf -t elf firmware.uf2
 Flash:  hold BOOTSEL, plug in the RP2350, drag firmware.uf2 to the RP2350 drive
 Check:  ./scripts/check.sh        # fmt + clippy + test + audit + deny + gitleaks
 Fuzz:   nix develop .#fuzz -c cargo fuzz run <target>
-CLI:    rsk status | rsk backup … | rsk secure-boot … | rsk otp … (rsk --help)
-TUI:    rsk-tui                    # live device dashboard
+CLI:    cfbk status | cfbk backup … | cfbk secure-boot … | cfbk otp … (cfbk --help)
+TUI:    cfbk-tui                    # live device dashboard
 Docs:   ./scripts/docs.sh serve    # preview the docs site (build|check)
-   Compiling rsk-sdk v0.1.0 (/Users/maxmur/Code/RS-Key/crates/rsk-sdk)
-   Compiling rsk-fido v0.1.0 (/Users/maxmur/Code/RS-Key/crates/rsk-fido)
-   Compiling rsk-ec v0.1.0 (/Users/maxmur/Code/RS-Key/crates/rsk-ec)
-   Compiling rsk-fs v0.1.0 (/Users/maxmur/Code/RS-Key/crates/rsk-fs)
-   Compiling rsk-phy v0.1.0 (/Users/maxmur/Code/RS-Key/crates/rsk-phy)
-   Compiling rsk-devconf v0.1.0 (/Users/maxmur/Code/RS-Key/crates/rsk-devconf)
+   Compiling cfbk-sdk v0.1.0 (/Users/maxmur/Code/cfb-Key/crates/cfbk-sdk)
+   Compiling cfbk-fido v0.1.0 (/Users/maxmur/Code/cfb-Key/crates/cfbk-fido)
+   Compiling cfbk-ec v0.1.0 (/Users/maxmur/Code/cfb-Key/crates/cfbk-ec)
+   Compiling cfbk-fs v0.1.0 (/Users/maxmur/Code/cfb-Key/crates/cfbk-fs)
+   Compiling cfbk-phy v0.1.0 (/Users/maxmur/Code/cfb-Key/crates/cfbk-phy)
+   Compiling cfbk-devconf v0.1.0 (/Users/maxmur/Code/cfb-Key/crates/cfbk-devconf)
     Finished `test` profile [optimized + debuginfo] target(s) in 5.77s
-     Running unittests src/lib.rs (target/aarch64-apple-darwin/debug/deps/rsk_fido-f5d8ff78571a8849)
+     Running unittests src/lib.rs (target/aarch64-apple-darwin/debug/deps/cfbk_fido-f5d8ff78571a8849)
 
 running 663 tests
 test cbordec::tests::descriptor_needs_both_type_and_id ... ok
@@ -692,7 +692,7 @@ failures:
 
 ---- reset::tests::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed stdout ----
 
-thread 'reset::tests::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed' (107069071) panicked at crates/rsk-fido/src/reset_tests.rs:1222:9:
+thread 'reset::tests::a_torn_reset_never_leaves_the_session_running_on_a_wiped_seed' (107069071) panicked at crates/cfbk-fido/src/reset_tests.rs:1222:9:
 tear at 0 returned with the session still holding the seed the wipe was destroying
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -702,4 +702,4 @@ failures:
 
 test result: FAILED. 661 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.32s
 
-error: test failed, to rerun pass `-p rsk-fido --lib`
+error: test failed, to rerun pass `-p cfbk-fido --lib`

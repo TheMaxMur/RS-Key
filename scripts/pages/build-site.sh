@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Build the *versioned* documentation site into <out> (default: site/):
 #   main     -> <out>/            (root — the default version Pages serves)
@@ -37,7 +37,7 @@ SWITCHER="scripts/pages/version-switcher.js"   # GUI version selector, copied to
 # edit portable across the GNU/BSD sed split.
 inject_switcher() {
   local dir="$1"
-  local tag="<script defer src=\"${BASE}version-switcher.js\" data-rsk-base=\"${BASE}\"></script>"
+  local tag="<script defer src=\"${BASE}version-switcher.js\" data-cfbk-base=\"${BASE}\"></script>"
   find "$dir" -name '*.html' -type f -print0 | while IFS= read -r -d '' f; do
     grep -q 'version-switcher.js' "$f" || perl -0pi -e "s#</head>#$tag\n</head>#" "$f"
   done

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-use rsk_usb::ccid::{
+use cfbk_usb::ccid::{
     ERR_BAD_DWLENGTH, HEADER, STATUS_FAILED, STATUS_INACTIVE, process_message, refuse_short_xfr,
     secure_apdu, xfr_apdu,
 };

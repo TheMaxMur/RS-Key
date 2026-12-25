@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! CTAPHID over a TCP socket: the stream carries the same 64-byte reports the
 //! USB HID interface would, in both directions, so a client is a `send(64)` /
 //! `recv(64)` shim away from talking to the emulator.
 //!
-//! Framing and the native commands come from `rsk_usb::ctaphid` — the same
+//! Framing and the native commands come from `cfbk_usb::ctaphid` — the same
 //! [`Reassembler`], [`TxFrames`] and command constants the firmware transport
 //! uses. What is re-implemented here is the dispatch *arm order* (the async
 //! `CtapHid::run` cannot drive a socket), so this is where CTAPHID behaviour can
@@ -17,7 +17,7 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use rsk_usb::ctaphid::{
+use cfbk_usb::ctaphid::{
     CID_BROADCAST, CTAPHID_CANCEL, CTAPHID_CBOR, CTAPHID_ERROR, CTAPHID_IF_VERSION, CTAPHID_INIT,
     CTAPHID_KEEPALIVE, CTAPHID_LOCK, CTAPHID_MSG, CTAPHID_PING, CTAPHID_SYNC, CTAPHID_UUID,
     CTAPHID_VENDOR_FIRST, CTAPHID_VERSION, CTAPHID_WINK, ChannelLock, CidAllocator, DEVICE_UUID,
@@ -43,11 +43,11 @@ pub struct Shared {
     pub boot: Instant,
 }
 
-// Refines `RSKeyTransport!NoCrossChannelSplice` — SEC-TRANS-001.
-// Refines `RSKeyTransport!NoSequenceGap` — SEC-TRANS-002.
-// Refines `RSKeyTransport!NoBufferOverrun` — SEC-TRANS-003.
+// Refines `CfbKeyTransport!NoCrossChannelSplice` — SEC-TRANS-001.
+// Refines `CfbKeyTransport!NoSequenceGap` — SEC-TRANS-002.
+// Refines `CfbKeyTransport!NoBufferOverrun` — SEC-TRANS-003.
 /// The emulator's dispatcher, and the SECOND consumer of the same `Reassembler`:
-/// arm for arm what `CtapHid::on_frame` (`crates/rsk-usb/src/ctaphid.rs[fn on_frame…}]`)
+/// arm for arm what `CtapHid::on_frame` (`crates/cfbk-usb/src/ctaphid.rs[fn on_frame…}]`)
 /// does in the image, `lock.refuses` included — and the one `tests/*.py` runs.
 pub fn serve(mut stream: TcpStream, shared: Arc<Shared>) -> io::Result<()> {
     let mut asm = Reassembler::new();
@@ -189,9 +189,9 @@ fn dispatch(
             };
             resp[8..12].copy_from_slice(&assigned.to_le_bytes());
             resp[12] = CTAPHID_IF_VERSION;
-            resp[13] = rsk_sdk::FIRMWARE_VERSION.0;
-            resp[14] = rsk_sdk::FIRMWARE_VERSION.1;
-            resp[15] = rsk_sdk::FIRMWARE_VERSION.2;
+            resp[13] = cfbk_sdk::FIRMWARE_VERSION.0;
+            resp[14] = cfbk_sdk::FIRMWARE_VERSION.1;
+            resp[15] = cfbk_sdk::FIRMWARE_VERSION.2;
             resp[16] = init_capabilities(CAN_WINK);
             write_msg(stream, cid, CTAPHID_INIT, &resp)
         }
@@ -212,7 +212,7 @@ fn dispatch(
             _ => write_msg(stream, cid, CTAPHID_ERROR, &[ERR_INVALID_LEN]),
         },
         CTAPHID_VERSION => {
-            let v = rsk_sdk::FIRMWARE_VERSION;
+            let v = cfbk_sdk::FIRMWARE_VERSION;
             write_msg(stream, cid, CTAPHID_VERSION, &[v.0, v.1, v.2, 0])
         }
         CTAPHID_UUID => write_msg(stream, cid, CTAPHID_UUID, &DEVICE_UUID),

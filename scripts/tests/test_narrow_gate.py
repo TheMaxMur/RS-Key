@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `narrow_gate.py` is verified against.
 
 Every rule is broken once and the break must be the finding it claims to be,
@@ -54,7 +54,7 @@ def cited_sources(root):
     nothing, while a `test:` row whose file the fixture does NOT copy reddens
     four unrelated cases with `the complementary source obligation ... has been
     deleted` -- a green case failing for a reason that is not the case. Measured:
-    `NAR-OTP-COUNTER` arriving with `crates/rsk-otp/src/counter_kani.rs` did
+    `NAR-OTP-COUNTER` arriving with `crates/cfbk-otp/src/counter_kani.rs` did
     exactly that, while `narrow_gate.py` itself stayed green on the real tree.
     """
     where = narrow_gate.test_functions(root)
@@ -342,18 +342,18 @@ def test_a_mutant_no_tier_runs(tree):
 def test_a_scope_row_that_bounds_nothing(tree):
     tree.edit(
         "formal/scopes.txt",
-        "RSKeyStore             Fids                   2   NoRecordLostToMetaWrite",
-        "RSKeyStore             Fids                   -   -",
+        "CfbKeyStore             Fids                   2   NoRecordLostToMetaWrite",
+        "CfbKeyStore             Fids                   -   -",
     )
     tree.edit(
         str(narrow_gate.LEDGER),
-        '"scopes:RSKeySecurityState/Channels",',
-        '"scopes:RSKeyStore/Fids",',
+        '"scopes:CfbKeySecurityState/Channels",',
+        '"scopes:CfbKeyStore/Fids",',
     )
     tree.entry(
         "NAR-CARDINALITY",
         "why",
-        "RSKeyStore/Fids and RSKeySecurityState/RPs are where the cardinality is"
+        "CfbKeyStore/Fids and CfbKeySecurityState/RPs are where the cardinality is"
         " recorded, which is what this disposition rests on.",
     )
     assert only(tree.problems(), "no measured minimum")
@@ -367,7 +367,7 @@ def test_a_standing_assumption_that_is_gone(tree):
 
 def test_a_complementary_unit_test_that_is_gone(tree):
     tree.edit(
-        "crates/rsk-device/src/presence_tests.rs",
+        "crates/cfbk-device/src/presence_tests.rs",
         "fn w8_a_cancel_that_raced_in_does_not_leak_into_the_next_wait()",
         "fn w8_renamed_out_from_under_the_disposition()",
     )
@@ -451,8 +451,8 @@ def test_banana_with_the_names_pasted_in(tree):
     tree.entry(
         "NAR-CARDINALITY",
         "why",
-        "banana banana banana RSKeySecurityState/Channels banana banana banana"
-        " RSKeySecurityState/RPs banana banana banana banana.",
+        "banana banana banana CfbKeySecurityState/Channels banana banana banana"
+        " CfbKeySecurityState/RPs banana banana banana banana.",
     )
     problems = tree.problems()
     assert only(problems, "distinct word(s), under")
@@ -481,16 +481,16 @@ def test_a_pinned_scope_with_no_row(tree):
     narrowing somebody measured, so it owes a disposition here."""
     tree.edit(
         str(narrow_gate.LEDGER),
-        'cites = ["scopes:RSKeyStore/Fids"]',
-        'cites = ["scopes:RSKeySecurityState/RPs"]',
+        'cites = ["scopes:CfbKeyStore/Fids"]',
+        'cites = ["scopes:CfbKeySecurityState/RPs"]',
     )
     tree.entry(
         "NAR-STORE-FIDS",
         "why",
-        "RSKeySecurityState/RPs is cited here instead, which leaves the pinned"
+        "CfbKeySecurityState/RPs is cited here instead, which leaves the pinned"
         " store minimum with no row at all.",
     )
-    assert only(tree.problems(), "no row cites `scopes:RSKeyStore/Fids`")
+    assert only(tree.problems(), "no row cites `scopes:CfbKeyStore/Fids`")
 
 
 def test_a_runner_that_cannot_list_its_tiers(tree):

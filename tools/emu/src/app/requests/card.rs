@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Labels describe the application targeted by a command, even when it fails.
 use super::*;
-use rsk_sdk::apdu::{Apdu, INS_GET_RESPONSE};
+use cfbk_sdk::apdu::{Apdu, INS_GET_RESPONSE};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Applet {
@@ -38,14 +38,14 @@ impl Applet {
             return None;
         }
         let mut matches = [
-            (Vendor, rsk_vendor::VENDOR_AID),
-            (OpenPgp, rsk_openpgp::consts::OPENPGP_AID),
-            (Management, rsk_mgmt::MANAGEMENT_AID),
-            (Oath, rsk_oath::OATH_AID),
-            (Otp, rsk_otp::OTP_AID),
-            (Piv, rsk_piv::PIV_AID),
-            (Rescue, rsk_rescue::RESCUE_AID),
-            (Fido, rsk_fido::consts::FIDO_AID),
+            (Vendor, cfbk_vendor::VENDOR_AID),
+            (OpenPgp, cfbk_openpgp::consts::OPENPGP_AID),
+            (Management, cfbk_mgmt::MANAGEMENT_AID),
+            (Oath, cfbk_oath::OATH_AID),
+            (Otp, cfbk_otp::OTP_AID),
+            (Piv, cfbk_piv::PIV_AID),
+            (Rescue, cfbk_rescue::RESCUE_AID),
+            (Fido, cfbk_fido::consts::FIDO_AID),
         ]
         .into_iter()
         .filter(|(app, id)| (!hid || *app == Vendor) && id.starts_with(aid));
@@ -60,7 +60,7 @@ impl Applet {
                 0x20 => "VERIFY",
                 0x24 => "Change reference data",
                 0x2c => "Reset PIN retry counter",
-                rsk_piv::INS_ASYM_KEYGEN => "Generate key pair",
+                cfbk_piv::INS_ASYM_KEYGEN => "Generate key pair",
                 0x87 => "GENERAL AUTHENTICATE",
                 0xcb => "GET DATA",
                 0xdb => "PUT DATA",
@@ -136,9 +136,9 @@ impl Applet {
                 _ => "APDU",
             },
             Fido => match a.ins {
-                rsk_fido::consts::CTAP_REGISTER => "U2F Register",
-                rsk_fido::consts::CTAP_AUTHENTICATE => "U2F Authenticate",
-                rsk_fido::consts::CTAP_VERSION => "U2F Version",
+                cfbk_fido::consts::CTAP_REGISTER => "U2F Register",
+                cfbk_fido::consts::CTAP_AUTHENTICATE => "U2F Authenticate",
+                cfbk_fido::consts::CTAP_VERSION => "U2F Version",
                 0x10 => cbor_operation(a.data.first().copied()),
                 0x11 => "CTAP GetResponse",
                 0x12 => "CTAP Control",
@@ -149,7 +149,7 @@ impl Applet {
 }
 
 fn openpgp(a: &Apdu<'_>) -> &'static str {
-    use rsk_openpgp::consts::*;
+    use cfbk_openpgp::consts::*;
     match a.ins {
         INS_SELECT_DATA => "Select data object",
         INS_GET_DATA => "GET DATA",
@@ -251,8 +251,8 @@ impl Selection {
             row["operation"] = json!("GET RESPONSE");
         }
         if app == Some(Fido)
-            && a.ins == rsk_fido::consts::CTAP_CBOR
-            && a.data == [rsk_fido::consts::CTAP_GET_INFO]
+            && a.ins == cfbk_fido::consts::CTAP_CBOR
+            && a.data == [cfbk_fido::consts::CTAP_GET_INFO]
         {
             return Some(body.len());
         }

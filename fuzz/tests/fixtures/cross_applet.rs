@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! Hand-encoded seed literals mirroring the `rs-key-cross-applet-*` records that
+//! Hand-encoded seed literals mirroring the `cfb-key-cross-applet-*` records that
 //! `cross_applet_sequences()`, `cross_applet_privileged_sequences()` and
 //! `cross_applet_oath_code_sequences()` in `scripts/fuzz/external_corpus.py` generate.
 //! They are re-encoded here from those generators' source, not imported from
@@ -12,7 +12,7 @@
 //! capability mask, `0xF3` re-reads it, `0xF1` is `reset_card`, `0xF4` the
 //! device-wide `factory_wipe`, `0xF7` the scripted OATH access-code route, and
 //! a `0x00`–`0x07` byte selects that applet by registration order. `0x023B` is
-//! `rsk_devconf::SUPPORTED_CAPS`.
+//! `cfbk_devconf::SUPPORTED_CAPS`.
 
 /// OpenPGP (index 1, cap `0x0008`) disabled: `SET_CAPS(0x023B & !0x0008)`, refresh,
 /// SELECT. The gate must answer `FILE_NOT_FOUND`.

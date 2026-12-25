@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
-# RS-Key
+# cfb-Key
 
 **An open-source hardware passkey.** Flash one file onto a Raspberry Pi RP2350
 board and it becomes a USB security key: passkey logins in the browser, `ssh`
@@ -13,7 +13,7 @@ and `git` signing, GPG, PIV, and TOTP codes.
 | **What you need** | Any RP2350 board (from about $5) and a USB cable. No soldering, no programmer, no toolchain. |
 | **What you get** | A USB authenticator your browser, `ssh`, `gpg` and `ykman` already know how to talk to. |
 
-![What RS-Key is: any RP2350 board, plus this firmware, gives you passkey and WebAuthn logins, ssh and git signing, an OpenPGP card for gpg, a PIV smart card, and TOTP codes](images/what-it-is.svg)
+![What cfb-Key is: any RP2350 board, plus this firmware, gives you passkey and WebAuthn logins, ssh and git signing, an OpenPGP card for gpg, a PIV smart card, and TOTP codes](images/what-it-is.svg)
 
 > **This project is experimental.** It has had no external security audit. The
 > RP2350 is not a secure element. A stolen board is only as strong as the
@@ -30,12 +30,12 @@ host-side tooling to drive and provision all of it.
 
 - **[Quick start](quickstart.md)**: flash a released image, set a PIN, enroll
   something. No toolchain needed; the images are on the
-  [releases page](https://github.com/TheMaxMur/RS-Key/releases/latest) and
+  [releases page](https://github.com/cofob/cfb-Key/releases/latest) and
   [releases.md](releases.md) says which one to take
-- **[RS-Key Emulator](emulator/overview.md)** connects a virtual key to
+- **[cfb-Key Emulator](emulator/overview.md)** connects a virtual key to
   your OS. [Sign in locally](emulator/first-key.md) or
   [run existing tests](emulator/existing-tests.md) without a board.
-- **[RS-Key SDK](emulator/sdk.md)** controls the same key from Python,
+- **[cfb-Key SDK](emulator/sdk.md)** controls the same key from Python,
   asyncio, Node.js, pytest or Playwright.
 - **[Hardware](hardware.md)**: supported boards and the knobs for them
 - **[Build options](build.md)**: every compile-time flag and environment knob
@@ -46,31 +46,31 @@ host-side tooling to drive and provision all of it.
 - **[Security](threat-model.md)**: threat model, [limitations](limitations.md),
   and the [`unsafe` audit](unsafe.md)
 - **Project**:
-  [Contributing](https://github.com/TheMaxMur/RS-Key/blob/main/CONTRIBUTING.md) ·
-  [Security policy](https://github.com/TheMaxMur/RS-Key/blob/main/SECURITY.md) ·
-  [Licensing & compliance](https://github.com/TheMaxMur/RS-Key/blob/main/COMPLIANCE.md)
+  [Contributing](https://github.com/cofob/cfb-Key/blob/main/CONTRIBUTING.md) ·
+  [Security policy](https://github.com/cofob/cfb-Key/blob/main/SECURITY.md) ·
+  [Licensing & compliance](https://github.com/cofob/cfb-Key/blob/main/COMPLIANCE.md)
 
 ## What it is, plainly
 
 - It aims to behave like a USB security key and to work with the host software
   people already use: `ssh`, `gpg`, browsers, libfido2, and `ykman` (which needs
   the opt-in `VIDPID=Yubikey5` build, see below). What has actually been checked
-  on hardware is recorded in the [interop report](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/reports/interop.md).
+  on hardware is recorded in the [interop report](https://github.com/cofob/cfb-Key/blob/main/assurance/reports/interop.md).
 - It is **not** a certified hardware security key, and not a drop-in replacement
   for an audited commercial key in production. There is no secure element.
-- The default USB identity is RS-Key's own (VID `0x1209` / PID `0xF1D2`, from
+- The default USB identity is cfb-Key's own (VID `0x1209` / PID `0xF1D2`, from
   [pid.codes](https://pid.codes/1209/F1D2/)), presenting as
-  "RS-Key Security Key". An opt-in `VIDPID=Yubikey5` build instead borrows a
+  "cfb-Key Security Key". An opt-in `VIDPID=Yubikey5` build instead borrows a
   YubiKey's identity (VID `0x1050` / PID `0x0407`) so that `ykman` and Yubico
   Authenticator (which key off the "Yubico YubiKey" reader name) work without
   custom rules. That flavor is for interop only and is never distributed. See
-  [limitations](limitations.md). RS-Key is not affiliated with or endorsed by
+  [limitations](limitations.md). cfb-Key is not affiliated with or endorsed by
   Yubico, Nitrokey, or Raspberry Pi.
 
 ## License
 
-AGPL-3.0-only. RS-Key is a from-scratch Rust reimplementation of the
+AGPL-3.0-only. cfb-Key is a from-scratch Rust reimplementation of the
 AGPL-3.0-only [pico-keys](https://github.com/polhenarejos) firmware family, so it
 inherits that license and cannot be relicensed. See
-[NOTICE](https://github.com/TheMaxMur/RS-Key/blob/main/NOTICE) and
-[COMPLIANCE.md](https://github.com/TheMaxMur/RS-Key/blob/main/COMPLIANCE.md).
+[NOTICE](https://github.com/cofob/cfb-Key/blob/main/NOTICE) and
+[COMPLIANCE.md](https://github.com/cofob/cfb-Key/blob/main/COMPLIANCE.md).

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # A throwaway Linux guest whose only job is to own a USB host controller.
 #
@@ -22,7 +22,7 @@
 {
   nixpkgs,
   system,
-  rskPython,
+  cfbkPython,
   ccidOverlay,
   sdl2,
 }:
@@ -48,7 +48,7 @@
         # The whole reason this guest exists.
         boot.kernelModules = [ "vhci-hcd" ];
 
-        # pcscd binds by USB id, and the default RS-Key identity (0x1209:0xF1D2)
+        # pcscd binds by USB id, and the default cfb-Key identity (0x1209:0xF1D2)
         # is not in the stock driver's list — the CCID interface would be skipped
         # silently and every card suite would read as "applet missing". Same
         # overlay `docs/linux.md` tells a user to add.
@@ -56,7 +56,7 @@
         services.pcscd.enable = true;
 
         environment.systemPackages = [
-          rskPython
+          cfbkPython
           # Kernel-version-tied: the tool has to match the vhci_hcd it drives.
           config.boot.kernelPackages.usbip
           pkgs.gnupg # the OpenPGP suites shell out to gpg-connect-agent
@@ -82,15 +82,15 @@
           diskImage = null; # stateless: tmpfs root, nothing to create or clean up
           memorySize = 3072;
           cores = 4; # MTTCG does scale, and a hosted runner has 4
-          # `$RSK_REPO` / `$RSK_OUT` are expanded by the run script's shell, not
+          # `$CFBK_REPO` / `$CFBK_OUT` are expanded by the run script's shell, not
           # by Nix — which is what lets one built VM serve any checkout.
           sharedDirectories = {
             repo = {
-              source = "\"$RSK_REPO\"";
+              source = "\"$CFBK_REPO\"";
               target = "/repo";
             };
             out = {
-              source = "\"$RSK_OUT\"";
+              source = "\"$CFBK_OUT\"";
               target = "/out";
               writable = true;
             };
@@ -100,8 +100,8 @@
         # The run itself. A oneshot rather than a login shell so the VM is a
         # command with an exit status: the status file is the result, and the
         # console is the log.
-        systemd.services.rsk-usbip-suites = {
-          description = "RS-Key: the suites that need a real USB stack";
+        systemd.services.cfbk-usbip-suites = {
+          description = "cfb-Key: the suites that need a real USB stack";
           # Cargo builds have no Nix RPATH. SDL2 is linked even without --display.
           environment.LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
             sdl2
@@ -115,7 +115,7 @@
           ];
           wants = [ "network-online.target" ];
           path = [
-            rskPython
+            cfbkPython
             config.boot.kernelPackages.usbip
             pkgs.yubikey-manager
             opensc-p11test

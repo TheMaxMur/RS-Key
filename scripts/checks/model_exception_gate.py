@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold the models' deliberate narrowings against `assurance/model_exceptions.toml`.
 
 A TLA+ module earns its verdict by being about the whole surface it names. Where
@@ -13,7 +13,7 @@ of them is a place a defect can live where no mutant will ever find it.
 Stage 6 asks that each such exception be a registry row with its own mutant, and
 that an exception in a model with no row redden the gate. Before this row there
 was no registry and no gate: `git grep -i exempt scripts/` found only tier
-exclusions, and deleting `\\/ a = Oath` from `RSKeyAppletSeams` — the clause that
+exclusions, and deleting `\\/ a = Oath` from `CfbKeyAppletSeams` — the clause that
 let OATH re-lock on a re-SELECT while PIV and OpenPGP could not — changed the
 input of nothing.
 
@@ -85,7 +85,7 @@ the same definition: `SeamSolo_BugSigPinNotSpent.cfg` drives the clause at
 prose says so. `kind` is a hand-written label and relabelling a narrowing as a
 dispatch dodges nothing here but earns no red either. And the three shapes reach
 LITERALS: a narrowing written over a Boolean variable — the `McTokenlessGuard`
-family in `RSKeySecurityState` — is outside all three, which is deliberate rather
+family in `CfbKeySecurityState` — is outside all three, which is deliberate rather
 than an oversight, because those are the narrowings that already carry a switch
 apiece.
 """
@@ -110,10 +110,10 @@ ABSTRACTIONS = pathlib.Path("assurance/abstractions.toml")
 #: capitalised throughout these modules, which is what keeps a `\\* comment` or a
 #: continuation line from reading as a new definition.
 DEF = re.compile(r"^([A-Z][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s*==")
-#: `EXTENDS RSKeyTokenAbstract, TLC` — where a module's vocabulary comes from
+#: `EXTENDS CfbKeyTokenAbstract, TLC` — where a module's vocabulary comes from
 #: when it does not define it. Read for the reason the whole file is derived:
-#: scoped to the module's own text, `RSKeyTokenGate`'s narrowing of `op` against
-#: an operation named in `RSKeyTokenAbstract` was invisible, and so was the fact
+#: scoped to the module's own text, `CfbKeyTokenGate`'s narrowing of `op` against
+#: an operation named in `CfbKeyTokenAbstract` was invisible, and so was the fact
 #: that its own `CASE` covers every one of them. Names outside `formal/` (the
 #: standard modules) resolve to nothing and drop out.
 EXTENDS = re.compile(r"^EXTENDS\s+(.+)$")
@@ -270,7 +270,7 @@ def set_literals(lines):
     quoted half and nothing else. Filtering by capitalisation instead — bare
     names are capitalised in these modules and string members were assumed not to
     be — silently emptied the vocabulary of `Ops`, whose eleven members are
-    `"Noop"`, `"SetPin"`, `"UseAcfg"` …, and took `RSKeyTokenGate`'s only
+    `"Noop"`, `"SetPin"`, `"UseAcfg"` …, and took `CfbKeyTokenGate`'s only
     narrowing out of the derivation with it.
     """
     found, at = {}, 0
@@ -372,7 +372,7 @@ def comparisons(lines, low, high, names, strings):
             continue
         # `tok.rp = NoRp` is a record field, not the bound `rp` of the enclosing
         # operator; without this the token walk reads three of
-        # RSKeySecurityState's guards as narrowings of their own parameter.
+        # CfbKeySecurityState's guards as narrowings of their own parameter.
         if i and tokens[i - 1][0] == ".":
             continue
         quoted = literal.startswith('"') and literal[1:-1] in strings
@@ -419,7 +419,7 @@ def clause_sites(module, code):
       domain. `/\\ sel = Piv` is an action's own subject and not a narrowing;
       `/\\ (sel = Piv \\/ sel = Pgp)` is one, and with only the bound rule a
       constructed defect of exactly that shape passed at rc 0. Closing it found a
-      real one: `RSKeyAppletPolicies`'s `PivKeyOp` spends for two of the three PIN
+      real one: `CfbKeyAppletPolicies`'s `PivKeyOp` spends for two of the three PIN
       policies and records for one;
     * or it is bound and the comparison IS a function constructor's body, where
       there is no connective to be an operand of. `[r \\in Refs |-> r = "oathCode"]`

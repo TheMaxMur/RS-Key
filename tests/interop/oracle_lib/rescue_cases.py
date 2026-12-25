@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Rescue mutations use profiled selectors; fuse payloads never enter the writer."""
 from datetime import datetime, timezone
@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, utils
 
 from . import codec
 from .lifecycle import Action, change
-from .vendor_cases import rsk
+from .vendor_cases import cfbk
 
 RTC_MAX = 0xFFFFFFFF
 
@@ -22,7 +22,7 @@ def request(session, ins, p1=0, p2=0, data=b"", expected=0x9000):
 
 
 def active(session):
-    rsk(session)
+    cfbk(session)
     session.select("rescue")
     session.require(request(session, 0x1E, 8) == b"\x02\x01", "scenario requires active v2 storage")
 
@@ -124,7 +124,7 @@ def device_certificate(session):
 
 def recovery(session):
     with session.case("rescue.storage-setup.active-refusals", ("R06", "G13", "G14"), effects=("storage_setup",), touch=True):
-        rsk(session)
+        cfbk(session)
         session.select("rescue")
         initial = request(session, 0x1E, 8)
         session.require(initial == b"\x02\x01", "active-media refusal case requires active v2 storage")
@@ -149,7 +149,7 @@ def fuses(session):
 def reboot(session):
     for selector in (0, 1):
         with session.case(f"rescue.reboot.{selector}", ("R05", "X11", "T01"), effects=("reboot",), touch=selector == 1):
-            rsk(session)
+            cfbk(session)
             session.require(session.options.operator, "reboot rediscovery requires an operator and exact rebinding")
             session.select("rescue")
             request(session, 0x1F, selector)
@@ -164,7 +164,7 @@ def recovery_states(session):
     for layout, selector, magic in (("empty", 0, b"INITV2"), ("legacy", 1, b"IMPORTV2")):
         with session.case("rescue.storage-setup.recovery-to-active." + layout, ("R06", "R05", "X11", "G14"),
                           effects=("storage_setup", "reboot"), touch=True):
-            rsk(session)
+            cfbk(session)
             session.require(session.options.recovery_layout == layout, "supply a matching --recovery-layout for an independently prepared recovery fixture")
             session.require(session.card is not None and (session.options.operator or getattr(session.card, "emulated", False)), "recovery reboot requires explicit reconnect control and operator on hardware")
             session.select("rescue")
@@ -193,7 +193,7 @@ def recovery_states(session):
 
 def measurement(session):
     for ins in (0x12, 0x13, 0x14, 0x15):
-        with session.case(f"rsk.measurement.shipping-exclusion.{ins}", ("V13",)):
+        with session.case(f"cfbk.measurement.shipping-exclusion.{ins}", ("V13",)):
             active(session)
             feature = {0x12: "core1-stats", 0x13: "keygen-bench", 0x14: "bench", 0x15: "bench"}[ins]
             session.require(feature not in session.options.features, "shipping exclusion does not apply to declared measurement build", "excluded_by_profile")

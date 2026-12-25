@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Install on macOS
 
 <a id="macos"></a>To use a virtual key in a browser or test on your Mac,
-install two applications. **RS-Key Emulator** runs the key.
+install two applications. **cfb-Key Emulator** runs the key.
 **MacUSBIP** connects it to macOS as a USB device.
 
 1. [Get the emulator](#get-the-emulator), [build from source](#build-from-source)
@@ -13,7 +13,7 @@ install two applications. **RS-Key Emulator** runs the key.
 3. Start a key [in the desktop app](#start-a-key-in-the-desktop-app)
    or [in Terminal](#start-a-key-in-terminal).
 
-[![RS-Key Emulator connects over loopback to MacUSBIP. The macOS USB stack exposes FIDO and OTP through HID and smart cards through PC/SC.](../../images/emulator/macos-usb.svg)](../../images/emulator/macos-usb.svg)
+[![cfb-Key Emulator connects over loopback to MacUSBIP. The macOS USB stack exposes FIDO and OTP through HID and smart cards through PC/SC.](../../images/emulator/macos-usb.svg)](../../images/emulator/macos-usb.svg)
 
 The emulator starts the USB/IP client for you. Traffic stays on your Mac.
 Leave **Sharing** off in MacUSBIP. You can use the key without a physical
@@ -26,19 +26,19 @@ macOS 14 or later and supports Apple silicon and Intel. We tested the
 
 ## Get the emulator
 
-Check the **Assets** section of [RS-Key releases](https://github.com/TheMaxMur/RS-Key/releases)
-for a macOS application. [Version 0.5.0](https://github.com/TheMaxMur/RS-Key/releases/tag/v0.5.0)
+Check the **Assets** section of [cfb-Key releases](https://github.com/cofob/cfb-Key/releases)
+for a macOS application. [Version 0.5.0](https://github.com/cofob/cfb-Key/releases/tag/v0.5.0)
 ships firmware for physical boards and has no emulator app. For this
 guide, use a matching source checkout if the app is missing.
 
 If you have a standalone app archive for your Mac, unpack it and drag
-**RS-Key Emulator.app** to **Applications**. Continue to
+**cfb-Key Emulator.app** to **Applications**. Continue to
 [Install MacUSBIP](#install-macusbip). For terminal commands or the SDKs,
 make the executable in the bundle available in your shell.
 
 ```sh
-export PATH="/Applications/RS-Key Emulator.app/Contents/MacOS:$PATH"
-rsk-emu --version
+export PATH="/Applications/cfb-Key Emulator.app/Contents/MacOS:$PATH"
+cfbk-emu --version
 ```
 
 ### Build from source
@@ -55,8 +55,8 @@ After the installer finishes, open Terminal in your checkout or clone
 the repository.
 
 ```sh
-git clone https://github.com/TheMaxMur/RS-Key.git
-cd RS-Key
+git clone https://github.com/cofob/cfb-Key.git
+cd cfb-Key
 ```
 
 Use the revision that contains this guide. If `tools/emu/src/app` is
@@ -70,32 +70,32 @@ before invoking Cargo. The host target below selects your Mac's CPU.
 host=$(rustc --print host-tuple)
 cargo build --release --locked --manifest-path tools/emu/Cargo.toml --target "$host"
 mkdir -p "$HOME/.local/bin"
-install -m 755 "tools/emu/target/$host/release/rsk-emu" "$HOME/.local/bin/rsk-emu"
+install -m 755 "tools/emu/target/$host/release/cfbk-emu" "$HOME/.local/bin/cfbk-emu"
 export PATH="$HOME/.local/bin:$PATH"
-rsk-emu --version
+cfbk-emu --version
 ```
 
 If you use `CARGO_TARGET_DIR`, replace `tools/emu/target` with that
 directory. Keep the `export PATH` line in `~/.zshrc` for future zsh
-sessions. The same executable opens the window when you run `rsk-emu`
+sessions. The same executable opens the window when you run `cfbk-emu`
 without arguments. Continue to [Install MacUSBIP](#install-macusbip).
 
 ### Use Nix
 
-With flakes enabled, run `nix shell .#rsk-emu` in the checkout for a
-temporary shell, or `nix profile install .#rsk-emu` for a persistent CLI.
+With flakes enabled, run `nix shell .#cfbk-emu` in the checkout for a
+temporary shell, or `nix profile install .#cfbk-emu` for a persistent CLI.
 The flake includes Native, Picoem and firmware for both boards.
 
-<a id="open-a-bundle-built-with-nix"></a>Run `nix run .#rsk-emu` to open
+<a id="open-a-bundle-built-with-nix"></a>Run `nix run .#cfbk-emu` to open
 the desktop. To open the app bundle through Launch Services, use these
 commands in the checkout.
 
 ```sh
-nix build .#rsk-emu
-open "result/Applications/RS-Key Emulator.app"
+nix build .#cfbk-emu
+open "result/Applications/cfb-Key Emulator.app"
 ```
 
-The bundle and `result/bin/rsk-emu` both link to a binary in the Nix
+The bundle and `result/bin/cfbk-emu` both link to a binary in the Nix
 store. Keep the Nix installation and build result. Copying that bundle
 alone to another Mac leaves a broken link.
 
@@ -118,7 +118,7 @@ without installing MacUSBIP on the exporting Mac.
 
 ## Start a key in the desktop app
 
-Open **RS-Key Emulator** from Applications, or run `rsk-emu` from the
+Open **cfb-Key Emulator** from Applications, or run `cfbk-emu` from the
 shell where you installed it.
 
 1. Click **Check USB client** at the bottom left. **Available** means the
@@ -146,8 +146,8 @@ browser and confirm the request in the emulator. When finished, choose
 Skip this section if you already started a key in the window.
 
 ```sh
-command -v rsk-emu
-rsk-emu doctor
+command -v cfbk-emu
+cfbk-emu doctor
 ```
 
 <a id="check-which-client-the-owner-will-launch"></a>Check the JSON even
@@ -165,8 +165,8 @@ If `host` is false, read `diagnosis` and [check the client path](#macusbip-in-an
 Otherwise start one temporary key with an unused name.
 
 ```sh
-rsk-emu start --name alice
-rsk-emu status alice
+cfbk-emu start --name alice
+cfbk-emu status alice
 ```
 
 Look for `"ready":true` and a value for `hid`. On macOS `hid` is a
@@ -174,22 +174,22 @@ string containing an IORegistry entry ID. It can change on reconnect.
 `otp_hid` identifies a separate interface. An empty `reader` is normal
 for this start command.
 
-Run `rsk-emu attach alice` to see the same key in the window, or
+Run `cfbk-emu attach alice` to see the same key in the window, or
 [read its FIDO capabilities](../integrations.md#read-fido-capabilities).
-When finished, run `rsk-emu stop alice`.
+When finished, run `cfbk-emu stop alice`.
 
 ## Find the key in macOS
 
 With the key running, hold **Option**, open the **Apple menu** and
 select [System Information](https://support.apple.com/guide/system-information/system-information-syspr35536/mac).
-Under **Hardware → USB**, look for **RS-Key Security Key**. Native
+Under **Hardware → USB**, look for **cfb-Key Security Key**. Native
 adds **(emulator)** to the default product name.
 
 You can also query the USB tree from Terminal. This command filters for
 the default product name on either backend.
 
 ```sh
-ioreg -p IOUSB -w 0 | grep -F 'RS-Key Security Key'
+ioreg -p IOUSB -w 0 | grep -F 'cfb-Key Security Key'
 ```
 
 For the full report, run `system_profiler -listDataTypes | grep USB`
@@ -211,8 +211,8 @@ For PIV or OpenPGP, start a fresh key with **Wait for PC/SC** checked.
 In Terminal, stop the previous `alice` first, then run the following.
 
 ```sh
-rsk-emu start --name alice --wait-pcsc
-rsk-emu status alice
+cfbk-emu start --name alice --wait-pcsc
+cfbk-emu status alice
 ```
 
 Check `reader` and [select the PIV applet](../integrations.md#select-piv-with-pcsc).
@@ -221,14 +221,14 @@ reported the supported versions. Both interfaces disappeared after stop.
 
 [![One Native reader and one FIDO device appeared during the test. The matching device counts returned to zero after stop.](../../images/emulator/mac-reader.png)](../../images/emulator/mac-reader.png)
 
-Stop the key with **Actions → Stop** or `rsk-emu stop alice`. If macOS
+Stop the key with **Actions → Stop** or `cfbk-emu stop alice`. If macOS
 cannot distinguish multiple readers, test one CCID key at a time.
 
 ## Trace a missing key
 
 | Symptom | First check |
 | --- | --- |
-| `command not found: rsk-emu` | Check `command -v rsk-emu` and the PATH for [your installation](#get-the-emulator). |
+| `command not found: cfbk-emu` | Check `command -v cfbk-emu` and the PATH for [your installation](#get-the-emulator). |
 | **USB client unavailable** or `"host":false` | Check for **USBIP Client.app** in Applications. For a custom location, set [the executable path](#macusbip-in-another-folder). |
 | Terminal works, Finder fails | Launch the app from the shell with the working path. Restart the key after changing the environment. |
 | `"host":true` but import fails | Open the installed MacUSBIP app and check macOS prompts. Check the [USB tree](#find-the-key-in-macos) after starting a key with **Export only** off. |
@@ -243,19 +243,19 @@ For an installation under your home directory, point to the executable
 inside the app. Use an absolute path.
 
 ```sh
-export RSK_EMU_MACUSBIP="$HOME/Applications/USBIP Client.app/Contents/MacOS/USBIPMac"
-test -x "$RSK_EMU_MACUSBIP"
-rsk-emu doctor
+export CFBK_EMU_MACUSBIP="$HOME/Applications/USBIP Client.app/Contents/MacOS/USBIPMac"
+test -x "$CFBK_EMU_MACUSBIP"
+cfbk-emu doctor
 ```
 
 If `test -x` fails, correct the path before continuing. Start
-`rsk-emu` from this shell. Finder does not inherit the export.
+`cfbk-emu` from this shell. Finder does not inherit the export.
 To pass it to one new instance of the [Nix bundle](#open-a-bundle-built-with-nix),
 run the following from the checkout after setting the variable.
 
 ```sh
-app="$PWD/result/Applications/RS-Key Emulator.app"
-open -n --env "RSK_EMU_MACUSBIP=$RSK_EMU_MACUSBIP" "$app"
+app="$PWD/result/Applications/cfb-Key Emulator.app"
+open -n --env "CFBK_EMU_MACUSBIP=$CFBK_EMU_MACUSBIP" "$app"
 ```
 
 If a key is already running, stop it before starting a replacement.
@@ -275,4 +275,4 @@ If you installed the PKG directly, check with the [MacUSBIP project](https://git
 before removing its privileged helper. Other users may rely on it.
 
 Removing the emulator leaves [saved keys and snapshots](../library.md#where-the-files-live)
-in `~/Library/Application Support/rsk-emu` or your custom `RSK_EMU_HOME`.
+in `~/Library/Application Support/cfbk-emu` or your custom `CFBK_EMU_HOME`.

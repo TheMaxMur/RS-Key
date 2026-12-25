@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! An `embassy_usb::driver::Driver` over host URBs.
 //!
 //! This is what makes the emulator a *device* rather than a socket that happens
-//! to speak CTAPHID: the same `embassy_usb::Builder`, the same `rsk-usb` classes
+//! to speak CTAPHID: the same `embassy_usb::Builder`, the same `cfbk-usb` classes
 //! and the same descriptors the firmware ships, with the RP2350's USB peripheral
 //! replaced by [`crate::usbip`]'s transport. What a Linux host enumerates is
 //! therefore the device's own descriptor set — interface order included — and not

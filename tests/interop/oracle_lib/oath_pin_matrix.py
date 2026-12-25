@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OTP-PIN byte/TLV semantics and persisted private records use explicit reset fixtures."""
 from . import codec
@@ -13,7 +13,7 @@ EXTRAS = {0x83: b"login\x00binary", 0x84: bytes(range(256))[:255], 0x85: b"metad
 
 
 def setup(session, pin=PIN, code=True, algorithm=2):
-    session.require(session.profile == "rsk", "OTP-PIN byte/reference contract requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "OTP-PIN byte/reference contract requires cfb-Key", "excluded_by_profile")
     reset(session)
     oath_request(session, 1, record_body(NAME, extra=b"".join(codec.tlv(tag, value) for tag, value in EXTRAS.items())))
     secret = session.fixture("OATH.PIN.code", 20)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Does the dead-stack sweep remove what a request's crypto leaves below it?
 
@@ -48,7 +48,7 @@ TOTP_SHA1, DIGITS = 0x21, 6
 INS_STACK_RESIDUE = 0x15
 RESIDUE_SCAN, RESIDUE_STOP, RESIDUE_RESTART = 0, 1, 2
 
-NAME = b"rsk-stack-residue"
+NAME = b"cfbk-stack-residue"
 # Fixed, and unlike anything else the device holds, so a match names its source.
 KEY = bytes.fromhex("5a3c96e1d27b48f0a5c3691e2db7840f5e3ca197")
 IPAD, OPAD = 0x36, 0x5C

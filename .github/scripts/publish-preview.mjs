@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const MARKER = "<!-- rs-key-flasher-preview -->";
+const MARKER = "<!-- cfb-key-flasher-preview -->";
 export const SAFE_VARIANTS = [
   "default",
   "pqc",
@@ -44,7 +44,7 @@ function githubHeaders() {
   return {
     Accept: "application/vnd.github+json",
     Authorization: `Bearer ${requiredEnvironment("GITHUB_TOKEN")}`,
-    "User-Agent": "rs-key-preview-publisher",
+    "User-Agent": "cfb-key-preview-publisher",
     "X-GitHub-Api-Version": "2022-11-28",
   };
 }
@@ -264,7 +264,7 @@ async function main() {
     throw new Error(`No pull request is associated with commit ${workflowRun.head_sha}.`);
   }
 
-  const directory = mkdtempSync(join(tmpdir(), "rs-key-preview-"));
+  const directory = mkdtempSync(join(tmpdir(), "cfb-key-preview-"));
   try {
     const assets = [];
     for (const variant of SAFE_VARIANTS) {

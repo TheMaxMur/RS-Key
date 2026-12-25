@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Access-code proofs have independent hashes and populated record witnesses."""
 import hashlib
@@ -32,7 +32,7 @@ def lock(session):
 
 @contextmanager
 def code(session, algorithm, secret):
-    session.require(session.profile == "rsk", "access-code semantic catalog requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "access-code semantic catalog requires cfb-Key", "excluded_by_profile")
     selected = dict(codec.parse_tlv(session.select("oath")))
     original = None
     if 0x74 in selected:

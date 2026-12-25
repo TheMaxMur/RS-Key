@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Hardware
 
-RS-Key targets the Arm cores of the RP2350 family. That includes RP2354,
+cfb-Key targets the Arm cores of the RP2350 family. That includes RP2354,
 which puts 2 MiB of flash in the same package. The flash size, presence
 input and status indicator depend on the board design.
 [RP2350 datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf)
@@ -12,7 +12,7 @@ input and status indicator depend on the board design.
 
 ## Tested boards
 
-These are examples of boards that have run RS-Key. To use another board,
+These are examples of boards that have run cfb-Key. To use another board,
 match the build to its wiring and flash size.
 
 <table>
@@ -35,20 +35,20 @@ match the build to its wiring and flash size.
 The **Waveshare RP2350-One** is the reference board. The default image matches
 its 4 MiB flash, WS2812 on GPIO16 and BOOTSEL button for presence.
 
-Bitmerse tested FIDO2 on **Romu** (RP2354A) with its RS-Key fork. Use the
+Bitmerse tested FIDO2 on **Romu** (RP2354A) with its cfb-Key fork. Use the
 `romu` release UF2 or build `nix build .#firmware-romu`. The preset keeps
 the fork's 2 MiB flash and 896 KiB KVMAIN layout. The active-high capacitive
 touch sensor on GPIO20 provides presence. The common-anode RGB LED uses
 GPIO29 red, GPIO28 green and GPIO27 blue.
-Use `rsk hw --transport fido --get` to see the effective `rgb_gpio` driver.
+Use `cfbk hw --transport fido --get` to see the effective `rgb_gpio` driver.
 [Romu on Crowd Supply](https://www.crowdsupply.com/bitmerse/romu) ·
-[Bitmerse's RS-Key build guide](https://github.com/bitmerse/romu/blob/main/sw/fido2-security-key/README.md)
+[Bitmerse's cfb-Key build guide](https://github.com/bitmerse/romu/blob/main/sw/fido2-security-key/README.md)
 
 For **Token2 Pico**, use the `token2-pico` release UF2 or run
 `nix build .#firmware-token2-pico`. The board preset selects 16 MiB flash,
 the white LED on GPIO25 and BOOTSEL for presence. The release package
-also enables [PIN+](build.md#cargo-features). It uses the RS-Key AAGUID,
-which differs from the one on Token2's factory RS-Key build.
+also enables [PIN+](build.md#cargo-features). It uses the cfb-Key AAGUID,
+which differs from the one on Token2's factory cfb-Key build.
 
 ## Trusted display
 
@@ -104,7 +104,7 @@ nix develop -c env FLASH_SIZE=8M LED_KIND=gpio LED_PIN=25 \
   PRESENCE_PIN=0 PRESENCE_ACTIVE_HIGH=1 bash scripts/build.sh
 ```
 
-With LED support compiled in, `rsk hw` can change the pin, driver, wire
+With LED support compiled in, `cfbk hw` can change the pin, driver, wire
 order and active LED count. The settings take effect on reboot. The compiled
 `MAX_LEDS` caps the active count. See the [LED guide](guides/led.md).
 
@@ -131,16 +131,16 @@ Community designs for 3D-printed enclosures are available for several boards.
 - **[Pico 2 Zero FIDO2 case (RP2350)](https://makerworld.com/en/models/2655625-pico-2-zero-fido2-case-rp2350)**
   on MakerWorld. Fits the RP2350-Zero.
 - **[Waveshare RP2350 2.8-inch case](https://makerworld.com/en/models/3204749-waveshare-rp2350-2-8inch-case)**
-  by [@cofob](https://cofob.dev/). Designed for RS-Key and recommended for the
+  by [@cofob](https://cofob.dev/). Designed for cfb-Key and recommended for the
   RP2350-Touch-LCD-2.8. PETG is the recommended print material.
 - **[Waveshare RP2350 2.8-inch case](https://www.thingiverse.com/thing:7404751)**
-  by Mono. Designed for RS-Key on the RP2350-Touch-LCD-2.8.
+  by Mono. Designed for cfb-Key on the RP2350-Touch-LCD-2.8.
 
 See each model page for its license.
 
 ## What the hardware does not give you
 
-RS-Key uses the microcontroller's own OTP and Secure Boot for production
+cfb-Key uses the microcontroller's own OTP and Secure Boot for production
 hardening. The threat model excludes lab attacks such as decapping,
 microprobing, advanced fault injection and power or EM side channels. See
 [Production setup](production.md), the [threat model](threat-model.md) and

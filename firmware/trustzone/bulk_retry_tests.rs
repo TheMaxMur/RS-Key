@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -16,7 +16,7 @@ fn run(results: &[u32], observations: &[Observation], start: u32, endpoint_us: u
     CONTROLLER.with_borrow_mut(|state| *state = controller());
     let epoch = CONTROLLER.with_borrow(|state| state.bus_epoch.current());
     let mut packet = [0xa5; 64];
-    secure::rsk_tz_usb_impl(
+    secure::cfbk_tz_usb_impl(
         abi::EP_WRITE | (0x82 << abi::ADDRESS_SHIFT),
         epoch,
         &mut packet,

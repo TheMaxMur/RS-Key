@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 {
   pkgs,
-  rskPython,
+  cfbkPython,
   smoke ? false,
 }:
 let
@@ -37,20 +37,20 @@ let
     hash = "sha256-88Gh4kme7GDFSmM0KBszQTByFMQZOCMKZdu3Edr7Q8A=";
   };
   fonts = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
-  fixtures = pkgs.runCommand "rs-key-fixtures" { } ''
-    mkdir -p "$out"/{tests,etc/rs-key-tests}
+  fixtures = pkgs.runCommand "cfb-key-fixtures" { } ''
+    mkdir -p "$out"/{tests,etc/cfb-key-tests}
     cp ${../tests/_device.py} "$out/tests/_device.py"
     cp ${../tests/71_oath.py} "$out/tests/71_oath.py"
     cp ${../tests/72_yubico_otp.py} "$out/tests/72_yubico_otp.py"
     ${pkgs.python3}/bin/python ${../tests/compat/fixtures/rfc10073.py} ${rfc} > "$out/tests/rfc10073.json"
-    ln -s ${versions} "$out/etc/rs-key-tests/versions.json"
+    ln -s ${versions} "$out/etc/cfb-key-tests/versions.json"
   '';
-  files = pkgs.runCommand "rs-key-clients" { } ''
-    mkdir -p "$out"/{etc/rs-key-tests/preview,bin}
-    ln -s ${preview.libfido2} "$out/etc/rs-key-tests/preview/libfido2"
-    ln -s ${preview.openssh} "$out/etc/rs-key-tests/preview/openssh"
-    ln -s ${pkgs.opensc}/lib/opensc-pkcs11.so "$out/etc/rs-key-tests/opensc-pkcs11.so"
-    ln -s ${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1 "$out/etc/rs-key-tests/libpcsclite.so"
+  files = pkgs.runCommand "cfb-key-clients" { } ''
+    mkdir -p "$out"/{etc/cfb-key-tests/preview,bin}
+    ln -s ${preview.libfido2} "$out/etc/cfb-key-tests/preview/libfido2"
+    ln -s ${preview.openssh} "$out/etc/cfb-key-tests/preview/openssh"
+    ln -s ${pkgs.opensc}/lib/opensc-pkcs11.so "$out/etc/cfb-key-tests/opensc-pkcs11.so"
+    ln -s ${lib.getLib pkgs.pcsclite}/lib/libpcsclite.so.1 "$out/etc/cfb-key-tests/libpcsclite.so"
     ln -s ${pkgs.bash}/bin/bash "$out/bin/sh"
     echo '127.0.0.1 localhost' > "$out/etc/hosts"
     echo 'root:x:0:0:root:/root:/bin/sh
@@ -62,7 +62,7 @@ let
     echo 'lab:*:19000:0:99999:7:::' > "$out/etc/shadow"
   '';
   clients = pkgs.buildEnv {
-    name = "rs-key-test-tools";
+    name = "cfb-key-test-tools";
     paths = with pkgs; [
       bash
       coreutils
@@ -88,7 +88,7 @@ let
       openssh
       opensc
       pcsclite
-      rskPython
+      cfbkPython
     ];
     pathsToLink = [ "/bin" ];
   };
@@ -101,7 +101,7 @@ let
     ];
   };
   image = pkgs.dockerTools.buildLayeredImage {
-    name = "rs-key-tests";
+    name = "cfb-key-tests";
     tag = "local";
     contents = [
       fixtures
@@ -111,13 +111,13 @@ let
       files
     ];
     extraCommands = ''
-      mkdir -p root tmp var/empty var/tmp run/sshd opt/rs-key-tests
+      mkdir -p root tmp var/empty var/tmp run/sshd opt/cfb-key-tests
       chmod 1777 tmp var/tmp
       chmod 0700 root
     '';
     config = {
       Entrypoint = [
-        "${rskPython}/bin/python"
+        "${cfbkPython}/bin/python"
         "-B"
         "${suite}/suite.py"
       ];
@@ -137,6 +137,6 @@ let
     };
   };
 in
-pkgs.runCommand "rs-key-tests.tar" { nativeBuildInputs = [ pkgs.skopeo ]; } ''
+pkgs.runCommand "cfb-key-tests.tar" { nativeBuildInputs = [ pkgs.skopeo ]; } ''
   skopeo --tmpdir "$TMPDIR" --insecure-policy copy docker-archive:${image} oci-archive:$out:tests
 ''

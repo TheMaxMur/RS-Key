@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -11,10 +11,10 @@
 
 use core::cell::RefCell;
 use libfuzzer_sys::fuzz_target;
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_mgmt::{AlwaysConfirm, ManagementApplet};
-use rsk_sdk::{Apdu, Applet, ResBuf};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_mgmt::{AlwaysConfirm, ManagementApplet};
+use cfbk_sdk::{Apdu, Applet, ResBuf};
 
 mod apdu_frame;
 use apdu_frame::next_frame;

@@ -28,9 +28,9 @@ Many people do both: two devices *and* a written mnemonic for each.
 ## Export (once, at setup)
 
 ```sh
-rsk backup export --scheme bip39                       # 24 words
+cfbk backup export --scheme bip39                       # 24 words
 # or Shamir shares — any 2 of 3 reconstruct:
-rsk backup export --scheme slip39 --threshold 2 --shares 3
+cfbk backup export --scheme slip39 --threshold 2 --shares 3
 ```
 
 Gates, all enforced by the firmware: an encrypted transport channel, a
@@ -39,8 +39,8 @@ Write the words on paper. The host that runs the export sees the seed, so do
 this on a machine you trust.
 
 ```sh
-rsk backup finalize        # seals the export window — typed confirmation
-rsk backup status
+cfbk backup finalize        # seals the export window — typed confirmation
+cfbk backup status
 ```
 
 After `finalize`, normal firmware commands refuse export until a factory reset
@@ -51,21 +51,21 @@ finalized flag while preserving the existing seed. Lost words cannot be
 re-exported through the supported interface, so keep enough recovery shares.
 
 When a device PIN is configured, export also asks for it on the trusted display,
-even if a host clientPIN is set. Use current `rsk` or `rsk-tui`: every export
+even if a host clientPIN is set. Use current `cfbk` or `cfbk-tui`: every export
 names its MSE public key, and a clientPIN authorization also authenticates it.
 Older clients are refused for a missing handshake reference or an invalid MAC;
 no automatic downgrade is attempted.
-If a previous tool stopped after MSE and left the channel busy, `rsk` clears
+If a previous tool stopped after MSE and left the channel busy, `cfbk` clears
 that abandoned channel and retries once. Recovery changes no stored seed and
 asks for no PIN or touch. If the channel is busy again, close other tools using
 the key before retrying.
 
-![Seed-backup export window — a device starts with No seed; first boot or a factory reset provisions a seed and Opens the export window, during which rsk backup export works given touch and the FIDO PIN/UV; rsk backup finalize moves it to Finalized, where export is refused; a factory reset regenerates a new seed and reopens a fresh window](../images/seed-backup-window.svg)
+![Seed-backup export window — a device starts with No seed; first boot or a factory reset provisions a seed and Opens the export window, during which cfbk backup export works given touch and the FIDO PIN/UV; cfbk backup finalize moves it to Finalized, where export is refused; a factory reset regenerates a new seed and reopens a fresh window](../images/seed-backup-window.svg)
 
-## Restore (onto any RS-Key board)
+## Restore (onto any cfb-Key board)
 
 ```sh
-rsk backup restore --scheme bip39          # prompts for the 24 words
+cfbk backup restore --scheme bip39          # prompts for the 24 words
 # or: --scheme slip39                      # prompts for ≥ threshold shares
 ```
 
@@ -80,7 +80,7 @@ those.
 
 ## The TUI
 
-`rsk-tui` has the same export/restore/finalize flows interactively (BIP-39
+`cfbk-tui` has the same export/restore/finalize flows interactively (BIP-39
 only; SLIP-39 stays in the CLI), with the seed phrase revealed on-screen and
 zeroized after.
 

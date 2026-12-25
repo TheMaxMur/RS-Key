@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Tokens belong to the device; populated walks belong to their initiating channel."""
 import hashlib
@@ -19,7 +19,7 @@ def run(session):
         with session.case(f"cross.populated-walk.{kind}.protocol-{version}.readonly-{persistent}.{owner.value}-to-{foreign.value}.SELECT-{selection}",
                 ("X02", "X03", "X12", "F09", "F10", "F13", "F14", "F15", "F16", "G09", "G10", "G11", "G14"),
                 effects=("create_fido_credential",), touch=True):
-            session.require(session.profile == "rsk", "shared token and separate walk ownership require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "shared token and separate walk ownership require cfb-Key", "excluded_by_profile")
             require_pair(session)
             session.select("fido")
             rp = session.fixture(session.current.name + ".rp", 8).hex() + ".oracle.invalid"

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! Hand-encoded seed literals mirroring the `rs-key-fs-ops-*` records that
+//! Hand-encoded seed literals mirroring the `cfb-key-fs-ops-*` records that
 //! `fs_ops_sequences()` in `scripts/fuzz/external_corpus.py` generates. They are
 //! re-encoded here from that generator's source, not imported from Python, so the
 //! Miri replay builds the same non-empty state the corpus does before exercising

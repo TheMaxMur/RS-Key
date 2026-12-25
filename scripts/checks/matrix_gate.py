@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold the property × build-configuration matrix against the tree it is about.
 
 Every assurance claim this project makes reads as being about "the firmware",
@@ -114,7 +114,7 @@ CODE = {
 #: number.
 SAME_FEATURES = "same-cargo-features"
 #: The property's owner crates are not compiled into this column at all. Checked
-#: against the same feature resolution, so `rsk-ui` being absent is a fact and
+#: against the same feature resolution, so `cfbk-ui` being absent is a fact and
 #: not a recollection.
 CRATE_ABSENT = "crate-absent"
 #: The cell names `feature`; the column enables it, and production Rust really
@@ -300,7 +300,7 @@ FLOOR_LOOPS = 2
 #: on here" argument points at no row at all, grid unchanged, EXIT=0.
 CITED = re.compile(r"`([^`]+)`")
 #: Which of those tokens is a claim about a file: a `/` and an extension. A token
-#: without both is vocabulary (`rsk-fido/bench`, `EF_META`, `flash.size_mb=4`)
+#: without both is vocabulary (`cfbk-fido/bench`, `EF_META`, `flash.size_mb=4`)
 #: and is deliberately unchecked — this rule is about citations, not spelling.
 CITED_PATH = re.compile(r"^[A-Za-z0-9_.*-]+(?:/[A-Za-z0-9_.*-]+)+\.[A-Za-z0-9]+$")
 #: And which is a claim about a `check.sh` row: the label shape, `foo (bar)`.
@@ -461,7 +461,7 @@ def cargo_part(command):
 
     `-p` and `--features` are cargo's own flags and mean nothing to anything
     else, so they are read from here on and nowhere else. `python tests/emu.py
-    tests/29_reset_power_cut.py -p rsk-fido --features fips-profile` hands
+    tests/29_reset_power_cut.py -p cfbk-fido --features fips-profile` hands
     `emu.py` two arguments it never reads, and both were credited: the row
     "selected" the property's owner crate and "matched" the column's feature set,
     and four `gap` cells took `covered` on it at EXIT=0. Derived from the command
@@ -558,7 +558,7 @@ def resolve(manifests, extra, root="firmware"):
     Cargo's own resolution, over workspace members only: an external crate cannot
     own a property, so its features would be a column nothing reads. Weak
     (`dep?/feat`) edges fire only when the optional dependency is already in,
-    which is what makes `fips-profile` leave `rsk-display` alone on a build
+    which is what makes `fips-profile` leave `cfbk-display` alone on a build
     without a screen.
     """
     enabled, present, queue, held = {}, set(), [], []
@@ -636,14 +636,14 @@ class Column:
         secure = sorted(self.features)
         self.ns_present, self.ns_closure = frozenset(), {}
         if self.trustzone:
-            if not {"rsk-device", "firmware-ns"} <= manifests.keys():
+            if not {"cfbk-device", "firmware-ns"} <= manifests.keys():
                 raise ValueError(
-                    "TrustZone columns require rsk-device and firmware-ns workspace members"
+                    "TrustZone columns require cfbk-device and firmware-ns workspace members"
                 )
             # Historical fixtures retain the former optional seam; current
-            # rsk-device exposes transport reset unconditionally.
-            if "trustzone" in manifests["rsk-device"].get("features", {}):
-                secure.append("rsk-device/trustzone")
+            # cfbk-device exposes transport reset unconditionally.
+            if "trustzone" in manifests["cfbk-device"].get("features", {}):
+                secure.append("cfbk-device/trustzone")
             ns = ["strict-config"] if self.features & {
                 "strict-config", "firmware/strict-config"
             } else []
@@ -744,7 +744,7 @@ def registry_evidence(root, name):
     Read for one thing — whether a `check.sh` row a `covered` cell names produced
     any of it. A crate's unit tests are in NO class, which is why the eight
     `cargo test` rows the 80-cell measurement found cannot carry the word: they
-    run `rsk-fido`'s own suite at another compilation, which is a real thing to
+    run `cfbk-fido`'s own suite at another compilation, which is a real thing to
     have done and is not the registry's evidence for `SEC-FIDO-001`.
 
     The formal invariant every entry must name is the class left out on purpose:
@@ -1238,7 +1238,7 @@ def check_gate(root, where, pid, column, entry, own):
     That union is the hole this function shipped with, and it is the same hole
     one door over: `firmware` owns exactly one of the forty rows, so admitting it
     for all forty admits every `firmware/` switch as every property's gate. The
-    reassembler is the measurement — `crates/rsk-usb` carries no `cfg` for any of
+    reassembler is the measurement — `crates/cfbk-usb` carries no `cfg` for any of
     the fourteen features in play and is compiled and live in all thirty-one
     columns, and `SEC-TRANS-001/002/003` × the nine columns whose feature has a
     `firmware/` site took `out-of-scope` on `firmware/src/presence.rs` at EXIT=0.
@@ -1249,18 +1249,18 @@ def check_gate(root, where, pid, column, entry, own):
     implements on the applets' behalf. Two things are then derived, and both
     refuse rather than excuse. The feature must gate code INSIDE that
     `impl <hook> for …` block, not merely somewhere in the file — `no-touch`
-    gates inside `impl rsk_sdk::UserPresence for ButtonPresence`, while
+    gates inside `impl cfbk_sdk::UserPresence for ButtonPresence`, while
     `strict-config`'s one site in `worker.rs` sits in an inherent `impl Worker`
     and reaches neither `MsgHandler` nor `ApduHandler`, which are the two traits
-    `rsk-usb` would otherwise have named. And every one of the property's owner
-    crates has to name the hook: `rsk-fido`, `rsk-device`, `rsk-oath` and
-    `rsk-rescue` all name `UserPresence` and `rsk-usb` does not.
+    `cfbk-usb` would otherwise have named. And every one of the property's owner
+    crates has to name the hook: `cfbk-fido`, `cfbk-device`, `cfbk-oath` and
+    `cfbk-rescue` all name `UserPresence` and `cfbk-usb` does not.
 
     What it still cannot say is that the hook is what the STATEMENT is about;
     that link is prose, and four crate-level rules for deriving it (the site's
     crate mentions, its `use` graph, a shared threat-model anchor, a shared
     identifier) were each measured against this pair and each admitted the false
-    cell — `presence.rs` and `rsk-usb` share 177 identifiers once comments count.
+    cell — `presence.rs` and `cfbk-usb` share 177 identifiers once comments count.
     The trait is the narrowest thing the tree writes down, so it is the one asked
     for.
     """
@@ -1423,7 +1423,7 @@ def check_evidence(root, where, pid, column, entry, own, names):
 
     And a fifth, on the knob half of the first: a knob is pinned only if the
     command the `env` prefix wraps can SEE it. The prefix used to be read on its
-    own, so `env FLASH_SIZE=16M cargo kani -p rsk-fido …` "built" the sixteen-
+    own, so `env FLASH_SIZE=16M cargo kani -p cfbk-fido …` "built" the sixteen-
     megabyte image on a package whose build script reads `AAGUID` and nothing
     else — the `-p`/`--features`-read-out-of-any-text hole with the third field
     playing the part. [`inert_knobs`] carries the measurement.
@@ -1433,8 +1433,8 @@ def check_evidence(root, where, pid, column, entry, own, names):
     [`cargo_roots`] carries that, and the coupling is the finding — the knob rule
     and the owner rule read the same answer, so widening one without the other
     opens the hole it closes. Measured on the shipped tree with only `-p` read:
-    a `--manifest-path crates/rsk-fido/Cargo.toml` row and a `--workspace
-    --exclude firmware --exclude rsk-wipe` row both walked past the knob rule —
+    a `--manifest-path crates/cfbk-fido/Cargo.toml` row and a `--workspace
+    --exclude firmware --exclude cfbk-wipe` row both walked past the knob rule —
     `builds` saw no selection and took the whole workspace, in which `firmware`
     reads every knob — and both were then caught one clause down for naming no
     owner crate, which is a different sentence and only accidentally true.
@@ -1637,9 +1637,9 @@ def env_reads(root, crate):
 
     Measured on this tree before the rule above it was written: the five
     variables the matrix can ask a row about — `BOARD`, `FLASH_SIZE`, `KVMAIN`,
-    `LED_KIND`, `VIDPID` — are read by `firmware` and `rsk-wipe` and by nothing
-    else in the workspace, while `rsk-fido`'s build script reads `AAGUID` and
-    `rsk-sdk`'s reads `FW_VERSION`. That last pair is the shape [`builds`] is
+    `LED_KIND`, `VIDPID` — are read by `firmware` and `cfbk-wipe` and by nothing
+    else in the workspace, while `cfbk-fido`'s build script reads `AAGUID` and
+    `cfbk-sdk`'s reads `FW_VERSION`. That last pair is the shape [`builds`] is
     about: a knob can be read by a package the row never names.
 
     The declared half is unioned in rather than trusted alone: on its own it
@@ -1659,8 +1659,8 @@ def unreadable_env_reads(root):
     `covered` cell whose basis is `check-sh-rows` — of which this ledger has
     none today, so that clause's only exercise is its fixture.
 
-    Measured on this tree: 38 declarations across `firmware`, `rsk-wipe`,
-    `rsk-fido` and `rsk-sdk`, and every one of them is also a literal read, so
+    Measured on this tree: 38 declarations across `firmware`, `cfbk-wipe`,
+    `cfbk-fido` and `cfbk-sdk`, and every one of them is also a literal read, so
     this is silent. It is not silent on the rewrite that motivated it.
     """
     return [
@@ -1680,8 +1680,8 @@ def cargo_roots(root, cargo):
     `gate_lines.selection` reads the flags; this resolves them against THIS
     checkout, which is the half that cannot live there. All four of cargo's
     spellings, because reading only `-p` was the same hole one field over as the
-    two this file has already closed: `--manifest-path crates/rsk-fido/Cargo.toml`
-    and `--workspace --exclude firmware --exclude rsk-wipe` each select something
+    two this file has already closed: `--manifest-path crates/cfbk-fido/Cargo.toml`
+    and `--workspace --exclude firmware --exclude cfbk-wipe` each select something
     quite different from the whole tree, `scripts/check.sh` writes the first
     twenty times over (fifteen of them on a `run` row, every one naming a
     manifest outside this workspace) and the second five, and neither was read.
@@ -1725,7 +1725,7 @@ def builds(root, crates):
 
     A build script runs for every package in the unit graph and not only for the
     ones named on the command line, so `-p firmware` really does read whatever
-    `rsk-fido`'s `build.rs` reads. `crates` comes from [`cargo_roots`], which
+    `cfbk-fido`'s `build.rs` reads. `crates` comes from [`cargo_roots`], which
     reads all four of cargo's selection spellings; an empty one is that
     function's `None` — no selection named — and every member is walked.
     """
@@ -1748,7 +1748,7 @@ def inert_knobs(root, column, env, crates):
     until they were read from the cargo invocation, and a knob was read out of
     the `env` prefix and never asked whether the command it prefixes can see it.
     Driven on this tree before the rule: `env FLASH_SIZE=16M cargo kani -p
-    rsk-fido --harness reset_keeps_the_pin_gate` carried `SEC-FIDO-006A` ×
+    cfbk-fido --harness reset_keeps_the_pin_gate` carried `SEC-FIDO-006A` ×
     `firmware-16mb` to `covered` at EXIT=0, on a package whose build script reads
     `AAGUID` and nothing else. One such row per column and the maximal false
     ledger measures 37 -> 102 `covered` over eight of the ten knob-bearing
@@ -1770,12 +1770,12 @@ def closure_delta(column, other):
     prints the same delta for every column. So the page shows the sameness the
     gate checks rather than a sentence someone has to keep true — which is what
     the three never-published measurement builds needed, their whole story being
-    that delta (`bench` moves `rsk-fido` and pulls `rsk-bench` in; `keygen-bench`
+    that delta (`bench` moves `cfbk-fido` and pulls `cfbk-bench` in; `keygen-bench`
     moves one flag on `firmware` and nothing else).
 
     `None` on a side means the crate is not compiled into that column at all, and
     it is not `frozenset()`: a crate present with no features of its own is not
-    an absent one, and reading both as "no features" hid `rsk-bench` entering the
+    an absent one, and reading both as "no features" hid `cfbk-bench` entering the
     image — the one delta of the three that reaches a crate boundary.
     """
     out = {}

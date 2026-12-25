@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Actual RSA/EC/EdDSA private operations expose width, counter and one-shot defects."""
 import math
@@ -96,7 +96,7 @@ def test_raw_signature_widths_all_private_key_kinds_and_one_shot_state(tmp_path,
     monkeypatch.setattr(openpgp_operations, "SIGN_ALGORITHMS", ALGORITHMS)
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-operations", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
     oracle.execute(session, ["openpgp-operations"])
     trace.finish()
@@ -112,7 +112,7 @@ def test_private_fixture_restores_mode_when_UIF_setup_refuses(tmp_path, monkeypa
     from yubikit import openpgp
     peer = Peer()
     trace = Trace(tmp_path / "OpenPGP-partial-setup", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
     base = sdk_with_errors(session)
     class Sdk(base):

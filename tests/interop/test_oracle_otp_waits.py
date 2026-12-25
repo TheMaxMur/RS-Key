@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Raw reports distinguish partial frames from valid superseding commands."""
 import hmac
@@ -73,7 +73,7 @@ class Features(CommandFeatures):
 def test_raw_feature_presence_abort_and_command_supersession(tmp_path, monkeypatch, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "OTP-raw-waits", {})
-    session = Session(trace, otp_hid=Features(peer), profile="rsk", options=Options(exercise=True, touch=True, operator=True))
+    session = Session(trace, otp_hid=Features(peer), profile="cfbk", options=Options(exercise=True, touch=True, operator=True))
     monkeypatch.setattr(otp_waits, "cue", lambda session, action: setattr(peer, "presence", action == "confirm"))
     monkeypatch.setattr(otp_waits, "wait", lambda session, seconds: None)
     oracle.execute(session, ["otp-waits"])

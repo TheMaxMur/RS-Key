@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Raw ST7789 transport for retained frames and small direct redraws.
 
@@ -34,7 +34,7 @@ pub(crate) enum ColorOrder {
     Bgr,
 }
 
-const DIRECT_CHUNK_BYTES: usize = rsk_ui::PANEL_W as usize * 2;
+const DIRECT_CHUNK_BYTES: usize = cfbk_ui::PANEL_W as usize * 2;
 const SOLID_CHUNK_BYTES: usize = DIRECT_CHUNK_BYTES * 2;
 const PANEL_PIXEL_FORMAT_RGB565: u8 = 0x55;
 
@@ -128,14 +128,14 @@ pub(crate) struct Panel {
     dc: Output<'static>,
     // Keep the panel out of reset. Dropping an embassy GPIO output disconnects it.
     _rst: Output<'static>,
-    damage_key: rsk_ui::scene::DamageKey,
-    tile_tags: [rsk_ui::scene::DamageTag; rsk_ui::scene::DAMAGE_TILES],
+    damage_key: cfbk_ui::scene::DamageKey,
+    tile_tags: [cfbk_ui::scene::DamageTag; cfbk_ui::scene::DAMAGE_TILES],
     tags_valid: bool,
 }
 
 impl OriginDimensions for Panel {
     fn size(&self) -> Size {
-        Size::new(rsk_ui::PANEL_W.into(), rsk_ui::PANEL_H.into())
+        Size::new(cfbk_ui::PANEL_W.into(), cfbk_ui::PANEL_H.into())
     }
 }
 
@@ -147,7 +147,7 @@ impl Panel {
         cs: Output<'static>,
         dc: Output<'static>,
         rst: Output<'static>,
-        damage_key: rsk_ui::scene::DamageKey,
+        damage_key: cfbk_ui::scene::DamageKey,
         invert: ColorInversion,
         color_order: ColorOrder,
     ) -> Self {
@@ -157,7 +157,7 @@ impl Panel {
             dc,
             _rst: rst,
             damage_key,
-            tile_tags: [0; rsk_ui::scene::DAMAGE_TILES],
+            tile_tags: [0; cfbk_ui::scene::DAMAGE_TILES],
             tags_valid: false,
         };
         panel.reset_and_init(invert, color_order);
@@ -206,7 +206,7 @@ impl Panel {
         block_for(Duration::from_millis(120));
     }
 
-    fn begin_window(&mut self, rect: rsk_ui::Rect) {
+    fn begin_window(&mut self, rect: cfbk_ui::Rect) {
         let right = rect.x + rect.w - 1;
         let bottom = rect.y + rect.h - 1;
         self.cs.set_low();
@@ -238,10 +238,10 @@ impl Panel {
         self.cs.set_high();
     }
 
-    fn present_rect(&mut self, scene: &rsk_ui::scene::Scene, rect: rsk_ui::Rect) {
-        let mut band_a = [0; rsk_ui::scene::BAND_BYTES];
-        let mut band_b = [0; rsk_ui::scene::BAND_BYTES];
-        let max_band_height = rsk_ui::scene::dma_band_height(rect.w);
+    fn present_rect(&mut self, scene: &cfbk_ui::scene::Scene, rect: cfbk_ui::Rect) {
+        let mut band_a = [0; cfbk_ui::scene::BAND_BYTES];
+        let mut band_b = [0; cfbk_ui::scene::BAND_BYTES];
+        let max_band_height = cfbk_ui::scene::dma_band_height(rect.w);
         let mut height_a = max_band_height.min(rect.h);
         scene.raster_band(rect, rect.y, height_a, &mut band_a);
         self.begin_window(rect);
@@ -302,16 +302,16 @@ impl Panel {
     }
 }
 
-impl rsk_ui::scene::FrameTarget for Panel {
-    fn damage_key(&self) -> rsk_ui::scene::DamageKey {
+impl cfbk_ui::scene::FrameTarget for Panel {
+    fn damage_key(&self) -> cfbk_ui::scene::DamageKey {
         self.damage_key
     }
 
-    fn present_scene(&mut self, scene: &rsk_ui::scene::Scene) -> bool {
+    fn present_scene(&mut self, scene: &cfbk_ui::scene::Scene) -> bool {
         let previous_valid = self.tags_valid;
         self.tags_valid = false;
-        let mut next_tags = [0; rsk_ui::scene::DAMAGE_TILES];
-        let mut rects = [rsk_ui::Rect::new(0, 0, 0, 0); rsk_ui::scene::DAMAGE_TILES];
+        let mut next_tags = [0; cfbk_ui::scene::DAMAGE_TILES];
+        let mut rects = [cfbk_ui::Rect::new(0, 0, 0, 0); cfbk_ui::scene::DAMAGE_TILES];
         let len = scene.damage_rects(&self.tile_tags, previous_valid, &mut next_tags, &mut rects);
         for rect in &rects[..len] {
             self.present_rect(scene, *rect);
@@ -321,7 +321,7 @@ impl rsk_ui::scene::FrameTarget for Panel {
         true
     }
 
-    fn present_damage(&mut self, scene: &rsk_ui::scene::Scene, rects: &[rsk_ui::Rect]) -> bool {
+    fn present_damage(&mut self, scene: &cfbk_ui::scene::Scene, rects: &[cfbk_ui::Rect]) -> bool {
         self.tags_valid = false;
         for rect in rects {
             self.present_rect(scene, *rect);
@@ -346,13 +346,13 @@ impl DrawTarget for Panel {
         for Pixel(point, color) in pixels {
             if point.x < 0
                 || point.y < 0
-                || point.x >= i32::from(rsk_ui::PANEL_W)
-                || point.y >= i32::from(rsk_ui::PANEL_H)
+                || point.x >= i32::from(cfbk_ui::PANEL_W)
+                || point.y >= i32::from(cfbk_ui::PANEL_H)
             {
                 continue;
             }
             if used != 0 && (point.y != previous.y || point.x != previous.x + 1) {
-                let rect = rsk_ui::Rect::new(start.x as u16, start.y as u16, used as u16 / 2, 1);
+                let rect = cfbk_ui::Rect::new(start.x as u16, start.y as u16, used as u16 / 2, 1);
                 self.begin_window(rect);
                 block_on(self.spi.write(&row[..used]));
                 self.end_window();
@@ -368,7 +368,7 @@ impl DrawTarget for Panel {
             previous = point;
         }
         if used != 0 {
-            let rect = rsk_ui::Rect::new(start.x as u16, start.y as u16, used as u16 / 2, 1);
+            let rect = cfbk_ui::Rect::new(start.x as u16, start.y as u16, used as u16 / 2, 1);
             self.begin_window(rect);
             block_on(self.spi.write(&row[..used]));
             self.end_window();
@@ -382,18 +382,18 @@ impl DrawTarget for Panel {
         colors: I,
     ) -> Result<(), Self::Error> {
         self.tags_valid = false;
-        let left = area.top_left.x.max(0).min(i32::from(rsk_ui::PANEL_W));
-        let top = area.top_left.y.max(0).min(i32::from(rsk_ui::PANEL_H));
+        let left = area.top_left.x.max(0).min(i32::from(cfbk_ui::PANEL_W));
+        let top = area.top_left.y.max(0).min(i32::from(cfbk_ui::PANEL_H));
         let right = (area.top_left.x + area.size.width as i32)
             .max(0)
-            .min(i32::from(rsk_ui::PANEL_W));
+            .min(i32::from(cfbk_ui::PANEL_W));
         let bottom = (area.top_left.y + area.size.height as i32)
             .max(0)
-            .min(i32::from(rsk_ui::PANEL_H));
+            .min(i32::from(cfbk_ui::PANEL_H));
         if left >= right || top >= bottom {
             return Ok(());
         }
-        let rect = rsk_ui::Rect::new(
+        let rect = cfbk_ui::Rect::new(
             left as u16,
             top as u16,
             (right - left) as u16,
@@ -486,18 +486,18 @@ impl DrawTarget for Panel {
 
     fn fill_solid(&mut self, area: &Rectangle, color: Rgb565) -> Result<(), Self::Error> {
         self.tags_valid = false;
-        let left = area.top_left.x.max(0).min(i32::from(rsk_ui::PANEL_W));
-        let top = area.top_left.y.max(0).min(i32::from(rsk_ui::PANEL_H));
+        let left = area.top_left.x.max(0).min(i32::from(cfbk_ui::PANEL_W));
+        let top = area.top_left.y.max(0).min(i32::from(cfbk_ui::PANEL_H));
         let right = (area.top_left.x + area.size.width as i32)
             .max(0)
-            .min(i32::from(rsk_ui::PANEL_W));
+            .min(i32::from(cfbk_ui::PANEL_W));
         let bottom = (area.top_left.y + area.size.height as i32)
             .max(0)
-            .min(i32::from(rsk_ui::PANEL_H));
+            .min(i32::from(cfbk_ui::PANEL_H));
         if left >= right || top >= bottom {
             return Ok(());
         }
-        let rect = rsk_ui::Rect::new(
+        let rect = cfbk_ui::Rect::new(
             left as u16,
             top as u16,
             (right - left) as u16,

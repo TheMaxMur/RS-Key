@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use embassy_usb::driver::{
     self, EndpointAddress, EndpointAllocError, EndpointError, EndpointInfo, EndpointType, Event,
     Unsupported,
 };
-use rsk_usb::{
+use cfbk_usb::{
     usb_abi as abi,
     worker_abi::{INVALID, PENDING},
 };
 
 unsafe extern "C" {
-    fn rsk_tz_usb(operation: u32, epoch_or_ticket: u32, buffer: *mut u8, length: u32) -> u32;
+    fn cfbk_tz_usb(operation: u32, epoch_or_ticket: u32, buffer: *mut u8, length: u32) -> u32;
 }
 
 fn call(operation: u32, argument: u32) -> u32 {
     // SAFETY: operations without payload use no pointer; S validates every selector and argument.
-    unsafe { rsk_tz_usb(operation, argument, core::ptr::null_mut(), 0) }
+    unsafe { cfbk_tz_usb(operation, argument, core::ptr::null_mut(), 0) }
 }
 
 pub(crate) fn transfer(operation: u32, argument: u32, buffer: &mut [u8]) -> u32 {
@@ -24,18 +24,18 @@ pub(crate) fn transfer(operation: u32, argument: u32, buffer: &mut [u8]) -> u32 
         return INVALID;
     };
     // SAFETY: S checks the complete NS RAM span and copies the bounded packet; no pointer is retained.
-    unsafe { rsk_tz_usb(operation, argument, buffer.as_mut_ptr(), length) }
+    unsafe { cfbk_tz_usb(operation, argument, buffer.as_mut_ptr(), length) }
 }
 
-pub(crate) fn identity() -> Option<rsk_usb::identity::Identity> {
-    let mut bytes = [0; rsk_usb::identity::SIZE];
+pub(crate) fn identity() -> Option<cfbk_usb::identity::Identity> {
+    let mut bytes = [0; cfbk_usb::identity::SIZE];
     for (index, chunk) in bytes.chunks_mut(abi::PACKET_SIZE).enumerate() {
         let offset = u32::try_from(index * abi::PACKET_SIZE).ok()?;
         if transfer(abi::IDENTITY, offset, chunk) != u32::try_from(chunk.len()).ok()? {
             return None;
         }
     }
-    rsk_usb::identity::Identity::from_bytes(bytes)
+    cfbk_usb::identity::Identity::from_bytes(bytes)
 }
 
 pub(crate) fn epoch() -> u32 {

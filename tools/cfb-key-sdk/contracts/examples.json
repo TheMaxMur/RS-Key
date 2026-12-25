@@ -1,0 +1,20 @@
+{
+  "$comment": "SPDX-License-Identifier: AGPL-3.0-only | Copyright (C) 2026 cfb-Key contributors",
+  "request": {"v":1, "id":1, "action":"status"},
+  "reply": {"v":1, "id":1, "result":{"extra":true}},
+  "status": {
+    "session":"example", "seq":2, "attachment":1, "backend":"native", "transport":"usbip",
+    "process":true, "listening":true, "usb":true, "hid":"/dev/hidraw1", "reader":null, "request":null,
+    "actions":["status","events","prompt"], "future_field":true,
+    "build":{"enabled":["advertise-pqc","pqc-self-attestation"],"board":"default"}
+  },
+  "event": {"seq":3, "attachment":1, "event":"prompt", "request":"example/1/1", "kind":"pin", "purpose":"fido"},
+  "prompt": {"session":"example", "attachment":1, "request":"example/1/1", "kind":"pin", "purpose":"fido",
+             "actions":["enter-pin","deny"]},
+  "error": {"code":"stale", "message":"no matching panel prompt"},
+  "round": {"backend":"native", "transport":"usbip", "round":1, "kind":"client", "code":125,
+            "future_field":true, "seconds":1.5, "stdout":"stdout", "stderr":"stderr", "message":""},
+  "session": {"kind":"client", "status":125, "message":"", "clock":"host", "future_field":true, "seconds":1.5},
+  "trace": {"version":1, "backend":"native", "transport":"usbip", "clock":"monotonic-ms",
+            "events":[{"ms":0,"event":"start"}, {"ms":1500,"event":"failed","code":125,"outcome":"client"}]}
+}

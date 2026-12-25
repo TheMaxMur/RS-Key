@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="1238" viewBox="0 0 960 1238" role="img" aria-labelledby="title description">
   <title id="title">One running key, two ways to reach it</title>
   <desc id="description">Five clients use the owner’s local Control API. The owner manages input, events and the storage lock. It starts either a Native worker with an owner-side USB bridge or a Picoem worker with its own USB server. One OS imports the key through USB/IP or QEMU usbredir. Your application uses that OS’s USB interfaces.</desc>
@@ -59,7 +59,7 @@
   <path class="both" d="M480 173V204"/>
   <rect class="node" x="338" y="206" width="284" height="78" rx="8"/>
   <text x="480" y="239">Instance owner</text>
-  <text class="note" x="480" y="265">rsk-emu serve</text>
+  <text class="note" x="480" y="265">cfbk-emu serve</text>
   <rect class="node" x="36" y="206" width="260" height="78" rx="8"/>
   <text x="166" y="239">Input control</text>
   <text class="note" x="166" y="265">Lease · prompt · action</text>

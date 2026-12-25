@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::super::Panel;
 use super::*;
@@ -76,10 +76,10 @@ fn denial_waits_for_dismissal_before_accepting_an_identical_prompt() {
     }
 }
 
-fn paint(theme: ThemeId, view: rsk_ui::Screen) -> Frame {
+fn paint(theme: ThemeId, view: cfbk_ui::Screen) -> Frame {
     let mut panel = embedded_graphics_simulator::SimulatorDisplay::new(Size::new(240, 320));
-    rsk_ui::render(
-        &mut rsk_ui::theme::Direct::new(&mut panel, theme.palette()),
+    cfbk_ui::render(
+        &mut cfbk_ui::theme::Direct::new(&mut panel, theme.palette()),
         &view,
     )
     .unwrap();
@@ -92,7 +92,7 @@ fn paint(theme: ThemeId, view: rsk_ui::Screen) -> Frame {
 
 #[test]
 fn prompts_and_pin_state_are_recognized_from_every_palette() {
-    use rsk_ui::{ConfirmPrompt, HomeView, PinPad, Screen as View, StatusKind};
+    use cfbk_ui::{ConfirmPrompt, HomeView, PinPad, Screen as View, StatusKind};
     for &theme in ThemeId::ALL {
         let home = |pin_set| {
             paint(

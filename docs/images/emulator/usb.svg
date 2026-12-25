@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="878" viewBox="0 0 960 878" role="img" aria-labelledby="title description">
   <title id="title">Two alternative routes into an existing VM</title>
   <desc id="description">The owner and its control clients stay on the host. On the left QEMU forwards a guest TCP destination to a loopback USB/IP port. A guest USB/IP client imports the key. On the right QEMU opens the usbredir Unix socket and presents the key on xHCI. Both paths end at the application in the guest.</desc>

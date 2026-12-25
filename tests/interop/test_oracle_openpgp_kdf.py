@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """An independent TLV model reseeds only empty owner slots and retains real keys."""
 import pytest
@@ -82,7 +82,7 @@ def test_KDF_empty_layouts_incompatible_old_password_and_private_key_persistence
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-KDF", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True,
         openpgp_pin="123456", openpgp_admin="12345678", openpgp_reset_code="",
         allow_effects=("pin_change", "pin_attempts", "reboot")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))

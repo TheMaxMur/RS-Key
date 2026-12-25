@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Every CM subcommand starts from a populated store and correctly scoped MAC."""
 import hashlib
@@ -51,7 +51,7 @@ def run(session):
         for defect, path, value in vectors(sub):
             with session.case(f"fido.CM.complete-fields.protocol-{version}.sub-{sub}.{defect}", ("F14", "F15", "F16", "F17", "F18", "G01", "G03", "G04", "G08", "G09", "G10", "G11", "G13", "G14"),
                     effects=("create_resident_credentials",), touch=True, parameters={"subcommand": sub, "field_path": list(path or ()), "defect": defect}):
-                session.require(session.profile == "rsk", "CM field and validation-order expectations require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "CM field and validation-order expectations require cfb-Key", "excluded_by_profile")
                 session.require(session.options.pin and info(session).get(4, {}).get("perCredMgmtRO") and not info(session).get(12), "known host PIN and persistent listing grant without force-change required")
                 session.require(defect != "expired" or session.options.timeout > 31, "expired grant/walk controls require a full 30-second idle interval")
                 session.require(metadata(session)[1] == 0, "exact RP and credential continuation witnesses require an empty resident fixture store")

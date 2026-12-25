@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Unknown lifecycle writes resolve active/terminated/blocked/factory states first."""
 import pytest
@@ -52,7 +52,7 @@ def test_lost_reset_terminate_activate_states_and_populated_neighbors(tmp_path, 
     hid = Hid(fault)
     card = Card(hid, commit, fault)
     trace = Trace(tmp_path / "unknown-lifecycles", {})
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", piv_pin="123456", piv_puk="12345678", management_key=DEFAULT_KEY,
         openpgp_pin="123456", openpgp_admin="12345678",
         allow_effects=("session_recovery", "config_change", "applet_reset", "pin_change", "pin_attempts", "reboot")))

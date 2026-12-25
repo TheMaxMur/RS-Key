@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run the production build entry point with a recording cross toolchain."""
 import json
@@ -22,15 +22,15 @@ def test_hostile_probe_build_selects_read_or_write(tmp_path, access, write):
     memory.write_text("MEMORY")
     out = tmp_path / "out"
     out.mkdir()
-    env = {key: value for key, value in os.environ.items() if not key.startswith("RSK_TZ_")}
-    env.update(OUT_DIR=str(out), RSK_TZ_NS_MEMORY=str(memory), RSK_TZ_IMPLIB="unused.a",
-               CARGO_FEATURE_TEST_HOSTILE_ACCESS="1", RSK_TZ_PROBE_ADDRESS="0x50110000")
+    env = {key: value for key, value in os.environ.items() if not key.startswith("CFBK_TZ_")}
+    env.update(OUT_DIR=str(out), CFBK_TZ_NS_MEMORY=str(memory), CFBK_TZ_IMPLIB="unused.a",
+               CARGO_FEATURE_TEST_HOSTILE_ACCESS="1", CFBK_TZ_PROBE_ADDRESS="0x50110000")
     if access is not None:
-        env["RSK_TZ_PROBE_ACCESS"] = access
+        env["CFBK_TZ_PROBE_ACCESS"] = access
     result = subprocess.run([str(binary)], env=env, text=True, capture_output=True, check=False)
     if write is None:
         assert result.returncode != 0
-        assert "RSK_TZ_PROBE_ACCESS must be read or write" in result.stderr
+        assert "CFBK_TZ_PROBE_ACCESS must be read or write" in result.stderr
     else:
         assert result.returncode == 0, result.stderr
         assert f"pub const PROBE_WRITE: bool = {str(write).lower()};" in (out / "probe_address.rs").read_text()
@@ -50,16 +50,16 @@ def build(tmp_path):
     tool = bin_dir / "cargo"
     tool.write_text('''#!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 import json, os, pathlib, sys
 args = sys.argv[1:]
 with open(os.environ["BUILD_LOG"], "a") as log:
     log.write(json.dumps({"args": args, "product": os.environ.get("USB_PRODUCT"),
                          "target": os.environ.get("CARGO_TARGET_DIR"),
-                         "stage": os.environ.get("RSK_TZ_STAGE"),
-                         "ns_image": os.environ.get("RSK_TZ_NS_IMAGE"),
+                         "stage": os.environ.get("CFBK_TZ_STAGE"),
+                         "ns_image": os.environ.get("CFBK_TZ_NS_IMAGE"),
                          "env": {key: os.environ.get(key) for key in (
-                             "RSK_BUILD_TEST_VALUE", "CARGO_NET_OFFLINE", "RUSTFLAGS",
+                             "CFBK_BUILD_TEST_VALUE", "CARGO_NET_OFFLINE", "RUSTFLAGS",
                              "CARGO_ENCODED_RUSTFLAGS")}}) + "\\n")
 if args[0] == "tree":
     selected = args[args.index("--features") + 1]
@@ -71,14 +71,14 @@ binary = out / "thumbv8m.main-none-eabihf/release" / package
 binary.parent.mkdir(parents=True, exist_ok=True)
 binary.write_bytes(b"ELF")
 if package == "firmware":
-    pathlib.Path(os.environ["RSK_TZ_IMPLIB"]).write_bytes(b"ABI")
-    pathlib.Path(os.environ["RSK_TZ_NS_MEMORY"]).write_text("MEMORY")
+    pathlib.Path(os.environ["CFBK_TZ_IMPLIB"]).write_bytes(b"ABI")
+    pathlib.Path(os.environ["CFBK_TZ_NS_MEMORY"]).write_text("MEMORY")
 ''')
     tool.chmod(0o755)
     tool = bin_dir / "arm-none-eabi-objcopy"
     tool.write_text('''#!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 import pathlib, sys
 pathlib.Path(sys.argv[-1]).write_bytes(b"IMAGE")
 ''')
@@ -86,14 +86,14 @@ pathlib.Path(sys.argv[-1]).write_bytes(b"IMAGE")
     nm = bin_dir / "arm-none-eabi-nm"
     nm.write_text('''#!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 printf '%s\\n' '00280000 A __kvmain_start' '00400000 A __kvcnt_end'
 ''')
     nm.chmod(0o755)
     picotool = bin_dir / "picotool"
     picotool.write_text('''#!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 import os, pathlib, sys
 args = sys.argv[1:]
 if args[:2] == ["partition", "create"]:
@@ -109,7 +109,7 @@ else:
 
     def run(*args, **knobs):
         env = {k: v for k, v in os.environ.items()
-               if not k.startswith("RSK_TZ_") and k not in ("FEATURES", "CARGO_TARGET_DIR", "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS")}
+               if not k.startswith("CFBK_TZ_") and k not in ("FEATURES", "CARGO_TARGET_DIR", "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS")}
         env.update(PATH=f"{bin_dir}:{env['PATH']}", BUILD_LOG=str(log), **knobs)
         result = subprocess.run(["bash", str(script), *args], env=env,
                                 cwd=tmp_path, text=True, capture_output=True, check=False)
@@ -125,7 +125,7 @@ def features(call):
 
 
 def test_features_and_env_reach_both_secure_links(build):
-    product = "RS-Key $(false); literal product"
+    product = "cfb-Key $(false); literal product"
     result, calls = build("--features", "strict-config,advertise-pqc", "-F", "fips-profile",
                           FEATURES="no-touch", USB_PRODUCT=product)
     assert result.returncode == 0, result.stderr
@@ -182,7 +182,7 @@ def test_cargo_whitespace_feature_lists_keep_ns_policy(build, selected):
     assert "strict-config" in features(calls[1])
 
 
-@pytest.mark.parametrize("alias", ["firmware", "rsk-otp", "rsk-device", "rsk-display"])
+@pytest.mark.parametrize("alias", ["firmware", "cfbk-otp", "cfbk-device", "cfbk-display"])
 def test_dependency_feature_aliases_keep_ns_transport_policy(build, alias):
     result, calls = build("--features", f"{alias}/strict-config")
     assert result.returncode == 0, result.stderr
@@ -192,7 +192,7 @@ def test_dependency_feature_aliases_keep_ns_transport_policy(build, alias):
 
 @pytest.mark.parametrize("enabled", [False, True])
 def test_optional_dependency_policy_uses_cargos_resolved_features(build, enabled):
-    selected = "rsk-display?/strict-config" + (",display" if enabled else "")
+    selected = "cfbk-display?/strict-config" + (",display" if enabled else "")
     resolved = "default,strict-config" if enabled else "default"
     result, calls = build("-F", selected, BUILD_OTP_FEATURES=resolved)
     assert result.returncode == 0, result.stderr
@@ -211,7 +211,7 @@ def test_feature_resolution_shares_configs_target_and_defaults(build, tmp_path):
     assert features(query) == features(calls[0])
     assert args[args.index("--config") + 1] == "net.retry=3"
     assert args[args.index("--target") + 1] == "thumbv8m.main-none-eabihf"
-    assert args[args.index("--invert") + 1] == "rsk-otp"
+    assert args[args.index("--invert") + 1] == "cfbk-otp"
     assert args[args.index("--edges") + 1] == "normal,build"
     assert all(flag in args for flag in ("--offline", "--frozen", "--locked", "--no-default-features"))
 
@@ -223,8 +223,8 @@ def test_failed_feature_resolution_stops_before_nonsecure_link(build):
 
 
 def test_existing_test_env_is_supported_and_probes_compose(build):
-    result, calls = build(RSK_TZ_NO_TOUCH="1", RSK_TZ_DISPLAY="1",
-                          RSK_TZ_GATEWAY_PROBES="1", RSK_TZ_PROBE_ADDRESS="0x50110000")
+    result, calls = build(CFBK_TZ_NO_TOUCH="1", CFBK_TZ_DISPLAY="1",
+                          CFBK_TZ_GATEWAY_PROBES="1", CFBK_TZ_PROBE_ADDRESS="0x50110000")
     assert result.returncode == 0, result.stderr
     assert features(calls[0]) == features(calls[2]) == {"no-touch", "display"}
     assert features(calls[1]) == {"test-gateway-probes", "test-hostile-access"}
@@ -232,7 +232,7 @@ def test_existing_test_env_is_supported_and_probes_compose(build):
 
 def test_cargo_options_and_arbitrary_environment_reach_all_stages(build):
     config = 'env.BUILD_LABEL = "literal $(false); label"'
-    knobs = {"RSK_BUILD_TEST_VALUE": "a b; $(false)\nnext", "CARGO_NET_OFFLINE": "true",
+    knobs = {"CFBK_BUILD_TEST_VALUE": "a b; $(false)\nnext", "CARGO_NET_OFFLINE": "true",
              "RUSTFLAGS": "--cfg custom_build", "CARGO_ENCODED_RUSTFLAGS": "--cfg\x1fcustom_build"}
     options = ["--config", config, "--config=net.retry=3", "--jobs", "2", "--offline",
                "--frozen", "-vv", "--color=never"]
@@ -252,11 +252,11 @@ def test_relative_output_paths_are_absolute_and_keep_worlds_separate(build, sour
     args, knobs = (), {}
     if source == "cli":
         args = ("--target-dir", "build files")
-        knobs = {"CARGO_TARGET_DIR": "ignored cargo", "RSK_TZ_OUT": "ignored out"}
+        knobs = {"CARGO_TARGET_DIR": "ignored cargo", "CFBK_TZ_OUT": "ignored out"}
     elif source == "cargo_env":
         knobs = {"CARGO_TARGET_DIR": "build files"}
     else:
-        knobs = {"RSK_TZ_OUT": "build files", "CARGO_TARGET_DIR": "ignored cargo"}
+        knobs = {"CFBK_TZ_OUT": "build files", "CARGO_TARGET_DIR": "ignored cargo"}
     result, calls = build(*args, **knobs)
     assert result.returncode == 0, result.stderr
     assert len(calls) == 3
@@ -288,8 +288,8 @@ def test_config_file_paths_follow_the_caller_and_stage_vars_are_owned(build, tmp
     config = tmp_path / "config files/local.toml"
     config.parent.mkdir()
     config.write_text("[net]\noffline = true\n")
-    result, calls = build("--config", "config files/local.toml", RSK_TZ_STAGE="bogus",
-                          RSK_TZ_NS_IMAGE="stale.bin", CARGO_BUILD_TARGET="wrong")
+    result, calls = build("--config", "config files/local.toml", CFBK_TZ_STAGE="bogus",
+                          CFBK_TZ_NS_IMAGE="stale.bin", CARGO_BUILD_TARGET="wrong")
     assert result.returncode == 0, result.stderr
     assert all(str(config) in call["args"] for call in calls)
     assert calls[0]["ns_image"] is None and calls[1]["ns_image"] is None
@@ -310,7 +310,7 @@ def test_invalid_arguments_fail_before_compilation(build, args):
 
 @pytest.mark.parametrize("args,knobs", [
     ((), {}),
-    (("--no-default-features",), {"RSK_TRUSTZONE_PROTOTYPE": "0"}),
+    (("--no-default-features",), {"CFBK_TRUSTZONE_PROTOTYPE": "0"}),
     (("--features=",), {}),
 ])
 def test_no_feature_or_old_env_can_select_a_monolithic_build(build, args, knobs):
@@ -335,16 +335,16 @@ def firmware_build_script(tmp_path_factory):
 
 
 @pytest.mark.parametrize("knobs,expected", [
-    ({}, "RS-Key requires Secure + Non-secure firmware"),
-    ({"RSK_TRUSTZONE_PROTOTYPE": "0"}, "RS-Key requires Secure + Non-secure firmware"),
-    ({"RSK_TRUSTZONE_PROTOTYPE": "1"}, "RS-Key requires Secure + Non-secure firmware"),
-    ({"RSK_TZ_STAGE": "legacy"}, "RS-Key requires Secure + Non-secure firmware"),
-    ({"RSK_TZ_STAGE": "final"}, "final TrustZone stage requires RSK_TZ_NS_IMAGE"),
-    ({"RSK_TZ_STAGE": "import", "RSK_TZ_NS_IMAGE": "stale.bin"},
+    ({}, "cfb-Key requires Secure + Non-secure firmware"),
+    ({"CFBK_TRUSTZONE_PROTOTYPE": "0"}, "cfb-Key requires Secure + Non-secure firmware"),
+    ({"CFBK_TRUSTZONE_PROTOTYPE": "1"}, "cfb-Key requires Secure + Non-secure firmware"),
+    ({"CFBK_TZ_STAGE": "legacy"}, "cfb-Key requires Secure + Non-secure firmware"),
+    ({"CFBK_TZ_STAGE": "final"}, "final TrustZone stage requires CFBK_TZ_NS_IMAGE"),
+    ({"CFBK_TZ_STAGE": "import", "CFBK_TZ_NS_IMAGE": "stale.bin"},
      "import-library stage must not embed a Non-secure image"),
 ])
 def test_firmware_build_entry_refuses_missing_or_invalid_composition(firmware_build_script, knobs, expected):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("RSK_TZ_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CFBK_TZ_")}
     env.update(knobs)
     result = subprocess.run([str(firmware_build_script)], env=env, cwd=ROOT / "firmware",
                             capture_output=True, text=True, check=False)
@@ -356,7 +356,7 @@ def test_firmware_build_entry_refuses_missing_or_invalid_composition(firmware_bu
 def test_final_build_rejects_incomplete_or_oversized_ns(firmware_build_script, tmp_path, size):
     image = tmp_path / "ns.bin"
     image.write_bytes(bytes(size))
-    env = dict(os.environ, RSK_TZ_STAGE="final", RSK_TZ_NS_IMAGE=str(image))
+    env = dict(os.environ, CFBK_TZ_STAGE="final", CFBK_TZ_NS_IMAGE=str(image))
     result = subprocess.run([str(firmware_build_script)], env=env, cwd=ROOT / "firmware",
                             capture_output=True, text=True, check=False)
     assert result.returncode != 0 and "invalid Non-secure image size" in result.stderr

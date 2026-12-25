@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A separate typed reader detects acceptance and retry side effects on malformed fields."""
 import pytest
@@ -82,7 +82,7 @@ class Peer:
                                            ("consume-PIN-retry", "preserves PIN retry state")])
 def test_every_parsed_field_type_variant_through_normal_dispatch(tmp_path, defect, expected):
     trace = Trace(tmp_path / "fields", {})
-    session = Session(trace, hid=Peer(defect), profile="rsk", options=Options(exercise=True))
+    session = Session(trace, hid=Peer(defect), profile="cfbk", options=Options(exercise=True))
     oracle.execute(session, ["field-matrix"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]

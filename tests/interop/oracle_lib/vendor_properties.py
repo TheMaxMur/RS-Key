@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Counter, LED normalization, audit wrap and measurement-build command properties."""
 import hashlib
 
 from . import codec
-from .vendor_cases import rsk, vendor
+from .vendor_cases import cfbk, vendor
 from .vectors import pairwise
 
 
 def counter(session):
-    with session.case("rsk.counter.increment-read-and-reselect", ("V11", "X08", "G11"), effects=("increment_vendor_counter",), touch=True):
-        rsk(session)
+    with session.case("cfbk.counter.increment-read-and-reselect", ("V11", "X08", "G11"), effects=("increment_vendor_counter",), touch=True):
+        cfbk(session)
         session.select("vendor")
         before = int.from_bytes(session.card_value(session.apdu(codec.apdu(2))), "big")
         after = int.from_bytes(session.card_value(session.apdu(codec.apdu(1))), "big")
@@ -26,9 +26,9 @@ def leds(session):
                   "brightness": (0, 1, 7, 8, 254, 255), "speed": (0, 1, 2, 254, 255), "steady": (False, True)}
     for parameters in pairwise(dimensions, session.options.seed + ":LED"):
         label = ".".join(f"{key}-{value}" for key, value in parameters.items())
-        with session.case("rsk.LED." + label, ("V12", "V09", "G03", "G04", "G14"), effects=("config_change",), touch=True,
+        with session.case("cfbk.LED." + label, ("V12", "V09", "G03", "G04", "G14"), effects=("config_change",), touch=True,
                           parameters=parameters, method="seeded pairwise; every pair of declared levels; candidate product bounded at 65536"):
-            rsk(session)
+            cfbk(session)
             session.select("vendor")
             original = session.card_value(session.apdu(codec.apdu(0x11)))
             session.require(len(original) == 17, "LED property cases require the 17-byte profile")
@@ -54,8 +54,8 @@ def leds(session):
 
 
 def audit_wrap(session):
-    with session.case("rsk.audit.ring-wrap-chain", ("V07", "V08", "G11", "G14"), effects=("capacity", "config_change"), touch=True):
-        rsk(session)
+    with session.case("cfbk.audit.ring-wrap-chain", ("V07", "V08", "G11", "G14"), effects=("capacity", "config_change"), touch=True):
+        cfbk(session)
         original = session.ctap_value(vendor(session, 14, {1: 2}))[1]
         try:
             session.ctap_value(vendor(session, 14, {1: 1}, authenticated=True))
@@ -84,8 +84,8 @@ def audit_wrap(session):
 
 def measurements(session):
     for selector in (0, 1, 2, 3, 255):
-        with session.case(f"rsk.measurement.bench.selector-{selector}", ("V13", "G04")):
-            rsk(session)
+        with session.case(f"cfbk.measurement.bench.selector-{selector}", ("V13", "G04")):
+            cfbk(session)
             session.require("bench" in session.options.features, "positive benches need a confirmed measurement build", "excluded_by_profile")
             session.select("vendor")
             result = session.apdu(codec.apdu(0x14, selector, 1), "vendor.bench")

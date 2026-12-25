@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A refusal cannot damage private neighbors that existed before the rejected request."""
 import pytest
@@ -69,7 +69,7 @@ def test_each_applets_parser_auth_and_dispatch_refusals_keep_private_neighbors(t
     hid = Hid(fault)
     card = Card(hid, fault)
     hid.card = card
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", piv_pin="123456", piv_puk="12345678", management_key=DEFAULT_KEY,
         openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))

@@ -1,14 +1,14 @@
 [workspace]
 resolver = "2"
-members = ["firmware", "firmware/trustzone/nonsecure", "rsk-wipe", "crates/rsk-sdk", "crates/rsk-fs", "crates/rsk-usb", "crates/rsk-crypto", "crates/rsk-fido", "crates/rsk-openpgp", "crates/rsk-rsa", "crates/rsk-ec", "crates/rsk-sha512", "crates/rsk-sha256", "crates/rsk-devconf", "crates/rsk-mgmt", "crates/rsk-oath", "crates/rsk-otp", "crates/rsk-piv", "crates/rsk-x509", "crates/rsk-rescue", "crates/rsk-vendor", "crates/rsk-device", "crates/rsk-display", "crates/rsk-store", "crates/rsk-led", "crates/rsk-phy", "crates/rsk-ui", "crates/rsk-bip39", "crates/rsk-slip39", "crates/rsk-mldsa", "crates/rsk-bench", "crates/rsk-secret"]
+members = ["firmware", "firmware/trustzone/nonsecure", "cfbk-wipe", "crates/cfbk-sdk", "crates/cfbk-fs", "crates/cfbk-usb", "crates/cfbk-crypto", "crates/cfbk-fido", "crates/cfbk-openpgp", "crates/cfbk-rsa", "crates/cfbk-ec", "crates/cfbk-sha512", "crates/cfbk-sha256", "crates/cfbk-devconf", "crates/cfbk-mgmt", "crates/cfbk-oath", "crates/cfbk-otp", "crates/cfbk-piv", "crates/cfbk-x509", "crates/cfbk-rescue", "crates/cfbk-vendor", "crates/cfbk-device", "crates/cfbk-display", "crates/cfbk-store", "crates/cfbk-led", "crates/cfbk-phy", "crates/cfbk-ui", "crates/cfbk-bip39", "crates/cfbk-slip39", "crates/cfbk-mldsa", "crates/cfbk-bench", "crates/cfbk-secret"]
 
-default-members = ["firmware", "rsk-wipe", "crates/*"]
+default-members = ["firmware", "cfbk-wipe", "crates/*"]
 
 # One lint policy for every member, each opting in with `[lints] workspace = true`.
 # Kani proofs and cargo-llvm-cov instrumentation use explicit cfg names.
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)", "cfg(coverage)"] }
-# Lifted only at the roots of `firmware`, `firmware-ns`, `rsk-wipe` and `rsk-rsa` (docs/unsafe.md).
+# Lifted only at the roots of `firmware`, `firmware-ns`, `cfbk-wipe` and `cfbk-rsa` (docs/unsafe.md).
 unsafe_code = "deny"
 
 [workspace.lints.clippy]
@@ -38,57 +38,57 @@ embassy-sync = { git = "https://github.com/embassy-rs/embassy", branch = "main" 
 # The RP2350 PAC, pinned to the exact revision embassy-rp uses (its `pac` re-export
 # is pub(crate)); the rescue applet reads OTP_DATA_RAW for the secure-boot status.
 rp-pac = { git = "https://github.com/embassy-rs/rp-pac", rev = "c2e27609b021c444f634673155318977d7f0bdf6", features = ["rp235x"] }
-rsk-sdk = { path = "crates/rsk-sdk" }
-rsk-fs = { path = "crates/rsk-fs" }
-rsk-usb = { path = "crates/rsk-usb" }
-rsk-crypto = { path = "crates/rsk-crypto" }
-rsk-fido = { path = "crates/rsk-fido" }
-rsk-openpgp = { path = "crates/rsk-openpgp" }
-rsk-rsa = { path = "crates/rsk-rsa" }
-rsk-ec = { path = "crates/rsk-ec" }
-rsk-x509 = { path = "crates/rsk-x509" }
+cfbk-sdk = { path = "crates/cfbk-sdk" }
+cfbk-fs = { path = "crates/cfbk-fs" }
+cfbk-usb = { path = "crates/cfbk-usb" }
+cfbk-crypto = { path = "crates/cfbk-crypto" }
+cfbk-fido = { path = "crates/cfbk-fido" }
+cfbk-openpgp = { path = "crates/cfbk-openpgp" }
+cfbk-rsa = { path = "crates/cfbk-rsa" }
+cfbk-ec = { path = "crates/cfbk-ec" }
+cfbk-x509 = { path = "crates/cfbk-x509" }
 # Fast byte-identical SHA-512/384 for the Cortex-M33 — a compact rolled
 # compression that fits the XIP cache, replacing `sha2`'s ~28 KB unrolled soft
 # backend on the FIDO key-derivation ratchet without changing any credential key.
-rsk-sha512 = { path = "crates/rsk-sha512" }
+cfbk-sha512 = { path = "crates/cfbk-sha512" }
 # Isolate SHA-256 compression optimization from the applet code working set.
-rsk-sha256 = { path = "crates/rsk-sha256" }
-rsk-devconf = { path = "crates/rsk-devconf" }
-rsk-mgmt = { path = "crates/rsk-mgmt" }
-rsk-oath = { path = "crates/rsk-oath" }
-rsk-otp = { path = "crates/rsk-otp" }
-rsk-piv = { path = "crates/rsk-piv" }
-rsk-rescue = { path = "crates/rsk-rescue" }
+cfbk-sha256 = { path = "crates/cfbk-sha256" }
+cfbk-devconf = { path = "crates/cfbk-devconf" }
+cfbk-mgmt = { path = "crates/cfbk-mgmt" }
+cfbk-oath = { path = "crates/cfbk-oath" }
+cfbk-otp = { path = "crates/cfbk-otp" }
+cfbk-piv = { path = "crates/cfbk-piv" }
+cfbk-rescue = { path = "crates/cfbk-rescue" }
 # The vendor AID (counter, LED, core1 stats, benches, reboot) — firmware-local
 # until the emulator needed it too; the hardware sits behind its `Platform`.
-rsk-vendor = { path = "crates/rsk-vendor" }
+cfbk-vendor = { path = "crates/cfbk-vendor" }
 # The applet wiring shared by the firmware and the emulator.
-rsk-device = { path = "crates/rsk-device" }
-rsk-display = { path = "crates/rsk-display" }
+cfbk-device = { path = "crates/cfbk-device" }
+cfbk-display = { path = "crates/cfbk-display" }
 # The two-partition sequential-storage backend the device runs.
-rsk-store = { path = "crates/rsk-store" }
-rsk-led = { path = "crates/rsk-led" }
+cfbk-store = { path = "crates/cfbk-store" }
+cfbk-led = { path = "crates/cfbk-led" }
 # The `EF_PHY` TLV record — USB identity, LED wiring, the interface mask. Shared
-# by the rescue and FIDO applets, rsk-device, rsk-display and the boot path; it
-# lived inside rsk-rescue and was the one applet→applet edge FIDO still took.
-rsk-phy = { path = "crates/rsk-phy" }
-rsk-ui = { path = "crates/rsk-ui" }
+# by the rescue and FIDO applets, cfbk-device, cfbk-display and the boot path; it
+# lived inside cfbk-rescue and was the one applet→applet edge FIDO still took.
+cfbk-phy = { path = "crates/cfbk-phy" }
+cfbk-ui = { path = "crates/cfbk-ui" }
 # On-device BIP-39 encode for the trusted-display recovery-phrase screen (display-gated).
-rsk-bip39 = { path = "crates/rsk-bip39" }
+cfbk-bip39 = { path = "crates/cfbk-bip39" }
 # On-device SLIP-39 (Shamir) share encode for the trusted-display recovery screen
-# (display-gated). Mirrors the host `shamir_mnemonic` exactly so `rsk backup restore` recombines.
-rsk-slip39 = { path = "crates/rsk-slip39" }
+# (display-gated). Mirrors the host `shamir_mnemonic` exactly so `cfbk backup restore` recombines.
+cfbk-slip39 = { path = "crates/cfbk-slip39" }
 # Stack-optimized ML-DSA (FIPS 204) for ML-DSA-44 and -65 — streams the matrix A
 # so -65 fits the RP2350 main stack. Host-tested against NIST ACVP KATs + Kani.
-rsk-mldsa = { path = "crates/rsk-mldsa" }
+cfbk-mldsa = { path = "crates/cfbk-mldsa" }
 # Robust summary stats for the on-device latency harness — used only by the
 # firmware `bench` feature (a debug/measurement build, never shipped). Host-tested
 # + Kani-proved; the device computes the summary so the reported number is gated.
-rsk-bench = { path = "crates/rsk-bench" }
+cfbk-bench = { path = "crates/cfbk-bench" }
 # Key-grade bytes in a type that wipes itself — the bottom of the crate graph, so
 # every crate that holds a secret, the algorithm crates included, can name it.
-rsk-secret = { path = "crates/rsk-secret" }
-# The display flavor and rsk-ui's host tests share the no_std drawing traits;
+cfbk-secret = { path = "crates/cfbk-secret" }
+# The display flavor and cfbk-ui's host tests share the no_std drawing traits;
 # the standard key never compiles the optional renderer.
 embedded-graphics = { version = "0.8", default-features = false }
 # Keyed 128-bit damage tags stop untrusted display text from choosing a tile-hash
@@ -122,7 +122,7 @@ x25519-dalek = { version = "3", default-features = false }
 
 # PQC. ml-kem = ML-KEM (FIPS 203) encapsulation, scaffolding for a future PQC
 # PIN/UV protocol. no_std, no alloc, pure Rust. (ML-DSA signatures are the
-# in-tree `rsk-mldsa` crate above.)
+# in-tree `cfbk-mldsa` crate above.)
 ml-kem = { version = "0.3.2", default-features = false, features = ["zeroize"] }
 
 # RustCrypto (no_std). Pinned together; bump as a set.
@@ -169,21 +169,21 @@ opt-level = "s"    # our crates stay size-optimized…
 [profile.release.package."*"]
 opt-level = 3
 
-# rsk-sha512 is the ONE crate where size IS speed: at "s" its SHA-512 compression
+# cfbk-sha512 is the ONE crate where size IS speed: at "s" its SHA-512 compression
 # stays a compact rolled loop that fits the RP2350 XIP cache; at "3" it unrolls to
 # ~28 KB and thrashes the cache (~40× slower — exactly the `sha2` problem it
 # replaces). Workspace members already default to "s", but pin it so the property
 # survives any future base-profile change. (Inverse of the EC crates above, where
 # unrolling wins.)
-[profile.release.package.rsk-sha512]
+[profile.release.package.cfbk-sha512]
 opt-level = "s"
 
 # The display renderer is a pixel-generation hot path. Keep it speed-optimized;
 # its retained scene prevents the larger loops from multiplying across bands.
-[profile.release.package.rsk-ui]
+[profile.release.package.cfbk-ui]
 opt-level = 3
 
-[profile.release.package.rsk-display]
+[profile.release.package.cfbk-display]
 opt-level = 3
 
 [profile.dev]
@@ -208,9 +208,9 @@ p384 = { path = "third_party/p384" }
 sequential-storage = { path = "third_party/sequential-storage" }
 
 # Optimize only the software SHA-256 core, keeping applet code compact.
-[profile.release.package.rsk-sha256]
+[profile.release.package.cfbk-sha256]
 opt-level = 3
 
 # Journal replay and authenticated lookups run on every card operation.
-[profile.release.package.rsk-store]
+[profile.release.package.cfbk-store]
 opt-level = 3

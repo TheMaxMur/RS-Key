@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The platform half of the PIN protocol, for tests that have to get a PIN onto the
 //! device the way a host does: agree a key, then `setPIN` over real CBOR. Shared
 //! by the device and display tests, which both drive `AppletHandler` over a job.
 
-use rsk_crypto::pinproto::{self, PinProto};
-use rsk_fido::consts::CTAP_CLIENT_PIN;
+use cfbk_crypto::pinproto::{self, PinProto};
+use cfbk_fido::consts::CTAP_CLIENT_PIN;
 
 /// pinUvAuthProtocol 2 — the one a current platform picks, and the one whose
 /// 16-byte IV and 32-byte MAC make every length below explicit. The wire byte is

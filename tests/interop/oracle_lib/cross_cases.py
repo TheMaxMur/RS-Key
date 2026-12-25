@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Cross-surface state uses explicit transport changes and populated controls."""
 import hashlib
@@ -86,7 +86,7 @@ def ctap_scope(session):
 
 def shared_retries(session):
     with session.case("cross.CTAP.shared-PIN-retry-budget", ("X04", "F02", "F06", "G14"), effects=("pin_attempts",)):
-        session.require(session.profile == "rsk", "shared retry assertion is profile-specific", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "shared retry assertion is profile-specific", "excluded_by_profile")
         session.require(session.hid is not None and session.card is not None and session.options.pin is not None, "select both FIDO transports and known fixture PIN")
         require_pair(session)
         session.select("fido")

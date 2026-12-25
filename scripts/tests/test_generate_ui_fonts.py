@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `generate_ui_fonts.py` was verified against, kept.
 
 The row it guards is the one thing standing between the panel's committed coverage

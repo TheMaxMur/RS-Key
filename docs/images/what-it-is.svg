@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 900 374" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
-  <title id="ttl">What RS-Key is</title>
-  <desc id="dsc">Three columns. Left: any RP2350 board, from about five dollars, such as a Pico 2, a Waveshare stick or a Seeed XIAO. An arrow labelled "flash one .uf2" leads to the middle: RS-Key, open-source firmware written in Rust. A second arrow labelled USB leads to what the board then does: passkey and WebAuthn logins, ssh and git signing, an OpenPGP card for gpg, a PIV smart card, and TOTP or HOTP codes. RS-Key is firmware, not a product for sale and not a mod for an existing key.</desc>
+  <title id="ttl">What cfb-Key is</title>
+  <desc id="dsc">Three columns. Left: any RP2350 board, from about five dollars, such as a Pico 2, a Waveshare stick or a Seeed XIAO. An arrow labelled "flash one .uf2" leads to the middle: cfb-Key, open-source firmware written in Rust. A second arrow labelled USB leads to what the board then does: passkey and WebAuthn logins, ssh and git signing, an OpenPGP card for gpg, a PIV smart card, and TOTP or HOTP codes. cfb-Key is firmware, not a product for sale and not a mod for an existing key.</desc>
   <defs>
     <style>
       :root {
@@ -67,7 +67,7 @@
 
     <!-- middle: the firmware -->
     <rect x="350" y="62" width="200" height="160" rx="12" fill="var(--active)" stroke="var(--outline)"/>
-    <text class="brand" x="450" y="124" text-anchor="middle">RS-Key</text>
+    <text class="brand" x="450" y="124" text-anchor="middle">cfb-Key</text>
     <text class="bsub" x="450" y="148" text-anchor="middle">open-source firmware</text>
     <text class="bmono" x="450" y="182" text-anchor="middle">Rust · no_std · AGPL-3.0</text>
 
@@ -96,5 +96,5 @@
   <path d="M32 301H868" stroke="var(--line)"/>
   <text class="foot" x="36" y="322">Firmware, not a product for sale, and not a mod for an existing key.</text>
   <text class="foot" x="36" y="340">Experimental: no external audit, and the RP2350 is not a secure element. Read the threat model first.</text>
-  <text class="foot" x="864" y="322" text-anchor="end">github.com/TheMaxMur/RS-Key</text>
+  <text class="foot" x="864" y="322" text-anchor="end">github.com/cofob/cfb-Key</text>
 </svg>

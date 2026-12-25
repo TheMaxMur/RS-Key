@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -27,8 +27,8 @@ fn button_tracks_the_shared_led_and_releases_on_restart() {
     let mut b = board();
     let address = inspect::SRAM_BASE;
     for (state, waiting) in [
-        (rsk_led::STATUS_PROCESSING, false),
-        (rsk_led::STATUS_TOUCH, true),
+        (cfbk_led::STATUS_PROCESSING, false),
+        (cfbk_led::STATUS_TOUCH, true),
     ] {
         b.chip.plant_sram(address, &[state]);
         b.indicate(b.chip.touch_indicator(address));
@@ -40,7 +40,7 @@ fn button_tracks_the_shared_led_and_releases_on_restart() {
 
 fn board_with_taps(taps: Vec<crate::taps::Tap>) -> Board {
     let image = std::env::temp_dir().join(format!(
-        "rsk-emu-board-{}-{:?}.elf",
+        "cfbk-emu-board-{}-{:?}.elf",
         std::process::id(),
         std::thread::current().id()
     ));
@@ -58,7 +58,7 @@ fn board_with_taps(taps: Vec<crate::taps::Tap>) -> Board {
         usb: None,
         touch: false,
         seed: Some(vec![0; 32]),
-        serial: *b"RSKEMU\0\x01",
+        serial: *b"\x52\x53\x4bEMU\0\x01",
         trace: false,
         inspect_port: None,
         display: !taps.is_empty(),

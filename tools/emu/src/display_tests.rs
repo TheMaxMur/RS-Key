@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! What the panel shares with the rest of the device: the PIN event the worker
 //! consumes, the presence flags the transports read, the executor an open screen
 //! owes a queued command, the attach clock both stamp on, and the RSA search the
 //! flow asks the board for.
 //!
-//! `crates/rsk-display/src/*_tests.rs` pin the flow itself against test doubles;
+//! `crates/cfbk-display/src/*_tests.rs` pin the flow itself against test doubles;
 //! what is pinned here is the seam under it — that each of those really reaches
 //! the other side. So these run `serve_display`'s own wiring, the real
-//! `rsk_display` flow over a scripted finger and real CBOR on the real
+//! `cfbk_display` flow over a scripted finger and real CBOR on the real
 //! `AppletHandler`; the panel is a sink instead of an SDL window and the finger a
 //! script instead of a mouse, which is what the wiring is generic over.
 //!
@@ -22,9 +22,9 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::time::{Duration, Instant};
 
-use rsk_crypto::pinproto::{self, PinProto};
-use rsk_fido::CtapError;
-use rsk_fido::consts::{
+use cfbk_crypto::pinproto::{self, PinProto};
+use cfbk_fido::CtapError;
+use cfbk_fido::consts::{
     CTAP_CLIENT_PIN, CTAP_CREDENTIAL_MGMT, CTAP_GET_INFO, CTAP_SELECTION, MAX_PIN_RETRIES,
     PUAT_INITIAL_USAGE_LIMIT_MS,
 };
@@ -59,7 +59,7 @@ const REPLY_TIMEOUT_MS: u64 = 90_000;
 const REPLY_TIMEOUT: Duration = Duration::from_millis(REPLY_TIMEOUT_MS);
 // Checked, not argued: `MENU_INACTIVITY_MS` invites being generous, and past this
 // the diagnostic for a yield defect becomes "the device answered within the bound".
-const _: () = assert!(rsk_display::MENU_INACTIVITY_MS < REPLY_TIMEOUT_MS);
+const _: () = assert!(cfbk_display::MENU_INACTIVITY_MS < REPLY_TIMEOUT_MS);
 
 /// What a queued command may wait for an open menu. A board hands the executor
 /// over on the first `TOUCH_POLL_MS` (16 ms) poll past `UI_YIELD_FLOOR_MS`; a
@@ -68,12 +68,12 @@ const _: () = assert!(rsk_display::MENU_INACTIVITY_MS < REPLY_TIMEOUT_MS);
 const MENU_YIELD_BOUND_MS: u64 = 20_000;
 const MENU_YIELD_BOUND: Duration = Duration::from_millis(MENU_YIELD_BOUND_MS);
 // The bound only separates the two while it sits strictly between them, and both
-// ends move in `rsk-display` where nothing here would notice: at
+// ends move in `cfbk-display` where nothing here would notice: at
 // `MENU_INACTIVITY_MS = 15_000` a screen that never yields waits it out INSIDE this
 // bound and the two tests below pass over the defect they exist to catch.
 // One per end, so a build failure names which of the two moved.
-const _: () = assert!(rsk_display::UI_YIELD_FLOOR_MS < MENU_YIELD_BOUND_MS);
-const _: () = assert!(MENU_YIELD_BOUND_MS < rsk_display::MENU_INACTIVITY_MS);
+const _: () = assert!(cfbk_display::UI_YIELD_FLOOR_MS < MENU_YIELD_BOUND_MS);
+const _: () = assert!(MENU_YIELD_BOUND_MS < cfbk_display::MENU_INACTIVITY_MS);
 
 /// What the same command takes with the panel idle — the control that says the
 /// figure above is a modal holding the executor and not the emulator being slow.
@@ -104,7 +104,7 @@ const CONSENT_HOLD_MS: u64 = 2_500;
 /// How long a scripted gesture may wait for the panel to take it.
 const TAP_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// The panel, as a sink. What the flow paints is `rsk-display`'s own tests'
+/// The panel, as a sink. What the flow paints is `cfbk-display`'s own tests'
 /// business; this one is about the signal that leaves the panel.
 struct NullPanel;
 
@@ -112,7 +112,7 @@ impl Dimensions for NullPanel {
     fn bounding_box(&self) -> Rectangle {
         Rectangle::new(
             EgPoint::new(0, 0),
-            Size::new(rsk_ui::PANEL_W as u32, rsk_ui::PANEL_H as u32),
+            Size::new(cfbk_ui::PANEL_W as u32, cfbk_ui::PANEL_H as u32),
         )
     }
 }
@@ -129,24 +129,24 @@ impl DrawTarget for NullPanel {
     }
 }
 
-impl rsk_ui::scene::FrameTarget for NullPanel {
-    fn damage_key(&self) -> rsk_ui::scene::DamageKey {
+impl cfbk_ui::scene::FrameTarget for NullPanel {
+    fn damage_key(&self) -> cfbk_ui::scene::DamageKey {
         [0x0123_4567_89AB_CDEF, 0xFEDC_BA98_7654_3210]
     }
 
-    fn present_scene(&mut self, _scene: &rsk_ui::scene::Scene) -> bool {
+    fn present_scene(&mut self, _scene: &cfbk_ui::scene::Scene) -> bool {
         true
     }
 }
 
-/// The centre of the control `hit` accepts, taken from `rsk-ui`'s own hit test
+/// The centre of the control `hit` accepts, taken from `cfbk-ui`'s own hit test
 /// rather than from copied coordinates — so a layout change moves the tap with it
 /// instead of silently making the script miss.
-fn target(hit: impl Fn(rsk_ui::Point) -> bool) -> rsk_ui::Point {
+fn target(hit: impl Fn(cfbk_ui::Point) -> bool) -> cfbk_ui::Point {
     let (mut sx, mut sy, mut n) = (0u32, 0u32, 0u32);
-    for y in 0..rsk_ui::PANEL_H {
-        for x in 0..rsk_ui::PANEL_W {
-            if hit(rsk_ui::Point::new(x, y)) {
+    for y in 0..cfbk_ui::PANEL_H {
+        for x in 0..cfbk_ui::PANEL_W {
+            if hit(cfbk_ui::Point::new(x, y)) {
                 sx += x as u32;
                 sy += y as u32;
                 n += 1;
@@ -154,36 +154,36 @@ fn target(hit: impl Fn(rsk_ui::Point) -> bool) -> rsk_ui::Point {
         }
     }
     assert!(n > 0, "no pixel of the panel reaches this control");
-    let centre = rsk_ui::Point::new((sx / n) as u16, (sy / n) as u16);
+    let centre = cfbk_ui::Point::new((sx / n) as u16, (sy / n) as u16);
     assert!(hit(centre), "the control's centroid is outside it");
     centre
 }
 
-fn nav_tab(want: rsk_ui::NavTab) -> rsk_ui::Point {
-    target(|p| rsk_ui::hit_nav(p) == Some(want))
+fn nav_tab(want: cfbk_ui::NavTab) -> cfbk_ui::Point {
+    target(|p| cfbk_ui::hit_nav(p) == Some(want))
 }
 
-fn pin_key(want: rsk_ui::PinKey) -> rsk_ui::Point {
+fn pin_key(want: cfbk_ui::PinKey) -> cfbk_ui::Point {
     // The emulator drives a default device, whose pad is not scrambled.
-    target(|p| rsk_ui::hit_pin(p, &rsk_ui::PinLayout::identity()) == Some(want))
+    target(|p| cfbk_ui::hit_pin(p, &cfbk_ui::PinLayout::identity()) == Some(want))
 }
 
 /// A contact every screen's hit test misses, so it is a no-op wherever it lands.
-fn nowhere() -> rsk_ui::Point {
+fn nowhere() -> cfbk_ui::Point {
     let miss = |p| {
-        rsk_ui::hit_nav(p).is_none()
-            && rsk_ui::hit_pin(p, &rsk_ui::PinLayout::identity()).is_none()
-            && rsk_ui::hit_settings_root(p).is_none()
-            && rsk_ui::hit_security(p).is_none()
-            && rsk_ui::hit_onboard(p).is_none()
-            && !rsk_ui::hit_title_back(p)
-            && !rsk_ui::hit_pk_back(p)
-            && !rsk_ui::hit_del_hold(p)
-            && !rsk_ui::ALLOW_RECT.contains(p)
-            && !rsk_ui::DENY_RECT.contains(p)
+        cfbk_ui::hit_nav(p).is_none()
+            && cfbk_ui::hit_pin(p, &cfbk_ui::PinLayout::identity()).is_none()
+            && cfbk_ui::hit_settings_root(p).is_none()
+            && cfbk_ui::hit_security(p).is_none()
+            && cfbk_ui::hit_onboard(p).is_none()
+            && !cfbk_ui::hit_title_back(p)
+            && !cfbk_ui::hit_pk_back(p)
+            && !cfbk_ui::hit_del_hold(p)
+            && !cfbk_ui::ALLOW_RECT.contains(p)
+            && !cfbk_ui::DENY_RECT.contains(p)
     };
-    (0..rsk_ui::PANEL_H)
-        .flat_map(|y| (0..rsk_ui::PANEL_W).map(move |x| rsk_ui::Point::new(x, y)))
+    (0..cfbk_ui::PANEL_H)
+        .flat_map(|y| (0..cfbk_ui::PANEL_W).map(move |x| cfbk_ui::Point::new(x, y)))
         .find(|&p| miss(p))
         .expect("every pixel of the panel is a control")
 }
@@ -228,14 +228,14 @@ fn settle(taps: &SyncSender<Tap>) {
 /// the one audit run-35 named: a host looping it is what [`UI_YIELD_FLOOR_MS`]
 /// stops from holding the owner's screen shut.
 ///
-/// [`UI_YIELD_FLOOR_MS`]: rsk_display::UI_YIELD_FLOOR_MS
+/// [`UI_YIELD_FLOOR_MS`]: cfbk_display::UI_YIELD_FLOOR_MS
 fn get_info_req() -> Vec<u8> {
     vec![CTAP_GET_INFO]
 }
 
 /// `authenticatorSelection` — the one command that is nothing *but* a presence
 /// request, so what it answers is the ceremony's verdict and nothing else
-/// (`crates/rsk-fido/src/selection.rs`).
+/// (`crates/cfbk-fido/src/selection.rs`).
 fn selection_req() -> Vec<u8> {
     vec![CTAP_SELECTION]
 }
@@ -248,7 +248,7 @@ fn get_pin_retries_req() -> Vec<u8> {
 
 /// getPinUvAuthTokenUsingPinWithPermissions (subCommand 9) for `cm`.
 fn get_token_req(plat: &Platform, pin: &[u8]) -> Vec<u8> {
-    let h = rsk_crypto::sha256(pin);
+    let h = cfbk_crypto::sha256(pin);
     let pin_hash_enc = plat.enc(&h[..16]);
     let mut v = vec![CTAP_CLIENT_PIN];
     v.extend(map(&[
@@ -256,7 +256,7 @@ fn get_token_req(plat: &Platform, pin: &[u8]) -> Vec<u8> {
         (2, u(9)),
         (3, plat.key_agreement()),
         (6, bstr(&pin_hash_enc)),
-        (9, u(rsk_fido::state::PERM_CM)),
+        (9, u(cfbk_fido::state::PERM_CM)),
     ]));
     v
 }
@@ -326,7 +326,7 @@ fn drive(jobs: Jobs, taps: SyncSender<Tap>, _signals: Arc<Signals>) {
     // Dismiss the first-run onboarding offer first, so the panel is on Home and
     // the nav bar is what a tap hits — and so this contact cannot be swallowed by
     // the consent screen below.
-    let skip = target(|p| rsk_ui::hit_onboard(p) == Some(rsk_ui::OnboardChoice::Skip));
+    let skip = target(|p| cfbk_ui::hit_onboard(p) == Some(cfbk_ui::OnboardChoice::Skip));
     push(&taps, Tap::at(skip.x, skip.y));
     settle(&taps);
 
@@ -341,7 +341,7 @@ fn drive(jobs: Jobs, taps: SyncSender<Tap>, _signals: Arc<Signals>) {
     // A trusted display owes a consent screen for a permissioned token
     // (§6.5.5.7), so the hold is queued before the command that waits on it —
     // behind a lead of lifted samples the idle loop cannot mistake for a nav tap.
-    let allow = target(|p| rsk_ui::ALLOW_RECT.contains(p));
+    let allow = target(|p| cfbk_ui::ALLOW_RECT.contains(p));
     // The pad is drained to a known state first, so the hold below is queued
     // against a panel that is idle rather than mid-gesture.
     settle(&taps);
@@ -367,17 +367,17 @@ fn drive(jobs: Jobs, taps: SyncSender<Tap>, _signals: Arc<Signals>) {
     // Settings → Security → FIDO PIN, then the wrong current PIN. The gate
     // re-prompts after a refusal, so Cancel closes it; Back and Home then return
     // the panel to idle rather than leaving it holding the executor.
-    let security = target(|p| rsk_ui::hit_settings_root(p) == Some(rsk_ui::RootEntry::Security));
-    let fido_pin = target(|p| rsk_ui::hit_security(p) == Some(rsk_ui::SecurityEntry::FidoPin));
-    let mut script = vec![nav_tab(rsk_ui::NavTab::Settings), security, fido_pin];
+    let security = target(|p| cfbk_ui::hit_settings_root(p) == Some(cfbk_ui::RootEntry::Security));
+    let fido_pin = target(|p| cfbk_ui::hit_security(p) == Some(cfbk_ui::SecurityEntry::FidoPin));
+    let mut script = vec![nav_tab(cfbk_ui::NavTab::Settings), security, fido_pin];
     for d in WRONG_PIN {
-        script.push(pin_key(rsk_ui::PinKey::Digit(d - b'0')));
+        script.push(pin_key(cfbk_ui::PinKey::Digit(d - b'0')));
     }
     script.extend([
-        pin_key(rsk_ui::PinKey::Ok),
-        pin_key(rsk_ui::PinKey::Cancel),
-        target(rsk_ui::hit_title_back),
-        nav_tab(rsk_ui::NavTab::Home),
+        pin_key(cfbk_ui::PinKey::Ok),
+        pin_key(cfbk_ui::PinKey::Cancel),
+        target(cfbk_ui::hit_title_back),
+        nav_tab(cfbk_ui::NavTab::Home),
     ]);
     for p in script {
         push(&taps, Tap::at(p.x, p.y));
@@ -417,8 +417,8 @@ fn panel_bench(
     host: impl FnOnce(Jobs, SyncSender<Tap>, Arc<Signals>) + Send + 'static,
 ) -> PanelLinks {
     let store = crate::store::open(None, None, &crate::DEFAULT_SERIAL).expect("the bench's store");
-    let fs: &'static RefCell<rsk_fs::Fs<crate::store::EmuStore>> =
-        Box::leak(Box::new(RefCell::new(rsk_fs::Fs::new(store))));
+    let fs: &'static RefCell<cfbk_fs::Fs<crate::store::EmuStore>> =
+        Box::leak(Box::new(RefCell::new(cfbk_fs::Fs::new(store))));
     let rng: &'static RefCell<crate::rng::EmuRng> = Box::leak(Box::new(RefCell::new(
         crate::rng::EmuRng::from_seed(&[0x5e; 32]),
     )));
@@ -443,7 +443,7 @@ fn panel_bench(
     let hooks = EmuDisplayHooks::new(
         // The backlight, wake and repaint handles are the window's; a headless run
         // simply does not share them with one.
-        Rc::new(Cell::new(rsk_display::BL_TOP)),
+        Rc::new(Cell::new(cfbk_display::BL_TOP)),
         || false,
         queued,
         signals.clone(),
@@ -485,9 +485,9 @@ fn panel_bench(
 /// The other half of the same executor: an open menu must hand it back when a
 /// host command lands, and not before [`UI_YIELD_FLOOR_MS`] has passed.
 ///
-/// [`UI_YIELD_FLOOR_MS`]: rsk_display::UI_YIELD_FLOOR_MS
+/// [`UI_YIELD_FLOOR_MS`]: cfbk_display::UI_YIELD_FLOOR_MS
 fn drive_menu_yield(jobs: Jobs, taps: SyncSender<Tap>, _signals: Arc<Signals>) {
-    let skip = target(|p| rsk_ui::hit_onboard(p) == Some(rsk_ui::OnboardChoice::Skip));
+    let skip = target(|p| cfbk_ui::hit_onboard(p) == Some(cfbk_ui::OnboardChoice::Skip));
     push(&taps, Tap::at(skip.x, skip.y));
     settle(&taps);
 
@@ -503,14 +503,14 @@ fn drive_menu_yield(jobs: Jobs, taps: SyncSender<Tap>, _signals: Arc<Signals>) {
     // once the panel has read the contact and taken another behind it — which the
     // menu's own release wait is what took — so the modal is open and holding the
     // executor before the clock below starts.
-    let settings = nav_tab(rsk_ui::NavTab::Settings);
+    let settings = nav_tab(cfbk_ui::NavTab::Settings);
     push(&taps, Tap::at(settings.x, settings.y));
     settle(&taps);
     let opened = Instant::now();
     assert_eq!(ask(&jobs, get_info_req())[0], CTAP2_OK, "getInfo");
     let waited = opened.elapsed();
     assert!(
-        waited >= Duration::from_millis(rsk_display::UI_YIELD_FLOOR_MS),
+        waited >= Duration::from_millis(cfbk_display::UI_YIELD_FLOOR_MS),
         "the menu yielded after {waited:?}, inside the floor — a host repeating an \
          ungated command can hold the owner's screen shut (audit run-35)"
     );
@@ -531,7 +531,7 @@ fn an_open_menu_hands_the_executor_back_when_a_host_command_lands() {
     panel_bench(drive_menu_yield);
 }
 
-/// `rsk_otp`'s `P1_CHAL_HMAC_SLOT1` — an OTP frame the applet really answers,
+/// `cfbk_otp`'s `P1_CHAL_HMAC_SLOT1` — an OTP frame the applet really answers,
 /// named here as the other applet-private constants are.
 const OTP_CHAL_HMAC_SLOT1: u8 = 0x30;
 
@@ -557,7 +557,7 @@ fn otp_frame(jobs: &Jobs) {
 /// both sources now (`942a284`); this is the same bound `drive_menu_yield` holds a
 /// CTAPHID command to, over the frame.
 fn drive_menu_otp_yield(jobs: Jobs, taps: SyncSender<Tap>, _signals: Arc<Signals>) {
-    let skip = target(|p| rsk_ui::hit_onboard(p) == Some(rsk_ui::OnboardChoice::Skip));
+    let skip = target(|p| cfbk_ui::hit_onboard(p) == Some(cfbk_ui::OnboardChoice::Skip));
     push(&taps, Tap::at(skip.x, skip.y));
     settle(&taps);
 
@@ -570,14 +570,14 @@ fn drive_menu_otp_yield(jobs: Jobs, taps: SyncSender<Tap>, _signals: Arc<Signals
          mean nothing"
     );
 
-    let settings = nav_tab(rsk_ui::NavTab::Settings);
+    let settings = nav_tab(cfbk_ui::NavTab::Settings);
     push(&taps, Tap::at(settings.x, settings.y));
     settle(&taps);
     let opened = Instant::now();
     otp_frame(&jobs);
     let waited = opened.elapsed();
     assert!(
-        waited >= Duration::from_millis(rsk_display::UI_YIELD_FLOOR_MS),
+        waited >= Duration::from_millis(cfbk_display::UI_YIELD_FLOOR_MS),
         "the menu yielded to an OTP frame after {waited:?}, inside the floor — the \
          OTP transport gets exactly the terms a CTAPHID command has, not better ones"
     );
@@ -601,7 +601,7 @@ const REPLUG_BOUND_MS: u64 = 2_000;
 const REPLUG_BOUND: Duration = Duration::from_millis(REPLUG_BOUND_MS);
 // Derived from the bound rather than its value written again: it has to stay under
 // the floor too, or a replug taking the host-request path would pass this as well.
-const _: () = assert!(REPLUG_BOUND_MS < rsk_display::UI_YIELD_FLOOR_MS);
+const _: () = assert!(REPLUG_BOUND_MS < cfbk_display::UI_YIELD_FLOOR_MS);
 
 /// E191. An operator's power cycle is not a host request — a board has no such
 /// job at all, and pulling the key out takes the screen with it at once. So a
@@ -610,11 +610,11 @@ const _: () = assert!(REPLUG_BOUND_MS < rsk_display::UI_YIELD_FLOOR_MS);
 /// The screens that poll no such hook — a pad mid-entry, anything inside a
 /// dispatch — still hold it, and a board answers those by losing power.
 fn drive_menu_replug(jobs: Jobs, taps: SyncSender<Tap>, _signals: Arc<Signals>) {
-    let skip = target(|p| rsk_ui::hit_onboard(p) == Some(rsk_ui::OnboardChoice::Skip));
+    let skip = target(|p| cfbk_ui::hit_onboard(p) == Some(cfbk_ui::OnboardChoice::Skip));
     push(&taps, Tap::at(skip.x, skip.y));
     settle(&taps);
 
-    let settings = nav_tab(rsk_ui::NavTab::Settings);
+    let settings = nav_tab(cfbk_ui::NavTab::Settings);
     push(&taps, Tap::at(settings.x, settings.y));
     settle(&taps);
 
@@ -645,7 +645,7 @@ fn an_open_menu_does_not_hold_a_power_cycle() {
 fn a_usbip_import_waits_out_the_floor_like_any_other_host() {
     let (jobs, source) = job_queue();
     let hooks = EmuDisplayHooks::new(
-        Rc::new(Cell::new(rsk_display::BL_TOP)),
+        Rc::new(Cell::new(cfbk_display::BL_TOP)),
         || false,
         source.queued(),
         Arc::new(Signals::default()),
@@ -656,14 +656,14 @@ fn a_usbip_import_waits_out_the_floor_like_any_other_host() {
     jobs.send(Job::Replug(Unplug::Host), reply.clone())
         .expect("the queue is alive");
     assert!(
-        !rsk_display::Hooks::host_request_pending_after(&hooks, embassy_time::Instant::now()),
+        !cfbk_display::Hooks::host_request_pending_after(&hooks, embassy_time::Instant::now()),
         "a USB/IP import closed a screen on its first poll"
     );
 
     jobs.send(Job::Replug(Unplug::Operator), reply)
         .expect("the queue is alive");
     assert!(
-        rsk_display::Hooks::host_request_pending_after(&hooks, embassy_time::Instant::now()),
+        cfbk_display::Hooks::host_request_pending_after(&hooks, embassy_time::Instant::now()),
         "an operator pulling the key out is the one case that skips the floor"
     );
 }
@@ -703,7 +703,7 @@ fn a_replug_restarts_the_clock_the_panel_stamps_with() {
 #[test]
 fn the_panel_reads_the_workers_attach_clock() {
     let hooks = EmuDisplayHooks::new(
-        Rc::new(Cell::new(rsk_display::BL_TOP)),
+        Rc::new(Cell::new(cfbk_display::BL_TOP)),
         || false,
         crate::device::Queued::default(),
         Arc::new(Signals::default()),
@@ -712,13 +712,13 @@ fn the_panel_reads_the_workers_attach_clock() {
     let links = hooks.links();
     std::thread::sleep(Duration::from_millis(FRESH_CLOCK_MS));
     assert!(
-        rsk_display::Hooks::attach_elapsed_ms(&hooks) >= FRESH_CLOCK_MS,
+        cfbk_display::Hooks::attach_elapsed_ms(&hooks) >= FRESH_CLOCK_MS,
         "the panel's clock is not running"
     );
     // What `serve` does on `Job::Replug`.
     links.attach.set(Instant::now());
     assert!(
-        rsk_display::Hooks::attach_elapsed_ms(&hooks) < FRESH_CLOCK_MS,
+        cfbk_display::Hooks::attach_elapsed_ms(&hooks) < FRESH_CLOCK_MS,
         "the worker restarted the clock and the panel did not notice"
     );
 }
@@ -728,9 +728,9 @@ fn the_panel_reads_the_workers_attach_clock() {
 const RSA_BITS: usize = 2048;
 
 /// The panel can generate an RSA key, which is the whole of E152: the hook was
-/// left at `rsk_display::Hooks`'s default `None`, and *that* trait reads `None` as
+/// left at `cfbk_display::Hooks`'s default `None`, and *that* trait reads `None` as
 /// "no accelerator **and** no key", so `piv_store_generated` reported a failure on
-/// a build where the same generate over the wire succeeded. `rsk_device::Hooks`'s
+/// a build where the same generate over the wire succeeded. `cfbk_device::Hooks`'s
 /// identically-named default means the opposite — fall through to the applet's own
 /// single-core path — which is exactly the path this now runs.
 #[test]
@@ -738,7 +738,7 @@ fn the_panel_generates_the_rsa_key_the_wire_can() {
     let pushes = Rc::new(Cell::new(0u32));
     let counted = pushes.clone();
     let mut hooks = EmuDisplayHooks::new(
-        Rc::new(Cell::new(rsk_display::BL_TOP)),
+        Rc::new(Cell::new(cfbk_display::BL_TOP)),
         || false,
         crate::device::Queued::default(),
         Arc::new(Signals::default()),
@@ -750,7 +750,7 @@ fn the_panel_generates_the_rsa_key_the_wire_can() {
     let mut at_first_tick = None;
 
     let started = Instant::now();
-    let key = rsk_display::Hooks::rsa_search_progress(&mut hooks, RSA_BITS, &mut rng, &mut || {
+    let key = cfbk_display::Hooks::rsa_search_progress(&mut hooks, RSA_BITS, &mut rng, &mut || {
         ticks += 1;
         if ticks == 1 {
             at_first_tick = Some(pushes.get());
@@ -766,8 +766,8 @@ fn the_panel_generates_the_rsa_key_the_wire_can() {
     // `7F49 82 len`, then `81 82 len` and the modulus, then `82 len` and the
     // exponent. Exact, so a wrong size is caught in either direction.
     let mut out = [0u8; 1024];
-    let n = rsk_rsa::make_rsa_response(&key, &mut out);
-    let want = 5 + 4 + RSA_BITS / 8 + 2 + rsk_rsa::RSA_PUB_EXP_BE.len();
+    let n = cfbk_rsa::make_rsa_response(&key, &mut out);
+    let want = 5 + 4 + RSA_BITS / 8 + 2 + cfbk_rsa::RSA_PUB_EXP_BE.len();
     assert_eq!(
         n, want,
         "the response is not a {RSA_BITS}-bit modulus and a standard exponent"
@@ -825,7 +825,7 @@ fn wait_until(bound: Duration, ready: impl Fn() -> bool) -> bool {
 /// CTAPHID keepalive reports `UPNEEDED` off the same object a `CTAPHID_CANCEL`
 /// writes, which is what a board gets from `presence::ARBITER`.
 fn drive_panel_presence(jobs: Jobs, taps: SyncSender<Tap>, signals: Arc<Signals>) {
-    let skip = target(|p| rsk_ui::hit_onboard(p) == Some(rsk_ui::OnboardChoice::Skip));
+    let skip = target(|p| cfbk_ui::hit_onboard(p) == Some(cfbk_ui::OnboardChoice::Skip));
     push(&taps, Tap::at(skip.x, skip.y));
     settle(&taps);
 
@@ -873,7 +873,7 @@ fn the_panels_presence_flags_are_the_transports() {
     panel_bench(drive_panel_presence);
 }
 
-/// Past `rsk_display`'s 800 ms `HOLD_MS` with room for a late poll, and short of that hold
+/// Past `cfbk_display`'s 800 ms `HOLD_MS` with room for a late poll, and short of that hold
 /// plus the success pop after it, so the finger is up before the panel reads its pad again.
 const WIPE_HOLD_MS: u64 = 2_000;
 
@@ -892,7 +892,7 @@ fn info_members(body: &[u8]) -> u8 {
 /// services on its idle tick. The emulator never read that request: the panel parked on it
 /// for good, and the host was answered from a store nothing had provisioned again.
 fn drive_panel_factory_reset(jobs: &Jobs, taps: SyncSender<Tap>) {
-    let skip = target(|p| rsk_ui::hit_onboard(p) == Some(rsk_ui::OnboardChoice::Skip));
+    let skip = target(|p| cfbk_ui::hit_onboard(p) == Some(cfbk_ui::OnboardChoice::Skip));
     push(&taps, Tap::at(skip.x, skip.y));
     settle(&taps);
     let provisioned = info_members(&ask(jobs, get_info_req()));
@@ -902,14 +902,14 @@ fn drive_panel_factory_reset(jobs: &Jobs, taps: SyncSender<Tap>) {
     };
     assert_eq!(set_pin(), CTAP2_OK, "set a FIDO PIN the wipe must erase");
     for step in [
-        nav_tab(rsk_ui::NavTab::Settings),
-        target(|p| rsk_ui::hit_settings_root(p) == Some(rsk_ui::RootEntry::Security)),
-        target(|p| rsk_ui::hit_security(p) == Some(rsk_ui::SecurityEntry::FactoryReset)),
+        nav_tab(cfbk_ui::NavTab::Settings),
+        target(|p| cfbk_ui::hit_settings_root(p) == Some(cfbk_ui::RootEntry::Security)),
+        target(|p| cfbk_ui::hit_security(p) == Some(cfbk_ui::SecurityEntry::FactoryReset)),
     ] {
         push(&taps, Tap::at(step.x, step.y));
         settle(&taps);
     }
-    let hold = target(rsk_ui::hit_del_hold);
+    let hold = target(cfbk_ui::hit_del_hold);
     push(
         &taps,
         Tap {
@@ -942,7 +942,7 @@ fn a_factory_reset_on_the_panel_reboots_the_device() {
 /// files, and VERIFY with the default PIN answered `6A88` until the process restarted.
 #[test]
 fn piv_takes_its_default_pin_again_after_a_panel_reset() {
-    use rsk_piv::files::{DEFAULT_PIN, REF_PIN};
+    use cfbk_piv::files::{DEFAULT_PIN, REF_PIN};
     panel_bench(|jobs, taps, _signals| {
         let sw = |jobs: &Jobs, data: Vec<u8>| {
             let (reply, answer) = mpsc::channel();
@@ -951,7 +951,7 @@ fn piv_takes_its_default_pin_again_after_a_panel_reset() {
             let body = answered(&answer);
             [body[body.len() - 2], body[body.len() - 1]]
         };
-        let aid = rsk_piv::PIV_AID;
+        let aid = cfbk_piv::PIV_AID;
         let select = [&[0x00, 0xA4, 0x04, 0x00, aid.len() as u8][..], aid].concat();
         assert_eq!(
             sw(&jobs, select.clone()),
@@ -971,12 +971,12 @@ fn piv_takes_its_default_pin_again_after_a_panel_reset() {
 
 // --- the class, not the site -----------------------------------------------
 
-/// `rsk_display`'s source, for the trait's own method list. `tools/emu` is a
+/// `cfbk_display`'s source, for the trait's own method list. `tools/emu` is a
 /// detached workspace with no way to reflect over a trait, and the alternative —
 /// nothing — is what let four of these through.
 const HOOKS_TRAIT_SRC: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../crates/rsk-display/src/lib.rs"
+    "/../../crates/cfbk-display/src/lib.rs"
 ));
 /// This module's own source, for what [`EmuDisplayHooks`] answers.
 const EMU_HOOKS_SRC: &str = include_str!("display.rs");
@@ -1021,7 +1021,7 @@ fn every_display_hook_is_accounted_for() {
     let declared = methods_in(HOOKS_TRAIT_SRC, "pub trait Hooks {");
     let answered = methods_in(
         EMU_HOOKS_SRC,
-        "impl rsk_display::Hooks for EmuDisplayHooks {",
+        "impl cfbk_display::Hooks for EmuDisplayHooks {",
     );
     // A scan that quietly matched nothing would pass this test for ever, which is
     // the shape of guard this repo keeps finding broken.
@@ -1067,7 +1067,7 @@ fn remote_wake_release_does_not_require_a_touch_poll() {
     use std::os::unix::fs::DirBuilderExt;
     use std::os::unix::net::UnixStream;
 
-    let dir = std::env::temp_dir().join(format!("rsk-wake-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("cfbk-wake-{}", std::process::id()));
     std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
     let path = dir.join("s");
     let (mut parts, _) = open(
@@ -1087,20 +1087,20 @@ fn remote_wake_release_does_not_require_a_touch_poll() {
     };
     let down = send("down");
     while !down.is_finished() {
-        rsk_display::TouchPad::read(&mut parts.touch);
+        cfbk_display::TouchPad::read(&mut parts.touch);
         std::thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(down.join().unwrap(), "ok wake_pressed=true\n");
-    assert!(rsk_display::Hooks::wake_pressed(&parts.hooks));
+    assert!(cfbk_display::Hooks::wake_pressed(&parts.hooks));
     // wait_wake_release polls only this hook until the button comes up.
     let up = send("up");
     while !up.is_finished() {
-        rsk_display::Hooks::wake_pressed(&parts.hooks);
+        cfbk_display::Hooks::wake_pressed(&parts.hooks);
         std::thread::sleep(Duration::from_millis(5));
     }
     let reply = up.join().unwrap();
     std::fs::remove_file(path).unwrap();
     std::fs::remove_dir(dir).unwrap();
     assert_eq!(reply, "ok wake_pressed=false\n");
-    assert!(!rsk_display::Hooks::wake_pressed(&parts.hooks));
+    assert!(!cfbk_display::Hooks::wake_pressed(&parts.hooks));
 }

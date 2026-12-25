@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -151,7 +151,7 @@ fn pnp_snapshot_follows_only_the_imported_parent() {
 #[test]
 fn cli_install_never_replaces_or_unlinks_other_commands() {
     let dir = tempfile::tempdir().unwrap();
-    let dest = dir.path().join("bin/rsk-emu");
+    let dest = dir.path().join("bin/cfbk-emu");
     preferences::install(&dest, false).unwrap();
     assert!(preferences::installed(&dest));
     preferences::install(&dest, true).unwrap();

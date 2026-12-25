@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # A board row whose CLASS is not a silicon class. It is here because the
 # obligation is keyed on who can discharge it, not on what it is about: the

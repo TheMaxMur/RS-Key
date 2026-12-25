@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table for `matrix_gate.check_citations`, kept.
 
 Its own file rather than more cases in `test_matrix_gate.py`, because the rule
@@ -14,7 +14,7 @@ of the CLAIMS around them did not survive being re-read by hand, and no rule
 here catches that. What it catches is the step below: a citation that has gone
 dead reads exactly like a live one. So the arms below are the two ways it dies
 (the file goes, the row is renamed) and, just as important, the ways it must NOT
-fire: `rsk-fido/bench` and `flash.size_mb=4` are vocabulary, and a guard that
+fire: `cfbk-fido/bench` and `flash.size_mb=4` are vocabulary, and a guard that
 reddens on vocabulary is one the next author deletes.
 
 Both directions, and driven through `matrix_gate.run` rather than
@@ -78,7 +78,7 @@ def test_vocabulary_is_not_a_citation(tree):
     tree.edit(
         "assurance/configurations.toml",
         "why = \"the image every measurement was taken on.\"",
-        "why = \"the image every measurement was taken on: `rsk-core/loud`,"
+        "why = \"the image every measurement was taken on: `cfbk-core/loud`,"
         " `flash.size_mb=4`, `EF_META`.\"",
     )
     assert tree.run() == 0
@@ -209,11 +209,11 @@ def test_a_star_in_a_real_filename_is_still_found(tree):
     literally named `vec*.rs` matches the pattern `vec*.rs`. This is the arm
     that would have caught it if it were not.
     """
-    tree.write("crates/rsk-core/src/vec*.rs", "// a star in the name, not a glob\n")
+    tree.write("crates/cfbk-core/src/vec*.rs", "// a star in the name, not a glob\n")
     tree.edit(
         "assurance/configurations.toml",
         "why = \"the image every measurement was taken on.\"",
-        "why = \"the image every measurement was taken on, per `crates/rsk-core/src/vec*.rs`.\"",
+        "why = \"the image every measurement was taken on, per `crates/cfbk-core/src/vec*.rs`.\"",
     )
     assert tree.run() == 0
 
@@ -224,8 +224,8 @@ def test_a_token_carrying_a_bracket_is_vocabulary_and_not_a_path(tree):
     path branch at all, because `CITED_PATH`'s class stops it. Widen that class
     and the one call stops being enough — which is what this case is here to
     say to whoever widens it."""
-    assert not matrix_gate.CITED_PATH.match("crates/rsk-core/src/vec[1].rs")
-    assert not matrix_gate.CITED_PATH.match("crates/rsk-core/src/vec?1.rs")
+    assert not matrix_gate.CITED_PATH.match("crates/cfbk-core/src/vec[1].rs")
+    assert not matrix_gate.CITED_PATH.match("crates/cfbk-core/src/vec?1.rs")
     tree.edit(
         "assurance/configurations.toml",
         "why = \"the image every measurement was taken on.\"",

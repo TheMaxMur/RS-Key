@@ -1,15 +1,15 @@
-   Compiling rsk-sdk v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-sdk)
-   Compiling rsk-fido v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-fido)
-   Compiling rsk-led v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-led)
-   Compiling rsk-sha512 v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-sha512)
-   Compiling rsk-mldsa v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-mldsa)
-   Compiling rsk-ec v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-ec)
-   Compiling rsk-crypto v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-crypto)
-   Compiling rsk-fs v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-fs)
-   Compiling rsk-phy v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-phy)
-   Compiling rsk-devconf v0.1.0 (/private/tmp/rsk-comutant-SEC-FIDO-004/crates/rsk-devconf)
+   Compiling cfbk-sdk v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-sdk)
+   Compiling cfbk-fido v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-fido)
+   Compiling cfbk-led v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-led)
+   Compiling cfbk-sha512 v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-sha512)
+   Compiling cfbk-mldsa v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-mldsa)
+   Compiling cfbk-ec v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-ec)
+   Compiling cfbk-crypto v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-crypto)
+   Compiling cfbk-fs v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-fs)
+   Compiling cfbk-phy v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-phy)
+   Compiling cfbk-devconf v0.1.0 (/private/tmp/cfbk-comutant-SEC-FIDO-004/crates/cfbk-devconf)
     Finished `test` profile [optimized + debuginfo] target(s) in 7.64s
-     Running unittests src/lib.rs (/Users/maxmur/Code/RS-Key/target/aarch64-apple-darwin/debug/deps/rsk_fido-2c46b6b8c183f544)
+     Running unittests src/lib.rs (/Users/maxmur/Code/cfb-Key/target/aarch64-apple-darwin/debug/deps/cfbk_fido-2c46b6b8c183f544)
 
 running 670 tests
 test cbordec::tests::type_must_be_text ... ok
@@ -687,18 +687,18 @@ failures:
 
 ---- reset::tests::a_torn_device_wide_wipe_never_leaves_a_grant_without_its_pin stdout ----
 
-thread 'reset::tests::a_torn_device_wide_wipe_never_leaves_a_grant_without_its_pin' (125765715) panicked at crates/rsk-fido/src/reset_tests.rs:1118:9:
+thread 'reset::tests::a_torn_device_wide_wipe_never_leaves_a_grant_without_its_pin' (125765715) panicked at crates/cfbk-fido/src/reset_tests.rs:1118:9:
 factory_wipe: tear at 9 left a credMgmt grant standing over a deleted PIN
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- reset::tests::a_torn_reset_never_leaves_a_grant_without_its_pin stdout ----
 
-thread 'reset::tests::a_torn_reset_never_leaves_a_grant_without_its_pin' (125765716) panicked at crates/rsk-fido/src/reset_tests.rs:1118:9:
+thread 'reset::tests::a_torn_reset_never_leaves_a_grant_without_its_pin' (125765716) panicked at crates/cfbk-fido/src/reset_tests.rs:1118:9:
 authenticatorReset: tear at 10 left a credMgmt grant standing over a deleted PIN
 
 ---- reset::tests::the_gate_set_defers_every_record_whose_absence_is_permissive stdout ----
 
-thread 'reset::tests::the_gate_set_defers_every_record_whose_absence_is_permissive' (125765732) panicked at crates/rsk-fido/src/reset_tests.rs:655:9:
+thread 'reset::tests::the_gate_set_defers_every_record_whose_absence_is_permissive' (125765732) panicked at crates/cfbk-fido/src/reset_tests.rs:655:9:
 0x1091 is a secret or a grant, not a gate
 
 
@@ -709,7 +709,7 @@ failures:
 
 test result: FAILED. 666 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.44s
 
-error: test failed, to rerun pass `-p rsk-fido --lib`
+error: test failed, to rerun pass `-p cfbk-fido --lib`
        10.52 real        34.07 user         5.77 sys
           1002373120  maximum resident set size
                    0  average shared memory size

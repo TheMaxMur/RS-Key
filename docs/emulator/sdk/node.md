@@ -1,23 +1,23 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # TypeScript and Node.js
 
-Use `@rs-key/sdk` from Node.js 22 or later. You can start a key,
+Use `@cfb-key/sdk` from Node.js 22 or later. You can start a key,
 answer a browser prompt or run [a USB test with `node:test`](#test-usb-with-node-alone).
 The package exports ES modules and TypeScript declarations. The
 [Playwright integration](playwright.md) is optional.
 
 ## Install in another project
 
-First install [`rsk-emu`](../overview.md#start-here) and run
-`rsk-emu --version`. The npm package starts that executable. Pass
+First install [`cfbk-emu`](../overview.md#start-here) and run
+`cfbk-emu --version`. The npm package starts that executable. Pass
 `launcher` to `Emulator.start` to select a different path.
 
-Build the tarball from the root of the RS-Key checkout.
+Build the tarball from the root of the cfb-Key checkout.
 
 ```sh
-cd tools/rs-key-sdk/node
+cd tools/cfb-key-sdk/node
 npm ci
 npm pack
 ```
@@ -29,7 +29,7 @@ If your project already uses ES modules, skip the first two commands.
 ```sh
 npm init -y
 npm pkg set type=module
-npm install ./rs-key-sdk-3.0.0-rc.2.tgz
+npm install ./cfb-key-sdk-3.0.0-rc.2.tgz
 ```
 
 JavaScript users can run the probe now. For the TypeScript examples
@@ -50,7 +50,7 @@ Save as `probe.mjs` and run `node probe.mjs`. Leave the USB export
 unattached for this check.
 
 ```js
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const owner = await Emulator.start({ exportOnly: true })
 try {
@@ -76,7 +76,7 @@ both share the deadline. Node timeouts are in **milliseconds**.
 ## Test USB with Node alone
 
 Save the test below as `reconnect.test.ts`. It needs [local USB import](../overview.md#start-here) and a build with
-[Native and Picoem](../backends.md). Check `rsk-emu doctor` first.
+[Native and Picoem](../backends.md). Check `cfbk-emu doctor` first.
 On Linux, if the USB/IP client requires the configured sudo helper,
 add `sudoUsbip: true` to the options passed to `Emulator.start`.
 
@@ -87,7 +87,7 @@ add `sudoUsbip: true` to the options passed to `Emulator.start`.
 ```ts
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 for (const backend of ["native", "picoem"] as const) {
   test(backend + " reopens FIDO on the same key", async () => {
@@ -142,7 +142,7 @@ Only this example needs Python.
 import { execFile } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
-import { Emulator, type Device } from "@rs-key/sdk"
+import { Emulator, type Device } from "@cfb-key/sdk"
 
 const run = promisify(execFile)
 const client = fileURLToPath(new URL("./check_key.py", import.meta.url))
@@ -218,10 +218,10 @@ your test expects.
 ## Join a desktop session
 
 Open a manual button key named `alice` in the desktop app or run
-`rsk-emu start --name alice`. Save this helper as `answer.ts`.
+`cfbk-emu start --name alice`. Save this helper as `answer.ts`.
 
 ```ts
-import { Emulator, type Device } from "@rs-key/sdk"
+import { Emulator, type Device } from "@cfb-key/sdk"
 
 async function answer(key: Device) {
   await key.presence().touch({ timeout: 30_000 })
@@ -245,8 +245,8 @@ Within 30 seconds choose **Register** on the
 [local site](../first-key.md#start-the-sample-site). For sign-in,
 run `node answer.js` again and choose **Sign in**. Check the user on
 the site. `client.close()` leaves the key running. Verify with
-`rsk-emu status alice`. If you started a temporary key for this
-exercise, finish with `rsk-emu stop alice`.
+`cfbk-emu status alice`. If you started a temporary key for this
+exercise, finish with `cfbk-emu stop alice`.
 
 For a private endpoint use `await Emulator.attach(controlPath)`.
 The same `answer` function accepts a `Device` from either source.
@@ -258,7 +258,7 @@ any marker is sent. The catch block accepts only that cancellation.
 A timeout or a lost session still fails the script.
 
 ```ts
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const owner = await Emulator.start({ exportOnly: true })
 try {

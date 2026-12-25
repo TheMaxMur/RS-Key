@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Configuration changes have explicit reset recovery for irreversible PIN floors."""
 from .fido import info
@@ -54,7 +54,7 @@ def run(session):
                 result = config(session, 3, {1: invalid})
                 session.check("invalid PIN minimum refused", result.protocol, "applet_error")
                 session.check("refused decrease preserves floor", session.ctap_value(session.ctap(4))[13], floor)
-            if session.profile == "rsk":
+            if session.profile == "cfbk":
                 session.ctap_value(config(session, 3, {1: 0}))
                 session.check("omitted minimum preserves existing floor", session.ctap_value(session.ctap(4))[13], floor)
             if "pinComplexityPolicy" in original.get(2, []):

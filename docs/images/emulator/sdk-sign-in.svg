@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="656" viewBox="0 0 960 656" role="img" aria-labelledby="title description">
   <title id="title">One registration and one verified sign-in</title>
   <desc id="description">In the Native recording, request 37 creates the credential and request 44 asks for an assertion. The SDK handles prompts 39 and 46. The FIDO client verifies the signature in response 50 against the public key returned in response 43.</desc>

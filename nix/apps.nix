@@ -1,34 +1,34 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # `nix run` apps + their packages, so the host tooling runs without entering the
 # dev shell:
-#   nix run .#rsk -- status        # the Python device CLI
-#   nix run .#rsk-tui              # the ratatui dashboard (prebuilt host binary)
+#   nix run .#cfbk -- status        # the Python device CLI
+#   nix run .#cfbk-tui              # the ratatui dashboard (prebuilt host binary)
 #   nix run .#flash -- [UF2]       # build + sign + flash, one command (secure boot)
 #
 # Hand it pkgs, the flake `self` (source for the CLI + TUI), the host toolchain,
-# the `rskPython` interpreter (host-tools.nix), and the default firmware package
+# the `cfbkPython` interpreter (host-tools.nix), and the default firmware package
 # (the reproducible unsigned image the flasher seals).
 {
   pkgs,
   self,
   toolchain,
-  rskPython,
+  cfbkPython,
   firmwarePackage,
 }:
 let
   inherit (pkgs) lib;
 
-  # The Python `rsk` CLI as a standalone app: the interpreter already carries
+  # The Python `cfbk` CLI as a standalone app: the interpreter already carries
   # every dep (host-tools.nix); point PYTHONPATH at the in-store `tools/` tree so
-  # `import rsk` resolves without a checkout, and run the package.
-  rskApp = pkgs.writeShellApplication {
-    name = "rsk";
-    runtimeInputs = [ rskPython ];
+  # `import cfbk` resolves without a checkout, and run the package.
+  cfbkApp = pkgs.writeShellApplication {
+    name = "cfbk";
+    runtimeInputs = [ cfbkPython ];
     text = ''
       export PYTHONPATH="${self}/tools''${PYTHONPATH:+:$PYTHONPATH}"
-      exec python -m rsk "$@"
+      exec python -m cfbk "$@"
     '';
   };
 
@@ -42,8 +42,8 @@ let
     cargo = toolchain;
     rustc = toolchain;
   };
-  rskTuiPkg = rustPlatform.buildRustPackage {
-    pname = "rsk-tui";
+  cfbkTuiPkg = rustPlatform.buildRustPackage {
+    pname = "cfbk-tui";
     version = "0.1.0";
     src = self;
     sourceRoot = "source/tools/tui";
@@ -57,39 +57,39 @@ let
       pkgs.udev
     ];
     meta = {
-      description = "RS-Key device dashboard — a self-contained ratatui cockpit";
+      description = "cfb-Key device dashboard — a self-contained ratatui cockpit";
       license = lib.licenses.agpl3Only;
-      mainProgram = "rsk-tui";
+      mainProgram = "cfbk-tui";
     };
   };
 
   # One-command flasher wrapping the secure-boot ritual (docs/production.md,
   # docs/build.md). With no argument it seals the reproducible default firmware
-  # (`nix build .#firmware`, the RS-Key identity); pass a path to seal a flavor
+  # (`nix build .#firmware`, the cfb-Key identity); pass a path to seal a flavor
   # you built yourself. The signing key never lives in the store — it is read
   # from the host at run time. The device must already run secure boot with the
   # matching boot key provisioned; with anti-rollback fused the seal version must
   # be >= the board floor (--rollback, default 1). This signs + flashes a real
   # device — it is deliberately not run by CI or the gate.
   flashApp = pkgs.writeShellApplication {
-    name = "rsk-flash";
+    name = "cfbk-flash";
     runtimeInputs = [
       pkgs.picotool
       pkgs.gnupg # gpgconf, to free the CCID reader before the reboot
       pkgs.coreutils
-      rskApp # `rsk reboot bootsel`
+      cfbkApp # `cfbk reboot bootsel`
     ];
     text = ''
-      keys_dir="''${RS_KEY_SECRETS:-$HOME/.rs-key-secrets}"
+      keys_dir="''${CFB_KEY_SECRETS:-$HOME/.cfb-key-secrets}"
       key="$keys_dir/secure_boot_key.pem"
       otp="$keys_dir/otp_secureboot.json"
-      rollback="''${RSK_ROLLBACK:-1}"
+      rollback="''${CFBK_ROLLBACK:-1}"
       assume_yes=0
       elf=""
 
       usage() {
         cat <<'EOF'
-      rsk-flash — build, sign and flash an RS-Key firmware image (secure boot).
+      cfbk-flash — build, sign and flash a cfb-Key firmware image (secure boot).
 
       Usage: nix run .#flash -- [options] [UNSIGNED.elf]
 
@@ -100,10 +100,10 @@ let
         -h, --help     show this help
 
       Environment:
-        RS_KEY_SECRETS  signing-key directory (default: ~/.rs-key-secrets)
-        RSK_ROLLBACK    anti-rollback version stamped into the seal (default: 1)
+        CFB_KEY_SECRETS  signing-key directory (default: ~/.cfb-key-secrets)
+        CFBK_ROLLBACK    anti-rollback version stamped into the seal (default: 1)
 
-      Steps: picotool seal --sign (--rollback N) -> rsk reboot bootsel ->
+      Steps: picotool seal --sign (--rollback N) -> cfbk reboot bootsel ->
       picotool load -> picotool reboot. Irreversible-ish; read docs/production.md.
       EOF
       }
@@ -113,7 +113,7 @@ let
           -y | --yes) assume_yes=1; shift ;;
           -h | --help) usage; exit 0 ;;
           --) shift; break ;;
-          -*) echo "rsk-flash: unknown option: $1" >&2; usage >&2; exit 2 ;;
+          -*) echo "cfbk-flash: unknown option: $1" >&2; usage >&2; exit 2 ;;
           *) elf="$1"; shift ;;
         esac
       done
@@ -124,12 +124,12 @@ let
 
       case "$elf" in
         *.elf) ;;
-        *) echo "rsk-flash: signing requires the partitioned combined ELF, not UF2" >&2; exit 2 ;;
+        *) echo "cfbk-flash: signing requires the partitioned combined ELF, not UF2" >&2; exit 2 ;;
       esac
 
-      [ -f "$elf" ] || { echo "rsk-flash: unsigned image not found: $elf" >&2; exit 1; }
-      [ -f "$key" ] || { echo "rsk-flash: signing key not found: $key (set RS_KEY_SECRETS)" >&2; exit 1; }
-      [ -f "$otp" ] || { echo "rsk-flash: OTP seal json not found: $otp (set RS_KEY_SECRETS)" >&2; exit 1; }
+      [ -f "$elf" ] || { echo "cfbk-flash: unsigned image not found: $elf" >&2; exit 1; }
+      [ -f "$key" ] || { echo "cfbk-flash: signing key not found: $key (set CFB_KEY_SECRETS)" >&2; exit 1; }
+      [ -f "$otp" ] || { echo "cfbk-flash: OTP seal json not found: $otp (set CFB_KEY_SECRETS)" >&2; exit 1; }
 
       workdir="$(mktemp -d)"
       trap 'rm -rf "$workdir"' EXIT
@@ -145,7 +145,7 @@ let
       picotool uf2 convert "$workdir/firmware-signed.elf" -t elf "$signed"
 
       if [ "$assume_yes" -ne 1 ]; then
-        printf '==> flash this signed image to the connected RS-Key? [y/N] '
+        printf '==> flash this signed image to the connected cfb-Key? [y/N] '
         read -r reply
         case "$reply" in
           [yY]*) ;;
@@ -155,7 +155,7 @@ let
 
       echo "==> rebooting the device into BOOTSEL"
       gpgconf --kill all >/dev/null 2>&1 || true # free the CCID reader (scdaemon)
-      rsk reboot bootsel || true                 # device drops off the bus; reply is ignored
+      cfbk reboot bootsel || true                 # device drops off the bus; reply is ignored
 
       echo "==> waiting for BOOTSEL"
       ok=0
@@ -164,36 +164,36 @@ let
         sleep 1
       done
       if [ "$ok" -ne 1 ]; then
-        echo "rsk-flash: device did not appear in BOOTSEL — hold BOOTSEL, replug, then re-run" >&2
+        echo "cfbk-flash: device did not appear in BOOTSEL — hold BOOTSEL, replug, then re-run" >&2
         exit 1
       fi
 
       echo "==> loading the signed image"
       picotool load "$signed"
       picotool reboot || true
-      echo "==> done. Confirm the new bcdDevice (ioreg / lsusb) and 'rsk secure-boot status'."
+      echo "==> done. Confirm the new bcdDevice (ioreg / lsusb) and 'cfbk secure-boot status'."
     '';
   };
 in
 {
   packages = {
-    rsk = rskApp;
-    rsk-tui = rskTuiPkg;
-    rsk-flash = flashApp;
+    cfbk = cfbkApp;
+    cfbk-tui = cfbkTuiPkg;
+    cfbk-flash = flashApp;
   };
 
   apps = {
-    rsk = {
+    cfbk = {
       type = "app";
-      program = "${rskApp}/bin/rsk";
+      program = "${cfbkApp}/bin/cfbk";
     };
-    rsk-tui = {
+    cfbk-tui = {
       type = "app";
-      program = "${lib.getExe rskTuiPkg}";
+      program = "${lib.getExe cfbkTuiPkg}";
     };
     flash = {
       type = "app";
-      program = "${flashApp}/bin/rsk-flash";
+      program = "${flashApp}/bin/cfbk-flash";
     };
   };
 }

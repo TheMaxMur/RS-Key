@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Bounds
 
-**RS-Key is not formally verified.** These bounds apply to individual checks.
+**cfb-Key is not formally verified.** These bounds apply to individual checks.
 
-Each method in [the evidence bundles](https://github.com/TheMaxMur/RS-Key/tree/main/assurance/bundle)
+Each method in [the evidence bundles](https://github.com/cofob/cfb-Key/tree/main/assurance/bundle)
 pairs a `bound_*` value with a `stops_*` explanation of what it leaves
 unproved. The book displays these pairs by property and method. To check
 and print the same tables locally, run

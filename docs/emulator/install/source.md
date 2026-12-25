@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Build from source
 
-<a id="build-the-application"></a>Build `rsk-emu` once for your computer.
+<a id="build-the-application"></a>Build `cfbk-emu` once for your computer.
 The same executable opens the desktop with no arguments and runs CLI
 commands from a terminal. A plain Cargo build runs **Native** with
 either a button or a touchscreen.
 
 Already have the emulator and want to try a different firmware revision
 or Cargo feature? [Build the device from a profile](../builds.md).
-`rsk-emu build` puts the variant in the device cache and leaves the
+`cfbk-emu build` puts the variant in the device cache and leaves the
 installed application in place.
 
 ## Choose what to include
@@ -21,7 +21,7 @@ installed application in place.
 | Native and Picoem with a button | [Boot ROM](#get-the-matching-boot-rom) and [button ELF](#build-the-board-images) |
 | Native and Picoem with both boards | [Boot ROM and both firmware images](#include-picoem) |
 
-[![RS-Key sources and optional Picoem inputs flow through the host Cargo build into one emulator executable](../../images/emulator/compile.svg)](../../images/emulator/compile.svg)
+[![cfb-Key sources and optional Picoem inputs flow through the host Cargo build into one emulator executable](../../images/emulator/compile.svg)](../../images/emulator/compile.svg)
 
 Native runs the Rust applets on your computer. Picoem boots the firmware
 on a simulated RP2350. Both use the same desktop and CLI.
@@ -49,8 +49,8 @@ If you already have the repository, open its root directory. Otherwise
 clone it and select the revision that contains this guide.
 
 ```sh
-git clone https://github.com/TheMaxMur/RS-Key.git
-cd RS-Key
+git clone https://github.com/cofob/cfb-Key.git
+cd cfb-Key
 ```
 
 Keep the whole checkout. The emulator uses `scripts/build` and packages
@@ -73,8 +73,8 @@ explicitly so Cargo builds a program your OS can run.
 host=$(rustc --print host-tuple)
 cargo build --release --locked --manifest-path tools/emu/Cargo.toml --target "$host"
 export PATH="$PWD/tools/emu/target/$host/release:$PATH"
-command -v rsk-emu
-rsk-emu --version
+command -v cfbk-emu
+cfbk-emu --version
 ```
 
 ### Windows x64
@@ -82,8 +82,8 @@ rsk-emu --version
 ```powershell
 cargo build --release --locked --manifest-path tools/emu/Cargo.toml --target x86_64-pc-windows-msvc
 $env:Path = "$PWD\tools\emu\target\x86_64-pc-windows-msvc\release;$env:Path"
-Get-Command rsk-emu
-rsk-emu --version
+Get-Command cfbk-emu
+cfbk-emu --version
 ```
 
 Check that the reported path points into the release directory you just
@@ -97,18 +97,18 @@ Cargo reads these absolute paths **at build time**. It copies the
 contents into the executable. Changing a path after the build has no
 effect until you run Cargo again.
 
-| Variable | File | Field in `rsk-emu doctor` |
+| Variable | File | Field in `cfbk-emu doctor` |
 | --- | --- | --- |
-| `RSK_EMU_ROM` | RP2350 boot ROM shared by both boards | `bootrom` |
-| `RSK_EMU_ELF` | Combined button firmware | `picoem` |
-| `RSK_EMU_DISPLAY_ELF` | Combined touchscreen firmware | `display_image` |
+| `CFBK_EMU_ROM` | RP2350 boot ROM shared by both boards | `bootrom` |
+| `CFBK_EMU_ELF` | Combined button firmware | `picoem` |
+| `CFBK_EMU_DISPLAY_ELF` | Combined touchscreen firmware | `display_image` |
 
 ### Get the matching boot ROM
 
 Find `rp2350-emu` in `tools/emu/Cargo.toml`. Use the commit in its `rev`
 field. The example below uses this checkout's pin. If your revision
 lists a different commit, substitute it in the second command.
-Run these Git commands in the RS-Key root on any host.
+Run these Git commands in the cfb-Key root on any host.
 
 ```sh
 git clone --no-checkout https://github.com/TheMaxMur/picoem.git target/picoem
@@ -139,7 +139,7 @@ Get-Content "$rom.sha256"
 
 ### Build the board images
 
-Use the same RS-Key revision for both boards. If you already have the
+Use the same cfb-Key revision for both boards. If you already have the
 combined ELFs, put them in the two locations below and skip to
 [embedding the files](#embed-the-files).
 
@@ -155,7 +155,7 @@ The project's optional `nix develop` shell supplies these tools.
 If you built Native already, check the firmware tools before compiling.
 
 ```sh
-rsk-emu doctor --build --backend picoem --export-only
+cfbk-emu doctor --build --backend picoem --export-only
 ```
 
 Look for `build true`. With a Native-only executable, `run false` and
@@ -167,8 +167,8 @@ custom board or feature overrides from earlier builds. The first command
 builds the button image. Skip the second if you only need that board.
 
 ```sh
-RSK_TZ_OUT="$PWD/target/emu-button" bash scripts/build.sh
-FLASH_SIZE=16M LED_KIND=none RSK_TZ_OUT="$PWD/target/emu-display" \
+CFBK_TZ_OUT="$PWD/target/emu-button" bash scripts/build.sh
+FLASH_SIZE=16M LED_KIND=none CFBK_TZ_OUT="$PWD/target/emu-display" \
   bash scripts/build.sh --features display
 ```
 
@@ -188,23 +188,23 @@ before using the key in refusal tests.
 
 Use the terminal where you checked the ROM. For a button-only Picoem
 build, omit the last line. Clear any previous display path with
-`unset RSK_EMU_DISPLAY_ELF` in Bash or
-`$env:RSK_EMU_DISPLAY_ELF = $null` in PowerShell.
+`unset CFBK_EMU_DISPLAY_ELF` in Bash or
+`$env:CFBK_EMU_DISPLAY_ELF = $null` in PowerShell.
 
 **Linux and macOS**
 
 ```sh
-export RSK_EMU_ROM="$rom"
-export RSK_EMU_ELF="$PWD/target/emu-button/combined.elf"
-export RSK_EMU_DISPLAY_ELF="$PWD/target/emu-display/combined.elf"
+export CFBK_EMU_ROM="$rom"
+export CFBK_EMU_ELF="$PWD/target/emu-button/combined.elf"
+export CFBK_EMU_DISPLAY_ELF="$PWD/target/emu-display/combined.elf"
 ```
 
 **Windows PowerShell**
 
 ```powershell
-$env:RSK_EMU_ROM = $rom
-$env:RSK_EMU_ELF = "$PWD\target\emu-button\combined.elf"
-$env:RSK_EMU_DISPLAY_ELF = "$PWD\target\emu-display\combined.elf"
+$env:CFBK_EMU_ROM = $rom
+$env:CFBK_EMU_ELF = "$PWD\target\emu-button\combined.elf"
+$env:CFBK_EMU_DISPLAY_ELF = "$PWD\target\emu-display\combined.elf"
 ```
 
 Now [build with Cargo](#build-with-cargo). If you only want to boot an
@@ -218,9 +218,9 @@ both firmware images and the matching boot ROM. You can skip the manual
 Cargo and firmware steps.
 
 ```sh
-nix build .#rsk-emu
+nix build .#cfbk-emu
 export PATH="$PWD/result/bin:$PATH"
-rsk-emu --version
+cfbk-emu --version
 ```
 
 The executable in `result/bin` and the [macOS app bundle](macos.md#use-nix)
@@ -240,8 +240,8 @@ bash tools/emu/scripts/package_linux.sh
 The script builds for Linux x86-64 or ARM64, checks the executable with
 `readelf` and `ldd`, and rejects missing libraries and Nix store paths.
 It prints the SHA-256 of the archive. By default the archive lands in
-`target/linux-package/` as `rsk-emu-<host>.tar.gz`. If you set
-`CARGO_TARGET_DIR`, look there instead. The archive contains `rsk-emu`
+`target/linux-package/` as `cfbk-emu-<host>.tar.gz`. If you set
+`CARGO_TARGET_DIR`, look there instead. The archive contains `cfbk-emu`
 and `LICENSE`. The target system still needs the
 [Linux runtime libraries](linux.md#set-up-usbip).
 
@@ -249,12 +249,12 @@ and `LICENSE`. The target system still needs the
 architecture. [Install it on PATH](macos.md#build-from-source). Cargo
 produces a command-line executable that also opens the desktop.
 
-**Windows x64.** Copy the release `rsk-emu.exe` to a new folder. With
+**Windows x64.** Copy the release `cfbk-emu.exe` to a new folder. With
 Python 3 you can stage that folder from the checkout using the helper.
 
 ```powershell
 $release = "tools\emu\target\x86_64-pc-windows-msvc\release"
-python tools\emu\scripts\package_windows.py $release .\rsk-emu-windows
+python tools\emu\scripts\package_windows.py $release .\cfbk-emu-windows
 ```
 
 The destination must be new. The helper copies the executable as built.
@@ -271,8 +271,8 @@ directory and give the test its own key library.
 
 ```sh
 cd "$(mktemp -d)"
-export RSK_EMU_HOME="$PWD/keys"
-command -v rsk-emu
+export CFBK_EMU_HOME="$PWD/keys"
+command -v cfbk-emu
 ```
 
 **Windows PowerShell**
@@ -281,15 +281,15 @@ command -v rsk-emu
 $probe = Join-Path $env:TEMP (New-Guid)
 New-Item -ItemType Directory -Path $probe | Out-Null
 Set-Location $probe
-$env:RSK_EMU_HOME = "$PWD\keys"
-Get-Command rsk-emu
+$env:CFBK_EMU_HOME = "$PWD\keys"
+Get-Command cfbk-emu
 ```
 
 The remaining commands work in either shell. Check the build first.
 
 ```sh
-rsk-emu --version
-rsk-emu doctor
+cfbk-emu --version
+cfbk-emu doctor
 ```
 
 In the JSON, expect `native` to be true. `picoem` and `display_image`
@@ -300,19 +300,19 @@ repeat on a machine without the build tree or its Cargo cache.
 **Native.** Start a temporary key without importing it into the OS.
 
 ```sh
-rsk-emu doctor --backend native --export-only
-rsk-emu start --backend native --export-only --name probe
-rsk-emu status probe
-rsk-emu stop probe
+cfbk-emu doctor --backend native --export-only
+cfbk-emu start --backend native --export-only --name probe
+cfbk-emu status probe
+cfbk-emu stop probe
 ```
 
 **Picoem button.** Repeat with the embedded button firmware.
 
 ```sh
-rsk-emu doctor --backend picoem --export-only
-rsk-emu start --backend picoem --export-only --name probe
-rsk-emu status probe
-rsk-emu stop probe
+cfbk-emu doctor --backend picoem --export-only
+cfbk-emu start --backend picoem --export-only --name probe
+cfbk-emu status probe
+cfbk-emu stop probe
 ```
 
 For either button key, look for `"listening":true` in the status.
@@ -321,17 +321,17 @@ With no USB consumer, `"usb":false` and `"ready":false` are expected.
 **Picoem touchscreen.** Check the panel before stopping the key.
 
 ```sh
-rsk-emu start --backend picoem --board display --export-only --name probe
-rsk-emu panel probe
+cfbk-emu start --backend picoem --board display --export-only --name probe
+cfbk-emu panel probe
 ```
 
 The firmware can still be starting when the command returns. Repeat
-`rsk-emu panel probe` until `input_ready` is true. The fresh key waits
+`cfbk-emu panel probe` until `input_ready` is true. The fresh key waits
 for [onboarding](../desktop/input.md#touchscreen).
 
 ```sh
-rsk-emu stop probe
-rsk-emu list
+cfbk-emu stop probe
+cfbk-emu list
 ```
 
 The test library should now report `[]`. Close the test terminal to

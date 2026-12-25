@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -13,10 +13,10 @@
 use core::cell::RefCell;
 
 use libfuzzer_sys::fuzz_target;
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_oath::{OathApplet, Rng};
-use rsk_sdk::{Apdu, Applet, ResBuf, Sw};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_oath::{OathApplet, Rng};
+use cfbk_sdk::{Apdu, Applet, ResBuf, Sw};
 
 mod apdu_frame;
 use apdu_frame::{Frame, next_frame};
@@ -51,7 +51,7 @@ fuzz_target!(|data: &[u8]| {
     let mut fs = Fs::new(RamStorage::new());
     fs.scan();
     let rng = RefCell::new(CountRng(0));
-    let touch = RefCell::new(rsk_oath::AlwaysConfirm);
+    let touch = RefCell::new(cfbk_oath::AlwaysConfirm);
     let mut app = OathApplet::new([1, 2, 3, 4, 5, 6, 7, 8], [0x22; 32], None, &rng, &touch);
 
     // Seed one TOTP and one HOTP credential through the real PUT path. The

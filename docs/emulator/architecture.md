@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # What runs where
 
@@ -20,7 +20,7 @@ is waiting for a touch and you can still answer from a terminal.
 
 ## One owner per running key
 
-`rsk-emu start` launches a background **owner** (`rsk-emu serve`).
+`cfbk-emu start` launches a background **owner** (`cfbk-emu serve`).
 The desktop and [SDKs](sdk.md) can launch one too. The owner locks the
 store, starts a **worker** and keeps a local control endpoint for that
 key. Two keys running side by side have separate owners, sessions and
@@ -36,8 +36,8 @@ the same owner.
 
 | How you opened the key | What happens when you leave |
 | --- | --- |
-| Desktop or `rsk-emu start` | The key keeps running. Use **Stop** or `rsk-emu stop NAME` to end the session. |
-| `rsk-emu serve` | The terminal runs the owner in the foreground. Stop the key before closing that terminal. |
+| Desktop or `cfbk-emu start` | The key keeps running. Use **Stop** or `cfbk-emu stop NAME` to end the session. |
+| `cfbk-emu serve` | The terminal runs the owner in the foreground. Stop the key before closing that terminal. |
 | `attach`, `status` or an SDK attached to a running key | Closing this client leaves the original owner in charge. |
 | A key launched for an SDK test | The test controls its lifetime. Close the launching context even when an assertion fails. |
 
@@ -90,11 +90,11 @@ started before the exchange can help reconstruct its timing.
 Use a free name. Leave the USB export unclaimed for this exercise.
 
 ```sh
-rsk-emu start --name trial --export-only
-rsk-emu status trial
-rsk-emu step trial
-rsk-emu status trial
-rsk-emu stop trial
+cfbk-emu start --name trial --export-only
+cfbk-emu status trial
+cfbk-emu step trial
+cfbk-emu status trial
+cfbk-emu stop trial
 ```
 
 Compare the two status replies. The `step` marker advances `seq` in
@@ -119,9 +119,9 @@ registration should go.
 
 | Command | Where the change goes |
 | --- | --- |
-| `rsk-emu start alice` | Into Alice's original store. Stop and start again to reuse the new registration. |
-| `rsk-emu start --snapshot enrolled --name trial` | Into a temporary copy. Stopping `trial` leaves both Alice and `enrolled` as they were. |
-| `rsk-emu create spare --snapshot enrolled` followed by `rsk-emu start spare` | Into a separate saved key. The original snapshot stays available for another trial. |
+| `cfbk-emu start alice` | Into Alice's original store. Stop and start again to reuse the new registration. |
+| `cfbk-emu start --snapshot enrolled --name trial` | Into a temporary copy. Stopping `trial` leaves both Alice and `enrolled` as they were. |
+| `cfbk-emu create spare --snapshot enrolled` followed by `cfbk-emu start spare` | Into a separate saved key. The original snapshot stays available for another trial. |
 
 These copies share credentials and USB identity. Attach one at a time
 and keep the stores and snapshots private. The site has its own account

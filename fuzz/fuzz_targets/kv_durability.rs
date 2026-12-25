@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![cfg_attr(not(test), no_main)]
 
 //! Storage-layer power-cut durability: does `sequential-storage` itself lose (or
 //! roll back) a COMMITTED value across a power-cut during page migration?
 //!
-//! Complements `power_cut` (which torments the whole rsk-fs stack) by driving ONE
-//! `MapStorage` partition DIRECTLY — no `rsk-fs`, no present-cache, no EF_META
+//! Complements `power_cut` (which torments the whole cfbk-fs stack) by driving ONE
+//! `MapStorage` partition DIRECTLY — no `cfbk-fs`, no present-cache, no EF_META
 //! meta-blob logic — so a durability failure here pins the fault to the
 //! dependency (or our use of it), not the `Fs` layer. This isolation is what
 //! proved the present-cache false-absent bug (the `0x077B`→`0x077C` fix) lived in
@@ -38,17 +38,17 @@ use sequential_storage::map::{MapConfig, MapStorage};
 use sequential_storage::mock_flash::{MockFlashBase, MockFlashError, Operation, WriteCountCheck};
 
 // The map's scratch must be word-aligned for the flash write, exactly as the
-// device's `rsk-store` buffer is; a bare `[u8; _]` is align 1.
-use rsk_store::FlashBuf;
+// device's `cfbk-store` buffer is; a bare `[u8; _]` is align 1.
+use cfbk_store::FlashBuf;
 
 const WORD: usize = 4;
 const PAGE_WORDS: usize = 1024;
 type Mock = MockFlashBase<8, WORD, PAGE_WORDS>;
 const RANGE: core::ops::Range<u32> = 0..(8 * 4096);
-// The device's scratch, derived rather than copied: `rsk-store` asserts
+// The device's scratch, derived rather than copied: `cfbk-store` asserts
 // `MAX_VALUE_BYTES == KV_BUF - 2`, so a literal here silently stops mirroring the
 // store the moment that ceiling moves (it did, 2046 -> 4078).
-const KV_BUF: usize = rsk_fs::MAX_VALUE_BYTES + 2;
+const KV_BUF: usize = cfbk_fs::MAX_VALUE_BYTES + 2;
 type Cache = SsCache<ArrayPageStates<8>, ArrayPagePointers<8>, ArrayKeyPointers<u16, 16>, u16>;
 
 // Key 0 is the "hot" key (EF_META analog); the rest are cold occupants that make

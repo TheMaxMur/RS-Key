@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Different real DEC/AUT keys expose wrong MSE routing and policy ownership."""
 import pytest
@@ -73,7 +73,7 @@ def test_MSE_grammar_authorization_actual_key_UIF_and_connection_lifetimes(tmp_p
     from yubikit import openpgp
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-MSE", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True, timeout=131, features=("display",),
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True, timeout=131, features=("display",),
         openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change", "reboot")))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_type(session))
     original_cue = openpgp_mse.cue

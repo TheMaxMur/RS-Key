@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Persistent read-only grants survive a changed USB session and a power cycle."""
 import pytest
@@ -39,7 +39,7 @@ def test_readonly_reconnect_through_dispatch(tmp_path, defect):
     trace = Trace(tmp_path / "reconnect", {})
     peer, card = Peer([0], defect), Identity(17)
     card.emulated = True
-    session = Session(trace, hid=peer, card=card, profile="rsk", options=Options(exercise=True, pin="fixture-PIN", allow_effects=("reboot",)))
+    session = Session(trace, hid=peer, card=card, profile="cfbk", options=Options(exercise=True, pin="fixture-PIN", allow_effects=("reboot",)))
     binding.confirm(session)
     oracle.execute(session, ["fido-reconnect"])
     trace.finish()

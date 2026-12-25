@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Rescue applet test — drive the recovery/provisioning interface over PC/SC.
 
@@ -150,7 +150,7 @@ def main():
     pub = tx([0x80, 0x10, 0x02, 0x00, 0x00], "KEYDEV public key")
     if len(pub) != 65 or pub[0] != 0x04:
         fail(f"pubkey {len(pub)} bytes, first {pub[:1].hex()}")
-    digest = hashlib.sha256(b"rs-key rescue test").digest()
+    digest = hashlib.sha256(b"cfb-key rescue test").digest()
     sig = tx([0x80, 0x10, 0x01, 0x00, 32] + list(digest), "KEYDEV sign digest")
     if len(sig) != 64:
         fail(f"signature {len(sig)} bytes, want 64 (r||s)")

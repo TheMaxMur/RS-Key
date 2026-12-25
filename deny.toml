@@ -72,26 +72,26 @@ deny = [
     # the two device wirings and the firmware binary, and by nothing else. Six
     # such edges stood before the tier refactor (fido→mgmt, fido→rescue,
     # openpgp→mgmt, piv→mgmt, piv→openpgp, otp→mgmt); the machinery under each
-    # moved down into rsk-phy, rsk-devconf, rsk-ec and rsk-rsa instead.
-    { crate = "rsk-fido", wrappers = ["firmware", "rsk-device", "rsk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
-    { crate = "rsk-openpgp", wrappers = ["firmware", "rsk-device", "rsk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
-    { crate = "rsk-piv", wrappers = ["firmware", "rsk-device", "rsk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
-    { crate = "rsk-oath", wrappers = ["firmware", "rsk-device", "rsk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
-    { crate = "rsk-otp", wrappers = ["firmware", "firmware-ns", "rsk-device", "rsk-display"], reason = "R2: NS uses only the HID frame codec; the applet is instantiated by Secure/device roots" },
-    { crate = "rsk-mgmt", wrappers = ["firmware", "rsk-device", "rsk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
+    # moved down into cfbk-phy, cfbk-devconf, cfbk-ec and cfbk-rsa instead.
+    { crate = "cfbk-fido", wrappers = ["firmware", "cfbk-device", "cfbk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
+    { crate = "cfbk-openpgp", wrappers = ["firmware", "cfbk-device", "cfbk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
+    { crate = "cfbk-piv", wrappers = ["firmware", "cfbk-device", "cfbk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
+    { crate = "cfbk-oath", wrappers = ["firmware", "cfbk-device", "cfbk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
+    { crate = "cfbk-otp", wrappers = ["firmware", "firmware-ns", "cfbk-device", "cfbk-display"], reason = "R2: NS uses only the HID frame codec; the applet is instantiated by Secure/device roots" },
+    { crate = "cfbk-mgmt", wrappers = ["firmware", "cfbk-device", "cfbk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
     # Rescue owns the BOOTSEL/OTP paths a display build deliberately leaves out,
     # so its wrapper list is two, not three.
-    { crate = "rsk-rescue", wrappers = ["firmware", "rsk-device"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
-    { crate = "rsk-vendor", wrappers = ["firmware", "rsk-device", "rsk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
+    { crate = "cfbk-rescue", wrappers = ["firmware", "cfbk-device"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
+    { crate = "cfbk-vendor", wrappers = ["firmware", "cfbk-device", "cfbk-display"], reason = "R2: an applet is composed by a device wiring, never named by another applet" },
 
     # R3 — hash and signature backends stay behind the crypto facade.
     # Algorithm crates may name digest traits and host test oracles; applets
     # reach the RustCrypto curve vocabulary through the separate allowlists.
     { crate = "sha2", wrappers = [
-        "rsk-crypto",
-        "rsk-piv",       # dev-only: the RSA/ECDSA KAT oracle
-        "rsk-sha512",    # dev-only: byte-for-byte oracle for the crate it replaces
-        "rsk-sha256",    # digest traits and the independent SHA-256 test oracle
+        "cfbk-crypto",
+        "cfbk-piv",       # dev-only: the RSA/ECDSA KAT oracle
+        "cfbk-sha512",    # dev-only: byte-for-byte oracle for the crate it replaces
+        "cfbk-sha256",    # digest traits and the independent SHA-256 test oracle
         "bp256",
         "bp384",
         "ed25519-dalek",
@@ -100,24 +100,24 @@ deny = [
         "p384",
         "p521",
     ], reason = "R3: a hash backend is named by the crypto facade, not by an applet" },
-    { crate = "sha1", wrappers = ["rsk-crypto"], reason = "R3: a hash backend is named by the crypto facade, not by an applet" },
-    { crate = "rsk-sha512", wrappers = ["rsk-crypto"], reason = "R3: a hash backend is named by the crypto facade, not by an applet" },
-    { crate = "rsk-sha256", wrappers = ["rsk-crypto"], reason = "R3: a hash backend is named by the crypto facade, not by an applet" },
-    { crate = "rsk-mldsa", wrappers = ["rsk-crypto"], reason = "R3: a signature backend is named by the crypto facade, not by an applet" },
+    { crate = "sha1", wrappers = ["cfbk-crypto"], reason = "R3: a hash backend is named by the crypto facade, not by an applet" },
+    { crate = "cfbk-sha512", wrappers = ["cfbk-crypto"], reason = "R3: a hash backend is named by the crypto facade, not by an applet" },
+    { crate = "cfbk-sha256", wrappers = ["cfbk-crypto"], reason = "R3: a hash backend is named by the crypto facade, not by an applet" },
+    { crate = "cfbk-mldsa", wrappers = ["cfbk-crypto"], reason = "R3: a signature backend is named by the crypto facade, not by an applet" },
 
     # The asymmetric halves stay a named allowlist rather than a re-export
-    # behind rsk-crypto. Routing them through the facade would put 11 (EC) and
+    # behind cfbk-crypto. Routing them through the facade would put 11 (EC) and
     # 12 (RSA) third-party crates into the closure of the five that do neither —
-    # rsk-bip39, rsk-oath, rsk-otp, rsk-rescue, rsk-slip39. Feature-gating the
+    # cfbk-bip39, cfbk-oath, cfbk-otp, cfbk-rescue, cfbk-slip39. Feature-gating the
     # re-export is worse: no `check.sh` row builds any of those five alone, so a
-    # single-crate `cargo clippy -p rsk-oath` could break under a green gate.
+    # single-crate `cargo clippy -p cfbk-oath` could break under a green gate.
     #
-    # rsk-x509 signs the certificates the card applets write with an EC key, so it
+    # cfbk-x509 signs the certificates the card applets write with an EC key, so it
     # is on the EC list — and on one of its own, or any crate could reach the EC
     # layer through it.
-    { crate = "rsk-ec", wrappers = ["rsk-fido", "rsk-openpgp", "rsk-piv", "rsk-x509"], reason = "R3: the EC layer is reached only by the applets that sign or seal an EC key, and the certificate builder they sign through" },
-    { crate = "rsk-rsa", wrappers = ["firmware", "rsk-device", "rsk-openpgp", "rsk-piv"], reason = "R3: the RSA layer is reached by an allowlisted applet or a composition root" },
-    { crate = "rsk-x509", wrappers = ["rsk-openpgp", "rsk-piv"], reason = "R3: the certificate builder is reached only by the card applets that write certificates" },
+    { crate = "cfbk-ec", wrappers = ["cfbk-fido", "cfbk-openpgp", "cfbk-piv", "cfbk-x509"], reason = "R3: the EC layer is reached only by the applets that sign or seal an EC key, and the certificate builder they sign through" },
+    { crate = "cfbk-rsa", wrappers = ["firmware", "cfbk-device", "cfbk-openpgp", "cfbk-piv"], reason = "R3: the RSA layer is reached by an allowlisted applet or a composition root" },
+    { crate = "cfbk-x509", wrappers = ["cfbk-openpgp", "cfbk-piv"], reason = "R3: the certificate builder is reached only by the card applets that write certificates" },
 ]
 
 [sources]

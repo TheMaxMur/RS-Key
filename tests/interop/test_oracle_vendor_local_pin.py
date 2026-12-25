@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """The separate device-PIN gate has its own entries and persistent retry record."""
 import pytest
@@ -93,7 +93,7 @@ class Peer(AuditPeer):
 def test_vendor_local_PIN_is_independent_of_getInfo_UV_and_the_host_PIN_reference(tmp_path, monkeypatch, headless, fault, needle):
     peer = Peer(headless, fault)
     trace = Trace(tmp_path / "vendor-device-PIN", {})
-    session = Session(trace, hid=peer, card=peer, profile="rsk", options=Options(exercise=True, touch=True, operator=True,
+    session = Session(trace, hid=peer, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, operator=True,
         timeout=131, device_pin_state="set", features=("headless" if headless else "display", "strict-config"),
         allow_effects=("pin_attempts", "seed_change", "replace_identity", "config_change")))
     original = vendor_local_pin.cue

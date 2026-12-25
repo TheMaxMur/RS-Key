@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! `--image`: the firmware's own ELF on an emulated RP2350, behind the ports the
 //! applet stack serves. picoem runs the two Cortex-M33 cores and the bus; the

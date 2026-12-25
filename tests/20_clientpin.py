@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """clientPIN over CTAPHID_CBOR (PIN/UV-auth protocol two).
 
@@ -12,7 +12,7 @@ Runs the platform side of CTAP2 clientPIN against the device:
   5. getPINRetries        -> 8 after a correct PIN
   6. getPinToken(wrong)   -> CTAP2_ERR_PIN_INVALID (0x31); retries drop to 7
 
-A clean device is assumed (flash rsk-wipe first); a second run reuses the PIN.
+A clean device is assumed (flash cfbk-wipe first); a second run reuses the PIN.
 Needs `cryptography` (in the devshell) for P-256 ECDH / AES-CBC / HMAC.
 """
 import hashlib

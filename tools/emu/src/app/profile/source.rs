@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Only an explicit build may import a checkout or resolve a remote ref.
 use super::*;
 #[path = "../../../inputs.rs"]
 mod inputs;
 const PACK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/source.zip"));
-pub const BUILTIN: &str = env!("RSK_INPUT_HASH");
-pub const REVISION: &str = env!("RSK_SOURCE_REVISION");
-const ORIGIN: &str = "https://github.com/TheMaxMur/RS-Key.git";
+pub const BUILTIN: &str = env!("CFBK_INPUT_HASH");
+pub const REVISION: &str = env!("CFBK_SOURCE_REVISION");
+const ORIGIN: &str = "https://github.com/cofob/cfb-Key.git";
 
 pub struct Sources {
     pub hash: String,
@@ -134,7 +134,7 @@ pub fn obtain(args: &NewKey, local: Option<&Path>, revision: Option<&str>) -> Re
             );
         }
         inputs::pack(&root, &packed).context(
-            "could not package the RS-Key worker and firmware sources in the local cache",
+            "could not package the cfb-Key worker and firmware sources in the local cache",
         )?;
         ("local", sha.unwrap_or_else(|| "local".into()))
     } else if let Some(rev) = revision {

@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Find the right key in the desktop
 
-Open `rsk-emu`. If the key is already running, select its name in
+Open `cfbk-emu`. If the key is already running, select its name in
 the sidebar. If you stopped a saved key, open **Library → Devices**
 and choose **Start**. Use **New key** when you want a separate device.
 
@@ -32,7 +32,7 @@ Creating a second blank key would leave your credentials on the first.
 With `alice` running, start a temporary second key from a terminal.
 
 ```sh
-rsk-emu start --name observer --export-only
+cfbk-emu start --name observer --export-only
 ```
 
 Leave its export unattached. Ask the [local site](../first-key.md)
@@ -56,7 +56,7 @@ Read the window from left to right.
    Each key remembers its tab and selection.
 
 If you started the extra key for this exercise, stop it with
-`rsk-emu stop observer`. This leaves `alice` running.
+`cfbk-emu stop observer`. This leaves `alice` running.
 
 ## Find the detail you need
 
@@ -72,8 +72,8 @@ If you started the extra key for this exercise, stop it with
 
 ## Leave the key running or stop it
 
-Closing the window leaves the owner running. Open `rsk-emu` again or
-run `rsk-emu attach alice` to return to the same running key.
+Closing the window leaves the owner running. Open `cfbk-emu` again or
+run `cfbk-emu attach alice` to return to the same running key.
 
 Use **Disconnect** to simulate removal and **Connect** to attach again.
 **Restart** boots the worker again. After either operation,

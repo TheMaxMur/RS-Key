@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Disposable TrustZone board fixtures and their reset-surviving witness format."""
 
@@ -152,7 +152,7 @@ def constants(build_id):
     names = ('GET SET_TARGET ARM PREPARE COMPLETE ENTRY MAGIC ARMED PROBING FAULT FENCED COMPLETED FAILED '
              'PACKET GATES DETACHED BUFFERS PAYLOAD CORE1 WRITE COPY_MATCH WATCHDOG_MS WATCHDOG_DOMAINS BULK_ENDPOINT '
              'WRITE_VALUE READ_VALUE EXECUTED AUTH_REQUIRED').split()
-    header = '// SPDX-License-Identifier: AGPL-3.0-only\n// Copyright (C) 2026 RS-Key contributors\n'
+    header = '// SPDX-License-Identifier: AGPL-3.0-only\n// Copyright (C) 2026 cfb-Key contributors\n'
     body = '#[allow(dead_code, reason = "shared disposable fixture ABI")]\nmod hardware_constants {\n'
     body += ''.join(f'pub const {name}: u32 = {globals()[name]:#x};\n' for name in names)
     body += f'pub const BUILD_ID: u32 = {build_id:#x};\n'
@@ -182,14 +182,14 @@ def instrument(tree, build_id, control):
     replace(secure / 'mod.rs', 'pub mod fault;', 'pub mod fault;\npub mod hardware_probe;')
     replace(secure / 'mod.rs', 'pub fn start() {', 'pub fn start() {\n    hardware_probe::boot();')
     replace(secure / 'mod.rs', '    initialize_scratch_code();', '    initialize_scratch_code();\n    hardware_probe::initialized();')
-    replace(secure / 'mod.rs', '        rsk_tz_enter_ns(entry & !1);', '        hardware_probe::launch();\n        rsk_tz_enter_ns(entry & !1);')
+    replace(secure / 'mod.rs', '        cfbk_tz_enter_ns(entry & !1);', '        hardware_probe::launch();\n        cfbk_tz_enter_ns(entry & !1);')
     replace(tree / 'firmware/src/main.rs', '    core1::spawn(p.CORE1);',
             '    trustzone::hardware_probe::init(p.WATCHDOG);\n    spawner.spawn(trustzone::hardware_probe::monitor().unwrap());\n    core1::spawn(p.CORE1);')
     replace(tree / 'firmware/src/worker.rs', '    match action {\n        abi::ABANDON =>',
             '    if (0x4857_0000..=0x4857_0005).contains(&action) {\n        return crate::trustzone::hardware_probe::control(action, ticket);\n    }\n    match action {\n        abi::ABANDON =>')
-    replace(tree / 'crates/rsk-piv/src/lib.rs', "impl<'a> PivApplet<'a> {",
+    replace(tree / 'crates/cfbk-piv/src/lib.rs', "impl<'a> PivApplet<'a> {",
             "impl<'a> PivApplet<'a> {\n    pub fn hardware_probe_authority(&self) -> u32 { u32::from(self.sess.has_pin) | (u32::from(self.sess.has_mgm) << 1) | (u32::from(self.sess.pin_fresh) << 2) | (u32::from(self.sess.has_challenge) << 3) }\n")
-    replace(tree / 'crates/rsk-device/src/ccid.rs', "    CcidApplets<'a, S, R, VP>\n{",
+    replace(tree / 'crates/cfbk-device/src/ccid.rs', "    CcidApplets<'a, S, R, VP>\n{",
             "    CcidApplets<'a, S, R, VP>\n{\n    pub fn hardware_probe_authority(&self) -> u32 { self.piv.hardware_probe_authority() }\n")
     replace(tree / 'firmware/src/worker.rs', "impl<'a> Worker<'a> {",
             "impl<'a> Worker<'a> {\n    pub(crate) fn hardware_probe_authority(&self) -> u32 { self.ccid.hardware_probe_authority() }\n")
@@ -197,15 +197,15 @@ def instrument(tree, build_id, control):
             '            self.ccid.scrub_with(crate::sweep::wipe_bytes);\n            crate::trustzone::hardware_probe::observe_authority(self.ccid.hardware_probe_authority());')
     replace(tree / 'firmware/src/main.rs', '    if seal_restart {',
             '    trustzone::hardware_probe::authority(worker.hardware_probe_authority());\n    if seal_restart {')
-    replace(secure / 'fault.rs', '    fence();\n    rsk_tz_fault_stop()',
+    replace(secure / 'fault.rs', '    fence();\n    cfbk_tz_fault_stop()',
             '    super::hardware_probe::entered();\n    fence();\n    super::hardware_probe::fenced();\n    super::hardware_probe::wait()')
     replace(tree / 'firmware/src/core1.rs', '    loop {\n        service_xip_pause();',
             '    loop {\n        crate::trustzone::hardware_probe::core1_poll();\n        service_xip_pause();')
     replace(ns / 'diagnostics.rs', '    let value = match data {',
             '    if data.starts_with(b"hw") { return super::probe::reply(data, out); }\n    let value = match data {')
     replace(ns / 'main.rs', 'fn main() -> ! {', 'fn main() -> ! {\n    probe::entry();')
-    replace(tree / 'firmware/trustzone/build.rs', '__rsk_scratch_payload_end = .;',
-            'KEEP(*(.rsk_hw_scratch)) __rsk_scratch_payload_end = .;')
+    replace(tree / 'firmware/trustzone/build.rs', '__cfbk_scratch_payload_end = .;',
+            'KEEP(*(.cfbk_hw_scratch)) __cfbk_scratch_payload_end = .;')
     if control == 'no-fence':
         replace(secure / 'fault.rs', '    fence();', '')
     elif control == 'no-probe':
@@ -217,7 +217,7 @@ def instrument(tree, build_id, control):
                 'let [before, code, after, mut scratch] = ram_code().regions().map(ram_region);\n    scratch.2 |= EXECUTE_NEVER;')
     elif control == 'broken-copy':
         replace(secure / 'hardware_probe.rs', 'pub fn initialized() {',
-                'pub fn initialized() {\n    // SAFETY: the disposable control corrupts one initialized padding byte before the MPU is enabled.\n    unsafe { let end = core::ptr::addr_of!(__rsk_scratch_exec_end).cast_mut(); let p = end.sub(1); p.write_volatile(p.read_volatile() ^ 1); }')
+                'pub fn initialized() {\n    // SAFETY: the disposable control corrupts one initialized padding byte before the MPU is enabled.\n    unsafe { let end = core::ptr::addr_of!(__cfbk_scratch_exec_end).cast_mut(); let p = end.sub(1); p.write_volatile(p.read_volatile() ^ 1); }')
     elif control == 'unlocked-dma':
         replace(secure / 'security_policy.rs', 'value.set_lock(true);', 'value.set_lock(false);')
         replace(secure / 'security_policy.rs', 'assert!(security.s() && security.p() && security.lock());', 'assert!(security.s() && security.p());')
@@ -245,7 +245,7 @@ def build(work, control='normal'):
     work = work.resolve()
     work.mkdir(parents=True)
     build_id = secrets.randbelow(2**32 - 2) + 1
-    with tempfile.TemporaryDirectory(prefix='rskey-tz-hardware-') as folder:
+    with tempfile.TemporaryDirectory(prefix='cfbkey-tz-hardware-') as folder:
         tree = Path(folder) / 'source'
         subprocess.run(['git', 'clone', '--local', '--no-hardlinks', str(ROOT), str(tree)], check=True)
         source_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=tree, text=True).strip()
@@ -258,14 +258,14 @@ def build(work, control='normal'):
             elif target.exists():
                 target.unlink()
         instrument(tree, build_id, control)
-        env = {key: value for key, value in os.environ.items() if not key.startswith('RSK_TZ_') and key != 'CARGO_TARGET_DIR'}
-        env.update(RSK_TZ_OUT=str(work / 'build'), RSK_TZ_GATEWAY_PROBES='1',
-                   RSK_TZ_PROBE_ADDRESS='0', RSK_TZ_PROBE_ACCESS='read', CARGO_BUILD_JOBS='2')
+        env = {key: value for key, value in os.environ.items() if not key.startswith('CFBK_TZ_') and key != 'CARGO_TARGET_DIR'}
+        env.update(CFBK_TZ_OUT=str(work / 'build'), CFBK_TZ_GATEWAY_PROBES='1',
+                   CFBK_TZ_PROBE_ADDRESS='0', CFBK_TZ_PROBE_ACCESS='read', CARGO_BUILD_JOBS='2')
         subprocess.run(['bash', 'scripts/build.sh', '--features', 'no-touch'], cwd=tree, env=env, check=True)
         for name, source in [('combined.elf', work / 'build/combined.elf'), ('combined.uf2', work / 'build/combined.uf2'),
                              ('nonsecure.elf', work / 'build/nonsecure/thumbv8m.main-none-eabihf/release/firmware-ns')]:
             shutil.copyfile(source, work / name)
-        for image, prefix in [(work / 'combined.elf', 'RSK_HW_S'), (work / 'nonsecure.elf', 'RSK_HW_NS')]:
+        for image, prefix in [(work / 'combined.elf', 'CFBK_HW_S'), (work / 'nonsecure.elf', 'CFBK_HW_NS')]:
             for operation, mnemonic in [('READ', 'ldr'), ('WRITE', 'str')]:
                 instruction(image, prefix + '_' + operation, mnemonic)
         (work / 'fixture.patch').write_bytes(subprocess.check_output(['git', 'diff', 'HEAD'], cwd=tree))

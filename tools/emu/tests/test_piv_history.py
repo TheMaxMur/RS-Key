@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """History replay and reduction controls, without importing USB transports."""
 
@@ -80,7 +80,7 @@ def test_arm_backend_receives_a_full_width_hex_seed(tmp_path, seed):
     emulator.write_text(
         f"#!{sys.executable}\n"
         "# SPDX-License-Identifier: AGPL-3.0-only\n"
-        "# Copyright (C) 2026 RS-Key contributors\n"
+        "# Copyright (C) 2026 cfb-Key contributors\n"
         "import json,sys\n"
         f"from pathlib import Path\nPath({str(captured)!r}).write_text(json.dumps(sys.argv[1:]))\n"
     )
@@ -172,7 +172,7 @@ def test_image_reboots_and_new_seeds_do_not_rebind_retained_listener_ports(tmp_p
     monkeypatch.setattr(diagnostic.Backend, "inspect", lambda *args: "ok ready=true dead=false")
     monkeypatch.setattr(diagnostic.emu, "EmuCard", lambda: SimpleNamespace(
         connect=lambda: None, disconnect=lambda: None))
-    monkeypatch.setenv("RSK_EMU_CCID", "unused")
+    monkeypatch.setenv("CFBK_EMU_CCID", "unused")
     args = SimpleNamespace(port=20029, image=tmp_path / "image", emulator=tmp_path / "emulator")
     first = diagnostic.Backend(args, tmp_path, 1)
     first.reboot(first.start())
@@ -182,4 +182,4 @@ def test_image_reboots_and_new_seeds_do_not_rebind_retained_listener_ports(tmp_p
     second.stop()
     ports = [int(command[command.index("--inspect-port") + 1]) for command in launches]
     assert len(ports) == len(set(ports)) == 3
-    assert diagnostic.os.environ["RSK_EMU_CCID"] == f"127.0.0.1:{ports[-1] - 1}"
+    assert diagnostic.os.environ["CFBK_EMU_CCID"] == f"127.0.0.1:{ports[-1] - 1}"

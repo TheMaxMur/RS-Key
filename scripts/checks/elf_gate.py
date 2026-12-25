@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Binary hygiene: what the linker actually produced, against what it may.
 
 Stage 11A of the formal-verification programme asks for the ELF's segments,
@@ -20,7 +20,7 @@ Three facts this measured that the tree's prose does not carry:
   init and says so. Nothing held that surface, so a SECOND allocator, or a
   `malloc` arriving through a dependency, was invisible.
 * **Executable SRAM code has separate RX load segments.** Startup copies
-  `.rsk_exec` and `.rsk_scratch_exec` before setting the Secure MPU permissions.
+  `.cfbk_exec` and `.cfbk_scratch_exec` before setting the Secure MPU permissions.
   The registry requires zero writable-executable segments in both images.
 * **Two compilers built it.** The image's own DWARF names 165 compile units:
   164 from the pinned rustc and one from a 2021 nightly, the prebuilt `cortex-m`
@@ -341,7 +341,7 @@ def composition(root, secure_image, ns_image):
     secure = regions(root)
     nonsecure = regions(root, (root / NS_LINKER).read_text())
     ns_elf = root / ns_image["elf"]
-    with tempfile.TemporaryDirectory(prefix="rsk-elf-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="cfbk-elf-") as scratch:
         payload_path, embedded_path = (pathlib.Path(scratch) / name for name in ("ns.bin", "embedded.bin"))
         subprocess.run(["arm-none-eabi-objcopy", "-O", "binary", str(ns_elf), str(payload_path)], check=True)
         subprocess.run([

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Family membership cannot discharge the matrix's unresolved requirements."""
 import json
@@ -31,7 +31,7 @@ def test_full_catalog_exposes_variant_gaps_even_with_no_missing_families(monkeyp
 
 
 def test_a_small_selected_suite_cannot_certify_an_entire_family():
-    report = catalog("rsk", ["ccid-matrix"], oracle.execute)["coverage"]
+    report = catalog("cfbk", ["ccid-matrix"], oracle.execute)["coverage"]
     ccid = next(row for row in report["families"] if row["family"] == "T10")
     assert ccid["scenarios"] and ccid["variant_coverage"] != "complete"
     assert ccid["coverage"] == "implemented_not_run" and not ccid["executed"]

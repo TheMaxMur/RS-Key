@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="482" viewBox="0 0 960 482" role="img" aria-labelledby="title description">
   <title id="title">Observe and control one running key</title>
   <desc id="description">A test application sends USB requests through the OS. An observer reads events. A separate client checks the prompt, sends one touch and verifies the result in the application.</desc>

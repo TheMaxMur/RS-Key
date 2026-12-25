@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PIN freshness and touch refusals are witnessed by actual private operations."""
 import sys
@@ -49,7 +49,7 @@ def run(session):
                 ("P01", "P03", "P11", "P12", "P17", "X01", "X11", "G10", "G14"),
                 effects=("replace_piv_keys", "reboot") if action == Action.POWER_CYCLE else ("replace_piv_keys",), touch=True,
                 parameters={"slot": number, "PIN_policy": pin.name, "touch_policy": touch.name, "interruption": label}):
-            session.require(session.profile == "rsk", "cached touch is deliberately strict on RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "cached touch is deliberately strict on cfb-Key", "excluded_by_profile")
             session.require(session.options.operator, "touch refusal/confirmation requires a controlled operator action")
             touches = touch not in (TOUCH_POLICY.DEFAULT, TOUCH_POLICY.NEVER)
             session.require(action not in ("decline", "timeout") or touches, "NEVER touch policy has no ceremony to refuse", "excluded_by_mode")

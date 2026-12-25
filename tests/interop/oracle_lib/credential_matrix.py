@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Resident-store invariants have owned objects and authenticated controls."""
 import hashlib
@@ -70,7 +70,7 @@ def mutations(session):
                 continue
             with session.case(f"fido.CM.{operation}.{defect}", ("F06", "F10", "F14", "F16", "F17", "F18", "G01", "G03", "G09", "G10", "G14"),
                               effects=("create_resident_credentials",), touch=True):
-                session.require(session.profile == "rsk", "credential-management rejection catalog requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "credential-management rejection catalog requires cfb-Key", "excluded_by_profile")
                 with owned(session) as store:
                     fixture = store.create(session.current.name)
                     user = {"id": session.fixture(session.current.name + ".user", 16), "name": "Updated"}
@@ -120,7 +120,7 @@ def replacement(session):
     for relation in ("same-RP-same-user", "same-RP-different-user", "different-RP-same-user"):
         with session.case("fido.resident.replacement." + relation, ("F11", "F12", "F14", "F16", "F17", "FE14", "G09", "G14"),
                           effects=("create_resident_credentials",), touch=True):
-            session.require(session.profile == "rsk", "resident replacement semantics are profiled for RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "resident replacement semantics are profiled for cfb-Key", "excluded_by_profile")
             with owned(session) as store:
                 before = metadata(session)
                 first = store.create(session.current.name + ".first")
@@ -142,7 +142,7 @@ def walks(session):
         for interruption in ("complete", "delete", "create", "other-CID"):
             with session.case(f"fido.CM.walk.{kind}.{interruption}", ("F13", "F14", "F15", "F16", "G09", "G11", "G12", "G14"),
                               effects=("create_resident_credentials",), touch=True):
-                session.require(session.profile == "rsk", "cursor retirement contract requires RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "cursor retirement contract requires cfb-Key", "excluded_by_profile")
                 if interruption == "other-CID":
                     session.require(session.hid is not None and hasattr(session.hid, "cid") and hasattr(session.hid, "send_only"), "raw allocated CID backend required", "excluded_by_mode")
                 with owned(session) as store:
@@ -189,7 +189,7 @@ def walks(session):
 def capacity(session):
     with session.case("fido.resident.capacity.fill-delete-recreate", ("F11", "F14", "F15", "F16", "F17", "X10", "G03", "G14"),
                       effects=("create_resident_credentials", "capacity"), touch=True):
-        session.require(session.profile == "rsk", "capacity fixture requires the RS-Key profile", "excluded_by_profile")
+        session.require(session.profile == "cfbk", "capacity fixture requires the cfb-Key profile", "excluded_by_profile")
         with owned(session) as store:
             before = metadata(session)
             session.require(before[1] == 0 and 1 <= before[2] <= MAX_ENUMERATION, "capacity matrix requires an empty bounded resident store")

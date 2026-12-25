@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! Native device I/O for rsk-tui — FIDO CTAPHID over hidapi and the CCID applets
+//! Native device I/O for cfbk-tui — FIDO CTAPHID over hidapi and the CCID applets
 //! over PC/SC. No external processes: the TUI talks to the key directly.
 //!
 //! The dashboard reads (getInfo, vendor/rescue status, applet presence) are
 //! unauthenticated. The seed backup (export/restore) implements the full MSE
 //! channel (P-256 ECDH -> HKDF -> ChaCha20-Poly1305) and, when a PIN is set, the
 //! clientPIN protocol-two pinUvAuthToken (ECDH -> HKDF -> AES-CBC + HMAC) +
-//! BIP-39 — all in Rust, no `rsk` shell-out. SLIP-39 and the picotool/BOOTSEL
+//! BIP-39 — all in Rust, no `cfbk` shell-out. SLIP-39 and the picotool/BOOTSEL
 //! fuse rituals stay in the CLI.
 //!
 //! Everything device-facing is funneled through the [`DeviceProvider`] trait so
@@ -83,7 +83,7 @@ const VENDOR_AUDIT_READ: u8 = 7;
 const VENDOR_AUDIT_CHECKPOINT: u8 = 8;
 
 const AUDIT_ENTRY_LEN: usize = 20;
-const CKPT_TAG: &[u8] = b"RSK-AUDIT-CKPT-v1";
+const CKPT_TAG: &[u8] = b"\x52\x53\x4b-AUDIT-CKPT-v1";
 
 // Per-frame HID read budgets (ms): quick probe, CBOR exchange, touch-gated op.
 const READ_TIMEOUT_MS: i32 = 2000;
@@ -262,12 +262,12 @@ fn hid_open() -> Option<hidapi::HidDevice> {
 /// Open the FIDO HID device for an **action**, refusing to guess when more than one
 /// authenticator is attached.
 ///
-/// `hid_open_info` takes the first match and `rs_key_reader` independently takes the
+/// `hid_open_info` takes the first match and `cfb_key_reader` independently takes the
 /// first matching reader, so with two keys plugged in one dashboard could drive two
 /// different devices — `BackupExport` labelling another key's seed as this one's,
 /// `BackupFinalize` irreversibly sealing whichever answered. The snapshot may still
 /// present a best-effort view (it flags `hid_ambiguous`), but an irreversible write
-/// must not proceed on a guess: `tools/rsk` already refuses these outright via
+/// must not proceed on a guess: `tools/cfbk` already refuses these outright via
 /// `connect_fido(exclusive=True)`, and touch-gating binds the ceremony, not the
 /// device it lands on (audit run-33).
 fn hid_open_exclusive() -> Result<hidapi::HidDevice, String> {
@@ -661,7 +661,7 @@ fn read_ccid(snap: &mut DeviceSnapshot) {
         return;
     }
     snap.transport.pcsc = Link::Present;
-    let target = match rs_key_reader(&readers) {
+    let target = match cfb_key_reader(&readers) {
         Ok(t) => t,
         Err(e) => {
             snap.transport.ccid = Link::Absent;
@@ -787,7 +787,7 @@ fn read_pgp_info(c: &mut Ccid) -> Option<PgpInfo> {
 }
 
 /// [`read_pgp_info`]'s parse. `4F` sits in `6E` itself and `C4`/`C5` in its `73`,
-/// the discretionary data objects, where a YubiKey and RS-Key both put them.
+/// the discretionary data objects, where a YubiKey and cfb-Key both put them.
 fn pgp_info(d: &[u8]) -> PgpInfo {
     let inner = ber_find(d, 0x6E).unwrap_or(d);
     let discretionary = ber_find(inner, 0x73).unwrap_or_default();
@@ -843,15 +843,15 @@ fn read_piv_meta(c: &mut Ccid) -> Option<PivInfo> {
 
 // Linux pcscd can replace the product name with the driver's friendly name.
 // The firmware's USB serial is still present in the reader name in that case.
-const READER_TOKEN_DEFAULT: &str = "RS-Key";
-const READER_TOKEN_INTEROP: &str = "RSK";
-const READER_TOKEN_SERIAL: &str = "(rs-key-0001)";
+const READER_TOKEN_DEFAULT: &str = "cfb-Key";
+const READER_TOKEN_INTEROP: &str = "CFBK";
+const READER_TOKEN_SERIAL: &str = "(cfb-key-0001)";
 
-fn rs_key_reader<'a>(readers: &[&'a std::ffi::CStr]) -> Result<&'a std::ffi::CStr, String> {
-    // No first-reader fallback: with the RS-Key's CCID interface absent (unplugged, or
+fn cfb_key_reader<'a>(readers: &[&'a std::ffi::CStr]) -> Result<&'a std::ffi::CStr, String> {
+    // No first-reader fallback: with the cfb-Key's CCID interface absent (unplugged, or
     // `ykman config usb --disable CCID`) any other card in a reader would be selected —
     // and this dashboard SELECTs five applets on it every refresh and then renders its
-    // PIN retry counters as the RS-Key's. `tools/rsk/ccid.py` dropped the same fallback.
+    // PIN retry counters as the cfb-Key's. `tools/cfbk/ccid.py` dropped the same fallback.
     // …and no first-of-several either: two attached keys present two matching
     // readers, so `reboot`'s BOOTSEL drop could land on the other one while the HID
     // side of the same screen talks to this one. The CLI refuses the same way
@@ -871,12 +871,12 @@ fn rs_key_reader<'a>(readers: &[&'a std::ffi::CStr]) -> Result<&'a std::ffi::CSt
         [] => {
             let names: Vec<String> = readers.iter().map(|r| r.to_string_lossy().into()).collect();
             Err(format!(
-                "no RS-Key reader found (readers: {})",
+                "no cfb-Key reader found (readers: {})",
                 names.join(", ")
             ))
         }
         many => Err(format!(
-            "{} RS-Key readers found — unplug all but the intended device",
+            "{} cfb-Key readers found — unplug all but the intended device",
             many.len()
         )),
     }
@@ -898,7 +898,7 @@ impl Ccid {
         if readers.is_empty() {
             return Err("no PC/SC readers".into());
         }
-        let target = rs_key_reader(&readers)?;
+        let target = cfb_key_reader(&readers)?;
         let card = ctx
             .connect(target, ShareMode::Shared, Protocols::ANY)
             .map_err(|e| format!("connect (reader busy?): {e}"))?;
@@ -1096,7 +1096,7 @@ pub fn reboot(bootsel: bool) -> Result<String, String> {
     c.select(VENDOR_AID)?;
     // The device gates reboot-to-BOOTSEL behind an on-screen confirm and answers 6985
     // when it is declined or times out. Discarding the status word reported a refused
-    // security gate as a green success (`tools/rsk/reboot.py` gets this right).
+    // security gate as a green success (`tools/cfbk/reboot.py` gets this right).
     let (_, s1, s2) = c.apdu(&[0x00, 0x1F, if bootsel { 0x01 } else { 0x00 }, 0x00, 0x00])?;
     if (s1, s2) == (0x69, 0x85) {
         return Err("reboot declined on the device".into());
@@ -1285,7 +1285,7 @@ pub fn verify_identity(pin: Option<&str>) -> Result<(String, String), String> {
          att key     : {}\n\
          chain head  : {}\n\
          seq         : {seq}\n\n\
-         Pin this fingerprint with `rsk inventory verify --expect-key {fp}` so a swapped\n\
+         Pin this fingerprint with `cfbk inventory verify --expect-key {fp}` so a swapped\n\
          or counterfeit board fails the check instead of quietly verifying.",
         hex(&pubkey),
         hex(&head),
@@ -1474,7 +1474,7 @@ pub fn backup_export(pin: Option<&str>) -> Result<String, String> {
 }
 
 /// Export the seed as a printable SLIP-39 share set (2-of-3, the host CLI's
-/// default). Generate-only via the in-tree `rsk-slip39` crate; recombining the
+/// default). Generate-only via the in-tree `cfbk-slip39` crate; recombining the
 /// shares to restore stays in the CLI.
 pub fn backup_export_slip39(pin: Option<&str>) -> Result<String, String> {
     let seed = fetch_backup_seed(pin)?;
@@ -1485,12 +1485,12 @@ pub fn backup_export_slip39(pin: Option<&str>) -> Result<String, String> {
 }
 
 /// Split a 32-byte secret into a printable `threshold`-of-`count` SLIP-39 share
-/// block, bit-compatible with `rsk backup restore --scheme slip39`. The returned
+/// block, bit-compatible with `cfbk backup restore --scheme slip39`. The returned
 /// string is secret — the caller wraps it in `Zeroizing`.
 fn slip39_body(secret: &[u8; 32], threshold: u8, count: u8) -> Result<String, String> {
-    let mut out = [[0u16; rsk_slip39::WORDS_PER_SHARE]; rsk_slip39::MAX_SHARES];
+    let mut out = [[0u16; cfbk_slip39::WORDS_PER_SHARE]; cfbk_slip39::MAX_SHARES];
     let mut fill = |b: &mut [u8]| OsRng.fill_bytes(b);
-    rsk_slip39::generate(secret, threshold, count, &mut fill, &mut out)
+    cfbk_slip39::generate(secret, threshold, count, &mut fill, &mut out)
         .map_err(|e| format!("slip39 encode failed: {e:?}"))?;
     let mut body = format!(
         "Any {threshold} of these {count} SLIP-39 shares reconstruct the seed.\n\
@@ -1499,7 +1499,7 @@ fn slip39_body(secret: &[u8; 32], threshold: u8, count: u8) -> Result<String, St
     for (s, share) in out.iter().take(count as usize).enumerate() {
         body.push_str(&format!("\nshare {} of {count}\n", s + 1));
         for (j, &idx) in share.iter().enumerate() {
-            body.push_str(rsk_slip39::word(idx));
+            body.push_str(cfbk_slip39::word(idx));
             let last = j + 1 == share.len();
             body.push(if last || (j + 1) % 7 == 0 { '\n' } else { ' ' });
         }
@@ -1600,7 +1600,7 @@ pub fn backup_restore(phrase: &str, pin: Option<&str>) -> Result<String, String>
 // Mock provider — drives the whole UI with no hardware (`--demo`).
 // ===========================================================================
 
-/// A simulated RS-Key for `--demo`. Actions visibly mutate the fake state but
+/// A simulated cfb-Key for `--demo`. Actions visibly mutate the fake state but
 /// never pretend to touch hardware: every result is prefixed `[demo]`.
 pub struct MockProvider {
     idle_color: usize,
@@ -1637,7 +1637,7 @@ impl DeviceProvider for MockProvider {
                 firmware: Some("5.7.4".into()),
                 bcd_device: Some(0x0BFB),
                 aaguid: Some("9c5e0fd2c2c34c2fa1d6e3b7a0c41122".into()),
-                product: Some("RS-Key Security Key (demo)".into()),
+                product: Some("cfb-Key Security Key (demo)".into()),
                 hid_ambiguous: false,
             },
             fido: FidoState {

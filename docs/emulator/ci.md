@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Run your own tests in CI
 
@@ -14,19 +14,19 @@ Bash on Linux or macOS. Your project can keep its own runner and build system.
 
 | What the runner has | What you can check | First command |
 | --- | --- | --- |
-| `rsk-emu` and the Python SDK, no USB driver | Launch both engines and receive a device event from each | `bash run_keys.sh export` |
+| `cfbk-emu` and the Python SDK, no USB driver | Launch both engines and receive a device event from each | `bash run_keys.sh export` |
 | A dedicated host with local USB attachment and `fido2` | Register a credential, sign in and verify the signature on each engine | `bash run_keys.sh usb` |
 | A browser on that host | Decline a login, check the account and sign in again | [Playwright with a USB key](sdk/playwright.md) |
 | A separate guest that owns the USB controller | Exercise the client's own OS and driver stack | [Attach from the guest](external-usb.md), wait for its HID path or reader and run the test there |
 
 Install [the executable](overview.md#start-here) for the account that runs
-the job. Run `rsk-emu --version` as that user. For local USB check attachment
+the job. Run `cfbk-emu --version` as that user. For local USB check attachment
 from that account before scheduling the job. A successful export alone tells
 you nothing about the host's HID permissions.
 
 Give an automatic key a dedicated runner with no unrelated apps, personal
 accounts or other authenticators. Run one USB job at a time there. A fresh
-`RSK_EMU_HOME` separates libraries. Processes on the same host can still see
+`CFBK_EMU_HOME` separates libraries. Processes on the same host can still see
 the attached USB device. Use trusted code and a fresh workspace for every
 job. Exclude `runs/` from source control and workspace caches.
 
@@ -36,7 +36,7 @@ Save the following as `with_key.sh` in your project. It starts a
 temporary Native key named `trial` with automatic presence, records the
 session and stops the key when the command exits. Try the small
 [GetInfo client](integrations.md#get-info-py) first, then substitute your own
-command. The wrapper itself needs only Bash and `rsk-emu`.
+command. The wrapper itself needs only Bash and `cfbk-emu`.
 
 <a id="with-key-sh"></a>
 
@@ -49,12 +49,12 @@ umask 077
 test "$#" -gt 0
 mkdir -p runs
 work=$(mktemp -d "$PWD/runs/client.XXXXXX")
-export RSK_EMU_HOME="$work/keys"
+export CFBK_EMU_HOME="$work/keys"
 echo "Private output: runs/${work##*/}"
 cleanup() {
   result=$?
   trap - EXIT INT TERM
-  if ! rsk-emu stop trial >"$work/stop.json"; then
+  if ! cfbk-emu stop trial >"$work/stop.json"; then
     echo "Check key cleanup before reusing this host" >&2
     if [ "$result" = 0 ]; then result=1; fi
   fi
@@ -63,7 +63,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-rsk-emu start --name trial --auto --record "$work/record" >"$work/start.json"
+cfbk-emu start --name trial --auto --record "$work/record" >"$work/start.json"
 "$@"
 ```
 
@@ -73,7 +73,7 @@ bash with_key.sh python get_info.py trial
 bash with_key.sh cargo test
 ```
 
-The first client opens the HID path from `rsk-emu status trial`. Expect
+The first client opens the HID path from `cfbk-emu status trial`. Expect
 a list of FIDO versions and the Client PIN setting. For a card test add
 `--wait-pcsc` to the start line and use [the reported reader](integrations.md).
 
@@ -85,7 +85,7 @@ Check `echo $?` immediately in your interactive shell. It should print
 into a failure and preserves a failing command's exit code.
 
 A forced shutdown can prevent the trap from running. Before recycling
-that worker, use its original `RSK_EMU_HOME` (the `keys` subdirectory)
+that worker, use its original `CFBK_EMU_HOME` (the `keys` subdirectory)
 to [check for a surviving owner](recovery.md). Keep the directory
 private until you have finished investigating.
 
@@ -94,7 +94,7 @@ private until you have finished investigating.
 Install [the pytest plugin](sdk/pytest.md) and put the following files in
 your project's root. Each filename links to the complete code block.
 Once the SDK and executable are installed you can run these checks
-without a checkout of RS-Key.
+without a checkout of cfb-Key.
 
 | File | Purpose |
 | --- | --- |
@@ -111,17 +111,17 @@ without a checkout of RS-Key.
 set -eu
 umask 077
 case "${1:-}" in
-  export) test_id=test_marker; mode=--rskey-export-only ;;
-  usb)    test_id=test_login;  mode=--rskey-auto ;;
+  export) test_id=test_marker; mode=--cfbkey-export-only ;;
+  usb)    test_id=test_login;  mode=--cfbkey-auto ;;
   *) echo "Usage: bash run_keys.sh export|usb" >&2; exit 2 ;;
 esac
 mkdir -p runs
 work=$(mktemp -d "$PWD/runs/key.XXXXXX")
-export RSK_EMU_HOME="$work/keys"
+export CFBK_EMU_HOME="$work/keys"
 echo "Private output: runs/${work##*/}"
 rc=0
 python -m pytest -q "key_checks.py::$test_id" "$mode" \
-  --rskey-backend both --rskey-trace on --rskey-artifacts "$work/artifacts" \
+  --cfbkey-backend both --cfbkey-trace on --cfbkey-artifacts "$work/artifacts" \
   --junitxml="$work/result.xml" >"$work/pytest.log" 2>&1 || rc=$?
 
 summary() {
@@ -246,9 +246,9 @@ set -eu
 umask 077
 mkdir -p runs
 mkdir runs/browser
-export RSK_EMU_HOME="$PWD/runs/browser/keys"
+export CFBK_EMU_HOME="$PWD/runs/browser/keys"
 rc=0
-RSK_UV=1 npx playwright test --config=key.config.mjs \
+CFBK_UV=1 npx playwright test --config=key.config.mjs \
   >runs/browser/playwright.log 2>&1 || rc=$?
 python key_report.py playwright runs/display/results.json \
   >runs/browser/attempts.log 2>&1 || {

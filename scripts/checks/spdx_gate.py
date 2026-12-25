@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Assert every source file says which licence it is under.
 
 AGENTS.md has asked for the `AGPL-3.0-only` SPDX header on every new file since
-the repo existed, and nothing checked it. RS-Key is AGPL-3.0-only *by inheritance*
+the repo existed, and nothing checked it. cfb-Key is AGPL-3.0-only *by inheritance*
 — it reimplements a family licensed "version 3" with no "or later" (NOTICE), so
 the version cannot drift — and a file with no header is a file whose terms a
 downstream reader has to guess. Ported from Wasefire's `scripts/ci-copyright.sh`,
@@ -235,7 +235,7 @@ def main():
             print(f"  {line}")
         print(
             f"\nEvery source file starts with `{HEADER}`\nand the copyright line"
-            " under it — copy them from any neighbouring file. RS-Key is\n"
+            " under it — copy them from any neighbouring file. cfb-Key is\n"
             "AGPL-3.0-only by inheritance (see NOTICE); a file with no header is"
             " one\nwhose terms a reader has to guess."
         )

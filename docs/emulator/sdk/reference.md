@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # SDK reference
 
 Use the table below to port a test or look up a method on a running
 key. For a first installation, start with the [SDK examples](../sdk.md).
-These pages cover `rs-key-sdk` `3.0.0rc2` and `@rs-key/sdk` `3.0.0-rc.2`.
+These pages cover `cfb-key-sdk` `3.0.0rc2` and `@cfb-key/sdk` `3.0.0-rc.2`.
 The launcher has its own version. Check the actions on the running
 key before sending a [Control API v1](../api.md) request.
 
@@ -18,7 +18,7 @@ key before sending a [Control API v1](../api.md) request.
 
 ## Match the same operation across clients
 
-Import from `rs_key`, `rs_key.async_api` or `@rs-key/sdk`.
+Import from `cfb_key`, `cfb_key.async_api` or `@cfb-key/sdk`.
 In the tables, `key` is a live `Device`. A Python context gives you
 the device directly. In TypeScript keep the owner and pass
 `owner.device` to your client helper.
@@ -115,7 +115,7 @@ A timeout or an unexpected success fails the program.
 **Python.** Run `python probe_error.py`.
 
 ```python
-from rs_key import DeviceError, Emulator
+from cfb_key import DeviceError, Emulator
 
 with Emulator(export_only=True) as key:
     try:
@@ -131,7 +131,7 @@ with Emulator(export_only=True) as key:
 **TypeScript.** Save as `probe-error.ts` in the [ES module project](node.md#install-in-another-project).
 
 ```ts
-import { DeviceError, Emulator } from "@rs-key/sdk"
+import { DeviceError, Emulator } from "@cfb-key/sdk"
 
 const owner = await Emulator.start({ exportOnly: true })
 try {

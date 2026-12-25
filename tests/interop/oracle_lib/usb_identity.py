@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Changed USB identities rebind only predeclared states and prove the retained key."""
 from dataclasses import dataclass
@@ -20,7 +20,7 @@ from .vendor_cases import vendor
 CCID, FIDO, KEYBOARD = 1, 4, 8
 ALL_INTERFACES, MANAGEABLE = 31, CCID | FIDO
 MASKS = range(256)
-ATR_RSKEY = bytes.fromhex("3bfc1300008131fe158073c021c05652532d4b65794b")
+ATR_CFBKEY = bytes.fromhex("3bfd1300008131fe158073c021c0576366622d4b65792d")
 ATR_YUBIKEY = bytes.fromhex("3bfd1300008131fe158073c021c057597562694b657940")
 
 
@@ -225,7 +225,7 @@ def public_identity(session, identity):
     if session.card is None:
         session.observe("CCID_identity_visibility", "interface is deliberately absent; ATR/OpenPGP identity cannot be read on HID alone")
         return
-    session.check("CCID ATR follows the effective VID identity", session.card.atr, ATR_YUBIKEY if identity.vid == 0x1050 else ATR_RSKEY)
+    session.check("CCID ATR follows the effective VID identity", session.card.atr, ATR_YUBIKEY if identity.vid == 0x1050 else ATR_CFBKEY)
     management = management_read(session, "card")
     if int.from_bytes(management[3], "big") & 8:
         session.select("openpgp", required=True)
@@ -256,10 +256,10 @@ def transition(session, device, identity, payload, retained, *, staged=False):
 def run(session):
     for mode in Apply:
         for mask in MASKS:
-            with session.case(f"rsk.USB.identity-and-mask.{mode.value}.{mask:02x}", ("M03", "V09", "R03", "X08", "X11", "G11", "G12", "G14"),
+            with session.case(f"cfbk.USB.identity-and-mask.{mode.value}.{mask:02x}", ("M03", "V09", "R03", "X08", "X11", "G11", "G12", "G14"),
                     effects=("config_change", "reboot", "session_recovery", "create_fido_credential"), touch=True,
                     parameters={"stored_USB_mask": mask, "effective_surfaces": surfaces(mask), "surviving_restoration_surface": "HID" if "hid" in surfaces(mask) else "CCID"}):
-                session.require(session.profile == "rsk", "USB identity transitions require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "USB identity transitions require cfb-Key", "excluded_by_profile")
                 session.require(session.options.operator and isinstance(session.card, usb_ccid.UsbCard) and session.hid is not None, "USB transition needs both exact native CCID and FIDO HID selectors and operator")
                 session.require(session.otp_hid is None and session.keyboard is None, "USB identity suite owns only the selected FIDO/CCID handles; run it without OTP/keyboard handles", "excluded_by_mode")
                 require_pair(session)
@@ -277,10 +277,10 @@ def run(session):
                 selected_hid = session.hid.descriptor
                 session.require((selected_hid.get("vendor_id"), selected_hid.get("product_id"), selected_hid.get("serial_number"), selected_hid.get("interface_number")) ==
                     (baseline.vid, baseline.pid, baseline.serial, surfaces(baseline.mask).index("hid")), "initial native CCID and HID selectors must share the observed USB identity before any write")
-                session.require(baseline.matches(observed), "current USB descriptors do not match the declared RS-Key interface-order profile")
+                session.require(baseline.matches(observed), "current USB descriptors do not match the declared cfb-Key interface-order profile")
                 public_identity(session, baseline)
                 vid, pid = (0x1050, 0x0407) if (baseline.vid, baseline.pid) == (0x1209, 0xf1d2) else (0x1209, 0xf1d2)
-                target = Identity(vid, pid, baseline.serial, "RS-Key Oracle Test", "Oracle", mask)
+                target = Identity(vid, pid, baseline.serial, "cfb-Key Oracle Test", "Oracle", mask)
                 found = []
                 def preflight(deadline, observe):
                     found.extend(read_candidates((baseline, target)))

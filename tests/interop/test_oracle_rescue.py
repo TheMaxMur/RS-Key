@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Rescue calendar and certificate wires are checked by an independent peer."""
 from datetime import datetime, timezone
@@ -72,7 +72,7 @@ class Card:
 def test_rescue_commands_through_dispatch(tmp_path, defect, expected):
     card = Card(defect)
     trace = Trace(tmp_path / "rescue", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, allow_effects=("replace_identity",)))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, allow_effects=("replace_identity",)))
     oracle.execute(session, ["rescue"])
     trace.finish()
     failed = [row for row in trace.cases if row["verdict"] == "fail"]
@@ -120,7 +120,7 @@ class RecoveryCard(Card):
 def test_prepared_recovery_fixture_transitions_through_dispatch(tmp_path, layout, defect):
     card = RecoveryCard(layout, defect)
     trace = Trace(tmp_path / "recovery", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, recovery_layout=layout,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, recovery_layout=layout,
                       allow_effects=("storage_setup", "reboot")))
     oracle.execute(session, ["rescue"])
     trace.finish()

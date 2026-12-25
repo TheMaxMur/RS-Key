@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Fuzz `load_keydev` over arbitrary EF_KEY_DEV bytes — the four
 //! format tags (0x01/0x03 pre-OTP, 0x11/0x13 OTP) and every malformed shape,
@@ -12,10 +12,10 @@
 #![no_main]
 use libfuzzer_sys::fuzz_target;
 
-use rsk_crypto::Device;
-use rsk_fido::seed::{load_keydev, migrate_keydev_boot, migrate_keydev_pin};
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
+use cfbk_crypto::Device;
+use cfbk_fido::seed::{load_keydev, migrate_keydev_boot, migrate_keydev_pin};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
 
 const EF_KEY_DEV: u16 = 0xCC00;
 const OTP: [u8; 32] = [0x5A; 32];

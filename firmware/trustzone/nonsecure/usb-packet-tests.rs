@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Host checks for the NS USB callers; SG and wake timing are controlled mocks.
 #![allow(dead_code)]
 
-#[path = "../../../crates/rsk-usb/src/usb_abi.rs"]
+#[path = "../../../crates/cfbk-usb/src/usb_abi.rs"]
 mod abi;
 #[path = "src/usb_packet_tests.rs"]
 mod tests;
 #[path = "../../src/sweep/buffer.rs"]
 mod wipe_impl;
-#[path = "../../../crates/rsk-usb/src/worker_abi.rs"]
+#[path = "../../../crates/cfbk-usb/src/worker_abi.rs"]
 mod worker_abi;
 
 use tests::{EndpointAddress, EndpointError, EndpointInfo};
 use worker_abi::{INVALID, PENDING};
 
 mod usb {
-    include!(env!("RSK_NS_USB_SOURCE"));
+    include!(env!("CFBK_NS_USB_SOURCE"));
 }
 mod reply {
-    include!(env!("RSK_NS_REPLY_SOURCE"));
+    include!(env!("CFBK_NS_REPLY_SOURCE"));
 }
 mod notify {
     pub use crate::tests::{generation, wait};

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Stateful pinUvAuthToken spend/revocation oracle for the `TOK1` input route.
 //!
@@ -15,7 +15,7 @@
 //! literal seed in `fuzz/tests/fixtures/fido_session.rs`.
 
 use super::*;
-use rsk_fido::{CTAP2_OK, CtapError};
+use cfbk_fido::{CTAP2_OK, CtapError};
 
 /// The route marker checked by `fido_session::exercise` before its arm byte.
 pub(crate) const MAGIC: &[u8] = b"TOK1";

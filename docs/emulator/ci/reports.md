@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Keep evidence across attempts
 
@@ -55,11 +55,11 @@ def verify_pair(suite):
     backends = []
     for case in suite.findall("testcase"):
         props = {p.get("name"): p.attrib["value"] for p in case.findall("properties/property")}
-        if "rs-key-export-error" in props:
+        if "cfb-key-export-error" in props:
             raise ValueError("Fixture export failed")
-        worker, attempt, session, interval = props["rs-key"].split("/")
+        worker, attempt, session, interval = props["cfb-key"].split("/")
         first, last = map(int, interval.split("-"))
-        trace = Path(props["rs-key-trace"])
+        trace = Path(props["cfb-key-trace"])
         if trace.parts[-4:] != (worker, attempt, session, "trace.zip"):
             raise ValueError("Trace path disagrees with JUnit")
         report = recording(trace, session, first, last)
@@ -81,7 +81,7 @@ def playwright(data):
             for result in test["results"]:
                 files = {a["name"]: a for a in result["attachments"]}
                 usb, interval = (json.loads(b64decode(files[name]["body"]))
-                                 for name in ("rs-key-usb", "rs-key-interval"))
+                                 for name in ("cfb-key-usb", "cfb-key-interval"))
                 worker, attempt = result["workerIndex"], result["retry"] + 1
                 for item in (usb, interval):
                     if (item["worker"], item["attempt"], item["testId"]) != (worker, attempt, spec["id"]):
@@ -89,7 +89,7 @@ def playwright(data):
                 first, last = interval["firstEvent"], interval["lastEvent"]
                 if usb["firstEvent"] != first or usb["session"] != interval["session"]:
                     raise ValueError("Attach and detach disagree")
-                report = recording(files["rs-key-trace"]["path"], usb["session"], first, last)
+                report = recording(files["cfb-key-trace"]["path"], usb["session"], first, last)
                 if report["backend"] != usb["backend"]:
                     raise ValueError("Wrong backend")
                 print(result["status"], f"worker={worker} attempt={attempt} events={first}-{last}")
@@ -120,7 +120,7 @@ if __name__ == "__main__":
 
 ## Choose a recording policy
 
-Set `--rskey-trace MODE` in pytest or `keyOptions.trace` in the
+Set `--cfbkey-trace MODE` in pytest or `keyOptions.trace` in the
 Playwright fixture. For a test that failed once and passed on retry,
 these were the retained device archives in local runs with both plugins.
 
@@ -153,7 +153,7 @@ without an automatic Playwright config for these commands.
 **`retry.spec.mjs`**
 
 ```js
-import { test } from "@rs-key/sdk/playwright"
+import { test } from "@cfb-key/sdk/playwright"
 
 test.use({ keyOptions: { exportOnly: true, trace: "on" } })
 
@@ -204,22 +204,22 @@ Save the following as `retry_check.py`. The rerun plugin supplies
 `execution_count` and counts from 1.
 
 ```python
-def test_retry(rskey, request):
-    rskey.step()
+def test_retry(cfbkey, request):
+    cfbkey.step()
     assert request.node.execution_count > 1
 ```
 
 ```sh
 python -m pip install pytest-rerunfailures
-python -m pytest -q retry_check.py --rskey-export-only --reruns 1 \
-  --rskey-trace on --rskey-artifacts rerun/on --junitxml=rerun/on.xml
+python -m pytest -q retry_check.py --cfbkey-export-only --reruns 1 \
+  --cfbkey-trace on --cfbkey-artifacts rerun/on --junitxml=rerun/on.xml
 find rerun/on -name trace.zip
 ```
 
 Expect `1 passed, 1 rerun`. Inspect both `main/1` and `main/2`.
 Use a fresh output directory and XML file for each policy in the table.
 Without a rerun plugin there is no second attempt for `on-first-retry`.
-A persistent `--rskey-store` can carry changes into the retry. For the
+A persistent `--cfbkey-store` can carry changes into the retry. For the
 same baseline each time, [fork a snapshot](../sdk/state.md).
 
 ## Find the matching trace
@@ -234,7 +234,7 @@ python key_report.py pair markers.xml
 python key_report.py pair usb.xml
 ```
 
-`pair` is specific to one test on both backends with `--rskey-trace on`,
+`pair` is specific to one test on both backends with `--cfbkey-trace on`,
 no retries and no skips. It verifies both archives against their JUnit
 properties and checks that one belongs to Native and one to Picoem.
 Use `python key_report.py counts phases.xml` for the deliberately failing
@@ -246,13 +246,13 @@ These properties identify its recording.
 
 | Property | How to use it |
 | --- | --- |
-| `rs-key-test` | SHA-256 of the pytest node ID. The same parameterized case keeps this ID across retries |
-| `rs-key-start` | Worker, attempt, session and initial sequence at fixture startup |
-| `rs-key` | The same prefix and the final event interval. `main/1/SESSION/16-46` means a serial first attempt. Look for activity after 16 through 46 |
-| `rs-key-report` and `rs-key-trace` | Full paths to `index.html` and `trace.zip` when retained |
-| `rs-key-export-error` | An error while saving or removing artifacts. Keep the original assertion as well |
+| `cfb-key-test` | SHA-256 of the pytest node ID. The same parameterized case keeps this ID across retries |
+| `cfb-key-start` | Worker, attempt, session and initial sequence at fixture startup |
+| `cfb-key` | The same prefix and the final event interval. `main/1/SESSION/16-46` means a serial first attempt. Look for activity after 16 through 46 |
+| `cfb-key-report` and `cfb-key-trace` | Full paths to `index.html` and `trace.zip` when retained |
+| `cfb-key-export-error` | An error while saving or removing artifacts. Keep the original assertion as well |
 
-With `--rskey-artifacts DIR`, the directory is
+With `--cfbkey-artifacts DIR`, the directory is
 `DIR/WORKER/ATTEMPT/SESSION`. Otherwise start from the reported temporary
 path. A rerun can leave repeated properties in JUnit. Match the attempt
 and session in the path before taking an interval. An end of `unknown`
@@ -269,16 +269,16 @@ python key_report.py playwright runs/display/results.json
 ```
 
 The reader expects every result in the file to have an owned, recorded
-key. It decodes the JSON bodies of `rs-key-usb` and `rs-key-interval`,
+key. It decodes the JSON bodies of `cfb-key-usb` and `cfb-key-interval`,
 checks the test ID, worker, attempt and event bounds, then reads the
-`rs-key-trace` path. For a mixed suite or selective retention, use the
+`cfb-key-trace` path. For a mixed suite or selective retention, use the
 HTML report to inspect the individual result.
 
 | Where in the HTML report | What to inspect |
 | --- | --- |
-| **Attach virtual USB key** | `rs-key-usb` gives the session, backend, transport, attachment and first event |
-| **Detach virtual USB key** | `rs-key-interval` adds the last event. `null` means the final state is unknown |
-| **Attachments** | Open `rs-key-report` for the timeline or save `rs-key-trace` to inspect it offline |
+| **Attach virtual USB key** | `cfb-key-usb` gives the session, backend, transport, attachment and first event |
+| **Detach virtual USB key** | `cfb-key-interval` adds the last event. `null` means the final state is unknown |
+| **Attachments** | Open `cfb-key-report` for the timeline or save `cfb-key-trace` to inspect it offline |
 
 Here is how to read an actual sign-in refusal. The first `step` is the
 fixture's marker. The next three mark the application steps in order.
@@ -323,7 +323,7 @@ across the gap.
 
 If a trace is missing, check the retention policy and whether the fixture
 borrowed its key. A borrowed key keeps the owner's recording policy.
-Then check startup, teardown and `rs-key-export-error` in the pytest
+Then check startup, teardown and `cfb-key-export-error` in the pytest
 properties or Playwright annotations. If the owner disappeared, check
 [recovery](../recovery.md) before reusing its state.
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The USB/IP server: a connection's op phase, then its URBs, for whichever
 //! [`Backend`] answers them. [`crate::usbip`] is the wire codec underneath, and
@@ -41,7 +41,7 @@ pub fn serve_attached<R: Read>(
     rets: Sender<Ret>,
 ) -> std::io::Result<()> {
     sink.attach(rets.clone());
-    let observe = std::env::var_os("RSK_EMU_OWNER_EVENTS").is_some();
+    let observe = std::env::var_os("CFBK_EMU_OWNER_EVENTS").is_some();
     if observe {
         println!(r#"{{"usbip":"attached"}}"#);
     }

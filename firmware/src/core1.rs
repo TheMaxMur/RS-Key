@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The RP2350's second core as a prime-search engine for RSA keygen.
 //!
@@ -37,9 +37,9 @@ use embassy_rp::multicore::{Stack, spawn_core1};
 use embassy_rp::peripherals::CORE1;
 use embassy_sync::blocking_mutex::Mutex;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use rsk_crypto::HmacDrbg;
-use rsk_rsa::{IncrementalSieve, Rng, RsaKey, RsaKeygen, RsaStep};
-use rsk_secret::Secret;
+use cfbk_crypto::HmacDrbg;
+use cfbk_rsa::{IncrementalSieve, Rng, RsaKey, RsaKeygen, RsaStep};
+use cfbk_secret::Secret;
 use static_cell::StaticCell;
 
 extern crate alloc;
@@ -52,7 +52,7 @@ const MAX_HALF: usize = 256;
 /// RNG ‖ an 8-byte domain tag — the entropy ‖ nonce ‖ personalization
 /// concatenation of SP 800-90A 10.1.2.3, sized like `FidoRng`'s 48-byte seed.
 const SEED_LEN: usize = 48;
-const SEED_TAG: &[u8; 8] = b"rsk-rsa2";
+const SEED_TAG: &[u8; 8] = b"\x72\x73\x6b-rsa2";
 
 struct Job {
     half_bytes: usize,
@@ -87,7 +87,7 @@ static BUSY: AtomicBool = AtomicBool::new(false);
 /// of hammering both through the Mutex on every spurious wake.
 static JOB_PENDING: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
-static XIP_PAUSE: rsk_store::xip_pause::Pause = rsk_store::xip_pause::Pause::new();
+static XIP_PAUSE: cfbk_store::xip_pause::Pause = cfbk_store::xip_pause::Pause::new();
 
 /// Core1's stack. The deep frame is `passes_fermat_base2` → `modexp_priv`
 /// (~6 KiB of fixed buffers); 16 KiB leaves comfortable headroom for the
@@ -338,9 +338,9 @@ fn core1_main(stack_floor: u32) -> ! {
     }
 }
 
-/// Core0's RNG: the board TRNG the applets were handed, behind `rsk-rsa`'s own
+/// Core0's RNG: the board TRNG the applets were handed, behind `cfbk-rsa`'s own
 /// randomness seam (see [`run_rsa_search_progress`]).
-struct SdkRng<'a>(&'a mut dyn rsk_sdk::Rng);
+struct SdkRng<'a>(&'a mut dyn cfbk_sdk::Rng);
 impl Rng for SdkRng<'_> {
     fn fill(&mut self, buf: &mut [u8]) {
         self.0.fill(buf);
@@ -409,7 +409,7 @@ fn search(job: &Job) {
 /// keeps USB + keepalives flowing); core1 cancels its last candidate in the
 /// background. `None` is the old `RsaStep::Failed`: an unusable size / failed
 /// modexp self-test, or key assembly failure.
-pub fn run_rsa_search(nbits: usize, rng: &mut dyn rsk_sdk::Rng) -> Option<Box<RsaKey>> {
+pub fn run_rsa_search(nbits: usize, rng: &mut dyn cfbk_sdk::Rng) -> Option<Box<RsaKey>> {
     run_rsa_search_progress(nbits, rng, &mut || {})
 }
 
@@ -422,11 +422,11 @@ pub fn run_rsa_search(nbits: usize, rng: &mut dyn rsk_sdk::Rng) -> Option<Box<Rs
 /// search if not throttled.
 pub fn run_rsa_search_progress(
     nbits: usize,
-    rng: &mut dyn rsk_sdk::Rng,
+    rng: &mut dyn cfbk_sdk::Rng,
     on_tick: &mut dyn FnMut(),
 ) -> Option<Box<RsaKey>> {
-    // `rsk-rsa` declares its own `Rng` — it is an algorithm crate two tiers below
-    // the applet seam and may not reach up for `rsk_sdk::Rng`. Bridge once here,
+    // `cfbk-rsa` declares its own `Rng` — it is an algorithm crate two tiers below
+    // the applet seam and may not reach up for `cfbk_sdk::Rng`. Bridge once here,
     // for the whole search, rather than at every candidate.
     let rng = &mut SdkRng(rng);
     let mut kg = RsaKeygen::new(nbits);

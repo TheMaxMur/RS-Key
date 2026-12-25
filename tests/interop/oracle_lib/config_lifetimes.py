@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A populated shared lock, flags and disabled applet survive each native lifetime."""
 from itertools import product
@@ -20,7 +20,7 @@ def run(session):
         with session.case(f"management.shared-lifetime.writer-{writer}.{boundary.value}", ("X08", "X11", "M02", "M03", "M04", "M05", "M06", "G10", "G11", "G14"),
                 effects=("config_change", "create_fido_credential", "reboot", "session_recovery"), touch=True,
                 parameters={"writer": writer, "boundary": boundary.value, "stored_fields": [3, 8, 10]}):
-            session.require(session.profile == "rsk", "shared configuration lifetime contracts require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "shared configuration lifetime contracts require cfb-Key", "excluded_by_profile")
             preflight(session, boundary)
             require_writer(session, writer)
             session.require(usable(session, writer), "strict-config disables this writer's changes", "excluded_by_profile")

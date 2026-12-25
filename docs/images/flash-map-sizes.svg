@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 535" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
   <title id="ttl">Flash map: 4 MB vs 16 MB</title>
   <desc id="dsc">Comparison of the 4 MB and 16 MB flash layouts. The KV store (KVMAIN 1408 KB + KVCNT 128 KB) is the same size on both and pinned to the top of flash; only the code region's free headroom grows, from about 1.7 MB to 13.3 MB, and the KV origin shifts up.</desc>

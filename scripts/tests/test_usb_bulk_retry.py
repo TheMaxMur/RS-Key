@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Exercise the Secure retry tail and cleanup order in the existing host gate."""
 
 import json
@@ -33,9 +33,9 @@ def test_secure_bulk_retry_preserves_observers_and_cleanup(tmp_path):
         depth += (packet[end] == "{") - (packet[end] == "}")
         end += 1
     packet = packet[:end - 1] + "\n        observed_wipe(&self.0);\n    " + packet[end - 1:]
-    gateway = source[source.index('pub unsafe extern "C" fn rsk_tz_usb_impl('):]
-    gateway = replace_once(gateway, 'pub unsafe extern "C" fn rsk_tz_usb_impl(',
-                           'pub fn rsk_tz_usb_impl(')
+    gateway = source[source.index('pub unsafe extern "C" fn cfbk_tz_usb_impl('):]
+    gateway = replace_once(gateway, 'pub unsafe extern "C" fn cfbk_tz_usb_impl(',
+                           'pub fn cfbk_tz_usb_impl(')
     gateway = replace_once(gateway, "buffer: *mut u8,", "buffer: &mut [u8],")
     gateway = replace_once(gateway,
         "let source = unsafe { core::slice::from_raw_parts(buffer.cast_const(), length) };",
@@ -44,8 +44,8 @@ def test_secure_bulk_retry_preserves_observers_and_cleanup(tmp_path):
         "let target = unsafe { core::slice::from_raw_parts_mut(buffer, count) };",
         "let Some(target) = buffer.get_mut(..count) else { return INVALID; };")
     gateway = replace_once(gateway,
-        "super::rsk_tz_readable_impl(buffer.cast_const(), supplied_length)",
-        "super::rsk_tz_readable_impl(buffer, supplied_length)")
+        "super::cfbk_tz_readable_impl(buffer.cast_const(), supplied_length)",
+        "super::cfbk_tz_readable_impl(buffer, supplied_length)")
     assert re.search(r"\bunsafe\b", gateway) is None
     generated = tmp_path / "secure.rs"
     generated.write_text("use super::*;\n" + packet + prefix + admission + tail + gateway)
@@ -62,12 +62,12 @@ def test_secure_bulk_retry_preserves_observers_and_cleanup(tmp_path):
     host = next(line.removeprefix("host: ") for line in metadata.stdout.splitlines()
                 if line.startswith("host: "))
     built = subprocess.run(
-        ["cargo", "build", "--locked", "--target", host, "-p", "rsk-usb", "-p", "rsk-secret",
+        ["cargo", "build", "--locked", "--target", host, "-p", "cfbk-usb", "-p", "cfbk-secret",
          "--message-format=json"], cwd=ROOT,
         env={**os.environ, "CARGO_BUILD_JOBS": "2"}, capture_output=True, text=True, timeout=180,
     )
     assert built.returncode == 0, built.stdout + built.stderr
-    names = {"rsk_secret", "zeroize", "embassy_usb_driver"}
+    names = {"cfbk_secret", "zeroize", "embassy_usb_driver"}
     artifacts = {}
     for line in built.stdout.splitlines():
         message = json.loads(line)
@@ -90,8 +90,8 @@ def test_secure_bulk_retry_preserves_observers_and_cleanup(tmp_path):
         command += ["--extern", f"{name}={path}"]
     command += [str(ROOT / "firmware/trustzone/bulk-retry-tests.rs"), "-o", str(binary)]
     compiled = subprocess.run(
-        command, env={**os.environ, "RSK_BULK_RETRY_SOURCE": str(generated),
-                      "RSK_BULK_RETRY_ENDPOINT_SOURCE": str(generated_endpoints)},
+        command, env={**os.environ, "CFBK_BULK_RETRY_SOURCE": str(generated),
+                      "CFBK_BULK_RETRY_ENDPOINT_SOURCE": str(generated_endpoints)},
         capture_output=True, text=True, timeout=120,
     )
     assert compiled.returncode == 0, compiled.stdout + compiled.stderr

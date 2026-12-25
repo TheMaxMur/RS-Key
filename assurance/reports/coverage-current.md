@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Current host-profile coverage
 
 This audit covers the eighteen host feature profiles declared by
 `.github/workflows/deep-checks.yml`, including authenticated storage v2.
-Firmware glue and `rsk-wipe` are outside the host measurement. MC/DC remains
+Firmware glue and `cfbk-wipe` are outside the host measurement. MC/DC remains
 [decision-only](testing-campaigns.md).
 
 ## Measured results, 2026-10-11
@@ -171,7 +171,7 @@ eighteen independent fresh runs or a union presented as individual coverage.
 
 Export reconstruction was calibrated against the ordinary default runner:
 all raw totals, file summaries, branches and segments match exactly. Removing the
-`rsk-bench` executable changes the source map and is detected. The ordinary runner
+`cfbk-bench` executable changes the source map and is detected. The ordinary runner
 is unchanged and can reproduce one profile without reuse:
 
 ```sh

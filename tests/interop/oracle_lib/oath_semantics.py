@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OATH key grammar, touch bulk output and uncertain counter advancement."""
 import hmac
@@ -32,7 +32,7 @@ def combinations(session):
         label = ".".join(f"{name}-{value}" for name, value in row.items())
         with session.case("oath.PUT.combination." + label, ("A02", "A03", "A04", "A05", "A06", "A07", "G03", "G04", "G14"),
                           effects=("create_oath_record",), touch=True, parameters=row, method="seeded pairwise over declared type/hash/digits/secret/property levels"):
-            session.require(session.profile == "rsk", "OATH accepted-property semantics require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "OATH accepted-property semantics require cfb-Key", "excluded_by_profile")
             name, secret = b"oracle-OATH-combination", session.fixture("OATH.combination.secret", row["secret_length"])
             algorithm = {1: "sha1", 2: "sha256", 3: "sha512"}[row["algorithm"]]
             with records(session, [(name, key_fields(row["kind"], row["algorithm"], row["digits"], secret, row["properties"]))]):
@@ -49,7 +49,7 @@ def put_failures(session):
     mutations += [("IMF-width-" + str(size), "IMF", bytes(size)) for size in (0, 1, 3, 5)]
     for label, field, value in mutations:
         with session.case("oath.PUT.single-defect." + label, ("A02", "A04", "A05", "G03", "G04", "G14"), effects=("create_oath_record",)):
-            session.require(session.profile == "rsk", "OATH bounds require RS-Key", "excluded_by_profile")
+            session.require(session.profile == "cfbk", "OATH bounds require cfb-Key", "excluded_by_profile")
             name, secret = b"oracle-OATH-retained", OATH_HASHES[0][2]
             with records(session, [(name, key_fields(0x20, 1, 6, secret))]):
                 settings = {"kind": 0x10 if field == "IMF" else 0x20, "algorithm": 1, "digits": 6, "secret": secret}

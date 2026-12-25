@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Command stacks and known-secret lifetimes in the running firmware image."""
 
@@ -33,7 +33,7 @@ ED25519_OID = bytes.fromhex("2b06010401da470f01")
 DI_SHA256 = bytes.fromhex("3031300d060960864801650304020105000420")
 # Unallocated SRAM8 prefix; TrustZone scratch code starts after these 256 bytes.
 CONTROL_ADDRESS = "20080000"
-SERIAL = b"RSKEMU\x00\x01"
+SERIAL = b"\x52\x53\x4bEMU\x00\x01"
 EC_ALGORITHMS = {-7: (ec.SECP256R1(), hashes.SHA256()),
                  -35: (ec.SECP384R1(), hashes.SHA384()),
                  -36: (ec.SECP521R1(), hashes.SHA512()),

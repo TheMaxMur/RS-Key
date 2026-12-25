@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! This board's instance of the store: the one flash peripheral shared by both
 //! partitions, and the cache sizes its partitions need. The backend itself —
 //! the two `sequential-storage` maps, the counter routing and the scrub lap — is
-//! [`rsk_store`], where the fuzzer can cut its power and the emulator can run it.
+//! [`cfbk_store`], where the fuzzer can cut its power and the emulator can run it.
 
 mod quad;
 mod sha256;
@@ -39,7 +39,7 @@ const SECTOR: usize = 4096;
 //   slowly and a (cold, expensive) page migration is rare. The `KVMAIN` build knob
 //   shrinks it to free code space on a small flash (a 2 MB board); the size is baked as
 //   `PK_KVMAIN_LEN` and MUST match `memory.x`'s KVMAIN LENGTH (build.rs writes both).
-// * **counter** (128 KiB) — the counters in `rsk_fs::counter` (FIDO's two, OpenPGP's
+// * **counter** (128 KiB) — the counters in `cfbk_fs::counter` (FIDO's two, OpenPGP's
 //   `EF_SIG_COUNT`, the vendor's), rewritten on *every* signature/assertion.
 //   That churn is what fills flash; isolating it here means it reclaims only its own
 //   small pages (cheap — a handful of always-cached keys) instead of advancing the
@@ -52,14 +52,14 @@ const MAIN_PAGES: usize = MAIN_LEN / SECTOR; // KVMAIN / SECTOR (352 at the 1408
 /// Cached key→location maps. A hit lets `store_item`'s `migrate_items` take the O(1)
 /// path per item instead of a full-partition scan — the difference between a ~0.2 s
 /// and a multi-second migration. Main must cover EVERY live main-partition file, so
-/// keep it `>= rsk_fs::MAX_DYNAMIC_FILES`: sized for the full applet union (256
+/// keep it `>= cfbk_fs::MAX_DYNAMIC_FILES`: sized for the full applet union (256
 /// passkeys + 256 EF_RP + 256 nicks + PIV key/cert pairs + OATH creds + OpenPGP DOs)
 /// so a fully-provisioned device never demotes to the cliff. The `+ 1` covers
 /// `EF_META`, the one live main-partition key `scan` does NOT count against the
 /// dynamic-file budget — without it a maxed device holds 1281 main keys against a
 /// 1280-slot cache and one key pays the O(flash) first fetch. Counter only needs its
 /// few keys.
-const MAIN_CACHE_KEYS: usize = rsk_store::authenticated::MAX_MAIN_ENTRIES;
+const MAIN_CACHE_KEYS: usize = cfbk_store::authenticated::MAX_MAIN_ENTRIES;
 
 pub type AsyncFlash = BlockingAsync<Flash<'static, FLASH, Blocking, FLASH_SIZE>>;
 // sequential-storage 8.0 replaced the `KeyPointerCache` alias with a composite
@@ -72,7 +72,7 @@ type MainCache = Cache<
     u16,
 >;
 /// The store this board runs.
-type Backend = rsk_store::authenticated::Managed<SharedFlash, MainCache>;
+type Backend = cfbk_store::authenticated::Managed<SharedFlash, MainCache>;
 pub struct FlashStorage;
 
 #[derive(Clone, Copy)]
@@ -114,11 +114,11 @@ static CONTEXT: Core0Context = Core0Context {
     context: Cell::new(None),
 };
 
-#[cfg(not(rsk_small_flash))]
+#[cfg(not(cfbk_small_flash))]
 const fn unbound_storage() -> Backend {
     let main_start = crate::env_u32(env!("PK_KVMAIN_START"));
     let counter_start = crate::env_u32(env!("PK_KVCNT_START"));
-    let layout = match rsk_store::authenticated::StoreLayout::new(
+    let layout = match cfbk_store::authenticated::StoreLayout::new(
         main_start..counter_start,
         counter_start..counter_start + COUNTER_LEN as u32,
         FLASH_SIZE,
@@ -176,7 +176,7 @@ impl ReadNorFlash for SharedFlash {
             [*first, *second] = stream::read_pair(offset)?;
             return Ok(());
         }
-        if bytes.len() >= rsk_store::authenticated::ENTRY_BYTES
+        if bytes.len() >= cfbk_store::authenticated::ENTRY_BYTES
             && offset.is_multiple_of(4)
             && bytes.len().is_multiple_of(4)
         {
@@ -222,7 +222,7 @@ pub fn initialize_storage(
     flash: &'static RefCell<AsyncFlash>,
     main_range: Range<u32>,
     counter_range: Range<u32>,
-    source: rsk_store::authenticated::KeySource,
+    source: cfbk_store::authenticated::KeySource,
 ) {
     debug_assert!((main_range.end - main_range.start) as usize == MAIN_LEN);
     debug_assert!((counter_range.end - counter_range.start) as usize == COUNTER_LEN);
@@ -230,17 +230,17 @@ pub fn initialize_storage(
     let quad = QUAD.init(RefCell::new(quad::Engine::new(flash)));
     static HASH: static_cell::StaticCell<RefCell<sha256::Engine>> = static_cell::StaticCell::new();
     let sha256 = HASH.init(RefCell::new(sha256::Engine::new()));
-    #[cfg(not(rsk_small_flash))]
+    #[cfg(not(cfbk_small_flash))]
     static BACKEND: static_cell::ConstStaticCell<RefCell<Backend>> =
         static_cell::ConstStaticCell::new(RefCell::new(unbound_storage()));
-    #[cfg(not(rsk_small_flash))]
+    #[cfg(not(cfbk_small_flash))]
     let backend = BACKEND.take();
-    #[cfg(rsk_small_flash)]
+    #[cfg(cfbk_small_flash)]
     let backend = {
         // Runtime layout fields keep the large zero arrays out of the flash image.
         static BACKEND: static_cell::StaticCell<RefCell<Backend>> = static_cell::StaticCell::new();
         BACKEND.init_with(|| {
-            let layout = rsk_store::authenticated::StoreLayout::new(
+            let layout = cfbk_store::authenticated::StoreLayout::new(
                 main_range.clone(),
                 counter_range.clone(),
                 flash.borrow().capacity(),
@@ -271,16 +271,16 @@ pub fn initialize_storage(
     assert!(CONTEXT.backend().bind_source(source).is_ok());
 }
 
-impl rsk_fs::Storage for FlashStorage {
+impl cfbk_fs::Storage for FlashStorage {
     const MAX_VALUE: usize = Backend::MAX_VALUE;
 
-    fn mount(&mut self) -> rsk_sdk::error::Result<()> {
+    fn mount(&mut self) -> cfbk_sdk::error::Result<()> {
         CONTEXT.backend().mount()
     }
-    fn boot(&mut self, epoch: [u8; 16]) -> rsk_sdk::error::Result<()> {
+    fn boot(&mut self, epoch: [u8; 16]) -> cfbk_sdk::error::Result<()> {
         CONTEXT.backend().boot(epoch)
     }
-    fn state(&self) -> rsk_fs::storage::StorageState {
+    fn state(&self) -> cfbk_fs::storage::StorageState {
         CONTEXT.backend().state()
     }
     fn root_closed(&self) -> bool {
@@ -288,28 +288,28 @@ impl rsk_fs::Storage for FlashStorage {
     }
     fn administer(
         &mut self,
-        action: rsk_fs::storage::StorageAction,
+        action: cfbk_fs::storage::StorageAction,
         epoch: [u8; 16],
-    ) -> rsk_sdk::error::Result<()> {
+    ) -> cfbk_sdk::error::Result<()> {
         CONTEXT.backend().administer(action, epoch)
     }
     fn read(&mut self, fid: u16, bytes: &mut [u8]) -> Option<usize> {
         CONTEXT.backend().read(fid, bytes)
     }
-    fn write(&mut self, fid: u16, bytes: &[u8]) -> rsk_sdk::error::Result<()> {
+    fn write(&mut self, fid: u16, bytes: &[u8]) -> cfbk_sdk::error::Result<()> {
         CONTEXT.backend().write(fid, bytes)
     }
-    fn remove(&mut self, fid: u16) -> rsk_sdk::error::Result<()> {
+    fn remove(&mut self, fid: u16) -> cfbk_sdk::error::Result<()> {
         CONTEXT.backend().remove(fid)
     }
     fn read_bound_counter(
         &mut self,
         fid: u16,
         out: &mut [u8],
-    ) -> rsk_sdk::error::Result<Option<usize>> {
+    ) -> cfbk_sdk::error::Result<Option<usize>> {
         CONTEXT.backend().read_bound_counter(fid, out)
     }
-    fn write_bound_counter(&mut self, fid: u16, sealed: &[u8]) -> rsk_sdk::error::Result<bool> {
+    fn write_bound_counter(&mut self, fid: u16, sealed: &[u8]) -> cfbk_sdk::error::Result<bool> {
         CONTEXT.backend().write_bound_counter(fid, sealed)
     }
     fn size(&mut self, fid: u16) -> Option<usize> {
@@ -324,7 +324,7 @@ impl rsk_fs::Storage for FlashStorage {
     fn for_each_key(&mut self, f: &mut dyn FnMut(u16)) -> bool {
         CONTEXT.backend().for_each_key(f)
     }
-    fn compact(&mut self) -> rsk_sdk::error::Result<()> {
+    fn compact(&mut self) -> cfbk_sdk::error::Result<()> {
         CONTEXT.backend().compact()
     }
 }
@@ -337,9 +337,9 @@ const fn main_cache() -> MainCache {
     )
 }
 
-pub fn read_storage_root(out: &mut [u8; 32]) -> rsk_store::authenticated::RootRead {
-    use rsk_rescue::otp_lock::KeyRows;
-    use rsk_store::authenticated::RootRead;
+pub fn read_storage_root(out: &mut [u8; 32]) -> cfbk_store::authenticated::RootRead {
+    use cfbk_rescue::otp_lock::KeyRows;
+    use cfbk_store::authenticated::RootRead;
     match crate::otp_keys::read_boot_mkek(out) {
         KeyRows::Blank => RootRead::Blank,
         KeyRows::Fused => RootRead::Fused,

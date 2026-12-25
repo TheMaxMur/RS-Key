@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![cfg_attr(not(test), no_main)]
 
@@ -10,8 +10,8 @@ use embassy_futures::block_on;
 use embedded_storage_async::nor_flash::{ErrorType, MultiwriteNorFlash, NorFlash, ReadNorFlash};
 #[cfg(not(test))]
 use libfuzzer_sys::fuzz_target;
-use rsk_fs::Storage;
-use rsk_store::authenticated::{Authenticated, KeySource, RootArm, RootRead};
+use cfbk_fs::Storage;
+use cfbk_store::authenticated::{Authenticated, KeySource, RootArm, RootRead};
 use sequential_storage::cache::{Cache, Uncached};
 use sequential_storage::mock_flash::{MockFlashBase, MockFlashError, Operation, WriteCountCheck};
 
@@ -84,11 +84,11 @@ fn mount(medium: &Medium) -> Store {
     )
     .unwrap()
 }
-fn value(store: &mut Store, fid: u16) -> Result<Option<Vec<u8>>, rsk_sdk::error::Error> {
-    let mut out = [0; rsk_fs::MAX_VALUE_BYTES];
+fn value(store: &mut Store, fid: u16) -> Result<Option<Vec<u8>>, cfbk_sdk::error::Error> {
+    let mut out = [0; cfbk_fs::MAX_VALUE_BYTES];
     let result = store.read(fid, &mut out);
     if store.last_error() {
-        return Err(rsk_sdk::error::Error::MemoryFatal);
+        return Err(cfbk_sdk::error::Error::MemoryFatal);
     }
     Ok(result.map(|length| out[..length].to_vec()))
 }
@@ -103,17 +103,17 @@ fn budget(data: &[u8], offset: usize) -> Option<u32> {
     ])))
 }
 
-fn bound_value(store: &mut Store, fid: u16) -> Result<Vec<u8>, rsk_sdk::error::Error> {
-    if fid == rsk_fs::counter::PIV_RETRIES {
-        return value(store, fid)?.ok_or(rsk_sdk::error::Error::MemoryFatal);
+fn bound_value(store: &mut Store, fid: u16) -> Result<Vec<u8>, cfbk_sdk::error::Error> {
+    if fid == cfbk_fs::counter::PIV_RETRIES {
+        return value(store, fid)?.ok_or(cfbk_sdk::error::Error::MemoryFatal);
     }
     let mut out = [0; 36];
     assert_eq!(store.read_bound_counter(fid, &mut out)?, Some(out.len()));
     Ok(out.to_vec())
 }
 
-fn publish_bound(store: &mut Store, fid: u16, value: &[u8]) -> rsk_sdk::error::Result<()> {
-    if fid == rsk_fs::counter::PIV_RETRIES {
+fn publish_bound(store: &mut Store, fid: u16, value: &[u8]) -> cfbk_sdk::error::Result<()> {
+    if fid == cfbk_fs::counter::PIV_RETRIES {
         store.write(fid, value)
     } else {
         assert!(store.write_bound_counter(fid, value)?);
@@ -124,9 +124,9 @@ fn publish_bound(store: &mut Store, fid: u16, value: &[u8]) -> rsk_sdk::error::R
 fn bound_cuts(medium: &Medium, mut store: Store, data: &[u8]) {
     let pin = data.get(4).copied().unwrap_or(0) & 32 == 0;
     let fid = if pin {
-        rsk_fs::counter::PIV_RETRIES
+        cfbk_fs::counter::PIV_RETRIES
     } else {
-        rsk_fs::counter::OATH_FIRST
+        cfbk_fs::counter::OATH_FIRST
     };
     let old = if pin { vec![3, 2, 3, 3] } else { vec![1; 36] };
     let new = if pin { vec![3, 1, 3, 3] } else { vec![2; 36] };
@@ -159,7 +159,7 @@ fn bound_cuts(medium: &Medium, mut store: Store, data: &[u8]) {
         .copy_from_slice(&acknowledged_image);
     assert_eq!(
         bound_value(&mut recovered, fid),
-        Err(rsk_sdk::error::Error::MemoryFatal)
+        Err(cfbk_sdk::error::Error::MemoryFatal)
     );
 }
 
@@ -188,12 +188,12 @@ pub fn run(data: &[u8]) {
     let fid = if data.get(4).copied().unwrap_or(0) & 1 == 0 {
         OWNER
     } else {
-        rsk_fs::counter::COUNTER_FIDS[0].get()
+        cfbk_fs::counter::COUNTER_FIDS[0].get()
     };
     let length = if data.get(4).copied().unwrap_or(0) & 2 == 0 {
         64
     } else {
-        rsk_fs::MAX_VALUE_BYTES
+        cfbk_fs::MAX_VALUE_BYTES
     };
     let old = vec![0x35; length];
     let new = vec![data.get(5).copied().unwrap_or(0xA7); length];

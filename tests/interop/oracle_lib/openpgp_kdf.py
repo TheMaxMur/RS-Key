@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Fixed-layout KDF reseeding is allowed only while all owner slots are empty."""
 from contextlib import contextmanager
@@ -71,7 +71,7 @@ def populated(session):
 @contextmanager
 def empty(session):
     from yubikit.openpgp import KEY_REF
-    session.require(session.profile == "rsk", "fixed KDF layout semantics require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "fixed KDF layout semantics require cfb-Key", "excluded_by_profile")
     sdk = fixture_session(session)
     session.require(sdk.get_data(0xf9) == OFF, "empty KDF fixture requires known disabled KDF")
     for slot in (KEY_REF.SIG, KEY_REF.DEC, KEY_REF.AUT):

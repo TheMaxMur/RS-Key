@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Emulated keyboard interface: types tickets on a button press (input reports)
 //! and speaks the legacy 8-byte OTP frame protocol (feature reports — the
@@ -8,7 +8,7 @@
 //! bytes through the [`OTP_HID`] critical-section static and signals [`OTP_REQ`];
 //! the worker runs the command and stores the response back.
 //!
-//! The protocol's own state machine is [`rsk_otp::hid::OtpHid`] — shared with the
+//! The protocol's own state machine is [`cfbk_otp::hid::OtpHid`] — shared with the
 //! emulator, which declares the same interface. What is board-specific is here:
 //! the critical-section mutex the control pipe needs, the touch-wait scope, and
 //! the keyboard queue.
@@ -22,8 +22,8 @@ use embassy_usb::class::hid::{ReportId, RequestHandler};
 use embassy_usb::control::OutResponse;
 use zeroize::Zeroize;
 
-use rsk_otp::hid::{OtpHid, PAYLOAD_SIZE, REPORT_SIZE, status_frame};
-use rsk_secret::Secret;
+use cfbk_otp::hid::{OtpHid, PAYLOAD_SIZE, REPORT_SIZE, status_frame};
+use cfbk_secret::Secret;
 
 use crate::presence::otp_up_pending;
 
@@ -53,7 +53,7 @@ impl RequestHandler for OtpHidHandler {
         if outcome.ends_touch_wait() {
             crate::presence::cancel_otp_wait();
         }
-        if outcome == rsk_otp::hid::SetOutcome::Frame {
+        if outcome == cfbk_otp::hid::SetOutcome::Frame {
             OTP_REQ.signal(());
         }
         OutResponse::Accepted

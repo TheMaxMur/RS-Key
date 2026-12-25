@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Run a local image in the disposable Linux guest."""
 
@@ -35,12 +35,12 @@ def configure(config, hid, entrypoint, args, output, source, interfaces=None):
         task["args"] = [*entrypoint, *args]
     if not task.get("args"):
         raise ValueError("the image needs a command")
-    reserved = ("RSK_TEST_",)
+    reserved = ("CFBK_TEST_",)
     task["env"] = [v for v in task.get("env", []) if not v.startswith(reserved)]
-    nodes = interfaces.nodes if interfaces else {"RSK_TEST_HID": hid}
+    nodes = interfaces.nodes if interfaces else {"CFBK_TEST_HID": hid}
     task["env"].extend(f"{name}={path}" for name, path in nodes.items())
-    if "RSK_TEST_READER" in os.environ:
-        task["env"].append("RSK_TEST_READER=" + os.environ["RSK_TEST_READER"])
+    if "CFBK_TEST_READER" in os.environ:
+        task["env"].append("CFBK_TEST_READER=" + os.environ["CFBK_TEST_READER"])
     if task["user"]["uid"] == 0:
         # Privilege separation and nested user namespaces inside the guest.
         for group in ("bounding", "effective", "permitted"):
@@ -59,8 +59,8 @@ def configure(config, hid, entrypoint, args, output, source, interfaces=None):
         dev, = [mount for mount in config["mounts"] if mount["destination"] == "/dev"]
         dev.update(type="bind", source=str(interfaces.view), options=["bind", "ro", "noexec", "nosuid"])
         bind(str(interfaces.directory))
-        task["env"].append("RSK_TEST_LIVE_HID=" + nodes["RSK_TEST_HID"])
-        task["env"] = ["RSK_TEST_HID=" + hid if field.startswith("RSK_TEST_HID=") else field
+        task["env"].append("CFBK_TEST_LIVE_HID=" + nodes["CFBK_TEST_HID"])
+        task["env"] = ["CFBK_TEST_HID=" + hid if field.startswith("CFBK_TEST_HID=") else field
                        for field in task["env"]]
     else:
         for path in nodes.values():
@@ -79,7 +79,7 @@ def run(request, hid, streams, interfaces, entry):
     config = json.loads(path.read_bytes())
     output = Path("/out/files") if request["export"] else None
     user = configure(config, hid, entry, request["argv"], output, request["input"], interfaces)
-    config["process"]["env"].append("RSK_TEST_BACKEND=" + request["backend"])
+    config["process"]["env"].append("CFBK_TEST_BACKEND=" + request["backend"])
     interfaces.grant(user)
     if output:
         output.chmod(0o777)

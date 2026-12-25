@@ -1,8 +1,8 @@
 # Releases & verification
 
-Releases live on the [GitHub Releases](https://github.com/TheMaxMur/RS-Key/releases)
+Releases live on the [GitHub Releases](https://github.com/cofob/cfb-Key/releases)
 page. Each is cut from a `v*` git tag by the
-[release workflow](https://github.com/TheMaxMur/RS-Key/blob/main/.github/workflows/release.yml).
+[release workflow](https://github.com/cofob/cfb-Key/blob/main/.github/workflows/release.yml).
 It rebuilds each firmware image, checks the desktop packages and signs one
 checksum manifest. It runs only at the release tag. A manual run from a
 branch or another tag stops before it builds anything. A manual run uses
@@ -15,7 +15,7 @@ step 3).
 
 ## What a release contains
 
-- **Sixteen firmware images**: `rs-key-<tag>-<flavor>.uf2`. Every published image
+- **Sixteen firmware images**: `cfb-key-<tag>-<flavor>.uf2`. Every published image
   requires a physical touch; the `no-touch` test builds are never released (a
   signed presence-bypass asset would remove the consent gate):
 
@@ -35,13 +35,13 @@ step 3).
   | `2mb` | `FLASH_SIZE=2M KVMAIN=896K` | 2 MB boards (Seeed XIAO RP2350, Waveshare RP2350-Zero-CM) |
   | `16mb` | `FLASH_SIZE=16M` | 16 MB boards (e.g. TenStar RP2350-USB) |
   | `romu` | `BOARD=romu` | Bitmerse Romu's 2 MiB flash, discrete RGB and capacitive touch |
-  | `token2-pico` | `BOARD=token2-pico` + `pinplus` | Token2 Pico with 16 MiB flash, GPIO25 LED, BOOTSEL and the RS-Key AAGUID. `strict-up` and `advertise-pqc` are off. |
+  | `token2-pico` | `BOARD=token2-pico` + `pinplus` | Token2 Pico with 16 MiB flash, GPIO25 LED, BOOTSEL and the cfb-Key AAGUID. `strict-up` and `advertise-pqc` are off. |
   | `strict-config` | + strict-config | the historical strict admin-write posture: config writes stay presence/PIN-gated and the ungated transport writes are refused ([build.md](build.md), [threat-model.md](threat-model.md)). The `default` build is now the permissive full-ykman admin surface |
 
-  All sixteen present the default **RS-Key** USB identity: `0x1209:0xF1D2`
+  All sixteen present the default **cfb-Key** USB identity: `0x1209:0xF1D2`
   from build `0x0A8A`; older images use the test PID `0x1209:0x0001`. For the
   YubiKey-interop identity, build `VIDPID=Yubikey5` yourself ([build.md](build.md)).
-- **RS-Key Emulator** ships as a tarball, DEB and RPM for Linux x86-64 and
+- **cfb-Key Emulator** ships as a tarball, DEB and RPM for Linux x86-64 and
   ARM64, an Arch package for x86-64, a DMG for Apple silicon, and a ZIP and
   per-user MSI for Windows x64. Each platform has a CycloneDX SBOM.
   The SDK has its own release cycle.
@@ -54,10 +54,10 @@ step 3).
   `.sigstore.json` is simply the canonical extension for what it always was
   (`application/vnd.dev.sigstore.bundle.v0.3+json`). Those releases are immutable
   and cannot be renamed in place, so both names exist in the wild.
-- **`rs-key-<tag>.intoto.jsonl`**: the build-provenance attestation, as a file.
+- **`cfb-key-<tag>.intoto.jsonl`**: the build-provenance attestation, as a file.
   The authoritative copy stays in GitHub's attestation API and in Rekor; this one
   is for checking a download offline.
-- **`rs-key-<tag>-sbom.cdx.json`** and **`rs-key-<tag>-sbom-nonsecure.cdx.json`**:
+- **`cfb-key-<tag>-sbom.cdx.json`** and **`cfb-key-<tag>-sbom-nonsecure.cdx.json`**:
   CycloneDX bills of materials for the Secure and Non-secure dependency trees.
 
 > **The images are UNSIGNED for secure boot.** The cosign signature attests *who
@@ -82,10 +82,10 @@ the release's tag for `<tag>`.
 #    the last flag pins the repository of the run.
 cosign verify-blob \
   --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity-regexp '^https://github\.com/TheMaxMur/RS-Key/\.github/workflows/release-build\.yml@refs/tags/v.*$' \
+  --certificate-identity-regexp '^https://github\.com/cofob/cfb-Key/\.github/workflows/release-build\.yml@refs/tags/v.*$' \
   --certificate-github-workflow-ref refs/tags/<tag> \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
-  --certificate-github-workflow-repository TheMaxMur/RS-Key \
+  --certificate-github-workflow-repository cofob/cfb-Key \
   SHA256SUMS
 
 # 2. check every file in a complete download
@@ -111,13 +111,13 @@ There is no RPM or Arch signing key, Apple Developer ID notarization or
 Windows Authenticode signature. The operating system may warn about the
 publisher when you open the installer.
 
-For a release UF2, `rsk flash` checks the manifest signature and the image
+For a release UF2, `cfbk flash` checks the manifest signature and the image
 digest before writing to the board. Keep
 `SHA256SUMS` and `SHA256SUMS.sigstore.json` in the folder with the image, put
 the board in BOOTSEL, and:
 
 ```sh
-rsk flash rs-key-<tag>-default.uf2    # --dry-run checks and writes nothing
+cfbk flash cfb-key-<tag>-default.uf2    # --dry-run checks and writes nothing
 ```
 
 It also runs `gh attestation verify`, pinned to the release's own tag, when the
@@ -132,7 +132,7 @@ rebuild them yourself and compare (no need to trust the published binary):
 ```sh
 git checkout <tag>
 nix build .#firmware              # the default flavor (others: .#firmware-fips, …)
-sha256sum result/firmware.uf2     # compare against SHA256SUMS for rs-key-<tag>-default.uf2
+sha256sum result/firmware.uf2     # compare against SHA256SUMS for cfb-key-<tag>-default.uf2
 ```
 
 A match on Linux reproduces the CI-built artifact exactly. (Cross-platform

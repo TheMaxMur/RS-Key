@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Raw PING/INIT faults use the same report writer, receiver, and timer as captures."""
 from .transport import HID_INIT, HID_PING, MAX_HID_MESSAGE, REPORT_LEN
@@ -98,8 +98,8 @@ def after_completion(session):
 def assembly_intervals(session):
     for delay in (0.40, 0.50, 0.65):
         with session.case(f"transport.assembly.interval-{delay:.2f}", ("T04", "T05", "G12", "G14"),
-                          parameters={"delay_seconds": delay, "rsk_timeout_seconds": 0.5}, effects=("malformed_known_command",)):
-            session.require(session.profile == "rsk", "assembly deadline is profile-specific", "unknown")
+                          parameters={"delay_seconds": delay, "cfbk_timeout_seconds": 0.5}, effects=("malformed_known_command",)):
+            session.require(session.profile == "cfbk", "assembly deadline is profile-specific", "unknown")
             session.require(session.hid is not None, "no HID selected", "excluded_by_mode")
             payload = session.fixture("assembly.deadline", 58)
             frames = reports(session.hid.cid, HID_PING, payload)
@@ -143,7 +143,7 @@ def foreign_continuation(session):
         try:
             result = raw(session, HID_PING, [frames[0], foreign, frames[1]], "ctaphid.PING.foreign-continuation")
             session.check("foreign continuation does not corrupt owning CID", (result.protocol, result.data), ("success", payload))
-            if session.profile == "rsk":
+            if session.profile == "cfbk":
                 session.check("foreign continuation receives channel busy", any(frame[:4] == other and frame[4:8] == b"\xbf\x00\x01\x06" for frame in seen))
         finally:
             session.hid.on_report = previous

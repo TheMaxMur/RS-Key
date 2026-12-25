@@ -1,40 +1,40 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 [package]
-name = "rsk-native"
+name = "cfbk-native"
 version = "0.1.0"
 license = "AGPL-3.0-only"
 edition = "2024"
 publish = false
 
 [[bin]]
-name = "rsk-native"
+name = "cfbk-native"
 path = "../src/main.rs"
 test = false
 bench = false
 
 [features]
 raw-sdl = ["embedded-graphics-simulator/with-sdl"]
-advertise-pqc = ["rsk-fido/advertise-pqc"]
-composite-pqc = ["rsk-fido/composite-pqc"]
+advertise-pqc = ["cfbk-fido/advertise-pqc"]
+composite-pqc = ["cfbk-fido/composite-pqc"]
 # Allow both ML-DSA-87 variants to self-attest when the response fits CTAPHID.
-pqc-self-attestation = ["rsk-fido/pqc-self-attestation"]
+pqc-self-attestation = ["cfbk-fido/pqc-self-attestation"]
 # Managed ML-DSA-44 attestation, restricted to enterprise RP policy.
-pqc-attestation = ["rsk-fido/pqc-attestation"]
+pqc-attestation = ["cfbk-fido/pqc-attestation"]
 # Controlled-client experiment. Only the response direction has extra capacity.
-pqc-long-attestation = ["pqc-attestation", "rsk-fido/pqc-long-attestation", "rsk-usb/pqc-long-attestation"]
-always-uv = ["rsk-fido/always-uv"]
-strong-pin = ["rsk-fido/strong-pin", "rsk-display/strong-pin"]
-pinplus = ["rsk-fido/pinplus", "rsk-display/pinplus"]
-strict-up = ["rsk-fido/strict-up"]
-strict-config = ["rsk-display/strict-config"]
-fips-profile = ["rsk-fido/fips-profile", "rsk-piv/fips-profile", "rsk-display/fips-profile"]
-preview-sign = ["rsk-fido/preview-sign"]
-ea-conformance-rpid = ["rsk-fido/ea-conformance-rpid"]
-fido-conformance = ["rsk-fido/fido-conformance"]
-largeblob-ext = ["rsk-fido/largeblob-ext"]
-security-trace = ["rsk-device/security-trace", "rsk-fido/assurance-trace"]
+pqc-long-attestation = ["pqc-attestation", "cfbk-fido/pqc-long-attestation", "cfbk-usb/pqc-long-attestation"]
+always-uv = ["cfbk-fido/always-uv"]
+strong-pin = ["cfbk-fido/strong-pin", "cfbk-display/strong-pin"]
+pinplus = ["cfbk-fido/pinplus", "cfbk-display/pinplus"]
+strict-up = ["cfbk-fido/strict-up"]
+strict-config = ["cfbk-display/strict-config"]
+fips-profile = ["cfbk-fido/fips-profile", "cfbk-piv/fips-profile", "cfbk-display/fips-profile"]
+preview-sign = ["cfbk-fido/preview-sign"]
+ea-conformance-rpid = ["cfbk-fido/ea-conformance-rpid"]
+fido-conformance = ["cfbk-fido/fido-conformance"]
+largeblob-ext = ["cfbk-fido/largeblob-ext"]
+security-trace = ["cfbk-device/security-trace", "cfbk-fido/assurance-trace"]
 
 [dependencies]
 anyhow = "1"
@@ -43,27 +43,27 @@ serde_json = "1"
 getrandom = "0.4.3"
 base64 = "0.22"
 minicbor = { version = "2.3",features = ["std"] }
-rsk-sdk = { path = "../../../crates/rsk-sdk" }
-rsk-fs = { path = "../../../crates/rsk-fs" }
-rsk-usb = { path = "../../../crates/rsk-usb" }
-rsk-crypto = { path = "../../../crates/rsk-crypto" }
-rsk-fido = { path = "../../../crates/rsk-fido" }
-rsk-led = { path = "../../../crates/rsk-led" }
-rsk-openpgp = { path = "../../../crates/rsk-openpgp" }
-rsk-rsa = { path = "../../../crates/rsk-rsa" }
-rsk-devconf = { path = "../../../crates/rsk-devconf" }
-rsk-mgmt = { path = "../../../crates/rsk-mgmt" }
-rsk-oath = { path = "../../../crates/rsk-oath" }
-rsk-otp = { path = "../../../crates/rsk-otp" }
-rsk-phy = { path = "../../../crates/rsk-phy" }
-rsk-piv = { path = "../../../crates/rsk-piv" }
-rsk-rescue = { path = "../../../crates/rsk-rescue" }
-rsk-vendor = { path = "../../../crates/rsk-vendor" }
-rsk-device = { path = "../../../crates/rsk-device", features = ["display"] }
-rsk-store = { path = "../../../crates/rsk-store" }
+cfbk-sdk = { path = "../../../crates/cfbk-sdk" }
+cfbk-fs = { path = "../../../crates/cfbk-fs" }
+cfbk-usb = { path = "../../../crates/cfbk-usb" }
+cfbk-crypto = { path = "../../../crates/cfbk-crypto" }
+cfbk-fido = { path = "../../../crates/cfbk-fido" }
+cfbk-led = { path = "../../../crates/cfbk-led" }
+cfbk-openpgp = { path = "../../../crates/cfbk-openpgp" }
+cfbk-rsa = { path = "../../../crates/cfbk-rsa" }
+cfbk-devconf = { path = "../../../crates/cfbk-devconf" }
+cfbk-mgmt = { path = "../../../crates/cfbk-mgmt" }
+cfbk-oath = { path = "../../../crates/cfbk-oath" }
+cfbk-otp = { path = "../../../crates/cfbk-otp" }
+cfbk-phy = { path = "../../../crates/cfbk-phy" }
+cfbk-piv = { path = "../../../crates/cfbk-piv" }
+cfbk-rescue = { path = "../../../crates/cfbk-rescue" }
+cfbk-vendor = { path = "../../../crates/cfbk-vendor" }
+cfbk-device = { path = "../../../crates/cfbk-device", features = ["display"] }
+cfbk-store = { path = "../../../crates/cfbk-store" }
 sequential-storage = { version = "=8.0.0", features = ["_test"] }
-rsk-display = { path = "../../../crates/rsk-display" }
-rsk-ui = { path = "../../../crates/rsk-ui" }
+cfbk-display = { path = "../../../crates/cfbk-display" }
+cfbk-ui = { path = "../../../crates/cfbk-ui" }
 embedded-graphics = "0.8"
 embedded-graphics-simulator = { version = "0.7", default-features = false }
 embassy-time = { git = "https://github.com/embassy-rs/embassy", branch = "main", features = ["std"] }
@@ -74,4 +74,4 @@ critical-section = { version = "1.2", features = ["std"] }
 embassy-usb = { git = "https://github.com/embassy-rs/embassy", branch = "main", default-features = false }
 sha2 = { version = "0.10", features = ["compress"] }
 
-rsk-secret = { path = "../../../crates/rsk-secret" }
+cfbk-secret = { path = "../../../crates/cfbk-secret" }

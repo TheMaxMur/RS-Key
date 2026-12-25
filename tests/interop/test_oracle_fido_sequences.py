@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Assertion cursor tests bind every continuation to the initiating signed hash."""
 import pytest
@@ -51,7 +51,7 @@ def test_discovery_cursor_dispatch(tmp_path, monkeypatch, defect, expected):
     clock = [0]
     peer = Peer(clock, defect)
     trace = Trace(tmp_path / "assertions", {"clock_fixture": "synthetic peer only"})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN", timeout=32))
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN", timeout=32))
     monkeypatch.setattr(fido_sequences, "wait", lambda session, seconds: clock.__setitem__(0, clock[0] + seconds))
     oracle.execute(session, ["fido-sequences"])
     trace.finish()

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Control API v1
 
@@ -10,7 +10,7 @@ with the application step that triggered it.
 
 If you already use [Python or TypeScript](sdk.md), the SDK handles
 discovery, deadlines and lease renewal. The two examples here use only
-the language runtimes and `rsk-emu` on `PATH`.
+the language runtimes and `cfbk-emu` on `PATH`.
 
 ## Connect
 
@@ -20,8 +20,8 @@ Use the [Node.js observer](#watch-mjs) to follow events from
 another terminal. Both work without a USB driver.
 
 ```sh
-rsk-emu start --name demo --export-only
-rsk-emu status demo
+cfbk-emu start --name demo --export-only
+cfbk-emu status demo
 ```
 
 Read `control` and `session` from the JSON. Both examples call the CLI
@@ -34,7 +34,7 @@ once for discovery, then talk directly to the owner.
 
 Use only an endpoint you trust. On Unix keep its directory private
 to the launching user. On Windows the pipe name starts with
-`\\.\pipe\rsk-emu-` followed by 32 lowercase hexadecimal digits. Access
+`\\.\pipe\cfbk-emu-` followed by 32 lowercase hexadecimal digits. Access
 is restricted to the launching user. A process running as that user
 can control the key. `export_port` serves USB/IP. Control has no TCP
 listener.
@@ -64,7 +64,7 @@ LIMIT = 65536
 def exchange(path, wire):
     if os.name == "nt":
         pipe = Path(path).read_text(encoding="ascii")
-        if not re.fullmatch(r"\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}", pipe):
+        if not re.fullmatch(r"\\\\\.\\pipe\\cfbk-emu-[a-f0-9]{32}", pipe):
             raise ValueError("Unexpected local endpoint")
         with open(pipe, "r+b", buffering=0) as channel:
             if channel.write(wire) != len(wire):
@@ -97,7 +97,7 @@ def call(path, number, action, **fields):
 
 
 def main(name, mark):
-    initial = json.loads(subprocess.check_output(["rsk-emu", "status", name], timeout=5))
+    initial = json.loads(subprocess.check_output(["cfbk-emu", "status", name], timeout=5))
     path = initial["control"]
     state = call(path, 1, "status")
     session = state["session"]
@@ -248,7 +248,7 @@ const limit = 65536
 function endpoint(control) {
   if (process.platform !== "win32") return control
   const pipe = readFileSync(control, "utf8")
-  if (!/^\\\\\.\\pipe\\rsk-emu-[a-f0-9]{32}$/.test(pipe)) {
+  if (!/^\\\\\.\\pipe\\cfbk-emu-[a-f0-9]{32}$/.test(pipe)) {
     throw new Error("Unexpected local endpoint")
   }
   return pipe
@@ -283,7 +283,7 @@ async function poll(path, session, after, id) {
 
 async function watch(name) {
   if (!name) throw new Error("Usage: node watch.mjs NAME")
-  const state = JSON.parse(execFileSync("rsk-emu", ["status", name], {timeout: 5000}))
+  const state = JSON.parse(execFileSync("cfbk-emu", ["status", name], {timeout: 5000}))
   if (!state.actions.includes("events")) throw new Error("Events unavailable")
   const path = endpoint(state.control)
   let cursor = state.seq
@@ -322,13 +322,13 @@ node watch.mjs demo
 In the first terminal, add a marker.
 
 ```sh
-rsk-emu step demo
+cfbk-emu step demo
 ```
 
 The watcher should print `#N step` with the number from the CLI.
 It polls for three seconds per call, allows eight seconds for each
 round trip and never claims input. Press **Ctrl+C** in the watcher's
-terminal. `rsk-emu status demo` should still work.
+terminal. `cfbk-emu status demo` should still work.
 
 To see real USB operations, run `node watch.mjs alice` during the
 [local sign-in](control.md#answer-a-browser-request). See
@@ -368,11 +368,11 @@ for recovery. If a timeout or broken connection leaves the outcome
 unknown, inspect status and events. Never automatically repeat a touch,
 PIN entry or other write.
 
-The repository's `tools/rs-key-sdk/contracts/v1.schema.json` also covers
+The repository's `tools/cfb-key-sdk/contracts/v1.schema.json` also covers
 older report formats. For live calls follow the owner's `actions`.
 For example, `observe` is absent here. Use `events`.
 
-Finish the example with `rsk-emu stop demo`. To repeat with Picoem,
+Finish the example with `cfbk-emu stop demo`. To repeat with Picoem,
 add `--backend picoem` to the initial `start` and use the new session.
 
 ## Related tasks

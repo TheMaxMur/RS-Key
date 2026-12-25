@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="874" viewBox="0 0 960 874" role="img" aria-labelledby="title description">
   <title id="title">Which code and state does the worker open?</title>
   <desc id="description">The device can be fresh, a saved key or a copy of a snapshot. A source build goes into the cache. Bundled builds and supplied Picoem images skip that step. A running key writes to its own store. Only saved state outlives a normal stop. Optional reports describe the run.</desc>

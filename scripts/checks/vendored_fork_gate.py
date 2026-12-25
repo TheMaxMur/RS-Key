@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Hold every workspace to the vendored fork, so upstream cannot come back.
 
 `third_party/sequential-storage/` is a local fork of the KV library every sealed
@@ -17,7 +17,7 @@ are one manifest edit away, because the fork reaches a build through
 That stanza is wired in the root, `fuzz/` and `tools/emu/` manifests, and until
 this row nothing held the three together. A workspace that lost its copy links
 upstream 8.0.0 and every host test stays green: driven by putting the
-page-advance defect back into the vendored copy, `rsk-store`'s walk yielded 16 of
+page-advance defect back into the vendored copy, `cfbk-store`'s walk yielded 16 of
 19 items and answered `complete = true`, and `Fs::scan` fills its `decided` bitmap
 from exactly that answer — so each un-yielded FID reads authoritatively absent for
 the rest of the boot. The emulator HAD drifted that way once; the comment over

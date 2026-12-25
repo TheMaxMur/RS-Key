@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OATH proof peers retain access grants independently of challenge freshness."""
 import hmac
@@ -83,7 +83,7 @@ class Peer(RecordPeer):
 def test_access_algorithms_proof_grammar_and_grant_state(tmp_path, defect, needle):
     peer = Peer(defect)
     trace = Trace(tmp_path / "OATH-access", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, allow_effects=("config_change",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, allow_effects=("config_change",)))
     oracle.execute(session, ["oath-access"])
     trace.finish()
     failures = [(row["scenario_id"], row["reason"]) for row in trace.cases if row["verdict"] == "fail"]

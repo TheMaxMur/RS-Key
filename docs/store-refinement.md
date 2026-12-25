@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Store refinement pilot
 
-The third C→B pilot, and the smallest. It connects `RSKeyStore`'s **cache** half
+The third C→B pilot, and the smallest. It connects `CfbKeyStore`'s **cache** half
 to the code that maintains it: the model's `present` and `decided` variables, and
-the `Fs` primitives that write them. **RS-Key is not formally verified**: this is
+the `Fs` primitives that write them. **cfb-Key is not formally verified**: this is
 one half of one model bridged to the code that maintains it, and the statuses
 below are what that buys and no more.
 
@@ -16,9 +16,9 @@ real-NOR fuzz controls; the model still assumes its backend append contract.
 
 ## Why only half
 
-`RSKeyStore` has seven variables. Five of them — `val`, `meta`, `dead`,
+`CfbKeyStore` has seven variables. Five of them — `val`, `meta`, `dead`,
 `metaAbsent` and the FID map they range over — are the *persistent* side, and
-that side already has evidence: `crates/rsk-fs/src/powercut.rs`'s four `*_landed`
+that side already has evidence: `crates/cfbk-fs/src/powercut.rs`'s four `*_landed`
 predicates are what the module was lifted from, `powercut_kani.rs` proves them,
 and the `power_cut` fuzz target replays a real medium through them.
 
@@ -30,7 +30,7 @@ shipped.
 
 ## What the harnesses claim
 
-Six, in `crates/rsk-fs/src/store_refinement_kani.rs`, each naming its model
+Six, in `crates/cfbk-fs/src/store_refinement_kani.rs`, each naming its model
 action. The projection they run against is `store_assurance.rs`: it reads the
 **real** bitmaps and calls the **real** primitives, hooked as a `#[path]` child
 of `fs.rs` so the private methods are reachable without widening them.
@@ -64,7 +64,7 @@ per FID over the whole `0x0000..=0xFFFF` space — 8 KiB. Measured at that full 
 whose own rule is to move the crate to SLOW rather than raise the cap, and that
 would have taxed the four 0.5-second `powercut` rules for this pilot's
 arithmetic. At three bytes every one of the six runs in 0.04–0.08 s and the whole
-`rsk-fs` set is under ten seconds.
+`cfbk-fs` set is under ten seconds.
 
 Three bytes is not a round number: it is the smallest width at which both a
 within-byte neighbour and a cross-byte neighbour exist, which is what the
@@ -121,7 +121,7 @@ measurement that chose it — including the triple "around `EF_META`" — was ta
   ```console
   ** 1 of 164 failed (34 unreachable)
   Failed Checks: index out of bounds: the length is less than or equal to the given index
-   File: "crates/rsk-fs/src/fs.rs", line 140, in fs::Fs::<…>::decided_bit
+   File: "crates/cfbk-fs/src/fs.rs", line 140, in fs::Fs::<…>::decided_bit
   Verification Time: 0.110 s
   ```
 
@@ -228,7 +228,7 @@ MetaAdd(1), Delete(0)` ends at `meta=[false,true,false]` shipped and
 the right one: **`NoOrphanedMetadata` cannot separate them, because `val[0]`
 survives in both** and an orphan is a record over a *gone* value.
 `powercut.rs`'s `delete_landed` is what owns the ordering, which is why both
-exist — and `cargo test -p rsk-fs` does kill this mutant, through
+exist — and `cargo test -p cfbk-fs` does kill this mutant, through
 `powercut::tests::a_cut_never_leaves_metadata_behind_a_file_that_is_gone`.
 
 ### The one shape the sweep could not judge, and the defect behind it
@@ -254,11 +254,11 @@ after: meta=[true, false, false]  val=[false, false, false]
 ```
 
 That is the 0x077C databug's end state, on the shipped tree, with no power cut
-and no meta-only file. It is reachable on hardware — `rsk-store`'s `read` and
+and no meta-only file. It is reachable on hardware — `cfbk-store`'s `read` and
 `size` set `last_err` straight from `sequential-storage`'s `fetch_item`, so
 `last_error()` is a flash read error and not a modelling device. And the tree
-already treats the consequence as a defect **in one place**: `rsk-piv`'s
-`crates/rsk-piv/src/files.rs:424-433` rewrites the management key's head
+already treats the consequence as a defect **in one place**: `cfbk-piv`'s
+`crates/cfbk-piv/src/files.rs:424-433` rewrites the management key's head
 unconditionally, because after a `force_delete` "a stale AES-256 head left over a re-minted 24-byte
 DEFAULT_MGM wedges the slot on the length compare". PIV's other `meta_add_slot`
 sites have no such repair.
@@ -275,7 +275,7 @@ a secret that outlives its erase.
 What `delete` does now is remove the value regardless and **return** the metadata
 error, so `Err` names a state (the value is gone, a record may stand) instead of
 hiding it. The `delete` caller that reaches a fid carrying a head is PIV's MOVE
-with `to = 0xFF`, the slot delete — heads are minted by `rsk-piv` alone — and it
+with `to = 0xFF`, the slot delete — heads are minted by `cfbk-piv` alone — and it
 reads the answer: the head gets a retry, because one read can fault where the next
 lands, and the key is read back, because a `remove` that failed leaves the source
 holding a live key. Both directions answer `6581`.
@@ -309,7 +309,7 @@ at the same fid on every retry, so no retry made progress and `EF_KEY_DEV_ENC` �
 the soft lock's wrapped copy of the seed — survived with every credential. That
 is the `?`-before-the-value failure arriving through the callers instead of
 through the body. So the sweeps take
-[`Fs::force_delete_halves`](https://github.com/TheMaxMur/RS-Key/blob/main/crates/rsk-fs/src/fs.rs)
+[`Fs::force_delete_halves`](https://github.com/cofob/cfb-Key/blob/main/crates/cfbk-fs/src/fs.rs)
 now, which hands the two answers back apart: a refused backend removal still
 stops the sweep, because `for_each_key` re-yields the fid it could not remove,
 while a faulted metadata drop is carried to the end of the range and answered for
@@ -317,19 +317,19 @@ there. Both halves are the test, in all four applets — the range is empty AND 
 command answers the fault — because a test that read only the status word passed
 the aborting tree too.
 
-[`assurance/deleters.toml`](https://github.com/TheMaxMur/RS-Key/blob/main/assurance/deleters.toml)
+[`assurance/deleters.toml`](https://github.com/cofob/cfb-Key/blob/main/assurance/deleters.toml)
 records which callers may discard the result and which must handle it. Each
 decision names the file, enclosing function and call, including any error
 conversion. If the same call occurs twice, `within` identifies the block.
 
 `scripts/checks/deleter_gate.py` matches those decisions to Rust callers in
 both directions. It skips fuzz targets, test and Kani siblings, and checks
-backend removals inside `rsk-fs` separately. A new caller, an ambiguous match
+backend removals inside `cfbk-fs` separately. A new caller, an ambiguous match
 or a `must-read` caller that starts discarding errors fails the
 `delete-caller dispositions` check. The check also verifies that only
-`rsk-piv` creates metadata heads, the premise behind each `drops-head` decision.
+`cfbk-piv` creates metadata heads, the premise behind each `drops-head` decision.
 
-**And the model's half landed with it**, in `41c3b70`. `RSKeyStore!Delete`
+**And the model's half landed with it**, in `41c3b70`. `CfbKeyStore!Delete`
 carries a second disjunct now — the medium error, one backend write and no cut
 point — and it took two clauses rather than one weakened one: an orphaned record
 IS a state the shipped tree reaches, so `NoOrphanedMetadata` keeps every arm whose

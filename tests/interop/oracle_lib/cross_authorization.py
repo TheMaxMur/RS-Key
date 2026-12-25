@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Actual foreign grants cannot replace the populated target's own authorization."""
 from contextlib import contextmanager
@@ -221,7 +221,7 @@ def run(session):
                 continue
             with session.case(f"cross.authorization.{grant.value[0]}.to-{applet}", ("X01", "X02", "X12", "G09", "G10", "G13", "G14"),
                     effects=("replace_piv_slot_82", "replace_openpgp_sig_key", "create_fido_credential", "create_oath_record", "config_change", "pin_change", "applet_reset", "replace_otp_slot_" + str(session.options.otp_slot)), touch=True):
-                session.require(session.profile == "rsk", "complete foreign grant contracts require RS-Key", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "complete foreign grant contracts require cfb-Key", "excluded_by_profile")
                 require_pair(session)
                 session.require(all((session.options.pin, session.options.piv_pin, session.options.management_key, session.options.openpgp_pin, session.options.openpgp_admin)), "all source and target fixture credentials are required")
                 session.require(info(session).get(4, {}).get("clientPin"), "FIDO grant controls need a configured host PIN")

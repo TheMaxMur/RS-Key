@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Validate the TLC matrix before any assurance row consumes it.
 
 Compare the generated files with the recorded tiers independently of the
@@ -235,7 +235,7 @@ def config_dir(formal):
 
 @functools.cache
 def _matrix(formal, generator, hand_written):
-    shared = os.environ.get("RSK_TLC_MATRIX")
+    shared = os.environ.get("CFBK_TLC_MATRIX")
     if shared and formal == ROOT / CONFIG_DIR:
         work = pathlib.Path(shared)
         if ((work / "gen-configs.sh").read_bytes() != generator

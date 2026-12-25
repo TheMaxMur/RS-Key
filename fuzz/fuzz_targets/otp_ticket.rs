@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
-//! Fuzz the typed-ticket generator (`rsk_otp::ticket`, via
+//! Fuzz the typed-ticket generator (`cfbk_otp::ticket`, via
 //! `OtpApplet::button_ticket`) over two boots, each first press advancing a use
 //! counter, and an ADVERSARIAL slot config sealed into flash — the kind a flash-snapshot
 //! rollback can plant. The HOTP / static-password / Yubico-OTP builders must
@@ -12,12 +12,12 @@
 use core::cell::RefCell;
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::Device;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_fs::{Fs, KeyFid};
-use rsk_otp::seal::seal_put;
-use rsk_otp::ticket::MAX_TICKET;
-use rsk_otp::{AlwaysConfirm, OtpApplet, Rng, SlotRecord};
+use cfbk_crypto::Device;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_fs::{Fs, KeyFid};
+use cfbk_otp::seal::seal_put;
+use cfbk_otp::ticket::MAX_TICKET;
+use cfbk_otp::{AlwaysConfirm, OtpApplet, Rng, SlotRecord};
 
 /// First OTP slot FID (crate-private `EF_OTP_SLOT1`; the four slots are 0xBB00..=0xBB03).
 const SLOT1_FID: u16 = 0xBB00;

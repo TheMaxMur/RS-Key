@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Native boundaries keep persistent keys and retire only the proper volatile state."""
 import pytest
@@ -104,7 +104,7 @@ def test_native_reset_products_with_retained_private_controls(tmp_path, monkeypa
     hid = Hid()
     card = Card(hid, defect)
     trace = Trace(tmp_path / "native-lifetimes", {})
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", piv_pin="123456", management_key=DEFAULT_KEY, openpgp_pin="123456", openpgp_admin="12345678",
         allow_effects=("applet_reset", "pin_change", "config_change", "reboot", "session_recovery")))
     session.values["same_instance_confirmed"] = True
@@ -128,7 +128,7 @@ def test_native_serial_binding_is_checked_before_fixture_writes(tmp_path, monkey
     card = Card(hid, None)
     card.descriptor = {"serial_number": "different"}
     trace = Trace(tmp_path / "native-wrong-pair", {})
-    session = Session(trace, hid=hid, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=hid, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", allow_effects=("applet_reset", "pin_change", "config_change", "reboot", "session_recovery")))
     session.values["same_instance_confirmed"] = True
     oracle.execute(session, ["extended-lifetimes"])

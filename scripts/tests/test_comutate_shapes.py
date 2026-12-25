@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The registry shapes that came out of the `comutants lint` row as a traceback.
 
 `anchor_shape_problems` validated the `[[site]]` array's own `file` and `find`

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `toolchain_gate.py` is verified against.
 
 Same discipline as its siblings: for every rule, one mutation that must make the
@@ -206,7 +206,7 @@ name = "arm-none-eabi-as"
 role = "assembler"
 provenance = "flake.lock:nixpkgs"
 pin = "{NIXPKGS_REV}"
-statement = "Assembles rsk-rsa's hand-written ARM asm."
+statement = "Assembles cfbk-rsa's hand-written ARM asm."
 
 [[tool]]
 name = "flip-link"
@@ -636,9 +636,9 @@ def test_an_export_is_a_boundary_too(tree):
     the definition are separate readers that must agree on one id."""
     tree.write(
         "crate/src/hook.rs",
-        "#[unsafe(no_mangle)]\npub extern \"C\" fn rsk_callback(x: u32) -> u32 {\n    x\n}\n",
+        "#[unsafe(no_mangle)]\npub extern \"C\" fn cfbk_callback(x: u32) -> u32 {\n    x\n}\n",
     )
-    assert only(tree.problems(), "boundary `export:crate/src/hook.rs:rsk_callback`")
+    assert only(tree.problems(), "boundary `export:crate/src/hook.rs:cfbk_callback`")
 
 
 def test_a_no_mangle_without_an_extern_abi_is_an_export(tree):
@@ -647,8 +647,8 @@ def test_a_no_mangle_without_an_extern_abi_is_an_export(tree):
     so a case written that way leaves this half deletable with the suite green.
     A plain `#[no_mangle] pub fn` — what `#[entry]` expands to — is found only
     here, and it still exports a symbol for a foreign caller to bind."""
-    tree.write("crate/src/entry.rs", "#[no_mangle]\npub fn rsk_entry() -> u32 {\n    0\n}\n")
-    assert only(tree.problems(), "boundary `export:crate/src/entry.rs:rsk_entry`")
+    tree.write("crate/src/entry.rs", "#[no_mangle]\npub fn cfbk_entry() -> u32 {\n    0\n}\n")
+    assert only(tree.problems(), "boundary `export:crate/src/entry.rs:cfbk_entry`")
 
 
 def test_a_pipe_in_a_derived_value_does_not_spill_the_row(tree):

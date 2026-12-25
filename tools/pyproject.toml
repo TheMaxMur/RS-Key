@@ -1,31 +1,31 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
-# Packaging for the `rsk` device CLI so it runs WITHOUT Nix on any host with a
-# Python toolchain — `uvx --from ./tools rsk …`, `uv run`, `pipx install`, or a
+# Packaging for the `cfbk` device CLI so it runs WITHOUT Nix on any host with a
+# Python toolchain — `uvx --from ./tools cfbk …`, `uv run`, `pipx install`, or a
 # plain `pip install`. The Nix dev shell (nix/host-tools.nix) stays the primary
 # path; this mirrors its runtime deps for everyone else. The package lives in
-# tools/rsk, so this file sits in tools/ and the import name stays `rsk`.
+# tools/cfbk, so this file sits in tools/ and the import name stays `cfbk`.
 
 [project]
-name = "rsk"
-description = "RS-Key device CLI — status, seed backup, secure boot, OTP, FIDO, OpenPGP, audit."
+name = "cfbk"
+description = "cfb-Key device CLI — status, seed backup, secure boot, OTP, FIDO, OpenPGP, audit."
 readme = "README.md"
 # 3.10 floor: Python 3.9 is EOL (2025-10), and the security-patched cryptography
 # / pytest pins (CVE fixes) require >=3.10 — keeping 3.9 would pin vulnerable deps.
 requires-python = ">=3.10"
 license = "AGPL-3.0-only"
-authors = [{ name = "RS-Key contributors" }]
+authors = [{ name = "cfb-Key contributors" }]
 keywords = ["fido2", "webauthn", "rp2350", "security-key", "openpgp", "piv"]
 dynamic = ["version"]
 
-# Mirrors the `rskPython` runtime set in nix/host-tools.nix (the CLI half — the
+# Mirrors the `cfbkPython` runtime set in nix/host-tools.nix (the CLI half — the
 # test-only extras like pytest/dilithium live under [optional-dependencies]).
 dependencies = [
   "hidapi>=0.16.0",         # CTAPHID transport (`import hid`)
   "cryptography>=51.0.1",     # P-256 ECDH/AES/HMAC (clientPIN + MSE); >=46 adds hybrid ML-KEM-768
   "pyscard>=2.3.2",         # PC/SC for the CCID applets (PIV / OATH / rescue)
-  "fido2>=1.1",           # `rsk fido` set-pin / list-passkeys
+  "fido2>=1.1",           # `cfbk fido` set-pin / list-passkeys
   "mnemonic>=0.21",       # BIP-39 seed rendering
   "shamir-mnemonic>=0.3", # SLIP-39 Shamir shares
 ]
@@ -34,25 +34,25 @@ dependencies = [
 test = ["pytest>=9.2.0"]
 
 [project.scripts]
-rsk = "rsk.__main__:main"
+cfbk = "cfbk.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/TheMaxMur/RS-Key"
-Documentation = "https://github.com/TheMaxMur/RS-Key/tree/main/docs"
-Source = "https://github.com/TheMaxMur/RS-Key"
+Homepage = "https://github.com/cofob/cfb-Key"
+Documentation = "https://github.com/cofob/cfb-Key/tree/main/docs"
+Source = "https://github.com/cofob/cfb-Key"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-# Single source of truth for the version: rsk/__init__.py's __version__.
+# Single source of truth for the version: cfbk/__init__.py's __version__.
 [tool.hatch.version]
-path = "rsk/__init__.py"
+path = "cfbk/__init__.py"
 
-# tools/ also holds the Rust `tui/` workspace — package only the `rsk` Python
+# tools/ also holds the Rust `tui/` workspace — package only the `cfbk` Python
 # module, nothing else under tools/.
 [tool.hatch.build.targets.wheel]
-packages = ["rsk"]
+packages = ["cfbk"]
 
 [tool.hatch.build.targets.sdist]
-include = ["rsk", "README.md"]
+include = ["cfbk", "README.md"]

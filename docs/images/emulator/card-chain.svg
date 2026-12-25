@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="514" viewBox="0 0 960 514" role="img" aria-labelledby="title description">
   <title id="title">One CTAP GetInfo reply over three card exchanges</title>
   <desc id="description">The card returns 256 bytes with 6100 and 256 with 613E. The last GET RESPONSE retrieves 62 bytes with 9000. The inspector joins the data under origin 35 and reads the CTAP status from the first byte.</desc>

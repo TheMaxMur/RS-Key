@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Power-cycle helper for the suites that reset (CTAP 2.1 §6.6, bcdDevice 0x0854+).
 
@@ -15,7 +15,7 @@ Two transports, because the suites have two: `reset` for the raw CTAPHID scripts
 `reset_fido2` for the ones driven through python-fido2.
 
 Against `tools/emu --usbip` the operator is one message on the card socket, so
-`RSK_EMU_CCID` turns the prompt into that message — see [`_emu_power_cycle`].
+`CFBK_EMU_CCID` turns the prompt into that message — see [`_emu_power_cycle`].
 """
 import os
 import sys
@@ -32,18 +32,18 @@ POLL_S = 0.05
 def _emu_power_cycle(why):
     """Power-cycle `tools/emu` instead of asking a person, and say so.
 
-    Only ever taken when `RSK_EMU_CCID` is set, which nothing but an emulator
+    Only ever taken when `CFBK_EMU_CCID` is set, which nothing but an emulator
     answers. It matters for the `--usbip` runs: those drive a device the kernel
     really enumerated, so the suites keep their real transports — but nobody is
     standing at the USB port, and the §6.6 window still has to be reopened.
     Returns False when there is no emulator to ask, so the caller prompts.
     """
-    if not os.environ.get("RSK_EMU_CCID"):
+    if not os.environ.get("CFBK_EMU_CCID"):
         return False
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import emu
 
-    print(f"   power-cycling the emulator for {why} (RSK_EMU_CCID)")
+    print(f"   power-cycling the emulator for {why} (CFBK_EMU_CCID)")
     emu.power_cycle()
     # The USB/IP session survives the applet-side replug, so nothing
     # re-enumerates and the caller's handle stays valid.

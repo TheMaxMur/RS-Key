@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Reset between the Secure raw snapshot and HAL acknowledgement, in an image."""
 
@@ -36,9 +36,9 @@ def symbol(image, name):
 
 def probe(tree, emulator, base, revoked):
     image = tree / "target/trustzone/combined.elf"
-    admitted = symbol(image, "RSK_USB_ADMITTED")
-    pause = symbol(image, "RSK_USB_SNAPSHOT_PAUSE")
-    epoch = symbol(image, "RSK_USB_EPOCH")
+    admitted = symbol(image, "CFBK_USB_ADMITTED")
+    pause = symbol(image, "CFBK_USB_SNAPSHOT_PAUSE")
+    epoch = symbol(image, "CFBK_USB_EPOCH")
     inspect = lambda command: configuration.inspect(base + 2, command)
 
     def read(address):
@@ -111,7 +111,7 @@ def main():
         with socket.socket() as link:
             link.bind(("127.0.0.1", port))
     root = Path(__file__).resolve().parents[1]
-    with tempfile.TemporaryDirectory(prefix="rskey-late-reset-") as folder:
+    with tempfile.TemporaryDirectory(prefix="cfbkey-late-reset-") as folder:
         tree = Path(folder) / "source"
         configuration.fixture(root, tree)
         usb = tree / "firmware/src/trustzone/usb.rs"
@@ -119,18 +119,18 @@ def main():
         needle = "mod endpoints;"
         assert body.count(needle) == 1
         body = body.replace(needle, needle + "\n#[unsafe(no_mangle)]\n"
-            "pub static RSK_USB_SNAPSHOT_PAUSE: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);\n"
-            "#[unsafe(no_mangle)]\npub static RSK_USB_EPOCH: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);")
+            "pub static CFBK_USB_SNAPSHOT_PAUSE: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);\n"
+            "#[unsafe(no_mangle)]\npub static CFBK_USB_EPOCH: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);")
         needle = "    let status = rp_pac::USB.sie_status().read();"
         assert body.count(needle) == 2
-        body = body.replace(needle, needle + "\n    if RSK_USB_SNAPSHOT_PAUSE.compare_exchange(1, 2, "
+        body = body.replace(needle, needle + "\n    if CFBK_USB_SNAPSHOT_PAUSE.compare_exchange(1, 2, "
             "core::sync::atomic::Ordering::Relaxed, core::sync::atomic::Ordering::Relaxed).is_ok() {\n"
             f"        cortex_m::asm::delay({configuration.STATUS_DELAY_CYCLES});\n    }}", 1)
         needle = "    bulk::observe(state);"
-        body = body.replace(needle, "    RSK_USB_EPOCH.store(state.bus_epoch.current(), "
+        body = body.replace(needle, "    CFBK_USB_EPOCH.store(state.bus_epoch.current(), "
             "core::sync::atomic::Ordering::Relaxed);\n" + needle)
         usb.write_text(body)
-        env = os.environ | {"RSK_TZ_NO_TOUCH": "1", "LED_KIND": "none", "FLASH_SIZE": "4M",
+        env = os.environ | {"CFBK_TZ_NO_TOUCH": "1", "LED_KIND": "none", "FLASH_SIZE": "4M",
                             "CARGO_BUILD_JOBS": "2"}
         subprocess.run(["bash", "scripts/build.sh"], cwd=tree, env=env, check=True)
         probe(tree, args.emulator.resolve(), args.base_port, revoked=True)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Two TLA+ traps this model has actually been bitten by, caught at the source.
 
 Both turn a conjunct into something other than what it reads as, and neither is

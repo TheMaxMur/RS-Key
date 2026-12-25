@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Vendor readback resolves unknown flash changes without repeating the mutator."""
 import pytest
@@ -83,7 +83,7 @@ def test_vendor_unknown_mutations_have_exact_private_and_record_readback(tmp_pat
     trace = Trace(tmp_path / "vendor-uncertain", {})
     peer = Peer()
     card = Card(peer, commit, fault)
-    session = Session(trace, hid=peer, card=card, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
+    session = Session(trace, hid=peer, card=card, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
         allow_effects=("seed_change", "config_change", "replace_identity", "applet_reset", "pin_change", "reboot")))
     monkeypatch.setattr(binding, "check_pair", lambda session: session.values.update(same_instance_confirmed=True))
     session.values["same_instance_confirmed"] = True

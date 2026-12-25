@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! LED status engine: each status (boot/processing/touch/idle) has a fixed blink
 //! timing plus a runtime-configurable color/brightness persisted in `EF_LED_CONF`.
@@ -42,7 +42,7 @@ use embassy_rp::pwm::{Config as PwmConfig, Pwm};
 
 /// Maximum number of addressable LEDs the PIO buffer and frame arrays are
 /// sized to. Baked at compile time via the `MAX_LEDS` build flag (default 1);
-/// the actual connected count is set at runtime via `rsk hw --led-num` and
+/// the actual connected count is set at runtime via `cfbk hw --led-num` and
 /// must be ≤ this value.
 #[cfg(not(led_kind = "none"))]
 pub const MAX_LEDS: usize = max_leds();
@@ -66,16 +66,16 @@ const fn max_leds() -> usize {
 
 /// Status indices and the per-status factory look — single-sourced in the codec,
 /// which enforces the touch-indicator policy on every decode
-/// ([`rsk_led::LedConfig::enforce_touch_invariants`]). Re-exported so the rest of
+/// ([`cfbk_led::LedConfig::enforce_touch_invariants`]). Re-exported so the rest of
 /// the firmware keeps naming them `led::STATUS_TOUCH` & co.
-pub use rsk_led::{
+pub use cfbk_led::{
     DEFAULT_BRIGHTNESS, DEFAULT_COLOR, DEFAULT_EFFECT, DEFAULT_SPEED, STATUS_BOOT, STATUS_IDLE,
     STATUS_PROCESSING, STATUS_TOUCH,
 };
 
 /// The palette and effect ids only the render half names (`LED_KIND=none` has none).
 #[cfg(not(led_kind = "none"))]
-pub use rsk_led::{
+pub use cfbk_led::{
     COLOR_BLUE, COLOR_GREEN, COLOR_RED, COLOR_YELLOW, EFFECT_BOUNCE, EFFECT_FLOW, EFFECT_SPARKLE,
     EFFECT_VAPOR,
 };
@@ -164,7 +164,7 @@ static STATUS_SPEED: [AtomicU8; N_STATUS] = [
 static LED_RG_SWAP: AtomicBool = AtomicBool::new(cfg!(led_order = "grb"));
 
 /// The number of addressable LEDs actually connected; set from the phy record
-/// at boot (`rsk hw --led-num`). Must be ≤ [`MAX_LEDS`]. Defaults to `MAX_LEDS`
+/// at boot (`cfbk hw --led-num`). Must be ≤ [`MAX_LEDS`]. Defaults to `MAX_LEDS`
 /// when the phy record carries no count.
 #[cfg(not(led_kind = "none"))]
 static RUNTIME_LEDS: AtomicU8 = AtomicU8::new(MAX_LEDS as u8);
@@ -184,7 +184,7 @@ pub fn runtime_leds() -> u8 {
 /// `MAX_LEDS` is the safe degradation for an over-large count.
 #[cfg(not(led_kind = "none"))]
 pub fn set_runtime_leds(n: u8) {
-    RUNTIME_LEDS.store(rsk_led::clamp_leds(n, MAX_LEDS as u8), Ordering::Relaxed);
+    RUNTIME_LEDS.store(cfbk_led::clamp_leds(n, MAX_LEDS as u8), Ordering::Relaxed);
 }
 
 /// Set the active status (the worker on dispatch start/end, `presence` for a
@@ -205,12 +205,12 @@ pub fn status() -> u8 {
 /// where there is an indicator; `MsgHandler::can_wink` keeps the capability bit
 /// off on the builds this is absent from.
 ///
-/// A burst already in flight is left to finish ([`rsk_led::wink_arm`]) — extending
+/// A burst already in flight is left to finish ([`cfbk_led::wink_arm`]) — extending
 /// one is what would let an ungated host hold the reserved touch colour solid.
 #[cfg(not(led_kind = "none"))]
 pub fn wink() {
     let now = Instant::now().as_millis() as u32;
-    let end = rsk_led::wink_arm(WINK_END_MS.load(Ordering::Relaxed), now);
+    let end = cfbk_led::wink_arm(WINK_END_MS.load(Ordering::Relaxed), now);
     WINK_END_MS.store(end, Ordering::Relaxed);
 }
 
@@ -218,12 +218,12 @@ pub fn wink() {
 /// It outranks the configured effect *and* `steady` — the command's only job is
 /// that the key visibly flashes, so a config that renders everything solid must
 /// not swallow it — but never an awaiting-touch status, whose colour it borrows.
-/// Liveness (including the 49-day counter rollover) is [`rsk_led::wink_running`].
+/// Liveness (including the 49-day counter rollover) is [`cfbk_led::wink_running`].
 #[cfg(not(led_kind = "none"))]
 fn wink_colour() -> Option<RGB8> {
     let now = Instant::now().as_millis() as u32;
     let end = WINK_END_MS.load(Ordering::Relaxed);
-    if !rsk_led::wink_running(end, now) {
+    if !cfbk_led::wink_running(end, now) {
         return None;
     }
     // A live consent prompt outranks the burst: the wink wears the touch colour, so
@@ -234,9 +234,9 @@ fn wink_colour() -> Option<RGB8> {
     }
     let left = end.wrapping_sub(now);
     let s = STATUS_TOUCH as usize;
-    Some(if rsk_led::wink_lit(left) {
+    Some(if cfbk_led::wink_lit(left) {
         // The touch colour: the one the config codec keeps above a visibility floor
-        // ([`rsk_led::LedConfig::enforce_touch_invariants`]), so a host that dimmed
+        // ([`cfbk_led::LedConfig::enforce_touch_invariants`]), so a host that dimmed
         // the other statuses to nothing still gets a wink it can see.
         color_rgb(
             STATUS_COLOR[s].load(Ordering::Relaxed),
@@ -250,8 +250,8 @@ fn wink_colour() -> Option<RGB8> {
 /// Read-modify-write the live config through the codec. Every writer goes through
 /// here, so the touch indicator keeps its floor and stays distinguishable from the
 /// other statuses whichever transport asked — a `SET LED` setter as much as a
-/// decoded block ([`rsk_led::LedConfig::enforce_touch_invariants`]).
-fn update_config(f: impl FnOnce(&mut rsk_led::LedConfig)) {
+/// decoded block ([`cfbk_led::LedConfig::enforce_touch_invariants`]).
+fn update_config(f: impl FnOnce(&mut cfbk_led::LedConfig)) {
     let mut cfg = snapshot();
     f(&mut cfg);
     cfg.enforce_touch_invariants();
@@ -264,9 +264,9 @@ fn update_config(f: impl FnOnce(&mut rsk_led::LedConfig)) {
     }
 }
 
-/// The live atomics as a [`rsk_led::LedConfig`].
-fn snapshot() -> rsk_led::LedConfig {
-    let mut cfg = rsk_led::LedConfig {
+/// The live atomics as a [`cfbk_led::LedConfig`].
+fn snapshot() -> cfbk_led::LedConfig {
+    let mut cfg = cfbk_led::LedConfig {
         steady: LED_STEADY.load(Ordering::Relaxed),
         ..Default::default()
     };
@@ -334,7 +334,7 @@ pub fn config_block() -> [u8; CONF_LEN] {
 
 /// Apply a config block (boot from flash / SET LED). The wire-format decode —
 /// including the older 13/9/2-byte layouts an upgrade may still have in flash —
-/// lives in [`rsk_led::LedConfig::apply_block`] (host-unit-tested). The live
+/// lives in [`cfbk_led::LedConfig::apply_block`] (host-unit-tested). The live
 /// atomics are the base, so a short block preserves whatever fields it doesn't
 /// carry.
 pub fn load_block(b: &[u8]) {
@@ -410,10 +410,10 @@ const _: () = {
     let expected = 1 + bytes_per_status * N_STATUS;
     assert!(CONF_LEN == expected);
     assert!(CONF_LEN == 17);
-    // The firmware atomics and the `rsk-led` codec must agree on the layout —
+    // The firmware atomics and the `cfbk-led` codec must agree on the layout —
     // `config_block` / `load_block` marshal one into the other.
-    assert!(CONF_LEN == rsk_led::CONF_LEN);
-    assert!(N_STATUS == rsk_led::N_STATUS);
+    assert!(CONF_LEN == cfbk_led::CONF_LEN);
+    assert!(N_STATUS == cfbk_led::N_STATUS);
 };
 
 // ------------------------------------------------------------------

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Cognitive-complexity ratchet. Runs in `check.sh` (so a hotspot is caught before
 # it is pushed, not the next night) and in deep-checks, the sibling of the
@@ -25,7 +25,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-# The current crate peak is 35 (`rsk_fido::credmgmt::enumerate_creds`), which is
+# The current crate peak is 35 (`cfbk_fido::credmgmt::enumerate_creds`), which is
 # the ceiling itself — there is no headroom left, so the next function to reach it
 # trips this. Ratchet the ceiling down as the peak falls; do not raise it to buy
 # room for a hotspot, which is what the alarm is for.

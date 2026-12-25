@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Drive the display firmware's physical inputs and inspect its captured pixels.
 
@@ -598,7 +598,7 @@ def main():
     args.work.mkdir(parents=True, exist_ok=False)
     artifacts = args.work / "artifacts"
     artifacts.mkdir()
-    binary, image = artifacts / "rsk-emu", artifacts / "display.elf"
+    binary, image = artifacts / "cfbk-emu", artifacts / "display.elf"
     shutil.copy2(args.emulator, binary)
     shutil.copy2(args.image, image)
     report = {"inputs": {str(path.name): hashlib.sha256(path.read_bytes()).hexdigest()

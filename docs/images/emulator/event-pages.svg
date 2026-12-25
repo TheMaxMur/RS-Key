@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="496" viewBox="0 0 960 496" role="img" aria-labelledby="title description">
   <title id="title">Read a bounded history without skipping events</title>
   <desc id="description">At sequence 142 the owner retains 15 through 142. After 13 there is a gap. After 14 four pages of 32 rows cover the window. An empty poll leaves the cursor unchanged.</desc>

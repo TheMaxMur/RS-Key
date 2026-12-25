@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -7,7 +7,7 @@ fn info(vid: u16, pid: u16, interfaces: Vec<[u8; 3]>) -> UsbipInfo {
     UsbipInfo {
         device: UsbDeviceInfo {
             path: "image-test",
-            busid: "rsk-emu",
+            busid: "cfbk-emu",
             busnum: 1,
             devnum: 7,
             speed: 2,

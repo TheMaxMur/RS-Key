@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
-use rsk_crypto::mac::hmac_sha1;
-use rsk_usb::ccid::{CCID_POWER_ON, HEADER, MAX_CCID_MSG, STATUS_TIMEEXT};
+use cfbk_crypto::mac::hmac_sha1;
+use cfbk_usb::ccid::{CCID_POWER_ON, HEADER, MAX_CCID_MSG, STATUS_TIMEEXT};
 
 mod options;
 
@@ -55,7 +55,7 @@ impl Card {
         if matches!(ins, 0xa4 | 0xa3) {
             apdu.push(0)
         }
-        let mut request = rsk_secret::WipeGuard::new(&mut apdu);
+        let mut request = cfbk_secret::WipeGuard::new(&mut apdu);
         let mut reply = self.exchange(0x6f, &request)?;
         request.fill(0);
         ensure!(
@@ -105,15 +105,15 @@ fn oath(card: &mut Card, pass: &str, verify: bool) -> Result<()> {
             &proof,
         ]
         .concat();
-        card.send(3, 0, 0, &rsk_secret::WipeGuard::new(&mut data))?;
+        card.send(3, 0, 0, &cfbk_secret::WipeGuard::new(&mut data))?;
     }
     Ok(())
 }
 const PHY_WRITE: &[u8] = &[0x80, 0x1c, 1, 0];
 
-fn configure_phy(card: &mut Card, phy: &rsk_phy::PhyData, verify: bool) -> Result<()> {
-    card.send(0xa4, 4, 0, rsk_rescue::RESCUE_AID)?;
-    let mut raw = [0; rsk_phy::PHY_MAX_SIZE];
+fn configure_phy(card: &mut Card, phy: &cfbk_phy::PhyData, verify: bool) -> Result<()> {
+    card.send(0xa4, 4, 0, cfbk_rescue::RESCUE_AID)?;
+    let mut raw = [0; cfbk_phy::PHY_MAX_SIZE];
     let len = phy.serialize(&mut raw).context("invalid device settings")?;
     if !verify {
         let mut frame = PHY_WRITE.to_vec();
@@ -127,7 +127,7 @@ fn configure_phy(card: &mut Card, phy: &rsk_phy::PhyData, verify: bool) -> Resul
     let value = reply
         .strip_suffix(&[0x90, 0])
         .context("cannot read device settings")?;
-    let stored = rsk_phy::PhyData::parse(value);
+    let stored = cfbk_phy::PhyData::parse(value);
     ensure!(
         stored.overlay(&raw[..len]) == stored,
         "device settings differ after write"
@@ -138,7 +138,7 @@ fn configure_phy(card: &mut Card, phy: &rsk_phy::PhyData, verify: bool) -> Resul
 pub fn configure(
     stream: TcpStream,
     settings: &Value,
-    phy: &rsk_phy::PhyData,
+    phy: &cfbk_phy::PhyData,
     verify: bool,
     approval: Option<std::sync::mpsc::Sender<()>>,
 ) -> Result<()> {
@@ -148,7 +148,7 @@ pub fn configure(
         approval,
     };
     card.exchange(CCID_POWER_ON, &[])?;
-    if phy != &rsk_phy::PhyData::default() {
+    if phy != &cfbk_phy::PhyData::default() {
         configure_phy(&mut card, phy, verify)?;
     }
     for (app, aid, fields) in [
@@ -182,10 +182,10 @@ pub fn configure(
                 old.resize(8, 0xff);
                 new.resize(8, 0xff);
             }
-            let new = rsk_secret::WipeGuard::new(&mut new);
+            let new = cfbk_secret::WipeGuard::new(&mut new);
             if !verify {
                 old.extend_from_slice(&new);
-                card.send(0x24, 0, reference, &rsk_secret::WipeGuard::new(&mut old))?;
+                card.send(0x24, 0, reference, &cfbk_secret::WipeGuard::new(&mut old))?;
             } else if field != "puk" {
                 card.send(0x20, 0, reference, &new)?;
             }

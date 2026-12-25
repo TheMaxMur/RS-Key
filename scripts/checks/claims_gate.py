@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Check published property IDs and claims against the registry.
 
 The spelling of a possible ID must be independent of the registry so that
@@ -171,7 +171,7 @@ REGION = re.compile(r"<!--\s*([a-z0-9-]+):start\s*-->")
 NUMBER = re.compile(r"(?<![\w.])\d+(?![\w.])")
 ROW_NUMBERS = 3
 
-DISCLAIMER = "RS-Key is not formally verified"
+DISCLAIMER = "cfb-Key is not formally verified"
 REPORT_PAGES = {
     "docs/assurance-case.md",
     "docs/assurance-vector.md",

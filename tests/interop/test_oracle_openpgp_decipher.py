@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Independent padding and point parsing preserves DEC grants and real private keys."""
 import pytest
@@ -117,7 +117,7 @@ def test_RSA_padding_ECDH_grammar_and_X25519_low_order_points(tmp_path, monkeypa
     monkeypatch.setattr(openpgp_decipher, "ALGORITHMS", ("RSA1024", "SECP256R1", "X25519"))
     peer = Peer(defect)
     trace = Trace(tmp_path / "OpenPGP-DECIPHER", {})
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_with_errors(session))
     oracle.execute(session, ["openpgp-decipher"])
     trace.finish()

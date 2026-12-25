@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Upstream parser seeds
 
@@ -24,7 +24,7 @@ Every CanoKey APDU goes unchanged to `apdu`. FIDO APDUs also go to `fido_u2f`.
 PIV, OATH and OpenPGP APDUs shorter than the applet harness's 0xFF escape are
 length-prefixed for their existing replay targets. Longer APDUs stay in the
 parser corpus: synthesizing an extended-Lc request would change their bytes.
-CanoKey's proprietary admin applet has no RS-Key equivalent.
+CanoKey's proprietary admin applet has no cfb-Key equivalent.
 
 The existing `fuzz targets alive` row replays these seeds through the compiled
 targets with `-runs=0`; their bounds and setup assertions remain the oracles.

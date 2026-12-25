@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Generate the TLC configurations: `Shipped.cfg` (every mutation switch off --
 # the tree as it stands) plus one `Mut_<Bug>.cfg` per switch. Each mutant lists
@@ -301,7 +301,7 @@ force_ch=TRUE ship_auv=TRUE retries=2 mism=1 rps='{r1}' chans='{c1, c2}' \
 # family nothing else runs: the pre-0x08BF tree with the repair the model
 # proposed and the maintainer did not take. `FixSweepDropsCredsBeforeRpEntries`
 # had never been passed TRUE by any call -- every configuration that assigned it
-# assigned it FALSE -- so the conjunct it guards (RSKeySecurityState.tla:1412) could
+# assigned it FALSE -- so the conjunct it guards (CfbKeySecurityState.tla:1412) could
 # be deleted with every recorded verdict unchanged: a model constant nothing
 # branches on. Armed HERE it is load-bearing, because this row is GREEN only if
 # the repair closes E76, and deleting the conjunct makes this file's behaviour
@@ -432,7 +432,7 @@ emit_live Liveness_Full.cfg "" full
 echo "wrote Shipped.cfg, 2 historical configs, ${#BUGS[@]} mutant configs and ${#LIVE_BUGS[@]} liveness configs"
 
 # ---------------------------------------------------------------------------
-# RSKeyAppletSeams -- the CCID applets' security statuses. A second module, not
+# CfbKeyAppletSeams -- the CCID applets' security statuses. A second module, not
 # more variables in the first: the two share no variable (`formal/README.md`
 # carries the measurement), so a product would multiply 17 M states by this
 # module's own and buy no new interleavings.
@@ -524,7 +524,7 @@ for b in "${SEAM_BUGS[@]}"; do emit_seam "SeamSolo_$b.cfg" "$b" 1; done
 echo "wrote Seams.cfg and ${#SEAM_BUGS[@]} x 2 seam configs"
 
 # ---------------------------------------------------------------------------
-# RSKeyStore -- the flash layer (`rsk-fs`'s `Fs` over `Storage`). A third
+# CfbKeyStore -- the flash layer (`cfbk-fs`'s `Fs` over `Storage`). A third
 # module for the same reason the seams are a second: the security model already
 # has a PowerCut but abstracts the store to per-record flags, so it cannot ask
 # whether a torn delete orphans metadata or the present-cache reads a committed
@@ -604,7 +604,7 @@ emit_store StoreSolo_CacheHonest.cfg BugMetaDeleteDropsOnFault 1 0 CacheHonest
 echo "wrote Store.cfg, StoreInduction.cfg and ${#STORE_BUGS[@]} x 2 store configs"
 
 # ---------------------------------------------------------------------------
-# RSKeyRetryLattice -- the PIV/OpenPGP retry & recovery budget lattice. A fourth
+# CfbKeyRetryLattice -- the PIV/OpenPGP retry & recovery budget lattice. A fourth
 # module for the same measured reason: it shares no variable with the others (it
 # has counters, the seam has statuses), and it is the one part of the applet
 # surface with no safe oracle -- exhausting a real PUK ladder blocks the card.
@@ -671,7 +671,7 @@ emit_lattice LatInductionMut_BugWrongDoesNotSpend.cfg BugWrongDoesNotSpend 1 1
 echo "wrote Lattice.cfg, LatInduction.cfg and ${#LATTICE_BUGS[@]} x 2 lattice configs"
 
 # ---------------------------------------------------------------------------
-# RSKeyAppletPolicies -- the real stateful operation doors across PIV,
+# CfbKeyAppletPolicies -- the real stateful operation doors across PIV,
 # OpenPGP, OATH and Yubico OTP. OATH/OTP access codes have no retry counters,
 # so this complements the lattice without inventing protocol state.
 POLICY_BUGS=(BugPivPolicyIgnored BugPivAlwaysDoesNotSpend
@@ -734,7 +734,7 @@ for b in "${POLICY_BUGS[@]}"; do emit_policy "PolicySolo_$b.cfg" "$b" 1; done
 echo "wrote Policies.cfg and ${#POLICY_BUGS[@]} x 2 policy configs"
 
 # ---------------------------------------------------------------------------
-# RSKeyAdminSurface -- the enabled-applications mask, its always-on carve-out,
+# CfbKeyAdminSurface -- the enabled-applications mask, its always-on carve-out,
 # and the rescue presence gate. A fifth module: it shares no variable with the
 # rest (the mask is not a status, a counter, a flash record or the CTAP state),
 # and its reversibility claim is a SEQUENCE property a single-call proof cannot
@@ -781,7 +781,7 @@ for b in "${ADMIN_BUGS[@]}"; do emit_admin "AdminSolo_$b.cfg" "$b" 1; done
 echo "wrote Admin.cfg and ${#ADMIN_BUGS[@]} x 2 admin configs"
 
 # ---------------------------------------------------------------------------
-# RSKeyTrustedDisplay -- the confirm ceremony: WhatIsConfirmedIsWhatIsShown,
+# CfbKeyTrustedDisplay -- the confirm ceremony: WhatIsConfirmedIsWhatIsShown,
 # decomposed into the three rules TLC can hold. A sixth module: what the glass
 # shows is no other module's variable, and two of the three mutants are defects
 # that actually shipped on the display build.
@@ -823,7 +823,7 @@ for b in "${DISP_BUGS[@]}"; do emit_disp "DispSolo_$b.cfg" "$b" 1; done
 echo "wrote Display.cfg and ${#DISP_BUGS[@]} x 2 display configs"
 
 # ---------------------------------------------------------------------------
-# RSKeyBootHardening -- the cross-boot at-rest lap and the scratch-word lock
+# CfbKeyBootHardening -- the cross-boot at-rest lap and the scratch-word lock
 # carry. A seventh module: firmware/ has no host tests by construction, so the
 # model is the only instrument that exercises these interleavings at all.
 BOOT_BUGS=(BugRekeyKeepsTheMarker BugMarkerBeforeScrub BugPartialLockCarry)
@@ -895,8 +895,8 @@ order=TRUE wfirst=FALSE only=MarkerNeverLies emit_boot Historical_BootRearmThenW
 echo "wrote Boot.cfg, BootCarry.cfg, BootInduction.cfg, the 2 order rows and ${#BOOT_BUGS[@]} x 3 boot configs + 1 probe mutant"
 
 # ---------------------------------------------------------------------------
-# RSKeyTransport -- the CTAPHID frame reassembler. An eighth module for the
-# last uncovered crate (rsk-usb): the channel/seq/length checks are SEQUENCE
+# CfbKeyTransport -- the CTAPHID frame reassembler. An eighth module for the
+# last uncovered crate (cfbk-usb): the channel/seq/length checks are SEQUENCE
 # properties over a multi-frame transaction, which a per-frame test and a
 # sampling fuzzer exercise but do not assert.
 TRANS_BUGS=(BugContIgnoresChannel BugContIgnoresSeq BugInitLenUnchecked)
@@ -923,7 +923,7 @@ TRANS_INV=(NoCrossChannelSplice NoSequenceGap NoBufferOverrun)
 # And there is nothing to buy. The quotient in `emit` above is priced at
 # 61 215 504 distinct states -> 25 829 584; Transport.cfg's WHOLE graph is 13
 # distinct states at depth 4, 127 generated, under a second (formal/runs.toml).
-# RSKeyTransport defines no Symm and does not EXTEND TLC either, so it is a
+# CfbKeyTransport defines no Symm and does not EXTEND TLC either, so it is a
 # MODEL change plus a re-run of all seven transport rows, spent to halve 13.
 emit_trans() { # $1 = cfg, $2 = switch (""), $3 = 1 for solo
   local out=$1 on=${2:-} solo=${3:-0}
@@ -975,7 +975,7 @@ emit_traceval TraceSeams.cfg
 emit_traceval TraceSeamsBad.cfg
 echo "wrote TraceSeams.cfg and TraceSeamsBad.cfg"
 
-# RSKeySecurityState raw-snapshot replay. Unlike TraceSeams this consumes β over
+# CfbKeySecurityState raw-snapshot replay. Unlike TraceSeams this consumes β over
 # implementation fields and the canonical γ/α comparison. The two mutants are
 # the phase-4 falsifiability tests; the no-R4b control proves the α shift has no
 # other observer.
@@ -1081,7 +1081,7 @@ emit_token_refinement TokenRefinementDeadToken.cfg FALSE TRUE outcome
 echo "wrote phase-5 state/outcome refinement configs and mutants"
 
 # ---------------------------------------------------------------------------
-# Tier A's requirement half (RSKeyTokenGate). Three configurations, and the
+# Tier A's requirement half (CfbKeyTokenGate). Three configurations, and the
 # middle one is the reason the other two mean anything: `RequiredGate` is
 # transcribed from CTAP rather than from `AllowedEventRel`, so the set on which
 # the two disagree is a measurement and not a claim.

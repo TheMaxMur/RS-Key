@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # Scheduled deep checks — the slow adversarial suites that are deliberately
 # not part of the merge gate (docs/testing.md).
@@ -39,7 +39,7 @@
 #          shards and `heavy`, which together are the `all` roster of
 #          `scripts/testing/kani.sh` (docs/testing.md). The fast tier of that same script runs
 #          per-PR in ci.yml; these four owe the whole roster between them. They
-#          are separate jobs for two measured reasons — `rsk-phy`'s
+#          are separate jobs for two measured reasons — `cfbk-phy`'s
 #          round-trip peaks at 19.9 GiB (2026-08-26; 11.1 GB when this was
 #          written) and has taken the runner down with it twice, so its death
 #          costs its own crate only; and the rest, run in one job, cost the
@@ -86,7 +86,7 @@
 #   nix develop -c ./scripts/mutants/mutants-all.sh   (MUTANTS_SHARD=2/64 for one shard)
 #   nix develop -c python scripts/checks/comutate.py run
 #   nix develop -c ./scripts/check-assurance.sh
-#   nix develop -c cargo llvm-cov --summary-only --fail-under-lines 80 --target <host> --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe
+#   nix develop -c cargo llvm-cov --summary-only --fail-under-lines 80 --target <host> --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe
 #   nix develop -c ./scripts/testing/mcdc.sh
 
 name: deep-checks
@@ -316,7 +316,7 @@ jobs:
         run: |
           nix develop -c cargo llvm-cov --summary-only --fail-under-lines 80 \
             --target x86_64-unknown-linux-gnu \
-            --workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe
+            --workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe
 
       - name: condition coverage and raw evidence for the shipping profile
         if: matrix.measurement == 'conditions'

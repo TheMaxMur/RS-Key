@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-use rsk_otp::hid::{FrameRx, FrameTx, PAYLOAD_SIZE, REPORT_DATA, REPORT_SIZE, RxOutcome};
-use rsk_secret::Secret;
+use cfbk_otp::hid::{FrameRx, FrameTx, PAYLOAD_SIZE, REPORT_DATA, REPORT_SIZE, RxOutcome};
+use cfbk_secret::Secret;
 
 const RESPONSE_PENDING: u8 = 0x40;
 const SENTINEL: u8 = 0xA5;

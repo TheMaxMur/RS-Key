@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The host's side of the bus on the emulated clock: attach, reset, address, SOF
 //! each millisecond, and transfers as tokens — interrupt pipes once per interval,

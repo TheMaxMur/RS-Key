@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![cfg_attr(not(test), no_main)]
 
@@ -64,18 +64,18 @@ use libfuzzer_sys as fuzzing;
 use minicbor::encode::write::{Cursor, EndOfSlice};
 use minicbor::encode::{Error as EncError, Write};
 use minicbor::{Decoder, Encoder};
-use rsk_crypto::pinproto::{self, PinProto};
-use rsk_crypto::{Device, sha256};
-use rsk_fido::consts::{self, CP_GET_PIN_UV_TOKEN_USING_PIN};
-use rsk_fido::credential::{
+use cfbk_crypto::pinproto::{self, PinProto};
+use cfbk_crypto::{Device, sha256};
+use cfbk_fido::consts::{self, CP_GET_PIN_UV_TOKEN_USING_PIN};
+use cfbk_fido::credential::{
     CRED_RESIDENT_LEN, CredExt, CredInput, credential_create, credential_store, derive_resident,
 };
-use rsk_fido::passkeys::{for_each_cred, for_each_rp};
-use rsk_fido::seed::{ensure_seed, load_keydev};
-use rsk_fido::state::{LargeBlobState, PERM_ACFG, PERM_CM, PERM_GA, PERM_LBW, PERM_MC, PERM_PCMR};
-use rsk_fido::{Ctx, FidoState, Rng, process_cbor};
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
+use cfbk_fido::passkeys::{for_each_cred, for_each_rp};
+use cfbk_fido::seed::{ensure_seed, load_keydev};
+use cfbk_fido::state::{LargeBlobState, PERM_ACFG, PERM_CM, PERM_GA, PERM_LBW, PERM_MC, PERM_PCMR};
+use cfbk_fido::{Ctx, FidoState, Rng, process_cbor};
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
 
 // A distinct input route ("TOK1" magic) for the stateful spend/revocation
 // oracle. Every other input keeps the arm/generator semantics below byte for
@@ -95,7 +95,7 @@ const ALL_PERMS: u8 = PERM_MC | PERM_GA | PERM_CM | PERM_LBW | PERM_ACFG | PERM_
 /// it in company, and it answers with the persistent token rather than a session one.
 const HANDSHAKE_PERMS: u64 = (ALL_PERMS & !PERM_PCMR) as u64;
 
-/// The two clientPIN subcommands the handshake needs that `rsk-fido` does not name
+/// The two clientPIN subcommands the handshake needs that `cfbk-fido` does not name
 /// itself: getKeyAgreement and setPIN.
 const CP_GET_KEY_AGREEMENT: u64 = 0x02;
 const CP_SET_PIN: u64 = 0x03;
@@ -1289,7 +1289,7 @@ fn build(
 /// merely a non-panic.
 fn check_reply(out: &[u8], w: usize) {
     assert!(w >= 1 && w <= out.len(), "reply length {w} out of range");
-    if out[0] != rsk_fido::CTAP2_OK {
+    if out[0] != cfbk_fido::CTAP2_OK {
         assert_eq!(w, 1, "a CTAP error reply carries only its status byte");
         return;
     }
@@ -1322,7 +1322,7 @@ struct Sess {
     fs: Fs<RamStorage>,
     state: FidoState,
     rng: SeqRng,
-    presence: rsk_fido::AlwaysConfirm,
+    presence: cfbk_fido::AlwaysConfirm,
     now_ms: u64,
     pool: CredPool,
     /// The token the generated requests MAC with — [`TOKEN`] until a handshake
@@ -1342,7 +1342,7 @@ impl Sess {
             fs,
             state: FidoState::new(),
             rng: SeqRng(2),
-            presence: rsk_fido::AlwaysConfirm,
+            presence: cfbk_fido::AlwaysConfirm,
             now_ms: 2,
             pool,
             token: TOKEN,
@@ -1376,7 +1376,7 @@ impl Sess {
             &CpReq::default(),
         );
         let w = self.step(&msg[..n]);
-        if self.out[0] != rsk_fido::CTAP2_OK {
+        if self.out[0] != cfbk_fido::CTAP2_OK {
             return None;
         }
         let (dx, dy) = key_agreement_xy(&self.out[1..w])?;
@@ -1413,7 +1413,7 @@ impl Sess {
             },
         );
         self.step(&msg[..n]);
-        self.out[0] == rsk_fido::CTAP2_OK
+        self.out[0] == cfbk_fido::CTAP2_OK
     }
 
     /// getPinUvAuthTokenUsingPinWithPermissions over an already-derived `secret`,
@@ -1493,7 +1493,7 @@ impl Sess {
     /// only `None` past `CTAP2_OK` is a reply with no key 2 at all.
     fn issued_token(&mut self, msg: &[u8], proto: PinProto, secret: &[u8]) -> Option<[u8; 32]> {
         let w = self.step(msg);
-        if self.out[0] != rsk_fido::CTAP2_OK {
+        if self.out[0] != cfbk_fido::CTAP2_OK {
             return None;
         }
         let sealed = map_bytes(&self.out[1..w], 2)?;
@@ -1539,14 +1539,14 @@ impl Sess {
         let w = process_cbor(&mut ctx, msg, &mut self.out[..capacity]);
         check_reply(&self.out[..capacity], w);
         assert!(self.out[capacity..].iter().all(|&byte| byte == 0xA5));
-        if assertion && self.out[0] != rsk_fido::CTAP2_OK {
+        if assertion && self.out[0] != cfbk_fido::CTAP2_OK {
             assert_eq!(
                 Some(self.counter_bytes()),
                 before,
                 "a refused assertion changed resident signCount"
             );
             if msg.first() == Some(&consts::CTAP_GET_NEXT_ASSERTION)
-                && self.out[0] == rsk_fido::CtapError::Other.as_u8()
+                && self.out[0] == cfbk_fido::CtapError::Other.as_u8()
             {
                 assert_eq!(
                     (self.state.gna.counter, self.state.gna.started_ms),
@@ -1558,8 +1558,8 @@ impl Sess {
         match msg.first().copied() {
             // getInfo is stateless by spec: it must succeed whatever the
             // sequence did before it.
-            Some(consts::CTAP_GET_INFO) => assert_eq!(self.out[0], rsk_fido::CTAP2_OK),
-            Some(consts::CTAP_MAKE_CREDENTIAL) if self.out[0] == rsk_fido::CTAP2_OK => {
+            Some(consts::CTAP_GET_INFO) => assert_eq!(self.out[0], cfbk_fido::CTAP2_OK),
+            Some(consts::CTAP_MAKE_CREDENTIAL) if self.out[0] == cfbk_fido::CTAP2_OK => {
                 self.pool.harvest(&self.out[1..w]);
             }
             _ => {}
@@ -1597,7 +1597,7 @@ impl Sess {
     }
 
     fn counter_bytes(&mut self) -> Option<Vec<u8>> {
-        let mut bytes = [0; rsk_fs::MAX_VALUE_BYTES];
+        let mut bytes = [0; cfbk_fs::MAX_VALUE_BYTES];
         let n = self.fs.read(consts::EF_CRED_CTR.get(), &mut bytes)?;
         Some(bytes[..n.min(bytes.len())].to_vec())
     }

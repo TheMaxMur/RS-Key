@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Choose the right SDK call
 
@@ -29,7 +29,7 @@ Use the identifier that belongs to the operation.
 | [Record one interval](#save-a-report-without-stopping-the-owner) | No | A second client can still reach the owner after the report closes |
 
 Install the [Python wheel](python.md#install-in-your-project) or set up
-a [TypeScript project](node.md#install-in-another-project). Put `rsk-emu`
+a [TypeScript project](node.md#install-in-another-project). Put `cfbk-emu`
 on PATH. Each complete block is a separate program. For instance, save
 a pair as `example.py` and `example.ts` and run the one you need.
 
@@ -55,7 +55,7 @@ a credential created later. Run this in a fresh directory with
 ```python
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from rs_key import Library
+from cfb_key import Library
 
 with TemporaryDirectory() as tmp, Library.temporary() as lib:
     lib.import_profile("pin.toml", "login")
@@ -74,7 +74,7 @@ with TemporaryDirectory() as tmp, Library.temporary() as lib:
     assert restored["device"]["id"] == spare.id
     assert restored["backup"]["id"] != snap.id
     spare.delete(confirm=True)
-    checkpoint = Path(tmp) / "copy.rsk"
+    checkpoint = Path(tmp) / "copy.cfbk"
     snap.export(checkpoint)
     lib.import_state(checkpoint, "copy")
     assert {row["id"] for row in lib.snapshots()} == {
@@ -96,7 +96,7 @@ import assert from "node:assert/strict"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Library } from "@rs-key/sdk"
+import { Library } from "@cfb-key/sdk"
 
 const lib = await Library.temporary()
 try {
@@ -117,7 +117,7 @@ try {
   await spare.delete(true)
   const tmp = await mkdtemp(join(tmpdir(), "archive-"))
   try {
-    const file = join(tmp, "copy.rsk")
+    const file = join(tmp, "copy.cfbk")
     await snap.export(file)
     await lib.importState(file, "copy")
   } finally {
@@ -213,7 +213,7 @@ example uses a marker so you can run it without an application.
 
 ```python
 from queue import Queue
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with Emulator(export_only=True) as key:
     before = key.status()
@@ -232,7 +232,7 @@ with Emulator(export_only=True) as key:
 
 ```ts
 import assert from "node:assert/strict"
-import { Emulator, deadline } from "@rs-key/sdk"
+import { Emulator, deadline } from "@cfb-key/sdk"
 
 const owner = await Emulator.start({ exportOnly: true })
 try {
@@ -255,7 +255,7 @@ try {
 ```
 
 `key.on("step", callback)` watches until you unsubscribe. In sync
-Python, `Subscription(key, "step", callback)` from `rs_key` starts
+Python, `Subscription(key, "step", callback)` from `cfb_key` starts
 the same kind of watcher. Use `once=True, timeout=5` for a bounded single match.
 For prompt events, `kind="selection", purpose="onboarding"` narrows
 the match to the initial choice.
@@ -288,7 +288,7 @@ the event loop that owns the queue.
 
 ```python
 import asyncio
-from rs_key.async_api import Emulator
+from cfb_key.async_api import Emulator
 
 async def main():
     owner = Emulator(export_only=True)
@@ -396,7 +396,7 @@ window. Put `up()` in `finally` so a failed assertion still releases
 the button. Expect `Released` after both checks.
 
 ```python
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with Emulator(free_button=True) as key:
     key.wait("hid", timeout=30)
@@ -411,7 +411,7 @@ with Emulator(free_button=True) as key:
 
 ```ts
 import assert from "node:assert/strict"
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const owner = await Emulator.start({ freeButton: true })
 try {
@@ -451,7 +451,7 @@ a fresh key and checks every color channel before skipping setup.
 import argparse
 from pathlib import Path
 
-from rs_key import Emulator, expect
+from cfb_key import Emulator, expect
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("backend", choices=["native", "picoem"])
@@ -489,7 +489,7 @@ python check_panel.py native first.ppm
 ```ts
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const [backend, path, mode] = process.argv.slice(2)
 if (backend !== "native" && backend !== "picoem") throw new Error("Choose native or picoem")
@@ -569,7 +569,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from rs_key import Emulator
+from cfb_key import Emulator
 
 
 def exchanges(key, start, cursor, end):
@@ -634,7 +634,7 @@ import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
-import { Emulator, deadline, type Device, type Status } from "@rs-key/sdk"
+import { Emulator, deadline, type Device, type Status } from "@cfb-key/sdk"
 
 const expected = ["GetInfo", "MakeCredential", "GetAssertion"]
 
@@ -735,7 +735,7 @@ The step marker triggers a single disconnect. The application
 under test would usually supply the event.
 
 ```python
-from rs_key import Emulator, after, expect
+from cfb_key import Emulator, after, expect
 
 with Emulator(pcsc=True) as key:
     expect(key).to_be_connected()
@@ -755,7 +755,7 @@ with Emulator(pcsc=True) as key:
 
 ```ts
 import assert from "node:assert/strict"
-import { Emulator, after } from "@rs-key/sdk"
+import { Emulator, after } from "@cfb-key/sdk"
 
 const owner = await Emulator.start()
 try {
@@ -802,7 +802,7 @@ operation.
 ```python
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with TemporaryDirectory() as tmp, Emulator(export_only=True) as key:
     directory = key.start_recording(Path(tmp))
@@ -824,7 +824,7 @@ import assert from "node:assert/strict"
 import { mkdtemp, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Emulator } from "@rs-key/sdk"
+import { Emulator } from "@cfb-key/sdk"
 
 const root = await mkdtemp(join(tmpdir(), "trace-"))
 try {

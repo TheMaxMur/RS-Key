@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Public CTAP fields. Never render an arbitrary CBOR map as diagnostic text.
 use super::*;
 use minicbor::decode::Error;
-use rsk_fido::consts::*;
+use cfbk_fido::consts::*;
 use serde_json::Map;
 
 pub(crate) fn algorithm(id: i64) -> String {

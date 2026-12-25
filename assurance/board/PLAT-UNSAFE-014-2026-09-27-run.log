@@ -5,21 +5,21 @@ elf     sha256 411bba2402f8e322590692b66c23c38ca3423d983ee6379fcd15f39c242bff41 
 elf+pt  sha256 7b84bafa9a860be1809ce7ab61edc0f86314cbe235ece81f00e1b19ad81df093  (the file loaded)
 
 ## run 1: nix develop -c python tests/55_stack_residue.py
-reader: RS-Key RS-Key Security Key
+reader: cfb-Key cfb-Key Security Key
 sweep stopped: key 0, key ^ ipad 0, key ^ opad 1; 1860 of 209848 dead-stack bytes not zero
 sweep running: key 0, key ^ ipad 0, key ^ opad 0; 181 of 209848 dead-stack bytes not zero
 PASS: the control found the key's residue, and the sweep removed all of it
 EXIT=0
 
 ## run 2: nix develop -c python tests/55_stack_residue.py
-reader: RS-Key RS-Key Security Key
+reader: cfb-Key cfb-Key Security Key
 sweep stopped: key 0, key ^ ipad 0, key ^ opad 1; 1854 of 209848 dead-stack bytes not zero
 sweep running: key 0, key ^ ipad 0, key ^ opad 0; 181 of 209848 dead-stack bytes not zero
 PASS: the control found the key's residue, and the sweep removed all of it
 EXIT=0
 
 ## run 3: nix develop -c python tests/55_stack_residue.py
-reader: RS-Key RS-Key Security Key
+reader: cfb-Key cfb-Key Security Key
 sweep stopped: key 0, key ^ ipad 0, key ^ opad 1; 1988 of 209848 dead-stack bytes not zero
 sweep running: key 0, key ^ ipad 0, key ^ opad 0; 180 of 209848 dead-stack bytes not zero
 PASS: the control found the key's residue, and the sweep removed all of it

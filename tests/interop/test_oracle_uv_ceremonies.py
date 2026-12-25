@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Local ceremony flags and extension secrets are independently signed by a peer."""
 import copy
@@ -92,7 +92,7 @@ class Peer(RegistrationPeer):
     ("silent-UV-ceremony", "GA visibility uses actual UV"), ("local-HMAC-other-secret", "all UV verification methods use")])
 def test_local_UV_option_products_and_extension_secrets(tmp_path, defect, needle):
     trace = Trace(tmp_path / "UV-ceremonies", {})
-    session = Session(trace, hid=Peer(defect), profile="rsk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN"))
+    session = Session(trace, hid=Peer(defect), profile="cfbk", options=Options(exercise=True, touch=True, operator=True, pin="fixture-PIN"))
     uv_matrix.options(session)
     uv_matrix.assertion_options(session)
     uv_matrix.extension_outputs(session)

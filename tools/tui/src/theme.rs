@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! Styles, colors, and status glyphs for rsk-tui.
+//! Styles, colors, and status glyphs for cfbk-tui.
 //!
 //! Two independent capabilities are detected from the environment:
 //!
 //! * **glyphs** — UTF-8 unless we have positive evidence otherwise (or
-//!   `RSK_TUI_ASCII`); ASCII fallback keeps the UI legible on a legacy terminal.
+//!   `CFBK_TUI_ASCII`); ASCII fallback keeps the UI legible on a legacy terminal.
 //! * **colour depth** — a curated brand palette (rust / teal / sage) is used on
 //!   truecolor and 256-colour terminals; on a bare 16-colour terminal we fall
 //!   back to named ANSI colours that adapt to the user's palette, and the
 //!   selection highlight falls back to `REVERSED`. Override with
-//!   `RSK_TUI_TRUECOLOR=1|0`.
+//!   `CFBK_TUI_TRUECOLOR=1|0`.
 //!
 //! Because the curated colours are fixed RGB, a truecolor render is
 //! reproducible — the docs mockup and a real screenshot line up.
@@ -97,7 +97,7 @@ impl Theme {
 
     // --- brand palette (truecolor RGB · 256-index · ANSI fallback) ---
 
-    /// Teal accent — panel titles, the active section, the `rs-key` chip.
+    /// Teal accent — panel titles, the active section, the `cfb-key` chip.
     pub fn accent(&self) -> Color {
         self.pick((95, 175, 165), 73, Color::Cyan)
     }
@@ -129,7 +129,7 @@ impl Theme {
             .add_modifier(Modifier::BOLD)
     }
 
-    /// The `rs-key` chip in the header: brand fill, dark ink.
+    /// The `cfb-key` chip in the header: brand fill, dark ink.
     pub fn chip_style(&self) -> Style {
         let ink = match self.depth {
             Depth::Basic => Color::Black,
@@ -169,7 +169,7 @@ impl Theme {
 }
 
 fn detect_ascii() -> bool {
-    if std::env::var_os("RSK_TUI_ASCII").is_some() {
+    if std::env::var_os("CFBK_TUI_ASCII").is_some() {
         return true;
     }
     let locales = ["LC_ALL", "LC_CTYPE", "LANG"];
@@ -186,7 +186,7 @@ fn detect_ascii() -> bool {
 }
 
 fn detect_depth() -> Depth {
-    match std::env::var("RSK_TUI_TRUECOLOR").ok().as_deref() {
+    match std::env::var("CFBK_TUI_TRUECOLOR").ok().as_deref() {
         Some("0") | Some("false") => return Depth::Basic,
         Some(_) => return Depth::TrueColor,
         None => {}

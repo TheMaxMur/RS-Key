@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Which threat each registered property is against. `docs/threat-model.md` is the
 # root of the evidence chain every assurance claim here hangs from, and it was
@@ -59,10 +59,10 @@
 # twice, because the first pass named the wrong absence. That pass read "the page
 # states no power-interruption threat, though the whole store tranche is against
 # one"; the page states one now (`TM-HOST-POWER-CUT`) and it roots exactly ONE of
-# the four store rows, because `RSKeyStore.tla` gives `Delete` the only cut point.
+# the four store rows, because `CfbKeyStore.tla` gives `Delete` the only cut point.
 # The other three were against a FAILED READ, a different threat — not because a
 # cut cannot cause one (a torn item header is deterministic AND returns
-# `Error::Corrupted`, so `crates/rsk-store/src/lib.rs`'s old "a cut cannot
+# `Error::Corrupted`, so `crates/cfbk-store/src/lib.rs`'s old "a cut cannot
 # produce a read fault" was false and the comment says so now), but because the
 # cut clause is about what a write leaves behind and in what order, while these
 # three are about a read the medium refused, whoever caused it.
@@ -333,7 +333,7 @@ id = "TM-ZEROIZATION"
 kind = "defence"
 
 # Three sentences the zeroization contract rests on, pinned because every one of
-# them is below the anchor: the claim `rsk_secret::Secret` and the
+# them is below the anchor: the claim `cfbk_secret::Secret` and the
 # clippy.toml ban now hold by construction, the residuals no type reaches, and a
 # measurement with a stated revalidation trigger that covers the reboot exit.
 #
@@ -355,7 +355,7 @@ few hundred bytes above the shallowest of those callers — the tasks' own poll
 frames, interrupt frames taken while the worker idles — no sweep reaches. The
 working buffers `num-bigint-dig` allocates inside its own
 arithmetic — a division's, a modular inverse's, a modular exponentiation's — it
-frees unwiped; `rsk-rsa` holds a key's values, its blinding values and a private
+frees unwiped; `cfbk-rsa` holds a key's values, its blinding values and a private
 operation's result and intermediates in a `Secret` or a key type whose `Drop`
 wipes them, except the primes and `d` of a key `RsaKey::from_p_q` refuses. The
 heap closes both for what it holds: it wipes each block as it frees it

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """MSE cases use genuine AEAD and independent PIN and channel state."""
 import pytest
@@ -89,7 +89,7 @@ class MatrixPeer(PinPeer):
 def test_mse_failures_are_checked_with_fresh_channel_and_exact_seed(tmp_path, defect, expected):
     peer = MatrixPeer(defect)
     trace = Trace(tmp_path / "vendor-semantic", {})
-    session = Session(trace, hid=peer, profile="rsk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
+    session = Session(trace, hid=peer, profile="cfbk", options=Options(exercise=True, touch=True, pin="fixture-PIN",
         allow_effects=("seed_change", "replace_identity")))
     oracle.execute(session, ["vendor-matrix"])
     trace.finish()

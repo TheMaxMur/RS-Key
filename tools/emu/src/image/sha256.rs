@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The SHA-256 accelerator as the bootrom drives it: narrow WDATA writes build
 //! little-endian words, CSR.BSWAP swaps each, and every 16 words compress with

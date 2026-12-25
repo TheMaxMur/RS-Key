@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Readback distinguishes committed/uncommitted writes and rejects partial values."""
 import pytest
@@ -68,7 +68,7 @@ def test_each_uncertain_mutation_reads_back_without_replaying(tmp_path, monkeypa
     from yubikit import openpgp
     trace = Trace(tmp_path / "uncertain-writes", {})
     card = Card(commit, defect)
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True,
         piv_pin="123456", management_key=DEFAULT_KEY, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("config_change",)))
     monkeypatch.setattr(openpgp, "OpenPgpSession", sdk_type(session))
     oracle.execute(session, ["uncertain-writes"])

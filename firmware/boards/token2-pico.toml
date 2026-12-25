@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Token2 Pico — 16MB Flash, two push-button switches (BOOTSEL and RESET),
 # a white LED on GPIO25 and an RGB LED on GPIO22.
 # No built-in display.
 
 [usb]
-vidpid = "RSKey"
+vidpid = "CfbKey"
 
 # The status LED is the white one on GPIO25 (active high through 2.7k), the one
 # Token2's pico-fido firmware drives; the RGB part on GPIO22 is left unused.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use core::sync::atomic::{AtomicBool, Ordering};
 
@@ -18,12 +18,12 @@ pub fn fence() {
 
 pub fn halt() -> ! {
     fence();
-    rsk_tz_fault_stop()
+    cfbk_tz_fault_stop()
 }
 
 #[unsafe(no_mangle)]
 #[inline(never)]
-pub extern "C" fn rsk_tz_fault_stop() -> ! {
+pub extern "C" fn cfbk_tz_fault_stop() -> ! {
     loop {
         cortex_m::asm::wfi();
     }

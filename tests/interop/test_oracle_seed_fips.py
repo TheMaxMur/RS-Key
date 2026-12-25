@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Import-only peers bind the loaded scalar to real U2F attestation certificates."""
 from datetime import datetime, timezone
@@ -52,7 +52,7 @@ class FipsPeer(Peer):
     ("stale-certificate", "certificate over the exact imported public key")])
 def test_FIPS_import_only_policy_and_seed_bound_attestation(tmp_path, defect, needle):
     trace = Trace(tmp_path / "FIPS-import", {})
-    session = Session(trace, hid=FipsPeer(defect), profile="rsk", options=Options(exercise=True, touch=True,
+    session = Session(trace, hid=FipsPeer(defect), profile="cfbk", options=Options(exercise=True, touch=True,
         pin="fixture-PIN", features=("fips-profile",), allow_effects=("seed_change",)))
     seed_matrix.fips(session)
     trace.finish()

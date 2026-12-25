@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Check every model restriction against its disposition and cited evidence.
 
 A restriction can only be closed, covered elsewhere, accepted or left as
@@ -103,7 +103,7 @@ REQUIRED = {
 #: omission is the defect this file exists for. In: every narrowing the page's
 #: roster is about, and every scope pinned in `scope_gate.MEASURED_MINIMA`,
 #: whatever module it belongs to. Out, and named rather than dropped: the FUSED
-#: `FactoryWipe` step in `RSKeyAppletSeams` — the wipe and the reboot are one
+#: `FactoryWipe` step in `CfbKeyAppletSeams` — the wipe and the reboot are one
 #: action there, so no state exists between them — because its honest
 #: disposition is an open obligation and an open obligation needs an id, which
 #: for a model question means a `class = "model-abstraction"` row in
@@ -393,7 +393,7 @@ def check_entry(tree, entry, findings, word_floor):
 
     why = flat(entry.get("why", ""))
     #: DISTINCT words, not words. The pasteable defeat of the pair below, driven
-    #: on this file: `banana banana banana RSKeySecurityState/Channels banana …`
+    #: on this file: `banana banana banana CfbKeySecurityState/Channels banana …`
     #: cleared a plain word count and named every citation, and the page
     #: published it as the disposition. Counting the vocabulary costs a `set()`
     #: and refuses that shape.

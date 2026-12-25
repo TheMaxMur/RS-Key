@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Shared panel and inspection command grammar.
 
@@ -51,7 +51,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
             let x = u16::try_from(number(x)?).map_err(|_| "touch X leaves panel")?;
             let y = u16::try_from(number(y)?).map_err(|_| "touch Y leaves panel")?;
             let hold_ms = number(hold)?;
-            if usize::from(x) >= rsk_ui::PANEL_W as usize || usize::from(y) >= rsk_ui::PANEL_H as usize || hold_ms == 0 || hold_ms > 60_000 {
+            if usize::from(x) >= cfbk_ui::PANEL_W as usize || usize::from(y) >= cfbk_ui::PANEL_H as usize || hold_ms == 0 || hold_ms > 60_000 {
                 return Err("touch leaves panel or hold is outside 1..60000 ms".into());
             }
             Ok(Command::PanelTouch { x, y, hold_ms })

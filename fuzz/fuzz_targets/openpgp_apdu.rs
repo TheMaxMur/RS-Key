@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![no_main]
 
@@ -14,18 +14,18 @@
 use core::cell::RefCell;
 
 use libfuzzer_sys::fuzz_target;
-use rsk_crypto::Device;
-use rsk_fs::Fs;
-use rsk_fs::storage::ram::RamStorage;
-use rsk_openpgp::consts::{
+use cfbk_crypto::Device;
+use cfbk_fs::Fs;
+use cfbk_fs::storage::ram::RamStorage;
+use cfbk_openpgp::consts::{
     EF_CH_CERT, EF_LOGIN_DATA, EF_PRIV_DO_1, EF_PRIV_DO_2, EF_PRIV_DO_3, EF_PRIV_DO_4, EF_URI_URL,
     INS_GET_DATA, INS_PUT_DATA, INS_VERIFY, PW1_DEFAULT, PW1_MODE81, PW1_MODE82, PW3_DEFAULT,
     PW3_MODE83,
 };
-use rsk_openpgp::files::MAX_DO_BYTES;
-use rsk_openpgp::{OpenpgpApplet, Rng, scan_files};
-use rsk_sdk::applet::RESP_BUILD;
-use rsk_sdk::{Apdu, Applet, ResBuf, Sw};
+use cfbk_openpgp::files::MAX_DO_BYTES;
+use cfbk_openpgp::{OpenpgpApplet, Rng, scan_files};
+use cfbk_sdk::applet::RESP_BUILD;
+use cfbk_sdk::{Apdu, Applet, ResBuf, Sw};
 
 mod apdu_frame;
 use apdu_frame::next_frame;
@@ -104,7 +104,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
     let rng = RefCell::new(CountRng(0));
-    let presence = RefCell::new(rsk_openpgp::AlwaysConfirm);
+    let presence = RefCell::new(cfbk_openpgp::AlwaysConfirm);
     let mut app = OpenpgpApplet::new(SERIAL_ID, SERIAL_HASH, None, &rng, &presence);
 
     // Authenticate so the IMPORT / PSO / INTERNAL-AUT parsers are reachable.

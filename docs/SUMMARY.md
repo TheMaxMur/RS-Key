@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Summary
 
@@ -17,7 +17,7 @@
 
 # Using the device
 
-- [The `rsk` CLI](guides/cli.md)
+- [The `cfbk` CLI](guides/cli.md)
 - [FIDO2 / WebAuthn / U2F](guides/fido2.md)
 - [SSH keys (`-sk`)](guides/ssh.md)
 - [Git: signing + auth](guides/git.md)
@@ -32,7 +32,7 @@
 - [Soft-lock](guides/soft-lock.md)
 - [LED](guides/led.md)
 - [Trusted display](guides/display.md)
-- [Terminal cockpit (rsk-tui)](guides/tui.md)
+- [Terminal cockpit (cfbk-tui)](guides/tui.md)
 - [Audit journal](guides/audit.md)
 - [Enterprise attestation](guides/attestation.md)
 - [AAGUID & metadata](guides/aaguid-metadata.md)
@@ -64,7 +64,7 @@
   - [Store refinement pilot](store-refinement.md)
   - [Verified compilation decision](verified-compilation.md)
 
-# RS-Key Emulator
+# cfb-Key Emulator
 
 - [Choose a task](emulator/overview.md)
   - [Install on Linux](emulator/install/linux.md)
@@ -103,7 +103,7 @@
   - [Compatibility](emulator/compatibility.md)
   - [Limits](emulator/limits.md)
 
-# RS-Key SDK
+# cfb-Key SDK
 
 - [Choose an SDK workflow](emulator/sdk.md)
   - [Python](emulator/sdk/python.md)

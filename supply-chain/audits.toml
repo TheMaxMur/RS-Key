@@ -7,7 +7,7 @@ criteria = "safe-to-deploy"
 delta = "0.5.2 -> 0.6.1"
 notes = """
 Reviewed the detached AeadInOut interface and its slice conversion used by
-RS-Key, including fixed nonce/tag widths and error propagation. The firmware
+cfb-Key, including fixed nonce/tag widths and error propagation. The firmware
 does not use the alloc, RNG, prefixed-tag or legacy compatibility-trait APIs.
 This automated integration-scoped delta review is not a full-crate or human
 audit or a proof of constant-time code generation. The existing 0.5.2 exemption
@@ -63,7 +63,7 @@ delta = "0.1.2 -> 0.2.1"
 notes = """
 Reviewed the in-place CBC chaining, first/parallel block decryption, IV
 initialization and cipher ownership/drop across the cipher 0.5 trait port.
-RS-Key keeps NoPadding and all three AES key widths; optional allocating and
+cfb-Key keeps NoPadding and all three AES key widths; optional allocating and
 set-IV APIs are not used.
 This automated integration-scoped delta review is not a full-crate or human
 audit or a proof of constant-time code generation. The existing 0.1.2 exemption
@@ -76,7 +76,7 @@ criteria = "safe-to-deploy"
 delta = "0.8.2 -> 0.9.1"
 notes = """
 Reviewed full-feedback CFB encryption/decryption, initial forward encryption
-of the IV, parallel-block feedback and partial-tail handling. RS-Key keeps
+of the IV, parallel-block feedback and partial-tail handling. cfb-Key keeps
 CFB-128, including old OpenPGP record reads, and does not use the buffered or
 set-IV APIs. The underlying AES key still owns its enabled zeroizing Drop.
 This automated integration-scoped delta review is not a full-crate or human
@@ -106,7 +106,7 @@ delta = "0.10.1 -> 0.11.0"
 notes = """
 Reviewed the IETF detached path, AAD/ciphertext padding and little-endian
 length authentication, verification before decryption and the now-optional
-key/MAC-key wipe. RS-Key explicitly enables zeroize to retain the old
+key/MAC-key wipe. cfb-Key explicitly enables zeroize to retain the old
 unconditional wiping behavior. Nonces/tags remain 12/16 bytes; reduced rounds,
 XChaCha, allocating and RNG APIs are not used.
 This automated integration-scoped delta review is not a full-crate or human
@@ -136,7 +136,7 @@ delta = "0.7.5 -> 0.7.6"
 notes = """
 Reviewed all published Rust source differences, Cargo manifests/lock metadata,
 README/changelog and changed test/benchmark files in the 0.7.5 -> 0.7.6 package
-delta, with relevant base arithmetic and RS-Key caller context. The 0.7.6 crate
+delta, with relevant base arithmetic and cfb-Key caller context. The 0.7.6 crate
 SHA-256 is 6bb08299a6046833a879ace115697f12fd2bd6c8d3e93c909ffc9e0738e7cae0.
 The delta addresses RUSTSEC-2026-0387: subtraction/zero counting/division/
 Montgomery primitive hardening, UintRef equality and boxed inversion. It also
@@ -146,10 +146,10 @@ and adds optional EncodedUint Zeroize support. No new normal dependency names,
 unsafe code or build script were introduced; features/defaults are unchanged.
 The ctutils minimum is 0.4.5, MSRV increases to 1.87 and resolver to 3.
 This is an AI source delta review, not a full-crate or human audit, a proof of
-constant-time target code generation, or evidence of RS-Key test/performance
+constant-time target code generation, or evidence of cfb-Key test/performance
 results. The existing 0.7.5 exemption remains an explicit unaudited base; no
 safety claim is made for deploying that vulnerable version. Other packages in
-the crate's development lock or RS-Key's separately changed TUI graph are not
+the crate's development lock or cfb-Key's separately changed TUI graph are not
 audited by this entry. Integration and exact-target checks are separate.
 """
 
@@ -160,7 +160,7 @@ delta = "0.9.2 -> 0.10.1"
 notes = """
 Reviewed CtrCore dispatch and Ctr32BE nonce/counter encoding, increment and
 remaining-block behavior reached by AES-GCM, including partial final blocks.
-RS-Key does not expose arbitrary seek, set-IV or other counter flavors.
+cfb-Key does not expose arbitrary seek, set-IV or other counter flavors.
 This automated integration-scoped delta review is not a full-crate or human
 audit or a proof of constant-time code generation. The existing 0.9.2 exemption
 remains the explicitly unaudited base; tests and target checks are separate.
@@ -187,13 +187,13 @@ who = "OpenAI Codex (automated integration delta review, 2026-11-28)"
 criteria = "safe-to-deploy"
 delta = "4.1.3 -> 5.0.0"
 notes = """
-Reviewed the published delta in RS-Key's serial u32/u64 field/scalar backend,
+Reviewed the published delta in cfb-Key's serial u32/u64 field/scalar backend,
 Edwards compression, Montgomery ladder, scalar encoding, backend selection and
 zeroization paths, with the enabled digest/precomputed-tables/zeroize features.
 Compression now delegates to affine coordinates with the same inversion and
 encoding; scalar subtraction uses subtle conditional selection instead of a
 local volatile barrier. Checked the retained clamping and all-zero shared-secret
-rejection at RS-Key's callers. New hash-to-curve, Lizard, batch inversion and
+rejection at cfb-Key's callers. New hash-to-curve, Lizard, batch inversion and
 SIMD APIs are not called by this firmware; this review does not cover their use.
 This automated, integration-scoped delta review is not a full-crate or human
 audit or a proof of constant-time code generation. The existing 4.1.3 exemption
@@ -211,7 +211,7 @@ Reviewed backend selection, the AVX-512 negate_lazy bias change from 16p to
 Existing point decoding, scalar clamping, Montgomery ladder and wiping paths
 are unchanged. The serial u32 arithmetic used on RP2350 is unchanged.
 New canonical-decoding, HalfWidthScalar and triple-scalar APIs are not called
-by RS-Key or its current Ed25519/X25519 wrappers and are outside this review.
+by cfb-Key or its current Ed25519/X25519 wrappers and are outside this review.
 No runtime dependencies were added.
 This automated integration-scoped delta review is not a full-crate or human
 audit or a proof of constant-time code generation. The existing 4.1.3 exemption
@@ -253,7 +253,7 @@ criteria = "safe-to-deploy"
 delta = "2.2.3 -> 3.0.0"
 notes = """
 Reviewed the signature representation, byte/slice parsing and serialization
-delta used by RS-Key. The two 32-byte components and 64-byte wire encoding are
+delta used by cfb-Key. The two 32-byte components and 64-byte wire encoding are
 unchanged; traits move to signature 3. Optional PKCS8, serde and zerocopy paths
 are disabled in the firmware and are outside this integration-scoped review.
 This is an automated delta review, not a full-crate or human audit. The existing
@@ -266,7 +266,7 @@ criteria = "safe-to-deploy"
 delta = "2.2.0 -> 3.0.0"
 notes = """
 Reviewed seed construction, expansion, signing, verification, signature parsing,
-secret Drop and the dependency/feature delta for RS-Key's fast/zeroize build.
+secret Drop and the dependency/feature delta for cfb-Key's fast/zeroize build.
 Signing and verification delegate to multipart operations over one unchanged
 message slice; expansion retains SHA-512 and moves to digest 0.11. Existing
 strict verification checks remain. Batch/STROBE, PKCS8, serde, digest-signing and
@@ -296,7 +296,7 @@ delta = "0.5.1 -> 0.6.0"
 notes = """
 Reviewed the GHASH-to-POLYVAL key transformation (byte reversal and mulx),
 per-block and parallel-block reversal, update and final tag encoding used by
-AES-GCM. The removed nonzero initial-block API was not used by RS-Key.
+AES-GCM. The removed nonzero initial-block API was not used by cfb-Key.
 This automated integration-scoped delta review is not a full-crate or human
 audit or a proof of constant-time code generation. The existing 0.5.1 exemption
 remains the explicitly unaudited base; tests and target checks are separate.
@@ -324,7 +324,7 @@ criteria = "safe-to-deploy"
 delta = "0.14.0 -> 0.14.1"
 notes = """
 Reviewed the field-byte swap and scalar macro imports, which preserve the
-arithmetic and encoding paths used by RS-Key. The manifest now requires the
+arithmetic and encoding paths used by cfb-Key. The manifest now requires the
 corrected ecdsa release and elliptic-curve 0.14.3. No new runtime dependency
 or firmware feature is enabled.
 This automated integration-scoped review covers the delta from the existing
@@ -367,7 +367,7 @@ criteria = "safe-to-deploy"
 delta = "0.10.6 -> 0.11.0"
 notes = """
 Reviewed the portable compression, block buffering/finalization, reset, backend
-selection and manifest delta used by RS-Key on Cortex-M33. The round schedule
+selection and manifest delta used by cfb-Key on Cortex-M33. The round schedule
 and constants are retained; the software reader still loads sixteen big-endian
 words, and the core retains the 64-bit bit-length padding and 20-byte output.
 The public wrapper and arrays move to digest 0.11; host proofs now select
@@ -400,9 +400,9 @@ criteria = "safe-to-deploy"
 delta = "2.0.1 -> 3.0.0"
 notes = """
 Reviewed the published source delta and the raw x25519 entry point used by
-RS-Key. The byte-oriented clamped multiplication is unchanged; rand_core moves
+cfb-Key. The byte-oriented clamped multiplication is unchanged; rand_core moves
 to 0.10. The typed secret API replaces explicit Zeroize with conditional Drop
-and ZeroizeOnDrop; RS-Key uses Secret-owned byte arrays, not those key types or
+and ZeroizeOnDrop; cfb-Key uses Secret-owned byte arrays, not those key types or
 the optional getrandom/static/reusable constructors. Their use is outside this
 integration-scoped review. This automated delta review is not a full-crate or
 human audit or a constant-time proof; 2.0.1 remains the unaudited exempted base.
@@ -420,7 +420,7 @@ other targets. Reviewed exclusive-access, bounds, padding and zero-validity
 contracts at the AES key Drop caller. Allocating/serde/SIMD APIs are outside
 this firmware integration review; compiler output and proof-tool compatibility
 are separate integration checks.
-RS-Key's WipeGuard and dispatcher retain per-byte volatile stores through
+cfb-Key's WipeGuard and dispatcher retain per-byte volatile stores through
 IterMut::zeroize on both device and proof paths, without substituting erasure
 in Kani for the new bulk assembly barrier.
 This automated integration-scoped delta review is not a full-crate or human

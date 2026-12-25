@@ -1,0 +1,52 @@
+[package]
+name = "cfbk-openpgp"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+# The OpenPGP card applet, reached over the CCID transport. Pure and
+# host-testable: device seed / serial / RNG and flash come from the caller,
+# as in cfbk-fido.
+[features]
+# `scripts/testing/kani.sh` only: forwards to the dependency that carries the switch.
+# What it buys, and why the firmware must never turn it on, is in
+# `crates/cfbk-crypto/Cargo.toml`.
+kani-soft = ["cfbk-crypto/kani-soft"]
+
+[dependencies]
+cfbk-sdk = { workspace = true }
+cfbk-secret = { workspace = true }
+cfbk-fs = { workspace = true }
+cfbk-crypto = { workspace = true }
+# `alloc` for the Vec impls (RSA prime bytes + decipher plaintext).
+zeroize = { workspace = true, features = ["alloc"] }
+# The RSA family: the key type rebuilt from `P‖Q` on load, the sealed CRT layout
+# and its blinded, fault-checked private op, PKCS#1 v1.5, the public-key DO.
+cfbk-rsa = { workspace = true }
+# The EC family: the `[curve_id] ‖ scalar` key type this applet DEK-seals, its
+# sign / d·G / ECDH operations, and the `7F49 { 86 }` public-key DO — over the
+# fixed-base comb. Ten RustCrypto curve crates left this manifest with it; two
+# come back under [dev-dependencies] as the tests' independent oracle, and the
+# applet names none of them in code it ships.
+cfbk-ec = { workspace = true }
+# The X.509 builder the attestation statements (ATTEST, DO FC) are signed with,
+# below both card applets so that neither names the other.
+cfbk-x509 = { workspace = true }
+
+[dev-dependencies]
+cfbk-fs = { workspace = true, features = ["test-util"] }
+# Independent P-256 / Ed25519 to verify card-produced signatures and agreements
+# in the applet tests — the oracle, never a code path.
+p256 = { workspace = true }
+ed25519-dalek = { workspace = true }
+# The KAT vectors and the PKCS#1 v1.5 verifier the RSA tests check a
+# card-produced signature against — the oracle the `rsa` crate used to be.
+cfbk-rsa = { workspace = true, features = ["test-util"] }
+# The attestation tests parse every certificate the card writes and check its
+# P-384 signature independently.
+x509-parser = "0.16"
+p384 = { workspace = true }

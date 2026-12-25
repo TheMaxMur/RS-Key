@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # Seeed XIAO RP2350 — WS2812 LED powered via GP23 (power-enable gate),
 # active-low USR LED on GP25 driven off at boot, BOOTSEL presence.
 # 2 MB flash; shrink KVMAIN to leave room for code.
 
 [usb]
-vidpid = "RSKey"
+vidpid = "CfbKey"
 
 [led]
 kind = "ws2812"

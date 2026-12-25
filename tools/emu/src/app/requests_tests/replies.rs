@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use crate::usbip::{Ret, Urb};
@@ -157,7 +157,7 @@ fn fragmented_get_info_keeps_public_fields_and_masks_encrypted_members() {
 #[test]
 fn get_response_tracks_each_apdu_and_the_original_get_info() {
     let mut trace = Inspection::default();
-    submit(&mut trace, 2, select(rsk_fido::consts::FIDO_AID));
+    submit(&mut trace, 2, select(cfbk_fido::consts::FIDO_AID));
     receive(&mut trace, 3, &block(0, &[0x90, 0])).unwrap();
     let q = submit(&mut trace, 2, ccid(&[0x80, 0x10, 0, 0, 1, 4]));
     let first = block(0, &[0, 0xa1, 1, 0x81, 0x68, 0x61, 8]);
@@ -207,10 +207,10 @@ fn private_replies_are_filtered_before_the_worker_emits_json() {
         assert_eq!(response["data"]["masked"], true);
     }
     for (aid, cmd) in [
-        (rsk_piv::PIV_AID, [0, 0x87, 0x11, 0x9c]),
-        (rsk_openpgp::consts::OPENPGP_AID, [0, 0x2a, 0x80, 0x86]),
-        (rsk_oath::OATH_AID, [0, 0xa2, 0, 0]),
-        (rsk_otp::OTP_AID, [0, 1, 0x30, 0]),
+        (cfbk_piv::PIV_AID, [0, 0x87, 0x11, 0x9c]),
+        (cfbk_openpgp::consts::OPENPGP_AID, [0, 0x2a, 0x80, 0x86]),
+        (cfbk_oath::OATH_AID, [0, 0xa2, 0, 0]),
+        (cfbk_otp::OTP_AID, [0, 1, 0x30, 0]),
     ] {
         submit(&mut trace, 2, select(aid));
         submit(&mut trace, 2, ccid(&cmd));
@@ -225,7 +225,7 @@ fn private_replies_are_filtered_before_the_worker_emits_json() {
 #[test]
 fn otp_reports_only_complete_on_the_end_marker_and_omit_the_challenge_result() {
     let mut trace = Inspection::default();
-    for report in rsk_otp::hid::split_frame(&[0; 64], 0x30) {
+    for report in cfbk_otp::hid::split_frame(&[0; 64], 0x30) {
         trace.observe(&Urb {
             ep: 0,
             seqnum: 2,
@@ -236,7 +236,7 @@ fn otp_reports_only_complete_on_the_end_marker_and_omit_the_challenge_result() {
         });
     }
     assert!(receive(&mut trace, 0, &[0, 0, 0, 0, 0, 0, 0, 0x20]).is_none());
-    let mut tx = rsk_otp::hid::FrameTx::new();
+    let mut tx = cfbk_otp::hid::FrameTx::new();
     tx.load(&[0xab; 20]);
     let mut data = [0; 8];
     let mut replies = vec![];

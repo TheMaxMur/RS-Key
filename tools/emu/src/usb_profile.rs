@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use anyhow::{Result, ensure};
 use serde::Deserialize;
@@ -29,7 +29,7 @@ impl Usb {
     }
     pub fn validate(&self) -> Result<()> {
         ensure!(
-            matches!(self.vidpid.as_deref(), None | Some("RSKey" | "Yubikey5")),
+            matches!(self.vidpid.as_deref(), None | Some("CfbKey" | "Yubikey5")),
             "unknown usb.vidpid"
         );
         ensure!(
@@ -48,7 +48,7 @@ impl Usb {
             ensure!(
                 !text.is_empty()
                     && text.len() <= 31
-                    && text.encode_utf16().count() <= rsk_phy::USB_STR_MAX
+                    && text.encode_utf16().count() <= cfbk_phy::USB_STR_MAX
                     && !text.chars().any(char::is_control),
                 "invalid USB string"
             );

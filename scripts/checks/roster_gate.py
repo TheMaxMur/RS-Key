@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Assert every whole-tree row still selects the whole tree.
 
 The host rows used to name their crates: one 24-crate `-p` roster written out
@@ -15,11 +15,11 @@ lines of text, misdiagnosing ordinary edits on the way. That is how a guard
 comes to be deleted.
 
 There is no roster now. Every one of those rows says
-`--workspace --exclude firmware --exclude firmware-ns --exclude rsk-wipe`, which is the same set by
+`--workspace --exclude firmware --exclude firmware-ns --exclude cfbk-wipe`, which is the same set by
 construction: those three are the only `[workspace] members` outside `crates/`,
 and the only three that are thumbv8m-only. Measured equivalent to the roster it
 replaces on all four verbs — identical `cargo test` binaries, byte-identical
-`llvm-cov` totals (85.02 % line), rc 0 from clippy, and the same 24 `rsk_*`
+`llvm-cov` totals (85.02 % line), rc 0 from clippy, and the same 24 `cfbk_*`
 directories out of rustdoc.
 
 What is left to check is the seams that spelling has, each one a way for a row
@@ -43,7 +43,7 @@ to run less than it says while staying green:
   comment and a changelog line each named crates on a cargo line under the old
   rule, and all three were false alarms. One crate counts here, unlike under
   that rule, because a row is not free to be an example when its file has
-  promised the verb — `cargo doc -p rsk-fido --all-features` in place of the
+  promised the verb — `cargo doc -p cfbk-fido --all-features` in place of the
   all-features rustdoc permutation is measured green otherwise;
 * `check.sh` still runs this script, and still collects its tests.
 
@@ -82,7 +82,7 @@ TESTS = pathlib.Path("scripts/tests") / f"test_{SELF.stem}.py"
 #: The whole of what a host row may skip, and why it is exactly three: they are
 #: the only `[workspace] members` outside `crates/`, and all are thumbv8m-only.
 #: Checked against the manifest below, so this cannot be the next stale list.
-EXCLUDED = frozenset({"firmware", "firmware-ns", "rsk-wipe"})
+EXCLUDED = frozenset({"firmware", "firmware-ns", "cfbk-wipe"})
 
 
 def shell(text):

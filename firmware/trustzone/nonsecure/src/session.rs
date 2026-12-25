@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::abi;
 use core::sync::atomic::{AtomicU16, AtomicU32, Ordering};
@@ -18,7 +18,7 @@ pub fn epoch() -> u32 {
 
 pub fn control(action: u32, ticket: u32) -> u32 {
     // SAFETY: the SG control entry accepts only numeric actions and request tickets.
-    unsafe { super::rsk_tz_control(action, ticket) }
+    unsafe { super::cfbk_tz_control(action, ticket) }
 }
 
 pub struct Pending {
@@ -89,7 +89,7 @@ impl Handler for UsbHandler {
         if request.request_type != RequestType::Class
             || request.recipient != Recipient::Interface
             || Some(request.index) != self.ccid_interface.map(u16::from)
-            || request.request != rsk_usb::ccid::ABORT_REQUEST
+            || request.request != cfbk_usb::ccid::ABORT_REQUEST
         {
             return None;
         }

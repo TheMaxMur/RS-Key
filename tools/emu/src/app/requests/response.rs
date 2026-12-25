@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use card::Applet;
-use rsk_fido::consts::{CTAP_CBOR, CTAP_GET_INFO};
-use rsk_sdk::{
+use cfbk_fido::consts::{CTAP_CBOR, CTAP_GET_INFO};
+use cfbk_sdk::{
     Sw,
     apdu::{Apdu, INS_GET_RESPONSE},
 };
@@ -285,8 +285,8 @@ fn card_status(sw: Sw) -> String {
 }
 
 fn ctap_status(code: u8) -> &'static str {
-    use rsk_fido::CtapError::*;
-    if code == rsk_fido::CTAP2_OK {
+    use cfbk_fido::CtapError::*;
+    if code == cfbk_fido::CTAP2_OK {
         return "Success";
     }
     [
@@ -360,7 +360,7 @@ impl Otp {
                     0x10 => 4,
                     0x20 | 0x28 => 16,
                     0x30 | 0x38 => 20,
-                    _ => usize::from(self.next) * rsk_otp::hid::REPORT_DATA,
+                    _ => usize::from(self.next) * cfbk_otp::hid::REPORT_DATA,
                 };
                 out.hide(out.length);
                 out.bytes(&[*flag]);

@@ -69,7 +69,7 @@ class OpenPGP_Card(object):
         # Whether PUT DATA F9 makes the DO's 87/88 hashes the PW1/PW3 references
         # by itself, so the host must NOT follow it with CHANGE REFERENCE DATA.
         # `is_yubikey` says this too but is never assigned, so its carve-out is
-        # unreachable; a real YubiKey fails these tests exactly as RS-Key does.
+        # unreachable; a real YubiKey fails these tests exactly as cfb-Key does.
         self.kdf_moves_references = False
         self.kdf_required = False
 

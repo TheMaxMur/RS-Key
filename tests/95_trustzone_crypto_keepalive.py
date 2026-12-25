@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Verify real RSA/ML-DSA operations and transport liveness on a TrustZone ELF.
 
@@ -30,7 +30,7 @@ DEADLINE_S = 1200
 READ_TIMEOUT_S = 60
 PROCESSING_GRACE_S = 0.15
 WTX_GRACE_S = 0.3
-CLIENT_DATA_HASH = hashlib.sha256(b"RS-Key TrustZone crypto keepalive").digest()
+CLIENT_DATA_HASH = hashlib.sha256(b"cfb-Key TrustZone crypto keepalive").digest()
 MLDSA_SETS = [
     ("ML-DSA-44", -48, ML_DSA_44, mldsa.MLDSA44PublicKey, 1312, 2420),
     ("ML-DSA-65", -49, ML_DSA_65, mldsa.MLDSA65PublicKey, 1952, 3309),
@@ -240,7 +240,7 @@ def check_rsa(args):
         record("RSA-2048 generate", result, minimum=int(result["image_elapsed_s"] >= WTX_GRACE_S))
         for run in range(args.runs):
             piv.apdu(0x20, 0, 0x80, b"123456\xff\xff")
-            message = b"RS-Key TrustZone RSA signature " + bytes([run])
+            message = b"cfb-Key TrustZone RSA signature " + bytes([run])
             digest_info = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256(message).digest()
             encoded = b"\0\x01" + b"\xff" * (256 - 3 - len(digest_info)) + b"\0" + digest_info
             body, result = piv.apdu(0x87, 7, 0x9C, tlv(0x7C, tlv(0x82, b"") + tlv(0x81, encoded)))

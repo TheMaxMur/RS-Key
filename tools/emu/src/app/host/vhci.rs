@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! USB/IP attachment owned by this process. Verify the loopback exporter
 //! every time, since a controller port can be reused after a disconnect.
@@ -35,9 +35,9 @@ fn identity(args: &NewKey, usb: &Usb) -> String {
         .serial
         .as_deref()
         .unwrap_or(if args.backend == Backend::Native {
-            "rs-key-emu"
+            "cfb-key-emu"
         } else {
-            "rs-key-0001"
+            "cfb-key-0001"
         });
     format!(r"USB\VID_{vid:04X}&PID_{pid:04X}\{}", serial.to_uppercase())
 }
@@ -95,7 +95,7 @@ impl Link {
     }
     fn peer(&self) -> Result<Option<(u32, String)>> {
         let text = self.run(&["port"])?;
-        let url = format!("usbip://127.0.0.1:{}/rsk-emu", self.port);
+        let url = format!("usbip://127.0.0.1:{}/cfbk-emu", self.port);
         let mut current = None;
         for line in text.lines() {
             if let Some(header) = line.trim_start().strip_prefix("Port ") {
@@ -128,7 +128,7 @@ impl Link {
             if link.sudo {
                 link.run(&["port"])?;
             }
-            link.run(&["attach", "-r", "127.0.0.1", "-b", "rsk-emu"])?;
+            link.run(&["attach", "-r", "127.0.0.1", "-b", "cfbk-emu"])?;
             Ok(link)
         }
         #[cfg(windows)]
@@ -147,7 +147,7 @@ impl Link {
                 "-r",
                 "127.0.0.1",
                 "-b",
-                "rsk-emu",
+                "cfbk-emu",
                 "--once",
                 "--terse",
             ])?;

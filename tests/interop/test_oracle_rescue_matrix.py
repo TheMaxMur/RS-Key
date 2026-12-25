@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Calendar normalization, refusal atomicity and unset state through dispatch."""
 from datetime import datetime, timedelta, timezone
@@ -93,7 +93,7 @@ class CalendarCard(Card):
 def test_complete_calendar_vectors_through_suite_dispatch(tmp_path, defect, expected):
     trace = Trace(tmp_path / "calendar", {})
     peer = CalendarCard(defect)
-    session = Session(trace, card=peer, profile="rsk", options=Options(exercise=True, allow_effects=("reboot",)))
+    session = Session(trace, card=peer, profile="cfbk", options=Options(exercise=True, allow_effects=("reboot",)))
     oracle.execute(session, ["rescue-matrix"])
     trace.finish()
     failures = [row for row in trace.cases if row["verdict"] == "fail"]
@@ -106,7 +106,7 @@ def test_complete_calendar_vectors_through_suite_dispatch(tmp_path, defect, expe
 
 def test_software_emulator_missing_fuses_remains_an_observation_limit(tmp_path):
     trace = Trace(tmp_path / "no-fuses", {})
-    session = Session(trace, card=CalendarCard("no-fuses"), profile="rsk", options=Options(exercise=True, allow_effects=("reboot",)))
+    session = Session(trace, card=CalendarCard("no-fuses"), profile="cfbk", options=Options(exercise=True, allow_effects=("reboot",)))
     oracle.execute(session, ["rescue-matrix"])
     trace.finish()
     assert not [row for row in trace.cases if row["verdict"] == "fail"], trace.cases

@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Cross-reset refinement pilot
 
 This is the phase-6 bridge for `SEC-FIDO-006`,
 `ResetNeverWeakensSurvivingState`. It joins the existing TLA+ reset machine to
-the concrete FIDO reset order, the `rsk-fs` power-cut contract, and a real-board
-test. **RS-Key is not formally verified**, and this page does not move that:
+the concrete FIDO reset order, the `cfbk-fs` power-cut contract, and a real-board
+test. **cfb-Key is not formally verified**, and this page does not move that:
 the C→B step is bounded,
 the flash composition has an executable oracle rather than a deductive proof of
 the storage backend, and a HIL result witnesses only the cut that was run.
@@ -33,10 +33,10 @@ is therefore not the owner's surviving seed and does not violate the clause.
 | Layer | Owner | What it establishes |
 |---|---|---|
 | Requirement | `assurance/properties.toml` | Stable IDs, statements, and the bounded evidence ceiling |
-| TLA+ B | `formal/RSKeySecurityState.tla` | Arbitrary ordering within the secret and gate phases; abort, real power cut, boot-time seed provisioning, and all three clauses |
-| Rust refinement | `crates/rsk-fido/src/reset_assurance.rs` | The concrete phase machine and abstraction of the persistent/volatile facts observed by the clauses |
-| Kani | `crates/rsk-fido/src/reset_refinement_kani.rs` | Initialization and one-step induction across begin, every relevant delete, phase advances, abort, finish, reboot, and an unrelated FID |
-| Power-cut fuzz | `fuzz/fuzz_targets/power_cut.rs` | The real `rsk_fido::reset::reset` over `SeqStorage`, with byte-granular cuts inside writes/erases, fresh caches, `Fs::scan`, `ensure_seed`, and a second boot |
+| TLA+ B | `formal/CfbKeySecurityState.tla` | Arbitrary ordering within the secret and gate phases; abort, real power cut, boot-time seed provisioning, and all three clauses |
+| Rust refinement | `crates/cfbk-fido/src/reset_assurance.rs` | The concrete phase machine and abstraction of the persistent/volatile facts observed by the clauses |
+| Kani | `crates/cfbk-fido/src/reset_refinement_kani.rs` | Initialization and one-step induction across begin, every relevant delete, phase advances, abort, finish, reboot, and an unrelated FID |
+| Power-cut fuzz | `fuzz/fuzz_targets/power_cut.rs` | The real `cfbk_fido::reset::reset` over `SeqStorage`, with byte-granular cuts inside writes/erases, fresh caches, `Fs::scan`, `ensure_seed`, and a second boot |
 | Real board | `tests/29_reset_power_cut.py` | The same owner seed/PIN/alwaysUv/resident-credential scenario with physical USB power removed while RESET is in flight |
 
 The [coverage table](assurance-vector.md#property-and-crate-coverage) derives the Kani, fuzz and runtime
@@ -84,10 +84,10 @@ This is a finite Boolean projection and a one-step induction proof, not an
 unbounded proof of the `sweep` loop. Loop termination and truncated enumeration
 remain production tests; byte-level atomicity is composed below.
 
-## The `rsk-fs` composition and reboot seam
+## The `cfbk-fs` composition and reboot seam
 
 The projection treats one completed `force_delete` as a record transition. The
-lower contract is the existing `rsk-fs::powercut` oracle and its Kani rules:
+lower contract is the existing `cfbk-fs::powercut` oracle and its Kani rules:
 `delete_landed` allows the old record or a fully deleted record, never a value
 gone behind surviving metadata. The `power_cut` target now feeds a separate
 input class through the complete real FIDO reset on the same cuttable flash
@@ -109,13 +109,13 @@ nix develop -c python tests/29_reset_power_cut.py
 Use a throwaway board running the no-touch test image. The script exports and
 seals the owner seed, sets a PIN, enables alwaysUv, creates a resident
 credential, starts RESET, and asks for a real cable pull. A relay can be supplied
-through `RSK_POWER_CUT_CMD`; `RSK_POWER_CUT_DELAY_MS` moves the cut point. A
+through `CFBK_POWER_CUT_CMD`; `CFBK_POWER_CUT_DELAY_MS` moves the cut point. A
 RESET that finishes before power disappears is `INCONCLUSIVE`, not PASS.
 
 **A cut has to be shown to have landed in the wipe.** The assertions after the
 reboot are all about a fail-closed device, and a board on which the reset never
 began is fail-closed for free — so a cut that arrives before the request does
-satisfies every one of them. The device settles it: `rsk_usb::ctaphid` enters
+satisfies every one of them. The device settles it: `cfbk_usb::ctaphid` enters
 `run_with_keepalive` only once the whole CBOR request is reassembled and writes
 its first `CTAPHID_KEEPALIVE` one `KEEPALIVE_MS` later, so a frame carrying
 `STATUS_PROCESSING` means the request arrived and the handler had been running
@@ -159,7 +159,7 @@ the first keepalive, and this wire has none.
 
 Either way the cut is appended to a JSON-lines record, one object per cut, since
 one run is one cut and a sweep is a series of runs. It defaults outside the
-checkout and `RSK_POWER_CUT_LOG` moves it. Nothing in it is called "the delay":
+checkout and `CFBK_POWER_CUT_LOG` moves it. Nothing in it is called "the delay":
 the sender's transfer death and the host-observed disappearance are upper bounds
 on the cut, the last frame that came back is a lower bound, the first
 `PROCESSING` keepalive says when the device was known to be inside the reset,

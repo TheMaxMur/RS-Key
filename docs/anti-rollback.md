@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Anti-rollback
 
@@ -17,12 +17,12 @@ Three numbers appear in a release or a signed image:
 
 | Number | Where it lives | What it means |
 |---|---|---|
-| Release version | Git tag and release notes | Identifies the RS-Key source release |
+| Release version | Git tag and release notes | Identifies the cfb-Key source release |
 | Image version | `picotool seal --major … --minor …` | Helps the boot ROM choose between candidate images |
 | Rollback version | `picotool seal --rollback N` | Compared with the board's minimum accepted version, called the *floor* |
 
 The signature covers both the rollback version and the list of OTP rows that
-hold its floor. RS-Key uses the two default rows. Each chip has its own floor,
+hold its floor. cfb-Key uses the two default rows. Each chip has its own floor,
 which starts at zero on a blank chip.
 
 ### How it works in hardware
@@ -30,7 +30,7 @@ which starts at zero on a blank chip.
 On a board enforcing Secure Boot, the boot ROM rejects an image whose
 rollback version is below the floor. An image at the floor passes the
 version check and leaves the floor unchanged. On a normal flash boot of a
-valid RS-Key image above the floor, the boot ROM advances the floor to the
+valid cfb-Key image above the floor, the boot ROM advances the floor to the
 image's version. The image still has to pass the other boot checks, including
 signature verification.
 
@@ -47,12 +47,12 @@ and make a rollback version mandatory in the same operation. See the
 > ⚠️ Both the floor and the flag are irreversible. Before enabling Secure
 > Boot with a versioned image, or flashing a version above the current floor
 > on a secured board, prepare both a signed firmware image and a signed
-> [`rsk-wipe`](https://github.com/TheMaxMur/RS-Key/blob/main/rsk-wipe/README.md)
+> [`cfbk-wipe`](https://github.com/cofob/cfb-Key/blob/main/cfbk-wipe/README.md)
 > recovery image at the intended floor. A factory reset leaves OTP
 > intact. See [Production](production.md#stage-3--anti-rollback-optional)
 > and [OTP fuses](otp-fuses.md).
 
-`rsk otp rollback-require` is the explicit way to set the flag from running
+`cfbk otp rollback-require` is the explicit way to set the flag from running
 firmware if it is still clear. It requires Secure Boot and confirmation on
 the device. It sets the flag without advancing the floor. Check that the
 running firmware and your recovery image carry a rollback version before
@@ -69,7 +69,7 @@ Routine updates can reuse the same rollback version without spending bits.
 
 **47 is the highest rollback version `picotool seal` accepts with the two
 default rows.** The tool requires one spare bit after the version, so
-`--rollback 48` requires a third row. RS-Key provisioning and status use
+`--rollback 48` requires a third row. cfb-Key provisioning and status use
 the default layout. See the [picotool seal implementation](https://github.com/raspberrypi/picotool/blob/2.3.1/main.cpp#L5785-L5809).
 
 ### Choosing when to raise the floor
@@ -84,12 +84,12 @@ eligible.
 After provisioning a positive floor, reuse it for routine updates. Sign the
 [final combined TrustZone ELF](production.md#2b-sign-and-prove-a-signed-image-boots-before-any-fuse)
 with the key the board trusts, then convert the signed ELF to UF2. The
-`nix run .#flash` helper stamps `RSK_ROLLBACK`, which defaults to `1`. Set it
+`nix run .#flash` helper stamps `CFBK_ROLLBACK`, which defaults to `1`. Set it
 explicitly to match the board's floor or the new version you intend to install.
 
 ### The marker a tool can read
 
-RS-Key release notes can flag a fix for a downgrade-exploitable bug. The
+cfb-Key release notes can flag a fix for a downgrade-exploitable bug. The
 release workflow copies the marker from that version's changelog section
 into the raw GitHub release body, preserving it even if the notes are
 shortened. The marker is a single HTML comment, with optional JSON
@@ -118,9 +118,9 @@ meet the version floor. Revocation works at any floor.
 
 ### Key rotation
 
-On a board provisioned for rotation, `rsk secure-boot rotate` loads a
+On a board provisioned for rotation, `cfbk secure-boot rotate` loads a
 replacement fingerprint into a free slot. Prove that the fixed firmware boots
-with the replacement key at the required version and re-sign `rsk-wipe`.
+with the replacement key at the required version and re-sign `cfbk-wipe`.
 Then revoke the old slot. Until revocation, both keys are trusted.
 See [Rotate a key](signing-keys.md#5-rotate-a-key).
 
@@ -129,7 +129,7 @@ See [Rotate a key](signing-keys.md#5-rotate-a-key).
 ### Decide at provisioning
 
 The RP2350 has four one-time boot-key slots. With one initial key, at most
-three replacements fit. Full `rsk secure-boot lock` permanently revokes every
+three replacements fit. Full `cfbk secure-boot lock` permanently revokes every
 slot except the one in use and makes OTP pages 1 and 2 read-only from
 BOOTSEL. Rotation through the host tools requires skipping that full lock
 and leaving a free slot. This leaves the key provisioning path writable
@@ -162,8 +162,8 @@ Inspect the file and the board separately.
 
 ```sh
 picotool info -a firmware-signed.uf2    # file: signature verification and rollback version
-rsk secure-boot status                 # BOOTSEL: secure boot, key slots, flag and floor
-rsk otp rollback-require --dry-run     # running firmware over CCID: flag and floor
+cfbk secure-boot status                 # BOOTSEL: secure boot, key slots, flag and floor
+cfbk otp rollback-require --dry-run     # running firmware over CCID: flag and floor
 ```
 
 File verification checks the signature against the public key in the file.

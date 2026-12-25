@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="782" viewBox="0 0 960 782" role="img" aria-labelledby="title description">
   <title id="title">One GetAssertion through the Native USB bridge</title>
   <desc id="description">Time runs down the page. A browser requests an assertion. The control client sees event 75, reads a prompt and sends a touch. The worker signs and the owner returns the USB reply. Event 79 links to request 75. Only the site can confirm that sign-in succeeded.</desc>

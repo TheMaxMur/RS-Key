@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 # CTAP2 / CBOR tokens for the FIDO targets (fido_*, pinproto) and the CTAPHID
 # framing tokens for the transport targets (ctaphid*, ctaphid_roundtrip).
-# Values are copies of named constants in crates/rsk-fido and crates/rsk-usb —
+# Values are copies of named constants in crates/cfbk-fido and crates/cfbk-usb —
 # a new CTAP command byte or authenticator parameter key belongs here too.
 
-# --- CTAP2 command bytes (crates/rsk-fido/src/consts.rs) ---
+# --- CTAP2 command bytes (crates/cfbk-fido/src/consts.rs) ---
 cmd_mc="\x01"
 cmd_ga="\x02"
 cmd_info="\x04"
@@ -19,7 +19,7 @@ cmd_lb="\x0c"
 cmd_cfg="\x0d"
 cmd_vendor="\x41"
 
-# --- CTAPHID report headers: CID ‖ cmd ‖ be16(len) (crates/rsk-usb/src/ctaphid.rs) ---
+# --- CTAPHID report headers: CID ‖ cmd ‖ be16(len) (crates/cfbk-usb/src/ctaphid.rs) ---
 cid_broadcast="\xff\xff\xff\xff"
 cid_zero="\x00\x00\x00\x00"
 hid_init_ping="\xff\xff\xff\xff\x81\x00\x00"

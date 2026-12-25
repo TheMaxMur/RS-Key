@@ -1,6 +1,6 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
 Running breadth-first search Model-Checking with fp 57 and seed -7357595398030737278 with 2 workers on 18 cores with 3641MB heap and 64MB offheap memory (Mac OS X 27.0 aarch64, Azul Systems, Inc. 1.8.0_492 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /Users/maxmur/Code/RS-Key/formal/RSKeySecurityState.tla
+Parsing file /Users/maxmur/Code/cfb-Key/formal/CfbKeySecurityState.tla
 Parsing file /private/var/folders/gg/lgcg496924x384yd58t3b9180000gn/T/Naturals.tla
 Parsing file /private/var/folders/gg/lgcg496924x384yd58t3b9180000gn/T/FiniteSets.tla
 Parsing file /private/var/folders/gg/lgcg496924x384yd58t3b9180000gn/T/TLC.tla
@@ -9,7 +9,7 @@ Semantic processing of module Naturals
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
 Semantic processing of module TLC
-Semantic processing of module RSKeySecurityState
+Semantic processing of module CfbKeySecurityState
 Starting... (2026-08-29 03:18:18)
 Computing initial states...
 Finished computing initial states: 1 distinct state generated at 2026-08-29 03:18:18.
@@ -45,7 +45,7 @@ State 1: <Initial predicate>
   alwaysUv |-> FALSE,
   backupSealed |-> FALSE ]
 
-State 2: <PressDown line 336, col 5 to line 339, col 41 of module RSKeySecurityState>
+State 2: <PressDown line 336, col 5 to line 339, col 41 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]
@@ -75,7 +75,7 @@ State 2: <PressDown line 336, col 5 to line 339, col 41 of module RSKeySecurityS
   alwaysUv |-> FALSE,
   backupSealed |-> FALSE ]
 
-State 3: <BackupFinalize line 1053, col 5 to line 1057, col 41 of module RSKeySecurityState>
+State 3: <BackupFinalize line 1053, col 5 to line 1057, col 41 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]
@@ -105,7 +105,7 @@ State 3: <BackupFinalize line 1053, col 5 to line 1057, col 41 of module RSKeySe
   alwaysUv |-> FALSE,
   backupSealed |-> TRUE ]
 
-State 4: <DeviceUnlock line 1070, col 5 to line 1075, col 42 of module RSKeySecurityState>
+State 4: <DeviceUnlock line 1070, col 5 to line 1075, col 42 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]
@@ -135,7 +135,7 @@ State 4: <DeviceUnlock line 1070, col 5 to line 1075, col 42 of module RSKeySecu
   alwaysUv |-> FALSE,
   backupSealed |-> TRUE ]
 
-State 5: <ResetStart line 1187, col 5 to line 1196, col 35 of module RSKeySecurityState>
+State 5: <ResetStart line 1187, col 5 to line 1196, col 35 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]
@@ -165,7 +165,7 @@ State 5: <ResetStart line 1187, col 5 to line 1196, col 35 of module RSKeySecuri
   alwaysUv |-> FALSE,
   backupSealed |-> TRUE ]
 
-State 6: <TouchConfirm line 386, col 5 to line 401, col 35 of module RSKeySecurityState>
+State 6: <TouchConfirm line 386, col 5 to line 401, col 35 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]
@@ -195,7 +195,7 @@ State 6: <TouchConfirm line 386, col 5 to line 401, col 35 of module RSKeySecuri
   alwaysUv |-> FALSE,
   backupSealed |-> TRUE ]
 
-State 7: <ResetConfirmed line 1216, col 5 to line 1257, col 49 of module RSKeySecurityState>
+State 7: <ResetConfirmed line 1216, col 5 to line 1257, col 49 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]
@@ -225,7 +225,7 @@ State 7: <ResetConfirmed line 1216, col 5 to line 1257, col 49 of module RSKeySe
   alwaysUv |-> FALSE,
   backupSealed |-> TRUE ]
 
-State 8: <ResetSweepSecrets line 1295, col 5 to line 1335, col 26 of module RSKeySecurityState>
+State 8: <ResetSweepSecrets line 1295, col 5 to line 1335, col 26 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]
@@ -255,7 +255,7 @@ State 8: <ResetSweepSecrets line 1295, col 5 to line 1335, col 26 of module RSKe
   alwaysUv |-> FALSE,
   backupSealed |-> TRUE ]
 
-State 9: <ResetSweepSecrets line 1295, col 5 to line 1335, col 26 of module RSKeySecurityState>
+State 9: <ResetSweepSecrets line 1295, col 5 to line 1335, col 26 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]
@@ -285,7 +285,7 @@ State 9: <ResetSweepSecrets line 1295, col 5 to line 1335, col 26 of module RSKe
   alwaysUv |-> FALSE,
   backupSealed |-> TRUE ]
 
-State 10: <ResetSweepGates line 1349, col 5 to line 1365, col 32 of module RSKeySecurityState>
+State 10: <ResetSweepGates line 1349, col 5 to line 1365, col 32 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]
@@ -315,7 +315,7 @@ State 10: <ResetSweepGates line 1349, col 5 to line 1365, col 32 of module RSKey
   alwaysUv |-> FALSE,
   backupSealed |-> FALSE ]
 
-State 11: <ResetAborts line 1393, col 5 to line 1397, col 41 of module RSKeySecurityState>
+State 11: <ResetAborts line 1393, col 5 to line 1397, col 41 of module CfbKeySecurityState>
 /\ lock = [soft |-> FALSE, mism |-> 0, policyMism |-> 0]
 /\ walk = [open |-> FALSE, chan |-> "nochan"]
 /\ sys = [warmBoot |-> FALSE, clock |-> 0]

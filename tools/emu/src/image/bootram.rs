@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! BOOTRAM: 1 KB of RAM (the bootrom's stack, its `always` state, the XIP setup
 //! code it leaves an image) and the registers at +0x800 — WRITE_ONCE0/1, whose

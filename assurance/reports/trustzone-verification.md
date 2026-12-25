@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # TrustZone verification record
 
@@ -27,7 +27,7 @@ or write USBCTRL at `0x50110000`, or write DMA's interrupt register at
 LDR/STR instruction in the matching NS ELF, the pre-access marker, no post-access
 marker, that exact BFAR and CFSR `0x8200`, and the terminal USB/DPRAM fence. A
 completion barrier precedes the post-access marker.
-`RSK_TZ_PROBE_ACCESS=read|write` selects the test access; reading remains the default.
+`CFBK_TZ_PROBE_ACCESS=read|write` selects the test access; reading remains the default.
 Inherited probe settings cannot enable a test feature in the ordinary image.
 
 The resource matrix reuses zero-address read/write images. After arming its IN
@@ -61,7 +61,7 @@ scratch code and padding with the exact ELF on entry and exit from each scenario
 | Omit the fatal fence in the physical diagnostic | The actual USBCTRL store faults, but retained flags 193 instead of 223 expose missing cleanup |
 
 On 2026-11-03, suite `108_trustzone_hardware.py` passed 184 read and 179 write
-cases on `rs-key-0001`, RP2350 A2, ROM `312e22fa`, secure boot disabled. Both
+cases on `cfb-key-0001`, RP2350 A2, ROM `312e22fa`, secure boot disabled. Both
 matrices included nine allowed controls. They checked the launch registers,
 all sixteen DMA channel locks, protected peripheral/memory accesses, fatal USB
 cleanup and fresh PIV authorization. Both cores retained scratch RX permissions

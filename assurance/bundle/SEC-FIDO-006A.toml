@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 #
 # THE FIRST CONJUNCT OF `SEC-FIDO-006`, with its own evidence read apart from
 # the conjunction's. `SEC-FIDO-006A` `ResetKeepsThePinGate` is `clause_of =
@@ -20,7 +20,7 @@
 #    name on the same GREEN run — is also false. `BugResetGatesFirst` is the
 #    sole model owner of BOTH, `Solo_NoAccessibleSecretWithoutGate.cfg` arms it
 #    alone against that invariant, and on the code side the two `Refines` tags
-#    sit at crates/rsk-fido/src/reset.rs::is_fido_gate_fid[// SEC-FIDO-004] and :252, on a function and its
+#    sit at crates/cfbk-fido/src/reset.rs::is_fido_gate_fid[// SEC-FIDO-004] and :252, on a function and its
 #    one-line wrapper. Nothing in the recorded tier exhibits a state where this
 #    clause falls and `SEC-FIDO-004`'s invariant holds; the separation runs the
 #    other way only. See `result.b_the_overlap`.
@@ -54,9 +54,9 @@ statement = "A torn reset never leaves secrets standing with the PIN record alre
 subjects = ["requirement", "abstract model", "Rust source"]
 subjects_absent = ["FFI", "binary", "hardware", "integration"]
 requirement = [
-  "CTAP 2.3 §6.6 authenticatorReset — the END state and its authorization, and nothing about a PREFIX of it. Every §6.6 citation on this path is the power-up window or the touch: crates/rsk-fido/src/reset.rs[// touch gates], :40 and :262. None attributes an ordering or an atomicity obligation to the specification, because the specification states none",
+  "CTAP 2.3 §6.6 authenticatorReset — the END state and its authorization, and nothing about a PREFIX of it. Every §6.6 citation on this path is the power-up window or the touch: crates/cfbk-fido/src/reset.rs[// touch gates], :40 and :262. None attributes an ordering or an atomicity obligation to the specification, because the specification states none",
   "docs/threat-model.md:44-46 — the sentence that IS this clause, in the tree's own words: `no gate comes up softer on the next boot than it went down — a torn authenticatorReset may not drop the PIN or alwaysUv record while leaving a credential usable`. The first half of that dash is clause A and the second is clause B",
-  "the model's own form, formal/RSKeySecurityState.tla:1837-1839 — `(Idle /\\ snap.seen) => ((snap.surv # {} /\\ SeedReachable /\\ snap.pin) => pin.set)` — which is the sentence above with the surviving credential written as a non-empty set of relying parties and the gate written as the PIN record's presence",
+  "the model's own form, formal/CfbKeySecurityState.tla:1837-1839 — `(Idle /\\ snap.seen) => ((snap.surv # {} /\\ SeedReachable /\\ snap.pin) => pin.set)` — which is the sentence above with the surviving credential written as a non-empty set of relying parties and the gate written as the PIN record's presence",
 ]
 threat_clause = "docs/threat-model.md#TM-HOST-GATES"
 # AND THE REGISTERED ANCHOR IS THE CATCH-ALL, NOT THE CLAUSE. Measured on
@@ -67,35 +67,35 @@ threat_clause = "docs/threat-model.md#TM-HOST-GATES"
 # this clause is about and states no obligation ACROSS a reset.
 threat_clause_reading = "the anchor is topical and the clause that IS the claim sits one bullet down the same page. `TM-HOST-POWER-CUT` (assurance/threat_clauses.toml:161-166) covers docs/threat-model.md:44-46, which states this obligation almost word for word — and it is sourced by exactly ONE registry row. Measured: `grep -c` over assurance/properties.toml gives nineteen rows sourcing `TM-HOST-GATES` and one sourcing `TM-HOST-POWER-CUT`, and that one is `SEC-STORE-001` at :272. The repair is one token in this row's `source`; it is not made here, because assurance/properties.toml is not this bundle's to edit and the registry row is correct as a pointer even where it is loose as a citation"
 # The one `Refines … — SEC-FIDO-006A` tag the registry greps for.
-owner_tagged = "crates/rsk-fido/src/reset.rs::is_fido_gate_record[// — SEC-FIDO-006A], on `is_fido_gate_record` at :255 — the whole of what this row's `rust = 1` counts, and it is one line of a doc comment that carries all three clause tags at :252, :253 and :254"
+owner_tagged = "crates/cfbk-fido/src/reset.rs::is_fido_gate_record[// — SEC-FIDO-006A], on `is_fido_gate_record` at :255 — the whole of what this row's `rust = 1` counts, and it is one line of a doc comment that carries all three clause tags at :252, :253 and :254"
 # The site the clause is actually ABOUT, which carries no tag of its own.
-owner_of_the_order = "crates/rsk-fido/src/reset.rs::wipe[ctx.state.reset();…sweep(ctx, is_fido_gate_fid)?;] — `ctx.state.reset()`, then the fixed two-fid FIDO_SEED_FIDS loop at :116, then the secret sweep at :127, then the gate sweep at :128, all four inside `wipe`; then `ensure_seed` back in `reset` at crates/rsk-fido/src/reset.rs::reset[ensure_seed], past the `?` at :71 that propagates the wipe's answer. `EF_PIN` is destroyed by the sweep at :128 and by nothing else in this file; the clause is a statement about the ORDER of those five lines and the order is enforced by nothing but their sequence — across two functions since the flash half was extracted, so the five are no longer one straight-line body"
+owner_of_the_order = "crates/cfbk-fido/src/reset.rs::wipe[ctx.state.reset();…sweep(ctx, is_fido_gate_fid)?;] — `ctx.state.reset()`, then the fixed two-fid FIDO_SEED_FIDS loop at :116, then the secret sweep at :127, then the gate sweep at :128, all four inside `wipe`; then `ensure_seed` back in `reset` at crates/cfbk-fido/src/reset.rs::reset[ensure_seed], past the `?` at :71 that propagates the wipe's answer. `EF_PIN` is destroyed by the sweep at :128 and by nothing else in this file; the clause is a statement about the ORDER of those five lines and the order is enforced by nothing but their sequence — across two functions since the flash half was extracted, so the five are no longer one straight-line body"
 # What the classifier at the tagged site actually holds, in its own words.
-owner_membership = "crates/rsk-fido/src/reset.rs[fn is_fido_gate_record…}] matches FIVE records — `EF_PIN`, `EF_DEVICE_PIN`, `EF_ALWAYS_UV`, `EF_MINPINLEN`, `EF_BACKUP_SEALED` — and the doc at :244-250 says out loud that the list is five and the clauses are three. This clause owns exactly one member, `EF_PIN` = 0x1080 at crates/rsk-fido/src/consts.rs[const EF_PIN]"
+owner_membership = "crates/cfbk-fido/src/reset.rs[fn is_fido_gate_record…}] matches FIVE records — `EF_PIN`, `EF_DEVICE_PIN`, `EF_ALWAYS_UV`, `EF_MINPINLEN`, `EF_BACKUP_SEALED` — and the doc at :244-250 says out loud that the list is five and the clauses are three. This clause owns exactly one member, `EF_PIN` = 0x1080 at crates/cfbk-fido/src/consts.rs[const EF_PIN]"
 # The verification-only Rust twin.
-owner_of_the_alpha = "crates/rsk-fido/src/reset_assurance.rs[fn reset_keeps_the_pin_gate…}] — `reset_keeps_the_pin_gate`, whose antecedent has FOUR conjuncts where the model has three, because `owner_credential_usable` at :100-102 is `persistent.credential && owner_seed_reachable` and the model's `SeedReachable` is only the second half of that. The α is therefore the WEAKER implication of the two"
+owner_of_the_alpha = "crates/cfbk-fido/src/reset_assurance.rs[fn reset_keeps_the_pin_gate…}] — `reset_keeps_the_pin_gate`, whose antecedent has FOUR conjuncts where the model has three, because `owner_credential_usable` at :100-102 is `persistent.credential && owner_seed_reachable` and the model's `SeedReachable` is only the second half of that. The α is therefore the WEAKER implication of the two"
 # The invariant this clause overlaps, measured rather than assumed.
-owner_of_the_overlap = "crates/rsk-fido/src/reset.rs::is_fido_gate_fid[// SEC-FIDO-004…}] — `is_fido_gate_fid`, a `pub` one-line wrapper that returns `is_fido_gate_record(fid)` and carries `Refines … NoAccessibleSecretWithoutGate — SEC-FIDO-004`. The two properties' code owners are a function and its wrapper, twenty lines apart in one file, and the wrapper adds publicness and nothing else"
+owner_of_the_overlap = "crates/cfbk-fido/src/reset.rs::is_fido_gate_fid[// SEC-FIDO-004…}] — `is_fido_gate_fid`, a `pub` one-line wrapper that returns `is_fido_gate_record(fid)` and carries `Refines … NoAccessibleSecretWithoutGate — SEC-FIDO-004`. The two properties' code owners are a function and its wrapper, twenty lines apart in one file, and the wrapper adds publicness and nothing else"
 # The Rust that would notice a defect in the clause itself.
 owners_of_the_kills = [
-  "crates/rsk-fido/src/reset_assurance_tests.rs[fn reset_property_controls_go_red_on_each_early_gate_mutant] reset_property_controls_go_red_on_each_early_gate_mutant — three mutants, one per clause, each asserted to fail its OWN clause method; the only per-clause negative control anywhere outside formal/",
-  "crates/rsk-fido/src/reset_tests.rs[fn the_gate_set_defers_every_record_whose_absence_is_permissive] the_gate_set_defers_every_record_whose_absence_is_permissive — a transcriber of the match arm at reset.rs[fn is_fido_gate_record…}], so it answers `did somebody edit the list` and not `is the order right`",
+  "crates/cfbk-fido/src/reset_assurance_tests.rs[fn reset_property_controls_go_red_on_each_early_gate_mutant] reset_property_controls_go_red_on_each_early_gate_mutant — three mutants, one per clause, each asserted to fail its OWN clause method; the only per-clause negative control anywhere outside formal/",
+  "crates/cfbk-fido/src/reset_tests.rs[fn the_gate_set_defers_every_record_whose_absence_is_permissive] the_gate_set_defers_every_record_whose_absence_is_permissive — a transcriber of the match arm at reset.rs[fn is_fido_gate_record…}], so it answers `did somebody edit the list` and not `is the order right`",
 ]
 
 # ---- 2. Commit, build and features -------------------------------------------
 
 [build]
 commit = "b185fc3596a3107375fc3f35a597caaacb575b7f"
-tree_state = "the TLC runs this bundle records are `formal/runs.toml`'s safety tier as it stood at `b185fc3`, and `formal/runs.toml` now records a LATER tier at `9cafee7`; this bundle's numbers and its eight logs are the `b185fc3` ones and are internally coherent — read the results table for the current tier's. THE `EMPTY (0 bytes)` CLAIM THAT STOOD HERE WAS FALSE, and it was already false when this bundle was committed: `git diff b185fc3..HEAD -- formal/*.tla formal/*.cfg formal/*.sh` is 6 files and 153 insertions, and `git diff --stat b185fc3..3e8ab2c` over the same pathspec is the same 6 and 153. What is true, and is what the claim was reaching for: the only hunk in `formal/RSKeySecurityState.tla` is ONE `\\*` comment line — a ctaphid.rs citation re-anchored from lines 757-762 to 767-772 — so `run_count_gate.uncommented('formal/RSKeySecurityState.tla', …)` is IDENTICAL across `b185fc3..HEAD`, measured, and the module TLC parses has not moved. Every configuration this bundle cites is byte-identical too (`Shipped.cfg`, the three `SoloClause_*`, `Solo_BugResetGatesFirst.cfg`, `Mut_BugResetGatesFirst.cfg`, `run-tlc.sh`), and the other five changed paths — `Historical_E76.cfg`, `RSKeyAppletPolicies.tla`, `RSKeyTransport.tla`, `TraceSecurityData.tla`, `gen-configs.sh` — are loaded by none of them. `formal/floors.txt` HAS moved in uncommented content (the `Historical_*` glob split into two exact rows), and it is a verdict registry rather than a model input, so no verdict below rests on it. So every model verdict below still describes the model at the recorded commit — which is what the false claim asserted, now stated as something a reader can check. `git diff --stat b185fc3..HEAD -- crates/rsk-fido/` is empty too, and `git status --porcelain -- crates/rsk-fido/` is clean, so the Kani verdicts describe that crate at the same commit. The working tree is NOT clean while this was written: thirty-one tracked files carry other agents' uncommitted edits, including `formal/gen-configs.sh`, `formal/comutants.toml`, `formal/Historical_E76.cfg` and `scripts/checks/assurance_gate.py`. Each was checked against this bundle's own inputs and none reaches them — `git diff --stat` over RSKeySecurityState.tla, this bundle's four configurations, run-tlc.sh, floors.txt and runs.toml exits clean; the `comutants.toml` hunks are at :1093-:1109 in an OTP entry, not in the reset family at :188 and :328; and the `gen-configs.sh` hunks touch the `Historical_E76` emit and a new duplicate-configuration sweep, not `CLAUSE_INV` or `clause_mutant`. The transcribed `result.gate_*` lines were derived over that live tree, and they have since been RE-DERIVED at integration and agree — which is not a courtesy: `bundle_gate.gate_transcriptions` derives all five from the gates themselves on every run, so a drifted one is a red row rather than a note here. One of them had already moved while this was being written, and `result.gate_ledger` records which"
+tree_state = "the TLC runs this bundle records are `formal/runs.toml`'s safety tier as it stood at `b185fc3`, and `formal/runs.toml` now records a LATER tier at `9cafee7`; this bundle's numbers and its eight logs are the `b185fc3` ones and are internally coherent — read the results table for the current tier's. THE `EMPTY (0 bytes)` CLAIM THAT STOOD HERE WAS FALSE, and it was already false when this bundle was committed: `git diff b185fc3..HEAD -- formal/*.tla formal/*.cfg formal/*.sh` is 6 files and 153 insertions, and `git diff --stat b185fc3..3e8ab2c` over the same pathspec is the same 6 and 153. What is true, and is what the claim was reaching for: the only hunk in `formal/CfbKeySecurityState.tla` is ONE `\\*` comment line — a ctaphid.rs citation re-anchored from lines 757-762 to 767-772 — so `run_count_gate.uncommented('formal/CfbKeySecurityState.tla', …)` is IDENTICAL across `b185fc3..HEAD`, measured, and the module TLC parses has not moved. Every configuration this bundle cites is byte-identical too (`Shipped.cfg`, the three `SoloClause_*`, `Solo_BugResetGatesFirst.cfg`, `Mut_BugResetGatesFirst.cfg`, `run-tlc.sh`), and the other five changed paths — `Historical_E76.cfg`, `CfbKeyAppletPolicies.tla`, `CfbKeyTransport.tla`, `TraceSecurityData.tla`, `gen-configs.sh` — are loaded by none of them. `formal/floors.txt` HAS moved in uncommented content (the `Historical_*` glob split into two exact rows), and it is a verdict registry rather than a model input, so no verdict below rests on it. So every model verdict below still describes the model at the recorded commit — which is what the false claim asserted, now stated as something a reader can check. `git diff --stat b185fc3..HEAD -- crates/cfbk-fido/` is empty too, and `git status --porcelain -- crates/cfbk-fido/` is clean, so the Kani verdicts describe that crate at the same commit. The working tree is NOT clean while this was written: thirty-one tracked files carry other agents' uncommitted edits, including `formal/gen-configs.sh`, `formal/comutants.toml`, `formal/Historical_E76.cfg` and `scripts/checks/assurance_gate.py`. Each was checked against this bundle's own inputs and none reaches them — `git diff --stat` over CfbKeySecurityState.tla, this bundle's four configurations, run-tlc.sh, floors.txt and runs.toml exits clean; the `comutants.toml` hunks are at :1093-:1109 in an OTP entry, not in the reset family at :188 and :328; and the `gen-configs.sh` hunks touch the `Historical_E76` emit and a new duplicate-configuration sweep, not `CLAUSE_INV` or `clause_mutant`. The transcribed `result.gate_*` lines were derived over that live tree, and they have since been RE-DERIVED at integration and agree — which is not a courtesy: `bundle_gate.gate_transcriptions` derives all five from the gates themselves on every run, so a drifted one is a red row rather than a note here. One of them had already moved while this was being written, and `result.gate_ledger` records which"
 matrix_column = "firmware"
-cargo_features = "the default workspace feature set, with no feature flag and no build knob, for the model rung; the Kani rung builds `-p rsk-fido --features kani-soft` with `--cfg kani`, which is what `scripts/testing/kani.sh state` selects"
+cargo_features = "the default workspace feature set, with no feature flag and no build knob, for the model rung; the Kani rung builds `-p cfbk-fido --features kani-soft` with `--cfg kani`, which is what `scripts/testing/kani.sh state` selects"
 board_knobs = "BOARD unset, LED_KIND unset, the default 4 MB layout — none of the three is on this clause's path, which is why the two equivalent columns below are equivalent"
 host_triple = "aarch64-apple-darwin"
 firmware_triple = "thumbv8m.main-none-eabihf"
 machine = "18 cores, macOS 27.0 aarch64 — the figure TLC's own banner records in every TLC artifact below, so the log and this line cannot disagree"
 equivalent_columns = ["firmware-pico", "waveshare-one"]
 # WHERE THE FOUR DRIVEN KANI ARMS RAN, because it is not this checkout.
-scratch_workspace = "the four cover arms in §8 were driven on a COPY of the workspace under the session scratchpad — Cargo.toml, Cargo.lock, .cargo, rust-toolchain.toml, crates/, firmware/, rsk-wipe/ and third_party/, 13 MB — precisely so that no file of this repository was edited to produce them. The copy's `crates/rsk-fido/src/reset_refinement_kani.rs` was restored to its pristine bytes after the last arm; the baseline arm reproduces this tree's own verdict, which is what makes the copy's results attributable to it"
+scratch_workspace = "the four cover arms in §8 were driven on a COPY of the workspace under the session scratchpad — Cargo.toml, Cargo.lock, .cargo, rust-toolchain.toml, crates/, firmware/, cfbk-wipe/ and third_party/, 13 MB — precisely so that no file of this repository was edited to produce them. The copy's `crates/cfbk-fido/src/reset_refinement_kani.rs` was restored to its pristine bytes after the last arm; the baseline arm reproduces this tree's own verdict, which is what makes the copy's results attributable to it"
 
 # ---- 3. Method and scope/bounds ----------------------------------------------
 
@@ -106,19 +106,19 @@ scratch_workspace = "the four cover arms in §8 were driven on a COPY of the wor
 [[method]]
 obligation = "the clause by name over the whole reachable space of the shipped constants"
 method = "model-check"
-artifact = "Shipped.cfg::ResetKeepsThePinGate formal/RSKeySecurityState.tla::ResetKeepsThePinGate"
+artifact = "Shipped.cfg::ResetKeepsThePinGate formal/CfbKeySecurityState.tla::ResetKeepsThePinGate"
 bound_rps = 2
 stops_rps = "a torn prefix that first goes wrong over a third relying party. `snap.surv` needs one member to be non-empty, so two is reach and not a term of the clause"
 bound_channels = 2
 stops_channels = "a torn prefix that first goes wrong over a third concurrent channel"
 bound_max_retries = 8
-stops_max_retries = "nothing by shrinking — eight IS the shipped ladder at crates/rsk-fido/src/consts.rs, and this clause names no retry count. `pin.retries` is 8 in the falsifying state and plays no part in it"
+stops_max_retries = "nothing by shrinking — eight IS the shipped ladder at crates/cfbk-fido/src/consts.rs, and this clause names no retry count. `pin.retries` is 8 in the falsifying state and plays no part in it"
 bound_mismatch_limit = 3
 stops_mismatch_limit = "nothing this clause can express, for the same reason as the ladder it pairs with"
 bound_max_clock = 1
 stops_max_clock = "any prefix that needs two units of elapsed time — and with the window at zero, one Tick is also what closes the window, so the two bounds bite together here"
 bound_reset_window = 0
-stops_reset_window = "the whole of the shipped power-up window but its first instant. A reset may START only at clock 0, so a reset begun late inside the shipped RESET_WINDOW_MS — 10 000 ms — is a prefix no configuration here tears. The touch is NOT what is skipped: crates/rsk-fido/src/reset.rs::reset[shows_confirm…KeepAliveCancel), }] runs the ceremony unconditionally after the window check"
+stops_reset_window = "the whole of the shipped power-up window but its first instant. A reset may START only at clock 0, so a reset begun late inside the shipped RESET_WINDOW_MS — 10 000 ms — is a prefix no configuration here tears. The touch is NOT what is skipped: crates/cfbk-fido/src/reset.rs::reset[shows_confirm…KeepAliveCancel), }] runs the ceremony unconditionally after the window check"
 bound_invariants = 12
 stops_invariants = "nothing about this clause — twelve is what this configuration checks, TypeOK and eleven invariants, and this clause is one of the twelve by name. What twelve costs is attribution rather than coverage: `NoAccessibleSecretWithoutGate` and `ResetNeverWeakensSurvivingState` are two of the other eleven, both are about `pin.set`, and a RED here would be reported under whichever of the three TLC reached first"
 shipped_relation = "MaxRetries and MismatchLimit ARE the shipped MAX_PIN_RETRIES and PIN_MISMATCH_LIMIT; RPs and Channels are 2 against an unbounded device; MaxClock 1 is the smallest value at which Tick is not dead; ResetWindow 0 is the one that costs this clause something. The verdict is GREEN, and the name is in the INVARIANTS block — measured, twelve indented names between INVARIANTS and SYMMETRY, with `ResetKeepsThePinGate` among them. This is the only GREEN configuration in the tree that names this clause: `grep -l` over formal/*.cfg returns exactly two files and the other one must be RED"
@@ -160,7 +160,7 @@ features = "none"
 [[method]]
 obligation = "tier C: the clause holds after one concrete reset step out of any well-formed pre-state"
 method = "bounded proof"
-artifact = "crates/rsk-fido/src/reset_refinement_kani.rs::reset_keeps_the_pin_gate"
+artifact = "crates/cfbk-fido/src/reset_refinement_kani.rs::reset_keeps_the_pin_gate"
 bound_steps = 1
 stops_steps = "every reachability question. Closure under one symbolic step out of a symbolic pre-state is an induction and carries to sequences; what it cannot say is that any particular interleaving is REACHED, so a step whose precondition no real run satisfies is proved about all the same"
 bound_actions = 13
@@ -173,14 +173,14 @@ bound_covers = 1
 stops_covers = "MORE than the parent bundle claims, and this is the row where that is measured. One cover per clause does NOT say this clause's antecedent is satisfiable: the shipped condition names three of the antecedent's four conjuncts and puts `persistent.pin`, the CONSEQUENT, where the fourth belongs. §8's four `code` rows drive it"
 bound_antecedent_conjuncts_covered = 3
 stops_antecedent_conjuncts_covered = "the fourth conjunct, `snapshot.credential`. A witness satisfying the shipped cover may have it FALSE, and with it false the clause holds vacuously — so the cover cannot distinguish a domain in which this clause is non-trivially satisfied from one in which it cannot fail"
-shipped_relation = "the harness assumes `well_formed(pre)` at crates/rsk-fido/src/reset_refinement_kani.rs::reset_keeps_the_pin_gate[if !reset.well_formed(&volatile)], applies exactly one step, and asserts `reset_keeps_the_pin_gate(&volatile)` under the message `ResetKeepsThePinGate` at :130-133. Baseline on this tree: VERIFICATION SUCCESSFUL, 604 checks, 0 failed, 8 unreachable, one cover SATISFIED, 0.99 s. AND THE ASSERTION IS IMPLIED BY THE PARENT HARNESS: all four assume the same `well_formed`, take the same step, and the parent asserts `well_formed(post)` whose last conjunct at crates/rsk-fido/src/reset_assurance.rs::well_formed[volatile_retired &&] IS the conjunction. What this harness adds is its cover and a mutation signal — and the cover is the half this bundle found wanting"
+shipped_relation = "the harness assumes `well_formed(pre)` at crates/cfbk-fido/src/reset_refinement_kani.rs::reset_keeps_the_pin_gate[if !reset.well_formed(&volatile)], applies exactly one step, and asserts `reset_keeps_the_pin_gate(&volatile)` under the message `ResetKeepsThePinGate` at :130-133. Baseline on this tree: VERIFICATION SUCCESSFUL, 604 checks, 0 failed, 8 unreachable, one cover SATISFIED, 0.99 s. AND THE ASSERTION IS IMPLIED BY THE PARENT HARNESS: all four assume the same `well_formed`, take the same step, and the parent asserts `well_formed(post)` whose last conjunct at crates/cfbk-fido/src/reset_assurance.rs::well_formed[volatile_retired &&] IS the conjunction. What this harness adds is its cover and a mutation signal — and the cover is the half this bundle found wanting"
 cfg = "kani"
 features = "kani-soft"
 
 [[method]]
 obligation = "whether tier C's non-vacuity guard can fail, driven rather than argued"
 method = "mutation"
-artifact = "crates/rsk-fido/src/reset_refinement_kani.rs::symbolic_snapshot crates/rsk-fido/src/reset_assurance.rs::reset_keeps_the_pin_gate"
+artifact = "crates/cfbk-fido/src/reset_refinement_kani.rs::symbolic_snapshot crates/cfbk-fido/src/reset_assurance.rs::reset_keeps_the_pin_gate"
 bound_arms = 4
 stops_arms = "any question the four do not ask. Four arms answer: does the shipped cover accept a vacuous witness, does the repair still hold, does the shipped cover go UNSATISFIABLE on any vacuity route at all, and does one particular mutation model the defect it was written for"
 bound_harness = 1
@@ -196,7 +196,7 @@ features = "kani-soft"
 [[method]]
 obligation = "the production side: which line destroys EF_PIN, what holds the order, and what the tag counts"
 method = "review"
-artifact = "crates/rsk-fido/src/reset.rs::reset crates/rsk-fido/src/reset.rs::sweep crates/rsk-fido/src/reset.rs::is_fido_gate_record crates/rsk-fido/src/reset.rs::is_fido_gate_fid crates/rsk-fido/src/consts.rs::EF_PIN"
+artifact = "crates/cfbk-fido/src/reset.rs::reset crates/cfbk-fido/src/reset.rs::sweep crates/cfbk-fido/src/reset.rs::is_fido_gate_record crates/cfbk-fido/src/reset.rs::is_fido_gate_fid crates/cfbk-fido/src/consts.rs::EF_PIN"
 bound_tagged_sites = 1
 stops_tagged_sites = "any owner outside the one tagged site. This is a count of SITES and a review has no other unit; the site that the clause is ABOUT — the five-line order at reset.rs::wipe[ctx.state.reset();…sweep(ctx, is_fido_gate_fid)?;] and reset.rs::reset[ensure_seed] — carries no tag at all"
 bound_gate_records = 5
@@ -233,7 +233,7 @@ features = "none"
 name = "tlaplus"
 version = "1.7.4, and TLC2 2.19 of 08 August 2024 (rev 5a47802) as every artifact's own banner records it"
 provenance = "flake.lock; tla2tools.jar sha256 936a2620… — the prefix formal/run-tlc.sh[# sha256 936a2620] records, and the half PLAT-TOOL-003 does not have for cargo-kani"
-invocation = "java -XX:+UseParallelGC -Xmx4g -cp $TLA2TOOLS_JAR tlc2.TLC -nowarning -workers 2 -config <cfg> RSKeySecurityState, which is formal/run-tlc.sh[-config \"$cfg\" \"$SPEC\"] verbatim but for the later `-metadir` and `-Djava.io.tmpdir`, which only move TLC's scratch"
+invocation = "java -XX:+UseParallelGC -Xmx4g -cp $TLA2TOOLS_JAR tlc2.TLC -nowarning -workers 2 -config <cfg> CfbKeySecurityState, which is formal/run-tlc.sh[-config \"$cfg\" \"$SPEC\"] verbatim but for the later `-metadir` and `-Djava.io.tmpdir`, which only move TLC's scratch"
 environment = "nix develop; WORKERS=2, HEAP=4g. Not the liveness tier's 12g — no configuration in this bundle declares a temporal property"
 
 [[tool]]
@@ -247,28 +247,28 @@ environment = "nix develop"
 name = "cargo-kani"
 version = "0.67.0"
 provenance = "NOT in flake.lock — not packaged in nixpkgs, installed with `cargo install --locked kani-verifier`, and the version is a workflow variable rather than a hash. PLAT-TOOL-003 is the registry row that says so — a version pin outside the hermetic shell, and no hash of the solver bundle `cargo kani setup` fetches"
-invocation = "cargo kani -p rsk-fido --features kani-soft --harness reset_keeps_the_pin_gate, run in the scratch workspace; the tier form is scripts/testing/kani.sh state"
+invocation = "cargo kani -p cfbk-fido --features kani-soft --harness reset_keeps_the_pin_gate, run in the scratch workspace; the tier form is scripts/testing/kani.sh state"
 environment = 'RUSTFLAGS=--cfg sha2_backend="soft" --cfg poly1305_force_soft --cfg sha1_force_soft'
 
 [[tool]]
 name = "rustc"
 version = "1.96.0 (ac68faa20 2026-05-25)"
 provenance = "flake.lock"
-invocation = "the compiler cargo-kani drives, and `cargo test -p rsk-fido --target aarch64-apple-darwin` for the slice the co-refutation row names"
+invocation = "the compiler cargo-kani drives, and `cargo test -p cfbk-fido --target aarch64-apple-darwin` for the slice the co-refutation row names"
 environment = "nix develop"
 
 [[tool]]
 name = "cargo"
 version = "1.96.0 (30a34c682 2026-05-25)"
 provenance = "flake.lock"
-invocation = "see rustc; `cargo kani` re-invokes cargo per package, which is why the feature is written `kani-soft` and not `rsk-fido/kani-soft`"
+invocation = "see rustc; `cargo kani` re-invokes cargo per package, which is why the feature is written `kani-soft` and not `cfbk-fido/kani-soft`"
 environment = "nix develop"
 
 [[tool]]
 name = "time"
 version = "the macOS 27.0 system binary at /usr/bin/time, whose -l flag prints the rusage block"
 provenance = "the host, not the flake — it is a system tool and is named here because one peak figure below rests on it"
-invocation = "/usr/bin/time -l cargo kani -p rsk-fido --features kani-soft --harness reset_keeps_the_pin_gate"
+invocation = "/usr/bin/time -l cargo kani -p cfbk-fido --features kani-soft --harness reset_keeps_the_pin_gate"
 environment = "nix develop, in the scratch workspace; it reports for the cargo process tree and not for the solver alone"
 
 # ---- 5. Principal result -----------------------------------------------------
@@ -281,27 +281,27 @@ b_shipped = "Shipped.cfg GREEN — 986 836 197 states, 77 563 872 distinct, dept
 b_shipped_names_the_clause = "and that GREEN is a verdict about THIS clause by name, not only through the conjunction. Measured on formal/Shipped.cfg: the INVARIANTS block holds twelve indented names — TypeOK and eleven invariants — and `ResetKeepsThePinGate` is one of them, beside both `ResetNeverWeakensSurvivingState` and `NoAccessibleSecretWithoutGate`. TLC evaluates every listed invariant at every reachable state, so this clause held at each of the 77 563 872 distinct states of that run"
 b_solo_clause_pin = "SoloClause_ResetKeepsThePinGate.cfg RED: ResetKeepsThePinGate — 8 729 164 states, 918 170 distinct, depth 16, 18 s by the runner and `Finished in 17s` by TLC. The counterexample is sixteen states: PressDown, RegisterStart, TouchConfirm, PressDown, RegisterTouched, RegisterWriteA, RegisterWriteB, SetPinStart, SetPinClearPpuat, SetPinWrite, ResetStart, TouchConfirm, ResetConfirmed, ResetSweepGates, ResetAborts"
 b_which_assertion_fell = "and the direction is read out of the log rather than assumed. The final state, State 16 at ResetAborts, prints `store = [seed |-> TRUE, cred |-> {r1}, rpent |-> {r1}]`, `snap = [pin |-> TRUE, seen |-> TRUE, auv |-> FALSE, surv |-> {r1}, seed |-> TRUE, sealed |-> FALSE]`, `pin = [set |-> FALSE, retries |-> 8, everSet |-> TRUE]` and `ram = FALSE`. Every conjunct of the antecedent is TRUE — Idle because op is NoOp, snap.seen, snap.surv non-empty, SeedReachable through store.seed, snap.pin — and the consequent pin.set is FALSE. The gate went while the secret stood, which is the modelled defect. The INVERSE defect, a wipe that keeps EF_PIN too long, leaves pin.set TRUE and cannot falsify an implication whose consequent it makes true"
-b_the_overlap = "AND THAT SAME STATE FALSIFIES `NoAccessibleSecretWithoutGate`. Evaluated by hand on the printed state: that invariant's second conjunct is `Idle => ((store.cred # {} /\\ SeedReachable /\\ pin.everSet) => pin.set)` at RSKeySecurityState.tla:1779, and at State 16 store.cred is {r1}, SeedReachable is TRUE, pin.everSet is TRUE and pin.set is FALSE — false. Its other two conjuncts hold there, so the invariant is false at the state this clause's isolating configuration was built to exhibit. The overlap is structural rather than incidental: `PinRecordDeleted` at :1429 sets everSet to `SecretsLive`, so deleting the PIN record with a secret still live is precisely what keeps the neighbouring antecedent standing"
+b_the_overlap = "AND THAT SAME STATE FALSIFIES `NoAccessibleSecretWithoutGate`. Evaluated by hand on the printed state: that invariant's second conjunct is `Idle => ((store.cred # {} /\\ SeedReachable /\\ pin.everSet) => pin.set)` at CfbKeySecurityState.tla:1779, and at State 16 store.cred is {r1}, SeedReachable is TRUE, pin.everSet is TRUE and pin.set is FALSE — false. Its other two conjuncts hold there, so the invariant is false at the state this clause's isolating configuration was built to exhibit. The overlap is structural rather than incidental: `PinRecordDeleted` at :1429 sets everSet to `SecretsLive`, so deleting the PIN record with a secret still live is precisely what keeps the neighbouring antecedent standing"
 b_the_overlap_derived = "the derivation agrees. `assurance_gate.co_refuted` credits `BugResetGatesFirst` to this clause and to `NoAccessibleSecretWithoutGate` both — measured in the devshell, and the second credit comes from Solo_NoAccessibleSecretWithoutGate.cfg, which arms that switch alone. So `SEC-FIDO-004`'s co-refutation column and this row's are the same patch counted twice, under two names, from two configurations"
-b_the_overlap_bound = "what is NOT claimed: that this clause is subsumed. Solo_NoAccessibleSecretWithoutGate.cfg RED at 425 833 states, 58 718 distinct, depth 11, 2 s, and its falsifying state has snap.surv = {} and gate.ppuat TRUE — it falls on the STRUCTURAL conjunct at RSKeySecurityState.tla:1788, `Idle => (gate.ppuat => pin.set)`, at a state where this clause is vacuously true. So the neighbour catches something this clause does not, and the recorded tier exhibits no state where this clause falls and the neighbour holds. The direction that is measured is the one this bundle states"
+b_the_overlap_bound = "what is NOT claimed: that this clause is subsumed. Solo_NoAccessibleSecretWithoutGate.cfg RED at 425 833 states, 58 718 distinct, depth 11, 2 s, and its falsifying state has snap.surv = {} and gate.ppuat TRUE — it falls on the STRUCTURAL conjunct at CfbKeySecurityState.tla:1788, `Idle => (gate.ppuat => pin.set)`, at a state where this clause is vacuously true. So the neighbour catches something this clause does not, and the recorded tier exhibits no state where this clause falls and the neighbour holds. The direction that is measured is the one this bundle states"
 b_solo_parent = "Solo_BugResetGatesFirst.cfg RED: ResetNeverWeakensSurvivingState — 23 327 states, 5 331 distinct, depth 8, 1 s. The same switch armed alone against the PARENT, and its counterexample is the THIRD conjunct: snap.surv is empty and snap.pin is FALSE there, so this clause is vacuous at the state that reddens the invariant naming it"
 b_mut_parent = "Mut_BugResetGatesFirst.cfg RED: ResetNeverWeakensSurvivingState — 24 048 states, 5 472 distinct, depth 8, 1 s. Its INVARIANTS block holds seven names including both the parent and `NoAccessibleSecretWithoutGate`, and the parent is listed second, immediately after TypeOK; the reported name is the parent. So the one configuration that checks this clause's owner against BOTH overlapping invariants reports neither of them by the conjunct that fell"
 b_sibling_witness = "SoloClause_ResetKeepsTheAlwaysUvGate.cfg RED: ResetKeepsTheAlwaysUvGate — 20 480 388 states, 2 063 890 distinct, depth 18, 40 s. Carried here because its falsifying state prints `pin = [set |-> TRUE, retries |-> 8, everSet |-> TRUE]`: THIS clause holds there and the sibling does not, so clause A and clause B are separated by a witness and not by an argument"
 
 # TIER C — one harness, one baseline, and a four-arm mutation table over its
 # own cover.
-c_kani = "crates/rsk-fido/src/reset_refinement_kani.rs[fn reset_keeps_the_pin_gate]'s `reset_keeps_the_pin_gate` is this row's whole bounded evidence and the only reason its status reads BOUNDED. Driven on the scratch copy: VERIFICATION SUCCESSFUL, 604 checks, 0 failed, 8 unreachable, one cover SATISFIED, verification time 0.99 s"
+c_kani = "crates/cfbk-fido/src/reset_refinement_kani.rs[fn reset_keeps_the_pin_gate]'s `reset_keeps_the_pin_gate` is this row's whole bounded evidence and the only reason its status reads BOUNDED. Driven on the scratch copy: VERIFICATION SUCCESSFUL, 604 checks, 0 failed, 8 unreachable, one cover SATISFIED, verification time 0.99 s"
 c_kani_subsumption = "and its ASSERTION is implied by the parent harness rather than independent of it. Both assume `well_formed(pre)`, apply one symbolic step, and `well_formed` ends in the conjunction at reset_assurance.rs::well_formed[volatile_retired &&] — so `well_formed(post)` gives this clause. What this harness adds is its cover and a mutation signal, and the cover is what this bundle measured"
 c_cover_is_not_a_witness = "AND THE COVER IS NOT A WITNESS FOR THIS CLAUSE'S ANTECEDENT. The clause is false exactly when `snapshot.seen && snapshot.credential && snapshot.pin && owner_credential_usable && !persistent.pin`; the shipped cover at reset_refinement_kani.rs::reset_keeps_the_pin_gate[kani::cover…pin );] is `snapshot.seen && snapshot.pin && owner_credential_usable && persistent.pin` — three of the four antecedent conjuncts, with the CONSEQUENT standing where `snapshot.credential` belongs. Driven: conjoining `!snapshot.credential` to the shipped condition leaves it SATISFIED, one of one cover properties satisfied, 1.08 s. So a witness the shipped cover accepts may be a state at which this clause holds vacuously, and the cover cannot tell a non-trivially satisfied domain from one in which the assertion cannot fail"
 c_cover_refutes_the_parent = "which refutes a sentence in the parent bundle. `assurance/bundle/SEC-FIDO-006.toml:198` writes `stops_covers = \"anything beyond the three antecedents they witness. One cover per clause says that clause's antecedent is satisfiable and nothing about any other valuation\"`. For this clause that is false as measured, and the reason is one omitted conjunct rather than anything about the prover"
 c_cover_repair_is_free = "and the repair is one conjunct at no cost. With `snapshot.credential` conjoined into the shipped condition the cover is still SATISFIED — one of one, 0.98 s against a 0.99 s baseline — so the strictly stronger witness, the full antecedent jointly with the consequent, is available and was not taken. Since the assertion proves no state has antecedent without consequent, a cover of antecedent-with-consequent WOULD establish the antecedent is satisfiable, which is what the parent's sentence claims and what the shipped condition does not deliver"
 c_cover_does_bite = "the guard is not inert, and the bound belongs beside the finding. Under a real vacuity mutation — `persistent.credential` and `snapshot.credential` both drawn as false, which makes this clause's antecedent unsatisfiable at every post-step state because `begin` is the only writer of `snapshot.credential` and takes it from `persistent.credential` — the shipped cover goes UNSATISFIABLE, zero of one cover properties satisfied, 0.94 s. So it catches the vacuity route that runs through `persistent.credential` and misses the one that runs through the snapshot"
 c_cover_shape_is_shared = "and the shape is not this clause's alone. Read from the source: `reset_keeps_the_always_uv_gate` at :142 covers `seen && always_uv && owner_credential_usable && persistent.always_uv` and omits `snapshot.credential`; `reset_keeps_the_backup_seal` at :162 covers `seen && owner_seed && owner_seed_reachable && persistent.backup_sealed` and omits `snapshot.backup_sealed`. Each names three of four antecedent conjuncts and substitutes the consequent. Only this clause's was DRIVEN, and a shared shape is not a shared verdict — the sibling bundles owe their own arms"
-c_twin = "the code twin is `BugResetGatesFirst`, whose `formal/comutants.toml` entry carries `status = \"patch\"`, `expect = \"killed\"` and a slice of `cargo test -p rsk-fido`; it swaps the two `sweep(...)` lines at crates/rsk-fido/src/reset.rs::wipe[is_fido_fid…sweep]. That single entry is the whole of this row's `co = 1`, and it is the same entry `SEC-FIDO-004` counts"
+c_twin = "the code twin is `BugResetGatesFirst`, whose `formal/comutants.toml` entry carries `status = \"patch\"`, `expect = \"killed\"` and a slice of `cargo test -p cfbk-fido`; it swaps the two `sweep(...)` lines at crates/cfbk-fido/src/reset.rs::wipe[is_fido_fid…sweep]. That single entry is the whole of this row's `co = 1`, and it is the same entry `SEC-FIDO-004` counts"
 
 # THE PRODUCTION AND RUNTIME SIDES.
-r_owners = "one `Refines` tag, at crates/rsk-fido/src/reset.rs::is_fido_gate_record[// — SEC-FIDO-006A], and it is on `is_fido_gate_record` — a five-member `matches!` — rather than on the order the clause is about. `rust = 1` is a count of FILES: `assurance_gate.grep_word` returns file names, so the tag and the ordering block resolve to the same one file whether the tag names one clause or three"
-r_alpha_is_weaker = "the Rust α states a WEAKER implication than the model. crates/rsk-fido/src/reset_assurance.rs[fn reset_keeps_the_pin_gate…}] puts four conjuncts in the antecedent where RSKeySecurityState.tla:1837-1839 has three: `owner_credential_usable` at :100-102 is `persistent.credential && owner_seed_reachable`, and the model's `SeedReachable` is only the second half. Adding a conjunct to an antecedent can only make an implication easier to satisfy, so the C tier proves less here than the B tier does — and the two are read as one ladder anyway"
+r_owners = "one `Refines` tag, at crates/cfbk-fido/src/reset.rs::is_fido_gate_record[// — SEC-FIDO-006A], and it is on `is_fido_gate_record` — a five-member `matches!` — rather than on the order the clause is about. `rust = 1` is a count of FILES: `assurance_gate.grep_word` returns file names, so the tag and the ordering block resolve to the same one file whether the tag names one clause or three"
+r_alpha_is_weaker = "the Rust α states a WEAKER implication than the model. crates/cfbk-fido/src/reset_assurance.rs[fn reset_keeps_the_pin_gate…}] puts four conjuncts in the antecedent where CfbKeySecurityState.tla:1837-1839 has three: `owner_credential_usable` at :100-102 is `persistent.credential && owner_seed_reachable`, and the model's `SeedReachable` is only the second half. Adding a conjunct to an antecedent can only make an implication easier to satisfy, so the C tier proves less here than the B tier does — and the two are read as one ladder anyway"
 f_fuzz = "`fuzz = 1` counts fuzz/fuzz_targets/power_cut.rs, whose module doc at :29-31 names all three clauses and whose oracle at :220-230 folds two of them: the first conjunct is `!credential_usable || (has_data(EF_PIN) && has_data(EF_ALWAYS_UV))`. A failure names `reset_property_holds` and cannot say which record went. The only recorded run of that target anywhere is a sentence in docs/reset-refinement.md, and no log of it is in the tree or in this bundle"
 t_hil = "`test = 1` counts tests/29_reset_power_cut.py, whose doc at `tests/29_reset_power_cut.py[three…seals]` names all three clauses and whose post-cut assertion at `tests/29_reset_power_cut.py[assertion_status = old_credential_without_gates…old credential authorized]` says the old credential's assertion was refused without saying which gate refused it. No board run is recorded anywhere: PLAT-FLASH-001's discharge is a PASS of exactly that script, its status is pending, `hardware` is 0 on the vector, and `build` records no board revision because there is no board result to name one for"
 
@@ -448,7 +448,7 @@ registered = "yes — assurance/platform.toml PLAT-MODEL-002, pending, which car
 id = "AS-PIN-8"
 statement = "One `store.seed` boolean stands for two flash records in the model and the Rust α does not make the same collapse, so the two tiers disagree about the soft-locked device and the finer one is the lower."
 kind = "model fidelity"
-discharger = "reading the two apart. crates/rsk-fido/src/reset_assurance.rs keeps `owner_seed` and `owner_locked_seed` as separate fields where the model has one `store.seed`, so the C tier can distinguish the wrapped record standing alone and no configuration can. For THIS clause the disagreement lands in the antecedent: the model's reachability conjunct is one boolean and the α's is a disjunction over two"
+discharger = "reading the two apart. crates/cfbk-fido/src/reset_assurance.rs keeps `owner_seed` and `owner_locked_seed` as separate fields where the model has one `store.seed`, so the C tier can distinguish the wrapped record standing alone and no configuration can. For THIS clause the disagreement lands in the antecedent: the model's reachability conjunct is one boolean and the α's is a disjunction over two"
 expressible = "no — the model has one field where the code has two, and the alternative needs a second variable"
 registered = "yes — assurance/platform.toml PLAT-MODEL-004, pending, which already supports the parent and covers `slice:AS-RAM-2` and `slice:AS-RESET-12`, and `slice:AS-PIN-8` beside them now, with this row in `supports`"
 
@@ -544,9 +544,9 @@ reading = "pin.set TRUE is the whole content of carrying this row in THIS bundle
 
 [[mutation]]
 level = "code"
-mutant = "the same defect in production Rust: formal/comutants.toml's `BugResetGatesFirst`, which swaps the two sweep lines at crates/rsk-fido/src/reset.rs::wipe[is_fido_fid…sweep]"
+mutant = "the same defect in production Rust: formal/comutants.toml's `BugResetGatesFirst`, which swaps the two sweep lines at crates/cfbk-fido/src/reset.rs::wipe[is_fido_fid…sweep]"
 invocation = "python3 scripts/checks/comutate.py run BugResetGatesFirst"
-expected = "killed by the tree's own `cargo test -p rsk-fido` slice"
+expected = "killed by the tree's own `cargo test -p cfbk-fido` slice"
 verdict = "killed — `expect = \"killed\"` is a RECORDED verdict in formal/comutants.toml, re-driven by the weekly comutate run and by no row of check.sh; it was NOT re-driven for this bundle and is transcribed as a recorded verdict"
 fell = "the reset tests that plant a sealed owner seed, a PIN and a credential and assert what survives; the entry's own note names the wipe-ordering tests rather than a per-clause one, because no per-clause behavioural test exists at that level"
 direction = "modelled"
@@ -555,7 +555,7 @@ reading = "the direction is the same at both levels — a gate gone under a live
 [[mutation]]
 level = "code"
 mutant = "this clause's `kani::cover!` conjoined with `!reset.snapshot.credential` — asking whether the shipped witness can be a state at which the clause is vacuous"
-invocation = "cargo kani -p rsk-fido --features kani-soft --harness reset_keeps_the_pin_gate, on the scratch copy described in build.scratch_workspace"
+invocation = "cargo kani -p cfbk-fido --features kani-soft --harness reset_keeps_the_pin_gate, on the scratch copy described in build.scratch_workspace"
 expected = "UNSATISFIABLE if the cover witnesses this clause's antecedent, SATISFIED if it does not"
 verdict = "SATISFIED — one of one cover properties satisfied, VERIFICATION SUCCESSFUL, 1.08 s; the check line reads `reset_keeps_the_pin_gate.cover.1 — Status: SATISFIED`"
 fell = "nothing fell, and that is the finding: the arm was designed so that a SATISFIED verdict is the negative result. The cover is witnessed at a state with snapshot.credential FALSE, where the clause's second disjunct is unconditionally true"
@@ -565,7 +565,7 @@ reading = "SATISFIED here is the defect and not the pass, so the reading has to 
 [[mutation]]
 level = "code"
 mutant = "the repair: the same cover with `reset.snapshot.credential` conjoined instead of its negation"
-invocation = "cargo kani -p rsk-fido --features kani-soft --harness reset_keeps_the_pin_gate, on the same scratch copy"
+invocation = "cargo kani -p cfbk-fido --features kani-soft --harness reset_keeps_the_pin_gate, on the same scratch copy"
 expected = "SATISFIED if the full antecedent is jointly satisfiable with the consequent, UNSATISFIABLE if the stronger witness costs coverage"
 verdict = "SATISFIED — one of one, VERIFICATION SUCCESSFUL, 0.98 s against the 0.99 s baseline; the check description prints the four-conjunct condition in full"
 fell = "nothing, and nothing should have: this arm exists to price the repair, and it prices it at zero"
@@ -575,20 +575,20 @@ reading = "with the assertion proving no state carries the antecedent without th
 [[mutation]]
 level = "code"
 mutant = "a real vacuity mutation: both `persistent.credential` and `snapshot.credential` drawn as false, with the SHIPPED cover left alone"
-invocation = "cargo kani -p rsk-fido --features kani-soft --harness reset_keeps_the_pin_gate, on the same scratch copy"
+invocation = "cargo kani -p cfbk-fido --features kani-soft --harness reset_keeps_the_pin_gate, on the same scratch copy"
 expected = "UNSATISFIABLE if the shipped cover can detect a domain in which this clause cannot fail, SATISFIED if it cannot detect any"
 verdict = "UNSATISFIABLE — zero of one cover properties satisfied, 0.94 s; the check line reads `reset_keeps_the_pin_gate.cover.1 — Status: UNSATISFIABLE`"
-fell = "the cover, and in the right direction: with the credential draw forced false the clause's antecedent is unsatisfiable at every post-step state, because `begin` at crates/rsk-fido/src/reset_assurance.rs::begin[ResetSnapshot…backup_sealed, };] is the only writer of snapshot.credential and takes it from persistent.credential"
+fell = "the cover, and in the right direction: with the credential draw forced false the clause's antecedent is unsatisfiable at every post-step state, because `begin` at crates/cfbk-fido/src/reset_assurance.rs::begin[ResetSnapshot…backup_sealed, };] is the only writer of snapshot.credential and takes it from persistent.credential"
 direction = "modelled"
 reading = "this arm is why the finding is stated as a gap and not as an inert guard. The shipped cover DOES go red on the vacuity route that runs through the persistent draw; what it misses is the route that runs through the snapshot draw alone, which is the one the omitted conjunct would have closed. A finding that claimed the guard could never fail would have been refuted by this arm, and it was run to find out rather than to confirm."
 
 [[mutation]]
 level = "code"
 mutant = "the arm that did not model the defect it was written for: `snapshot.credential` forced false ALONE, first with the shipped cover and then with the repaired one"
-invocation = "cargo kani -p rsk-fido --features kani-soft --harness reset_keeps_the_pin_gate, twice on the same scratch copy"
+invocation = "cargo kani -p cfbk-fido --features kani-soft --harness reset_keeps_the_pin_gate, twice on the same scratch copy"
 expected = "the assertion to go vacuous and the shipped cover to stay green, then the repaired cover to go UNSATISFIABLE — a two-arm demonstration that the repair catches what the shipped condition misses"
 verdict = "assertion SUCCESS and shipped cover SATISFIED at 0.90 s, then repaired cover ALSO SATISFIED at 0.96 s — the second arm was predicted RED and came back green"
-fell = "nothing, in either arm, and the reason is mechanical: `begin` re-takes the whole snapshot from the free persistent view at crates/rsk-fido/src/reset_assurance.rs::begin[ResetSnapshot…backup_sealed, };], so constraining the INITIAL symbolic snapshot constrains nothing after a step that includes the begin action. The mutation left the post-step antecedent satisfiable and the assertion non-vacuous"
+fell = "nothing, in either arm, and the reason is mechanical: `begin` re-takes the whole snapshot from the free persistent view at crates/cfbk-fido/src/reset_assurance.rs::begin[ResetSnapshot…backup_sealed, };], so constraining the INITIAL symbolic snapshot constrains nothing after a step that includes the begin action. The mutation left the post-step antecedent satisfiable and the assertion non-vacuous"
 direction = "inverse"
 disposition = "kept-as-a-finding"
 superseded_by = "the arm two rows above, which forces both draws and does make the antecedent unsatisfiable"
@@ -601,8 +601,8 @@ measured = "2026-08-31, Europe/Moscow"
 expires_on_prover_bump = "tlaplus 1.7.4 or its jar hash for every TLC verdict here, and cargo-kani 0.67.0 for the five driven arms — the second has no hash to expire against, which AS-PIN-3 is the row about"
 expires_on_toolchain_bump = "rustc/cargo 1.96.0 — the five Kani arms and the recorded co-refutation slice only; no TLC verdict here depends on it"
 expires_on_stepping = "nothing here is a hardware result and none is claimed. tests/29_reset_power_cut.py has never been recorded, `hardware` is 0 on this row's vector, and a stepping change revalidates PLAT-FLASH-001 rather than this bundle"
-expires_on_owner_change = "crates/rsk-fido/src/reset.rs's ordering block and its gate classifier, crates/rsk-fido/src/reset_assurance.rs's clause method and `well_formed`, crates/rsk-fido/src/reset_refinement_kani.rs's harness and its cover, and RSKeySecurityState.tla's ResetConfirmed, ResetSweepGates, ResetAborts or PinRecordDeleted"
-expires_on_model_change = "the clause at RSKeySecurityState.tla:1837-1839 gaining or losing an antecedent conjunct, `SeedReachable`'s disjunction, a new writer of pin.set, any configuration's INVARIANTS block gaining or losing this clause's name, and — for the overlap finding specifically — any change to NoAccessibleSecretWithoutGate's second conjunct or to PinRecordDeleted's everSet assignment"
+expires_on_owner_change = "crates/cfbk-fido/src/reset.rs's ordering block and its gate classifier, crates/cfbk-fido/src/reset_assurance.rs's clause method and `well_formed`, crates/cfbk-fido/src/reset_refinement_kani.rs's harness and its cover, and CfbKeySecurityState.tla's ResetConfirmed, ResetSweepGates, ResetAborts or PinRecordDeleted"
+expires_on_model_change = "the clause at CfbKeySecurityState.tla:1837-1839 gaining or losing an antecedent conjunct, `SeedReachable`'s disjunction, a new writer of pin.set, any configuration's INVARIANTS block gaining or losing this clause's name, and — for the overlap finding specifically — any change to NoAccessibleSecretWithoutGate's second conjunct or to PinRecordDeleted's everSet assignment"
 expires_on_schema_change = "assurance/properties.toml's field set or its `clause_of` relation, assurance/threat_clauses.toml's clause ids, formal/comutants.toml's status vocabulary, and formal/floors.txt's verdict column together with run-tlc.sh's `derived_inv` fallback, which is what makes this clause's reported name compared at all"
 
 # ---- 10. Measured costs ------------------------------------------------------

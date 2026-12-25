@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -52,7 +52,7 @@ fn verifies_an_openssl_signature_and_refuses_changed_messages() {
         "304502204cc489d9683a20056fede8f8d5505ec03721f6f0404ac66858edbc257cecbf0c022100e17784dacc2e2ebad747c19ef7c6809a46479050c6ad8631f6a6527f003b71e4",
     );
     let signature = Signature::from_der(&signature).unwrap();
-    let message = b"RS-Key TUI crypto migration";
+    let message = b"cfb-Key TUI crypto migration";
     public.verify(message, &signature).unwrap();
     let mut changed = *message;
     changed[0] ^= 1;

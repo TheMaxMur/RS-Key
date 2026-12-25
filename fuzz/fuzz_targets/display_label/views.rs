@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use core::convert::Infallible;
 use embedded_graphics::{
@@ -8,9 +8,9 @@ use embedded_graphics::{
     geometry::{OriginDimensions, Size},
     pixelcolor::{IntoStorage, Rgb565, RgbColor},
 };
-use rsk_ui::*;
+use cfbk_ui::*;
 
-pub(super) fn render<D: rsk_ui::theme::Themed>(
+pub(super) fn render<D: cfbk_ui::theme::Themed>(
     sink: &mut D,
     route: u8,
     data: &[u8],
@@ -164,7 +164,7 @@ impl OriginDimensions for Canvas {
     }
 }
 
-impl rsk_ui::theme::Themed for Canvas {}
+impl cfbk_ui::theme::Themed for Canvas {}
 impl DrawTarget for Canvas {
     type Color = Rgb565;
     type Error = Infallible;

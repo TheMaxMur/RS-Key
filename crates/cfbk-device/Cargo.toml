@@ -1,0 +1,67 @@
+[package]
+name = "cfbk-device"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+# The applet wiring both the firmware and `tools/emu` run: which applets exist, in
+# what order, what gates each, and how a CTAPHID or CCID message reaches one. It
+# was `firmware/src/{handler,ccid_handler}.rs` until the emulator needed a second
+# copy of it — and a second copy of the routing rules is how they drift.
+[dependencies]
+cfbk-sdk = { workspace = true }
+cfbk-fs = { workspace = true }
+cfbk-crypto = { workspace = true }
+cfbk-fido = { workspace = true }
+cfbk-openpgp = { workspace = true }
+cfbk-devconf = { workspace = true }
+cfbk-mgmt = { workspace = true }
+cfbk-oath = { workspace = true }
+cfbk-otp = { workspace = true }
+cfbk-phy = { workspace = true }
+cfbk-piv = { workspace = true }
+cfbk-rescue = { workspace = true }
+cfbk-vendor = { workspace = true }
+# `RsaKey` names the result of the keygen hook — the dual-core prime search the
+# firmware runs in place of the applet's own. A composition root may reach an
+# algorithm crate directly, and this one did before (via `rsa`); going through
+# `cfbk-openpgp`'s re-export instead would only hide the same edge.
+cfbk-rsa = { workspace = true }
+# The CTAPHID message ceiling sizes the response buffer, and the transport that
+# enforces it is the one that defines it.
+cfbk-usb = { workspace = true }
+# Response buffers carry PIN tokens and deciphered session keys; wiped after each
+# dispatch, exactly as they were in `firmware/`.
+zeroize = { workspace = true }
+
+[dev-dependencies]
+# Reading a CTAP2 response back apart. Dev-only, and already in the tree via
+# cfbk-fido — the applet that wrote the bytes.
+minicbor = { workspace = true }
+# The RAM `Storage` every applet crate's tests already run against — the routing
+# rules here are only meaningful over a real `Fs`.
+cfbk-fs = { workspace = true, features = ["test-util"] }
+# `cfbk_devconf::raw::TAG_USB_ENABLED` — the wire tag the `dev_conf` test helper
+# builds its enabled-applications blob from.
+cfbk-devconf = { workspace = true, features = ["test-util"] }
+# `cfbk_rsa::vectors` — a fixed RSA-2048 key for the test board's keygen
+# accelerator to find, so a fast path runs to its answer.
+cfbk-rsa = { workspace = true, features = ["test-util"] }
+
+[features]
+# `scripts/testing/kani.sh` only: forwards to the dependency that carries the switch.
+# What it buys, and why the firmware must never turn it on, is in
+# `crates/cfbk-crypto/Cargo.toml`.
+kani-soft = ["cfbk-crypto/kani-soft", "cfbk-fido/kani-soft"]
+# The strict admin-write profile: see firmware's `strict-config`. It decides
+# whether CTAPHID carries WRITE CONFIG.
+strict-config = ["cfbk-mgmt/strict-config", "cfbk-fido/strict-config", "cfbk-otp/strict-config", "cfbk-vendor/strict-config"]
+# The trusted-display build: adds the on-pad PIN paths the screen drives.
+display = []
+# Host-emulator-only raw state snapshots for the refinement gate. The dependency
+# feature exposes α and its generated domains but no production behavior.
+security-trace = ["cfbk-fido/assurance-trace"]

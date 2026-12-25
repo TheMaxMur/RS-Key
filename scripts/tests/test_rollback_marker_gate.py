@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `rollback_marker_gate.py` was verified against, kept.
 
 The defect shape the guard exists for is a marker that is invisible when it is
@@ -93,7 +93,7 @@ or with an optional JSON object whose `reason` is one sentence for the owner:
 A release without the marker is not a downgrade-fix.
 
 ```sh
-rsk secure-boot status
+cfbk secure-boot status
 ```
 """
 
@@ -290,7 +290,7 @@ def test_a_docs_example_with_a_bad_reason_is_reported(tree):
 
 
 def test_docs_showing_only_the_bare_form_are_reported(tree):
-    tree.edit(gate.DOCS, '<!-- @increase-anti-rollback-epoch{"reason": "CVE-1234 was fixed"} -->', "rsk otp rollback-require")
+    tree.edit(gate.DOCS, '<!-- @increase-anti-rollback-epoch{"reason": "CVE-1234 was fixed"} -->', "cfbk otp rollback-require")
     assert "no example of the marker carrying a reason" in only(tree.run())
 
 
@@ -313,7 +313,7 @@ def test_a_control_mutant_stays_green(tree):
     tree.edit(gate.CHANGELOG, "## [0.9.0] - 2026-09-01", "## [1.2.3] - 2027-01-01")
     tree.edit(gate.WORKFLOW, "name: release-build", "name: something-else")
     tree.edit(gate.DOCS, "# Anti-rollback", "# A page by another name")
-    tree.edit(gate.DOCS, "rsk secure-boot status", "rsk status")
+    tree.edit(gate.DOCS, "cfbk secure-boot status", "cfbk status")
     assert tree.run() == []
 
 

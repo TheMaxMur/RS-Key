@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -31,12 +31,12 @@ fn public_workflows_parse_without_starting_a_device() {
         "disconnect one",
         "stop one",
         "snapshot create one login",
-        "export login --snapshot --output login.rsk",
-        "import login.rsk restored",
+        "export login --snapshot --output login.cfbk",
+        "import login.cfbk restored",
         "restore one --snapshot login --yes",
         "show-trace reports",
     ] {
-        Cli::try_parse_from(std::iter::once("rsk-emu").chain(command.split_whitespace()))
+        Cli::try_parse_from(std::iter::once("cfbk-emu").chain(command.split_whitespace()))
             .unwrap_or_else(|e| panic!("{command}: {e}"));
     }
 }
@@ -55,7 +55,7 @@ fn conflicting_host_or_storage_settings_are_rejected() {
         "--timeout 0",
         "--secrets values.toml",
     ] {
-        let args = ["rsk-emu", "start"]
+        let args = ["cfbk-emu", "start"]
             .into_iter()
             .chain(options.split_whitespace());
         assert!(Cli::try_parse_from(args).is_err(), "{options}");

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 #![deny(
     clippy::indexing_slicing,
@@ -16,7 +16,7 @@ mod traffic;
 pub(crate) use traffic::Inspection;
 
 use response::Kind;
-use rsk_usb::ctaphid::*;
+use cfbk_usb::ctaphid::*;
 use traffic::Key;
 
 use super::*;
@@ -44,7 +44,7 @@ pub(super) const LIVE_FIELDS: &[&str] = &[
 ];
 
 const MAX_CARD: usize = 16384;
-type Packet = rsk_secret::Secret<Vec<u8>>;
+type Packet = cfbk_secret::Secret<Vec<u8>>;
 
 fn fragment(size: usize, data: &[u8]) -> Packet {
     let mut buffer = Vec::with_capacity(size);
@@ -279,7 +279,7 @@ fn describe_cbor(bytes: &[u8], row: &mut Value, hidden: &mut Vec<std::ops::Range
 pub(super) fn otp(slot: u8) -> Value {
     // The feature-report payload, CRC and padding never enter the event stream.
     json!({"protocol":"OTP HID","applet":"OTP","endpoint":0,
-        "operation":card::otp_command(slot),"length":rsk_otp::hid::PAYLOAD_SIZE,
+        "operation":card::otp_command(slot),"length":cfbk_otp::hid::PAYLOAD_SIZE,
         "slot":format!("{slot:02X}"),"raw":hex(&[slot]),"masked":true})
 }
 

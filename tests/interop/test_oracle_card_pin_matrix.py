@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """PIN syntax and boundary changes are checked against retained real EC keys."""
 import pytest
@@ -53,7 +53,7 @@ def test_PIV_reference_semantics_are_witnessed_by_private_operations(tmp_path, m
     monkeypatch.setattr(card_pin_matrix, "connection_grants", lambda session: None)
     card = PinCard(defect)
     trace = Trace(tmp_path / "PIV-references", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, piv_pin="123456", piv_puk="12345678",
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, piv_pin="123456", piv_puk="12345678",
         management_key=DEFAULT_KEY, allow_effects=("pin_change", "pin_attempts")))
     oracle.execute(session, ["card-pin-matrix"])
     trace.finish()
@@ -127,7 +127,7 @@ def test_OpenPGP_reference_boundaries_keep_the_same_private_key(tmp_path, monkey
     monkeypatch.setattr(card_pin_matrix, "connection_grants", lambda session: None)
     card = PgpCard(defect)
     trace = Trace(tmp_path / "PGP-references", {})
-    session = Session(trace, card=card, profile="rsk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("pin_change",)))
+    session = Session(trace, card=card, profile="cfbk", options=Options(exercise=True, touch=True, openpgp_pin="123456", openpgp_admin="12345678", allow_effects=("pin_change",)))
     class Sdk:
         def __init__(self, connection):
             session.select("openpgp")

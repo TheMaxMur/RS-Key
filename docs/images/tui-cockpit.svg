@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg viewBox="0 0 780 672" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ttl dsc" font-family="Geist, system-ui, sans-serif">
-  <title id="ttl">rsk-tui cockpit</title>
-  <desc id="dsc">A mockup of the rsk-tui terminal dashboard on the Overview section. A header shows the device summary; a left sidebar lists the sections (Overview selected, then FIDO, OpenPGP, PIV, OATH/OTP, Backup, LED, Audit, Reboot/Maintenance, Help); the Overview panel groups Identity, Transports and Security rows, each a status dot with a label and value; an actions panel offers Refresh status and Verify device identity; an events panel and a key-binding footer sit at the bottom.</desc>
+  <title id="ttl">cfbk-tui cockpit</title>
+  <desc id="dsc">A mockup of the cfbk-tui terminal dashboard on the Overview section. A header shows the device summary; a left sidebar lists the sections (Overview selected, then FIDO, OpenPGP, PIV, OATH/OTP, Backup, LED, Audit, Reboot/Maintenance, Help); the Overview panel groups Identity, Transports and Security rows, each a status dot with a label and value; an actions panel offers Refresh status and Verify device identity; an events panel and a key-binding footer sit at the bottom.</desc>
   <defs>
     <style>
       :root {
@@ -31,7 +31,7 @@
   </defs>
   <rect x="1" y="1" width="778" height="670" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
   <path transform="translate(29 26.16) scale(0.82)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
-  <text class="h1" x="61" y="44">rsk-tui cockpit</text>
+  <text class="h1" x="61" y="44">cfbk-tui cockpit</text>
   <text class="sub" x="32" y="68">the live terminal dashboard — Overview section on a provisioned device (serial redacted)</text>
   <path d="M32 86H748" stroke="var(--line)"/>
 
@@ -41,13 +41,13 @@
     <circle cx="42" cy="102" r="4.5" fill="#E0665A"/>
     <circle cx="58" cy="102" r="4.5" fill="#E8B23A"/>
     <circle cx="74" cy="102" r="4.5" fill="#3F9E5A"/>
-    <text class="m dim" x="96" y="106">rsk-tui</text>
+    <text class="m dim" x="96" y="106">cfbk-tui</text>
     <line x1="20" y1="118" x2="760" y2="118" stroke="#4A525C" stroke-width="1"/>
 
     <!-- header box -->
     <rect x="32" y="126" width="716" height="30" rx="3" fill="none" stroke="#4A525C"/>
     <rect x="40" y="134" width="52" height="16" rx="3" fill="#5FAFA5"/>
-    <text class="m" x="47" y="146" fill="#22262B" font-weight="700" font-size="10.5">rs-key</text>
+    <text class="m" x="47" y="146" fill="#22262B" font-weight="700" font-size="10.5">cfb-key</text>
     <text class="m base" x="102" y="146">cockpit</text>
     <circle cx="166" cy="142" r="3.5" fill="#8FBB6F"/>
     <text class="m olive" x="176" y="146">OK</text>
@@ -125,5 +125,5 @@
   </g>
 
   <path d="M32 635H748" stroke="var(--line)"/>
-  <text class="foot" x="34" y="656">Source: tools/tui · the rsk-tui cockpit (Overview section) · run it with rsk-tui, or rsk-tui --demo without hardware.</text>
+  <text class="foot" x="34" y="656">Source: tools/tui · the cfbk-tui cockpit (Overview section) · run it with cfbk-tui, or cfbk-tui --demo without hardware.</text>
 </svg>

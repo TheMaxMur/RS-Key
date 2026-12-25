@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
-const SERIAL: [u8; 8] = *b"RSKEMU\x00\x01";
+const SERIAL: [u8; 8] = *b"\x52\x53\x4bEMU\x00\x01";
 
 #[test]
 fn ecc_round_trips_and_corrects_one_bit() {

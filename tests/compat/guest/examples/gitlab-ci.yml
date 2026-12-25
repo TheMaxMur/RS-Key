@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-# Shell executor with rsk-emu, the Python SDK with pytest, and USB/IP access.
+# Shell executor with cfbk-emu, the Python SDK with pytest, and USB/IP access.
 usb:
   tags: [virtual-usb]
   script:
-    - RSK_EMU_HOME=$(mktemp -d)
-    - export RSK_EMU_HOME
-    - python -m pytest --rskey-backend both --rskey-trace retain-on-failure --rskey-artifacts reports
+    - CFBK_EMU_HOME=$(mktemp -d)
+    - export CFBK_EMU_HOME
+    - python -m pytest --cfbkey-backend both --cfbkey-trace retain-on-failure --cfbkey-artifacts reports
   artifacts:
     when: on_failure
     paths: [reports/**/trace.zip]

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
-//! `rsk-emu` — the RS-Key applet stack on a socket, with no hardware under it.
+//! `cfbk-emu` — the cfb-Key applet stack on a socket, with no hardware under it.
 //!
-//! It runs the same `crates/rsk-*` code a real key runs, so a host tool can
+//! It runs the same `crates/cfbk-*` code a real key runs, so a host tool can
 //! drive FIDO2/U2F, PIV, OpenPGP, OATH and the rescue interface without a board.
 //! It is a development and CI tool, **not** a security key: there is no secure
 //! boot, no OTP root, no fuses, no tamper resistance, and the seed sits in a
 //! file. What it emulates is behaviour, not the device.
 //!
 //! ```text
-//! rsk-emu raw --store ./my.store --touch
+//! cfbk-emu raw --store ./my.store --touch
 //! ```
 
 #[cfg(not(native_worker))]
@@ -67,16 +67,16 @@ const DEFAULT_CCID_PORT: u16 = 7800;
 /// produce: everything a device derives — the OpenPGP AID, the seal context, the
 /// Management serial — keys off this, and emulator-made material must be
 /// recognisable as such.
-const DEFAULT_SERIAL: [u8; 8] = *b"RSKEMU\x00\x01";
+const DEFAULT_SERIAL: [u8; 8] = *b"\x52\x53\x4bEMU\x00\x01";
 
 /// Reported store and flash sizes. The applets only ever report these back.
 const KV_TOTAL: u32 = 512 * 1024;
 const FLASH_SIZE: u32 = 4 * 1024 * 1024;
 
 const USAGE: &str = "\
-rsk-emu — RS-Key software emulator (no hardware)
+cfbk-emu — cfb-Key software emulator (no hardware)
 
-usage: rsk-emu raw [options]
+usage: cfbk-emu raw [options]
 
   --host <addr>       bind address (default 127.0.0.1)
   --fido-port <n>     CTAPHID port, 0 disables (default 7799)
@@ -110,7 +110,7 @@ usage: rsk-emu raw [options]
                       after that fails, as it does on a chip that lost its supply
   --seed <hex>        seed the DRBG deterministically — every key becomes
                       predictable; for reproducible tests only
-  --serial <16 hex>   device serial (default RSKEMU\\x00\\x01)
+  --serial <16 hex>   device serial (default 52534b454d550001)
   --image <elf>       serve that firmware ELF on an emulated RP2350 instead of
                       the applet stack, booted through the real bootrom, on the
                       same ports. --store is then the whole 4 MB flash, its OTP
@@ -152,7 +152,7 @@ impl UsbExport {
 }
 
 fn owner_closed() {
-    if std::env::var_os("RSK_EMU_OWNED").is_some() {
+    if std::env::var_os("CFBK_EMU_OWNED").is_some() {
         std::process::exit(0);
     }
 }
@@ -169,10 +169,10 @@ fn main() {
         return;
     }
     #[cfg(native_worker)]
-    die("private worker requires rsk-emu");
+    die("private worker requires cfbk-emu");
     #[cfg(not(native_worker))]
     if let Err(e) = app::launch() {
-        eprintln!("rsk-emu: {e:#}");
+        eprintln!("cfbk-emu: {e:#}");
         std::process::exit(1);
     }
 }
@@ -181,8 +181,8 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
     let mut host = String::from("127.0.0.1");
     let mut fido_port = None;
     let mut ccid_port = None;
-    let mut usb = (std::env::var_os("RSK_EMU_OWNER_BUS").is_some()
-        && std::env::var_os("RSK_EMU_OWNED").is_some())
+    let mut usb = (std::env::var_os("CFBK_EMU_OWNER_BUS").is_some()
+        && std::env::var_os("CFBK_EMU_OWNED").is_some())
     .then_some(UsbExport::Owner);
     let mut cfg = Config {
         store: None,
@@ -228,7 +228,7 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
                     r#"{{"api":1,"arch":"{}","os":"{}","events":2,"panel":1,"version":"{}"}}"#,
                     std::env::consts::ARCH,
                     std::env::consts::OS,
-                    option_env!("RSK_RELEASE_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
+                    option_env!("CFBK_RELEASE_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
                 );
                 return;
             }
@@ -305,7 +305,7 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
         die("--panel-socket requires --display --headless and exclusive input");
     }
     if !cfg!(feature = "raw-sdl") && cfg.display && !headless {
-        die("use rsk-emu gui --board display, or build raw with raw-sdl");
+        die("use cfbk-emu gui --board display, or build raw with raw-sdl");
     }
     if headless && (!cfg.display || (image.is_none() && panel_socket.is_none())) {
         die("--headless requires --image and --display or --display and --panel-socket");
@@ -373,8 +373,8 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
         die("--inspect-port inspects a firmware image — add --image");
     }
 
-    if std::env::var_os("RSK_EMU_OWNED").is_some()
-        && std::env::var_os("RSK_EMU_OWNER_BUS").is_none()
+    if std::env::var_os("CFBK_EMU_OWNED").is_some()
+        && std::env::var_os("CFBK_EMU_OWNER_BUS").is_none()
     {
         println!("!{}", native_info::identity());
     }
@@ -407,8 +407,8 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
         let shared = Arc::new(hid::Shared {
             jobs: jobs_tx.clone(),
             signals: signals.clone(),
-            cids: Mutex::new(rsk_usb::ctaphid::CidAllocator::new()),
-            lock: Mutex::new(rsk_usb::ctaphid::ChannelLock::default()),
+            cids: Mutex::new(cfbk_usb::ctaphid::CidAllocator::new()),
+            lock: Mutex::new(cfbk_usb::ctaphid::ChannelLock::default()),
             boot: Instant::now(),
         });
         eprintln!("emu: CTAPHID on {host}:{fido_port} (64-byte reports, both ways)");
@@ -420,13 +420,13 @@ fn raw(mut args: std::iter::Peekable<impl Iterator<Item = String>>) {
         // The same rule the firmware applies to its effective VID: a default build
         // must not answer with a YubiKey's ATR, and a Yubico-identity one must.
         let atr: &'static [u8] = if cfg.yubico {
-            rsk_usb::ccid::ATR_YUBIKEY
+            cfbk_usb::ccid::ATR_YUBIKEY
         } else {
-            rsk_usb::ccid::ATR_RSKEY
+            cfbk_usb::ccid::ATR_CFBKEY
         };
         eprintln!(
             "emu: CCID messages on {host}:{ccid_port} ({} identity)",
-            if cfg.yubico { "Yubico" } else { "RS-Key" }
+            if cfg.yubico { "Yubico" } else { "cfb-Key" }
         );
         std::thread::spawn(move || ccid::listen(listener, jobs, atr));
     }
@@ -541,7 +541,7 @@ fn listen_hid(listener: TcpListener, shared: Arc<hid::Shared>) {
 }
 
 pub(crate) fn factory_listener(host: &str, port: u16, kind: &str) -> std::io::Result<TcpListener> {
-    if std::env::var_os("RSK_EMU_FACTORY").is_none() {
+    if std::env::var_os("CFBK_EMU_FACTORY").is_none() {
         return TcpListener::bind((host, port));
     }
     let l = TcpListener::bind(("127.0.0.1", 0))?;
@@ -590,6 +590,6 @@ fn parse_hex(s: &str, want: Option<usize>) -> Vec<u8> {
 }
 
 fn die(msg: &str) -> ! {
-    eprintln!("rsk-emu: {msg}");
+    eprintln!("cfbk-emu: {msg}");
     std::process::exit(2)
 }

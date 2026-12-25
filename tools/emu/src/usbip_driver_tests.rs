@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 use std::sync::mpsc::Receiver;
@@ -155,7 +155,7 @@ fn an_in_transfer_ends_on_a_short_packet() {
 
 /// A zero-length packet is a short packet, and is how a class terminates a
 /// transfer whose length is an exact multiple of the packet size — the ZLP
-/// `write_transfer` appends, and the case `rsk-usb`'s CCID keeps in lockstep with
+/// `write_transfer` appends, and the case `cfbk-usb`'s CCID keeps in lockstep with
 /// its endpoint size.
 #[test]
 fn a_zero_length_packet_terminates_an_exact_multiple() {

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Native CCID framing/control runs against fake USB endpoints, never hardware."""
 import pytest
@@ -12,7 +12,7 @@ from oracle_lib.trace import Outcome, TransferError, recover
 
 DESCRIPTOR = {"id": "ccid-test", "location": "3:7:1:2", "vendor_id": 0x1209, "product_id": 0xf1d2,
     "bus": 3, "address": 7, "ports": [2], "configuration": 1, "interface_number": 2,
-    "profile": "rsk", "serial_number": "offline-key"}
+    "profile": "cfbk", "serial_number": "offline-key"}
 
 
 def response(kind, sequence, body, status=0, slot=0):
@@ -75,7 +75,7 @@ class Device:
 
     def __init__(self):
         self.queue, self.writes, self.controls = [], [], []
-        self.strings = {1: "RS-Key", 2: "RS-Key offline", 3: "offline-key"}
+        self.strings = {1: "cfb-Key", 2: "cfb-Key offline", 3: "offline-key"}
         self.configuration = Configuration(self)
 
     def __iter__(self):
@@ -204,7 +204,7 @@ def test_native_inventory_selector_and_capture_wiring_are_offline(monkeypatch, t
     install(monkeypatch, device)
     found = usb_ccid.inventory()
     descriptor = found["interfaces"][0]
-    assert descriptor["profile"] == "rsk" and not found["errors"]
+    assert descriptor["profile"] == "cfbk" and not found["errors"]
     assert usb_ccid.select(found["interfaces"], descriptor["id"]) == descriptor
     with pytest.raises(ValueError, match="matched 2"):
         usb_ccid.select([descriptor, descriptor], descriptor["serial_number"])
@@ -216,7 +216,7 @@ def test_native_inventory_selector_and_capture_wiring_are_offline(monkeypatch, t
             session.check("native card APDU recorder is used", session.card_value(session.apdu(b"\x00\xfd\x00\x00")), b"abc")
     monkeypatch.setattr(oracle, "execute", execute)
     target = tmp_path / "native-usb"
-    assert oracle.main(["capture", "--out", str(target), "--ccid-usb", descriptor["id"], "--profile", "rsk", "--suite", "select"]) == 0
+    assert oracle.main(["capture", "--out", str(target), "--ccid-usb", descriptor["id"], "--profile", "cfbk", "--suite", "select"]) == 0
     assert any(row["observation_layer"] == "usb_ccid" for row in recover(target)["exchanges"])
 
 

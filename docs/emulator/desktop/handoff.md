@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # Move control between a test and a person
 
@@ -26,17 +26,17 @@ connection only. No USB client or credentials are required. Pick another
 name throughout if you already have an `alice`.
 
 ```sh
-rsk-emu start --name alice --export-only
+cfbk-emu start --name alice --export-only
 ```
 
-Open the desktop with `rsk-emu`, select **alice → Events** and leave
+Open the desktop with `cfbk-emu`, select **alice → Events** and leave
 the window open. With the [Python SDK](../sdk/python.md) installed,
 save this as `handoff.py` and run `python handoff.py` in terminal B.
 Use an interactive shell with `CI` unset. The SDK disables interactive
 pauses when `CI` has a nonempty value.
 
 ```python
-from rs_key import Emulator
+from cfb_key import Emulator
 
 with Emulator.attach(name="alice") as key:
     with key.control():
@@ -59,8 +59,8 @@ event **#2** changed `controller` from `null` to `python`. Leave
 In A, try a read and then a write.
 
 ```sh
-rsk-emu status alice
-rsk-emu step alice
+cfbk-emu status alice
+cfbk-emu step alice
 ```
 
 Status works. The second command should fail with `busy` and
@@ -75,7 +75,7 @@ Select the pause row. Here `controller` is already `null` and
 
 [![Event 3 releases control before event 4 pauses the test. The Actions menu offers Resume](../../images/emulator/resume-test.png)](../../images/emulator/resume-test.png)
 
-Choose **Actions → Resume** or run `rsk-emu resume alice` in A. Use
+Choose **Actions → Resume** or run `cfbk-emu resume alice` in A. Use
 one of them once. In B, expect the session ID, an empty prompt on this
 idle key and a step number. In the [finished timeline](../../images/emulator/returned.png),
 **#5** resumes the test, **#6–#8** show the new claim, step and release.
@@ -84,7 +84,7 @@ Here Python printed `Step 7`. Search for `#7` to find that marker.
 [![Python claims input, the CLI gets busy, Python releases and pauses, the desktop resumes and Python records a step](../../images/emulator/control-handoff.svg)](../../images/emulator/control-handoff.svg)
 
 The script borrowed the running key. After it exits, stop the temporary
-key with `rsk-emu stop alice` in A.
+key with `cfbk-emu stop alice` in A.
 
 ## When a person answers a live prompt
 

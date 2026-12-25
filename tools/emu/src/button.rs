@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! Optional board input over the private owner pipe. One board per emulator process.
 
@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
-use rsk_device::presence::{Arbiter, Board, ButtonWait, Outcome};
+use cfbk_device::presence::{Arbiter, Board, ButtonWait, Outcome};
 
 use crate::signals::Signals;
 
@@ -18,8 +18,8 @@ static CANCEL: AtomicBool = AtomicBool::new(false);
 pub fn enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     *ENABLED.get_or_init(|| {
-        std::env::var("RSK_EMU_BUTTON").as_deref() == Ok("1")
-            && std::env::var("RSK_EMU_EVENTS").as_deref() == Ok("2")
+        std::env::var("CFBK_EMU_BUTTON").as_deref() == Ok("1")
+            && std::env::var("CFBK_EMU_EVENTS").as_deref() == Ok("2")
     })
 }
 

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 
 # MC/DC const, macro and worker measurements
 
@@ -45,10 +45,10 @@ The six additional raw residuals are:
 
 | Original source | Missing outcome | Boundary |
 |---|---|---|
-| `crates/rsk-ec/src/lib.rs:102`, both comb instantiations | `n >= 256` true | `n = j * 64 + t`, with `j` in `0..4` and `t` in `0..64`; the largest value is 255. The closure has no other caller. |
-| `crates/rsk-ui/src/glyph.rs:283,293` | Capacity assertions false | The argument-free generator reads fixed glyph tables and fixed sizes. The successful compile-time and runtime executions produce the same bounded output. Corrupting those tables would be a different input source. |
-| `crates/rsk-ui/src/glyph.rs:292` | `run != 0` false | Every selected fixed size has a positive pixel count. The loop increments `run` after each possible flush, including its final pixel. |
-| `crates/rsk-ui/src/glyph.rs:302` | Final size assertion false | The same fixed generator fills the declared table exactly; this is an integrity check of fixed build data, not a variable command input. |
+| `crates/cfbk-ec/src/lib.rs:102`, both comb instantiations | `n >= 256` true | `n = j * 64 + t`, with `j` in `0..4` and `t` in `0..64`; the largest value is 255. The closure has no other caller. |
+| `crates/cfbk-ui/src/glyph.rs:283,293` | Capacity assertions false | The argument-free generator reads fixed glyph tables and fixed sizes. The successful compile-time and runtime executions produce the same bounded output. Corrupting those tables would be a different input source. |
+| `crates/cfbk-ui/src/glyph.rs:292` | `run != 0` false | Every selected fixed size has a positive pixel count. The loop increments `run` after each possible flush, including its final pixel. |
+| `crates/cfbk-ui/src/glyph.rs:302` | Final size assertion false | The same fixed generator fills the declared table exactly; this is an integrity check of fixed build data, not a variable command input. |
 
 The raw result still has 144 residuals, `complete=false` and
 `structurallyComplete=false`. The 79 frontend limitation records remain.
@@ -144,9 +144,9 @@ Three first operands require the same coupling distinction as FIDO UV:
 
 | Guard | Actual-state constraint |
 |---|---|
-| `crates/rsk-devconf/src/lib.rs:429`, `c == want.len() && cur.get(..c) == Some(want)` | Slice equality implies equal lengths. The content predicate independently changes the decision; the length predicate cannot do so while actual content equality remains true. |
-| `crates/rsk-fido/src/clientpin.rs:1094`, `n >= 2 && buf[1] & FORCE_CHANGE != 0` | An honest read shorter than two bytes leaves the zero-initialized second byte untouched. A set flag implies the width predicate. |
-| `crates/rsk-openpgp/src/info.rs:145`, `n >= 1 && uif[0] != 0` | An empty honest read leaves the zero-initialized first byte zero. A nonzero byte implies the width predicate. |
+| `crates/cfbk-devconf/src/lib.rs:429`, `c == want.len() && cur.get(..c) == Some(want)` | Slice equality implies equal lengths. The content predicate independently changes the decision; the length predicate cannot do so while actual content equality remains true. |
+| `crates/cfbk-fido/src/clientpin.rs:1094`, `n >= 2 && buf[1] & FORCE_CHANGE != 0` | An honest read shorter than two bytes leaves the zero-initialized second byte untouched. A set flag implies the width predicate. |
+| `crates/cfbk-openpgp/src/info.rs:145`, `n >= 1 && uif[0] != 0` | An empty honest read leaves the zero-initialized first byte zero. A nonzero byte implies the width predicate. |
 
 The tool's skipped-operand pairs remain credited in its raw report; they do
 not establish independent enforcement by those three first operands. These
@@ -174,7 +174,7 @@ the pair, rather than to a passing narrower filter.
 ## ARM worker measurements
 
 The Secure worker has 29 declared decisions and 35 declared conditions. The
-existing `rsk_tz_test_delay` configuration is false in these images. Applying
+existing `cfbk_tz_test_delay` configuration is false in these images. Applying
 Supercov's own cfg settlement removes its three decisions and four conditions,
 leaving **26 compiled decisions and 31 conditions**. The original pilot's
 4/35 declaration count therefore corresponds to **4/31 compiled conditions**.
@@ -348,7 +348,7 @@ breaks `fill`, and every caller exits when its returned `done` is true. This
 also holds for non-fused iterators. The denominator stays 40.
 
 An earlier fixture presented an unfinalized empty scene. A fresh panic-location
-diagnostic identifies `crates/rsk-ui/src/scene.rs:687`; finalizing that scene
+diagnostic identifies `crates/cfbk-ui/src/scene.rs:687`; finalizing that scene
 repairs the fixture's violated contract. The failed image and runs remain
 recorded. Panel vectors already exist at boot, so their attribution is the
 component fixture, not subsequent USB traffic. The original campaign driver's
@@ -756,7 +756,7 @@ kind is combined with another ELF's vectors. The other 111 are:
 
 The full manifest also has six identities outside successful batch reports:
 the two NS time conditions have the separate native instruction witnesses;
-four worker conditions are inside the inactive `rsk_tz_test_delay` diagnostic
+four worker conditions are inside the inactive `cfbk_tz_test_delay` diagnostic
 block. They retain explicit supplementary rows. The inventory is broader than
 one build and includes additional all-file selections, so its counts are not
 a single-image coverage denominator. Tool-omitted decisions and frontend

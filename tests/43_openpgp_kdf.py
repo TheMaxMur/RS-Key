@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OpenPGP KDF-DO (`kdf-setup`) test — drive the card over PC/SC (pyscard).
 
@@ -227,7 +227,7 @@ def main():
 
         # gpg's `passwd` under KDF sends hash(old) ‖ hash(new), split at the stored
         # length — 32 bytes now, which is the split the old code got wrong.
-        new = hashlib.sha256(b"rs-key kdf test").digest()
+        new = hashlib.sha256(b"cfb-key kdf test").digest()
         tx(apdu(INS_VERIFY, 0x00, MODE_PW3, pw3_hash), f"VERIFY PW3 (before CHANGE, {label})")
         tx(apdu(INS_CHANGE, 0x00, MODE_PW3, pw3_hash + new), f"CHANGE PW3 under KDF ({label})")
         tx(apdu(INS_VERIFY, 0x00, MODE_PW3, new), f"VERIFY PW3 (changed, {label})")

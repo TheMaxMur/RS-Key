@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="572" viewBox="0 0 960 572" role="img" aria-labelledby="title description">
   <title id="title">Create a saved key from an imported profile</title>
   <desc id="description">Import makes a library copy of the TOML file. The owner provisions a new key once. A later start reads the saved device store, even if the original file and library profile have been removed.</desc>

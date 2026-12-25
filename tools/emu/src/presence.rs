@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! User presence for the emulator: instant, prompted on the terminal, or
 //! deterministically confirmed after a delay.
@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
-use rsk_sdk::Confirm;
+use cfbk_sdk::Confirm;
 
 use crate::signals::Signals;
 
@@ -37,8 +37,8 @@ enum Verdict {
 }
 
 pub struct EmuPresence {
-    pub(crate) arbiter: rsk_device::presence::Arbiter,
-    button: rsk_device::presence::ButtonWait,
+    pub(crate) arbiter: cfbk_device::presence::Arbiter,
+    button: cfbk_device::presence::ButtonWait,
     mode: PresenceMode,
     lines: Option<Receiver<String>>,
     signals: Arc<Signals>,
@@ -51,7 +51,7 @@ pub(crate) fn announce(waiting: bool) {
     if waiting {
         TOUCH_ID.fetch_add(1, Ordering::Relaxed);
     }
-    if let Ok(mode) = std::env::var("RSK_EMU_EVENTS") {
+    if let Ok(mode) = std::env::var("CFBK_EMU_EVENTS") {
         if mode == "2" {
             let id = TOUCH_ID.load(Ordering::Relaxed);
             println!(r#"{{"waiting":{waiting},"request":{id}}}"#);
@@ -62,7 +62,7 @@ pub(crate) fn announce(waiting: bool) {
 }
 
 pub(crate) fn current(line: &str) -> bool {
-    if std::env::var("RSK_EMU_EVENTS").as_deref() != Ok("2") {
+    if std::env::var("CFBK_EMU_EVENTS").as_deref() != Ok("2") {
         return true;
     }
     let id = TOUCH_ID.load(std::sync::atomic::Ordering::Relaxed);
@@ -75,8 +75,8 @@ pub(crate) fn current(line: &str) -> bool {
 impl EmuPresence {
     pub fn new(mode: PresenceMode, lines: Option<Receiver<String>>, signals: Arc<Signals>) -> Self {
         Self {
-            arbiter: rsk_device::presence::Arbiter::new(),
-            button: rsk_device::presence::ButtonWait::new(),
+            arbiter: cfbk_device::presence::Arbiter::new(),
+            button: cfbk_device::presence::ButtonWait::new(),
             mode,
             lines,
             signals,
@@ -111,7 +111,7 @@ impl EmuPresence {
         };
         self.signals.set_up_pending(false);
         if matches!(verdict, Verdict::Timeout)
-            && std::env::var("RSK_EMU_EVENTS").as_deref() == Ok("2")
+            && std::env::var("CFBK_EMU_EVENTS").as_deref() == Ok("2")
         {
             let id = TOUCH_ID.load(std::sync::atomic::Ordering::Relaxed);
             println!(r#"{{"waiting":false,"request":{id},"reason":"timeout"}}"#);
@@ -127,7 +127,7 @@ impl EmuPresence {
             .as_ref()
             .expect("terminal presence requires a stdin receiver");
         if crate::button::enabled() {
-            use rsk_device::presence::Outcome;
+            use cfbk_device::presence::Outcome;
             return match crate::button::wait(&mut self.button, &self.signals, lines, &self.arbiter)
             {
                 Ok(Outcome::Confirmed) => Verdict::Confirmed,
@@ -191,26 +191,26 @@ fn printable(raw: &[u8]) -> String {
         .collect()
 }
 
-impl rsk_sdk::UserPresence for EmuPresence {
+impl cfbk_sdk::UserPresence for EmuPresence {
     /// A smartcard touch policy. Those applets are reached over CCID, which
     /// carries no `CTAPHID_CANCEL` — a cancel is a non-confirmation, which is
     /// how `firmware`'s button backend maps it too.
-    fn request(&mut self, confirm: rsk_sdk::Confirm<'_>) -> rsk_sdk::Presence {
+    fn request(&mut self, confirm: cfbk_sdk::Confirm<'_>) -> cfbk_sdk::Presence {
         match self.ask(confirm) {
-            Verdict::Confirmed => rsk_sdk::Presence::Confirmed,
-            Verdict::Declined => rsk_sdk::Presence::Declined,
-            Verdict::Timeout | Verdict::Cancelled => rsk_sdk::Presence::Timeout,
+            Verdict::Confirmed => cfbk_sdk::Presence::Confirmed,
+            Verdict::Declined => cfbk_sdk::Presence::Declined,
+            Verdict::Timeout | Verdict::Cancelled => cfbk_sdk::Presence::Timeout,
         }
     }
 
     /// A CTAP2 ceremony, which *can* be cancelled mid-wait — the in-flight
     /// command owes `CTAP2_ERR_KEEPALIVE_CANCEL`, so report it.
-    fn request_ceremony(&mut self, confirm: rsk_sdk::Confirm<'_>) -> rsk_sdk::Presence {
+    fn request_ceremony(&mut self, confirm: cfbk_sdk::Confirm<'_>) -> cfbk_sdk::Presence {
         match self.ask(confirm) {
-            Verdict::Confirmed => rsk_sdk::Presence::Confirmed,
-            Verdict::Timeout => rsk_sdk::Presence::Timeout,
-            Verdict::Declined => rsk_sdk::Presence::Declined,
-            Verdict::Cancelled => rsk_sdk::Presence::Cancelled,
+            Verdict::Confirmed => cfbk_sdk::Presence::Confirmed,
+            Verdict::Timeout => cfbk_sdk::Presence::Timeout,
+            Verdict::Declined => cfbk_sdk::Presence::Declined,
+            Verdict::Cancelled => cfbk_sdk::Presence::Cancelled,
         }
     }
 
@@ -219,7 +219,7 @@ impl rsk_sdk::UserPresence for EmuPresence {
     /// exempts from the reset window. An auto-confirming one is not, and
     /// [`PresenceMode::Delayed`] is auto-confirming — it prints the same lines,
     /// but a timer answers them, so nobody has seen anything. Claiming otherwise
-    /// turns off the reset window (`rsk_fido::reset`) in the one mode built for
+    /// turns off the reset window (`cfbk_fido::reset`) in the one mode built for
     /// unattended conformance runs: measured, a reset 13.3 s after power-on
     /// returned `0x00` instead of `NOT_ALLOWED`, and `tests/27_reset_window.py`
     /// failed. It also promotes the emulator to the trusted-display profile for

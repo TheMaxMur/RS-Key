@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """Validate each evidence bundle, the raw logs it cites and its mutation verdicts.
 
 Each method needs an artifact and a named bound. The bounds report checks
@@ -139,7 +139,7 @@ REFERENCE_SUFFIXES = (
 )
 
 #: A token SHAPED like a file reference. Without it the resolver had a "gives up,
-#: says nothing" arm: `formal/RSKeySecurityState.tlaa` was read as prose because
+#: says nothing" arm: `formal/CfbKeySecurityState.tlaa` was read as prose because
 #: `.tlaa` is in no list, the row's OTHER token resolved, and the typo went past
 #: at exit 0. Alphabetic first character, so `§6.8.2` and `2.3` stay prose.
 FILE_SHAPED = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,5}$")
@@ -199,7 +199,7 @@ UNIT_TEST = re.compile(r"#\[test\]")
 #: will ever have, and 26 honest refusals buys the refusal of two names
 #: (`narrow_gate.py::test_functions`, `token_refinement_gate.py::
 #: test_only_sources`). **pytest's ROOTS, derived from `check.sh`**: the rows
-#: hand it three (`scripts`, `tools/rsk`, `tests/interop`) while
+#: hand it three (`scripts`, `tools/cfbk`, `tests/interop`) while
 #: `tests/third_party.py` calls `pytest.main` over three more trees carrying 103
 #: `test_*.py` between them, every one of which the rule would call
 #: un-run. What the prefix alone still cannot see is a `def test_*` that runs no
@@ -261,7 +261,7 @@ SLICE_SEPARATOR = re.compile(r"\s+/\s+")
 #: a device or the emulator against a reference. Naming only `.rs` would refuse
 #: the second half of the method's own word — and naming both without the RUNNER
 #: rule below made the `.py` half a rule that cannot fail: this gate's own file,
-#: `tools/rsk/__init__.py` and a bare `tests/*.py` were each exit 0, while the
+#: `tools/cfbk/__init__.py` and a bare `tests/*.py` were each exit 0, while the
 #: mixed row that names the vectors AND the script was refused. The gradient ran
 #: backwards, which is worse than the hole.
 METHOD_KIND = {
@@ -597,7 +597,7 @@ def declarations(target: pathlib.Path) -> tuple[list[str], set[str], set[str]]:
 
     The test half is the same walk one attribute over, against the same hole: a
     `KAT/differential` row is discharged by the function that RAN the vectors,
-    and `crates/rsk-mldsa/src/testvectors.rs::KeyGenKat` is the struct they sit
+    and `crates/cfbk-mldsa/src/testvectors.rs::KeyGenKat` is the struct they sit
     in. A table of inputs is the input, not the check.
     """
     code = gate_lines.rust_code(target.read_text(encoding="utf-8", errors="replace"))

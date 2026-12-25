@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
-"""RS-Key compatibility test artifacts. Only assertion vectors are suitable as test fixtures."""
+"""cfb-Key compatibility test artifacts. Only assertion vectors are suitable as test fixtures."""
 
 from base64 import b64decode
 import json
 import xml.etree.ElementTree as ET
 
-SCHEMA = "rs-key-compat/report/1"
-VECTORS = "rs-key-compat/vectors/1"
+SCHEMA = "cfb-key-compat/report/1"
+VECTORS = "cfb-key-compat/vectors/1"
 
 
 def prepare(directory):
@@ -40,7 +40,7 @@ def cases(report):
 def save(directory, report):
     write(directory, "report.json", report)
     rows = list(cases(report))
-    suite = ET.Element("testsuite", name="rs-key-compat", tests=str(len(rows)),
+    suite = ET.Element("testsuite", name="cfb-key-compat", tests=str(len(rows)),
                        failures=str(sum(error is not None for _, _, error in rows)))
     for backend, name, error in rows:
         case = ET.SubElement(suite, "testcase", classname=backend, name=name)
@@ -52,7 +52,7 @@ def save(directory, report):
 
 def summarize(directory):
     data = json.loads((directory / "report.json").read_text())
-    if (not isinstance(data, dict) or data.get("schema") not in (SCHEMA, "rs-key-lab/report/1") or
+    if (not isinstance(data, dict) or data.get("schema") not in (SCHEMA, "cfb-key-lab/report/1") or
             not isinstance(data.get("runs"), list) or not data["runs"] or
             type(data.get("ok")) is not bool):
         raise ValueError("invalid report or unsupported schema")

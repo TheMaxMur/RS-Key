@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -10,9 +10,9 @@ use std::sync::mpsc::Receiver;
 use embassy_futures::join::join;
 use embassy_futures::select::{Either, select};
 use embassy_time::{Duration, Instant, Timer};
-use rsk_fido::consts::{CTAP_MAKE_CREDENTIAL, CTAP_SELECTION};
-use rsk_fido::{CTAP2_OK, CtapError};
-use rsk_usb::ctaphid::{
+use cfbk_fido::consts::{CTAP_MAKE_CREDENTIAL, CTAP_SELECTION};
+use cfbk_fido::{CTAP2_OK, CtapError};
+use cfbk_usb::ctaphid::{
     CAPFLAG_CBOR, CAPFLAG_LOCK, CAPFLAG_WINK, CID_BROADCAST, CTAPHID_CANCEL, CTAPHID_CBOR,
     CTAPHID_ERROR, CTAPHID_INIT, CTAPHID_KEEPALIVE, CTAPHID_LOCK, CTAPHID_PING, ERR_CHANNEL_BUSY,
     ERR_INVALID_CMD, KEEPALIVE_MS, RX_TIMEOUT_MS, STATUS_UPNEEDED, TYPE_INIT,
@@ -43,7 +43,7 @@ fn config_descriptor() -> Vec<u8> {
             &mut msos,
             &mut control,
         );
-        let mut ccid_buffers = rsk_usb::ccid::Buffers::new();
+        let mut ccid_buffers = cfbk_usb::ccid::Buffers::new();
         let classes = declare(
             &mut builder,
             &mut kbd_state,
@@ -51,7 +51,7 @@ fn config_descriptor() -> Vec<u8> {
             &mut ccid_buffers,
             None,
             &jobs,
-            (rsk_usb::ccid::ATR_RSKEY, false),
+            (cfbk_usb::ccid::ATR_CFBKEY, false),
         );
         let usb = builder.build();
         let used = usb.buffer_usage().config_descriptor_used;
@@ -186,7 +186,7 @@ fn the_keyboard_is_interface_zero_and_fido_is_one() {
     assert_eq!(
         hid,
         vec![
-            Some(rsk_usb::kbd::KEYBOARD_REPORT_DESCRIPTOR.len()),
+            Some(cfbk_usb::kbd::KEYBOARD_REPORT_DESCRIPTOR.len()),
             Some(FIDO_REPORT_DESCRIPTOR.len()),
             None,
         ]
@@ -230,7 +230,7 @@ fn the_product_string_says_it_is_an_emulator() {
 const SET_CONFIGURATION: [u8; 8] = [0x00, 0x09, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00];
 
 /// §11.2.9.1.3's "does NOT implement CTAPHID_MSG" bit — which the device never
-/// sets, so `rsk-usb` has no name for it.
+/// sets, so `cfbk-usb` has no name for it.
 const CAPABILITY_NMSG: u8 = 0x08;
 
 /// Interrupt IN URBs the host keeps queued, as a kernel keeps one pending on a HID
@@ -513,10 +513,10 @@ fn on_the_wire<T>(script: impl AsyncFnOnce(&mut Host) -> T) -> T {
         &mut builder,
         leak(HidState::new()),
         leak(HidState::new()),
-        leak(rsk_usb::ccid::Buffers::new()),
+        leak(cfbk_usb::ccid::Buffers::new()),
         None,
         &jobs,
-        (rsk_usb::ccid::ATR_RSKEY, false),
+        (cfbk_usb::ccid::ATR_CFBKEY, false),
     );
     let mut usb = builder.build();
     let (reader, writer) = fido.expect("default FIDO interface").split();
@@ -526,7 +526,7 @@ fn on_the_wire<T>(script: impl AsyncFnOnce(&mut Host) -> T) -> T {
         Scripted,
         touch_pending,
         cancel_touch,
-        leak(rsk_usb::ctaphid::Buffers::new()),
+        leak(cfbk_usb::ctaphid::Buffers::new()),
     );
 
     let fido_eps = interfaces_in(&config_descriptor()).swap_remove(1).endpoints;

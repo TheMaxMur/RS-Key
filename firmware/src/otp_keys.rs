@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! READ-ONLY view of the two provisioned OTP keys (all of page 58):
 //!
@@ -14,15 +14,15 @@
 
 use core::sync::atomic::{AtomicBool, Ordering};
 use embassy_rp::otp;
-use rsk_rescue::otp_lock::{
+use cfbk_rescue::otp_lock::{
     KeyRows, PAGE58_LATCH_VALUE, PAGE58_LOCK_VALUE, PAGE58_LOCK1_ROW, key_rows,
 };
-use rsk_rescue::rollback::{
+use cfbk_rescue::rollback::{
     BOOT_FLAGS0_ROW, DEFAULT_BOOT_VERSION0_ROW, DEFAULT_BOOT_VERSION1_ROW, ROLLBACK_REQUIRED_BIT,
     RollbackRaw,
 };
-use rsk_rescue::seal::{self, Otp};
-use rsk_rescue::seal::{DEVK_ROW, KEY_ROWS, MKEK_ROW};
+use cfbk_rescue::seal::{self, Otp};
+use cfbk_rescue::seal::{DEVK_ROW, KEY_ROWS, MKEK_ROW};
 
 static PROVISIONING_BLOCKED: AtomicBool = AtomicBool::new(false);
 /// The OTP page holding both keys and their chaff (0xE80 >> 6).
@@ -106,7 +106,7 @@ pub fn read_devk(out: &mut [u8; 32]) -> bool {
     }
 }
 
-/// What one provisioned [`read_key`] costs, for the latency harness (`rsk bench
+/// What one provisioned [`read_key`] costs, for the latency harness (`cfbk bench
 /// otp`). Deliberately not [`read_mkek`]: that short-circuits on a blank page
 /// after the presence loop, so an unprovisioned board would time half the work
 /// and under-report. Doing both halves unconditionally makes the number the same
@@ -177,7 +177,7 @@ pub fn apply_page58_lock() -> bool {
 /// `Device.otp_key`, which [`read_mkek`] populates from `PK_FAKE_MKEK` **without
 /// touching OTP** — so on a test image the guard whose whole job is to say "the real
 /// fuses are already written" is forged, and the page-58 lock could be burned on a
-/// board whose page 58 is blank. That is unrecoverable: `rsk otp burn`'s preflight
+/// board whose page 58 is blank. That is unrecoverable: `cfbk otp burn`'s preflight
 /// then dies on the unreadable row and the board can never be provisioned, leaving it
 /// forever on the chip-serial-derivable pre-OTP key arm (audit run-36). `docs/build.md`
 /// already promises a fake-key image writes no fuses; this makes that true.
@@ -187,7 +187,7 @@ fn faked_keys() -> bool {
 
 /// Raw RBIT-3 copies of the anti-rollback rows (BOOT_FLAGS0 + the two
 /// DEFAULT_BOOT_VERSION thermometer words); `None` on any read error. Majority
-/// and interpretation live in `rsk_rescue::rollback` so they stay host-tested.
+/// and interpretation live in `cfbk_rescue::rollback` so they stay host-tested.
 pub fn read_rollback_raw() -> Option<RollbackRaw> {
     fn triple(row: usize) -> Option<[u32; 3]> {
         let mut out = [0u32; 3];

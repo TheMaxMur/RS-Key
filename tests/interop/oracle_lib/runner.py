@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Named Python scenarios share capture, policy, and assertion handling."""
 import hashlib
@@ -49,7 +49,7 @@ class Options:
     exercise: bool = False
     touch: bool = False
     timeout: float = 15
-    seed: str = "rs-key-oracle-v1"
+    seed: str = "cfb-key-oracle-v1"
     pin: str | None = None
     piv_pin: str | None = None
     openpgp_pin: str | None = None

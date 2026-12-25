@@ -55,8 +55,8 @@ manifest, target and profile selectors, `--all-features` and unknown options.
 
 Exported values reach Cargo without shell expansion. The builder sets a
 separate Cargo target directory for each world and owns its link-stage
-variables. `RSK_TZ_CARGO_CONFIG` can supply one extra `--config` value.
-The remaining `RSK_TZ_*` controls outside the output settings below
+variables. `CFBK_TZ_CARGO_CONFIG` can supply one extra `--config` value.
+The remaining `CFBK_TZ_*` controls outside the output settings below
 are used by the builder or the [image test harness](testing.md#the-image-itself----image).
 
 Cargo's `CARGO_ENCODED_RUSTFLAGS` and `RUSTFLAGS` override the flags from
@@ -64,7 +64,7 @@ Cargo's `CARGO_ENCODED_RUSTFLAGS` and `RUSTFLAGS` override the flags from
 merge the target configuration instead.
 
 ```sh
-nix develop -c env BOARD=waveshare-one USB_PRODUCT="RS-Key local build" \
+nix develop -c env BOARD=waveshare-one USB_PRODUCT="cfb-Key local build" \
   FEATURES=strong-pin bash scripts/build.sh -F strict-config --offline --jobs 4
 
 nix develop -c bash scripts/build.sh \
@@ -77,7 +77,7 @@ The builder writes `combined.elf` and `combined.uf2` to the first
 applicable directory in this list.
 
 1. `DIR/trustzone` if you pass `--target-dir DIR`.
-2. `RSK_TZ_OUT` if set.
+2. `CFBK_TZ_OUT` if set.
 3. `CARGO_TARGET_DIR/trustzone` if set.
 4. `target/trustzone` in the repository.
 
@@ -121,9 +121,9 @@ selected, the build uses the defaults below.
 | Variable | Default | Accepted values and effect |
 |---|---|---|
 | `BOARD` | unset | `abrobot-4m`, `abrobot-16m`, `romu`, `seeed-xiao`, `tenstar-usb`, `token2-pico`, `waveshare-one`, `waveshare-touch-lcd`. Use the file stem, without `.toml`. |
-| `VIDPID` | `RSKey` | USB identity preset. `RSKey` is `0x1209:0xF1D2`. Other presets are `Pico`, `Dev`, `Yubikey5`, `YubikeyNeo`, `YubiHSM`, `NitroHSM`, `NitroFIDO2`, `NitroStart`, `NitroPro`, `Nitro3`, `Gnuk` and `GnuPG`. Use vendor presets for local interop. |
+| `VIDPID` | `CfbKey` | USB identity preset. `CfbKey` is `0x1209:0xF1D2`. Other presets are `Pico`, `Dev`, `Yubikey5`, `YubikeyNeo`, `YubiHSM`, `NitroHSM`, `NitroFIDO2`, `NitroStart`, `NitroPro`, `Nitro3`, `Gnuk` and `GnuPG`. Use vendor presets for local interop. |
 | `USB_VID`, `USB_PID` | from preset | 16-bit IDs in decimal or `0xHHHH` form. Either half can override the preset independently. |
-| `USB_MANUFACTURER`, `USB_PRODUCT` | `RS-Key`, `RS-Key Security Key` for the default identity | Descriptor strings. An effective Yubico VID uses the built-in Yubico reader strings unless `EF_PHY` supplies a string override. |
+| `USB_MANUFACTURER`, `USB_PRODUCT` | `cfb-Key`, `cfb-Key Security Key` for the default identity | Descriptor strings. An effective Yubico VID uses the built-in Yubico reader strings unless `EF_PHY` supplies a string override. |
 | `FW_VERSION` | `5.8.0` | `X`, `X.Y` or `X.Y.Z`, with components from 0 to 255. Sets the reported applet firmware version. |
 | `XOSC_DELAY_MULT` | `128` | `1..=1024`. Crystal oscillator startup delay multiplier. |
 | `FLASH_SIZE` | `4M` | Physical flash size, in bytes, hex, or with a `K` or `M` suffix. Must be 4 KiB aligned and at most 16 MiB. |
@@ -183,7 +183,7 @@ counts the embedded NS payload once. Its Secure stack floors are
 
 ## The partition table
 
-The firmware script and `rsk-emu build --backend picoem` both use
+The firmware script and `cfbk-emu build --backend picoem` both use
 the Rust image builder in `scripts/build/compose.rs` for the Secure
 import, Non-secure binary, final link and storage fence. The script compiles
 its host entry point with rustc and converts the finished ELF to UF2.
@@ -203,7 +203,7 @@ for the fence's scope.
 For a diagnostic build that omits the table from both artifacts:
 
 ```sh
-nix develop -c bash scripts/build.sh --no-partition-table --target-dir /tmp/rsk-unpartitioned
+nix develop -c bash scripts/build.sh --no-partition-table --target-dir /tmp/cfbk-unpartitioned
 ```
 
 The flag preserves the Secure/Non-secure memory layout and omits the
@@ -254,7 +254,7 @@ each published flavor and compares its UF2 bytes. See
 | none | Default configuration |
 | `-2mb`, `-16mb` | 2 MiB with `KVMAIN=896K`, or 16 MiB with the default KV size |
 | `-romu` | `BOARD=romu` with 2 MiB flash, `KVMAIN=896K`, capacitive touch and discrete RGB |
-| `-token2-pico` | `BOARD=token2-pico` with `--features pinplus`. Uses the RS-Key AAGUID and USB identity. |
+| `-token2-pico` | `BOARD=token2-pico` with `--features pinplus`. Uses the cfb-Key AAGUID and USB identity. |
 | `-display`, `-display-v2` | Trusted display on Waveshare V1 (CST328) or V2 (CST3530). Both use 16 MiB flash and `LED_KIND=none`. |
 | `-pico` | `VIDPID=Pico` |
 | `-pqc` | `advertise-pqc` |
@@ -270,16 +270,16 @@ and [Anti-rollback](anti-rollback.md) for the required image metadata.
 ## `nix run` — host tools without the dev shell
 
 ```sh
-nix run .#rsk -- --help
-nix run .#rsk-tui
+nix run .#cfbk -- --help
+nix run .#cfbk-tui
 nix run .#flash -- --help
 ```
 
 `nix run .#flash` signs the default Nix ELF or a supplied partitioned
 combined ELF and flashes it. It expects a board provisioned for the
-matching signing key. `RS_KEY_SECRETS` selects the directory containing
+matching signing key. `CFB_KEY_SECRETS` selects the directory containing
 `secure_boot_key.pem` and `otp_secureboot.json` (default
-`~/.rs-key-secrets`). `RSK_ROLLBACK` selects the rollback version
+`~/.cfb-key-secrets`). `CFBK_ROLLBACK` selects the rollback version
 (default `1`). It prompts before flashing. `-y` skips the prompt.
 
 ## Runtime overrides (phy record)
@@ -331,7 +331,7 @@ nix build --impure --expr \
      name = "fw";
      board = "waveshare-one";
      features = "strong-pin,strict-config";
-     env = { USB_PRODUCT = "RS-Key local build"; };
+     env = { USB_PRODUCT = "cfb-Key local build"; };
    }'
 ```
 

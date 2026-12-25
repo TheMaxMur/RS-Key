@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 cfb-Key contributors
+
+# Administrator opt-in only. Members can attach a virtual USB device to this host.
+%cfbk-emu-usb ALL=(root) NOPASSWD: /usr/libexec/cfbk-emu-usb

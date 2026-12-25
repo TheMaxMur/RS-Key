@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Bound first and repeated physical-key getInfo on an otherwise idle device.
 
 The image emulator does not model XIP-cache misses; its wall clock cannot
-measure this regression. Select the physical key with RSK_TEST_SERIAL.
+measure this regression. Select the physical key with CFBK_TEST_SERIAL.
 Only INIT and getInfo are sent; no PIN, configuration or credential writes.
 """
 import os

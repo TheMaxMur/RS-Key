@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Every parsed integer gets signedness and representable-width controls."""
 from . import codec
@@ -58,7 +58,7 @@ def run(session):
             with session.case("numeric." + name + "." + label, ("G02", "G04", "G13", "G14", family),
                     effects=("malformed_known_command", "create_fido_credential"), touch=True,
                     parameters={"command": command, "parsed_integer": label, "scope": "wire representability; semantic zero/reserved/profile limits have command-specific suites"}):
-                session.require(session.profile == "rsk", "integer widths follow the RS-Key typed readers", "excluded_by_profile")
+                session.require(session.profile == "cfbk", "integer widths follow the cfb-Key typed readers", "excluded_by_profile")
                 session.require(all(info(session).get(4, {}).get(option) for option in required), "optional command not advertised", "unknown")
                 with credential(session, session.current.name) as retained:
                     retries = session.ctap_value(session.ctap(6, {1: 2, 2: 1}))

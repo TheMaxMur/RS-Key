@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 use super::*;
 
@@ -35,9 +35,9 @@ fn register_read_encodes_a_held_finger_then_releases_on_image_time() {
         let report: Vec<_> = (0..7).map(|_| bus.read(DATA_CMD, 4, ctx) as u8).collect();
         assert_eq!(touch.lock().unwrap().pending, now < 800_000_000);
         assert_eq!(
-            rsk_ui::touch::parse_cst328(&report),
+            cfbk_ui::touch::parse_cst328(&report),
             if now < 800_000_000 {
-                Some(rsk_ui::Point::new(239, 319))
+                Some(cfbk_ui::Point::new(239, 319))
             } else {
                 None
             }
@@ -162,8 +162,8 @@ fn cst3530_reads_and_acks_a_four_byte_register_without_a_mode_write() {
     bus.write(TARGET, CST3530, 4, 0, ctx);
     bus.write(ENABLE, 1, 4, 0, ctx);
     for (now, ack, point) in [
-        (0, false, Some(rsk_ui::Point::new(239, 319))),
-        (800_000_000, true, Some(rsk_ui::Point::new(239, 319))),
+        (0, false, Some(cfbk_ui::Point::new(239, 319))),
+        (800_000_000, true, Some(cfbk_ui::Point::new(239, 319))),
         (800_000_000, false, None),
     ] {
         touch.lock().unwrap().now_ns = now;
@@ -180,7 +180,7 @@ fn cst3530_reads_and_acks_a_four_byte_register_without_a_mode_write() {
             );
         }
         let report: Vec<_> = (0..9).map(|_| bus.read(DATA_CMD, 4, ctx) as u8).collect();
-        assert_eq!(rsk_ui::touch::parse_cst3530(&report), point);
+        assert_eq!(cfbk_ui::touch::parse_cst3530(&report), point);
         if ack {
             for byte in [0xD0, 0, 0x02, 0xAB | STOP] {
                 bus.write(DATA_CMD, byte, 4, 0, ctx);

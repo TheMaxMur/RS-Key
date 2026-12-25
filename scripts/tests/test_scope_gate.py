@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 """The mutation table `scope_gate.py` is verified against.
 
 Same discipline as its siblings, and the same reason: every new guard in this
@@ -73,7 +73,7 @@ Base   Slots   2   NoDrift
 #: The fixture's own ratchet, passed to every case rather than patched into the
 #: module. `scope_gate.MEASURED_MINIMA` is the SHIPPED tree's four rows, so a case
 #: that reached it would be testing this checkout through a two-module fixture and
-#: would report the fixture's absence of `RSKeySecurityState` as a finding. Handed
+#: would report the fixture's absence of `CfbKeySecurityState` as a finding. Handed
 #: in as a parameter for the reason the tree has already measured elsewhere: a
 #: ceiling a case patches is a ceiling whose shipped value nothing exercises —
 #: which is what `test_this_checkout_is_green` is for, one screen down.
@@ -223,7 +223,7 @@ def test_a_new_mutation_switch_is_not_a_scope(tree):
 
 
 def test_a_child_module_does_not_steal_its_parents_configs(tree):
-    """`RSKeyTokenRefinement` over `RSKeySecurityState` is this shape: the child
+    """`CfbKeyTokenRefinement` over `CfbKeySecurityState` is this shape: the child
     inherits every definition, so both match on names alone."""
     assert tree.problems() == []
     owner = scope_gate.owner_of(
@@ -263,7 +263,7 @@ def test_the_one_line_constant_form_is_read(tree):
 # --- the ratchet on the minimum itself ---------------------------------------
 # Every rule above reads the minimum out of `scopes.txt`, so lowering it there is
 # a gate that agrees. Measured on this tree before the ratchet existed:
-# `RSKeyStore Fids` 2 -> 1, `python scripts/checks/scope_gate.py`, exit 0.
+# `CfbKeyStore Fids` 2 -> 1, `python scripts/checks/scope_gate.py`, exit 0.
 
 
 def test_a_lowered_minimum(tree):

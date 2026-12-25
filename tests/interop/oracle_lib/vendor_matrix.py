@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """A refused MSE preserves its slot; parsed consumers spend it without re-keying."""
 
@@ -10,7 +10,7 @@ from . import codec
 from .fido import info, pin_token, token_mac
 from .fido_fixtures import credential
 from .hid_sequences import allocate, hooks
-from .vendor_cases import rsk, vendor, handshake
+from .vendor_cases import cfbk, vendor, handshake
 from .vendor_lifecycle import export_seed, identity_fixture, config, AUT_ENABLE
 
 
@@ -25,7 +25,7 @@ def vacant(session):
 
 
 def exportable(session):
-    rsk(session)
+    cfbk(session)
     state = session.ctap_value(vendor(session, 5))
     session.require(not state[1] and not state.get(3, False), "open export window and no soft lock required")
     session.require("fips-profile" not in session.options.features, "FIPS seed is non-exportable", "excluded_by_profile")
@@ -35,7 +35,7 @@ def mse_inputs(session):
     defects = ("missing-point", "empty-x", "empty-y", "one-x", "one-y", "missing-x", "missing-y", "short-x", "short-y", "long-x", "long-y",
                "off-curve", "KEM-one", "KEM-short", "KEM-long", "KEM-noncanonical", "already-live", "other-CID")
     for defect in defects:
-        with session.case("rsk.MSE.semantic." + defect, ("V01", "V02", "G01", "G03", "G09", "G11", "G14"),
+        with session.case("cfbk.MSE.semantic." + defect, ("V01", "V02", "G01", "G03", "G09", "G11", "G14"),
                           effects=("read_encrypted_seed",), touch=True):
             exportable(session)
             if defect == "other-CID":
@@ -114,7 +114,7 @@ def authenticated(session, command, subcommand, parameters, defect, version=None
 def consumers(session):
     for subcommand in (2, 3, 9, 10):
         for defect in ("missing-auth", "missing-protocol", "unknown-protocol", "wrong-permission", "bad-MAC"):
-            with session.case(f"rsk.MSE.consumer-{subcommand}.{defect}", ("V01", "V02", "V03", "V05", "V06", "G10", "G11", "G14"),
+            with session.case(f"cfbk.MSE.consumer-{subcommand}.{defect}", ("V01", "V02", "V03", "V05", "V06", "G10", "G11", "G14"),
                               effects=("read_encrypted_seed", "seed_change", "replace_identity", "create_fido_credential"), touch=True):
                 exportable(session)
                 session.require(session.options.pin and info(session).get(4, {}).get("clientPin"), "PIN-gate failures require a known configured PIN")
@@ -139,7 +139,7 @@ def consumers(session):
 def blob_lengths(session):
     for subcommand in (3, 6, 9):
         for size in (0, 1, 11, 12, 43, 44, 59, 60, 61):
-            with session.case(f"rsk.MSE.consumer-{subcommand}.blob-length-{size}", ("V01", "V03", "V05", "V06", "G03", "G14"),
+            with session.case(f"cfbk.MSE.consumer-{subcommand}.blob-length-{size}", ("V01", "V03", "V05", "V06", "G03", "G14"),
                               effects=("read_encrypted_seed", "seed_change", "replace_identity", "create_fido_credential"), touch=True):
                 exportable(session)
                 vacant(session)
@@ -162,8 +162,8 @@ def blob_lengths(session):
 def config_catalog(session):
     from .vendor_lifecycle import AUT_DISABLE
     from .enterprise import EA_RPIDS
-    with session.case("rsk.CONFIG-COMMANDS.advertised-and-dispatch", ("V09", "V10", "F01", "F21", "G04", "G14")):
-        rsk(session)
+    with session.case("cfbk.CONFIG-COMMANDS.advertised-and-dispatch", ("V09", "V10", "F01", "F21", "G04", "G14")):
+        cfbk(session)
         response = session.ctap_value(vendor(session, 15))[1]
         session.check("vendor command list has unique integer IDs", isinstance(response, list) and len(set(response)) == len(response) and all(type(value) is int for value in response))
         session.check("vendor command list contains lock and enterprise controls", {AUT_ENABLE, AUT_DISABLE, EA_RPIDS}.issubset(response))

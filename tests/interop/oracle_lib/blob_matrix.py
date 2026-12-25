@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Array fragmentation, bounds and retirement preserve the committed value."""
 import hashlib
@@ -11,7 +11,7 @@ from .timers import wait
 
 
 def available(session):
-    session.require(session.profile == "rsk", "largeBlobs limits and sequence retirement require RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "largeBlobs limits and sequence retirement require cfb-Key", "excluded_by_profile")
     session.require(info(session).get(4, {}).get("largeBlobs"), "serialized blob arrays not advertised", "unknown")
 
 

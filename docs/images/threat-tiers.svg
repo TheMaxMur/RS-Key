@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Copyright (C) 2026 RS-Key contributors -->
+<!-- Copyright (C) 2026 cfb-Key contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 526" role="img" aria-labelledby="title desc">
-  <title id="title">RS-Key security boundaries</title>
+  <title id="title">cfb-Key security boundaries</title>
   <desc id="desc">A hostile host sends traffic to the Secure USB controller. Non-secure code frames commands, checked gateways copy them, and Secure applets authorize operations. Separately, a migrated OTP root protects sealed records from a flash dump, the partition table fences off the store in BOOTSEL, and enforced Secure Boot authenticates firmware. Invasive lab attacks are out of scope.</desc>
   <defs>
     <style>
@@ -32,7 +32,7 @@
   </defs>
   <rect x="1" y="1" width="798" height="524" rx="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1.25"/>
   <path transform="translate(29 26.16) scale(0.82)" d="M9 4a12 12 0 0 0-2 16M20 4a12 12 0 0 0-2 16" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>
-  <text class="title" x="61" y="44">RS-Key security boundaries</text>
+  <text class="title" x="61" y="44">cfb-Key security boundaries</text>
   <path class="rule" d="M30 66H770"/>
   <text class="section" x="32" y="104">USB command path</text>
   <path class="rule" d="M396 91V444"/>

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 RS-Key contributors
+// Copyright (C) 2026 cfb-Key contributors
 
 //! The flash array behind the QMI model, optionally backed by a file:
 //! `--store` for this backend is the whole chip, image and KV store together.

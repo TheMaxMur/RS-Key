@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """OpenPGP references have independent access latches and shared PW1 retries."""
 from contextlib import contextmanager
@@ -26,7 +26,7 @@ def authenticate(session, sdk, references=REFS):
 
 @contextmanager
 def fixture(session):
-    session.require(session.profile == "rsk", "OpenPGP reference grammar requires RS-Key", "excluded_by_profile")
+    session.require(session.profile == "cfbk", "OpenPGP reference grammar requires cfb-Key", "excluded_by_profile")
     with pgp_key(session) as (sdk, key):
         authenticate(session, sdk)
         mode, private, public = sdk.get_data(0xc4)[0], sdk.get_data(0x103), sdk.get_data(0x5e)

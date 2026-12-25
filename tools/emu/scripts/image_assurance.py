@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 RS-Key contributors
+# Copyright (C) 2026 cfb-Key contributors
 
 """Exercise firmware ELF stack, residue, upgrade and interrupted NOR writes.
 
@@ -70,17 +70,17 @@ def fields(reply):
 
 def scratch_code(image):
     listing = subprocess.check_output(["arm-none-eabi-nm", "-n", str(image)], text=True)
-    names = ("__rsk_scratch_exec_start", "__rsk_scratch_exec_end")
+    names = ("__cfbk_scratch_exec_start", "__cfbk_scratch_exec_end")
     symbols = {line.split()[-1]: int(line.split()[0], 16) for line in listing.splitlines()
                if line.endswith(names)}
     if not symbols:
         return None  # Historical images predate the scratch code island.
     start, end = (symbols[name] for name in names)
     assert 0x20080100 <= start < end <= 0x20082000, "scratch code leaves SRAM8/9"
-    with tempfile.TemporaryDirectory(prefix="rskey-scratch-load-") as folder:
+    with tempfile.TemporaryDirectory(prefix="cfbkey-scratch-load-") as folder:
         output = Path(folder) / "scratch.bin"
         subprocess.run(["arm-none-eabi-objcopy", "-O", "binary",
-            "--only-section=.rsk_scratch_exec", str(image), str(output)], check=True)
+            "--only-section=.cfbk_scratch_exec", str(image), str(output)], check=True)
         expected = output.read_bytes()
     assert len(expected) == end - start, "scratch load bytes do not cover the complete destination"
     return start, expected
