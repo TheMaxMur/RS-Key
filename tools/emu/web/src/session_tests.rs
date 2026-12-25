@@ -106,6 +106,7 @@ fn a_call_before_usb_is_up_is_refused() {
         client_data_hash: [0; 32],
         credentials: Vec::new(),
         verify: Verify::Preferred,
+        ext: Default::default(),
     };
     assert!(s.start(call, [1; 32]).is_err());
     assert!(!s.host().ready());

@@ -129,6 +129,7 @@ impl Call {
             client_data_hash: digest(hash)?,
             credentials: Vec::new(),
             verify: verification.into(),
+            ext: Default::default(),
         }))
     }
 
@@ -139,7 +140,41 @@ impl Call {
             client_data_hash: digest(hash)?,
             credentials: Vec::new(),
             verify: verification.into(),
+            ext: Default::default(),
         }))
+    }
+
+    pub fn cred_blob(&mut self, data: Vec<u8>) {
+        self.0.ext.cred = Some(data);
+    }
+    pub fn prf(&mut self, salts: Vec<u8>, iv: &[u8]) -> Result<(), String> {
+        if !matches!(salts.len(), 0 | 32 | 64) {
+            return Err("invalid PRF salts".into());
+        }
+        self.0.ext.iv = iv.try_into().map_err(|_| "invalid IV")?;
+        self.0.ext.hmac = true;
+        self.0.ext.salts = salts;
+        Ok(())
+    }
+    pub fn large_blob(
+        &mut self,
+        op: &str,
+        data: Vec<u8>,
+        size: u32,
+        nonce: &[u8],
+    ) -> Result<(), String> {
+        self.0.ext.large = match op {
+            "required" => ctap::Large::Required,
+            "preferred" => ctap::Large::Preferred,
+            "read" => ctap::Large::Read,
+            "write" => ctap::Large::Write {
+                compressed: data,
+                size,
+                nonce: nonce.try_into().map_err(|_| "invalid nonce")?,
+            },
+            _ => return Err("unknown large blob operation".into()),
+        };
+        Ok(())
     }
 
     /// One more excludeCredentials or allowCredentials entry.
@@ -163,6 +198,7 @@ pub enum Verdict {
 /// How a ceremony ended. The getters that do not fit the verdict are empty.
 #[wasm_bindgen]
 pub struct Outcome {
+    shared: Option<rsk_secret::Secret<[u8; 64]>>,
     verdict: Verdict,
     status: u8,
     message: String,
@@ -173,6 +209,7 @@ pub struct Outcome {
 impl From<Result<Answer, Refused>> for Outcome {
     fn from(result: Result<Answer, Refused>) -> Self {
         let mut o = Self {
+            shared: None,
             verdict: Verdict::Lost,
             status: 0,
             message: String::new(),
@@ -215,6 +252,38 @@ impl Outcome {
     #[wasm_bindgen(getter)]
     pub fn message(&self) -> String {
         self.message.clone()
+    }
+
+    pub fn supported(&self) -> bool {
+        self.created.as_ref().is_some_and(|c| c.supported)
+    }
+    pub fn written(&self, index: usize) -> Option<bool> {
+        match &self.assertions.get(index)?.blob {
+            ctap::Blob::Written(ok) => Some(*ok),
+            _ => None,
+        }
+    }
+    pub fn blob(&self, index: usize) -> Option<Vec<u8>> {
+        match &self.assertions.get(index)?.blob {
+            ctap::Blob::Data(b, _) => Some(b.clone()),
+            _ => None,
+        }
+    }
+    pub fn original_size(&self, index: usize) -> Option<u32> {
+        match &self.assertions.get(index)?.blob {
+            ctap::Blob::Data(_, n) => Some(*n),
+            _ => None,
+        }
+    }
+    pub fn prf(&self, encrypted: &[u8], output: &mut [u8]) -> Result<(), String> {
+        use rsk_crypto::pinproto::{PinProto, decrypt};
+        if !matches!(output.len(), 32 | 64) || encrypted.len() != output.len() + 16 {
+            return Err("invalid PRF length".into());
+        }
+        let shared = self.shared.as_ref().ok_or("no PRF exchange")?;
+        decrypt(PinProto::Two, shared.expose(), encrypted, output)
+            .map_err(|_| "invalid PRF response")?;
+        Ok(())
     }
 
     pub fn attestation_object(&self, attested: bool) -> Vec<u8> {
@@ -372,7 +441,14 @@ impl Board {
     }
 
     pub fn outcome(&mut self) -> Option<Outcome> {
-        self.0.host().outcome().map(Outcome::from)
+        let host = self.0.host();
+        let mut outcome = Outcome::from(host.outcome()?);
+        outcome.shared = host.shared.take();
+        Some(outcome)
+    }
+
+    pub fn packet(&mut self) -> Option<host::Packet> {
+        self.0.host().packets.pop_front()
     }
 
     /// Flash sectors that changed since the last call.

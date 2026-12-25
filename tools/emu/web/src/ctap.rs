@@ -13,6 +13,11 @@
     clippy::cast_possible_truncation
 )]
 
+#[path = "extensions.rs"]
+mod extensions;
+use extensions::Blobs;
+pub use extensions::{Blob, Extensions, Large};
+
 use minicbor::data::Type;
 use minicbor::{Decoder, Encoder};
 use rsk_crypto::pinproto::{self, PinProto};
@@ -85,6 +90,7 @@ pub struct Request {
     /// excludeCredentials of a create, allowCredentials of a get.
     pub credentials: Vec<Vec<u8>>,
     pub verify: Verify,
+    pub ext: Extensions,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -93,6 +99,7 @@ pub struct Created {
     pub auth_data: Vec<u8>,
     /// The attestation statement's own CBOR.
     pub statement: Vec<u8>,
+    pub supported: bool,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -102,6 +109,7 @@ pub struct Assertion {
     pub signature: Vec<u8>,
     pub user: Option<Vec<u8>>,
     pub user_name: String,
+    pub blob: Blob,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -117,6 +125,8 @@ pub enum Step {
 }
 
 struct Info {
+    blob_key: bool,
+    direct_blob: bool,
     /// Built-in verification: absent, unconfigured or ready.
     uv: Option<bool>,
     pin_set: bool,
@@ -129,7 +139,11 @@ struct Info {
 
 enum Stage {
     Info,
-    Agreement,
+    Agreement {
+        verify: bool,
+    },
+    Read(Blobs),
+    Written(Vec<Assertion>),
     Token(Secret<[u8; 64]>),
     /// Looking for a listed credential, this many chunks in.
     Probe(usize),
@@ -147,6 +161,8 @@ pub struct Ceremony {
     max_message: usize,
     max_list: usize,
     stage: Stage,
+    pub shared: Option<Secret<[u8; 64]>>,
+    blob_keys: Vec<Option<Secret<[u8; 32]>>>,
 }
 
 fn encode(
@@ -182,6 +198,8 @@ fn length(d: &mut Decoder) -> Result<usize, Failure> {
 
 fn info(reply: &[u8]) -> Result<Info, Failure> {
     let mut info = Info {
+        blob_key: false,
+        direct_blob: false,
         uv: None,
         pin_set: false,
         always_uv: false,
@@ -196,6 +214,16 @@ fn info(reply: &[u8]) -> Result<Info, Failure> {
         |d| d.u32(),
         |k, v| {
             match k {
+                0x02 => {
+                    let len = v.array()?.ok_or_else(|| malformed("extension list"))?;
+                    for _ in 0..len {
+                        match v.str()? {
+                            "largeBlobKey" => info.blob_key = true,
+                            "largeBlob" => info.direct_blob = true,
+                            _ => {}
+                        }
+                    }
+                }
                 0x04 => members(
                     v,
                     |d| d.str(),
@@ -231,6 +259,8 @@ impl Ceremony {
             max_message: DEFAULT_MAX_MESSAGE,
             max_list: usize::MAX,
             stage: Stage::Info,
+            shared: None,
+            blob_keys: Vec::new(),
         };
         (ceremony, vec![CTAP_GET_INFO])
     }
@@ -248,17 +278,67 @@ impl Ceremony {
         }
         match stage {
             Stage::Info => self.informed(&info(body)?),
-            Stage::Agreement => self.agreed(body),
+            Stage::Agreement { verify } => self.agreed(body, verify),
+            Stage::Read(blobs) => self.read_blobs(body, blobs),
+            Stage::Written(mut found) => {
+                if let [a] = found.as_mut_slice() {
+                    a.blob = Blob::Written(true);
+                }
+                Ok(Step::Done(Answer::Assertions(found)))
+            }
             Stage::Token(shared) => {
                 self.token = Some(token(shared.expose(), body)?);
                 self.select()
             }
             Stage::Probe(_) | Stage::Last => self.finished(body),
             Stage::Next { left, mut found } => {
+                self.remember_key(body)?;
                 found.push(assertion(body)?.0);
                 self.another(left, found)
             }
         }
+    }
+
+    pub fn private(&self, command: u8) -> bool {
+        match command {
+            CTAP_GET_INFO => false,
+            CTAP_MAKE_CREDENTIAL | CTAP_GET_ASSERTION | CTAP_GET_NEXT_ASSERTION => {
+                self.token.is_some()
+                    || self
+                        .request
+                        .ext
+                        .count(matches!(self.request.kind, Kind::Create { .. }))
+                        != 0
+            }
+            _ => true,
+        }
+    }
+
+    pub fn public_reply(&self, command: u8, message: &[u8]) -> bool {
+        if self.private(command) {
+            return false;
+        }
+        let Some((&0, body)) = message.split_first() else {
+            return message.len() == 1;
+        };
+        let key = match command {
+            CTAP_MAKE_CREDENTIAL => 5,
+            CTAP_GET_ASSERTION | CTAP_GET_NEXT_ASSERTION => 7,
+            _ => return true,
+        };
+        let mut d = Decoder::new(body);
+        let mut safe = true;
+        members(
+            &mut d,
+            |d| d.u32(),
+            |k, _| {
+                safe &= k != key;
+                Ok(())
+            },
+        )
+        .is_ok()
+            && d.position() == body.len()
+            && safe
     }
 
     fn informed(&mut self, info: &Info) -> Result<Step, Failure> {
@@ -277,19 +357,39 @@ impl Ceremony {
             }
             Kind::Get => false,
         };
+        let ext = &mut self.request.ext;
+        ext.direct = info.direct_blob;
+        if !info.direct_blob
+            && (!info.blob_key
+                || matches!(
+                    self.request.kind,
+                    Kind::Create {
+                        discoverable: false,
+                        ..
+                    }
+                ))
+        {
+            if matches!(ext.large, Large::Required) {
+                return Err(Failure::Status(
+                    rsk_fido::CtapError::UnsupportedOption as u8,
+                ));
+            }
+            ext.large = Large::None;
+        }
         let ready = info.uv == Some(true);
         let verify = match self.request.verify {
             Verify::Required => true,
             Verify::Preferred => ready || needs_uv,
             Verify::Discouraged => needs_uv || (info.always_uv && ready),
         };
-        if !verify {
+        let verify = verify || (ext.legacy_write() && (info.pin_set || info.always_uv));
+        if !verify && ext.salts.is_empty() {
             return self.select();
         }
-        if !ready {
+        if verify && !ready {
             return Err(Failure::NoVerification);
         }
-        self.stage = Stage::Agreement;
+        self.stage = Stage::Agreement { verify };
         encode(CTAP_CLIENT_PIN, |e| {
             e.map(2)?
                 .u8(1)?
@@ -301,7 +401,7 @@ impl Ceremony {
         .map(Step::Send)
     }
 
-    fn agreed(&mut self, body: &[u8]) -> Result<Step, Failure> {
+    fn agreed(&mut self, body: &[u8], verify: bool) -> Result<Step, Failure> {
         let (mut x, mut y) = (None, None);
         members(
             &mut Decoder::new(body),
@@ -332,10 +432,20 @@ impl Ceremony {
             .map_err(|_| malformed("bad key agreement key"))?;
         let (x, y) = pinproto::public_xy(self.scalar.expose())
             .ok_or_else(|| malformed("unusable platform key"))?;
+        if !self.request.ext.salts.is_empty() {
+            self.request.ext.encrypt(shared.expose(), x, y)?;
+            let mut retained = Secret::zeroed();
+            retained.expose_mut().copy_from_slice(shared.expose());
+            self.shared = Some(retained);
+        }
+        if !verify {
+            return self.select();
+        }
         self.stage = Stage::Token(shared);
         let permissions = match self.request.kind {
             // A long exclude list is probed with silent assertions.
             Kind::Create { .. } => PERM_MC | PERM_GA,
+            Kind::Get if self.request.ext.legacy_write() => PERM_GA | rsk_fido::state::PERM_LBW,
             Kind::Get => PERM_GA,
         };
         let rp_id = &self.request.rp_id;
@@ -427,8 +537,9 @@ impl Ceremony {
     ) -> Result<Vec<u8>, Failure> {
         let (r, proof) = (&self.request, self.proof()?);
         let exclude = !r.credentials.is_empty();
+        let ext = r.ext.count(true);
         encode(CTAP_MAKE_CREDENTIAL, |e| {
-            e.map(5 + u64::from(exclude) + 2 * u64::from(proof.is_some()))?;
+            e.map(5 + u64::from(ext > 0) + u64::from(exclude) + 2 * u64::from(proof.is_some()))?;
             e.u8(1)?.bytes(&r.client_data_hash)?;
             e.u8(2)?.map(2)?;
             e.str("id")?.str(&r.rp_id)?.str("name")?.str(rp_name)?;
@@ -444,6 +555,10 @@ impl Ceremony {
                 e.u8(5)?;
                 descriptors(e, &r.credentials)?;
             }
+            if ext > 0 {
+                e.u8(6)?;
+                r.ext.encode(e, true)?;
+            }
             e.u8(7)?.map(1)?.str("rk")?.bool(discoverable)?;
             if let Some(tag) = &proof {
                 e.u8(8)?.bytes(tag)?.u8(9)?.u8(PROTO_ID)?;
@@ -454,12 +569,19 @@ impl Ceremony {
 
     fn get(&self, list: &[Vec<u8>], presence: bool) -> Result<Vec<u8>, Failure> {
         let (r, proof) = (&self.request, self.proof()?);
+        let ext = presence && r.ext.count(false) > 0;
         encode(CTAP_GET_ASSERTION, |e| {
-            e.map(3 + u64::from(!list.is_empty()) + 2 * u64::from(proof.is_some()))?;
+            e.map(
+                3 + u64::from(ext) + u64::from(!list.is_empty()) + 2 * u64::from(proof.is_some()),
+            )?;
             e.u8(1)?.str(&r.rp_id)?.u8(2)?.bytes(&r.client_data_hash)?;
             if !list.is_empty() {
                 e.u8(3)?;
                 descriptors(e, list)?;
+            }
+            if ext {
+                e.u8(4)?;
+                r.ext.encode(e, false)?;
             }
             e.u8(5)?.map(1)?.str("up")?.bool(presence)?;
             if let Some(tag) = &proof {
@@ -473,6 +595,7 @@ impl Ceremony {
         if matches!(self.request.kind, Kind::Create { .. }) {
             return Ok(Step::Done(Answer::Created(created(body)?)));
         }
+        self.remember_key(body)?;
         let (mut first, count) = assertion(body)?;
         // A key may leave out the only listed credential, CTAP 2.1 §6.2.3.
         if first.credential.is_empty()
@@ -480,12 +603,15 @@ impl Ceremony {
         {
             first.credential.clone_from(only);
         }
+        if count == 0 || count > u64::from(rsk_fido::consts::MAX_RESIDENT_CREDENTIALS) {
+            return Err(malformed("invalid assertion count"));
+        }
         self.another(count.saturating_sub(1), vec![first])
     }
 
     fn another(&mut self, left: u64, found: Vec<Assertion>) -> Result<Step, Failure> {
         if left == 0 {
-            return Ok(Step::Done(Answer::Assertions(found)));
+            return self.after_assertions(found);
         }
         self.stage = Stage::Next {
             left: left - 1,
@@ -528,6 +654,7 @@ fn token(shared: &[u8], body: &[u8]) -> Result<Secret<[u8; TOKEN_LEN]>, Failure>
 }
 
 fn created(body: &[u8]) -> Result<Created, Failure> {
+    let mut supported = false;
     let (mut format, mut auth_data, mut statement) = (None, None, None);
     members(
         &mut Decoder::new(body),
@@ -535,6 +662,8 @@ fn created(body: &[u8]) -> Result<Created, Failure> {
         |k, v| {
             match k {
                 1 => format = Some(v.str()?.to_owned()),
+                5 => supported = v.bytes()?.len() == 32,
+                6 => supported = extensions::direct(v)?.supported,
                 2 => auth_data = Some(v.bytes()?.to_vec()),
                 3 => {
                     let from = v.position();
@@ -551,6 +680,7 @@ fn created(body: &[u8]) -> Result<Created, Failure> {
             format,
             auth_data,
             statement,
+            supported,
         }),
         _ => Err(malformed("incomplete makeCredential reply")),
     }
@@ -592,6 +722,7 @@ fn assertion(body: &[u8]) -> Result<(Assertion, u64), Failure> {
                     },
                 )?,
                 5 => count = v.u64()?,
+                8 => a.blob = extensions::direct(v)?.blob,
                 _ => {}
             }
             Ok(())

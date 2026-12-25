@@ -51,6 +51,23 @@ button on its screen to approve. The site checks each signature.
 screen under **Settings**, **Security**, **Set FIDO PIN**. The device PIN that
 the first screen offers is a different one: it locks the menus.
 
+## Embedding the emulator
+
+The WebAssembly host also works with clients that provide their own WebAuthn
+adapter. The small test site above requests only `credProps`. An adapter can
+set credential blobs, PRF inputs and large blob operations on `Call` before
+`Board.start`. Supply the WebAuthn PRF salt hashes, a fresh IV for each
+exchange and a fresh nonce for each encrypted blob write. Compress large
+blobs with raw DEFLATE and pass the original byte count separately. The
+host handles both direct blob operations and the RS-Key encrypted array.
+
+Poll `Board.packet()` while a call is running. Each entry describes one CTAP
+request or reply, timed in emulated milliseconds from the start of the call.
+PIN/UV commands and sensitive extension exchanges expose only the command,
+status, length and time. Other packets can identify an account. Keep traces
+private and discard them after inspection. Read PRF results from the outcome
+only for the chosen credential. Never log or persist the results.
+
 ## What it does not do
 
 - Other sites and other programs do not see this key. The page replaces the
@@ -58,7 +75,7 @@ the first screen offers is a different one: it locks the menus.
   [desktop emulator](overview.md).
 - It speaks FIDO2 only. PIV, OpenPGP and OATH show on the screen, but no host on
   the page can reach them.
-- Of the WebAuthn extensions it answers only `credProps`. It returns `none` when
+- The built-in test site answers only `credProps`. It returns `none` when
   a site does not ask for attestation.
 - On a recent desktop computer the key runs in real time, and only its start
   takes about half a second longer than on the board. When a computer cannot keep

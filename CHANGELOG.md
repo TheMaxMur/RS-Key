@@ -52,6 +52,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   simulated Waveshare board, with its touchscreen, saved state and a test site
   that registers and signs in through WebAuthn
   ([guide](docs/emulator/web.md)).
+- Expose CTAP command timings and replies to browser emulator clients. The
+  WebAssembly host also supports PRF, credential blobs and large blobs.
+  Traces omit PIN/UV and sensitive extension payloads.
 - The display image backend finds the firmware's delay loops by what the core
   does. It no longer needs the symbol of `block_for` to skip an idle wait.
 - Run display images in real time in the browser. The cores run decoded blocks,

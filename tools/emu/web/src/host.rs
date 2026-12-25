@@ -26,7 +26,22 @@ enum Stage {
     Failed(String),
 }
 
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub struct Packet {
+    pub command: u8,
+    pub status: Option<u8>,
+    pub length: usize,
+    #[wasm_bindgen(getter_with_clone)]
+    pub bytes: Option<Vec<u8>>,
+    pub at: f64,
+}
+
 pub struct Host {
+    pub packets: std::collections::VecDeque<Packet>,
+    pub shared: Option<rsk_secret::Secret<[u8; 64]>>,
+    command: u8,
+    now: u64,
+    start: u64,
     stage: Stage,
     ceremony: Option<Ceremony>,
     outcome: Option<Result<Answer, Refused>>,
@@ -36,6 +51,11 @@ pub struct Host {
 impl Default for Host {
     fn default() -> Self {
         Self {
+            packets: Default::default(),
+            shared: None,
+            command: 0,
+            now: 0,
+            start: 0,
             stage: Stage::Attaching(Configure::Idle),
             ceremony: None,
             outcome: None,
@@ -73,6 +93,17 @@ impl Host {
             return Err("the key is busy with another request".into());
         }
         let (ceremony, first) = Ceremony::begin(r, scalar);
+        self.packets.clear();
+        self.shared = None;
+        self.start = self.now;
+        self.command = first.first().copied().unwrap_or_default();
+        self.packets.push_back(Packet {
+            command: self.command,
+            status: None,
+            length: first.len(),
+            bytes: Some(first.clone()),
+            at: 0.,
+        });
         link.send(hc, &first);
         self.ceremony = Some(ceremony);
         Ok(())
@@ -97,6 +128,7 @@ impl Host {
     }
 
     pub fn poll(&mut self, hc: &mut Hc, now_ns: u64, cycle: u64) {
+        self.now = now_ns;
         for done in hc.poll(now_ns, cycle) {
             self.completed(hc, done);
         }
@@ -145,13 +177,36 @@ impl Host {
     fn heard(&mut self, hc: &mut Hc, link: &Link, event: Event) {
         match event {
             Event::Waiting { person } => self.person = person,
-            Event::Reply(message) => {
+            Event::Reply(mut message) => {
+                let message = rsk_secret::WipeGuard::new(&mut message);
                 self.person = false;
                 let Some(ceremony) = &mut self.ceremony else {
                     return;
                 };
+                let at = self.now.saturating_sub(self.start) as f64 / 1e6;
+                if let Some(&status) = message.first() {
+                    self.packets.push_back(Packet {
+                        command: self.command,
+                        status: Some(status),
+                        length: message.len(),
+                        bytes: ceremony
+                            .public_reply(self.command, &message)
+                            .then(|| message.to_vec()),
+                        at,
+                    });
+                }
                 match ceremony.reply(&message) {
-                    Ok(Step::Send(next)) => link.send(hc, &next),
+                    Ok(Step::Send(next)) => {
+                        self.command = next.first().copied().unwrap_or_default();
+                        self.packets.push_back(Packet {
+                            command: self.command,
+                            status: None,
+                            length: next.len(),
+                            bytes: (!ceremony.private(self.command)).then(|| next.clone()),
+                            at,
+                        });
+                        link.send(hc, &next);
+                    }
                     Ok(Step::Done(answer)) => self.finish(Ok(answer)),
                     Err(why) => self.finish(Err(Refused::Key(why))),
                 }
@@ -163,7 +218,10 @@ impl Host {
 
     fn finish(&mut self, outcome: Result<Answer, Refused>) {
         self.person = false;
-        if self.ceremony.take().is_some() {
+        if let Some(mut c) = self.ceremony.take() {
+            if outcome.is_ok() {
+                self.shared = c.shared.take();
+            }
             self.outcome = Some(outcome);
         }
     }

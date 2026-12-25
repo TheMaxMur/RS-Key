@@ -67,6 +67,7 @@ fn create(discoverable: bool, verify: Verify) -> Request {
         client_data_hash: HASH,
         credentials: Vec::new(),
         verify,
+        ext: Extensions::default(),
     }
 }
 
@@ -383,4 +384,68 @@ fn every_public_key_prefix_states_the_length_that_follows() {
         assert_eq!(der.len(), length + header, "{algorithm}");
     }
     assert_eq!(spki(&[1; 57], None), None);
+}
+
+#[test]
+fn trace_only_exposes_public_traffic() {
+    let (c, _) = begin(get(vec![], Verify::Discouraged), &NO_PIN);
+    assert!(!c.private(CTAP_GET_ASSERTION));
+    assert!(c.private(CTAP_CLIENT_PIN));
+    assert!(c.private(rsk_fido::consts::CTAP_LARGE_BLOBS));
+    assert!(c.public_reply(CTAP_GET_ASSERTION, &[0, 0xa0]));
+    for (cmd, k) in [
+        (CTAP_MAKE_CREDENTIAL, 5),
+        (CTAP_GET_ASSERTION, 7),
+        (CTAP_GET_NEXT_ASSERTION, 7),
+    ] {
+        assert!(!c.public_reply(
+            cmd,
+            &ok(|e| {
+                e.map(1)?.u8(k)?.bytes(&[2; 32])?;
+                Ok(())
+            })
+        ));
+        assert!(!c.public_reply(cmd, &[0, 0xa1]));
+    }
+    let mut request = get(vec![], Verify::Discouraged);
+    request.ext.cred = Some(vec![]);
+    let (c, _) = begin(request, &NO_PIN);
+    assert!(c.private(CTAP_GET_ASSERTION));
+}
+
+#[test]
+fn prf_salts_are_encrypted_and_authenticated_with_the_agreed_key() {
+    let mut r = get(vec![], Verify::Required);
+    r.ext.salts = vec![0x3c; 64];
+    r.ext.iv = [9; 16];
+    let (_, request, c) = verified(r);
+    assert!(c.private(CTAP_GET_ASSERTION));
+    let ext = value(&request, 4).unwrap();
+    let mut d = Decoder::new(&ext);
+    assert_eq!(d.map().unwrap(), Some(1));
+    assert_eq!(d.str().unwrap(), "hmac-secret");
+    assert_eq!(d.map().unwrap(), Some(4));
+    assert_eq!(d.u8().unwrap(), 1);
+    d.skip().unwrap();
+    assert_eq!(d.u8().unwrap(), 2);
+    let encrypted = d.bytes().unwrap();
+    let (x, y) = pinproto::public_xy(&PLATFORM).unwrap();
+    let mut shared = Secret::<[u8; 64]>::zeroed();
+    pinproto::ecdh(PROTO, &DEVICE, &x, &y, shared.expose_mut()).unwrap();
+    let mut salts = [0; 64];
+    pinproto::decrypt(PROTO, shared.expose(), encrypted, &mut salts).unwrap();
+    assert_eq!(salts, [0x3c; 64]);
+    let mut tag = [0; 32];
+    pinproto::authenticate(PROTO, shared.expose(), encrypted, &mut tag).unwrap();
+    assert_eq!(d.u8().unwrap(), 3);
+    assert_eq!(d.bytes().unwrap(), tag);
+    assert_eq!(d.u8().unwrap(), 4);
+    assert_eq!(d.u8().unwrap(), PROTO_ID);
+}
+
+#[test]
+fn required_blob_storage_cannot_silently_disappear() {
+    let mut r = create(true, Verify::Discouraged);
+    r.ext.large = Large::Required;
+    assert_eq!(begin(r, &NO_PIN).1, Err(Failure::Status(0x2b)));
 }
