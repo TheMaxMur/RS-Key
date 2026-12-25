@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+# The display board in a browser tab. A detached workspace: the released desktop
+# emulator keeps a lock file without the JavaScript bindings.
+[package]
+name = "rsk-emu-web"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rsk-emu-chip = { path = "../chip" }
+rsk-crypto = { path = "../../../crates/rsk-crypto" }
+rsk-fido = { path = "../../../crates/rsk-fido" }
+rsk-secret = { path = "../../../crates/rsk-secret" }
+rsk-usb = { path = "../../../crates/rsk-usb" }
+minicbor = { version = "2.3", features = ["std"] }
+# The JavaScript boundary, so that this crate writes no `unsafe` of its own. The
+# version must equal the wasm-bindgen CLI's in `nix develop .#web`.
+wasm-bindgen = "=0.2.129"
+
+[workspace]
+
+[profile.dev]
+opt-level = "s"
+
+# The page interprets two Cortex-M33 cores; every one of these is speed.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# The device's own vendored curves, as in the root workspace. They need 32-bit
+# limbs on a 32-bit target, so a wasm32 build sets `--cfg cpubits="32"`.
+[patch.crates-io]
+crypto-bigint = { path = "../../../third_party/crypto-bigint" }
+p256 = { path = "../../../third_party/p256" }
+p384 = { path = "../../../third_party/p384" }

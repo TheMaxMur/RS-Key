@@ -71,6 +71,7 @@
   - [Install on macOS](emulator/install/macos.md)
   - [Install on Windows](emulator/install/windows.md)
   - [Build from source](emulator/install/source.md)
+- [Try a display key in a browser](emulator/web.md)
 - [Register and sign in](emulator/first-key.md)
   - [Run existing tests](emulator/existing-tests.md)
   - [Use HID and PC/SC](emulator/integrations.md)

@@ -14,12 +14,12 @@ use super::Log;
 use super::bootram::{self, BootRam};
 use super::elf::Elf;
 use super::flash::Flash;
-use super::inspect::Stacks;
 use super::ioqspi::{IO_QSPI_BASE, IoQspi};
 use super::otp::{self, OtpCore, OtpCtrl, OtpData, SharedOtp};
 use super::psm::{PSM_BASE, Psm};
 use super::qspi::{self, Qmi};
 use super::sha256::{SHA256_BASE, Sha256};
+use super::stacks::Stacks;
 use super::trng::{TRNG_BASE, Trng};
 use super::usb::{self, SharedUsb, UsbCore, UsbDpram, UsbRegs};
 use super::watchdog::{WATCHDOG_BASE, Watchdog};
@@ -175,7 +175,7 @@ impl Chip {
             panic_fn: elf
                 .symbol(&["rust_begin_unwind"])
                 .map(|s| (s.value & !1, s.size)),
-            wait: display_wait::DisplayWait::new(&elf),
+            wait: display_wait::DisplayWait::default(),
             elf,
             bootsel,
             h_psm,

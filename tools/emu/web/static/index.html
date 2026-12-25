@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Run RS-Key display firmware on an emulated RP2350 board in this tab.">
+<title>RS-Key browser emulator</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>RS-Key in your browser</h1>
+  <p>Load the firmware of the Waveshare touch display board and use it as a security key on this page.</p>
+</header>
+
+<main>
+  <section class="bench" aria-label="Board">
+    <div class="board" id="board">
+      <button class="side" id="button" type="button" aria-label="Power button" title="Power button (Space)"></button>
+      <div class="glass">
+        <canvas id="screen" width="240" height="320" tabindex="0" aria-label="Touch screen of the key"></canvas>
+        <div class="empty" id="empty">
+          <p><strong id="empty-title">Loading…</strong></p>
+          <p id="empty-text"></p>
+          <button class="primary" id="empty-action" type="button" hidden></button>
+        </div>
+      </div>
+    </div>
+    <p class="status" id="status" data-state="off"><span id="status-text" role="status">No firmware</span> <span id="speed" hidden></span></p>
+    <div class="row">
+      <button id="replug" type="button" disabled>Replug</button>
+      <button id="change" type="button" disabled>Change firmware</button>
+      <button id="erase" type="button" disabled>Erase key</button>
+    </div>
+    <p class="hint" id="detail" hidden></p>
+  </section>
+
+  <section class="desk">
+    <section id="site">
+      <h2>Try a sign-in</h2>
+      <p>This is a small site inside the page. It calls the ordinary WebAuthn API, and the key on this page answers.</p>
+      <form id="account">
+        <label for="name">User name</label>
+        <input id="name" name="name" value="alice" autocomplete="off" maxlength="64" required>
+        <label class="check"><input type="checkbox" id="passkey" checked> Passkey, sign in without a user name</label>
+        <label class="check"><input type="checkbox" id="pin"> Require the key's FIDO PIN</label>
+        <div class="row">
+          <button class="primary" id="register" type="submit" disabled>Register</button>
+          <button id="signin" type="button" disabled>Sign in</button>
+          <button id="stop" type="button" hidden>Cancel</button>
+        </div>
+      </form>
+      <output class="result" id="result" for="account" hidden></output>
+      <p class="hint" id="accounts" hidden><span id="accounts-text"></span> <button class="link" id="forget" type="button">Forget them</button></p>
+    </section>
+
+    <section>
+      <h2>Firmware</h2>
+      <p id="firmware">Use a <code>-display.uf2</code> file from the <a href="https://github.com/TheMaxMur/RS-Key/releases" rel="noreferrer">RS-Key releases</a>, or your own build. Drop it anywhere on this page.</p>
+      <p>The file stays in this browser. The page sends nothing to a server.</p>
+      <input id="file" type="file" accept=".uf2" hidden>
+    </section>
+
+    <section class="warning">
+      <h2>For testing only</h2>
+      <p>The flash and fuses of this key are kept unprotected in this browser's storage. Do not use it for real accounts.</p>
+      <p>Other sites cannot see this key. It runs slower than the board, so a registration can take several seconds.</p>
+    </section>
+  </section>
+</main>
+
+<dialog id="erase-dialog" aria-labelledby="erase-title">
+  <h2 id="erase-title">Erase this key?</h2>
+  <p>This removes its passkeys, PIN, fuses and firmware from this browser. You cannot undo it.</p>
+  <form method="dialog" class="row">
+    <button value="cancel" autofocus>Keep it</button>
+    <button class="danger" value="erase">Erase key</button>
+  </form>
+</dialog>
+
+<dialog id="choose-dialog" aria-labelledby="choose-title">
+  <h2 id="choose-title">Choose an account</h2>
+  <form method="dialog" id="choices"></form>
+</dialog>
+
+<footer>
+  <a href="https://github.com/TheMaxMur/RS-Key" rel="noreferrer">Source code</a>
+  <a href="LICENSE.txt">AGPL-3.0</a>
+  <a href="bootrom-LICENSE.txt">Boot ROM licence</a>
+</footer>
+</body>
+</html>

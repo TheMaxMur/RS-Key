@@ -4,6 +4,7 @@
 //! The existing tap grammar, timed by the image's clock at controller reads.
 
 use crate::taps::Tap;
+use rsk_emu_chip::touch::Finger;
 use std::collections::VecDeque;
 use std::sync::mpsc::Receiver;
 
@@ -26,8 +27,10 @@ impl Pad {
             current: None,
         }
     }
+}
 
-    pub fn read(&mut self, now: u64) -> Option<rsk_ui::Point> {
+impl Finger for Pad {
+    fn read(&mut self, now: u64) -> Option<(u16, u16)> {
         if matches!(self.current, Some((_, Phase::Hold(end))) if now >= end) {
             self.current = None;
         }
@@ -47,13 +50,13 @@ impl Pad {
                 }
                 let hold = u64::try_from(tap.hold.as_nanos()).unwrap_or(u64::MAX);
                 *phase = Phase::Hold(now.saturating_add(hold));
-                Some(tap.at)
+                Some((tap.at.x, tap.at.y))
             }
-            (tap, Phase::Hold(_)) => Some(tap.at),
+            (tap, Phase::Hold(_)) => Some((tap.at.x, tap.at.y)),
         }
     }
 
-    pub fn reboot(&mut self, now: u64) {
+    fn reboot(&mut self, now: u64) {
         if let Some((_, Phase::Gap(end) | Phase::Hold(end))) = &mut self.current {
             *end = end.saturating_sub(now);
         }

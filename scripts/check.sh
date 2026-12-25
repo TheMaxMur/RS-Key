@@ -428,9 +428,13 @@ run_tests "test (tui)"               nix develop .#tui -c cargo test --manifest-
 # an emulator that stops compiling is found when someone tries to run the
 # protocol suites without a board, which is exactly when they have no board.
 run "fmt (emu)"                cargo fmt --manifest-path tools/emu/Cargo.toml --check
+run "fmt (emu chip)"           cargo fmt --manifest-path tools/emu/chip/Cargo.toml --check
+run "fmt (emu web)"            cargo fmt --manifest-path tools/emu/web/Cargo.toml --check
 run "fmt (emu builder)"        cargo fmt --manifest-path tools/emu/bundle/Cargo.toml --check
 run "clippy (emu builder)"     cargo clippy --locked --manifest-path tools/emu/bundle/Cargo.toml --target "$HOST" --all-targets -- -D warnings
 run "clippy (emu)"             cargo clippy --manifest-path tools/emu/Cargo.toml --target "$HOST" --all-targets -- -D warnings
+run "clippy (emu chip)"        cargo clippy --manifest-path tools/emu/Cargo.toml -p rsk-emu-chip --target "$HOST" --all-targets -- -D warnings
+run "clippy (emu web)"         cargo clippy --locked --manifest-path tools/emu/web/Cargo.toml --target "$HOST" --all-targets -- -D warnings
 run "clippy (emu conformance)" cargo clippy --manifest-path tools/emu/Cargo.toml --target "$HOST" --all-targets --features fido-conformance -- -D warnings
 picoem_manifest() {
   cargo metadata --locked --manifest-path tools/emu/Cargo.toml --format-version 1 |
@@ -507,6 +511,8 @@ run "rustdoc (host private)"   env RUSTDOCFLAGS="-D warnings" cargo doc --worksp
 run "rustdoc (embedded)"       env BOARD=waveshare-one RUSTDOCFLAGS="-D warnings" cargo doc -p firmware -p rsk-wipe --no-deps
 run "rustdoc (firmware all-feat)" env BOARD=waveshare-one LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --all-features
 run "rustdoc (tui)"            nix develop .#tui -c env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/tui/Cargo.toml --no-deps --target "$HOST"
+run "rustdoc (emu chip)"       env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/emu/Cargo.toml -p rsk-emu-chip --no-deps --target "$HOST"
+run "rustdoc (emu web)"        env RUSTDOCFLAGS="-D warnings" cargo doc --locked --manifest-path tools/emu/web/Cargo.toml --no-deps --target "$HOST"
 run "rustdoc (emu)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/emu/Cargo.toml --no-deps --target "$HOST"
 # `--bins` is load-bearing: cargo-fuzz writes `doc = false` on every target, so
 # a plain `cargo doc` here documents nothing, prints no `Documenting` line and
@@ -650,10 +656,16 @@ run "partition table fences the store (16M)" partition_table_fences_the_store
 # column says so in as many words. It does not make the `SEC-DISP-*` rows
 # `covered`: this compiles the shipped image, and their EVIDENCE is still
 # produced at 4 MB.
+# The browser emulator boots both display images, so its page is built first: a
+# UF2 has no symbols, and only a whole boot shows that nothing leaned on them.
+run "build (web emulator)"     nix develop .#web -c ./scripts/build-web.sh
+run "test (web page)"          nix develop .#web -c node --test tools/emu/web/test/webauthn.test.mjs
 run "build firmware (display V2)" env LED_KIND=none FLASH_SIZE=16M DISPLAY_TP_CHIP=cst3530 bash scripts/build.sh --features display
 run "firmware stack floor (display V2)" display_stack_floor
+run "web emulator boot (display V2)" nix develop .#web -c node tools/emu/web/test/boot.mjs target/web target/trustzone/combined.uf2
 run "build firmware (display)" env LED_KIND=none FLASH_SIZE=16M DISPLAY_TP_CHIP=cst328 bash scripts/build.sh --features display
 run "firmware stack floor (display)" display_stack_floor
+run "web emulator boot (display)" nix develop .#web -c node tools/emu/web/test/boot.mjs target/web target/trustzone/combined.uf2
 # Machine-checked "no size cost for keys without a screen": the display UI crate
 # and its driver stack must be absent from the DEFAULT firmware dependency tree, so
 # a standard key can not pull any of the screen code in.
@@ -705,9 +717,12 @@ run "cargo-audit (tui SCA)"    nix develop .#tui -c cargo audit --file tools/tui
 # socket next; both fail silently on the wire rather than loudly.
 run_tests "test (RP2350 model)"      cargo test --locked --manifest-path "$(picoem_manifest)" -p rp2350-emu -p picoem-common --lib --target "$HOST"
 run_tests "test (emu)"               cargo test --manifest-path tools/emu/Cargo.toml --target "$HOST"
+run_tests "test (emu chip)"          cargo test --manifest-path tools/emu/Cargo.toml -p rsk-emu-chip --target "$HOST"
+run_tests "test (emu web)"           cargo test --locked --manifest-path tools/emu/web/Cargo.toml --target "$HOST"
 run_tests "test (emu security trace)" cargo test --manifest-path tools/emu/Cargo.toml --target "$HOST" --features security-trace
 run_tests "test (emu conformance)"   cargo test --manifest-path tools/emu/Cargo.toml --target "$HOST" --features fido-conformance
 run "cargo-audit (emu SCA)"    cargo audit --file tools/emu/Cargo.lock
+run "cargo-audit (emu web)"    cargo audit --file tools/emu/web/Cargo.lock
 run "cargo-audit (emu builder)" cargo audit --file tools/emu/bundle/Cargo.lock
 # Also the crate-tier rule (deny.toml `[bans] deny`): an applet may not name
 # another applet, and a crypto backend may only be named by the facade.

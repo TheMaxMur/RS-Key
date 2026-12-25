@@ -75,12 +75,38 @@ impl Default for Panel {
     }
 }
 
+/// Whether SM0 is the shifter `firmware/src/display_panel.rs` loads, wherever in
+/// instruction memory it landed.
+fn shifts_a_bit_every_two_cycles(pio: &mut PioBlock) -> bool {
+    const OUT_PINS_1_SIDE_0: u16 = 0x6001;
+    const NOP_SIDE_1: u16 = 0xB042;
+    const CLKDIV: u32 = 0x0c8;
+    const EXECCTRL: u32 = 0x0cc;
+    const SHIFTCTRL: u32 = 0x0d0;
+    const PINCTRL: u32 = 0x0dc;
+    const SIDE_EN_OR_PINDIR: u32 = 3 << 29;
+    const AUTOPULL_LEFT_BYTE: u32 = (8 << 25) | (1 << 17);
+    const PULL_THRESH_DIR_AUTO: u32 = (0x1f << 25) | (1 << 19) | (1 << 17);
+    // SIDESET_COUNT, OUT_COUNT, SIDESET_BASE and OUT_BASE.
+    const PIN_FIELDS: u32 = 0xe3f0_7c1f;
+    const PINS: u32 = (1 << 29) | (1 << 20) | (CLK.trailing_zeros() << 10) | MOSI.trailing_zeros();
+    let exec = pio.read32(EXECCTRL);
+    let (bottom, top) = ((exec >> 7 & 0x1f) as usize, (exec >> 12 & 0x1f) as usize);
+    top == bottom + 1
+        && exec & SIDE_EN_OR_PINDIR == 0
+        && pio.instr_mem()[bottom..=top] == [OUT_PINS_1_SIDE_0, NOP_SIDE_1]
+        && pio.read32(CLKDIV) == 1 << 16
+        && pio.read32(SHIFTCTRL) & PULL_THRESH_DIR_AUTO == AUTOPULL_LEFT_BYTE
+        && pio.read32(PINCTRL) & PIN_FIELDS == PINS
+}
+
 impl Panel {
     pub fn idle(&self) -> bool {
         self.previous & CS != 0 || self.previous & RESET == 0
     }
 
     // SM0 runs OUT side 0 / NOP side 1, with one TX word per byte.
+    // Any other program keeps the exact path.
     // Only batch the middle of RAMWR. Keep two words in reserve so
     // neither the last edge nor the firmware's flush can fall in a batch.
     fn batch(&self, pio: &mut PioBlock, remaining: u32) -> Option<u32> {
@@ -92,6 +118,7 @@ impl Panel {
             || pio.sm_enabled_mask() != 1
             || pio.gpio_base() != 0
             || u64::from(pio.pad_oe) & (CLK | MOSI) != CLK | MOSI
+            || !shifts_a_bit_every_two_cycles(pio)
         {
             return None;
         }

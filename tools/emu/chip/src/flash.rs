@@ -5,6 +5,7 @@
 //! `--store` for this backend is the whole chip, image and KV store together.
 //! Placing an image rewrites only the sectors it covers, so the KV store stays.
 
+use std::collections::BTreeSet;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
@@ -13,13 +14,13 @@ use super::elf::Elf;
 
 pub const FLASH_SIZE: usize = 4 * 1024 * 1024;
 const MIN_FLASH_SIZE: usize = 2 * 1024 * 1024;
-const MAX_FLASH_SIZE: usize = 16 * 1024 * 1024;
+pub const MAX_FLASH_SIZE: usize = 16 * 1024 * 1024;
 pub const XIP_BASE: u32 = 0x1000_0000;
 /// The end of the XIP window; the flash backing occupies its beginning.
 const XIP_END: u32 = 0x1400_0000;
-const SECTOR: usize = 4096;
+pub const SECTOR: usize = 4096;
 
-pub(super) fn valid_size(bytes: u64) -> bool {
+pub fn valid_size(bytes: u64) -> bool {
     bytes.is_power_of_two() && (MIN_FLASH_SIZE as u64..=MAX_FLASH_SIZE as u64).contains(&bytes)
 }
 
@@ -41,6 +42,8 @@ fn capacity(elf: &Elf) -> Result<usize, String> {
 pub struct Flash {
     file: Option<File>,
     bytes: Vec<u8>,
+    /// Sectors written since [`Flash::take_dirty`].
+    dirty: BTreeSet<usize>,
 }
 
 impl Flash {
@@ -78,6 +81,19 @@ impl Flash {
                 Some(file)
             }
         };
+        let mut f = Self::load(bytes, elf)?;
+        f.file = file;
+        f.persist(0, size)?;
+        Ok((f, fresh))
+    }
+
+    /// Program the image's flash segments over `bytes`, the whole chip.
+    pub fn load(mut bytes: Vec<u8>, elf: &Elf) -> Result<Self, String> {
+        let size = bytes.len();
+        if !valid_size(size as u64) {
+            return Err(format!("unsupported flash size {size}"));
+        }
+        let mut dirty = BTreeSet::new();
         let mut placed = Vec::new();
         for seg in &elf.segments {
             if !(XIP_BASE..XIP_END).contains(&seg.paddr) {
@@ -93,17 +109,26 @@ impl Flash {
         // Erase first: segments share sectors.
         for &(off, end, _) in &placed {
             bytes[off / SECTOR * SECTOR..end.div_ceil(SECTOR) * SECTOR].fill(0xFF);
+            dirty.extend(off / SECTOR..end.div_ceil(SECTOR));
         }
         for (off, end, data) in placed {
             bytes[off..end].copy_from_slice(data);
         }
-        let mut f = Self { file, bytes };
-        f.persist(0, size)?;
-        Ok((f, fresh))
+        Ok(Self {
+            file: None,
+            bytes,
+            dirty,
+        })
     }
 
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
+    }
+
+    /// The sectors that changed since the last call, for a host that keeps the
+    /// chip somewhere other than a file.
+    pub fn take_dirty(&mut self) -> Vec<usize> {
+        std::mem::take(&mut self.dirty).into_iter().collect()
     }
 
     pub fn snapshot(&self, path: &Path) -> Result<(), String> {
@@ -125,6 +150,7 @@ impl Flash {
             if self.bytes[s..s + SECTOR] != backing[s..s + SECTOR] {
                 self.bytes[s..s + SECTOR].copy_from_slice(&backing[s..s + SECTOR]);
                 self.persist(s, SECTOR)?;
+                self.dirty.insert(s / SECTOR);
                 n += 1;
             }
         }

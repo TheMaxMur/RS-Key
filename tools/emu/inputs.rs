@@ -14,6 +14,7 @@ pub const ROOTS: &[&str] = &[
     "crates",
     "tools/emu/Cargo.toml",
     "tools/emu/Cargo.lock",
+    "tools/emu/chip",
     "tools/emu/native",
     "tools/emu/src",
     "third_party/ibm-plex",
@@ -38,8 +39,10 @@ fn add(root: &Path, path: &Path, zip: &mut ZipWriter<fs::File>) -> io::Result<()
         if matches!(
             file,
             "target" | ".git" | "tests" | "benches" | "examples" | "__pycache__"
-        ) || matches!(name.as_str(), "tools/emu/src/app" | "tools/emu/src/image")
-        {
+        ) || matches!(
+            name.as_str(),
+            "tools/emu/src/app" | "tools/emu/src/image" | "tools/emu/chip/src"
+        ) {
             return Ok(());
         }
         let mut files = fs::read_dir(source)?
@@ -73,9 +76,9 @@ fn add(root: &Path, path: &Path, zip: &mut ZipWriter<fs::File>) -> io::Result<()
 pub fn pack(root: &Path, path: &Path) -> io::Result<()> {
     let mut zip = ZipWriter::new(fs::File::create(path)?);
     for f in ROOTS {
-        // Firmware releases before the standalone Native worker can still
-        // provide the two TrustZone images for Picoem.
-        if *f == "tools/emu/native" && !root.join(f).try_exists()? {
+        // Firmware releases before the standalone Native worker or the board
+        // crate can still provide the two TrustZone images for Picoem.
+        if matches!(*f, "tools/emu/native" | "tools/emu/chip") && !root.join(f).try_exists()? {
             continue;
         }
         add(root, Path::new(f), &mut zip)

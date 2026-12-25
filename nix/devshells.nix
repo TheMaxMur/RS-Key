@@ -2,13 +2,15 @@
 # Copyright (C) 2026 RS-Key contributors
 #
 # The dev shells: `default` (toolchain + picotool + security tooling + the host
-# `rsk` command), `tui` (host dashboard) and `fuzz` (nightly for cargo-fuzz).
+# `rsk` command), `tui` (host dashboard), `web` (browser emulator) and `fuzz`
+# (nightly for cargo-fuzz).
 {
   pkgs,
   sdl2,
   target,
   toolchain,
   fuzzToolchain,
+  webToolchain,
   rskPython,
   rskBin,
   rskTui,
@@ -211,6 +213,18 @@ rec {
         ]
       }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     '';
+  };
+
+  # The browser emulator (tools/emu/web). wasm-bindgen's CLI must match the
+  # crate version in tools/emu/web/Cargo.lock exactly.
+  web = pkgs.mkShell {
+    packages = [
+      webToolchain
+      pkgs.wasm-bindgen-cli
+      pkgs.binaryen
+      pkgs.nodejs
+    ];
+    RUSTUP_TOOLCHAIN = "${webToolchain}";
   };
 
   # Nightly shell for cargo-fuzz (`cargo fuzz run apdu`) and Miri

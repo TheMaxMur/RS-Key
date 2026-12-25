@@ -3269,6 +3269,7 @@ dependencies = [
  "rsk-devconf",
  "rsk-device",
  "rsk-display",
+ "rsk-emu-chip",
  "rsk-fido",
  "rsk-fs",
  "rsk-led",
@@ -3297,6 +3298,16 @@ dependencies = [
  "toml",
  "widestring",
  "zip",
+]
+
+[[package]]
+name = "rsk-emu-chip"
+version = "0.1.0"
+dependencies = [
+ "rp2350-emu",
+ "rsk-led",
+ "rsk-ui",
+ "sha2 0.10.9",
 ]
 
 [[package]]

@@ -4,8 +4,8 @@
 //! Laboratory access to the running cores and their SRAM, outside the USB path.
 
 use super::Chip;
-use crate::image::inspect::{PAINT, SRAM_BASE, SRAM_LEN, Stack, Stacks};
-use crate::image::qspi::Qmi;
+use crate::qspi::Qmi;
+use crate::stacks::{PAINT, SRAM_BASE, SRAM_LEN, Stack, Stacks};
 
 pub(super) fn stack_registers(
     core: &rp2350_emu::CortexM33,
@@ -194,7 +194,7 @@ impl Chip {
         format!("count={} addresses={}", hits.len(), hits.join(","))
     }
 
-    pub(in crate::image) fn touch_indicator(&self, address: u32) -> bool {
+    pub fn touch_indicator(&self, address: u32) -> bool {
         self.emu.bus.memory.sram_read8(address - SRAM_BASE) == rsk_led::STATUS_TOUCH
     }
 

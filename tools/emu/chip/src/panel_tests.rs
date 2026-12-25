@@ -191,3 +191,30 @@ fn sampling_returns_to_one_cycle_for_the_entire_selected_transfer() {
     }
     assert_eq!(p.bits, 2);
 }
+
+#[test]
+fn only_the_firmwares_own_shifter_is_batched() {
+    let idle = |pio: &mut PioBlock| {
+        let mut panel = Panel::default();
+        panel.sample(RESET | CS);
+        panel.batch(pio, 64)
+    };
+    let mut emu = display_pio();
+    assert_eq!(idle(&mut emu.bus.pio[0]), Some(64));
+    // Each register the batch assumes, one step away from what the firmware sets.
+    for (offset, value) in [
+        (0x048, 0x6002),
+        (0x04c, 0xa042),
+        (0x0c8, 2 << 16),
+        (0x0cc, 2 << 12),
+        (0x0cc, (1 << 12) | (1 << 30)),
+        (0x0d0, (1 << 30) | (16 << 25) | (1 << 17)),
+        (0x0d0, (1 << 30) | (8 << 25) | (1 << 19) | (1 << 17)),
+        (0x0dc, (1 << 29) | (1 << 20) | (10 << 10) | 12),
+    ] {
+        let mut emu = display_pio();
+        let pio = &mut emu.bus.pio[0];
+        pio.write32(offset, value, 0);
+        assert_eq!(idle(pio), None, "register {offset:#x} = {value:#x}");
+    }
+}

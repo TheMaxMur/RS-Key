@@ -1,0 +1,65 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 RS-Key contributors -->
+
+# Try a display key in a browser
+
+The browser emulator runs the firmware of the
+[Waveshare touch display board](../guides/display.md) in a tab. You load a
+`.uf2` file, it boots on a simulated RP2350, and you use its screen with a mouse
+or a finger. You need no board, no USB/IP client and no installation.
+
+**Use test accounts only.** The key's flash and fuses are kept unprotected in
+the browser's storage.
+
+## Build the page
+
+The page is a directory of static files. Build it from the repository root and
+serve it from your computer:
+
+```sh
+nix develop .#web -c ./scripts/build-web.sh
+python3 -m http.server --directory target/web --bind 127.0.0.1 8000
+```
+
+Open `http://localhost:8000`. The page can also live on any static host, but
+only over HTTPS: browsers give WebAuthn and the storage locks to secure pages.
+
+## Load firmware
+
+Use a `-display.uf2` file from the
+[releases](https://github.com/TheMaxMur/RS-Key/releases), or
+[build one](../guides/display.md). Both board revisions work. Choose the file or
+drop it on the page. The file stays in the browser.
+
+| Control | What it does |
+|---|---|
+| Screen | Touch, hold and slide |
+| Button on the side of the board, or Space | The board's power button |
+| **Replug** | Unplugs the board and plugs it in again |
+| **Change firmware** | Boots another file over the same flash, as an update does |
+| **Erase key** | Removes the key, its fuses and the firmware from this browser |
+
+The key survives a reload of the page. One tab at a time can run it.
+
+## Register and sign in
+
+The page has a small test site. **Register** and **Sign in** call the ordinary
+`navigator.credentials` API, and the key on the page answers. Hold the blue
+button on its screen to approve. The site checks each signature.
+
+**Require the key's FIDO PIN** needs a PIN on the key. Set it on the key's
+screen under **Settings**, **Security**, **Set FIDO PIN**. The device PIN that
+the first screen offers is a different one: it locks the menus.
+
+## What it does not do
+
+- Other sites and other programs do not see this key. The page replaces the
+  WebAuthn API for itself only. To connect a browser or an SSH client, use the
+  [desktop emulator](overview.md).
+- It speaks FIDO2 only. PIV, OpenPGP and OATH show on the screen, but no host on
+  the page can reach them.
+- Of the WebAuthn extensions it answers only `credProps`. It returns `none` when
+  a site does not ask for attestation.
+- An idle key keeps real time. Drawing and cryptography run slower than on the
+  board, and the page then shows the speed. The panel, the touch controller and
+  USB are models. See the [emulator's limits](limits.md).

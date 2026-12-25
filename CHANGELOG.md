@@ -48,6 +48,12 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 - Package RS-Key Emulator for Linux x86-64 and ARM64, Apple silicon and
   Windows x64. The release tag sets the application version. Verify each
   download against the common Sigstore checksum bundle and build provenance.
+- Add a browser emulator: a static page that boots a display `.uf2` on a
+  simulated Waveshare board, with its touchscreen, saved state and a test site
+  that registers and signs in through WebAuthn
+  ([guide](docs/emulator/web.md)).
+- The display image backend finds the firmware's delay loops by what the core
+  does. It no longer needs the symbol of `block_for` to skip an idle wait.
 
 ### Detailed changes
 

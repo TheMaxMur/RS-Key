@@ -49,9 +49,16 @@ const CST3530_ACK: [u8; 4] = 0xD000_02ABu32.to_be_bytes();
 const CST328_LEN: usize = 7;
 const CST3530_LEN: usize = 9;
 
+/// A finger something else moves, sampled at each controller read in emulated time.
+pub trait Finger: Send {
+    fn read(&mut self, now_ns: u64) -> Option<(u16, u16)>;
+    /// The clock restarts at zero; `now_ns` is where it stood.
+    fn reboot(&mut self, now_ns: u64);
+}
+
 #[derive(Default)]
 pub struct Touch {
-    pub pad: Option<super::taps::Pad>,
+    pub pad: Option<Box<dyn Finger>>,
     pub point: Option<(u16, u16)>,
     pub until_ns: u64,
     pub now_ns: u64,
@@ -87,12 +94,9 @@ impl Touch {
         }
         self.reports += 1;
         let point = if let Some(pad) = &mut self.pad {
-            pad.read(self.now_ns)
-                .filter(|p| {
-                    usize::from(p.x) < super::panel::WIDTH
-                        && usize::from(p.y) < super::panel::HEIGHT
-                })
-                .map(|p| (p.x, p.y))
+            pad.read(self.now_ns).filter(|&(x, y)| {
+                usize::from(x) < super::panel::WIDTH && usize::from(y) < super::panel::HEIGHT
+            })
         } else if self.now_ns < self.until_ns {
             self.point
         } else {
