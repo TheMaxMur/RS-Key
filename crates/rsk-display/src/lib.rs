@@ -523,11 +523,13 @@ where
     shuffle_ctr: u32,
     /// Four-bit scratch for the flicker-free PIN-title marquee blit ([`BandCoverage`]).
     marquee_coverage: [u8; MARQUEE_COVERAGE_BYTES],
-    /// Cached Home status-card facts (device-PIN-set + resident passkey count), refreshed
-    /// by [`Local::refresh_home_stats`] only at modal boundaries — boot, wake, a closed tab
-    /// modal — so the idle Home frame never triggers a per-paint flash enumeration.
+    /// Cached Home status-card facts (device-PIN-set + resident passkey count), refreshed by
+    /// [`Local::refresh_home_stats`] at modal boundaries and once the store has been written,
+    /// so an idle Home frame never triggers a per-paint flash enumeration.
     home_pin_set: bool,
     home_passkeys: u16,
+    /// The [`Fs::write_gen`] the two facts above were read at; `None` before the first read.
+    home_write_gen: Option<u32>,
 }
 
 impl<'a, P, T, H> Ui<'a, P, T, H>
@@ -604,6 +606,7 @@ where
             // `refresh_home_stats` before Home is ever painted.
             home_pin_set: locked,
             home_passkeys: 0,
+            home_write_gen: None,
         }
     }
 
@@ -637,8 +640,8 @@ where
     /// Refresh the Home status-card facts — whether a device PIN is set and how many
     /// resident passkeys are stored — into the cache the idle Home frame reads. Enumerates
     /// flash (the seed-unboxing RP walk), so it runs only at modal boundaries (boot, wake,
-    /// a closed tab modal), never per idle frame: a per-paint partition scan would stall the
-    /// panel, the lesson the PIV `has_data` lag taught. Borrow-safe like [`Self::load_rps`]
+    /// a closed tab modal) and after a store write, never per idle frame: a per-paint scan
+    /// would stall the panel, as the PIV `has_data` lag did. Borrow-safe like [`Self::load_rps`]
     /// (the worker is parked while this thread-executor task runs).
     fn refresh_home_stats(&mut self) {
         let mkek = read_fused(self.cells.keys.mkek_source);
@@ -652,6 +655,16 @@ where
             });
         }
         self.home_passkeys = creds;
+        self.home_write_gen = Some(store.write_gen());
+    }
+
+    /// Whether the store was written since the Home facts were read — a host ceremony that
+    /// added or removed a passkey, most often. Held off while the host is mid-exchange, so
+    /// the RP walk never sits between two of its commands.
+    fn home_stats_stale(&self) -> bool {
+        self.hooks.led_status() == rsk_led::STATUS_IDLE
+            && !self.hooks.host_request_pending()
+            && self.home_write_gen != Some(self.cells.fs.borrow().write_gen())
     }
 }
 

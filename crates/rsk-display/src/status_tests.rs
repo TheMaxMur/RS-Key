@@ -2,6 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 use super::*;
+use crate::applets::passkeys_tests::seed_accounts;
 use crate::tests::pin_entry;
 use crate::tests::{
     Env, PIN, Pad, WORKER_RESET_WAIT_MS, WORKER_TICK_MS, backdate, backdate_local, center, nowhere,
@@ -731,4 +732,77 @@ fn a_direct_nav_call_on_an_awake_locked_ui_repaints_locked_instead_of_home() {
     assert_eq!(ui.shown, Some(Screen::Locked));
     assert_eq!(env.fs.borrow().write_gen(), generation);
     assert!(!ui.panel.oob);
+}
+
+#[test]
+fn a_passkey_a_host_added_or_deleted_shows_on_idle_home_without_a_tab_switch() {
+    let env = Env::new();
+    let mut ui = env.ui(Pad::idle());
+    ui.onboarding = false;
+    let (mut spin, mut breathe) = (rsk_ui::STATUS_ARC_START, 0u8);
+    env.local(&mut ui)
+        .ambient_repaint(1, &mut spin, &mut breathe);
+    assert_eq!(ui.shown, Some(home(StatusKind::Idle, false, 0)));
+
+    seed_accounts(&env, 1, 2);
+    env.local(&mut ui)
+        .ambient_repaint(2, &mut spin, &mut breathe);
+    assert_eq!(ui.shown, Some(home(StatusKind::Idle, false, 2)));
+
+    rsk_fido::passkeys::delete_cred(
+        &mut env.fs.borrow_mut(),
+        &mut *env.rng.borrow_mut(),
+        rsk_fido::consts::EF_CRED,
+    );
+    env.local(&mut ui)
+        .ambient_repaint(3, &mut spin, &mut breathe);
+    assert_eq!(ui.shown, Some(home(StatusKind::Idle, false, 1)));
+}
+
+#[test]
+fn a_device_pin_a_host_reset_cleared_leaves_idle_home() {
+    let env = Env::new();
+    env.set_device_pin(PIN);
+    let mut ui = env.ui(Pad::idle());
+    ui.locked = false;
+    let (mut spin, mut breathe) = (rsk_ui::STATUS_ARC_START, 0u8);
+    env.local(&mut ui)
+        .ambient_repaint(1, &mut spin, &mut breathe);
+    assert_eq!(ui.shown, Some(home(StatusKind::Idle, true, 0)));
+
+    env.fs
+        .borrow_mut()
+        .force_delete(rsk_fido::consts::EF_DEVICE_PIN)
+        .unwrap();
+    env.local(&mut ui)
+        .ambient_repaint(2, &mut spin, &mut breathe);
+    assert_eq!(ui.shown, Some(home(StatusKind::Idle, false, 0)));
+}
+
+#[test]
+fn the_home_card_is_re_read_only_for_a_write_and_never_mid_exchange() {
+    let env = Env::new();
+    let mut ui = env.ui(Pad::idle());
+    assert!(env.local(&mut ui).home_stats_stale(), "nothing read yet");
+    env.local(&mut ui).refresh_home_stats();
+    assert!(
+        !env.local(&mut ui).home_stats_stale(),
+        "an idle tick scans nothing"
+    );
+
+    seed_accounts(&env, 1, 1);
+    assert!(env.local(&mut ui).home_stats_stale());
+    ui.hooks.host_pending = true;
+    assert!(
+        !env.local(&mut ui).home_stats_stale(),
+        "a command is queued"
+    );
+    ui.hooks.host_pending = false;
+    ui.hooks.led = rsk_led::STATUS_PROCESSING;
+    assert!(
+        !env.local(&mut ui).home_stats_stale(),
+        "a command is running"
+    );
+    ui.hooks.led = rsk_led::STATUS_IDLE;
+    assert!(env.local(&mut ui).home_stats_stale(), "held off, not lost");
 }
