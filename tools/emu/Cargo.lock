@@ -2828,7 +2828,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 [[package]]
 name = "picoem-common"
 version = "0.2.2"
-source = "git+https://github.com/TheMaxMur/picoem?rev=26b2ceecf8ab6b407f02bf36934e00c48b1c45ea#26b2ceecf8ab6b407f02bf36934e00c48b1c45ea"
+source = "git+https://github.com/RS-Key/picoem?rev=bf7a66e6ed2ae3bc04dd06aaa8acdb40505bf6ed#bf7a66e6ed2ae3bc04dd06aaa8acdb40505bf6ed"
 dependencies = [
  "libc",
  "tracing",
@@ -3127,7 +3127,7 @@ dependencies = [
 [[package]]
 name = "rp2350-emu"
 version = "0.2.6"
-source = "git+https://github.com/TheMaxMur/picoem?rev=26b2ceecf8ab6b407f02bf36934e00c48b1c45ea#26b2ceecf8ab6b407f02bf36934e00c48b1c45ea"
+source = "git+https://github.com/RS-Key/picoem?rev=bf7a66e6ed2ae3bc04dd06aaa8acdb40505bf6ed#bf7a66e6ed2ae3bc04dd06aaa8acdb40505bf6ed"
 dependencies = [
  "picoem-common",
  "sha2 0.10.9",
@@ -3269,6 +3269,7 @@ dependencies = [
  "rsk-devconf",
  "rsk-device",
  "rsk-display",
+ "rsk-emu-chip",
  "rsk-fido",
  "rsk-fs",
  "rsk-led",
@@ -3297,6 +3298,16 @@ dependencies = [
  "toml",
  "widestring",
  "zip",
+]
+
+[[package]]
+name = "rsk-emu-chip"
+version = "0.1.0"
+dependencies = [
+ "rp2350-emu",
+ "rsk-led",
+ "rsk-ui",
+ "sha2 0.10.9",
 ]
 
 [[package]]

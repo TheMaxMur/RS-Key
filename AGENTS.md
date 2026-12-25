@@ -223,7 +223,7 @@ CONTRIBUTING.md → "Code".
 | `crates/rsk-*` | The libraries, and the one thing that separates them from `firmware/`: they are **host-tested**, so host-testable logic belongs here. Which crates exist is [`docs/architecture.md`](docs/architecture.md#crates) — `scripts/checks/crate_graph.py` holds that table to the workspace members, so it is the list that cannot go stale. Naming them here instead is what drifted across four refactors. |
 | `tools/rsk/` | The Python host CLI (`rsk …`). Match the neighbouring modules: `register(sub)`, `die()`, flake-provided deps (no pip). |
 | `tools/tui/` | The Rust TUI cockpit — **its own workspace** (build/clippy/test via its own manifest). |
-| `tools/emu/` | The software emulator — **its own workspace**. Runs the applet crates on the host over TCP, so `tests/*.py` need no board; `--image` serves the firmware ELF itself on an emulated RP2350 (picoem) behind the same ports. |
+| `tools/emu/` | The software emulator — **its own workspace**. Runs the applet crates on the host over TCP, so `tests/*.py` need no board; `--image` serves the firmware ELF itself on an emulated RP2350 (picoem) behind the same ports. `chip/` holds the board models; `web/` runs a display UF2 in a browser tab (its own workspace, built by `scripts/build-web.sh`). |
 | `tools/rs-key-sdk/` | One SDK per language in `python/` and `node/`, with shared fixtures in `contracts/`. |
 | `tests/compat/` | RS-Key compatibility suites using the public Lab interface. |
 | `scripts/` | [Commands and directory map](scripts/README.md). The Python guards and their tests live in `checks/` and `tests/`. |

@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 RS-Key contributors */
+
+/* The colours of the landing page and the desktop emulator. */
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#f8fbff, #1b1c1c);
+  --control: light-dark(#fff, #282929);
+  --hover: light-dark(#f2f7fd, #343737);
+  --edge: light-dark(#cdd7e3, #444745);
+  --ink: light-dark(#101a2b, #e7e8e5);
+  --text: light-dark(#455369, #c5c9c6);
+  --action: light-dark(#0069e5, #8db9dc);
+  --on-action: light-dark(#fff, #171818);
+  --bad: light-dark(#b3261e, #f2a49c);
+  --good: light-dark(#0d7a43, #7fd1a2);
+  --amber: light-dark(#9a5b00, #e8bd6d);
+  font: 16px/1.5 system-ui, "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background: var(--surface);
+}
+
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; padding: clamp(16px, 4vw, 48px); display: grid; gap: clamp(24px, 4vw, 44px) }
+header, main, footer { width: 100%; max-width: 1060px; margin-inline: auto }
+h1, h2, strong { color: var(--ink) }
+h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -.02em }
+h2 { font-size: 20px; line-height: 1.3; margin: 0 0 6px }
+p { margin: 0 0 10px; max-width: 62ch }
+a, .link { color: var(--action) }
+code { font: .92em ui-monospace, monospace; overflow-wrap: anywhere }
+[hidden] { display: none !important }
+:focus-visible { outline: 3px solid var(--action); outline-offset: 3px }
+
+main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: clamp(28px, 6vw, 84px); align-items: start }
+.desk { display: grid; gap: 32px }
+
+/* The module face on: glass over a blue PCB that shows at the edge. */
+.board {
+  position: relative; width: 312px; margin: 0 auto 18px; padding: 5px; border-radius: 20px;
+  background: linear-gradient(160deg, #2f74bd, #0d3a72);
+  box-shadow: 0 22px 44px -18px #04142a99, 0 3px 8px #04142a40;
+}
+.glass { position: relative; padding: 24px 31px 42px; border-radius: 16px; background: linear-gradient(150deg, #1d2024, #08090b 45%) }
+canvas { display: block; width: 240px; height: 320px; background: #000; cursor: pointer; touch-action: none; user-select: none }
+.side {
+  position: absolute; right: -9px; top: 84px; width: 13px; height: 48px; padding: 0; min-height: 0;
+  border: 0; border-radius: 3px 5px 5px 3px; background: linear-gradient(90deg, #8f979f, #dfe4e8 60%, #9aa2aa); touch-action: none;
+}
+.side::after { content: ""; position: absolute; inset: -12px -18px -12px -10px }
+.side:hover { filter: brightness(1.1) }
+.side.down { right: -5px }
+.empty {
+  position: absolute; inset: 24px 31px 42px; padding: 20px; display: grid; align-content: center; justify-items: center;
+  text-align: center; color: #c5c9c6; background: #090b0e; font-size: 15px;
+}
+.empty strong { color: #fff; font-size: 18px }
+.dropping .empty, .dropping canvas { outline: 2px dashed #6db1ff; outline-offset: -8px }
+
+.status { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0 auto 14px; color: var(--ink); min-height: 24px }
+.status::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--edge) }
+.status[data-state=ready]::before { background: var(--good) }
+.status[data-state=ask]::before { background: var(--action) }
+.status[data-state=busy]::before { background: var(--amber) }
+.status[data-state=bad]::before { background: var(--bad) }
+.bench .row { justify-content: center }
+.bench .hint { margin: 14px auto 0; text-align: center; overflow-wrap: anywhere }
+
+.row { display: flex; flex-wrap: wrap; gap: 8px }
+button {
+  min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 8px;
+  color: var(--ink); background: var(--control); font: inherit; cursor: pointer;
+}
+button:hover { background: var(--hover) }
+button:disabled { opacity: .5; cursor: default }
+.primary { border-color: transparent; color: var(--on-action); background: var(--action) }
+.primary:hover { background: var(--action); filter: brightness(1.08) }
+.empty .primary { color: #fff; background: #0069e5 }
+.danger { border-color: var(--bad); color: var(--bad) }
+.link { min-height: 0; padding: 0; border: 0; background: none; text-decoration: underline }
+.hint { font-size: 15px }
+
+form { display: grid; gap: 10px; max-width: 440px }
+label { color: var(--ink) }
+input:not([type=checkbox]) { min-height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 8px; color: var(--ink); background: var(--control); font: inherit }
+.check { display: flex; align-items: center; gap: 10px; min-height: 32px }
+.check input { width: 20px; height: 20px; accent-color: var(--action); flex: none }
+.result { display: block; margin: 14px 0 10px; color: var(--ink); max-width: 62ch; overflow-wrap: anywhere }
+.result[data-kind=good] { color: var(--good) }
+.result[data-kind=bad] { color: var(--bad) }
+.warning { padding-top: 24px; border-top: 1px solid var(--edge) }
+dialog { width: min(420px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--edge); border-radius: 14px; color: var(--text); background: var(--surface) }
+dialog::backdrop { background: #0007 }
+footer { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px }
+
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 350px) {
+  body { padding-inline: 4px }
+}

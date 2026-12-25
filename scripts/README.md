@@ -8,6 +8,7 @@ Run the commands below from the repository root inside `nix develop`.
 | Command | Purpose |
 |---|---|
 | `./scripts/build.sh` | Build the combined TrustZone firmware |
+| `nix develop .#web -c ./scripts/build-web.sh` | Build the [browser emulator](../docs/emulator/web.md) into `target/web` |
 | `./scripts/check.sh` | Run the main quality gate |
 | `./scripts/check-assurance.sh` | Check models, registries and supporting evidence |
 | `./scripts/docs.sh check` | Build the book and check internal links |

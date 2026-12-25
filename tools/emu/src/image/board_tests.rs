@@ -79,7 +79,7 @@ fn local_display_first_attach_keeps_the_boot_but_detach_still_cycles_power() {
     let mut descriptor = vec![0; 18];
     descriptor[..2].copy_from_slice(&[18, 1]);
     let dev = Device::new(descriptor, vec![9, 2, 9, 0, 0, 1, 0, 128, 50]).unwrap();
-    b.configure = b.next_report(dev.clone(), Vec::new(), 0);
+    b.configure = b.described(dev.clone());
     assert!(matches!(b.configure, Configure::AwaitingHost));
     assert!(b.fido_in.is_none());
     let (rets, _) = mpsc::channel();
@@ -92,7 +92,7 @@ fn local_display_first_attach_keeps_the_boot_but_detach_still_cycles_power() {
         Some(End::PowerCycle)
     );
     b.power_up(None).unwrap();
-    b.configure = b.next_report(dev, Vec::new(), 0);
+    b.configure = b.described(dev);
     assert!(matches!(b.configure, Configure::SetConfig { .. }));
     let (rets, _) = mpsc::channel();
     assert_eq!(

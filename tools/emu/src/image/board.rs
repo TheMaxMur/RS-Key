@@ -15,16 +15,19 @@ use std::time::{Duration, Instant};
 use rsk_usb::ccid::{CCID_DATA_BLOCK_RET, HEADER, MAX_CCID_MSG, STATUS_TIMEEXT, WTX_INTERVAL_MS};
 use rsk_usb::ctaphid::{CID_BROADCAST, CTAPHID_INIT, CTAPHID_KEEPALIVE, STATUS_UPNEEDED};
 
-use super::chip::{Chip, RUN_QUANTUM, SCRATCH_REGS, Stop};
-use super::desc::{self, Device};
-use super::elf::Elf;
-use super::flash::Flash;
-use super::hc::{Completion, Hc, Outcome, Transfer};
+use rsk_emu_chip::chip::{Chip, RUN_QUANTUM, SCRATCH_REGS, Stop};
+use rsk_emu_chip::desc::Device;
+use rsk_emu_chip::elf::Elf;
+use rsk_emu_chip::enumerate::{Configure, Next};
+use rsk_emu_chip::flash::Flash;
+use rsk_emu_chip::hc::{Completion, Hc, Outcome, Transfer};
+use rsk_emu_chip::otp;
+use rsk_emu_chip::touch::SharedTouch;
+use rsk_emu_chip::trng::next_boot_seed;
+
 use super::inspect::{self, Command};
-use super::otp;
 use super::sockets::{self, CcidReply, Report, Request, UsbipInfo, UsbipPort};
 use super::transport::Trace;
-use super::trng::next_boot_seed;
 use crate::usbip::{BUSID, ESHUTDOWN, Ret, Urb, UsbDeviceInfo};
 
 /// The longest step a parked chip takes: an interrupt raised inside one is taken
@@ -49,15 +52,6 @@ const PENDING_INITS: usize = 16;
 /// Reports held for a device that is still enumerating.
 const HELD_REPORTS: usize = 4096;
 const USB_SPEED_FULL: u32 = 2;
-const GET_DESCRIPTOR: u8 = 0x06;
-const SET_CONFIGURATION: u8 = 0x09;
-const DESC_DEVICE: u8 = 0x01;
-const DESC_CONFIG: u8 = 0x02;
-const DESC_REPORT: u8 = 0x22;
-const CONFIG_HEADER_LEN: u16 = 9;
-const DEVICE_DESC_LEN: u16 = 18;
-/// bmRequestType for a standard IN request to an interface.
-const TO_INTERFACE_IN: u8 = 0x81;
 const REPORT_LEN: usize = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -129,46 +123,6 @@ enum Owner {
         /// Transfer id -> the URB's seqnum, direction, OUT length and endpoint.
         urbs: HashMap<u64, (u32, bool, usize, u8)>,
     },
-}
-
-/// The socket bridge configuring the device, a request at a time.
-enum Configure {
-    Idle,
-    Device(u64),
-    Config9 {
-        id: u64,
-        device: Vec<u8>,
-    },
-    Config {
-        id: u64,
-        device: Vec<u8>,
-    },
-    Report {
-        id: u64,
-        dev: Device,
-        hid: Vec<u8>,
-        i: usize,
-    },
-    SetConfig {
-        id: u64,
-        dev: Device,
-    },
-    AwaitingHost,
-    Done,
-    Failed,
-}
-
-impl Configure {
-    fn waits_on(&self, done: u64) -> bool {
-        match self {
-            Self::Device(id)
-            | Self::Config9 { id, .. }
-            | Self::Config { id, .. }
-            | Self::Report { id, .. }
-            | Self::SetConfig { id, .. } => *id == done,
-            Self::Idle | Self::AwaitingHost | Self::Done | Self::Failed => false,
-        }
-    }
 }
 
 /// CTAPHID replies go to the connection that owns their channel, as hidraw hands
@@ -249,7 +203,7 @@ struct Board {
     timing: bool,
     #[cfg(feature = "raw-sdl")]
     view: Option<super::window::View>,
-    display_input: Option<super::touch::SharedTouch>,
+    display_input: Option<SharedTouch>,
     opts: Options,
     rom: Vec<u8>,
     elf: Arc<Elf>,
@@ -410,7 +364,7 @@ impl Board {
             std::thread::spawn(move || inspect::listen(listener, chip));
         }
 
-        let display_input = opts.display.then(super::touch::SharedTouch::default);
+        let display_input = opts.display.then(SharedTouch::default);
         if let Some(input) = &display_input {
             let receiver = if let Some(port) = opts.taps_port {
                 let listener = TcpListener::bind((opts.host.as_str(), port))
@@ -427,7 +381,7 @@ impl Board {
             };
             if receiver.is_some() || !opts.taps.is_empty() {
                 input.lock().unwrap().pad =
-                    Some(super::taps::Pad::new(opts.taps.clone(), receiver));
+                    Some(Box::new(super::taps::Pad::new(opts.taps.clone(), receiver)));
             }
         }
         let mut chip = Chip::power_up(&rom, elf.clone(), &seed, &flash, rows, None)?;
@@ -1117,8 +1071,7 @@ impl Board {
         if matches!(self.configure, Configure::Idle) && self.hc.ready() {
             match self.owner {
                 Owner::Sockets => {
-                    let t = get_descriptor(DESC_DEVICE, 0, DEVICE_DESC_LEN);
-                    self.configure = Configure::Device(self.hc.submit(t));
+                    self.configure = Configure::start(&mut self.hc);
                 }
                 Owner::Usbip { .. } => {
                     self.configure = Configure::Done;
@@ -1335,50 +1288,19 @@ impl Board {
             self.answer_replugs();
             return;
         };
-        self.configure = match state {
-            Configure::Device(_) => {
-                let t = get_descriptor(DESC_CONFIG, 0, CONFIG_HEADER_LEN);
-                let id = self.hc.submit(t);
-                Configure::Config9 { id, device: data }
-            }
-            Configure::Config9 { device, .. } if data.len() >= 4 => {
-                let total = u16::from_le_bytes([data[2], data[3]]);
-                let id = self.hc.submit(get_descriptor(DESC_CONFIG, 0, total));
-                Configure::Config { id, device }
-            }
-            Configure::Config { device, .. } => match Device::new(device, data) {
-                Ok(dev) => {
-                    self.hc.set_endpoints(dev.endpoints());
-                    let hid: Vec<u8> = dev
-                        .interfaces
-                        .iter()
-                        .filter(|i| i.report_len.is_some())
-                        .map(|i| i.number)
-                        .collect();
-                    self.next_report(dev, hid, 0)
-                }
-                Err(e) => {
-                    eprintln!("emu: {e}");
-                    Configure::Failed
-                }
-            },
-            Configure::Report {
-                mut dev, hid, i, ..
-            } => {
-                if desc::is_fido_report(&data)
-                    && let Some(iface) = dev.interfaces.iter().find(|x| x.number == hid[i])
-                {
-                    dev.fido = iface.interrupt_pair();
-                }
-                self.next_report(dev, hid, i + 1)
-            }
-            Configure::SetConfig { dev, .. } => {
+        self.configure = match state.advance(data, &mut self.hc) {
+            Ok(Next::Waiting(state)) => state,
+            Ok(Next::Described(dev)) => self.described(dev),
+            Ok(Next::Configured(dev)) => {
                 self.device = Some(dev);
                 self.publish();
                 self.start_pipes();
                 Configure::Done
             }
-            _ => Configure::Failed,
+            Err(e) => {
+                eprintln!("emu: {e}");
+                Configure::Failed
+            }
         };
         match self.configure {
             Configure::Done => self.ccid_next(),
@@ -1387,41 +1309,16 @@ impl Board {
         }
     }
 
-    /// Read the next HID interface's report descriptor, or configure the device
-    /// once they are all read.
-    fn next_report(&mut self, dev: Device, hid: Vec<u8>, i: usize) -> Configure {
-        let Some(&iface) = hid.get(i) else {
-            // Only probe descriptors on the first boot. Let the real host
-            // issue SET_CONFIGURATION after its own bus reset.
-            if self.local_display
-                && self.power_ups == 1
-                && matches!(self.boot_mode, BootMode::Image)
-            {
-                self.device = Some(dev);
-                self.publish();
-                return Configure::AwaitingHost;
-            }
-            let value = u16::from(dev.configuration_value());
-            let id = self.hc.submit(Transfer {
-                ep: 0,
-                dir_in: false,
-                setup: setup(0x00, SET_CONFIGURATION, value, 0, 0),
-                out: Vec::new(),
-                want: 0,
-            });
-            return Configure::SetConfig { id, dev };
-        };
-        let len = dev
-            .interfaces
-            .iter()
-            .find(|x| x.number == iface)
-            .and_then(|x| x.report_len)
-            .unwrap_or(0);
-        let mut t = get_descriptor(DESC_REPORT, 0, len);
-        t.setup[0] = TO_INTERFACE_IN;
-        t.setup[4] = iface;
-        let id = self.hc.submit(t);
-        Configure::Report { id, dev, hid, i }
+    /// Every descriptor is read: configure the device, or leave that to a host.
+    fn described(&mut self, dev: Device) -> Configure {
+        // Only probe descriptors on the first boot. Let the real host
+        // issue SET_CONFIGURATION after its own bus reset.
+        if self.local_display && self.power_ups == 1 && matches!(self.boot_mode, BootMode::Image) {
+            self.device = Some(dev);
+            self.publish();
+            return Configure::AwaitingHost;
+        }
+        Configure::set(dev, &mut self.hc)
     }
 
     fn publish(&mut self) {
@@ -1468,22 +1365,6 @@ impl Board {
                 self.hc.submit(out(ep, &r));
             }
         }
-    }
-}
-
-fn setup(bm: u8, request: u8, value: u16, index: u16, len: u16) -> [u8; 8] {
-    let (v, i, l) = (value.to_le_bytes(), index.to_le_bytes(), len.to_le_bytes());
-    [bm, request, v[0], v[1], i[0], i[1], l[0], l[1]]
-}
-
-fn get_descriptor(kind: u8, index: u8, len: u16) -> Transfer {
-    let value = u16::from(kind) << 8 | u16::from(index);
-    Transfer {
-        ep: 0,
-        dir_in: true,
-        setup: setup(0x80, GET_DESCRIPTOR, value, 0, len),
-        out: Vec::new(),
-        want: usize::from(len),
     }
 }
 

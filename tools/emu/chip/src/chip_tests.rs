@@ -2,7 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 use super::*;
-use crate::image::elf::Symbol;
+use crate::elf::Symbol;
 
 const PANIC_START: u32 = 0x1000_0100;
 const CALLER_START: u32 = 0x1000_0400;
@@ -45,24 +45,35 @@ fn chip(size: u32) -> Chip {
 
 #[test]
 fn display_wait_runs_the_clock_then_resumes_at_the_polling_instruction() {
+    use rp2350_emu::peripherals::timer::{TIMER0_BASE, TIMERAWH_OFFSET};
+    const RESETS_CLR: u32 = 0x4002_3000;
+    const TICKS_TIMER0: u32 = 0x4010_8018;
+    const REF_MHZ: u32 = 12;
+    // `embassy_time::block_for`'s loop: r0 is the timer, r4:ip the deadline.
+    const LOOP: [u16; 11] = [
+        0x6801, 0x6843, 0x6802, 0x4291, 0xd1fa, 0xebb3, 0x020c, 0x41a1, 0xbf28, 0xbdd0, 0xe7f4,
+    ];
     let mut chip = chip(12);
     chip.enable_panel(super::super::touch::SharedTouch::default())
         .unwrap();
     chip.emu.bus.atomics.set_halted(1);
-    let start = super::super::inspect::SRAM_BASE;
-    chip.plant_sram(start, &[0; 512]);
-    chip.emu.core_mut(0).regs.set_pc(start);
-    chip.wait = display_wait::DisplayWait::new(&Elf {
-        segments: vec![],
-        symbols: vec![Symbol {
-            name: "embassy_time::delay::block_for".into(),
-            value: start | 1,
-            size: 512,
-        }],
-    });
-    chip.step_display(0, false).unwrap();
+    let start = super::super::stacks::SRAM_BASE;
+    chip.plant_sram(start, &LOOP.map(u16::to_le_bytes).concat());
+    chip.emu.bus.write32(RESETS_CLR, u32::MAX, 0);
+    chip.emu.bus.write32(TICKS_TIMER0 + 4, REF_MHZ, 0);
+    chip.emu.bus.write32(TICKS_TIMER0, 1, 0);
+    let regs = &mut chip.emu.core_mut(0).regs;
+    regs.set_pc(start);
+    regs.r[0] = TIMER0_BASE + TIMERAWH_OFFSET;
+    regs.r[4] = 1;
+    // Past the first clock tick, every register the loop keeps is in place.
+    for _ in 0..32 {
+        chip.step(RUN_QUANTUM).unwrap();
+    }
+    for step in 0..4 * display_wait::SAMPLE_EVERY {
+        chip.step_display(step, false).unwrap();
+    }
     let pc = chip.emu.core(0).regs.pc();
-    assert_ne!(pc, start);
     let before = chip.cycles();
     chip.step_display(display_wait::SAMPLE_EVERY, false)
         .unwrap();
@@ -140,7 +151,7 @@ fn stack_chip(nonsecure: bool) -> Chip {
     let mut vectors = 0x2007_8000u32.to_le_bytes().to_vec();
     vectors.extend_from_slice(&(NS_VECTOR + 9).to_le_bytes());
     vectors.extend_from_slice(&[0, 0xbf, 0, 0xbf, 0, 0xbf]);
-    elf.segments.push(crate::image::elf::Segment {
+    elf.segments.push(crate::elf::Segment {
         paddr: NS_VECTOR,
         data: vectors.clone(),
     });

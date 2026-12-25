@@ -5,12 +5,13 @@
 //! command set). The array is the bus's XIP backing, so what the ROM's
 //! erase and program leave is what XIP reads; misuse is logged, not absorbed.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 
 use rp2350_emu::peripherals::apply_alias_rmw;
 use rp2350_emu::{MmioCtx, MmioDevice};
 
 use super::Log;
+use super::flash::SECTOR;
 
 pub const QMI_BASE: u32 = 0x400D_0000;
 
@@ -143,6 +144,8 @@ pub struct NorFlash {
     /// CS rise does nothing.
     refused: bool,
     pub stats: FlashStats,
+    /// Sectors programmed or erased since the host last took them.
+    pub touched: BTreeSet<usize>,
     pending: Option<PendingArray>,
     capture_faults: bool,
     cut_after: Option<u64>,
@@ -187,6 +190,7 @@ impl NorFlash {
             reset_enabled: false,
             refused: false,
             stats: FlashStats::default(),
+            touched: BTreeSet::new(),
             pending: None,
             capture_faults: false,
             cut_after: None,
@@ -370,6 +374,8 @@ impl NorFlash {
                     return;
                 };
                 let before = self.capture_faults.then(|| before.to_vec());
+                self.touched
+                    .extend(addr as usize / SECTOR..(addr + len) as usize / SECTOR);
                 ctx.write_flash(addr, &ff);
                 self.stats.erased_bytes += len as u64;
                 self.start_busy(ctx, ns, "erase");
@@ -401,6 +407,7 @@ impl NorFlash {
                         order.push(at);
                     }
                 }
+                self.touched.insert(page as usize / SECTOR);
                 self.stats.programmed_pages += 1;
                 self.stats.programmed_bytes += (n - skip) as u64;
                 self.start_busy(ctx, T_PAGE_PROGRAM_NS, "program");

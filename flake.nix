@@ -54,6 +54,13 @@
           fx.targets.${target}.stable.rust-std
         ];
 
+        # The browser emulator only. Kept out of `toolchain`, whose store path the
+        # firmware's reproducible build depends on.
+        webToolchain = fx.combine [
+          fx.stable.toolchain
+          fx.targets.wasm32-unknown-unknown.stable.rust-std
+        ];
+
         # cargo-fuzz needs nightly (libfuzzer + -Zsanitizer); host target only.
         fuzzToolchain = fx.complete.toolchain;
 
@@ -117,6 +124,7 @@
               target
               toolchain
               fuzzToolchain
+              webToolchain
               ;
           }
           // hostTools

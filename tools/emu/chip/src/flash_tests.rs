@@ -2,7 +2,7 @@
 // Copyright (C) 2026 RS-Key contributors
 
 use super::*;
-use crate::image::elf::{Segment, Symbol};
+use crate::elf::{Segment, Symbol};
 
 const KV: usize = 0x28_0000;
 
@@ -127,4 +127,21 @@ fn a_large_chip_reload_preserves_the_upper_store_and_its_file_length() {
     assert_eq!(&flash.bytes()[6 * 1024 * 1024..][..4], b"KV!!");
     assert_eq!(std::fs::read(&path).unwrap(), flash.bytes());
     let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn a_chip_held_in_memory_reports_the_sectors_that_changed() {
+    let mut f = Flash::load(vec![0xFF; MAX_FLASH_SIZE], &image(0x11, SECTOR + 1)).unwrap();
+    assert_eq!(f.bytes().len(), MAX_FLASH_SIZE);
+    assert_eq!(f.take_dirty(), [0, 1], "the image's own sectors");
+    let mut chip = f.bytes().to_vec();
+    chip[KV..KV + 4].copy_from_slice(b"KV!!");
+    assert_eq!(f.sync_sectors(&chip, [0, 1]).unwrap(), 0, "not these");
+    assert_eq!(f.sync_sectors(&chip, [KV / SECTOR]).unwrap(), 1);
+    assert_eq!(f.take_dirty(), [KV / SECTOR]);
+    assert!(f.take_dirty().is_empty());
+
+    let f = Flash::load(f.bytes().to_vec(), &image(0x22, 1)).unwrap();
+    assert_eq!(&f.bytes()[KV..KV + 4], b"KV!!");
+    assert!(Flash::load(vec![0xFF; 3 * SECTOR], &image(0, 1)).is_err());
 }

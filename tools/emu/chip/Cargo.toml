@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+# The emulated board behind `rsk-emu --image` and the browser page: picoem's
+# cores plus the chip, panel and touch models. No sockets, threads or clocks, so
+# it also builds for wasm32.
+[package]
+name = "rsk-emu-chip"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+
+# Named so a source bundle can carry this manifest without the models.
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# The external AGPL fork runs the two Cortex-M33 cores and the bus. Its upstream
+# MIT/Apache notices remain intact; the pinned revision includes the TrustZone
+# isolation checks described in assurance/reports/trustzone-evidence.md.
+rp2350-emu = { git = "https://github.com/RS-Key/picoem", rev = "bf7a66e6ed2ae3bc04dd06aaa8acdb40505bf6ed" }
+# The chip's SHA-256 block runs the bootrom's signature check through the bare
+# compression function; the crate is already in the graph, with this feature.
+sha2 = { version = "0.10", features = ["compress"] }
+rsk-led = { path = "../../../crates/rsk-led" }
+
+[dev-dependencies]
+rsk-ui = { path = "../../../crates/rsk-ui" }

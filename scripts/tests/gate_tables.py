@@ -8,6 +8,7 @@ HERE = Path(__file__).resolve().parents[1]
 GATES = sorted(p.name for p in (HERE / "checks").glob("*_gate.py") if not p.name.startswith("test_"))
 NAMED = {
     "build.sh": ("test_trustzone_build.py", "check.sh"),
+    "build-web.sh": ("test_build_web.py", "check.sh"),
     "../formal/run-tlc.sh": ("test_run_tlc.py", "../.github/workflows/deep-checks.yml"),
     "../formal/gen-configs.sh": ("test_config_gen_gate.py", "checks/config_gen_gate.py"),
     "checks/impact.py": ("test_impact.py", "hooks/pre-commit"),

@@ -3,8 +3,6 @@
 
 //! Present captured panel pixels and drive the board's physical inputs.
 
-use super::chip::Chip;
-use super::panel::{HEIGHT, WIDTH};
 use embedded_graphics::{
     Pixel,
     draw_target::DrawTarget,
@@ -15,6 +13,8 @@ use embedded_graphics_simulator::sdl2::{Keycode, MouseButton};
 use embedded_graphics_simulator::{
     OutputSettingsBuilder, SimulatorDisplay, SimulatorEvent, Window,
 };
+use rsk_emu_chip::chip::Chip;
+use rsk_emu_chip::panel::{HEIGHT, WIDTH};
 use std::time::{Duration, Instant};
 
 pub struct View {

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use rp2350_emu::{MmioCtx, MmioDevice};
 
 use super::*;
-use crate::image::usb::{UsbCore, UsbDpram, UsbRegs};
+use crate::usb::{UsbCore, UsbDpram, UsbRegs};
 
 // The controller's registers and DPRAM layout (RP2350 datasheet §12.7), as the
 // firmware side of these tests drives them.

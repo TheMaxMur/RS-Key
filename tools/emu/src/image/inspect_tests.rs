@@ -107,18 +107,3 @@ fn sram_reads_include_both_edges_and_refuse_overflow_or_other_memory() {
         assert!(parse(bad).is_err(), "{bad}");
     }
 }
-
-#[test]
-fn stack_sample_remembers_a_reserved_frame_after_return() {
-    let mut stack = Stack {
-        low: SRAM_BASE,
-        top: SRAM_BASE + 4096,
-        initial_sp: SRAM_BASE + 4000,
-        min_sp: SRAM_BASE + 4000,
-    };
-    stack.sample(SRAM_BASE + 512);
-    stack.sample(SRAM_BASE + 4000);
-    assert_eq!(stack.top - stack.min_sp, 3584);
-    stack.sample(SRAM_BASE - 16);
-    assert!(stack.min_sp < stack.low);
-}

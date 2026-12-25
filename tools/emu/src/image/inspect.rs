@@ -18,7 +18,9 @@ use std::sync::mpsc::{self, Sender};
 use super::sockets::Request;
 
 pub use crate::commands::{Command, SRAM_BASE, SRAM_LEN, parse};
-pub const PAINT: u8 = 0xA5;
+use rsk_emu_chip::stacks;
+// The command grammar also builds in the native worker, without the board crate.
+const _: () = assert!(SRAM_BASE == stacks::SRAM_BASE && SRAM_LEN == stacks::SRAM_LEN);
 const MAX_LINE: u64 = 4096;
 
 pub fn listen(listener: TcpListener, chip: Sender<Request>) {
@@ -51,47 +53,6 @@ fn serve(mut stream: TcpStream, chip: &Sender<Request>) -> std::io::Result<()> {
     match result {
         Ok(body) => writeln!(stream, "ok {body}"),
         Err(e) => writeln!(stream, "error {e}"),
-    }
-}
-
-#[derive(Clone)]
-pub struct Stack {
-    pub low: u32,
-    pub top: u32,
-    pub initial_sp: u32,
-    pub min_sp: u32,
-}
-
-pub struct Stacks {
-    pub secure: [Stack; 2],
-    pub nonsecure: Option<Stack>,
-}
-
-impl Stack {
-    pub fn checked(
-        low: u32,
-        top: u32,
-        sp: u32,
-        symbol_low: u32,
-        name: &str,
-    ) -> Result<Self, String> {
-        if !(SRAM_BASE..SRAM_BASE + SRAM_LEN).contains(&low)
-            || low < symbol_low
-            || top > SRAM_BASE + SRAM_LEN
-            || !(low..=top).contains(&sp)
-        {
-            return Err(format!("{name} is outside its ELF stack: {sp:#x}"));
-        }
-        Ok(Self {
-            low,
-            top,
-            initial_sp: sp,
-            min_sp: sp,
-        })
-    }
-
-    pub fn sample(&mut self, sp: u32) {
-        self.min_sp = self.min_sp.min(sp);
     }
 }
 

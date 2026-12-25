@@ -24,6 +24,9 @@ Already set up? [Start your first key](#your-first-virtual-key),
 Here a browser has asked `alice` to create a credential. **Confirm** simulates
 a touch. **Deny** lets you check how the site handles a refusal.
 
+To look at the touchscreen key without installing anything,
+[run its firmware in a browser tab](web.md).
+
 ## What can you test?
 
 - <a id="related-tasks"></a>[Run an existing test](existing-tests.md) from your own checkout.

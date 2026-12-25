@@ -113,6 +113,7 @@ REFUSED=(
 CLAIM_RUNNERS=(
   "scripts/check.sh|gate|"
   "scripts/build.sh|gate|builds and partitions the combined S/NS image used by the gate's firmware rows"
+  "scripts/build-web.sh|gate|builds the browser emulator that the gate boots the display images in"
   "scripts/check-assurance.sh|assurance|"
   "scripts/ci/gate-lib.sh|gate|"
   "scripts/docs.sh|docs|"
@@ -204,6 +205,8 @@ CLAIM_ROWS=(
   "^nix develop \\.#tui -c cargo test --manifest-path tools/tui/|gate|the separate TUI shell provides host dependencies, with no board or secrets"
   "^nix develop \\.#tui -c cargo audit --file tools/tui/|gate|the separate TUI shell provides host dependencies, with no board or secrets"
   "^nix develop \\.#tui -c env RUSTDOCFLAGS=.* cargo doc --manifest-path tools/tui/|gate|the separate TUI shell provides host dependencies, with no board or secrets"
+  "^nix develop \\.#web -c \\./scripts/build-web\\.sh$|gate|the separate web shell provides the WASM tools, with no board or secrets"
+  "^nix develop \\.#web -c node |gate|the browser emulator's checks run the image the gate built, in Node"
   "^python3? scripts/|gate|"
   "^python3? -m pytest scripts\\b|gate|"
   "^python3? -m pytest tools/rsk\\b|gate|"
